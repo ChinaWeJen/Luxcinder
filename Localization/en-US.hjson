@@ -30,7 +30,7 @@ Mods: {
 		}
 
 		Items: {
-			Black_Hammer: {
+			BlackHammer: {
 				DisplayName: Black Iron Hammer
 				Tooltip:
 					'''
@@ -40,7 +40,7 @@ Mods: {
 					'''
 			}
 
-			Black_Iron_Axe: {
+			BlackIronAxe: {
 				DisplayName: Black Iron Axe
 				Tooltip:
 					'''
@@ -49,7 +49,7 @@ Mods: {
 					'''
 			}
 
-			Black_iron_ingot: {
+			Blackironingot: {
 				DisplayName: Black Iron Ingot
 				Tooltip:
 					'''
@@ -58,7 +58,7 @@ Mods: {
 					'''
 			}
 
-			Black_iron_pickaxe: {
+			Blackironpickaxe: {
 				DisplayName: Black Iron Pickaxe
 				Tooltip:
 					'''
@@ -68,7 +68,7 @@ Mods: {
 					'''
 			}
 
-			Black_iron_sword: {
+			Blackironsword: {
 				DisplayName: Royal Black Iron Sword
 				Tooltip:
 					'''
@@ -81,7 +81,7 @@ Mods: {
 					'''
 			}
 
-			Decayed_crystal: {
+			Decayedcrystal: {
 				DisplayName: Decayed Crystal
 				Tooltip:
 					'''
