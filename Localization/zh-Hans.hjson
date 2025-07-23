@@ -678,6 +678,21 @@ Mods: {
 				// DisplayName: Sea Attack
 				// Tooltip: ""
 			}
+
+			BlackIronSwordBow: {
+				// DisplayName: Black Iron Sword Bow
+				// Tooltip: ""
+			}
+
+			AlloyBall: {
+				// DisplayName: Alloy Ball
+				// Tooltip: ""
+			}
+
+			Arsonist: {
+				// DisplayName: Arsonist
+				// Tooltip: ""
+			}
 		}
 
 		NPCs: {
@@ -729,6 +744,9 @@ Mods: {
 			// PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
 			// PureEdgeSlash.DisplayName: Pure Edge Slash
 			// SeaWave.DisplayName: Sea Wave
+			// AlloyBallProjectile.DisplayName: Alloy Ball Projectile
+			// BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
+			// ArsonistArrow.DisplayName: Arsonist Arrow
 		}
 	}
 }

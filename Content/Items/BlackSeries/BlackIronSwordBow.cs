@@ -16,15 +16,16 @@ namespace Luxcinder.Content.Items.BlackSeries
 		{
 			Item.width = 30;
 			Item.height = 50;
-			Item.damage = 13;
-			Item.knockBack = 5f;
+			Item.damage = 15; // 金矿(11)和陨石矿(19)之间
+			Item.crit = 4; // 标准暴击率
+			Item.knockBack = 4.5f; // 中等击退
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useTime = 25;
 			Item.useAnimation = 25;
 			Item.useAmmo = AmmoID.Arrow;
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
 			Item.shootSpeed = 12f;
-			Item.rare = ItemRarityID.Blue;
+			Item.rare = ItemRarityID.LightRed; // 匹配陨石阶段
 			Item.value = Item.sellPrice(0, 2, 0, 0);
 			Item.DamageType = DamageClass.Ranged;
 			Item.noMelee = true;
