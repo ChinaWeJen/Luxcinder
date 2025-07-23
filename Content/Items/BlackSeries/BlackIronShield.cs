@@ -1,5 +1,6 @@
 using Terraria;
 using Terraria.ID;
+using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BlackSeries
@@ -24,5 +25,12 @@ namespace Luxcinder.Content.Items.BlackSeries
                 player.statDefense += 3; // 额外3点防御
             }
         }
+        public override void AddRecipes()
+		{
+			Recipe recipe = CreateRecipe();
+			recipe.AddIngredient<BlackIronIngot>(12);
+		    recipe.AddTile(TileID.TinkerersWorkbench);
+            recipe.Register();
+		}
     }
 }
