@@ -80,8 +80,9 @@ namespace Luxcinder.Content.Items.PlotClues
             // 这里可以添加合成配方
             // 示例：使用10个木材合成
             CreateRecipe()
-                .AddIngredient(ItemID.Wood, 10)
-                .AddTile(TileID.WorkBenches)
+                .AddIngredient(ItemID.SoulofSight, 12)
+                .AddIngredient(ItemID.IceBlade, 1)
+                .AddTile(TileID.MythrilAnvil)
                 .Register();
         }
     }
