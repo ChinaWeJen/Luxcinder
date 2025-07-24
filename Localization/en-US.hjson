@@ -382,6 +382,11 @@ Mods: {
 				DisplayName: Arsonist
 				Tooltip: ""
 			}
+
+			AlloyHammerAxe: {
+				DisplayName: Alloy Hammer Axe
+				Tooltip: ""
+			}
 		}
 
 		NPCs: {
