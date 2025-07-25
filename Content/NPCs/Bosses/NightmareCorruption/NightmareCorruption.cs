@@ -31,7 +31,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
             Main.npcFrameCount[NPC.type] = 4;
 
-            Music = MusicLoader.GetMusicSlot(Mod, "Music/FoulAbyssEcho");
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/FoulAbyssEcho");
         }
 
 
