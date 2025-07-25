@@ -436,6 +436,9 @@ Mods: {
 			AlloyBallProjectile.DisplayName: Alloy Ball Projectile
 			BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
 			ArsonistArrow.DisplayName: Arsonist Arrow
+			HomingIceShard.DisplayName: Homing Ice Shard
+			IceDomain.DisplayName: Ice Domain
+			IceWall.DisplayName: Ice Wall
 		}
 	}
 }

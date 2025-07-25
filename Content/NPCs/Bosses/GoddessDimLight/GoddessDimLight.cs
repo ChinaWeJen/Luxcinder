@@ -13,10 +13,23 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
         {
             SpawnAnimation,
             Hovering,
-            AttackPhase1,
-            AttackPhase2,
+            AttackPhase1,    // 基础弹幕攻击
+            AttackPhase2,    // 多重弹幕
+            AttackPhase3,    // 追踪弹幕+区域封锁
+            AttackPhase4,    // 终极寒冰领域
             Despawn
         }
+
+        // BOSS阶段
+        private enum BossPhase
+        {
+            Phase1,  // 100%-70%
+            Phase2,  // 70%-40%
+            Phase3,  // 40%-15%
+            Phase4   // <15%
+        }
+
+        private BossPhase currentPhase = BossPhase.Phase1;
 
         // NPC属性设置
         public override void SetStaticDefaults()
@@ -61,6 +74,26 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
                 }
             }
 
+            // 检测阶段转换
+            float lifePercent = (float)NPC.life / NPC.lifeMax;
+            if (lifePercent < 0.15f && currentPhase != BossPhase.Phase4)
+            {
+                currentPhase = BossPhase.Phase4;
+                NPC.ai[0] = (float)AIState.AttackPhase4;
+                NPC.netUpdate = true;
+            }
+            else if (lifePercent < 0.4f && currentPhase != BossPhase.Phase3)
+            {
+                currentPhase = BossPhase.Phase3;
+                NPC.ai[0] = (float)AIState.AttackPhase3;
+                NPC.netUpdate = true;
+            }
+            else if (lifePercent < 0.7f && currentPhase != BossPhase.Phase2)
+            {
+                currentPhase = BossPhase.Phase2;
+                NPC.netUpdate = true;
+            }
+
             // 根据AI状态执行不同行为
             switch ((AIState)NPC.ai[0])
             {
@@ -76,6 +109,86 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
                 case AIState.AttackPhase2:
                     AttackPhase2(player);
                     break;
+                    
+                case AIState.AttackPhase3:
+                    // 第三阶段：追踪弹幕+区域封锁
+                    if (NPC.ai[1] % 120 == 0) // 每2秒一次组合攻击
+                    {
+                        // 发射8方向追踪弹幕
+                        for (int i = 0; i < 8; i++)
+                        {
+                            Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 8f) * 4f;
+                            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, 
+                                ModContent.ProjectileType<Projectiles.Bosses.HomingIceShard>(), 30, 2f, Main.myPlayer, player.whoAmI);
+                        }
+                        
+                        // 创建环形冰墙
+                        if (Main.netMode != NetmodeID.MultiplayerClient)
+                        {
+                            for (int i = 0; i < 12; i++)
+                            {
+                                Vector2 position = NPC.Center + Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 12f) * 400f;
+                                Projectile.NewProjectile(NPC.GetSource_FromAI(), position, Vector2.Zero, 
+                                    ModContent.ProjectileType<Projectiles.Bosses.IceWall>(), 20, 0f, Main.myPlayer);
+                            }
+                        }
+                        
+                        // 播放寒冰特效
+                        for (int i = 0; i < 30; i++)
+                        {
+                            Dust.NewDustPerfect(NPC.Center, DustID.Ice, 
+                                Vector2.UnitX.RotatedByRandom(MathHelper.TwoPi) * Main.rand.NextFloat(5f, 10f));
+                        }
+                    }
+                    
+                    // 保持优雅的悬浮移动
+                    NPC.ai[1]++;
+                    if (NPC.ai[1] > 360 || NPC.life < NPC.lifeMax * 0.15)
+                    {
+                        NPC.ai[0] = (float)AIState.Hovering;
+                        NPC.ai[1] = 0;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+                    
+                case AIState.AttackPhase4:
+                    // 第四阶段：终极寒冰领域
+                    if (NPC.ai[1] % 180 == 0) // 每3秒一次终极攻击
+                    {
+                        // 创建寒冰领域
+                        if (Main.netMode != NetmodeID.MultiplayerClient)
+                        {
+                            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero, 
+                                ModContent.ProjectileType<Projectiles.Bosses.IceDomain>(), 40, 0f, Main.myPlayer);
+                        }
+                        
+                        // 全方位弹幕风暴
+                        for (int i = 0; i < 24; i++)
+                        {
+                            Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 24f) * 8f;
+                            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, 
+                                ModContent.ProjectileType<Projectiles.Bosses.HomingIceShard>(), 25, 1f, Main.myPlayer);
+                        }
+                        
+                        // 华丽特效
+                        for (int i = 0; i < 50; i++)
+                        {
+                            Dust.NewDustPerfect(NPC.Center, DustID.IceTorch, 
+                                Vector2.UnitX.RotatedByRandom(MathHelper.TwoPi) * Main.rand.NextFloat(8f, 15f),
+                                0, default, Main.rand.NextFloat(1.5f, 3f));
+                        }
+                    }
+                    
+                    // 更激进的移动模式
+                    NPC.ai[1]++;
+                    if (NPC.ai[1] > 480)
+                    {
+                        NPC.ai[0] = (float)AIState.Hovering;
+                        NPC.ai[1] = 0;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+                    
                 case AIState.Despawn:
                     DespawnBehavior();
                     break;
@@ -206,42 +319,47 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
             }
         }
 
-        // 锁定悬浮行为
+        // 锁定悬浮行为 - 在玩家头顶左右上角漂浮
         private void HoverBehavior(Player player)
         {
-            // 计算目标位置(屏幕左右上角)
-            Vector2 targetPos = player.Center + new Vector2((NPC.Center.X < player.Center.X ? -400 : 400), -300);
+            // 确定目标位置(左右上角交替)
+            float xOffset = (NPC.ai[2] % 120 < 60) ? -400f : 400f; // 每5秒切换一次左右位置
+            Vector2 targetPos = player.Center + new Vector2(xOffset, -300f);
             
-            // 计算与目标的距离
-            float distance = Vector2.Distance(NPC.Center, targetPos);
-            
-            // 根据距离调整移动速度
-            float baseSpeed = 5f;
-            float acceleration = 0.1f;
-            float maxSpeed = 15f;
-            
-            // 距离越远速度越快
-            float speedMultiplier = MathHelper.Clamp(distance / 100f, 1f, 3f);
-            float currentSpeed = MathHelper.Clamp(baseSpeed + acceleration * distance, baseSpeed, maxSpeed) * speedMultiplier;
+            // 平滑移动参数
+            float moveSpeed = 0.08f; // 基础移动速度系数
+            float inertia = 30f;     // 惯性系数
             
             // 计算移动方向
-            Vector2 moveDirection = Vector2.Normalize(targetPos - NPC.Center);
+            Vector2 direction = targetPos - NPC.Center;
+            direction.Normalize();
+            direction *= moveSpeed;
             
-            // 应用移动
-            NPC.velocity = moveDirection * currentSpeed;
+            // 应用平滑移动
+            NPC.velocity = (NPC.velocity * (inertia - 1) + direction) / inertia;
             
-            // 接近目标时减速
-            if (distance < 100f)
+            // 限制最大速度
+            if (NPC.velocity.Length() > 8f)
             {
-                NPC.velocity *= 0.95f;
+                NPC.velocity = Vector2.Normalize(NPC.velocity) * 8f;
             }
-
+            
             // 随机切换到攻击状态
-            if (Main.rand.NextBool(120) && distance < 200f)
+            NPC.ai[2]++;
+            if (Main.rand.NextBool(120) && Vector2.Distance(NPC.Center, targetPos) < 150f)
             {
                 NPC.ai[0] = (float)AIState.AttackPhase1;
                 NPC.ai[1] = 0;
                 NPC.netUpdate = true;
+            }
+            
+            // 添加优雅的漂浮粒子效果
+            if (Main.rand.NextBool(10))
+            {
+                Dust dust = Dust.NewDustPerfect(NPC.Center + new Vector2(Main.rand.Next(-20, 20), Main.rand.Next(-20, 20)), 
+                    DustID.BlueTorch, Vector2.Zero);
+                dust.noGravity = true;
+                dust.scale = Main.rand.NextFloat(1f, 1.5f);
             }
         }
 
