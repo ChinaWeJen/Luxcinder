@@ -56,7 +56,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useAnimation = 15; // 使用动画时间
             Item.useTime = 10;     // 使用间隔时间
             Item.useStyle = ItemUseStyleID.Swing; // 使用动作
-            Item.value = Item.sellPrice(0, 5, 0, 0);
+            Item.value = Item.buyPrice(0,0,60,0); //售卖价值
             Item.consumable = true; // 物品会被消耗
 
             // 设置放置的Tile类型
@@ -69,9 +69,6 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
             // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
             // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
-
-            // 物品价值（铜币）
-
         }
 
         // 可选：添加合成配方

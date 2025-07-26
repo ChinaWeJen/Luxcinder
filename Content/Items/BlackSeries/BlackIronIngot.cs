@@ -20,7 +20,7 @@ namespace Luxcinder.Content.Items.BlackSeries
             Item.width = 20;
             Item.height = 20;
             Item.maxStack = 999;
-            Item.value = 900; // The cost of the item in copper coins. (1 = 1 copper, 100 = 1 silver, 1000 = 1 gold, 10000 = 1 platinum)
+            Item.value = Item.buyPrice(0,0,30,0);
             Item.useStyle = ItemUseStyleID.Swing;
             Item.rare = ItemRarityID.Orange;
         }
