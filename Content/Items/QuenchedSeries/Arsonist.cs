@@ -24,14 +24,21 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
             Item.knockBack = 1.5f; // 中等偏弱击退
-            Item.value = Item.sellPrice(gold: 2);
-            Item.rare = ItemRarityID.Orange;
+            Item.value = Item.buyPrice(0,6,40,0); //售卖价值
             Item.UseSound = SoundID.Item5;
             Item.autoReuse = true;
             Item.shoot = ProjectileID.WoodenArrowFriendly; // 基础箭矢
             Item.shootSpeed = 12f;
             Item.useAmmo = AmmoID.Arrow; // 使用普通箭矢作为弹药
             Item.crit = 4; // 标准暴击率
+
+            // 物品稀有度
+            Item.rare = ItemRarityID.Orange;
+            // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
+            // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
+            // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
+            // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
+            // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
         }
 
         public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)

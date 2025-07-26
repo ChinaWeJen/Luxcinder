@@ -1,4 +1,4 @@
-﻿﻿﻿﻿using Terraria;
+﻿﻿using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
@@ -34,8 +34,8 @@ namespace Luxcinder.Content.Items.BlackSeries
             Item.useAnimation = 20;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.knockBack = 4.5f; // 中等击退
-            Item.value = Item.buyPrice(gold: 5);
-            Item.rare = ItemRarityID.LightRed;
+            Item.value = Item.buyPrice(0,0,36,0);
+            Item.rare = ItemRarityID.Orange;
             Item.UseSound = SoundID.Item1;
             Item.autoReuse = true;
             Item.crit = 6; // 标准暴击率

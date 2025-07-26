@@ -12,8 +12,8 @@ namespace Luxcinder.Content.Items.BlackSeries
         {
             Item.width = 24;
             Item.height = 28;
-            Item.value = Item.sellPrice(silver: 50);
-            Item.rare = ItemRarityID.Blue;
+            Item.value = Item.buyPrice(0,0,34,0);
+            Item.rare = ItemRarityID.Orange;
             Item.accessory = true;
             Item.defense = 3;
         }

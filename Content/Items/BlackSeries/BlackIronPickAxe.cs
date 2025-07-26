@@ -24,7 +24,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAnimation = 10;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
-			Item.value = Item.buyPrice(gold: 1);
+			Item.value = Item.buyPrice(0,0,40,0);
 			Item.rare = ItemRarityID.Orange;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;

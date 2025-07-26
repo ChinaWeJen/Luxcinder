@@ -22,11 +22,18 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useAnimation = 22;  // 动画持续时间（需与useTime一致）
             Item.useStyle = ItemUseStyleID.Swing;  // 使用方式：挥舞
             Item.knockBack = 5f;  // 击退力(原5.5降低9.1%)
-            Item.value = Item.buyPrice(gold: 12);  // 物品价值（12金）
-            Item.rare = ItemRarityID.LightPurple;  // 稀有度：浅紫色
+            Item.value = Item.buyPrice(0, 6, 40, 0); //售卖价值
             Item.UseSound = SoundID.Item1;  // 使用音效（剑类通用）
             Item.autoReuse = true;  // 自动连续攻击
             Item.crit = 12;  // 基础暴击率(原15降低至12%)
+            
+            // 物品稀有度
+            Item.rare = ItemRarityID.Orange;
+            // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
+            // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
+            // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
+            // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
+            // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
         }
         // 自定义增益Buff（用于防御<35时的血量加成）
         public class Alloy_Ripper_Buff : ModBuff

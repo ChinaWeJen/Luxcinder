@@ -19,8 +19,8 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAnimation = 20;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 3.5f;  // 中等击退
-			Item.value = Item.buyPrice(gold: 0, silver: 70);
-			Item.rare = ItemRarityID.LightRed; // 匹配陨石阶段
+			Item.value = Item.buyPrice(0,0,34,0);
+			Item.rare = ItemRarityID.Orange;; // 匹配陨石阶段
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 			Item.useTurn = true;

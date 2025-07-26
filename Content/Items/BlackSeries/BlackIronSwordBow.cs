@@ -25,8 +25,8 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAmmo = AmmoID.Arrow;
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
 			Item.shootSpeed = 12f;
-			Item.rare = ItemRarityID.LightRed; // 匹配陨石阶段
-			Item.value = Item.sellPrice(0, 2, 0, 0);
+			Item.rare = ItemRarityID.Orange;; // 匹配陨石阶段
+			Item.value = Item.buyPrice(0,0,36,0);
 			Item.DamageType = DamageClass.Ranged;
 			Item.noMelee = true;
 			Item.UseSound = SoundID.Item5;
