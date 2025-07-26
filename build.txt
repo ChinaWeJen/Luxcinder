@@ -1,3 +1,7 @@
 displayName = Luxcinder
 author = Eirna创始人
-version = 0.103
+version = 0.103.5
+buildVersion = 1.103.5
+buildNum = 1
+build = 170056
+buildDate = 2020-10-13T06:28:20+08:00
