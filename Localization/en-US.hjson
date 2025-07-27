@@ -387,6 +387,11 @@ Mods: {
 				DisplayName: Alloy Hammer Axe
 				Tooltip: ""
 			}
+
+			DeadStone: {
+				DisplayName: Dead Stone
+				Tooltip: ""
+			}
 		}
 
 		NPCs: {
@@ -444,6 +449,10 @@ Mods: {
 			HomingIceShard.DisplayName: Homing Ice Shard
 			IceDomain.DisplayName: Ice Domain
 			IceWall.DisplayName: Ice Wall
+			DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
+			DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
 		}
+
+		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 	}
 }
