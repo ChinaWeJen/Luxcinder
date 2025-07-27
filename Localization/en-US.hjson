@@ -420,6 +420,7 @@ Mods: {
 			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
 			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
 		}
 
 		Projectiles: {

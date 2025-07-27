@@ -13,6 +13,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
     {
         public override void SetDefaults()
         {
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
             NPC.width = 242;
             NPC.height = 192;
             NPC.lifeMax = 13100;

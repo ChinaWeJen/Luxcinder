@@ -40,7 +40,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
         public override void SetDefaults()
         {
             NPC.width = 80;
-            Music = MusicLoader.GetMusicSlot(Mod,  "Assets/Sounds/Music/ZCD/MainMenuBackgroundMusic");
+            Music = MusicLoader.GetMusicSlot(Mod,  "Assets/Music/Boss/MainMenuBackgroundMusic");
             NPC.height = 80;
             NPC.lifeMax = 50000;
             NPC.defense = 40;
