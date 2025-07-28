@@ -1,5 +1,7 @@
 using System;
-using Luxcinder.Core.BehaviorTree;
+using System.Collections.Generic;
+using System.Linq;
+using Luxcinder.Core.Components;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -10,6 +12,8 @@ namespace Luxcinder.Content.NPCs
 {
     public abstract class EnemyBase : ModNPC
     {
+        private readonly List<IComponent> _components = new List<IComponent>();
+
         // 目标玩家
         public Player TargetPlayer
         {
@@ -18,6 +22,34 @@ namespace Luxcinder.Content.NPCs
                 if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
                     return Main.player[NPC.target];
                 return null;
+            }
+        }
+
+        public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
+        {
+            InitializeComponents();
+        }
+
+        public virtual void InitializeComponents() { }
+
+        public T AddComponent<T>() where T : IComponent, new()
+        {
+            var component = new T();
+            component.Initialize(NPC);
+            _components.Add(component);
+            return component;
+        }
+
+        public T GetComponent<T>() where T : class, IComponent
+        {
+            return _components.FirstOrDefault(c => c is T) as T;
+        }
+
+        public override void AI()
+        {
+            foreach (var component in _components)
+            {
+                component.Update();
             }
         }
 

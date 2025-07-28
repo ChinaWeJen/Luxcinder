@@ -1,5 +1,6 @@
 
 using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Core.Components;
 using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
@@ -18,11 +19,10 @@ namespace Luxcinder.Content.NPCs
         protected bool isActive = false;
         protected bool hasSummonedMinions = false;
 
-        // 移动系统相关
-        protected SecondOrderDynamics _movementController;
-        protected Vector2 snapshotPos;          // 用于保存玩家位置的快照
-        protected Vector2 _currentTargetPos;      // 当前目标位置
-        public Vector2 velocity;                // 计算得到的速度，用于倾斜动画
+        // 组件
+        public MovementComponent Movement { get; private set; }
+
+
 
         // 动画相关
         protected float animationSpeedMultiplier = 1.0f; // 动画速度
@@ -33,6 +33,14 @@ namespace Luxcinder.Content.NPCs
 
         // 创建行为树（子类boss行为在这里编写）
         protected abstract void CreateBehaviorTree();
+
+        // 初始化组件
+        public override void InitializeComponents()
+        {
+            base.InitializeComponents(); // 确保调用基类的方法
+            Movement = AddComponent<MovementComponent>();
+            // ... 将来在这里添加其他组件
+        }
 
         // 切换Boss阶段
         public virtual void ChangePhase(int newPhase)
@@ -58,24 +66,8 @@ namespace Luxcinder.Content.NPCs
                 ActivateBoss();
             }
 
-            // 使用二阶系统更新位置
-            if (_movementController != null && TargetPlayer != null)
-            {
-                Vector2 smoothedPos = _movementController.Update(
-                    (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds,
-                    _currentTargetPos
-                );
-
-                // Main.NewText($"smoothedPos:{smoothedPos}");
-
-                // 计算速度差值
-                velocity = (smoothedPos - NPC.Center) / (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
-                // Main.NewText((smoothedPos - NPC.Center) / (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds);
-                NPC.Center = smoothedPos;
-
-                // 应用 shake 偏移
-                NPC.Center = smoothedPos + _shakeOffset;
-            }
+            // 调用基类的AI方法，这会更新所有组件（包括MovementComponent）
+            base.AI();
 
             BehaviorTree?.Evaluate();
 
@@ -87,14 +79,6 @@ namespace Luxcinder.Content.NPCs
         // boss出生时调用
         public virtual void ActivateBoss()
         {
-            // 初始化控制器
-            _movementController = new SecondOrderDynamics(
-                frequency: 2f,      // 调整频率（越高越灵敏）
-                dampingRatio: 0.7f, // 阻尼比（0.7-1.0防止振荡）
-                responseScale: 1f   // 响应幅度
-            );
-            _movementController.Init(NPC.Center);
-            _currentTargetPos = NPC.Center;
             isActive = true;
             NPC.TargetClosest(true);
             NPC.netUpdate = true;
@@ -145,6 +129,9 @@ namespace Luxcinder.Content.NPCs
             float maxTiltAngle = MathHelper.ToRadians(30);
             float tiltFactor = 0.001f;
             float smoothingFactor = 0.1f; // 平滑因子，值越大过渡越平滑
+
+            // 使用 MovementComponent 的速度
+            Vector2 velocity = Movement?.Velocity ?? Vector2.Zero;
 
             if (velocity.X != 0)
             {
