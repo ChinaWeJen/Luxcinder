@@ -9,7 +9,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
     public class DamageTrackingComponent : ComponentBase
     {
         #region 私有字段
-        private float _totalDamageTaken = 0f;
+        private float _damageAccumulator = 0f;
         private float _damageThreshold = 300f;
         private bool _thresholdTriggered = false;
         private float _lastResetTime = 0f;
@@ -19,13 +19,13 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// <summary>
         /// 累计受到的伤害
         /// </summary>
-        public float TotalDamageTaken => _totalDamageTaken;
+        public float TotalDamageTaken => _damageAccumulator;
 
         /// <summary>
         /// 伤害阈值
         /// </summary>
-        public float DamageThreshold 
-        { 
+        public float DamageThreshold
+        {
             get => _damageThreshold;
             set => _damageThreshold = value;
         }
@@ -83,10 +83,10 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// <param name="damage">伤害值</param>
         public void RecordDamage(int damage)
         {
-            _totalDamageTaken += damage;
+            _damageAccumulator += damage;
 
             // 检查是否达到阈值
-            if (!_thresholdTriggered && _totalDamageTaken >= _damageThreshold)
+            if (!_thresholdTriggered && _damageAccumulator >= _damageThreshold)
             {
                 _thresholdTriggered = true;
                 OnThresholdReached();
@@ -103,7 +103,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// <returns>是否达到阈值</returns>
         public bool HasReachedThreshold(float threshold)
         {
-            return _totalDamageTaken >= threshold;
+            return _damageAccumulator >= threshold;
         }
 
         /// <summary>
@@ -111,7 +111,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// </summary>
         public void Reset()
         {
-            _totalDamageTaken = 0f;
+            _damageAccumulator = 0f;
             _thresholdTriggered = false;
             _lastResetTime = (float)Main.GameUpdateCount / 60f;
         }
@@ -132,25 +132,28 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// <returns>伤害百分比（0.0-1.0+）</returns>
         public float GetDamagePercentage()
         {
-            if (_damageThreshold <= 0) return 0f;
-            return _totalDamageTaken / _damageThreshold;
+            if (_damageThreshold <= 0)
+                return 0f;
+            return _damageAccumulator / _damageThreshold;
         }
 
         /// <summary>
         /// 检查是否可以触发基于伤害的攻击
         /// </summary>
-        /// <param name="requiredDamage">所需的累计伤害</param>
-        /// <param name="resetAfterTrigger">触发后是否重置计数器</param>
+        /// <param name="threshold">触发所需的伤害阈值</param>
+        /// <param name="consumeDamage">是否消耗伤害值（从累积器中减去阈值）</param>
         /// <returns>是否可以触发</returns>
-        public bool CanTriggerDamageBasedAttack(float requiredDamage, bool resetAfterTrigger = true)
+        public bool CanTriggerDamageBasedAttack(float threshold, bool consumeDamage = true)
         {
-            bool canTrigger = _totalDamageTaken >= requiredDamage;
-            
-            if (canTrigger && resetAfterTrigger)
+            // 检查累积伤害是否达到阈值
+            bool canTrigger = _damageAccumulator >= threshold;
+
+            // 如果满足条件且需要消耗伤害，则从累积器中减去阈值的值
+            if (canTrigger && consumeDamage)
             {
-                Reset();
+                _damageAccumulator -= threshold;
             }
-            
+
             return canTrigger;
         }
         #endregion
@@ -174,12 +177,12 @@ namespace Luxcinder.Content.NPCs.Core.Components
             {
                 var aiController = enemyBase.GetComponent<BossAIControllerComponent>();
                 var blackboard = aiController?.Blackboard;
-                
+
                 if (blackboard != null)
                 {
                     // 更新受伤时间
                     blackboard.OnTakeDamage((float)Main.GameUpdateCount / 60f);
-                    
+
                     // 根据累计伤害设置愤怒等级
                     float damageRatio = GetDamagePercentage();
                     if (damageRatio > 0.5f)
