@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Core.Components;
+using Luxcinder.Core.DataStructures;
 using Terraria;
 
 namespace Luxcinder.Content.NPCs.Core.Components
@@ -150,7 +151,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// </summary>
         /// <param name="newPhaseId">新阶段ID</param>
         /// <param name="newPhase">新阶段数据</param>
-        private void OnPhaseChanged(int newPhaseId, Core.DataStructures.BossPhase newPhase)
+        private void OnPhaseChanged(int newPhaseId, BossPhase newPhase)
         {
             // 更新黑板的阶段信息
             if (Blackboard != null)
