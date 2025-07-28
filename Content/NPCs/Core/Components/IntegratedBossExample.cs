@@ -1,6 +1,4 @@
 using System;
-using Luxcinder.Content.NPCs.Core.BossBase;
-using Luxcinder.Content.NPCs.Core.Components;
 using Luxcinder.Core.AI.FSM;
 using Luxcinder.Core.BehaviorTree;
 using Luxcinder.Core.Components;

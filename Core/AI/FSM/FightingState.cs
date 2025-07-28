@@ -1,5 +1,5 @@
 using System;
-using Luxcinder.Content.NPCs.Core.Components;
+using Luxcinder.Content.NPCs;
 using Luxcinder.Core.Components;
 using Luxcinder.Core.DataStructures;
 using Terraria;
@@ -63,7 +63,7 @@ namespace Luxcinder.Core.AI.FSM
         {
             // 清除当前行为树
             _behaviorTree?.ClearBehavior();
-            
+
             // 清除组件引用
             _phaseManager = null;
             _behaviorTree = null;
@@ -115,7 +115,7 @@ namespace Luxcinder.Core.AI.FSM
                         _behaviorTree.SetBehavior(attackBehavior);
                         selectedAttack.StartExecution(currentTime);
                         _lastAttackTime = currentTime;
-                        
+
                         // 更新阶段的当前攻击
                         currentPhase.CurrentAttack = selectedAttack;
                     }
