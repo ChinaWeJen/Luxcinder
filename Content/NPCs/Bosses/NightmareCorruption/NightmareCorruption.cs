@@ -1,26 +1,30 @@
-/*
-// 暂时注释掉，等待迁移到新的Boss框架
-using System.Configuration;
+using Luxcinder.Content.NPCs.Core.BossBase;
+using Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks; // 新的using
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using Luxcinder.Core.DataStructures;
+using static Luxcinder.Core.BehaviorTree.NodeBuilder; // 用于Idle等行为
+using Luxcinder.Core.BehaviorTree;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 {
     [AutoloadBossHead]
-    public partial class NightmareCorruption_OLD : BossBase
+    public partial class NightmareCorruption : BossBase // 继承自 BossBase
     {
-        // 伤害阈值和召唤计数器
-        private int damageTaken = 0;
-        private int healthThreshold = 0;
+        // 移除所有旧的AI状态变量，如 damageTaken, healthThreshold
+        // 这些逻辑将被移入组件或新的事件系统中
+
+        public override void SetStaticDefaults()
+        {
+            // 如果有DisplayName或其他静态设置，放在这里
+        }
 
         public override void SetDefaults()
         {
-            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
+            // Music, NPC.width, NPC.height 等保持不变
             NPC.width = 242;
             NPC.height = 192;
             NPC.lifeMax = 13100;
@@ -34,171 +38,59 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             NPC.netAlways = true;
             NPC.aiStyle = -1;
 
-            // 注意：在实际项目中，应该在Mod.Load()中预加载这些SoundStyle资源
-            // 而不是在SetDefaults中创建新实例
-            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionHurt");
-            NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionDead");
-
-            Main.npcFrameCount[NPC.type] = 4;
-
-            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/FoulAbyssEcho");
+            // 正确的资源加载方式（假设已在Mod.Load中加载）
+            // NPC.HitSound = YourMod.NightmareCorruptionHurtSound;
+            // NPC.DeathSound = YourMod.NightmareCorruptionDeadSound;
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
         }
 
         protected override void InitializePhases()
         {
-            // 出生阶段 (Phase 0)
-            var spawnPhase = new BossPhase(0, "Spawn Phase");
-            spawnPhase.DefaultBehavior = () => CreateSpawnBehavior();
-            spawnPhase.TransitionCondition = (npc) => 1; // 自动转换到阶段1
-            spawnPhase.MinDurationSeconds = 3f; // 最少持续3秒
+            // 阶段 0: 出生
+            var spawnPhase = new BossPhase(0, "Spawn");
+            spawnPhase.DefaultBehavior = () => Sequence(
+                // 可以在这里定义出生行为树
+                WaitSeconds(3f)
+            );
+            spawnPhase.TransitionCondition = (npc) => 1; // 自动转换
             Phases.Add(spawnPhase);
-
-            // 第一阶段 (Phase 1)
+            // 阶段 1
             var phase1 = new BossPhase(1, "Phase 1");
-            phase1.DefaultBehavior = () => CreateIdleBehavior();
-            phase1.TransitionCondition = (npc) => npc.life <= npc.lifeMax * 0.5f ? 2 : -1;
             phase1.SelectionStrategy = AttackSelectionStrategy.WeightedRandom;
-
-            // 添加第一阶段的攻击模式
+            phase1.TransitionCondition = (npc) => npc.life <= npc.lifeMax * 0.5f ? 2 : -1;
             phase1.AddAttacks(
-                AttackPattern.CreateWeighted("shoot_toward_player", () => ShootTowardPlayer(), 2.0f, 2f),
-                AttackPattern.CreateWeighted("rush_with_buildup", () => RushTowardsWithBuildUp(), 1.5f, 4f),
-                AttackPattern.CreateWeighted("spiral_attack", () => SpiralAttack(), 1.0f, 3f)
+                new ShootTowardPlayerAttack()
+            // new RushTowardsWithBuildUpAttack(), // 未来添加
+            // new SpiralAttack()                  // 未来添加
             );
             Phases.Add(phase1);
 
-            // 第二阶段 (Phase 2)
+            // 阶段 2
             var phase2 = new BossPhase(2, "Phase 2");
-            phase2.DefaultBehavior = () => CreatePhase2IdleBehavior();
-            phase2.TransitionCondition = (npc) => -1; // 不转换，直到死亡
             phase2.SelectionStrategy = AttackSelectionStrategy.WeightedRandom;
             phase2.OnEnterPhase = (npc) =>
             {
-                // 进入二阶段时的特殊设置
-                string message = Language.GetTextValue("Mods.Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Dialogue.Phase2");
-                Main.NewText(message, Color.Purple);
-                npc.noGravity = false; // 二阶段受重力影响
-                npc.noTileCollide = false; // 二阶段有碰撞
+                Main.NewText("Phase 2 Entered!", Color.Purple);
+                npc.noGravity = false;
+                npc.noTileCollide = false;
             };
-
-            // 添加第二阶段的攻击模式
-            phase2.AddAttacks(
-                AttackPattern.CreateWeighted("enhanced_shoot", () => EnhancedShootTowardPlayer(), 2.5f, 1.5f),
-                AttackPattern.CreateWeighted("ground_slam", () => GroundSlamAttack(), 2.0f, 5f),
-                AttackPattern.CreateWeighted("corruption_wave", () => CorruptionWaveAttack(), 1.5f, 6f)
-            );
+            // phase2.AddAttacks(...) // 未来添加
             Phases.Add(phase2);
         }
 
 
-        public override void CustomAI()
-        {
-            if (NPC.life <= 1 && !NPC.dontTakeDamage)
-            {
-                NPC.dontTakeDamage = true;
-                HandleDeathAnimation();
-                return;
-            }
+        // 移除旧的AI()方法，所有逻辑现在由BossBase驱动
 
-            // 调用基类CustomAI（包含状态机更新）
-            base.CustomAI();
-        }
+        // 移除 OnHitBy... 方法中的旧逻辑，这些方法在基类中是密封的
+        // 未来可以通过组件系统或事件系统来处理受击逻辑
 
-        public override void ActivateBoss()
-        {
-            NPC.Center = TargetPlayer.position + new Vector2(0, -200);
-            base.ActivateBoss();
-        }
+        // 移除 CheckGraspOfTranceTrigger 和 TriggerGraspOfTrance
+        // 这个逻辑未来会用一个 "HealthThresholdEventComponent" 来实现
 
-        // 这些方法现在通过组件系统处理
-        // 如果需要自定义逻辑，应该创建专门的组件来处理
+        // 移除 OnKill 重写，该方法在基类中是密封的
+        // 死亡逻辑将通过组件系统处理
 
-        private void CheckGraspOfTranceTrigger()
-        {
-            // 每损失10%生命值触发
-            int currentThreshold = NPC.lifeMax - NPC.life;
-            if (currentThreshold - healthThreshold >= NPC.lifeMax / 10)
-            {
-                healthThreshold = currentThreshold;
-                TriggerGraspOfTrance();
-            }
-        }
+        // 移除 HandleDeathAnimation，这个逻辑应该由一个DeathAnimationComponent处理
 
-        private void TriggerGraspOfTrance()
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            // 网络同步：使用确定性的随机数生成
-            var spawnRandom = new System.Random(NPC.whoAmI + (int)_gameTime);
-
-            for (int i = 0; i < 2; i++)
-            {  // 双召唤增强
-                Vector2 spawnPos = TargetPlayer.Center + new Vector2(
-                    spawnRandom.Next(-100, 100), 1000);
-
-                int npcID = NPC.NewNPC(NPC.GetSource_FromAI(),
-                    (int)spawnPos.X, (int)spawnPos.Y,
-                    ModContent.NPCType<GraspOfTrance>());
-
-                if (npcID < Main.maxNPCs)
-                {
-                    NPC graspNpc = Main.npc[npcID];
-                    graspNpc.ai[0] = TargetPlayer.whoAmI;
-                    graspNpc.ai[1] = NPC.whoAmI;
-                    graspNpc.netUpdate = true; // 确保网络同步
-                }
-            }
-        }
-
-        // OnKill方法现在通过组件系统处理
-        // 如果需要自定义死亡逻辑，应该创建专门的组件来处理
-
-        private void HandleDeathAnimation()
-        {
-            // 死亡动画逻辑
-            if (NPC.position.Y < Main.worldSurface * 16)
-            {
-                // 自由落体至地面
-                NPC.velocity.Y += 0.5f;
-                if (NPC.collideY)
-                {
-                    // 触发爆炸效果
-                    for (int i = 0; i < 20; i++)
-                    {
-                        Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Corruption,
-                            Main.rand.NextFloat(-5, 5), Main.rand.NextFloat(-5, 5), 0, default, 3f);
-                    }
-
-                    // 播放死亡音效
-                    if (Main.netMode != NetmodeID.Server)
-                    {
-                        SoundEngine.PlaySound(SoundID.NPCDeath1, NPC.Center);
-                    }
-
-                    // 生成尸体
-                    if (Main.netMode != NetmodeID.MultiplayerClient)
-                    {
-                        NPC.NewNPC(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y,
-                            ModContent.NPCType<NightmareCorruptionCorpse>());
-                    }
-                }
-            }
-            else
-            {
-                // 虚影抖动
-                NPC.position.X += Main.rand.NextFloat(-5, 5);
-                NPC.position.Y += Main.rand.NextFloat(-5, 5);
-
-                // 明度降低
-                NPC.alpha += 5;
-                if (NPC.alpha >= 255)
-                {
-                    // 本体消失
-                    NPC.active = false;
-                }
-            }
-        }
     }
 }
-*/
