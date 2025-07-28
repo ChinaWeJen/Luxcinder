@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks;
 using Luxcinder.Content.NPCs.Core;
 using Luxcinder.Content.NPCs.Core.Components;
 using Luxcinder.Core.AI.FSM;
@@ -22,6 +23,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         private BehaviorTreeComponent _behaviorTree;
         private AnimationComponent _animation;
         private BossAIControllerComponent _aiController;
+        private DamageTrackingComponent _damageTracker;
         #endregion
 
         #region tModLoader生命周期
@@ -65,8 +67,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             _phaseManager = AddComponent<PhaseManagerComponent>();
             _behaviorTree = AddComponent<BehaviorTreeComponent>();
 
-            // 2. 添加动画组件（会自动响应黑板状态）
+            // 2. 添加动画和跟踪组件
             _animation = AddComponent<AnimationComponent>();
+            _damageTracker = AddComponent<DamageTrackingComponent>();
 
             // 3. 设置阶段数据
             SetupPhases();
@@ -105,11 +108,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 Main.NewText("The nightmare begins to stir...", Color.DarkRed);
             };
 
-            // TODO: 在后续任务中添加具体攻击模式
-            // phase1.AddAttacks(
-            //     CreateShadowBoltAttack(),
-            //     CreateCorruptionWaveAttack()
-            // );
+            // 添加第一阶段攻击模式
+            phase1.AddAttacks(
+                HoverAndShoot.Create(NPC),
+                Dash.Create(NPC)
+            );
             _phaseManager.RegisterPhase(phase1);
 
             // 阶段 2: 第二战斗阶段 "Writhing Chaos"

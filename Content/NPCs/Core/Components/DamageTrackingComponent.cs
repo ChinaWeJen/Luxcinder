@@ -1,0 +1,195 @@
+using Luxcinder.Core.Components;
+using Terraria;
+
+namespace Luxcinder.Content.NPCs.Core.Components
+{
+    /// <summary>
+    /// 伤害跟踪组件 - 用于跟踪Boss受到的累计伤害，支持基于伤害的攻击触发条件
+    /// </summary>
+    public class DamageTrackingComponent : ComponentBase
+    {
+        #region 私有字段
+        private float _totalDamageTaken = 0f;
+        private float _damageThreshold = 300f;
+        private bool _thresholdTriggered = false;
+        private float _lastResetTime = 0f;
+        #endregion
+
+        #region 公共属性
+        /// <summary>
+        /// 累计受到的伤害
+        /// </summary>
+        public float TotalDamageTaken => _totalDamageTaken;
+
+        /// <summary>
+        /// 伤害阈值
+        /// </summary>
+        public float DamageThreshold 
+        { 
+            get => _damageThreshold;
+            set => _damageThreshold = value;
+        }
+
+        /// <summary>
+        /// 是否已触发阈值
+        /// </summary>
+        public bool IsThresholdTriggered => _thresholdTriggered;
+
+        /// <summary>
+        /// 上次重置时间
+        /// </summary>
+        public float LastResetTime => _lastResetTime;
+        #endregion
+
+        #region 组件生命周期
+        /// <summary>
+        /// 初始化组件
+        /// </summary>
+        /// <param name="npc">要附加到的NPC</param>
+        public override void Initialize(NPC npc)
+        {
+            base.Initialize(npc);
+            Reset();
+        }
+
+        /// <summary>
+        /// 当被物品击中时调用
+        /// </summary>
+        /// <param name="player">攻击的玩家</param>
+        /// <param name="item">使用的物品</param>
+        /// <param name="hit">击中信息</param>
+        /// <param name="damageDone">造成的伤害</param>
+        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        {
+            RecordDamage(damageDone);
+        }
+
+        /// <summary>
+        /// 当被弹幕击中时调用
+        /// </summary>
+        /// <param name="projectile">攻击的弹幕</param>
+        /// <param name="hit">击中信息</param>
+        /// <param name="damageDone">造成的伤害</param>
+        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            RecordDamage(damageDone);
+        }
+        #endregion
+
+        #region 公共方法
+        /// <summary>
+        /// 记录受到的伤害
+        /// </summary>
+        /// <param name="damage">伤害值</param>
+        public void RecordDamage(int damage)
+        {
+            _totalDamageTaken += damage;
+
+            // 检查是否达到阈值
+            if (!_thresholdTriggered && _totalDamageTaken >= _damageThreshold)
+            {
+                _thresholdTriggered = true;
+                OnThresholdReached();
+            }
+
+            // 更新黑板状态
+            UpdateBlackboard();
+        }
+
+        /// <summary>
+        /// 检查是否达到指定的伤害阈值
+        /// </summary>
+        /// <param name="threshold">伤害阈值</param>
+        /// <returns>是否达到阈值</returns>
+        public bool HasReachedThreshold(float threshold)
+        {
+            return _totalDamageTaken >= threshold;
+        }
+
+        /// <summary>
+        /// 重置伤害计数器
+        /// </summary>
+        public void Reset()
+        {
+            _totalDamageTaken = 0f;
+            _thresholdTriggered = false;
+            _lastResetTime = (float)Main.GameUpdateCount / 60f;
+        }
+
+        /// <summary>
+        /// 设置新的伤害阈值并重置计数器
+        /// </summary>
+        /// <param name="newThreshold">新的伤害阈值</param>
+        public void SetThreshold(float newThreshold)
+        {
+            _damageThreshold = newThreshold;
+            Reset();
+        }
+
+        /// <summary>
+        /// 获取伤害百分比（相对于阈值）
+        /// </summary>
+        /// <returns>伤害百分比（0.0-1.0+）</returns>
+        public float GetDamagePercentage()
+        {
+            if (_damageThreshold <= 0) return 0f;
+            return _totalDamageTaken / _damageThreshold;
+        }
+
+        /// <summary>
+        /// 检查是否可以触发基于伤害的攻击
+        /// </summary>
+        /// <param name="requiredDamage">所需的累计伤害</param>
+        /// <param name="resetAfterTrigger">触发后是否重置计数器</param>
+        /// <returns>是否可以触发</returns>
+        public bool CanTriggerDamageBasedAttack(float requiredDamage, bool resetAfterTrigger = true)
+        {
+            bool canTrigger = _totalDamageTaken >= requiredDamage;
+            
+            if (canTrigger && resetAfterTrigger)
+            {
+                Reset();
+            }
+            
+            return canTrigger;
+        }
+        #endregion
+
+        #region 私有方法
+        /// <summary>
+        /// 当达到伤害阈值时调用
+        /// </summary>
+        private void OnThresholdReached()
+        {
+            // 可以在这里添加特殊效果，比如播放音效、显示特效等
+            // 目前只是标记状态
+        }
+
+        /// <summary>
+        /// 更新黑板状态
+        /// </summary>
+        private void UpdateBlackboard()
+        {
+            if (NPC?.ModNPC is EnemyBase enemyBase)
+            {
+                var aiController = enemyBase.GetComponent<BossAIControllerComponent>();
+                var blackboard = aiController?.Blackboard;
+                
+                if (blackboard != null)
+                {
+                    // 更新受伤时间
+                    blackboard.OnTakeDamage((float)Main.GameUpdateCount / 60f);
+                    
+                    // 根据累计伤害设置愤怒等级
+                    float damageRatio = GetDamagePercentage();
+                    if (damageRatio > 0.5f)
+                    {
+                        blackboard.ShowAngerEffects = true;
+                        blackboard.BerserkLevel = Math.Max(blackboard.BerserkLevel, damageRatio * 0.3f);
+                    }
+                }
+            }
+        }
+        #endregion
+    }
+}
