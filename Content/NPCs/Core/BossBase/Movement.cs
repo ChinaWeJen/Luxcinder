@@ -34,7 +34,9 @@ namespace Luxcinder.Content.NPCs
             {
                 float angle = (float)Main.gameTimeCache.TotalGameTime.TotalSeconds * speed;
                 Vector2 offset = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * radius;
-                _currentTargetPos = center() + offset;
+                // 通过BossBase实例的Movement属性访问组件
+                this.Movement.SetTarget(center() + offset);
+                return NodeState.Success;
             });
         }
 
@@ -113,9 +115,10 @@ namespace Luxcinder.Content.NPCs
         {
             return Do(() =>
             {
-                _currentTargetPos = target();
-                // Main.NewText($"TickMoveTo:{_currentTargetPos}");
-                _movementController.SetConstants(f, z, r);
+                // 通过BossBase实例的Movement属性访问组件
+                this.Movement.SetTarget(target());
+                this.Movement.SetDynamics(f, z, r);
+                // Main.NewText($"TickMoveTo:{target()}");
                 return NodeState.Success;
             });
         }
@@ -132,16 +135,18 @@ namespace Luxcinder.Content.NPCs
                     Once(
                         () =>
                         {
-                            _currentTargetPos = target();
-                            _movementController.SetConstants(f, z, r);
-                            // Main.NewText($"GetTarget:{_currentTargetPos}");
+                            // 通过BossBase实例的Movement属性访问组件
+                            this.Movement.SetTarget(target());
+                            this.Movement.SetDynamics(f, z, r);
+                            // Main.NewText($"GetTarget:{target()}");
                         }
                     ),
                     Do(() =>
                     {
-                        if (stopDistance > (_currentTargetPos - NPC.Center).Length())
+                        // 使用MovementComponent的API检查是否到达目标
+                        if (this.Movement.IsAtTarget(stopDistance))
                         {
-                            // Main.NewText($"Approach: {_currentTargetPos}");
+                            // Main.NewText($"Approach: {this.Movement.CurrentTargetPos}");
                             return NodeState.Success;
                         }
                         return NodeState.Running;

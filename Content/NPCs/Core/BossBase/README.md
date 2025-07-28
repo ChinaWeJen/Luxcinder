@@ -5,7 +5,7 @@
 ## 文件结构
 
 - **BossBase.cs**: 主要的 Boss 基类实现
-- **Movement.cs**: Boss 移动相关的行为树节点（partial class）- **待重构**
+- **Movement.cs**: Boss 移动相关的行为树节点（partial class）- **✅ 已重构**
 - **Summon.cs**: Boss 召唤相关的行为树节点（partial class）
 
 ## 重构状态
@@ -26,15 +26,20 @@
 - 移动逻辑完全封装在 MovementComponent 中，实现了关注点分离
 - 为未来添加更多组件（如 AnimationComponent, HealthComponent 等）奠定了基础
 
-### ⚠️ 待修复 - Movement.cs 适配
+### ✅ 已完成 - Movement.cs 组件适配
 
-**状态**: Movement.cs 文件仍在使用已删除的字段，需要在下一步中适配到新的组件系统。
+**重构日期**: 2025-07-28
 
-**编译错误**:
-- `_currentTargetPos` 不存在
-- `_movementController` 不存在
+**重构内容**:
+1. **修复 TickMoveTo 方法**: 将直接访问 `_currentTargetPos` 和 `_movementController` 替换为通过 `this.Movement` 组件的API调用
+2. **修复 OnceMoveTo 方法**: 使用 `this.Movement.IsAtTarget()` 替换距离检查逻辑
+3. **修复 OrbitAround 方法**: 使用 `this.Movement.SetTarget()` 设置环绕目标位置
+4. **验证编译成功**: 项目现在可以正常编译，没有任何错误
 
-这些错误将在第四步中通过重构 Movement.cs 来修复，使其使用 MovementComponent 的 API。
+**架构改进**:
+- 所有移动行为节点现在通过组件API工作，实现了完全的解耦
+- 从"我就是移动控制器"成功转变为"我命令我的移动组件去移动"
+- 高级移动预设（Approach, Chase, OrbitAround 等）自动适配新的组件化API
 
 ## 核心功能
 
