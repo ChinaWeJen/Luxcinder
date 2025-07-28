@@ -181,6 +181,41 @@ if (stateMachine.IsInState<IdleState>())
 }
 ```
 
+#### BossAIControllerComponent.cs
+Boss AI控制器组件，作为Boss AI的中央神经系统，协调其他AI相关组件。
+
+**主要功能：**
+- AI组件协调（统一管理状态机、阶段管理器、行为树等）
+- 组件依赖管理（自动获取和验证必需的组件引用）
+- 高级AI决策逻辑（跨组件的复杂交互处理）
+- AI状态监控（确保各组件正常运行）
+
+**核心API：**
+- `StateMachine`: 只读属性，获取状态机组件引用
+- 自动在 `Initialize()` 中获取其他AI组件的引用
+- 在 `AI()` 中协调各组件的工作（不直接驱动，而是协调）
+
+**使用示例：**
+```csharp
+// 在BossBase的InitializeComponents中
+public override void InitializeComponents()
+{
+    // 必须先添加依赖的组件
+    var stateMachine = AddComponent<StateMachineComponent>();
+    stateMachine.RegisterState(new IdleState());
+    stateMachine.SetInitialState<IdleState>();
+
+    // 然后添加控制器组件
+    var aiController = AddComponent<BossAIControllerComponent>();
+
+    // 控制器会自动获取状态机引用并进行协调
+}
+
+// 在其他地方访问AI控制器
+var aiController = GetComponent<BossAIControllerComponent>();
+var currentState = aiController.StateMachine.CurrentStateType;
+```
+
 ## 未来扩展
 
 计划中的其他组件：
