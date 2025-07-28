@@ -1,4 +1,4 @@
-﻿﻿using Terraria.ID;
+﻿using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 using Terraria;
@@ -20,7 +20,7 @@ namespace Luxcinder.Content.Items.Accessory
 			Item.useStyle = ItemUseStyleID.None;//饰品无法挥动
 			Item.useTurn = true;
 			Item.useAnimation = 15;
-			Item.rare = 4;
+			Item.rare = ItemRarityID.LightRed;
 			Item.useTime = 10;
 			Item.autoReuse = false;
 			Item.placeStyle = 0;
