@@ -387,6 +387,11 @@ Mods: {
 				DisplayName: Alloy Hammer Axe
 				Tooltip: ""
 			}
+
+			DeadStone: {
+				DisplayName: Dead Stone
+				Tooltip: ""
+			}
 		}
 
 		NPCs: {
@@ -420,6 +425,7 @@ Mods: {
 			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
 			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
 		}
 
 		Projectiles: {
@@ -444,6 +450,10 @@ Mods: {
 			HomingIceShard.DisplayName: Homing Ice Shard
 			IceDomain.DisplayName: Ice Domain
 			IceWall.DisplayName: Ice Wall
+			DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
+			DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
 		}
+
+		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 	}
 }

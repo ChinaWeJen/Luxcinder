@@ -1,9 +1,10 @@
-﻿﻿using Terraria;
+﻿using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.Audio;
 using System.Collections.Generic;
+using Luxcinder.Common;
 
 namespace Luxcinder.Content.Items.BOSSFallingObject
 {
@@ -46,46 +47,49 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
             return true;
         }
 
-        public override bool CanUseItem(Player player)
+		public override bool CanUseItem(Player player)
         {
             if (player.altFunctionUse == 2)
             {
-                if (!buffActive)
+				if(!player.GetModPlayer<LuxModPlayer>().xianji2) player.GetModPlayer<LuxModPlayer>().xianji2 = true;
+				//if(player.GetModPlayer<LuxModPlayer>().xianji2) player.GetModPlayer<LuxModPlayer>().xianji2 = false;
+
+				if (!buffActive)
                 {
-                    // 保存原始最大生命值
-                    originalMaxHP = player.statLifeMax2;
-
-                    // 永久减少30%最大生命值
-                    int newMaxHP = (int)(player.statLifeMax * 0.7f);
-                    player.statLifeMax -= newMaxHP;
-
-                    // 调整当前生命值，确保不超过新上限
-                    if (player.statLife > newMaxHP)
-                        player.statLife = newMaxHP;
-
-                    CombatText.NewText(player.getRect(), Color.Red, $"MAX HP -{originalMaxHP - newMaxHP}");
-
-                    buffActive = true;
-                    Item.damage = (int)(Item.damage * 1.5f);
-
-                    for (int i = 0; i < 15; i++)
-                    {
-                        Dust.NewDustDirect(
-                            Position: player.position,
-                            Width: player.width,
-                            Height: player.height,
-                            Type: DustID.LifeDrain,
-                            SpeedX: Main.rand.NextFloat(-3f, 3f),
-                            SpeedY: Main.rand.NextFloat(-3f, 3f),
-                            Alpha: 100,
-                            newColor: default,
-                            Scale: 1.5f
-                        );
-                    }
-
-                    SoundEngine.PlaySound(SoundID.Item104, player.position);
-                    Main.NewText("契约生效! 永久牺牲30%最大生命值,伤害提升50%", Color.Purple);
-                }
+					// 保存原始最大生命值
+					originalMaxHP = player.statLifeMax2;
+					
+					// 永久减少30%最大生命值
+					int newMaxHP = (int)(player.statLifeMax * 0.7f);
+					player.statLifeMax -= newMaxHP;
+					
+					// 调整当前生命值，确保不超过新上限
+					if (player.statLife > newMaxHP)
+					    player.statLife = newMaxHP;
+					
+					CombatText.NewText(player.getRect(), Color.Red, $"MAX HP -{originalMaxHP - newMaxHP}");
+					
+					buffActive = true;
+					Item.damage = (int)(Item.damage * 1.5f);
+					
+					for (int i = 0; i < 15; i++)
+					{
+					    Dust.NewDustDirect(
+					        Position: player.position,
+					        Width: player.width,
+					        Height: player.height,
+					        Type: DustID.LifeDrain,
+					        SpeedX: Main.rand.NextFloat(-3f, 3f),
+					        SpeedY: Main.rand.NextFloat(-3f, 3f),
+					        Alpha: 100,
+					        newColor: default,
+					        Scale: 1.5f
+					    );
+					}
+					
+					SoundEngine.PlaySound(SoundID.Item104, player.position);
+					Main.NewText("契约生效! 永久牺牲30%最大生命值,伤害提升50%", Color.Purple);
+				}
                 else
                 {
                     // 恢复原始最大生命值
