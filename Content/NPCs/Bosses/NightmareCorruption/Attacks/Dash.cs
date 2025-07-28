@@ -128,7 +128,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                 }),
 
                 // 等待移动到位
-                NodeBuilder.WaitSeconds(1f),
+                NodeBuilder.WaitUntil(() =>
+                {
+                    var enemyBase = npc.ModNPC as EnemyBase;
+                    var movement = enemyBase?.GetComponent<MovementComponent>();
+                    return movement?.IsAtTarget(50f) ?? false; // 50像素容差
+                }),
 
                 // 蓄力动画和特效
                 NodeBuilder.Parallel(
@@ -249,8 +254,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                         blackboard.IsRushing = true;
                         blackboard.IsCharging = false;
                         blackboard.ChargeProgress = 0f;
-                        // 记录冲刺开始时间
-                        blackboard.AttackStartTime = Main.GameUpdateCount / 60f;
+                        // 注意：不重复设置 AttackStartTime，保持计时逻辑的纯粹性
                     }
                     return NodeState.Success;
                 }),
