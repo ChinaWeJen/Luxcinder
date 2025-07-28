@@ -35,14 +35,14 @@ namespace Luxcinder.Core.Components
         public override void Initialize(NPC npc)
         {
             base.Initialize(npc);
-            
+
             // 初始化移动控制器，使用默认参数
             _movementController = new SecondOrderDynamics(
                 frequency: 2f,      // 调整频率（越高越灵敏）
                 dampingRatio: 0.7f, // 阻尼比（0.7-1.0防止振荡）
                 responseScale: 1f   // 响应幅度
             );
-            
+
             // 用NPC当前位置初始化
             _movementController.Init(npc.Center);
             _currentTargetPos = npc.Center;
@@ -61,13 +61,13 @@ namespace Luxcinder.Core.Components
 
             // 获取时间增量
             float deltaTime = (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds;
-            
+
             // 使用二阶系统更新位置
             Vector2 smoothedPos = _movementController.Update(deltaTime, _currentTargetPos);
-            
+
             // 计算速度
             _velocity = (smoothedPos - NPC.Center) / deltaTime;
-            
+
             // 应用新位置到NPC
             NPC.Center = smoothedPos;
         }
@@ -103,7 +103,7 @@ namespace Luxcinder.Core.Components
         {
             if (NPC == null)
                 return false;
-                
+
             return Vector2.Distance(NPC.Center, _currentTargetPos) <= tolerance;
         }
 
@@ -131,7 +131,7 @@ namespace Luxcinder.Core.Components
         {
             if (NPC == null)
                 return float.MaxValue;
-                
+
             return Vector2.Distance(NPC.Center, _currentTargetPos);
         }
 
@@ -143,7 +143,7 @@ namespace Luxcinder.Core.Components
         {
             if (NPC == null)
                 return Vector2.Zero;
-                
+
             Vector2 direction = _currentTargetPos - NPC.Center;
             return direction.Length() > 0 ? Vector2.Normalize(direction) : Vector2.Zero;
         }

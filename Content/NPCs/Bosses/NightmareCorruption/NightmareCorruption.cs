@@ -58,7 +58,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             base.AI(); // 执行行为树
 
             // 阶段切换：当血量低于50%时进入二阶段
-            if (NPC.life <= NPC.lifeMax * 0.5f && currentPhase != 2)
+            if (NPC.life <= NPC.lifeMax * 0.5f && PhaseManager.CurrentPhase != 2)
             {
                 ChangePhase(2);
 

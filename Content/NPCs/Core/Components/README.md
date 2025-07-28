@@ -82,9 +82,62 @@ Animation.ApplyShake(5f, 2f); // 强度5，持续2秒
 Animation.SetAnimationSpeed(2f); // 2倍速播放动画
 ```
 
+#### PhaseManagerComponent.cs
+阶段管理组件，完全封装Boss的阶段切换逻辑，使其与BossBase解耦。
+
+**主要功能：**
+- 阶段注册和管理（支持多个阶段的行为树）
+- 阶段切换逻辑（自动验证和状态更新）
+- 事件驱动的阶段通知系统
+- 阶段状态查询和重置
+
+**核心API：**
+- `RegisterPhaseBehavior(int phase, Node behavior)`: 注册阶段对应的行为树
+- `ChangePhase(int newPhase)`: 切换到指定阶段
+- `GetBehaviorForPhase(int phase)`: 获取指定阶段的行为树
+- `GetCurrentBehavior()`: 获取当前阶段的行为树
+- `CurrentPhase`: 只读属性，获取当前阶段索引
+- `OnPhaseChanged`: 阶段改变时触发的事件
+
+**使用示例：**
+```csharp
+// 注册阶段行为
+PhaseManager.RegisterPhaseBehavior(0, CreateSpawnBehavior());
+PhaseManager.RegisterPhaseBehavior(1, CreatePhase1Behavior());
+
+// 切换阶段
+PhaseManager.ChangePhase(1);
+```
+
+#### BehaviorTreeComponent.cs
+行为树组件，完全封装行为树的执行逻辑，使其与BossBase解耦。
+
+**主要功能：**
+- 行为树执行管理（每帧自动评估）
+- 行为树切换和重置
+- 行为树状态查询
+
+**核心API：**
+- `SetBehavior(Node behavior)`: 设置或切换当前要执行的行为树
+- `ClearBehavior()`: 清除当前行为树
+- `ResetBehavior()`: 重置当前行为树到初始状态
+- `RootNode`: 只读属性，获取当前根节点
+- `HasActiveBehavior`: 是否有活动的行为树
+
+**使用示例：**
+```csharp
+// 设置新的行为树
+BehaviorTree.SetBehavior(myBehaviorTree);
+
+// 检查是否有活动行为
+if (BehaviorTree.HasActiveBehavior)
+{
+    // 行为树会自动在Update中执行
+}
+```
+
 ## 未来扩展
 
 计划中的其他组件：
 - **HealthComponent**: 管理生命值和伤害处理
-- **AIComponent**: 处理AI行为和决策
 - **AudioComponent**: 管理音效播放

@@ -11,10 +11,6 @@ namespace Luxcinder.Content.NPCs
 {
     public abstract partial class BossBase : EnemyBase
     {
-        // 阶段管理
-        protected int currentPhase = 0;
-        protected Dictionary<int, Node> phaseBehaviors = new Dictionary<int, Node>();
-
         // Boss状态
         protected bool isActive = false;
         protected bool hasSummonedMinions = false;
@@ -22,12 +18,11 @@ namespace Luxcinder.Content.NPCs
         // 组件
         public MovementComponent Movement { get; private set; }
         public AnimationComponent Animation { get; private set; }
+        public PhaseManagerComponent PhaseManager { get; private set; }
+        public BehaviorTreeComponent BehaviorTree { get; private set; }
 
-        // 行为树
-        protected Node BehaviorTree;
-
-        // 创建行为树（子类boss行为在这里编写）
-        protected abstract void CreateBehaviorTree();
+        // 注册所有阶段的行为（子类boss行为在这里编写）
+        protected abstract void RegisterBehaviors();
 
         // 初始化组件
         public override void InitializeComponents()
@@ -35,19 +30,22 @@ namespace Luxcinder.Content.NPCs
             base.InitializeComponents(); // 确保调用基类的方法
             Movement = AddComponent<MovementComponent>();
             Animation = AddComponent<AnimationComponent>();
-            // ... 将来在这里添加其他组件
+            PhaseManager = AddComponent<PhaseManagerComponent>();
+            BehaviorTree = AddComponent<BehaviorTreeComponent>();
+
+            // 建立组件间通信：当阶段改变时，自动设置行为树的新根节点
+            PhaseManager.OnPhaseChanged += (newPhase) =>
+            {
+                var newBehavior = PhaseManager.GetBehaviorForPhase(newPhase);
+                BehaviorTree.SetBehavior(newBehavior);
+            };
         }
 
         // 切换Boss阶段
         public virtual void ChangePhase(int newPhase)
         {
-            if (phaseBehaviors.TryGetValue(newPhase, out Node newBehavior))
-            {
-                Main.NewText($"阶段切换: {currentPhase} -> {newPhase}");
-                currentPhase = newPhase;
-                BehaviorTree = newBehavior;
-                OnPhaseChanged();
-            }
+            PhaseManager?.ChangePhase(newPhase);
+            OnPhaseChanged();
         }
 
         // 阶段切换时的自定义逻辑
@@ -62,10 +60,8 @@ namespace Luxcinder.Content.NPCs
                 ActivateBoss();
             }
 
-            // 调用基类的AI方法，这会更新所有组件（包括MovementComponent）
+            // 调用基类的AI方法，这会更新所有组件（包括BehaviorTreeComponent）
             base.AI();
-
-            BehaviorTree?.Evaluate();
 
             HandleDespawn();
         }
@@ -80,8 +76,8 @@ namespace Luxcinder.Content.NPCs
             // 初始动画速度
             Animation?.SetAnimationSpeed(3.0f);
 
-            // 创造行为树
-            CreateBehaviorTree();
+            // 注册所有阶段的行为
+            RegisterBehaviors();
 
             // 出生阶段
             ChangePhase(0);

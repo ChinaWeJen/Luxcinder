@@ -60,6 +60,26 @@
 - 抖动效果与移动逻辑正确协作，避免相互覆盖
 - 组件间通过明确的接口进行通信（速度信息从 MovementComponent 传递给 AnimationComponent）
 
+### ✅ 已完成 - PhaseManager 和 BehaviorTree 组件提取
+
+**重构日期**: 2025-07-28
+
+**重构内容**:
+1. **创建 PhaseManagerComponent**: 将阶段管理逻辑完全提取到独立组件
+2. **创建 BehaviorTreeComponent**: 将行为树执行逻辑完全提取到独立组件
+3. **删除核心逻辑字段**: 移除 `currentPhase`, `phaseBehaviors`, `BehaviorTree` 字段
+4. **重构 InitializeComponents**: 添加新组件并建立组件间通信（事件驱动）
+5. **简化 ChangePhase 方法**: 直接委托给 PhaseManagerComponent
+6. **简化 AI 方法**: 移除 BehaviorTree.Evaluate() 调用，委托给组件系统
+7. **重命名抽象方法**: `CreateBehaviorTree` → `RegisterBehaviors`，更准确地反映职责
+8. **更新子类实现**: NightmareCorruptionBehavior 适配新的组件API
+
+**架构改进**:
+- BossBase 最终达到理想状态：纯粹的组件容器（从175行减少到113行，-62行，-35%）
+- 通过事件系统实现组件间低耦合通信（PhaseManager → BehaviorTreeComponent）
+- 所有核心逻辑完全封装在专门的组件中，实现完美的关注点分离
+- 声明式的组件组装，BossBase 只负责"组装"组件，不包含任何具体逻辑
+
 ## 核心功能
 
 ### 阶段管理
@@ -76,8 +96,10 @@ BossBase 提供了完整的阶段管理系统：
 ### 组件系统
 - **MovementComponent**: 处理所有移动相关逻辑
 - **AnimationComponent**: 处理所有视觉表现逻辑（帧动画、旋转、抖动）
+- **PhaseManagerComponent**: 处理阶段管理和切换逻辑
+- **BehaviorTreeComponent**: 处理行为树执行逻辑
 - 支持动态添加和管理多个组件
-- 组件间通过明确的接口进行通信
+- 组件间通过事件系统进行低耦合通信
 
 ### 生命周期管理
 - 自动激活和初始化
@@ -91,13 +113,13 @@ BossBase 提供了完整的阶段管理系统：
 ```csharp
 public class MyBoss : BossBase
 {
-    protected override void CreateBehaviorTree()
+    protected override void RegisterBehaviors()
     {
-        // 定义 Boss 的行为树
-        phaseBehaviors[0] = Sequence(
+        // 注册出生阶段行为
+        PhaseManager.RegisterPhaseBehavior(0, Sequence(
             // 使用 Movement 组件进行移动
             Do(() => {
-                Movement.SetTarget(TargetPlayer.Center);
+                Movement.SetTarget(TargetPlayer.Center + new Vector2(0, -200));
                 Movement.SetDynamics(1.5f, 0.95f, -0.5f);
                 return NodeState.Success;
             }),
@@ -106,8 +128,18 @@ public class MyBoss : BossBase
                 Animation.ApplyShake(3f, 1f); // 抖动效果
                 Animation.SetAnimationSpeed(2f); // 加速动画
                 return NodeState.Success;
+            }),
+            // 切换到第一阶段
+            Once(() => {
+                ChangePhase(1);
+                return NodeState.Success;
             })
-        );
+        ));
+
+        // 注册第一阶段行为
+        PhaseManager.RegisterPhaseBehavior(1, Sequence(
+            // 第一阶段的具体行为...
+        ));
     }
 }
 ```

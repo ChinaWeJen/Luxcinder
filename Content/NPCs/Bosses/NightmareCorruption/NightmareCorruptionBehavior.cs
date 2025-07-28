@@ -12,18 +12,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 {
     public partial class NightmareCorruption : BossBase
     {
-        protected override void CreateBehaviorTree()
+        protected override void RegisterBehaviors()
         {
-            phaseBehaviors.Clear();
+            PhaseManager.ClearPhaseBehaviors();
 
             // 出生阶段行为树
-            phaseBehaviors[0] = CreateSpawnBehavior();
+            PhaseManager.RegisterPhaseBehavior(0, CreateSpawnBehavior());
 
             // 一阶段行为树
-            phaseBehaviors[1] = CreatePhase1Behavior();
+            PhaseManager.RegisterPhaseBehavior(1, CreatePhase1Behavior());
 
             // 二阶段行为树
-            phaseBehaviors[2] = CreatePhase2Behavior();
+            PhaseManager.RegisterPhaseBehavior(2, CreatePhase2Behavior());
         }
 
         private Node CreateSpawnBehavior()
