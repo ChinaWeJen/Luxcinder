@@ -30,8 +30,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                     var enemyBase = targetNpc.ModNPC as EnemyBase;
                     var damageTracker = enemyBase?.GetComponent<DamageTrackingComponent>();
 
-                    // 条件：累计损失25%生命值时可以触发
-                    if (damageTracker != null && damageTracker.CanTriggerHealthLossBasedAttack(0.25f))
+                    // 条件：累计损失25%生命值时可以触发（一次性）
+                    if (damageTracker != null && damageTracker.CanTriggerOneTimeHealthLossAttack(0.25f))
                     {
                         return true;
                     }
@@ -144,7 +144,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                     // 如果下方1000像素处没有地面，则寻找最近的地面
                     int tileX = (int)(summonPosition.X / 16);
                     int tileY = (int)(summonPosition.Y / 16);
-                    
+
                     // 向下搜索地面
                     for (int y = tileY; y < Main.maxTilesY - 10; y++)
                     {
@@ -172,11 +172,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                         summonedNPC.lifeMax = (int)(summonedNPC.lifeMax * 1.5f); // 增强生命值
                         summonedNPC.life = summonedNPC.lifeMax;
                         summonedNPC.damage = (int)(summonedNPC.damage * 1.2f); // 增强伤害
-                        
+
                         // 设置AI参数，让召唤物知道它的Boss和目标
                         summonedNPC.ai[0] = npc.whoAmI; // Boss的索引
                         summonedNPC.ai[1] = player.whoAmI; // 目标玩家的索引
-                        
+
                         summonedNPC.netUpdate = true;
                     }
 

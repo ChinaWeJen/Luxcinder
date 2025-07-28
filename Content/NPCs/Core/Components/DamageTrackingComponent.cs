@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Luxcinder.Core.Components;
 using Terraria;
 
@@ -13,6 +14,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
         private float _damageThreshold = 300f;
         private bool _thresholdTriggered = false;
         private float _lastResetTime = 0f;
+        private readonly HashSet<float> _triggeredHealthLossThresholds = new HashSet<float>();
         #endregion
 
         #region 公共属性
@@ -114,6 +116,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
             _damageAccumulator = 0f;
             _thresholdTriggered = false;
             _lastResetTime = (float)Main.GameUpdateCount / 60f;
+            _triggeredHealthLossThresholds.Clear(); // 清理已触发的生命值损失阈值
         }
 
         /// <summary>
@@ -182,7 +185,31 @@ namespace Luxcinder.Content.NPCs.Core.Components
         }
 
         /// <summary>
-        /// 检查是否可以触发基于生命值损失的攻击
+        /// 检查是否可以触发基于生命值损失的攻击（一次性触发）
+        /// </summary>
+        /// <param name="lossPercentage">触发所需的生命值损失百分比（0.0-1.0）</param>
+        /// <returns>是否可以触发</returns>
+        public bool CanTriggerOneTimeHealthLossAttack(float lossPercentage)
+        {
+            // 首先检查是否已经触发过这个阈值
+            if (_triggeredHealthLossThresholds.Contains(lossPercentage))
+            {
+                return false;
+            }
+
+            // 检查是否达到生命值损失阈值
+            if (GetHealthLossPercentage() >= lossPercentage)
+            {
+                // 标记这个阈值已经触发，防止重复触发
+                _triggeredHealthLossThresholds.Add(lossPercentage);
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 检查是否可以触发基于生命值损失的攻击（可重复触发）
         /// </summary>
         /// <param name="lossPercentage">触发所需的生命值损失百分比（0.0-1.0）</param>
         /// <returns>是否可以触发</returns>
