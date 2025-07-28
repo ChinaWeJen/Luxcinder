@@ -45,13 +45,16 @@ namespace Luxcinder.Content.NPCs.Core.Components
             _phaseManager = AddComponent<PhaseManagerComponent>();
             _behaviorTree = AddComponent<BehaviorTreeComponent>();
 
-            // 2. 设置阶段数据
+            // 2. 添加动画组件（会自动响应黑板状态）
+            AddComponent<AnimationComponent>();
+
+            // 3. 设置阶段数据
             SetupPhases();
 
-            // 3. 设置状态机
+            // 4. 设置状态机
             SetupStateMachine();
 
-            // 4. 添加AI控制器（必须最后添加，因为它需要获取其他组件的引用）
+            // 5. 添加AI控制器（必须最后添加，因为它需要获取其他组件的引用）
             _aiController = AddComponent<BossAIControllerComponent>();
         }
 
@@ -160,36 +163,95 @@ namespace Luxcinder.Content.NPCs.Core.Components
 
         private Node CreateShootBehavior()
         {
-            return new ActionNode(() =>
-            {
-                if (TargetPlayer != null && Main.netMode != NetmodeID.MultiplayerClient)
+            return new SequenceNode(
+                // 1. 开始施法，更新黑板状态
+                new ActionNode(() =>
                 {
-                    Vector2 direction = (TargetPlayer.Center - NPC.Center).SafeNormalize(Vector2.Zero);
-                    Projectile.NewProjectile(
-                        NPC.GetSource_FromAI(),
-                        NPC.Center,
-                        direction * 8f,
-                        ProjectileID.EyeLaser,
-                        NPC.damage / 3,
-                        0f,
-                        Main.myPlayer
-                    );
-                }
-                return NodeState.Success;
-            });
+                    var blackboard = _aiController?.Blackboard;
+                    if (blackboard != null && TargetPlayer != null)
+                    {
+                        blackboard.IsCasting = true;
+                        blackboard.SetAimTarget(NPC.Center, TargetPlayer.Center);
+                    }
+                    return NodeState.Success;
+                }),
+
+                // 2. 施法准备时间
+                new WaitFramesNode(20), // 0.33秒准备时间
+
+                // 3. 发射弹幕
+                new ActionNode(() =>
+                {
+                    if (TargetPlayer != null && Main.netMode != NetmodeID.MultiplayerClient)
+                    {
+                        Vector2 direction = (TargetPlayer.Center - NPC.Center).SafeNormalize(Vector2.Zero);
+                        Projectile.NewProjectile(
+                            NPC.GetSource_FromAI(),
+                            NPC.Center,
+                            direction * 8f,
+                            ProjectileID.EyeLaser,
+                            NPC.damage / 3,
+                            0f,
+                            Main.myPlayer
+                        );
+                    }
+                    return NodeState.Success;
+                }),
+
+                // 4. 结束施法
+                new ActionNode(() =>
+                {
+                    var blackboard = _aiController?.Blackboard;
+                    if (blackboard != null)
+                    {
+                        blackboard.IsCasting = false;
+                    }
+                    return NodeState.Success;
+                })
+            );
         }
 
         private Node CreateRushBehavior()
         {
-            return new ActionNode(() =>
-            {
-                if (TargetPlayer != null)
+            return new SequenceNode(
+                // 1. 开始冲刺，更新黑板状态
+                new ActionNode(() =>
                 {
-                    Vector2 direction = (TargetPlayer.Center - NPC.Center).SafeNormalize(Vector2.Zero);
-                    NPC.velocity = direction * 6f;
-                }
-                return NodeState.Success;
-            });
+                    var blackboard = _aiController?.Blackboard;
+                    if (blackboard != null && TargetPlayer != null)
+                    {
+                        blackboard.IsRushing = true;
+                        blackboard.SetAimTarget(NPC.Center, TargetPlayer.Center);
+                    }
+                    return NodeState.Success;
+                }),
+
+                // 2. 执行冲刺移动
+                new ActionNode(() =>
+                {
+                    if (TargetPlayer != null)
+                    {
+                        Vector2 direction = (TargetPlayer.Center - NPC.Center).SafeNormalize(Vector2.Zero);
+                        NPC.velocity = direction * 8f; // 提高冲刺速度
+                    }
+                    return NodeState.Success;
+                }),
+
+                // 3. 等待一段时间
+                new WaitFramesNode(30), // 0.5秒
+
+                // 4. 结束冲刺，清理黑板状态
+                new ActionNode(() =>
+                {
+                    var blackboard = _aiController?.Blackboard;
+                    if (blackboard != null)
+                    {
+                        blackboard.IsRushing = false;
+                    }
+                    NPC.velocity *= 0.3f; // 减速
+                    return NodeState.Success;
+                })
+            );
         }
 
         private Node CreateSpiralBehavior()

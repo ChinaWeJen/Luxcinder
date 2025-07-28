@@ -287,8 +287,83 @@ StateMachine -> FightingState -> PhaseManager -> AttackPattern -> BehaviorTree
   状态驱动      战斗逻辑核心      阶段管理      攻击选择      行为执行
 ```
 
+#### BossBlackboard.cs (新增)
+Boss黑板 - 用于存储所有Boss共享状态的数据容器，实现组件间的解耦通信。
+
+**主要功能：**
+- 攻击状态管理（蓄力、冲刺、施法、无敌等）
+- 状态强度跟踪（狂暴等级、蓄力进度、生命值百分比）
+- 方向和目标信息（瞄准方向、目标位置、移动速度）
+- 阶段信息管理（当前阶段、攻击模式、转换进度）
+- 视觉效果控制（愤怒特效、受伤特效、颜色调制）
+
+**核心属性：**
+- `IsCharging/IsRushing/IsCasting`: 攻击状态标志
+- `BerserkLevel/ChargeProgress/HealthPercentage`: 状态强度
+- `AimDirection/TargetPosition/MovementVelocity`: 方向和移动信息
+- `CurrentPhase/CurrentAttackId`: 阶段和攻击信息
+- `ShowAngerEffects/ShowDamageEffects`: 视觉效果控制
+
+**使用示例：**
+```csharp
+// 在攻击行为树中设置状态
+var blackboard = GetComponent<BossAIControllerComponent>().Blackboard;
+blackboard.IsCharging = true;
+blackboard.ChargeProgress = 0.5f;
+blackboard.AimDirection = (player.Center - npc.Center).SafeNormalize();
+```
+
+#### AnimationComponent.cs (已增强)
+动画组件现在支持响应黑板状态，实现AI驱动的视觉效果。
+
+**新增功能：**
+- 黑板状态响应（自动获取BossAIControllerComponent引用）
+- 状态驱动的视觉效果（蓄力抖动、冲刺特效、愤怒动画等）
+- 智能动画速度调整（根据狂暴等级和攻击状态）
+- 自动方向跟踪（根据瞄准方向调整NPC旋转）
+
+**黑板响应逻辑：**
+- `IsCharging`: 蓄力抖动 + 动画加速
+- `IsRushing`: 强烈抖动 + 高速动画
+- `IsCasting`: 轻微抖动效果
+- `BerserkLevel`: 动画速度倍数调整
+- `ShowAngerEffects`: 持续愤怒抖动
+- `AimDirection`: 平滑旋转跟踪
+
+**使用示例：**
+```csharp
+// AnimationComponent会自动响应黑板状态
+// 无需手动调用，只需确保BossAIControllerComponent存在
+var animation = AddComponent<AnimationComponent>();
+// 当AI设置blackboard.IsCharging = true时，动画会自动响应
+```
+
+## 状态共享与动画协调机制
+
+### 单向数据流架构
+
+```
+AI组件 -> BossBlackboard -> AnimationComponent
+   ↓           ↓                ↓
+攻击逻辑    状态存储         视觉响应
+```
+
+### 协调流程
+
+1. **AI组件**（如AttackPattern中的行为树节点）修改黑板状态
+2. **BossAIControllerComponent**每帧更新黑板的基础信息
+3. **AnimationComponent**读取黑板状态并执行相应的视觉逻辑
+4. **其他组件**也可以读取黑板状态来协调行为
+
+### 优势
+
+- **解耦设计**: AI逻辑和视觉效果完全分离
+- **标准化通信**: 统一的状态共享机制
+- **易于扩展**: 新的状态和响应逻辑可以轻松添加
+- **调试友好**: 黑板状态可以直接观察和调试
+
 ## 未来扩展
 
 计划中的其他组件：
 - **HealthComponent**: 管理生命值和伤害处理
-- **AudioComponent**: 管理音效播放
+- **AudioComponent**: 管理音效播放（也可以响应黑板状态）

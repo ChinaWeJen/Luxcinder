@@ -1,3 +1,5 @@
+using Luxcinder.Content.NPCs;
+using Luxcinder.Content.NPCs.Core.Components;
 using Luxcinder.Core.Components;
 using Microsoft.Xna.Framework;
 using System;
@@ -15,6 +17,7 @@ namespace Luxcinder.Core.Components
         private Vector2 _shakeOffset = Vector2.Zero;
         private float _currentShakeDuration = 0f; // 当前抖动持续时间
         private float _currentShakeIntensity = 0f; // 当前抖动强度
+        private BossAIControllerComponent _bossAIController; // AI控制器引用
         #endregion
 
         #region 公共属性
@@ -29,14 +32,35 @@ namespace Luxcinder.Core.Components
         public Vector2 ShakeOffset => _shakeOffset;
         #endregion
 
+        #region 初始化
+        /// <summary>
+        /// 初始化组件，获取AI控制器引用
+        /// </summary>
+        /// <param name="npc">要附加到的NPC</param>
+        public override void Initialize(NPC npc)
+        {
+            base.Initialize(npc);
+
+            // 获取AI控制器引用（可选）
+            var enemyBase = npc.ModNPC as EnemyBase;
+            if (enemyBase != null)
+            {
+                _bossAIController = enemyBase.GetComponent<BossAIControllerComponent>();
+            }
+        }
+        #endregion
+
         #region 核心更新逻辑
         /// <summary>
-        /// 每帧更新动画逻辑，主要处理抖动效果
+        /// 每帧更新动画逻辑，主要处理抖动效果和黑板响应
         /// </summary>
         public override void AI()
         {
             if (NPC == null)
                 return;
+
+            // 响应黑板状态
+            RespondToBlackboard();
 
             // 更新动画速度倍数（从激活时的高速逐渐降回正常）
             UpdateAnimationSpeed();
@@ -76,6 +100,80 @@ namespace Luxcinder.Core.Components
         #endregion
 
         #region 私有方法
+        /// <summary>
+        /// 响应黑板状态，更新视觉效果
+        /// </summary>
+        private void RespondToBlackboard()
+        {
+            var blackboard = _bossAIController?.Blackboard;
+            if (blackboard == null)
+                return;
+
+            // 响应蓄力状态
+            if (blackboard.IsCharging)
+            {
+                // 蓄力时的视觉效果
+                ApplyShake(intensity: 2f * blackboard.ChargeProgress, durationInSeconds: 0.1f);
+
+                // 根据蓄力进度调整动画速度
+                SetAnimationSpeed(1f + blackboard.ChargeProgress * 2f);
+            }
+
+            // 响应冲刺状态
+            if (blackboard.IsRushing)
+            {
+                // 冲刺时的强烈抖动
+                ApplyShake(intensity: 5f, durationInSeconds: 0.2f);
+                SetAnimationSpeed(3f);
+            }
+
+            // 响应施法状态
+            if (blackboard.IsCasting)
+            {
+                // 施法时的轻微抖动
+                ApplyShake(intensity: 1f, durationInSeconds: 0.05f);
+            }
+
+            // 响应狂暴等级
+            if (blackboard.BerserkLevel > 0f)
+            {
+                // 根据狂暴等级调整动画速度
+                float berserkSpeedMultiplier = 1f + blackboard.BerserkLevel * 1.5f;
+                if (_animationSpeedMultiplier < berserkSpeedMultiplier)
+                {
+                    SetAnimationSpeed(berserkSpeedMultiplier);
+                }
+            }
+
+            // 响应愤怒特效
+            if (blackboard.ShowAngerEffects)
+            {
+                // 愤怒时的持续轻微抖动
+                if (_currentShakeDuration <= 0f)
+                {
+                    ApplyShake(intensity: 1.5f, durationInSeconds: 0.3f);
+                }
+            }
+
+            // 响应瞄准方向（更新旋转）
+            if (blackboard.AimDirection != Vector2.Zero)
+            {
+                // 平滑转向瞄准方向
+                float targetRotation = blackboard.AimDirection.ToRotation();
+                NPC.rotation = MathHelper.Lerp(NPC.rotation, targetRotation, 0.1f);
+            }
+
+            // 响应受伤效果
+            if (blackboard.ShowDamageEffects)
+            {
+                // 受伤时的红色闪烁效果（这里只是示例，实际可能需要在绘制时处理）
+                ApplyShake(intensity: 3f, durationInSeconds: 0.15f);
+
+                // 重置受伤效果标志（避免持续触发）
+                blackboard.ShowDamageEffects = false;
+            }
+        }
+
         /// <summary>
         /// 更新动画速度
         /// </summary>
