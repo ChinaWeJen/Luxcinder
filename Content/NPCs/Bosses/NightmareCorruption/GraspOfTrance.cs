@@ -43,7 +43,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             _stateMachine.SetInitialState<AscendingState>();
         }
 
-        public override void AI()
+        public override void CustomAI()
         {
             // 如果Boss或目标不存在，消失
             if (Target == null || !Target.active || Boss == null || !Boss.active)

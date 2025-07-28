@@ -82,16 +82,13 @@ namespace Luxcinder.Content.NPCs
         protected virtual void OnPhaseChanged() { }
 
         // 帧循环逻辑
-        public override void AI()
+        public override void CustomAI()
         {
             // 首次激活检查
             if (!isActive && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 ActivateBoss();
             }
-
-            // 调用基类的AI方法，这会更新所有组件
-            base.AI();
 
             // 更新状态机
             StateMachine?.Update();

@@ -23,7 +23,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             return Sequence(
                 Once(() =>
                 {
-                    PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionSpawn"));
+                    if (Main.netMode != NetmodeID.Server)
+                    {
+                        SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionSpawn"), NPC.Center);
+                    }
                 }),
                 Parallel(
                     FadeIn(1f),

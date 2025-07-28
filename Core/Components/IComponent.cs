@@ -1,0 +1,16 @@
+using Terraria;
+
+namespace Luxcinder.Core.Components
+{
+    public interface IComponent
+    {
+        void Initialize(NPC npc);
+        void OnSpawn(Terraria.DataStructures.IEntitySource source);
+        void AI();
+        void PostAI();
+        void OnKill();
+        void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone);
+        void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone);
+        // 未来可以根据需要添加更多方法，如Netcode相关方法
+    }
+}

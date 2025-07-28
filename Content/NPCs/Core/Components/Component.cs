@@ -1,4 +1,6 @@
 
+using Terraria;
+using Terraria.DataStructures;
 
 namespace Luxcinder.Core.Components
 {
@@ -7,17 +9,25 @@ namespace Luxcinder.Core.Components
     /// </summary>
     public abstract class Component : IComponent
     {
-        public NPC NPC { get; private set; }
+        protected NPC NPC { get; private set; }
 
         public virtual void Initialize(NPC npc)
         {
             NPC = npc;
         }
 
+        public virtual void OnSpawn(IEntitySource source) { }
+        public virtual void AI() { }
+        public virtual void PostAI() { }
+        public virtual void OnKill() { }
+        public virtual void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone) { }
+        public virtual void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone) { }
+
+        // 保持向后兼容性的Update方法，调用AI
+        [System.Obsolete("Use AI() instead")]
         public virtual void Update()
         {
-            // Default implementation does nothing.
-            // Subclasses should override this to implement their per-frame logic.
+            AI();
         }
     }
 }

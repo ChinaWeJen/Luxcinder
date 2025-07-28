@@ -89,7 +89,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         }
 
 
-        public override void AI()
+        public override void CustomAI()
         {
             if (NPC.life <= 1 && !NPC.dontTakeDamage)
             {
@@ -98,8 +98,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 return;
             }
 
-            // 调用基类AI（包含状态机更新）
-            base.AI();
+            // 调用基类CustomAI（包含状态机更新）
+            base.CustomAI();
         }
 
         public override void ActivateBoss()
@@ -108,21 +108,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             base.ActivateBoss();
         }
 
-        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-        {
-            damageTaken += damageDone;
-            CheckGraspOfTranceTrigger();
-            base.OnHitByItem(player, item, hit, damageDone);
-            PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionHurt"));
-        }
-
-        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-        {
-            damageTaken += damageDone;
-            CheckGraspOfTranceTrigger();
-            base.OnHitByProjectile(projectile, hit, damageDone);
-            PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionHurt"));
-        }
+        // 这些方法现在通过组件系统处理
+        // 如果需要自定义逻辑，应该创建专门的组件来处理
 
         private void CheckGraspOfTranceTrigger()
         {
@@ -162,14 +149,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             }
         }
 
-        public override void OnKill()
-        {
-            // 掉落物品
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<Items.Drops.NightmareEssence>(), 10);
-            }
-        }
+        // OnKill方法现在通过组件系统处理
+        // 如果需要自定义死亡逻辑，应该创建专门的组件来处理
 
         private void HandleDeathAnimation()
         {
@@ -188,7 +169,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                     }
 
                     // 播放死亡音效
-                    PlaySound(SoundID.NPCDeath1);
+                    if (Main.netMode != NetmodeID.Server)
+                    {
+                        SoundEngine.PlaySound(SoundID.NPCDeath1, NPC.Center);
+                    }
 
                     // 生成尸体
                     if (Main.netMode != NetmodeID.MultiplayerClient)

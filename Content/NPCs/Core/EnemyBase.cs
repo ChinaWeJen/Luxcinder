@@ -1,20 +1,16 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Luxcinder.Core.Components;
-using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
-using Terraria.ID;
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs
 {
     public abstract class EnemyBase : ModNPC
     {
-        private readonly Dictionary<Type, IComponent> _components = new Dictionary<Type, IComponent>();
+        private readonly Dictionary<Type, IComponent> _components = new();
 
-        // 目标玩家
         public Player TargetPlayer
         {
             get
@@ -25,16 +21,27 @@ namespace Luxcinder.Content.NPCs
             }
         }
 
-        public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
+        public sealed override void OnSpawn(IEntitySource source)
         {
             InitializeComponents();
+            foreach (var component in _components.Values)
+            {
+                component.OnSpawn(source);
+            }
+            PostOnSpawn(source);
         }
 
         public virtual void InitializeComponents() { }
+        public virtual void PostOnSpawn(IEntitySource source) { }
 
         public T AddComponent<T>() where T : IComponent, new()
         {
             var componentType = typeof(T);
+            if (_components.ContainsKey(componentType))
+            {
+                // 可以选择抛出异常或返回现有组件
+                return (T)_components[componentType];
+            }
             var component = new T();
             component.Initialize(NPC);
             _components[componentType] = component;
@@ -43,65 +50,67 @@ namespace Luxcinder.Content.NPCs
 
         public T GetComponent<T>() where T : class, IComponent
         {
-            var componentType = typeof(T);
-            return _components.TryGetValue(componentType, out var component) ? component as T : null;
+            return _components.TryGetValue(typeof(T), out var component) ? component as T : null;
         }
 
-        public bool HasComponent<T>() where T : class, IComponent
-        {
-            return _components.ContainsKey(typeof(T));
-        }
+        public bool HasComponent<T>() where T : class, IComponent => _components.ContainsKey(typeof(T));
 
-        public bool RemoveComponent<T>() where T : class, IComponent
-        {
-            return _components.Remove(typeof(T));
-        }
+        public bool RemoveComponent<T>() where T : class, IComponent => _components.Remove(typeof(T));
 
-        public override void AI()
-        {
-            foreach (var component in _components.Values)
-            {
-                component.Update();
-            }
-        }
-
-        public override void PostAI()
-        {
-            // 应用动画组件的抖动效果（在所有其他更新之后）
-            var animationComponent = GetComponent<AnimationComponent>();
-            if (animationComponent != null)
-            {
-                NPC.position += animationComponent.ShakeOffset;
-            }
-        }
-
-        // 确保有目标
-        public void TargetIfRequired(bool faceTarget = false)
+        public sealed override void AI()
         {
             if (!NPC.HasValidTarget)
             {
-                NPC.TargetClosest(faceTarget);
+                NPC.TargetClosest(true);
             }
-        }
 
-        // 播放声音
-        public void PlaySound(SoundStyle sound)
-        {
-            if (Main.netMode != NetmodeID.Server)
+            foreach (var component in _components.Values)
             {
-                SoundEngine.PlaySound(sound, NPC.Center);
+                component.AI();
+            }
+            // 允许子类在组件AI之后执行额外逻辑
+            CustomAI();
+        }
+
+        public virtual void CustomAI() { }
+
+        public sealed override void PostAI()
+        {
+            foreach (var component in _components.Values)
+            {
+                component.PostAI();
             }
         }
 
-        // 动画帧更新
+        public sealed override void OnKill()
+        {
+            foreach (var component in _components.Values)
+            {
+                component.OnKill();
+            }
+        }
+
+        public sealed override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        {
+            foreach (var component in _components.Values)
+            {
+                component.OnHitByItem(player, item, hit, damageDone);
+            }
+        }
+
+        public sealed override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            foreach (var component in _components.Values)
+            {
+                component.OnHitByProjectile(projectile, hit, damageDone);
+            }
+        }
+
+        // FindFrame 现在应该由一个专门的 AnimationComponent 来处理
+        // 如果没有动画组件，可以提供一个默认的简单实现，或者留空让具体NPC实现
         public override void FindFrame(int frameHeight)
         {
-            NPC.frameCounter++;
-            if (NPC.frameCounter >= 10)
-            {
-                NPC.frameCounter = 0;
-                NPC.frame.Y = (NPC.frame.Y + frameHeight) % (Main.npcFrameCount[NPC.type] * frameHeight);
-            }
+            // 默认行为可以留空，或由AnimationComponent接管
         }
     }
 }

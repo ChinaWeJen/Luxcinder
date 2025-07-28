@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Terraria.ModLoader;
 
 namespace Luxcinder.Core.AI.FSM
 {
@@ -63,8 +64,10 @@ namespace Luxcinder.Core.AI.FSM
         /// <param name="state">状态实例</param>
         public void RegisterState(Type stateType, IState state)
         {
-            if (stateType == null) throw new ArgumentNullException(nameof(stateType));
-            if (state == null) throw new ArgumentNullException(nameof(state));
+            if (stateType == null)
+                throw new ArgumentNullException(nameof(stateType));
+            if (state == null)
+                throw new ArgumentNullException(nameof(state));
             if (!typeof(IState).IsAssignableFrom(stateType))
                 throw new ArgumentException($"Type {stateType.Name} must implement IState", nameof(stateType));
 
@@ -110,7 +113,8 @@ namespace Luxcinder.Core.AI.FSM
         /// <returns>是否成功切换</returns>
         public bool ChangeState(Type stateType)
         {
-            if (stateType == null) return false;
+            if (stateType == null)
+                return false;
 
             // 检查目标状态是否已注册
             if (!_states.TryGetValue(stateType, out var newState))
@@ -134,7 +138,7 @@ namespace Luxcinder.Core.AI.FSM
                 catch (Exception ex)
                 {
                     // 记录错误但不阻止状态切换
-                    Terraria.ModLoader.Logging.tML.Error($"Error in state OnExit: {ex}");
+                    ModContent.GetInstance<Luxcinder>().Logger.Error($"Error in state OnExit: {ex}");
                 }
             }
 
@@ -151,7 +155,7 @@ namespace Luxcinder.Core.AI.FSM
             catch (Exception ex)
             {
                 // 记录错误
-                Terraria.ModLoader.Logging.tML.Error($"Error in state OnEnter: {ex}");
+                ModContent.GetInstance<Luxcinder>().Logger.Error($"Error in state OnEnter: {ex}");
                 return false;
             }
 
@@ -175,7 +179,8 @@ namespace Luxcinder.Core.AI.FSM
         /// <returns>是否成功设置</returns>
         public bool SetInitialState(Type stateType)
         {
-            if (stateType == null) return false;
+            if (stateType == null)
+                return false;
 
             if (!_states.TryGetValue(stateType, out var state))
             {
@@ -193,7 +198,7 @@ namespace Luxcinder.Core.AI.FSM
             }
             catch (Exception ex)
             {
-                Terraria.ModLoader.Logging.tML.Error($"Error in initial state OnEnter: {ex}");
+                ModContent.GetInstance<Luxcinder>().Logger.Error($"Error in initial state OnEnter: {ex}");
                 return false;
             }
         }
@@ -205,7 +210,8 @@ namespace Luxcinder.Core.AI.FSM
         /// </summary>
         public void Update()
         {
-            if (_currentState == null) return;
+            if (_currentState == null)
+                return;
 
             try
             {
@@ -221,7 +227,7 @@ namespace Luxcinder.Core.AI.FSM
             catch (Exception ex)
             {
                 // 记录错误但不停止状态机运行
-                Terraria.ModLoader.Logging.tML.Error($"Error in state Update: {ex}");
+                ModContent.GetInstance<Luxcinder>().Logger.Error($"Error in state Update: {ex}");
             }
         }
         #endregion
@@ -272,7 +278,7 @@ namespace Luxcinder.Core.AI.FSM
                 }
                 catch (Exception ex)
                 {
-                    Terraria.ModLoader.Logging.tML.Error($"Error in state OnExit during reset: {ex}");
+                    ModContent.GetInstance<Luxcinder>().Logger.Error($"Error in state OnExit during reset: {ex}");
                 }
             }
 
