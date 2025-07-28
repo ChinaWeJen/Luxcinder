@@ -136,6 +136,51 @@ if (BehaviorTree.HasActiveBehavior)
 }
 ```
 
+#### StateMachineComponent.cs
+状态机组件，完全封装状态机的管理逻辑，使其与EnemyBase解耦。
+
+**主要功能：**
+- 状态机实例管理（自动创建和初始化）
+- 状态注册和管理（支持泛型和类型参数）
+- 状态切换逻辑（包括初始状态设置）
+- 状态查询和检测
+- 状态机重置和清理
+
+**核心API：**
+- `RegisterState<T>(T state)`: 注册状态到状态机
+- `ChangeState<T>()`: 切换到指定状态
+- `SetInitialState<T>()`: 设置初始状态
+- `IsInState<T>()`: 检查当前是否处于指定状态
+- `GetState<T>()`: 获取指定类型的状态实例
+- `Reset()`: 重置状态机到无状态
+- `HasActiveState`: 只读属性，是否有活动状态
+- `CurrentStateType`: 只读属性，获取当前状态类型
+- `CurrentState`: 只读属性，获取当前状态实例
+
+**使用示例：**
+```csharp
+// 在EnemyBase的InitializeComponents中
+public override void InitializeComponents()
+{
+    var stateMachine = AddComponent<StateMachineComponent>();
+
+    // 注册状态
+    stateMachine.RegisterState(new IdleState());
+    stateMachine.RegisterState(new AttackState());
+    stateMachine.RegisterState(new ChaseState());
+
+    // 设置初始状态
+    stateMachine.SetInitialState<IdleState>();
+}
+
+// 在其他组件中使用状态机
+var stateMachine = GetComponent<StateMachineComponent>();
+if (stateMachine.IsInState<IdleState>())
+{
+    stateMachine.ChangeState<ChaseState>();
+}
+```
+
 ## 未来扩展
 
 计划中的其他组件：
