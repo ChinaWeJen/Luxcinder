@@ -63,11 +63,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                 // 2. 徘徊射击循环（重复3次）
                 NodeBuilder.Repeat(
                     NodeBuilder.Sequence(
-                        // 移动到玩家头顶的随机位置
+                        // 移动到玩家头顶的随机位置（现在包含等待到达的逻辑）
                         CreateHoverMovement(npc),
-
-                        // 等待到达位置
-                        NodeBuilder.WaitSeconds(0.5f),
 
                         // 发射三叉弹幕
                         CreateTripleShotAttack(npc),
@@ -98,29 +95,40 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
         /// <returns>移动行为节点</returns>
         private static Node CreateHoverMovement(NPC npc)
         {
-            return NodeBuilder.Do(() =>
-            {
-                var player = Main.player[npc.target];
-                if (player == null || !player.active)
-                    return NodeState.Failure;
+            return NodeBuilder.Sequence(
+                // 设置移动目标
+                NodeBuilder.Do(() =>
+                {
+                    var player = Main.player[npc.target];
+                    if (player == null || !player.active)
+                        return NodeState.Failure;
 
-                // 获取移动组件
-                var enemyBase = npc.ModNPC as EnemyBase;
-                var movement = enemyBase?.GetComponent<MovementComponent>();
-                if (movement == null)
-                    return NodeState.Failure;
+                    // 获取移动组件
+                    var enemyBase = npc.ModNPC as EnemyBase;
+                    var movement = enemyBase?.GetComponent<MovementComponent>();
+                    if (movement == null)
+                        return NodeState.Failure;
 
-                // 计算玩家头顶的随机位置
-                Vector2 basePosition = player.Center + new Vector2(0, -200); // 玩家头顶200像素
-                float randomOffset = Main.rand.NextFloat(-300f, 300f); // 左右300像素范围内随机
-                Vector2 targetPosition = basePosition + new Vector2(randomOffset, 0);
+                    // 计算玩家头顶的随机位置
+                    Vector2 basePosition = player.Center + new Vector2(0, -200); // 玩家头顶200像素
+                    float randomOffset = Main.rand.NextFloat(-300f, 300f); // 左右300像素范围内随机
+                    Vector2 targetPosition = basePosition + new Vector2(randomOffset, 0);
 
-                // 设置移动目标和动态参数（平滑移动）
-                movement.SetTarget(targetPosition);
-                movement.SetDynamics(1.5f, 0.8f, 1.0f); // 较快但平滑的移动
+                    // 设置移动目标和动态参数（平滑移动）
+                    movement.SetTarget(targetPosition);
+                    movement.SetDynamics(1.5f, 0.8f, 1.0f); // 较快但平滑的移动
 
-                return NodeState.Success;
-            });
+                    return NodeState.Success;
+                }),
+
+                // 等待到达目标位置
+                NodeBuilder.WaitUntil(() =>
+                {
+                    var enemyBase = npc.ModNPC as EnemyBase;
+                    var movement = enemyBase?.GetComponent<MovementComponent>();
+                    return movement?.IsAtTarget(50f) ?? false; // 50像素容差
+                })
+            );
         }
 
         /// <summary>

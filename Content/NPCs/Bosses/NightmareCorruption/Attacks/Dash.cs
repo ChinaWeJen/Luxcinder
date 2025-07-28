@@ -142,6 +142,69 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
         }
 
         /// <summary>
+        /// 创建冲刺循环 - 持续1.5秒向玩家方向冲刺并生成怪物
+        /// </summary>
+        /// <param name="npc">NPC实例</param>
+        /// <returns>冲刺循环节点</returns>
+        private static Node CreateDashLoop(NPC npc)
+        {
+            return NodeBuilder.Do(() =>
+            {
+                var blackboard = GetBlackboard(npc);
+                if (blackboard == null)
+                    return NodeState.Failure;
+
+                var player = Main.player[npc.target];
+                if (player == null || !player.active)
+                    return NodeState.Failure;
+
+                // 计算冲刺经过的时间
+                float dashDuration = 1.5f;
+                float elapsed = (Main.GameUpdateCount / 60f) - blackboard.AttackStartTime;
+
+                // 如果冲刺时间结束，返回成功
+                if (elapsed >= dashDuration)
+                {
+                    return NodeState.Success;
+                }
+
+                // 计算向玩家的方向
+                Vector2 directionToPlayer = (player.Center - npc.Center).SafeNormalize(Vector2.Zero);
+
+                // 设置冲刺速度（直接设置velocity而不是使用MovementComponent）
+                float dashSpeed = 18f;
+                npc.velocity = directionToPlayer * dashSpeed;
+
+                // 持续生成腐化怪物（每10帧尝试生成一次）
+                if (Main.netMode != NetmodeID.MultiplayerClient && Main.GameUpdateCount % 10 == 0 && Main.rand.NextBool(2))
+                {
+                    Vector2 spawnPosition = npc.Center + new Vector2(
+                        Main.rand.NextFloat(-80f, 80f),
+                        Main.rand.NextFloat(-50f, 50f)
+                    );
+
+                    int spawnedNPC = NPC.NewNPC(
+                        npc.GetSource_FromAI(),
+                        (int)spawnPosition.X,
+                        (int)spawnPosition.Y,
+                        NPCID.CorruptSlime
+                    );
+
+                    // 设置生成的怪物属性
+                    if (spawnedNPC < Main.maxNPCs)
+                    {
+                        var spawnedMonster = Main.npc[spawnedNPC];
+                        spawnedMonster.lifeMax = (int)(spawnedMonster.lifeMax * 0.7f);
+                        spawnedMonster.life = spawnedMonster.lifeMax;
+                        spawnedMonster.damage = (int)(spawnedMonster.damage * 0.8f);
+                    }
+                }
+
+                return NodeState.Running;
+            });
+        }
+
+        /// <summary>
         /// 创建蓄力进度更新
         /// </summary>
         /// <param name="npc">NPC实例</param>
@@ -186,68 +249,26 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                         blackboard.IsRushing = true;
                         blackboard.IsCharging = false;
                         blackboard.ChargeProgress = 0f;
+                        // 记录冲刺开始时间
+                        blackboard.AttackStartTime = Main.GameUpdateCount / 60f;
                     }
                     return NodeState.Success;
                 }),
 
-                // 高速冲向玩家并生成怪物
-                NodeBuilder.Do(() =>
-                {
-                    var player = Main.player[npc.target];
-                    if (player == null || !player.active)
-                        return NodeState.Failure;
-
-                    // 获取移动组件
-                    var enemyBase = npc.ModNPC as EnemyBase;
-                    var movement = enemyBase?.GetComponent<MovementComponent>();
-                    if (movement == null)
-                        return NodeState.Failure;
-
-                    // 设置冲刺目标（玩家当前位置）
-                    movement.SetTarget(player.Center);
-                    movement.SetDynamics(5f, 0.5f, 2f); // 高速、低阻尼的冲刺
-
-                    // 生成腐化怪物
-                    if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(3))
-                    {
-                        Vector2 spawnPosition = npc.Center + new Vector2(
-                            Main.rand.NextFloat(-50f, 50f),
-                            Main.rand.NextFloat(-30f, 30f)
-                        );
-
-                        int spawnedNPC = NPC.NewNPC(
-                            npc.GetSource_FromAI(),
-                            (int)spawnPosition.X,
-                            (int)spawnPosition.Y,
-                            NPCID.CorruptSlime
-                        );
-
-                        // 设置生成的怪物属性
-                        if (spawnedNPC < Main.maxNPCs)
-                        {
-                            var spawnedMonster = Main.npc[spawnedNPC];
-                            spawnedMonster.lifeMax = (int)(spawnedMonster.lifeMax * 0.7f);
-                            spawnedMonster.life = spawnedMonster.lifeMax;
-                            spawnedMonster.damage = (int)(spawnedMonster.damage * 0.8f);
-                        }
-                    }
-
-                    return NodeState.Success;
-                }),
-
-                // 冲刺持续时间
-                NodeBuilder.WaitSeconds(1.5f),
+                // 持续1.5秒的冲刺循环
+                CreateDashLoop(npc),
 
                 // 冲刺结束，恢复正常移动
                 NodeBuilder.Do(() =>
                 {
-                    var enemyBase = npc.ModNPC as EnemyBase;
-                    var movement = enemyBase?.GetComponent<MovementComponent>();
-                    if (movement == null)
-                        return NodeState.Failure;
+                    var blackboard = GetBlackboard(npc);
+                    if (blackboard != null)
+                    {
+                        blackboard.IsRushing = false;
+                    }
 
-                    // 恢复正常移动参数
-                    movement.SetDynamics(1.5f, 0.8f, 1.0f);
+                    // 减速
+                    npc.velocity *= 0.3f;
 
                     return NodeState.Success;
                 })
