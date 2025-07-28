@@ -187,33 +187,104 @@ Boss AI控制器组件，作为Boss AI的中央神经系统，协调其他AI相�
 **主要功能：**
 - AI组件协调（统一管理状态机、阶段管理器、行为树等）
 - 组件依赖管理（自动获取和验证必需的组件引用）
-- 高级AI决策逻辑（跨组件的复杂交互处理）
+- 阶段切换事件处理（自动重置行为树等）
 - AI状态监控（确保各组件正常运行）
 
 **核心API：**
 - `StateMachine`: 只读属性，获取状态机组件引用
+- `PhaseManager`: 只读属性，获取阶段管理组件引用
+- `BehaviorTree`: 只读属性，获取行为树组件引用
 - 自动在 `Initialize()` 中获取其他AI组件的引用
-- 在 `AI()` 中协调各组件的工作（不直接驱动，而是协调）
+- 自动订阅 `PhaseManager.OnPhaseChanged` 事件
 
 **使用示例：**
 ```csharp
 // 在BossBase的InitializeComponents中
 public override void InitializeComponents()
 {
-    // 必须先添加依赖的组件
+    // 1. 添加基础组件
     var stateMachine = AddComponent<StateMachineComponent>();
-    stateMachine.RegisterState(new IdleState());
-    stateMachine.SetInitialState<IdleState>();
+    var phaseManager = AddComponent<PhaseManagerComponent>();
+    var behaviorTree = AddComponent<BehaviorTreeComponent>();
 
-    // 然后添加控制器组件
+    // 2. 设置阶段和状态
+    // ... 配置阶段和状态 ...
+
+    // 3. 最后添加控制器组件（必须最后添加）
     var aiController = AddComponent<BossAIControllerComponent>();
-
-    // 控制器会自动获取状态机引用并进行协调
 }
+```
 
-// 在其他地方访问AI控制器
-var aiController = GetComponent<BossAIControllerComponent>();
-var currentState = aiController.StateMachine.CurrentStateType;
+#### PhaseManagerComponent.cs (已重构)
+阶段管理组件，重构为纯粹的数据容器和状态查询器，使用 BossPhase 数据结构。
+
+**主要功能：**
+- 阶段数据管理（注册、查询、切换）
+- 阶段生命周期管理（进入/退出事件处理）
+- 时间跟踪（为攻击选择和阶段转换提供时间信息）
+- 阶段切换事件通知
+
+**核心API：**
+- `RegisterPhase(BossPhase phase)`: 注册阶段数据
+- `ChangePhase(int phaseId)`: 切换到指定阶段
+- `GetCurrentPhase()`: 获取当前阶段数据
+- `CurrentPhaseData`: 只读属性，获取当前阶段对象
+- `OnPhaseChanged`: 阶段改变时触发的事件
+
+**使用示例：**
+```csharp
+// 创建和注册阶段
+var phase1 = new BossPhase(1, "Phase 1");
+phase1.DefaultBehavior = () => CreateIdleBehavior();
+phase1.TransitionCondition = (npc) => npc.life <= npc.lifeMax * 0.5f ? 2 : -1;
+phase1.AddAttacks(shootAttack, rushAttack);
+
+phaseManager.RegisterPhase(phase1);
+```
+
+#### FightingState.cs (新增)
+战斗状态类，作为新的战斗逻辑核心，集成阶段管理和攻击选择。
+
+**主要功能：**
+- 阶段转换检查（每帧检查当前阶段的转换条件）
+- 攻击选择逻辑（根据阶段配置选择合适的攻击模式）
+- 行为树管理（将选中的攻击行为设置到行为树组件）
+- 默认行为处理（当没有攻击时使用阶段的默认行为）
+
+**核心特性：**
+- 自动获取 PhaseManagerComponent 和 BehaviorTreeComponent 引用
+- 智能攻击选择（考虑冷却时间、执行条件等）
+- 攻击超时处理（防止攻击卡死）
+- 最小攻击间隔控制
+
+**使用示例：**
+```csharp
+// 在状态机中注册战斗状态
+stateMachine.RegisterState(new FightingState());
+
+// FightingState 会自动：
+// 1. 检查阶段转换条件
+// 2. 选择合适的攻击模式
+// 3. 将攻击行为设置到行为树
+// 4. 处理攻击超时和间隔
+```
+
+## 集成架构
+
+### 完整的Boss AI流程
+
+1. **StateMachineComponent** 驱动整体状态（如生成、战斗、死亡）
+2. **FightingState** 处理战斗逻辑核心
+3. **PhaseManagerComponent** 管理阶段数据和转换
+4. **BehaviorTreeComponent** 执行具体的攻击行为
+5. **BossAIControllerComponent** 协调所有组件
+
+### 数据流向
+
+```
+StateMachine -> FightingState -> PhaseManager -> AttackPattern -> BehaviorTree
+     ↓              ↓                ↓              ↓              ↓
+  状态驱动      战斗逻辑核心      阶段管理      攻击选择      行为执行
 ```
 
 ## 未来扩展

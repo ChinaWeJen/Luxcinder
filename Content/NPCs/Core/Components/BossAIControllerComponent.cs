@@ -17,9 +17,15 @@ namespace Luxcinder.Content.NPCs.Core.Components
         /// </summary>
         private StateMachineComponent _fsm;
 
-        // 未来将添加其他组件引用：
-        // private PhaseManagerComponent _phaseManager;
-        // private BehaviorTreeComponent _behaviorTree;
+        /// <summary>
+        /// 阶段管理组件引用，用于管理Boss的阶段数据
+        /// </summary>
+        private PhaseManagerComponent _phaseManager;
+
+        /// <summary>
+        /// 行为树组件引用，用于执行具体的攻击行为
+        /// </summary>
+        private BehaviorTreeComponent _behaviorTree;
         #endregion
 
         #region 初始化
@@ -42,6 +48,18 @@ namespace Luxcinder.Content.NPCs.Core.Components
             if (_fsm == null)
             {
                 throw new InvalidOperationException($"BossAIControllerComponent requires a StateMachineComponent to be present on the NPC. Make sure to add StateMachineComponent before BossAIControllerComponent in InitializeComponents().");
+            }
+
+            // 获取阶段管理组件引用（可选）
+            _phaseManager = enemyBase.GetComponent<PhaseManagerComponent>();
+
+            // 获取行为树组件引用（可选）
+            _behaviorTree = enemyBase.GetComponent<BehaviorTreeComponent>();
+
+            // 订阅阶段改变事件
+            if (_phaseManager != null)
+            {
+                _phaseManager.OnPhaseChanged += OnPhaseChanged;
             }
         }
         #endregion
@@ -77,11 +95,56 @@ namespace Luxcinder.Content.NPCs.Core.Components
         }
         #endregion
 
+        #region 事件处理
+        /// <summary>
+        /// 阶段改变时的处理逻辑
+        /// </summary>
+        /// <param name="newPhaseId">新阶段ID</param>
+        /// <param name="newPhase">新阶段数据</param>
+        private void OnPhaseChanged(int newPhaseId, Core.DataStructures.BossPhase newPhase)
+        {
+            // 当阶段改变时，重置行为树
+            if (_behaviorTree != null)
+            {
+                _behaviorTree.ResetBehavior();
+            }
+
+            // 可以在这里添加其他阶段切换时的逻辑
+            // 比如播放音效、显示特效等
+        }
+        #endregion
+
+        #region 清理
+        /// <summary>
+        /// 组件销毁时的清理
+        /// </summary>
+        public override void OnKill()
+        {
+            // 取消订阅事件
+            if (_phaseManager != null)
+            {
+                _phaseManager.OnPhaseChanged -= OnPhaseChanged;
+            }
+
+            base.OnKill();
+        }
+        #endregion
+
         #region 公共API
         /// <summary>
         /// 获取状态机组件引用（只读）
         /// </summary>
         public StateMachineComponent StateMachine => _fsm;
+
+        /// <summary>
+        /// 获取阶段管理组件引用（只读）
+        /// </summary>
+        public PhaseManagerComponent PhaseManager => _phaseManager;
+
+        /// <summary>
+        /// 获取行为树组件引用（只读）
+        /// </summary>
+        public BehaviorTreeComponent BehaviorTree => _behaviorTree;
         #endregion
     }
 }
