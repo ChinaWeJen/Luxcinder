@@ -28,7 +28,8 @@ namespace Luxcinder.Content.Items.Summons
         public override bool CanUseItem(Player player)
         {
             // 只在腐化之地可用
-            return player.ZoneCorrupt && !NPC.AnyNPCs(ModContent.NPCType<NightmareCorruption>());
+            // 暂时注释掉，等待迁移到新的Boss框架
+            return false; // player.ZoneCorrupt && !NPC.AnyNPCs(ModContent.NPCType<NightmareCorruption>());
         }
 
         public override bool? UseItem(Player player)
@@ -36,7 +37,10 @@ namespace Luxcinder.Content.Items.Summons
             if (player.whoAmI == Main.myPlayer)
             {
                 // 生成Boss
-                int type = ModContent.NPCType<NightmareCorruption>();
+                // 暂时注释掉，等待迁移到新的Boss框架
+                // int type = ModContent.NPCType<NightmareCorruption>();
+                // 暂时注释掉，等待迁移到新的Boss框架
+                /*
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.SpawnOnPlayer(player.whoAmI, type);
@@ -45,6 +49,7 @@ namespace Luxcinder.Content.Items.Summons
                 {
                     NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent, number: player.whoAmI, number2: type);
                 }
+                */
             }
 
             // 播放音效

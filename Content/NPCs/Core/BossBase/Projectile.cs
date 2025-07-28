@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，这是旧Boss框架的一部分
 using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -5,7 +7,7 @@ using Terraria.ID;
 
 namespace Luxcinder.Content.NPCs
 {
-    public abstract partial class BossBase
+    public abstract partial class BossBase_OLD
     {
         #region 弹幕节点
         // 发射弹幕
@@ -25,3 +27,4 @@ namespace Luxcinder.Content.NPCs
         #endregion 弹幕节点
     }
 }
+*/

@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，等待迁移到新的Boss框架
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -12,7 +14,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
     /// NightmareCorruption的攻击逻辑部分
     /// 包含所有攻击模式的行为树实现
     /// </summary>
-    public partial class NightmareCorruption
+    public partial class NightmareCorruption_OLD
     {
         #region 基础行为
         /// <summary>
@@ -318,3 +320,4 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         #endregion
     }
 }
+*/

@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，这是旧Boss框架的一部分
 using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -6,7 +8,7 @@ using static Luxcinder.Core.BehaviorTree.NodeBuilder;
 
 namespace Luxcinder.Content.NPCs
 {
-    public abstract partial class BossBase
+    public abstract partial class BossBase_OLD
     {
         #region 召唤节点
         // 召唤小怪
@@ -30,3 +32,4 @@ namespace Luxcinder.Content.NPCs
 
     }
 }
+*/

@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，这是旧Boss框架的一部分
 using System;
 using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
@@ -5,7 +7,7 @@ using Terraria;
 using static Luxcinder.Core.BehaviorTree.NodeBuilder;
 namespace Luxcinder.Content.NPCs
 {
-    public abstract partial class BossBase
+    public abstract partial class BossBase_OLD
     {
         #region 移动预设
         /// <summary>
@@ -160,3 +162,4 @@ namespace Luxcinder.Content.NPCs
         #endregion 移动节点
     }
 }
+*/

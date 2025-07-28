@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，等待迁移到新的Boss框架
 using System.Configuration;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -10,7 +12,7 @@ using Luxcinder.Core.DataStructures;
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 {
     [AutoloadBossHead]
-    public partial class NightmareCorruption : BossBase
+    public partial class NightmareCorruption_OLD : BossBase
     {
         // 伤害阈值和召唤计数器
         private int damageTaken = 0;
@@ -199,3 +201,4 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         }
     }
 }
+*/

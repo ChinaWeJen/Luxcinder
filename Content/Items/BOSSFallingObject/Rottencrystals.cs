@@ -29,7 +29,8 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
         public override bool CanUseItem(Player player)
         {
             // 确保没有其他Boss存活
-            return !NPC.AnyNPCs(ModContent.NPCType<NightmareCorruption>());
+            // 暂时注释掉，等待迁移到新的Boss框架
+            return true; // !NPC.AnyNPCs(ModContent.NPCType<NightmareCorruption>());
         }
 
         public override bool? UseItem(Player player)
@@ -37,7 +38,8 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
             if (player.whoAmI == Main.myPlayer)
             {
                 // 生成BOSS
-                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmareCorruption>());
+                // 暂时注释掉，等待迁移到新的Boss框架
+                // NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmareCorruption>());
 
                 // 视觉效果和音效
                 SoundEngine.PlaySound(SoundID.Roar, player.position);

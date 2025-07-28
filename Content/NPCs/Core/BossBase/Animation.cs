@@ -1,3 +1,5 @@
+/*
+// 暂时注释掉，这是旧Boss框架的一部分
 using System;
 using Terraria;
 using Luxcinder.Core.BehaviorTree;
@@ -166,3 +168,4 @@ namespace Luxcinder.Content.NPCs
         #endregion
     }
 }
+*/
