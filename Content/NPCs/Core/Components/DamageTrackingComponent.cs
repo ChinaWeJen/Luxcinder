@@ -156,6 +156,40 @@ namespace Luxcinder.Content.NPCs.Core.Components
 
             return canTrigger;
         }
+
+        /// <summary>
+        /// 获取累计生命值损失百分比（基于最大生命值）
+        /// </summary>
+        /// <returns>生命值损失百分比（0.0-1.0）</returns>
+        public float GetHealthLossPercentage()
+        {
+            if (NPC == null || NPC.lifeMax <= 0)
+                return 0f;
+
+            // 计算已损失的生命值
+            int lostHealth = NPC.lifeMax - NPC.life;
+            return (float)lostHealth / NPC.lifeMax;
+        }
+
+        /// <summary>
+        /// 检查是否达到指定的生命值损失百分比阈值
+        /// </summary>
+        /// <param name="lossPercentage">生命值损失百分比阈值（0.0-1.0）</param>
+        /// <returns>是否达到阈值</returns>
+        public bool HasReachedHealthLossThreshold(float lossPercentage)
+        {
+            return GetHealthLossPercentage() >= lossPercentage;
+        }
+
+        /// <summary>
+        /// 检查是否可以触发基于生命值损失的攻击
+        /// </summary>
+        /// <param name="lossPercentage">触发所需的生命值损失百分比（0.0-1.0）</param>
+        /// <returns>是否可以触发</returns>
+        public bool CanTriggerHealthLossBasedAttack(float lossPercentage)
+        {
+            return HasReachedHealthLossThreshold(lossPercentage);
+        }
         #endregion
 
         #region 私有方法

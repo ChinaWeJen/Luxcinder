@@ -111,7 +111,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             // 添加第一阶段攻击模式
             phase1.AddAttacks(
                 HoverAndShoot.Create(NPC),
-                Dash.Create(NPC)
+                Dash.Create(NPC),
+                SummonGraspOfTrance.Create(NPC),
+                Chase.Create(NPC)
             );
             _phaseManager.RegisterPhase(phase1);
 
