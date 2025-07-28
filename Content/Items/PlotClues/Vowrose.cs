@@ -26,9 +26,8 @@ namespace Luxcinder.Content.Items.PlotClues
         {
             // 提供10%全伤害抗性
             player.endurance += 0.10f;
-
             // 添加冰晶粒子效果
-            if (!hideVisual && Main.rand.NextBool(10))
+            if (!Main.dayTime && Main.time >=0 && Main.time <= 32400)
             {
                 Dust.NewDust(player.position, player.width, player.height, DustID.IceTorch, 0f, 0f, 150, default, 0.8f);
             }
