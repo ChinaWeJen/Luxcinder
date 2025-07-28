@@ -8,7 +8,7 @@ namespace Luxcinder.Core.Components
     /// <summary>
     /// 动画组件，完全封装NPC的视觉表现逻辑，包括帧动画、旋转、抖动等
     /// </summary>
-    public class AnimationComponent : Component
+    public class AnimationComponent : ComponentBase
     {
         #region 私有字段
         private float _animationSpeedMultiplier = 1.0f;
@@ -33,7 +33,7 @@ namespace Luxcinder.Core.Components
         /// <summary>
         /// 每帧更新动画逻辑，主要处理抖动效果
         /// </summary>
-        public override void Update()
+        public override void AI()
         {
             if (NPC == null)
                 return;

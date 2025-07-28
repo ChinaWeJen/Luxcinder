@@ -9,7 +9,7 @@ namespace Luxcinder.Core.Components
     /// <summary>
     /// 阶段管理组件，完全封装Boss的阶段切换逻辑，使其与BossBase解耦
     /// </summary>
-    public class PhaseManagerComponent : Component
+    public class PhaseManagerComponent : ComponentBase
     {
         #region 私有字段
         private int _currentPhase = 0;

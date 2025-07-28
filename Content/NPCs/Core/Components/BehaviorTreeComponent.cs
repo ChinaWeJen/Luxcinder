@@ -6,7 +6,7 @@ namespace Luxcinder.Core.Components
     /// <summary>
     /// 行为树组件，完全封装行为树的执行逻辑，使其与BossBase解耦
     /// </summary>
-    public class BehaviorTreeComponent : Component
+    public class BehaviorTreeComponent : ComponentBase
     {
         #region 私有字段
         private Node _rootNode;
@@ -28,7 +28,7 @@ namespace Luxcinder.Core.Components
         /// <summary>
         /// 每帧更新行为树执行
         /// </summary>
-        public override void Update()
+        public override void AI()
         {
             // 执行当前的行为树
             _rootNode?.Evaluate();

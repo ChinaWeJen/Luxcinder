@@ -6,7 +6,7 @@
 
 ### 基础接口和类
 - **IComponent.cs**: 定义了所有组件必须实现的基本接口
-- **Component.cs**: 提供了IComponent接口的抽象基类实现
+- **ComponentBase.cs**: 提供了IComponent接口的统一抽象基类实现（位于 Core/Components/ 目录）
 
 ### 具体组件
 

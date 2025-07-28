@@ -7,7 +7,7 @@ namespace Luxcinder.Core.Components
     /// <summary>
     /// 移动组件，完全封装NPC的移动逻辑，使其与BossBase解耦
     /// </summary>
-    public class MovementComponent : Component
+    public class MovementComponent : ComponentBase
     {
         #region 私有字段
         private SecondOrderDynamics _movementController;
@@ -54,7 +54,7 @@ namespace Luxcinder.Core.Components
         /// <summary>
         /// 每帧更新移动逻辑
         /// </summary>
-        public override void Update()
+        public override void AI()
         {
             if (_movementController == null || NPC == null)
                 return;
