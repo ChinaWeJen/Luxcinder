@@ -6,7 +6,7 @@ using Luxcinder.Content.NPCs.Bosses.NightmareCorruption;
 
 namespace Luxcinder.Content.Items.BOSSFallingObject
 {
-    public class Rottencrystals : ModItem
+    public class RottenCrystals : ModItem
     {
         public override void SetStaticDefaults()
         {

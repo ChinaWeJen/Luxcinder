@@ -48,7 +48,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
             }
             if (Main.rand.NextFloat() < 0.5f)
             {
-                player.QuickSpawnItem(source, ModContent.ItemType<MeatminCeshell>(), Main.rand.Next(15, 26));
+                player.QuickSpawnItem(source, ModContent.ItemType<MeatMinceShell>(), Main.rand.Next(15, 26));
             }
             // 非常稀有掉落 (10%概率)
             if (Main.rand.NextFloat() < 0.1f)

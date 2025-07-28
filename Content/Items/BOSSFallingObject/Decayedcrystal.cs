@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSSFallingObject
 {
-    public class Decayedcrystal : ModItem
+    public class DecayedCrystal : ModItem
     {
 
 

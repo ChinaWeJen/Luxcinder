@@ -94,15 +94,8 @@ Mods: {
 			}
 
 			Decayedcrystal: {
-				DisplayName: 腐化结晶
-				Tooltip:
-					'''
-					这颗被腐化能量侵蚀的结晶散发着不祥的紫光
-					[c/800080:【腐化之力】]+12%魔法伤害和8%暴击率
-					[c/FF0000:【腐化代价】]每秒损失5点生命值
-					握持时会感到能量在血管中灼烧
-					耳边萦绕着低沉的耳语声
-					'''
+				// DisplayName: Decayedcrystal
+				// Tooltip: ""
 			}
 
 			DecayedFragments: {
@@ -170,18 +163,8 @@ Mods: {
 			}
 
 			Rottencrystals: {
-				DisplayName: 腐化晶簇
-				Tooltip:
-					'''
-					腐化晶簇 - 召唤腐化之王
-					散发着令人不安的能量波动
-					[c/800080:【腐化仪式】]使用时会产生紫色粒子效果
-					[c/FF0000:【警告】]确保做好战斗准备
-					结晶表面布满裂痕和紫色能量脉动
-					握持时会感到轻微的能量刺痛
-					能听到来自深渊的低语声
-					在黑暗中会发出不祥的紫光
-					'''
+				// DisplayName: Rottencrystals
+				// Tooltip: ""
 			}
 
 			RottingToxin: {
@@ -702,6 +685,38 @@ Mods: {
 			DeadStone: {
 				DisplayName: 死灵之石
 				Tooltip: 从目标处吸取( )
+			}
+
+			MeatMinceShell: {
+				// DisplayName: Meat Mince Shell
+				// Tooltip: ""
+			}
+
+			DecayedCrystal: {
+				Tooltip:
+					'''
+					这颗被腐化能量侵蚀的结晶散发着不祥的紫光
+					[c/800080:【腐化之力】]+12%魔法伤害和8%暴击率
+					[c/FF0000:【腐化代价】]每秒损失5点生命值
+					握持时会感到能量在血管中灼烧
+					耳边萦绕着低沉的耳语声
+					'''
+				DisplayName: 腐化结晶
+			}
+
+			RottenCrystals: {
+				DisplayName: 腐化晶簇
+				Tooltip:
+					'''
+					腐化晶簇 - 召唤腐化之王
+					散发着令人不安的能量波动
+					[c/800080:【腐化仪式】]使用时会产生紫色粒子效果
+					[c/FF0000:【警告】]确保做好战斗准备
+					结晶表面布满裂痕和紫色能量脉动
+					握持时会感到轻微的能量刺痛
+					能听到来自深渊的低语声
+					在黑暗中会发出不祥的紫光
+					'''
 			}
 		}
 

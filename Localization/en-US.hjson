@@ -392,6 +392,21 @@ Mods: {
 				DisplayName: Dead Stone
 				Tooltip: ""
 			}
+
+			MeatMinceShell: {
+				DisplayName: Meat Mince Shell
+				Tooltip: ""
+			}
+
+			DecayedCrystal: {
+				Tooltip: ""
+				DisplayName: Decayed Crystal
+			}
+
+			RottenCrystals: {
+				DisplayName: Rotten Crystals
+				Tooltip: ""
+			}
 		}
 
 		NPCs: {
