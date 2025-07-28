@@ -53,6 +53,16 @@ namespace Luxcinder.Content.NPCs
             }
         }
 
+        public override void PostAI()
+        {
+            // 应用动画组件的抖动效果（在所有其他更新之后）
+            var animationComponent = GetComponent<AnimationComponent>();
+            if (animationComponent != null)
+            {
+                NPC.position += animationComponent.ShakeOffset;
+            }
+        }
+
         // 确保有目标
         public void TargetIfRequired(bool faceTarget = false)
         {

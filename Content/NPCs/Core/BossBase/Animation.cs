@@ -55,19 +55,12 @@ namespace Luxcinder.Content.NPCs
 
         protected Node Shake(float duration = 2f, float intensity = 2f)
         {
-            return Animate(
-                    duration,
-                    progress =>
-                    {
-                        // 生成随机方向的扰动向量
-                        Vector2 shake = Main.rand.NextVector2Circular(intensity, intensity);
-                        _shakeOffset = shake; // 应用到 _shakeOffset
-                    },
-                    () =>
-                    {
-                        _shakeOffset = Vector2.Zero; // 动画结束后重置偏移
-                    }
-                );
+            return Once(() =>
+            {
+                // 使用 AnimationComponent 的抖动API
+                Animation?.ApplyShake(intensity, duration);
+                return NodeState.Success;
+            });
         }
 
         protected Node Animate(float to, float duration, float from, AnimationCurve curve, Action<float> onUpdate, Action onComplete = null)

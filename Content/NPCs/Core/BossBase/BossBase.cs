@@ -21,12 +21,7 @@ namespace Luxcinder.Content.NPCs
 
         // 组件
         public MovementComponent Movement { get; private set; }
-
-
-
-        // 动画相关
-        protected float animationSpeedMultiplier = 1.0f; // 动画速度
-        protected Vector2 _shakeOffset = Vector2.Zero;  // 用于抖动的位置偏移量
+        public AnimationComponent Animation { get; private set; }
 
         // 行为树
         protected Node BehaviorTree;
@@ -39,6 +34,7 @@ namespace Luxcinder.Content.NPCs
         {
             base.InitializeComponents(); // 确保调用基类的方法
             Movement = AddComponent<MovementComponent>();
+            Animation = AddComponent<AnimationComponent>();
             // ... 将来在这里添加其他组件
         }
 
@@ -71,8 +67,6 @@ namespace Luxcinder.Content.NPCs
 
             BehaviorTree?.Evaluate();
 
-            UpdateAnimationSpeed();
-
             HandleDespawn();
         }
 
@@ -84,7 +78,7 @@ namespace Luxcinder.Content.NPCs
             NPC.netUpdate = true;
 
             // 初始动画速度
-            animationSpeedMultiplier = 3.0f;
+            Animation?.SetAnimationSpeed(3.0f);
 
             // 创造行为树
             CreateBehaviorTree();
@@ -93,17 +87,7 @@ namespace Luxcinder.Content.NPCs
             ChangePhase(0);
         }
 
-        // 更新动画速度
-        private void UpdateAnimationSpeed()
-        {
-            if (animationSpeedMultiplier > 1.0f)
-            {
-                animationSpeedMultiplier -=
-                    0.05f * (float)Main.gameTimeCache.ElapsedGameTime.TotalSeconds * 60f;
-                if (animationSpeedMultiplier < 1.0f)
-                    animationSpeedMultiplier = 1.0f;
-            }
-        }
+
 
         // 防止Boss在玩家死亡后消失
         protected virtual void HandleDespawn()
@@ -122,41 +106,12 @@ namespace Luxcinder.Content.NPCs
             }
         }
 
-        // 倾斜动画相关逻辑
+        // 动画帧更新逻辑
         public override void FindFrame(int frameHeight)
         {
-            // 使用低通滤波平滑旋转角度
-            float maxTiltAngle = MathHelper.ToRadians(30);
-            float tiltFactor = 0.001f;
-            float smoothingFactor = 0.1f; // 平滑因子，值越大过渡越平滑
-
-            // 使用 MovementComponent 的速度
+            // 获取移动组件的速度信息并传递给动画组件
             Vector2 velocity = Movement?.Velocity ?? Vector2.Zero;
-
-            if (velocity.X != 0)
-            {
-                float tiltDirection = Math.Sign(velocity.X);
-                float tiltMagnitude = Math.Min(Math.Abs(velocity.X) * tiltFactor, 1f);
-                float targetRotation = tiltDirection * MathHelper.Lerp(0, maxTiltAngle, tiltMagnitude);
-
-                // 使用线性插值平滑过渡
-                NPC.rotation = MathHelper.Lerp(NPC.rotation, targetRotation, smoothingFactor);
-            }
-            else
-            {
-                // 平滑回归到0度
-                NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, smoothingFactor);
-            }
-
-            NPC.spriteDirection = velocity.X > 0 ? 1 : -1;
-
-            NPC.frameCounter += animationSpeedMultiplier;
-            if (NPC.frameCounter >= 10f)
-            {
-                NPC.frameCounter = 0f;
-                NPC.frame.Y = (NPC.frame.Y + frameHeight) %
-                             (Main.npcFrameCount[NPC.type] * frameHeight);
-            }
+            Animation?.UpdateFrame(frameHeight, velocity);
         }
     }
 }

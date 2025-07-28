@@ -41,6 +41,25 @@
 - 从"我就是移动控制器"成功转变为"我命令我的移动组件去移动"
 - 高级移动预设（Approach, Chase, OrbitAround 等）自动适配新的组件化API
 
+### ✅ 已完成 - AnimationComponent 提取
+
+**重构日期**: 2025-07-28
+
+**重构内容**:
+1. **创建 AnimationComponent**: 将所有视觉表现逻辑从 BossBase 中提取到独立组件
+2. **删除动画相关字段**: 移除 `animationSpeedMultiplier` 和 `_shakeOffset` 字段
+3. **重构 FindFrame 方法**: 简化为调用 `Animation.UpdateFrame()` 的轻量级方法
+4. **删除 UpdateAnimationSpeed 方法**: 动画速度更新逻辑移至组件内部
+5. **更新 ActivateBoss 方法**: 使用 `Animation.SetAnimationSpeed()` 设置初始动画速度
+6. **重构 Shake 行为节点**: 使用 `Animation.ApplyShake()` API
+7. **添加 PostAI 支持**: 在 EnemyBase 中添加 PostAI 方法处理抖动效果应用
+
+**架构改进**:
+- BossBase 进一步"瘦身"，向纯粹的组件容器迈进
+- 所有视觉表现逻辑完全封装在 AnimationComponent 中
+- 抖动效果与移动逻辑正确协作，避免相互覆盖
+- 组件间通过明确的接口进行通信（速度信息从 MovementComponent 传递给 AnimationComponent）
+
 ## 核心功能
 
 ### 阶段管理
@@ -56,6 +75,7 @@ BossBase 提供了完整的阶段管理系统：
 
 ### 组件系统
 - **MovementComponent**: 处理所有移动相关逻辑
+- **AnimationComponent**: 处理所有视觉表现逻辑（帧动画、旋转、抖动）
 - 支持动态添加和管理多个组件
 - 组件间通过明确的接口进行通信
 
@@ -79,6 +99,12 @@ public class MyBoss : BossBase
             Do(() => {
                 Movement.SetTarget(TargetPlayer.Center);
                 Movement.SetDynamics(1.5f, 0.95f, -0.5f);
+                return NodeState.Success;
+            }),
+            // 使用 Animation 组件添加视觉效果
+            Do(() => {
+                Animation.ApplyShake(3f, 1f); // 抖动效果
+                Animation.SetAnimationSpeed(2f); // 加速动画
                 return NodeState.Success;
             })
         );

@@ -51,10 +51,40 @@ if (Movement.IsAtTarget(50f))
 3. **可重用性**: 组件可以在不同的NPC类型中重复使用
 4. **可扩展性**: 新的组件可以轻松添加到系统中
 
+#### AnimationComponent.cs
+独立的动画组件，完全封装NPC的视觉表现逻辑，包括帧动画、旋转、抖动等。
+
+**主要功能：**
+- 帧动画管理（速度控制、帧计数器更新）
+- 倾斜动画（基于移动速度的平滑旋转）
+- 抖动效果（可配置强度和持续时间）
+- 精灵方向控制
+- 动画状态重置
+
+**核心API：**
+- `UpdateFrame(int frameHeight, Vector2 velocity)`: 更新帧动画
+- `ApplyShake(float intensity, float durationInSeconds)`: 应用抖动效果
+- `SetAnimationSpeed(float multiplier)`: 设置动画播放速度
+- `ResetAnimation()`: 重置所有动画状态
+- `AnimationSpeedMultiplier`: 只读属性，获取当前动画速度倍数
+- `ShakeOffset`: 只读属性，获取当前抖动偏移
+
+**使用示例：**
+```csharp
+// 在BossBase的InitializeComponents中
+public override void InitializeComponents()
+{
+    Animation = AddComponent<AnimationComponent>();
+}
+
+// 在行为树中使用抖动效果
+Animation.ApplyShake(5f, 2f); // 强度5，持续2秒
+Animation.SetAnimationSpeed(2f); // 2倍速播放动画
+```
+
 ## 未来扩展
 
 计划中的其他组件：
-- **AnimationComponent**: 处理动画和视觉效果
 - **HealthComponent**: 管理生命值和伤害处理
 - **AIComponent**: 处理AI行为和决策
 - **AudioComponent**: 管理音效播放
