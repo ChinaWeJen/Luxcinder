@@ -34,9 +34,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             }
 
             // 跟随Boss位置
-            if (NPC.Distance(Boss.Center) > 3000f)
+            if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                NPC.Center = Boss.Center;
+                if (NPC.Distance(Boss.Center) > 3000f)
+                {
+                    NPC.Center = Boss.Center;
+                    NPC.netUpdate = true; // 仅在传送时强制同步
+                }
+                else
+                {
+                    // 可以添加平滑移动逻辑，tModLoader会自动同步位置
+                    NPC.velocity = (Boss.Center - NPC.Center) * 0.1f;
+                }
             }
         }
     }

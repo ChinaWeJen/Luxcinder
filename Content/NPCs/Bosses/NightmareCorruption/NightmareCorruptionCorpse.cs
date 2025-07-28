@@ -11,7 +11,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
         public override void SetDefaults()
         {
-                        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
 
             NPC.width = 80;
             NPC.height = 80;
@@ -40,7 +40,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 NPC.timeLeft = 600;
 
             // 粒子效果
-            if (Main.rand.NextBool(10))
+            if (Main.netMode != NetmodeID.Server && Main.rand.NextBool(10))
             {
                 Dust.NewDust(NPC.position, NPC.width, NPC.height, DustID.Corruption, 0f, -1f, 0, default, 1.5f);
             }

@@ -52,9 +52,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 return;
             }
 
-            // 调用基类AI（更新组件）
-            base.AI();
-
             // 更新状态机
             _stateMachine?.Update();
         }
@@ -121,7 +118,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 // 如果距离玩家大于1000像素，则重新传送并切换到上升状态
                 if (Vector2.Distance(npc.Center, graspOfTrance.Target.Center) > 1000)
                 {
-                    npc.Center = new Vector2(graspOfTrance.Target.Center.X, graspOfTrance.Target.Center.Y + 1000);
+                    if (Main.netMode != NetmodeID.Server)
+                    {
+                        npc.Center = new Vector2(graspOfTrance.Target.Center.X, graspOfTrance.Target.Center.Y + 1000);
+                        npc.netUpdate = true; // 确保传送同步
+                    }
                     return typeof(AscendingState); // 切换到上升状态
                 }
 
