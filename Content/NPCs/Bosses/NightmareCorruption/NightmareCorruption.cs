@@ -113,7 +113,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 HoverAndShoot.Create(NPC),
                 Dash.Create(NPC),
                 SummonGraspOfTrance.Create(NPC),
-                Chase.Create(NPC)
+                Chase.Create(NPC),
+                TeleportAndBarrage.Create(NPC)
             );
             _phaseManager.RegisterPhase(phase1);
 

@@ -25,6 +25,11 @@ namespace Luxcinder.Content.NPCs.Core.Components
         public bool IsCasting { get; set; }
 
         /// <summary>
+        /// 是否正在传送
+        /// </summary>
+        public bool IsTeleporting { get; set; }
+
+        /// <summary>
         /// 是否处于无敌状态
         /// </summary>
         public bool IsInvulnerable { get; set; }
@@ -147,6 +152,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
             IsCharging = false;
             IsRushing = false;
             IsCasting = false;
+            IsTeleporting = false;
             IsInvulnerable = false;
 
             // 状态强度
@@ -218,6 +224,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
             IsCharging = false;
             IsRushing = false;
             IsCasting = false;
+            IsTeleporting = false;
             ChargeProgress = 0f;
         }
 
@@ -231,7 +238,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
             CurrentPhase = phaseId;
             PhaseStartTime = currentTime;
             PhaseTransitionProgress = 0f;
-            
+
             // 重置攻击状态
             EndAttack();
         }
