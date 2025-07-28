@@ -1,14 +1,17 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Core.AI.FSM;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 {
-    public class GraspOfTrance : ModNPC
+    public class GraspOfTrance : Content.NPCs.EnemyBase
     {
         private Player Target => Main.player[(int)NPC.ai[0]];
         private NPC Boss => Main.npc[(int)NPC.ai[1]];
+        private StateMachine _stateMachine;
 
         public override void SetDefaults()
         {
@@ -25,6 +28,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             NPC.aiStyle = -1;
         }
 
+        public override void InitializeComponents()
+        {
+            base.InitializeComponents();
+
+            // 初始化状态机
+            _stateMachine = new StateMachine(NPC);
+
+            // 注册状态
+            _stateMachine.RegisterState(new AscendingState());
+            _stateMachine.RegisterState(new DescendingState());
+
+            // 设置初始状态
+            _stateMachine.SetInitialState<AscendingState>();
+        }
+
         public override void AI()
         {
             // 如果Boss或目标不存在，消失
@@ -34,26 +52,82 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 return;
             }
 
-            // 行为：上冲 -> 拐弯下落 -> 循环
-            if (NPC.ai[2] == 0) // 上冲阶段
-            {
-                NPC.velocity = new Vector2(0, -10f);
-                if (NPC.Center.Y <= Target.Center.Y + 160)
-                {
-                    NPC.ai[2] = 1; // 进入下落阶段
-                }
-            }
-            else if (NPC.ai[2] == 1) // 下落阶段
-            {
-                NPC.velocity = new Vector2(0, 10f);
+            // 调用基类AI（更新组件）
+            base.AI();
 
-                // 如果距离玩家大于1000像素，则重新传送
-                if (Vector2.Distance(NPC.Center, Target.Center) > 1000)
+            // 更新状态机
+            _stateMachine?.Update();
+        }
+
+        #region 状态类
+        /// <summary>
+        /// 上升状态：向上冲刺直到到达目标高度
+        /// </summary>
+        private class AscendingState : IState
+        {
+            public void OnEnter(NPC npc)
+            {
+                // 进入上升状态时的初始化
+            }
+
+            public void OnExit(NPC npc)
+            {
+                // 退出上升状态时的清理
+            }
+
+            public Type Update(NPC npc)
+            {
+                var graspOfTrance = npc.ModNPC as GraspOfTrance;
+                if (graspOfTrance?.Target == null)
+                    return null;
+
+                // 上冲行为
+                npc.velocity = new Vector2(0, -10f);
+
+                // 检查是否到达目标高度
+                if (npc.Center.Y <= graspOfTrance.Target.Center.Y + 160)
                 {
-                    NPC.Center = new Vector2(Target.Center.X, Target.Center.Y + 1000);
-                    NPC.ai[2] = 0; // 重新上冲
+                    return typeof(DescendingState); // 切换到下降状态
                 }
+
+                return null; // 保持当前状态
             }
         }
+
+        /// <summary>
+        /// 下降状态：向下冲刺，如果距离过远则重新传送
+        /// </summary>
+        private class DescendingState : IState
+        {
+            public void OnEnter(NPC npc)
+            {
+                // 进入下降状态时的初始化
+            }
+
+            public void OnExit(NPC npc)
+            {
+                // 退出下降状态时的清理
+            }
+
+            public Type Update(NPC npc)
+            {
+                var graspOfTrance = npc.ModNPC as GraspOfTrance;
+                if (graspOfTrance?.Target == null)
+                    return null;
+
+                // 下落行为
+                npc.velocity = new Vector2(0, 10f);
+
+                // 如果距离玩家大于1000像素，则重新传送并切换到上升状态
+                if (Vector2.Distance(npc.Center, graspOfTrance.Target.Center) > 1000)
+                {
+                    npc.Center = new Vector2(graspOfTrance.Target.Center.X, graspOfTrance.Target.Center.Y + 1000);
+                    return typeof(AscendingState); // 切换到上升状态
+                }
+
+                return null; // 保持当前状态
+            }
+        }
+        #endregion
     }
 }

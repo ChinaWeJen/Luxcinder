@@ -12,7 +12,7 @@ namespace Luxcinder.Content.NPCs
 {
     public abstract class EnemyBase : ModNPC
     {
-        private readonly List<IComponent> _components = new List<IComponent>();
+        private readonly Dictionary<Type, IComponent> _components = new Dictionary<Type, IComponent>();
 
         // 目标玩家
         public Player TargetPlayer
@@ -34,20 +34,32 @@ namespace Luxcinder.Content.NPCs
 
         public T AddComponent<T>() where T : IComponent, new()
         {
+            var componentType = typeof(T);
             var component = new T();
             component.Initialize(NPC);
-            _components.Add(component);
+            _components[componentType] = component;
             return component;
         }
 
         public T GetComponent<T>() where T : class, IComponent
         {
-            return _components.FirstOrDefault(c => c is T) as T;
+            var componentType = typeof(T);
+            return _components.TryGetValue(componentType, out var component) ? component as T : null;
+        }
+
+        public bool HasComponent<T>() where T : class, IComponent
+        {
+            return _components.ContainsKey(typeof(T));
+        }
+
+        public bool RemoveComponent<T>() where T : class, IComponent
+        {
+            return _components.Remove(typeof(T));
         }
 
         public override void AI()
         {
-            foreach (var component in _components)
+            foreach (var component in _components.Values)
             {
                 component.Update();
             }
