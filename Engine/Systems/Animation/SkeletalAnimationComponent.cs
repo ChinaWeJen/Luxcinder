@@ -1,8 +1,6 @@
-using System;
-using System.Collections.Generic;
 using Luxcinder.Engine.Core.Components;
-using Luxcinder.Engine.Systems.Animation.Reader;
 using Luxcinder.Engine.Systems.Animation.Renderer;
+using Luxcinder.Engine.Systems.Animation.Renderer.DrawCommands;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Spine;
@@ -20,6 +18,7 @@ namespace Luxcinder.Engine.Systems.Animation
         #region 私有字段
         private Skeleton2D _skeleton2D;
         private SkeletonRenderer _renderer;
+        private NaiveExecuter _commandExecuter;
         private bool _isLoaded = false;
         private string _currentAnimation = "";
         private bool _isLooping = false;
@@ -148,10 +147,11 @@ namespace Luxcinder.Engine.Systems.Animation
         {
             base.Initialize(npc);
 
-            // 创建渲染器
+            // 创建渲染器和执行器
             _renderer = new SkeletonRenderer();
             _renderer.PremultipliedAlpha = true;
             _renderer.UseEnvironmentLight = true;
+            _commandExecuter = new NaiveExecuter();
         }
 
         public override void AI()
@@ -188,10 +188,8 @@ namespace Luxcinder.Engine.Systems.Animation
                 // 加载图集
                 var atlasStream = mod.GetFileStream(atlasPath);
 
-                // 创建一个临时的纹理加载器（这里需要根据实际情况调整）
-                // 暂时使用 null 作为占位符，实际使用时需要提供正确的纹理
-                var textureLoader = new XnaTextureLoader(null);
-                var atlas = new Atlas(new System.IO.StreamReader(atlasStream), "", textureLoader);
+                var modTextureLoader = new Reader.ModTextureLoader(mod, atlasPath);
+                var atlas = new Atlas(new System.IO.StreamReader(atlasStream), "", modTextureLoader);
 
                 // 加载骨骼数据
                 var skeletonStream = mod.GetFileStream(skeletonPath);
@@ -409,45 +407,63 @@ namespace Luxcinder.Engine.Systems.Animation
         #endregion
 
         #region 渲染方法
-        /// <summary>
-        /// 渲染骨骼动画（应在 PostDraw 中调用）
-        /// </summary>
-        /// <param name="spriteBatch">SpriteBatch 实例</param>
-        /// <param name="screenPos">屏幕位置偏移</param>
-        /// <param name="lightColor">光照颜色</param>
-        public void Draw(SpriteBatch spriteBatch, Vector2 screenPos, Color lightColor)
+        public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            if (!_isLoaded || _skeleton2D?.Skeleton == null || _renderer == null)
+            if (!_isLoaded || _skeleton2D?.Skeleton == null || _renderer == null || _commandExecuter == null)
                 return;
 
-            try
-            {
-                // 计算绘制位置
-                var drawPosition = NPC.Center - screenPos + _drawOffset;
+            // 我们的自定义渲染需要重置SpriteBatch
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
 
-                // 更新骨骼位置
-                _skeleton2D.Position = drawPosition;
+            // 计算骨骼在世界中的位置
+            _skeleton2D.Position = NPC.Center;
 
-                // 应用光照颜色
-                var finalColor = Color.FromNonPremultiplied(
-                    (_drawColor.R * lightColor.R) / 255,
-                    (_drawColor.G * lightColor.G) / 255,
-                    (_drawColor.B * lightColor.B) / 255,
-                    (_drawColor.A * lightColor.A) / 255
-                );
+            // 生成绘制指令
+            var drawCommands = _renderer.Draw(_skeleton2D);
 
-                // 获取绘制命令列表
-                var drawCommands = _renderer.Draw(_skeleton2D);
+            // 执行绘制指令
+            _commandExecuter.Execute(drawCommands, Main.graphics.GraphicsDevice);
 
-                // 执行绘制命令（这里需要根据实际的绘制命令执行器来调整）
-                // 暂时注释掉，等待实际的绘制实现
-                // drawCommands.Execute(spriteBatch, finalColor);
-            }
-            catch (Exception ex)
-            {
-                // 静默处理渲染错误，避免游戏崩溃
-                Main.NewText($"渲染骨骼动画时出错: {ex.Message}", Color.Red);
-            }
+            // 恢复SpriteBatch到tModLoader的默认状态
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+        }
+        #endregion
+
+        #region Bone/Attachment 查询
+        /// <summary>
+        /// 根据名称查找骨骼
+        /// </summary>
+        /// <param name="boneName">要查找的骨骼的名称</param>
+        /// <returns>找到的骨骼实例，如果未找到则返回 null</returns>
+        public Bone FindBone(string boneName)
+        {
+            if (!_isLoaded)
+                return null;
+            return _skeleton2D?.Skeleton.FindBone(boneName);
+        }
+
+        /// <summary>
+        /// 获取骨骼在世界坐标中的位置
+        /// </summary>
+        public Vector2 GetBoneWorldPosition(string boneName)
+        {
+            var bone = FindBone(boneName);
+            if (bone == null)
+                return NPC.Center;
+            return new Vector2(bone.WorldX, bone.WorldY);
+        }
+
+        /// <summary>
+        /// 获取骨骼在世界坐标中的旋转（弧度）
+        /// </summary>
+        public float GetBoneWorldRotation(string boneName)
+        {
+            var bone = FindBone(boneName);
+            if (bone == null)
+                return NPC.rotation;
+            return bone.WorldRotationX * MathHelper.Pi / 180f;
         }
         #endregion
 
