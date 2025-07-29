@@ -47,10 +47,10 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件
         /// </summary>
-        /// <param name="npc">要附加到的NPC</param>
-        public override void Initialize(NPC npc)
+        /// <param name="owner">要附加到的EnemyBase</param>
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
+            base.Initialize(owner);
             Reset();
         }
 

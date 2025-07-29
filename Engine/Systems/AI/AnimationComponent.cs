@@ -34,17 +34,13 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件，获取AI控制器引用
         /// </summary>
-        /// <param name="npc">要附加到的NPC</param>
-        public override void Initialize(NPC npc)
+        /// <param name="owner">要附加到的EnemyBase</param>
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
+            base.Initialize(owner);
 
             // 获取AI控制器引用（可选）
-            var enemyBase = npc.ModNPC as EnemyBase;
-            if (enemyBase != null)
-            {
-                _bossAIController = enemyBase.GetComponent<BossAIControllerComponent>();
-            }
+            _bossAIController = owner.GetComponent<BossAIControllerComponent>();
         }
         #endregion
 

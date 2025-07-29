@@ -143,9 +143,9 @@ namespace Luxcinder.Engine.Systems.Animation
         #endregion
 
         #region 组件生命周期
-        public override void Initialize(NPC npc)
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
+            base.Initialize(owner);
 
             // 创建渲染器和执行器
             _renderer = new SkeletonRenderer();

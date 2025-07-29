@@ -32,10 +32,10 @@ namespace Luxcinder.Engine.Systems.Physics
         /// <summary>
         /// 初始化组件
         /// </summary>
-        /// <param name="npc">要附加到的NPC</param>
-        public override void Initialize(NPC npc)
+        /// <param name="owner">要附加到的EnemyBase</param>
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
+            base.Initialize(owner);
 
             // 初始化移动控制器，使用默认参数
             _movementController = new SecondOrderDynamics(
@@ -45,8 +45,8 @@ namespace Luxcinder.Engine.Systems.Physics
             );
 
             // 用NPC当前位置初始化
-            _movementController.Init(npc.Center);
-            _currentTargetPos = npc.Center;
+            _movementController.Init(owner.NPC.Center);
+            _currentTargetPos = owner.NPC.Center;
             _velocity = Vector2.Zero;
         }
         #endregion

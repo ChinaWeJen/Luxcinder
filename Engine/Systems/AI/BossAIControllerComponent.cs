@@ -42,29 +42,23 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件，获取其他AI相关组件的引用
         /// </summary>
-        /// <param name="npc">要附加到的NPC</param>
-        public override void Initialize(NPC npc)
+        /// <param name="owner">要附加到的EnemyBase</param>
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
+            base.Initialize(owner);
 
             // 获取状态机组件引用
-            var enemyBase = npc.ModNPC as EnemyBase;
-            if (enemyBase == null)
-            {
-                throw new InvalidOperationException($"BossAIControllerComponent can only be used with NPCs that inherit from EnemyBase. Current NPC type: {npc.ModNPC?.GetType().Name ?? "null"}");
-            }
-
-            _fsm = enemyBase.GetComponent<StateMachineComponent>();
+            _fsm = owner.GetComponent<StateMachineComponent>();
             if (_fsm == null)
             {
                 throw new InvalidOperationException($"BossAIControllerComponent requires a StateMachineComponent to be present on the NPC. Make sure to add StateMachineComponent before BossAIControllerComponent in InitializeComponents().");
             }
 
             // 获取阶段管理组件引用（可选）
-            _phaseManager = enemyBase.GetComponent<PhaseManagerComponent>();
+            _phaseManager = owner.GetComponent<PhaseManagerComponent>();
 
             // 获取行为树组件引用（可选）
-            _behaviorTree = enemyBase.GetComponent<BehaviorTreeComponent>();
+            _behaviorTree = owner.GetComponent<BehaviorTreeComponent>();
 
             // 创建黑板实例
             Blackboard = new BossBlackboard();

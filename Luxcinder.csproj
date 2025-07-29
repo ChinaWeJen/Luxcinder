@@ -7,9 +7,6 @@
 	<PropertyGroup>
 		
 	</PropertyGroup>
-	<ItemGroup>
-	  <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />
-	</ItemGroup>
 
 	<ItemGroup>
 	  <None Include="**\*.png" />

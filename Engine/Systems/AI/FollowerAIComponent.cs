@@ -113,10 +113,10 @@ namespace Luxcinder.Engine.Systems.AI
         #endregion
 
         #region 组件生命周期
-        public override void Initialize(NPC npc)
+        public override void Initialize(EnemyBase owner)
         {
-            base.Initialize(npc);
-            
+            base.Initialize(owner);
+
             // 设置默认值
             _followOffset = Vector2.Zero;
             _orbitAngle = Main.rand.NextFloat(0f, MathHelper.TwoPi);
@@ -163,7 +163,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             // 逐渐减速
             NPC.velocity *= _deceleration;
-            
+
             // 可以添加消失逻辑
             if (NPC.velocity.Length() < 0.1f)
             {
@@ -184,11 +184,11 @@ namespace Luxcinder.Engine.Systems.AI
             {
                 // 需要移动到主人附近
                 direction.Normalize();
-                
+
                 // 计算期望速度
                 float speedMultiplier = Math.Min(distance / _followDistance, 2f);
                 Vector2 desiredVelocity = direction * _maxSpeed * speedMultiplier;
-                
+
                 // 平滑加速
                 NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, _acceleration);
             }
@@ -196,7 +196,7 @@ namespace Luxcinder.Engine.Systems.AI
             {
                 // 在跟随范围内，减速
                 NPC.velocity *= _deceleration;
-                
+
                 // 如果启用了环绕移动，切换到环绕状态
                 if (_useOrbitMovement && distance < _followDistance * 0.5f)
                 {
@@ -257,7 +257,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             // 攻击状态的具体逻辑由子类或其他组件实现
             // 这里只提供基础的状态管理
-            
+
             // 攻击持续一定时间后返回跟随状态
             if (_stateTimer > 3f) // 3秒后返回
             {
@@ -293,7 +293,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             // 逐渐减速到停止
             NPC.velocity *= 0.95f;
-            
+
             // 如果找到了主人，切换到跟随状态
             if (HasValidMaster)
             {
@@ -326,7 +326,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             _master = master;
             _followOffset = offset;
-            
+
             if (HasValidMaster)
             {
                 SetState(FollowerState.Following);
@@ -354,7 +354,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             if (!HasValidMaster)
                 return float.MaxValue;
-            
+
             return Vector2.Distance(NPC.Center, _master.Center);
         }
 
@@ -366,7 +366,7 @@ namespace Luxcinder.Engine.Systems.AI
         {
             if (!HasValidMaster)
                 return NPC.Center;
-            
+
             return _master.Center + _followOffset;
         }
         #endregion

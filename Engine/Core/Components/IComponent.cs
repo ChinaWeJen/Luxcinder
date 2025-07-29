@@ -11,7 +11,7 @@ namespace Luxcinder.Engine.Core.Components
         /// </summary>
         int UpdatePriority { get; }
 
-        void Initialize(NPC npc);
+        void Initialize(EnemyBase owner);
         void OnSpawn(Terraria.DataStructures.IEntitySource source);
         void AI();
         void PostAI();

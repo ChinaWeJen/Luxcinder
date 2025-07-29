@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.Messaging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -14,6 +15,11 @@ namespace Luxcinder.Engine.Core.Components
     {
         private readonly List<IComponent> _components = new();
         private bool _isComponentListDirty = false;
+
+        /// <summary>
+        /// 每个 EnemyBase 实例的独立事件总线，避免不同实例间的事件串扰
+        /// </summary>
+        public EventBus InstanceEventBus { get; } = new EventBus();
 
         public Player TargetPlayer
         {
@@ -49,7 +55,7 @@ namespace Luxcinder.Engine.Core.Components
             }
 
             var component = new T();
-            component.Initialize(NPC);
+            component.Initialize(this);
             _components.Add(component);
             _isComponentListDirty = true;
             return component;
@@ -114,7 +120,6 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void OnKill()
         {
-            EnsureComponentOrder();
             foreach (var component in _components)
             {
                 component.OnKill();
