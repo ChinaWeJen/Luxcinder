@@ -39,7 +39,7 @@ namespace Luxcinder.Content.NPCs.Core.Components
         public override void Initialize(NPC npc)
         {
             base.Initialize(npc);
-            
+
             // 创建状态机实例，传入组件宿主NPC
             _stateMachine = new StateMachine(npc);
         }

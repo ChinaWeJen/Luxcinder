@@ -21,6 +21,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         private StateMachineComponent _stateMachine;
         private PhaseManagerComponent _phaseManager;
         private BehaviorTreeComponent _behaviorTree;
+        private MovementComponent _movement;
         private AnimationComponent _animation;
         private BossAIControllerComponent _aiController;
         private DamageTrackingComponent _damageTracker;
@@ -29,7 +30,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         #region tModLoader生命周期
         public override void SetStaticDefaults()
         {
-            Main.npcFrameCount[NPC.type] = 1; // 单帧贴图，后续可以根据需要调整
+            Main.npcFrameCount[NPC.type] = 4; // 四帧动画贴图
         }
 
         public override void SetDefaults()
@@ -67,7 +68,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             _phaseManager = AddComponent<PhaseManagerComponent>();
             _behaviorTree = AddComponent<BehaviorTreeComponent>();
 
-            // 2. 添加动画和跟踪组件
+            // 2. 添加移动组件（必需！）
+            _movement = AddComponent<MovementComponent>();
+
+            // 3. 添加动画和跟踪组件
             _animation = AddComponent<AnimationComponent>();
             _damageTracker = AddComponent<DamageTrackingComponent>();
 
@@ -161,9 +165,20 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         /// </summary>
         private Node CreateIdleBehavior()
         {
-            // TODO: 在后续任务中实现具体的空闲行为
-            // 目前返回一个简单的等待节点
-            return NodeBuilder.WaitSeconds(1f);
+            // 创建一个简单的跟随玩家行为来测试移动
+            return NodeBuilder.Sequence(
+                NodeBuilder.Do(() =>
+                {
+                    // 设置移动目标为玩家位置
+                    if (TargetPlayer != null && _movement != null)
+                    {
+                        Vector2 targetPos = TargetPlayer.Center + new Vector2(0, -200); // 在玩家上方200像素
+                        _movement.SetTarget(targetPos);
+                    }
+                    return NodeState.Success;
+                }),
+                NodeBuilder.WaitSeconds(0.1f) // 每0.1秒更新一次目标
+            );
         }
         #endregion
 
@@ -257,6 +272,31 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 }
 
                 return null; // 保持死亡状态直到NPC被移除
+            }
+        }
+        #endregion
+
+        #region 动画处理
+        /// <summary>
+        /// 处理Boss的动画帧
+        /// </summary>
+        /// <param name="frameHeight">每帧的高度</param>
+        public override void FindFrame(int frameHeight)
+        {
+            // 基本动画逻辑：每10帧切换一次
+            int frameSpeed = 10;
+            NPC.frameCounter++;
+
+            if (NPC.frameCounter >= frameSpeed)
+            {
+                NPC.frameCounter = 0;
+                NPC.frame.Y += frameHeight;
+
+                // 循环播放4帧动画
+                if (NPC.frame.Y >= frameHeight * 4)
+                {
+                    NPC.frame.Y = 0;
+                }
             }
         }
         #endregion
