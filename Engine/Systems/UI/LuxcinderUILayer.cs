@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Engine.Systems.UI;
+
 public abstract class LuxcinderUILayer : ILoadable
 {
     public Mod Mod { get; private set; }
@@ -18,9 +21,9 @@ public abstract class LuxcinderUILayer : ILoadable
         get;
     }
 
-	public bool IsActive { get; set; } = false;
+    public bool IsActive { get; set; } = false;
 
-	public void Load(Mod mod)
+    public void Load(Mod mod)
     {
         Mod = mod;
         LuxUISystem.RegisterUI(this);
@@ -52,7 +55,7 @@ public abstract class LuxcinderUILayer : ILoadable
     /// </summary>
     public virtual void OnDeactivate()
     {
-        
+
     }
 
     /// <summary>
@@ -69,6 +72,6 @@ public abstract class LuxcinderUILayer : ILoadable
     /// <param name="sb"></param>
     public virtual void Draw(SpriteBatch sb)
     {
-        
+
     }
 }

@@ -54,7 +54,7 @@ namespace Luxcinder.Engine.Systems.IntroAnimation
                 }
 
                 // 加载背景纹理
-                string bgPath = "Content/Menu/背景";
+                string bgPath = "Content/Menu/Intro";
                 if (ModContent.HasAsset(bgPath))
                 {
                     _backgroundTexture = ModContent.Request<Texture2D>(bgPath);

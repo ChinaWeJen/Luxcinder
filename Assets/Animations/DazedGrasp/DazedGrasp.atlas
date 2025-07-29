@@ -1,0 +1,26 @@
+DazedGrasp.png
+size: 512,512
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+DazedGraspHead.png
+  rotate: false
+  xy: 1, 1
+  size: 138, 118
+  orig: 138, 118
+  offset: 0, 0
+  index: -1
+DazedGraspBody.png
+  rotate: false
+  xy: 141, 1
+  size: 111, 110
+  orig: 111, 110
+  offset: 0, 0
+  index: -1
+DazedGraspTail.png
+  rotate: false
+  xy: 254, 1
+  size: 93, 84
+  orig: 93, 84
+  offset: 0, 0
+  index: -1

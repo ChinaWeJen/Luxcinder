@@ -441,6 +441,7 @@ Mods: {
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
 			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
 			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+			DazedGrasp.DisplayName: Dazed Grasp
 		}
 
 		Projectiles: {
@@ -470,5 +471,84 @@ Mods: {
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+
+		Configs: {
+			IntroAnimationConfig: {
+				DisplayName: Intro Animation Config
+
+				Headers: {
+					动画设置: 动画设置 Header
+					视觉效果: 视觉效果 Header
+					音效设置: 音效设置 Header
+					文本设置: 文本设置 Header
+					高级设置: 高级设置 Header
+				}
+
+				EnableIntroAnimation: {
+					Label: 启用入场动画
+					Tooltip: 是否在进入世界时播放入场动画
+				}
+
+				AnimationDuration: {
+					Label: 动画持续时间
+					Tooltip: 入场动画的持续时间（秒）
+				}
+
+				PlayOnlyOnFirstEntry: {
+					Label: 仅首次播放
+					Tooltip: 是否只在首次进入世界时播放动画
+				}
+
+				ShowParticleEffects: {
+					Label: 显示粒子效果
+					Tooltip: 是否显示围绕Logo的粒子效果
+				}
+
+				EnableLogoRotation: {
+					Label: Logo旋转效果
+					Tooltip: 是否启用Logo的轻微旋转效果
+				}
+
+				BackgroundOpacity: {
+					Label: 背景透明度
+					Tooltip: 动画背景的透明度
+				}
+
+				PlaySoundEffect: {
+					Label: 播放音效
+					Tooltip: 是否在动画开始时播放音效
+				}
+
+				SoundVolume: {
+					Label: 音效音量
+					Tooltip: 动画音效的音量
+				}
+
+				WelcomeText: {
+					Label: 欢迎文本
+					Tooltip: 动画中显示的主要欢迎文本
+				}
+
+				SubtitleText: {
+					Label: 副标题文本
+					Tooltip: 动画中显示的副标题文本
+				}
+
+				TextColor: {
+					Label: 文本颜色
+					Tooltip: 文本的颜色
+				}
+
+				SkipKey: {
+					Label: 跳过按键
+					Tooltip: 按下此键可跳过动画
+				}
+
+				AllowSkip: {
+					Label: 允许跳过
+					Tooltip: 是否允许玩家跳过动画
+				}
+			}
+		}
 	}
 }
