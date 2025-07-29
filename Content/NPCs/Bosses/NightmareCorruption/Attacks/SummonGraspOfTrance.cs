@@ -1,4 +1,4 @@
-using Luxcinder.Content.NPCs.Core.Components;
+using Luxcinder.Engine.Systems.AI;
 using Luxcinder.Engine.Core.BehaviorTree;
 using Luxcinder.Engine.Core.DataStructures;
 using Luxcinder.Engine.Core.Components;

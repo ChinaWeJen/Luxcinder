@@ -55,15 +55,22 @@ Luxcinder/
 │   ├── UI/                # 用户界面
 │   └── World/             # 世界生成和管理
 ├── Engine/                 # 引擎系统
-│   └── Core/              # 引擎核心
-│       ├── AI/            # 人工智能系统
-│       │   ├── BehaviorTree/ # 行为树系统
-│       │   └── FSM/       # 有限状态机系统
-│       ├── Components/    # 组件系统
-│       ├── DataStructures/ # 数据结构
-│       ├── Renderer/      # 渲染系统
-│       ├── AnimationCurve.cs # 动画曲线系统
-│       └── SecondOrderDynamics.cs # 二阶动力学系统
+│   ├── Core/              # 引擎核心
+│   │   ├── AI/            # 人工智能系统
+│   │   │   ├── BehaviorTree/ # 行为树系统
+│   │   │   └── FSM/       # 有限状态机系统
+│   │   ├── Components/    # 组件系统
+│   │   ├── DataStructures/ # 数据结构
+│   │   ├── Renderer/      # 渲染系统
+│   │   ├── AnimationCurve.cs # 动画曲线系统
+│   │   └── SecondOrderDynamics.cs # 二阶动力学系统
+│   └── Systems/           # 功能系统
+│       ├── AI/            # AI 组件系统
+│       ├── Animation/     # 动画系统
+│       ├── Dialogue/      # 对话系统
+│       ├── Missions/      # 任务系统
+│       ├── Physics/       # 物理系统
+│       └── UI/            # 用户界面系统
 ├── Extensions/             # 扩展方法
 │   └── AssetExtensions.cs # 资源扩展工具
 ├── Functions/              # 功能模块
@@ -101,6 +108,13 @@ Luxcinder/
   - **Renderer/**: 自定义渲染功能和工具
   - **AnimationCurve.cs**: 动画曲线系统，提供各种缓动函数
   - **SecondOrderDynamics.cs**: 二阶动力学系统，用于物理模拟和平滑运动
+- **Systems/**: 功能系统层
+  - **AI/**: AI组件系统，管理NPC和Boss的智能行为
+  - **Animation/**: 2D骨骼动画系统
+  - **Dialogue/**: NPC对话和聊天系统
+  - **Missions/**: 任务管理和界面系统
+  - **Physics/**: 物理运动和碰撞系统
+  - **UI/**: 自定义UI框架和组件库
 
 ## 4. 游戏内容
 
