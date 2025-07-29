@@ -1,10 +1,10 @@
 using System;
-using Luxcinder.Content.NPCs;
-using Luxcinder.Core.Components;
-using Luxcinder.Core.DataStructures;
+using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.DataStructures;
+using Luxcinder.Content.NPCs.Core.Components;
 using Terraria;
 
-namespace Luxcinder.Core.AI.FSM
+namespace Luxcinder.Engine.Core.AI.FSM
 {
     /// <summary>
     /// 战斗状态 - 新的战斗逻辑核心，集成阶段管理和攻击选择

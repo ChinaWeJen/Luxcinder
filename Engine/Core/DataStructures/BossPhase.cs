@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Engine.Core.BehaviorTree;
 using Terraria;
 
-namespace Luxcinder.Core.DataStructures
+namespace Luxcinder.Engine.Core.DataStructures
 {
     /// <summary>
     /// Boss阶段数据结构，包含阶段转换条件、默认行为和可用攻击列表
@@ -100,7 +100,8 @@ namespace Luxcinder.Core.DataStructures
         /// <param name="attackPattern">攻击模式</param>
         public void AddAttack(AttackPattern attackPattern)
         {
-            if (attackPattern == null) throw new ArgumentNullException(nameof(attackPattern));
+            if (attackPattern == null)
+                throw new ArgumentNullException(nameof(attackPattern));
             AttackPatterns.Add(attackPattern);
         }
 
@@ -110,7 +111,8 @@ namespace Luxcinder.Core.DataStructures
         /// <param name="attackPatterns">攻击模式数组</param>
         public void AddAttacks(params AttackPattern[] attackPatterns)
         {
-            if (attackPatterns == null) throw new ArgumentNullException(nameof(attackPatterns));
+            if (attackPatterns == null)
+                throw new ArgumentNullException(nameof(attackPatterns));
             AttackPatterns.AddRange(attackPatterns);
         }
 
@@ -146,7 +148,7 @@ namespace Luxcinder.Core.DataStructures
         {
             // 获取所有可执行的攻击
             var availableAttacks = AttackPatterns.Where(a => a.CanExecute(npc, currentTime)).ToList();
-            
+
             if (availableAttacks.Count == 0)
                 return null;
 
@@ -162,16 +164,19 @@ namespace Luxcinder.Core.DataStructures
 
         private AttackPattern SelectRandomAttack(List<AttackPattern> attacks)
         {
-            if (attacks.Count == 0) return null;
+            if (attacks.Count == 0)
+                return null;
             return attacks[Terraria.Main.rand.Next(attacks.Count)];
         }
 
         private AttackPattern SelectWeightedRandomAttack(List<AttackPattern> attacks)
         {
-            if (attacks.Count == 0) return null;
+            if (attacks.Count == 0)
+                return null;
 
             float totalWeight = attacks.Sum(a => a.Weight);
-            if (totalWeight <= 0) return SelectRandomAttack(attacks);
+            if (totalWeight <= 0)
+                return SelectRandomAttack(attacks);
 
             float randomValue = Terraria.Main.rand.NextFloat() * totalWeight;
             float currentWeight = 0f;
@@ -188,13 +193,15 @@ namespace Luxcinder.Core.DataStructures
 
         private AttackPattern SelectPriorityAttack(List<AttackPattern> attacks)
         {
-            if (attacks.Count == 0) return null;
+            if (attacks.Count == 0)
+                return null;
             return attacks.OrderByDescending(a => a.Priority).First();
         }
 
         private AttackPattern SelectSequentialAttack(List<AttackPattern> attacks)
         {
-            if (attacks.Count == 0) return null;
+            if (attacks.Count == 0)
+                return null;
 
             // 简单的顺序选择逻辑
             int currentIndex = 0;
@@ -217,7 +224,8 @@ namespace Luxcinder.Core.DataStructures
         /// <returns>是否满足最小持续时间</returns>
         public bool MeetsMinDuration(float currentTime)
         {
-            if (StartTime < 0) return true;
+            if (StartTime < 0)
+                return true;
             return (currentTime - StartTime) >= MinDurationSeconds;
         }
 
@@ -228,7 +236,8 @@ namespace Luxcinder.Core.DataStructures
         /// <returns>是否超过最大持续时间</returns>
         public bool ExceedsMaxDuration(float currentTime)
         {
-            if (StartTime < 0) return false;
+            if (StartTime < 0)
+                return false;
             return (currentTime - StartTime) > MaxDurationSeconds;
         }
 

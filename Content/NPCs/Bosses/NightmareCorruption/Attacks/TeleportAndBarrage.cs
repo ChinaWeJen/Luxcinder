@@ -1,6 +1,7 @@
 using Luxcinder.Content.NPCs.Core.Components;
-using Luxcinder.Core.BehaviorTree;
-using Luxcinder.Core.DataStructures;
+using Luxcinder.Engine.Core.BehaviorTree;
+using Luxcinder.Engine.Core.DataStructures;
+using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using System;
 using Terraria;
@@ -125,7 +126,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
 
                 // 在玩家周围半径300-400像素的圆环上选择传送点
                 Vector2 teleportTarget = FindValidTeleportPosition(player.Center, 300f, 400f);
-                
+
                 // 将传送目标存储在黑板中
                 blackboard.AimDirection = teleportTarget; // 临时使用AimDirection存储传送目标
 
@@ -196,7 +197,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                     NodeBuilder.Sequence(
                         // 发射单发弹幕
                         CreateSingleProjectile(npc),
-                        
+
                         // 等待0.3秒间隔
                         NodeBuilder.WaitSeconds(0.3f)
                     ),
@@ -234,7 +235,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                 {
                     // 计算向玩家的方向
                     Vector2 direction = (player.Center - npc.Center).SafeNormalize(Vector2.Zero);
-                    
+
                     // 添加轻微的随机偏移
                     float randomAngle = Main.rand.NextFloat(-0.2f, 0.2f);
                     direction = direction.RotatedBy(randomAngle);
@@ -269,27 +270,27 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
         private static Vector2 FindValidTeleportPosition(Vector2 playerCenter, float minRadius, float maxRadius)
         {
             const int maxAttempts = 20;
-            
+
             for (int attempt = 0; attempt < maxAttempts; attempt++)
             {
                 // 在圆环内随机选择角度和半径
                 float angle = Main.rand.NextFloat(0f, MathHelper.TwoPi);
                 float radius = Main.rand.NextFloat(minRadius, maxRadius);
-                
+
                 Vector2 offset = new Vector2(
                     (float)Math.Cos(angle) * radius,
                     (float)Math.Sin(angle) * radius
                 );
-                
+
                 Vector2 candidatePosition = playerCenter + offset;
-                
+
                 // 检查位置是否有效（不在实心物块内）
                 if (IsValidTeleportPosition(candidatePosition))
                 {
                     return candidatePosition;
                 }
             }
-            
+
             // 如果找不到有效位置，返回玩家上方的默认位置
             return playerCenter + new Vector2(0, -350f);
         }
@@ -304,11 +305,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
             // 转换为瓦片坐标
             int tileX = (int)(position.X / 16);
             int tileY = (int)(position.Y / 16);
-            
+
             // 检查边界
             if (tileX < 0 || tileX >= Main.maxTilesX || tileY < 0 || tileY >= Main.maxTilesY)
                 return false;
-            
+
             // 检查Boss大小范围内是否有实心物块
             int checkRadius = 3; // 检查3x3区域
             for (int x = tileX - checkRadius; x <= tileX + checkRadius; x++)
@@ -324,7 +325,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                     }
                 }
             }
-            
+
             return true;
         }
 

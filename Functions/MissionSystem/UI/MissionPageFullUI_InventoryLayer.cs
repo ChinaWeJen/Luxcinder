@@ -4,7 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Core.Renderer;
+using Luxcinder.Engine.Core.Renderer;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.UISystem.UICore;
@@ -74,13 +74,13 @@ public class MissionPageFullUI : LuxUIState
 
 	public override void Update(GameTime gameTime)
 	{
-		
+
 		_backgroundPanel.Top.Set(-_backgroundPanel.ResolvedOuterHeight / 2, 0.5f);
 		_backgroundPanel.Left.Set(-_backgroundPanel.ResolvedOuterWidth / 2, 0.5f);
 		base.Update(gameTime);
 	}
 
-	public override void Draw(SpriteBatchX spriteBatch) 
+	public override void Draw(SpriteBatchX spriteBatch)
 	{
 		base.Draw(spriteBatch);
 
@@ -114,7 +114,7 @@ public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
 	public override void OnActivate()
 	{
 		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
-		if(_uiState.Mission == null)
+		if (_uiState.Mission == null)
 		{
 			var mission = missionPlayer.Missions.Values.FirstOrDefault();
 			_uiState.SetMission(mission);

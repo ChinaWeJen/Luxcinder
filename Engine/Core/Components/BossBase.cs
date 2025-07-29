@@ -1,4 +1,4 @@
-namespace Luxcinder.Content.NPCs.Core
+namespace Luxcinder.Engine.Core.Components
 {
     /// <summary>
     /// A base class for all Boss NPCs in the mod.

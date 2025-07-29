@@ -1,10 +1,10 @@
-using Luxcinder.Core.Components;
-using Luxcinder.Core.DataStructures;
+using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.DataStructures;
 using System;
 using System.Collections.Generic;
 using Terraria;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Content.NPCs.Core.Components
 {
     /// <summary>
     /// 阶段管理组件，作为纯粹的数据容器和状态查询器，管理Boss的阶段数据

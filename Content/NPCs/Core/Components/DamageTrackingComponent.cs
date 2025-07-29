@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Luxcinder.Core.Components;
+using Luxcinder.Engine.Core.Components;
 using Terraria;
 
 namespace Luxcinder.Content.NPCs.Core.Components

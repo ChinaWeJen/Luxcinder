@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Core.Renderer;
+using Luxcinder.Engine.Core.Renderer;
 using ReLogic.Graphics;
 using Terraria.GameInput;
 using Terraria.UI;

@@ -1,11 +1,11 @@
 using Luxcinder.Content.NPCs;
 using Luxcinder.Content.NPCs.Core.Components;
-using Luxcinder.Core.Components;
+using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using System;
 using Terraria;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Content.NPCs.Core.Components
 {
     /// <summary>
     /// 动画组件，完全封装NPC的视觉表现逻辑，包括帧动画、旋转、抖动等

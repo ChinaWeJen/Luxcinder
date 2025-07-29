@@ -1,7 +1,7 @@
-using Luxcinder.Core.BehaviorTree;
-using Luxcinder.Core.Components;
+using Luxcinder.Engine.Core.BehaviorTree;
+using Luxcinder.Engine.Core.Components;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Content.NPCs.Core.Components
 {
     /// <summary>
     /// 行为树组件，完全封装行为树的执行逻辑，使其与BossBase解耦

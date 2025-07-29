@@ -1,6 +1,6 @@
 using System;
 
-namespace Luxcinder.Core.Animation
+namespace Luxcinder.Engine.Core.Animation
 {
     public delegate float AnimationCurve(float start, float end, float progress);
 

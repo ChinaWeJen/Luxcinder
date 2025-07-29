@@ -4,7 +4,7 @@ using System.Linq;
 using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Core.Renderer;
+using Luxcinder.Engine.Core.Renderer;
 using Luxcinder.Functions.UISystem.UICore;
 using ReLogic.Content;
 using Terraria;

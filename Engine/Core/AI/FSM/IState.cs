@@ -1,6 +1,6 @@
 using Terraria;
 
-namespace Luxcinder.Core.AI.FSM
+namespace Luxcinder.Engine.Core.AI.FSM
 {
     /// <summary>
     /// 状态接口，定义状态机中每个状态必须实现的基本方法

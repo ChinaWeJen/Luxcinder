@@ -1,7 +1,9 @@
 using System;
-using Luxcinder.Core.Components;
-using Luxcinder.Core.DataStructures;
+using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.DataStructures;
 using Terraria;
+
+using Luxcinder.Content.NPCs.Core.Components;
 
 namespace Luxcinder.Content.NPCs.Core.Components
 {

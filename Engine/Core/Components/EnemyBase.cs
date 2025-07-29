@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Luxcinder.Core.Components;
+using Luxcinder.Engine.Core.Components;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs
+namespace Luxcinder.Engine.Core.Components
 {
     public abstract class EnemyBase : ModNPC
     {

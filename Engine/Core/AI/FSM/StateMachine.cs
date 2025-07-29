@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Core.AI.FSM
+namespace Luxcinder.Engine.Core.AI.FSM
 {
     /// <summary>
     /// 状态机类，管理状态的切换、进入、退出和更新逻辑

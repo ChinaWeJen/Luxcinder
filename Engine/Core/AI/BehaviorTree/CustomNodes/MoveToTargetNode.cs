@@ -2,7 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace Luxcinder.Core.BehaviorTree.CustomNodes
+namespace Luxcinder.Engine.Core.BehaviorTree.CustomNodes
 {
     // This is a conceptual node. It assumes a MovementComponent exists.
     // We will create MovementComponent in a later step. For now, this sets up the structure.

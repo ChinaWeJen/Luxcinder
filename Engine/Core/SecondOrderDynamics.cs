@@ -1,6 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
-namespace Luxcinder.Core.BehaviorTree
+namespace Luxcinder.Engine.Core.BehaviorTree
 {
     public class SecondOrderDynamics
     {

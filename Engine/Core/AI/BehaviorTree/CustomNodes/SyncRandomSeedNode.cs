@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.ID;
 
-namespace Luxcinder.Core.BehaviorTree.CustomNodes
+namespace Luxcinder.Engine.Core.BehaviorTree.CustomNodes
 {
     public class SyncRandomSeedNode : Node
     {
@@ -23,7 +23,7 @@ namespace Luxcinder.Core.BehaviorTree.CustomNodes
                     _npc.ai[_aiIndex] = seed;
                 else
                     _npc.localAI[_aiIndex - 4] = seed;
-                
+
                 _npc.netUpdate = true;
             }
             return NodeState.Success;

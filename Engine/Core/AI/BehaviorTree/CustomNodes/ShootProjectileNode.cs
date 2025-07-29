@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace Luxcinder.Core.BehaviorTree.CustomNodes
+namespace Luxcinder.Engine.Core.BehaviorTree.CustomNodes
 {
     public class ShootProjectileNode : Node
     {

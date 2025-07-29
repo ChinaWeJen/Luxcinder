@@ -5,7 +5,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Reflection;
 
-namespace Luxcinder.Core.Renderer;
+namespace Luxcinder.Engine.Core.Renderer;
+
 public struct SpriteBatchXState
 {
 	public SpriteSortMode SpriteSortMode;
@@ -15,7 +16,7 @@ public struct SpriteBatchXState
 	public RasterizerState RasterizerState;
 	public Effect Effect;
 	public Matrix TransformMatrix;
-	public Rectangle ScissorRectangle; 
+	public Rectangle ScissorRectangle;
 }
 
 /// <summary>
@@ -89,7 +90,7 @@ public class SpriteBatchX
 					RasterizerState = GetPrivateFieldValue<RasterizerState>(_wrappedSpriteBatch, "rasterizerState"),
 					Effect = GetPrivateFieldValue<Effect>(_wrappedSpriteBatch, "customEffect"),
 					TransformMatrix = GetPrivateFieldValue<Matrix>(_wrappedSpriteBatch, "transformMatrix"),
-                    ScissorRectangle = _graphicsDevice.ScissorRectangle // ScissorRectangle直接从GraphicsDevice获取
+					ScissorRectangle = _graphicsDevice.ScissorRectangle // ScissorRectangle直接从GraphicsDevice获取
                 }
 			};
 		_lastScissorRectangle = _graphicsDevice.ScissorRectangle;
@@ -169,12 +170,12 @@ public class SpriteBatchX
 	public void Pop()
 	{
 		_wrappedSpriteBatch.End();
-		if(_spriteBatchStates != null && _spriteBatchStates.Count != 0)
+		if (_spriteBatchStates != null && _spriteBatchStates.Count != 0)
 		{
 			var state = RestoreGraphicsStates();
 
 			_graphicsDevice.ScissorRectangle = state.ScissorRectangle;
-			
+
 			_wrappedSpriteBatch.Begin(
 				state.SpriteSortMode,
 				state.BlendState,

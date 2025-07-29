@@ -54,11 +54,16 @@ Luxcinder/
 │   ├── Tiles/             # 方块和物块
 │   ├── UI/                # 用户界面
 │   └── World/             # 世界生成和管理
-├── Core/                   # 核心系统
-│   ├── AnimationCurve.cs  # 动画曲线系统
-│   ├── BehaviorTree.cs    # 行为树AI系统
-│   ├── SecondOrderDynamics.cs # 二阶动力学系统
-│   └── Renderer/          # 渲染系统
+├── Engine/                 # 引擎系统
+│   └── Core/              # 引擎核心
+│       ├── AI/            # 人工智能系统
+│       │   ├── BehaviorTree/ # 行为树系统
+│       │   └── FSM/       # 有限状态机系统
+│       ├── Components/    # 组件系统
+│       ├── DataStructures/ # 数据结构
+│       ├── Renderer/      # 渲染系统
+│       ├── AnimationCurve.cs # 动画曲线系统
+│       └── SecondOrderDynamics.cs # 二阶动力学系统
 ├── Extensions/             # 扩展方法
 │   └── AssetExtensions.cs # 资源扩展工具
 ├── Functions/              # 功能模块
@@ -87,12 +92,15 @@ Luxcinder/
 - 添加新物品的合成配方
 - 管理合成站和材料需求
 
-### 3.3 核心功能 (Core/)
-包含模组的核心技术实现：
-- **AnimationCurve.cs**: 提供动画曲线功能，用于平滑过渡和动画效果
-- **BehaviorTree.cs**: 实现行为树AI系统，用于NPC和敌人的复杂行为
-- **SecondOrderDynamics.cs**: 实现二阶动力学系统，用于物理模拟和平滑运动
-- **Renderer/**: 包含自定义渲染功能，用于特殊视觉效果
+### 3.3 引擎系统 (Engine/)
+包含模组的引擎核心实现：
+- **Core/**: 引擎核心系统
+  - **AI/**: 人工智能系统，包含行为树和有限状态机
+  - **Components/**: 组件系统，实现ECS架构
+  - **DataStructures/**: 数据驱动AI的核心数据结构
+  - **Renderer/**: 自定义渲染功能和工具
+  - **AnimationCurve.cs**: 动画曲线系统，提供各种缓动函数
+  - **SecondOrderDynamics.cs**: 二阶动力学系统，用于物理模拟和平滑运动
 
 ## 4. 游戏内容
 

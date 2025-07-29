@@ -4,7 +4,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace Luxcinder.Core.BehaviorTree
+namespace Luxcinder.Engine.Core.BehaviorTree
 {
     public enum NodeState
     {

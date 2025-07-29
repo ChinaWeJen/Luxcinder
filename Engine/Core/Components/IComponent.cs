@@ -1,6 +1,6 @@
 using Terraria;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Engine.Core.Components
 {
     public interface IComponent
     {

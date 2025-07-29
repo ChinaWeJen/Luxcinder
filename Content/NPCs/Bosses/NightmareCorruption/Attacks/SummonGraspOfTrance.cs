@@ -1,6 +1,7 @@
 using Luxcinder.Content.NPCs.Core.Components;
-using Luxcinder.Core.BehaviorTree;
-using Luxcinder.Core.DataStructures;
+using Luxcinder.Engine.Core.BehaviorTree;
+using Luxcinder.Engine.Core.DataStructures;
+using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;

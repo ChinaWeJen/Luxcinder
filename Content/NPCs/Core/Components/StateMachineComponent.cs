@@ -1,6 +1,6 @@
 using System;
-using Luxcinder.Core.AI.FSM;
-using Luxcinder.Core.Components;
+using Luxcinder.Engine.Core.AI.FSM;
+using Luxcinder.Engine.Core.Components;
 using Terraria;
 
 namespace Luxcinder.Content.NPCs.Core.Components

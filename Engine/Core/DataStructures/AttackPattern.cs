@@ -1,8 +1,8 @@
 using System;
-using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Engine.Core.BehaviorTree;
 using Terraria;
 
-namespace Luxcinder.Core.DataStructures
+namespace Luxcinder.Engine.Core.DataStructures
 {
     /// <summary>
     /// 攻击模式数据结构，包含攻击行为、冷却时间、执行条件等数据
@@ -110,7 +110,8 @@ namespace Luxcinder.Core.DataStructures
         /// <returns>是否在冷却中</returns>
         public bool IsOnCooldown(float currentTime)
         {
-            if (LastExecutionTime < 0) return false;
+            if (LastExecutionTime < 0)
+                return false;
             return (currentTime - LastExecutionTime) < CooldownSeconds;
         }
 
@@ -121,7 +122,8 @@ namespace Luxcinder.Core.DataStructures
         /// <returns>是否满足最小间隔</returns>
         public bool MeetsMinInterval(float currentTime)
         {
-            if (LastExecutionTime < 0) return true;
+            if (LastExecutionTime < 0)
+                return true;
             return (currentTime - LastExecutionTime) >= MinIntervalSeconds;
         }
 
@@ -132,7 +134,8 @@ namespace Luxcinder.Core.DataStructures
         /// <returns>是否超时</returns>
         public bool IsTimedOut(float currentTime)
         {
-            if (!IsExecuting || ExecutionStartTime < 0) return false;
+            if (!IsExecuting || ExecutionStartTime < 0)
+                return false;
             return (currentTime - ExecutionStartTime) > MaxDurationSeconds;
         }
 
@@ -145,13 +148,16 @@ namespace Luxcinder.Core.DataStructures
         public bool CanExecute(NPC npc, float currentTime)
         {
             // 检查冷却时间
-            if (IsOnCooldown(currentTime)) return false;
+            if (IsOnCooldown(currentTime))
+                return false;
 
             // 检查最小间隔
-            if (!MeetsMinInterval(currentTime)) return false;
+            if (!MeetsMinInterval(currentTime))
+                return false;
 
             // 检查执行条件
-            if (ExecutionCondition != null && !ExecutionCondition(npc)) return false;
+            if (ExecutionCondition != null && !ExecutionCondition(npc))
+                return false;
 
             return true;
         }

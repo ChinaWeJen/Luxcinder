@@ -1,7 +1,7 @@
 using Terraria;
 using Terraria.DataStructures;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Engine.Core.Components
 {
     public abstract class ComponentBase : IComponent
     {

@@ -1,8 +1,9 @@
-using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Engine.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Luxcinder.Engine.Core.Components;
 
-namespace Luxcinder.Core.Components
+namespace Luxcinder.Content.NPCs.Core.Components
 {
     /// <summary>
     /// 移动组件，完全封装NPC的移动逻辑，使其与BossBase解耦
