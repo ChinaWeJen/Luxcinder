@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Engine.Core.Components;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
@@ -105,6 +107,25 @@ namespace Luxcinder.Engine.Core.Components
                 component.OnHitByProjectile(projectile, hit, damageDone);
             }
         }
+
+        public sealed override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            foreach (var component in _components.Values)
+            {
+                component.PostDraw(spriteBatch, screenPos, drawColor);
+            }
+
+            // 提供虚方法供子类重写
+            PostDrawHook(spriteBatch, screenPos, drawColor);
+        }
+
+        /// <summary>
+        /// PostDraw 钩子方法，供子类重写以添加自定义渲染逻辑
+        /// </summary>
+        /// <param name="spriteBatch">SpriteBatch 实例</param>
+        /// <param name="screenPos">屏幕位置偏移</param>
+        /// <param name="drawColor">绘制颜色</param>
+        public virtual void PostDrawHook(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) { }
 
         // FindFrame 现在应该由一个专门的 AnimationComponent 来处理
         // 如果没有动画组件，可以提供一个默认的简单实现，或者留空让具体NPC实现

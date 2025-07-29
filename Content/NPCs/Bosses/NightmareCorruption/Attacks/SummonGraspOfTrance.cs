@@ -1,15 +1,17 @@
 using Luxcinder.Engine.Systems.AI;
+using Luxcinder.Engine.Systems.Animation;
 using Luxcinder.Engine.Core.BehaviorTree;
 using Luxcinder.Engine.Core.DataStructures;
 using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
+using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
 {
     /// <summary>
-    /// 召唤恍惚之握攻击模式 - Boss基于累计生命值损失召唤GraspOfTrance NPC
+    /// 召唤恍惚之握攻击模式 - Boss基于累计生命值损失召唤骨骼动画驱动的 DazedGrasp NPC
     /// </summary>
     public static class SummonGraspOfTrance
     {
@@ -138,51 +140,59 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption.Attacks
                 // 只在服务器端执行召唤逻辑
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
-                    // 计算召唤位置：玩家下方1000像素
-                    Vector2 summonPosition = player.Center + new Vector2(0, 1000f);
+                    // 召唤多个恍惚之握，围绕玩家出现
+                    int summonCount = 2; // 召唤2个恍惚之握
+                    float radius = 200f; // 围绕玩家的半径
 
-                    // 检查是否有合适的地面位置
-                    // 如果下方1000像素处没有地面，则寻找最近的地面
-                    int tileX = (int)(summonPosition.X / 16);
-                    int tileY = (int)(summonPosition.Y / 16);
-
-                    // 向下搜索地面
-                    for (int y = tileY; y < Main.maxTilesY - 10; y++)
+                    for (int i = 0; i < summonCount; i++)
                     {
-                        if (WorldGen.SolidTile(tileX, y))
+                        // 计算召唤位置：围绕玩家的圆形分布
+                        float angle = (MathHelper.TwoPi / summonCount) * i;
+                        Vector2 offset = new Vector2(
+                            (float)Math.Cos(angle) * radius,
+                            (float)Math.Sin(angle) * radius
+                        );
+                        Vector2 summonPosition = player.Center + offset;
+
+                        // 确保召唤位置在合理范围内
+                        summonPosition.X = MathHelper.Clamp(summonPosition.X, 100f, (Main.maxTilesX - 100) * 16f);
+                        summonPosition.Y = MathHelper.Clamp(summonPosition.Y, 100f, (Main.maxTilesY - 100) * 16f);
+
+                        // 生成 DazedGrasp NPC
+                        int spawnedNPC = NPC.NewNPC(
+                            npc.GetSource_FromAI(),
+                            (int)summonPosition.X,
+                            (int)summonPosition.Y,
+                            ModContent.NPCType<DazedGrasp>()
+                        );
+
+                        // 设置生成的NPC属性
+                        if (spawnedNPC < Main.maxNPCs)
                         {
-                            summonPosition.Y = y * 16 - 50; // 在地面上方50像素
-                            break;
+                            var summonedNPC = Main.npc[spawnedNPC];
+
+                            // 如果是 DazedGrasp，设置其主人
+                            if (summonedNPC.ModNPC is DazedGrasp dazedGrasp)
+                            {
+                                dazedGrasp.SetMaster(npc);
+
+                                // 立即播放出现动画
+                                var skeletalComponent = dazedGrasp.GetComponent<SkeletalAnimationComponent>();
+                                if (skeletalComponent != null && skeletalComponent.IsLoaded)
+                                {
+                                    skeletalComponent.Appear("appear");
+                                }
+                            }
+
+                            summonedNPC.netUpdate = true;
                         }
                     }
 
-                    // 生成GraspOfTrance NPC
-                    // 注意：这里使用NPCID.CorruptSlime作为占位符，实际应该使用GraspOfTrance的NPC ID
-                    // 当GraspOfTrance NPC类型可用时，需要替换为正确的ID
-                    int spawnedNPC = NPC.NewNPC(
-                        npc.GetSource_FromAI(),
-                        (int)summonPosition.X,
-                        (int)summonPosition.Y,
-                        NPCID.CorruptSlime // TODO: 替换为GraspOfTrance的实际NPC ID
-                    );
-
-                    // 设置生成的NPC属性
-                    if (spawnedNPC < Main.maxNPCs)
-                    {
-                        var summonedNPC = Main.npc[spawnedNPC];
-                        summonedNPC.lifeMax = (int)(summonedNPC.lifeMax * 1.5f); // 增强生命值
-                        summonedNPC.life = summonedNPC.lifeMax;
-                        summonedNPC.damage = (int)(summonedNPC.damage * 1.2f); // 增强伤害
-
-                        // 设置AI参数，让召唤物知道它的Boss和目标
-                        summonedNPC.ai[0] = npc.whoAmI; // Boss的索引
-                        summonedNPC.ai[1] = player.whoAmI; // 目标玩家的索引
-
-                        summonedNPC.netUpdate = true;
-                    }
-
                     // 显示召唤消息
-                    Main.NewText("The corruption reaches from below...", Color.DarkGreen);
+                    Main.NewText("恍惚之握从阴影中浮现...", Color.Purple);
+
+                    // 播放召唤音效
+                    Terraria.Audio.SoundEngine.PlaySound(SoundID.NPCDeath6, npc.Center);
                 }
 
                 return NodeState.Success;

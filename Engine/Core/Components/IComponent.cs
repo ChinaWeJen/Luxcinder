@@ -1,3 +1,5 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
 namespace Luxcinder.Engine.Core.Components
@@ -8,6 +10,7 @@ namespace Luxcinder.Engine.Core.Components
         void OnSpawn(Terraria.DataStructures.IEntitySource source);
         void AI();
         void PostAI();
+        void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor);
         void OnKill();
         void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone);
         void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone);
