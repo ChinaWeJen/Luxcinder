@@ -128,9 +128,10 @@ namespace Luxcinder.Engine.Systems.AI
 
             // 更新瞄准方向（如果有目标玩家）
             var enemyBase = NPC.ModNPC as EnemyBase;
-            if (enemyBase?.TargetPlayer != null)
+            var targetPlayer = enemyBase?.Blackboard.Get<Player>("Target");
+            if (targetPlayer != null)
             {
-                Blackboard.SetAimTarget(NPC.Center, enemyBase.TargetPlayer.Center);
+                Blackboard.SetAimTarget(NPC.Center, targetPlayer.Center);
             }
 
             // 根据生命值设置狂暴等级

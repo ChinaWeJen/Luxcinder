@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.DataStructures;
 using Luxcinder.Engine.Core.Messaging;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -21,15 +22,10 @@ namespace Luxcinder.Engine.Core.Components
         /// </summary>
         public EventBus InstanceEventBus { get; } = new EventBus();
 
-        public Player TargetPlayer
-        {
-            get
-            {
-                if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
-                    return Main.player[NPC.target];
-                return null;
-            }
-        }
+        /// <summary>
+        /// 每个 EnemyBase 实例的独立黑板，用于组件间的数据共享
+        /// </summary>
+        public Blackboard Blackboard { get; } = new Blackboard();
 
         public sealed override void OnSpawn(IEntitySource source)
         {
@@ -96,6 +92,12 @@ namespace Luxcinder.Engine.Core.Components
             if (!NPC.HasValidTarget)
             {
                 NPC.TargetClosest(true);
+            }
+
+            // 将目标信息存入黑板，供组件使用
+            if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
+            {
+                Blackboard.Set("Target", Main.player[NPC.target]);
             }
 
             EnsureComponentOrder();
