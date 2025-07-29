@@ -39,7 +39,7 @@ namespace Luxcinder.Engine.Core.Components
         public virtual void InitializeComponents() { }
         public virtual void PostOnSpawn(IEntitySource source) { }
 
-        public T AddComponent<T>() where T : IComponent, new()
+        public T AddComponent<T>() where T : class, IComponent, new()
         {
             // 检查是否已存在相同类型的组件
             if (HasComponent<T>())

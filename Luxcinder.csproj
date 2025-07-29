@@ -11,5 +11,9 @@
 	  <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <None Include="**\*.png" />
+	</ItemGroup>
+	
 	<!-- References -->
 </Project>

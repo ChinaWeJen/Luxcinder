@@ -1,5 +1,3 @@
-
-using Luxcinder.Content.NPCs.Bosses.NightmareCorruption;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;

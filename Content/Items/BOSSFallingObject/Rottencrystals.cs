@@ -2,7 +2,6 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
-using Luxcinder.Content.NPCs.Bosses.NightmareCorruption;
 
 namespace Luxcinder.Content.Items.BOSSFallingObject
 {

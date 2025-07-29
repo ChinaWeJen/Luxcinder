@@ -7,7 +7,6 @@ namespace Luxcinder.Engine.Core.Animation
     public static class AnimationCurves
     {
         public static AnimationCurve Linear = (s, e, p) => s + (e - s) * p;
-
         public static AnimationCurve EaseInSine = (s, e, p) => EaseIn(s, e, p, MathF.Sin);
         public static AnimationCurve EaseOutSine = (s, e, p) => EaseOut(s, e, p, MathF.Sin);
         public static AnimationCurve EaseInOutSine = (s, e, p) => EaseInOut(s, e, p, MathF.Sin);
