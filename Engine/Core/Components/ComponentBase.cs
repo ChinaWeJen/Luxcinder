@@ -9,6 +9,11 @@ namespace Luxcinder.Engine.Core.Components
     {
         public NPC NPC { get; private set; }
 
+        /// <summary>
+        /// 更新优先级，值越小优先级越高。子类可以覆写此属性来定义自己的优先级
+        /// </summary>
+        public virtual int UpdatePriority => 100;
+
         public virtual void Initialize(NPC npc)
         {
             NPC = npc;

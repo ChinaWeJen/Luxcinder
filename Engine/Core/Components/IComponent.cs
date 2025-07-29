@@ -6,6 +6,11 @@ namespace Luxcinder.Engine.Core.Components
 {
     public interface IComponent
     {
+        /// <summary>
+        /// 更新优先级，值越小优先级越高，用于确定组件的更新顺序
+        /// </summary>
+        int UpdatePriority { get; }
+
         void Initialize(NPC npc);
         void OnSpawn(Terraria.DataStructures.IEntitySource source);
         void AI();

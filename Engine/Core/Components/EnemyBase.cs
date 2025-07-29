@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -11,7 +12,8 @@ namespace Luxcinder.Engine.Core.Components
 {
     public abstract class EnemyBase : ModNPC
     {
-        private readonly Dictionary<Type, IComponent> _components = new();
+        private readonly List<IComponent> _components = new();
+        private bool _isComponentListDirty = false;
 
         public Player TargetPlayer
         {
@@ -26,7 +28,8 @@ namespace Luxcinder.Engine.Core.Components
         public sealed override void OnSpawn(IEntitySource source)
         {
             InitializeComponents();
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.OnSpawn(source);
             }
@@ -38,26 +41,49 @@ namespace Luxcinder.Engine.Core.Components
 
         public T AddComponent<T>() where T : IComponent, new()
         {
-            var componentType = typeof(T);
-            if (_components.ContainsKey(componentType))
+            // 检查是否已存在相同类型的组件
+            if (HasComponent<T>())
             {
-                // 可以选择抛出异常或返回现有组件
-                return (T)_components[componentType];
+                // 返回现有组件
+                return GetComponent<T>();
             }
+
             var component = new T();
             component.Initialize(NPC);
-            _components[componentType] = component;
+            _components.Add(component);
+            _isComponentListDirty = true;
             return component;
         }
 
         public T GetComponent<T>() where T : class, IComponent
         {
-            return _components.TryGetValue(typeof(T), out var component) ? component as T : null;
+            return _components.FirstOrDefault(c => c is T) as T;
         }
 
-        public bool HasComponent<T>() where T : class, IComponent => _components.ContainsKey(typeof(T));
+        public bool HasComponent<T>() where T : class, IComponent => _components.Any(c => c is T);
 
-        public bool RemoveComponent<T>() where T : class, IComponent => _components.Remove(typeof(T));
+        public bool RemoveComponent<T>() where T : class, IComponent
+        {
+            int removedCount = _components.RemoveAll(c => c is T);
+            if (removedCount > 0)
+            {
+                _isComponentListDirty = true;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// 确保组件列表按UpdatePriority排序
+        /// </summary>
+        private void EnsureComponentOrder()
+        {
+            if (_isComponentListDirty)
+            {
+                _components.Sort((a, b) => a.UpdatePriority.CompareTo(b.UpdatePriority));
+                _isComponentListDirty = false;
+            }
+        }
 
         public sealed override void AI()
         {
@@ -66,7 +92,8 @@ namespace Luxcinder.Engine.Core.Components
                 NPC.TargetClosest(true);
             }
 
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.AI();
             }
@@ -78,7 +105,8 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void PostAI()
         {
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.PostAI();
             }
@@ -86,7 +114,8 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void OnKill()
         {
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.OnKill();
             }
@@ -94,7 +123,8 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
         {
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.OnHitByItem(player, item, hit, damageDone);
             }
@@ -102,7 +132,8 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
         {
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.OnHitByProjectile(projectile, hit, damageDone);
             }
@@ -110,7 +141,8 @@ namespace Luxcinder.Engine.Core.Components
 
         public sealed override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            foreach (var component in _components.Values)
+            EnsureComponentOrder();
+            foreach (var component in _components)
             {
                 component.PostDraw(spriteBatch, screenPos, drawColor);
             }
