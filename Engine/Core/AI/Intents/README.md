@@ -41,13 +41,31 @@
 
 ### 在AI系统中生成意图
 ```csharp
-// 在行为树节点或状态机中
-var aiComponent = npc.GetGlobalNPC<AIComponent>();
-aiComponent.CurrentIntent = new MoveToPositionIntent(
-    targetPosition: player.Center,
-    speed: 5f,
-    arrivalThreshold: 32f
-);
+// 在行为树节点中 - MoveToTargetNode示例
+public override NodeState Evaluate()
+{
+    Vector2 target = _targetPositionProvider();
+
+    if (Vector2.DistanceSquared(_npc.Center, target) < _arrivalThreshold * _arrivalThreshold)
+    {
+        // 到达目标，清除意图
+        if (_aiComponent.CurrentIntent is MoveToPositionIntent)
+            _aiComponent.CurrentIntent = null;
+        return NodeState.Success;
+    }
+
+    // 生成移动意图
+    _aiComponent.CurrentIntent = new MoveToPositionIntent(target, _speed, _arrivalThreshold);
+    return NodeState.Running;
+}
+
+// 在行为树节点中 - ShootProjectileNode示例
+public override NodeState Evaluate()
+{
+    // 发出射击意图
+    _aiComponent.CurrentIntent = _intentToFire;
+    return NodeState.Success;
+}
 ```
 
 ### 在执行系统中处理意图
@@ -63,6 +81,13 @@ if (aiComponent.CurrentIntent is MoveToPositionIntent moveIntent)
         direction.Normalize();
         npc.velocity = direction * moveIntent.Speed;
     }
+}
+else if (aiComponent.CurrentIntent is ShootProjectileIntent shootIntent)
+{
+    // 执行射击逻辑
+    Vector2 spawnPos = shootIntent.SpawnPositionFunc();
+    Vector2 targetPos = shootIntent.TargetPositionFunc();
+    // ... 处理射击逻辑
 }
 ```
 
