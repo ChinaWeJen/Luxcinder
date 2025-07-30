@@ -6,10 +6,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder
-{
+namespace Luxcinder;
+
     internal static class AssetExtensions
     {
         /// <summary>
@@ -44,34 +45,33 @@ namespace Luxcinder
             return modType.Mod.Assets.Request<Texture2D>(relativePath + "/" + path, AssetRequestMode.AsyncLoad);
         }
 
-		/// <summary>
-		/// 返回当前类型命名空间所代表相对路径
-		/// </summary>
-		/// <param name="modType">基本类型（注意是以这个类型的命名空间为准）</param>
-		/// <returns></returns>
-		public static string GetModRelativePath<T>()
+	/// <summary>
+	/// 返回当前类型命名空间所代表相对路径
+	/// </summary>
+	/// <param name="modType">基本类型（注意是以这个类型的命名空间为准）</param>
+	/// <returns></returns>
+	public static string GetModRelativePath<T>()
         {
             return TypeFullNameToRelativePath(typeof(T).FullName);
         }
 
-		/// <summary>
-		/// 返回当前类型命名空间所代表相对路径，带Mod名
-		/// </summary>
-		/// <param name="modType">基本类型（注意是以这个类型的命名空间为准）</param>
-		/// <returns></returns>
-		public static string GetModRelativePathFull<T>()
-		{
-			return nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(typeof(T).FullName);
-		}
+	/// <summary>
+	/// 返回当前类型命名空间所代表相对路径，带Mod名
+	/// </summary>
+	/// <param name="modType">基本类型（注意是以这个类型的命名空间为准）</param>
+	/// <returns></returns>
+	public static string GetModRelativePathFull<T>()
+	{
+		return nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(typeof(T).FullName);
+	}
 
-		public static Asset<Texture2D> RequestModRelativeTexturePathFull<T>(string path)
-		{
-			return ModContent.Request<Texture2D>(nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(typeof(T).FullName) + "/" + path, AssetRequestMode.AsyncLoad);
-		}
+	public static Asset<Texture2D> RequestModRelativeTexturePathFull<T>(string path)
+	{
+		return ModContent.Request<Texture2D>(nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(typeof(T).FullName) + "/" + path, AssetRequestMode.AsyncLoad);
+	}
 
-		public static Asset<Texture2D> RequestModRelativeTexture(this object obj, string path)
-		{
-			return ModContent.Request<Texture2D>(nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(obj.GetType().FullName) + "/" + path, AssetRequestMode.AsyncLoad);
-		}
+	public static Asset<Texture2D> RequestModRelativeTexture(this object obj, string path)
+	{
+		return ModContent.Request<Texture2D>(nameof(Luxcinder) + "/" + TypeFullNameToRelativePath(obj.GetType().FullName) + "/" + path, AssetRequestMode.AsyncLoad);
 	}
 }

@@ -16,19 +16,20 @@ namespace Luxcinder.Content.Items.BlackSeries
 
 		public override void SetDefaults()
 		{
-			Item.damage = 13;  // 原15降低13.3%
+			Item.damage = 15;  // 调整至金矿(17)和陨石矿(24)之间
+			Item.crit = 4; // 标准暴击率
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 40;
 			Item.height = 40;
-			Item.useTime = 20;  // 与原版铂金锤一致
+			Item.useTime = 20;
 			Item.useAnimation = 20;
 			Item.useStyle = ItemUseStyleID.Swing;
-			Item.knockBack = 6;  // 原7降低14.3%
-			Item.value = Item.buyPrice(gold: 0, silver: 70); // 原价1金降价30%
-			Item.rare = ItemRarityID.LightRed;  // 匹配铂金套装
+			Item.knockBack = 6.5f;  // 中等偏上击退
+			Item.value = Item.buyPrice(0,0,34,0);
+			Item.rare = ItemRarityID.Orange;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
-			Item.useTurn = true; // 允许使用转向
+			Item.useTurn = true;
 
 			Item.hammer = 75; // 锤力数值(铂金锤35的2倍)
 		}

@@ -3,7 +3,6 @@ using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
-using Luxcinder.Content.Items.QuenchedSeries;
 
 namespace Luxcinder.Content.Items.BlackSeries
 {
@@ -25,7 +24,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAnimation = 10;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
-			Item.value = Item.buyPrice(gold: 1);
+			Item.value = Item.buyPrice(0,0,40,0);
 			Item.rare = ItemRarityID.Orange;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
@@ -35,7 +34,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 		public override void AddRecipes()
 		{
 			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<QuenchedIngot>(9)
+			recipe.AddIngredient<BlackIronIngot>(9)
 			.AddIngredient(ItemID.Wood, 3)// 添加木材作为辅助材料
 		.AddTile(TileID.Anvils)
 .Register();

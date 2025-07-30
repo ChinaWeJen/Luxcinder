@@ -26,19 +26,19 @@ namespace Luxcinder.Content.Items.BlackSeries
 
         public override void SetDefaults()
         {
-            Item.damage = 5; // 基础伤害(原18降低11.1%)
-            Item.DamageType = DamageClass.Melee; // 近战伤害类型
-            Item.width = 40; // 物品宽度
-            Item.height = 40; // 物品高度
-            Item.useTime = 20; // 使用时间（与原版铂金剑一致）
-            Item.useAnimation = 20; // 动画时间
-            Item.useStyle = ItemUseStyleID.Swing; // 使用方式：挥舞
-            Item.knockBack = 5; // 击退效果(原6降低16.7%)
-            Item.value = Item.buyPrice(gold: 5); // 物品价值（5金）
-            Item.rare = ItemRarityID.LightRed; // 物品稀有度：浅红色
-            Item.UseSound = SoundID.Item1; // 使用音效
-            Item.autoReuse = true; // 自动连续使用
-            Item.crit = 10; // 暴击率(原13降低至10%)
+            Item.damage = 7; // 调整至金矿(20)和陨石矿(27)之间
+            Item.DamageType = DamageClass.Melee;
+            Item.width = 40;
+            Item.height = 40;
+            Item.useTime = 20;
+            Item.useAnimation = 20;
+            Item.useStyle = ItemUseStyleID.Swing;
+            Item.knockBack = 4.5f; // 中等击退
+            Item.value = Item.buyPrice(0,0,36,0);
+            Item.rare = ItemRarityID.Orange;
+            Item.UseSound = SoundID.Item1;
+            Item.autoReuse = true;
+            Item.crit = 6; // 标准暴击率
         }
 
         // 修改伤害计算
