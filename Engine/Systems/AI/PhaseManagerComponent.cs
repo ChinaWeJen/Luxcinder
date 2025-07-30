@@ -57,6 +57,19 @@ namespace Luxcinder.Engine.Systems.AI
         public override void AI()
         {
             _currentTime = (float)Main.GameUpdateCount / 60f; // 转换为秒
+
+            // 在 AI() 方法的末尾添加:
+            var blackboard = this.Entity.Blackboard;
+            blackboard.Set("CurrentPhase", _currentPhase);
+            var currentPhaseData = GetCurrentPhase();
+            if (currentPhaseData?.CurrentAttack != null)
+            {
+                blackboard.Set("CurrentAttackId", currentPhaseData.CurrentAttack.Id);
+            }
+            else
+            {
+                blackboard.Set<string>("CurrentAttackId", null);
+            }
         }
         #endregion
 
