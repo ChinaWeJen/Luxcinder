@@ -111,4 +111,19 @@ _npcSystems.Add(new MyCustomSystem());
 - **极简的调度器**: EngineSystem 只有两层循环，极其干净
 - **完美的可扩展性**: 添加新系统只需实现接口并注册
 
+## 性能优化记录
+
+### EventBus 性能优化 (2025-07-30)
+- **优化内容**: 将 EventBus 从使用 `Dictionary<Type, List<Delegate>>` + `DynamicInvoke` 重构为使用 `Dictionary<Type, Delegate>` + 多播委托
+- **性能提升**:
+  - 消除了 `DynamicInvoke` 的反射开销
+  - 使用强类型委托调用 `((Action<T>)handler)(eventInstance)`
+  - 减少了内存分配（不再需要委托列表）
+- **关键改进**:
+  - `Subscribe<T>`: 使用 `Delegate.Combine` 合并委托
+  - `Unsubscribe<T>`: 使用 `Delegate.Remove` 移除委托
+  - `Publish<T>`: 直接强类型转换并调用，编译成直接方法调用
+  - `GetSubscriberCount<T>`: 使用 `GetInvocationList().Length` 获取订阅者数量
+- **测试验证**: 创建了 `EventBusTest.cs` 验证功能正确性和性能表现
+
 这个 v2.0 架构为复杂的 Mod 开发提供了工业级的基础框架。

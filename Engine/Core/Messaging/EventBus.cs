@@ -10,9 +10,10 @@ namespace Luxcinder.Engine.Core.Messaging
     public class EventBus
     {
         /// <summary>
-        /// 存储事件类型到订阅者委托列表的映射
+        /// 存储事件类型到多播委托的映射
+        /// 使用多播委托替代委托列表以提升性能，避免 DynamicInvoke 的开销
         /// </summary>
-        private readonly Dictionary<Type, List<Delegate>> _subscribers = new();
+        private readonly Dictionary<Type, Delegate> _subscribers = new();
 
         /// <summary>
         /// 订阅指定类型的事件
@@ -25,15 +26,17 @@ namespace Luxcinder.Engine.Core.Messaging
                 throw new ArgumentNullException(nameof(handler));
 
             Type eventType = typeof(T);
-            
-            // 如果字典中不存在该事件类型，创建新的委托列表
+
+            // 如果字典中不存在该事件类型，直接存入处理器
             if (!_subscribers.ContainsKey(eventType))
             {
-                _subscribers[eventType] = new List<Delegate>();
+                _subscribers[eventType] = handler;
             }
-            
-            // 将处理器添加到对应事件类型的委托列表中
-            _subscribers[eventType].Add(handler);
+            else
+            {
+                // 如果已存在，使用 Delegate.Combine 将新的处理器添加到现有的多播委托中
+                _subscribers[eventType] = Delegate.Combine(_subscribers[eventType], handler);
+            }
         }
 
         /// <summary>
@@ -48,24 +51,29 @@ namespace Luxcinder.Engine.Core.Messaging
                 throw new ArgumentNullException(nameof(handler));
 
             Type eventType = typeof(T);
-            
+
             // 如果字典中存在该事件类型
             if (_subscribers.ContainsKey(eventType))
             {
-                List<Delegate> handlers = _subscribers[eventType];
-                
-                // 尝试移除指定的处理器
-                bool removed = handlers.Remove(handler);
-                
-                // 如果列表为空，移除整个条目以节省内存
-                if (handlers.Count == 0)
+                Delegate currentDelegate = _subscribers[eventType];
+
+                // 使用 Delegate.Remove 从多播委托中移除指定的处理器
+                Delegate newDelegate = Delegate.Remove(currentDelegate, handler);
+
+                // 如果移除后委托变为 null，则从字典中移除该事件类型
+                if (newDelegate == null)
                 {
                     _subscribers.Remove(eventType);
                 }
-                
-                return removed;
+                else
+                {
+                    _subscribers[eventType] = newDelegate;
+                }
+
+                // 如果委托发生了变化，说明移除成功
+                return newDelegate != currentDelegate;
             }
-            
+
             return false;
         }
 
@@ -80,28 +88,24 @@ namespace Luxcinder.Engine.Core.Messaging
                 throw new ArgumentNullException(nameof(eventInstance));
 
             Type eventType = typeof(T);
-            
+
             // 如果字典中存在该事件类型的订阅者
             if (_subscribers.ContainsKey(eventType))
             {
-                List<Delegate> handlers = _subscribers[eventType];
-                
-                // 遍历所有订阅者并调用其处理器
-                // 使用 ToArray() 创建副本以避免在迭代过程中修改集合的问题
-                foreach (Delegate handler in handlers.ToArray())
+                Delegate handler = _subscribers[eventType];
+
+                try
                 {
-                    try
-                    {
-                        // 使用 DynamicInvoke 调用处理器
-                        handler.DynamicInvoke(eventInstance);
-                    }
-                    catch (Exception ex)
-                    {
-                        // 在实际项目中，这里应该使用适当的日志系统
-                        // 目前简单地忽略异常以避免一个处理器的错误影响其他处理器
-                        // TODO: 添加适当的错误处理和日志记录
-                        System.Diagnostics.Debug.WriteLine($"事件处理器执行时发生异常: {ex.Message}");
-                    }
+                    // 直接将委托转换为强类型的 Action<T> 并调用
+                    // 这将编译成直接的方法调用，完全消除了反射带来的性能开销
+                    ((Action<T>)handler)(eventInstance);
+                }
+                catch (Exception ex)
+                {
+                    // 在实际项目中，这里应该使用适当的日志系统
+                    // 目前简单地忽略异常以避免一个处理器的错误影响其他处理器
+                    // TODO: 添加适当的错误处理和日志记录
+                    System.Diagnostics.Debug.WriteLine($"事件处理器执行时发生异常: {ex.Message}");
                 }
             }
         }
@@ -114,7 +118,11 @@ namespace Luxcinder.Engine.Core.Messaging
         public int GetSubscriberCount<T>() where T : IEvent
         {
             Type eventType = typeof(T);
-            return _subscribers.ContainsKey(eventType) ? _subscribers[eventType].Count : 0;
+            if (!_subscribers.ContainsKey(eventType))
+                return 0;
+
+            // 对于多播委托，通过 GetInvocationList() 获取调用列表的长度
+            return _subscribers[eventType].GetInvocationList().Length;
         }
 
         /// <summary>
@@ -133,7 +141,7 @@ namespace Luxcinder.Engine.Core.Messaging
         public bool HasSubscribers<T>() where T : IEvent
         {
             Type eventType = typeof(T);
-            return _subscribers.ContainsKey(eventType) && _subscribers[eventType].Count > 0;
+            return _subscribers.ContainsKey(eventType);
         }
     }
 }
