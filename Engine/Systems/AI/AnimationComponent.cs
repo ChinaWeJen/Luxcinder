@@ -100,22 +100,23 @@ namespace Luxcinder.Engine.Systems.AI
         /// </summary>
         private void RespondToBlackboard()
         {
-            var blackboard = _bossAIController?.Blackboard;
-            if (blackboard == null)
-                return;
+            // 从Entity.Blackboard获取状态数据
+            bool isCharging = Entity.Blackboard.Get<bool>("IsCharging", false);
+            float chargeProgress = Entity.Blackboard.Get<float>("ChargeProgress", 0f);
 
             // 响应蓄力状态
-            if (blackboard.IsCharging)
+            if (isCharging)
             {
                 // 蓄力时的视觉效果
-                ApplyShake(intensity: 2f * blackboard.ChargeProgress, durationInSeconds: 0.1f);
+                ApplyShake(intensity: 2f * chargeProgress, durationInSeconds: 0.1f);
 
                 // 根据蓄力进度调整动画速度
-                SetAnimationSpeed(1f + blackboard.ChargeProgress * 2f);
+                SetAnimationSpeed(1f + chargeProgress * 2f);
             }
 
             // 响应冲刺状态
-            if (blackboard.IsRushing)
+            bool isRushing = Entity.Blackboard.Get<bool>("IsRushing", false);
+            if (isRushing)
             {
                 // 冲刺时的强烈抖动
                 ApplyShake(intensity: 5f, durationInSeconds: 0.2f);
@@ -123,17 +124,19 @@ namespace Luxcinder.Engine.Systems.AI
             }
 
             // 响应施法状态
-            if (blackboard.IsCasting)
+            bool isCasting = Entity.Blackboard.Get<bool>("IsCasting", false);
+            if (isCasting)
             {
                 // 施法时的轻微抖动
                 ApplyShake(intensity: 1f, durationInSeconds: 0.05f);
             }
 
             // 响应狂暴等级
-            if (blackboard.BerserkLevel > 0f)
+            float berserkLevel = Entity.Blackboard.Get<float>("BerserkLevel", 0f);
+            if (berserkLevel > 0f)
             {
                 // 根据狂暴等级调整动画速度
-                float berserkSpeedMultiplier = 1f + blackboard.BerserkLevel * 1.5f;
+                float berserkSpeedMultiplier = 1f + berserkLevel * 1.5f;
                 if (_animationSpeedMultiplier < berserkSpeedMultiplier)
                 {
                     SetAnimationSpeed(berserkSpeedMultiplier);
@@ -141,7 +144,8 @@ namespace Luxcinder.Engine.Systems.AI
             }
 
             // 响应愤怒特效
-            if (blackboard.ShowAngerEffects)
+            bool showAngerEffects = Entity.Blackboard.Get<bool>("ShowAngerEffects", false);
+            if (showAngerEffects)
             {
                 // 愤怒时的持续轻微抖动
                 if (_currentShakeDuration <= 0f)
@@ -151,21 +155,23 @@ namespace Luxcinder.Engine.Systems.AI
             }
 
             // 响应瞄准方向（更新旋转）
-            if (blackboard.AimDirection != Vector2.Zero)
+            Vector2 aimDirection = Entity.Blackboard.Get<Vector2>("AimDirection", Vector2.Zero);
+            if (aimDirection != Vector2.Zero)
             {
                 // 平滑转向瞄准方向
-                float targetRotation = blackboard.AimDirection.ToRotation();
+                float targetRotation = aimDirection.ToRotation();
                 NPC.rotation = MathHelper.Lerp(NPC.rotation, targetRotation, 0.1f);
             }
 
             // 响应受伤效果
-            if (blackboard.ShowDamageEffects)
+            bool showDamageEffects = Entity.Blackboard.Get<bool>("ShowDamageEffects", false);
+            if (showDamageEffects)
             {
                 // 受伤时的红色闪烁效果（这里只是示例，实际可能需要在绘制时处理）
                 ApplyShake(intensity: 3f, durationInSeconds: 0.15f);
 
                 // 重置受伤效果标志（避免持续触发）
-                blackboard.ShowDamageEffects = false;
+                Entity.Blackboard.Set("ShowDamageEffects", false);
             }
         }
 

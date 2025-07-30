@@ -143,6 +143,13 @@ namespace Luxcinder.Engine.Systems.AI
             // 发布阶段改变事件
             Entity.InstanceEventBus.Publish(new PhaseChangedEvent(oldPhaseId, newPhaseId, newPhase));
 
+            // 更新黑板的阶段信息
+            var bossBlackboard = this.Entity.Blackboard.Get<BossBlackboard>("BossBlackboard");
+            if (bossBlackboard != null)
+            {
+                bossBlackboard.EnterPhase(newPhaseId, _currentTime);
+            }
+
             return true;
         }
 
