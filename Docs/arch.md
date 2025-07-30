@@ -1,200 +1,49 @@
-# Luxcinder Mod 架构文档
+# Luxcinder 模组框架架构契约 (v1.0)
 
-## 1. 项目概述
-
-Luxcinder 是一个为 Terraria 游戏开发的综合性模组，通过 tModLoader 框架实现。该模组添加了全新的游戏内容和功能，包括武器系统、装备系统、NPC、Boss、任务系统等，旨在提供独特的游戏体验和平衡的游戏玩法。
-
-### 1.1 基本信息
-- **模组名称**: Luxcinder
-- **作者**: Eirna创始人
-- **当前版本**: 0.103
-- **开发环境**: tModLoader (Terraria Mod Loader)
-- **编程语言**: C#
-
-## 2. 项目结构
-
-### 2.1 核心文件
-- **Luxcinder.cs**: 模组的主入口类，继承自 `Mod` 类，负责模组的加载和卸载
-- **Luxcinder.csproj**: 项目文件，定义了项目的依赖关系和编译设置
-- **build.txt**: 模组的基本信息配置文件
-- **description.txt**: 模组的描述文件
-- **RecipeSystem.cs**: 负责添加和管理模组中的合成配方
-
-### 2.2 目录结构
-
-```
-Luxcinder/
-├── Assets/                 # 资源文件（音乐、音效等）
-├── Common/                 # 通用资源和工具
-├── Content/                # 游戏内容
-│   ├── Buffs/             # 状态效果
-│   ├── Dynamic/           # 动态内容
-│   ├── Effects/           # 视觉效果
-│   ├── Items/             # 物品
-│   │   ├── Accessory/     # 饰品
-│   │   ├── BlackSeries/   # 黑系列物品
-│   │   ├── BOSSFallingObject/ # Boss掉落物
-│   │   ├── Drops/         # 掉落物
-│   │   ├── GoldenGuardsItems/ # 金色守卫物品
-│   │   ├── Mission/       # 任务相关物品
-│   │   ├── Placement/     # 放置类物品
-│   │   ├── PlotClues/     # 剧情线索物品
-│   │   ├── QuenchedSeries/ # 淬火系列物品
-│   │   ├── StandardWeapons/ # 标准武器
-│   │   ├── Summons/       # 召唤物
-│   │   └── TreasureBags/  # 宝藏袋
-│   ├── Menu/              # 菜单系统
-│   ├── NPCs/              # 非玩家角色
-│   │   ├── Bosses/        # Boss角色
-│   │   ├── Core/          # 核心NPC功能
-│   │   ├── GoldenGuards/  # 金色守卫NPC
-│   │   └── Sylvia/        # Sylvia NPC
-│   ├── Projectiles/       # 投射物
-│   ├── Sounds/            # 音效
-│   ├── Tiles/             # 方块和物块
-│   ├── UI/                # 用户界面
-│   └── World/             # 世界生成和管理
-├── Engine/                 # 引擎系统
-│   ├── Core/              # 引擎核心
-│   │   ├── AI/            # 人工智能系统
-│   │   │   ├── BehaviorTree/ # 行为树系统
-│   │   │   └── FSM/       # 有限状态机系统
-│   │   ├── Components/    # 组件系统
-│   │   ├── DataStructures/ # 数据结构
-│   │   ├── Renderer/      # 渲染系统
-│   │   ├── AnimationCurve.cs # 动画曲线系统
-│   │   └── SecondOrderDynamics.cs # 二阶动力学系统
-│   └── Systems/           # 功能系统
-│       ├── AI/            # AI 组件系统
-│       ├── Animation/     # 动画系统
-│       ├── Dialogue/      # 对话系统
-│       ├── Missions/      # 任务系统
-│       ├── Physics/       # 物理系统
-│       └── UI/            # 用户界面系统
-├── Extensions/             # 扩展方法
-│   └── AssetExtensions.cs # 资源扩展工具
-├── Functions/              # 功能模块
-│   ├── MissionSystem/     # 任务系统
-│   ├── NPCChat/           # NPC对话系统
-│   ├── Skeleton2D/        # 2D骨骼动画系统
-│   └── UISystem/          # UI系统
-├── Localization/           # 本地化文件
-│   ├── en-US.hjson        # 英文本地化
-│   └── zh-Hans.hjson      # 简体中文本地化
-├── Properties/             # 项目属性
-└── Templates/              # 模板文件
-```
-
-## 3. 核心系统
-
-### 3.1 模组入口 (Luxcinder.cs)
-模组的主入口点，负责初始化各个系统和组件。主要功能包括：
-- 注册Gore效果（如金色守卫死亡碎块）
-- 加载音乐资源
-- 初始化菜单系统
-
-### 3.2 配方系统 (RecipeSystem.cs)
-负责添加和管理模组中的合成配方，包括：
-- 定义配方组（如铜锭/锡锭组）
-- 添加新物品的合成配方
-- 管理合成站和材料需求
-
-### 3.3 引擎系统 (Engine/)
-包含模组的引擎核心实现：
-- **Core/**: 引擎核心系统
-  - **AI/**: 人工智能系统，包含行为树和有限状态机
-  - **Components/**: 组件系统，实现ECS架构
-  - **DataStructures/**: 数据驱动AI的核心数据结构
-  - **Renderer/**: 自定义渲染功能和工具
-  - **AnimationCurve.cs**: 动画曲线系统，提供各种缓动函数
-  - **SecondOrderDynamics.cs**: 二阶动力学系统，用于物理模拟和平滑运动
-- **Systems/**: 功能系统层
-  - **AI/**: AI组件系统，管理NPC和Boss的智能行为
-  - **Animation/**: 2D骨骼动画系统
-  - **Dialogue/**: NPC对话和聊天系统
-  - **Missions/**: 任务管理和界面系统
-  - **Physics/**: 物理运动和碰撞系统
-  - **UI/**: 自定义UI框架和组件库
-
-## 4. 游戏内容
-
-### 4.1 物品系统 (Content/Items/)
-模组添加的各类物品，包括：
-- 武器（标准武器、特殊系列武器）
-- 饰品和配件
-- Boss召唤物和掉落物
-- 任务相关物品
-- 剧情线索物品
-
-### 4.2 NPC系统 (Content/NPCs/)
-模组添加的非玩家角色，包括：
-- Boss角色
-- 金色守卫系列NPC
-- Sylvia NPC系列
-- 其他友好和敌对NPC
-
-### 4.3 世界系统 (Content/World/)
-负责世界生成和管理，包括：
-- 自定义生物群系
-- 特殊结构生成
-- 世界状态管理
-
-### 4.4 UI系统 (Content/UI/)
-自定义用户界面元素，提供更好的游戏体验。
-
-## 5. 功能模块
-
-### 5.1 任务系统 (Functions/MissionSystem/)
-实现游戏内的任务和目标系统，为玩家提供额外的游戏内容和奖励。
-
-### 5.2 NPC对话系统 (Functions/NPCChat/)
-实现与NPC的对话功能，支持分支对话和任务触发。
-
-### 5.3 2D骨骼动画系统 (Functions/Skeleton2D/)
-提供高级的2D骨骼动画功能，用于角色和生物的流畅动画。
-
-### 5.4 UI系统 (Functions/UISystem/)
-提供UI组件和管理功能，用于创建自定义界面。
-
-## 6. 本地化
-
-模组支持多语言本地化，当前包括：
-- 英文 (en-US)
-- 简体中文 (zh-Hans)
-
-本地化文件使用HJSON格式，存储在Localization目录中。
-
-## 7. 扩展功能
-
-### 7.1 资源扩展 (Extensions/AssetExtensions.cs)
-提供资源加载和管理的扩展方法，简化资源处理流程。
-
-## 8. 开发指南
-
-### 8.1 添加新内容
-1. 在适当的Content子目录中创建新类
-2. 实现必要的接口和方法
-3. 在RecipeSystem中添加相关配方（如适用）
-4. 在Localization文件中添加本地化文本
-
-### 8.2 修改现有内容
-1. 找到相关类文件
-2. 修改属性或方法
-3. 更新本地化文本（如需要）
-
-### 8.3 调试技巧
-- 使用Logger.Info()输出调试信息
-- 在开发环境中使用断点调试
-- 利用tModLoader的调试工具
-
-## 9. 未来计划
-
-- 添加更多武器和装备系列
-- 扩展任务系统
-- 添加新的Boss和事件
-- 优化性能和游戏体验
-- 增加更多语言支持
+本文档定义了本模组框架的核心设计原则和开发规范。**所有代码贡献者都必须阅读并严格遵守此契约。** 其目的是为了确保代码库的长期可维护性、可扩展性和性能。
 
 ---
 
-> © 2025 Luxcinder开发团队 | 文档版本 1.0
+## 核心原则 1：我们构建的是“框架”，不是“引擎”
+
+- **禁止**: 尝试创建取代 tModLoader 核心功能的系统（如自定义渲染循环、物理引擎、网络同步）。
+- **遵守**: 我们的代码必须作为 tModLoader 的扩展而存在。所有功能都必须构建在 tModLoader 提供的钩子（Hooks）和 API 之上。我们的目标是“利用”和“扩展”tModLoader，而不是“对抗”或“绕过”它。
+
+## 核心原则 2：严格的数据与逻辑分离
+
+- **组件 (Components)**:
+    - **职责**: 纯粹的数据容器。它们只能包含字段、属性和最基本的数据操作方法。
+    - **禁止**: 在组件中包含任何游戏逻辑，如 `Update()`, `Draw()`, `AI()` 等方法。组件不应该知道它们被谁使用，也不应该依赖任何“系统”。
+    - **示例**: `ShieldComponent` 存有 `CurrentHealth` 和 `MaxHealth`。`MovementComponent` 存有PID控制器的参数 `Kp`, `Ki`, `Kd`。
+
+- **系统 (Systems) / 逻辑钩子**:
+    - **职责**: 实现游戏逻辑。它们负责读取一个或多个组件的数据，执行计算和操作，然后将结果写回组件。
+    - **遵守**: 逻辑必须在 tModLoader 的标准钩子（`GlobalNPC.AI`, `ModSystem.PostUpdateEverything`, `GlobalProjectile.PostDraw` 等）中被触发和执行。
+    - **推荐**: 系统应该是无状态的。系统本身不应存储任何属于特定实体（如某个NPC）的数据。所有状态都应保存在组件中。
+
+## 核心原则 3：AI是“决策者”，不是“执行者”
+
+- **AI系统 (行为树, FSM等)**:
+    - **职责**: 高层决策。AI系统的输出应该是一个清晰的“意图”（Intention）。
+    - **禁止**: AI系统直接修改NPC或玩家的物理状态，如 `npc.velocity`, `npc.position`。
+    - **示例**: 行为树的一个节点执行后，应该在某个`AIComponent`中设置一个意图，如 `component.Intent = new MoveToIntent(target.Center, MovementProfile.Fast)` 或 `component.Intent = new AttackIntent("MeteorShower")`。
+
+- **运动/执行系统**:
+    - **职责**: 将“意图”转化为具体的物理行动。
+    - **遵守**: 这个系统（例如，在 `GlobalNPC.PreAI` 的末尾执行）会读取 `AIComponent.Intent`，并根据意图来修改 `npc.velocity`。它可以包含复杂的逻辑，如PID控制器、避障算法等，以确保运动平滑且符合物理规律。
+
+## 核心原则 4：执行顺序由tModLoader钩子驱动
+
+- **遵守**: 框架的更新流程必须由tModLoader的游戏循环来驱动。我们必须清晰地知道哪段逻辑在哪一个钩子中执行。
+- **示例执行流**:
+    1.  `GlobalNPC.PreAI`:
+        - 运行高层决策AI（行为树等），产生“意图”并存入组件。
+        - 运行运动系统，读取“意图”，计算并修改 `npc.velocity`。
+    2.  tModLoader 内部 `NPC.AI()`: 执行原生的AI逻辑（如果需要的话）。
+    3.  `GlobalNPC.PostAI`: 执行AI决策后的逻辑，如更新动画状态。
+    4.  `ModSystem.PostUpdateEverything`: 执行与单个实体无关的全局系统逻辑。
+    5.  `GlobalNPC.PostDraw`: 执行自定义绘制逻辑，读取组件数据来决定绘制内容。
+
+---
+
+这份契约是动态的。随着框架的发展，我们可以也应该回来更新它。但任何修改都必须经过团队讨论并达成共识。
