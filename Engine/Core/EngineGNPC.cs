@@ -33,10 +33,6 @@ namespace Luxcinder.Engine.Core
         }
         #endregion
 
-        public override void PostAI(NPC npc)
-        {
-            // 将NPC实例和GameTime传递给我们的主系统
-            ModContent.GetInstance<EngineSystem>()?.PostUpdateNPC(npc);
-        }
+        // PostAI 钩子已不再需要，因为 EngineSystem 现在使用 PostUpdateNPCs 统一调度
     }
 }

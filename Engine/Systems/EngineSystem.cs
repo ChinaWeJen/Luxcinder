@@ -1,75 +1,59 @@
 using Microsoft.Xna.Framework;
 using System;
+using System.Collections.Generic;
 using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Engine.Core;
-using Luxcinder.Engine.Components.AI; // For AIComponent
-using Luxcinder.Engine.Core.AI.Intents; // For Intents
+using Luxcinder.Engine.Core.Systems;
 
 namespace Luxcinder.Engine.Systems
 {
+    /// <summary>
+    /// 引擎系统调度器，负责统一管理和调度所有 NPC 系统
+    /// </summary>
     public class EngineSystem : ModSystem
     {
-        // 在这里注册你的所有系统
-        private MovementSystem _movementSystem;
-        // private ShootingSystem _shootingSystem; // 示例
+        private List<INpcSystem> _npcSystems;
 
         public override void Load()
         {
-            // 初始化系统，可以从配置文件读取参数
-            _movementSystem = new MovementSystem(0.1f, 0.01f, 1.0f);
-            // _shootingSystem = new ShootingSystem();
+            // 初始化系统列表
+            _npcSystems = new List<INpcSystem>();
+
+            // 注册所有系统
+            _npcSystems.Add(new MovementSystem(0.1f, 0.01f, 1.0f));
+            _npcSystems.Add(new ShootingSystem());
         }
 
         public override void Unload()
         {
-            _movementSystem = null;
-            // _shootingSystem = null;
+            _npcSystems?.Clear();
+            _npcSystems = null;
         }
 
-        // 这个方法由 EngineGNPC.PostAI 调用
-        public void PostUpdateNPC(NPC npc)
+        /// <summary>
+        /// 统一调度所有 NPC 系统的更新
+        /// </summary>
+        public override void PostUpdateNPCs()
         {
-            var aiComponent = npc.GetGlobalNPC<EngineGNPC>().GetComponent<AIComponent>();
-            if (aiComponent == null)
+            if (_npcSystems == null)
                 return;
 
-            // 按顺序更新所有系统
             // 创建一个简单的 GameTime 对象用于系统更新
             var gameTime = new GameTime(TimeSpan.FromTicks(Main.GameUpdateCount), TimeSpan.FromTicks(1));
-            _movementSystem.Update(npc, aiComponent, gameTime);
 
-            // 在这里处理射击意图
-            if (aiComponent.CurrentIntent is ShootProjectileIntent shootIntent)
+            // 遍历所有活跃的 NPC
+            for (int i = 0; i < Main.maxNPCs; i++)
             {
-                // 为简洁起见，我们直接在这里执行。
-                // 未来可以将其移至独立的 ShootingSystem.
-                ExecuteShootIntent(npc, shootIntent);
-                // 意图执行后立即清除，因为它是一个瞬时动作。
-                aiComponent.CurrentIntent = null;
+                NPC npc = Main.npc[i];
+                if (!npc.active)
+                    continue;
+
+                // 对每个 NPC 运行所有系统
+                foreach (var system in _npcSystems)
+                {
+                    system.Update(npc, gameTime);
+                }
             }
-        }
-
-        private void ExecuteShootIntent(NPC npc, ShootProjectileIntent intent)
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            Vector2 spawnPos = intent.SpawnPositionFunc();
-            Vector2 targetPos = intent.TargetPositionFunc();
-            Vector2 direction = (targetPos - spawnPos).SafeNormalize(Vector2.UnitX);
-            Vector2 velocity = direction * intent.Speed;
-
-            if (intent.UseSyncedRand)
-            {
-                float seed = (intent.RandSeedAiIndex < 4) ? npc.ai[intent.RandSeedAiIndex] : npc.localAI[intent.RandSeedAiIndex - 4];
-                var localRand = new Random((int)seed);
-                float randomAngle = (float)(localRand.NextDouble() * 2 - 1) * intent.RandomAngleOffset;
-                velocity = velocity.RotatedBy(randomAngle);
-            }
-
-            Projectile.NewProjectile(npc.GetSource_FromAI(), spawnPos, velocity, intent.ProjectileType, intent.Damage, intent.Knockback, Main.myPlayer);
         }
     }
 }
