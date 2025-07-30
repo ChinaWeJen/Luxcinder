@@ -16,9 +16,8 @@ namespace Luxcinder.Engine.Systems
     [Requires(typeof(AIComponent))]
     public class ShootingSystem : INpcSystem
     {
-        public void Update(NPC npc, GameTime gameTime)
+        public void Update(NPC npc, GameTime gameTime, AIComponent aiComponent)
         {
-            var aiComponent = npc.GetGlobalNPC<EngineGNPC>().GetComponent<AIComponent>();
             if (aiComponent == null)
                 return;
 

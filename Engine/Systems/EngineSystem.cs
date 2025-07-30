@@ -2,6 +2,8 @@ using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
+using System.Reflection;
 using Terraria;
 using Terraria.ModLoader;
 using Luxcinder.Engine.Core.Systems;
@@ -35,6 +37,11 @@ namespace Luxcinder.Engine.Systems
         /// </summary>
         private Dictionary<int, Archetype> _npcArchetypes;
 
+        /// <summary>
+        /// 系统到编译委托的映射，用于高性能的方法调用
+        /// </summary>
+        private Dictionary<INpcSystem, CompiledSystemDelegate> _systemDelegates;
+
         public override void Load()
         {
             // 初始化数据结构
@@ -42,6 +49,7 @@ namespace Luxcinder.Engine.Systems
             _systemArchetypes = new Dictionary<INpcSystem, Archetype>();
             _archetypeCache = new Dictionary<Archetype, List<NPC>>();
             _npcArchetypes = new Dictionary<int, Archetype>();
+            _systemDelegates = new Dictionary<INpcSystem, CompiledSystemDelegate>();
 
             // 注册所有系统
             _npcSystems.Add(new MovementSystem(0.1f, 0.01f, 1.0f));
@@ -49,6 +57,9 @@ namespace Luxcinder.Engine.Systems
 
             // 分析系统依赖并构建原型映射
             BuildSystemArchetypes();
+
+            // 构建系统委托
+            BuildSystemDelegates();
 
             // 订阅组件变更事件
             GlobalEventBus.Subscribe<NpcComponentsChangedEvent>(OnNpcComponentsChanged);
@@ -64,11 +75,13 @@ namespace Luxcinder.Engine.Systems
             _systemArchetypes?.Clear();
             _archetypeCache?.Clear();
             _npcArchetypes?.Clear();
+            _systemDelegates?.Clear();
 
             _npcSystems = null;
             _systemArchetypes = null;
             _archetypeCache = null;
             _npcArchetypes = null;
+            _systemDelegates = null;
         }
 
         /// <summary>
@@ -86,20 +99,27 @@ namespace Luxcinder.Engine.Systems
             // 更新原型缓存（处理新激活的NPC）
             UpdateArchetypeCache();
 
-            // 遍历所有系统，只处理匹配的NPC
+            // 遍历所有系统，使用编译的委托进行高性能调用
             foreach (var system in _npcSystems)
             {
+                var compiledDelegate = _systemDelegates.GetValueOrDefault(system);
+                if (compiledDelegate == null)
+                {
+                    // 如果没有编译的委托，跳过此系统
+                    continue;
+                }
+
                 var requiredArchetype = _systemArchetypes.GetValueOrDefault(system);
 
                 if (requiredArchetype == null)
                 {
                     // 没有RequiresAttribute的系统，处理所有活跃NPC（向后兼容）
-                    ProcessAllActiveNpcs(system, gameTime);
+                    ProcessAllActiveNpcsWithDelegate(compiledDelegate, gameTime);
                 }
                 else
                 {
                     // 有RequiresAttribute的系统，只处理匹配的NPC
-                    ProcessMatchingNpcs(system, requiredArchetype, gameTime);
+                    ProcessMatchingNpcsWithDelegate(compiledDelegate, requiredArchetype, gameTime);
                 }
             }
         }
@@ -121,6 +141,137 @@ namespace Luxcinder.Engine.Systems
                     _systemArchetypes[system] = requiresAttr.GetArchetype();
                 }
             }
+        }
+
+        /// <summary>
+        /// 构建所有系统的编译委托
+        /// </summary>
+        private void BuildSystemDelegates()
+        {
+            foreach (var system in _npcSystems)
+            {
+                try
+                {
+                    var compiledDelegate = CreateSystemDelegate(system);
+                    _systemDelegates[system] = compiledDelegate;
+                }
+                catch (Exception ex)
+                {
+                    // 记录错误但不中断加载过程
+                    System.Diagnostics.Debug.WriteLine($"为系统 {system.GetType().Name} 创建委托时发生错误: {ex.Message}");
+
+                    // 创建一个空的委托作为占位符
+                    _systemDelegates[system] = new CompiledSystemDelegate(system.GetType().Name);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 为单个系统创建编译委托
+        /// </summary>
+        /// <param name="system">系统实例</param>
+        /// <returns>编译后的系统委托</returns>
+        private CompiledSystemDelegate CreateSystemDelegate(INpcSystem system)
+        {
+            var systemType = system.GetType();
+            var systemName = systemType.Name;
+            var compiledDelegate = new CompiledSystemDelegate(systemName);
+
+            // 获取RequiresAttribute
+            var requiresAttr = systemType.GetCustomAttributes(typeof(RequiresAttribute), true)
+                .FirstOrDefault() as RequiresAttribute;
+
+            if (requiresAttr == null)
+            {
+                // 没有RequiresAttribute，尝试查找传统的Update方法
+                var legacyUpdateMethod = systemType.GetMethod("Update",
+                    new Type[] { typeof(NPC), typeof(GameTime) });
+
+                if (legacyUpdateMethod != null)
+                {
+                    // 创建传统模式的委托
+                    compiledDelegate.LegacyUpdateDelegate = (Action<NPC, GameTime>)
+                        Delegate.CreateDelegate(typeof(Action<NPC, GameTime>), system, legacyUpdateMethod);
+                    compiledDelegate.UsesComponentInjection = false;
+                }
+                else
+                {
+                    throw new InvalidOperationException($"系统 {systemName} 既没有RequiresAttribute也没有传统的Update(NPC, GameTime)方法");
+                }
+            }
+            else
+            {
+                // 有RequiresAttribute，创建组件注入委托
+                var componentTypes = requiresAttr.ComponentTypes;
+                compiledDelegate.ComponentTypes = componentTypes;
+
+                // 构建Update方法的参数类型数组
+                var parameterTypes = new Type[2 + componentTypes.Length];
+                parameterTypes[0] = typeof(NPC);
+                parameterTypes[1] = typeof(GameTime);
+                Array.Copy(componentTypes, 0, parameterTypes, 2, componentTypes.Length);
+
+                // 查找匹配的Update方法
+                var updateMethod = systemType.GetMethod("Update", parameterTypes);
+                if (updateMethod == null)
+                {
+                    throw new InvalidOperationException(
+                        $"系统 {systemName} 没有匹配的Update方法。期望签名: Update(NPC, GameTime, {string.Join(", ", componentTypes.Select(t => t.Name))})");
+                }
+
+                // 使用Expression Trees创建委托
+                compiledDelegate.UpdateDelegate = CreateComponentInjectionDelegate(system, updateMethod, componentTypes);
+                compiledDelegate.UsesComponentInjection = true;
+            }
+
+            return compiledDelegate;
+        }
+
+        /// <summary>
+        /// 使用Expression Trees创建组件注入委托
+        /// </summary>
+        /// <param name="system">系统实例</param>
+        /// <param name="updateMethod">Update方法信息</param>
+        /// <param name="componentTypes">组件类型数组</param>
+        /// <returns>编译后的委托</returns>
+        private Action<NPC, GameTime, object[]> CreateComponentInjectionDelegate(
+            INpcSystem system, MethodInfo updateMethod, Type[] componentTypes)
+        {
+            // 定义参数
+            var npcParam = Expression.Parameter(typeof(NPC), "npc");
+            var gameTimeParam = Expression.Parameter(typeof(GameTime), "gameTime");
+            var componentsParam = Expression.Parameter(typeof(object[]), "components");
+
+            // 创建组件参数表达式
+            var componentExpressions = new Expression[componentTypes.Length];
+            for (int i = 0; i < componentTypes.Length; i++)
+            {
+                // (ComponentType)components[i]
+                var indexExpression = Expression.Constant(i);
+                var arrayAccessExpression = Expression.ArrayIndex(componentsParam, indexExpression);
+                var castExpression = Expression.Convert(arrayAccessExpression, componentTypes[i]);
+                componentExpressions[i] = castExpression;
+            }
+
+            // 创建方法调用表达式
+            var allParameters = new Expression[2 + componentTypes.Length];
+            allParameters[0] = npcParam;
+            allParameters[1] = gameTimeParam;
+            Array.Copy(componentExpressions, 0, allParameters, 2, componentTypes.Length);
+
+            var methodCallExpression = Expression.Call(
+                Expression.Constant(system),
+                updateMethod,
+                allParameters);
+
+            // 编译为委托
+            var lambda = Expression.Lambda<Action<NPC, GameTime, object[]>>(
+                methodCallExpression,
+                npcParam,
+                gameTimeParam,
+                componentsParam);
+
+            return lambda.Compile();
         }
 
         /// <summary>
@@ -209,16 +360,16 @@ namespace Luxcinder.Engine.Systems
         /// <summary>
         /// 处理所有活跃NPC（用于没有RequiresAttribute的系统）
         /// </summary>
-        /// <param name="system">系统实例</param>
+        /// <param name="compiledDelegate">编译后的系统委托</param>
         /// <param name="gameTime">游戏时间</param>
-        private void ProcessAllActiveNpcs(INpcSystem system, GameTime gameTime)
+        private void ProcessAllActiveNpcsWithDelegate(CompiledSystemDelegate compiledDelegate, GameTime gameTime)
         {
             for (int i = 0; i < Main.maxNPCs; i++)
             {
                 NPC npc = Main.npc[i];
                 if (npc.active)
                 {
-                    system.Update(npc, gameTime);
+                    compiledDelegate.Invoke(npc, gameTime);
                 }
             }
         }
@@ -226,10 +377,10 @@ namespace Luxcinder.Engine.Systems
         /// <summary>
         /// 处理匹配特定原型的NPC
         /// </summary>
-        /// <param name="system">系统实例</param>
+        /// <param name="compiledDelegate">编译后的系统委托</param>
         /// <param name="requiredArchetype">所需的原型</param>
         /// <param name="gameTime">游戏时间</param>
-        private void ProcessMatchingNpcs(INpcSystem system, Archetype requiredArchetype, GameTime gameTime)
+        private void ProcessMatchingNpcsWithDelegate(CompiledSystemDelegate compiledDelegate, Archetype requiredArchetype, GameTime gameTime)
         {
             if (!_archetypeCache.TryGetValue(requiredArchetype, out var npcList))
                 return;
@@ -239,9 +390,44 @@ namespace Luxcinder.Engine.Systems
             {
                 if (npc.active)
                 {
-                    system.Update(npc, gameTime);
+                    // 获取NPC的组件实例
+                    var components = GetNpcComponents(npc, compiledDelegate.ComponentTypes);
+
+                    // 调用系统的Update方法
+                    compiledDelegate.Invoke(npc, gameTime, components);
                 }
             }
+        }
+
+        /// <summary>
+        /// 获取NPC的组件实例数组
+        /// </summary>
+        /// <param name="npc">NPC实例</param>
+        /// <param name="componentTypes">所需的组件类型</param>
+        /// <returns>组件实例数组</returns>
+        private object[] GetNpcComponents(NPC npc, Type[] componentTypes)
+        {
+            if (componentTypes.Length == 0)
+                return new object[0];
+
+            var engineGNPC = npc.GetGlobalNPC<EngineGNPC>();
+            var components = new object[componentTypes.Length];
+
+            for (int i = 0; i < componentTypes.Length; i++)
+            {
+                var componentType = componentTypes[i];
+                var component = engineGNPC.GetComponent(componentType);
+
+                if (component == null)
+                {
+                    throw new InvalidOperationException(
+                        $"NPC {npc.whoAmI} 缺少必需的组件 {componentType.Name}。这表明原型缓存可能不一致。");
+                }
+
+                components[i] = component;
+            }
+
+            return components;
         }
 
         /// <summary>

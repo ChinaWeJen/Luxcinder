@@ -44,6 +44,13 @@ namespace Luxcinder.Engine.Core
             return _components.TryGetValue(typeof(T), out var component) ? (T)component : null;
         }
 
+        public object GetComponent(Type componentType)
+        {
+            if (_components == null)
+                return null;
+            return _components.TryGetValue(componentType, out var component) ? component : null;
+        }
+
         public bool HasComponent<T>() where T : class
         {
             return _components != null && _components.ContainsKey(typeof(T));

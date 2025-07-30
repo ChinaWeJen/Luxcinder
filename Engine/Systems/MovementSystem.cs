@@ -27,9 +27,8 @@ namespace Luxcinder.Engine.Systems
             _sod.Init(npc.Center);
         }
 
-        public void Update(NPC npc, GameTime gameTime)
+        public void Update(NPC npc, GameTime gameTime, AIComponent aiComponent)
         {
-            var aiComponent = npc.GetGlobalNPC<EngineGNPC>().GetComponent<AIComponent>();
             if (aiComponent?.CurrentIntent is not MoveToPositionIntent intent)
             {
                 // 如果没有移动意图，可以让NPC逐渐停下。
