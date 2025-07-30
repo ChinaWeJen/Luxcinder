@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Engine.Systems.Animation.Renderer.DrawCommands;
 using Microsoft.Xna.Framework;
 using Spine;
 
 namespace Luxcinder.Engine.Systems.Animation.Renderer;
 
+// TODO: 重构SkeletonDebugRenderer以使用SpriteBatch而不是DrawCommand系统
 public class SkeletonDebugRenderer
 {
-	private GeometryBuffer renderer;
+	// private GeometryBuffer renderer; // 暂时禁用，需要重构
 
 	public static Color boneLineColor = new Color(1f, 0f, 0f, 1f);
 	public static Color boneOriginColor = new Color(0f, 1f, 0f, 1f);
@@ -79,10 +79,12 @@ public class SkeletonDebugRenderer
 
 	public SkeletonDebugRenderer()
 	{
-		renderer = new GeometryBuffer();
+		// renderer = new GeometryBuffer(); // 暂时禁用，需要重构
 		EnableAll();
 	}
 
+	// TODO: 重构Draw方法以使用SpriteBatch
+	/*
 	public DrawCommandList Draw(Skeleton2D skeleton2d)
 	{
 		var skeleton = skeleton2d.Skeleton;
@@ -242,4 +244,5 @@ public class SkeletonDebugRenderer
 		}
 		return renderer.End();
 	}
+	*/
 }

@@ -1,6 +1,5 @@
 using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Systems.Animation.Renderer;
-using Luxcinder.Engine.Systems.Animation.Renderer.DrawCommands;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Spine;
@@ -19,7 +18,6 @@ namespace Luxcinder.Engine.Systems.Animation
         #region 私有字段
         private Skeleton2D _skeleton2D;
         private SkeletonRenderer _renderer;
-        private NaiveExecuter _commandExecuter;
         private bool _isLoaded = false;
         private string _currentAnimation = "";
         private bool _isLooping = false;
@@ -148,11 +146,10 @@ namespace Luxcinder.Engine.Systems.Animation
         {
             base.Initialize(entity);
 
-            // 创建渲染器和执行器
+            // 创建渲染器
             _renderer = new SkeletonRenderer();
             _renderer.PremultipliedAlpha = true;
             _renderer.UseEnvironmentLight = true;
-            _commandExecuter = new NaiveExecuter();
         }
 
         public override void AI()
@@ -410,25 +407,14 @@ namespace Luxcinder.Engine.Systems.Animation
         #region 渲染方法
         public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            if (!_isLoaded || _skeleton2D?.Skeleton == null || _renderer == null || _commandExecuter == null)
+            if (!_isLoaded || _skeleton2D?.Skeleton == null || _renderer == null)
                 return;
-
-            // 我们的自定义渲染需要重置SpriteBatch
-            spriteBatch.End();
-            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
 
             // 计算骨骼在世界中的位置
             _skeleton2D.Position = NPC.Center;
 
-            // 生成绘制指令
-            var drawCommands = _renderer.Draw(_skeleton2D);
-
-            // 执行绘制指令
-            _commandExecuter.Execute(drawCommands, Main.graphics.GraphicsDevice);
-
-            // 恢复SpriteBatch到tModLoader的默认状态
-            spriteBatch.End();
-            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+            // 直接使用SpriteBatch绘制骨骼动画
+            _renderer.Draw(_skeleton2D.Skeleton, spriteBatch);
         }
         #endregion
 

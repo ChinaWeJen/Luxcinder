@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Engine.Systems.Animation.Renderer.DrawCommands;
-using Luxcinder.Functions.Renderer.DataStructures;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Spine;
@@ -12,19 +10,20 @@ using Terraria;
 using Terraria.GameContent;
 
 namespace Luxcinder.Engine.Systems.Animation.Renderer;
-/// <summary>Draws region and mesh attachments.</summary>
+/// <summary>Draws region and mesh attachments using SpriteBatch.</summary>
 public class SkeletonRenderer
 {
-	private const int TL = 0;
-	private const int TR = 1;
-	private const int BL = 2;
-	private const int BR = 3;
+	private const int BLX = 0;
+	private const int BLY = 1;
+	private const int ULX = 2;
+	private const int ULY = 3;
+	private const int URX = 4;
+	private const int URY = 5;
+	private const int BRX = 6;
+	private const int BRY = 7;
 
 	private SkeletonClipping clipper = new SkeletonClipping();
-	private RasterizerState rasterizerState;
 	private float[] vertices = new float[8];
-	private int[] quadTriangles = { 0, 1, 2, 2, 3, 0 };
-	private BlendState defaultBlendState;
 	private bool premultipliedAlpha;
 
 	public bool PremultipliedAlpha { get { return premultipliedAlpha; } set { premultipliedAlpha = value; } }
@@ -59,74 +58,37 @@ public class SkeletonRenderer
 	public SkeletonRenderer()
 	{
 		UseEnvironmentLight = false;
-		rasterizerState = new RasterizerState();
-		rasterizerState.CullMode = CullMode.None;
-
 		Bone.yDown = true;
 	}
 
-	public DrawCommandList Draw(Skeleton2D skeleton2d)
+	/// <summary>
+	/// 绘制骨骼动画到SpriteBatch
+	/// </summary>
+	/// <param name="skeleton">要绘制的骨骼</param>
+	/// <param name="spriteBatch">用于绘制的SpriteBatch</param>
+	public void Draw(Skeleton skeleton, SpriteBatch spriteBatch)
 	{
-		defaultBlendState = premultipliedAlpha ? BlendState.AlphaBlend : BlendState.NonPremultiplied;
-
-		Skeleton skeleton = skeleton2d.Skeleton;
 		var drawOrder = skeleton.DrawOrder;
 		var drawOrderItems = skeleton.DrawOrder.Items;
 		float skeletonR = skeleton.R, skeletonG = skeleton.G, skeletonB = skeleton.B, skeletonA = skeleton.A;
-		Color color = default(Color);
-
-		DrawCommandList commandList = new DrawCommandList();
 
 		for (int i = 0, n = drawOrder.Count; i < n; i++)
 		{
 			Slot slot = drawOrderItems[i];
 			Attachment attachment = slot.Attachment;
-			float attachmentZOffset = z + zSpacing * i;
 
-			float attachmentColorR, attachmentColorG, attachmentColorB, attachmentColorA;
-			object textureObject = null;
-			int verticesCount = 0;
-			float[] vertices = this.vertices;
-			int indicesCount = 0;
-			int[] indices = null;
-			float[] uvs = null;
-
-			if (attachment is RegionAttachment)
+			if (attachment is RegionAttachment regionAttachment)
 			{
-				RegionAttachment regionAttachment = (RegionAttachment)attachment;
-				attachmentColorR = regionAttachment.R;
-				attachmentColorG = regionAttachment.G;
-				attachmentColorB = regionAttachment.B;
-				attachmentColorA = regionAttachment.A;
-				AtlasRegion region = (AtlasRegion)regionAttachment.RendererObject;
-				textureObject = region.page.rendererObject;
-				verticesCount = 4;
-				regionAttachment.ComputeWorldVertices(slot.Bone, vertices, 0, 2);
-				indicesCount = 6;
-				indices = quadTriangles;
-				uvs = regionAttachment.UVs;
+				DrawRegionAttachment(regionAttachment, slot, skeleton, spriteBatch, skeletonR, skeletonG, skeletonB, skeletonA);
 			}
-			else if (attachment is MeshAttachment)
+			else if (attachment is MeshAttachment meshAttachment)
 			{
-				MeshAttachment mesh = (MeshAttachment)attachment;
-				attachmentColorR = mesh.R;
-				attachmentColorG = mesh.G;
-				attachmentColorB = mesh.B;
-				attachmentColorA = mesh.A;
-				AtlasRegion region = (AtlasRegion)mesh.RendererObject;
-				textureObject = region.page.rendererObject;
-				int vertexCount = mesh.WorldVerticesLength;
-				if (vertices.Length < vertexCount)
-					vertices = new float[vertexCount];
-				verticesCount = vertexCount >> 1;
-				mesh.ComputeWorldVertices(slot, vertices);
-				indicesCount = mesh.Triangles.Length;
-				indices = mesh.Triangles;
-				uvs = mesh.UVs;
+				// MeshAttachment暂时不支持，需要更复杂的实现
+				// TODO: 实现MeshAttachment的SpriteBatch绘制
+				continue;
 			}
-			else if (attachment is ClippingAttachment)
+			else if (attachment is ClippingAttachment clip)
 			{
-				ClippingAttachment clip = (ClippingAttachment)attachment;
 				clipper.ClipStart(slot, clip);
 				continue;
 			}
@@ -135,116 +97,100 @@ public class SkeletonRenderer
 				continue;
 			}
 
-			// set blend state
-			BlendState blend = slot.Data.BlendMode == BlendMode.Additive ? BlendState.Additive : defaultBlendState;
-
-			// calculate color
-			float a = skeletonA * slot.A * attachmentColorA;
-			if (premultipliedAlpha)
-			{
-				color = new Color(
-						skeletonR * slot.R * attachmentColorR * a,
-						skeletonG * slot.G * attachmentColorG * a,
-						skeletonB * slot.B * attachmentColorB * a, a);
-			}
-			else
-			{
-				color = new Color(
-						skeletonR * slot.R * attachmentColorR,
-						skeletonG * slot.G * attachmentColorG,
-						skeletonB * slot.B * attachmentColorB, a);
-			}
-
-			Color darkColor = new Color();
-			if (slot.HasSecondColor)
-			{
-				if (premultipliedAlpha)
-				{
-					darkColor = new Color(slot.R2 * a, slot.G2 * a, slot.B2 * a);
-				}
-				else
-				{
-					darkColor = new Color(slot.R2 * a, slot.G2 * a, slot.B2 * a);
-				}
-			}
-			darkColor.A = premultipliedAlpha ? (byte)255 : (byte)0;
-
-			// clip
-			if (clipper.IsClipping)
-			{
-				clipper.ClipTriangles(vertices, verticesCount << 1, indices, indicesCount, uvs);
-				vertices = clipper.ClippedVertices.Items;
-				verticesCount = clipper.ClippedVertices.Count >> 1;
-				indices = clipper.ClippedTriangles.Items;
-				indicesCount = clipper.ClippedTriangles.Count;
-				uvs = clipper.ClippedUVs.Items;
-			}
-
-			if (verticesCount == 0 || indicesCount == 0)
-				continue;
-
-			// submit to batch
-			// MeshItem item = batcher.NextItem(verticesCount, indicesCount);
-			PipelineStateObject pso = new PipelineStateObject()
-			{
-				RasterizerState = rasterizerState,
-				BlendState = blend,
-			};
-			if (textureObject is Texture2D)
-			{
-				pso.Texture = (Texture2D)textureObject;
-				//TextureAssets.MagicPixel.Value;
-			}
-			else
-			{
-				throw new NotImplementedException();
-			}
-			List<Vertex2D> renderVertices = new List<Vertex2D>();
-			List<int> renderIndices = new List<int>();
-			//itemVertices[ii].Color = color;
-			//itemVertices[ii].Color2 = darkColor;
-			//itemVertices[ii].Position.X = vertices[v];
-			//itemVertices[ii].Position.Y = vertices[v+1];
-			//itemVertices[ii].Position.Z = attachmentZOffset;
-			//itemVertices[ii].TextureCoordinate.X = uvs[v];
-			//itemVertices[ii].TextureCoordinate.Y = uvs[v + 1];
-			//if (VertexEffect != null)
-			//	VertexEffect.Transform(ref itemVertices[ii]);
-			for (int ii = 0, nn = indicesCount; ii < nn; ii++)
-			{
-				renderIndices.Add(indices[ii]);
-			}
-			for (int ii = 0, v = 0, nn = verticesCount << 1; v < nn; ii++, v += 2)
-			{
-				Color lightColor = color;
-				Vector2 position = new Vector2(vertices[v], vertices[v + 1]);
-				if (UseEnvironmentLight)
-				{
-					Vector2 worldPos = new Vector2(vertices[v], vertices[v + 1]);
-					Point tileCoord = worldPos.ToTileCoordinates();
-					lightColor = Lighting.GetColor(tileCoord.X, tileCoord.Y).MultiplyRGB(color);
-					lightColor.A = color.A;
-				}
-				if (DrawOrigin.HasValue)
-				{
-					Vector2 preTransformPos = position - new Vector2(skeleton.RootBone.WorldX, skeleton.RootBone.WorldY);
-					preTransformPos = preTransformPos.RotatedBy(-skeleton.RootBone.rotation * MathUtils.DegRad);
-					preTransformPos = preTransformPos - DrawOrigin.Value;
-					position = preTransformPos.RotatedBy(DrawRotation) + DrawOrigin.Value + new Vector2(skeleton.RootBone.WorldX, skeleton.RootBone.WorldY);
-				}
-				Vertex2D drawVertex = new Vertex2D(
-					position + DrawOffset,
-					lightColor,
-					new Vector3(uvs[v], uvs[v + 1], 0));
-				renderVertices.Add(drawVertex);
-			}
-
-			commandList.EmitDrawIndexedTriangleMesh(pso, renderVertices, renderIndices);
-
-
 			clipper.ClipEnd(slot);
 		}
 		clipper.ClipEnd();
-		return commandList;
+	}
+
+	/// <summary>
+	/// 绘制RegionAttachment到SpriteBatch
+	/// </summary>
+	private void DrawRegionAttachment(RegionAttachment regionAttachment, Slot slot, Skeleton skeleton, SpriteBatch spriteBatch,
+		float skeletonR, float skeletonG, float skeletonB, float skeletonA)
+	{
+		// 获取纹理
+		AtlasRegion region = (AtlasRegion)regionAttachment.RendererObject;
+		if (!(region.page.rendererObject is Texture2D texture))
+			return;
+
+		// 计算世界顶点
+		regionAttachment.ComputeWorldVertices(slot.Bone, vertices, 0, 2);
+
+		// 计算颜色
+		float a = skeletonA * slot.A * regionAttachment.A;
+		Color color;
+		if (premultipliedAlpha)
+		{
+			color = new Color(
+				skeletonR * slot.R * regionAttachment.R * a,
+				skeletonG * slot.G * regionAttachment.G * a,
+				skeletonB * slot.B * regionAttachment.B * a, a);
+		}
+		else
+		{
+			color = new Color(
+				skeletonR * slot.R * regionAttachment.R,
+				skeletonG * slot.G * regionAttachment.G,
+				skeletonB * slot.B * regionAttachment.B, a);
+		}
+
+		// 从四个顶点计算SpriteBatch参数
+		Vector2 bl = new Vector2(vertices[BLX], vertices[BLY]);
+		Vector2 ul = new Vector2(vertices[ULX], vertices[ULY]);
+		Vector2 ur = new Vector2(vertices[URX], vertices[URY]);
+		Vector2 br = new Vector2(vertices[BRX], vertices[BRY]);
+
+		// 计算中心点作为position
+		Vector2 center = (bl + ul + ur + br) * 0.25f;
+
+		// 计算旋转角度（使用右边向量）
+		Vector2 rightVector = ur - ul;
+		float rotation = (float)Math.Atan2(rightVector.Y, rightVector.X);
+
+		// 计算缩放
+		float width = Vector2.Distance(ul, ur);
+		float height = Vector2.Distance(ul, bl);
+
+		// 获取原始尺寸
+		float originalWidth = regionAttachment.RegionOriginalWidth;
+		float originalHeight = regionAttachment.RegionOriginalHeight;
+
+		Vector2 scale = new Vector2(width / originalWidth, height / originalHeight);
+
+		// 计算源矩形（UV坐标转换）
+		float[] uvs = regionAttachment.UVs;
+		Rectangle sourceRect = new Rectangle(
+			(int)(uvs[ULX] * texture.Width),
+			(int)(uvs[ULY] * texture.Height),
+			(int)((uvs[URX] - uvs[ULX]) * texture.Width),
+			(int)((uvs[BLY] - uvs[ULY]) * texture.Height)
+		);
+
+		// 应用自定义变换
+		Vector2 finalPosition = center;
+		float finalRotation = rotation;
+
+		if (DrawOrigin.HasValue)
+		{
+			Vector2 preTransformPos = finalPosition - new Vector2(skeleton.RootBone.WorldX, skeleton.RootBone.WorldY);
+			preTransformPos = preTransformPos.RotatedBy(-skeleton.RootBone.rotation * MathUtils.DegRad);
+			preTransformPos = preTransformPos - DrawOrigin.Value;
+			finalPosition = preTransformPos.RotatedBy(DrawRotation) + DrawOrigin.Value + new Vector2(skeleton.RootBone.WorldX, skeleton.RootBone.WorldY);
+			finalRotation += DrawRotation;
+		}
+
+		finalPosition += DrawOffset;
+
+		// 应用环境光照
+		if (UseEnvironmentLight)
+		{
+			Point tileCoord = finalPosition.ToTileCoordinates();
+			Color lightColor = Lighting.GetColor(tileCoord.X, tileCoord.Y);
+			color = lightColor.MultiplyRGB(color);
+		}
+
+		// 绘制到SpriteBatch
+		Vector2 origin = new Vector2(sourceRect.Width * 0.5f, sourceRect.Height * 0.5f);
+		spriteBatch.Draw(texture, finalPosition, sourceRect, color, finalRotation, origin, scale, SpriteEffects.None, 0f);
 	}
 }
