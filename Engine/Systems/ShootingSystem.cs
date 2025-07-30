@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Luxcinder.Engine.Core;
 using Luxcinder.Engine.Core.Systems;
+using Luxcinder.Engine.Core.ECS;
 using Luxcinder.Engine.Components.AI;
 using Luxcinder.Engine.Core.AI.Intents;
 
@@ -12,12 +13,14 @@ namespace Luxcinder.Engine.Systems
     /// <summary>
     /// 射击系统，处理所有与射击相关的意图
     /// </summary>
+    [Requires(typeof(AIComponent))]
     public class ShootingSystem : INpcSystem
     {
         public void Update(NPC npc, GameTime gameTime)
         {
             var aiComponent = npc.GetGlobalNPC<EngineGNPC>().GetComponent<AIComponent>();
-            if (aiComponent == null) return;
+            if (aiComponent == null)
+                return;
 
             // 检查是否有射击意图
             if (aiComponent.CurrentIntent is ShootProjectileIntent shootIntent)
@@ -30,7 +33,8 @@ namespace Luxcinder.Engine.Systems
 
         private void ExecuteShootIntent(NPC npc, ShootProjectileIntent intent)
         {
-            if (Main.netMode == NetmodeID.MultiplayerClient) return;
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
 
             Vector2 spawnPos = intent.SpawnPositionFunc();
             Vector2 targetPos = intent.TargetPositionFunc();

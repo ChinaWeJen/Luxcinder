@@ -3,11 +3,16 @@ using Luxcinder.Engine.Core.AI.Intents;
 using Luxcinder.Engine.Core.BehaviorTree; // 包含 SecondOrderDynamics
 using Luxcinder.Engine.Core.Systems;
 using Luxcinder.Engine.Core;
+using Luxcinder.Engine.Core.ECS;
 using Microsoft.Xna.Framework;
 using Terraria;
 
 namespace Luxcinder.Engine.Systems
 {
+    /// <summary>
+    /// 移动系统 - 处理具有AIComponent的NPC的移动逻辑
+    /// </summary>
+    [Requires(typeof(AIComponent))]
     public class MovementSystem : INpcSystem
     {
         private readonly SecondOrderDynamics _sod;
