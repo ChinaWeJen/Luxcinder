@@ -3,6 +3,7 @@ using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 namespace Luxcinder.Engine.Systems.AI
 {
@@ -113,9 +114,9 @@ namespace Luxcinder.Engine.Systems.AI
         #endregion
 
         #region 组件生命周期
-        public override void Initialize(EnemyBase owner)
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
 
             // 设置默认值
             _followOffset = Vector2.Zero;
@@ -337,7 +338,7 @@ namespace Luxcinder.Engine.Systems.AI
         /// 命令攻击目标
         /// </summary>
         /// <param name="target">攻击目标</param>
-        public void AttackTarget(Entity target)
+        public void AttackTarget(Terraria.Entity target)
         {
             if (target != null)
             {

@@ -1,7 +1,8 @@
 using Luxcinder.Engine.Core.BehaviorTree;
+using Luxcinder.Engine.Core.Components;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Luxcinder.Engine.Core.Components;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 namespace Luxcinder.Engine.Systems.Physics
 {
@@ -32,10 +33,10 @@ namespace Luxcinder.Engine.Systems.Physics
         /// <summary>
         /// 初始化组件
         /// </summary>
-        /// <param name="owner">要附加到的EnemyBase</param>
-        public override void Initialize(EnemyBase owner)
+        /// <param name="entity">要附加到的Entity</param>
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
 
             // 初始化移动控制器，使用默认参数
             _movementController = new SecondOrderDynamics(
@@ -45,8 +46,8 @@ namespace Luxcinder.Engine.Systems.Physics
             );
 
             // 用NPC当前位置初始化
-            _movementController.Init(owner.NPC.Center);
-            _currentTargetPos = owner.NPC.Center;
+            _movementController.Init(entity.ModNPC.NPC.Center);
+            _currentTargetPos = entity.ModNPC.NPC.Center;
             _velocity = Vector2.Zero;
         }
         #endregion

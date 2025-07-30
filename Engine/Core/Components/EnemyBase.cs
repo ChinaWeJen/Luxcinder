@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Luxcinder.Engine.Core;
 using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Core.DataStructures;
 using Luxcinder.Engine.Core.Messaging;
@@ -18,14 +19,27 @@ namespace Luxcinder.Engine.Core.Components
         private bool _isComponentListDirty = false;
 
         /// <summary>
+        /// 内部Entity实例，用于与新的组件架构兼容
+        /// </summary>
+        private Entity _entity;
+
+        /// <summary>
         /// 每个 EnemyBase 实例的独立事件总线，避免不同实例间的事件串扰
         /// </summary>
-        public EventBus InstanceEventBus { get; } = new EventBus();
+        public EventBus InstanceEventBus => _entity?.InstanceEventBus ?? new EventBus();
 
         /// <summary>
         /// 每个 EnemyBase 实例的独立黑板，用于组件间的数据共享
         /// </summary>
-        public Blackboard Blackboard { get; } = new Blackboard();
+        public Blackboard Blackboard => _entity?.Blackboard ?? new Blackboard();
+
+        /// <summary>
+        /// 构造函数，初始化内部Entity
+        /// </summary>
+        public EnemyBase()
+        {
+            _entity = new Entity(this);
+        }
 
         public sealed override void OnSpawn(IEntitySource source)
         {
@@ -51,7 +65,7 @@ namespace Luxcinder.Engine.Core.Components
             }
 
             var component = new T();
-            component.Initialize(this);
+            component.Initialize(_entity);
             _components.Add(component);
             _isComponentListDirty = true;
             return component;

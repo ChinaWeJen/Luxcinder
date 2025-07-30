@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Core.Messaging.Events;
 using Terraria;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 namespace Luxcinder.Engine.Systems.AI
 {
@@ -48,10 +49,10 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件
         /// </summary>
-        /// <param name="owner">要附加到的EnemyBase</param>
-        public override void Initialize(EnemyBase owner)
+        /// <param name="entity">要附加到的Entity</param>
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
             Reset();
         }
 
@@ -64,7 +65,7 @@ namespace Luxcinder.Engine.Systems.AI
         /// <param name="damageDone">造成的伤害</param>
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
         {
-            Owner.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
+            Entity.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
         }
 
         /// <summary>
@@ -81,7 +82,7 @@ namespace Luxcinder.Engine.Systems.AI
             {
                 player = Main.player[projectile.owner];
             }
-            Owner.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
+            Entity.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
         }
         #endregion
 
@@ -99,7 +100,7 @@ namespace Luxcinder.Engine.Systems.AI
             {
                 _thresholdTriggered = true;
                 // 发布累积伤害事件（无具体玩家信息）
-                Owner.InstanceEventBus.Publish(new DamageTakenEvent(damage));
+                Entity.InstanceEventBus.Publish(new DamageTakenEvent(damage));
             }
         }
 

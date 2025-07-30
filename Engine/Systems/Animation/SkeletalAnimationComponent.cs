@@ -7,6 +7,7 @@ using Spine;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ModLoader;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 namespace Luxcinder.Engine.Systems.Animation
 {
@@ -143,9 +144,9 @@ namespace Luxcinder.Engine.Systems.Animation
         #endregion
 
         #region 组件生命周期
-        public override void Initialize(EnemyBase owner)
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
 
             // 创建渲染器和执行器
             _renderer = new SkeletonRenderer();
@@ -358,7 +359,7 @@ namespace Luxcinder.Engine.Systems.Animation
         /// </summary>
         /// <param name="target">攻击目标</param>
         /// <param name="attackAnimation">攻击动画名称</param>
-        public void Attack(Entity target, string attackAnimation = "attack")
+        public void Attack(Terraria.Entity target, string attackAnimation = "attack")
         {
             if (!_isLoaded)
                 return;

@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Luxcinder.Engine.Core;
 
 namespace Luxcinder.Engine.Core.Components
 {
@@ -11,7 +12,7 @@ namespace Luxcinder.Engine.Core.Components
         /// </summary>
         int UpdatePriority { get; }
 
-        void Initialize(EnemyBase owner);
+        void Initialize(Entity entity);
         void OnSpawn(Terraria.DataStructures.IEntitySource source);
         void AI();
         void PostAI();

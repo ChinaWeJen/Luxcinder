@@ -4,6 +4,7 @@ using Luxcinder.Engine.Core.Messaging.Events;
 using System;
 using System.Collections.Generic;
 using Terraria;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 namespace Luxcinder.Engine.Systems.AI
 {
@@ -41,13 +42,13 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件
         /// </summary>
-        /// <param name="owner">要附加到的EnemyBase</param>
-        public override void Initialize(EnemyBase owner)
+        /// <param name="entity">要附加到的Entity</param>
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
 
             // 订阅伤害事件以实现基于伤害的阶段切换
-            Owner.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
+            Entity.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
         }
 
         /// <summary>
@@ -127,7 +128,7 @@ namespace Luxcinder.Engine.Systems.AI
             Main.NewText($"阶段切换: {oldPhaseId} -> {newPhaseId}");
 
             // 发布阶段改变事件
-            Owner.InstanceEventBus.Publish(new PhaseChangedEvent(oldPhaseId, newPhaseId, newPhase));
+            Entity.InstanceEventBus.Publish(new PhaseChangedEvent(oldPhaseId, newPhaseId, newPhase));
 
             return true;
         }

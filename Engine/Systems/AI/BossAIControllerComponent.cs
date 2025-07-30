@@ -3,6 +3,7 @@ using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Core.DataStructures;
 using Luxcinder.Engine.Core.Messaging.Events;
 using Terraria;
+using CoreEntity = Luxcinder.Engine.Core.Entity;
 
 
 
@@ -43,30 +44,30 @@ namespace Luxcinder.Engine.Systems.AI
         /// <summary>
         /// 初始化组件，获取其他AI相关组件的引用
         /// </summary>
-        /// <param name="owner">要附加到的EnemyBase</param>
-        public override void Initialize(EnemyBase owner)
+        /// <param name="entity">要附加到的Entity</param>
+        public override void Initialize(CoreEntity entity)
         {
-            base.Initialize(owner);
+            base.Initialize(entity);
 
             // 获取状态机组件引用
-            _fsm = owner.GetComponent<StateMachineComponent>();
+            _fsm = entity.GetComponent<StateMachineComponent>();
             if (_fsm == null)
             {
                 throw new InvalidOperationException($"BossAIControllerComponent requires a StateMachineComponent to be present on the NPC. Make sure to add StateMachineComponent before BossAIControllerComponent in InitializeComponents().");
             }
 
             // 获取阶段管理组件引用（可选）
-            _phaseManager = owner.GetComponent<PhaseManagerComponent>();
+            _phaseManager = entity.GetComponent<PhaseManagerComponent>();
 
             // 获取行为树组件引用（可选）
-            _behaviorTree = owner.GetComponent<BehaviorTreeComponent>();
+            _behaviorTree = entity.GetComponent<BehaviorTreeComponent>();
 
             // 创建黑板实例
             Blackboard = new BossBlackboard();
 
             // 订阅事件总线事件
-            Owner.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
-            Owner.InstanceEventBus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
+            Entity.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
+            Entity.InstanceEventBus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
         }
         #endregion
 
@@ -198,8 +199,8 @@ namespace Luxcinder.Engine.Systems.AI
         public override void OnKill()
         {
             // 取消订阅事件总线事件
-            Owner.InstanceEventBus.Unsubscribe<DamageTakenEvent>(OnDamageTaken);
-            Owner.InstanceEventBus.Unsubscribe<PhaseChangedEvent>(OnPhaseChanged);
+            Entity.InstanceEventBus.Unsubscribe<DamageTakenEvent>(OnDamageTaken);
+            Entity.InstanceEventBus.Unsubscribe<PhaseChangedEvent>(OnPhaseChanged);
 
             base.OnKill();
         }
