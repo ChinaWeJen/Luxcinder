@@ -1,6 +1,7 @@
 using System;
 using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Core.DataStructures;
+using Luxcinder.Engine.Core.Messaging.Events;
 using Terraria;
 
 
@@ -63,11 +64,9 @@ namespace Luxcinder.Engine.Systems.AI
             // 创建黑板实例
             Blackboard = new BossBlackboard();
 
-            // 订阅阶段改变事件
-            if (_phaseManager != null)
-            {
-                _phaseManager.OnPhaseChanged += OnPhaseChanged;
-            }
+            // 订阅事件总线事件
+            Owner.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
+            Owner.InstanceEventBus.Subscribe<PhaseChangedEvent>(OnPhaseChanged);
         }
         #endregion
 
@@ -144,16 +143,41 @@ namespace Luxcinder.Engine.Systems.AI
 
         #region 事件处理
         /// <summary>
+        /// 处理伤害事件，更新黑板状态
+        /// </summary>
+        /// <param name="e">伤害事件数据</param>
+        private void OnDamageTaken(DamageTakenEvent e)
+        {
+            if (Blackboard != null)
+            {
+                // 更新受伤时间
+                Blackboard.OnTakeDamage((float)Main.GameUpdateCount / 60f);
+
+                // 根据累计伤害设置愤怒等级
+                // 这里可以根据具体需求调整逻辑
+                if (e.DamageDone > 0)
+                {
+                    // 基于伤害值的简单愤怒等级计算
+                    float damageRatio = (float)e.DamageDone / 100f; // 假设100为基准伤害
+                    if (damageRatio > 0.5f)
+                    {
+                        Blackboard.ShowAngerEffects = true;
+                        Blackboard.BerserkLevel = Math.Max(Blackboard.BerserkLevel, damageRatio * 0.3f);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// 阶段改变时的处理逻辑
         /// </summary>
-        /// <param name="newPhaseId">新阶段ID</param>
-        /// <param name="newPhase">新阶段数据</param>
-        private void OnPhaseChanged(int newPhaseId, BossPhase newPhase)
+        /// <param name="e">阶段改变事件数据</param>
+        private void OnPhaseChanged(PhaseChangedEvent e)
         {
             // 更新黑板的阶段信息
             if (Blackboard != null)
             {
-                Blackboard.EnterPhase(newPhaseId, _phaseManager?.CurrentTime ?? 0f);
+                Blackboard.EnterPhase(e.NewPhase, _phaseManager?.CurrentTime ?? 0f);
             }
 
             // 当阶段改变时，重置行为树
@@ -173,11 +197,9 @@ namespace Luxcinder.Engine.Systems.AI
         /// </summary>
         public override void OnKill()
         {
-            // 取消订阅事件
-            if (_phaseManager != null)
-            {
-                _phaseManager.OnPhaseChanged -= OnPhaseChanged;
-            }
+            // 取消订阅事件总线事件
+            Owner.InstanceEventBus.Unsubscribe<DamageTakenEvent>(OnDamageTaken);
+            Owner.InstanceEventBus.Unsubscribe<PhaseChangedEvent>(OnPhaseChanged);
 
             base.OnKill();
         }

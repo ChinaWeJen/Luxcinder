@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Luxcinder.Engine.Core.Components;
+using Luxcinder.Engine.Core.Messaging.Events;
 using Terraria;
 
 namespace Luxcinder.Engine.Systems.AI
@@ -63,7 +64,7 @@ namespace Luxcinder.Engine.Systems.AI
         /// <param name="damageDone">造成的伤害</param>
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
         {
-            RecordDamage(damageDone);
+            Owner.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
         }
 
         /// <summary>
@@ -74,7 +75,13 @@ namespace Luxcinder.Engine.Systems.AI
         /// <param name="damageDone">造成的伤害</param>
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
         {
-            RecordDamage(damageDone);
+            // 从弹幕获取玩家信息，如果可能的话
+            Player player = null;
+            if (projectile.owner >= 0 && projectile.owner < Main.maxPlayers)
+            {
+                player = Main.player[projectile.owner];
+            }
+            Owner.InstanceEventBus.Publish(new DamageTakenEvent(player, damageDone, hit));
         }
         #endregion
 
@@ -91,11 +98,9 @@ namespace Luxcinder.Engine.Systems.AI
             if (!_thresholdTriggered && _damageAccumulator >= _damageThreshold)
             {
                 _thresholdTriggered = true;
-                OnThresholdReached();
+                // 发布累积伤害事件（无具体玩家信息）
+                Owner.InstanceEventBus.Publish(new DamageTakenEvent(damage));
             }
-
-            // 更新黑板状态
-            UpdateBlackboard();
         }
 
         /// <summary>
@@ -216,43 +221,6 @@ namespace Luxcinder.Engine.Systems.AI
         public bool CanTriggerHealthLossBasedAttack(float lossPercentage)
         {
             return HasReachedHealthLossThreshold(lossPercentage);
-        }
-        #endregion
-
-        #region 私有方法
-        /// <summary>
-        /// 当达到伤害阈值时调用
-        /// </summary>
-        private void OnThresholdReached()
-        {
-            // 可以在这里添加特殊效果，比如播放音效、显示特效等
-            // 目前只是标记状态
-        }
-
-        /// <summary>
-        /// 更新黑板状态
-        /// </summary>
-        private void UpdateBlackboard()
-        {
-            if (NPC?.ModNPC is EnemyBase enemyBase)
-            {
-                var aiController = enemyBase.GetComponent<BossAIControllerComponent>();
-                var blackboard = aiController?.Blackboard;
-
-                if (blackboard != null)
-                {
-                    // 更新受伤时间
-                    blackboard.OnTakeDamage((float)Main.GameUpdateCount / 60f);
-
-                    // 根据累计伤害设置愤怒等级
-                    float damageRatio = GetDamagePercentage();
-                    if (damageRatio > 0.5f)
-                    {
-                        blackboard.ShowAngerEffects = true;
-                        blackboard.BerserkLevel = Math.Max(blackboard.BerserkLevel, damageRatio * 0.3f);
-                    }
-                }
-            }
         }
         #endregion
     }

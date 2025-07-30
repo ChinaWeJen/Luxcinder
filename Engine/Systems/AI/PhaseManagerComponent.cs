@@ -1,5 +1,6 @@
 using Luxcinder.Engine.Core.Components;
 using Luxcinder.Engine.Core.DataStructures;
+using Luxcinder.Engine.Core.Messaging.Events;
 using System;
 using System.Collections.Generic;
 using Terraria;
@@ -34,14 +35,21 @@ namespace Luxcinder.Engine.Systems.AI
         public float CurrentTime => _currentTime;
         #endregion
 
-        #region 事件
-        /// <summary>
-        /// 阶段改变时触发的事件
-        /// </summary>
-        public event Action<int, BossPhase> OnPhaseChanged;
-        #endregion
+
 
         #region 组件生命周期
+        /// <summary>
+        /// 初始化组件
+        /// </summary>
+        /// <param name="owner">要附加到的EnemyBase</param>
+        public override void Initialize(EnemyBase owner)
+        {
+            base.Initialize(owner);
+
+            // 订阅伤害事件以实现基于伤害的阶段切换
+            Owner.InstanceEventBus.Subscribe<DamageTakenEvent>(OnDamageTaken);
+        }
+
         /// <summary>
         /// 每帧更新当前时间
         /// </summary>
@@ -118,8 +126,8 @@ namespace Luxcinder.Engine.Systems.AI
             // 显示阶段切换信息
             Main.NewText($"阶段切换: {oldPhaseId} -> {newPhaseId}");
 
-            // 触发阶段改变事件
-            OnPhaseChanged?.Invoke(newPhaseId, newPhase);
+            // 发布阶段改变事件
+            Owner.InstanceEventBus.Publish(new PhaseChangedEvent(oldPhaseId, newPhaseId, newPhase));
 
             return true;
         }
@@ -181,6 +189,32 @@ namespace Luxcinder.Engine.Systems.AI
             if (_phases.TryGetValue(initialPhaseId, out var initialPhase))
             {
                 initialPhase.EnterPhase(NPC, _currentTime);
+            }
+        }
+        #endregion
+
+        #region 事件处理
+        /// <summary>
+        /// 处理伤害事件，实现基于伤害或生命值的阶段切换逻辑
+        /// </summary>
+        /// <param name="e">伤害事件数据</param>
+        private void OnDamageTaken(DamageTakenEvent e)
+        {
+            // 基于生命值百分比的阶段切换逻辑
+            if (NPC != null && NPC.lifeMax > 0)
+            {
+                float healthPercentage = (float)NPC.life / NPC.lifeMax;
+
+                // 示例：当生命值低于50%时切换到阶段2
+                if (healthPercentage <= 0.5f && _currentPhase < 2)
+                {
+                    ChangePhase(2);
+                }
+                // 示例：当生命值低于25%时切换到阶段3
+                else if (healthPercentage <= 0.25f && _currentPhase < 3)
+                {
+                    ChangePhase(3);
+                }
             }
         }
         #endregion
