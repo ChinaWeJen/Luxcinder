@@ -31,22 +31,13 @@ Mods: {
 
 		Items: {
 			BlackHammer: {
-				DisplayName: Black Iron Hammer
-				Tooltip:
-					'''
-					[c/666666:Heavy black iron forging tool]
-					Can be used for construction and demolition
-					Hammer head engraved with anti-slip pattern
-					'''
+				DisplayName: Black Hammer
+				Tooltip: ""
 			}
 
 			BlackIronAxe: {
 				DisplayName: Black Iron Axe
-				Tooltip:
-					'''
-					[c/666666:Cost-effective black iron tool]
-					Axe blade treated with special quenching process
-					'''
+				Tooltip: ""
 			}
 
 			Blackironingot: {
@@ -78,18 +69,6 @@ Mods: {
 					[c/FF0000:【Devotion】] 25% chance to deal 26 damage
 					[c/FF00FF:【Grace】]3% chance to deal 40 damage
 					The blade emits a faint blue glow under moonlight
-					'''
-			}
-
-			Decayedcrystal: {
-				DisplayName: Decayed Crystal
-				Tooltip:
-					'''
-					This weapon is engraved with ancient patterns
-					This weapon relies on devotion rather than sharpness
-					[c/FF0000:【Devotion】] 25% chance to deal 26 damage
-					[c/FF00FF:【Grace】]3% chance to deal 40 damage
-					This weapon emits a faint blue glow under moonlight
 					'''
 			}
 
@@ -323,16 +302,6 @@ Mods: {
 				Tooltip: ""
 			}
 
-			BlackHammer: {
-				DisplayName: Black Hammer
-				Tooltip: ""
-			}
-
-			BlackIronAxe: {
-				DisplayName: Black Iron Axe
-				Tooltip: ""
-			}
-
 			BlackIronIngot: {
 				DisplayName: Black Iron Ingot
 				Tooltip: ""
@@ -426,6 +395,8 @@ Mods: {
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
 			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
 			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+			SolarChariot.DisplayName: Solar Chariot
+			RadiantSunFrigate.DisplayName: Radiant Sun Frigate
 		}
 
 		Projectiles: {
