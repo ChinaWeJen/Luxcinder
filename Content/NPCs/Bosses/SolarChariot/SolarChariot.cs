@@ -13,11 +13,12 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
 
         public override void SetDefaults()
         {
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/TYSC/TheMelodyOfTheBlazingSun"); 
             NPC.width = 100; // BOSS宽度
             NPC.height = 100; // BOSS高度
-            NPC.lifeMax = 10000; // 最大生命值
+            NPC.lifeMax = 5000; // 最大生命值
             NPC.damage = 50; // 伤害值
-            NPC.defense = 30; // 防御值
+            NPC.defense = 50; // 防御值
             NPC.HitSound = SoundID.NPCHit4; // 受击音效
             NPC.DeathSound = SoundID.NPCDeath14; // 死亡音效
             NPC.value = 10000; // 掉落金币
@@ -49,10 +50,10 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
 
             // 缓存屏幕高度
             float cachedScreenHeight = Main.screenHeight;
-            float screenEdgeOffset = 50f;
+            float screenEdgeOffset = 55f;
             Vector2 targetPosition = new Vector2(
                 player.Center.X,
-                player.position.Y - cachedScreenHeight/4 * 0.65f + screenEdgeOffset);
+                player.position.Y - cachedScreenHeight/4 * 0.7f + screenEdgeOffset);
             
             // 减速40%的移动
             float moveSpeed = 0.06f;
