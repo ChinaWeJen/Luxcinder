@@ -2,6 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
+using Luxcinder.Content.Tiles.Building;
 
 namespace Luxcinder.Content.Items.BlackSeries
 {
@@ -13,7 +14,7 @@ namespace Luxcinder.Content.Items.BlackSeries
             Item.width = 24;
             Item.height = 28;
             Item.value = Item.buyPrice(0,0,34,0);
-            Item.rare = ItemRarityID.Orange;
+            Item.rare = ItemRarityID.LightRed;
             Item.accessory = true;
             Item.defense = 3;
         }
@@ -28,8 +29,8 @@ namespace Luxcinder.Content.Items.BlackSeries
         public override void AddRecipes()
 		{
 			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<BlackIronIngot>(12);
-		    recipe.AddTile(TileID.TinkerersWorkbench);
+			recipe.AddIngredient<BlackIronIngot>(15);
+		    recipe.AddTile<GiantStoneBlastFurnace>();
             recipe.Register();
 		}
     }

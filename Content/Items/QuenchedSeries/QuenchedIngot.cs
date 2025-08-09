@@ -13,7 +13,10 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
 
             ItemID.Sets.SortingPriorityMaterials[Item.type] = 90;
+            Main.RegisterItemAnimation(Item.type, new Terraria.DataStructures.DrawAnimationVertical(8, 9));
+			ItemID.Sets.AnimatesAsSoul[Item.type] = true;
         }
+
 
         public override void SetDefaults()
         {

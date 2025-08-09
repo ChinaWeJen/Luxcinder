@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Content.Items.Drops;
+using Luxcinder.Content.Projectiles;
 using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -92,7 +93,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 Vector2 direction = (TargetPlayer.Center - NPC.Center).SafeNormalize(Vector2.UnitY);
                 direction = direction.RotatedByRandom(MathHelper.ToRadians(5));
 
-                int projType = ProjectileID.CorruptSpray;// ModContent.ProjectileType<NightmareBolt>();
+                int projType = ModContent.ProjectileType<NightmareBolt>();
                 const int damage = 30; // 提升伤害
 
                 return ShootProjectile(projType, direction, 12f, damage);

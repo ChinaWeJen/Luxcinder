@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
+using Luxcinder.Content.Tiles.Building;
 
 namespace Luxcinder.Content.Items.BlackSeries
 {
@@ -25,18 +26,18 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
 			Item.value = Item.buyPrice(0,0,40,0);
-			Item.rare = ItemRarityID.Orange;
+			Item.rare = ItemRarityID.LightRed;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 
-			Item.pick = 70;
+			Item.pick = 55;
 		}
 		public override void AddRecipes()
 		{
 			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<BlackIronIngot>(9)
-			.AddIngredient(ItemID.Wood, 3)// 添加木材作为辅助材料
-		.AddTile(TileID.Anvils)
+			recipe.AddIngredient<BlackIronIngot>(12)
+			.AddIngredient(ItemID.Wood, 8)// 添加木材作为辅助材料
+		.AddTile<GiantStoneBlastFurnace>()
 .Register();
 		}
 	}

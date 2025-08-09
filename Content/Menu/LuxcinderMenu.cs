@@ -37,10 +37,13 @@ namespace Luxcinder.Content.Menu
         // 透明度控制（0-1）
         private float _alpha = 0f;
         
-        private System.Timers.Timer _backgroundTimer;
-        
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
+        
+        // 独立背景切换系统
+        private BackgroundTransitionSystem _backgroundTransitionSystem;
+        // 标题切换系统
+        private LogoTransitionSystem _logoTransitionSystem;
         // 新增：粒子生成计数器
         private int particleCooldown = 0;
         private const int particleCooldownMax = 2; // 控制粒子生成速度
@@ -140,20 +143,25 @@ namespace Luxcinder.Content.Menu
         public override ModSurfaceBackgroundStyle MenuBackgroundStyle => ModContent.GetInstance<NullSurfaceBackground>();
         public override void OnSelected()
         {
-            // 启动计时器，每隔6秒切换一次背景图片（优化逻辑）
-            if (_backgroundTimer == null)
+            // 初始化标题切换系统
+            if (_logoTransitionSystem == null)
             {
-                _backgroundTimer = new System.Timers.Timer(10000) { AutoReset = true };
-                _logoTimer = new System.Timers.Timer(10000) { AutoReset = true };
-                _logoTimer.Elapsed += (sender, e) => _currentLogoIndex = (_currentLogoIndex + 1) % _logoTextures.Length;
-                _backgroundTimer.Elapsed += (sender, e) =>
-                {
-                    _currentBackgroundIndex = (_currentBackgroundIndex + 1) % _backgroundTextures.Length;
-                    _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
-                };
-                _backgroundTimer.Start();
-                _logoTimer.Start();
+                // 参数说明：
+                // 1. 标题图片数组
+                // 2. 过渡持续时间(帧) - 120帧(约2秒)
+                _logoTransitionSystem = new LogoTransitionSystem(_logoTextures, 120);
             }
+            
+            // 初始化背景切换系统
+            if (_backgroundTransitionSystem == null)
+            {
+                // 参数说明：
+                // 1. 背景图片数组
+                // 2. 切换间隔时间(秒) - 设为0(由内部逻辑控制)
+                // 3. 过渡持续时间(帧) - 120帧(约2秒)
+                _backgroundTransitionSystem = new BackgroundTransitionSystem(_backgroundTextures, 0f, 180);
+            }
+            
             Terraria.Audio.SoundEngine.PlaySound(new Terraria.Audio.SoundStyle("Luxcinder/Assets/MenuSounds/MainMenuSwitching"), new Microsoft.Xna.Framework.Vector2?(Main.screenPosition + new Microsoft.Xna.Framework.Vector2(Main.screenWidth / 2, Main.screenHeight / 2))); 
         }
             
@@ -166,6 +174,154 @@ namespace Luxcinder.Content.Menu
         private Asset<Texture2D> _backgroundTexture;
         private Asset<Texture2D> _cinderDustTexture;
         private Asset<Texture2D> _smokeTexture;
+        
+        private class BackgroundTransitionSystem
+        {
+            private readonly Asset<Texture2D>[] _textures;
+            private int _currentIndex;
+            private int _nextIndex;
+            private float _transitionProgress;
+            private readonly float _switchInterval;
+            private readonly float _transitionDuration;
+
+            public BackgroundTransitionSystem(Asset<Texture2D>[] textures, float switchInterval, float transitionDuration)
+            {
+                _textures = textures;
+                _switchInterval = switchInterval;
+                _transitionDuration = transitionDuration;
+                _currentIndex = 0;
+                _nextIndex = 1;
+                _transitionProgress = 0f;
+            }
+
+            private float _staticTimer = 0f;
+            
+            public void Update()
+            {
+                // 如果处于静止状态
+                if (_staticTimer > 0f)
+                {
+                    _staticTimer -= 1f / 60f; // 60FPS下每帧减少1/60秒
+                    return;
+                }
+                
+                // 执行过渡动画
+                _transitionProgress += 1f / _transitionDuration;
+                if (_transitionProgress >= 1f)
+                {
+                    _currentIndex = _nextIndex;
+                    _nextIndex = (_nextIndex + 1) % _textures.Length;
+                    _transitionProgress = 0f;
+                    _staticTimer = 13f; // 设置8秒静止时间
+                }
+            }
+
+            public void Draw(SpriteBatch spriteBatch)
+            {
+                Texture2D currentTexture = _textures[_currentIndex].Value;
+                Texture2D nextTexture = _textures[_nextIndex].Value;
+
+                Vector2 drawOffset = Vector2.Zero;
+                float xScale = (float)Main.screenWidth / currentTexture.Width;
+                float yScale = (float)Main.screenHeight / currentTexture.Height;
+                float scale = Math.Max(xScale, yScale);
+
+                spriteBatch.Draw(
+                    currentTexture,
+                    drawOffset,
+                    null,
+                    Color.White * (1f - _transitionProgress),
+                    0f,
+                    Vector2.Zero,
+                    scale,
+                    SpriteEffects.None,
+                    0f
+                );
+
+                spriteBatch.Draw(
+                    nextTexture,
+                    drawOffset,
+                    null,
+                    Color.White * _transitionProgress,
+                    0f,
+                    Vector2.Zero,
+                    scale,
+                    SpriteEffects.None,
+                    0f
+                );
+            }
+        }
+        
+        private class LogoTransitionSystem
+        {
+            private readonly Asset<Texture2D>[] _textures;
+            private int _currentIndex;
+            private int _nextIndex;
+            private float _transitionProgress;
+            private readonly float _transitionDuration;
+            private float _staticTimer = 0f;
+
+            public LogoTransitionSystem(Asset<Texture2D>[] textures, float transitionDuration)
+            {
+                _textures = textures;
+                _transitionDuration = transitionDuration;
+                _currentIndex = 0;
+                _nextIndex = 1;
+                _transitionProgress = 0f;
+            }
+
+            public void Update()
+            {
+                // 如果处于静止状态
+                if (_staticTimer > 0f)
+                {
+                    _staticTimer -= 1f / 60f;
+                    return;
+                }
+                
+                // 执行过渡动画
+                _transitionProgress += 1f / _transitionDuration;
+                if (_transitionProgress >= 1f)
+                {
+                    _currentIndex = _nextIndex;
+                    _nextIndex = (_nextIndex + 1) % _textures.Length;
+                    _transitionProgress = 0f;
+                    _staticTimer = 8f; // 8秒静止时间
+                }
+            }
+
+            public void Draw(SpriteBatch spriteBatch, Vector2 center, float rotation, float scale, Color color)
+            {
+                Texture2D currentTexture = _textures[_currentIndex].Value;
+                Texture2D nextTexture = _textures[_nextIndex].Value;
+
+                spriteBatch.Draw(
+                    currentTexture,
+                    center,
+                    null,
+                    color * (1f - _transitionProgress),
+                    rotation,
+                    new Vector2(currentTexture.Width / 2f, currentTexture.Height / 2f),
+                    scale,
+                    SpriteEffects.None,
+                    0f
+                );
+
+                spriteBatch.Draw(
+                    nextTexture,
+                    center,
+                    null,
+                    color * _transitionProgress,
+                    rotation,
+                    new Vector2(nextTexture.Width / 2f, nextTexture.Height / 2f),
+                    scale,
+                    SpriteEffects.None,
+                    0f
+                );
+            }
+
+            public Asset<Texture2D> CurrentLogo => _textures[_currentIndex];
+        }
 
         public override void Load()
         {
@@ -191,6 +347,11 @@ namespace Luxcinder.Content.Menu
 
         public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor)
         {
+            // 更新背景切换系统
+            _backgroundTransitionSystem.Update();
+
+            // 绘制背景
+            _backgroundTransitionSystem.Draw(spriteBatch);
 
             // 在鼠标位置生成红色粒子 (优化性能)
             if (Main.MouseScreen != lastMousePosition) // 检测鼠标是否移动
@@ -224,23 +385,6 @@ namespace Luxcinder.Content.Menu
 
                 lastMousePosition = Main.MouseScreen; // 更新上一帧鼠标位置
             }
-
-            Texture2D texture = _backgroundTexture.Value;
-            Vector2 drawOffset = Vector2.Zero;
-            float xScale = (float)Main.screenWidth / texture.Width;
-            float yScale = (float)Main.screenHeight / texture.Height;
-            float scale = xScale;
-            if (xScale != yScale)
-            {
-                if (yScale > xScale)
-                {
-                    scale = yScale;
-                    drawOffset.X -= (texture.Width * scale - Main.screenWidth) * 0.5f;
-                }
-                else
-                    drawOffset.Y -= (texture.Height * scale - Main.screenHeight) * 0.5f;
-            }
-            spriteBatch.Draw(texture, drawOffset, null, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 
 			// 底粒子效果（生命周期颜色渐变）
 			for (int i = 0; i < 1; i++)
@@ -347,17 +491,46 @@ namespace Luxcinder.Content.Menu
             
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
+            
+            // 添加紫色渐变文本 "Lux主创：Erina 欢迎认识一下"
+            string creatorText = "Lux出品";
+            Vector2 textSize = Terraria.GameContent.FontAssets.DeathText.Value.MeasureString(creatorText);
+            Vector2 textPosition = new Vector2(Main.screenWidth / 2f - 30f, Main.screenHeight - 130f + textSize.Y); // 向下移动一个文本高度，向左移动10像素
+            
+            // 轻微漂浮颤动效果
+            float floatOffset = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 2f) * 3f;
+            textPosition.Y += floatOffset;
+            
+            // 设置透明度65%
+            float alpha = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 1f) * 0.2f + 0.3f; // 更透明且时隐时现更快
+            
+            // 从左到右渐变：淡紫色变淡蓝色
+            Color leftColor = new Color(200, 180, 255); // 淡紫色
+            Color rightColor = new Color(180, 220, 255); // 淡蓝色
+            
+            // 计算渐变颜色
+            float gradientFactor = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 0.8f) * 0.5f + 0.5f;
+            Color creatorTextColor = Color.Lerp(leftColor, rightColor, gradientFactor);
+            creatorTextColor *= alpha;
+            
+            // 绘制文本（字体大小减少50%）
+            Terraria.Utils.DrawBorderStringFourWay(spriteBatch, Terraria.GameContent.FontAssets.DeathText.Value, creatorText, textPosition.X, textPosition.Y, creatorTextColor, Color.Black * alpha, textSize * 0.25f, 0.5f);
+
+
+            
 
             // 时间and标题
             drawColor = Color.White;
             Main.time = 27000;
             Main.dayTime = true;
 
-            // 绘制标题 - 稳定浮动效果
-            // 增强标题动画效果：增加垂直幅度并添加轻微水平晃动
-            float verticalOffset = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 0.5f) * 15f; // 增大到±15像素垂直浮动
-            float horizontalOffset = (float)Math.Cos(Main.GlobalTimeWrappedHourly * 0.3f) * 3.9f; // 增强到±3.9像素水平晃动
-            Vector2 drawPos = new Vector2(Main.screenWidth / 2f + horizontalOffset, 120f + verticalOffset); // 基础位置+浮动
+            // 更新标题切换系统
+            _logoTransitionSystem.Update();
+            
+            // 计算标题绘制位置
+            float verticalOffset = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 0.5f) * 15f;
+            float horizontalOffset = (float)Math.Cos(Main.GlobalTimeWrappedHourly * 0.3f) * 3.9f;
+            Vector2 drawPos = new Vector2(Main.screenWidth / 2f + horizontalOffset, 120f + verticalOffset);
             
             // 准备光晕效果绘制
             spriteBatch.End();
@@ -383,9 +556,9 @@ namespace Luxcinder.Content.Menu
                 Color innerGlow = new Color(180, 60, 255, (int)(100 * intensity)) * intensity;
                 
                 // 外光晕
-                spriteBatch.Draw(Logo.Value, drawPos, null, outerGlow, 0f, Logo.Value.Size() * 0.5f, glowScale * 1.2f, SpriteEffects.None, 0f);
+                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, glowScale * 1.2f, outerGlow);
                 // 内光晕
-                spriteBatch.Draw(Logo.Value, drawPos, null, innerGlow, 0f, Logo.Value.Size() * 0.5f, glowScale, SpriteEffects.None, 0f);
+                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, glowScale, innerGlow);
             }
             
             // 第二通道: 边缘发光效果
@@ -394,7 +567,7 @@ namespace Luxcinder.Content.Menu
             for (int k = 0; k < 3; k++) {
                 float edgeScale = 1.6f + 0.05f * k;
                 Color edgeColor = new Color(200, 100, 255, 120) * (0.7f - 0.2f * k);
-                spriteBatch.Draw(Logo.Value, drawPos, null, edgeColor, 0f, Logo.Value.Size() * 0.5f, edgeScale, SpriteEffects.None, 0f);
+                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, edgeScale, edgeColor);
             }
             
             // 切换回正常绘制模式
@@ -410,30 +583,10 @@ namespace Luxcinder.Content.Menu
             );
 
             // 添加轻微阴影效果
-            spriteBatch.Draw(
-                Logo.Value, 
-                drawPos + new Vector2(2f, 2f), 
-                null, 
-                Color.Black * 0.5f, 
-                0f,
-                Logo.Value.Size() * 0.5f, 
-                1.6f,
-                SpriteEffects.None, 
-                0f
-            );
+            _logoTransitionSystem.Draw(spriteBatch, drawPos + new Vector2(2f, 2f), 0f, 1.6f, Color.Black * 0.5f);
             
             // 绘制主标题
-            spriteBatch.Draw(
-                Logo.Value, 
-                drawPos, 
-                null, 
-                Color.White, 
-                0f,
-                Logo.Value.Size() * 0.5f, 
-                1.6f,
-                SpriteEffects.None, 
-                0f
-            );
+            _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, 1.6f, Color.White);
             
             spriteBatch.End();
             spriteBatch.Begin(

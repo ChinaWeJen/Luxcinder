@@ -44,9 +44,8 @@ namespace Luxcinder.Content.Tiles.Building
 
         public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
         {
-            // 只在主线程且可见时产生粒子
-            if (Main.netMode != NetmodeID.Server && Main.tile[i, j].HasTile)
-            {
+
+
                 // 随机产生少量粒子
                 if (Main.rand.NextBool(30)) // 1/30几率产生粒子
                 {
@@ -73,4 +72,3 @@ namespace Luxcinder.Content.Tiles.Building
             }
         }
     }
-}

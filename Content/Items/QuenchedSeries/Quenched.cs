@@ -19,7 +19,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
             // 柔和光源效果
             Lighting.AddLight(Item.position, new Vector3(0.6f, 0.3f, 0.1f));
-
+            Main.RegisterItemAnimation(Item.type, new Terraria.DataStructures.DrawAnimationVertical(8, 9));
+			ItemID.Sets.AnimatesAsSoul[Item.type] = true;
             // 25%几率生成世界中的火焰粒子（原2个现1个）
             if (Main.rand.NextBool(4))
             {
