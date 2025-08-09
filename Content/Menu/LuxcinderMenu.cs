@@ -19,6 +19,26 @@ namespace Luxcinder.Content.Menu
     [Autoload(true)]
     public class LuxcinderModMenu : ModMenu
     {
+        // 极光效果参数
+        private float _auroraTime;
+        private Vector2[] _auroraPoints = new Vector2[8];
+        private Color[] _auroraColors = {
+            new Color(80, 120, 255, 80),  // 浅蓝
+            new Color(160, 100, 255, 100), // 紫
+            new Color(100, 200, 255, 120)  // 青
+        };
+        // 背景贴图数组
+        private Asset<Texture2D>[] _backgroundTextures;
+        private int _currentBackgroundIndex = 0;
+        // 标题贴图数组
+        private Asset<Texture2D>[] _logoTextures;
+        private int _currentLogoIndex = 0;
+        private System.Timers.Timer _logoTimer;
+        // 透明度控制（0-1）
+        private float _alpha = 0f;
+        
+        private System.Timers.Timer _backgroundTimer;
+        
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
         // 新增：粒子生成计数器
@@ -35,20 +55,53 @@ namespace Luxcinder.Content.Menu
             public Color DrawColor;
             public Vector2 Velocity;
             public Vector2 Center;
+            public Color TargetColor;
+            public int ColorTransitionStartTime;
 
             public Cinder(int lifetime, int identity, float depth, Color color, Vector2 startingPosition, Vector2 startingVelocity)
             { 
                 Lifetime = lifetime;
                 IdentityIndex = identity;
                 Depth = depth;
-                DrawColor = color;
+                // 调整为淡紫色偏雪花白
+                DrawColor = new Color(220, 180, 255, 220);
                 Center = startingPosition;
                 Velocity = startingVelocity;
+                TargetColor = Color.White;
+                ColorTransitionStartTime = (int)(lifetime * 0.4f);
+                Scale = 1.5f; // 初始大小150%
+            }
+
+            public void Update()
+            {
+                Time++;
+                Center += Velocity;
+                
+                // 大小变化：从150%缩小到100%
+                if (Time < Lifetime * 0.5f)
+                {
+                    Scale = MathHelper.Lerp(1.5f, 1f, (float)Time / (Lifetime * 0.5f));
+                }
+                
+                // 颜色过渡逻辑
+                if (Time >= ColorTransitionStartTime)
+                {
+                    float progress = (float)(Time - ColorTransitionStartTime) / (Lifetime - ColorTransitionStartTime);
+                    DrawColor = Color.Lerp(DrawColor, TargetColor, progress * 0.2f); // 更快的颜色过渡
+                }
+                
+                // 淡出效果（生命周期最后20%）
+                if (Time > Lifetime * 0.8f)
+                {
+                    DrawColor *= 0.95f; // 逐渐透明
+                }
             }
         }
 
         public class SmokeParticle
-        {
+    {
+        public bool ShouldDestroy => Lifetime <= 0;
+        
             public int Time;
             public int Lifetime;
             public float Scale;
@@ -80,17 +133,31 @@ namespace Luxcinder.Content.Menu
 
         public override string DisplayName => "Luxcinder";
 
-        public override Asset<Texture2D> Logo => this.RequestModRelativeTexture("标题");
+        public override Asset<Texture2D> Logo => _logoTextures[_currentLogoIndex];
         public override Asset<Texture2D> SunTexture => this.RequestModRelativeTexture("空洞像素");
         public override Asset<Texture2D> MoonTexture => this.RequestModRelativeTexture("空洞像素");
 
         public override ModSurfaceBackgroundStyle MenuBackgroundStyle => ModContent.GetInstance<NullSurfaceBackground>();
         public override void OnSelected()
         {
-            Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.Zombie93); // 选择了这个ModMenu之后播放一个打雷音效
+            // 启动计时器，每隔6秒切换一次背景图片（优化逻辑）
+            if (_backgroundTimer == null)
+            {
+                _backgroundTimer = new System.Timers.Timer(10000) { AutoReset = true };
+                _logoTimer = new System.Timers.Timer(10000) { AutoReset = true };
+                _logoTimer.Elapsed += (sender, e) => _currentLogoIndex = (_currentLogoIndex + 1) % _logoTextures.Length;
+                _backgroundTimer.Elapsed += (sender, e) =>
+                {
+                    _currentBackgroundIndex = (_currentBackgroundIndex + 1) % _backgroundTextures.Length;
+                    _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
+                };
+                _backgroundTimer.Start();
+                _logoTimer.Start();
+            }
+            Terraria.Audio.SoundEngine.PlaySound(new Terraria.Audio.SoundStyle("Luxcinder/Assets/MenuSounds/MainMenuSwitching"), new Microsoft.Xna.Framework.Vector2?(Main.screenPosition + new Microsoft.Xna.Framework.Vector2(Main.screenWidth / 2, Main.screenHeight / 2))); 
         }
             
-		public override int Music => MusicLoader.GetMusicSlot(Mod, "Assets/Music/ZCDYY");
+		public override int Music => MusicLoader.GetMusicSlot(ModContent.GetInstance<LuxcinderModMenu>().Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
         
 
         // 设置音乐音量 (1.0f是最大音量)
@@ -103,15 +170,29 @@ namespace Luxcinder.Content.Menu
         public override void Load()
         {
             // 预加载纹理
-            _backgroundTexture = this.RequestModRelativeTexture("背景");
+            // 支持切换的背景贴图数组
+            _backgroundTextures = new Asset<Texture2D>[]
+            {
+                this.RequestModRelativeTexture("背景"),
+                this.RequestModRelativeTexture("背景2")
+            };
+            
+            _logoTextures = new Asset<Texture2D>[]
+            {
+                this.RequestModRelativeTexture("标题"),
+                this.RequestModRelativeTexture("标题2")
+            };
+            _currentBackgroundIndex = 0;
+            _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
             _cinderDustTexture = this.RequestModRelativeTexture("粒子");
             _smokeTexture = this.RequestModRelativeTexture("烟雾");
-        }
+            MusicLoader.AddMusic(this.Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
+      }
 
         public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor)
         {
 
-            // 在鼠标位置生成红色粒子 (修改为检测鼠标移动)
+            // 在鼠标位置生成红色粒子 (优化性能)
             if (Main.MouseScreen != lastMousePosition) // 检测鼠标是否移动
             {
                 // 限制粒子生成速度，避免过多粒子
@@ -119,18 +200,15 @@ namespace Luxcinder.Content.Menu
                 {
                     // 计算鼠标移动速度，速度越快生成的粒子越多
                     float moveSpeed = Vector2.Distance(Main.MouseScreen, lastMousePosition);
-                    int particleCount = Math.Max(1, (int)(moveSpeed * 0.1f));
+                    var particleCount = Math.Min(5, Math.Max(1, (int)(moveSpeed * 0.05f))); // 限制最大粒子数为5
 
                     for (int i = 0; i < particleCount; i++)
                     {
-                        int lifetime = Main.rand.Next(30, 100);
-                        float depth = Main.rand.NextFloat(1f, 3f);
-                        // 在鼠标位置周围随机分布粒子
-                        Vector2 startingPosition = Main.MouseScreen + new Vector2(Main.rand.NextFloat(-5f, 5f), Main.rand.NextFloat(-5f, 5f));
-                        // 粒子速度与鼠标移动方向相关
+                        int lifetime = Main.rand.Next(30, 80); // 缩短生命周期
+                        float depth = Main.rand.NextFloat(1f, 2f); // 减少深度范围
+                        Vector2 startingPosition = Main.MouseScreen + new Vector2(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-3f, 3f)); // 缩小随机范围
                         Vector2 mouseDirection = (Main.MouseScreen - lastMousePosition).SafeNormalize(Vector2.Zero);
-                        Vector2 startingVelocity = mouseDirection * Main.rand.NextFloat(0.5f, 2f) +
-                                                   new Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-1f, 1f));
+                        Vector2 startingVelocity = mouseDirection * Main.rand.NextFloat(0.3f, 1.5f); // 降低速度范围
 
                         // 生成渐变红色粒子
                         Color redColor = Color.Lerp(Color.Red, Color.Orange, Main.rand.NextFloat());
@@ -164,53 +242,58 @@ namespace Luxcinder.Content.Menu
             }
             spriteBatch.Draw(texture, drawOffset, null, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 
-            static Color selectCinderColor()
+			// 底粒子效果（生命周期颜色渐变）
+			for (int i = 0; i < 1; i++)
             {
-                return Color.Lerp(Color.Red, Color.Yellow, Main.rand.NextFloat(0.9f));
-            }
-
-            // 生成粒子（减少数量）
-            for (int i = 0; i < 2; i++) // 从 5 减少到 2
-            {
-                if (Main.rand.NextBool(8)) // 降低生成概率，从 4 改为 8
+                if (Main.rand.NextBool(8))
                 {
-                    int lifetime = Main.rand.Next(200, 300);
-                    float depth = Main.rand.NextFloat(1.8f, 5f);
+                    int lifetime = Main.rand.Next(250, 350);
+                    float depth = Main.rand.NextFloat(1.5f, 3f);
                     Vector2 startingPosition = new Vector2(Main.screenWidth * Main.rand.NextFloat(-0.1f, 1.1f), Main.screenHeight * 1.05f);
-                    Vector2 startingVelocity = -Vector2.UnitY.RotatedBy(Main.rand.NextFloat(-0.9f, 0.9f)) * 4f;
-                    Color cinderColor = selectCinderColor();
-                    // 降低透明度
-                    cinderColor *= 0.5f;
-                    Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, cinderColor, startingPosition, startingVelocity));
+                    Vector2 startingVelocity = -Vector2.UnitY.RotatedBy(Main.rand.NextFloat(-0.6f, 0.6f)) * 3f;
+                    
+                    // 初始随机颜色：淡紫或淡蓝
+                    Color startColor = Main.rand.NextBool() ? 
+                        new Color(200, 180, 255, 220) : // 淡紫
+                        new Color(180, 220, 255, 220);   // 淡蓝
+                    
+                    Cinder cinder = new Cinder(lifetime, Cinders.Count, depth, startColor, startingPosition, startingVelocity);
+                    cinder.Scale = Main.rand.NextFloat(2f, 4f);
+                    cinder.TargetColor = Color.White; // 目标白色
+                    cinder.ColorTransitionStartTime = (int)(lifetime * 0.4f); // 40%生命周期后开始过渡
+                    Cinders.Add(cinder);
                 }
             }
 
             // 生成烟雾粒子（减少数量）
-            for (int i = 0; i < 1; i++) // 从 3 减少到 1
-            {
-                if (Main.rand.NextBool(20)) // 降低生成概率，从 10 改为 20
-                {
-                    int lifetime = Main.rand.Next(100, 200);
-                    Vector2 startingPosition = new Vector2(Main.screenWidth * Main.rand.NextFloat(0.1f, 0.9f), Main.screenHeight);
-                    Vector2 startingVelocity = new Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-2f, -1f));
-                    Color smokeColor = new Color(100, 100, 100, 100);
-                    // 降低透明度
-                    smokeColor *= 0.4f;
-                    SmokeParticles.Add(new SmokeParticle(lifetime, smokeColor, startingPosition, startingVelocity));
-                }
-            }
 
-            // 在鼠标位置生成红色粒子
-            if (Main.mouseLeft) // 可以根据需要修改触发条件，这里是鼠标左键按下时生成粒子
+
+            // 极光风格粒子效果
+            if (Main.mouseLeft)
             {
-                for (int i = 0; i < 3; i++)
+                for (int i = 0; i < 2; i++) // 减少粒子数量40%
                 {
-                    int lifetime = Main.rand.Next(50, 150);
-                    float depth = Main.rand.NextFloat(1f, 3f);
-                    Vector2 startingPosition = Main.MouseScreen;
-                    Vector2 startingVelocity = new Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2f, 2f));
-                    Color redColor = Color.Red;
-                    Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, redColor, startingPosition, startingVelocity));
+                    int lifetime = Main.rand.Next(50, 100); // 延长生命周期
+                    float depth = Main.rand.NextFloat(0.5f, 2f);
+                    Vector2 startingPosition = Main.MouseScreen + new Vector2(Main.rand.NextFloat(-15f, 15f), Main.rand.NextFloat(-15f, 15f));
+                    
+                    // 极光色系：蓝紫到粉渐变
+                    Color auroraColor = Color.Lerp(
+                        new Color(100, 150, 255, 180), 
+                        new Color(255, 100, 200, 150),
+                        Main.rand.NextFloat()
+                    );
+                    
+                    // 柔和运动轨迹
+                    Vector2 startingVelocity = new Vector2(
+                        Main.rand.NextFloat(-0.8f, 0.8f), 
+                        Main.rand.NextFloat(-1.5f, -0.5f)
+                    );
+                    
+                    // 添加粒子旋转效果
+                    Cinder cinder = new Cinder(lifetime, Cinders.Count, depth, auroraColor, startingPosition, startingVelocity);
+                    cinder.Scale = Main.rand.NextFloat(1.5f, 3f); // 增大初始尺寸
+                    Cinders.Add(cinder);
                 }
             }
 
@@ -221,7 +304,7 @@ namespace Luxcinder.Content.Menu
                 Cinders[i].Scale *= MathHelper.Lerp(0.6f, 0.9f, Cinders[i].IdentityIndex % 6f / 6f);
                 if (Cinders[i].IdentityIndex % 13 == 12)
                     Cinders[i].Scale *= 2f;
-                Cinders[i].Scale *= 1.5f; // 增大粒子尺寸
+                Cinders[i].Scale *= 1f; // 增大粒子尺寸
 
                 float flySpeed = MathHelper.Lerp(3.2f, 14f, Cinders[i].IdentityIndex % 21f / 21f);
                 Vector2 idealVelocity = -Vector2.UnitY.RotatedBy(MathHelper.Lerp(-0.44f, 0.44f, (float)Math.Sin(Cinders[i].Time / 16f + Cinders[i].IdentityIndex) * 0.5f + 0.5f));
@@ -234,34 +317,36 @@ namespace Luxcinder.Content.Menu
                 Cinders[i].Center += Cinders[i].Velocity;
             }
 
-            // 更新烟雾粒子
-            for (int i = 0; i < SmokeParticles.Count; i++)
-            {
-                SmokeParticles[i].Time++;
-                SmokeParticles[i].Center += SmokeParticles[i].Velocity;
-                SmokeParticles[i].Scale += 0.01f;
-                SmokeParticles[i].DrawColor = new Color(SmokeParticles[i].DrawColor.R, SmokeParticles[i].DrawColor.G, SmokeParticles[i].DrawColor.B, (int)(255 * (1 - (float)SmokeParticles[i].Time / SmokeParticles[i].Lifetime)));
-            }
 
-            // 删除粒子
-            Cinders.RemoveAll(c => c.Time >= c.Lifetime);
-            SmokeParticles.RemoveAll(s => s.Time >= s.Lifetime);
 
-            // 绘制粒子
+
+            // 批量绘制粒子（优化性能）
             Texture2D cinderTexture = _cinderDustTexture.Value;
+            Texture2D smokeTexture = _smokeTexture.Value;
+            
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
+            
+            // 绘制所有粒子
             for (int i = 0; i < Cinders.Count; i++)
             {
                 Vector2 drawPosition = Cinders[i].Center;
                 spriteBatch.Draw(cinderTexture, drawPosition, null, Cinders[i].DrawColor, 0f, cinderTexture.Size() * 0.5f, Cinders[i].Scale, 0, 0f);
             }
-
+            
             // 绘制烟雾粒子
-            Texture2D smokeTexture = _smokeTexture.Value;
+            // 清理过期粒子
+            SmokeParticles.RemoveAll(p => p.ShouldDestroy);
+            
+            // 优化粒子运动
             for (int i = 0; i < SmokeParticles.Count; i++)
             {
                 Vector2 drawPosition = SmokeParticles[i].Center;
                 spriteBatch.Draw(smokeTexture, drawPosition, null, SmokeParticles[i].DrawColor, 0f, smokeTexture.Size() * 0.5f, SmokeParticles[i].Scale, 0, 0f);
             }
+            
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
 
             // 时间and标题
             drawColor = Color.White;
@@ -436,7 +521,7 @@ namespace Luxcinder.Content.Menu
                     Main.rand.NextFloat(-1f, 1f));
                 
                 // 使用粉色粒子，带透明度变化
-                Color particleColor = Color.Lerp(Color.HotPink, Color.White, Main.rand.NextFloat(0.3f));
+                Color particleColor = Color.Lerp(Color.White, new Color(200, 180, 255), Main.rand.NextFloat(0.3f));
                 particleColor *= 0.8f;
                 
                 Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, particleColor, particlePos, velocity));

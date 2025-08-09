@@ -18,25 +18,11 @@ namespace Luxcinder
         public override void Load()
         {
             // 注册Golden Guards死亡碎块Gore
-            for (int i = 1; i <= 5; i++)
-            {
-                string texturePath = $"Luxcinder/Content/NPCs/GoldenGuards/NPC_Death_Fragments/{i}";
-                this.AddContent(new GoldenGuardGore(texturePath, i));
-            }
 
             // 安全加载音乐资源
-            try 
-            {
-MusicLoader.GetMusicSlot(this, "Assets/Music/Boss/SGZY/ZYKK.ogg");
-            }
-            catch (Exception ex)
-            {
-                Logger.Error($"Failed to load music: {ex.Message}");
-                // 可以在这里添加备用音乐或空处理
-            }
+            MusicLoader.GetMusicSlot("Luxcinder/Assets/MenuSounds/MenuMusic/TheDeepSea");
 
             // 菜单系统已通过Autoload自动加载
-            Logger.Info("Menu systems initialized");
 
             // 使用Autoload方式自动加载ModMenu
             // 确保LuxcinderMenu.cs类有[Autoload]属性
