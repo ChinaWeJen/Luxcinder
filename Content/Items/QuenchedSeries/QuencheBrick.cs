@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.QuenchedSeries
 {
     public class QuencheBrick : ModItem
     {
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 
             // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
             CreateRecipe(5)
-                .AddIngredient<BlackIronIngot>(2)
+                .AddIngredient<Quenched>(2)
                 .AddTile<GiantStoneBlastFurnace>()
                 .Register();
         }
