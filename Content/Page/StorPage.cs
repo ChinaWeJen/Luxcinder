@@ -17,7 +17,7 @@ namespace Luxcinder.Content.Page
         private bool _hasShown = false; // 是否已显示标志
         private float _fadeAlpha = 1f;
         private int _displayTimer = 0;
-        private const int FadeDelay = 180; // 3秒（60帧/秒）总时长
+        private const int FadeDelay = 155; // 3秒（60帧/秒）总时长
 
         public override void OnWorldLoad()
         {

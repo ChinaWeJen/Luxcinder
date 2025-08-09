@@ -19,6 +19,7 @@ namespace Luxcinder.Content.Menu
     [Autoload(true)]
     public class LuxcinderModMenu : ModMenu
     {
+
         // 极光效果参数
         private float _auroraTime;
         private Vector2[] _auroraPoints = new Vector2[8];
@@ -48,79 +49,7 @@ namespace Luxcinder.Content.Menu
         private int particleCooldown = 0;
         private const int particleCooldownMax = 2; // 控制粒子生成速度
 
-        public class Cinder
-        {
-            public int Time;
-            public int Lifetime;
-            public int IdentityIndex;
-            public float Scale;
-            public float Depth;
-            public Color DrawColor;
-            public Vector2 Velocity;
-            public Vector2 Center;
-            public Color TargetColor;
-            public int ColorTransitionStartTime;
-
-            public Cinder(int lifetime, int identity, float depth, Color color, Vector2 startingPosition, Vector2 startingVelocity)
-            { 
-                Lifetime = lifetime;
-                IdentityIndex = identity;
-                Depth = depth;
-                // 调整为淡紫色偏雪花白
-                DrawColor = new Color(220, 180, 255, 220);
-                Center = startingPosition;
-                Velocity = startingVelocity;
-                TargetColor = Color.White;
-                ColorTransitionStartTime = (int)(lifetime * 0.4f);
-                Scale = 1.5f; // 初始大小150%
-            }
-
-            public void Update()
-            {
-                Time++;
-                Center += Velocity;
-                
-                // 大小变化：从150%缩小到100%
-                if (Time < Lifetime * 0.5f)
-                {
-                    Scale = MathHelper.Lerp(1.5f, 1f, (float)Time / (Lifetime * 0.5f));
-                }
-                
-                // 颜色过渡逻辑
-                if (Time >= ColorTransitionStartTime)
-                {
-                    float progress = (float)(Time - ColorTransitionStartTime) / (Lifetime - ColorTransitionStartTime);
-                    DrawColor = Color.Lerp(DrawColor, TargetColor, progress * 0.2f); // 更快的颜色过渡
-                }
-                
-                // 淡出效果（生命周期最后20%）
-                if (Time > Lifetime * 0.8f)
-                {
-                    DrawColor *= 0.95f; // 逐渐透明
-                }
-            }
-        }
-
-        public class SmokeParticle
-    {
-        public bool ShouldDestroy => Lifetime <= 0;
-        
-            public int Time;
-            public int Lifetime;
-            public float Scale;
-            public Color DrawColor;
-            public Vector2 Velocity;
-            public Vector2 Center;
-
-            public SmokeParticle(int lifetime, Color color, Vector2 startingPosition, Vector2 startingVelocity)
-            {
-                Lifetime = lifetime;
-                DrawColor = color;
-                Center = startingPosition;
-                Velocity = startingVelocity;
-                Scale = Main.rand.NextFloat(0.5f, 1.5f);
-            }
-        }
+        // Particle classes moved to ParticleSystem.cs
 
         public static List<Cinder> Cinders
         {
@@ -175,153 +104,9 @@ namespace Luxcinder.Content.Menu
         private Asset<Texture2D> _cinderDustTexture;
         private Asset<Texture2D> _smokeTexture;
         
-        private class BackgroundTransitionSystem
-        {
-            private readonly Asset<Texture2D>[] _textures;
-            private int _currentIndex;
-            private int _nextIndex;
-            private float _transitionProgress;
-            private readonly float _switchInterval;
-            private readonly float _transitionDuration;
-
-            public BackgroundTransitionSystem(Asset<Texture2D>[] textures, float switchInterval, float transitionDuration)
-            {
-                _textures = textures;
-                _switchInterval = switchInterval;
-                _transitionDuration = transitionDuration;
-                _currentIndex = 0;
-                _nextIndex = 1;
-                _transitionProgress = 0f;
-            }
-
-            private float _staticTimer = 0f;
-            
-            public void Update()
-            {
-                // 如果处于静止状态
-                if (_staticTimer > 0f)
-                {
-                    _staticTimer -= 1f / 60f; // 60FPS下每帧减少1/60秒
-                    return;
-                }
-                
-                // 执行过渡动画
-                _transitionProgress += 1f / _transitionDuration;
-                if (_transitionProgress >= 1f)
-                {
-                    _currentIndex = _nextIndex;
-                    _nextIndex = (_nextIndex + 1) % _textures.Length;
-                    _transitionProgress = 0f;
-                    _staticTimer = 13f; // 设置8秒静止时间
-                }
-            }
-
-            public void Draw(SpriteBatch spriteBatch)
-            {
-                Texture2D currentTexture = _textures[_currentIndex].Value;
-                Texture2D nextTexture = _textures[_nextIndex].Value;
-
-                Vector2 drawOffset = Vector2.Zero;
-                float xScale = (float)Main.screenWidth / currentTexture.Width;
-                float yScale = (float)Main.screenHeight / currentTexture.Height;
-                float scale = Math.Max(xScale, yScale);
-
-                spriteBatch.Draw(
-                    currentTexture,
-                    drawOffset,
-                    null,
-                    Color.White * (1f - _transitionProgress),
-                    0f,
-                    Vector2.Zero,
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-
-                spriteBatch.Draw(
-                    nextTexture,
-                    drawOffset,
-                    null,
-                    Color.White * _transitionProgress,
-                    0f,
-                    Vector2.Zero,
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-            }
-        }
+        // BackgroundTransitionSystem moved to separate file
         
-        private class LogoTransitionSystem
-        {
-            private readonly Asset<Texture2D>[] _textures;
-            private int _currentIndex;
-            private int _nextIndex;
-            private float _transitionProgress;
-            private readonly float _transitionDuration;
-            private float _staticTimer = 0f;
-
-            public LogoTransitionSystem(Asset<Texture2D>[] textures, float transitionDuration)
-            {
-                _textures = textures;
-                _transitionDuration = transitionDuration;
-                _currentIndex = 0;
-                _nextIndex = 1;
-                _transitionProgress = 0f;
-            }
-
-            public void Update()
-            {
-                // 如果处于静止状态
-                if (_staticTimer > 0f)
-                {
-                    _staticTimer -= 1f / 60f;
-                    return;
-                }
-                
-                // 执行过渡动画
-                _transitionProgress += 1f / _transitionDuration;
-                if (_transitionProgress >= 1f)
-                {
-                    _currentIndex = _nextIndex;
-                    _nextIndex = (_nextIndex + 1) % _textures.Length;
-                    _transitionProgress = 0f;
-                    _staticTimer = 8f; // 8秒静止时间
-                }
-            }
-
-            public void Draw(SpriteBatch spriteBatch, Vector2 center, float rotation, float scale, Color color)
-            {
-                Texture2D currentTexture = _textures[_currentIndex].Value;
-                Texture2D nextTexture = _textures[_nextIndex].Value;
-
-                spriteBatch.Draw(
-                    currentTexture,
-                    center,
-                    null,
-                    color * (1f - _transitionProgress),
-                    rotation,
-                    new Vector2(currentTexture.Width / 2f, currentTexture.Height / 2f),
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-
-                spriteBatch.Draw(
-                    nextTexture,
-                    center,
-                    null,
-                    color * _transitionProgress,
-                    rotation,
-                    new Vector2(nextTexture.Width / 2f, nextTexture.Height / 2f),
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-            }
-
-            public Asset<Texture2D> CurrentLogo => _textures[_currentIndex];
-        }
+        // LogoTransitionSystem moved to separate file
 
         public override void Load()
         {
@@ -354,36 +139,29 @@ namespace Luxcinder.Content.Menu
             _backgroundTransitionSystem.Draw(spriteBatch);
 
             // 在鼠标位置生成红色粒子 (优化性能)
-            if (Main.MouseScreen != lastMousePosition) // 检测鼠标是否移动
+            if (Main.MouseScreen != lastMousePosition && particleCooldown <= 0)
             {
-                // 限制粒子生成速度，避免过多粒子
-                if (particleCooldown <= 0)
+                float moveSpeed = Vector2.Distance(Main.MouseScreen, lastMousePosition);
+                int particleCount = Math.Min(5, Math.Max(1, (int)(moveSpeed * 0.05f)));
+                Vector2 mouseDirection = (Main.MouseScreen - lastMousePosition).SafeNormalize(Vector2.Zero);
+
+                for (int i = 0; i < particleCount; i++)
                 {
-                    // 计算鼠标移动速度，速度越快生成的粒子越多
-                    float moveSpeed = Vector2.Distance(Main.MouseScreen, lastMousePosition);
-                    var particleCount = Math.Min(5, Math.Max(1, (int)(moveSpeed * 0.05f))); // 限制最大粒子数为5
-
-                    for (int i = 0; i < particleCount; i++)
-                    {
-                        int lifetime = Main.rand.Next(30, 80); // 缩短生命周期
-                        float depth = Main.rand.NextFloat(1f, 2f); // 减少深度范围
-                        Vector2 startingPosition = Main.MouseScreen + new Vector2(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-3f, 3f)); // 缩小随机范围
-                        Vector2 mouseDirection = (Main.MouseScreen - lastMousePosition).SafeNormalize(Vector2.Zero);
-                        Vector2 startingVelocity = mouseDirection * Main.rand.NextFloat(0.3f, 1.5f); // 降低速度范围
-
-                        // 生成渐变红色粒子
-                        Color redColor = Color.Lerp(Color.Red, Color.Orange, Main.rand.NextFloat());
-                        Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, redColor, startingPosition, startingVelocity));
-                    }
-
-                    particleCooldown = particleCooldownMax;
+                    var lifetime = Main.rand.Next(30, 80);
+                    var depth = Main.rand.NextFloat(1f, 2f);
+                    var position = Main.MouseScreen + new Vector2(Main.rand.NextFloat(-3f, 3f), Main.rand.NextFloat(-3f, 3f));
+                    var velocity = mouseDirection * Main.rand.NextFloat(0.3f, 1.5f);
+                    var color = Color.Lerp(Color.Red, Color.Orange, Main.rand.NextFloat());
+                    
+                    Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, color, position, velocity));
                 }
-                else
-                {
-                    particleCooldown--;
-                }
-
-                lastMousePosition = Main.MouseScreen; // 更新上一帧鼠标位置
+                
+                particleCooldown = particleCooldownMax;
+                lastMousePosition = Main.MouseScreen;
+            }
+            else if (particleCooldown > 0)
+            {
+                particleCooldown--;
             }
 
 			// 底粒子效果（生命周期颜色渐变）
@@ -468,25 +246,21 @@ namespace Luxcinder.Content.Menu
             Texture2D cinderTexture = _cinderDustTexture.Value;
             Texture2D smokeTexture = _smokeTexture.Value;
             
+            // 合并粒子渲染逻辑
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
             
-            // 绘制所有粒子
-            for (int i = 0; i < Cinders.Count; i++)
+            // 绘制所有粒子和烟雾粒子
+            foreach (var cinder in Cinders)
             {
-                Vector2 drawPosition = Cinders[i].Center;
-                spriteBatch.Draw(cinderTexture, drawPosition, null, Cinders[i].DrawColor, 0f, cinderTexture.Size() * 0.5f, Cinders[i].Scale, 0, 0f);
+                spriteBatch.Draw(cinderTexture, cinder.Center, null, cinder.DrawColor, 0f, cinderTexture.Size() * 0.5f, cinder.Scale, 0, 0f);
             }
             
-            // 绘制烟雾粒子
-            // 清理过期粒子
+            // 清理过期烟雾粒子并绘制
             SmokeParticles.RemoveAll(p => p.ShouldDestroy);
-            
-            // 优化粒子运动
-            for (int i = 0; i < SmokeParticles.Count; i++)
+            foreach (var smoke in SmokeParticles)
             {
-                Vector2 drawPosition = SmokeParticles[i].Center;
-                spriteBatch.Draw(smokeTexture, drawPosition, null, SmokeParticles[i].DrawColor, 0f, smokeTexture.Size() * 0.5f, SmokeParticles[i].Scale, 0, 0f);
+                spriteBatch.Draw(smokeTexture, smoke.Center, null, smoke.DrawColor, 0f, smokeTexture.Size() * 0.5f, smoke.Scale, 0, 0f);
             }
             
             spriteBatch.End();

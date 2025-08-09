@@ -8,6 +8,7 @@ Mods: {
 			DeepLightTower.MapEntry: Deep Light Tower
 			GiantStoneBlastFurnace.MapEntry: Giant Stone Blast Furnace
 			BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
 		}
 
 		Buffs: {
@@ -385,6 +386,66 @@ Mods: {
 
 			BlackIronLegs: {
 				DisplayName: Black Iron Legs
+				Tooltip: ""
+			}
+
+			Bloodfang: {
+				DisplayName: Bloodfang
+				Tooltip: ""
+			}
+
+			BloodfangAxe: {
+				DisplayName: Bloodfang Axe
+				Tooltip: ""
+			}
+
+			BloodiedBoneBow: {
+				DisplayName: Bloodied Bone Bow
+				Tooltip: ""
+			}
+
+			BloodInvokingBoneStaff: {
+				DisplayName: Blood Invoking Bone Staff
+				Tooltip: ""
+			}
+
+			BloodMangledBones: {
+				DisplayName: Blood Mangled Bones
+				Tooltip: ""
+			}
+
+			BloodthirstyBlade: {
+				DisplayName: Bloodthirsty Blade
+				Tooltip: ""
+			}
+
+			CarnageGloves: {
+				DisplayName: Carnage Gloves
+				Tooltip: ""
+			}
+
+			EvilBlood: {
+				DisplayName: Evil Blood
+				Tooltip: ""
+			}
+
+			FleshCrystal: {
+				DisplayName: Flesh Crystal
+				Tooltip: ""
+			}
+
+			FleshSacrifice: {
+				DisplayName: Flesh Sacrifice
+				Tooltip: ""
+			}
+
+			WickedBloodDagger: {
+				DisplayName: Wicked Blood Dagger
+				Tooltip: ""
+			}
+
+			QuencheBrick: {
+				DisplayName: Quenche Brick
 				Tooltip: ""
 			}
 		}

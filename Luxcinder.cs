@@ -7,6 +7,7 @@ global using Terraria;
 global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
+using Luxcinder.Content.Menu;
 
 
 
@@ -26,6 +27,8 @@ namespace Luxcinder
 
             // 使用Autoload方式自动加载ModMenu
             // 确保LuxcinderMenu.cs类有[Autoload]属性
+
+            // 注册动态模糊背景效果
 
             // 暂时注释掉自定义主菜单设置
             // ModLoader.TryGetMod("Luxcinder", out Mod luxcinderMod);
