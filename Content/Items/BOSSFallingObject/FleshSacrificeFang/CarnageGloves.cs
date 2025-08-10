@@ -10,14 +10,14 @@ namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
 		public override void SetDefaults()
 		{
 			Item.ResearchUnlockCount = 1;
-			Item.defense = 0;
+			Item.defense = 2;
 			Item.accessory = true;
 			Item.width = 40;
 			Item.height = 40;
 			Item.useTime = 20;
 			Item.useAnimation = 20;
-			Item.value = Item.sellPrice(0,0,55,0);
-			Item.rare = 5;
+			Item.value = Item.sellPrice(0,0,20,0);
+			Item.rare = 2;
 			Item.autoReuse = true;
 			Item.useTurn = true;
 		}

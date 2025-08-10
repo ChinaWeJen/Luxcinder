@@ -16,7 +16,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
 
         public override void SetDefaults()
         {
-            Item.damage = 58;
+            Item.damage = 42;
             Item.DamageType = DamageClass.Magic;
             Item.mana = 14;
             Item.width = 46;

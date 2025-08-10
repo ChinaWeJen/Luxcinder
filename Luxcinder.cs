@@ -16,6 +16,8 @@ namespace Luxcinder
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
     public class Luxcinder : Mod
     {
+        public static int m54Music;
+        public static int beachMusic;
         public override void Load()
         {
             // 注册Golden Guards死亡碎块Gore
@@ -23,17 +25,6 @@ namespace Luxcinder
             // 安全加载音乐资源
             MusicLoader.GetMusicSlot("Luxcinder/Assets/MenuSounds/MenuMusic/TheDeepSea");
 
-            // 菜单系统已通过Autoload自动加载
-
-            // 使用Autoload方式自动加载ModMenu
-            // 确保LuxcinderMenu.cs类有[Autoload]属性
-
-            // 注册动态模糊背景效果
-
-            // 暂时注释掉自定义主菜单设置
-            // ModLoader.TryGetMod("Luxcinder", out Mod luxcinderMod);
-            // Main.MenuUI.SetState(new UI.LuxcinderMainMenu(luxcinderMod));
-            // Logger.Info("LuxcinderMenu initialized");
         }
 
         public override void Unload()

@@ -1,4 +1,5 @@
-﻿﻿using Terraria;
+﻿﻿using Luxcinder.Content.Tiles.Building;
+using Terraria;
 using Terraria.GameContent.Creative;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -8,12 +9,12 @@ namespace Luxcinder.Content.Items.Accessory
     /// <summary>
     /// 塔尔塔罗斯之盾 - 提供生命值、防御和近战增强效果
     /// </summary>
-    public class TartarusShield : ModItem
+    public class InitialEmbers : ModItem
     {
-        public override void SetStaticDefaults() 
+        public override void SetStaticDefaults()
         {
-            CreativeItemSacrificesCatalog.Instance.SacrificeCountNeededByItemId[Type] = 25;
-            ItemID.Sets.SortingPriorityMaterials[Item.type] = 59; // 影响物品栏排序(59=铂金锭，数值越高越靠后)
+            Main.RegisterItemAnimation(Item.type, new Terraria.DataStructures.DrawAnimationVertical(8, 8));
+			ItemID.Sets.AnimatesAsSoul[Item.type] = true;
         }
 
         public override void SetDefaults() 
@@ -23,7 +24,7 @@ namespace Luxcinder.Content.Items.Accessory
             Item.height = 20;
             Item.maxStack = 1;
             Item.rare = ItemRarityID.LightRed;
-            Item.defense = 4;
+            Item.defense = 1;
         
             // 使用属性
             Item.useStyle = ItemUseStyleID.None;//饰品无法挥动
@@ -50,7 +51,7 @@ namespace Luxcinder.Content.Items.Accessory
         public override void UpdateAccessory(Player player, bool hideVisual) 
         {
             // 基础效果
-            player.statLifeMax2 += 100;
+            player.statLifeMax2 += 40;
             player.lifeRegen += 1;
             player.noKnockback = true;
         
@@ -61,24 +62,33 @@ namespace Luxcinder.Content.Items.Accessory
             // 近战增强
             player.GetAttackSpeed(DamageClass.Melee) += 0.07f;
             player.GetCritChance(DamageClass.Melee) += 0.07f;
-            player.GetDamage(DamageClass.Melee) += 0.5f;
+            player.GetDamage(DamageClass.Melee) += 0.15f;
         
             // 高生命值奖励
-            if (player.statLifeMax2 >= 350)
+            if (player.statLifeMax2 >= 200)
             {
-                player.statDefense += 4;
-                player.GetDamage(DamageClass.Generic) += 0.10f;
+                player.statDefense += 1;
+                player.GetDamage(DamageClass.Generic) += 0.03f;
             }
         }
 
-        public override void AddRecipes() 
+        public override void AddRecipes()
         {
-            CreateRecipe()
 
-                .AddIngredient(ItemID.HellstoneBar, 25)
-                .AddIngredient(ItemID.MeteoriteBar, 15)
-                .AddIngredient(ItemID.ObsidianBrick, 50)
+            CreateRecipe(1) // 产出2个
+                .AddIngredient(ModContent.ItemType<BlackSeries.BlackIronIngot>(), 10)
+                .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
+                .AddIngredient(ModContent.ItemType<BOSSFallingObject.MeatminCeshell>(), 20)
                 .AddTile(TileID.Hellforge) // 地狱熔炉
+                .AddTile<GiantStoneBlastFurnace>()
+                .Register();
+
+            CreateRecipe(1) // 产出2个
+                .AddIngredient(ModContent.ItemType<BlackSeries.BlackIronIngot>(), 10)
+                .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
+                .AddIngredient(ModContent.ItemType<BOSSFallingObject.FleshSacrificeFang.Bloodfang>(), 20)
+                .AddTile(TileID.Hellforge) // 地狱熔炉
+                .AddTile<GiantStoneBlastFurnace>()
                 .Register();
         }
     }

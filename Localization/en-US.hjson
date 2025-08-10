@@ -1,37 +1,170 @@
 Mods: {
 	Luxcinder: {
-		Tiles: {
-			Quenched_Tile.MapEntry: Quenched_ Tile
-			Ash_Portal.MapEntry: Ash_ Portal
-			QuenchedTile.MapEntry: Quenched Tile
-			AshPortal.MapEntry: Ash Portal
-			DeepLightTower.MapEntry: Deep Light Tower
-			GiantStoneBlastFurnace.MapEntry: Giant Stone Blast Furnace
-			BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+		Projectiles: {
+			SeaWave.DisplayName: Sea Wave
+			NightmareBolt.DisplayName: Nightmare Bolt
+			LightEclipseBolt.DisplayName: Light Eclipse Bolt
+			GoldenLaser.DisplayName: Golden Laser
+			CorruptedOrb.DisplayName: Corrupted Orb
+			IceWall.DisplayName: Ice Wall
+			IceDomain.DisplayName: Ice Domain
+			HomingIceShard.DisplayName: Homing Ice Shard
+			GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
+			BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
+			AlloyFire.DisplayName: Alloy Fire
+			AlloyBallProjectile.DisplayName: Alloy Ball Projectile
+			DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
+			DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
+			PureEdgeSlash.DisplayName: Pure Edge Slash
+			PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
+			PureEdgeKoothrip.DisplayName: Pure Edge Koothrip
+			LamentStormVortex.DisplayName: Lament Storm Vortex
+			LamentStormPDummy.DisplayName: Lament Storm P Dummy
+			LamentStormP.DisplayName: Lament Storm P
+			LamentStormHoming.DisplayName: Lament Storm Homing
+			LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
+			ArsonistArrow.DisplayName: Arsonist Arrow
+			SourceSpiritArrow.DisplayName: Source Spirit Arrow
 		}
 
-		Buffs: {
-			Alloy_Ripper_Buff: {
-				DisplayName: Alloy Ripper
-				Description:
-					'''
-					Obtain the Blazing Blade effect
-					Attacks deal burning damage
-					'''
-			}
+		NPCs: {
+			DisplayName: Sylvia
+			EndDemon.DisplayName: End Demon
+			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
+			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
+			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+			GoddessDimLight.DisplayName: Goddess Dim Light
+			LightEclipseEye.DisplayName: Light Eclipse Eye
+			GraspOfTrance.DisplayName: Grasp Of Trance
+			NightmareCorruption.DisplayName: Nightmare Corruption
+			NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
+			NightmarePhantom.DisplayName: Nightmare Phantom
+			RadiantSunFrigate.DisplayName: Radiant Sun Frigate
+			SolarChariot.DisplayName: Solar Chariot
+			Guard.DisplayName: Guard
+			HolyRelicDome.DisplayName: Holy Relic Dome
+			Spy.DisplayName: Spy
 
-			Frostbite: {
-				DisplayName: Frostbite
-				Description:
-					'''
-					Obtain the Frozen effect
-					Attacks deal chilling damage
-					'''
+			Sylvia: {
+				TownNPCMood: {
+					Princess_LovesNPC: 我喜欢 {NPCName}。
+					LikeNPC_Princess: 我喜欢 {NPCName}。
+					HateCrowded: 我讨厌这么拥挤。
+					DislikeCrowded: 我不喜欢这么拥挤。
+					LoveSpace: 我非常喜欢有这么大的空间。
+					FarFromHome: 我离家太远了。
+					NoHome: 我讨厌没有家。
+					Content: 我很满足。
+				}
+
+				DisplayName: Sylvia
 			}
 		}
+
+		Spy.DisplayName: Spy
+		HolyRelicDome.DisplayName: Holy Relic Dome
+		Guard.DisplayName: Guard
+		SolarChariot.DisplayName: Solar Chariot
+		RadiantSunFrigate.DisplayName: Radiant Sun Frigate
+		NightmarePhantom.DisplayName: Nightmare Phantom
+		NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
+		NightmareCorruption.DisplayName: Nightmare Corruption
+		GraspOfTrance.DisplayName: Grasp Of Trance
+		LightEclipseEye.DisplayName: Light Eclipse Eye
+		GoddessDimLight.DisplayName: Goddess Dim Light
+		FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+		FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
+		FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
+		FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+		EndDemon.DisplayName: End Demon
 
 		Items: {
+			LifePendant: {
+				DisplayName: Life Pendant
+				Tooltip: ""
+			}
+
+			InitialEmbers: {
+				Tooltip: ""
+				DisplayName: Initial Embers
+			}
+
+			GuardianShield: {
+				Tooltip: ""
+				DisplayName: Guardian Shield
+			}
+
+			GoldenGuardian: {
+				Tooltip: ""
+				DisplayName: Golden Guardian
+			}
+
+			DiamondTitaniumPlate: {
+				Tooltip: ""
+				DisplayName: Diamond Titanium Plate
+			}
+
+			CorrosionNecklace: {
+				Tooltip: ""
+				DisplayName: Corrosion Necklace
+			}
+
+			CornerGrass: {
+				Tooltip: ""
+				DisplayName: Corner Grass
+			}
+
+			BlazingGold: {
+				Tooltip: ""
+				DisplayName: Blazing Gold
+			}
+
+			LightEnforcer: {
+				DisplayName: Light Enforcer
+				Tooltip: ""
+			}
+
+			OmniMedal: {
+				DisplayName: Omni Medal
+				Tooltip: ""
+			}
+
+			PlantHabitat: {
+				DisplayName: Plant Habitat
+				Tooltip: ""
+			}
+
+			SacredDeer: {
+				DisplayName: Sacred Deer
+				Tooltip: ""
+			}
+
+			SwiftBladeShield: {
+				DisplayName: Swift Blade Shield
+				Tooltip: ""
+			}
+
+			WorldShaker: {
+				DisplayName: World Shaker
+				Tooltip: ""
+			}
+
+			BlackIronBody: {
+				DisplayName: Black Iron Body
+				Tooltip: ""
+			}
+
+			BlackIronHead: {
+				DisplayName: Black Iron Head
+				Tooltip: ""
+			}
+
+			BlackIronLegs: {
+				DisplayName: Black Iron Legs
+				Tooltip: ""
+			}
+
 			BlackHammer: {
 				DisplayName: Black Hammer
 				Tooltip: ""
@@ -42,36 +175,34 @@ Mods: {
 				Tooltip: ""
 			}
 
-			Blackironingot: {
+			BlackIronBow: {
+				DisplayName: Black Iron Bow
+				Tooltip: ""
+			}
+
+			BlackIronBrick: {
+				DisplayName: Black Iron Brick
+				Tooltip: ""
+			}
+
+			BlackIronIngot: {
 				DisplayName: Black Iron Ingot
-				Tooltip:
-					'''
-					Smelted from black iron ore
-					Can be used for craft black iron equipment
-					'''
+				Tooltip: ""
 			}
 
-			Blackironpickaxe: {
-				DisplayName: Black Iron Pickaxe
-				Tooltip:
-					'''
-					[c/666666:Standard black iron mining tool]
-					Durable and easy to maintain
-					Suitable for mining most ores
-					'''
+			BlackIronPickAxe: {
+				DisplayName: Black Iron Pick Axe
+				Tooltip: ""
 			}
 
-			Blackironsword: {
-				DisplayName: Royal Black Iron Sword
-				Tooltip:
-					'''
-					[c/FFD700:Are you willing to offer devotion to this weapon]
-					The blade is engraved with ancient royal patterns
-					Clearly this weapon relies on devotion rather than sharpness
-					[c/FF0000:【Devotion】] 25% chance to deal 26 damage
-					[c/FF00FF:【Grace】]3% chance to deal 40 damage
-					The blade emits a faint blue glow under moonlight
-					'''
+			BlackIronShield: {
+				DisplayName: Black Iron Shield
+				Tooltip: ""
+			}
+
+			BlackIronSword: {
+				DisplayName: Black Iron Sword
+				Tooltip: ""
 			}
 
 			Decayedcrystal: {
@@ -86,6 +217,61 @@ Mods: {
 
 			DecayedNightEye: {
 				DisplayName: Decayed Night Eye
+				Tooltip: ""
+			}
+
+			Bloodfang: {
+				DisplayName: Bloodfang
+				Tooltip: ""
+			}
+
+			BloodfangAxe: {
+				DisplayName: Bloodfang Axe
+				Tooltip: ""
+			}
+
+			BloodiedBoneBow: {
+				DisplayName: Bloodied Bone Bow
+				Tooltip: ""
+			}
+
+			BloodInvokingBoneStaff: {
+				DisplayName: Blood Invoking Bone Staff
+				Tooltip: ""
+			}
+
+			BloodMangledBones: {
+				DisplayName: Blood Mangled Bones
+				Tooltip: ""
+			}
+
+			BloodthirstyBlade: {
+				DisplayName: Bloodthirsty Blade
+				Tooltip: ""
+			}
+
+			CarnageGloves: {
+				DisplayName: Carnage Gloves
+				Tooltip: ""
+			}
+
+			EvilBlood: {
+				DisplayName: Evil Blood
+				Tooltip: ""
+			}
+
+			FleshCrystal: {
+				DisplayName: Flesh Crystal
+				Tooltip: ""
+			}
+
+			FleshSacrifice: {
+				DisplayName: Flesh Sacrifice
+				Tooltip: ""
+			}
+
+			WickedBloodDagger: {
+				DisplayName: Wicked Blood Dagger
 				Tooltip: ""
 			}
 
@@ -184,8 +370,28 @@ Mods: {
 				Tooltip: ""
 			}
 
+			AlloyBall: {
+				DisplayName: Alloy Ball
+				Tooltip: ""
+			}
+
+			AlloyHammerAxe: {
+				DisplayName: Alloy Hammer Axe
+				Tooltip: ""
+			}
+
 			AlloyRipper: {
 				DisplayName: Alloy Ripper
+				Tooltip: ""
+			}
+
+			Arsonist: {
+				DisplayName: Arsonist
+				Tooltip: ""
+			}
+
+			QuencheBrick: {
+				DisplayName: Quenche Brick
 				Tooltip: ""
 			}
 
@@ -204,93 +410,23 @@ Mods: {
 				Tooltip: ""
 			}
 
-			Nightmaresummon: {
-				DisplayName: Nightmaresummon
-				Tooltip: ""
-			}
-
-			SkeletonSight: {
-				DisplayName: Skeleton Sight
-				Tooltip: ""
-			}
-
-			UIViewer: {
-				DisplayName: U I Viewer
-				Tooltip: ""
-			}
-
 			LamentStorm: {
 				DisplayName: Lament Storm
 				Tooltip: ""
 			}
 
-			BlazingGold: {
-				DisplayName: Blazing Gold
+			PureEdge: {
+				DisplayName: Pure Edge
 				Tooltip: ""
 			}
 
-			CornerGrass: {
-				DisplayName: Corner Grass
+			SeaAttack: {
+				DisplayName: Sea Attack
 				Tooltip: ""
 			}
 
-			CorrosionNecklace: {
-				DisplayName: Corrosion Necklace
-				Tooltip: ""
-			}
-
-			DiamondTitaniumPlate: {
-				DisplayName: Diamond Titanium Plate
-				Tooltip: ""
-			}
-
-			GoldenGuardian: {
-				DisplayName: Golden Guardian
-				Tooltip: ""
-			}
-
-			GuardianShield: {
-				DisplayName: Guardian Shield
-				Tooltip: ""
-			}
-
-			LifePendant: {
-				DisplayName: Life Pendant
-				Tooltip: ""
-			}
-
-			LightEnforcer: {
-				DisplayName: Light Enforcer
-				Tooltip: ""
-			}
-
-			OmniMedal: {
-				DisplayName: Omni Medal
-				Tooltip: ""
-			}
-
-			PlantHabitat: {
-				DisplayName: Plant Habitat
-				Tooltip: ""
-			}
-
-			SacredDeer: {
-				DisplayName: Sacred Deer
-				Tooltip: ""
-			}
-
-			SwiftBladeShield: {
-				DisplayName: Swift Blade Shield
-				Tooltip: ""
-			}
-
-			TartarusShield: {
-				DisplayName: Tartarus Shield
-				Tooltip: ""
-			}
-
-			WorldShaker: {
-				DisplayName: World Shaker
+			Nightmaresummon: {
+				DisplayName: Nightmaresummon
 				Tooltip: ""
 			}
 
@@ -304,216 +440,441 @@ Mods: {
 				Tooltip: ""
 			}
 
-			BlackIronIngot: {
-				DisplayName: Black Iron Ingot
-				Tooltip: ""
-			}
-
-			BlackIronPickAxe: {
-				DisplayName: Black Iron Pick Axe
-				Tooltip: ""
-			}
-
-			BlackIronShield: {
-				DisplayName: Black Iron Shield
-				Tooltip: ""
-			}
-
-			BlackIronSword: {
-				DisplayName: Black Iron Sword
-				Tooltip: ""
-			}
-
-			PureEdge: {
-				DisplayName: Pure Edge
-				Tooltip: ""
-			}
-
-			FrozenCore: {
-				DisplayName: Frozen Core
-				Tooltip: ""
-			}
-
-			SeaAttack: {
-				DisplayName: Sea Attack
-				Tooltip: ""
-			}
-
-			BlackIronSwordBow: {
-				DisplayName: Black Iron Sword Bow
-				Tooltip: ""
-			}
-
-			AlloyBall: {
-				DisplayName: Alloy Ball
-				Tooltip: ""
-			}
-
-			Arsonist: {
-				DisplayName: Arsonist
-				Tooltip: ""
-			}
-
-			AlloyHammerAxe: {
-				DisplayName: Alloy Hammer Axe
-				Tooltip: ""
-			}
-
 			DeadStone: {
 				DisplayName: Dead Stone
 				Tooltip: ""
 			}
 
-			BlackIronBow: {
-				DisplayName: Black Iron Bow
+			SkeletonSight: {
+				DisplayName: Skeleton Sight
 				Tooltip: ""
 			}
 
-			BlackIronBrick: {
-				DisplayName: Black Iron Brick
-				Tooltip: ""
-			}
-
-			BlackIronBody: {
-				DisplayName: Black Iron Body
-				Tooltip: ""
-			}
-
-			BlackIronHead: {
-				DisplayName: Black Iron Head
-				Tooltip: ""
-			}
-
-			BlackIronLegs: {
-				DisplayName: Black Iron Legs
-				Tooltip: ""
-			}
-
-			Bloodfang: {
-				DisplayName: Bloodfang
-				Tooltip: ""
-			}
-
-			BloodfangAxe: {
-				DisplayName: Bloodfang Axe
-				Tooltip: ""
-			}
-
-			BloodiedBoneBow: {
-				DisplayName: Bloodied Bone Bow
-				Tooltip: ""
-			}
-
-			BloodInvokingBoneStaff: {
-				DisplayName: Blood Invoking Bone Staff
-				Tooltip: ""
-			}
-
-			BloodMangledBones: {
-				DisplayName: Blood Mangled Bones
-				Tooltip: ""
-			}
-
-			BloodthirstyBlade: {
-				DisplayName: Bloodthirsty Blade
-				Tooltip: ""
-			}
-
-			CarnageGloves: {
-				DisplayName: Carnage Gloves
-				Tooltip: ""
-			}
-
-			EvilBlood: {
-				DisplayName: Evil Blood
-				Tooltip: ""
-			}
-
-			FleshCrystal: {
-				DisplayName: Flesh Crystal
-				Tooltip: ""
-			}
-
-			FleshSacrifice: {
-				DisplayName: Flesh Sacrifice
-				Tooltip: ""
-			}
-
-			WickedBloodDagger: {
-				DisplayName: Wicked Blood Dagger
-				Tooltip: ""
-			}
-
-			QuencheBrick: {
-				DisplayName: Quenche Brick
+			UIViewer: {
+				DisplayName: U I Viewer
 				Tooltip: ""
 			}
 		}
 
-		NPCs: {
-			CorruptedMaster.DisplayName: Corrupted Master
-			CorruptedMasterShadow.DisplayName: Corrupted Master Shadow
-			LightEclipseEye.DisplayName: Light Eclipse Eye
-			GraspOfTrance.DisplayName: Grasp Of Trance
-			NightmareCorruption.DisplayName: Nightmare Corruption
-			NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
-			NightmarePhantom.DisplayName: Nightmare Phantom
-			Guard.DisplayName: Guard
-			HolyRelicDome.DisplayName: Holy Relic Dome
-			Spy.DisplayName: Spy
-
-			Sylvia: {
-				DisplayName: Sylvia
-
-				TownNPCMood: {
-					Content: 我很满足。
-					NoHome: 我讨厌没有家。
-					FarFromHome: 我离家太远了。
-					LoveSpace: 我非常喜欢有这么大的空间。
-					DislikeCrowded: 我不喜欢这么拥挤。
-					HateCrowded: 我讨厌这么拥挤。
-					LikeNPC_Princess: 我喜欢 {NPCName}。
-					Princess_LovesNPC: 我喜欢 {NPCName}。
-				}
+		Buffs: {
+			Alloy_Ripper_Buff: {
+				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				DisplayName: Alloy_ Ripper_ Buff
 			}
 
-			GoddessDimLight.DisplayName: Goddess Dim Light
-			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
-			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
-			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
-			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
-			SolarChariot.DisplayName: Solar Chariot
-			RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-			EndDemon.DisplayName: End Demon
+			Frostbite: {
+				Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				DisplayName: Frostbite
+			}
 		}
 
-		Projectiles: {
-			SourceSpiritArrow.DisplayName: Source Spirit Arrow
-			AlloyFire.DisplayName: Alloy Fire
-			CorruptedOrb.DisplayName: Corrupted Orb
-			GoldenLaser.DisplayName: Golden Laser
-			LightEclipseBolt.DisplayName: Light Eclipse Bolt
-			LamentStormHoming.DisplayName: Lament Storm Homing
-			LamentStormP.DisplayName: Lament Storm P
-			LamentStormVortex.DisplayName: Lament Storm Vortex
-			GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
-			LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
-			LamentStormPDummy.DisplayName: Lament Storm P Dummy
-			PureEdgeKoothrip.DisplayName: Pure Edge Koothrip
-			PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
-			PureEdgeSlash.DisplayName: Pure Edge Slash
-			SeaWave.DisplayName: Sea Wave
-			AlloyBallProjectile.DisplayName: Alloy Ball Projectile
-			BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
-			ArsonistArrow.DisplayName: Arsonist Arrow
-			HomingIceShard.DisplayName: Homing Ice Shard
-			IceDomain.DisplayName: Ice Domain
-			IceWall.DisplayName: Ice Wall
-			DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
-			DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
-			NightmareBolt.DisplayName: Nightmare Bolt
+		Tiles: {
+			DeepLightTower.MapEntry: Deep Light Tower
+			AshPortal.MapEntry: Ash Portal
+			QuenchedTile.MapEntry: Quenched Tile
+			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+			BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 	}
+
+	Items: {
+		UIViewer: {
+			Tooltip: ""
+			DisplayName: U I Viewer
+		}
+
+		SkeletonSight: {
+			Tooltip: ""
+			DisplayName: Skeleton Sight
+		}
+
+		DeadStone: {
+			Tooltip: ""
+			DisplayName: Dead Stone
+		}
+
+		SearingLight: {
+			Tooltip: ""
+			DisplayName: Searing Light
+		}
+
+		AncientSoul: {
+			Tooltip: ""
+			DisplayName: Ancient Soul
+		}
+
+		Nightmaresummon: {
+			Tooltip: ""
+			DisplayName: Nightmaresummon
+		}
+
+		SeaAttack: {
+			Tooltip: ""
+			DisplayName: Sea Attack
+		}
+
+		PureEdge: {
+			Tooltip: ""
+			DisplayName: Pure Edge
+		}
+
+		LamentStorm: {
+			Tooltip: ""
+			DisplayName: Lament Storm
+		}
+
+		QuenchedIngot: {
+			Tooltip: ""
+			DisplayName: Quenched Ingot
+		}
+
+		Quenchedalloypickaxe: {
+			Tooltip: ""
+			DisplayName: Quenchedalloypickaxe
+		}
+
+		Quenched: {
+			Tooltip: ""
+			DisplayName: Quenched
+		}
+
+		QuencheBrick: {
+			Tooltip: ""
+			DisplayName: Quenche Brick
+		}
+
+		Arsonist: {
+			Tooltip: ""
+			DisplayName: Arsonist
+		}
+
+		AlloyRipper: {
+			Tooltip: ""
+			DisplayName: Alloy Ripper
+		}
+
+		AlloyHammerAxe: {
+			Tooltip: ""
+			DisplayName: Alloy Hammer Axe
+		}
+
+		AlloyBall: {
+			Tooltip: ""
+			DisplayName: Alloy Ball
+		}
+
+		Vowrose: {
+			Tooltip: ""
+			DisplayName: Vowrose
+		}
+
+		Storyfragments: {
+			Tooltip: ""
+			DisplayName: Storyfragments
+		}
+
+		SourceSpiritBow: {
+			Tooltip: ""
+			DisplayName: Source Spirit Bow
+		}
+
+		Lostancientpendant: {
+			Tooltip: ""
+			DisplayName: Lostancientpendant
+		}
+
+		IceDagger: {
+			Tooltip: ""
+			DisplayName: Ice Dagger
+		}
+
+		GiantStoneBlastFurnace: {
+			Tooltip: ""
+			DisplayName: Giant Stone Blast Furnace
+		}
+
+		DeepLightTower: {
+			Tooltip: ""
+			DisplayName: Deep Light Tower
+		}
+
+		AshPortal: {
+			Tooltip: ""
+			DisplayName: Ash Portal
+		}
+
+		SurvivalGuide: {
+			Tooltip: ""
+			DisplayName: Survival Guide
+		}
+
+		ScienceTechnologyANDInnovation: {
+			Tooltip: ""
+			DisplayName: Science Technology A N D Innovation
+		}
+
+		Encyclopedia: {
+			Tooltip: ""
+			DisplayName: Encyclopedia
+		}
+
+		NonferrousMetals: {
+			Tooltip: ""
+			DisplayName: Nonferrous Metals
+		}
+
+		NightmareEssence: {
+			Tooltip: ""
+			DisplayName: Nightmare Essence
+		}
+
+		Nightmare: {
+			Tooltip: ""
+			DisplayName: Nightmare
+		}
+
+		SwordContract: {
+			Tooltip: ""
+			DisplayName: Sword Contract
+		}
+
+		RottingToxin: {
+			Tooltip: ""
+			DisplayName: Rotting Toxin
+		}
+
+		Rottencrystals: {
+			Tooltip: ""
+			DisplayName: Rottencrystals
+		}
+
+		ReasonTrappedDreams: {
+			Tooltip: ""
+			DisplayName: Reason Trapped Dreams
+		}
+
+		MeatminCeshell: {
+			Tooltip: ""
+			DisplayName: Meatmin Ceshell
+		}
+
+		WickedBloodDagger: {
+			Tooltip: ""
+			DisplayName: Wicked Blood Dagger
+		}
+
+		FleshSacrifice: {
+			Tooltip: ""
+			DisplayName: Flesh Sacrifice
+		}
+
+		FleshCrystal: {
+			Tooltip: ""
+			DisplayName: Flesh Crystal
+		}
+
+		EvilBlood: {
+			Tooltip: ""
+			DisplayName: Evil Blood
+		}
+
+		CarnageGloves: {
+			Tooltip: ""
+			DisplayName: Carnage Gloves
+		}
+
+		BloodthirstyBlade: {
+			Tooltip: ""
+			DisplayName: Bloodthirsty Blade
+		}
+
+		BloodMangledBones: {
+			Tooltip: ""
+			DisplayName: Blood Mangled Bones
+		}
+
+		BloodInvokingBoneStaff: {
+			Tooltip: ""
+			DisplayName: Blood Invoking Bone Staff
+		}
+
+		BloodiedBoneBow: {
+			Tooltip: ""
+			DisplayName: Bloodied Bone Bow
+		}
+
+		BloodfangAxe: {
+			Tooltip: ""
+			DisplayName: Bloodfang Axe
+		}
+
+		Bloodfang: {
+			Tooltip: ""
+			DisplayName: Bloodfang
+		}
+
+		DecayedNightEye: {
+			Tooltip: ""
+			DisplayName: Decayed Night Eye
+		}
+
+		DecayedFragments: {
+			Tooltip: ""
+			DisplayName: Decayed Fragments
+		}
+
+		Decayedcrystal: {
+			Tooltip: ""
+			DisplayName: Decayedcrystal
+		}
+
+		BlackIronSword: {
+			Tooltip: ""
+			DisplayName: Black Iron Sword
+		}
+
+		BlackIronShield: {
+			Tooltip: ""
+			DisplayName: Black Iron Shield
+		}
+
+		BlackIronPickAxe: {
+			Tooltip: ""
+			DisplayName: Black Iron Pick Axe
+		}
+
+		BlackIronIngot: {
+			Tooltip: ""
+			DisplayName: Black Iron Ingot
+		}
+
+		BlackIronBrick: {
+			Tooltip: ""
+			DisplayName: Black Iron Brick
+		}
+
+		BlackIronBow: {
+			Tooltip: ""
+			DisplayName: Black Iron Bow
+		}
+
+		BlackIronAxe: {
+			Tooltip: ""
+			DisplayName: Black Iron Axe
+		}
+
+		BlackHammer: {
+			Tooltip: ""
+			DisplayName: Black Hammer
+		}
+
+		BlackIronLegs: {
+			Tooltip: ""
+			DisplayName: Black Iron Legs
+		}
+
+		BlackIronHead: {
+			Tooltip: ""
+			DisplayName: Black Iron Head
+		}
+
+		BlackIronBody: {
+			Tooltip: ""
+			DisplayName: Black Iron Body
+		}
+
+		WorldShaker: {
+			Tooltip: ""
+			DisplayName: World Shaker
+		}
+
+		SwiftBladeShield: {
+			Tooltip: ""
+			DisplayName: Swift Blade Shield
+		}
+
+		SacredDeer: {
+			Tooltip: ""
+			DisplayName: Sacred Deer
+		}
+
+		PlantHabitat: {
+			Tooltip: ""
+			DisplayName: Plant Habitat
+		}
+
+		OmniMedal: {
+			Tooltip: ""
+			DisplayName: Omni Medal
+		}
+
+		LightEnforcer: {
+			Tooltip: ""
+			DisplayName: Light Enforcer
+		}
+
+		LifePendant: {
+			Tooltip: ""
+			DisplayName: Life Pendant
+		}
+
+		InitialEmbers: {
+			Tooltip: ""
+			DisplayName: Initial Embers
+		}
+
+		GuardianShield: {
+			Tooltip: ""
+			DisplayName: Guardian Shield
+		}
+
+		GoldenGuardian: {
+			Tooltip: ""
+			DisplayName: Golden Guardian
+		}
+
+		DiamondTitaniumPlate: {
+			Tooltip: ""
+			DisplayName: Diamond Titanium Plate
+		}
+
+		CorrosionNecklace: {
+			Tooltip: ""
+			DisplayName: Corrosion Necklace
+		}
+
+		CornerGrass: {
+			Tooltip: ""
+			DisplayName: Corner Grass
+		}
+
+		BlazingGold: {
+			Tooltip: ""
+			DisplayName: Blazing Gold
+		}
+	}
+
+	Buffs: {
+		Alloy_Ripper_Buff: {
+			Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			DisplayName: Alloy_ Ripper_ Buff
+		}
+
+		Frostbite: {
+			Description: Mods.Luxcinder.Buffs.Frostbite.Description
+			DisplayName: Frostbite
+		}
+	}
+
+	Tiles: {
+		DeepLightTower.MapEntry: Deep Light Tower
+		AshPortal.MapEntry: Ash Portal
+		QuenchedTile.MapEntry: Quenched Tile
+		QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+		BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+	}
+
+	DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 }

@@ -1,686 +1,152 @@
 Mods: {
 	Luxcinder: {
-		Tiles: {
-			Quenched_Tile.MapEntry: 淬火砖块(装饰)
-			Ash_Portal.MapEntry: Ash_Portal
-			// QuenchedTile.MapEntry: Quenched Tile
-			// AshPortal.MapEntry: Ash Portal
-			// DeepLightTower.MapEntry: Deep Light Tower
-			// GiantStoneBlastFurnace.MapEntry: Giant Stone Blast Furnace
-			// BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-			// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+		Projectiles: {
+			// SeaWave.DisplayName: Sea Wave
+			// NightmareBolt.DisplayName: Nightmare Bolt
+			// LightEclipseBolt.DisplayName: Light Eclipse Bolt
+			// GoldenLaser.DisplayName: Golden Laser
+			// CorruptedOrb.DisplayName: Corrupted Orb
+			// IceWall.DisplayName: Ice Wall
+			// IceDomain.DisplayName: Ice Domain
+			// HomingIceShard.DisplayName: Homing Ice Shard
+			// GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
+			// BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
+			// AlloyFire.DisplayName: Alloy Fire
+			// AlloyBallProjectile.DisplayName: Alloy Ball Projectile
+			// DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
+			// DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
+			// PureEdgeSlash.DisplayName: Pure Edge Slash
+			// PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
+			// PureEdgeKoothrip.DisplayName: Pure Edge Koothrip
+			// LamentStormVortex.DisplayName: Lament Storm Vortex
+			// LamentStormPDummy.DisplayName: Lament Storm P Dummy
+			// LamentStormP.DisplayName: Lament Storm P
+			// LamentStormHoming.DisplayName: Lament Storm Homing
+			// LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
+			// ArsonistArrow.DisplayName: Arsonist Arrow
+			// SourceSpiritArrow.DisplayName: Source Spirit Arrow
 		}
 
-		Buffs: {
-			Alloy_Ripper_Buff: {
-				DisplayName: 合金撕裂者增益
-				Description:
-					'''
-					获得炽热剑刃效果
-					攻击附带燃烧伤害
-					'''
-			}
+		NPCs: {
+			// DisplayName: Sylvia
+			// EndDemon.DisplayName: End Demon
+			// FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+			// FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
+			// FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
+			// FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+			// GoddessDimLight.DisplayName: Goddess Dim Light
+			// LightEclipseEye.DisplayName: Light Eclipse Eye
+			// GraspOfTrance.DisplayName: Grasp Of Trance
+			// NightmareCorruption.DisplayName: Nightmare Corruption
+			// NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
+			// NightmarePhantom.DisplayName: Nightmare Phantom
+			// RadiantSunFrigate.DisplayName: Radiant Sun Frigate
+			// SolarChariot.DisplayName: Solar Chariot
+			// Guard.DisplayName: Guard
+			// HolyRelicDome.DisplayName: Holy Relic Dome
+			// Spy.DisplayName: Spy
 
-			Frostbite: {
-				DisplayName: 霜冻增益
-				Description:
-					'''
-					获得冰霜剑刃效果
-					攻击附带冰冻伤害
-					'''
+			Sylvia: {
+				TownNPCMood: {
+					// Princess_LovesNPC: 我喜欢 {NPCName}。
+					// LikeNPC_Princess: 我喜欢 {NPCName}。
+					// HateCrowded: 我讨厌这么拥挤。
+					// DislikeCrowded: 我不喜欢这么拥挤。
+					// LoveSpace: 我非常喜欢有这么大的空间。
+					// FarFromHome: 我离家太远了。
+					// NoHome: 我讨厌没有家。
+					// Content: 我很满足。
+				}
+
+				// DisplayName: Sylvia
 			}
 		}
+
+		// Spy.DisplayName: Spy
+		// HolyRelicDome.DisplayName: Holy Relic Dome
+		// Guard.DisplayName: Guard
+		// SolarChariot.DisplayName: Solar Chariot
+		// RadiantSunFrigate.DisplayName: Radiant Sun Frigate
+		// NightmarePhantom.DisplayName: Nightmare Phantom
+		// NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
+		// NightmareCorruption.DisplayName: Nightmare Corruption
+		// GraspOfTrance.DisplayName: Grasp Of Trance
+		// LightEclipseEye.DisplayName: Light Eclipse Eye
+		// GoddessDimLight.DisplayName: Goddess Dim Light
+		// FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
+		// FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
+		// FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
+		// FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+		// EndDemon.DisplayName: End Demon
 
 		Items: {
-			BlackHammer: {
-				DisplayName: 黑铁重锤
-				Tooltip:
-					'''
-					[c/666666:沉重的黑铁锻造工具]
-					可用于建造和拆除
-					锤头刻有防滑纹路
-					'''
-			}
-
-			BlackIronAxe: {
-				DisplayName: 黑铁战斧
-				Tooltip:
-					'''
-					[c/666666:性价比的黑铁工具]
-					斧刃经过特殊淬火处理
-					'''
-			}
-
-			Blackironingot: {
-				// DisplayName: Black Iron Ingot
-				/* Tooltip:
-					'''
-					Smelted from black iron ore
-					Can be used for craft black iron equipment
-					''' */
-			}
-
-			Blackironpickaxe: {
-				// DisplayName: Black Iron Pickaxe
-				/* Tooltip:
-					'''
-					[c/666666:Standard black iron mining tool]
-					Durable and easy to maintain
-					Suitable for mining most ores
-					''' */
-			}
-
-			Blackironsword: {
-				// DisplayName: Royal Black Iron Sword
-				/* Tooltip:
-					'''
-					[c/FFD700:Are you willing to offer devotion to this weapon]
-					The blade is engraved with ancient royal patterns
-					Clearly this weapon relies on devotion rather than sharpness
-					[c/FF0000:【Devotion】] 25% chance to deal 26 damage
-					[c/FF00FF:【Grace】]3% chance to deal 40 damage
-					The blade emits a faint blue glow under moonlight
-					''' */
-			}
-
-			Decayedcrystal: {
-				DisplayName: 腐化结晶
-				Tooltip:
-					'''
-					这颗被腐化能量侵蚀的结晶散发着不祥的紫光
-					[c/800080:【腐化之力】]+12%魔法伤害和8%暴击率
-					[c/FF0000:【腐化代价】]每秒损失5点生命值
-					握持时会感到能量在血管中灼烧
-					耳边萦绕着低沉的耳语声
-					'''
-			}
-
-			DecayedFragments: {
-				DisplayName: 腐化碎片
-				Tooltip:
-					'''
-					从腐化之王身上掉落的黑暗结晶
-					[c/800080:【腐化精华】]制作腐化装备的核心材料
-					表面有微弱的紫色能量脉动
-					触碰时会感到轻微的刺痛感
-					在黑暗中会发出微弱的紫色光芒
-					能感受到其中蕴含的不稳定能量
-					'''
-			}
-
-			DecayedNightEye: {
-				DisplayName: 腐化夜瞳
-				Tooltip:
-					'''
-					一颗在黑暗中发光的变异眼球
-					[c/800080:【腐化之视】]+10%远程伤害和5%暴击率
-					视野中会出现诡异的紫色光晕
-					[c/FF0000:【腐化代价】]-20%生命回复速度
-					耳边萦绕着低语声
-					瞳孔中闪烁着不自然的紫光
-					眼球表面布满血丝
-					佩戴时会感到轻微的刺痛
-					黑暗中会发出微弱的紫光
-					'''
-			}
-
-			MeatminCeshell: {
-				DisplayName: 血肉甲壳
-				Tooltip:
-					'''
-					由压缩血肉构成的活体护甲
-					由无数腐化生物的血肉熔铸而成
-					表面不断渗出暗绿色的液体
-					能感受到血肉的蠕动和脉动
-					耳边萦绕着微弱的咀嚼声
-					'''
-			}
-
-			Nightmare: {
-				DisplayName: 梦魇宝袋
-				Tooltip:
-					'''
-					腐化之王的宝藏袋
-					[c/FFA500:【专家专属】]击败专家模式下的梦魇核心获得
-					[c/FF0000:【提示】]右键点击打开
-					袋体散发着不祥的紫色光芒
-					能感受到内部物品的脉动
-					偶尔会传出低沉的呻吟声
-					'''
-			}
-
-			ReasonTrappedDreams: {
-				DisplayName: 残梦虚识
-				Tooltip:
-					'''
-					被囚禁的理性
-					能听到微弱的求救声
-					'''
-			}
-
-			Rottencrystals: {
-				DisplayName: 腐化晶簇
-				Tooltip:
-					'''
-					腐化晶簇 - 召唤腐化之王
-					散发着令人不安的能量波动
-					[c/800080:【腐化仪式】]使用时会产生紫色粒子效果
-					[c/FF0000:【警告】]确保做好战斗准备
-					结晶表面布满裂痕和紫色能量脉动
-					握持时会感到轻微的能量刺痛
-					能听到来自深渊的低语声
-					在黑暗中会发出不祥的紫光
-					'''
-			}
-
-			RottingToxin: {
-				DisplayName: 腐化毒素
-				Tooltip:
-					'''
-					从腐化之王体内提取的剧毒物质
-					[c/00FF00:【腐化精华】]制作毒系装备的核心材料
-					散发着令人作呕的腐败气味
-					表面覆盖着黏稠的绿色液体
-					触碰时会腐蚀皮肤
-					在黑暗中发出微弱的荧光
-					能听到液体沸腾的嘶嘶声
-					'''
-			}
-
-			SwordContract: {
-				DisplayName: 祭献契约
-				Tooltip:
-					'''
-					右键单击消耗30%的最大HP
-					伤害增加50%
-					再次右键单击以还原
-					[c/FF0000：警告]：需要足够的健康
-					以生命为代价换取力量的古老契约，使用时请三思
-					'''
-			}
-
-			NightmareEssence: {
-				DisplayName: 噩梦精华
-				Tooltip:
-					'''
-					这是从腐化之王体内提取的诡异液体
-					装在瓶子里会自己蠕动，像有生命一样
-					制作强力腐化装备的关键材料
-					打开瓶盖会冒出黑烟，还能听到怪声
-					摸起来冰凉刺骨，让人不舒服
-					晚上会发出吓人的紫色微光
-					'''
-			}
-
-			NonferrousMetals: {
-				DisplayName: 异色金属
-				Tooltip:
-					'''
-					闪烁着不寻常光泽的神秘合金
-					蕴含着未知的能量
-					'''
-			}
-
-			Encyclopedia: {
-				DisplayName: 远古知识典籍
-				Tooltip:
-					'''
-					[c/FFA500:记载着失落文明的智慧结晶]
-					书页边缘泛着温暖的橙色微光
-					[c/FF8C00:【知识启迪】]携带时获得经验加成
-					触碰时能感受到知识的脉动
-					书脊上刻有古老的符文
-					在黑暗中会发出柔和的橙光
-					'''
-			}
-
-			ScienceTechnologyANDInnovation: {
-				DisplayName: 科技革新蓝图
-				Tooltip:
-					'''
-					[c/00BFFF:未来科技的精密设计图]
-					图纸上流动着天蓝色的能量纹路
-					[c/1E90FF:【创新思维】]提升工作台制作效率
-					能听到微弱的机械运转声
-					边缘标注着复杂的计算公式
-					在月光下会显现隐藏的图纸
-					'''
-			}
-
-			SurvivalGuide: {
-				DisplayName: 生存指南手册
-				Tooltip:
-					'''
-					[c/32CD32:冒险者必备的实用指南]
-					封面散发着生机勃勃的绿光
-					[c/7CFC00:【生存技巧】]降低环境伤害
-					书页间夹着各种植物标本
-					能闻到淡淡的草药香气
-					在危机时刻会微微发热
-					内页记满了实用的生存笔记
-					'''
-			}
-
-			AshPortal: {
-				DisplayName: 灰烬传送门
-				Tooltip:
-					'''
-					[c/808080:由古老灰烬构成的空间通道]
-					表面飘散着永不熄灭的火星
-					能感受到微弱的热浪扑面而来
-					通道中隐约可见燃烧的余烬飘舞
-					使用时能听到火焰的嘶嘶声
-					在黑暗中会发出橙红色的微光
-					'''
-			}
-
-			DeepLightTower: {
-				DisplayName: 深光之塔
-				Tooltip:
-					'''
-					[c/1E90FF:从深渊中升起的光明建筑]
-					塔身刻有古老的净化符文
-					[c/00BFFF:【深渊之光】]驱散周围的黑暗
-					能听到微弱的圣歌回响
-					表面流动着纯净的蓝色能量
-					在黑夜中如同灯塔般明亮
-					'''
-			}
-
-			GiantStoneBlastFurnace: {
-				DisplayName: 巨型石制高炉
-				Tooltip:
-					'''
-					古老的冶炼设备
-					能熔炼特殊矿石
-					'''
-			}
-
-			IceDagger: {
-				DisplayName: 星霜冰诺
-				Tooltip:
-					'''
-					[c/ADD8E6:幽光月族传承的冰晶武器]
-					刀身由永恒寒冰雕琢而成
-					刀刃凝结着永不融化的霜华，轻轻一触便能冻结灵魂
-					[c/00FFFF:【极寒之触】]攻击有20%几率冻结敌人
-					[c/4169E1:【冰晶弹幕】]可发射寒冰碎石
-					握持时寒气会形成美丽的冰霜花纹
-					'''
-			}
-
-			Lostancientpendant: {
-				DisplayName: 失落古坠
-				Tooltip:
-					'''
-					来自远古且似乎是神圣般的文明饰品
-					看上去很破旧且很肮脏
-					边缘刻有模糊不清且无法解读的文字
-					承载着被遗忘的誓言
-					'''
-			}
-
-			SourceSpiritBow: {
-				DisplayName: 幽源之弓
-				Tooltip: "[c/FFD700:【幽源】]发射幽源之箭，命中敌人会产生冰晶爆炸"
-			}
-
-			Storyfragments: {
-				DisplayName: 记忆碎片
-				Tooltip:
-					'''
-					散落的记忆碎片
-					触碰时能听到模糊的耳语
-					表面有微弱的光芒闪烁
-					似乎记录着某个被遗忘的故事
-					'''
-			}
-
-			Vowrose: {
-				DisplayName: 誓约玫瑰
-				Tooltip:
-					'''
-					[c/FF69B4:被永恒誓约祝福的花朵]
-					花瓣上刻有古老的符文
-					[c/9370DB:【神圣庇护】]携带时用有10%的抗性
-					在月光下会发出柔和的粉光
-					'''
-			}
-
-			AlloyRipper: {
-				DisplayName: 合金撕裂者
-				Tooltip:
-					'''
-					"一把由残骸锻造工艺的武器，用它的炽热刺穿每一个挡路的"
-					握柄带有散热鳍片设计
-					使用时能听到金属的嘶鸣声
-					刀身会随着战斗逐渐发红
-					[c/FF8C00: 【高温剑刃】]烈焰似乎在手里流淌，对敌人造成6秒燃烧效果
-					[c/FF6347: 【勇气】]更能放手一搏，当你手持该武器的防御力小于35便获得100的生命力上限加成
-					'''
-			}
-
-			Quenched: {
-				DisplayName: 淬炼石矿
-				Tooltip:
-					'''
-					[c/FF8C00: 【残响】蒸发余烬只留下纯粹的金属本源]
-					一块表面流淌着液态火焰纹路的神秘矿石
-					能感受到远古熔炉的脉动
-					与腐化或光明的能量碰撞时会产生诡异的共鸣	
-					'''
-			}
-
-			Quenchedalloypickaxe: {
-				DisplayName: 淬火合金镐
-				Tooltip:
-					'''
-					[c/FF8C00:融合了淬火石矿与黑铁的特殊工具]
-					挖掘时会产生高温火花
-					[c/00BFFF:【烈焰瑰宝】]小概率挖掘产生15-50的铜币，且挖掘大量方块后获得铁皮特性
-					表面有流动的火焰纹路
-					'''
-			}
-
-			QuenchedIngot: {
-				DisplayName: 淬火合金锭
-				Tooltip:
-					'''
-					似乎并不属于泰拉大陆的锻造工艺
-					[c/FF8C00:【高温锻造】]经过特殊淬火工艺处理的合金
-					[c/1E90FF:【能量传导】]完美传导魔法与物理能量
-					表面有流动的火焰纹路
-					触碰时能感受到微弱的热量
-					是制作高级装备的核心材料
-					在黑暗中会发出橙红色微光
-					'''
-			}
-
-			Nightmaresummon: {
-				DisplayName: 噩梦仪式核心
-				Tooltip:
-					'''
-					这是个危险的召唤装置
-					上面刻满了看不懂的古老符文
-					使用时会冒出诡异的紫色漩涡
-					最好别随便碰这东西
-					拿在手里能感觉到它在跳动
-					仔细听好像有人在耳边说话
-					晚上亮得跟个小灯泡似的
-					碰一下就觉得浑身不对劲
-					'''
-			}
-
-			SkeletonSight: {
-				DisplayName: 骸骨之瞳
-				Tooltip: 透过亡者的眼睛窥视世界的另一面
-			}
-
-			UIViewer: {
-				// DisplayName: U I Viewer
+			LifePendant: {
+				// DisplayName: Life Pendant
 				// Tooltip: ""
 			}
 
-			LamentStorm: {
-				DisplayName: 哀恸风暴
-				Tooltip:
-					'''
-					具有两种攻击模式，使用鼠标中键切换
-					平射&坠星
-					我是那即将迫近的风暴
-					'''
-			}
-
-			BlazingGold: {
-				DisplayName: 炽金之辉
-				Tooltip:
-					'''
-					免疫火焰以及岩浆
-					[c/FFD700:【炽金】]当玩家的最大生命值小于等于 350 时，提供以下加成：
-					防御力 +4
-					近战伤害增加 15%
-					近战暴击率提升 8%
-					'''
-			}
-
-			CornerGrass: {
-				DisplayName: 隅灵草
-				Tooltip:
-					'''
-					近战攻速提升5%
-					移速提升5%
-					'''
-			}
-
-			CorrosionNecklace: {
-				DisplayName: 蚀骨项链
-				Tooltip:
-					'''
-					根据防御值，最大生命值，移速分别提供
-					近战伤害加成，魔法伤害加成。远程伤害加成
-					'''
-			}
-
-			DiamondTitaniumPlate: {
-				DisplayName: 晶钛护甲
-				Tooltip: 生命值提升100
-			}
-
-			GoldenGuardian: {
-				DisplayName: 鎏金守卫
-				Tooltip:
-					'''
-					每100生命值可以让防御值+4
-					[c/402B58:但是代价是什么呢？]
-					'''
+			InitialEmbers: {
+				// Tooltip: ""
+				// DisplayName: Initial Embers
 			}
 
 			GuardianShield: {
-				DisplayName: 守望者之盾
-				Tooltip:
-					'''
-					最大生命值+40
-					免疫燃烧
-					生命恢复速度增加
-					'''
+				// Tooltip: ""
+				// DisplayName: Guardian Shield
 			}
 
-			LifePendant: {
-				DisplayName: 生命吊坠
-				Tooltip:
-					'''
-					最大生命值+20
-					生命恢复速度增加
-					'''
+			GoldenGuardian: {
+				// Tooltip: ""
+				// DisplayName: Golden Guardian
+			}
+
+			DiamondTitaniumPlate: {
+				// Tooltip: ""
+				// DisplayName: Diamond Titanium Plate
+			}
+
+			CorrosionNecklace: {
+				// Tooltip: ""
+				// DisplayName: Corrosion Necklace
+			}
+
+			CornerGrass: {
+				// Tooltip: ""
+				// DisplayName: Corner Grass
+			}
+
+			BlazingGold: {
+				// Tooltip: ""
+				// DisplayName: Blazing Gold
 			}
 
 			LightEnforcer: {
-				DisplayName: 辉光执法者
-				Tooltip:
-					'''
-					免疫燃烧及击退
-					伤害提升12%
-					近战暴击率增加10%
-					近战攻速增加10%
-					[c/F7FF79:【辉光】]当生命值低于200的时候，会发挥出它的真正力量
-					光辉的结晶啊，请降下恩典！
-					'''
+				// DisplayName: Light Enforcer
+				// Tooltip: ""
 			}
 
 			OmniMedal: {
-				DisplayName: 全能勋章
-				Tooltip:
-					'''
-					免疫击退
-					生命恢复速度增加
-					提供9%全类型伤害加成
-					'''
+				// DisplayName: Omni Medal
+				// Tooltip: ""
 			}
 
 			PlantHabitat: {
-				DisplayName: 植生栖境
-				Tooltip:
-					'''
-					魔法伤害加成+25%
-					最大魔力值强制为 40
-					减少 80 点最大生命值
-					生命恢复速度增加
-					'''
+				// DisplayName: Plant Habitat
+				// Tooltip: ""
 			}
 
 			SacredDeer: {
-				DisplayName: 圣鹿
-				Tooltip:
-					'''
-					免疫大部分减益
-					持续发光
-					全部伤害-5%
-					魔法伤害-50%
-					[c/A9A9A9:【昼夜分化】]根据时间不同获得不同效果
-					白天：生命恢复速度增加，最大生命值+50
-					夜晚：移速提升10%，获得“迅捷”状态
-					'''
+				// DisplayName: Sacred Deer
+				// Tooltip: ""
 			}
 
 			SwiftBladeShield: {
-				DisplayName: 迅刃之盾
-				Tooltip:
-					'''
-					免疫击退
-					近战攻速+10%
-					近战暴击率+8%
-					移速+15%
-					'''
-			}
-
-			TartarusShield: {
-				DisplayName: 塔尔塔罗斯之盾
-				Tooltip:
-					'''
-					最大生命值+100
-					生命恢复速度增加
-					免疫燃烧及击退
-					近战攻速+7%
-					近战暴击率+7%
-					近战伤害+50%
-					[c/FF5751:【地狱祝福】]如果生命值大于350，防御值+4，全部伤害+10%
-					诞生于地狱的盾牌将再一次降临世间
-					'''
+				// DisplayName: Swift Blade Shield
+				// Tooltip: ""
 			}
 
 			WorldShaker: {
-				DisplayName: 震世者
-				Tooltip:
-					'''
-					免疫燃烧及击退
-					全部伤害+10%
-					近战攻速+50%
-					近战暴击率+50%
-					[c/B60600:【淬火】]如果生命值大于200，防御值+35，全部伤害额外+5%
-					'''
-			}
-
-			AncientSoul: {
-				DisplayName: 远古遗魂
-				Tooltip: 诞生自上古的灵魂碎片
-			}
-
-			SearingLight: {
-				DisplayName: 炽烈之光
-				Tooltip: 用途不明的物质，发出耀眼的光辉
-			}
-
-			BlackIronIngot: {
-				DisplayName: 黑铁锭
-				Tooltip:
-					'''
-					由黑铁矿石冶炼而成
-					用于制作黑铁装备
-					'''
-			}
-
-			BlackIronPickAxe: {
-				DisplayName: 黑铁镐
-				Tooltip:
-					'''
-					[c/666666:标准的黑铁采矿工具]
-					坚固耐用且维护简单
-					适合开采大多数矿石
-					'''
-			}
-
-			BlackIronShield: {
-				DisplayName: 黑铁圣盾
-				Tooltip:
-					'''
-					[c/666666:由黑铁与神圣合金打造的防御装备]
-					[c/FF0000:【神圣】]防御力小于20时，额外增加3点防御
-					盾面刻有守护符文
-					表面有古老的战斗痕迹
-					在危急时刻会发出金色微光
-					'''
-			}
-
-			BlackIronSword: {
-				DisplayName: 皇家黑铁剑
-				Tooltip:
-					'''
-					[c/FFD700:你愿意为这把武器献出虔诚吗]
-					剑身刻有古老的皇家纹章
-					显然这把武器不是靠锋利而是靠虔诚
-					[c/FF0000:【虔诚】]25%几率造成26伤害
-					[c/FF00FF:【恩赐】]3%几率造成40伤害
-					剑刃在月光下会泛出幽蓝色的光芒
-					'''
-			}
-
-			PureEdge: {
-				// DisplayName: Pure Edge
-				// Tooltip: ""
-			}
-
-			FrozenCore: {
-				// DisplayName: Frozen Core
-				// Tooltip: ""
-			}
-
-			SeaAttack: {
-				// DisplayName: Sea Attack
-				// Tooltip: ""
-			}
-
-			BlackIronSwordBow: {
-				// DisplayName: Black Iron Sword Bow
-				// Tooltip: ""
-			}
-
-			AlloyBall: {
-				// DisplayName: Alloy Ball
-				// Tooltip: ""
-			}
-
-			Arsonist: {
-				// DisplayName: Arsonist
-				// Tooltip: ""
-			}
-
-			AlloyHammerAxe: {
-				// DisplayName: Alloy Hammer Axe
-				// Tooltip: ""
-			}
-
-			DeadStone: {
-				DisplayName: 死灵之石
-				Tooltip: 从目标处吸取( )
-			}
-
-			BlackIronBow: {
-				// DisplayName: Black Iron Bow
-				// Tooltip: ""
-			}
-
-			BlackIronBrick: {
-				// DisplayName: Black Iron Brick
+				// DisplayName: World Shaker
 				// Tooltip: ""
 			}
 
@@ -696,6 +162,61 @@ Mods: {
 
 			BlackIronLegs: {
 				// DisplayName: Black Iron Legs
+				// Tooltip: ""
+			}
+
+			BlackHammer: {
+				// DisplayName: Black Hammer
+				// Tooltip: ""
+			}
+
+			BlackIronAxe: {
+				// DisplayName: Black Iron Axe
+				// Tooltip: ""
+			}
+
+			BlackIronBow: {
+				// DisplayName: Black Iron Bow
+				// Tooltip: ""
+			}
+
+			BlackIronBrick: {
+				// DisplayName: Black Iron Brick
+				// Tooltip: ""
+			}
+
+			BlackIronIngot: {
+				// DisplayName: Black Iron Ingot
+				// Tooltip: ""
+			}
+
+			BlackIronPickAxe: {
+				// DisplayName: Black Iron Pick Axe
+				// Tooltip: ""
+			}
+
+			BlackIronShield: {
+				// DisplayName: Black Iron Shield
+				// Tooltip: ""
+			}
+
+			BlackIronSword: {
+				// DisplayName: Black Iron Sword
+				// Tooltip: ""
+			}
+
+			Decayedcrystal: {
+				// DisplayName: Decayedcrystal
+				// Tooltip: ""
+			}
+
+			DecayedFragments: {
+				// DisplayName: Decayed Fragments
+				// Tooltip: ""
+			}
+
+			DecayedNightEye: {
+				// DisplayName: Decayed Night Eye
 				// Tooltip: ""
 			}
 
@@ -754,76 +275,606 @@ Mods: {
 				// Tooltip: ""
 			}
 
+			MeatminCeshell: {
+				// DisplayName: Meatmin Ceshell
+				// Tooltip: ""
+			}
+
+			Nightmare: {
+				// DisplayName: Nightmare
+				// Tooltip: ""
+			}
+
+			ReasonTrappedDreams: {
+				// DisplayName: Reason Trapped Dreams
+				// Tooltip: ""
+			}
+
+			Rottencrystals: {
+				// DisplayName: Rottencrystals
+				// Tooltip: ""
+			}
+
+			RottingToxin: {
+				// DisplayName: Rotting Toxin
+				// Tooltip: ""
+			}
+
+			SwordContract: {
+				// DisplayName: Sword Contract
+				// Tooltip: ""
+			}
+
+			NightmareEssence: {
+				// DisplayName: Nightmare Essence
+				// Tooltip: ""
+			}
+
+			NonferrousMetals: {
+				// DisplayName: Nonferrous Metals
+				// Tooltip: ""
+			}
+
+			Encyclopedia: {
+				// DisplayName: Encyclopedia
+				// Tooltip: ""
+			}
+
+			ScienceTechnologyANDInnovation: {
+				// DisplayName: Science Technology A N D Innovation
+				// Tooltip: ""
+			}
+
+			SurvivalGuide: {
+				// DisplayName: Survival Guide
+				// Tooltip: ""
+			}
+
+			AshPortal: {
+				// DisplayName: Ash Portal
+				// Tooltip: ""
+			}
+
+			DeepLightTower: {
+				// DisplayName: Deep Light Tower
+				// Tooltip: ""
+			}
+
+			GiantStoneBlastFurnace: {
+				// DisplayName: Giant Stone Blast Furnace
+				// Tooltip: ""
+			}
+
+			IceDagger: {
+				// DisplayName: Ice Dagger
+				// Tooltip: ""
+			}
+
+			Lostancientpendant: {
+				// DisplayName: Lostancientpendant
+				// Tooltip: ""
+			}
+
+			SourceSpiritBow: {
+				// DisplayName: Source Spirit Bow
+				// Tooltip: ""
+			}
+
+			Storyfragments: {
+				// DisplayName: Storyfragments
+				// Tooltip: ""
+			}
+
+			Vowrose: {
+				// DisplayName: Vowrose
+				// Tooltip: ""
+			}
+
+			AlloyBall: {
+				// DisplayName: Alloy Ball
+				// Tooltip: ""
+			}
+
+			AlloyHammerAxe: {
+				// DisplayName: Alloy Hammer Axe
+				// Tooltip: ""
+			}
+
+			AlloyRipper: {
+				// DisplayName: Alloy Ripper
+				// Tooltip: ""
+			}
+
+			Arsonist: {
+				// DisplayName: Arsonist
+				// Tooltip: ""
+			}
+
 			QuencheBrick: {
 				// DisplayName: Quenche Brick
 				// Tooltip: ""
 			}
-		}
 
-		NPCs: {
-			CorruptedMaster.DisplayName: Corrupted Master
-			CorruptedMasterShadow.DisplayName: Corrupted Master Shadow
-			// LightEclipseEye.DisplayName: Light Eclipse Eye
-			GraspOfTrance.DisplayName: 迷幻爪
-			NightmareCorruption.DisplayName: 腐烂噩梦
-			NightmareCorruptionCorpse.DisplayName: 腐烂噩梦尸体
-			NightmarePhantom.DisplayName: 噩梦幽灵
-			// Guard.DisplayName: Guard
-			// HolyRelicDome.DisplayName: Holy Relic Dome
-			// Spy.DisplayName: Spy
-
-			Sylvia: {
-				DisplayName: Sylvia
-
-				TownNPCMood: {
-					Content: 我很满足。
-					NoHome: 我讨厌没有家。
-					FarFromHome: 我离家太远了。
-					LoveSpace: 我非常喜欢有这么大的空间。
-					DislikeCrowded: 我不喜欢这么拥挤。
-					HateCrowded: 我讨厌这么拥挤。
-					LikeNPC_Princess: 我喜欢 {NPCName}。
-					Princess_LovesNPC: 我喜欢 {NPCName}。
-				}
+			Quenched: {
+				// DisplayName: Quenched
+				// Tooltip: ""
 			}
 
-			// GoddessDimLight.DisplayName: Goddess Dim Light
-			// FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
-			// FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
-			// FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
-			// FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
-			// SolarChariot.DisplayName: Solar Chariot
-			// RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-			// EndDemon.DisplayName: End Demon
+			Quenchedalloypickaxe: {
+				// DisplayName: Quenchedalloypickaxe
+				// Tooltip: ""
+			}
+
+			QuenchedIngot: {
+				// DisplayName: Quenched Ingot
+				// Tooltip: ""
+			}
+
+			LamentStorm: {
+				// DisplayName: Lament Storm
+				// Tooltip: ""
+			}
+
+			PureEdge: {
+				// DisplayName: Pure Edge
+				// Tooltip: ""
+			}
+
+			SeaAttack: {
+				// DisplayName: Sea Attack
+				// Tooltip: ""
+			}
+
+			Nightmaresummon: {
+				// DisplayName: Nightmaresummon
+				// Tooltip: ""
+			}
+
+			AncientSoul: {
+				// DisplayName: Ancient Soul
+				// Tooltip: ""
+			}
+
+			SearingLight: {
+				// DisplayName: Searing Light
+				// Tooltip: ""
+			}
+
+			DeadStone: {
+				// DisplayName: Dead Stone
+				// Tooltip: ""
+			}
+
+			SkeletonSight: {
+				// DisplayName: Skeleton Sight
+				// Tooltip: ""
+			}
+
+			UIViewer: {
+				// DisplayName: U I Viewer
+				// Tooltip: ""
+			}
 		}
 
-		Projectiles: {
-			// SourceSpiritArrow.DisplayName: Source Spirit Arrow
-			AlloyFire.DisplayName: Alloy Fire
-			CorruptedOrb.DisplayName: Corrupted Orb
-			// GoldenLaser.DisplayName: Golden Laser
-			// LightEclipseBolt.DisplayName: Light Eclipse Bolt
-			// LamentStormHoming.DisplayName: Lament Storm Homing
-			// LamentStormP.DisplayName: Lament Storm P
-			// LamentStormVortex.DisplayName: Lament Storm Vortex
-			// GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
-			// LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
-			// LamentStormPDummy.DisplayName: Lament Storm P Dummy
-			// PureEdgeKoothrip.DisplayName: Pure Edge Koothrip
-			// PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
-			// PureEdgeSlash.DisplayName: Pure Edge Slash
-			// SeaWave.DisplayName: Sea Wave
-			// AlloyBallProjectile.DisplayName: Alloy Ball Projectile
-			// BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
-			// ArsonistArrow.DisplayName: Arsonist Arrow
-			// HomingIceShard.DisplayName: Homing Ice Shard
-			// IceDomain.DisplayName: Ice Domain
-			// IceWall.DisplayName: Ice Wall
-			// DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
-			// DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
-			// NightmareBolt.DisplayName: Nightmare Bolt
+		Buffs: {
+			Alloy_Ripper_Buff: {
+				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				// DisplayName: Alloy_ Ripper_ Buff
+			}
+
+			Frostbite: {
+				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				// DisplayName: Frostbite
+			}
 		}
 
-		DamageClasses.UnknownDamageClass.DisplayName: 未知伤害
+		Tiles: {
+			// DeepLightTower.MapEntry: Deep Light Tower
+			// AshPortal.MapEntry: Ash Portal
+			// QuenchedTile.MapEntry: Quenched Tile
+			// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+			// BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+		}
+
+		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 	}
+
+	Items: {
+		UIViewer: {
+			// Tooltip: ""
+			// DisplayName: U I Viewer
+		}
+
+		SkeletonSight: {
+			// Tooltip: ""
+			// DisplayName: Skeleton Sight
+		}
+
+		DeadStone: {
+			// Tooltip: ""
+			// DisplayName: Dead Stone
+		}
+
+		SearingLight: {
+			// Tooltip: ""
+			// DisplayName: Searing Light
+		}
+
+		AncientSoul: {
+			// Tooltip: ""
+			// DisplayName: Ancient Soul
+		}
+
+		Nightmaresummon: {
+			// Tooltip: ""
+			// DisplayName: Nightmaresummon
+		}
+
+		SeaAttack: {
+			// Tooltip: ""
+			// DisplayName: Sea Attack
+		}
+
+		PureEdge: {
+			// Tooltip: ""
+			// DisplayName: Pure Edge
+		}
+
+		LamentStorm: {
+			// Tooltip: ""
+			// DisplayName: Lament Storm
+		}
+
+		QuenchedIngot: {
+			// Tooltip: ""
+			// DisplayName: Quenched Ingot
+		}
+
+		Quenchedalloypickaxe: {
+			// Tooltip: ""
+			// DisplayName: Quenchedalloypickaxe
+		}
+
+		Quenched: {
+			// Tooltip: ""
+			// DisplayName: Quenched
+		}
+
+		QuencheBrick: {
+			// Tooltip: ""
+			// DisplayName: Quenche Brick
+		}
+
+		Arsonist: {
+			// Tooltip: ""
+			// DisplayName: Arsonist
+		}
+
+		AlloyRipper: {
+			// Tooltip: ""
+			// DisplayName: Alloy Ripper
+		}
+
+		AlloyHammerAxe: {
+			// Tooltip: ""
+			// DisplayName: Alloy Hammer Axe
+		}
+
+		AlloyBall: {
+			// Tooltip: ""
+			// DisplayName: Alloy Ball
+		}
+
+		Vowrose: {
+			// Tooltip: ""
+			// DisplayName: Vowrose
+		}
+
+		Storyfragments: {
+			// Tooltip: ""
+			// DisplayName: Storyfragments
+		}
+
+		SourceSpiritBow: {
+			// Tooltip: ""
+			// DisplayName: Source Spirit Bow
+		}
+
+		Lostancientpendant: {
+			// Tooltip: ""
+			// DisplayName: Lostancientpendant
+		}
+
+		IceDagger: {
+			// Tooltip: ""
+			// DisplayName: Ice Dagger
+		}
+
+		GiantStoneBlastFurnace: {
+			// Tooltip: ""
+			// DisplayName: Giant Stone Blast Furnace
+		}
+
+		DeepLightTower: {
+			// Tooltip: ""
+			// DisplayName: Deep Light Tower
+		}
+
+		AshPortal: {
+			// Tooltip: ""
+			// DisplayName: Ash Portal
+		}
+
+		SurvivalGuide: {
+			// Tooltip: ""
+			// DisplayName: Survival Guide
+		}
+
+		ScienceTechnologyANDInnovation: {
+			// Tooltip: ""
+			// DisplayName: Science Technology A N D Innovation
+		}
+
+		Encyclopedia: {
+			// Tooltip: ""
+			// DisplayName: Encyclopedia
+		}
+
+		NonferrousMetals: {
+			// Tooltip: ""
+			// DisplayName: Nonferrous Metals
+		}
+
+		NightmareEssence: {
+			// Tooltip: ""
+			// DisplayName: Nightmare Essence
+		}
+
+		Nightmare: {
+			// Tooltip: ""
+			// DisplayName: Nightmare
+		}
+
+		SwordContract: {
+			// Tooltip: ""
+			// DisplayName: Sword Contract
+		}
+
+		RottingToxin: {
+			// Tooltip: ""
+			// DisplayName: Rotting Toxin
+		}
+
+		Rottencrystals: {
+			// Tooltip: ""
+			// DisplayName: Rottencrystals
+		}
+
+		ReasonTrappedDreams: {
+			// Tooltip: ""
+			// DisplayName: Reason Trapped Dreams
+		}
+
+		MeatminCeshell: {
+			// Tooltip: ""
+			// DisplayName: Meatmin Ceshell
+		}
+
+		WickedBloodDagger: {
+			// Tooltip: ""
+			// DisplayName: Wicked Blood Dagger
+		}
+
+		FleshSacrifice: {
+			// Tooltip: ""
+			// DisplayName: Flesh Sacrifice
+		}
+
+		FleshCrystal: {
+			// Tooltip: ""
+			// DisplayName: Flesh Crystal
+		}
+
+		EvilBlood: {
+			// Tooltip: ""
+			// DisplayName: Evil Blood
+		}
+
+		CarnageGloves: {
+			// Tooltip: ""
+			// DisplayName: Carnage Gloves
+		}
+
+		BloodthirstyBlade: {
+			// Tooltip: ""
+			// DisplayName: Bloodthirsty Blade
+		}
+
+		BloodMangledBones: {
+			// Tooltip: ""
+			// DisplayName: Blood Mangled Bones
+		}
+
+		BloodInvokingBoneStaff: {
+			// Tooltip: ""
+			// DisplayName: Blood Invoking Bone Staff
+		}
+
+		BloodiedBoneBow: {
+			// Tooltip: ""
+			// DisplayName: Bloodied Bone Bow
+		}
+
+		BloodfangAxe: {
+			// Tooltip: ""
+			// DisplayName: Bloodfang Axe
+		}
+
+		Bloodfang: {
+			// Tooltip: ""
+			// DisplayName: Bloodfang
+		}
+
+		DecayedNightEye: {
+			// Tooltip: ""
+			// DisplayName: Decayed Night Eye
+		}
+
+		DecayedFragments: {
+			// Tooltip: ""
+			// DisplayName: Decayed Fragments
+		}
+
+		Decayedcrystal: {
+			// Tooltip: ""
+			// DisplayName: Decayedcrystal
+		}
+
+		BlackIronSword: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Sword
+		}
+
+		BlackIronShield: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Shield
+		}
+
+		BlackIronPickAxe: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Pick Axe
+		}
+
+		BlackIronIngot: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Ingot
+		}
+
+		BlackIronBrick: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Brick
+		}
+
+		BlackIronBow: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Bow
+		}
+
+		BlackIronAxe: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Axe
+		}
+
+		BlackHammer: {
+			// Tooltip: ""
+			// DisplayName: Black Hammer
+		}
+
+		BlackIronLegs: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Legs
+		}
+
+		BlackIronHead: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Head
+		}
+
+		BlackIronBody: {
+			// Tooltip: ""
+			// DisplayName: Black Iron Body
+		}
+
+		WorldShaker: {
+			// Tooltip: ""
+			// DisplayName: World Shaker
+		}
+
+		SwiftBladeShield: {
+			// Tooltip: ""
+			// DisplayName: Swift Blade Shield
+		}
+
+		SacredDeer: {
+			// Tooltip: ""
+			// DisplayName: Sacred Deer
+		}
+
+		PlantHabitat: {
+			// Tooltip: ""
+			// DisplayName: Plant Habitat
+		}
+
+		OmniMedal: {
+			// Tooltip: ""
+			// DisplayName: Omni Medal
+		}
+
+		LightEnforcer: {
+			// Tooltip: ""
+			// DisplayName: Light Enforcer
+		}
+
+		LifePendant: {
+			// Tooltip: ""
+			// DisplayName: Life Pendant
+		}
+
+		InitialEmbers: {
+			// Tooltip: ""
+			// DisplayName: Initial Embers
+		}
+
+		GuardianShield: {
+			// Tooltip: ""
+			// DisplayName: Guardian Shield
+		}
+
+		GoldenGuardian: {
+			// Tooltip: ""
+			// DisplayName: Golden Guardian
+		}
+
+		DiamondTitaniumPlate: {
+			// Tooltip: ""
+			// DisplayName: Diamond Titanium Plate
+		}
+
+		CorrosionNecklace: {
+			// Tooltip: ""
+			// DisplayName: Corrosion Necklace
+		}
+
+		CornerGrass: {
+			// Tooltip: ""
+			// DisplayName: Corner Grass
+		}
+
+		BlazingGold: {
+			// Tooltip: ""
+			// DisplayName: Blazing Gold
+		}
+	}
+
+	Buffs: {
+		Alloy_Ripper_Buff: {
+			// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			// DisplayName: Alloy_ Ripper_ Buff
+		}
+
+		Frostbite: {
+			// Description: Mods.Luxcinder.Buffs.Frostbite.Description
+			// DisplayName: Frostbite
+		}
+	}
+
+	Tiles: {
+		// DeepLightTower.MapEntry: Deep Light Tower
+		// AshPortal.MapEntry: Ash Portal
+		// QuenchedTile.MapEntry: Quenched Tile
+		// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+		// BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+	}
+
+	// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 }

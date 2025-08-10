@@ -13,7 +13,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
             Item.width = 24;
             Item.height = 24;
             Item.maxStack = 1;
-            Item.value = Item.sellPrice(0, 2, 0, 0);
+            Item.value = Item.sellPrice(0, 1, 0, 0);
             Item.rare = ItemRarityID.Blue;
             Item.accessory = true;
         }

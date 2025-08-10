@@ -11,8 +11,8 @@ namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
 		{
 			Item.width = 30;
 			Item.height = 50;
-			Item.damage = 43;
-			Item.crit = 0; // 标准暴击率
+			Item.damage = 28;
+			Item.crit = 5; // 标准暴击率
 			Item.knockBack = 4.5f; // 中等击退
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useTime = 25;

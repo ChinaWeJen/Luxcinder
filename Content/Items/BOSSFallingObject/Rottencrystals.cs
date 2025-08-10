@@ -18,8 +18,8 @@ namespace Luxcinder.Content.Items.BOSSFallingObject
             Item.width = 28;
             Item.height = 28;
             Item.maxStack = 20;
-            Item.value = Item.sellPrice(0, 0, 0, 0);
-            Item.rare = ItemRarityID.Pink;
+            Item.value = Item.sellPrice(0, 1, 0, 0);
+            Item.rare = ItemRarityID.Green;
             Item.useAnimation = 45;
             Item.useTime = 45;
             Item.useStyle = ItemUseStyleID.HoldUp;

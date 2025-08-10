@@ -10,7 +10,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
 		public override void SetDefaults()
 		{
 			Item.ResearchUnlockCount = 1;
-			Item.damage = 61;
+			Item.damage = 28;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 40;
 			Item.height = 40;

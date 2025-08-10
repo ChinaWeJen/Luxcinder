@@ -17,7 +17,7 @@ namespace Luxcinder.Content.Page
         private bool _hasShown = false; // 是否已显示标志
         private float _fadeAlpha = 1f;
         private int _displayTimer = 0;
-        private const int FadeDelay = 155; // 3秒（60帧/秒）总时长
+        private const int FadeDelay = 108; // 1.8秒（60帧/秒）总时长
 
         public override void OnWorldLoad()
         {
@@ -106,15 +106,15 @@ namespace Luxcinder.Content.Page
                 _displayTimer = FadeDelay; // 防止溢出
 
             // 平滑动画控制
-            if (_displayTimer < 30) // 前0.5秒渐显
+            if (_displayTimer < 18) // 前0.3秒渐显
             {
-                _fadeAlpha = MathHelper.SmoothStep(0f, 1f, _displayTimer / 30f);
+                _fadeAlpha = MathHelper.SmoothStep(0f, 1f, _displayTimer / 18f);
             }
-            else if (_displayTimer >= 150) // 2.5秒后开始渐隐
+            else if (_displayTimer >= 90) // 1.5秒后开始渐隐
             {
-                _fadeAlpha = MathHelper.SmoothStep(1f, 0f, (_displayTimer - 150) / 30f);
+                _fadeAlpha = MathHelper.SmoothStep(1f, 0f, (_displayTimer - 90) / 18f);
             }
-            else // 2秒完整显示 (30-150帧)
+            else // 1.2秒完整显示 (18-90帧)
             {
                 _fadeAlpha = 1f;
             }

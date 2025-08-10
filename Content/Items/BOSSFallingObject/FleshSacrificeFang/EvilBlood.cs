@@ -17,7 +17,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
             Item.width = 24;
             Item.height = 24;
             Item.maxStack = 9999;
-            Item.value = Item.sellPrice(0, 0, 50, 0);
+            Item.value = Item.sellPrice(0, 0, 20, 0);
             Item.rare = 5;
         }
     }
