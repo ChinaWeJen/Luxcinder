@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.PlotClues
+namespace Luxcinder.Content.Items.Mission
 {
     public class Lostancientpendant : ModItem
     {

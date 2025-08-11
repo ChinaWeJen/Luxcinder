@@ -3,7 +3,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 
-namespace Luxcinder.Content.Items.PlotClues
+namespace Luxcinder.Content.Items.Mission
 {
     public class Vowrose : ModItem
     {

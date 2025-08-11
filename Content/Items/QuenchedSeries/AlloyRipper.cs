@@ -27,8 +27,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.autoReuse = true;  // 自动连续攻击
             Item.crit = 12;  // 基础暴击率(原15降低至12%)
             Item.value = Item.buyPrice(0, 0, 40, 0); //售卖价值
-            // 物品稀有度
-            Item.rare = ItemRarityID.Orange;
+			Item.rare = 3;//橙色
+
             // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
             // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
             // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。

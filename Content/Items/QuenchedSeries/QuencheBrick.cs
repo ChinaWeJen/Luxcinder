@@ -24,7 +24,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useStyle = ItemUseStyleID.Swing;
             Item.consumable = true;
             Item.createTile = ModContent.TileType<Tiles.Block.QuencheBrickFrameDiagram>();
-            			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
+            Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
+			Item.rare = 3;//橙色
 
         }
 

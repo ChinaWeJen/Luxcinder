@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.Audio;
 
-namespace LuxCinder.Content.Items.PlotClues
+namespace Luxcinder.Content.Items.Mission
 {
     public class SourceSpiritBow : ModItem
     {

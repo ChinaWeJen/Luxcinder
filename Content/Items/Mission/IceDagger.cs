@@ -6,7 +6,7 @@ using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent;
 
-namespace Luxcinder.Content.Items.PlotClues
+namespace Luxcinder.Content.Items.Mission
 {
     public class IceDagger : ModItem
     {

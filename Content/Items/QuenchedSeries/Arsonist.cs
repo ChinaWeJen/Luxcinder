@@ -31,9 +31,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.shootSpeed = 12f;
             Item.useAmmo = AmmoID.Arrow; // 使用普通箭矢作为弹药
             Item.crit = 4; // 标准暴击率
+			Item.rare = 3;//橙色
 
-            // 物品稀有度
-            Item.rare = ItemRarityID.Orange;
             // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
             // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
             // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。

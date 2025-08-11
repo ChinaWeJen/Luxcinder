@@ -21,7 +21,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.width = 16;    // 物品宽度（像素）
             Item.height = 16;   // 物品高度（像素）
             Item.maxStack = 999; // 最大堆叠数量
-
+			Item.rare = 2;//
             Item.useTurn = true; // 使用时会转向
             Item.autoReuse = true; // 自动重复使用
             Item.useAnimation = 15; // 使用动画时间
@@ -30,12 +30,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.UseSound = SoundID.Tink; // 金属放置音效
 			Item.value = Item.buyPrice(0, 0, 2, 0); //售卖价值
             Item.consumable = true; // 物品会被消耗
-
-            // 设置放置的Tile类型
             Item.createTile = ModContent.TileType<QuenchedTile>();
-
-            // 物品稀有度
-            Item.rare = ItemRarityID.Orange;
             // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
             // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
             // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
