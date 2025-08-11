@@ -15,7 +15,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
         public override void SetDefaults()
         {
-            Item.damage = 19; // 介于熔火弓(24)和恶魔弓(14)之间
+            Item.damage = 25; // 介于熔火弓(24)和恶魔弓(14)之间
             Item.DamageType = DamageClass.Ranged;
             Item.width = 30;
             Item.height = 50;
@@ -23,8 +23,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useAnimation = 25;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
-            Item.knockBack = 1.5f; // 中等偏弱击退
-            Item.value = Item.buyPrice(0,6,40,0); //售卖价值
+            Item.knockBack = 10f; // 中等偏弱击退
+			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
             Item.UseSound = SoundID.Item5;
             Item.autoReuse = true;
             Item.shoot = ProjectileID.WoodenArrowFriendly; // 基础箭矢
@@ -105,6 +105,9 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             // 调用原版箭矢运动逻辑
             base.AI();
+            
+            // 根据速度方向动态调整旋转角度
+            Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
             
             // 红黄色轨迹效果
             if (Main.rand.NextBool(3))

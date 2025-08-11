@@ -23,7 +23,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.width = 30;
             Item.height = 24;
             Item.maxStack = 999;
-            Item.value = Item.buyPrice(0,1,0,0); //售卖价值
+			Item.value = Item.buyPrice(0, 0, 7, 0); //售卖价值
 
             // 使用 Swing 或 Throwing 而不是 SwingThrow
             Item.useStyle = ItemUseStyleID.Swing; // 或者 ItemUseStyleID.Throwing

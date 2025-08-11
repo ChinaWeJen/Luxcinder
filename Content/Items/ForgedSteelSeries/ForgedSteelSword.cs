@@ -35,7 +35,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             Item.useStyle = ItemUseStyleID.Swing;
             Item.knockBack = 5f; // 中等击退
 		 	Item.value = Item.sellPrice(0, 0, 12, 0);
-            Item.rare = ItemRarityID.LightRed;
+            Item.rare = 2;; // 绿色
             Item.UseSound = SoundID.Item1;
             Item.autoReuse = true;
             Item.crit = 3; // 固定暴击率 3%

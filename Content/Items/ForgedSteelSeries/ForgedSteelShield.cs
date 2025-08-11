@@ -15,7 +15,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             Item.width = 24;
             Item.height = 28;
 		 	Item.value = Item.sellPrice(0, 0, 5, 0);
-            Item.rare = ItemRarityID.LightRed;
+            Item.rare = 2;; // 绿色
             Item.accessory = true;
             Item.defense = 1;
         }

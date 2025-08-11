@@ -12,7 +12,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 		public override void SetDefaults()
 		{
 			Item.ResearchUnlockCount = 1;
-			Item.damage = 80;
+			Item.damage = 15;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 40;
 			Item.height = 40;
@@ -20,12 +20,12 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 			Item.useAnimation = 25;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
-			Item.value = Item.buyPrice(0, 6, 60, 0); //售卖价值
+			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 			Item.useTurn = true;
-			Item.axe = 40;
-			Item.hammer = 125;
+			Item.axe = 10;
+			Item.hammer = 50;
 			
 			// 物品稀有度
             Item.rare = ItemRarityID.Orange;

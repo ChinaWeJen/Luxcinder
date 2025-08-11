@@ -24,6 +24,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             Item.useTime = 10;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.consumable = true;
+            Item.rare = 2;; // 绿色
             Item.createTile = ModContent.TileType<Tiles.Block.ForgedSteelBrickFrameDiagram>();
         }
 

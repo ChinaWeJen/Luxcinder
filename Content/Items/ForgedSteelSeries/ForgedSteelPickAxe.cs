@@ -26,7 +26,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
 		 	Item.value = Item.sellPrice(0, 0, 5, 0);
-			Item.rare = ItemRarityID.LightRed;
+            Item.rare = 2;; // 绿色
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 

@@ -26,7 +26,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.UseSound = SoundID.Item1;  // 使用音效（剑类通用）
             Item.autoReuse = true;  // 自动连续攻击
             Item.crit = 12;  // 基础暴击率(原15降低至12%)
-            
+            Item.value = Item.buyPrice(0, 0, 40, 0); //售卖价值
             // 物品稀有度
             Item.rare = ItemRarityID.Orange;
             // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。

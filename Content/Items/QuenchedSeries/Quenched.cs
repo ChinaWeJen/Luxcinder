@@ -28,7 +28,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useTime = 10;     // 使用间隔时间
             Item.useStyle = ItemUseStyleID.Swing; // 使用动作
             Item.UseSound = SoundID.Tink; // 金属放置音效
-            Item.value = Item.buyPrice(0,0,60,0); //售卖价值
+			Item.value = Item.buyPrice(0, 0, 2, 0); //售卖价值
             Item.consumable = true; // 物品会被消耗
 
             // 设置放置的Tile类型

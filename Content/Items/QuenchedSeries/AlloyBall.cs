@@ -16,14 +16,14 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 		{
 			Item.width = 30;
 			Item.height = 26;
-			Item.value = Item.buyPrice(0, 5, 40, 0); //售卖价值
+			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.useAnimation = 25;
 			Item.useTime = 25;
 			Item.knockBack = 4f;
-			Item.damage = 24;
+			Item.damage = 20;
 			Item.noMelee = true;
-			Item.noUseGraphic = true;
+			Item.noUseGraphic = false;
 			Item.shoot = ModContent.ProjectileType<Projectiles.AlloyBallProjectile>();
 			Item.shootSpeed = 16f;
 			Item.UseSound = SoundID.Item1;

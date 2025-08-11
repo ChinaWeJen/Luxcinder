@@ -33,7 +33,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 			Item.useAnimation = 20;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 3;  // 与原版铂金镐一致
-			Item.value = Item.buyPrice(0,6,80,0); //售卖价值
+			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 			Item.useTurn = true; // 允许使用转向

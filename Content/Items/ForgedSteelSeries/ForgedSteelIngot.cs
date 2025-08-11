@@ -21,7 +21,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 			Item.width = 32;
 			Item.height = 26;
 			Item.value = Item.sellPrice(silver: 1);
-			Item.rare = 2;
+            Item.rare = 1;; // 蓝色
 			Item.maxStack = 999;
 		 	Item.value = Item.sellPrice(0, 0, 5, 0);
 			Item.useStyle = ItemUseStyleID.Swing;

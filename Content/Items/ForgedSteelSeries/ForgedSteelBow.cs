@@ -26,7 +26,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 			Item.useAmmo = AmmoID.Arrow;
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
 			Item.shootSpeed = 12f;
-			Item.rare = ItemRarityID.LightRed;; // 匹配陨石阶段
+			Item.rare = 2;; // 匹配陨石阶段
             Item.value = Item.sellPrice(0, 0, 5, 0);
 			Item.DamageType = DamageClass.Ranged;
 			Item.noMelee = true;
