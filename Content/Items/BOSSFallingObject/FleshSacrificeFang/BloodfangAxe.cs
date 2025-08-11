@@ -23,8 +23,7 @@ namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 			Item.useTurn = true;
-
-			Item.axe = 30;
+			Item.axe = 14 ; //1x5效率
 		}
 	}
 }

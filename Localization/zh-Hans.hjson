@@ -1,891 +1,492 @@
 Mods: {
 	Luxcinder: {
 		Projectiles: {
-			// SeaWave.DisplayName: Sea Wave
-			// NightmareBolt.DisplayName: Nightmare Bolt
-			// LightEclipseBolt.DisplayName: Light Eclipse Bolt
-			// GoldenLaser.DisplayName: Golden Laser
-			// CorruptedOrb.DisplayName: Corrupted Orb
-			// IceWall.DisplayName: Ice Wall
-			// IceDomain.DisplayName: Ice Domain
-			// HomingIceShard.DisplayName: Homing Ice Shard
-			// GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
-			// ForgedSteelSwordArrow.DisplayName: Black Iron Sword Arrow
-			// AlloyFire.DisplayName: Alloy Fire
-			// AlloyBallProjectile.DisplayName: Alloy Ball Projectile
-			// DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
-			// DeadStoneEffectProj.DisplayName: Dead Stone Effect Proj
-			// PureEdgeSlash.DisplayName: Pure Edge Slash
-			// PureEdgeParticleWave.DisplayName: Pure Edge Particle Wave
-			// PureEdgeKoothrip.DisplayName: Pure Edge Koothrip
-			// LamentStormVortex.DisplayName: Lament Storm Vortex
-			// LamentStormPDummy.DisplayName: Lament Storm P Dummy
-			// LamentStormP.DisplayName: Lament Storm P
-			// LamentStormHoming.DisplayName: Lament Storm Homing
-			// LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
-			// ArsonistArrow.DisplayName: Arsonist Arrow
-			// SourceSpiritArrow.DisplayName: Source Spirit Arrow
+			SeaWave.DisplayName: 海浪
+			NightmareBolt.DisplayName: 噩梦之箭
+			LightEclipseBolt.DisplayName: 光蚀之箭
+			GoldenLaser.DisplayName: 金色激光
+			CorruptedOrb.DisplayName: 腐化之球
+			IceWall.DisplayName: 冰墙
+			IceDomain.DisplayName: 冰域
+			HomingIceShard.DisplayName: 追踪冰晶
+			GoddessDimLightAttack.DisplayName: 女神微光攻击
+			ForgedSteelSwordArrow.DisplayName: 黑铁剑箭
+			AlloyFire.DisplayName: 合金火焰
+			AlloyBallProjectile.DisplayName: 合金球弹
+			DeadStoneHeldProj.DisplayName: 死石持有弹
+			DeadStoneEffectProj.DisplayName: 死石效果弹
+			PureEdgeSlash.DisplayName: 纯净之刃斩击
+			PureEdgeParticleWave.DisplayName: 纯净之刃粒子波
+			PureEdgeKoothrip.DisplayName: 纯净之刃库斯里普
+			LamentStormVortex.DisplayName: 哀叹风暴漩涡
+			LamentStormPDummy.DisplayName: 哀叹风暴
+			LamentStormP.DisplayName: 哀叹风暴P
+			LamentStormHoming.DisplayName: 哀叹风暴追踪
+			LamentStormHoldProjectile.DisplayName: 哀叹风暴持有弹
+			ArsonistArrow.DisplayName: 纵火者之箭
+			SourceSpiritArrow.DisplayName: 源灵之箭
 		}
 
 		NPCs: {
-			// DisplayName: Sylvia
-			// EndDemon.DisplayName: End Demon
-			// FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
-			// FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
-			// FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
-			// FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
-			// GoddessDimLight.DisplayName: Goddess Dim Light
-			// LightEclipseEye.DisplayName: Light Eclipse Eye
-			// GraspOfTrance.DisplayName: Grasp Of Trance
-			// NightmareCorruption.DisplayName: Nightmare Corruption
-			// NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
-			// NightmarePhantom.DisplayName: Nightmare Phantom
-			// RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-			// SolarChariot.DisplayName: Solar Chariot
-			// Guard.DisplayName: Guard
-			// HolyRelicDome.DisplayName: Holy Relic Dome
-			// Spy.DisplayName: Spy
+			DisplayName: Sylvia
+			EndDemon.DisplayName: 终末恶魔
+			FleshSacrificedFang.DisplayName: 血肉献祭之牙
+			FrostBitingGiantWormBody.DisplayName: 霜噬巨虫身体
+			FrostBitingGiantWormHead.DisplayName: 霜噬巨虫头部
+			FrostBitingGiantWormTail.DisplayName: 霜噬巨虫尾部
+			GoddessDimLight.DisplayName: 女神微光
+			LightEclipseEye.DisplayName: 光蚀之眼
+			GraspOfTrance.DisplayName: 恍惚之握
+			NightmareCorruption.DisplayName: 噩梦腐化
+			NightmareCorruptionCorpse.DisplayName: 噩梦腐化尸体
+			NightmarePhantom.DisplayName: 噩梦幻影
+			RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
+			SolarChariot.DisplayName: 太阳战车
+			Guard.DisplayName: 守卫
+			HolyRelicDome.DisplayName: 圣物穹顶
+			Spy.DisplayName: 间谍
 
 			Sylvia: {
 				TownNPCMood: {
-					// Princess_LovesNPC: 我喜欢 {NPCName}。
-					// LikeNPC_Princess: 我喜欢 {NPCName}。
-					// HateCrowded: 我讨厌这么拥挤。
-					// DislikeCrowded: 我不喜欢这么拥挤。
-					// LoveSpace: 我非常喜欢有这么大的空间。
-					// FarFromHome: 我离家太远了。
-					// NoHome: 我讨厌没有家。
-					// Content: 我很满足。
+					Princess_LovesNPC: 我喜欢 {NPCName}。
+					LikeNPC_Princess: 我喜欢 {NPCName}。
+					HateCrowded: 我讨厌这么拥挤。
+					DislikeCrowded: 我不喜欢这么拥挤。
+					LoveSpace: 我非常喜欢有这么大的空间。
+					FarFromHome: 我离家太远了。
+					NoHome: 我讨厌没有家。
+					Content: 我很满足。
 				}
 
-				// DisplayName: Sylvia
+				DisplayName: Sylvia
 			}
 		}
 
-		// Spy.DisplayName: Spy
-		// HolyRelicDome.DisplayName: Holy Relic Dome
-		// Guard.DisplayName: Guard
-		// SolarChariot.DisplayName: Solar Chariot
-		// RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-		// NightmarePhantom.DisplayName: Nightmare Phantom
-		// NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
-		// NightmareCorruption.DisplayName: Nightmare Corruption
-		// GraspOfTrance.DisplayName: Grasp Of Trance
-		// LightEclipseEye.DisplayName: Light Eclipse Eye
-		// GoddessDimLight.DisplayName: Goddess Dim Light
-		// FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
-		// FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
-		// FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
-		// FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
-		// EndDemon.DisplayName: End Demon
+		Spy.DisplayName: 间谍
+		HolyRelicDome.DisplayName: 圣物穹顶
+		Guard.DisplayName: 守卫
+		SolarChariot.DisplayName: 太阳战车
+		RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
+		NightmarePhantom.DisplayName: 噩梦幻影
+		NightmareCorruptionCorpse.DisplayName: 噩梦腐化尸体
+		NightmareCorruption.DisplayName: 噩梦腐化
+		GraspOfTrance.DisplayName: 恍惚之握
+		LightEclipseEye.DisplayName: 光蚀之眼
+		GoddessDimLight.DisplayName: 女神微光
+		FrostBitingGiantWormTail.DisplayName: 霜噬巨虫尾部
+		FrostBitingGiantWormHead.DisplayName: 霜噬巨虫头部
+		FrostBitingGiantWormBody.DisplayName: 霜噬巨虫身体
+		FleshSacrificedFang.DisplayName: 血肉献祭之牙
+		EndDemon.DisplayName: 终末恶魔
 
 		Items: {
 			LifePendant: {
-				// DisplayName: Life Pendant
-				// Tooltip: ""
+				DisplayName: 生命吊坠
+				Tooltip: ""
 			}
 
 			InitialEmbers: {
-				// Tooltip: ""
-				// DisplayName: Initial Embers
+				Tooltip: ""
+				DisplayName: 初始余烬
 			}
 
 			GuardianShield: {
-				// Tooltip: ""
-				// DisplayName: Guardian Shield
+				Tooltip: ""
+				DisplayName: 守护者之盾
 			}
 
 			GoldenGuardian: {
-				// Tooltip: ""
-				// DisplayName: Golden Guardian
+				Tooltip: ""
+				DisplayName: 黄金守护者
 			}
 
 			DiamondTitaniumPlate: {
-				// Tooltip: ""
-				// DisplayName: Diamond Titanium Plate
+				Tooltip: ""
+				DisplayName: 钻石钛板
 			}
 
 			CorrosionNecklace: {
-				// Tooltip: ""
-				// DisplayName: Corrosion Necklace
+				Tooltip: ""
+				DisplayName: 腐蚀项链
 			}
 
 			CornerGrass: {
-				// Tooltip: ""
-				// DisplayName: Corner Grass
+				Tooltip: ""
+				DisplayName: 角落草
 			}
 
 			BlazingGold: {
-				// Tooltip: ""
-				// DisplayName: Blazing Gold
+				Tooltip: ""
+				DisplayName: 炽热黄金
 			}
 
 			LightEnforcer: {
-				// DisplayName: Light Enforcer
-				// Tooltip: ""
+				DisplayName: 光之执法者
+				Tooltip: ""
 			}
 
 			OmniMedal: {
-				// DisplayName: Omni Medal
-				// Tooltip: ""
+				DisplayName: 全能勋章
+				Tooltip: ""
 			}
 
 			PlantHabitat: {
-				// DisplayName: Plant Habitat
-				// Tooltip: ""
+				DisplayName: 植物栖息地
+				Tooltip: ""
 			}
 
 			SacredDeer: {
-				// DisplayName: Sacred Deer
-				// Tooltip: ""
+				DisplayName: 神圣之鹿
+				Tooltip: ""
 			}
 
 			SwiftBladeShield: {
-				// DisplayName: Swift Blade Shield
-				// Tooltip: ""
+				DisplayName: 迅捷刃盾
+				Tooltip: ""
 			}
 
 			WorldShaker: {
-				// DisplayName: World Shaker
-				// Tooltip: ""
+				DisplayName: 世界撼动者
+				Tooltip: ""
 			}
 
 			ForgedSteelBody: {
-				// DisplayName: Black Iron Body
-				// Tooltip: ""
+				DisplayName: 泽铁护甲
+				Tooltip: ""
 			}
 
 			ForgedSteelHead: {
-				// DisplayName: Black Iron Head
-				// Tooltip: ""
+				DisplayName: 泽铁头盔
+				Tooltip: ""
 			}
 
 			ForgedSteelLegs: {
-				// DisplayName: Black Iron Legs
-				// Tooltip: ""
+				DisplayName: 泽铁护腿
+				Tooltip: ""
 			}
 
 			BlackHammer: {
-				// DisplayName: Black Hammer
-				// Tooltip: ""
+				DisplayName: 泽铁锤
+				Tooltip: ""
 			}
 
 			ForgedSteelAxe: {
-				// DisplayName: Black Iron Axe
-				// Tooltip: ""
+				DisplayName: 泽铁斧
+				Tooltip: ""
 			}
 
 			ForgedSteelBow: {
-				// DisplayName: Black Iron Bow
-				// Tooltip: ""
+				DisplayName: 泽铁弓
+				Tooltip: ""
 			}
 
 			ForgedSteelBrick: {
-				// DisplayName: Black Iron Brick
-				// Tooltip: ""
+				DisplayName: 泽铁砖
+				Tooltip: ""
 			}
 
 			ForgedSteelIngot: {
-				// DisplayName: Black Iron Ingot
-				// Tooltip: ""
+				DisplayName: 泽铁锭
+				Tooltip: ""
 			}
 
 			ForgedSteelPickAxe: {
-				// DisplayName: Black Iron Pick Axe
-				// Tooltip: ""
+				DisplayName: 泽铁镐
+				Tooltip: ""
 			}
 
 			ForgedSteelShield: {
-				// DisplayName: Black Iron Shield
-				// Tooltip: ""
+				DisplayName: 泽铁盾
+				Tooltip: ""
 			}
 
 			ForgedSteelSword: {
-				// DisplayName: Black Iron Sword
-				// Tooltip: ""
+				DisplayName: 泽铁剑
+				Tooltip: ""
 			}
 
 			Decayedcrystal: {
-				// DisplayName: Decayedcrystal
-				// Tooltip: ""
+				DisplayName: 腐朽水晶
+				Tooltip: ""
 			}
 
 			DecayedFragments: {
-				// DisplayName: Decayed Fragments
-				// Tooltip: ""
+				DisplayName: 腐朽碎片
+				Tooltip: ""
 			}
 
 			DecayedNightEye: {
-				// DisplayName: Decayed Night Eye
-				// Tooltip: ""
+				DisplayName: 腐朽夜眼
+				Tooltip: ""
 			}
 
 			Bloodfang: {
-				// DisplayName: Bloodfang
-				// Tooltip: ""
+				DisplayName: 血牙
+				Tooltip: ""
 			}
 
 			BloodfangAxe: {
-				// DisplayName: Bloodfang Axe
-				// Tooltip: ""
+				DisplayName: 血牙斧
+				Tooltip: ""
 			}
 
 			BloodiedBoneBow: {
-				// DisplayName: Bloodied Bone Bow
-				// Tooltip: ""
+				DisplayName: 血染骨弓
+				Tooltip: ""
 			}
 
 			BloodInvokingBoneStaff: {
-				// DisplayName: Blood Invoking Bone Staff
-				// Tooltip: ""
+				DisplayName: 血唤骨杖
+				Tooltip: ""
 			}
 
 			BloodMangledBones: {
-				// DisplayName: Blood Mangled Bones
-				// Tooltip: ""
+				DisplayName: 血染碎骨
+				Tooltip: ""
 			}
 
 			BloodthirstyBlade: {
-				// DisplayName: Bloodthirsty Blade
-				// Tooltip: ""
+				DisplayName: 嗜血之刃
+				Tooltip: ""
 			}
 
 			CarnageGloves: {
-				// DisplayName: Carnage Gloves
-				// Tooltip: ""
+				DisplayName: 杀戮之爪
+				Tooltip: ""
 			}
 
 			EvilBlood: {
-				// DisplayName: Evil Blood
-				// Tooltip: ""
+				DisplayName: 血脓
+				Tooltip: ""
 			}
 
 			FleshCrystal: {
-				// DisplayName: Flesh Crystal
-				// Tooltip: ""
+				DisplayName: 血肉水晶
+				Tooltip: ""
 			}
 
 			FleshSacrifice: {
-				// DisplayName: Flesh Sacrifice
-				// Tooltip: ""
+				DisplayName: 血肉献祭
+				Tooltip: ""
 			}
 
 			WickedBloodDagger: {
-				// DisplayName: Wicked Blood Dagger
-				// Tooltip: ""
+				DisplayName: 邪恶血匕
+				Tooltip: ""
 			}
 
 			MeatminCeshell: {
-				// DisplayName: Meatmin Ceshell
-				// Tooltip: ""
+				DisplayName: 肉壳
+				Tooltip: ""
 			}
 
 			Nightmare: {
-				// DisplayName: Nightmare
-				// Tooltip: ""
+				DisplayName: 噩梦
+				Tooltip: ""
 			}
 
 			ReasonTrappedDreams: {
-				// DisplayName: Reason Trapped Dreams
-				// Tooltip: ""
+				DisplayName: 理性困梦
+				Tooltip: ""
 			}
 
 			Rottencrystals: {
-				// DisplayName: Rottencrystals
-				// Tooltip: ""
+				DisplayName: 腐烂水晶
+				Tooltip: ""
 			}
 
 			RottingToxin: {
-				// DisplayName: Rotting Toxin
-				// Tooltip: ""
+				DisplayName: 腐烂毒素
+				Tooltip: ""
 			}
 
 			SwordContract: {
-				// DisplayName: Sword Contract
-				// Tooltip: ""
+				DisplayName: 剑之契约
+				Tooltip: ""
 			}
 
 			NightmareEssence: {
-				// DisplayName: Nightmare Essence
-				// Tooltip: ""
+				DisplayName: 噩梦本质
+				Tooltip: ""
 			}
 
 			NonferrousMetals: {
-				// DisplayName: Nonferrous Metals
-				// Tooltip: ""
+				DisplayName: 有色金属
+				Tooltip: ""
 			}
 
 			Encyclopedia: {
-				// DisplayName: Encyclopedia
-				// Tooltip: ""
+				DisplayName: 百科全书
+				Tooltip: ""
 			}
 
 			ScienceTechnologyANDInnovation: {
-				// DisplayName: Science Technology A N D Innovation
-				// Tooltip: ""
+				DisplayName: 科技与创新
+				Tooltip: ""
 			}
 
 			SurvivalGuide: {
-				// DisplayName: Survival Guide
-				// Tooltip: ""
+				DisplayName: 生存指南
+				Tooltip: ""
 			}
 
 			AshPortal: {
-				// DisplayName: Ash Portal
-				// Tooltip: ""
+				DisplayName: 灰烬传送门
+				Tooltip: ""
 			}
 
 			DeepLightTower: {
-				// DisplayName: Deep Light Tower
-				// Tooltip: ""
+				DisplayName: 深光之塔
+				Tooltip: ""
 			}
 
 			StoneBlastFurnace: {
-				// DisplayName: Giant Stone Blast Furnace
-				// Tooltip: ""
+				DisplayName: 巨石高炉
+				Tooltip: ""
 			}
 
 			IceDagger: {
-				// DisplayName: Ice Dagger
-				// Tooltip: ""
+				DisplayName: 冰之吻
+				Tooltip: ""
 			}
 
 			Lostancientpendant: {
-				// DisplayName: Lostancientpendant
-				// Tooltip: ""
+				DisplayName: 失落古坠
+				Tooltip: ""
 			}
 
 			SourceSpiritBow: {
-				// DisplayName: Source Spirit Bow
-				// Tooltip: ""
+				DisplayName: 源灵之弓
+				Tooltip: ""
 			}
 
 			Storyfragments: {
-				// DisplayName: Storyfragments
-				// Tooltip: ""
+				DisplayName: 故事碎片
+				Tooltip: ""
 			}
 
 			Vowrose: {
-				// DisplayName: Vowrose
-				// Tooltip: ""
+				DisplayName: 誓约玫瑰
+				Tooltip: ""
 			}
 
 			AlloyBall: {
-				// DisplayName: Alloy Ball
-				// Tooltip: ""
+				DisplayName: 合金球
+				Tooltip: ""
 			}
 
 			AlloyHammerAxe: {
-				// DisplayName: Alloy Hammer Axe
-				// Tooltip: ""
+				DisplayName: 合金锤斧
+				Tooltip: ""
 			}
 
 			AlloyRipper: {
-				// DisplayName: Alloy Ripper
-				// Tooltip: ""
+				DisplayName: 合金撕裂者
+				Tooltip: ""
 			}
 
 			Arsonist: {
-				// DisplayName: Arsonist
-				// Tooltip: ""
+				DisplayName: 纵火者
+				Tooltip: ""
 			}
 
 			QuencheBrick: {
-				// DisplayName: Quenche Brick
-				// Tooltip: ""
+				DisplayName: 淬火砖
+				Tooltip: ""
 			}
 
 			Quenched: {
-				// DisplayName: Quenched
-				// Tooltip: ""
+				DisplayName: 淬火石
+				Tooltip: ""
 			}
 
 			Quenchedalloypickaxe: {
-				// DisplayName: Quenchedalloypickaxe
-				// Tooltip: ""
+				DisplayName: 淬火镐
+				Tooltip: ""
 			}
 
 			QuenchedIngot: {
-				// DisplayName: Quenched Ingot
-				// Tooltip: ""
+				DisplayName: 淬火锭
+				Tooltip: ""
 			}
 
 			LamentStorm: {
-				// DisplayName: Lament Storm
-				// Tooltip: ""
+				DisplayName: 哀叹风暴
+				Tooltip: ""
 			}
 
 			PureEdge: {
-				// DisplayName: Pure Edge
-				// Tooltip: ""
+				DisplayName: 纯净之刃
+				Tooltip: ""
 			}
 
 			SeaAttack: {
-				// DisplayName: Sea Attack
-				// Tooltip: ""
+				DisplayName: 海洋攻击
+				Tooltip: ""
 			}
 
 			Nightmaresummon: {
-				// DisplayName: Nightmaresummon
-				// Tooltip: ""
+				DisplayName: 噩梦呼唤
+				Tooltip: ""
 			}
 
 			AncientSoul: {
-				// DisplayName: Ancient Soul
-				// Tooltip: ""
+				DisplayName: 远古之魂
+				Tooltip: ""
 			}
 
 			SearingLight: {
-				// DisplayName: Searing Light
-				// Tooltip: ""
+				DisplayName: 灼热之光
+				Tooltip: ""
 			}
 
 			DeadStone: {
-				// DisplayName: Dead Stone
-				// Tooltip: ""
+				DisplayName: 死石
+				Tooltip: ""
 			}
 
 			SkeletonSight: {
-				// DisplayName: Skeleton Sight
-				// Tooltip: ""
+				DisplayName: 骷髅视野
+				Tooltip: ""
 			}
 
 			UIViewer: {
-				// DisplayName: U I Viewer
-				// Tooltip: ""
+				DisplayName: UI 查看器
+				Tooltip: ""
 			}
 
 			ForgedSteelHammer: {
-				// DisplayName: Forged Steel Hammer
-				// Tooltip: ""
+				DisplayName: 泽铁锤
+				Tooltip: ""
 			}
 
 			ForgedSteelAnvil: {
-				// DisplayName: Forged Steel Anvil
-				// Tooltip: ""
+				DisplayName: 泽铁砧
+				Tooltip: ""
 			}
 		}
 
 		Buffs: {
 			Alloy_Ripper_Buff: {
-				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
-				// DisplayName: Alloy_ Ripper_ Buff
+				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				DisplayName: 合金撕裂者增益
 			}
 
 			Frostbite: {
-				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
-				// DisplayName: Frostbite
+				Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				DisplayName: 冻伤
 			}
 		}
 
 		Tiles: {
-			// DeepLightTower.MapEntry: Deep Light Tower
-			// AshPortal.MapEntry: Ash Portal
-			// QuenchedTile.MapEntry: Quenched Tile
-			// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-			// ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-			// ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+			DeepLightTower.MapEntry: 深光之塔
+			AshPortal.MapEntry: 灰烬之门
+			QuenchedTile.MapEntry: 熔炼石
+			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
+			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
+			ForgedSteelAnvil.MapEntry: 泽铁砧
 		}
 
-		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
 	}
-
-	Items: {
-		UIViewer: {
-			// Tooltip: ""
-			// DisplayName: U I Viewer
-		}
-
-		SkeletonSight: {
-			// Tooltip: ""
-			// DisplayName: Skeleton Sight
-		}
-
-		DeadStone: {
-			// Tooltip: ""
-			// DisplayName: Dead Stone
-		}
-
-		SearingLight: {
-			// Tooltip: ""
-			// DisplayName: Searing Light
-		}
-
-		AncientSoul: {
-			// Tooltip: ""
-			// DisplayName: Ancient Soul
-		}
-
-		Nightmaresummon: {
-			// Tooltip: ""
-			// DisplayName: Nightmaresummon
-		}
-
-		SeaAttack: {
-			// Tooltip: ""
-			// DisplayName: Sea Attack
-		}
-
-		PureEdge: {
-			// Tooltip: ""
-			// DisplayName: Pure Edge
-		}
-
-		LamentStorm: {
-			// Tooltip: ""
-			// DisplayName: Lament Storm
-		}
-
-		QuenchedIngot: {
-			// Tooltip: ""
-			// DisplayName: Quenched Ingot
-		}
-
-		Quenchedalloypickaxe: {
-			// Tooltip: ""
-			// DisplayName: Quenchedalloypickaxe
-		}
-
-		Quenched: {
-			// Tooltip: ""
-			// DisplayName: Quenched
-		}
-
-		QuencheBrick: {
-			// Tooltip: ""
-			// DisplayName: Quenche Brick
-		}
-
-		Arsonist: {
-			// Tooltip: ""
-			// DisplayName: Arsonist
-		}
-
-		AlloyRipper: {
-			// Tooltip: ""
-			// DisplayName: Alloy Ripper
-		}
-
-		AlloyHammerAxe: {
-			// Tooltip: ""
-			// DisplayName: Alloy Hammer Axe
-		}
-
-		AlloyBall: {
-			// Tooltip: ""
-			// DisplayName: Alloy Ball
-		}
-
-		Vowrose: {
-			// Tooltip: ""
-			// DisplayName: Vowrose
-		}
-
-		Storyfragments: {
-			// Tooltip: ""
-			// DisplayName: Storyfragments
-		}
-
-		SourceSpiritBow: {
-			// Tooltip: ""
-			// DisplayName: Source Spirit Bow
-		}
-
-		Lostancientpendant: {
-			// Tooltip: ""
-			// DisplayName: Lostancientpendant
-		}
-
-		IceDagger: {
-			// Tooltip: ""
-			// DisplayName: Ice Dagger
-		}
-
-		StoneBlastFurnace: {
-			// Tooltip: ""
-			// DisplayName: Giant Stone Blast Furnace
-		}
-
-		DeepLightTower: {
-			// Tooltip: ""
-			// DisplayName: Deep Light Tower
-		}
-
-		AshPortal: {
-			// Tooltip: ""
-			// DisplayName: Ash Portal
-		}
-
-		SurvivalGuide: {
-			// Tooltip: ""
-			// DisplayName: Survival Guide
-		}
-
-		ScienceTechnologyANDInnovation: {
-			// Tooltip: ""
-			// DisplayName: Science Technology A N D Innovation
-		}
-
-		Encyclopedia: {
-			// Tooltip: ""
-			// DisplayName: Encyclopedia
-		}
-
-		NonferrousMetals: {
-			// Tooltip: ""
-			// DisplayName: Nonferrous Metals
-		}
-
-		NightmareEssence: {
-			// Tooltip: ""
-			// DisplayName: Nightmare Essence
-		}
-
-		Nightmare: {
-			// Tooltip: ""
-			// DisplayName: Nightmare
-		}
-
-		SwordContract: {
-			// Tooltip: ""
-			// DisplayName: Sword Contract
-		}
-
-		RottingToxin: {
-			// Tooltip: ""
-			// DisplayName: Rotting Toxin
-		}
-
-		Rottencrystals: {
-			// Tooltip: ""
-			// DisplayName: Rottencrystals
-		}
-
-		ReasonTrappedDreams: {
-			// Tooltip: ""
-			// DisplayName: Reason Trapped Dreams
-		}
-
-		MeatminCeshell: {
-			// Tooltip: ""
-			// DisplayName: Meatmin Ceshell
-		}
-
-		WickedBloodDagger: {
-			// Tooltip: ""
-			// DisplayName: Wicked Blood Dagger
-		}
-
-		FleshSacrifice: {
-			// Tooltip: ""
-			// DisplayName: Flesh Sacrifice
-		}
-
-		FleshCrystal: {
-			// Tooltip: ""
-			// DisplayName: Flesh Crystal
-		}
-
-		EvilBlood: {
-			// Tooltip: ""
-			// DisplayName: Evil Blood
-		}
-
-		CarnageGloves: {
-			// Tooltip: ""
-			// DisplayName: Carnage Gloves
-		}
-
-		BloodthirstyBlade: {
-			// Tooltip: ""
-			// DisplayName: Bloodthirsty Blade
-		}
-
-		BloodMangledBones: {
-			// Tooltip: ""
-			// DisplayName: Blood Mangled Bones
-		}
-
-		BloodInvokingBoneStaff: {
-			// Tooltip: ""
-			// DisplayName: Blood Invoking Bone Staff
-		}
-
-		BloodiedBoneBow: {
-			// Tooltip: ""
-			// DisplayName: Bloodied Bone Bow
-		}
-
-		BloodfangAxe: {
-			// Tooltip: ""
-			// DisplayName: Bloodfang Axe
-		}
-
-		Bloodfang: {
-			// Tooltip: ""
-			// DisplayName: Bloodfang
-		}
-
-		DecayedNightEye: {
-			// Tooltip: ""
-			// DisplayName: Decayed Night Eye
-		}
-
-		DecayedFragments: {
-			// Tooltip: ""
-			// DisplayName: Decayed Fragments
-		}
-
-		Decayedcrystal: {
-			// Tooltip: ""
-			// DisplayName: Decayedcrystal
-		}
-
-		ForgedSteelSword: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Sword
-		}
-
-		ForgedSteelShield: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Shield
-		}
-
-		ForgedSteelPickAxe: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Pick Axe
-		}
-
-		ForgedSteelIngot: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Ingot
-		}
-
-		ForgedSteelBrick: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Brick
-		}
-
-		ForgedSteelBow: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Bow
-		}
-
-		ForgedSteelAxe: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Axe
-		}
-
-		BlackHammer: {
-			// Tooltip: ""
-			// DisplayName: Black Hammer
-		}
-
-		ForgedSteelLegs: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Legs
-		}
-
-		ForgedSteelHead: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Head
-		}
-
-		ForgedSteelBody: {
-			// Tooltip: ""
-			// DisplayName: Black Iron Body
-		}
-
-		WorldShaker: {
-			// Tooltip: ""
-			// DisplayName: World Shaker
-		}
-
-		SwiftBladeShield: {
-			// Tooltip: ""
-			// DisplayName: Swift Blade Shield
-		}
-
-		SacredDeer: {
-			// Tooltip: ""
-			// DisplayName: Sacred Deer
-		}
-
-		PlantHabitat: {
-			// Tooltip: ""
-			// DisplayName: Plant Habitat
-		}
-
-		OmniMedal: {
-			// Tooltip: ""
-			// DisplayName: Omni Medal
-		}
-
-		LightEnforcer: {
-			// Tooltip: ""
-			// DisplayName: Light Enforcer
-		}
-
-		LifePendant: {
-			// Tooltip: ""
-			// DisplayName: Life Pendant
-		}
-
-		InitialEmbers: {
-			// Tooltip: ""
-			// DisplayName: Initial Embers
-		}
-
-		GuardianShield: {
-			// Tooltip: ""
-			// DisplayName: Guardian Shield
-		}
-
-		GoldenGuardian: {
-			// Tooltip: ""
-			// DisplayName: Golden Guardian
-		}
-
-		DiamondTitaniumPlate: {
-			// Tooltip: ""
-			// DisplayName: Diamond Titanium Plate
-		}
-
-		CorrosionNecklace: {
-			// Tooltip: ""
-			// DisplayName: Corrosion Necklace
-		}
-
-		CornerGrass: {
-			// Tooltip: ""
-			// DisplayName: Corner Grass
-		}
-
-		BlazingGold: {
-			// Tooltip: ""
-			// DisplayName: Blazing Gold
-		}
-	}
-
-	Buffs: {
-		Alloy_Ripper_Buff: {
-			// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
-			// DisplayName: Alloy_ Ripper_ Buff
-		}
-
-		Frostbite: {
-			// Description: Mods.Luxcinder.Buffs.Frostbite.Description
-			// DisplayName: Frostbite
-		}
-	}
-
-	Tiles: {
-		// DeepLightTower.MapEntry: Deep Light Tower
-		// AshPortal.MapEntry: Ash Portal
-		// QuenchedTile.MapEntry: Quenched Tile
-		// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-		// ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-	}
-
-	// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 }

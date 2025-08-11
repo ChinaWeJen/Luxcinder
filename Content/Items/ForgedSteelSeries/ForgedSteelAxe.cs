@@ -20,12 +20,11 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 3.5f;  // 中等击退
             Item.value = Item.sellPrice(0, 0, 5, 0);
-			Item.rare = ItemRarityID.LightRed;; // 匹配陨石阶段
+			Item.rare = 2;; // 匹配陨石阶段
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 			Item.useTurn = true;
-
-			Item.axe = 55; // 保持陨石阶段斧力
+			Item.axe = 11; // 保持陨石阶段斧力
 		}
 
 		public override void AddRecipes()
