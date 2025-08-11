@@ -6,7 +6,7 @@ using Terraria.Audio;
 using System.Collections.Generic;
 using Luxcinder.Common;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     public class SwordContract : ModItem
     {

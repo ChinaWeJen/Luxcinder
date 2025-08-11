@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 using Terraria.DataStructures;
 using Luxcinder.Content.Projectiles;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     public class ReasonTrappedDreams : ModItem
     {

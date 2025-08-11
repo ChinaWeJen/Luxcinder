@@ -5,9 +5,9 @@ using Microsoft.Xna.Framework;
 using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 
-namespace Luxcinder.Content.NPCs.GoldenGuards
+namespace Luxcinder.Content.NPCs.GoldenGuards.MechanicalFlyFolder
 {
-    public class Spy : ModNPC
+    public class MechanicalFly : ModNPC
     {
         private int soundTimer = 0;
         private const int AttackCooldown = 360; // 6秒冷却(60帧/秒)
@@ -19,13 +19,13 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
 
         public override void SetDefaults()
         {
-            NPC.width = 32;
-            NPC.height = 32;
-            NPC.damage = 35;
-            NPC.defense = 8;
-            NPC.lifeMax = 120;
-            NPC.HitSound = SoundID.Item62 with { Pitch = -0.2f }; // 金属撞击声
-            NPC.DeathSound = SoundID.Item14 with { Volume = 0.7f }; // 小型爆炸声
+            NPC.width = 24;
+            NPC.height = 24;
+            NPC.damage = 15;
+            NPC.defense = 5;
+            NPC.lifeMax = 50;
+            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact"); // 金属撞击声
+            NPC.DeathSound = SoundID.Item14 with { Volume = 0.4f }; // 小型爆炸声
             NPC.value = 750f;
             NPC.knockBackResist = 0.3f;
             NPC.aiStyle = -1; // 自定义AI

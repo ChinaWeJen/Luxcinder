@@ -3,7 +3,7 @@ using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
+namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 {
 	public class WickedBloodDagger: ModItem
 	{

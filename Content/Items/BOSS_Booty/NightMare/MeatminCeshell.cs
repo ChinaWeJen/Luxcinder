@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     /// <summary>
     /// 肉糜外壳 - 由腐化血肉构成的防御装备

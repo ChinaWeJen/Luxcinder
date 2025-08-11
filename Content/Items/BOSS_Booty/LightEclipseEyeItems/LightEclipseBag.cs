@@ -3,7 +3,7 @@
 // using Terraria.ID;
 // using Terraria.ModLoader;
 
-// namespace Luxcinder.Content.Items.BOSSFallingObject.LightEclipseEyeItems{
+// namespace Luxcinder.Content.Items.BOSS_Booty.NightMare.LightEclipseEyeItems{
 //     public class LightEclipseBag : ModItem
 //     {
 //         public override void SetDefaults()

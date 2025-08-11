@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     /// <summary>
     /// 腐化夜眼 - 被腐化的夜视饰品

@@ -255,7 +255,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     Vector2 predictPos = player.Center + player.velocity * (offset.Length() / 10f); // 预测玩家位置
                     Vector2 projectileVel = (predictPos - projectilePos).SafeNormalize(Vector2.Zero) * 10f;
                     
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
+                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/BulletScreenLaunch"), NPC.Center);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), projectilePos, projectileVel, 
                         ModContent.ProjectileType<LightEclipseBolt>(), 30, 2f);
                 }
@@ -330,7 +330,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     Vector2 playerDir = (player.Center - NPC.Center).SafeNormalize(Vector2.Zero);
                     projectileVel = (projectileVel + playerDir * 2f).SafeNormalize(Vector2.Zero) * 8f;
                     
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
+                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/Rumble"), NPC.Center);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, projectileVel, 
                         ModContent.ProjectileType<LightEclipseBolt>(), 40, 2f);
                 }

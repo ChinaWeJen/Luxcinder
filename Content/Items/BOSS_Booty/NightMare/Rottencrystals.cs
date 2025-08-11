@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 using Terraria.Audio;
 using Luxcinder.Content.NPCs.Bosses.NightmareCorruption;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     public class Rottencrystals : ModItem
     {

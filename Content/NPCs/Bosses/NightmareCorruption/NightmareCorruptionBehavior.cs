@@ -1,5 +1,5 @@
 using System;
-using Luxcinder.Content.Items.Drops;
+using Luxcinder.Content.Items.BOSS_Booty.NightMare;
 using Luxcinder.Content.Projectiles;
 using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;

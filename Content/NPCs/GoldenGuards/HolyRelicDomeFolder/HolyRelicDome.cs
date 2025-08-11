@@ -5,7 +5,7 @@ using Terraria.ModLoader;
 using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 
-namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDome
+namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDomeFolder
 {
     public class HolyRelicDome : ModNPC
     {
@@ -14,7 +14,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDome
         private int attackCooldown = 0;
         private const int AttackRate = 90; // 攻击间隔(帧)
         private int soundTimer = 0;
-        private const int SoundInterval = 40; // 移动音效间隔
+        private const int SoundInterval = 80; // 移动音效间隔（1.33秒）
 
         public override void SetStaticDefaults()
         {
@@ -28,15 +28,16 @@ namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDome
 
         public override void SetDefaults()
         {
-            NPC.width = 40;
-            NPC.height = 40;
-            NPC.lifeMax = 400;
+            NPC.width = 154;
+            NPC.height = 96;
+            NPC.lifeMax = 120;
             NPC.damage = 15;
-            NPC.defense = 20;
-            NPC.knockBackResist = 0.3f;
-            NPC.HitSound = SoundID.NPCHit4 with { Pitch = 0.5f };
-            NPC.DeathSound = SoundID.NPCDeath14;
-            NPC.value = 1000f;
+            NPC.defense = 15;
+            NPC.knockBackResist = 2f;
+            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact"); // 金属撞击声
+            NPC.DeathSound = SoundID.Item14 with { Volume = 0.8f }; // 小型爆炸声
+            // 移动音效（漂浮机械声）
+            NPC.value = 600f;
             NPC.noGravity = true;
             NPC.noTileCollide = true;
             NPC.aiStyle = -1; // 自定义AI
@@ -85,7 +86,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDome
             if (attackCooldown <= 0 && distance < 300f)
             {
                 AttackPlayer(player);
-                attackCooldown = AttackRate;
+                attackCooldown = (int)(AttackRate * 1.2); // 延长攻击间隔为原值的1.5倍
             }
             else if (attackCooldown > 0)
             {
@@ -96,7 +97,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDome
             if (soundTimer <= 0 && NPC.velocity.Length() > 1f)
             {
                 SoundEngine.PlaySound(SoundID.Item43 with { Volume = 0.6f, Pitch = -0.2f }, NPC.Center);
-                soundTimer = SoundInterval;
+                soundTimer = SoundInterval * 3; // 延长CD为原值的2倍
             }
             else if (soundTimer > 0)
             {

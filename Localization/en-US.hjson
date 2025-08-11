@@ -60,6 +60,8 @@ Mods: {
 
 				DisplayName: Sylvia
 			}
+
+			MechanicalFly.DisplayName: Mechanical Fly
 		}
 
 		Spy.DisplayName: Spy

@@ -1,10 +1,13 @@
-﻿﻿using Luxcinder.Content.Tiles.Building;
+﻿﻿
+using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
+using Luxcinder.Content.Items.BOSS_Booty.NightMare;
+using Luxcinder.Content.Tiles.Building;
 using Terraria;
 using Terraria.GameContent.Creative;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.Accessory
+namespace Luxcinder.Content.Items.CompoundAccessories
 {
     /// <summary>
     /// 塔尔塔罗斯之盾 - 提供生命值、防御和近战增强效果
@@ -78,7 +81,7 @@ namespace Luxcinder.Content.Items.Accessory
             CreateRecipe(1) // 产出2个
                 .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
                 .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
-                .AddIngredient(ModContent.ItemType<BOSSFallingObject.MeatminCeshell>(), 20)
+                .AddIngredient(ModContent.ItemType<MeatminCeshell>(), 20)
                 .AddTile(TileID.Hellforge) // 地狱熔炉
                 .AddTile<StoneBlastFurnace>()
                 .Register();
@@ -86,7 +89,7 @@ namespace Luxcinder.Content.Items.Accessory
             CreateRecipe(1) // 产出2个
                 .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
                 .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
-                .AddIngredient(ModContent.ItemType<BOSSFallingObject.FleshSacrificeFang.Bloodfang>(), 20)
+                .AddIngredient(ModContent.ItemType<Bloodfang>(), 20)
                 .AddTile(TileID.Hellforge) // 地狱熔炉
                 .AddTile<StoneBlastFurnace>()
                 .Register();

@@ -1,11 +1,7 @@
-using Terraria;
-using Terraria.ID;
 using Terraria.ModLoader;
-using Terraria.DataStructures;
-using Luxcinder.Content.Items.BOSSFallingObject;
 
 
-namespace Luxcinder.Content.Items.BOSSFallingObject
+namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 {
     public class Nightmare : ModItem
     {

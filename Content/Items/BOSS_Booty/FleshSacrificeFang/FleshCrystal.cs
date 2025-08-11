@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Terraria.ID;
 
-namespace Luxcinder.Content.Items.BOSSFallingObject.FleshSacrificeFang
+namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 {
     public class FleshCrystal : ModItem
     {

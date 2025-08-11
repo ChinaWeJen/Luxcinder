@@ -6,7 +6,7 @@ using System;
 using Terraria.Audio;
 using Terraria.GameContent.ItemDropRules;
 
-namespace Luxcinder.Content.NPCs.GoldenGuards
+namespace Luxcinder.Content.NPCs.GoldenGuards.GuardFolder
 {
     public class Guard : ModNPC
     {
@@ -19,10 +19,10 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
         {
             NPC.width = 58;
             NPC.height = 52;
-            NPC.lifeMax = 200;
-            NPC.damage = 10;
-            NPC.defense = 8;
-            NPC.HitSound = SoundID.NPCHit4;
+            NPC.lifeMax = 100;
+            NPC.damage = 25;
+            NPC.defense = 15;
+            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact"); // 金属撞击声
             NPC.DeathSound = SoundID.DD2_KoboldExplosion;
             NPC.value = 500f;
             NPC.knockBackResist = 0.5f;
@@ -186,7 +186,6 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            // 掉落3个NonferrousMetals，100%几率
 
         }
     }
