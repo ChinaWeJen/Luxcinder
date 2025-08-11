@@ -1,4 +1,4 @@
-using Terraria;
+﻿using Terraria;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.Audio;
@@ -92,7 +92,7 @@ namespace Luxcinder.Content.Projectiles.Bosses
         }
 
         [Obsolete]
-        public override void Kill(int timeLeft)
+        public override void OnKill(int timeLeft)
         {
             // 领域消失音效
             // SoundEngine.PlaySound(new SoundStyle("Luxcinder/Sounds/IceBreak") 

@@ -1,4 +1,4 @@
-using Terraria;
+﻿using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -29,7 +29,7 @@ namespace Luxcinder.Content.Projectiles
 		}
 
 		[Obsolete]
-		public override void Kill(int timeLeft)
+		public override void OnKill(int timeLeft)
 		{
 			// 箭矢消失时的粒子效果
 			for (int i = 0; i < 5; i++)

@@ -1,4 +1,4 @@
-using Terraria;
+﻿using Terraria;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 
@@ -51,7 +51,7 @@ namespace Luxcinder.Content.Projectiles.Bosses
         }
 
         [Obsolete]
-        public override void Kill(int timeLeft)
+        public override void OnKill(int timeLeft)
         {
             // 破碎效果
             for (int i = 0; i < 10; i++)
