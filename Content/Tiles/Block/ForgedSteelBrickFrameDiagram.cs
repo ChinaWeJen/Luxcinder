@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Tiles.Block
 {
-    public class BlackIronBrickFrameDiagram : ModTile
+    public class ForgedSteelBrickFrameDiagram : ModTile
     {
         public override void SetStaticDefaults()
         {

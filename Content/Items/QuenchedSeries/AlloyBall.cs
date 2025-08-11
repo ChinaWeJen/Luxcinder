@@ -1,4 +1,4 @@
-using Luxcinder.Content.Items.BlackSeries;
+using Luxcinder.Content.Items.ForgedSteelSeries;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;

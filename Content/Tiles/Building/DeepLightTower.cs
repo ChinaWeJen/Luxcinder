@@ -35,7 +35,7 @@ namespace Luxcinder.Content.Tiles.Building
             TileObjectData.addTile(Type);
             
 LocalizedText name = CreateMapEntryName();
-            AddMapEntry(new Microsoft.Xna.Framework.Color(200, 200, 200), name);
+            AddMapEntry(new Microsoft.Xna.Framework.Color(200, 200, 200), CreateMapEntryName());
         }
 
         public override void NumDust(int i, int j, bool fail, ref int num)

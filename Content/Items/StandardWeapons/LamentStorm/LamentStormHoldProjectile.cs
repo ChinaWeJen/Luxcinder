@@ -280,7 +280,8 @@ public class LamentStormHoldProjectile : ModProjectile
 
 	public override bool? CanDamage() => false; // 蓄力本体不造成伤害
 
-	public override void Kill(int timeLeft)
+	[Obsolete]
+        public override void Kill(int timeLeft)
 	{
 		// 可以在这里加蓄力满时的特效
 		// if (Projectile.localAI[0] >= MaxChargeTime) { ... }

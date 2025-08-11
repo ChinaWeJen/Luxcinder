@@ -53,6 +53,7 @@ namespace Luxcinder.Content.Projectiles.Bosses
             }
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 冰墙破碎效果

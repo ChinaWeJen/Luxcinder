@@ -32,7 +32,7 @@ Luxcinder/
 │   ├── Effects/           # 视觉效果
 │   ├── Items/             # 物品
 │   │   ├── Accessory/     # 饰品
-│   │   ├── BlackSeries/   # 黑系列物品
+│   │   ├── ForgedSteelSeries/   # 黑系列物品
 │   │   ├── BOSSFallingObject/ # Boss掉落物
 │   │   ├── Drops/         # 掉落物
 │   │   ├── GoldenGuardsItems/ # 金色守卫物品

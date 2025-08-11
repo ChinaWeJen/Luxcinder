@@ -138,6 +138,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             );
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 播放小型爆炸音效

@@ -32,9 +32,6 @@ namespace Luxcinder.Content.Items.TreasureBags
 		public override Color? GetAlpha(Color lightColor) {
 			return Color.White;
 		}
-		public override void AddRecipes() {
-			CreateRecipe()
-				.Register();
+
 		}
 	}
-}

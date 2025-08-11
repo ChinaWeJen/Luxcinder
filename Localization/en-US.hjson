@@ -10,7 +10,7 @@ Mods: {
 			IceDomain.DisplayName: Ice Domain
 			HomingIceShard.DisplayName: Homing Ice Shard
 			GoddessDimLightAttack.DisplayName: Goddess Dim Light Attack
-			BlackIronSwordArrow.DisplayName: Black Iron Sword Arrow
+			ForgedSteelSwordArrow.DisplayName: Black Iron Sword Arrow
 			AlloyFire.DisplayName: Alloy Fire
 			AlloyBallProjectile.DisplayName: Alloy Ball Projectile
 			DeadStoneHeldProj.DisplayName: Dead Stone Held Proj
@@ -150,17 +150,17 @@ Mods: {
 				Tooltip: ""
 			}
 
-			BlackIronBody: {
+			ForgedSteelBody: {
 				DisplayName: Black Iron Body
 				Tooltip: ""
 			}
 
-			BlackIronHead: {
+			ForgedSteelHead: {
 				DisplayName: Black Iron Head
 				Tooltip: ""
 			}
 
-			BlackIronLegs: {
+			ForgedSteelLegs: {
 				DisplayName: Black Iron Legs
 				Tooltip: ""
 			}
@@ -170,37 +170,37 @@ Mods: {
 				Tooltip: ""
 			}
 
-			BlackIronAxe: {
+			ForgedSteelAxe: {
 				DisplayName: Black Iron Axe
 				Tooltip: ""
 			}
 
-			BlackIronBow: {
+			ForgedSteelBow: {
 				DisplayName: Black Iron Bow
 				Tooltip: ""
 			}
 
-			BlackIronBrick: {
+			ForgedSteelBrick: {
 				DisplayName: Black Iron Brick
 				Tooltip: ""
 			}
 
-			BlackIronIngot: {
+			ForgedSteelIngot: {
 				DisplayName: Black Iron Ingot
 				Tooltip: ""
 			}
 
-			BlackIronPickAxe: {
+			ForgedSteelPickAxe: {
 				DisplayName: Black Iron Pick Axe
 				Tooltip: ""
 			}
 
-			BlackIronShield: {
+			ForgedSteelShield: {
 				DisplayName: Black Iron Shield
 				Tooltip: ""
 			}
 
-			BlackIronSword: {
+			ForgedSteelSword: {
 				DisplayName: Black Iron Sword
 				Tooltip: ""
 			}
@@ -340,7 +340,7 @@ Mods: {
 				Tooltip: ""
 			}
 
-			GiantStoneBlastFurnace: {
+			StoneBlastFurnace: {
 				DisplayName: Giant Stone Blast Furnace
 				Tooltip: ""
 			}
@@ -454,6 +454,16 @@ Mods: {
 				DisplayName: U I Viewer
 				Tooltip: ""
 			}
+
+			ForgedSteelHammer: {
+				DisplayName: Forged Steel Hammer
+				Tooltip: ""
+			}
+
+			ForgedSteelAnvil: {
+				DisplayName: Forged Steel Anvil
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -473,7 +483,8 @@ Mods: {
 			AshPortal.MapEntry: Ash Portal
 			QuenchedTile.MapEntry: Quenched Tile
 			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-			BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
@@ -590,7 +601,7 @@ Mods: {
 			DisplayName: Ice Dagger
 		}
 
-		GiantStoneBlastFurnace: {
+		StoneBlastFurnace: {
 			Tooltip: ""
 			DisplayName: Giant Stone Blast Furnace
 		}
@@ -730,37 +741,37 @@ Mods: {
 			DisplayName: Decayedcrystal
 		}
 
-		BlackIronSword: {
+		ForgedSteelSword: {
 			Tooltip: ""
 			DisplayName: Black Iron Sword
 		}
 
-		BlackIronShield: {
+		ForgedSteelShield: {
 			Tooltip: ""
 			DisplayName: Black Iron Shield
 		}
 
-		BlackIronPickAxe: {
+		ForgedSteelPickAxe: {
 			Tooltip: ""
 			DisplayName: Black Iron Pick Axe
 		}
 
-		BlackIronIngot: {
+		ForgedSteelIngot: {
 			Tooltip: ""
 			DisplayName: Black Iron Ingot
 		}
 
-		BlackIronBrick: {
+		ForgedSteelBrick: {
 			Tooltip: ""
 			DisplayName: Black Iron Brick
 		}
 
-		BlackIronBow: {
+		ForgedSteelBow: {
 			Tooltip: ""
 			DisplayName: Black Iron Bow
 		}
 
-		BlackIronAxe: {
+		ForgedSteelAxe: {
 			Tooltip: ""
 			DisplayName: Black Iron Axe
 		}
@@ -770,17 +781,17 @@ Mods: {
 			DisplayName: Black Hammer
 		}
 
-		BlackIronLegs: {
+		ForgedSteelLegs: {
 			Tooltip: ""
 			DisplayName: Black Iron Legs
 		}
 
-		BlackIronHead: {
+		ForgedSteelHead: {
 			Tooltip: ""
 			DisplayName: Black Iron Head
 		}
 
-		BlackIronBody: {
+		ForgedSteelBody: {
 			Tooltip: ""
 			DisplayName: Black Iron Body
 		}
@@ -873,7 +884,7 @@ Mods: {
 		AshPortal.MapEntry: Ash Portal
 		QuenchedTile.MapEntry: Quenched Tile
 		QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-		BlackIronBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+		ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
 	}
 
 	DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class

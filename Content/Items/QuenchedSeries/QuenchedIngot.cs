@@ -1,5 +1,5 @@
 
-using Luxcinder.Content.Items.BlackSeries;
+using Luxcinder.Content.Items.ForgedSteelSeries;
 using Luxcinder.Content.Tiles.Building;
 using Terraria;
 using Terraria.ID;
@@ -47,18 +47,18 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             CreateRecipe(1) // 产出2个
                 .AddIngredient(ModContent.ItemType<Quenched>(), 1)
-                .AddIngredient(ModContent.ItemType<BlackIronIngot>(), 2)
+                .AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 2)
                 .AddIngredient(ItemID.DemoniteBar, 1) // 暗影锭
                 .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<GiantStoneBlastFurnace>()
+                .AddTile<StoneBlastFurnace>()
                 .Register();
 
             CreateRecipe(1) // 产出2个
                 .AddIngredient(ModContent.ItemType<Quenched>(), 1)
-                .AddIngredient(ModContent.ItemType<BlackIronIngot>(), 2)
+                .AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 2)
                 .AddIngredient(ItemID.CrimtaneBar, 1) // 血腥锭
                 .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<GiantStoneBlastFurnace>()
+                .AddTile<StoneBlastFurnace>()
                 .Register();
         }
 

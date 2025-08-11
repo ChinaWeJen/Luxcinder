@@ -54,7 +54,8 @@ namespace Luxcinder.Content.Items.StandardWeapons.LamentStorm.Projectiles
             }
         }
 
-		public override void Kill(int timeLeft)
+		[Obsolete]
+        public override void Kill(int timeLeft)
 		{
 			CreateFallingArrows(Projectile.damage, Projectile.owner);
 		}

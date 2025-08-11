@@ -3,9 +3,9 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-    public class BlackIronBrick : ModItem
+    public class ForgedSteelBrick : ModItem
     {
         public override void SetStaticDefaults()
         {
@@ -19,26 +19,23 @@ namespace Luxcinder.Content.Items.BlackSeries
             Item.maxStack = 999;
             Item.useTurn = true;
             Item.autoReuse = true;
+            Item.value = Item.sellPrice(0, 0, 5, 0);
             Item.useAnimation = 15;
             Item.useTime = 10;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.consumable = true;
-            Item.createTile = ModContent.TileType<Tiles.Block.BlackIronBrickFrameDiagram>();
+            Item.createTile = ModContent.TileType<Tiles.Block.ForgedSteelBrickFrameDiagram>();
         }
 
         public override void AddRecipes()
         {
-            // 原版合成：1个铁锭 → 10个黑铁砖
-            CreateRecipe(10)
-                .AddIngredient(ItemID.IronBar, 1)
-                .AddTile(TileID.Furnaces)
-                .Register();
-
             // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
             CreateRecipe(5)
-                .AddIngredient<BlackIronIngot>(2)
-                .AddTile<GiantStoneBlastFurnace>()
-                .Register();
+                .AddIngredient<ForgedSteelIngot>(2)
+            .AddTile<StoneBlastFurnace>()
+            .AddTile(TileID.Anvils)  
+            
+                         .Register();
         }
     }
 }

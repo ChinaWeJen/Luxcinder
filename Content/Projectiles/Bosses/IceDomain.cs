@@ -91,6 +91,7 @@ namespace Luxcinder.Content.Projectiles.Bosses
             return cornerDistanceSq <= radius * radius;
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 领域消失音效

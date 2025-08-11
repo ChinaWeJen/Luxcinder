@@ -4,9 +4,9 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-	public class BlackIronBow : ModItem
+	public class ForgedSteelBow : ModItem
 	{
 		public override void SetStaticDefaults()
 		{
@@ -27,7 +27,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
 			Item.shootSpeed = 12f;
 			Item.rare = ItemRarityID.LightRed;; // 匹配陨石阶段
-			Item.value = Item.buyPrice(0,0,36,0);
+            Item.value = Item.sellPrice(0, 0, 5, 0);
 			Item.DamageType = DamageClass.Ranged;
 			Item.noMelee = true;
 			Item.UseSound = SoundID.Item5;
@@ -36,8 +36,9 @@ namespace Luxcinder.Content.Items.BlackSeries
 		public override void AddRecipes()
 		{
 			CreateRecipe()
-				.AddIngredient(ModContent.ItemType<BlackIronIngot>(), 12)
-				.AddTile<GiantStoneBlastFurnace>()
+				.AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 12)
+				.AddTile<StoneBlastFurnace>()
+				.AddTile(TileID.Anvils)
 				.Register();
 		}
 
@@ -46,7 +47,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			// 将普通箭矢替换为黑铁剑刃的箭矢
 			if (type == ProjectileID.WoodenArrowFriendly)
 			{
-				type = ModContent.ProjectileType<BlackIronSwordArrow>();
+				type = ModContent.ProjectileType<ForgedSteelSwordArrow>();
 			}
 		}
 	}

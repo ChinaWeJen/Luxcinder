@@ -76,19 +76,19 @@ namespace Luxcinder.Content.Items.Accessory
         {
 
             CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<BlackSeries.BlackIronIngot>(), 10)
+                .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
                 .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
                 .AddIngredient(ModContent.ItemType<BOSSFallingObject.MeatminCeshell>(), 20)
                 .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<GiantStoneBlastFurnace>()
+                .AddTile<StoneBlastFurnace>()
                 .Register();
 
             CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<BlackSeries.BlackIronIngot>(), 10)
+                .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
                 .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
                 .AddIngredient(ModContent.ItemType<BOSSFallingObject.FleshSacrificeFang.Bloodfang>(), 20)
                 .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<GiantStoneBlastFurnace>()
+                .AddTile<StoneBlastFurnace>()
                 .Register();
         }
     }

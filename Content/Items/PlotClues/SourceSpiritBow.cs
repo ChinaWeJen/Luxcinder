@@ -117,7 +117,7 @@ namespace LuxCinder.Content.Items.PlotClues
         }
 
 		[Obsolete]
-		public override void OnKill(int timeLeft)
+        public override void OnKill(int timeLeft)
         {
             // 击中时的粒子效果
             for (int i = 0; i < 8; i++)

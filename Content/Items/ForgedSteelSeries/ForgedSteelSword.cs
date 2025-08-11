@@ -6,9 +6,9 @@ using Terraria.Audio;
 
 using System;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-    public class BlackIronSword : ModItem
+    public class ForgedSteelSword : ModItem
     {
         // 新常量定义
         private const float SmallDamageChance = 0.9f; // 调高15伤害概率
@@ -34,7 +34,7 @@ namespace Luxcinder.Content.Items.BlackSeries
             Item.useAnimation = 22;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.knockBack = 5f; // 中等击退
-            Item.value = Item.buyPrice(0,0,36,0);
+		 	Item.value = Item.sellPrice(0, 0, 12, 0);
             Item.rare = ItemRarityID.LightRed;
             Item.UseSound = SoundID.Item1;
             Item.autoReuse = true;
@@ -116,8 +116,8 @@ namespace Luxcinder.Content.Items.BlackSeries
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient<BlackIronIngot>(12) // 自定义材料：黑铁锭
-                .AddIngredient(ItemID.MeteoriteBar, 8) // 原版材料：陨铁锭
+                .AddIngredient<ForgedSteelIngot>(12) // 自定义材料：黑铁锭
+                .AddIngredient(ItemID.GoldBar  , 5) // 
                 .AddTile(TileID.Anvils) // 合成站：铁砧/铅砧
                 .Register();
         }

@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.Placement
 {
-    public class GiantStoneBlastFurnace : ModItem
+    public class StoneBlastFurnace : ModItem
     {
         public override void SetDefaults()
         {
@@ -18,7 +18,7 @@ namespace Luxcinder.Content.Items.Placement
             Item.useTime = 10;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.consumable = true;
-            Item.createTile = ModContent.TileType<Tiles.Building.GiantStoneBlastFurnace>();
+            Item.createTile = ModContent.TileType<Tiles.Building.StoneBlastFurnace>();
         }
 
         public override void AddRecipes()
@@ -27,8 +27,9 @@ namespace Luxcinder.Content.Items.Placement
             Recipe recipe = Recipe.Create(Type, 1);
 
             // 添加配方材料
-            recipe.AddIngredient(ItemID.StoneBlock, 50);
-            recipe.AddIngredient(ItemID.Torch, 10);
+            recipe.AddIngredient(ItemID.GrayBrick, 20);
+            recipe.AddIngredient(ItemID.Campfire, 1);
+            recipe.AddIngredient(ItemID.Wood, 25);
             recipe.AddTile(TileID.WorkBenches);
 
             // 注册配方

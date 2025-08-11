@@ -50,6 +50,7 @@ namespace Luxcinder.Content.Projectiles.Bosses
             }
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 破碎效果

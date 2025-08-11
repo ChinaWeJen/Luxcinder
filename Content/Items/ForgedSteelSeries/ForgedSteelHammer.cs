@@ -5,9 +5,9 @@ using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 using Luxcinder.Content.Tiles.Building;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-	public class BlackHammer : ModItem
+	public class ForgedSteelHammer : ModItem
 	{
 		public override void SetStaticDefaults()
 		{
@@ -26,7 +26,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAnimation = 20;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6.5f;  // 中等偏上击退
-			Item.value = Item.buyPrice(0,0,34,0);
+            Item.value = Item.sellPrice(0, 0, 5, 0);
 			Item.rare = ItemRarityID.LightRed;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
@@ -38,10 +38,23 @@ namespace Luxcinder.Content.Items.BlackSeries
 		public override void AddRecipes()
 		{
 			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<BlackIronIngot>(12); 
+			recipe.AddIngredient<ForgedSteelIngot>(12); 
 			recipe.AddIngredient(ItemID.Wood, 8); 
-			recipe.AddTile<GiantStoneBlastFurnace>()
+			recipe.AddTile<StoneBlastFurnace>()
+				.AddTile(TileID.Anvils)
 				.Register();
+		}
+
+		public override bool? UseItem(Player player)
+		{
+			// 30%概率触发猛然加速
+			if (Main.rand.NextFloat() < 0.3f)
+			{
+				Item.useTime = 10; // 挥舞速度减半
+				Item.useAnimation = 10;
+				player.AddBuff(BuffID.Mining, 60); // 临时加速效果（1秒）
+			}
+			return true;
 		}
 	}
 }

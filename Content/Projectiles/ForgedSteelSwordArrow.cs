@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Projectiles
 {
-	public class BlackIronSwordArrow : ModProjectile
+	public class ForgedSteelSwordArrow : ModProjectile
 	{
 		public override void SetDefaults()
 		{

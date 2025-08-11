@@ -37,7 +37,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
             CreateRecipe(5)
                 .AddIngredient<Quenched>(2)
-                .AddTile<GiantStoneBlastFurnace>()
+                .AddTile<StoneBlastFurnace>()
                 .Register();
         }
     }

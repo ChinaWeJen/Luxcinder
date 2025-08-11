@@ -17,17 +17,18 @@ namespace Luxcinder.Content.Projectiles
             Projectile.timeLeft = 180; // 3秒持续时间
             Projectile.ignoreWater = true;
             Projectile.tileCollide = true;
-            Projectile.light = 1f; // 发光效果
+            Projectile.light = 0.5f; // 柔和发光效果
+            Projectile.alpha = 128; // 半透明效果
             Projectile.velocity *= 2.5f; // 提高移动速度
         }
 
         public override void AI()
         {
             // 金色发光效果
-            Lighting.AddLight(Projectile.Center, 1f, 0.8f, 0f);
+            Lighting.AddLight(Projectile.Center, 0.8f, 0.6f, 0.2f); // 更柔和的金光
             
             // 产生金色粒子
-            if (Main.rand.NextBool(5))
+            if (Main.rand.NextBool(1)) // 增加粒子生成频率
             {
                 Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, 
                     DustID.GoldFlame, Projectile.velocity.X * 0.25f, Projectile.velocity.Y * 0.25f);

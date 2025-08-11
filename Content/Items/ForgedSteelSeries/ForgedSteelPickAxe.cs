@@ -5,9 +5,9 @@ using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 using Luxcinder.Content.Tiles.Building;
 
-namespace Luxcinder.Content.Items.BlackSeries
+namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-	public class BlackIronPickAxe : ModItem
+	public class ForgedSteelPickAxe : ModItem
 	{
 		public override void SetStaticDefaults()
 		{
@@ -25,7 +25,7 @@ namespace Luxcinder.Content.Items.BlackSeries
 			Item.useAnimation = 10;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
-			Item.value = Item.buyPrice(0,0,40,0);
+		 	Item.value = Item.sellPrice(0, 0, 5, 0);
 			Item.rare = ItemRarityID.LightRed;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
@@ -35,10 +35,11 @@ namespace Luxcinder.Content.Items.BlackSeries
 		public override void AddRecipes()
 		{
 			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<BlackIronIngot>(12)
+			recipe.AddIngredient<ForgedSteelIngot>(12)
 			.AddIngredient(ItemID.Wood, 8)// 添加木材作为辅助材料
-		.AddTile<GiantStoneBlastFurnace>()
-.Register();
+			.AddTile<StoneBlastFurnace>()
+			.AddTile(TileID.Anvils)
+			.Register();
 		}
 	}
 }

@@ -28,8 +28,7 @@ namespace Luxcinder.Content.Items.TreasureBags
 			Item.useTurn = true;
 			Item.useAnimation = 15;
 		}		public override void AddRecipes() {
-			CreateRecipe()
-				.Register();
+
 		}
 	}
 }

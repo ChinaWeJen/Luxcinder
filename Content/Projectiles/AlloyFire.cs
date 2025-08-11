@@ -41,7 +41,6 @@ namespace Luxcinder.Content.Projectiles
             }
         }
 
-        [System.Obsolete]
         public override void OnKill(int timeLeft)
         {
             // 消失时产生小爆炸
