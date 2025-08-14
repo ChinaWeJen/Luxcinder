@@ -11,7 +11,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
 {
     public class GoldenGuardsSpawnSystem : ModSystem
     {
-        private const int SpawnInterval = 25*60; // 生成间隔（帧，25秒）
+        private const int SpawnInterval = 1500; // 生成间隔（帧，25秒）
         private int spawnTimer;
 
         public override void PostUpdateWorld()

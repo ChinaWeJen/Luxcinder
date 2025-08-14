@@ -1,8 +1,91 @@
-前言
-在遥远的特洛伊星，光神赫利俄斯通过「极致神石」统治星系，将每个世界视为「信仰牧场」。当他发现泰拉瑞亚大陆的原住民对神祇毫无敬畏时，一脸不屑的表情仿佛他可以能随时灭绝泰拉大陆上的所有生物。
 
-而赫利俄斯而外推崇战争与胜利，带领神军巡视星系，宣称「光明之下，万物皆应臣服」。
+Luxcinder模组内有精美的主菜单主题样式哦
+There is an exquisite main menu theme style in the Luxcinder mod.
 
-但他发现泰拉大陆上有一个令他“着迷”的角色，那个角色甚至跨越了多个维度，将不死的能力发挥到了极致，贪婪让他衍生出了一个吞并那个角色力量的计划
+中文
 
-赫利俄斯与他的挚友曾在灵窟露台对饮星光酒，赫利俄斯望着泰拉大陆的星图笑道：「待我用圣火点亮那个野蛮世界，所有生物都不敢违抗圣光的秩序哈哈」
+欢迎点击“？”来查看模组的信息~
+
+目前，该模组处于开发初期。这是一款基于希腊神话剧情的模组。它需要与 Hero” 配合游玩。（敬请期待……）
+
+
+丰富的剧情模组​
+当深光传送门的紫青星云吞没最后一缕银绿光，特洛伊星的谎言与泰拉大陆的腐化，终于在星尘中交织成致命的罗网。而此刻，一种超越光明与黑暗的力量正从虚无中苏醒 —— 你，将以 “蚀痕之人” 的身份，重新定义宇宙的真实。​
+【故事核心】​
+旧神之乱的余烬未熄，三位命运交织的灵魂在星系间掀起暗涌：​
+
+赫利俄斯以 “极致圣杯” 的光芒掩盖背叛，却不知掌心神血早已与黑暗共鸣；​
+艾克托化为泰拉邪恶之地的腐化怪物，掌心残绿仍在追问 “为何守护终成背叛”；​
+希娅带着破碎的记忆穿越星宇，袖中蔷薇花种藏着劈开黑暗的执念。​
+
+而你，作为希娅从特洛伊星带来的 “修正者”，将手握能抹除存在痕迹的超凡武器，在光明与黑暗的废墟上，揭开 “虚无与真实” 的终极命题 —— 这不是选择立场，而是重新书写循环的规则。​
+
+【模组亮点：蚀痕之人的崛起】​
+全新职业机制：关于“余烬值”的真实与虚无的闭环​
+脱离传统光明 / 黑暗阵营，“蚀痕之人” 以三件核心物品构建独特战斗循环：​
+“引”（吸取）：中距离 45° 扇形范围抹除敌人存在，暗紫与粉红粒子束将敌方血量转化为 “余烬值”
+“匣”（存储）：随等级解锁不同容量的 “余烬值” 容器，从初始的普通武器到最终的强力神器，等级决定可释放的蚀痕之人的武器强度；​
+“流”（释放）：消耗存储的真实值发动未知撕裂伤害，既可化作贯穿战场的能量束，也能凝成短暂的虚无护盾 —— 伤害类型独立于泰拉已知体系，是破解 BOSS 免疫机制的关键。​
+
+余烬晶体系统：稀有选择塑造战斗风格​
+流程中散落的 “余烬晶体” 是力量的核心，分三种类型（全职业通用，每件武器初始仅可装载 1 枚）：​
+统治晶体：适合鲁莽突进的近战流；​
+生灵晶体：拉扯风筝必备；​
+永盛晶体：操作流玩家的极致选择。​
+晶体稀有度仅次于神器，收集过程贯穿主线支线
+
+叙事绑定的武器成长​，每件武器都是推进主线的重要存在
+
+最终站在赫利俄斯面前时，选择蚀痕之人的终极方式用异世界的武器摧毁他，还是保留这缕 “光明谎言” 以窥见宇宙循环的真相。​
+“他们说光从不说谎，但虚无从不说谎。”​
+当你的 “匣” 中存储满泰拉的余烬，会发现所谓光明与黑暗，不过是真实投下的两道影子 —— 而你，正握着提灯的手
+
+-蚀光余烬
+
+
+目前，该模组开发的交流群已在中国 QQ 群建立：646872537 
+
+-------------------------------------------------------
+
+English
+
+Welcome to click "?" to view the information of the mod~
+
+
+At present, this mod is in the initial stage of development. It is a mod with a plot based on Greek mythology. It needs to be played in conjunction with "Hero". (Stay tuned...)
+
+A Rich Plot Mod
+When the purple - cyan nebula of the Deep - Light Teleportation Gate engulfs the last wisp of silver - green light, the lies of Troy and the corruption of the Terra continent finally interweave into a deadly snare in the stardust. At this moment, a power beyond light and darkness is awakening from the void — you, as the "Scarred - by - Ember Person", will re - define the truth of the universe.
+
+【Story Core】
+The embers of the Old Gods' chaos have not yet been extinguished, and three souls whose fates are intertwined stir up an undercurrent among the galaxies:
+Helios conceals his betrayal with the light of the "Ultimate Grail", yet he doesn't know that the blood of the palm - controlling god has long resonated with darkness;
+Hector has transformed into a corrupted monster in the evil land of Terra, and the remaining green in his palm is still asking "why does protection eventually turn into betrayal";
+Thea travels through the universe with fragmented memories, and the rose seeds in her sleeve hide the obsession of splitting the darkness.
+And you, as the "Corrector" brought by Thea from Troy, will hold an extraordinary weapon that can erase the traces of existence. On the ruins of light and darkness, you will uncover the ultimate proposition of "nothingness and truth" — this is not about choosing a stance, but rewriting the rules of the cycle.
+
+【Mod Highlights: The Rise of the Scarred - by - Ember Person】
+New Class Mechanism: The Closed - loop of Truth and Nothingness Regarding "Ember Value"
+Breaking away from the traditional light/dark camps, the "Scarred - by - Ember Person" constructs a unique combat cycle with three core items:
+"Absorb" (suck): Erase the existence of enemies in a 45° fan - shaped area at medium range. Dark purple and pink particle beams convert the enemy's health into "Ember Value".
+"Container" (store): Unlock "Ember Value" containers of different capacities as the level increases. From the initial ordinary weapons to the final powerful artifacts, the level determines the weapon strength that the Scarred - by - Ember Person can release.
+"Release": Consume the stored truth value to launch an unknown tearing damage. It can either turn into an energy beam that penetrates the battlefield or condense into a short - lived void shield — the damage type is independent of the known Terra system and is the key to cracking the BOSS immunity mechanism.
+
+Ember Crystal System: Rare Choices Shape the Battle Style
+The "Ember Crystals" scattered throughout the process are the core of power, divided into three types (universal for all classes, and each weapon can initially only be loaded with 1 piece):
+Dominion Crystal: Suitable for the reckless melee charge style.
+Living Crystal: A must - have for kiting.
+Ever - Prosperous Crystal: The ultimate choice for players who prefer an operation - based style.
+The rarity of the crystals is second only to artifacts, and the collection process runs through the main and side quests.
+
+Narrative - bound Weapon Growth. Each weapon is an important existence for advancing the main plot.
+When finally standing in front of Helios, choose whether to use a weapon from another world to destroy him in the ultimate way of the Scarred - by - Ember Person, or preserve this "lie of light" to glimpse the truth of the cosmic cycle.
+"They say light never lies, but nothingness never lies."
+When your "container" is filled with the embers of Terra, you will find that the so - called light and darkness are just two shadows cast by the truth — and you are the one holding the lantern.
+
+- Ember of Eclipse
+
+At present, the communication group for the development of this mod has been established in the Chinese QQ group: 646872537.
+
+[quote=tModLoader Luxcinder]
+Developed By Eirna (Founder)[/quote]
