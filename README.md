@@ -68,6 +68,115 @@
 - 讨论区: [官方论坛](https://forums.terraria.org/)
 - Discord: [加入服务器](https://discord.gg/yourinvite)
 
+## 项目结构（开发者参考）
+
+Luxcinder/ (根目录)
+├── Assets/                                # 静态资源库
+│   ├── MenuSounds/                        # 菜单界面音效
+│   │   ├── MenuMusic/                     # 菜单背景音乐
+│   │   ├── MainMenuSwitching.ogg          # 主菜单切换音乐
+│   │   └── WindSound.ogg                  # 风声背景
+│   ├── Music/                             # 游戏内音乐
+│   │   ├── Boss/                          # BOSS战音乐
+│   │   │   ├── Blood/                     # 血系BOSS音乐
+│   │   │   ├── EndDemon/                  # 终结恶魔音乐
+│   │   │   ├── SGZY/                      # 自定义分类音乐
+│   │   │   └── TYSC/                      # 自定义分类音乐
+│   │   ├── GoddessDimLightBossMusic.ogg   # 神明微光boss背景音乐
+│   │   └── MainMenuBackgroundMusic.ogg    # 主菜单背景音乐
+│   ├── Sounds/                            # 游戏音效
+│   │   ├── Custom/                        # 自定义音效
+│   │   ├── GoldenGuardSounds/             # 黄金守卫音效
+│   │   ├── LightEclipseEyeSounds/         # 光蚀之眼音效
+│   │   └── WeaponSounds/                  # 武器音效
+│   │       └── BlackWeapons/              # 暗黑武器音效
+│   └── Textures/                          # 纹理资源
+│       └── Tiles/                         # 瓦片纹理
+│
+├── Common/                                # 通用基础模块
+├── Content/                               # 游戏核心内容
+│   ├── Buffs/                             # 状态效果
+│   ├── Dusts/                             # 粒子效果
+│   ├── Dynamic/                           # 动态生成资源
+│   ├── Effects/                           # 特效系统
+│   ├── Items/                             # 物品系统 (待实现)
+│   │   ├── BOSS_Booty/                    # Boss战斗AI
+│   │   │   ├── FleshSacrificeFang/        #
+│   │   │   ├── LightEclipseEyeItems/      #
+│   │   │   └── NightMare/                 #
+│   │   ├── CompoundAccessories/           # 
+│   │   ├── ForgedSteelSeries/             # 工具类型
+│   │   │   └── Armor/                     # 
+│   │   ├── GoldenGuardsItems/             # 黄金守卫物品
+│   │   ├── Mission/                       # 任务
+│   │   ├── Placement/                     #
+│   │   ├── QuenchedSeries/                # 
+│   │   └── Weapons/                       #
+│   │
+│   ├── Menu/                              # 菜单界面
+│   │   ├── Backgrounds/                   # 背景界面
+│   │   └── MainMenuUI/                    # 主菜单UI
+│   │
+│   ├── NPCs/                              # 非玩家角色
+│   │   ├── Bosses/                        # Boss逻辑
+│   │   │   ├── EndDemon/                  # 
+│   │   │   ├── FleshSacrificedFang/       # 
+│   │   │   ├── GoddessDimLight/           # 
+│   │   │   ├── LightEclipseEye/           # 
+│   │   │   ├── NightmareCorruption/       # 
+│   │   │   └── SolarChariot/              # 
+│   │   ├── Core/                          # 核心逻辑 
+│   │   │   └── BossBase/                  # 
+│   │   ├── GoldenGuards/                  #
+│   │   │   ├── GuardFolder/               #
+│   │   │   │   └── NPC_Death_Fragments/   # 
+│   │   │   ├── HolyRelicDomeFolder/       # 
+│   │   │   └── MechanicalFlyFolder/       # 
+│   │   └── Sylvia/                        #
+│   │       └── Localization/              # 
+│   │
+│   ├── Page/                              # ? 
+│   ├── Players/                           # 玩家扩展?
+│   ├── Projectiles/                       # 弹幕系统
+│   │   ├── Bosses/                        # 黄金守卫物品
+│   │   ├── LightEclipseEye/               # 任务
+│   │   └── SeaAttack/                     #
+│   │
+│   ├── Tiles/                             # 地形
+│   │   ├── Block/                         # 物块
+│   │   └── Building/                      # 建筑
+│   │
+│   ├── UI/                                # 界面
+│   └── World/                             # 世界生成
+│
+├── Core/                                  # 核心系统 
+│   └── World/                             # 
+│
+├── Extensions/                            # 功能扩展 (未展开)
+├── Functions/                             # 工具函数 (未展开)
+│   ├── MissionSystem/                     # 任务系统
+│   ├── NPCChat/                           # NPC对话
+│   ├── Skeleton2D/                        # 2D骨架
+│   └── UISystem/                          # UI系统
+│
+├── Localization/                          # 本地化文件
+├── Properties/                            # 项目属性
+├── Templates/                             # 项目模板文件
+├── .editorconfig                          # 编码规范配置
+├── .gitignore                             # Git忽略规则
+├── arch.md                                # 架构设计文档
+├── build.txt                              # 构建说明
+├── description.txt                        # 模组描述
+├── icon.png                               # 模组图标
+├── icon_workshop.png                      # 创意工坊图标
+├── Luxcinder.cs                           # 主入口文件
+├── Luxcinder.csproj                       # C#项目文件
+├── Luxcinder.sln                          # Visual Studio解决方案
+├── README.md                              # 项目说明文档
+├── RecipeSystem.cs                        # 合成系统逻辑
+├── Terraria_Armor_Details.md              # 护甲设计文档
+└── tmodproject.json                       # Terraria模组配置文件
+
 ---
 
 > © 2025 Luxcinder开发团队 | 保持更新，享受游戏！
