@@ -135,11 +135,11 @@ Luxcinder/ (根目录)
 │   │   └── Sylvia/                        #
 │   │       └── Localization/              # 
 │   │
-│   ├── Page/                              # ? 
-│   ├── Players/                           # 玩家扩展?
+│   ├── Page/                              # 
+│   ├── Players/                           # 玩家扩展
 │   ├── Projectiles/                       # 弹幕系统
-│   │   ├── Bosses/                        # 黄金守卫物品
-│   │   ├── LightEclipseEye/               # 任务
+│   │   ├── Bosses/                        # Boss弹幕
+│   │   ├── LightEclipseEye/               # 
 │   │   └── SeaAttack/                     #
 │   │
 │   ├── Tiles/                             # 地形
@@ -152,8 +152,8 @@ Luxcinder/ (根目录)
 ├── Core/                                  # 核心系统 
 │   └── World/                             # 
 │
-├── Extensions/                            # 功能扩展 (未展开)
-├── Functions/                             # 工具函数 (未展开)
+├── Extensions/                            # 功能扩展
+├── Functions/                             # 工具函数
 │   ├── MissionSystem/                     # 任务系统
 │   ├── NPCChat/                           # NPC对话
 │   ├── Skeleton2D/                        # 2D骨架
