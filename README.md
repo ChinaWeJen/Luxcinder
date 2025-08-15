@@ -69,7 +69,7 @@
 - Discord: [加入服务器](https://discord.gg/yourinvite)
 
 ## 项目结构（开发者参考）
-
+```markdown
 Luxcinder/ (根目录)
 ├── Assets/                                # 静态资源库
 │   ├── MenuSounds/                        # 菜单界面音效
@@ -176,6 +176,7 @@ Luxcinder/ (根目录)
 ├── RecipeSystem.cs                        # 合成系统逻辑
 ├── Terraria_Armor_Details.md              # 护甲设计文档
 └── tmodproject.json                       # Terraria模组配置文件
+```
 
 ---
 
