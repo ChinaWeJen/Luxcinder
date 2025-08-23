@@ -466,6 +466,11 @@ Mods: {
 				DisplayName: Forged Steel Anvil
 				Tooltip: ""
 			}
+
+			NightmarePickAxe: {
+				DisplayName: Nightmare Pick Axe
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {

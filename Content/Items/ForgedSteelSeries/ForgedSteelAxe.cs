@@ -33,8 +33,8 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
 			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
 			recipe.AddTile<StoneBlastFurnace>()
-				.AddTile(TileID.Anvils)
-								.Register();
+			.AddTile(TileID.Anvils)
+			.Register();
 		}
 	}
 }

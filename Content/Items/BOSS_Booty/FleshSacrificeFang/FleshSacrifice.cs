@@ -16,9 +16,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
         {
             Item.width = 24;
             Item.height = 24;
-            Item.maxStack = 9999;
-            Item.value = Item.sellPrice(0, 1, 0, 0);
-            Item.rare = 3;
+            Item.maxStack = 999;
+            Item.value = Item.sellPrice(0, 5, 0, 0);
+            Item.rare = ItemRarityID.Expert;
             Item.consumable = true;
             Item.expert = true;
         }
@@ -43,6 +43,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
             if (Main.rand.NextFloat() < 0.5f)
             {
                 player.QuickSpawnItem(source, ModContent.ItemType<Bloodfang>(), Main.rand.Next(15, 26));
+            }
+            if (Main.rand.NextFloat() < 0.2f)
+            {
+                player.QuickSpawnItem(source, ModContent.ItemType<BloodMangledBones>(), Main.rand.Next(1, 1));
             }
         }
     }

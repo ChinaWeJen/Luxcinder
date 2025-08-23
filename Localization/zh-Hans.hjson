@@ -466,6 +466,11 @@ Mods: {
 				DisplayName: 泽铁砧
 				Tooltip: ""
 			}
+
+			NightmarePickAxe: {
+				// DisplayName: Nightmare Pick Axe
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {

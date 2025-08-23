@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Terraria.Audio;
 
 using System;
+using Luxcinder.Content.Items.Placement;
 
 namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
@@ -116,9 +117,13 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient<ForgedSteelIngot>(12) // 自定义材料：黑铁锭
-                .AddIngredient(ItemID.GoldBar  , 5) // 
-                .AddTile(TileID.Anvils) // 合成站：铁砧/铅砧
+
+            .AddIngredient<ForgedSteelIngot>(12) // 自定义材料：黑铁锭
+            .AddIngredient(ItemID.GoldBar, 5) // 
+            .AddIngredient<ForgedSteelIngot>(15)
+
+		   	.AddTile(ModContent.TileType<Tiles.Building.StoneBlastFurnace>())
+			.AddTile(TileID.Anvils)
                 .Register();
         }
     }
