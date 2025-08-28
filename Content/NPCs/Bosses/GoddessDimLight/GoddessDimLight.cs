@@ -50,11 +50,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
             // 根据玩家位置翻转贴图，使Boss始终面向玩家
             if (player.Center.X > NPC.Center.X)
             {
-                NPC.spriteDirection = 1;
+                NPC.spriteDirection = -1;
             }
             else
             {
-                NPC.spriteDirection = -1;
+                NPC.spriteDirection = 1;
             }
 
             // 状态机控制
@@ -70,7 +70,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
 
                     for (int i = 0; i < 50; i++)
                     {
-                        Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.RedTorch, 0f, 0f, 100, default, 2f);
+                        Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.IceTorch, 0f, 0f, 100, default, 2f);
                         dust.velocity *= 3f;
                         dust.noGravity = true;
                     }
@@ -107,7 +107,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
                 // 增加随机偏移和惯性效果
                 Vector2 targetPos = new Vector2(
                     player.Center.X + Main.screenWidth / 6 - 30 + Main.rand.Next(-20, 20),
-                    player.Center.Y - Main.screenHeight / 6 + 30 + Main.rand.Next(-10, 10)
+                    player.Center.Y - Main.screenHeight / 6 * 1.15f + 30 + Main.rand.Next(-10, 10)
                 );
                 NPC.position += (targetPos - NPC.position) * 0.08f;
                 NPC.velocity = (targetPos - NPC.position) * 0.03f;
@@ -117,7 +117,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
                 // 增加随机偏移和惯性效果
                 Vector2 targetPos = new Vector2(
                     player.Center.X + Main.screenWidth / 6 - 30 + Main.rand.Next(-20, 20),
-                    player.Center.Y - Main.screenHeight / 6 + 30 + Main.rand.Next(-10, 10)
+                    player.Center.Y - Main.screenHeight / 6 * 1.15f + 30 + Main.rand.Next(-10, 10)
                 );
                 NPC.position += (targetPos - NPC.position) * 0.08f;
                 NPC.velocity = (targetPos - NPC.position) * 0.03f;
@@ -134,7 +134,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
         {
             // 更复杂的移动模式
             float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.05f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 10 * sinValue), player.Center.Y - Main.screenHeight / 10 + 45);
+            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 10 * sinValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + 45);
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 
@@ -153,7 +153,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
         {
             // 快速移动模式
             float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.08f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8f * cosValue), player.Center.Y - Main.screenHeight / 10 + 30);
+            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8f * cosValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + 30);
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 
@@ -177,7 +177,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
             // 狂暴模式 - 不可预测的移动
             float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.1f);
             float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.07f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8 * sinValue), player.Center.Y - Main.screenHeight / 10 + (60 * cosValue));
+            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8 * sinValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + (60 * cosValue));
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 

@@ -25,6 +25,7 @@ Mods: {
 			LamentStormHoldProjectile.DisplayName: 哀叹风暴持有弹
 			ArsonistArrow.DisplayName: 纵火者之箭
 			SourceSpiritArrow.DisplayName: 源灵之箭
+			// PA.DisplayName: P A
 		}
 
 		NPCs: {
@@ -62,6 +63,10 @@ Mods: {
 			}
 
 			// MechanicalFly.DisplayName: Mechanical Fly
+			// SolarChariotA.DisplayName: Solar Chariot A
+			// RadiantSunFrigateA.DisplayName: Radiant Sun Frigate A
+			// RadiantSunFrigateB.DisplayName: Radiant Sun Frigate B
+			// RadiantSunFrigateC.DisplayName: Radiant Sun Frigate C
 		}
 
 		Spy.DisplayName: 间谍
