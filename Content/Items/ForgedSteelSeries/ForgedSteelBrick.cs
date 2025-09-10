@@ -31,12 +31,14 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         public override void AddRecipes()
         {
             // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
-            CreateRecipe(5)
-                .AddIngredient<ForgedSteelIngot>(2)
-            .AddTile<StoneBlastFurnace>()
-            .AddTile(TileID.Anvils)  
+			Recipe recipe = CreateRecipe();
+			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
+			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
+			recipe.AddTile<StoneBlastFurnace>()
+			.AddTile(TileID.Anvils)
+			.Register();
             
-                         .Register();
+
         }
     }
 }

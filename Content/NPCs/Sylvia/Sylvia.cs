@@ -28,7 +28,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
         public override void SetStaticDefaults()
         {
-            Main.npcFrameCount[Type] = 19;
+            Main.npcFrameCount[Type] = 25;
         }
 
         private NPCChatControlFlow _flow;
@@ -55,6 +55,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
             NPC.noTileCollide = false;
             NPC.rarity = 1;
             NPC.value = Item.buyPrice(0, 5, 0, 0);
+                float scale = 0.5f; // 缩小50%
 
             BuildNPCChatContext();
         }
@@ -158,19 +159,32 @@ namespace Luxcinder.Content.NPCs.Sylvia
             return true;
         }
 
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            Texture2D texture = TextureAssets.Npc[Type].Value;
+            Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
+            float scale = 0.5f; // 全局缩小50%
+            
+            Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
+                NPC.frame, drawColor, NPC.rotation, 
+                drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+                
+            return true; // 保留默认绘制
+        }
+        
         public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             if (Main.LocalPlayer.talkNPC == NPC.whoAmI)
             {
                 Texture2D chatUI = ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Sylvia/DHK").Value;
+                float scale = 0.5f; // 同步缩小50%
                 Vector2 drawPos = new Vector2(
-                    Main.screenWidth / 2 - chatUI.Width / 2 - chatUI.Width,  // 向左移动1个贴图宽度
-                    Main.screenHeight - chatUI.Height - 50 - chatUI.Height * 11);  // 向上移动11个贴图高度
-                spriteBatch.Draw(chatUI, drawPos, Color.White);
+                    Main.screenWidth / 2 - (chatUI.Width * scale) / 2,
+                    Main.screenHeight - (chatUI.Height * scale) - 50);
 
                 string npcName = NPC.GivenOrTypeName;
                 Vector2 namePos = new Vector2(
-                    drawPos.X + chatUI.Width / 2 - FontAssets.MouseText.Value.MeasureString(npcName).X / 2,
+                    drawPos.X + (chatUI.Width * scale) / 2 - FontAssets.MouseText.Value.MeasureString(npcName).X / 2,
                     drawPos.Y + 20);
                 Utils.DrawBorderString(spriteBatch, npcName, namePos, Color.White);
 
@@ -195,22 +209,22 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 if (NPC.ai[1] == 1)  // 假设使用ai[1]作为投掷标志
                 {
                     NPC.frame.Y += frameHeight;
-                    if (NPC.frame.Y < 1 * frameHeight || NPC.frame.Y >= 5 * frameHeight)
+                    if (NPC.frame.Y < 1 * frameHeight || NPC.frame.Y >= 10 * frameHeight)
                         NPC.frame.Y = 1 * frameHeight;
                 }
                 // 掉落状态(帧5)
                 else if (NPC.velocity.Y != 0)
                 {
-                    NPC.frame.Y = 5 * frameHeight;
+                    NPC.frame.Y = 0 * frameHeight;
                 }
                 // 行走动画(帧6-18)
                 else if (NPC.velocity.X != 0)
                 {
                     NPC.frame.Y += frameHeight;
-                    if (NPC.frame.Y >= 19 * frameHeight)
-                        NPC.frame.Y = 6 * frameHeight;
-                    else if (NPC.frame.Y < 6 * frameHeight)
-                        NPC.frame.Y = 6 * frameHeight;
+                    if (NPC.frame.Y >= 24 * frameHeight)
+                        NPC.frame.Y = 11 * frameHeight;
+                    else if (NPC.frame.Y < 11 * frameHeight)
+                        NPC.frame.Y = 11 * frameHeight;
                 }
                 // 站立(帧0)
                 else

@@ -25,6 +25,7 @@ Mods: {
 			LamentStormHoldProjectile.DisplayName: Lament Storm Hold Projectile
 			ArsonistArrow.DisplayName: Arsonist Arrow
 			SourceSpiritArrow.DisplayName: Source Spirit Arrow
+			PA.DisplayName: P A
 		}
 
 		NPCs: {
@@ -62,6 +63,10 @@ Mods: {
 			}
 
 			MechanicalFly.DisplayName: Mechanical Fly
+			SolarChariotA.DisplayName: Solar Chariot A
+			RadiantSunFrigateA.DisplayName: Radiant Sun Frigate A
+			RadiantSunFrigateB.DisplayName: Radiant Sun Frigate B
+			RadiantSunFrigateC.DisplayName: Radiant Sun Frigate C
 		}
 
 		Spy.DisplayName: Spy
@@ -468,6 +473,11 @@ Mods: {
 
 			ForgedSteelAnvil: {
 				DisplayName: Forged Steel Anvil
+				Tooltip: ""
+			}
+
+			NightmarePickAxe: {
+				DisplayName: Nightmare Pick Axe
 				Tooltip: ""
 			}
 		}

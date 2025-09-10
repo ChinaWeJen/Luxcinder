@@ -28,18 +28,15 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
             NPC.boss = true; // 标记为BOSS
         }
 
+        private enum AIState
+        {
+            Phase1,
+            Phase2,
+            Phase3
+        }
+
         public override void AI()
         {
-            // 开局召唤3个小弟
-            if (NPC.localAI[0] == 0f)
-            {
-                NPC.localAI[0] = 1f;
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector2 spawnPos = NPC.Center + new Vector2((i - 1) * 200f, -50f);
-                    NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<RadiantSunFrigate>());
-                }
-            }
             // 获取玩家目标
             Player player = Main.player[NPC.target];
             if (NPC.target < 0 || NPC.target == 255 || player.dead || !player.active)
@@ -48,40 +45,149 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
                 player = Main.player[NPC.target];
             }
 
-            // 缓存屏幕高度
+            // 根据血量切换阶段
+            float lifeRatio = (float)NPC.life / NPC.lifeMax;
+            AIState currentState = lifeRatio > 0.5f ? AIState.Phase1 : (lifeRatio > 0.25f ? AIState.Phase2 : AIState.Phase3);
+
+            // 阶段逻辑
+            switch (currentState)
+            {
+                case AIState.Phase1:
+                    ExecutePhase1Behavior(player);
+                    break;
+                case AIState.Phase2:
+                    ExecutePhase2Behavior(player);
+                    break;
+                case AIState.Phase3:
+                    ExecutePhase3Behavior(player);
+                    break;
+            }
+        }
+
+        private void ExecutePhase1Behavior(Player player)
+        {
+            // 基础移动模式
             float cachedScreenHeight = Main.screenHeight;
             float screenEdgeOffset = 55f;
             Vector2 targetPosition = new Vector2(
                 player.Center.X,
-                player.position.Y - cachedScreenHeight/4 * 0.7f + screenEdgeOffset);
-            
-            // 减速40%的移动
-            float moveSpeed = 0.06f;
-            float acceleration = 0.03f;
+                player.position.Y - cachedScreenHeight / 4 * 0.7f + screenEdgeOffset);
+
+            float moveSpeed = 0.08f; // 移动速度提升
+            float acceleration = 0.05f; // 加速度提升
             Vector2 desiredVelocity = (targetPosition - NPC.Center) * moveSpeed;
             NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, acceleration);
-            
-            // 攻击音效
-            if (Main.rand.NextBool(200)) { // 频率减半
-                SoundEngine.PlaySound(SoundID.Item12 with { Volume = 0.8f }, NPC.Center);
-            }
-            
-            // 移动音效(基于速度)
-            if (Main.rand.NextBool(30) && NPC.velocity.Length() > 0.5f) {
-                SoundEngine.PlaySound(SoundID.Item24 with { 
-                    Volume = 0.5f + NPC.velocity.Length() * 0.01f,
-                    Pitch = -0.2f + NPC.velocity.Length() * 0.02f 
-                }, NPC.Center);
+
+            // 金色漩涡技能
+            if (Main.rand.NextBool(150))
+            {
+                SoundEngine.PlaySound(SoundID.Item12 with { Volume = 1.2f }, NPC.Center);
+                for (int i = 0; i < 6; i++)
+                {
+                    Vector2 spawnPos = NPC.Center + new Vector2(0, 200f).RotatedBy(MathHelper.TwoPi / 6 * i);
+                    Vector2 velocity = (NPC.Center - spawnPos).SafeNormalize(Vector2.Zero) * 5f;
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), spawnPos, velocity, 
+                        ProjectileID.VortexBeaterRocket, 35, 3f, Main.myPlayer);
+                }
             }
 
-            // 安全的攻击逻辑
-            if (Main.rand.NextBool(200) && player.active && !player.dead) {
-                Vector2 shootDirection = player.Center - NPC.Center;
-                if (shootDirection != Vector2.Zero) {
-                    shootDirection.Normalize();
+            // 弹幕风暴
+            if (Main.rand.NextBool(100))
+            {
+                SoundEngine.PlaySound(SoundID.Item12 with { Volume = 1.5f }, NPC.Center);
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector2 shootDirection = new Vector2(0, 8f).RotatedBy(MathHelper.TwoPi / 12 * i);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, 
-                        shootDirection * 10f, ProjectileID.Fireball, 30, 5f, Main.myPlayer);
+                        shootDirection, ProjectileID.GoldenShowerFriendly, 40, 4f, Main.myPlayer);
                 }
+            }
+
+            // 金属粒子效果（增强）
+            if (Main.rand.NextBool(5))
+            {
+                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame, 0f, 0f, 150, default, 3f);
+                dust.noGravity = true;
+            }
+
+            // 环境色调调整（金橙色）
+            Lighting.AddLight(NPC.Center, 1f, 0.6f, 0.1f);
+        }
+
+        private void ExecutePhase2Behavior(Player player)
+        {
+            // 更快的移动模式
+            float cachedScreenHeight = Main.screenHeight;
+            float screenEdgeOffset = 55f;
+            Vector2 targetPosition = new Vector2(
+                player.Center.X,
+                player.position.Y - cachedScreenHeight / 4 * 0.7f + screenEdgeOffset);
+
+            float moveSpeed = 0.08f;
+            float acceleration = 0.05f;
+            Vector2 desiredVelocity = (targetPosition - NPC.Center) * moveSpeed;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, acceleration);
+
+            // 召唤小怪
+            if (Main.rand.NextBool(300))
+            {
+                Vector2 spawnPos = NPC.Center + new Vector2(Main.rand.Next(-200, 200), -50f);
+                NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<RadiantSunFrigateA>());
+                NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<RadiantSunFrigateB>());
+                NPC.NewNPC(NPC.GetSource_FromAI(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<RadiantSunFrigateC>());
+            }
+
+            // 环形弹幕
+            if (Main.rand.NextBool(250))
+            {
+                SoundEngine.PlaySound(SoundID.Item12 with { Volume = 1f }, NPC.Center);
+                for (int i = 0; i < 8; i++)
+                {
+                    Vector2 shootDirection = new Vector2(0, 10f).RotatedBy(MathHelper.TwoPi / 8 * i);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center,
+                        shootDirection, ProjectileID.Fireball, 30, 5f, Main.myPlayer);
+                }
+            }
+
+            // 金属粒子效果
+            if (Main.rand.NextBool(8))
+            {
+                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame, 0f, 0f, 100, default, 2.5f);
+                dust.noGravity = true;
+            }
+        }
+
+        private void ExecutePhase3Behavior(Player player)
+        {
+            // 狂暴模式 - 高速移动
+            float cachedScreenHeight = Main.screenHeight;
+            float screenEdgeOffset = 55f;
+            Vector2 targetPosition = new Vector2(
+                player.Center.X,
+                player.position.Y - cachedScreenHeight / 4 * 0.7f + screenEdgeOffset);
+
+            float moveSpeed = 0.12f;
+            float acceleration = 0.08f;
+            Vector2 desiredVelocity = (targetPosition - NPC.Center) * moveSpeed;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, acceleration);
+
+            // 全屏弹幕
+            if (Main.rand.NextBool(150))
+            {
+                SoundEngine.PlaySound(SoundID.Item12 with { Volume = 1.2f }, NPC.Center);
+                for (int i = 0; i < 12; i++)
+                {
+                    Vector2 shootDirection = new Vector2(0, 15f).RotatedBy(MathHelper.TwoPi / 12 * i);
+                    Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center,
+                        shootDirection, ProjectileID.LaserMachinegunLaser, 50, 3f, Main.myPlayer);
+                }
+            }
+
+            // 金属粒子效果
+            if (Main.rand.NextBool(5))
+            {
+                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame, 0f, 0f, 100, default, 3f);
+                dust.noGravity = true;
             }
         }
     }

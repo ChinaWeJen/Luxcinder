@@ -1,3 +1,4 @@
+using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -352,14 +353,13 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             // 可以在这里添加Boss头像的特殊效果
         }
 
-        public override void OnKill()
-        {
-            // 死亡时掉落物品等
-        }
+
 
         public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
-            // 设置掉落物
+
+            Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<FleshSacrifice>(), 1);
+
         }
 
         public override void SetBestiary(BestiaryDatabase database, BestiaryEntry bestiaryEntry)
@@ -367,6 +367,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             bestiaryEntry.Info.AddRange(new IBestiaryInfoElement[] {
                 BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.TheCrimson,
                 new FlavorTextBestiaryInfoElement("血肉祭坛的守护者，吞噬了无数献祭者的生命精华。"),
+
+                
             });
         }
     }

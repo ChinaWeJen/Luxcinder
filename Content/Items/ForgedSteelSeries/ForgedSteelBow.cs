@@ -35,11 +35,12 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 
 		public override void AddRecipes()
 		{
-			CreateRecipe()
-				.AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 12)
-				.AddTile<StoneBlastFurnace>()
-				.AddTile(TileID.Anvils)
-				.Register();
+			Recipe recipe = CreateRecipe();
+			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
+			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
+			recipe.AddTile<StoneBlastFurnace>()
+			.AddTile(TileID.Anvils)
+			.Register();
 		}
 
 		public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)

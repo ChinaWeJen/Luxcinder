@@ -6,7 +6,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
 {
-    public class RadiantSunFrigate : ModNPC
+    public class RadiantSunFrigateA : ModNPC
     {
         public override void SetStaticDefaults()
         {

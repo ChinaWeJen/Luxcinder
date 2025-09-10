@@ -152,7 +152,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             // 掉落物品
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<NightmareEssence>(), 10);
+                Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<Nightmare>(), 1);
             }
         }
     }
