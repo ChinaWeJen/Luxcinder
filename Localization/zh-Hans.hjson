@@ -160,17 +160,17 @@ Mods: {
 
 			ForgedSteelBody: {
 				DisplayName: 泽铁护甲
-				Tooltip: ""
+				Tooltip: 适合皇家骑士的战铠！
 			}
 
 			ForgedSteelHead: {
 				DisplayName: 泽铁头盔
-				Tooltip: ""
+				Tooltip: 适合皇家骑士的战盔！
 			}
 
 			ForgedSteelLegs: {
 				DisplayName: 泽铁护腿
-				Tooltip: ""
+				Tooltip: 适合皇家骑士的护腿！
 			}
 
 			BlackHammer: {
@@ -185,7 +185,7 @@ Mods: {
 
 			ForgedSteelBow: {
 				DisplayName: 泽铁弓
-				Tooltip: ""
+				Tooltip: 将普通箭矢替换为黑铁剑刃的箭矢
 			}
 
 			ForgedSteelBrick: {
@@ -205,12 +205,16 @@ Mods: {
 
 			ForgedSteelShield: {
 				DisplayName: 泽铁盾
-				Tooltip: ""
+				Tooltip:
+					'''
+					额外增加3点防御力
+					每20秒抵挡30%伤害
+					'''
 			}
 
 			ForgedSteelSword: {
 				DisplayName: 泽铁剑
-				Tooltip: ""
+				Tooltip: 攻击时有概率造成高额伤害
 			}
 
 			Decayedcrystal: {
@@ -390,12 +394,12 @@ Mods: {
 
 			AlloyRipper: {
 				DisplayName: 合金撕裂者
-				Tooltip: ""
+				Tooltip: 使用时最大生命值增加100
 			}
 
 			Arsonist: {
 				DisplayName: 纵火者
-				Tooltip: ""
+				Tooltip: 将箭矢转换为烈火爆炸箭
 			}
 
 			QuencheBrick: {

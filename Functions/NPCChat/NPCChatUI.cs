@@ -40,13 +40,13 @@ namespace Luxcinder.Functions.NPCChat
 		private LuxUIFramedImage _nextStepButton;
 		private LuxUIText _mainTextUI;
 		private LuxUIVertialAlign _optionsHanger;
-		private LuxUIHorizontalSplit _nextStepBar;
+
 		private LuxUIText _npcNameUI;
 		private LuxUIImage _npcBarImage;
 		private LuxUIImage _npcIconImage;
 
-		private Asset<Texture2D> _texture_月亮;
-		private Asset<Texture2D> _texture_宝石;
+		private Asset<Texture2D> _texture_Moon;
+		private Asset<Texture2D> _texture_Gem;
 		private Asset<Texture2D> _texture_下一步;
 		private Asset<Texture2D> _texture_下一步_Hover;
 		private SoundStyle _sound_打字声;
@@ -125,15 +125,12 @@ namespace Luxcinder.Functions.NPCChat
 			luxUIVertialAlign.AddChild(_optionsHanger);
 
 
-			var anchor = new LuxUIAnchor(_nextStepButton, Vector2.One * 0.5f, Vector2.One * 0.5f);
-			_nextStepBar = new LuxUIHorizontalSplit(0.8f, null, anchor);
-			_nextStepBar.Height.Set(35, 0);
-			_nextStepBar.Width.Set(0, 1);
-
-			luxUIVertialAlign.AddChild(_nextStepBar);
+			_backgroundPanel.AddChild(_nextStepButton);
+			_nextStepButton.Left.Set(-16, 1f);
+			_nextStepButton.Top.Set(-16, 1f);
 
 			_npcNameUI = new LuxUIText("");
-			_npcBarImage = new LuxUIImage(_texture_月亮);
+			_npcBarImage = new LuxUIImage(_texture_Moon);
 			_npcIconImage = new LuxUIImage(_texture_下一步);
 			_npcIconImage.AllowResizingDimensions = false;
 			_npcIconImage.Width.Set(80, 0);
@@ -167,8 +164,8 @@ namespace Luxcinder.Functions.NPCChat
 		private void InitializeResources()
         {
             string relativePath = AssetExtensions.GetModRelativePathFull<NPCChatUI>();
-			_texture_月亮 = ModContent.Request<Texture2D>($"{relativePath}/Images/月亮");
-            _texture_宝石 = ModContent.Request<Texture2D>($"{relativePath}/Images/宝石");
+			_texture_Moon = ModContent.Request<Texture2D>($"{relativePath}/Images/Moon");
+            _texture_Gem = ModContent.Request<Texture2D>($"{relativePath}/Images/Gem");
             _texture_下一步 = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
             _texture_下一步_Hover = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep_Hover");
             _sound_打字声 = new SoundStyle($"{relativePath}/Sounds/对话音效")
@@ -231,14 +228,6 @@ namespace Luxcinder.Functions.NPCChat
 				_npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
 				bool canShowNextStep = IsReady && _options.Count == 0;
-				if (canShowNextStep)
-				{
-					_nextStepBar.Height.Set(35, 0);
-				}
-				else
-				{
-					_nextStepBar.Height.Set(0, 0);
-				}
 				_nextStepButton.Visible = canShowNextStep;
 				_optionsHanger.SetVisibleRecursive(IsReady);
 				_nextStepButton.IgnoresMouseInteraction = !(canShowNextStep);
@@ -321,7 +310,7 @@ namespace Luxcinder.Functions.NPCChat
             int index = 0;
             foreach (var option in _options)
             {
-                var uiIcon = new LuxUIImage(_texture_宝石);
+                var uiIcon = new LuxUIImage(_texture_Gem);
                 var uiText = new LuxUIText(option);
 				uiText.GfxOffset = new Vector2(0, 4f);
 				uiText.TextLayout = TextLayout.Inline;
