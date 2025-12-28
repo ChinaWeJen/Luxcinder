@@ -159,17 +159,17 @@ Mods: {
 
 			ForgedSteelBody: {
 				DisplayName: Black Iron Body
-				Tooltip: "Armor for royal knights!"
+				Tooltip: Armor for royal knights!
 			}
 
 			ForgedSteelHead: {
 				DisplayName: Black Iron Head
-				Tooltip: "Helmet for royal knights!"
+				Tooltip: Helmet for royal knights!
 			}
 
 			ForgedSteelLegs: {
 				DisplayName: Black Iron Legs
-				Tooltip: "Leg guards for royal knights!"
+				Tooltip: Leg guards for royal knights!
 			}
 
 			BlackHammer: {
@@ -184,7 +184,7 @@ Mods: {
 
 			ForgedSteelBow: {
 				DisplayName: Black Iron Bow
-				Tooltip: "Replace ordinary arrows with black iron arrows"
+				Tooltip: Replace ordinary arrows with black iron arrows
 			}
 
 			ForgedSteelBrick: {
@@ -205,7 +205,7 @@ Mods: {
 			ForgedSteelShield: {
 				DisplayName: Black Iron Shield
 				Tooltip:
-				    '''
+					'''
 					Add 3 additional defense points
 					Resist 30% damage every 20 seconds
 					'''
@@ -213,7 +213,7 @@ Mods: {
 
 			ForgedSteelSword: {
 				DisplayName: Black Iron Sword
-				Tooltip: "There is a probability that an attack will cause a large amount of damage"
+				Tooltip: There is a probability that an attack will cause a large amount of damage
 			}
 
 			Decayedcrystal: {
@@ -393,12 +393,12 @@ Mods: {
 
 			AlloyRipper: {
 				DisplayName: Alloy Ripper
-				Tooltip: "Increase maximum health by 100 when in use"
+				Tooltip: Increase maximum health by 100 when in use
 			}
 
 			Arsonist: {
 				DisplayName: Arsonist
-				Tooltip: "Replace ordinary arrows with fierce rockets"
+				Tooltip: Replace ordinary arrows with fierce rockets
 			}
 
 			QuencheBrick: {
