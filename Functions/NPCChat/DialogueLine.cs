@@ -1,0 +1,132 @@
+using System;
+using System.Collections.Generic;
+
+namespace Luxcinder.Functions.NPCChat
+{
+    /// <summary>
+    /// 对话行类，表示一句对话
+    /// </summary>
+    public class DialogueLine
+    {
+        /// <summary>
+        /// 可选标识，用于跳转
+        /// </summary>
+        public string Id { get; set; }
+
+        /// <summary>
+        /// 对话文本（支持动态）
+        /// </summary>
+        public Func<string> Text { get; private set; }
+
+        /// <summary>
+        /// 头像路径
+        /// </summary>
+        public string AvatarPath { get; set; }
+
+        /// <summary>
+        /// 可选项列表（为空则显示"下一步"按钮）
+        /// </summary>
+        public List<Func<string>> Options { get; private set; } = new List<Func<string>>();
+
+        /// <summary>
+        /// 下一句对话（链式构建时自动设置）
+        /// </summary>
+        public DialogueLine NextLine { get; set; }
+
+        /// <summary>
+        /// 显示时触发
+        /// </summary>
+        public Action OnShow { get; set; }
+
+        /// <summary>
+        /// 选项选择回调（参数为选项索引）
+        /// </summary>
+        public Action<int> OnOptionSelected { get; set; }
+
+        /// <summary>
+        /// 完成时触发（点击下一步或选择选项后，进入下一句之前）
+        /// </summary>
+        public Action OnComplete { get; set; }
+
+        // 内部：记录链式构建的最后一个节点
+        private DialogueLine _chainTail;
+
+        public DialogueLine(Func<string> text, string avatarPath = null)
+        {
+            Text = text;
+            AvatarPath = avatarPath;
+            _chainTail = this;
+        }
+
+        /// <summary>
+        /// 链式添加下一句对话
+        /// </summary>
+        public DialogueLine Say(Func<string> text, string avatarPath = null)
+        {
+            var next = new DialogueLine(text, avatarPath ?? AvatarPath);
+            _chainTail.NextLine = next;
+            next._chainTail = next;
+            _chainTail = next;
+            return this; // 返回头节点，保持链式调用
+        }
+
+        /// <summary>
+        /// 为当前链尾添加选项
+        /// </summary>
+        public DialogueLine WithOptions(params Func<string>[] options)
+        {
+            _chainTail.Options = new List<Func<string>>(options);
+            return this;
+        }
+
+        /// <summary>
+        /// 为当前链尾设置选项回调
+        /// </summary>
+        public DialogueLine OnSelect(Action<int> callback)
+        {
+            _chainTail.OnOptionSelected = callback;
+            return this;
+        }
+
+        /// <summary>
+        /// 为当前链尾设置完成回调
+        /// </summary>
+        public DialogueLine OnEnd(Action callback)
+        {
+            _chainTail.OnComplete = callback;
+            return this;
+        }
+
+        /// <summary>
+        /// 为当前链尾设置显示回调
+        /// </summary>
+        public DialogueLine OnEnter(Action callback)
+        {
+            _chainTail.OnShow = callback;
+            return this;
+        }
+
+        /// <summary>
+        /// 设置标识
+        /// </summary>
+        public DialogueLine WithId(string id)
+        {
+            _chainTail.Id = id;
+            return this;
+        }
+
+        /// <summary>
+        /// 设置链尾的下一个节点（用于跳转场景）
+        /// </summary>
+        public DialogueLine Then(DialogueLine next)
+        {
+            _chainTail.NextLine = next;
+            return this;
+        }
+
+        /// <summary>
+        /// 获取链尾节点
+        /// </summary>
+        public DialogueLine GetTail() => _chainTail;
+    }
+}

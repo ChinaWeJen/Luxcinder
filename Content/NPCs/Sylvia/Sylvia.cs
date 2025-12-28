@@ -1,13 +1,5 @@
 using System;
-using System.Collections.Generic;
-using Humanizer;
-using Luxcinder.Content.Items.Mission.One;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Nodes;
-using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -23,22 +15,6 @@ namespace Luxcinder.Content.NPCs.Sylvia
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[Type] = 25;
-        }
-
-        private NPCChatControlFlow _flow;
-
-        public NPCChatControlFlow Flow
-        {
-            get
-            {
-                if (_flow == null) RefreshDialogue();
-                return _flow;
-            }
-        }
-
-        public void RefreshDialogue()
-        {
-            _flow = SylviaDialogue.BuildFlow(Mod);
         }
 
         public override void SetDefaults()
@@ -67,17 +43,25 @@ namespace Luxcinder.Content.NPCs.Sylvia
             return true;
         }
 
+        public override string GetChat()
+        {
+            // 构建并启动对话
+            var dialogue = SylviaDialogue.BuildDialogue(Mod);
+            NPCChatAPI.Start(NPC, dialogue);
+            return " "; // 返回非空字符串以触发对话框
+        }
+
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
             Texture2D texture = TextureAssets.Npc[Type].Value;
             Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
-            float scale = 0.5f; // 全局缩小50%
+            float scale = 0.5f;
             
             Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
                 NPC.frame, drawColor, NPC.rotation, 
                 drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
                 
-            return true; // 保留默认绘制
+            return true;
         }
 
         public override void FindFrame(int frameHeight)
@@ -87,19 +71,16 @@ namespace Luxcinder.Content.NPCs.Sylvia
             {
                 NPC.frameCounter = 0.0;
 
-                // 投掷动作检测(帧1-4)
-                if (NPC.ai[1] == 1)  // 假设使用ai[1]作为投掷标志
+                if (NPC.ai[1] == 1)
                 {
                     NPC.frame.Y += frameHeight;
                     if (NPC.frame.Y < 1 * frameHeight || NPC.frame.Y >= 10 * frameHeight)
                         NPC.frame.Y = 1 * frameHeight;
                 }
-                // 掉落状态(帧5)
                 else if (NPC.velocity.Y != 0)
                 {
                     NPC.frame.Y = 0 * frameHeight;
                 }
-                // 行走动画(帧6-18)
                 else if (NPC.velocity.X != 0)
                 {
                     NPC.frame.Y += frameHeight;
@@ -108,7 +89,6 @@ namespace Luxcinder.Content.NPCs.Sylvia
                     else if (NPC.frame.Y < 11 * frameHeight)
                         NPC.frame.Y = 11 * frameHeight;
                 }
-                // 站立(帧0)
                 else
                 {
                     NPC.frame.Y = 0;

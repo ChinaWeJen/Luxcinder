@@ -3,18 +3,19 @@ using System.Collections.Generic;
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Items.Placement;
-using Luxcinder.Content.Tiles.Building;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Nodes;
 using Luxcinder.Functions.UISystem;
 using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Sylvia
 {
+    /// <summary>
+    /// Sylvia NPC 对话逻辑
+    /// </summary>
     public static class SylviaDialogue
     {
         private const string NPCInternalName = Sylvia.NPCInternalName;
@@ -24,424 +25,312 @@ namespace Luxcinder.Content.NPCs.Sylvia
         private const string M_SHIMMER = "Sylvia_Shimmer";
         private const string AvatarPath = "Luxcinder/Content/NPCs/Sylvia/SylviaPortrait";
 
-        public static NPCChatControlFlow BuildFlow(Mod mod)
+        private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
+
+        /// <summary>
+        /// 根据任务状态构建对话
+        /// </summary>
+        public static DialogueLine BuildDialogue(Mod mod)
         {
-            var flow = new NPCChatControlFlow();
             var player = Main.LocalPlayer;
             var missionPlayer = player.GetModPlayer<MissionPlayer>();
 
-            NPCChatNode startNode = null;
-
-            // Check Mission 1
+            // Phase 1: 初次见面
             if (!missionPlayer.IsMissionAccepted(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
             {
-                startNode = BuildPhase1(mod);
+                return BuildPhase1(mod);
             }
-            else if (missionPlayer.IsMissionCanComplete(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
+            // Phase 2: 收集书籍后
+            if (missionPlayer.IsMissionCanComplete(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
             {
-                // Completion of Mission 1 -> Trigger Phase 2
-                startNode = BuildPhase2(mod);
+                return BuildPhase2(mod);
             }
-            else if (missionPlayer.IsMissionCompleted(M_HELP) && !missionPlayer.IsMissionAccepted(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
+            if (missionPlayer.IsMissionCompleted(M_HELP) && !missionPlayer.IsMissionAccepted(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
             {
-                startNode = BuildPhase2(mod);
+                return BuildPhase2(mod);
             }
-            else if (missionPlayer.IsMissionCanComplete(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
+            // Phase 3: 建塔后
+            if (missionPlayer.IsMissionCanComplete(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
             {
-                // Completion of Mission 2 -> Trigger Phase 3
-                startNode = BuildPhase3(mod);
+                return BuildPhase3(mod);
             }
-            else if (missionPlayer.IsMissionCompleted(M_TOWER) && !missionPlayer.IsMissionAccepted(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
+            if (missionPlayer.IsMissionCompleted(M_TOWER) && !missionPlayer.IsMissionAccepted(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
             {
-                 // Phase 3 Fallback
-                 startNode = BuildPhase3(mod);
+                return BuildPhase3(mod);
             }
-            else if (missionPlayer.IsMissionCanComplete(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
+            // Phase 4: Boss 击败后
+            if (missionPlayer.IsMissionCanComplete(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
             {
-                // Completion of Mission 3 (Boss Down) -> Trigger Phase 4
-                startNode = BuildPhase4(mod);
+                return BuildPhase4(mod);
             }
-            else if (missionPlayer.IsMissionCompleted(M_CHASE) && !missionPlayer.IsMissionAccepted(M_SHIMMER) && !missionPlayer.IsMissionCompleted(M_SHIMMER))
+            if (missionPlayer.IsMissionCompleted(M_CHASE) && !missionPlayer.IsMissionAccepted(M_SHIMMER) && !missionPlayer.IsMissionCompleted(M_SHIMMER))
             {
-                // Phase 4 Fallback
-                startNode = BuildPhase4(mod);
+                return BuildPhase4(mod);
             }
-            else if (missionPlayer.IsMissionAccepted(M_SHIMMER) && !IsPendantReturned(player))
+            // Phase 5: 归还吊坠
+            if (missionPlayer.IsMissionAccepted(M_SHIMMER) && player.HasItem(ModContent.ItemType<Lostancientpendant>()))
             {
-                startNode = BuildPhase5(mod); 
+                return BuildPhase5(mod);
             }
-            else
-            {
-                // Idle or In-Progress Dialouge
-                if (missionPlayer.IsMissionAccepted(M_HELP)) startNode = BuildIdle(mod, "Phase1.Repeat");
-                else if (missionPlayer.IsMissionAccepted(M_TOWER)) startNode = BuildIdle(mod, "Phase2.Repeat");
-                else if (missionPlayer.IsMissionAccepted(M_SHIMMER)) startNode = BuildIdle(mod, "Phase5.Repeat");
-                else startNode = BuildIdle(mod);
-            }
+            // 任务进行中对话
+            if (missionPlayer.IsMissionAccepted(M_HELP)) return BuildIdle(mod, "Phase1.Repeat");
+            if (missionPlayer.IsMissionAccepted(M_TOWER)) return BuildIdle(mod, "Phase2.Repeat");
+            if (missionPlayer.IsMissionAccepted(M_SHIMMER)) return BuildIdle(mod, "Phase5.Repeat");
 
-            flow.Start(startNode);
-            return flow;
+            return BuildIdle(mod);
         }
 
-        // Custom flag for Phase 5 completion
-        private static bool IsPendantReturned(Player player)
+        // --- Phase 1: 初次见面 ---
+        private static DialogueLine BuildPhase1(Mod mod)
         {
-             return !player.HasItem(ModContent.ItemType<Lostancientpendant>());
+            // 问答选项共用的 hub
+            DialogueLine questionHub = null;
+            var askedQuestions = new HashSet<int>();
+
+            var ansA = new DialogueLine(() => L(mod, "Phase1.AnswerA"), AvatarPath)
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+            var ansB = new DialogueLine(() => L(mod, "Phase1.AnswerB"), AvatarPath)
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+            var ansC = new DialogueLine(() => L(mod, "Phase1.AnswerC"), AvatarPath)
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+
+            // 后续对话
+            var afterQuestions = new DialogueLine(() => L(mod, "Phase1.Line7"), AvatarPath)
+                .Say(() => L(mod, "Phase1.Line8"))
+                .Say(() => L(mod, "Phase1.Player_NotSavage2"))
+                .Say(() => L(mod, "Phase1.Line9"))
+                .Say(() => L(mod, "Phase1.Line10"))
+                .Say(() => L(mod, "Phase1.Line11"))
+                .OnEnd(() => {
+                    AcceptMission1(mod);
+                    NPCChatAPI.Close();
+                });
+
+            // 问题 hub - 动态生成选项
+            questionHub = new DialogueLine(() => L(mod, "Phase1.Line6"), AvatarPath)
+                .OnEnter(() => {
+                    // 每次进入时检查是否全部问完
+                    if (askedQuestions.Count >= 3)
+                    {
+                        NPCChatAPI.JumpTo(afterQuestions);
+                    }
+                })
+                .WithOptions(
+                    () => askedQuestions.Contains(0) ? null : L(mod, "Phase1.OptionA"),
+                    () => askedQuestions.Contains(1) ? null : L(mod, "Phase1.OptionB"),
+                    () => askedQuestions.Contains(2) ? null : L(mod, "Phase1.OptionC")
+                )
+                .OnSelect(idx => {
+                    askedQuestions.Add(idx);
+                    var answers = new[] { ansA, ansB, ansC };
+                    NPCChatAPI.JumpTo(answers[idx]);
+                });
+
+            return new DialogueLine(() => L(mod, "Phase1.Line1"), AvatarPath)
+                .Say(() => L(mod, "Phase1.Line2"))
+                .Say(() => L(mod, "Phase1.Line3"))
+                .Say(() => L(mod, "Phase1.Player_NotSavage"))
+                .Say(() => L(mod, "Phase1.Line4"))
+                .Say(() => L(mod, "Phase1.Player_WhoAreYou"))
+                .Say(() => L(mod, "Phase1.Line5"))
+                .Say(() => L(mod, "Phase1.Player_Amnesia"))
+                .Then(questionHub);
         }
 
-        private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
-
-        // --- Phase 1: First Met ---
-        private static NPCChatNode BuildPhase1(Mod mod)
+        // --- Phase 2: 收集书籍后 ---
+        private static DialogueLine BuildPhase2(Mod mod)
         {
-            var n1 = new PlainText(() => L(mod, "Phase1.Line1"), AvatarPath);
-            var n2 = new PlainText(() => L(mod, "Phase1.Line2"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase1.Line3"), AvatarPath);
-            
-            var n_NotSavage = new PlainText(() => L(mod, "Phase1.Player_NotSavage"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase1.Line4"), AvatarPath);
-            var n_WhoAreYou = new PlainText(() => L(mod, "Phase1.Player_WhoAreYou"), AvatarPath);
-            var n5 = new PlainText(() => L(mod, "Phase1.Line5"), AvatarPath);
-            var n_Amnesia = new PlainText(() => L(mod, "Phase1.Player_Amnesia"), AvatarPath);
-            var n6 = new PlainText(() => L(mod, "Phase1.Line6"), AvatarPath);
-
-            // Questions A, B, C
-            var n_AnsA = new PlainText(() => L(mod, "Phase1.AnswerA"), AvatarPath);
-            var n_AnsB = new PlainText(() => L(mod, "Phase1.AnswerB"), AvatarPath);
-            var n_AnsC = new PlainText(() => L(mod, "Phase1.AnswerC"), AvatarPath);
-
-            var n_Questions = new ExhaustiveOptionsNode(() => L(mod, "Phase1.Line6"), new List<(Func<string>, NPCChatNode)> {
-                (() => L(mod, "Phase1.OptionA"), n_AnsA),
-                (() => L(mod, "Phase1.OptionB"), n_AnsB),
-                (() => L(mod, "Phase1.OptionC"), n_AnsC),
-            }, AvatarPath);
-            
-            var n7 = new PlainText(() => L(mod, "Phase1.Line7"), AvatarPath);
-            var n8 = new PlainText(() => L(mod, "Phase1.Line8"), AvatarPath);
-            var n_NotSavage2 = new PlainText(() => L(mod, "Phase1.Player_NotSavage2"), AvatarPath);
-            var n9 = new PlainText(() => L(mod, "Phase1.Line9"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase1.Line10"), AvatarPath);
-            var n11 = new PlainText(() => L(mod, "Phase1.Line11"), AvatarPath);
-            
-            n1.Next = n2;
-            n2.Next = n3;
-            n3.Next = n_NotSavage;
-            n_NotSavage.Next = n4;
-            n4.Next = n_WhoAreYou;
-            n_WhoAreYou.Next = n5;
-            n5.Next = n_Amnesia;
-            n_Amnesia.Next = n6;
-            n6.Next = n_Questions;
-            n_Questions.Next = n7;
-            n7.Next = n8;
-            n8.Next = n_NotSavage2;
-            n_NotSavage2.Next = n9;
-            n9.Next = n10;
-            n10.Next = n11; 
-            n11.Next = null;
-            
-            n10.OnUserChooseOption += (idx) => {
-                AcceptMission1(mod);
-                Main.npcChatText = ""; // 关闭对话
-            };
-
-            return n1;
+            return new DialogueLine(() => L(mod, "Phase2.Line1"), AvatarPath)
+                .OnEnter(() => CompleteMission1(mod))
+                .Say(() => L(mod, "Phase2.Line2"))
+                .Say(() => L(mod, "Phase2.Line3"))
+                .Say(() => L(mod, "Phase2.Line4"))
+                .Say(() => L(mod, "Phase2.Player_NameQuestion"))
+                .Say(() => string.Format(L(mod, "Phase2.Line5"), Main.LocalPlayer.name))
+                .Say(() => L(mod, "Phase2.Line6"))
+                .Say(() => L(mod, "Phase2.Line7"))
+                .Say(() => L(mod, "Phase2.Line8"))
+                .Say(() => L(mod, "Phase2.Line9"))
+                .Say(() => L(mod, "Phase2.Line10"))
+                .OnEnd(() => {
+                    AcceptMission2(mod);
+                    NPCChatAPI.Close();
+                });
         }
 
-        // --- Phase 2: After Books ---
-        private static NPCChatNode BuildPhase2(Mod mod)
+        // --- Phase 3: 建塔后 ---
+        private static DialogueLine BuildPhase3(Mod mod)
         {
-            var n1 = new PlainText(() => L(mod, "Phase2.Line1"), AvatarPath);
-            var n2 = new PlainText(() => L(mod, "Phase2.Line2"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase2.Line3"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase2.Line4"), AvatarPath);
-            var n_NameQ = new PlainText(() => L(mod, "Phase2.Player_NameQuestion"), AvatarPath);
-            
-            var n5 = new PlainText(() => string.Format(L(mod, "Phase2.Line5"), Main.LocalPlayer.name), AvatarPath);
-            
-            var n6 = new PlainText(() => L(mod, "Phase2.Line6"), AvatarPath);
-            var n7 = new PlainText(() => L(mod, "Phase2.Line7"), AvatarPath);
-            var n8 = new PlainText(() => L(mod, "Phase2.Line8"), AvatarPath);
-            var n9 = new PlainText(() => L(mod, "Phase2.Line9"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase2.Line10"), AvatarPath);
-
-            n1.Next = n2;
-            n2.Next = n3;
-            n3.Next = n4;
-            n4.Next = n_NameQ;
-            n_NameQ.Next = n5;
-            n5.Next = n6;
-            n6.Next = n7;
-            n7.Next = n8; 
-            n8.Next = n9; 
-            n9.Next = n10; 
-
-            n1.OnUserChooseOption += (idx) => {
-                 CompleteMission1(mod);
-                 Main.npcChatText = ""; // 关闭对话
-            };
-            
-            n10.OnUserChooseOption += (idx) => {
-                 AcceptMission2(mod);
-                 Main.npcChatText = ""; // 关闭对话
-            };
-
-            return n1;
+            return new DialogueLine(() => L(mod, "Phase3.Line1"), AvatarPath)
+                .OnEnter(() => CompleteMission2(mod))
+                .Say(() => L(mod, "Phase3.Line2"))
+                .Say(() => L(mod, "Phase3.Line3"))
+                .Say(() => L(mod, "Phase3.Line4"))
+                .Say(() => L(mod, "Phase3.Line5"))
+                .Say(() => L(mod, "Phase3.Line6"))
+                .Say(() => L(mod, "Phase3.Line7"))
+                .Say(() => L(mod, "Phase3.Line8"))
+                .OnEnd(() => AcceptMission3(mod))
+                .Say(() => L(mod, "Phase3.Line9"))
+                .Say(() => L(mod, "Phase3.Line10"))
+                .OnEnd(() => {
+                    Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>());
+                    NPCChatAPI.Close();
+                });
         }
 
-        // --- Phase 3: After Tower ---
-        private static NPCChatNode BuildPhase3(Mod mod)
+        // --- Phase 4: Boss 击败后 ---
+        private static DialogueLine BuildPhase4(Mod mod)
         {
-            var n1 = new PlainText(() => L(mod, "Phase3.Line1"), AvatarPath);
-            var n2 = new PlainText(() => L(mod, "Phase3.Line2"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase3.Line3"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase3.Line4"), AvatarPath);
-            var n5 = new PlainText(() => L(mod, "Phase3.Line5"), AvatarPath);
-            var n6 = new PlainText(() => L(mod, "Phase3.Line6"), AvatarPath);
-            var n7 = new PlainText(() => L(mod, "Phase3.Line7"), AvatarPath);
-            var n8 = new PlainText(() => L(mod, "Phase3.Line8"), AvatarPath);
-            
-            var n9 = new PlainText(() => L(mod, "Phase3.Line9"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase3.Line10"), AvatarPath);
-
-            n1.Next = n2;
-            n2.Next = n3;
-            n3.Next = n4;
-            n4.Next = n5;
-            n5.Next = n6;
-            n6.Next = n7;
-            n7.Next = n8;
-            n8.Next = n9;
-            n9.Next = n10;
-
-            n1.OnUserChooseOption += (idx) => {
-                 CompleteMission2(mod);
-                 Main.npcChatText = ""; // 关闭对话
-            };
-
-            n8.OnUserChooseOption += (idx) => {
-                AcceptMission3(mod);
-                Main.npcChatText = ""; // 关闭对话
-            };
-
-            n10.OnUserChooseOption += (idx) => {
-                 Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>());
-                 Main.npcChatText = ""; // 关闭对话
-            };
-
-            return n1;
+            return new DialogueLine(() => L(mod, "Phase4.Line1"), AvatarPath)
+                .OnEnter(() => CompleteMission3(mod))
+                .Say(() => L(mod, "Phase4.Line2"))
+                .Say(() => L(mod, "Phase4.Player_Boss"))
+                .Say(() => L(mod, "Phase4.Line3"))
+                .Say(() => L(mod, "Phase4.Player_Drops"))
+                .OnEnd(() => {
+                    if (!Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
+                    {
+                        Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
+                    }
+                })
+                .Say(() => L(mod, "Phase4.Line4"))
+                .Say(() => L(mod, "Phase4.Line5"))
+                .Say(() => L(mod, "Phase4.Line6"))
+                .Say(() => L(mod, "Phase4.Line7"))
+                .Say(() => L(mod, "Phase4.Line8"))
+                .Say(() => L(mod, "Phase4.Line9"))
+                .Say(() => L(mod, "Phase4.Line10"))
+                .Say(() => L(mod, "Phase4.Line11"))
+                .Say(() => L(mod, "Phase4.Line12"))
+                .OnEnd(() => AcceptMission4(mod))
+                .Say(() => L(mod, "Phase4.Line13"))
+                .Say(() => L(mod, "Phase4.Line14"))
+                .Say(() => L(mod, "Phase4.Line15"))
+                .Say(() => L(mod, "Phase4.Line16"))
+                .OnEnd(() => NPCChatAPI.Close());
         }
 
-        // --- Phase 4: After Boss ---
-        private static NPCChatNode BuildPhase4(Mod mod)
+        // --- Phase 5: 归还吊坠 ---
+        private static DialogueLine BuildPhase5(Mod mod)
         {
-            var n1 = new PlainText(() => L(mod, "Phase4.Line1"), AvatarPath);
-            var n2 = new PlainText(() => L(mod, "Phase4.Line2"), AvatarPath);
-            var n_Boss = new PlainText(() => L(mod, "Phase4.Player_Boss"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase4.Line3"), AvatarPath);
-            var n_Drops = new PlainText(() => L(mod, "Phase4.Player_Drops"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase4.Line4"), AvatarPath); 
-            var n5 = new PlainText(() => L(mod, "Phase4.Line5"), AvatarPath); 
-            var n6 = new PlainText(() => L(mod, "Phase4.Line6"), AvatarPath);
-            var n7 = new PlainText(() => L(mod, "Phase4.Line7"), AvatarPath);
-            var n8 = new PlainText(() => L(mod, "Phase4.Line8"), AvatarPath);
-            var n9 = new PlainText(() => L(mod, "Phase4.Line9"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase4.Line10"), AvatarPath); 
-            var n11 = new PlainText(() => L(mod, "Phase4.Line11"), AvatarPath);
-            var n12 = new PlainText(() => L(mod, "Phase4.Line12"), AvatarPath); 
-
-            var n13 = new PlainText(() => L(mod, "Phase4.Line13"), AvatarPath); 
-            var n14 = new PlainText(() => L(mod, "Phase4.Line14"), AvatarPath);
-            var n15 = new PlainText(() => L(mod, "Phase4.Line15"), AvatarPath);
-            var n16 = new PlainText(() => L(mod, "Phase4.Line16"), AvatarPath);
-
-            n1.Next = n2;
-            n2.Next = n_Boss;
-            n_Boss.Next = n3;
-            n3.Next = n_Drops;
-            n_Drops.Next = n4;
-            n4.Next = n5;
-            n5.Next = n6;
-            n6.Next = n7;
-            n7.Next = n8;
-            n8.Next = n9;
-            n9.Next = n10;
-            n10.Next = n11;
-            n11.Next = n12;
-            n12.Next = n13;
-            n13.Next = n14;
-            n14.Next = n15;
-            n15.Next = n16;
-
-            n1.OnUserChooseOption += (idx) => {
-                CompleteMission3(mod);
-                Main.npcChatText = ""; // 关闭对话
-            };
-
-            n_Drops.OnUserChooseOption += (idx) => {
-                 if (!Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
-                 {
-                     Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
-                 }
-                 Main.npcChatText = ""; // 关闭对话
-            };
-
-            n12.OnUserChooseOption += (idx) => {
-                 AcceptMission4(mod);
-                 Main.npcChatText = ""; // 关闭对话
-            };
-
-            return n1;
+            return new DialogueLine(() => L(mod, "Phase5.Line1"), AvatarPath)
+                .Say(() => L(mod, "Phase5.Line2"))
+                .Say(() => L(mod, "Phase5.Player_Whatsup"))
+                .Say(() => L(mod, "Phase5.Line3"))
+                .Say(() => L(mod, "Phase5.Line4"))
+                .Say(() => L(mod, "Phase5.Line5"))
+                .WithOptions(() => L(mod, "Phase5.Action_Give"))
+                .OnSelect(idx => {
+                    var pendantType = ModContent.ItemType<Lostancientpendant>();
+                    if (Main.LocalPlayer.HasItem(pendantType))
+                    {
+                        int index = Main.LocalPlayer.FindItem(pendantType);
+                        if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir();
+                    }
+                })
+                .Say(() => L(mod, "Phase5.Line6"))
+                .Say(() => L(mod, "Phase5.Player_Why"))
+                .Say(() => L(mod, "Phase5.Line7"))
+                .Say(() => L(mod, "Phase5.Line8"))
+                .Say(() => L(mod, "Phase5.Player_Huh"))
+                .Say(() => L(mod, "Phase5.Line9"))
+                .Say(() => L(mod, "Phase5.Player_Sleepy"))
+                .Say(() => L(mod, "Phase5.Line10"))
+                .Say(() => L(mod, "Phase5.Line11"))
+                .Say(() => L(mod, "Phase5.Line12"))
+                .OnEnd(() => NPCChatAPI.Close());
         }
 
-        // --- Phase 5: Return Pendant ---
-        private static NPCChatNode BuildPhase5(Mod mod)
-        {
-            var n1 = new PlainText(() => L(mod, "Phase5.Line1"), AvatarPath);
-            var n2 = new PlainText(() => L(mod, "Phase5.Line2"), AvatarPath);
-            var n_Whatsup = new PlainText(() => L(mod, "Phase5.Player_Whatsup"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase5.Line3"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase5.Line4"), AvatarPath);
-            var n5 = new PlainText(() => L(mod, "Phase5.Line5"), AvatarPath);
-            
-            var n6 = new PlainText(() => L(mod, "Phase5.Line6"), AvatarPath);
-            
-            var n_ActionGive = new ExhaustiveOptionsNode(() => L(mod, "Phase5.Line5"), new List<(Func<string>, NPCChatNode)> {
-                (() => L(mod, "Phase5.Action_Give"), n6)
-            }, AvatarPath);
-
-            var n_Why = new PlainText(() => L(mod, "Phase5.Player_Why"), AvatarPath);
-            var n7 = new PlainText(() => L(mod, "Phase5.Line7"), AvatarPath);
-            var n8 = new PlainText(() => L(mod, "Phase5.Line8"), AvatarPath);
-            var n_Huh = new PlainText(() => L(mod, "Phase5.Player_Huh"), AvatarPath);
-            var n9 = new PlainText(() => L(mod, "Phase5.Line9"), AvatarPath);
-            var n_Sleepy = new PlainText(() => L(mod, "Phase5.Player_Sleepy"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase5.Line10"), AvatarPath);
-            var n11 = new PlainText(() => L(mod, "Phase5.Line11"), AvatarPath);
-            var n12 = new PlainText(() => L(mod, "Phase5.Line12"), AvatarPath);
-
-            n1.Next = n2;
-            n2.Next = n_Whatsup;
-            n_Whatsup.Next = n3;
-            n3.Next = n4;
-            n4.Next = n5;
-            n5.Next = n_ActionGive;
-            n6.Next = n_Why;
-            n_Why.Next = n7;
-            n7.Next = n8;
-            n8.Next = n_Huh;
-            n_Huh.Next = n9;
-            n9.Next = n_Sleepy;
-            n_Sleepy.Next = n10;
-            n10.Next = n11;
-            n11.Next = n12;
-            n12.Next = null;
-
-            n_ActionGive.OnUserChooseOption += (idx) => {
-                  var pendantType = ModContent.ItemType<Lostancientpendant>();
-                  if (Main.LocalPlayer.HasItem(pendantType))
-                  {
-                      int index = Main.LocalPlayer.FindItem(pendantType);
-                      if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir();
-                  }
-                  Main.npcChatText = ""; // 关闭对话
-            };
-
-            return n1;
-        }
-        
-        // --- Idle ---
-        private static NPCChatNode BuildIdle(Mod mod, string repeatKey = null)
+        // --- 闲聊 ---
+        private static DialogueLine BuildIdle(Mod mod, string repeatKey = null)
         {
             Func<string> randomIdle = () => {
                 if (repeatKey != null) return L(mod, repeatKey);
-                int r = Main.rand.Next(1, 9); 
+                int r = Main.rand.Next(1, 9);
                 return L(mod, $"Idle.{r}");
             };
-            
-            return new PlainText(randomIdle, AvatarPath);
+            return new DialogueLine(randomIdle, AvatarPath)
+                .OnEnd(() => NPCChatAPI.Close());
         }
 
-        // --- Mission Actions ---
-
+        // --- 任务操作 ---
         private static void AcceptMission1(Mod mod)
         {
-             var m = new Mission {
-                 Id = M_HELP,
-                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Title"),
-                 Description = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Description"),
-                 Status = MissionStatus.NotAccepted,
-                 Conditions = new List<MissionCondition> {
-                     new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1),
-                     new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1),
-                     new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1)
-                 }
-             };
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
-             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            var m = new Mission {
+                Id = M_HELP,
+                Name = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Title"),
+                Description = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Description"),
+                Status = MissionStatus.NotAccepted,
+                Conditions = new List<MissionCondition> {
+                    new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1),
+                    new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1),
+                    new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1)
+                }
+            };
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
-        
+
         private static void CompleteMission1(Mod mod)
         {
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_HELP);
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_HELP);
         }
 
         private static void AcceptMission2(Mod mod)
         {
-             var m = new Mission {
-                 Id = M_TOWER,
-                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"), 
-                 Description = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"),
-                 Status = MissionStatus.NotAccepted,
-                 Conditions = new List<MissionCondition> {
-                     new WorldFlagCondition("deepLightTowerPlaced", $"{NPCInternalName}.Missions.Tower.Condition")
-                 }
-             };
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
-             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
-             
-             Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
+            var m = new Mission {
+                Id = M_TOWER,
+                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"),
+                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"),
+                Status = MissionStatus.NotAccepted,
+                Conditions = new List<MissionCondition> {
+                    new WorldFlagCondition("deepLightTowerPlaced", $"{NPCInternalName}.Missions.Tower.Condition")
+                }
+            };
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
         }
 
         private static void CompleteMission2(Mod mod)
         {
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_TOWER);
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_TOWER);
         }
 
         private static void AcceptMission3(Mod mod)
         {
-             var m = new Mission {
-                 Id = M_CHASE,
-                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"),
-                 Description = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"),
-                 Status = MissionStatus.NotAccepted,
-                 Conditions = new List<MissionCondition> {
-                     new WorldFlagCondition("downedNightmareCorruption", $"{NPCInternalName}.Missions.Chase.Condition")
-                 }
-             };
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
-             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            var m = new Mission {
+                Id = M_CHASE,
+                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"),
+                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"),
+                Status = MissionStatus.NotAccepted,
+                Conditions = new List<MissionCondition> {
+                    new WorldFlagCondition("downedNightmareCorruption", $"{NPCInternalName}.Missions.Chase.Condition")
+                }
+            };
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
 
         private static void CompleteMission3(Mod mod)
         {
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_CHASE);
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_CHASE);
         }
 
         private static void AcceptMission4(Mod mod)
         {
-             var m = new Mission {
-                 Id = M_SHIMMER,
-                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Title"),
-                 Description = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Description"),
-                 Status = MissionStatus.NotAccepted,
-                 Conditions = new List<MissionCondition> {
-                     new BiomeCondition("Shimmer")
-                 }
-             };
-             Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
-             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            var m = new Mission {
+                Id = M_SHIMMER,
+                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Title"),
+                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Description"),
+                Status = MissionStatus.NotAccepted,
+                Conditions = new List<MissionCondition> {
+                    new BiomeCondition("Shimmer")
+                }
+            };
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
-
     }
 }

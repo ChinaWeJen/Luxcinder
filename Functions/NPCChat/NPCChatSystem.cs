@@ -1,20 +1,16 @@
-using Luxcinder.Content.NPCs.Sylvia;
-using Luxcinder.Functions.NPCChat.Nodes;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.NPCChat
 {
+    /// <summary>
+    /// NPC 对话系统核心，处理对话渲染和交互
+    /// </summary>
     internal class NPCChatSystem : ModSystem
     {
-        private NPCChatUI _activeNPCChatUI;
-        private bool _isInNPCChat;
-
+        private NPCChatUI _chatUI;
+        private bool _wasActive;
 
         public override void Load()
         {
@@ -23,84 +19,66 @@ namespace Luxcinder.Functions.NPCChat
 
         public override void PostSetupContent()
         {
-            _activeNPCChatUI = new NPCChatUI();
-        }
-
-        private bool TryReplaceNPCChatGUI()
-        {
-            // 如果处于对话状态
-            if ((Main.npcChatText != "" || Main.LocalPlayer.sign != -1) && !Main.editChest)
-            {
-                int npcID = Main.LocalPlayer.talkNPC;
-                if (npcID != -1 && Main.npc[npcID].type == ModContent.NPCType<Sylvia>())
-                {
-                    _activeNPCChatUI.Activate(Main.npc[npcID]);
-					_activeNPCChatUI.Update(Main.gameTimeCache);
-                    _activeNPCChatUI.Draw(Main.spriteBatch);
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        public override void UpdateUI(GameTime gameTime)
-        {
-            //_activeNPCChatUI.Update(gameTime);
+            _chatUI = new NPCChatUI();
         }
 
         public override void PostUpdateNPCs()
         {
-            if ((Main.npcChatText != "" || Main.LocalPlayer.sign != -1) && !Main.editChest)
+            // 检测对话状态变化
+            bool isInGameChat = (Main.npcChatText != "" || Main.LocalPlayer.sign != -1) && !Main.editChest;
+
+            if (NPCChatAPI.IsActive && isInGameChat)
             {
-                int npcID = Main.LocalPlayer.talkNPC;
-                if (npcID != -1 && Main.npc[npcID].type == ModContent.NPCType<Sylvia>())
+                // 同步 UI 页面数据
+                var page = NPCChatPage.FromDialogueLine(NPCChatAPI.Current);
+                if (page != null)
                 {
-                    NPC npc = Main.npc[npcID];
-                    if (!_isInNPCChat)
-                    {
-                        _isInNPCChat = true;
-                        OnEnterNPCChat(npc);
-                    }
-                    var examplePerson = (Sylvia)npc.ModNPC;
-                    // 将NPC的对话流程数据上传给UI渲染模块
-                    var flow = examplePerson.Flow;
-                    flow.Update();
-
-                    // 读取用户交互数据
-                    int option = _activeNPCChatUI.GetAndClearChosenOption();
-                    if (option != -1)
-                    {
-                        flow.SelectOption(option);
-                    }
-                    else if (_activeNPCChatUI.IsReady && flow.Current != null && (flow.Current.Next is ExhaustiveOptionsNode || flow.Current.Next is PlainTextWithOptions))
-                    {
-                        flow.SelectOption(0);
-                    }
-
-                    _activeNPCChatUI.SetPage(flow.Current.PageInfo);
+                    _chatUI.SetPage(page);
                 }
+
+                // 处理用户输入
+                int option = _chatUI.GetAndClearChosenOption();
+                if (option != -1)
+                {
+                    if (NPCChatAPI.Current?.Options?.Count > 0)
+                    {
+                        NPCChatAPI.SelectOption(option);
+                    }
+                    else
+                    {
+                        NPCChatAPI.Next();
+                    }
+                }
+
+                _wasActive = true;
             }
-            else
+            else if (_wasActive && !NPCChatAPI.IsActive)
             {
-                if (_isInNPCChat)
-                {
-                    _activeNPCChatUI.Deactivate();
-                    _isInNPCChat = false;
-                }
+                // 对话结束，清理 UI
+                _chatUI.Deactivate();
+                _wasActive = false;
             }
-        }
-
-        private void OnEnterNPCChat(NPC npc)
-        {
-            var sylvia = (Sylvia)npc.ModNPC;
-            sylvia.RefreshDialogue();
+            else if (!isInGameChat && NPCChatAPI.IsActive)
+            {
+                // 游戏内对话被关闭，同步关闭 API
+                NPCChatAPI.Close();
+                _chatUI.Deactivate();
+                _wasActive = false;
+            }
         }
 
         private void On_Main_GUIChatDraw(On_Main.orig_GUIChatDraw orig, Main self)
         {
-            if (!TryReplaceNPCChatGUI())
+            // 如果使用自定义对话系统，替换原版 UI
+            if (NPCChatAPI.IsActive && NPCChatAPI.TargetNPC != null)
             {
-                _activeNPCChatUI.Deactivate();
+                _chatUI.Activate(NPCChatAPI.TargetNPC);
+                _chatUI.Update(Main.gameTimeCache);
+                _chatUI.Draw(Main.spriteBatch);
+            }
+            else
+            {
+                _chatUI.Deactivate();
                 orig(self);
             }
         }

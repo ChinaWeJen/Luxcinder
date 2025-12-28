@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Nodes;
 using Luxcinder.Functions.UISystem.UICore;
 using Terraria.UI;
 
