@@ -27,7 +27,19 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
         private NPCChatControlFlow _flow;
 
-        public NPCChatControlFlow GetFlow => _flow;
+        public NPCChatControlFlow GetFlow
+        {
+            get
+            {
+                if (_flow == null) RefreshDialogue();
+                return _flow;
+            }
+        }
+
+        public void RefreshDialogue()
+        {
+            _flow = SylviaDialogue.BuildFlow(Mod);
+        }
 
         public override void SetDefaults()
         {
@@ -46,9 +58,6 @@ namespace Luxcinder.Content.NPCs.Sylvia
             NPC.noTileCollide = false;
             NPC.rarity = 1;
             NPC.value = Item.buyPrice(0, 5, 0, 0);
-
-            // Initialize dialogue flow
-            _flow = SylviaDialogue.BuildFlow(Mod);
         }
 
         public const string NPCInternalName = nameof(Sylvia);

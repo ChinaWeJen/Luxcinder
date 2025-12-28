@@ -44,4 +44,19 @@ public class NPCChatPage
         TypewriterTypeInterval = 7;
         NeedUserClickNextStep = true; // 默认需要用户点击下一步
     }
+
+    /// <summary>
+    /// 头像纹理路径
+    /// </summary>
+    public string AvatarTexturePath { get; set; }
+
+    public NPCChatPage(string text, List<string> options, string avatarTexturePath = null)
+    {
+        Text = text;
+        Options = options;
+        AvatarTexturePath = avatarTexturePath;
+        ImmediateShow = false;
+        TypewriterTypeInterval = 7;
+        NeedUserClickNextStep = true; // 默认需要用户点击下一步
+    }
 }

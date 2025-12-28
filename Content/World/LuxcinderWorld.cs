@@ -15,6 +15,7 @@ namespace Luxcinder
         public static bool downedLightEclipseEye = false;
         public static bool downedNightmareCorruption = false;
         public static bool downedSolarChariot = false;
+        public static bool deepLightTowerPlaced = false;
 
         public override void OnWorldLoad()
         {
@@ -25,6 +26,7 @@ namespace Luxcinder
             downedLightEclipseEye = false;
             downedNightmareCorruption = false;
             downedSolarChariot = false;
+            deepLightTowerPlaced = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -36,6 +38,7 @@ namespace Luxcinder
             if (downedLightEclipseEye) tag["downedLightEclipseEye"] = true;
             if (downedNightmareCorruption) tag["downedNightmareCorruption"] = true;
             if (downedSolarChariot) tag["downedSolarChariot"] = true;
+            if (deepLightTowerPlaced) tag["deepLightTowerPlaced"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -47,6 +50,7 @@ namespace Luxcinder
             downedLightEclipseEye = tag.ContainsKey("downedLightEclipseEye");
             downedNightmareCorruption = tag.ContainsKey("downedNightmareCorruption");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
+            deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -59,6 +63,7 @@ namespace Luxcinder
             flags[4] = downedLightEclipseEye;
             flags[5] = downedNightmareCorruption;
             flags[6] = downedSolarChariot;
+            flags[7] = deepLightTowerPlaced;
             writer.Write(flags);
         }
 
@@ -72,6 +77,7 @@ namespace Luxcinder
             downedLightEclipseEye = flags[4];
             downedNightmareCorruption = flags[5];
             downedSolarChariot = flags[6];
+            deepLightTowerPlaced = flags[7];
         }
     }
 }

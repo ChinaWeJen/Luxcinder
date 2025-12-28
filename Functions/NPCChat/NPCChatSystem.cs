@@ -87,7 +87,8 @@ namespace Luxcinder.Functions.NPCChat
 
         private void OnEnterNPCChat(NPC npc)
         {
-            // var examplePerson = (Sylvia)npc.ModNPC;
+            var sylvia = (Sylvia)npc.ModNPC;
+            sylvia.RefreshDialogue();
         }
 
         private void On_Main_GUIChatDraw(On_Main.orig_GUIChatDraw orig, Main self)

@@ -38,6 +38,11 @@ LocalizedText name = CreateMapEntryName();
             AddMapEntry(new Microsoft.Xna.Framework.Color(200, 200, 200), CreateMapEntryName());
         }
 
+        public override void PlaceInWorld(int i, int j, Item item)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = true;
+        }
+
         public override void NumDust(int i, int j, bool fail, ref int num)
         {
             num = fail ? 1 : 3;
@@ -45,6 +50,7 @@ LocalizedText name = CreateMapEntryName();
 
         public override void KillMultiTile(int i, int j, int frameX, int frameY)
         {
+            LuxcinderWorld.deepLightTowerPlaced = false;
             // 掉落物品逻辑
         }
     }

@@ -12,18 +12,20 @@ public class PlainText : NPCChatNode
     {
         get
         {
-            return new NPCChatPage(_text(), null);
+            return new NPCChatPage(_text(), null, _avatarPath);
         }
     }
 	public override bool CanMoveNext => _canMoveNext;
 
     private Func<string> _text;
+    private string _avatarPath;
     private bool _canMoveNext = false;
 
 	public event Action<int> OnUserChooseOption;
-    public PlainText(Func<string> text)
+    public PlainText(Func<string> text, string avatarPath = null)
     {
         _text = text;
+        _avatarPath = avatarPath;
     }
 
 	public override void UserChooseOption(int index)
@@ -41,19 +43,21 @@ public class PlainTextWithOptions : NPCChatNode
         get
         {
             var optionTexts = _options.Select(o => o.Item1()).ToList(); // 提取选项文本
-            return new NPCChatPage(_text(), optionTexts);
+            return new NPCChatPage(_text(), optionTexts, _avatarPath);
         }
     }
 	public event Action<int> OnUserChooseOption;
 
 	private Func<string> _text;
     private List<(Func<string>, NPCChatNode)> _options = new List<(Func<string>, NPCChatNode)>();
+    private string _avatarPath;
     private bool _canMoveNext = false;
 
-    public PlainTextWithOptions(Func<string> text, List<(Func<string>, NPCChatNode)> options)
+    public PlainTextWithOptions(Func<string> text, List<(Func<string>, NPCChatNode)> options, string avatarPath = null)
     {
         _text = text;
         _options = options;
+        _avatarPath = avatarPath;
     }
 
 

@@ -15,10 +15,10 @@ internal class ExhaustiveOptionsNode : NPCChatNode
             var optionTexts = _options.Select(o => o.Item1()).ToList(); // 提取选项文本
             if (_currentNode == null)
             {
-                return new NPCChatPage(_text(), optionTexts);
+                return new NPCChatPage(_text(), optionTexts, _avatarPath);
             }
             return _currentNode.Next == null
-                ? new NPCChatPage(_currentNode.PageInfo.Text, optionTexts)
+                ? new NPCChatPage(_currentNode.PageInfo.Text, optionTexts, _currentNode.PageInfo.AvatarTexturePath)
                 : _currentNode.PageInfo; // 如果有下一个节点，则返回当前节点的页面信息
         }
     }
@@ -28,12 +28,14 @@ internal class ExhaustiveOptionsNode : NPCChatNode
     private List<(Func<string>, NPCChatNode)> _options = new List<(Func<string>, NPCChatNode)>();
     private bool _canMoveNext = false;
     private NPCChatNode _currentNode = null;
+    private string _avatarPath;
 	private List<(Func<string>, NPCChatNode)> list;
 
-	public ExhaustiveOptionsNode(Func<string> text, List<(Func<string>, NPCChatNode)> options)
+	public ExhaustiveOptionsNode(Func<string> text, List<(Func<string>, NPCChatNode)> options, string avatarPath = null)
     {
         _text = text;
         _options = options;
+        _avatarPath = avatarPath;
     }
 
 	public ExhaustiveOptionsNode(List<(Func<string>, NPCChatNode)> list)

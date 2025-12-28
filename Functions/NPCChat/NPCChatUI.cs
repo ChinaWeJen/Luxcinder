@@ -224,7 +224,7 @@ namespace Luxcinder.Functions.NPCChat
 
 				_npcIconImage.Top.Set(npcUIPos.Y - 50, 0f);
 				_npcIconImage.Left.Set(npcUIPos.X - dimension.Width / 2, 0);
-				_npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
+				//_npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
 				_npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
 				bool canShowNextStep = IsReady && _options.Count == 0;
@@ -285,6 +285,16 @@ namespace Luxcinder.Functions.NPCChat
                 _lastText = _currentText; // 更新最后的文本
 
             }
+
+            if (!string.IsNullOrEmpty(page.AvatarTexturePath))
+            {
+                _npcIconImage.SetImage(ModContent.Request<Texture2D>(page.AvatarTexturePath));
+            }
+            else
+            {
+                 _npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
+            }
+
 
             // 将此处改为列表里的所有元素的字符串相等
 

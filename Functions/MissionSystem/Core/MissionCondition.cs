@@ -131,3 +131,117 @@ public class DeathCountCondition : MissionCondition
 		tag["maxDeathCount"] = _maxDeathCount;
 	}
 }
+
+public class WorldFlagCondition : MissionCondition
+{
+	public string FlagName;
+	public string DescriptionKey; // Key for localization or raw text
+
+	public WorldFlagCondition() { }
+	
+	public WorldFlagCondition(string flagName, string descriptionKey = "")
+	{
+		FlagName = flagName;
+		DescriptionKey = descriptionKey;
+	}
+
+	public override bool IsCompleted(Player player)
+	{
+		var field = typeof(LuxcinderWorld).GetField(FlagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+		if (field != null)
+		{
+			return (bool)field.GetValue(null);
+		}
+		return false;
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		FlagName = tag.GetString("FlagName");
+		DescriptionKey = tag.GetString("DescriptionKey");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["FlagName"] = FlagName;
+		tag["DescriptionKey"] = DescriptionKey;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		var checkBox = new LuxUICheckBox();
+		checkBox.Width.Set(16, 0);
+		checkBox.Height.Set(16, 0);
+		checkBox.SetChecked(IsCompleted(player));
+
+		var uiText = new LuxUIText(string.IsNullOrEmpty(DescriptionKey) ? FlagName : Terraria.Localization.Language.GetTextValue(DescriptionKey));
+		uiText.TextLayout = TextLayout.AutoWrap;
+		uiText.MarginLeft = 12f;
+		uiText.Width.Set(360, 0);
+
+		var uiAlign = new LuxUIHorizontalAlign(true);
+		uiAlign.Width.Set(0, 1f);
+		uiAlign.Height.SetAuto(true);
+		uiAlign.AddChild(checkBox);
+		uiAlign.AddChild(uiText);
+		return uiAlign;
+	}
+}
+
+public class BiomeCondition : MissionCondition
+{
+	public string BiomeName; // "Shimmer", "Corruption", etc.
+
+	public BiomeCondition() { }
+
+	public BiomeCondition(string biomeName)
+	{
+		BiomeName = biomeName;
+	}
+
+	public override bool IsCompleted(Player player)
+	{
+		switch (BiomeName)
+		{
+			case "Shimmer": return player.ZoneShimmer;
+			case "Corruption": return player.ZoneCorrupt;
+			case "Crimson": return player.ZoneCrimson;
+			case "Hallow": return player.ZoneHallow;
+			case "Jungle": return player.ZoneJungle;
+			case "Snow": return player.ZoneSnow;
+			case "Desert": return player.ZoneDesert;
+			case "Glowshroom": return player.ZoneGlowshroom;
+			case "Meteor": return player.ZoneMeteor;
+			case "Dungeon": return player.ZoneDungeon;
+			default: return false;
+		}
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		BiomeName = tag.GetString("BiomeName");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["BiomeName"] = BiomeName;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		var checkBox = new LuxUICheckBox();
+		checkBox.Width.Set(16, 0);
+		checkBox.Height.Set(16, 0);
+		checkBox.SetChecked(IsCompleted(player));
+
+		var uiText = new LuxUIText($"前往 {BiomeName}"); // Hardcoded logic for now, should localize later
+		uiText.MarginLeft = 12f;
+		
+		var uiAlign = new LuxUIHorizontalAlign(true);
+		uiAlign.Width.Set(0, 1f);
+		uiAlign.Height.SetAuto(true);
+		uiAlign.AddChild(checkBox);
+		uiAlign.AddChild(uiText);
+		return uiAlign;
+	}
+}

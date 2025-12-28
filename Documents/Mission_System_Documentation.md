@@ -48,6 +48,14 @@
     *   需要指定 `ItemType` (物品ID) 和 `Amount` (数量)。
     *   会自动统计玩家背包中的物品数量。
     *   在 UI 上会显示进度条和复选框。
+*   **`WorldFlagCondition`**: 世界标记条件。
+    *   检查 `LuxcinderWorld` 中的静态布尔字段 (static bool field)。
+    *   参数: `FlagName` (字段名), `DescriptionKey` (描述文本的本地化Key)。
+    *   用途: 用于检测 BOSS 击杀 (`downed...`) 或 建筑放置 (`deepLightTowerPlaced`) 等全局事件。
+*   **`BiomeCondition`**: 生物群落条件。
+    *   检查玩家是否处于特定的生物群落。
+    *   参数: `BiomeName` (如 "Shimmer", "Corruption", "Desert" 等)。
+    *   用途: 探索类任务。
 *   **`DeathCountCondition`**: 死亡次数条件 (示例)。
     *   用于检测玩家死亡次数是否达到阈值。
 
