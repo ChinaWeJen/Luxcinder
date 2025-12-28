@@ -2,6 +2,8 @@
 
 本文档详细介绍了 Luxcinder Mod 中使用的自定义 UI 系统。该系统基于 Terraria 的 UI 框架进行了封装和扩展，提供了更灵活的布局管理、依赖属性支持以及更方便的 UI 层管理。
 
+> **返回**: [Arch.md](Arch.md) - 查看完整项目架构
+
 ## 1. 核心架构 (Core Architecture)
 
 UI 系统主要由以下几个核心部分组成：

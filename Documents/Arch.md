@@ -117,6 +117,9 @@ Luxcinder/
 - 特殊结构生成
 - 世界状态管理
 
+**详细文档**:
+- [World_System_Documentation.md](Documents/World_System_Documentation.md) - 世界系统和 Boss 击杀标记
+
 ### 4.4 UI系统 (Content/UI/)
 自定义用户界面元素，提供更好的游戏体验。
 
@@ -125,14 +128,25 @@ Luxcinder/
 ### 5.1 任务系统 (Functions/MissionSystem/)
 实现游戏内的任务和目标系统，为玩家提供额外的游戏内容和奖励。
 
+**详细文档**:
+- [Mission_System_Documentation.md](Documents/Mission_System_Documentation.md) - 任务系统 API 和技术实现
+- [Mission_List.md](Documents/Mission_List.md) - 游戏内任务列表和内容描述
+
 ### 5.2 NPC对话系统 (Functions/NPCChat/)
 实现与NPC的对话功能，支持分支对话和任务触发。
+
+**详细文档**:
+- [NPCChat_API.md](Documents/NPCChat_API.md) - NPC 对话系统 API 文档
+- [Sylvia_System_Documentation.md](Documents/Sylvia_System_Documentation.md) - Sylvia NPC 完整系统文档（对话+任务）
 
 ### 5.3 2D骨骼动画系统 (Functions/Skeleton2D/)
 提供高级的2D骨骼动画功能，用于角色和生物的流畅动画。
 
 ### 5.4 UI系统 (Functions/UISystem/)
 提供UI组件和管理功能，用于创建自定义界面。
+
+**详细文档**:
+- [UI_System_Documentation.md](Documents/UI_System_Documentation.md) - UI 系统完整文档
 
 ## 6. 本地化
 
@@ -160,7 +174,69 @@ Luxcinder/
 2. 修改属性或方法
 3. 更新本地化文本（如需要）
 
-### 8.3 调试技巧
+### 8.3 NPC 方向控制模板
+
+在开发 NPC 时，经常需要处理 NPC 的面向方向。以下是标准化的方向控制方案：
+
+**核心功能**:
+- 移动时方向控制
+- 静止时面向玩家
+- 动画同步
+- 平滑转向
+
+**代码实现**:
+
+```csharp
+// 参数配置
+float turnSpeed = 0.15f; // 转向速度(0-1)
+
+// 方向控制主逻辑
+Vector2 toPlayer = playerPos - NPC.Center;
+
+if (NPC.velocity.X != 0) 
+{
+    // 移动方向定义(1=右, -1=左)
+    int moveDirection = NPC.velocity.X > 0 ? -1 : 1;
+    
+    // 远离玩家时反转方向
+    if ((NPC.velocity.X > 0 && toPlayer.X < 0) || 
+        (NPC.velocity.X < 0 && toPlayer.X > 0)) 
+    {
+        moveDirection *= -1;
+    }
+    
+    // 平滑转向
+    if (NPC.spriteDirection != moveDirection && Main.rand.NextFloat() < turnSpeed) 
+    {
+        NPC.spriteDirection = moveDirection;
+    }
+}
+else 
+{
+    // 静止时面向玩家
+    NPC.spriteDirection = toPlayer.X > 0 ? -1 : 1;
+}
+
+// 动画方向同步
+if (NPC.velocity.X * NPC.spriteDirection > 0) {
+    currentFrame = frameCount - 1 - currentFrame;
+}
+```
+
+**使用说明**:
+1. 将代码复制到NPC类的AI方法中
+2. 确保已定义：
+   - `playerPos` (玩家位置)
+   - `currentFrame` (当前动画帧)
+   - `frameCount` (动画总帧数)
+3. 调整`turnSpeed`改变转向灵敏度
+
+**注意事项**:
+- 1表示右，-1表示左（已反转标准值）
+- 动画系统需要配合使用
+- 测试各种移动场景下的表现
+
+### 8.4 调试技巧
 - 使用Logger.Info()输出调试信息
 - 在开发环境中使用断点调试
 - 利用tModLoader的调试工具

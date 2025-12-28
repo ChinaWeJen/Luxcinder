@@ -2,6 +2,10 @@
 
 本文档介绍了 `Luxcinder` 模组中的世界系统 (`LuxcinderWorld`)。该系统主要用于存储和管理与存档绑定的全局进度数据，例如 Boss 的击杀状态。
 
+> **相关文档**:
+> - [Arch.md](Arch.md) - 返回完整项目架构
+> - [Mission_System_Documentation.md](Mission_System_Documentation.md) - 任务系统会使用世界标记作为条件
+
 ## 1. 系统概览 (System Overview)
 
 `LuxcinderWorld` 类继承自 `ModSystem`，是 tModLoader 用于处理世界数据的标准方式。它负责在世界加载、保存以及网络同步时维护特定的状态标志。
