@@ -26,6 +26,7 @@ Mods: {
 			ArsonistArrow.DisplayName: 纵火者之箭
 			SourceSpiritArrow.DisplayName: 源灵之箭
 			// PA.DisplayName: P A
+			// PB.DisplayName: P B
 		}
 
 		NPCs: {

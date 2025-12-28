@@ -26,6 +26,7 @@ Mods: {
 			ArsonistArrow.DisplayName: Arsonist Arrow
 			SourceSpiritArrow.DisplayName: Source Spirit Arrow
 			PA.DisplayName: P A
+			PB.DisplayName: P B
 		}
 
 		NPCs: {

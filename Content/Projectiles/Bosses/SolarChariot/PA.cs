@@ -50,7 +50,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
             }
 
             // 旋转效果（可选）
-            Projectile.rotation = Projectile.velocity.ToRotation();
         }
 
         public override void Kill(int timeLeft)
