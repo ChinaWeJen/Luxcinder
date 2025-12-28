@@ -28,13 +28,21 @@ public class Mission
 
 	public bool CheckCanComplete(Player player)
 	{
-		if (Status != MissionStatus.InProgress)
+		if (Status != MissionStatus.InProgress && Status != MissionStatus.CanComplete)
+		{
 			return false;
-		foreach (var cond in Conditions)
-			if (!cond.IsCompleted(player))
-				return false;
-		Status = MissionStatus.CanComplete;
-		return true;
+		} else
+		{
+			foreach (var cond in Conditions)
+			{
+				if (!cond.IsAccomplished(player))
+				{
+					return false;
+				}
+			}
+			Status = MissionStatus.CanComplete;
+			return true;
+		}
 	}
 
 	public void GiveReward(Player player)

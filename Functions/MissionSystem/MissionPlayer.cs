@@ -12,7 +12,7 @@ using Terraria.ModLoader.IO;
 namespace Luxcinder.Functions.MissionSystem;
 public class MissionPlayer : ModPlayer
 {
-	public Dictionary<string, Mission> Missions = new Dictionary<string, Mission>();
+	private Dictionary<string, Mission> Missions = new Dictionary<string, Mission>();
 
 	//public override ModPlayer NewInstance(Player entity)
 	//{
@@ -100,6 +100,54 @@ public class MissionPlayer : ModPlayer
 		if (!Missions.ContainsKey(missionId)) return false;
 		var mission = Missions[missionId];
 		return mission.CheckCanComplete(Player); // This updates status to CanComplete if true
+	}
+
+	/// <summary>
+	/// 获取第一个未完成的任务（状态为 InProgress 或 CanComplete）
+	/// </summary>
+	/// <returns>返回第一个未完成的任务，如果没有未完成的任务则返回 null</returns>
+	public Mission GetFirstIncompleteMission()
+	{
+		return Missions.Values.FirstOrDefault(m => 
+			m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
+	}
+
+	/// <summary>
+	/// 获取指定 ID 的任务对象
+	/// </summary>
+	/// <param name="id">任务 ID</param>
+	/// <returns>返回对应的任务对象，如果不存在则返回 null</returns>
+	public Mission GetMission(string id)
+	{
+		return Missions.TryGetValue(id, out var mission) ? mission : null;
+	}
+
+	/// <summary>
+	/// 获取所有任务的只读集合
+	/// </summary>
+	/// <returns>返回所有任务的可枚举集合</returns>
+	public IEnumerable<Mission> GetAllMissions()
+	{
+		return Missions.Values;
+	}
+
+	/// <summary>
+	/// 获取所有未完成的任务（状态为 InProgress 或 CanComplete）
+	/// </summary>
+	/// <returns>返回所有未完成任务的集合</returns>
+	public IEnumerable<Mission> GetIncompleteMissions()
+	{
+		return Missions.Values.Where(m => 
+			m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
+	}
+
+	/// <summary>
+	/// 获取任务总数
+	/// </summary>
+	/// <returns>返回任务总数</returns>
+	public int GetMissionCount()
+	{
+		return Missions.Count;
 	}
 
 	// --- 存档与读取 ---

@@ -63,7 +63,7 @@ namespace Luxcinder.Functions.NPCChat
                     }
                     var examplePerson = (Sylvia)npc.ModNPC;
                     // 将NPC的对话流程数据上传给UI渲染模块
-                    var flow = examplePerson.GetFlow;
+                    var flow = examplePerson.Flow;
                     flow.Update();
 
                     // 读取用户交互数据

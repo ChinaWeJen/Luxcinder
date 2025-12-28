@@ -27,7 +27,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
         private NPCChatControlFlow _flow;
 
-        public NPCChatControlFlow GetFlow
+        public NPCChatControlFlow Flow
         {
             get
             {

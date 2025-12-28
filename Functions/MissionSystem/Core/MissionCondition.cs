@@ -14,7 +14,7 @@ using Terraria.ModLoader.IO;
 namespace Luxcinder.Functions.MissionSystem.Core;
 public abstract class MissionCondition
 {
-	public abstract bool IsCompleted(Player player);
+	public abstract bool IsAccomplished(Player player);
 
 	public abstract void Save(TagCompound tag);
 
@@ -44,7 +44,7 @@ public class ItemCollectCondition : MissionCondition
 		Amount = amount;
 	}
 
-	public override bool IsCompleted(Player player)
+	public override bool IsAccomplished(Player player)
 	{
 		int count = 0;
 		foreach (var item in player.inventory)
@@ -115,7 +115,7 @@ public class DeathCountCondition : MissionCondition
 		_maxDeathCount = maxDeathCount;
 	}
 
-	public override bool IsCompleted(Player player)
+	public override bool IsAccomplished(Player player)
 	{
 		return _deathCount >= _maxDeathCount;
 	}
@@ -145,7 +145,7 @@ public class WorldFlagCondition : MissionCondition
 		DescriptionKey = descriptionKey;
 	}
 
-	public override bool IsCompleted(Player player)
+	public override bool IsAccomplished(Player player)
 	{
 		var field = typeof(LuxcinderWorld).GetField(FlagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
 		if (field != null)
@@ -172,7 +172,7 @@ public class WorldFlagCondition : MissionCondition
 		var checkBox = new LuxUICheckBox();
 		checkBox.Width.Set(16, 0);
 		checkBox.Height.Set(16, 0);
-		checkBox.SetChecked(IsCompleted(player));
+		checkBox.SetChecked(IsAccomplished(player));
 
 		var uiText = new LuxUIText(string.IsNullOrEmpty(DescriptionKey) ? FlagName : Terraria.Localization.Language.GetTextValue(DescriptionKey));
 		uiText.TextLayout = TextLayout.AutoWrap;
@@ -199,7 +199,7 @@ public class BiomeCondition : MissionCondition
 		BiomeName = biomeName;
 	}
 
-	public override bool IsCompleted(Player player)
+	public override bool IsAccomplished(Player player)
 	{
 		switch (BiomeName)
 		{
@@ -232,7 +232,7 @@ public class BiomeCondition : MissionCondition
 		var checkBox = new LuxUICheckBox();
 		checkBox.Width.Set(16, 0);
 		checkBox.Height.Set(16, 0);
-		checkBox.SetChecked(IsCompleted(player));
+		checkBox.SetChecked(IsAccomplished(player));
 
 		var uiText = new LuxUIText($"前往 {BiomeName}"); // Hardcoded logic for now, should localize later
 		uiText.MarginLeft = 12f;

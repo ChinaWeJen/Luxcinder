@@ -12,6 +12,7 @@ using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
 using ReLogic.Content;
 using ReLogic.Graphics;
+using Terraria.Audio;
 using Terraria.GameContent;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
@@ -114,11 +115,8 @@ public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
 	public override void OnActivate()
 	{
 		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
-		if(_uiState.Mission == null)
-		{
-			var mission = missionPlayer.Missions.Values.FirstOrDefault();
-			_uiState.SetMission(mission);
-		}
+		var mission = missionPlayer.GetFirstIncompleteMission();
+		_uiState.SetMission(mission);
 	}
 
 	public override void OnDeactivate()
@@ -130,6 +128,14 @@ public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
 		if (IsActive)
 		{
 			_userInterface.Update(gameTime);
+			
+			// 允许用户按ESC键关闭页面
+			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) && 
+			    !Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
+			{
+				IsActive = false;
+				SoundEngine.PlaySound(SoundID.MenuClose);
+			}
 		}
 
 	}

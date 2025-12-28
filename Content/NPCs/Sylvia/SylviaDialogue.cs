@@ -141,7 +141,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
             n11.Next = null;
             
             n10.OnUserChooseOption += (idx) => {
-                 AcceptMission1(mod);
+                AcceptMission1(mod);
+                Main.npcChatText = ""; // 关闭对话
             };
 
             return n1;
@@ -177,10 +178,12 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
             n1.OnUserChooseOption += (idx) => {
                  CompleteMission1(mod);
+                 Main.npcChatText = ""; // 关闭对话
             };
             
             n10.OnUserChooseOption += (idx) => {
                  AcceptMission2(mod);
+                 Main.npcChatText = ""; // 关闭对话
             };
 
             return n1;
@@ -213,14 +216,17 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
             n1.OnUserChooseOption += (idx) => {
                  CompleteMission2(mod);
+                 Main.npcChatText = ""; // 关闭对话
             };
 
             n8.OnUserChooseOption += (idx) => {
                 AcceptMission3(mod);
+                Main.npcChatText = ""; // 关闭对话
             };
 
             n10.OnUserChooseOption += (idx) => {
                  Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>());
+                 Main.npcChatText = ""; // 关闭对话
             };
 
             return n1;
@@ -269,6 +275,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
             n1.OnUserChooseOption += (idx) => {
                 CompleteMission3(mod);
+                Main.npcChatText = ""; // 关闭对话
             };
 
             n_Drops.OnUserChooseOption += (idx) => {
@@ -276,10 +283,12 @@ namespace Luxcinder.Content.NPCs.Sylvia
                  {
                      Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
                  }
+                 Main.npcChatText = ""; // 关闭对话
             };
 
             n12.OnUserChooseOption += (idx) => {
                  AcceptMission4(mod);
+                 Main.npcChatText = ""; // 关闭对话
             };
 
             return n1;
@@ -335,6 +344,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
                       int index = Main.LocalPlayer.FindItem(pendantType);
                       if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir();
                   }
+                  Main.npcChatText = ""; // 关闭对话
             };
 
             return n1;
