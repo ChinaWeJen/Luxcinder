@@ -104,7 +104,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
         // Custom flag for Phase 5 completion
         private static bool IsPendantReturned(Player player)
         {
-             return player.HasItem(ModContent.ItemType<Lostancientpendant>());
+             return !player.HasItem(ModContent.ItemType<Lostancientpendant>());
         }
 
         private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
@@ -114,48 +114,51 @@ namespace Luxcinder.Content.NPCs.Sylvia
         {
             var n1 = new PlainText(() => L(mod, "Phase1.Line1"), AvatarPath);
             var n2 = new PlainText(() => L(mod, "Phase1.Line2"), AvatarPath);
+            var n3 = new PlainText(() => L(mod, "Phase1.Line3"), AvatarPath);
             
             var n_NotSavage = new PlainText(() => L(mod, "Phase1.Player_NotSavage"), AvatarPath);
-            var n3 = new PlainText(() => L(mod, "Phase1.Line3"), AvatarPath);
-            var n_WhoAreYou = new PlainText(() => L(mod, "Phase1.Player_WhoAreYou"), AvatarPath);
             var n4 = new PlainText(() => L(mod, "Phase1.Line4"), AvatarPath);
-            var n_Amnesia = new PlainText(() => L(mod, "Phase1.Player_Amnesia"), AvatarPath);
+            var n_WhoAreYou = new PlainText(() => L(mod, "Phase1.Player_WhoAreYou"), AvatarPath);
             var n5 = new PlainText(() => L(mod, "Phase1.Line5"), AvatarPath);
+            var n_Amnesia = new PlainText(() => L(mod, "Phase1.Player_Amnesia"), AvatarPath);
+            var n6 = new PlainText(() => L(mod, "Phase1.Line6"), AvatarPath);
 
-            // Questions
+            // Questions A, B, C
             var n_AnsA = new PlainText(() => L(mod, "Phase1.AnswerA"), AvatarPath);
             var n_AnsB = new PlainText(() => L(mod, "Phase1.AnswerB"), AvatarPath);
             var n_AnsC = new PlainText(() => L(mod, "Phase1.AnswerC"), AvatarPath);
 
-            var n_Questions = new ExhaustiveOptionsNode(() => L(mod, "Phase1.Line5"), new List<(Func<string>, NPCChatNode)> {
+            var n_Questions = new ExhaustiveOptionsNode(() => L(mod, "Phase1.Line6"), new List<(Func<string>, NPCChatNode)> {
                 (() => L(mod, "Phase1.OptionA"), n_AnsA),
                 (() => L(mod, "Phase1.OptionB"), n_AnsB),
                 (() => L(mod, "Phase1.OptionC"), n_AnsC),
             }, AvatarPath);
             
-            var n6 = new PlainText(() => L(mod, "Phase1.Line6"), AvatarPath);
             var n7 = new PlainText(() => L(mod, "Phase1.Line7"), AvatarPath);
-            var n_NotSavage2 = new PlainText(() => L(mod, "Phase1.Player_NotSavage2"), AvatarPath);
             var n8 = new PlainText(() => L(mod, "Phase1.Line8"), AvatarPath);
+            var n_NotSavage2 = new PlainText(() => L(mod, "Phase1.Player_NotSavage2"), AvatarPath);
             var n9 = new PlainText(() => L(mod, "Phase1.Line9"), AvatarPath);
-
-            // Link
-            n1.Next = n2;
-            n2.Next = n_NotSavage;
-            n_NotSavage.Next = n3;
-            n3.Next = n_WhoAreYou;
-            n_WhoAreYou.Next = n4;
-            n4.Next = n_Amnesia;
-            n_Amnesia.Next = n5;
-            n5.Next = n_Questions;
-            n_Questions.Next = n6;
-            n6.Next = n7;
-            n7.Next = n_NotSavage2;
-            n_NotSavage2.Next = n8;
-            n8.Next = n9;
+            var n10 = new PlainText(() => L(mod, "Phase1.Line10"), AvatarPath);
+            var n11 = new PlainText(() => L(mod, "Phase1.Line11"), AvatarPath);
             
-            // Accept Mission ACTION
-            n9.OnUserChooseOption += (idx) => {
+            n1.Next = n2;
+            n2.Next = n3;
+            n3.Next = n_NotSavage;
+            n_NotSavage.Next = n4;
+            n4.Next = n_WhoAreYou;
+            n_WhoAreYou.Next = n5;
+            n5.Next = n_Amnesia;
+            n_Amnesia.Next = n6;
+            n6.Next = n_Questions;
+            n_Questions.Next = n7;
+            n7.Next = n8;
+            n8.Next = n_NotSavage2;
+            n_NotSavage2.Next = n9;
+            n9.Next = n10;
+            n10.Next = n11; 
+            n11.Next = null;
+            
+            n10.OnUserChooseOption += (idx) => {
                  AcceptMission1(mod);
             };
 
@@ -171,7 +174,6 @@ namespace Luxcinder.Content.NPCs.Sylvia
             var n4 = new PlainText(() => L(mod, "Phase2.Line4"), AvatarPath);
             var n_NameQ = new PlainText(() => L(mod, "Phase2.Player_NameQuestion"), AvatarPath);
             
-            // Format name in Line 5
             var n5 = new PlainText(() => string.Format(L(mod, "Phase2.Line5"), Main.LocalPlayer.name), AvatarPath);
             
             var n6 = new PlainText(() => L(mod, "Phase2.Line6"), AvatarPath);
@@ -187,11 +189,10 @@ namespace Luxcinder.Content.NPCs.Sylvia
             n_NameQ.Next = n5;
             n5.Next = n6;
             n6.Next = n7;
-            n7.Next = n8;
-            n8.Next = n9;
-            n9.Next = n10;
+            n7.Next = n8; 
+            n8.Next = n9; 
+            n9.Next = n10; 
 
-            // Complete M1 and Accept M2
             n1.OnUserChooseOption += (idx) => {
                  CompleteMission1(mod);
             };
@@ -214,7 +215,9 @@ namespace Luxcinder.Content.NPCs.Sylvia
             var n6 = new PlainText(() => L(mod, "Phase3.Line6"), AvatarPath);
             var n7 = new PlainText(() => L(mod, "Phase3.Line7"), AvatarPath);
             var n8 = new PlainText(() => L(mod, "Phase3.Line8"), AvatarPath);
+            
             var n9 = new PlainText(() => L(mod, "Phase3.Line9"), AvatarPath);
+            var n10 = new PlainText(() => L(mod, "Phase3.Line10"), AvatarPath);
 
             n1.Next = n2;
             n2.Next = n3;
@@ -224,15 +227,18 @@ namespace Luxcinder.Content.NPCs.Sylvia
             n6.Next = n7;
             n7.Next = n8;
             n8.Next = n9;
+            n9.Next = n10;
 
             n1.OnUserChooseOption += (idx) => {
                  CompleteMission2(mod);
             };
 
-            n9.OnUserChooseOption += (idx) => {
-                 // Give Ice Dagger
+            n8.OnUserChooseOption += (idx) => {
+                AcceptMission3(mod);
+            };
+
+            n10.OnUserChooseOption += (idx) => {
                  Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>());
-                 AcceptMission3(mod);
             };
 
             return n1;
@@ -246,18 +252,20 @@ namespace Luxcinder.Content.NPCs.Sylvia
             var n_Boss = new PlainText(() => L(mod, "Phase4.Player_Boss"), AvatarPath);
             var n3 = new PlainText(() => L(mod, "Phase4.Line3"), AvatarPath);
             var n_Drops = new PlainText(() => L(mod, "Phase4.Player_Drops"), AvatarPath);
-            var n4 = new PlainText(() => L(mod, "Phase4.Line4"), AvatarPath);
-            var n5 = new PlainText(() => L(mod, "Phase4.Line5"), AvatarPath);
+            var n4 = new PlainText(() => L(mod, "Phase4.Line4"), AvatarPath); 
+            var n5 = new PlainText(() => L(mod, "Phase4.Line5"), AvatarPath); 
             var n6 = new PlainText(() => L(mod, "Phase4.Line6"), AvatarPath);
             var n7 = new PlainText(() => L(mod, "Phase4.Line7"), AvatarPath);
             var n8 = new PlainText(() => L(mod, "Phase4.Line8"), AvatarPath);
             var n9 = new PlainText(() => L(mod, "Phase4.Line9"), AvatarPath);
-            var n10 = new PlainText(() => L(mod, "Phase4.Line10"), AvatarPath);
+            var n10 = new PlainText(() => L(mod, "Phase4.Line10"), AvatarPath); 
             var n11 = new PlainText(() => L(mod, "Phase4.Line11"), AvatarPath);
-            var n12 = new PlainText(() => L(mod, "Phase4.Line12"), AvatarPath);
-            var n13 = new PlainText(() => L(mod, "Phase4.Line13"), AvatarPath);
+            var n12 = new PlainText(() => L(mod, "Phase4.Line12"), AvatarPath); 
+
+            var n13 = new PlainText(() => L(mod, "Phase4.Line13"), AvatarPath); 
             var n14 = new PlainText(() => L(mod, "Phase4.Line14"), AvatarPath);
             var n15 = new PlainText(() => L(mod, "Phase4.Line15"), AvatarPath);
+            var n16 = new PlainText(() => L(mod, "Phase4.Line16"), AvatarPath);
 
             n1.Next = n2;
             n2.Next = n_Boss;
@@ -275,22 +283,20 @@ namespace Luxcinder.Content.NPCs.Sylvia
             n12.Next = n13;
             n13.Next = n14;
             n14.Next = n15;
+            n15.Next = n16;
 
             n1.OnUserChooseOption += (idx) => {
                 CompleteMission3(mod);
             };
 
-            // Take pendant on n4
-            n4.OnUserChooseOption += (idx) => {
-               var pendantType = ModContent.ItemType<Lostancientpendant>();
-               if (Main.LocalPlayer.HasItem(pendantType))
-               {
-                   int index = Main.LocalPlayer.FindItem(pendantType);
-                   if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir(); // Remove
-               }
+            n_Drops.OnUserChooseOption += (idx) => {
+                 if (!Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
+                 {
+                     Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
+                 }
             };
 
-            n15.OnUserChooseOption += (idx) => {
+            n12.OnUserChooseOption += (idx) => {
                  AcceptMission4(mod);
             };
 
@@ -302,12 +308,17 @@ namespace Luxcinder.Content.NPCs.Sylvia
         {
             var n1 = new PlainText(() => L(mod, "Phase5.Line1"), AvatarPath);
             var n2 = new PlainText(() => L(mod, "Phase5.Line2"), AvatarPath);
-            var n_WhatsUp = new PlainText(() => L(mod, "Phase5.Player_Whatsup"), AvatarPath);
+            var n_Whatsup = new PlainText(() => L(mod, "Phase5.Player_Whatsup"), AvatarPath);
             var n3 = new PlainText(() => L(mod, "Phase5.Line3"), AvatarPath);
             var n4 = new PlainText(() => L(mod, "Phase5.Line4"), AvatarPath);
             var n5 = new PlainText(() => L(mod, "Phase5.Line5"), AvatarPath);
-            var n_Give = new PlainText(() => L(mod, "Phase5.Action_Give"), AvatarPath);
+            
             var n6 = new PlainText(() => L(mod, "Phase5.Line6"), AvatarPath);
+            
+            var n_ActionGive = new ExhaustiveOptionsNode(() => L(mod, "Phase5.Line5"), new List<(Func<string>, NPCChatNode)> {
+                (() => L(mod, "Phase5.Action_Give"), n6)
+            }, AvatarPath);
+
             var n_Why = new PlainText(() => L(mod, "Phase5.Player_Why"), AvatarPath);
             var n7 = new PlainText(() => L(mod, "Phase5.Line7"), AvatarPath);
             var n8 = new PlainText(() => L(mod, "Phase5.Line8"), AvatarPath);
@@ -319,12 +330,11 @@ namespace Luxcinder.Content.NPCs.Sylvia
             var n12 = new PlainText(() => L(mod, "Phase5.Line12"), AvatarPath);
 
             n1.Next = n2;
-            n2.Next = n_WhatsUp;
-            n_WhatsUp.Next = n3;
+            n2.Next = n_Whatsup;
+            n_Whatsup.Next = n3;
             n3.Next = n4;
             n4.Next = n5;
-            n5.Next = n_Give;
-            n_Give.Next = n6;
+            n5.Next = n_ActionGive;
             n6.Next = n_Why;
             n_Why.Next = n7;
             n7.Next = n8;
@@ -334,10 +344,15 @@ namespace Luxcinder.Content.NPCs.Sylvia
             n_Sleepy.Next = n10;
             n10.Next = n11;
             n11.Next = n12;
+            n12.Next = null;
 
-            n_Give.OnUserChooseOption += (idx) => {
-                 // Give Pendant Back
-                 Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
+            n_ActionGive.OnUserChooseOption += (idx) => {
+                  var pendantType = ModContent.ItemType<Lostancientpendant>();
+                  if (Main.LocalPlayer.HasItem(pendantType))
+                  {
+                      int index = Main.LocalPlayer.FindItem(pendantType);
+                      if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir();
+                  }
             };
 
             return n1;
@@ -346,20 +361,14 @@ namespace Luxcinder.Content.NPCs.Sylvia
         // --- Idle ---
         private static NPCChatNode BuildIdle(Mod mod, string repeatKey = null)
         {
-            List<(Func<string>, NPCChatNode)> options = new List<(Func<string>, NPCChatNode)>();
-            
-            // Random Idle Text
             Func<string> randomIdle = () => {
                 if (repeatKey != null) return L(mod, repeatKey);
-                int r = Main.rand.Next(1, 8);
+                int r = Main.rand.Next(1, 9); 
                 return L(mod, $"Idle.{r}");
             };
             
-            // Allow re-reading special dialogues? Maybe later.
-            
             return new PlainText(randomIdle, AvatarPath);
         }
-
 
         // --- Mission Actions ---
 
@@ -389,7 +398,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
         {
              var m = new Mission {
                  Id = M_TOWER,
-                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"), // Define in Hjson
+                 Name = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"), 
                  Description = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"),
                  Status = MissionStatus.NotAccepted,
                  Conditions = new List<MissionCondition> {
@@ -398,8 +407,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
              };
              Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
              LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
-             // Give Blueprint item? Script says "By this blueprint".
-             // Assuming DeepLightTower item IS the blueprint/item to confirm construction.
+             
              Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
         }
 

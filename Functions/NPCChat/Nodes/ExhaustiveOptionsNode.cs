@@ -68,10 +68,13 @@ internal class ExhaustiveOptionsNode : NPCChatNode
     }
 
 
+    public event Action<int> OnUserChooseOption;
+
     public override void UserChooseOption(int index)
     {
         if (_currentNode == null && index != -1)
         {
+            OnUserChooseOption?.Invoke(index);
             _currentNode = _options[index].Item2;
             _options.RemoveAt(index); // 移除已选择的选项
         }
