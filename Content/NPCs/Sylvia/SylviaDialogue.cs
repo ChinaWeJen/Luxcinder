@@ -8,6 +8,8 @@ using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat;
 using Luxcinder.Functions.UISystem;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Options;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -84,15 +86,14 @@ namespace Luxcinder.Content.NPCs.Sylvia
         private static DialogueLine BuildPhase1(Mod mod)
         {
             // 问答选项共用的 hub
-            DialogueLine questionHub = null;
-            var askedQuestions = new HashSet<int>();
+            var questionHub = new DialogueLine[1];
 
             var ansA = new DialogueLine(() => L(mod, "Phase1.AnswerA"), AvatarPath)
-                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub[0]));
             var ansB = new DialogueLine(() => L(mod, "Phase1.AnswerB"), AvatarPath)
-                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub[0]));
             var ansC = new DialogueLine(() => L(mod, "Phase1.AnswerC"), AvatarPath)
-                .OnEnd(() => NPCChatAPI.JumpTo(questionHub));
+                .OnEnd(() => NPCChatAPI.JumpTo(questionHub[0]));
 
             // 后续对话
             var afterQuestions = new DialogueLine(() => L(mod, "Phase1.Line7"), AvatarPath)
@@ -106,24 +107,29 @@ namespace Luxcinder.Content.NPCs.Sylvia
                     NPCChatAPI.Close();
                 });
 
+            var questions = new List<(string, DialogueLine)>
+            {
+                (L(mod, "Phase1.OptionA"), ansA),
+                (L(mod, "Phase1.OptionB"), ansB),
+                (L(mod, "Phase1.OptionC"), ansC),
+            };
+
             // 问题 hub - 动态生成选项
-            questionHub = new DialogueLine(() => L(mod, "Phase1.Line6"), AvatarPath)
+            questionHub[0] = new DialogueLine(() => L(mod, "Phase1.Line6"), AvatarPath)
                 .OnEnter(() => {
                     // 每次进入时检查是否全部问完
-                    if (askedQuestions.Count >= 3)
+                    if (questions.Count == 0)
                     {
                         NPCChatAPI.JumpTo(afterQuestions);
                     }
                 })
                 .WithOptions(
-                    () => askedQuestions.Contains(0) ? null : L(mod, "Phase1.OptionA"),
-                    () => askedQuestions.Contains(1) ? null : L(mod, "Phase1.OptionB"),
-                    () => askedQuestions.Contains(2) ? null : L(mod, "Phase1.OptionC")
+                    () => questions.Select<(string, DialogueLine), Func<string>>((t, index) => () => t.Item1).ToArray()
                 )
                 .OnSelect(idx => {
-                    askedQuestions.Add(idx);
-                    var answers = new[] { ansA, ansB, ansC };
-                    NPCChatAPI.JumpTo(answers[idx]);
+                    var ans = questions[idx].Item2;
+                    questions.RemoveAt(idx);
+                    NPCChatAPI.JumpTo(ans);
                 });
 
             return new DialogueLine(() => L(mod, "Phase1.Line1"), AvatarPath)
@@ -134,7 +140,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Say(() => L(mod, "Phase1.Player_WhoAreYou"))
                 .Say(() => L(mod, "Phase1.Line5"))
                 .Say(() => L(mod, "Phase1.Player_Amnesia"))
-                .Then(questionHub);
+                .Then(questionHub[0]);
         }
 
         // --- Phase 2: 收集书籍后 ---

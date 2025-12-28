@@ -70,13 +70,13 @@ namespace Luxcinder.Functions.NPCChat
         {
             if (_current == null) return;
 
+			var oldCurrent = _current;
             _current.OnComplete?.Invoke();
 
             // OnComplete() may modify _current
 
-            if (_current == null)
+            if (_current != oldCurrent)
             {
-                Close();
                 return;
             }
 
@@ -100,10 +100,18 @@ namespace Luxcinder.Functions.NPCChat
         {
             if (_current == null) return;
 
-            _current.OnOptionSelected?.Invoke(index);
-            _current.OnComplete?.Invoke();
+			// OnComplete() may modify _current
+			var oldCurrent = _current;
 
-            if (_current.NextLine != null)
+            oldCurrent.OnOptionSelected?.Invoke(index);
+			oldCurrent.OnComplete?.Invoke();
+
+			if (oldCurrent != _current)
+			{
+				return;
+			}
+
+			if (_current.NextLine != null)
             {
                 _current = _current.NextLine;
                 _current.OnShow?.Invoke();

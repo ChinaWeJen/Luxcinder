@@ -51,7 +51,7 @@ namespace Luxcinder.Functions.NPCChat
             var options = new List<string>();
             foreach (var opt in line.Options)
             {
-                options.Add(opt?.Invoke() ?? "");
+                options.Add(opt?.Invoke());
             }
 
             return new NPCChatPage(

@@ -26,7 +26,20 @@ namespace Luxcinder.Functions.NPCChat
         /// <summary>
         /// 可选项列表（为空则显示"下一步"按钮）
         /// </summary>
-        public List<Func<string>> Options { get; private set; } = new List<Func<string>>();
+        public List<Func<string>> Options {
+			get
+			{
+				if(_optionsFunc == null)
+				{
+					return new List<Func<string>>();
+				} else
+				{
+					return new List<Func<string>>(_optionsFunc.Invoke());
+				}
+			}
+		}
+
+		private Func<Func<string>[]> _optionsFunc;
 
         /// <summary>
         /// 下一句对话（链式构建时自动设置）
@@ -75,14 +88,23 @@ namespace Luxcinder.Functions.NPCChat
         /// </summary>
         public DialogueLine WithOptions(params Func<string>[] options)
         {
-            _chainTail.Options = new List<Func<string>>(options);
+			_chainTail._optionsFunc = () => options;
             return this;
         }
 
-        /// <summary>
-        /// 为当前链尾设置选项回调
-        /// </summary>
-        public DialogueLine OnSelect(Action<int> callback)
+		/// <summary>
+		/// 为当前链尾添加选项
+		/// </summary>
+		public DialogueLine WithOptions(Func<Func<string>[]> options)
+		{
+			_chainTail._optionsFunc = options;
+			return this;
+		}
+
+		/// <summary>
+		/// 为当前链尾设置选项回调
+		/// </summary>
+		public DialogueLine OnSelect(Action<int> callback)
         {
             _chainTail.OnOptionSelected = callback;
             return this;
