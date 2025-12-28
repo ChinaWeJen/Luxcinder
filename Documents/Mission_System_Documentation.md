@@ -69,6 +69,10 @@
     *   **接受任务**: `AcceptMission(Mission mission)`。如果任务 ID 已存在则忽略。接受后状态变为 `InProgress`。
     *   **检查完成**: `CheckCanComplete(Player player)` 会遍历 `Missions` 并检查条件。
     *   **完成任务**: `CompleteMission(string missionName)`。设置状态为 `Completed` 并发放奖励。
+    *   **查询任务状态** (辅助方法):
+        *   `bool IsMissionAccepted(string id)`: 检查任务是否已被接受 (即是否存在于 `Missions` 字典中)。
+        *   `bool IsMissionCompleted(string id)`: 检查任务是否已完成 (状态为 `Completed`)。
+        *   `bool IsMissionCanComplete(string missionId)`: 检查任务条件是否都已满足，可以交付完成。会调用 `Mission.CheckCanComplete()` 并在满足时自动更新状态为 `CanComplete`。
     *   **存档/读档**: 自动保存任务的状态、ID 以及每个条件的具体进度（例如 `ItemCollectCondition` 中的物品计数不需要存，因为它是动态检查背包的，但如果是有状态的条件则需要保存）。
 
 ## 4. UI 系统集成

@@ -62,9 +62,22 @@ Sylvia 的对话系统采用分阶段 (Phase) 设计，随着玩家完成特定�
 
 ### 3.2 判定逻辑
 
-*   **`IsMissionAccepted`**: 检查 `MissionPlayer` 是否有名为 ID 的任务。
-*   **`IsMissionCompleted`**: 检查任务状态是否为 `Completed`。
-*   **`IsMissionCanComplete`**: 调用 `Mission.CheckCanComplete` 实时检查条件是否满足。
+以下方法均为 `MissionPlayer` 的实例方法：
+
+*   **`IsMissionAccepted(string id)`**: 检查玩家是否已接受指定 ID 的任务 (任务是否存在于 `Missions` 字典中)。
+*   **`IsMissionCompleted(string id)`**: 检查指定任务的状态是否为 `Completed`。
+*   **`IsMissionCanComplete(string missionId)`**: 调用 `Mission.CheckCanComplete()` 实时检查任务条件是否全部满足，如果满足则自动更新状态为 `CanComplete`。
+
+使用示例：
+```csharp
+var missionPlayer = player.GetModPlayer<MissionPlayer>();
+if (missionPlayer.IsMissionAccepted("Sylvia_Help")) {
+    // 任务已接受
+}
+if (missionPlayer.IsMissionCanComplete("Sylvia_Help")) {
+    // 任务可以完成
+}
+```
 
 ## 4. 相关代码文件
 *   `Content/NPCs/Sylvia/SylviaDialogue.cs`: 对话树构建与逻辑核心。
