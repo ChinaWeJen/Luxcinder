@@ -33,49 +33,49 @@ namespace Luxcinder.Content.NPCs.Sylvia
             NPCChatNode startNode = null;
 
             // Check Mission 1
-            if (!IsMissionAccepted(missionPlayer, M_HELP) && !IsMissionCompleted(missionPlayer, M_HELP))
+            if (!missionPlayer.IsMissionAccepted(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
             {
                 startNode = BuildPhase1(mod);
             }
-            else if (IsMissionCanComplete(player, M_HELP) && !IsMissionCompleted(missionPlayer, M_HELP))
+            else if (missionPlayer.IsMissionCanComplete(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
             {
                 // Completion of Mission 1 -> Trigger Phase 2
                 startNode = BuildPhase2(mod);
             }
-            else if (IsMissionCompleted(missionPlayer, M_HELP) && !IsMissionAccepted(missionPlayer, M_TOWER) && !IsMissionCompleted(missionPlayer, M_TOWER))
+            else if (missionPlayer.IsMissionCompleted(M_HELP) && !missionPlayer.IsMissionAccepted(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
             {
                 startNode = BuildPhase2(mod);
             }
-            else if (IsMissionCanComplete(player, M_TOWER) && !IsMissionCompleted(missionPlayer, M_TOWER))
+            else if (missionPlayer.IsMissionCanComplete(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
             {
                 // Completion of Mission 2 -> Trigger Phase 3
                 startNode = BuildPhase3(mod);
             }
-            else if (IsMissionCompleted(missionPlayer, M_TOWER) && !IsMissionAccepted(missionPlayer, M_CHASE) && !IsMissionCompleted(missionPlayer, M_CHASE))
+            else if (missionPlayer.IsMissionCompleted(M_TOWER) && !missionPlayer.IsMissionAccepted(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
             {
                  // Phase 3 Fallback
                  startNode = BuildPhase3(mod);
             }
-            else if (IsMissionCanComplete(player, M_CHASE) && !IsMissionCompleted(missionPlayer, M_CHASE))
+            else if (missionPlayer.IsMissionCanComplete(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
             {
                 // Completion of Mission 3 (Boss Down) -> Trigger Phase 4
                 startNode = BuildPhase4(mod);
             }
-            else if (IsMissionCompleted(missionPlayer, M_CHASE) && !IsMissionAccepted(missionPlayer, M_SHIMMER) && !IsMissionCompleted(missionPlayer, M_SHIMMER))
+            else if (missionPlayer.IsMissionCompleted(M_CHASE) && !missionPlayer.IsMissionAccepted(M_SHIMMER) && !missionPlayer.IsMissionCompleted(M_SHIMMER))
             {
                 // Phase 4 Fallback
                 startNode = BuildPhase4(mod);
             }
-            else if (IsMissionAccepted(missionPlayer, M_SHIMMER) && !IsPendantReturned(player))
+            else if (missionPlayer.IsMissionAccepted(M_SHIMMER) && !IsPendantReturned(player))
             {
                 startNode = BuildPhase5(mod); 
             }
             else
             {
                 // Idle or In-Progress Dialouge
-                if (IsMissionAccepted(missionPlayer, M_HELP)) startNode = BuildIdle(mod, "Phase1.Repeat");
-                else if (IsMissionAccepted(missionPlayer, M_TOWER)) startNode = BuildIdle(mod, "Phase2.Repeat");
-                else if (IsMissionAccepted(missionPlayer, M_SHIMMER)) startNode = BuildIdle(mod, "Phase5.Repeat");
+                if (missionPlayer.IsMissionAccepted(M_HELP)) startNode = BuildIdle(mod, "Phase1.Repeat");
+                else if (missionPlayer.IsMissionAccepted(M_TOWER)) startNode = BuildIdle(mod, "Phase2.Repeat");
+                else if (missionPlayer.IsMissionAccepted(M_SHIMMER)) startNode = BuildIdle(mod, "Phase5.Repeat");
                 else startNode = BuildIdle(mod);
             }
 
@@ -83,24 +83,6 @@ namespace Luxcinder.Content.NPCs.Sylvia
             return flow;
         }
 
-        private static bool IsMissionAccepted(MissionPlayer mp, string id)
-        {
-            return mp.Missions.ContainsKey(id);
-        }
-
-        private static bool IsMissionCompleted(MissionPlayer mp, string id)
-        {
-            return mp.Missions.ContainsKey(id) && mp.Missions[id].Status == MissionStatus.Completed;
-        }
-
-        private static bool IsMissionCanComplete(Player player, string missionId)
-        {
-            var mp = player.GetModPlayer<MissionPlayer>();
-            if (!mp.Missions.ContainsKey(missionId)) return false;
-            var mission = mp.Missions[missionId];
-            return mission.CheckCanComplete(player); // This updates status to CanComplete if true
-        }
-        
         // Custom flag for Phase 5 completion
         private static bool IsPendantReturned(Player player)
         {

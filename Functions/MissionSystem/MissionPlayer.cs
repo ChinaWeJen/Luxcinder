@@ -84,6 +84,24 @@ public class MissionPlayer : ModPlayer
 		Main.NewText($"任务 [{Missions[missionName].Name.Value}] 已完成！", Color.Lime);
 	}
 
+	// --- 任务状态检查辅助方法 ---
+	public bool IsMissionAccepted(string id)
+	{
+		return Missions.ContainsKey(id);
+	}
+
+	public bool IsMissionCompleted(string id)
+	{
+		return Missions.ContainsKey(id) && Missions[id].Status == MissionStatus.Completed;
+	}
+
+	public bool IsMissionCanComplete(string missionId)
+	{
+		if (!Missions.ContainsKey(missionId)) return false;
+		var mission = Missions[missionId];
+		return mission.CheckCanComplete(Player); // This updates status to CanComplete if true
+	}
+
 	// --- 存档与读取 ---
 	public override void SaveData(TagCompound tag)
 	{
