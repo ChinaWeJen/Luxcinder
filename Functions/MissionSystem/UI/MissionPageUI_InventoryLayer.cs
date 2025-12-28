@@ -123,6 +123,15 @@ public class MissionPageUI_InventoryLayer : LuxcinderUILayer
 	public override void OnActivate()
 	{
 		_uiState.Refresh();
+		// 如果打开时没有设置任务，尝试获取第一个未完成的任务
+		if (_uiState.GetType().GetField("_missionContentUI", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(_uiState) is MissionContentUI contentUI && contentUI.Mission == null)
+		{
+			var mission = Main.LocalPlayer.GetModPlayer<MissionPlayer>().GetFirstIncompleteMission();
+			if (mission != null)
+			{
+				_uiState.SetMission(mission);
+			}
+		}
 	}
 
 	public override void OnDeactivate()

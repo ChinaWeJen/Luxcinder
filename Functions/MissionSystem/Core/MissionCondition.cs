@@ -10,6 +10,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Config;
 using Terraria.ModLoader.IO;
+using Terraria.Localization;
 
 namespace Luxcinder.Functions.MissionSystem.Core;
 public abstract class MissionCondition
@@ -20,7 +21,7 @@ public abstract class MissionCondition
 
 	public abstract void Load(TagCompound tag);
 
-	public bool NeedUIRepresentation => true; // 是否需要UI显示进度
+	public virtual bool NeedUIRepresentation => true; // 是否需要UI显示进度
 
 	public virtual LuxUIContainer GetProgressUI(Player player)
 	{
@@ -213,6 +214,12 @@ public class BiomeCondition : MissionCondition
 			case "Glowshroom": return player.ZoneGlowshroom;
 			case "Meteor": return player.ZoneMeteor;
 			case "Dungeon": return player.ZoneDungeon;
+			case "Beach": return player.ZoneBeach;
+			case "Underworld": return player.ZoneUnderworldHeight;
+			case "Granite": return player.ZoneGranite;
+			case "Marble": return player.ZoneMarble;
+			case "Spider": return player.ZoneDirtLayerHeight && player.ZonePurity; // 蜘蛛洞较难直接判断，通常用背景墙，这里暂且保留
+			case "Temple": return player.ZoneLihzhardTemple;
 			default: return false;
 		}
 	}
@@ -234,7 +241,9 @@ public class BiomeCondition : MissionCondition
 		checkBox.Height.Set(16, 0);
 		checkBox.SetChecked(IsAccomplished(player));
 
-		var uiText = new LuxUIText($"前往 {BiomeName}"); // Hardcoded logic for now, should localize later
+		string biomeKey = $"Mods.Luxcinder.MissionSystem.Biomes.{BiomeName}";
+		string biomeDisplay = Language.Exists(biomeKey) ? Language.GetTextValue(biomeKey) : BiomeName;
+		var uiText = new LuxUIText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.Conditions.Biome", biomeDisplay));
 		uiText.MarginLeft = 12f;
 		
 		var uiAlign = new LuxUIHorizontalAlign(true);

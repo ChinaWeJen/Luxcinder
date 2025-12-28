@@ -69,7 +69,7 @@ public class MissionPlayer : ModPlayer
 		{
 			return true;
 		}
-		return true;
+		return false;
 	}
 
 	public void CompleteMission(string missionName)
@@ -188,9 +188,21 @@ public class MissionPlayer : ModPlayer
 		if (tag.ContainsKey("missions"))
 		{
 			var missionsTag = tag.GetList<TagCompound>("missions");
+			var invalidIds = new List<string>();
 			foreach (var missionTag in missionsTag)
 			{
 				string id = missionTag.GetString("id");
+				
+				// 检查任务是否已注册（防止僵尸任务）
+				// 注意：这里我们只在任务是新任务（通过Registry创建）时才进行校验
+				// 对于存档中已有的任务，如果Registry中不存在，说明该任务已被删除
+				if (!MissionRegistry.IsMissionRegistered(id))
+				{
+					Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+					invalidIds.Add(id);
+					continue;
+				}
+
 				Mission mission = new Mission();
 				mission.Id = id;
 				mission.Name = Language.GetText(missionTag.GetString("name"));
@@ -202,12 +214,21 @@ public class MissionPlayer : ModPlayer
 				{
 					string type = condProgress[i].GetString("type");
 					Type condType = Type.GetType(type);
-					MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
-					condition.Load(condProgress[i].Get<TagCompound>("content"));
-					mission.Conditions.Add(condition);
+					if (condType != null)
+					{
+						MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
+						condition.Load(condProgress[i].Get<TagCompound>("content"));
+						mission.Conditions.Add(condition);
+					}
+					else 
+					{
+						Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+					}
 				}
 				Missions.Add(mission.Id, mission);
 			}
+
+			// (清理逻辑已经在循环中通过 continue 处理了，不需要额外操作，但如果需要统计可以保留 list)
 		}
 	}
 }

@@ -29,6 +29,16 @@ Mods: {
 			PB.DisplayName: P B
 		}
 
+		MissionSystem: {
+			ReturnText: Return to the NPC to complete the mission
+			Conditions: {
+				Biome: Go to {0}
+			}
+			Biomes: {
+				Shimmer: Shimmer
+			}
+		}
+
 		NPCs: {
 			DisplayName: Sylvia
 			EndDemon.DisplayName: End Demon

@@ -16,4 +16,9 @@ public class MissionSystem : ModSystem
 	{
 		base.OnModLoad();
 	}
+	public override void Unload()
+	{
+		MissionRegistry.Unload();
+		base.Unload();
+	}
 }

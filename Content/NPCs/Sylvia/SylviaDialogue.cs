@@ -21,63 +21,121 @@ namespace Luxcinder.Content.NPCs.Sylvia
     public static class SylviaDialogue
     {
         private const string NPCInternalName = Sylvia.NPCInternalName;
-        private const string M_HELP = "Sylvia_Help";
-        private const string M_TOWER = "Sylvia_Tower";
-        private const string M_CHASE = "Sylvia_ChaseFlash";
-        private const string M_SHIMMER = "Sylvia_Shimmer";
+        
+        // 建议将任务 ID 放在这里或单独的类，保持模块化
+        public static class Missions 
+        {
+             public const string Help = "Sylvia_Help";
+             public const string Tower = "Sylvia_Tower";
+             public const string Chase = "Sylvia_ChaseFlash";
+             public const string Shimmer = "Sylvia_Shimmer";
+        }
+        
         private const string AvatarPath = "Luxcinder/Content/NPCs/Sylvia/SylviaPortrait";
 
         private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
+        
+        // 自动注册系统
+        public class SylviaMissionSystem : ModSystem
+        {
+            public override void OnModLoad() => RegisterMissions(Mod);
+        }
+
+        public static void RegisterMissions(Mod mod)
+        {
+            // 注册任务 1: 收集书籍
+            MissionRegistry.RegisterMission(Missions.Help, () => new MissionBuilder()
+                .Id(Missions.Help)
+                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Title"))
+                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Description"))
+                .Condition(new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1))
+                .Condition(new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
+                .Condition(new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1))
+                .Build(), 
+                // 奖励 - 目前没有定义奖励物品，或者是在对话中处理？
+                // 原代码 CompleteMission1 没有任何特殊奖励逻辑，只是状态变更。
+                null
+            );
+
+            // 注册任务 2: 建造塔
+            MissionRegistry.RegisterMission(Missions.Tower, () => new MissionBuilder()
+                .Id(Missions.Tower)
+                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"))
+                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"))
+                .Condition(new WorldFlagCondition("deepLightTowerPlaced", $"{NPCInternalName}.Missions.Tower.Condition"))
+                .Build(),
+                null // 完成时似乎没有物品奖励，只有对话推进
+            );
+
+            // 注册任务 3: 追逐闪光
+            MissionRegistry.RegisterMission(Missions.Chase, () => new MissionBuilder()
+                .Id(Missions.Chase)
+                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"))
+                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"))
+                .Condition(new WorldFlagCondition("downedNightmareCorruption", $"{NPCInternalName}.Missions.Chase.Condition"))
+                .Build(),
+                null
+            );
+
+            // 注册任务 4: 寻找 Shimmer
+            MissionRegistry.RegisterMission(Missions.Shimmer, () => new MissionBuilder()
+                .Id(Missions.Shimmer)
+                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Title"))
+                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Description"))
+                .Condition(new BiomeCondition("Shimmer")) // 之后可以改成本地化 Key
+                .Build(),
+                null
+            );
+        }
 
         /// <summary>
         /// 根据任务状态构建对话
         /// </summary>
         public static DialogueLine BuildDialogue(Mod mod)
         {
-            var player = Main.LocalPlayer;
-            var missionPlayer = player.GetModPlayer<MissionPlayer>();
-
+            // 使用 API 简化检查
+            
             // Phase 1: 初次见面
-            if (!missionPlayer.IsMissionAccepted(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
+            if (!MissionAPI.IsAccepted(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
             {
                 return BuildPhase1(mod);
             }
             // Phase 2: 收集书籍后
-            if (missionPlayer.IsMissionCanComplete(M_HELP) && !missionPlayer.IsMissionCompleted(M_HELP))
+            if (MissionAPI.CanComplete(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
             {
                 return BuildPhase2(mod);
             }
-            if (missionPlayer.IsMissionCompleted(M_HELP) && !missionPlayer.IsMissionAccepted(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
+            if (MissionAPI.IsCompleted(Missions.Help) && !MissionAPI.IsAccepted(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
             {
                 return BuildPhase2(mod);
             }
             // Phase 3: 建塔后
-            if (missionPlayer.IsMissionCanComplete(M_TOWER) && !missionPlayer.IsMissionCompleted(M_TOWER))
+            if (MissionAPI.CanComplete(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
             {
                 return BuildPhase3(mod);
             }
-            if (missionPlayer.IsMissionCompleted(M_TOWER) && !missionPlayer.IsMissionAccepted(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
+            if (MissionAPI.IsCompleted(Missions.Tower) && !MissionAPI.IsAccepted(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
             {
                 return BuildPhase3(mod);
             }
             // Phase 4: Boss 击败后
-            if (missionPlayer.IsMissionCanComplete(M_CHASE) && !missionPlayer.IsMissionCompleted(M_CHASE))
+            if (MissionAPI.CanComplete(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
             {
                 return BuildPhase4(mod);
             }
-            if (missionPlayer.IsMissionCompleted(M_CHASE) && !missionPlayer.IsMissionAccepted(M_SHIMMER) && !missionPlayer.IsMissionCompleted(M_SHIMMER))
+            if (MissionAPI.IsCompleted(Missions.Chase) && !MissionAPI.IsAccepted(Missions.Shimmer) && !MissionAPI.IsCompleted(Missions.Shimmer))
             {
                 return BuildPhase4(mod);
             }
             // Phase 5: 归还吊坠
-            if (missionPlayer.IsMissionAccepted(M_SHIMMER) && player.HasItem(ModContent.ItemType<Lostancientpendant>()))
+            if (MissionAPI.IsAccepted(Missions.Shimmer) && Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
             {
                 return BuildPhase5(mod);
             }
             // 任务进行中对话
-            if (missionPlayer.IsMissionAccepted(M_HELP)) return BuildIdle(mod, "Phase1.Repeat");
-            if (missionPlayer.IsMissionAccepted(M_TOWER)) return BuildIdle(mod, "Phase2.Repeat");
-            if (missionPlayer.IsMissionAccepted(M_SHIMMER)) return BuildIdle(mod, "Phase5.Repeat");
+            if (MissionAPI.IsAccepted(Missions.Help)) return BuildIdle(mod, "Phase1.Repeat");
+            if (MissionAPI.IsAccepted(Missions.Tower)) return BuildIdle(mod, "Phase2.Repeat");
+            if (MissionAPI.IsAccepted(Missions.Shimmer)) return BuildIdle(mod, "Phase5.Repeat");
 
             return BuildIdle(mod);
         }
@@ -263,79 +321,41 @@ namespace Luxcinder.Content.NPCs.Sylvia
         // --- 任务操作 ---
         private static void AcceptMission1(Mod mod)
         {
-            var m = new Mission {
-                Id = M_HELP,
-                Name = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Title"),
-                Description = mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Description"),
-                Status = MissionStatus.NotAccepted,
-                Conditions = new List<MissionCondition> {
-                    new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1),
-                    new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1),
-                    new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1)
-                }
-            };
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            MissionAPI.Accept(Missions.Help);
             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
 
         private static void CompleteMission1(Mod mod)
         {
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_HELP);
+            MissionAPI.Complete(Missions.Help);
         }
 
         private static void AcceptMission2(Mod mod)
         {
-            var m = new Mission {
-                Id = M_TOWER,
-                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"),
-                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"),
-                Status = MissionStatus.NotAccepted,
-                Conditions = new List<MissionCondition> {
-                    new WorldFlagCondition("deepLightTowerPlaced", $"{NPCInternalName}.Missions.Tower.Condition")
-                }
-            };
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            MissionAPI.Accept(Missions.Tower);
             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
             Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
         }
 
         private static void CompleteMission2(Mod mod)
         {
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_TOWER);
+            MissionAPI.Complete(Missions.Tower);
         }
 
         private static void AcceptMission3(Mod mod)
         {
-            var m = new Mission {
-                Id = M_CHASE,
-                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"),
-                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"),
-                Status = MissionStatus.NotAccepted,
-                Conditions = new List<MissionCondition> {
-                    new WorldFlagCondition("downedNightmareCorruption", $"{NPCInternalName}.Missions.Chase.Condition")
-                }
-            };
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            MissionAPI.Accept(Missions.Chase);
             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
 
         private static void CompleteMission3(Mod mod)
         {
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().CompleteMission(M_CHASE);
+            MissionAPI.Complete(Missions.Chase);
         }
 
         private static void AcceptMission4(Mod mod)
         {
-            var m = new Mission {
-                Id = M_SHIMMER,
-                Name = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Title"),
-                Description = mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Description"),
-                Status = MissionStatus.NotAccepted,
-                Conditions = new List<MissionCondition> {
-                    new BiomeCondition("Shimmer")
-                }
-            };
-            Main.LocalPlayer.GetModPlayer<MissionPlayer>().AcceptMission(m);
+            MissionAPI.Accept(Missions.Shimmer);
             LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
         }
     }

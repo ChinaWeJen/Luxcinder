@@ -7,6 +7,7 @@ using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Terraria.Localization;
 using Terraria.UI;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
@@ -78,7 +79,8 @@ public class MissionContentUI : LuxUIContainer
 			_missionName.SetText($"【{mission.Name.Value}】");
 			_missionDescription.SetText(mission.Description.Value);
 			_missionStatusText.SetText(mission.Status.ToString());
-			_missionReturnText.SetText("把任务交回给NPC以完成任务");
+			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
+			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
 
 			for (int i = 0; i < mission.Conditions.Count; i++)
 			{
