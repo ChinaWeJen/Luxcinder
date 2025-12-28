@@ -40,7 +40,7 @@ namespace Luxcinder.Functions.NPCChat
 		private LuxUIFramedImage _nextStepButton;
 		private LuxUIText _mainTextUI;
 		private LuxUIVertialAlign _optionsHanger;
-		private LuxUIHorizontalSplit _nextStepBar;
+
 		private LuxUIText _npcNameUI;
 		private LuxUIImage _npcBarImage;
 		private LuxUIImage _npcIconImage;
@@ -125,12 +125,9 @@ namespace Luxcinder.Functions.NPCChat
 			luxUIVertialAlign.AddChild(_optionsHanger);
 
 
-			var anchor = new LuxUIAnchor(_nextStepButton, Vector2.One * 0.5f, Vector2.One * 0.5f);
-			_nextStepBar = new LuxUIHorizontalSplit(0.8f, null, anchor);
-			_nextStepBar.Height.Set(35, 0);
-			_nextStepBar.Width.Set(0, 1);
-
-			luxUIVertialAlign.AddChild(_nextStepBar);
+			_backgroundPanel.AddChild(_nextStepButton);
+			_nextStepButton.Left.Set(-16, 1f);
+			_nextStepButton.Top.Set(-16, 1f);
 
 			_npcNameUI = new LuxUIText("");
 			_npcBarImage = new LuxUIImage(_texture_Moon);
@@ -231,14 +228,6 @@ namespace Luxcinder.Functions.NPCChat
 				_npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
 				bool canShowNextStep = IsReady && _options.Count == 0;
-				if (canShowNextStep)
-				{
-					_nextStepBar.Height.Set(35, 0);
-				}
-				else
-				{
-					_nextStepBar.Height.Set(0, 0);
-				}
 				_nextStepButton.Visible = canShowNextStep;
 				_optionsHanger.SetVisibleRecursive(IsReady);
 				_nextStepButton.IgnoresMouseInteraction = !(canShowNextStep);
