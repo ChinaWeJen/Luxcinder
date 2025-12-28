@@ -380,6 +380,8 @@ namespace Luxcinder.Functions.NPCChat
             return _npcChatUI.GetAndClearChosenOption();
         }
 
+        public bool IsReady => _npcChatUI.IsReady;
+
 
         public void Update(GameTime gameTime)
         {

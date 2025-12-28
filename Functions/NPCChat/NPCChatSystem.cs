@@ -1,4 +1,5 @@
 using Luxcinder.Content.NPCs.Sylvia;
+using Luxcinder.Functions.NPCChat.Nodes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -70,6 +71,10 @@ namespace Luxcinder.Functions.NPCChat
                     if (option != -1)
                     {
                         flow.SelectOption(option);
+                    }
+                    else if (_activeNPCChatUI.IsReady && flow.Current != null && (flow.Current.Next is ExhaustiveOptionsNode || flow.Current.Next is PlainTextWithOptions))
+                    {
+                        flow.SelectOption(0);
                     }
 
                     _activeNPCChatUI.SetPage(flow.Current.PageInfo);
