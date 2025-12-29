@@ -91,7 +91,7 @@ namespace Luxcinder.Content.Items.Debug
             {
                 NPC npc = Main.npc[i];
                 // 仅对有效的、活着的、敌对的非蠕虫 NPC 造成伤害
-                if (npc.active && !npc.friendly && npc.lifeMax > 5 && npc.realLife != -1)
+                if (npc.active && !npc.friendly && npc.lifeMax > 5 && (npc.realLife == -1 || npc.realLife == npc.whoAmI))
                 {
                     var vec = npc.Center - player.Center;
                     vec = new Vector2(Math.Abs(vec.X), Math.Abs(vec.Y));
