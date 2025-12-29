@@ -132,7 +132,7 @@ Luxcinder/ (根目录)
 │   │   │   │   └── NPC_Death_Fragments/   # 
 │   │   │   ├── HolyRelicDomeFolder/       # 
 │   │   │   └── MechanicalFlyFolder/       # 
-│   │   └── Sylvia/                        #
+│   │   └── Siay/                        #
 │   │       └── Localization/              # 
 │   │
 │   ├── Page/                              # 

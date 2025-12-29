@@ -8,9 +8,9 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Sylvia
+namespace Luxcinder.Content.NPCs.Siay
 {
-    public class Sylvia : ModNPC
+    public class Siay : ModNPC
     {
         public override void SetStaticDefaults()
         {
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
             NPC.value = Item.buyPrice(0, 5, 0, 0);
         }
 
-        public const string NPCInternalName = nameof(Sylvia);
+        public const string NPCInternalName = nameof(Siay);
 
         public override bool CanChat()
         {
@@ -46,7 +46,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
         public override string GetChat()
         {
             // 构建并启动对话
-            var dialogue = SylviaDialogue.BuildDialogue(Mod);
+            var dialogue = SiayDialogue.BuildDialogue(Mod);
             NPCChatAPI.Start(NPC, dialogue);
             return " "; // 返回非空字符串以触发对话框
         }

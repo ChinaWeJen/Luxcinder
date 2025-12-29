@@ -48,7 +48,7 @@ Luxcinder/
 │   │   ├── Bosses/        # Boss角色
 │   │   ├── Core/          # 核心NPC功能
 │   │   ├── GoldenGuards/  # 金色守卫NPC
-│   │   └── Sylvia/        # Sylvia NPC
+│   │   └── Siay/        # Siay NPC
 │   ├── Projectiles/       # 投射物
 │   ├── Sounds/            # 音效
 │   ├── Tiles/             # 方块和物块
@@ -108,7 +108,7 @@ Luxcinder/
 模组添加的非玩家角色，包括：
 - Boss角色
 - 金色守卫系列NPC
-- Sylvia NPC系列
+- Siay NPC系列
 - 其他友好和敌对NPC
 
 ### 4.3 世界系统 (Content/World/)
@@ -137,7 +137,7 @@ Luxcinder/
 
 **详细文档**:
 - [NPCChat_API.md](Documents/NPCChat_API.md) - NPC 对话系统 API 文档
-- [Sylvia_System_Documentation.md](Documents/Sylvia_System_Documentation.md) - Sylvia NPC 完整系统文档（对话+任务）
+- [Siay_System_Documentation.md](Documents/Siay_System_Documentation.md) - Siay NPC 完整系统文档（对话+任务）
 
 ### 5.3 2D骨骼动画系统 (Functions/Skeleton2D/)
 提供高级的2D骨骼动画功能，用于角色和生物的流畅动画。

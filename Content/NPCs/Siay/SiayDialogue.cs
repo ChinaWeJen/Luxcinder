@@ -13,22 +13,22 @@ using Microsoft.CodeAnalysis.Options;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Sylvia
+namespace Luxcinder.Content.NPCs.Siay
 {
     /// <summary>
-    /// Sylvia NPC 对话逻辑
+    /// Siay NPC 对话逻辑
     /// </summary>
-    public static class SylviaDialogue
+    public static class SiayDialogue
     {
-        private const string NPCInternalName = Sylvia.NPCInternalName;
+        private const string NPCInternalName = Siay.NPCInternalName;
         
         // 建议将任务 ID 放在这里或单独的类，保持模块化
         public static class Missions 
         {
-             public const string Help = "Sylvia_Help";
-             public const string Tower = "Sylvia_Tower";
-             public const string Chase = "Sylvia_ChaseFlash";
-             public const string Shimmer = "Sylvia_Shimmer";
+             public const string Help = "Siay_Help";
+             public const string Tower = "Siay_Tower";
+             public const string Chase = "Siay_ChaseFlash";
+             public const string Shimmer = "Siay_Shimmer";
         }
 
         private struct DialoguePhase
@@ -95,12 +95,12 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 mod => BuildIdle(mod))
         };
         
-        private const string AvatarPath = "Luxcinder/Content/NPCs/Sylvia/SylviaPortrait";
+        private const string AvatarPath = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
 
         private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
         
         // 自动注册系统
-        public class SylviaMissionSystem : ModSystem
+        public class SiayMissionSystem : ModSystem
         {
             public override void OnModLoad() => RegisterMissions(Mod);
         }
