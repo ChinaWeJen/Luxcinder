@@ -5,7 +5,7 @@
 `Luxcinder.Functions.NPCChat` 模块提供了一套简化的基于节点的 NPC 对话系统。它支持逐句对话、链式构建、选项分支以及复杂的跳转逻辑。
 
 > **实际应用示例**: 
-> - [Sylvia_System_Documentation.md](Sylvia_System_Documentation.md) - 查看 Sylvia NPC 如何使用本 API 构建完整对话系统
+> - [Siay_System_Documentation.md](Siay_System_Documentation.md) - 查看 Siay NPC 如何使用本 API 构建完整对话系统
 
 ## 核心类 (Core Classes)
 

@@ -17,6 +17,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.MissionSystem;
 
+// 背包内任务按钮图标
 public class MissionButtonUIState : LuxUIState
 {
 	private Asset<Texture2D> _missionIcon;
@@ -57,7 +58,7 @@ public class MissionButtonUIState : LuxUIState
 	}
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-	{ 
+	{
 		_missionButtonBackground.Visible = true;
 	}
 

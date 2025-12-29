@@ -13,30 +13,94 @@ using Microsoft.CodeAnalysis.Options;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Sylvia
+namespace Luxcinder.Content.NPCs.Siay
 {
     /// <summary>
-    /// Sylvia NPC 对话逻辑
+    /// Siay NPC 对话逻辑
     /// </summary>
-    public static class SylviaDialogue
+    public static class SiayDialogue
     {
-        private const string NPCInternalName = Sylvia.NPCInternalName;
-        
+        private const string NPCInternalName = Siay.NPCInternalName;
+
         // 建议将任务 ID 放在这里或单独的类，保持模块化
-        public static class Missions 
+        public static class Missions
         {
-             public const string Help = "Sylvia_Help";
-             public const string Tower = "Sylvia_Tower";
-             public const string Chase = "Sylvia_ChaseFlash";
-             public const string Shimmer = "Sylvia_Shimmer";
+            public const string Help = "Siay_Help";
+            public const string Tower = "Siay_Tower";
+            public const string Chase = "Siay_ChaseFlash";
+            public const string Shimmer = "Siay_Shimmer";
         }
-        
-        private const string AvatarPath = "Luxcinder/Content/NPCs/Sylvia/SylviaPortrait";
+
+        private struct DialoguePhase
+        {
+            public string Name;
+            public Func<bool> Condition;
+            public Func<Mod, DialogueLine> Builder;
+
+            public DialoguePhase(string name, Func<bool> condition, Func<Mod, DialogueLine> builder)
+            {
+                Name = name;
+                Condition = condition;
+                Builder = builder;
+            }
+        }
+
+        private static List<DialoguePhase> _phases;
+        private static List<DialoguePhase> Phases => _phases ??= new List<DialoguePhase>
+        {
+            // Phase 1: 初次见面
+            new DialoguePhase("Phase1",
+                () => !MissionAPI.IsAccepted(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help),
+                BuildPhase1),
+
+            // Phase 2: 收集书籍后
+            new DialoguePhase("Phase2",
+                () => (MissionAPI.CanComplete(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help)) ||
+                      (MissionAPI.IsCompleted(Missions.Help) && !MissionAPI.IsAccepted(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower)),
+                BuildPhase2),
+
+            // Phase 3: 建塔后
+            new DialoguePhase("Phase3",
+                () => (MissionAPI.CanComplete(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower)) ||
+                      (MissionAPI.IsCompleted(Missions.Tower) && !MissionAPI.IsAccepted(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase)),
+                BuildPhase3),
+
+            // Phase 4: Boss 击败后
+            new DialoguePhase("Phase4",
+                () => (MissionAPI.CanComplete(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase)) ||
+                      (MissionAPI.IsCompleted(Missions.Chase) && !MissionAPI.IsAccepted(Missions.Shimmer) && !MissionAPI.IsCompleted(Missions.Shimmer)),
+                BuildPhase4),
+
+            // Phase 5: 归还吊坠
+            new DialoguePhase("Phase5",
+                () => MissionAPI.IsAccepted(Missions.Shimmer) && Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()),
+                BuildPhase5),
+
+            // 任务进行中对话 (Repeats)
+            new DialoguePhase("Phase1.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Help),
+                mod => BuildIdle(mod, "Phase1.Repeat")),
+
+            new DialoguePhase("Phase2.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Tower),
+                mod => BuildIdle(mod, "Phase2.Repeat")),
+
+            new DialoguePhase("Phase5.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Shimmer),
+                mod => BuildIdle(mod, "Phase5.Repeat")),
+
+            // Idle (Fallback)
+            new DialoguePhase("Idle",
+                () => true,
+                mod => BuildIdle(mod))
+        };
+
+        private const string AvatarPath = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
 
         private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
-        
+
         // 自动注册系统
-        public class SylviaMissionSystem : ModSystem
+        public class SiayMissionSystem : ModSystem
         {
             public override void OnModLoad() => RegisterMissions(Mod);
         }
@@ -51,7 +115,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Condition(new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1))
                 .Condition(new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
                 .Condition(new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1))
-                .Build(), 
+                .Build(),
                 // 奖励 - 目前没有定义奖励物品，或者是在对话中处理？
                 // 原代码 CompleteMission1 没有任何特殊奖励逻辑，只是状态变更。
                 null
@@ -93,51 +157,60 @@ namespace Luxcinder.Content.NPCs.Sylvia
         /// </summary>
         public static DialogueLine BuildDialogue(Mod mod)
         {
-            // 使用 API 简化检查
-            
-            // Phase 1: 初次见面
-            if (!MissionAPI.IsAccepted(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
+            foreach (var phase in Phases)
             {
-                return BuildPhase1(mod);
+                if (phase.Condition())
+                {
+                    return phase.Builder(mod);
+                }
             }
-            // Phase 2: 收集书籍后
-            if (MissionAPI.CanComplete(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
-            {
-                return BuildPhase2(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Help) && !MissionAPI.IsAccepted(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
-            {
-                return BuildPhase2(mod);
-            }
-            // Phase 3: 建塔后
-            if (MissionAPI.CanComplete(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
-            {
-                return BuildPhase3(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Tower) && !MissionAPI.IsAccepted(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
-            {
-                return BuildPhase3(mod);
-            }
-            // Phase 4: Boss 击败后
-            if (MissionAPI.CanComplete(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
-            {
-                return BuildPhase4(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Chase) && !MissionAPI.IsAccepted(Missions.Shimmer) && !MissionAPI.IsCompleted(Missions.Shimmer))
-            {
-                return BuildPhase4(mod);
-            }
-            // Phase 5: 归还吊坠
-            if (MissionAPI.IsAccepted(Missions.Shimmer) && Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
-            {
-                return BuildPhase5(mod);
-            }
-            // 任务进行中对话
-            if (MissionAPI.IsAccepted(Missions.Help)) return BuildIdle(mod, "Phase1.Repeat");
-            if (MissionAPI.IsAccepted(Missions.Tower)) return BuildIdle(mod, "Phase2.Repeat");
-            if (MissionAPI.IsAccepted(Missions.Shimmer)) return BuildIdle(mod, "Phase5.Repeat");
-
             return BuildIdle(mod);
+        }
+
+        /// <summary>
+        /// 构建调试对话，分页显示所有对话阶段
+        /// </summary>
+        public static DialogueLine BuildDebugDialogue(Mod mod, int pageIndex)
+        {
+            // 计算分页
+            int itemsPerPage = 5;
+            int totalPhases = Phases.Count;
+            int totalPages = (totalPhases + itemsPerPage - 1) / itemsPerPage;
+
+            if (totalPages == 0)
+                return new DialogueLine(() => "No dialogues found.", AvatarPath).OnEnd(NPCChatAPI.Close);
+
+            // 防止 pageIndex 越界
+            int currentPage = pageIndex % totalPages;
+            int startIndex = currentPage * itemsPerPage;
+            int count = Math.Min(itemsPerPage, totalPhases - startIndex);
+
+            // 构建选项
+            var options = new List<Func<string>>();
+            var actions = new List<Action>();
+
+            for (int i = 0; i < count; i++)
+            {
+                int phaseIndex = startIndex + i;
+                var phase = Phases[phaseIndex];
+
+                options.Add(() => $"{phaseIndex}: {phase.Name}");
+                actions.Add(() =>
+                {
+                    var dialogue = phase.Builder(mod);
+                    NPCChatAPI.JumpTo(dialogue);
+                });
+            }
+
+            return new DialogueLine(() => $"[Debug Mode] Page {currentPage + 1}/{totalPages} (Total: {totalPhases})", AvatarPath)
+                .WithOptions(options.ToArray())
+                .OnSelect(idx =>
+                {
+                    if (idx >= 0 && idx < actions.Count)
+                    {
+                        actions[idx]();
+                    }
+                });
         }
 
         // --- Phase 1: 初次见面 ---
@@ -160,7 +233,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Say(() => L(mod, "Phase1.Line9"))
                 .Say(() => L(mod, "Phase1.Line10"))
                 .Say(() => L(mod, "Phase1.Line11"))
-                .OnEnd(() => {
+                .OnEnd(() =>
+                {
                     AcceptMission1(mod);
                     NPCChatAPI.Close();
                 });
@@ -174,7 +248,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
             // 问题 hub - 动态生成选项
             questionHub[0] = new DialogueLine(() => L(mod, "Phase1.Line6"), AvatarPath)
-                .OnEnter(() => {
+                .OnEnter(() =>
+                {
                     // 每次进入时检查是否全部问完
                     if (questions.Count == 0)
                     {
@@ -184,7 +259,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .WithOptions(
                     () => questions.Select<(string, DialogueLine), Func<string>>((t, index) => () => t.Item1).ToArray()
                 )
-                .OnSelect(idx => {
+                .OnSelect(idx =>
+                {
                     var ans = questions[idx].Item2;
                     questions.RemoveAt(idx);
                     NPCChatAPI.JumpTo(ans);
@@ -216,7 +292,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Say(() => L(mod, "Phase2.Line8"))
                 .Say(() => L(mod, "Phase2.Line9"))
                 .Say(() => L(mod, "Phase2.Line10"))
-                .OnEnd(() => {
+                .OnEnd(() =>
+                {
                     AcceptMission2(mod);
                     NPCChatAPI.Close();
                 });
@@ -237,7 +314,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .OnEnd(() => AcceptMission3(mod))
                 .Say(() => L(mod, "Phase3.Line9"))
                 .Say(() => L(mod, "Phase3.Line10"))
-                .OnEnd(() => {
+                .OnEnd(() =>
+                {
                     Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>());
                     NPCChatAPI.Close();
                 });
@@ -252,7 +330,8 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Say(() => L(mod, "Phase4.Player_Boss"))
                 .Say(() => L(mod, "Phase4.Line3"))
                 .Say(() => L(mod, "Phase4.Player_Drops"))
-                .OnEnd(() => {
+                .OnEnd(() =>
+                {
                     if (!Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
                     {
                         Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Lostancientpendant>());
@@ -285,12 +364,14 @@ namespace Luxcinder.Content.NPCs.Sylvia
                 .Say(() => L(mod, "Phase5.Line4"))
                 .Say(() => L(mod, "Phase5.Line5"))
                 .WithOptions(() => L(mod, "Phase5.Action_Give"))
-                .OnSelect(idx => {
+                .OnSelect(idx =>
+                {
                     var pendantType = ModContent.ItemType<Lostancientpendant>();
                     if (Main.LocalPlayer.HasItem(pendantType))
                     {
                         int index = Main.LocalPlayer.FindItem(pendantType);
-                        if (index >= 0) Main.LocalPlayer.inventory[index].TurnToAir();
+                        if (index >= 0)
+                            Main.LocalPlayer.inventory[index].TurnToAir();
                     }
                 })
                 .Say(() => L(mod, "Phase5.Line6"))
@@ -309,8 +390,10 @@ namespace Luxcinder.Content.NPCs.Sylvia
         // --- 闲聊 ---
         private static DialogueLine BuildIdle(Mod mod, string repeatKey = null)
         {
-            Func<string> randomIdle = () => {
-                if (repeatKey != null) return L(mod, repeatKey);
+            Func<string> randomIdle = () =>
+            {
+                if (repeatKey != null)
+                    return L(mod, repeatKey);
                 int r = Main.rand.Next(1, 9);
                 return L(mod, $"Idle.{r}");
             };

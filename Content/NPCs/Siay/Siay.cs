@@ -8,9 +8,9 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Sylvia
+namespace Luxcinder.Content.NPCs.Siay
 {
-    public class Sylvia : ModNPC
+    public class Siay : ModNPC
     {
         public override void SetStaticDefaults()
         {
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.NPCs.Sylvia
             NPC.value = Item.buyPrice(0, 5, 0, 0);
         }
 
-        public const string NPCInternalName = nameof(Sylvia);
+        public const string NPCInternalName = nameof(Siay);
 
         public override bool CanChat()
         {
@@ -45,8 +45,19 @@ namespace Luxcinder.Content.NPCs.Sylvia
 
         public override string GetChat()
         {
-            // 构建并启动对话
-            var dialogue = SylviaDialogue.BuildDialogue(Mod);
+            var player = Main.LocalPlayer;
+            DialogueLine dialogue;
+
+            // 检测玩家是否手持调试道具
+            if (player.HeldItem?.ModItem is Items.Debug.DialogueDebugger debugger)
+            {
+                dialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
+            }
+            else
+            {
+                dialogue = SiayDialogue.BuildDialogue(Mod);
+            }
+
             NPCChatAPI.Start(NPC, dialogue);
             return " "; // 返回非空字符串以触发对话框
         }
@@ -56,11 +67,11 @@ namespace Luxcinder.Content.NPCs.Sylvia
             Texture2D texture = TextureAssets.Npc[Type].Value;
             Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
             float scale = 0.5f;
-            
+
             Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
-                NPC.frame, drawColor, NPC.rotation, 
+                NPC.frame, drawColor, NPC.rotation,
                 drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-                
+
             return true;
         }
 

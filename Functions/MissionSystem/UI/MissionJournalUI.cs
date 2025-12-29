@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Core.Renderer;
@@ -11,10 +12,13 @@ using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
 using ReLogic.Content;
 using ReLogic.Graphics;
+using Terraria.Audio;
+using Terraria.GameContent;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
-public class MissionPageUI : LuxUIState
+// 任务日志界面
+public class MissionJournalUI : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
@@ -31,50 +35,39 @@ public class MissionPageUI : LuxUIState
 
 		_missionBorderTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder");
 
+
 		_missionContentUI = new MissionContentUI();
 		_missionContentUI.Height.SetAuto(true);
 		_missionContentUI.Width.Set(0, 1);
 		_missionContentUI.MinHeight.Set(200, 0);
 
 		_backgroundPanel = new LuxUIPanel(_missionBorderTexture, 32, 32, 32, 32);
-		_backgroundPanel.Width.Set(500, 0f);
+		_backgroundPanel.Width.Set(680, 0f);
 		_backgroundPanel.Height.SetAuto(true);
 		_backgroundPanel.SetPadding(32);
 
-		var verticalAlign = new LuxUIVertialAlign();
-		verticalAlign.Height.SetAuto(true);
-		verticalAlign.Width.Set(0, 1f);
-		verticalAlign.AddChild(_missionContentUI);
+		var sideView = new LuxUIPanel(TextureAssets.InventoryBack7);
+		sideView.Width.Set(0, 1f);
+		sideView.Height.Set(300, 0);
+		sideView.MarginRight = 16;
 
-		var confirmButton = new LuxUIText("确认");
-		var anchor = new LuxUIAnchor(confirmButton, Vector2.One * 0.5f, Vector2.One * 0.5f);
-		anchor.Height.Set(30, 0);
-		verticalAlign.AddChild(anchor);
-		confirmButton.OnLeftClick += (evt, listeningElement) =>
-		{
-			LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(false);
-
-			Main.NewText($"成功接取了任务 [{_missionContentUI.Mission?.Name}]");
-		};
-		confirmButton.OnMouseOver += (evt, listeningElement) =>
-		{
-			confirmButton.TextColor = Color.Yellow;
-		};
-		confirmButton.OnMouseOut += (evt, listeningElement) =>
-		{
-			confirmButton.TextColor = Color.White;
-		};
-		_backgroundPanel.AddChild(verticalAlign);
-
-
-
+		var horizontalSplit = new LuxUIHorizontalSplit(0.33f, sideView, _missionContentUI, true);
+		horizontalSplit.Width.Set(0, 1);
+		horizontalSplit.Height.SetAuto(true);
+		_backgroundPanel.AddChild(horizontalSplit);
 		AddChild(_backgroundPanel);
 	}
 
 	public void SetMission(Mission mission)
 	{
 		_missionContentUI.SetMission(mission);
+		if (mission != null)
+		{
+			mission.CheckCanComplete(Main.LocalPlayer);
+		}
 	}
+
+	public Mission Mission { get => _missionContentUI.Mission; }
 
 	public void Refresh()
 	{
@@ -102,16 +95,16 @@ public class MissionPageUI : LuxUIState
 	}
 }
 
-public class MissionPageUI_InventoryLayer : LuxcinderUILayer
+public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
 {
-	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPage";
+	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPageFull";
 	private LuxUI _userInterface;
-	private MissionPageUI _uiState;
+	private MissionJournalUI _uiState;
 
-	public MissionPageUI_InventoryLayer()
+	public MissionPageFullUI_InventoryLayer()
 	{
 		_userInterface = new LuxUI();
-		_uiState = new MissionPageUI();
+		_uiState = new MissionJournalUI();
 		_userInterface.SetState(_uiState);
 	}
 
@@ -122,16 +115,9 @@ public class MissionPageUI_InventoryLayer : LuxcinderUILayer
 
 	public override void OnActivate()
 	{
-		_uiState.Refresh();
-		// 如果打开时没有设置任务，尝试获取第一个未完成的任务
-		if (_uiState.GetType().GetField("_missionContentUI", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(_uiState) is MissionContentUI contentUI && contentUI.Mission == null)
-		{
-			var mission = Main.LocalPlayer.GetModPlayer<MissionPlayer>().GetFirstIncompleteMission();
-			if (mission != null)
-			{
-				_uiState.SetMission(mission);
-			}
-		}
+		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
+		var mission = missionPlayer.GetFirstIncompleteMission();
+		_uiState.SetMission(mission);
 	}
 
 	public override void OnDeactivate()
@@ -143,6 +129,14 @@ public class MissionPageUI_InventoryLayer : LuxcinderUILayer
 		if (IsActive)
 		{
 			_userInterface.Update(gameTime);
+			
+			// 允许用户按ESC键关闭页面
+			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) && 
+			    !Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
+			{
+				IsActive = false;
+				SoundEngine.PlaySound(SoundID.MenuClose);
+			}
 		}
 
 	}

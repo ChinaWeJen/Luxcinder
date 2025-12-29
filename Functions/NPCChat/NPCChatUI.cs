@@ -27,132 +27,132 @@ using static System.Net.Mime.MediaTypeNames;
 
 namespace Luxcinder.Functions.NPCChat
 {
-	public enum NPCChatUIState
-	{
-		CLOSED,
-		ACTIVE
-	}
+    public enum NPCChatUIState
+    {
+        CLOSED,
+        ACTIVE
+    }
 
-	public class NPCDiaglogUI : LuxUIState
-	{
-		private LuxUIPanel _backgroundPanel;
-		private LuxUIFramedImage _nextStepButton;
-		private LuxUIText _mainTextUI;
-		private LuxUIVertialAlign _optionsHanger;
+    public class NPCDiaglogUI : LuxUIState
+    {
+        private LuxUIPanel _backgroundPanel;
+        private LuxUIFramedImage _nextStepButton;
+        private LuxUIText _mainTextUI;
+        private LuxUIVertialAlign _optionsHanger;
 
-		private LuxUIText _npcNameUI;
-		private LuxUIImage _npcBarImage;
-		private LuxUIImage _npcIconImage;
+        private LuxUIText _npcNameUI;
+        private LuxUIImage _npcBarImage;
+        private LuxUIImage _npcIconImage;
 
-		private Asset<Texture2D> _texture_Moon;
-		private Asset<Texture2D> _texture_Gem;
-		private Asset<Texture2D> _texture_下一步;
-		private Asset<Texture2D> _texture_下一步_Hover;
-		private SoundStyle _sound_打字声;
+        private Asset<Texture2D> _texture_Moon;
+        private Asset<Texture2D> _texture_Gem;
+        private Asset<Texture2D> _texture_下一步;
+        private Asset<Texture2D> _texture_下一步_Hover;
+        private SoundStyle _sound_打字声;
 
-		private int _typewriterCharCount = 0;
-		private int _updateCounter = 0;
-		private string _lastText = "";
-		private string _currentText = "";
-		private List<string> _options = new List<string>();
-		private bool _isActive;
-		private NPC _targetNPC;
-		private int _chosenOption;
+        private int _typewriterCharCount = 0;
+        private int _updateCounter = 0;
+        private string _lastText = "";
+        private string _currentText = "";
+        private List<string> _options = new List<string>();
+        private bool _isActive;
+        private NPC _targetNPC;
+        private int _chosenOption;
 
-		private int _typingInterval;
-		private List<string> _warppedText = new List<string>();
-		private BasicDebugDrawer _debugDrawer;
+        private int _typingInterval;
+        private List<string> _warppedText = new List<string>();
+        private BasicDebugDrawer _debugDrawer;
 
-		public NPC TargetNPC
-		{
-			get => _targetNPC;
-			set => _targetNPC = value;
-		}
-		public bool IsReady
-		{
-			get
-			{
-				return _typewriterCharCount >= _currentText.Length;
-			}
-		}
+        public NPC TargetNPC
+        {
+            get => _targetNPC;
+            set => _targetNPC = value;
+        }
+        public bool IsReady
+        {
+            get
+            {
+                return _typewriterCharCount >= _currentText.Length;
+            }
+        }
 
-		public int GetAndClearChosenOption()
-		{
-			int result = _chosenOption;
-			_chosenOption = -1;
-			return result;
-		}
+        public int GetAndClearChosenOption()
+        {
+            int result = _chosenOption;
+            _chosenOption = -1;
+            return result;
+        }
 
-		public override void OnInitialize()
-		{
-			Main.QueueMainThreadAction(() =>
-			{
-				_debugDrawer = new BasicDebugDrawer(Main.graphics.GraphicsDevice);
-			});
-			InitializeResources();
+        public override void OnInitialize()
+        {
+            Main.QueueMainThreadAction(() =>
+            {
+                _debugDrawer = new BasicDebugDrawer(Main.graphics.GraphicsDevice);
+            });
+            InitializeResources();
 
-			_backgroundPanel = new LuxUIPanel(this.RequestModRelativeTexture("Images/TextBackground"), 32, 32, 32, 32);
-			_backgroundPanel.PaddingTop = 32;
-			_backgroundPanel.PaddingBottom = 32;
-			_backgroundPanel.PaddingLeft = 32;
-			_backgroundPanel.PaddingRight = 32;
-			_backgroundPanel.MinHeight.Set(200, 0);
-			_backgroundPanel.Height.SetAuto(true);
+            _backgroundPanel = new LuxUIPanel(this.RequestModRelativeTexture("Images/TextBackground"), 32, 32, 32, 32);
+            _backgroundPanel.PaddingTop = 32;
+            _backgroundPanel.PaddingBottom = 32;
+            _backgroundPanel.PaddingLeft = 32;
+            _backgroundPanel.PaddingRight = 32;
+            _backgroundPanel.MinHeight.Set(200, 0);
+            _backgroundPanel.Height.SetAuto(true);
 
-			LuxUIVertialAlign luxUIVertialAlign = new LuxUIVertialAlign();
-			luxUIVertialAlign.Width.Set(0, 1f);
-			luxUIVertialAlign.Height.SetAuto(true);
-			_backgroundPanel.AddChild(luxUIVertialAlign);
-
-
-			_nextStepButton = new LuxUIFramedImage(_texture_下一步, 1, 6);
-			_nextStepButton.NormalizedOrigin = Vector2.One * 0.5f;
-			_nextStepButton.OnMouseOver += _nextStepButton_OnMouseOver;
-			_nextStepButton.OnMouseOut += _nextStepButton_OnMouseOut;
-			_nextStepButton.OnLeftClick += _nextStepButton_OnLeftClick;
+            LuxUIVertialAlign luxUIVertialAlign = new LuxUIVertialAlign();
+            luxUIVertialAlign.Width.Set(0, 1f);
+            luxUIVertialAlign.Height.SetAuto(true);
+            _backgroundPanel.AddChild(luxUIVertialAlign);
 
 
-			_mainTextUI = new LuxUIText("");
-			_mainTextUI.TextLayout = TextLayout.AutoWrap;
-			_mainTextUI.Width.Set(0, 1);
-			luxUIVertialAlign.AddChild(_mainTextUI);
-
-			_optionsHanger = new LuxUIVertialAlign();
-			_optionsHanger.Width.Set(0, 1f);
-			_optionsHanger.Height.SetAuto(true);
-			_optionsHanger.MarginTop = 20;
-			luxUIVertialAlign.AddChild(_optionsHanger);
+            _nextStepButton = new LuxUIFramedImage(_texture_下一步, 1, 6);
+            _nextStepButton.NormalizedOrigin = Vector2.One * 0.5f;
+            _nextStepButton.OnMouseOver += _nextStepButton_OnMouseOver;
+            _nextStepButton.OnMouseOut += _nextStepButton_OnMouseOut;
+            _nextStepButton.OnLeftClick += _nextStepButton_OnLeftClick;
 
 
-			_backgroundPanel.AddChild(_nextStepButton);
-			_nextStepButton.Left.Set(-16, 1f);
-			_nextStepButton.Top.Set(-16, 1f);
+            _mainTextUI = new LuxUIText("");
+            _mainTextUI.TextLayout = TextLayout.AutoWrap;
+            _mainTextUI.Width.Set(0, 1);
+            luxUIVertialAlign.AddChild(_mainTextUI);
 
-			_npcNameUI = new LuxUIText("");
-			_npcBarImage = new LuxUIImage(_texture_Moon);
-			_npcIconImage = new LuxUIImage(_texture_下一步);
-			_npcIconImage.AllowResizingDimensions = false;
-			_npcIconImage.Width.Set(80, 0);
-			_npcIconImage.Height.Set(80, 0);
-			base.AddChild(_backgroundPanel);
-			base.AddChild(_npcNameUI);
-			base.AddChild(_npcBarImage);
-			base.AddChild(_npcIconImage);
-		}
+            _optionsHanger = new LuxUIVertialAlign();
+            _optionsHanger.Width.Set(0, 1f);
+            _optionsHanger.Height.SetAuto(true);
+            _optionsHanger.MarginTop = 20;
+            luxUIVertialAlign.AddChild(_optionsHanger);
 
-		private void _nextStepButton_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-		{
-			_nextStepButton.SetImage(_texture_下一步);
-			_nextStepButton.Frames = 1;
-		}
 
-	private void _nextStepButton_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-		{
-			_nextStepButton.SetImage(_texture_下一步_Hover);
-			_nextStepButton.Frames = 7;
-		}
+            _backgroundPanel.AddChild(_nextStepButton);
+            _nextStepButton.Left.Set(-16, 1f);
+            _nextStepButton.Top.Set(-16, 1f);
 
-		private void _nextStepButton_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
+            _npcNameUI = new LuxUIText("");
+            _npcBarImage = new LuxUIImage(_texture_Moon);
+            _npcIconImage = new LuxUIImage(_texture_下一步);
+            _npcIconImage.AllowResizingDimensions = false;
+            _npcIconImage.Width.Set(80, 0);
+            _npcIconImage.Height.Set(80, 0);
+            base.AddChild(_backgroundPanel);
+            base.AddChild(_npcNameUI);
+            base.AddChild(_npcBarImage);
+            base.AddChild(_npcIconImage);
+        }
+
+        private void _nextStepButton_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
+        {
+            _nextStepButton.SetImage(_texture_下一步);
+            _nextStepButton.Frames = 1;
+        }
+
+        private void _nextStepButton_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
+        {
+            _nextStepButton.SetImage(_texture_下一步_Hover);
+            _nextStepButton.Frames = 7;
+        }
+
+        private void _nextStepButton_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
         {
             if (IsReady)
             {
@@ -160,10 +160,10 @@ namespace Luxcinder.Functions.NPCChat
             }
         }
 
-		private void InitializeResources()
+        private void InitializeResources()
         {
             string relativePath = AssetExtensions.GetModRelativePathFull<NPCChatUI>();
-			_texture_Moon = ModContent.Request<Texture2D>($"{relativePath}/Images/Moon");
+            _texture_Moon = ModContent.Request<Texture2D>($"{relativePath}/Images/Moon");
             _texture_Gem = ModContent.Request<Texture2D>($"{relativePath}/Images/Gem");
             _texture_下一步 = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
             _texture_下一步_Hover = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep_Hover");
@@ -213,25 +213,25 @@ namespace Luxcinder.Functions.NPCChat
                 _backgroundPanel.Left.Set(npcUIPos.X - dimension.Width / 2, 0f);
                 _backgroundPanel.Top.Set(npcUIPos.Y + 46, 0f);
 
-				_npcBarImage.Top.Set(npcUIPos.Y + 5, 0f);
-				_npcBarImage.Left.Set(npcUIPos.X - dimension.Width / 2 + 80, 0f);
-				_npcBarImage.NormalizedOrigin = Vector2.Zero;
+                _npcBarImage.Top.Set(npcUIPos.Y + 5, 0f);
+                _npcBarImage.Left.Set(npcUIPos.X - dimension.Width / 2 + 80, 0f);
+                _npcBarImage.NormalizedOrigin = Vector2.Zero;
 
-				_npcNameUI.SetText( targetNPC.GivenOrTypeName);
-				_npcNameUI.Top.Set(npcUIPos.Y + 5, 0f); 
-				_npcNameUI.Left.Set(npcUIPos.X - dimension.Width / 2 + 120, 0f);
+                _npcNameUI.SetText(targetNPC.GivenOrTypeName);
+                _npcNameUI.Top.Set(npcUIPos.Y + 5, 0f);
+                _npcNameUI.Left.Set(npcUIPos.X - dimension.Width / 2 + 120, 0f);
 
-				_npcIconImage.Top.Set(npcUIPos.Y - 50, 0f);
-				_npcIconImage.Left.Set(npcUIPos.X - dimension.Width / 2, 0);
-				//_npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
-				_npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
+                _npcIconImage.Top.Set(npcUIPos.Y - 50, 0f);
+                _npcIconImage.Left.Set(npcUIPos.X - dimension.Width / 2, 0);
+                //_npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
+                _npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
-				bool canShowNextStep = IsReady && _options.Count == 0;
-				_nextStepButton.Visible = canShowNextStep;
-				_optionsHanger.SetVisibleRecursive(IsReady);
-				_nextStepButton.IgnoresMouseInteraction = !(canShowNextStep);
+                bool canShowNextStep = IsReady && _options.Count == 0;
+                _nextStepButton.Visible = canShowNextStep;
+                _optionsHanger.SetVisibleRecursive(IsReady);
+                _nextStepButton.IgnoresMouseInteraction = !(canShowNextStep);
 
-				if (_backgroundPanel.IsMouseHovering)
+                if (_backgroundPanel.IsMouseHovering)
                 {
                     Main.LocalPlayer.mouseInterface = true;
                 }
@@ -252,18 +252,18 @@ namespace Luxcinder.Functions.NPCChat
                 }
             }
 
-			// 更新主文本UI
-			_mainTextUI.SetText(_currentText.Substring(0, Math.Min(_typewriterCharCount, _currentText.Length)));
-		}
+            // 更新主文本UI
+            _mainTextUI.SetText(_currentText.Substring(0, Math.Min(_typewriterCharCount, _currentText.Length)));
+        }
 
-		public override void Draw(SpriteBatchX spriteBatch)
+        public override void Draw(SpriteBatchX spriteBatch)
         {
-			base.Draw(spriteBatch);
+            base.Draw(spriteBatch);
 
-			//_debugDrawer.Begin(Main.UIScaleMatrix);
-			//DrawDebugHitbox(_debugDrawer, true);
-			//_debugDrawer.End();
-		}
+            //_debugDrawer.Begin(Main.UIScaleMatrix);
+            //DrawDebugHitbox(_debugDrawer, true);
+            //_debugDrawer.End();
+        }
 
 
         public void SetPage(NPCChatPage page)
@@ -291,7 +291,7 @@ namespace Luxcinder.Functions.NPCChat
             }
             else
             {
-                 _npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
+                _npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
             }
 
 
@@ -308,47 +308,47 @@ namespace Luxcinder.Functions.NPCChat
 
         private void ResetOptionsUI()
         {
-			_optionsHanger.ClearChildren();
+            _optionsHanger.ClearChildren();
 
             if (_options.Count == 0)
-			{
+            {
 
-				return;
-			}
+                return;
+            }
 
             int index = 0;
             foreach (var option in _options)
             {
                 var uiIcon = new LuxUIImage(_texture_Gem);
                 var uiText = new LuxUIText(option);
-				uiText.GfxOffset = new Vector2(0, 4f);
-				uiText.TextLayout = TextLayout.Inline;
-				int capturedIndex = index;
+                uiText.GfxOffset = new Vector2(0, 4f);
+                uiText.TextLayout = TextLayout.Inline;
+                int capturedIndex = index;
                 uiText.OnLeftClick += (evt, ui) =>
                 {
                     _chosenOption = capturedIndex;
                 };
-				uiText.OnMouseOver += (evt, ui) =>
-				{
-					uiText.TextColor = Color.Yellow;
-				};
-				uiText.OnMouseOut += (evt, ui) =>
-				{
-					uiText.TextColor = Color.White;
-				};
+                uiText.OnMouseOver += (evt, ui) =>
+                {
+                    uiText.TextColor = Color.Yellow;
+                };
+                uiText.OnMouseOut += (evt, ui) =>
+                {
+                    uiText.TextColor = Color.White;
+                };
 
-				var alignBox = new LuxUIHorizontalSplit(0.1f, new LuxUIAnchor(uiIcon, Vector2.One * 0.5f, Vector2.One * 0.5f), 
-					new LuxUIAnchor(uiText, new Vector2(0, 0.5f), new Vector2(0, 0.5f)));
-				alignBox.Height.Set(30, 0);
-				alignBox.Width.Set(0, 1);
-				_optionsHanger.AddChild(alignBox);
+                var alignBox = new LuxUIHorizontalSplit(0.1f, new LuxUIAnchor(uiIcon, Vector2.One * 0.5f, Vector2.One * 0.5f),
+                    new LuxUIAnchor(uiText, new Vector2(0, 0.5f), new Vector2(0, 0.5f)));
+                alignBox.Height.Set(30, 0);
+                alignBox.Width.Set(0, 1);
+                _optionsHanger.AddChild(alignBox);
                 index++;
             }
         }
 
-		private void UiText_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement) => throw new NotImplementedException();
+        private void UiText_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement) => throw new NotImplementedException();
 
-		public void Reset()
+        public void Reset()
         {
             _typewriterCharCount = 0;
             _lastText = "";
@@ -391,7 +391,7 @@ namespace Luxcinder.Functions.NPCChat
         {
             _userInterface.Draw(spriteBatch, Main._drawInterfaceGameTime);
 
-		}
+        }
 
         public void SetPage(NPCChatPage pageInfo)
         {
@@ -401,6 +401,7 @@ namespace Luxcinder.Functions.NPCChat
         {
             _userInterface.SetState(null);
             _npcChatUI.Deactivate();
+            Main.LocalPlayer.mouseInterface = false;
         }
-	}
+    }
 }

@@ -90,6 +90,11 @@ if (!MissionAPI.IsAccepted(MyMissions.TestMission)) {
 - `BiomeCondition`: 生物群落检测 (支持 Beach, Underworld, Temple 等)。
 - 更多条件可继承 `MissionCondition` 扩展。
 
-## 5. UI 系统
-- `MissionContentUI`: 显示单个任务详情，支持本地化。
-- `MissionPageUI_InventoryLayer`: 任务列表/确认页。
+## 5. UI 系统 (UI System)
+
+任务系统包含两个主要的 UI 界面，分别用于任务接受和任务日志查看。它们都重用了 `MissionContentUI` 组件来显示任务详情。
+
+### 5.1 通用组件
+- **`MissionContentUI`**:
+  - 核心展示组件，负责渲染任务的名称、描述、进度条和完成条件。
+  - 被其他高级 UI 容器复用。
