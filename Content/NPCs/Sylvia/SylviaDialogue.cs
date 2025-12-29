@@ -30,6 +30,70 @@ namespace Luxcinder.Content.NPCs.Sylvia
              public const string Chase = "Sylvia_ChaseFlash";
              public const string Shimmer = "Sylvia_Shimmer";
         }
+
+        private struct DialoguePhase
+        {
+            public string Name;
+            public Func<bool> Condition;
+            public Func<Mod, DialogueLine> Builder;
+
+            public DialoguePhase(string name, Func<bool> condition, Func<Mod, DialogueLine> builder)
+            {
+                Name = name;
+                Condition = condition;
+                Builder = builder;
+            }
+        }
+
+        private static List<DialoguePhase> _phases;
+        private static List<DialoguePhase> Phases => _phases ??= new List<DialoguePhase>
+        {
+            // Phase 1: 初次见面
+            new DialoguePhase("Phase1", 
+                () => !MissionAPI.IsAccepted(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help), 
+                BuildPhase1),
+
+            // Phase 2: 收集书籍后
+            new DialoguePhase("Phase2",
+                () => (MissionAPI.CanComplete(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help)) ||
+                      (MissionAPI.IsCompleted(Missions.Help) && !MissionAPI.IsAccepted(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower)),
+                BuildPhase2),
+
+            // Phase 3: 建塔后
+            new DialoguePhase("Phase3",
+                () => (MissionAPI.CanComplete(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower)) ||
+                      (MissionAPI.IsCompleted(Missions.Tower) && !MissionAPI.IsAccepted(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase)),
+                BuildPhase3),
+
+            // Phase 4: Boss 击败后
+            new DialoguePhase("Phase4",
+                () => (MissionAPI.CanComplete(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase)) ||
+                      (MissionAPI.IsCompleted(Missions.Chase) && !MissionAPI.IsAccepted(Missions.Shimmer) && !MissionAPI.IsCompleted(Missions.Shimmer)),
+                BuildPhase4),
+
+            // Phase 5: 归还吊坠
+            new DialoguePhase("Phase5",
+                () => MissionAPI.IsAccepted(Missions.Shimmer) && Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()),
+                BuildPhase5),
+
+            // 任务进行中对话 (Repeats)
+            new DialoguePhase("Phase1.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Help),
+                mod => BuildIdle(mod, "Phase1.Repeat")),
+
+            new DialoguePhase("Phase2.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Tower),
+                mod => BuildIdle(mod, "Phase2.Repeat")),
+
+            new DialoguePhase("Phase5.Repeat",
+                () => MissionAPI.IsAccepted(Missions.Shimmer),
+                mod => BuildIdle(mod, "Phase5.Repeat")),
+
+            // Idle (Fallback)
+            new DialoguePhase("Idle",
+                () => true,
+                mod => BuildIdle(mod))
+        };
         
         private const string AvatarPath = "Luxcinder/Content/NPCs/Sylvia/SylviaPortrait";
 
@@ -93,50 +157,13 @@ namespace Luxcinder.Content.NPCs.Sylvia
         /// </summary>
         public static DialogueLine BuildDialogue(Mod mod)
         {
-            // 使用 API 简化检查
-            
-            // Phase 1: 初次见面
-            if (!MissionAPI.IsAccepted(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
+            foreach (var phase in Phases)
             {
-                return BuildPhase1(mod);
+                if (phase.Condition())
+                {
+                    return phase.Builder(mod);
+                }
             }
-            // Phase 2: 收集书籍后
-            if (MissionAPI.CanComplete(Missions.Help) && !MissionAPI.IsCompleted(Missions.Help))
-            {
-                return BuildPhase2(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Help) && !MissionAPI.IsAccepted(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
-            {
-                return BuildPhase2(mod);
-            }
-            // Phase 3: 建塔后
-            if (MissionAPI.CanComplete(Missions.Tower) && !MissionAPI.IsCompleted(Missions.Tower))
-            {
-                return BuildPhase3(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Tower) && !MissionAPI.IsAccepted(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
-            {
-                return BuildPhase3(mod);
-            }
-            // Phase 4: Boss 击败后
-            if (MissionAPI.CanComplete(Missions.Chase) && !MissionAPI.IsCompleted(Missions.Chase))
-            {
-                return BuildPhase4(mod);
-            }
-            if (MissionAPI.IsCompleted(Missions.Chase) && !MissionAPI.IsAccepted(Missions.Shimmer) && !MissionAPI.IsCompleted(Missions.Shimmer))
-            {
-                return BuildPhase4(mod);
-            }
-            // Phase 5: 归还吊坠
-            if (MissionAPI.IsAccepted(Missions.Shimmer) && Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
-            {
-                return BuildPhase5(mod);
-            }
-            // 任务进行中对话
-            if (MissionAPI.IsAccepted(Missions.Help)) return BuildIdle(mod, "Phase1.Repeat");
-            if (MissionAPI.IsAccepted(Missions.Tower)) return BuildIdle(mod, "Phase2.Repeat");
-            if (MissionAPI.IsAccepted(Missions.Shimmer)) return BuildIdle(mod, "Phase5.Repeat");
-
             return BuildIdle(mod);
         }
 

@@ -31,12 +31,8 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
-			Conditions: {
-				Biome: 前往 {0}
-			}
-			Biomes: {
-				Shimmer: 微光
-			}
+			Conditions.Biome: 前往 {0}
+			Biomes.Shimmer: 微光
 		}
 
 		NPCs: {

@@ -31,12 +31,8 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
-			Conditions: {
-				Biome: Go to {0}
-			}
-			Biomes: {
-				Shimmer: Shimmer
-			}
+			Conditions.Biome: Go to {0}
+			Biomes.Shimmer: Shimmer
 		}
 
 		NPCs: {
