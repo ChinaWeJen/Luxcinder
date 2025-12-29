@@ -487,6 +487,11 @@ Mods: {
 				DisplayName: Nightmare Pick Axe
 				Tooltip: ""
 			}
+
+			DialogueDebugger: {
+				DisplayName: Dialogue Debugger
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
