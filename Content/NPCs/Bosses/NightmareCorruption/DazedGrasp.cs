@@ -248,8 +248,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             }
             // 同步透明度
             NPC.alpha = Head.alpha;
-            // 同步朝向 (关键修复: 确保身体朝向与头部一致)
-            NPC.spriteDirection = Head.spriteDirection;
+
+            // 身体的朝向应该由自身的移动方向决定，否则在转弯时会导致翻转 + 旋转 = 上下颠倒
 
             if (Following is not null && Following.active)
             {
@@ -262,7 +262,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 {
                     // 如果跟随的是头部，使用特定的偏移逻辑
                     var offset = BodyOffset;
-                    if (Following.spriteDirection == -1)
+                    if (Following.spriteDirection == -1) // 跟随目标的朝向决定连接点
                     {
                         offset.X = Following.width - offset.X;
                     }
@@ -286,14 +286,25 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                     NPC.Center += direction * Math.Max(0.0f, dist - spacing);
                 }
 
+                // 自身朝向根据移动方向（朝向 Head 的方向）决定
+                if (direction.X < -0.01f)
+                {
+                    NPC.spriteDirection = -1;
+                }
+                else if (direction.X > 0.01f)
+                {
+                    NPC.spriteDirection = 1;
+                }
+                // 否则保持原样 (direction.X 近似 0)
+
                 // 计算旋转，保持与 Head 相同的旋转逻辑以支持翻转
                 if (NPC.spriteDirection == -1)
                 {
-                    NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
+                    NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
                 }
                 else
                 {
-                    NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
+                    NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
                 }
             }
             else
