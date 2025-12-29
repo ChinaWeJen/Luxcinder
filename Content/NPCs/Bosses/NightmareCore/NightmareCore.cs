@@ -765,15 +765,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             }
         }
 
-        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        public override void HitEffect(NPC.HitInfo hit)
         {
-            DamageTaken += damageDone;
-            onHit();
-        }
-
-        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-        {
-            DamageTaken += damageDone;
+            DamageTaken += hit.Damage;
             onHit();
         }
         #endregion
