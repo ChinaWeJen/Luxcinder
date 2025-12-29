@@ -229,7 +229,7 @@ namespace Luxcinder.Content.NPCs.Siay
             // 后续对话
             var afterQuestions = new DialogueLine(() => L(mod, "Phase1.Line7"), AvatarPath)
                 .Say(() => L(mod, "Phase1.Line8"))
-                .Say(() => L(mod, "Phase1.Player_NotSavage2"))
+                .WithOptions(() => L(mod, "Phase1.Player_NotSavage2"))
                 .Say(() => L(mod, "Phase1.Line9"))
                 .Say(() => L(mod, "Phase1.Line10"))
                 .Say(() => L(mod, "Phase1.Line11"))
@@ -269,11 +269,11 @@ namespace Luxcinder.Content.NPCs.Siay
             return new DialogueLine(() => L(mod, "Phase1.Line1"), AvatarPath)
                 .Say(() => L(mod, "Phase1.Line2"))
                 .Say(() => L(mod, "Phase1.Line3"))
-                .Say(() => L(mod, "Phase1.Player_NotSavage"))
+                .WithOptions(() => L(mod, "Phase1.Player_NotSavage"))
                 .Say(() => L(mod, "Phase1.Line4"))
-                .Say(() => L(mod, "Phase1.Player_WhoAreYou"))
+                .WithOptions(() => L(mod, "Phase1.Player_WhoAreYou"))
                 .Say(() => L(mod, "Phase1.Line5"))
-                .Say(() => L(mod, "Phase1.Player_Amnesia"))
+                .WithOptions(() => L(mod, "Phase1.Player_Amnesia"))
                 .Then(questionHub[0]);
         }
 
@@ -285,7 +285,7 @@ namespace Luxcinder.Content.NPCs.Siay
                 .Say(() => L(mod, "Phase2.Line2"))
                 .Say(() => L(mod, "Phase2.Line3"))
                 .Say(() => L(mod, "Phase2.Line4"))
-                .Say(() => L(mod, "Phase2.Player_NameQuestion"))
+                .WithOptions(() => L(mod, "Phase2.Player_NameQuestion"))
                 .Say(() => string.Format(L(mod, "Phase2.Line5"), Main.LocalPlayer.name))
                 .Say(() => L(mod, "Phase2.Line6"))
                 .Say(() => L(mod, "Phase2.Line7"))
@@ -327,9 +327,9 @@ namespace Luxcinder.Content.NPCs.Siay
             return new DialogueLine(() => L(mod, "Phase4.Line1"), AvatarPath)
                 .OnEnter(() => CompleteMission3(mod))
                 .Say(() => L(mod, "Phase4.Line2"))
-                .Say(() => L(mod, "Phase4.Player_Boss"))
+                .WithOptions(() => L(mod, "Phase4.Player_Boss"))
                 .Say(() => L(mod, "Phase4.Line3"))
-                .Say(() => L(mod, "Phase4.Player_Drops"))
+                .WithOptions(() => L(mod, "Phase4.Player_Drops"))
                 .OnEnd(() =>
                 {
                     if (!Main.LocalPlayer.HasItem(ModContent.ItemType<Lostancientpendant>()))
@@ -359,7 +359,7 @@ namespace Luxcinder.Content.NPCs.Siay
         {
             return new DialogueLine(() => L(mod, "Phase5.Line1"), AvatarPath)
                 .Say(() => L(mod, "Phase5.Line2"))
-                .Say(() => L(mod, "Phase5.Player_Whatsup"))
+                .WithOptions(() => L(mod, "Phase5.Player_Whatsup"))
                 .Say(() => L(mod, "Phase5.Line3"))
                 .Say(() => L(mod, "Phase5.Line4"))
                 .Say(() => L(mod, "Phase5.Line5"))
@@ -375,12 +375,12 @@ namespace Luxcinder.Content.NPCs.Siay
                     }
                 })
                 .Say(() => L(mod, "Phase5.Line6"))
-                .Say(() => L(mod, "Phase5.Player_Why"))
+                .WithOptions(() => L(mod, "Phase5.Player_Why"))
                 .Say(() => L(mod, "Phase5.Line7"))
                 .Say(() => L(mod, "Phase5.Line8"))
-                .Say(() => L(mod, "Phase5.Player_Huh"))
+                .WithOptions(() => L(mod, "Phase5.Player_Huh"))
                 .Say(() => L(mod, "Phase5.Line9"))
-                .Say(() => L(mod, "Phase5.Player_Sleepy"))
+                .WithOptions(() => L(mod, "Phase5.Player_Sleepy"))
                 .Say(() => L(mod, "Phase5.Line10"))
                 .Say(() => L(mod, "Phase5.Line11"))
                 .Say(() => L(mod, "Phase5.Line12"))
