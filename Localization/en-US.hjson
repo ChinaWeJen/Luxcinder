@@ -494,6 +494,11 @@ Mods: {
 				DisplayName: Dialogue Debugger
 				Tooltip: ""
 			}
+
+			DamageDebugger: {
+				DisplayName: Damage Debugger
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
