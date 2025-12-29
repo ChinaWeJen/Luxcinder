@@ -3,19 +3,19 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     // 梦魇腐化幻影 (视觉特效 Projectile)
-    public class NightmareCorruptionGhost : ModProjectile
+    public class NightmareAfterimage : ModProjectile
     {
-        public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCorruption/NightmareOfCorruption";
+        public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCore/NightmareCore";
         public const int Life = 30;
         public const int Alpha = 105;
 
         public override void SetDefaults()
         {
-            Projectile.width = NightmareOfCorruption.Width;
-            Projectile.height = NightmareOfCorruption.Height;
+            Projectile.width = NightmareCore.Width;
+            Projectile.height = NightmareCore.Height;
             Projectile.alpha = Alpha;
             Projectile.timeLeft = Life;
             Projectile.tileCollide = false;
@@ -33,12 +33,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
         public override bool PreDraw(ref Color lightColor)
         {
-            Texture2D texture = ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Bosses/NightmareCorruption/NightmareOfCorruption").Value;
+            Texture2D texture = ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Bosses/NightmareCore/NightmareCore").Value;
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
 
-            Main.spriteBatch.Draw(texture, drawPos, new Rectangle(0, 0, texture.Width, texture.Height / NightmareOfCorruption.FrameCount),
+            Main.spriteBatch.Draw(texture, drawPos, new Rectangle(0, 0, texture.Width, texture.Height / NightmareCore.FrameCount),
                                  Color.White * (1f - Projectile.alpha / 255f),
-                                 Projectile.rotation, new Vector2(texture.Width, texture.Height / NightmareOfCorruption.FrameCount) / 2,
+                                 Projectile.rotation, new Vector2(texture.Width, texture.Height / NightmareCore.FrameCount) / 2,
                                  Projectile.scale, SpriteEffects.None, 0f);
             return false;
         }

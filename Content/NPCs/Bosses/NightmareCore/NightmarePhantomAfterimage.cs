@@ -1,10 +1,10 @@
 ﻿using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     // 幻影的残影特效
-    public class NightmareCorruptionPhantomGhost : NightmareCorruptionGhost
+    public class NightmarePhantomAfterimage : NightmareAfterimage
     {
         public override void SetDefaults()
         {
@@ -19,7 +19,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
             Projectile.Center = Main.npc[(int)Projectile.ai[0]].Center;
 
             // 逐渐显现并缩小
-            Projectile.alpha -= (255 - NightmareCorruptionPhantom.BaseAlpha) / Life;
+            Projectile.alpha -= (255 - NightmarePhantom.BaseAlpha) / Life;
             Projectile.scale -= 1.0f / Life;
         }
     }

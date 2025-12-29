@@ -26,9 +26,9 @@ Mods: {
 			ArsonistArrow.DisplayName: 纵火者之箭
 			SourceSpiritArrow.DisplayName: 源灵之箭
 			// PA.DisplayName: P A
-			// PB.DisplayName: P B
-			// NightmareCorruptionGhost.DisplayName: Nightmare Corruption Ghost
-			// NightmareCorruptionPhantomGhost.DisplayName: Nightmare Corruption Phantom Ghost
+			// PB.DisplayName: P BAfterimage
+			// NightmareAfterimage.DisplayName: Nightmare Afterimage
+			// NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
 		}
 
 		MissionSystem: {
@@ -47,9 +47,6 @@ Mods: {
 			GoddessDimLight.DisplayName: 女神微光
 			LightEclipseEye.DisplayName: 光蚀之眼
 			GraspOfTrance.DisplayName: 恍惚之握
-			NightmareCorruption.DisplayName: 噩梦腐化
-			NightmareCorruptionCorpse.DisplayName: 噩梦腐化尸体
-			NightmarePhantom.DisplayName: 噩梦幻影
 			RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
 			SolarChariot.DisplayName: 太阳战车
 			Guard.DisplayName: 守卫
@@ -76,12 +73,12 @@ Mods: {
 			// RadiantSunFrigateA.DisplayName: Radiant Sun Frigate A
 			// RadiantSunFrigateB.DisplayName: Radiant Sun Frigate B
 			// RadiantSunFrigateC.DisplayName: Radiant Sun Frigate C
-			// DazedGrasp.DisplayName: Dazed Grasp
-			// DazedGraspBody.DisplayName: Dazed Grasp Body
-			// DazedGraspTail.DisplayName: Dazed Grasp Tail
-			// NightmareCorruptionPhantom.DisplayName: Nightmare Corruption Phantom
-			// NightmareOfCorruption.DisplayName: Nightmare Of Corruption
-			// NightmareSpit.DisplayName: Nightmare Spit
+			DazedGrasp.DisplayName: 恍惚之握
+			DazedGraspBody.DisplayName: 恍惚之握
+			DazedGraspTail.DisplayName: 恍惚之握
+			NightmareCore.DisplayName: 梦魇核心
+			NightmarePhantom.DisplayName: 梦魇
+			NightmareSpit.DisplayName: 梦魇唾液
 		}
 
 		Spy.DisplayName: 间谍
@@ -89,9 +86,6 @@ Mods: {
 		Guard.DisplayName: 守卫
 		SolarChariot.DisplayName: 太阳战车
 		RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
-		NightmarePhantom.DisplayName: 噩梦幻影
-		NightmareCorruptionCorpse.DisplayName: 噩梦腐化尸体
-		NightmareCorruption.DisplayName: 噩梦腐化
 		GraspOfTrance.DisplayName: 恍惚之握
 		LightEclipseEye.DisplayName: 光蚀之眼
 		GoddessDimLight.DisplayName: 女神微光

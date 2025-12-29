@@ -6,7 +6,7 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     // 蠕虫类敌人：DazedGrasp (眩晕之握)
     public class DazedGrasp : ModNPC
@@ -41,7 +41,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         }
 
         // 常量定义
-        private const int MaxLife = 3600;
+        private const int MaxLife = 400;
         private const int AlphaFadeSpeed = 10;
         private const int BaseAlpha = 255;
 

@@ -2,7 +2,7 @@
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     // 腐化唾沫投射物
     public class NightmareSpit : ModNPC

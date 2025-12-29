@@ -7,10 +7,10 @@ using Microsoft.Xna.Framework.Graphics;
 using System;
 using Luxcinder.Content.NPCs;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     [AutoloadBossHead]
-    public class NightmareOfCorruption : ModNPC
+    public class NightmareCore : ModNPC
     {
         #region Enums & State Management
 
@@ -404,7 +404,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                             if (Timer == ticksToCharge)
                             {
                                 var p = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center,
-                                    Vector2.Zero, ModContent.ProjectileType<NightmareCorruptionGhost>(), 0, 0);
+                                    Vector2.Zero, ModContent.ProjectileType<NightmareAfterimage>(), 0, 0);
                                 p.netUpdate = true;
                             }
                             var acc = direction * Phase1SummonChargeSpeed / ticksToBoost;
@@ -539,7 +539,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 if (_numPhantoms < 4)
                 {
                     var phantom = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center,
-                        ModContent.NPCType<NightmareCorruptionPhantom>(),
+                        ModContent.NPCType<NightmarePhantom>(),
                         NPC.whoAmI, NPC.whoAmI, _numPhantoms);
                     phantom.netUpdate = true;
                     ++_numPhantoms;

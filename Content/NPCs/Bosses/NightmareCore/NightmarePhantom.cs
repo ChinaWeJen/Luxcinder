@@ -5,11 +5,11 @@ using Terraria;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
 
-namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
+namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
-    public class NightmareCorruptionPhantom : ModNPC
+    public class NightmarePhantom : ModNPC
     {
-        public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCorruption/NightmareOfCorruption";
+        public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCore/NightmareCore";
 
         // 关联的主 NPC
         private NPC OriginNPC => Main.npc[(int)NPC.ai[0]];
@@ -19,7 +19,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
         private int Order => (OriginNPC.whoAmI + (int)NPC.ai[1]) % 4;
 
         // 当前第二阶段的状态（从主 NPC 同步）
-        private NightmareOfCorruption.Phase2Action Phase2Action => (NightmareOfCorruption.Phase2Action)OriginNPC.ai[1];
+        private NightmareCore.Phase2Action Phase2Action => (NightmareCore.Phase2Action)OriginNPC.ai[1];
 
         // 移动物理参数
         private const float DefaultMaxSpeed = 28.0f;
@@ -40,7 +40,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
         public override void SetStaticDefaults()
         {
-            Main.npcFrameCount[Type] = NightmareOfCorruption.FrameCount;
+            Main.npcFrameCount[Type] = NightmareCore.FrameCount;
         }
 
         public override void FindFrame(int frameHeight)
@@ -55,8 +55,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
         public override void SetDefaults()
         {
-            NPC.width = NightmareOfCorruption.Width;
-            NPC.height = NightmareOfCorruption.Height;
+            NPC.width = NightmareCore.Width;
+            NPC.height = NightmareCore.Height;
             NPC.knockBackResist = 0f;
             NPC.noGravity = true;
             NPC.noTileCollide = true;
@@ -97,7 +97,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
 
             switch (Phase2Action)
             {
-                case NightmareOfCorruption.Phase2Action.Slamming:
+                case NightmareCore.Phase2Action.Slamming:
                     // 确定汇聚方向
                     if (Timer == 1)
                     {
@@ -141,7 +141,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                     }
                     break;
 
-                case NightmareOfCorruption.Phase2Action.Encircling:
+                case NightmareCore.Phase2Action.Encircling:
                     // 射击
                     if (Timer == 89)
                     {
@@ -149,7 +149,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                         var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
                         spit.velocity = direction * EncircleBulletSpeed;
                         NPCUtils.ForceSyncNPC(spit.whoAmI);
-                        NPCUtils.PlaySound(this, NightmareOfCorruption.ShootSound);
+                        NPCUtils.PlaySound(this, NightmareCore.ShootSound);
                     }
                     // 环绕跟随
                     else
@@ -174,19 +174,19 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                         if (Timer == 49)
                         {
                             var g = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center,
-                                Vector2.Zero, ModContent.ProjectileType<NightmareCorruptionPhantomGhost>(), 0, 0, 0, NPC.whoAmI);
+                                Vector2.Zero, ModContent.ProjectileType<NightmarePhantomAfterimage>(), 0, 0, 0, NPC.whoAmI);
                             g.netUpdate = true;
                         }
                     }
                     break;
 
-                case NightmareOfCorruption.Phase2Action.Sniping:
+                case NightmareCore.Phase2Action.Sniping:
                     {
                         if (Timer == 89 || Timer == 69)
                         {
                             var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
                             var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                            spit.velocity = direction * 13.0f; // 直接使用数值，避免引用 NightmareOfCorruption 的私有常量，或者应该在那边public
+                            spit.velocity = direction * 13.0f; // 直接使用数值，避免引用 NightmareCore 的私有常量，或者应该在那边public
                             NPCUtils.ForceSyncNPC(spit.whoAmI);
                         }
                         else
@@ -208,7 +208,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                         break;
                     }
 
-                case NightmareOfCorruption.Phase2Action.Marching:
+                case NightmareCore.Phase2Action.Marching:
                     {
                         var dest = OriginNPC.Center;
                         var offset = new Vector2(200, 200);
@@ -277,7 +277,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCorruption
                 Main.GameViewMatrix.TransformationMatrix);
 
             float brightness = 1.0f;
-            if (Phase2Action == NightmareOfCorruption.Phase2Action.Encircling)
+            if (Phase2Action == NightmareCore.Phase2Action.Encircling)
             {
                 var dist = Math.Abs(Timer - 89) / 12.0f;
                 brightness = (float)Math.Exp(-dist) + 1;

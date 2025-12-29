@@ -26,9 +26,9 @@ Mods: {
 			ArsonistArrow.DisplayName: Arsonist Arrow
 			SourceSpiritArrow.DisplayName: Source Spirit Arrow
 			PA.DisplayName: P A
-			PB.DisplayName: P B
-			NightmareCorruptionGhost.DisplayName: Nightmare Corruption Ghost
-			NightmareCorruptionPhantomGhost.DisplayName: Nightmare Corruption Phantom Ghost
+			PB.DisplayName: P BAfterimage
+			NightmareAfterimage.DisplayName: Nightmare Afterimage
+			NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
 		}
 
 		MissionSystem: {
@@ -47,9 +47,6 @@ Mods: {
 			GoddessDimLight.DisplayName: Goddess Dim Light
 			LightEclipseEye.DisplayName: Light Eclipse Eye
 			GraspOfTrance.DisplayName: Grasp Of Trance
-			NightmareCorruption.DisplayName: Nightmare Corruption
-			NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
-			NightmarePhantom.DisplayName: Nightmare Phantom
 			RadiantSunFrigate.DisplayName: Radiant Sun Frigate
 			SolarChariot.DisplayName: Solar Chariot
 			Guard.DisplayName: Guard
@@ -79,8 +76,8 @@ Mods: {
 			DazedGrasp.DisplayName: Dazed Grasp
 			DazedGraspBody.DisplayName: Dazed Grasp Body
 			DazedGraspTail.DisplayName: Dazed Grasp Tail
-			NightmareCorruptionPhantom.DisplayName: Nightmare Corruption Phantom
-			NightmareOfCorruption.DisplayName: Nightmare Of Corruption
+			NightmareCore.DisplayName: Nightmare Core
+			NightmarePhantom.DisplayName: Nightmare Phantom
 			NightmareSpit.DisplayName: Nightmare Spit
 		}
 
@@ -89,9 +86,6 @@ Mods: {
 		Guard.DisplayName: Guard
 		SolarChariot.DisplayName: Solar Chariot
 		RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-		NightmarePhantom.DisplayName: Nightmare Phantom
-		NightmareCorruptionCorpse.DisplayName: Nightmare Corruption Corpse
-		NightmareCorruption.DisplayName: Nightmare Corruption
 		GraspOfTrance.DisplayName: Grasp Of Trance
 		LightEclipseEye.DisplayName: Light Eclipse Eye
 		GoddessDimLight.DisplayName: Goddess Dim Light
