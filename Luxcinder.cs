@@ -8,6 +8,7 @@ global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
 using Luxcinder.Content.Menu;
+using ReLogic.Content;
 
 
 
@@ -18,6 +19,17 @@ namespace Luxcinder
     {
         public static int m54Music;
         public static int beachMusic;
+
+        public static Effect BrightnessShader;
+
+        public override void PostSetupContent()
+        {
+            if (!Main.dedServ)
+            {
+                BrightnessShader = Assets.Request<Effect>("Assets/Shaders/BrightnessShader", AssetRequestMode.ImmediateLoad).Value;
+            }
+        }
+
         public override void Load()
         {
             // 注册Golden Guards死亡碎块Gore
@@ -34,7 +46,7 @@ namespace Luxcinder
                 // 防御性释放资源
                 // tModLoader会自动处理大部分资源释放
                 // 这里主要确保自定义资源的清理
-                
+
                 // 示例：清理静态字段或单例
                 // if (MyStaticResource != null)
                 // {
@@ -50,7 +62,7 @@ namespace Luxcinder
                 throw; // 重新抛出以确保tModLoader知道卸载失败
             }
         }
-        
+
         // 自定义Gore类
         public class GoldenGuardGore : ModGore
         {
@@ -69,7 +81,7 @@ namespace Luxcinder
             }
 
             public override string Texture => _texturePath;
-            
+
             public override string Name => $"GoldenGuardGore_{_index}";
         }
     }

@@ -27,6 +27,8 @@ Mods: {
 			SourceSpiritArrow.DisplayName: Source Spirit Arrow
 			PA.DisplayName: P A
 			PB.DisplayName: P B
+			NightmareCorruptionGhost.DisplayName: Nightmare Corruption Ghost
+			NightmareCorruptionPhantomGhost.DisplayName: Nightmare Corruption Phantom Ghost
 		}
 
 		MissionSystem: {
@@ -74,6 +76,12 @@ Mods: {
 			RadiantSunFrigateA.DisplayName: Radiant Sun Frigate A
 			RadiantSunFrigateB.DisplayName: Radiant Sun Frigate B
 			RadiantSunFrigateC.DisplayName: Radiant Sun Frigate C
+			DazedGrasp.DisplayName: Dazed Grasp
+			DazedGraspBody.DisplayName: Dazed Grasp Body
+			DazedGraspTail.DisplayName: Dazed Grasp Tail
+			NightmareCorruptionPhantom.DisplayName: Nightmare Corruption Phantom
+			NightmareOfCorruption.DisplayName: Nightmare Of Corruption
+			NightmareSpit.DisplayName: Nightmare Spit
 		}
 
 		Spy.DisplayName: Spy
