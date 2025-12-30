@@ -263,11 +263,12 @@ namespace Luxcinder.Content.NPCs.GoldenGuards.HolyRelicDomeFolder
             }
         }
 
-        public override float SpawnChance(NPCSpawnInfo spawnInfo)
-        {
-            return spawnInfo.Player.ZoneOverworldHeight && Main.dayTime ? 0.05f : 0f;
-        }
-                public override void ModifyNPCLoot(NPCLoot npcLoot)
+        // public override float SpawnChance(NPCSpawnInfo spawnInfo)
+        // {
+        //     return spawnInfo.Player.ZoneOverworldHeight && Main.dayTime ? 0.05f : 0f;
+        // }
+
+        public override void ModifyNPCLoot(NPCLoot npcLoot)
         {
             // 掉落3个NonferrousMetals，100%几率
         }
