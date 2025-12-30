@@ -562,7 +562,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     {
                         idx = (idx + 1) % minions.Length;
                     }
-                    var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, minions[idx].Item1);
+                    var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center + Main.rand.NextVector2Circular(24.0f, 24.0f), minions[idx].Item1);
                     npc.netUpdate = true;
                     weight -= minions[idx].Item2;
                 }
