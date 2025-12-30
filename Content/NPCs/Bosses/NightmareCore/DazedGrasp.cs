@@ -66,6 +66,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.height = 68;
             NPC.lavaImmune = true;
             NPC.knockBackResist = 0;
+            NPC.damage = 120;
+            NPC.lifeMax = 500;
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -79,11 +81,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             {
                 NPC.damage = 180;
                 NPC.lifeMax = 700;
-            }
-            else
-            {
-                NPC.damage = 120;
-                NPC.lifeMax = 500;
             }
         }
 

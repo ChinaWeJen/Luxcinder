@@ -1,4 +1,4 @@
-﻿using Terraria;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
@@ -6,6 +6,8 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Luxcinder.Content.NPCs;
+using System.Globalization;
+using Spine;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
@@ -36,7 +38,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             BeforeSummon,   // 召唤前的准备（减速）
             Summoning,      // 召唤仆从并冲刺
             Marching,       // 移动调整（撤退/游走）
-            PrepareSummon   // 准备进入召唤状态（远离玩家）
+            PrepareSummon,   // 准备进入召唤状态（远离玩家）
+            FiringLaser,      // 发射光束
         }
 
         /// <summary>
@@ -116,7 +119,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         private const float Phase1AimingSpeed = 6.0f;
         private const float Phase1ChaseSpeed = 17.0f;
         private const float Phase1ChaseLerp = 0.037f;
-        private const float Phase1ChaseDistStart = 650f;
+        private const float Phase1ChaseDistStart = 750f;
         private const float Phase1ChaseDistEnd = 320f;
         private const float Phase1SummonChargeSpeed = 16.0f;
 
@@ -154,6 +157,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.netAlways = true;
             NPC.aiStyle = -1;
             NPC.alpha = 255;
+            NPC.damage = 70;
+            NPC.lifeMax = 15000;
 
             NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionHurt");
             NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionDead");
@@ -174,11 +179,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             {
                 NPC.damage = 120;
                 NPC.lifeMax = 17500 * (int)(1 + balance * Math.Log2(numPlayers));
-            }
-            else
-            {
-                NPC.damage = 70;
-                NPC.lifeMax = 1500;
             }
         }
         #endregion
@@ -229,6 +229,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         private void HandleCommonAI()
         {
             ++Timer;
+            var angle = Math.Atan2(NPC.velocity.X, 21.0);
+            NPC.rotation = MathHelper.Lerp(NPC.rotation, (float)angle, 0.05f);
         }
 
         /// <summary>
@@ -354,17 +356,30 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     // 处于合适角度且时间满足，进行射击
                     if (Math.Abs(direction.AngleFrom(Vector2.UnitY)) < 1.4f && Timer > 150)
                     {
-                        // 发射弹幕
+                        NPCUtils.PlaySound(this, ShootSound);
                         if (Main.netMode != NetmodeID.MultiplayerClient)
                         {
-                            for (int i = -1; i <= 1; ++i)
+                            // 1/3 的概率发射光波
+                            if (Main.rand.NextBool(3))
                             {
-                                var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotatedBy(i * 0.7f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
-                                projtl.netUpdate = true;
+                                NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
+                                {
+                                    P1Action = Phase1Action.FiringLaser;
+                                    Timer = 0;
+
+                                });
+                                goto AfterAimed;
+                            }
+                            // 发射弹幕
+                            else
+                            {
+                                for (int i = -1; i <= 1; ++i)
+                                {
+                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotatedBy(i * 0.7f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                                    projtl.netUpdate = true;
+                                }
                             }
                         }
-
-                        NPCUtils.PlaySound(this, ShootSound);
 
                         // 状态切换
                         NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
@@ -379,22 +394,37 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             }
                             Timer = 0;
                         });
+                    AfterAimed:
+                        ;
                     }
-                    else
+                    else if (Timer < 200)
                     {
                         // 移动到目标上方偏移位置
                         var hoverPos = target.Center;
                         hoverPos.Y -= 300;
                         if (P1Action == Phase1Action.AimingLeft)
+                        {
                             hoverPos.X -= 400;
+                        }
                         else
+                        {
                             hoverPos.X += 400;
+                        }
 
                         var acc = (hoverPos - NPC.Center).SafeNormalize(Vector2.Zero) * 0.55f;
                         NPC.velocity += acc;
                         // 包含由于正弦波动产生的位移
                         NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * Math.Min(NPC.velocity.Length(), Phase1AimingSpeed)
                                        + 0.1f * new Vector2((float)Math.Sin(Timer / 120.0), (float)Math.Sin(Timer / 120.0 + 0.2));
+                    }
+                    else
+                    {
+                        // 没能锁定玩家，发射光波
+                        NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
+                        {
+                            P1Action = Phase1Action.FiringLaser;
+                            Timer = 0;
+                        });
                     }
                     break;
 
@@ -483,6 +513,28 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         {
                             NPC.velocity = Math.Max(speed - 0.45f, 1E-5f) * velocityDirection;
                         }
+                        break;
+                    }
+                case Phase1Action.FiringLaser:
+                    {
+                        var right = toTarget.SafeNormalize(Vector2.UnitX);
+                        var up = 1.8f * new Vector2(right.Y, -right.X);
+                        const int num = 12;
+                        const float beamSpeed = 4.5f;
+                        const float expansionSpeed = 1.2f;
+                        for (int j = 0; j < num; ++j)
+                        {
+                            var angle = j * MathUtils.PI2 / num;
+                            var velocity = beamSpeed * right + right * expansionSpeed * (float)Math.Cos(angle) + up * expansionSpeed * (float)Math.Sin(angle);
+                            var proj = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, velocity, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.0f, ai0: 1.0f);
+                            proj.netUpdate = true;
+                        }
+
+                        NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
+                        {
+                            Timer = 0;
+                            P1Action = Phase1Action.PrepareSummon;
+                        });
                         break;
                     }
             }

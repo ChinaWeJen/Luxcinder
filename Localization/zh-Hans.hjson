@@ -29,6 +29,7 @@ Mods: {
 			// PB.DisplayName: P BAfterimage
 			// NightmareAfterimage.DisplayName: Nightmare Afterimage
 			// NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
+			// NightmareSpit.DisplayName: Nightmare Spit
 		}
 
 		MissionSystem: {
