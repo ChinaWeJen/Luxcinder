@@ -195,7 +195,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         public override void AI()
         {
-            ++Timer;
+            HandleCommonAI();
 
             switch (CurrentState)
             {
@@ -211,6 +211,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             }
         }
 
+
         public override bool CanHitPlayer(Player target, ref int cooldownSlot)
         {
             // 出生阶段不可造成伤害
@@ -220,6 +221,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         #endregion
 
         #region Phase Logic
+        /// <summary>
+        /// 处理共同 AI 逻辑
+        /// </summary>
+        private void HandleCommonAI()
+        {
+            ++Timer;
+        }
 
         /// <summary>
         /// 处理出生阶段逻辑
@@ -272,7 +280,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var speed = NPC.velocity.Length();
 
             // 如果没有目标，飞离屏幕
-            if (target == null)
+            if (!NPC.HasValidTarget)
             {
                 speed = Math.Max(25.0f, speed + 1.0f);
                 NPC.velocity = NPC.velocity.SafeNormalize(Vector2.UnitX) * speed;
@@ -513,7 +521,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var target = NPCUtils.GetTargetPlayer(NPC.target);
             var speed = NPC.velocity.Length();
 
-            if (target == null)
+            if (!NPC.HasValidTarget)
             {
                 NPC.noTileCollide = true;
                 return;
