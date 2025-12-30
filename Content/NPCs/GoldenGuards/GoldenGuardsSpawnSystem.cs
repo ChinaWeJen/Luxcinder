@@ -16,7 +16,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
 
         public override void PostUpdateWorld()
         {
-            // 只在服务器端处理生成逻辑
+            /*// 只在服务器端处理生成逻辑
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
             for (int i = 0; i < spawnCount; i++)
             {
                 SpawnGoldenGuard();
-            }
+            }*/
         }
 
         private bool CanSpawnGoldenGuards()
@@ -90,11 +90,11 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
             int screenHeight = Main.screenHeight;
             float distanceX = Main.rand.Next(screenWidth, (int)(1.5 * screenWidth));
             float distanceY = Main.rand.Next(screenHeight, (int)(1.5 * screenHeight));
-            
+
             // 随机选择屏幕四边的某一侧
             int side = Main.rand.Next(4);
             Vector2 spawnPosition = Vector2.Zero;
-            
+
             switch (side)
             {
                 case 0: // 上侧
@@ -118,11 +118,12 @@ namespace Luxcinder.Content.NPCs.GoldenGuards
                         Main.LocalPlayer.Center.Y + Main.rand.Next((int)-distanceY, (int)distanceY));
                     break;
             }
-            
+
             // 检测生成点是否在开放区域（无方块阻挡）
             if (!Collision.SolidCollision(spawnPosition, 16, 16))
             {
-                int npcIndex = NPC.NewNPC(null, (int)spawnPosition.X, (int)spawnPosition.Y, npcType);            }
+                int npcIndex = NPC.NewNPC(null, (int)spawnPosition.X, (int)spawnPosition.Y, npcType);
+            }
         }
     }
 }
