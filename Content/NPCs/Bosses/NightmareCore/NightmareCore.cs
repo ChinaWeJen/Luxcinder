@@ -143,8 +143,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         {
             NPC.width = Width;
             NPC.height = Height;
-            NPC.lifeMax = 13100;
-            NPC.damage = 52;
             NPC.defense = 10;
             NPC.knockBackResist = 0f;
             NPC.value = Item.buyPrice(0, 3, 0, 0);
@@ -161,6 +159,25 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             Music = BGM;
 
             CurrentState = BossState.Spawning;
+        }
+
+        public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+        {
+            if (Main.masterMode)
+            {
+                NPC.damage = 180;
+                NPC.lifeMax = 20000 * (int)(1 + balance * Math.Log2(numPlayers));
+            }
+            else if (Main.expertMode)
+            {
+                NPC.damage = 120;
+                NPC.lifeMax = 17500 * (int)(1 + balance * Math.Log2(numPlayers));
+            }
+            else
+            {
+                NPC.damage = 70;
+                NPC.lifeMax = 1500;
+            }
         }
         #endregion
 

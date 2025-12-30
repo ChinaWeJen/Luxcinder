@@ -41,7 +41,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         // 常量定义
-        private const int MaxLife = 400;
         private const int AlphaFadeSpeed = 10;
         private const int BaseAlpha = 255;
 
@@ -62,13 +61,30 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         {
             NPC.noGravity = true;
             NPC.noTileCollide = true;
-            NPC.lifeMax = MaxLife;
             NPC.aiStyle = -1;
             NPC.width = 102;
             NPC.height = 68;
             NPC.lavaImmune = true;
-            NPC.damage = 45;
             NPC.knockBackResist = 0;
+        }
+
+        public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+        {
+            if (Main.masterMode)
+            {
+                NPC.damage = 240;
+                NPC.lifeMax = 1000;
+            }
+            else if (Main.expertMode)
+            {
+                NPC.damage = 180;
+                NPC.lifeMax = 700;
+            }
+            else
+            {
+                NPC.damage = 120;
+                NPC.lifeMax = 500;
+            }
         }
 
         public override void AI()
@@ -119,12 +135,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         }
                         else
                         {
-                            // 向上加速（减小Y值）或减速（增加Y值直到达到最大速度）?
-                            // 逻辑是: NPC.velocity.Y 减小0.1, 最小值为 12.0? 
-                            // Math.Min(..., 12.0f) 意味着速度上限是向下的 12.0?
-                            // 原始代码: NPC.velocity.Y = Math.Min(NPC.velocity.Y - 0.1f, 12.0f);
-                            // 如果 Vel.Y 是负数（向上），减去 0.1 变得更负（向上加速）。
-                            // 这看起来是持续向上飞。
+                            // 向上加速（减小 Y 值）。在 Terraria 坐标系中，Y 轴向下为正。
                             NPC.velocity.Y = Math.Min(NPC.velocity.Y - MarchingVerticalAccel, MaxMarchingVerticalSpeed);
                         }
                     }
@@ -174,7 +185,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         private void SpawnSegments()
         {
             int last = NPC.whoAmI;
-            const int num = 11;
+            int num = Main.masterMode ? 20 : Main.expertMode ? 16 : 12;
             for (int i = 1; i < num; ++i)
             {
                 var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center,
@@ -237,6 +248,22 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.width = 22;
             NPC.height = 18;
             NPC.aiStyle = -1;
+        }
+
+        public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+        {
+            if (Main.masterMode)
+            {
+                NPC.damage = 180;
+            }
+            else if (Main.expertMode)
+            {
+                NPC.damage = 120;
+            }
+            else
+            {
+                NPC.damage = 70;
+            }
         }
 
         public override void AI()
