@@ -1,10 +1,11 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
+using Spine;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
@@ -41,8 +42,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         // 常量定义
-        private const int AlphaFadeSpeed = 10;
-        private const int BaseAlpha = 255;
+        // private const int AlphaFadeSpeed = 10;
+        // private const int BaseAlpha = 255;
 
         // 移动与行为参数
         private const float DefaultTeleportOffsetY = 1000f;
@@ -62,12 +63,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.noGravity = true;
             NPC.noTileCollide = true;
             NPC.aiStyle = -1;
-            NPC.width = 102;
-            NPC.height = 68;
+            NPC.width = 92;
+            NPC.height = 70;
             NPC.lavaImmune = true;
             NPC.knockBackResist = 0;
             NPC.damage = 120;
             NPC.lifeMax = 500;
+            NPC.HitSound = SoundID.NPCHit3;
+            NPC.DeathSound = SoundID.NPCDeath1;
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -94,7 +97,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
             NPCUtils.TargetIfRequired(this);
             var target = NPCUtils.GetTargetPlayer(NPC.target);
-            if (target is null)
+            if (!NPC.HasValidTarget)
             {
                 return;
             }
@@ -102,27 +105,27 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             switch (CurrentState)
             {
                 case ActionState.Teleporting:
-                    NPC.alpha += AlphaFadeSpeed;
-                    if (NPC.alpha >= BaseAlpha)
-                    {
-                        var toTarget = target.Center - NPC.Center;
-                        var pos = target.Center;
-                        pos.Y += DefaultTeleportOffsetY; // 传送到目标下方
-                        NPC.position = pos;
-                        NPC.alpha = BaseAlpha;
+                    //NPC.alpha += AlphaFadeSpeed;
+                    // if (NPC.alpha >= BaseAlpha)
+                    // {
+                    var toTarget = target.Center - NPC.Center;
+                    var pos = target.Center;
+                    pos.Y += DefaultTeleportOffsetY; // 传送到目标下方
+                    NPC.position = pos;
+                    // NPC.alpha = BaseAlpha;
 
-                        NPC.velocity.Y = -0.5f; // 初始向上速度
-                        NPC.velocity.X = -Math.Sign(toTarget.X) * DefaultMarchingHorizontalSpeed; // 水平微调
+                    NPC.velocity.Y = -0.5f; // 初始向上速度
+                    NPC.velocity.X = Math.Sign(toTarget.X) * DefaultMarchingHorizontalSpeed; // 水平微调
 
-                        CurrentState = ActionState.Marching;
-                        ExpectedHeight = target.Center.Y;
-                        NPC.netUpdate = true;
-                    }
+                    CurrentState = ActionState.Marching;
+                    ExpectedHeight = target.Center.Y;
+                    NPC.netUpdate = true;
+                    //}
                     break;
 
                 case ActionState.Marching:
                     {
-                        NPC.alpha = Math.Max(0, NPC.alpha - AlphaFadeSpeed);
+                        // NPC.alpha = Math.Max(0, NPC.alpha - AlphaFadeSpeed);
                         // 当高度高于目标一定距离（NPC.Center.Y < TargetY - Distance）时，开始向下俯冲
                         // 注意坐标系：Y越小越高
                         if (NPC.Center.Y < ExpectedHeight - DivingTriggerDistance)
@@ -163,19 +166,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             }
 
             // 更新朝向和旋转
+            // 贴图朝上、左手样式，需要根据速度方向计算旋转
             var direction = NPC.velocity.SafeNormalize(Vector2.Zero);
             // 阈值判断朝向
             if (NPC.velocity.X <= -0.005f)
             {
                 NPC.spriteDirection = -1; // 向左
-                // 向左时，旋转角度基于 (-y, -x)，即反向向量的角度。
-                // 这样做的目的是配合 SpriteEffects.FlipHorizontally 后的视觉修正
-                NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
+                NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
             }
             else
             {
                 NPC.spriteDirection = 1; // 向右
-                NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
+                NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
             }
         }
 
@@ -189,6 +191,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     ModContent.NPCType<DazedGraspBody>(), last, last);
                 npc.realLife = NPC.whoAmI;
                 npc.netUpdate = true;
+                npc.alpha = 255 * i / (num + 1);
 
                 last = npc.whoAmI;
 
@@ -201,6 +204,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     ModContent.NPCType<DazedGraspTail>(), last, last);
             tail.realLife = NPC.whoAmI; // 确保尾部也关联 realLife
             tail.netUpdate = true;
+            tail.alpha = 255 * num / (num + 1);
             NPC.netUpdate = true;
         }
 
@@ -211,24 +215,24 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             return true;
         }
 
-        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-        {
-            var texture = TextureAssets.Npc[NPC.type].Value;
-            var offset = DrawOffset;
-            var spriteEffect = SpriteEffects.None;
+        // public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        // {
+        //     var texture = TextureAssets.Npc[NPC.type].Value;
+        //     var offset = DrawOffset;
+        //     var spriteEffect = SpriteEffects.None;
 
-            // 处理水平翻转
-            if (NPC.spriteDirection == -1)
-            {
-                spriteEffect = SpriteEffects.FlipHorizontally;
-                offset.X = NPC.width - offset.X; // 翻转偏移
-            }
+        //     // 处理水平翻转
+        //     if (NPC.spriteDirection == -1)
+        //     {
+        //         spriteEffect = SpriteEffects.FlipHorizontally;
+        //         offset.X = NPC.width - offset.X; // 翻转偏移
+        //     }
 
-            // 使用自定义偏移绘制
-            spriteBatch.Draw(texture, NPC.position - screenPos + offset, null, drawColor, NPC.rotation,
-                offset, NPC.scale, spriteEffect, 0.0f);
-            return false;
-        }
+        //     // 使用自定义偏移绘制
+        //     spriteBatch.Draw(texture, NPC.position - screenPos + offset, null, drawColor, NPC.rotation,
+        //         offset, NPC.scale, spriteEffect, 0.0f);
+        //     return false;
+        // }
     }
 
     public class DazedGraspBody : ModNPC
@@ -243,7 +247,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         {
             NPC.CloneDefaults(ModContent.NPCType<DazedGrasp>());
             NPC.width = 22;
-            NPC.height = 18;
+            NPC.height = 70;
             NPC.aiStyle = -1;
             NPC.damage = 70;
         }
@@ -268,7 +272,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 return;
             }
             // 同步透明度
-            NPC.alpha = Head.alpha;
+            // NPC.alpha = Head.alpha;
 
             // 身体的朝向应该由自身的移动方向决定，否则在转弯时会导致翻转 + 旋转 = 上下颠倒
 
@@ -276,36 +280,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             {
                 NPC.velocity = Vector2.Zero;
 
-                Vector2 direction;
+                // 普通体节跟随
+                Vector2 toFollowing = Following.Center - NPC.Center;
+                var dist = toFollowing.Length();
+                var direction = toFollowing.SafeNormalize(Vector2.Zero);
 
-                // 计算当前体节的目标位置
-                if (Following.whoAmI == Head.whoAmI)
-                {
-                    // 如果跟随的是头部，使用特定的偏移逻辑
-                    var offset = BodyOffset;
-                    if (Following.spriteDirection == -1) // 跟随目标的朝向决定连接点
-                    {
-                        offset.X = Following.width - offset.X;
-                    }
-                    var toFollowing = (Following.position + offset) - NPC.Center;
-                    var dist = toFollowing.Length();
-                    direction = toFollowing.SafeNormalize(Vector2.Zero);
-
-                    // 保持距离
-                    float spacing = (18 + NPC.width) / 2;
-                    NPC.Center += direction * Math.Max(0.0f, dist - spacing);
-                }
-                else
-                {
-                    // 普通体节跟随
-                    Vector2 toFollowing = Following.Center - NPC.Center;
-                    var dist = toFollowing.Length();
-                    direction = toFollowing.SafeNormalize(Vector2.Zero);
-
-                    // 保持距离
-                    float spacing = (Following.width + NPC.width) / 2;
-                    NPC.Center += direction * Math.Max(0.0f, dist - spacing);
-                }
+                // 保持距离
+                float spacing = (Following.width + NPC.width) / 2;
+                NPC.Center += direction * Math.Max(0.0f, dist - spacing);
 
                 // 自身朝向根据移动方向（朝向 Head 的方向）决定
                 if (direction.X < -0.01f)
@@ -340,12 +322,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         {
             return false;
         }
-
-        // 添加 PreDraw 以支持与头部一致的渲染逻辑 (如果 Body 有非中心偏移需求)
-        // 鉴于 AI 中使用了 BodyOffset 来计算位置，这实际上是把“连接点”作为了视觉锚点。
-        // 但 Body 的 Draw 还是基于 Center 比较好。
-        // 如果 Body 贴图是标准的，并且我们在 AI 里已经修正了 Center 位置，那么使用默认 PreDraw (自动处理 Rotation 和 Flip) 应该足够。
-        // 不过为了保险起见，我们允许默认绘制，但确认 spriteDirection 已被正确设置 (在 AI 中已做)。
     }
 
     public class DazedGraspTail : DazedGraspBody
@@ -353,8 +329,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         public override void SetDefaults()
         {
             base.SetDefaults();
-            NPC.width = 102; /* 尾部宽度较大 */
-            NPC.height = 32;
+            NPC.width = 108;
+            NPC.height = 70;
         }
     }
 }

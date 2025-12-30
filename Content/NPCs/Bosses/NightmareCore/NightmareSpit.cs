@@ -21,7 +21,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             Projectile.penetrate = 1;
             Projectile.timeLeft = 600;
             Projectile.ignoreWater = true;
-            Projectile.tileCollide = true;
+            Projectile.tileCollide = false;
             Projectile.extraUpdates = 1;
         }
 

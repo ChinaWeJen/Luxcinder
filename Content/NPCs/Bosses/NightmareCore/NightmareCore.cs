@@ -545,17 +545,23 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         private void SummonMinions()
         {
-            if (Main.netMode != NetmodeID.MultiplayerClient)
+            // 3/10(普通), 4/5 (专家) 概率召唤小兵
+            if (Main.netMode != NetmodeID.MultiplayerClient && ((Main.expertMode && Main.rand.NextBool(4, 5)) || Main.rand.NextBool(3, 10)))
             {
-                int weight = Main.masterMode ? 5 : Main.expertMode ? 4 : 3;
+                int weight = Main.masterMode ? 4 : Main.expertMode ? 3 : 2;
                 var minions = new[]
                 {
                     (NPCID.DevourerHead, 2),
+                    // 必须有一个权重为 1 的小兵
                     (NPCID.EaterofSouls, 1)
                 };
                 while (weight > 0)
                 {
                     var idx = Main.rand.Next(minions.Length);
+                    while (minions[idx].Item2 > weight)
+                    {
+                        idx = (idx + 1) % minions.Length;
+                    }
                     var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, minions[idx].Item1);
                     npc.netUpdate = true;
                     weight -= minions[idx].Item2;
