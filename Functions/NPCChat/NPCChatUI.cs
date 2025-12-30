@@ -46,9 +46,9 @@ namespace Luxcinder.Functions.NPCChat
 
         private Asset<Texture2D> _texture_Moon;
         private Asset<Texture2D> _texture_Gem;
-        private Asset<Texture2D> _texture_下一步;
-        private Asset<Texture2D> _texture_下一步_Hover;
-        private SoundStyle _sound_打字声;
+        private Asset<Texture2D> _texture_NextStep;
+        private Asset<Texture2D> _texture_NextStep_Hover;
+        private SoundStyle _sound_Typing;
 
         private int _typewriterCharCount = 0;
         private int _updateCounter = 0;
@@ -105,7 +105,7 @@ namespace Luxcinder.Functions.NPCChat
             _backgroundPanel.AddChild(luxUIVertialAlign);
 
 
-            _nextStepButton = new LuxUIFramedImage(_texture_下一步, 1, 6);
+            _nextStepButton = new LuxUIFramedImage(_texture_NextStep, 1, 6);
             _nextStepButton.NormalizedOrigin = Vector2.One * 0.5f;
             _nextStepButton.OnMouseOver += _nextStepButton_OnMouseOver;
             _nextStepButton.OnMouseOut += _nextStepButton_OnMouseOut;
@@ -130,10 +130,10 @@ namespace Luxcinder.Functions.NPCChat
 
             _npcNameUI = new LuxUIText("");
             _npcBarImage = new LuxUIImage(_texture_Moon);
-            _npcIconImage = new LuxUIImage(_texture_下一步);
+            _npcIconImage = new LuxUIImage(_texture_NextStep);
             _npcIconImage.AllowResizingDimensions = false;
-            _npcIconImage.Width.Set(80, 0);
-            _npcIconImage.Height.Set(80, 0);
+            _npcIconImage.Width.Set(92, 0);
+            _npcIconImage.Height.Set(92, 0);
             base.AddChild(_backgroundPanel);
             base.AddChild(_npcNameUI);
             base.AddChild(_npcBarImage);
@@ -142,13 +142,13 @@ namespace Luxcinder.Functions.NPCChat
 
         private void _nextStepButton_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
         {
-            _nextStepButton.SetImage(_texture_下一步);
+            _nextStepButton.SetImage(_texture_NextStep);
             _nextStepButton.Frames = 1;
         }
 
         private void _nextStepButton_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
         {
-            _nextStepButton.SetImage(_texture_下一步_Hover);
+            _nextStepButton.SetImage(_texture_NextStep_Hover);
             _nextStepButton.Frames = 7;
         }
 
@@ -165,9 +165,9 @@ namespace Luxcinder.Functions.NPCChat
             string relativePath = AssetExtensions.GetModRelativePathFull<NPCDialogLayer>();
             _texture_Moon = ModContent.Request<Texture2D>($"{relativePath}/Images/Moon");
             _texture_Gem = ModContent.Request<Texture2D>($"{relativePath}/Images/Gem");
-            _texture_下一步 = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
-            _texture_下一步_Hover = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep_Hover");
-            _sound_打字声 = new SoundStyle($"{relativePath}/Sounds/对话音效")
+            _texture_NextStep = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
+            _texture_NextStep_Hover = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep_Hover");
+            _sound_Typing = new SoundStyle($"{relativePath}/Sounds/对话音效")
             {
                 Volume = 0.9f,
                 PitchVariance = 0.2f,
@@ -214,16 +214,15 @@ namespace Luxcinder.Functions.NPCChat
                 _backgroundPanel.Top.Set(npcUIPos.Y + 46, 0f);
 
                 _npcBarImage.Top.Set(npcUIPos.Y + 5, 0f);
-                _npcBarImage.Left.Set(npcUIPos.X - dimension.Width / 2 + 80, 0f);
+                _npcBarImage.Left.Set(npcUIPos.X - dimension.Width / 2 + 92, 0f);
                 _npcBarImage.NormalizedOrigin = Vector2.Zero;
 
                 _npcNameUI.SetText(targetNPC.GivenOrTypeName);
                 _npcNameUI.Top.Set(npcUIPos.Y + 5, 0f);
-                _npcNameUI.Left.Set(npcUIPos.X - dimension.Width / 2 + 120, 0f);
+                _npcNameUI.Left.Set(npcUIPos.X - dimension.Width / 2 + 132, 0f);
 
                 _npcIconImage.Top.Set(npcUIPos.Y - 50, 0f);
                 _npcIconImage.Left.Set(npcUIPos.X - dimension.Width / 2, 0);
-                //_npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
                 _npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
                 bool canShowNextStep = IsReady && _options.Count == 0;
@@ -248,7 +247,7 @@ namespace Luxcinder.Functions.NPCChat
                     _updateCounter = 0;
 
                     // 播放打字机音效
-                    SoundEngine.PlaySound(_sound_打字声, _targetNPC.Center);
+                    SoundEngine.PlaySound(_sound_Typing, _targetNPC.Center);
                 }
             }
 
