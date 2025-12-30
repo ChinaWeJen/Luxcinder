@@ -15,7 +15,7 @@ using ReLogic.Graphics;
 namespace Luxcinder.Functions.MissionSystem.UI;
 
 // 接受任务界面
-public class MissionAcceptanceUI : LuxUIState
+public class MissionAcceptanceUIState : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
@@ -53,7 +53,7 @@ public class MissionAcceptanceUI : LuxUIState
 		verticalAlign.AddChild(anchor);
 		confirmButton.OnLeftClick += (evt, listeningElement) =>
 		{
-			LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(false);
+			LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
 
 			Main.NewText($"成功接取了任务 [{_missionContentUI.Mission?.Name}]");
 		};
@@ -103,16 +103,16 @@ public class MissionAcceptanceUI : LuxUIState
 	}
 }
 
-public class MissionPageUI_InventoryLayer : LuxcinderUILayer
+public class MissionAcceptanceLayer : LuxcinderUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPage";
 	private LuxUI _userInterface;
-	private MissionAcceptanceUI _uiState;
+	private MissionAcceptanceUIState _uiState;
 
-	public MissionPageUI_InventoryLayer()
+	public MissionAcceptanceLayer()
 	{
 		_userInterface = new LuxUI();
-		_uiState = new MissionAcceptanceUI();
+		_uiState = new MissionAcceptanceUIState();
 		_userInterface.SetState(_uiState);
 	}
 

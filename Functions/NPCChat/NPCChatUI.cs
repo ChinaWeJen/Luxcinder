@@ -27,13 +27,13 @@ using static System.Net.Mime.MediaTypeNames;
 
 namespace Luxcinder.Functions.NPCChat
 {
-    public enum NPCChatUIState
+    public enum NPCDialogState
     {
         CLOSED,
         ACTIVE
     }
 
-    public class NPCDiaglogUI : LuxUIState
+    public class NPCDialogUIState : LuxUIState
     {
         private LuxUIPanel _backgroundPanel;
         private LuxUIFramedImage _nextStepButton;
@@ -162,7 +162,7 @@ namespace Luxcinder.Functions.NPCChat
 
         private void InitializeResources()
         {
-            string relativePath = AssetExtensions.GetModRelativePathFull<NPCChatUI>();
+            string relativePath = AssetExtensions.GetModRelativePathFull<NPCDialogLayer>();
             _texture_Moon = ModContent.Request<Texture2D>($"{relativePath}/Images/Moon");
             _texture_Gem = ModContent.Request<Texture2D>($"{relativePath}/Images/Gem");
             _texture_下一步 = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
@@ -356,15 +356,15 @@ namespace Luxcinder.Functions.NPCChat
         }
     }
 
-    public class NPCChatUI
+    public class NPCDialogLayer
     {
         private LuxUI _userInterface;
-        private NPCDiaglogUI _npcChatUI;
+        private NPCDialogUIState _npcChatUI;
 
-        public NPCChatUI()
+        public NPCDialogLayer()
         {
             _userInterface = new LuxUI();
-            _npcChatUI = new NPCDiaglogUI();
+            _npcChatUI = new NPCDialogUIState();
             _npcChatUI.Initialize();
         }
 

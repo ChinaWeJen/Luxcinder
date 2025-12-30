@@ -405,7 +405,7 @@ namespace Luxcinder.Content.NPCs.Siay
         private static void AcceptMission1(Mod mod)
         {
             MissionAPI.Accept(Missions.Help);
-            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
         }
 
         private static void CompleteMission1(Mod mod)
@@ -416,7 +416,7 @@ namespace Luxcinder.Content.NPCs.Siay
         private static void AcceptMission2(Mod mod)
         {
             MissionAPI.Accept(Missions.Tower);
-            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
             Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
         }
 
@@ -428,7 +428,7 @@ namespace Luxcinder.Content.NPCs.Siay
         private static void AcceptMission3(Mod mod)
         {
             MissionAPI.Accept(Missions.Chase);
-            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
         }
 
         private static void CompleteMission3(Mod mod)
@@ -439,7 +439,7 @@ namespace Luxcinder.Content.NPCs.Siay
         private static void AcceptMission4(Mod mod)
         {
             MissionAPI.Accept(Missions.Shimmer);
-            LuxUISystem.SetActive<MissionPageUI_InventoryLayer>(true);
+            LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
         }
     }
 }

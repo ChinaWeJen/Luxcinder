@@ -21,7 +21,7 @@ namespace Luxcinder.Content.NPCs.Siay
         {
             NPC.width = 40;
             NPC.height = 70;
-            NPC.aiStyle = 7;
+            NPC.aiStyle = NPCAIStyleID.Passive;
             NPC.damage = 10;
             NPC.defense = 15;
             NPC.lifeMax = 250;
@@ -64,14 +64,16 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            Texture2D texture = TextureAssets.Npc[Type].Value;
-            Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
-            float scale = 0.5f;
+            // Texture2D texture = TextureAssets.Npc[Type].Value;
+            // Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
+            // float scale = 0.5f;
 
-            Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
-                NPC.frame, drawColor, NPC.rotation,
-                drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
 
+            // Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
+            //     NPC.frame, drawColor, NPC.rotation,
+            //     drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+
+            // return false;
             return true;
         }
 
