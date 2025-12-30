@@ -245,6 +245,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.width = 22;
             NPC.height = 18;
             NPC.aiStyle = -1;
+            NPC.damage = 70;
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -256,10 +257,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             else if (Main.expertMode)
             {
                 NPC.damage = 120;
-            }
-            else
-            {
-                NPC.damage = 70;
             }
         }
 
