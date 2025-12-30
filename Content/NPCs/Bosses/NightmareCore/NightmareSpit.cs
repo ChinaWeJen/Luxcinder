@@ -1,19 +1,27 @@
-﻿using Terraria;
+﻿using Microsoft.Build.Evaluation;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
     // 腐化唾沫投射物
-    public class NightmareSpit : ModNPC
+    public class NightmareSpit : ModProjectile
     {
         public override string Texture => "Terraria/Images/NPC_" + NPCID.VileSpit;
 
         public override void SetDefaults()
         {
-            NPC.CloneDefaults(NPCID.VileSpit);
-            NPC.damage = 32;
-            NPC.aiStyle = -1;
+            Projectile.aiStyle = -1;
+            Projectile.width = 16;
+            Projectile.height = 16;
+            Projectile.friendly = false;
+            Projectile.hostile = true;
+            Projectile.penetrate = 1;
+            Projectile.timeLeft = 600;
+            Projectile.ignoreWater = true;
+            Projectile.tileCollide = true;
+            Projectile.extraUpdates = 1;
         }
 
         public override void AI()
@@ -21,18 +29,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             // 随机生成粒子
             if (Main.rand.NextBool(3))
             {
-                Dust.NewDust(NPC.Center, 0, 0, DustID.CorruptGibs);
-            }
-
-            // 碰撞检测
-            if (NPC.collideX || NPC.collideY)
-            {
-                for (int i = 0; i < 3; ++i)
-                {
-                    Dust.NewDust(NPC.Center, 0, 0, DustID.CorruptGibs);
-                }
-                NPC.active = false;
-                NPC.netUpdate = true;
+                Color[] colors = [new Color(18, 118, 166), new Color(128, 0, 128)];
+                Dust.NewDust(Projectile.Center, 0, 0, DustID.TintableDustLighted, newColor: colors[Main.rand.Next(colors.Length)]);
             }
         }
     }

@@ -129,9 +129,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         for (int i = 0; i < 3; ++i)
                         {
                             var toTarget = target.Center - NPC.Center;
-                            var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                            spit.velocity = toTarget.SafeNormalize(Vector2.UnitX).RotateRandom(0.04f) * SpitBulletSpeed;
-                            NPCUtils.ForceSyncNPC(spit.whoAmI);
+                            var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, toTarget.SafeNormalize(Vector2.UnitX).RotateRandom(0.04f) * SpitBulletSpeed, ModContent.ProjectileType<NightmareSpit>(), NightmareCore.SpitDamage, 0.5f);
+                            projtl.netUpdate = true;
                         }
                     }
                     // 射击后跟随
@@ -146,9 +145,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     if (Timer == 89)
                     {
                         var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
-                        var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                        spit.velocity = direction * EncircleBulletSpeed;
-                        NPCUtils.ForceSyncNPC(spit.whoAmI);
+                        var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * EncircleBulletSpeed, ModContent.ProjectileType<NightmareSpit>(), NightmareCore.SpitDamage, 0.5f);
+                        projtl.netUpdate = true;
+
                         NPCUtils.PlaySound(this, NightmareCore.ShootSound);
                     }
                     // 环绕跟随
@@ -185,9 +184,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         if (Timer == 89 || Timer == 69)
                         {
                             var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
-                            var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                            spit.velocity = direction * 13.0f; // 直接使用数值，避免引用 NightmareCore 的私有常量，或者应该在那边public
-                            NPCUtils.ForceSyncNPC(spit.whoAmI);
+                            var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * 13.0f, ModContent.ProjectileType<NightmareSpit>(), NightmareCore.SpitDamage, 0.5f);
+                            projtl.netUpdate = true;
                         }
                         else
                         {

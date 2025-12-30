@@ -130,6 +130,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         // 伤害阈值比例
         private const float DamageThresholdRatio = 0.1f;
 
+        public static int SpitDamage = Main.masterMode ? 180 : Main.expertMode ? 120 : 70;
+
         #endregion
 
         #region Initialization
@@ -300,11 +302,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 {
                     for (int i = 0; i < 3; ++i)
                     {
-                        var projtl = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                        projtl.velocity = direction.RotateRandom(0.09) * 14.0f;
-                        NPC.netUpdate = true;
+                        var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotateRandom(0.09) * 14.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                        projtl.netUpdate = true;
                     }
                 }
+                NPC.netUpdate = true;
             }
             // 距离足够近，结束追逐，随机选择射击位置
             else if (dist <= Phase1ChaseDistEnd && P1Action == Phase1Action.Chasing)
@@ -357,9 +359,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         {
                             for (int i = -1; i <= 1; ++i)
                             {
-                                var projtl = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                                projtl.velocity = direction.RotatedBy(i * 0.7f) * 7.0f;
-                                NPC.netUpdate = true;
+                                var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotatedBy(i * 0.7f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                                projtl.netUpdate = true;
                             }
                         }
 
@@ -445,10 +446,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                                 for (int i = -2; i <= 2; ++i)
                                 {
                                     if (i == 0)
+                                    {
                                         continue;
-                                    var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                                    npc.velocity = velocityDirection.RotatedBy(i * 1.0417f) * 7.0f;
-                                    NPC.netUpdate = true;
+                                    }
+                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, velocityDirection.RotatedBy(i * 1.0417f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                                    projtl.netUpdate = true;
                                 }
                             }
 
@@ -738,9 +740,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     NPC.noGravity = false;
                     if (Timer == 89)
                     {
-                        var spit = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, ModContent.NPCType<NightmareSpit>());
-                        spit.velocity = direction * Phase2SnipeBulletSpeed;
-                        spit.netUpdate = true;
+                        var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * Phase2SnipeBulletSpeed, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                        projtl.netUpdate = true;
 
                         P2Action = Phase2Action.Marching;
                         Timer = 0;
