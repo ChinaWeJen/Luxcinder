@@ -68,9 +68,10 @@ namespace Luxcinder.Functions.NPCChat
         /// </summary>
         public static void Next()
         {
-            if (_current == null) return;
+            if (_current == null)
+                return;
 
-			var oldCurrent = _current;
+            var oldCurrent = _current;
             _current.OnComplete?.Invoke();
 
             // OnComplete() may modify _current
@@ -80,7 +81,7 @@ namespace Luxcinder.Functions.NPCChat
                 return;
             }
 
-			if (_current.NextLine != null)
+            if (_current.NextLine != null)
             {
                 _current = _current.NextLine;
                 _current.OnShow?.Invoke();
@@ -98,20 +99,21 @@ namespace Luxcinder.Functions.NPCChat
         /// </summary>
         public static void SelectOption(int index)
         {
-            if (_current == null) return;
+            if (_current == null)
+                return;
 
-			// OnComplete() may modify _current
-			var oldCurrent = _current;
+            // OnComplete() may modify _current
+            var oldCurrent = _current;
 
             oldCurrent.OnOptionSelected?.Invoke(index);
-			oldCurrent.OnComplete?.Invoke();
+            oldCurrent.OnComplete?.Invoke();
 
-			if (oldCurrent != _current)
-			{
-				return;
-			}
+            if (oldCurrent != _current)
+            {
+                return;
+            }
 
-			if (_current.NextLine != null)
+            if (_current.NextLine != null)
             {
                 _current = _current.NextLine;
                 _current.OnShow?.Invoke();
@@ -151,6 +153,7 @@ namespace Luxcinder.Functions.NPCChat
 
             // 关闭游戏内对话框
             Main.npcChatText = "";
+            Main.LocalPlayer.SetTalkNPC(-1);  // 重置对话 NPC，否则游戏认为仍在对话中
 
             OnDialogueEnd?.Invoke();
         }
