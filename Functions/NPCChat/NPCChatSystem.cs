@@ -9,7 +9,7 @@ namespace Luxcinder.Functions.NPCChat
     /// </summary>
     internal class NPCChatSystem : ModSystem
     {
-        private NPCChatUI _chatUI;
+        private NPCDialogLayer _chatUI;
         private bool _wasActive;
 
         public override void Load()
@@ -19,7 +19,7 @@ namespace Luxcinder.Functions.NPCChat
 
         public override void PostSetupContent()
         {
-            _chatUI = new NPCChatUI();
+            _chatUI = new NPCDialogLayer();
         }
 
         public override void PostUpdateNPCs()

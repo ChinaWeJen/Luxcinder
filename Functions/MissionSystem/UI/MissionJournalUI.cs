@@ -18,7 +18,7 @@ using Terraria.GameContent;
 namespace Luxcinder.Functions.MissionSystem.UI;
 
 // 任务日志界面
-public class MissionJournalUI : LuxUIState
+public class MissionJournalUIState : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
@@ -76,13 +76,13 @@ public class MissionJournalUI : LuxUIState
 
 	public override void Update(GameTime gameTime)
 	{
-		
+
 		_backgroundPanel.Top.Set(-_backgroundPanel.ResolvedOuterHeight / 2, 0.5f);
 		_backgroundPanel.Left.Set(-_backgroundPanel.ResolvedOuterWidth / 2, 0.5f);
 		base.Update(gameTime);
 	}
 
-	public override void Draw(SpriteBatchX spriteBatch) 
+	public override void Draw(SpriteBatchX spriteBatch)
 	{
 		base.Draw(spriteBatch);
 
@@ -95,16 +95,16 @@ public class MissionJournalUI : LuxUIState
 	}
 }
 
-public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
+public class MissionJournalLayer : LuxcinderUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPageFull";
 	private LuxUI _userInterface;
-	private MissionJournalUI _uiState;
+	private MissionJournalUIState _uiState;
 
-	public MissionPageFullUI_InventoryLayer()
+	public MissionJournalLayer()
 	{
 		_userInterface = new LuxUI();
-		_uiState = new MissionJournalUI();
+		_uiState = new MissionJournalUIState();
 		_userInterface.SetState(_uiState);
 	}
 
@@ -129,10 +129,10 @@ public class MissionPageFullUI_InventoryLayer : LuxcinderUILayer
 		if (IsActive)
 		{
 			_userInterface.Update(gameTime);
-			
+
 			// 允许用户按ESC键关闭页面
-			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) && 
-			    !Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
+			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) &&
+				!Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
 			{
 				IsActive = false;
 				SoundEngine.PlaySound(SoundID.MenuClose);

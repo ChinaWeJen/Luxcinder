@@ -54,7 +54,7 @@ public class MissionButtonUIState : LuxUIState
 
 	private void _missionButtonUI_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
-		LuxUISystem.Toggle<MissionPageFullUI_InventoryLayer>();
+		LuxUISystem.Toggle<MissionJournalLayer>();
 	}
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
@@ -89,13 +89,13 @@ public class MissionButtonUIState : LuxUIState
 	}
 }
 
-public class MissionButtonUI_InventoryLayer : LuxcinderUILayer
+public class MissionButtonLayer : LuxcinderUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.InventoryButtonUI";
 	private LuxUI _userInterface;
 	private MissionButtonUIState _uiState;
 
-	public MissionButtonUI_InventoryLayer()
+	public MissionButtonLayer()
 	{
 		_userInterface = new LuxUI();
 		_uiState = new MissionButtonUIState();
