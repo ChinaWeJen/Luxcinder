@@ -109,7 +109,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         public int BGM => MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
         public static SoundStyle ShootSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionShoot");
-        public static SoundStyle BornSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionBorn");
+        public static SoundStyle BornSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreBorn");
+        public static SoundStyle HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreHurt");
+        public static SoundStyle DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDied");
 
         public const int FrameCount = 4;
         public const int Width = 242;
@@ -160,8 +162,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.damage = 70;
             NPC.lifeMax = 15000;
 
-            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionHurt");
-            NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionDead");
+            NPC.HitSound = HitSound;
+            NPC.DeathSound = DeathSound;
 
             Music = BGM;
 
