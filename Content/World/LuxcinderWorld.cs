@@ -1,13 +1,23 @@
+using System.Collections.Generic;
 using System.IO;
 using Terraria;
+using Terraria.GameContent.Generation;
+using Terraria.ID;
+using Terraria.IO;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.Utilities;
+using Terraria.WorldBuilding;
+using Luxcinder.Content.Tiles.Building;
 
 namespace Luxcinder
 {
     public class LuxcinderWorld : ModSystem
     {
+        // 传送门遗迹尺寸常量
+        private const int AshPortalRuinsWidth = 20;
+        private const int AshPortalRuinsHeight = 11;
+
         public static bool downedFrostBitingWorm = false;
         public static bool downedEndDemon = false;
         public static bool downedFleshSacrificedFang = false;
@@ -31,14 +41,22 @@ namespace Luxcinder
 
         public override void SaveWorldData(TagCompound tag)
         {
-            if (downedFrostBitingWorm) tag["downedFrostBitingWorm"] = true;
-            if (downedEndDemon) tag["downedEndDemon"] = true;
-            if (downedFleshSacrificedFang) tag["downedFleshSacrificedFang"] = true;
-            if (downedGoddessDimLight) tag["downedGoddessDimLight"] = true;
-            if (downedLightEclipseEye) tag["downedLightEclipseEye"] = true;
-            if (downedNightmareCorruption) tag["downedNightmareCorruption"] = true;
-            if (downedSolarChariot) tag["downedSolarChariot"] = true;
-            if (deepLightTowerPlaced) tag["deepLightTowerPlaced"] = true;
+            if (downedFrostBitingWorm)
+                tag["downedFrostBitingWorm"] = true;
+            if (downedEndDemon)
+                tag["downedEndDemon"] = true;
+            if (downedFleshSacrificedFang)
+                tag["downedFleshSacrificedFang"] = true;
+            if (downedGoddessDimLight)
+                tag["downedGoddessDimLight"] = true;
+            if (downedLightEclipseEye)
+                tag["downedLightEclipseEye"] = true;
+            if (downedNightmareCorruption)
+                tag["downedNightmareCorruption"] = true;
+            if (downedSolarChariot)
+                tag["downedSolarChariot"] = true;
+            if (deepLightTowerPlaced)
+                tag["deepLightTowerPlaced"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -78,6 +96,168 @@ namespace Luxcinder
             downedNightmareCorruption = flags[5];
             downedSolarChariot = flags[6];
             deepLightTowerPlaced = flags[7];
+        }
+
+        /// <summary>
+        /// 添加传送门遗迹的世界生成任务
+        /// </summary>
+        public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
+        {
+            // 在 "Sunflowers" 步骤之后插入生成任务（确保地表已生成完毕）
+            int sunflowersIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Sunflowers"));
+            if (sunflowersIndex != -1)
+            {
+                tasks.Insert(sunflowersIndex + 1, new PassLegacy("Ash Portal Ruins", GenerateAshPortalRuins));
+            }
+        }
+
+        /// <summary>
+        /// 在出生点周围 50-150 砖块范围内生成传送门遗迹
+        /// </summary>
+        private void GenerateAshPortalRuins(GenerationProgress progress, GameConfiguration configuration)
+        {
+            progress.Message = "Generating Ash Portal Ruins...";
+
+            int spawnX = Main.spawnTileX;
+            int spawnY = Main.spawnTileY;
+
+            // 生成距离范围
+            const int MinDistance = 50;
+            const int MaxDistance = 150;
+
+            // 尝试生成次数
+            const int MaxAttempts = 200;
+
+            for (int attempt = 0; attempt < MaxAttempts; attempt++)
+            {
+                // 随机选择左边或右边
+                int direction = WorldGen.genRand.NextBool() ? 1 : -1;
+                int distance = WorldGen.genRand.Next(MinDistance, MaxDistance + 1);
+                int targetX = spawnX + (distance * direction);
+
+                // 边界检查
+                if (targetX < AshPortalRuinsWidth + 10 || targetX > Main.maxTilesX - AshPortalRuinsWidth - 10)
+                    continue;
+
+                // 找到地表位置
+                int targetY = FindSurfaceY(targetX);
+                if (targetY <= 0)
+                    continue;
+
+                // 检查是否有足够空间
+                if (!CanPlaceRuins(targetX, targetY))
+                    continue;
+
+                // 放置传送门遗迹
+                PlaceAshPortalRuins(targetX, targetY);
+                return; // 成功生成后退出
+            }
+        }
+
+        /// <summary>
+        /// 查找指定 X 坐标的地表 Y 坐标
+        /// </summary>
+        private int FindSurfaceY(int x)
+        {
+            // 从天空向下搜索第一个固体方块
+            for (int y = 100; y < Main.worldSurface; y++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (tile.HasTile && Main.tileSolid[tile.TileType])
+                {
+                    return y;
+                }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// 检查指定位置是否可以放置遗迹
+        /// </summary>
+        private bool CanPlaceRuins(int x, int y)
+        {
+            int left = x - AshPortalRuinsWidth / 2;
+            int top = y - AshPortalRuinsHeight;
+
+            // 检查区域内是否有足够空间（上方应该大部分是空气）
+            int solidCount = 0;
+            for (int i = left; i < left + AshPortalRuinsWidth; i++)
+            {
+                for (int j = top; j < y; j++)
+                {
+                    if (i < 0 || i >= Main.maxTilesX || j < 0 || j >= Main.maxTilesY)
+                        return false;
+
+                    Tile tile = Main.tile[i, j];
+                    if (tile.HasTile && Main.tileSolid[tile.TileType])
+                        solidCount++;
+                }
+            }
+
+            // 如果上方区域固体方块过多，则不适合放置
+            int totalTiles = AshPortalRuinsWidth * AshPortalRuinsHeight;
+            return solidCount < totalTiles / 4;
+        }
+
+        /// <summary>
+        /// 在指定位置放置传送门遗迹
+        /// </summary>
+        private void PlaceAshPortalRuins(int x, int y)
+        {
+            // 清除放置区域
+            int left = x - AshPortalRuinsWidth / 2;
+            int top = y - AshPortalRuinsHeight;
+
+            for (int i = left; i < left + AshPortalRuinsWidth; i++)
+            {
+                for (int j = top; j < y; j++)
+                {
+                    if (i >= 0 && i < Main.maxTilesX && j >= 0 && j < Main.maxTilesY)
+                    {
+                        WorldGen.KillTile(i, j, false, false, true);
+                    }
+                }
+            }
+
+            // 将底部及周围的草块转换为泥土
+            ConvertGrassToDirt(left - 1, y, AshPortalRuinsWidth + 2, 3);
+
+            // 放置多格砖块
+            int tileType = ModContent.TileType<AshPortalRuins>();
+            WorldGen.PlaceTile(x, y - 1, tileType, true, true);
+        }
+
+        /// <summary>
+        /// 将指定区域内的草块转换为泥土
+        /// </summary>
+        private void ConvertGrassToDirt(int startX, int startY, int width, int height)
+        {
+            for (int i = startX; i < startX + width; i++)
+            {
+                for (int j = startY; j < startY + height; j++)
+                {
+                    if (i >= 0 && i < Main.maxTilesX && j >= 0 && j < Main.maxTilesY)
+                    {
+                        Tile tile = Main.tile[i, j];
+                        if (tile.HasTile && IsGrassType(tile.TileType))
+                        {
+                            tile.TileType = TileID.Dirt;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// 判断是否为草类型砖块
+        /// </summary>
+        private bool IsGrassType(int tileType)
+        {
+            return tileType == TileID.Grass ||
+                   tileType == TileID.CorruptGrass ||
+                   tileType == TileID.CrimsonGrass ||
+                   tileType == TileID.HallowedGrass ||
+                   tileType == TileID.JungleGrass;
         }
     }
 }

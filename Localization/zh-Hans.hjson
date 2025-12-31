@@ -521,6 +521,7 @@ Mods: {
 			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
 			ForgedSteelAnvil.MapEntry: 泽铁砧
+			// AshPortalRuins.MapEntry: Ash Portal Ruins
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
