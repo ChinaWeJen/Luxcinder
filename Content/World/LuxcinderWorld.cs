@@ -26,6 +26,7 @@ namespace Luxcinder
         public static bool downedNightmareCorruption = false;
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
+        public static bool portalRepaired = false; // 传送门修复是否完毕
 
         public override void OnWorldLoad()
         {
@@ -37,6 +38,7 @@ namespace Luxcinder
             downedNightmareCorruption = false;
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
+            portalRepaired = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -57,6 +59,8 @@ namespace Luxcinder
                 tag["downedSolarChariot"] = true;
             if (deepLightTowerPlaced)
                 tag["deepLightTowerPlaced"] = true;
+            if (portalRepaired)
+                tag["portalRepaired"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -69,6 +73,7 @@ namespace Luxcinder
             downedNightmareCorruption = tag.ContainsKey("downedNightmareCorruption");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
+            portalRepaired = tag.ContainsKey("portalRepaired");
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -83,6 +88,10 @@ namespace Luxcinder
             flags[6] = downedSolarChariot;
             flags[7] = deepLightTowerPlaced;
             writer.Write(flags);
+
+            BitsByte flags2 = new BitsByte();
+            flags2[0] = portalRepaired;
+            writer.Write(flags2);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -96,6 +105,9 @@ namespace Luxcinder
             downedNightmareCorruption = flags[5];
             downedSolarChariot = flags[6];
             deepLightTowerPlaced = flags[7];
+
+            BitsByte flags2 = reader.ReadByte();
+            portalRepaired = flags2[0];
         }
 
         /// <summary>
@@ -219,8 +231,8 @@ namespace Luxcinder
                 }
             }
 
-            // 将底部及周围的草块转换为泥土
-            ConvertGrassToDirt(left - 1, y, AshPortalRuinsWidth + 2, 3);
+            // 底部填充石板
+            FillSlabs(left - 1, y, AshPortalRuinsWidth + 2, 2);
 
             // 放置多格砖块
             int tileType = ModContent.TileType<AshPortalRuins>();
@@ -228,9 +240,9 @@ namespace Luxcinder
         }
 
         /// <summary>
-        /// 将指定区域内的草块转换为泥土
+        /// 填充石板
         /// </summary>
-        private void ConvertGrassToDirt(int startX, int startY, int width, int height)
+        private void FillSlabs(int startX, int startY, int width, int height)
         {
             for (int i = startX; i < startX + width; i++)
             {
@@ -238,26 +250,14 @@ namespace Luxcinder
                 {
                     if (i >= 0 && i < Main.maxTilesX && j >= 0 && j < Main.maxTilesY)
                     {
-                        Tile tile = Main.tile[i, j];
-                        if (tile.HasTile && IsGrassType(tile.TileType))
-                        {
-                            tile.TileType = TileID.Dirt;
-                        }
+                        var tile = Main.tile[i, j];
+                        tile.TileType = TileID.StoneSlab;
+                        tile.HasTile = true;
+                        tile.Slope = SlopeType.Solid;
+                        tile.IsHalfBlock = false;
                     }
                 }
             }
-        }
-
-        /// <summary>
-        /// 判断是否为草类型砖块
-        /// </summary>
-        private bool IsGrassType(int tileType)
-        {
-            return tileType == TileID.Grass ||
-                   tileType == TileID.CorruptGrass ||
-                   tileType == TileID.CrimsonGrass ||
-                   tileType == TileID.HallowedGrass ||
-                   tileType == TileID.JungleGrass;
         }
     }
 }

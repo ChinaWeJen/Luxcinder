@@ -80,6 +80,7 @@ Mods: {
 			NightmareCore.DisplayName: 梦魇核心
 			NightmarePhantom.DisplayName: 梦魇
 			NightmareSpit.DisplayName: 梦魇唾液
+			// StrangeStoneNPC.DisplayName: Strange Stone N P C
 		}
 
 		Spy.DisplayName: 间谍
@@ -500,6 +501,11 @@ Mods: {
 				// DisplayName: Damage Debugger
 				// Tooltip: ""
 			}
+
+			StrangeStone: {
+				// DisplayName: Strange Stone
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -522,6 +528,7 @@ Mods: {
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
 			ForgedSteelAnvil.MapEntry: 泽铁砧
 			// AshPortalRuins.MapEntry: Ash Portal Ruins
+			// AshPortalInactive.MapEntry: Ash Portal Inactive
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤

@@ -1,3 +1,4 @@
+using Luxcinder.Content.Items.Placement;
 using Terraria;
 using Terraria.Audio;
 using Terraria.Graphics.Shaders;
@@ -7,7 +8,7 @@ using Terraria.ObjectData;
 
 namespace Luxcinder.Content.Tiles.Building
 {
-    public class AshPortal : ModTile
+    public class AshPortalInactive : ModTile
     {
         public override void SetStaticDefaults()
         {
@@ -45,7 +46,11 @@ namespace Luxcinder.Content.Tiles.Building
         {
             num = fail ? 1 : 3;
         }
+    }
 
+    public class AshPortal : AshPortalInactive
+    {
+        public override string Texture => typeof(AshPortalInactive).FullName.Replace('.', '/');
         public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
         {
             Tile tile = Main.tile[i, j];
@@ -80,13 +85,13 @@ namespace Luxcinder.Content.Tiles.Building
                     // 添加发光扩散效果
                     float lightIntensity = 1.2f;
                     int radius = 8; // 8 tiles半径
-                    
+
                     // 中心强光
-                    Lighting.AddLight(portalCenter, 
+                    Lighting.AddLight(portalCenter,
                         0.7f * lightIntensity, // R
                         0.5f * lightIntensity, // G 
                         1.0f * lightIntensity); // B (紫色光)
-                    
+
                     // 向外扩散的渐变光
                     for (int x = -radius; x <= radius; x++)
                     {
@@ -110,4 +115,3 @@ namespace Luxcinder.Content.Tiles.Building
     }
 }
 
-    

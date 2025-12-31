@@ -13,8 +13,8 @@ namespace Luxcinder.Content.Tiles.Building
     public class AshPortalRuins : ModTile
     {
         // 砖块尺寸常量
-        private const int TileWidth = 20;
-        private const int TileHeight = 11;
+        private const int TileWidth = 22;
+        private const int TileHeight = 12;
         private const int TileSize = 16; // 每格像素大小
 
         public override void SetStaticDefaults()
@@ -26,18 +26,8 @@ namespace Luxcinder.Content.Tiles.Building
             Main.tileMergeDirt[Type] = true;  // 与土地纹理连接
 
             // 与各种自然物块纹理连接
-            Main.tileMerge[Type][TileID.Stone] = true;
-            Main.tileMerge[TileID.Stone][Type] = true;
-            Main.tileMerge[Type][TileID.Grass] = true;
-            Main.tileMerge[TileID.Grass][Type] = true;
-            Main.tileMerge[Type][TileID.Dirt] = true;
-            Main.tileMerge[TileID.Dirt][Type] = true;
-            Main.tileMerge[Type][TileID.ClayBlock] = true;
-            Main.tileMerge[TileID.ClayBlock][Type] = true;
-            Main.tileMerge[Type][TileID.Sand] = true;
-            Main.tileMerge[TileID.Sand][Type] = true;
-            Main.tileMerge[Type][TileID.Mud] = true;
-            Main.tileMerge[TileID.Mud][Type] = true;
+            Main.tileMerge[Type][TileID.StoneSlab] = true;
+            Main.tileMerge[TileID.StoneSlab][Type] = true;
 
             // 设置建筑尺寸 (20x11 tiles)
             TileObjectData.newTile.Width = TileWidth;
@@ -61,10 +51,6 @@ namespace Luxcinder.Content.Tiles.Building
 
             // 阻止破坏此砖块下方的物块
             TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
-
-            // 放置时会压没植物（草、花等）
-            TileID.Sets.BreakableWhenPlacing[TileID.Plants] = true;
-            TileID.Sets.BreakableWhenPlacing[TileID.Plants2] = true;
 
             TileObjectData.addTile(Type);
 

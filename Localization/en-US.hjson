@@ -80,6 +80,7 @@ Mods: {
 			NightmareCore.DisplayName: Nightmare Core
 			NightmarePhantom.DisplayName: Nightmare Phantom
 			NightmareSpit.DisplayName: Nightmare Spit
+			StrangeStoneNPC.DisplayName: Strange Stone N P C
 		}
 
 		Spy.DisplayName: Spy
@@ -500,6 +501,11 @@ Mods: {
 				DisplayName: Damage Debugger
 				Tooltip: ""
 			}
+
+			StrangeStone: {
+				DisplayName: Strange Stone
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -522,6 +528,7 @@ Mods: {
 			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
 			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
 			AshPortalRuins.MapEntry: Ash Portal Ruins
+			AshPortalInactive.MapEntry: Ash Portal Inactive
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
