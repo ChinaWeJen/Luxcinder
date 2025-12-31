@@ -80,5 +80,21 @@ namespace Luxcinder.Content.NPCs
                 SoundEngine.PlaySound(sound, npc.NPC.Center);
             }
         }
+
+        public static int CalculateProjectileDamage(int normalMode, int expertMode, int masterMode)
+        {
+            if (Main.masterMode)
+            {
+                return masterMode / 6;
+            }
+            else if (Main.expertMode)
+            {
+                return expertMode / 4;
+            }
+            else
+            {
+                return normalMode / 2;
+            }
+        }
     }
 }

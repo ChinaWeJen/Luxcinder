@@ -117,9 +117,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         // Phase 1 常量
         private const float Phase1AimingSpeed = 6.0f;
-        private const float Phase1ChaseSpeed = 17.0f;
+        private const float Phase1ChaseSpeed = 19.0f;
         private const float Phase1ChaseLerp = 0.037f;
-        private const float Phase1ChaseDistStart = 750f;
+        private const float Phase1ChaseDistStart = 850f;
         private const float Phase1ChaseDistEnd = 320f;
         private const float Phase1SummonChargeSpeed = 16.0f;
 
@@ -133,7 +133,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         // 伤害阈值比例
         private const float DamageThresholdRatio = 0.1f;
 
-        public static int SpitDamage = Main.masterMode ? 180 : Main.expertMode ? 120 : 70;
+        public static int SpitDamage => NPCUtils.CalculateProjectileDamage(70, 120, 180);
 
         #endregion
 
@@ -373,9 +373,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             // 发射弹幕
                             else
                             {
-                                for (int i = -1; i <= 1; ++i)
+                                // 大师模式下弹幕更多更密集
+                                int n = Main.masterMode ? 2 : 1;
+                                float f = Main.masterMode ? 0.07f : 0.7f;
+                                for (int i = -n; i <= n; ++i)
                                 {
-                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotatedBy(i * 0.7f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction.RotatedBy(i * f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
                                     projtl.netUpdate = true;
                                 }
                             }
@@ -473,13 +476,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             SummonMinions();
                             if (Main.netMode != NetmodeID.MultiplayerClient)
                             {
-                                for (int i = -2; i <= 2; ++i)
+                                // 大师模式下发射更多子弹
+                                int n = Main.masterMode ? 3 : 2;
+                                float f = Main.masterMode ? 0.7853f : 1.0417f;
+                                for (int i = -n; i <= n; ++i)
                                 {
                                     if (i == 0)
                                     {
                                         continue;
                                     }
-                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, velocityDirection.RotatedBy(i * 1.0417f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                                    var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, velocityDirection.RotatedBy(i * f) * 7.0f, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
                                     projtl.netUpdate = true;
                                 }
                             }
@@ -638,9 +644,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         NPC.noGravity = false;
                         NPC.noTileCollide = false;
 
-                        bool collideY = Collision.SolidCollision((NPC.position + NPC.velocity) - new Vector2(1, 0), NPC.width - 2, NPC.height);
+                        var collisionTest = Collision.TileCollision(NPC.position, 16.0f * Vector2.UnitY, NPC.width, NPC.height, false, false);
 
-                        // 简单的水平移动逻辑
+                        bool collideY = collisionTest.Y < 16.0f;
+
+                        // 刹车
                         if (collideY)
                         {
                             NPC.velocity.X = Math.Sign(NPC.velocity.X) * Math.Min(0.0f, Math.Abs(NPC.velocity.X) - 0.4f);
@@ -651,7 +659,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         }
 
                         // 准备起跳下砸
-                        if ((collideY && Timer > 25) || Timer > 240)
+                        if ((collideY && Timer > 100) || Timer > 240)
                         {
                             var heightDiff = Math.Max(0.0f, NPC.Center.Y - target.Center.Y);
                             // 根据高度差决定跳跃力度
@@ -763,7 +771,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         NPC.velocity.Y = Math.Min(NPC.velocity.Y, Phase2MaxFallSpeed);
 
                         // 接近目标高度时开启碰撞检测
-                        if (NPC.position.Y + NPC.height + NPC.velocity.Y >= target.Center.Y)
+                        if (NPC.position.Y + NPC.height + NPC.velocity.Y >= target.Center.Y + 8.0f)
                         {
                             NPC.noTileCollide = false;
                         }
@@ -772,7 +780,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             NPC.noTileCollide = true;
                         }
 
-                        bool collideY = Collision.SolidCollision(NPC.position, NPC.width, NPC.height) && !NPC.noTileCollide;
+                        bool collideY =
+    Math.Abs(Collision.TileCollision(NPC.position, NPC.velocity, NPC.width, NPC.height, false, false).Y)
+    < Math.Abs(NPC.velocity.Y);
+
                         if (collideY || Timer > 120)
                         {
                             P2Action = Phase2Action.Encircling;
