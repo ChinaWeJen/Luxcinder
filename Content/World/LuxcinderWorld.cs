@@ -27,6 +27,7 @@ namespace Luxcinder
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
         public static bool portalRepaired = false; // 传送门修复是否完毕
+        public static bool strangeStoneDefeated = false; // 是否已在世界中首次击败 StrangeStoneNPC
 
         public override void OnWorldLoad()
         {
@@ -39,6 +40,7 @@ namespace Luxcinder
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
             portalRepaired = false;
+            strangeStoneDefeated = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -61,6 +63,8 @@ namespace Luxcinder
                 tag["deepLightTowerPlaced"] = true;
             if (portalRepaired)
                 tag["portalRepaired"] = true;
+            if (strangeStoneDefeated)
+                tag["strangeStoneDefeated"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -74,6 +78,7 @@ namespace Luxcinder
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
+            strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -91,6 +96,7 @@ namespace Luxcinder
 
             BitsByte flags2 = new BitsByte();
             flags2[0] = portalRepaired;
+            flags2[1] = strangeStoneDefeated;
             writer.Write(flags2);
         }
 
@@ -108,6 +114,7 @@ namespace Luxcinder
 
             BitsByte flags2 = reader.ReadByte();
             portalRepaired = flags2[0];
+            strangeStoneDefeated = flags2[1];
         }
 
         /// <summary>

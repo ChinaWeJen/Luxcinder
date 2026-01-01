@@ -4,6 +4,8 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
+using Terraria.Audio;
+using Luxcinder.Content.Items.Mission;
 
 namespace Luxcinder.Content.Tiles.Building
 {
@@ -74,6 +76,105 @@ namespace Luxcinder.Content.Tiles.Building
         public override void KillMultiTile(int i, int j, int frameX, int frameY)
         {
             // 可在此添加掉落物品逻辑
+        }
+
+
+        public override bool RightClick(int i, int j)
+        {
+            Player player = Main.LocalPlayer;
+
+            // 搜索遗迹左上角
+            int ruinsTileType = ModContent.TileType<AshPortalRuins>();
+            int startX = i;
+            int startY = j;
+
+            while (startX > 0 && Main.tile[startX - 1, j].HasTile && Main.tile[startX - 1, j].TileType == ruinsTileType)
+                startX--;
+            while (startY > 0 && Main.tile[startX, startY - 1].HasTile && Main.tile[startX, startY - 1].TileType == ruinsTileType)
+                startY--;
+
+            // 现在改为需要消耗材料：50 石块 + 30 木材
+            const int requiredStone = 50;
+            const int requiredWood = 30;
+            int haveStone = player.CountItem(ItemID.StoneBlock);
+            int haveWood = player.CountItem(ItemID.Wood);
+
+            if (haveStone < requiredStone || haveWood < requiredWood)
+            {
+                return true;
+            }
+
+            // 消耗石块
+            int need = requiredStone;
+            for (int idx = 0; idx < player.inventory.Length && need > 0; idx++)
+            {
+                var it = player.inventory[idx];
+                if (it != null && it.type == ItemID.StoneBlock && it.stack > 0)
+                {
+                    int take = System.Math.Min(it.stack, need);
+                    player.inventory[idx].stack -= take;
+                    need -= take;
+                    if (player.inventory[idx].stack <= 0)
+                        player.inventory[idx].TurnToAir();
+                }
+            }
+
+            // 消耗木材
+            need = requiredWood;
+            for (int idx = 0; idx < player.inventory.Length && need > 0; idx++)
+            {
+                var it = player.inventory[idx];
+                if (it != null && it.type == ItemID.Wood && it.stack > 0)
+                {
+                    int take = System.Math.Min(it.stack, need);
+                    player.inventory[idx].stack -= take;
+                    need -= take;
+                    if (player.inventory[idx].stack <= 0)
+                        player.inventory[idx].TurnToAir();
+                }
+            }
+
+            // 移除旧的遗迹区域
+            for (int x = startX; x < startX + TileWidth; x++)
+            {
+                for (int y = startY; y < startY + TileHeight; y++)
+                {
+                    if (x >= 0 && x < Main.maxTilesX && y >= 0 && y < Main.maxTilesY)
+                    {
+                        WorldGen.KillTile(x, y, false, false, true);
+                    }
+                }
+            }
+
+            // 放置新的传送门（中心 Origin = (11,11)）
+            int portalType = ModContent.TileType<AshPortalInactive>();
+            int placeX = startX + 11;
+            int placeY = startY + 11;
+
+            bool placed = TileObject.CanPlace(placeX, placeY, portalType, 0, 0, out TileObject objectData, false);
+            if (placed)
+            {
+                TileObject.Place(objectData);
+            }
+            else
+            {
+                WorldGen.PlaceTile(placeX, placeY, portalType, true, true);
+            }
+
+
+
+            // 声音和世界标志
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+            LuxcinderWorld.portalRepaired = true;
+
+            // 同步网络
+            if (Main.netMode != NetmodeID.SinglePlayer)
+            {
+                NetMessage.SendTileSquare(-1, startX, startY, TileWidth + 2, TileHeight + 2);
+            }
+
+            // 不再显示文本提示，UI 由光标提示处理
+            return true;
         }
     }
 }

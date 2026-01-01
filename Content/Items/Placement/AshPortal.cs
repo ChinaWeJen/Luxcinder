@@ -29,7 +29,7 @@ namespace Luxcinder.Content.Items.Placement
 
 
             // 关联Tile
-            Item.createTile = ModContent.TileType<Tiles.Building.AshPortal>();
+            Item.createTile = ModContent.TileType<Tiles.Building.AshPortalRuins>();
 
             // 稀有度
             Item.rare = ItemRarityID.Green;

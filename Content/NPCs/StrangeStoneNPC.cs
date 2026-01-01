@@ -88,6 +88,21 @@ namespace Luxcinder.Content.NPCs
             NPCID.Sets.DangerDetectRange[Type] = 400;
         }
 
+        public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
+        {
+            // 初始生成时从下方偏移并透明开始
+            const float riseOffset = 48f; // 像素，从下方升起的距离
+            // 记录起始与目标 Y 到 localAI，避免覆盖 ai 数组
+            NPC.position.Y += riseOffset;
+            NPC.localAI[0] = NPC.position.Y; // startY
+            NPC.localAI[1] = NPC.position.Y - riseOffset; // targetY
+
+            CurrentState = AIState.Spawning;
+            StateTimer = 0f;
+            NPC.alpha = 255; // 完全透明
+            NPC.netUpdate = true;
+        }
+
         public override void SetDefaults()
         {
             NPC.width = 76;
@@ -140,14 +155,25 @@ namespace Luxcinder.Content.NPCs
         /// </summary>
         private void AI_Spawning()
         {
-            NPC.velocity = Vector2.Zero; // 出生时静止
+            // 使用 localAI 存储的起始/目标 Y，实现从下方向上升和透明度渐变
+            float totalTicks = SpawnFrameCount * SpawnAnimSpeed;
             StateTimer++;
+            float t = MathHelper.Clamp(StateTimer / totalTicks, 0f, 1f);
+            // 平滑插值（缓出）
+            float smooth = 1f - (1f - t) * (1f - t);
 
-            // 出生动画播放完毕后切换到待机
-            if (StateTimer >= SpawnFrameCount * SpawnAnimSpeed)
+            float startY = NPC.localAI[0];
+            float targetY = NPC.localAI[1];
+            NPC.position.Y = MathHelper.Lerp(startY, targetY, smooth);
+
+            // alpha 从 255 变到 0
+            NPC.alpha = (int)MathHelper.Lerp(255f, 0f, smooth);
+
+            if (t >= 1f)
             {
                 CurrentState = AIState.Idle;
-                StateTimer = 0;
+                StateTimer = 0f;
+                NPC.alpha = 0;
                 NPC.netUpdate = true;
             }
         }
@@ -262,6 +288,12 @@ namespace Luxcinder.Content.NPCs
         {
             // 死亡时必定掉落奇怪的石头物品
             Item.NewItem(NPC.GetSource_Death(), NPC.getRect(), ModContent.ItemType<StrangeStone>());
+            // 标记世界已首次击败该 NPC（仅需在服务器或单机上设置并在服务器端推送 WorldData）
+            LuxcinderWorld.strangeStoneDefeated = true;
+            if (Main.netMode == NetmodeID.Server)
+            {
+                NetMessage.SendData(MessageID.WorldData);
+            }
         }
 
         public override float SpawnChance(NPCSpawnInfo spawnInfo)
