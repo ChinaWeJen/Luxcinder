@@ -113,7 +113,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     // 确定汇聚方向
                     if ((
                         Phase2Action == NightmareCore.Phase2Action.AdjustingSlam && _Timer < 15) ||
-                        (Phase2Action == NightmareCore.Phase2Action.Chasing && _Timer < 60))
+                        (Phase2Action == NightmareCore.Phase2Action.Chasing && _Timer < 30))
                     {
                         isChasing = Phase2Action == NightmareCore.Phase2Action.Chasing;
                         if (target.velocity.X > 0)
@@ -176,9 +176,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         // 大师模式额外技能：囚笼
                         if (Main.masterMode)
                         {
-							var positionInteger = orderToPosition[_Order];
-							var position = (new Vector2((float)positionInteger.Item1, (float)positionInteger.Item2))
-								.SafeNormalize(Vector2.Zero);
+                            var positionInteger = orderToPosition[_Order];
+                            var position = (new Vector2((float)positionInteger.Item1, (float)positionInteger.Item2))
+                                .SafeNormalize(Vector2.Zero);
                             Vector2[] directions =
                             {
                                 -position.RotatedBy(0.69),
