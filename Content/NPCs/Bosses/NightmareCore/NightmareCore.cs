@@ -108,7 +108,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         #region Constants & Static Fields
 
         public int BGM => MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
-        public static SoundStyle ShootSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCorruptionShoot");
+        public static SoundStyle ShootSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreShoot");
         public static SoundStyle BornSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreBorn");
         public static SoundStyle HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreHurt");
         public static SoundStyle DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDied");

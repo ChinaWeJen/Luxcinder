@@ -136,7 +136,7 @@ namespace Luxcinder.Content.NPCs.Siay
                 .Id(Missions.Chase)
                 .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"))
                 .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"))
-                .Condition(new WorldFlagCondition("downedNightmareCorruption", $"{NPCInternalName}.Missions.Chase.Condition"))
+                .Condition(new WorldFlagCondition("downedNightmareCore", $"{NPCInternalName}.Missions.Chase.Condition"))
                 .Build(),
                 null
             );

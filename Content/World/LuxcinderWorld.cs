@@ -23,7 +23,7 @@ namespace Luxcinder
         public static bool downedFleshSacrificedFang = false;
         public static bool downedGoddessDimLight = false;
         public static bool downedLightEclipseEye = false;
-        public static bool downedNightmareCorruption = false;
+        public static bool downedNightmareCore = false;
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
         public static bool portalRepaired = false; // 传送门修复是否完毕
@@ -35,7 +35,7 @@ namespace Luxcinder
             downedFleshSacrificedFang = false;
             downedGoddessDimLight = false;
             downedLightEclipseEye = false;
-            downedNightmareCorruption = false;
+            downedNightmareCore = false;
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
             portalRepaired = false;
@@ -53,8 +53,8 @@ namespace Luxcinder
                 tag["downedGoddessDimLight"] = true;
             if (downedLightEclipseEye)
                 tag["downedLightEclipseEye"] = true;
-            if (downedNightmareCorruption)
-                tag["downedNightmareCorruption"] = true;
+            if (downedNightmareCore)
+                tag["downedNightmareCore"] = true;
             if (downedSolarChariot)
                 tag["downedSolarChariot"] = true;
             if (deepLightTowerPlaced)
@@ -70,7 +70,7 @@ namespace Luxcinder
             downedFleshSacrificedFang = tag.ContainsKey("downedFleshSacrificedFang");
             downedGoddessDimLight = tag.ContainsKey("downedGoddessDimLight");
             downedLightEclipseEye = tag.ContainsKey("downedLightEclipseEye");
-            downedNightmareCorruption = tag.ContainsKey("downedNightmareCorruption");
+            downedNightmareCore = tag.ContainsKey("downedNightmareCore");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
@@ -84,7 +84,7 @@ namespace Luxcinder
             flags[2] = downedFleshSacrificedFang;
             flags[3] = downedGoddessDimLight;
             flags[4] = downedLightEclipseEye;
-            flags[5] = downedNightmareCorruption;
+            flags[5] = downedNightmareCore;
             flags[6] = downedSolarChariot;
             flags[7] = deepLightTowerPlaced;
             writer.Write(flags);
@@ -102,7 +102,7 @@ namespace Luxcinder
             downedFleshSacrificedFang = flags[2];
             downedGoddessDimLight = flags[3];
             downedLightEclipseEye = flags[4];
-            downedNightmareCorruption = flags[5];
+            downedNightmareCore = flags[5];
             downedSolarChariot = flags[6];
             deepLightTowerPlaced = flags[7];
 
