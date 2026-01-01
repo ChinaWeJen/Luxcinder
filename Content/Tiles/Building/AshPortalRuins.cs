@@ -29,7 +29,7 @@ namespace Luxcinder.Content.Tiles.Building
             Main.tileMerge[Type][TileID.StoneSlab] = true;
             Main.tileMerge[TileID.StoneSlab][Type] = true;
 
-            // 设置建筑尺寸 (20x11 tiles)
+            // 设置建筑尺寸
             TileObjectData.newTile.Width = TileWidth;
             TileObjectData.newTile.Height = TileHeight;
             TileObjectData.newTile.CoordinateHeights = new int[TileHeight];

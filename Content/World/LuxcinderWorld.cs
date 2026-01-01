@@ -14,9 +14,9 @@ namespace Luxcinder
 {
     public class LuxcinderWorld : ModSystem
     {
-        // 传送门遗迹尺寸常量
-        private const int AshPortalRuinsWidth = 20;
-        private const int AshPortalRuinsHeight = 11;
+        // 传送门遗迹尺寸常量（必须与 AshPortalRuins.cs 中的 TileWidth/TileHeight 保持一致）
+        private const int AshPortalRuinsWidth = 22;
+        private const int AshPortalRuinsHeight = 12;
 
         public static bool downedFrostBitingWorm = false;
         public static bool downedEndDemon = false;

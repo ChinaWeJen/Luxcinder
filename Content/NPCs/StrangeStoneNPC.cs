@@ -14,32 +14,248 @@ namespace Luxcinder.Content.NPCs
     /// </summary>
     public class StrangeStoneNPC : ModNPC
     {
-        // 传送门检测范围（像素）
-        private const float PortalDetectionRange = 800f;
-        // 生成检测间隔（帧）
-        private const int SpawnCheckInterval = 60;
+        #region 常量定义
 
-        public override string Texture => ModContent.GetModItem(ModContent.ItemType<StrangeStone>()).Texture;
+        // 动画帧配置
+        private const int SpawnFrameCount = 15;     // 出生动画帧数
+        private const int IdleFrameCount = 5;       // 待机动画帧数
+        private const int AttackFrameCount = 5;     // 攻击动画帧数
+        private const int TotalFrameCount = SpawnFrameCount + IdleFrameCount + AttackFrameCount; // 总帧数
+
+        // 动画起始帧索引
+        private const int SpawnFrameStart = 0;
+        private const int IdleFrameStart = SpawnFrameCount;
+        private const int AttackFrameStart = SpawnFrameCount + IdleFrameCount;
+
+        // 动画速度（每多少 tick 切换一帧）
+        private const int SpawnAnimSpeed = 6;
+        private const int IdleAnimSpeed = 10;
+        private const int AttackAnimSpeed = 5;
+
+        // 移动参数
+        private const float MaxSpeed = 4f;              // 最大速度
+        private const float Acceleration = 0.15f;       // 加速度
+        private const float AttackSpeed = 8f;           // 攻击俯冲速度
+        private const float AttackRange = 200f;         // 进入攻击状态的距离
+        private const float IdleHoverRange = 300f;      // 悬停范围
+        private const float VerticalOscillation = 0.5f; // 垂直振荡幅度
+
+        #endregion
+
+        #region 状态管理
+
+        // 行为状态枚举
+        private enum AIState
+        {
+            Spawning = 0,   // 出生动画
+            Idle = 1,       // 待机/飞行
+            Attacking = 2   // 攻击俯冲
+        }
+
+        // 当前状态（存储在 ai[0]）
+        private AIState CurrentState
+        {
+            get => (AIState)NPC.ai[0];
+            set => NPC.ai[0] = (float)value;
+        }
+
+        // 状态计时器（存储在 ai[1]）
+        private float StateTimer
+        {
+            get => NPC.ai[1];
+            set => NPC.ai[1] = value;
+        }
+
+        // 攻击冷却（存储在 ai[2]）
+        private float AttackCooldown
+        {
+            get => NPC.ai[2];
+            set => NPC.ai[2] = value;
+        }
+
+        // 振荡相位（存储在 ai[3]）
+        private float OscillationPhase
+        {
+            get => NPC.ai[3];
+            set => NPC.ai[3] = value;
+        }
+
+        #endregion
 
         public override void SetStaticDefaults()
         {
-            Main.npcFrameCount[Type] = 1;
+            Main.npcFrameCount[Type] = TotalFrameCount;
             NPCID.Sets.DangerDetectRange[Type] = 400;
         }
 
         public override void SetDefaults()
         {
-            NPC.width = 32;
-            NPC.height = 32;
-            NPC.damage = 15;
+            NPC.width = 76;
+            NPC.height = 136;
+            DrawOffsetY = 34; // 为了适配贴图留白
+            NPC.damage = 8;
             NPC.defense = 10;
-            NPC.lifeMax = 100;
-            NPC.HitSound = SoundID.NPCHit1;
-            NPC.DeathSound = SoundID.NPCDeath1;
+            NPC.lifeMax = 130;
+            NPC.HitSound = SoundID.NPCHit5;
+            NPC.DeathSound = SoundID.NPCDeath7;
             NPC.value = 0f;
             NPC.knockBackResist = 0.3f;
-            NPC.aiStyle = NPCAIStyleID.Fighter; // Fighter AI
-            // AIType = NPCID.Zombie;
+            NPC.aiStyle = -1;
+            NPC.noGravity = true;       // 蝙蝠飞行，无重力
+            NPC.noTileCollide = false;  // 不穿墙
+        }
+
+        public override void AI()
+        {
+            // 确保有目标
+            if (!NPC.HasValidTarget)
+            {
+                NPC.TargetClosest(true);
+            }
+
+            Player target = Main.player[NPC.target];
+
+            switch (CurrentState)
+            {
+                case AIState.Spawning:
+                    AI_Spawning();
+                    break;
+                case AIState.Idle:
+                    AI_Idle(target);
+                    break;
+                case AIState.Attacking:
+                    AI_Attacking(target);
+                    break;
+            }
+
+            // 更新朝向（根据水平速度）
+            if (NPC.velocity.X > 0.1f)
+                NPC.spriteDirection = 1;
+            else if (NPC.velocity.X < -0.1f)
+                NPC.spriteDirection = -1;
+        }
+
+        /// <summary>
+        /// 出生状态 AI - 播放出生动画后进入待机
+        /// </summary>
+        private void AI_Spawning()
+        {
+            NPC.velocity = Vector2.Zero; // 出生时静止
+            StateTimer++;
+
+            // 出生动画播放完毕后切换到待机
+            if (StateTimer >= SpawnFrameCount * SpawnAnimSpeed)
+            {
+                CurrentState = AIState.Idle;
+                StateTimer = 0;
+                NPC.netUpdate = true;
+            }
+        }
+
+        /// <summary>
+        /// 待机状态 AI - 像蝙蝠一样飞行追踪玩家
+        /// </summary>
+        private void AI_Idle(Player target)
+        {
+            StateTimer++;
+            OscillationPhase += 0.05f; // 振荡相位递增
+
+            // 计算到玩家的方向
+            Vector2 toPlayer = target.Center - NPC.Center;
+            float distance = toPlayer.Length();
+
+            // 蝙蝠式飞行：向玩家方向加速，并带有上下振荡
+            if (distance > 50f)
+            {
+                Vector2 direction = toPlayer.SafeNormalize(Vector2.Zero);
+
+                // 添加垂直振荡模拟蝙蝠飞行姿态
+                float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
+                direction.Y += verticalOffset;
+
+                // 渐进加速
+                NPC.velocity += direction * Acceleration;
+
+                // 限制最大速度
+                if (NPC.velocity.Length() > MaxSpeed)
+                {
+                    NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * MaxSpeed;
+                }
+            }
+
+            // 冷却递减
+            if (AttackCooldown > 0)
+                AttackCooldown--;
+
+            // 进入攻击范围且冷却完毕时，切换到攻击状态
+            if (distance < AttackRange && AttackCooldown <= 0)
+            {
+                CurrentState = AIState.Attacking;
+                StateTimer = 0;
+
+                // 设置攻击方向
+                Vector2 attackDir = toPlayer.SafeNormalize(Vector2.Zero);
+                NPC.velocity = attackDir * AttackSpeed;
+
+                NPC.netUpdate = true;
+            }
+        }
+
+        /// <summary>
+        /// 攻击状态 AI - 俯冲攻击
+        /// </summary>
+        private void AI_Attacking(Player target)
+        {
+            StateTimer++;
+
+            // 攻击动画播放完毕或超时后返回待机
+            if (StateTimer >= AttackFrameCount * AttackAnimSpeed * 2)
+            {
+                CurrentState = AIState.Idle;
+                StateTimer = 0;
+                AttackCooldown = 120; // 2秒冷却
+                NPC.netUpdate = true;
+            }
+
+            // 攻击过程中逐渐减速
+            NPC.velocity *= 0.98f;
+        }
+
+        public override void FindFrame(int frameHeight)
+        {
+            int frameIndex;
+
+            switch (CurrentState)
+            {
+                case AIState.Spawning:
+                    // 出生动画
+                    int spawnFrame = (int)(StateTimer / SpawnAnimSpeed);
+                    frameIndex = SpawnFrameStart + System.Math.Clamp(spawnFrame, 0, SpawnFrameCount - 1);
+                    break;
+
+                case AIState.Idle:
+                    // 待机动画
+                    NPC.frameCounter++;
+                    if (NPC.frameCounter >= IdleAnimSpeed)
+                    {
+                        NPC.frameCounter = 0;
+                    }
+                    int idleFrame = (int)(StateTimer / IdleAnimSpeed) % IdleFrameCount;
+                    frameIndex = IdleFrameStart + idleFrame;
+                    break;
+
+                case AIState.Attacking:
+                    // 攻击动画
+                    int attackFrame = (int)(StateTimer / AttackAnimSpeed);
+                    frameIndex = AttackFrameStart + System.Math.Clamp(attackFrame, 0, AttackFrameCount - 1);
+                    break;
+
+                default:
+                    frameIndex = IdleFrameStart;
+                    break;
+            }
+
+            NPC.frame.Y = frameIndex * frameHeight;
         }
 
         public override void OnKill()
