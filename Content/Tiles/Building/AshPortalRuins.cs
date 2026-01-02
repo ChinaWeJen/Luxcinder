@@ -73,10 +73,6 @@ namespace Luxcinder.Content.Tiles.Building
             return false;
         }
 
-        public override void KillMultiTile(int i, int j, int frameX, int frameY)
-        {
-            // 可在此添加掉落物品逻辑
-        }
 
 
         public override bool RightClick(int i, int j)
@@ -134,14 +130,15 @@ namespace Luxcinder.Content.Tiles.Building
                 }
             }
 
-            // 移除旧的遗迹区域
+            // 移除旧的遗迹区域（不产生掉落物）
             for (int x = startX; x < startX + TileWidth; x++)
             {
                 for (int y = startY; y < startY + TileHeight; y++)
                 {
                     if (x >= 0 && x < Main.maxTilesX && y >= 0 && y < Main.maxTilesY)
                     {
-                        WorldGen.KillTile(x, y, false, false, true);
+                        // 直接清除砖块而不产生掉落物
+                        Main.tile[x, y].ClearTile();
                     }
                 }
             }
