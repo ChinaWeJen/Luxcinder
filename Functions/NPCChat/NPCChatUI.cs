@@ -55,6 +55,14 @@ namespace Luxcinder.Functions.NPCChat
         private const int NextStepHoverFrames = 7;
         private const int TypewriterCharStep = 2; // 每次更新显示的字符数
 
+        // =============== UI动画参数 (UI Animation Parameters) ===============
+        private const float FADE_IN_DURATION = 0.6f; // 淡入动画持续时间（秒）- 增加到0.6秒
+        private const float FADE_OUT_DURATION = 0.4f; // 淡出动画持续时间（秒）- 增加到0.4秒
+        private const float SLIDE_DOWN_DISTANCE = 30f; // 向下滑动距离（像素）- 增加到30像素
+        private const float BOUNCE_AMPLITUDE = 5f; // 弹跳幅度（像素）- 增加到5像素
+        private const float BOUNCE_FREQUENCY = 6f; // 弹跳频率 - 降低到6Hz
+        private const float BOUNCE_DECAY = 3f; // 弹跳衰减速度 - 降低到3，持续更久
+
         // =============== 音效参数常量 (Sound Constants) ===============
         private const float TypingSoundVolume = 0.9f;
         private const float TypingSoundPitchVariance = 0.2f;
@@ -88,6 +96,14 @@ namespace Luxcinder.Functions.NPCChat
         private int _typingInterval;
         private List<string> _wrappedText = new List<string>(); // 修正拼写: warpped -> wrapped
         private BasicDebugDrawer _debugDrawer;
+
+        // =============== 动画状态变量 (Animation State Variables) ===============
+        private float _alpha = 0f; // 当前透明度
+        private float _animationTimer = 0f; // 动画计时器
+        private float _slideOffset = 0f; // 滑动偏移量
+        private bool _isAnimating = false; // 是否正在动画中
+        private float _targetAlpha = 0f; // 目标透明度
+        private float _bouncePhase = 0f; // 弹跳相位
 
         public NPC TargetNPC
         {
@@ -215,17 +231,33 @@ namespace Luxcinder.Functions.NPCChat
                 _typewriterCharCount = 0;
                 _chosenOption = -1;
                 _isActive = true;
+
+                // 启动淡入动画
+                _targetAlpha = 1f;
+                _animationTimer = 0f;
+                _slideOffset = -SLIDE_DOWN_DISTANCE;
+                _bouncePhase = 0f;
+                _isAnimating = true;
             }
         }
 
         public override void OnDeactivate()
         {
             _isActive = false;
+
+            // 启动淡出动画
+            _targetAlpha = 0f;
+            _animationTimer = 0f;
+            _isAnimating = true;
         }
 
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
+
+            // 更新动画状态
+            UpdateAnimation(gameTime);
+
             // 如果NPC对话框处于活动状态，更新UI位置
             if (Main.LocalPlayer.talkNPC != -1)
             {
@@ -248,24 +280,27 @@ namespace Luxcinder.Functions.NPCChat
                 // 现在 npcUIPos 就是UI坐标，可以用于UI元素定位
                 npcUIPos = Vector2.Transform(npcUIPos, Matrix.Invert(Main.UIScaleMatrix));
 
+                // 应用动画偏移
+                float animatedTop = npcUIPos.Y + DialogueOffsetFromNPC + _slideOffset;
+
                 _backgroundPanel.Left.Set(npcUIPos.X - backgroundSize.Width / 2, 0f);
-                _backgroundPanel.Top.Set(npcUIPos.Y + DialogueOffsetFromNPC, 0f);
+                _backgroundPanel.Top.Set(animatedTop, 0f);
 
 
                 var currentLeft = npcUIPos.X - backgroundSize.Width / 2;
                 _npcIconImage.Left.Set(currentLeft, 0);
-                _npcIconImage.Top.Set(npcUIPos.Y + DialogueOffsetFromNPC - avatarSize.Height - itemMargin, 0f);
+                _npcIconImage.Top.Set(animatedTop - avatarSize.Height - itemMargin, 0f);
                 _npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
                 currentLeft += avatarSize.Width / 2 + barSize.Width / 2 + itemMargin;
 
                 _npcBarImage.Left.Set(currentLeft, 0f);
-                _npcBarImage.Top.Set(npcUIPos.Y + DialogueOffsetFromNPC - barSize.Height - itemMargin, 0f);
+                _npcBarImage.Top.Set(animatedTop - barSize.Height - itemMargin, 0f);
                 _npcBarImage.NormalizedOrigin = Vector2.Zero;
 
                 _npcNameUI.SetText(targetNPC.GivenOrTypeName);
                 _npcNameUI.Left.Set(currentLeft + 32, 0f);
-                _npcNameUI.Top.Set(npcUIPos.Y + +DialogueOffsetFromNPC - nameBarSize.Height - itemMargin, 0f);
+                _npcNameUI.Top.Set(animatedTop - nameBarSize.Height - itemMargin, 0f);
 
 
                 bool canShowNextStep = IsReady && _options.Count == 0;
@@ -390,6 +425,158 @@ namespace Luxcinder.Functions.NPCChat
             _typewriterCharCount = 0;
             _lastText = "";
             _updateCounter = 0;
+        }
+
+        /// <summary>
+        /// 更新动画状态（淡入淡出、滑动、弹跳效果）
+        /// </summary>
+        private void UpdateAnimation(GameTime gameTime)
+        {
+            if (!_isAnimating)
+                return;
+
+            float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
+            _animationTimer += deltaTime;
+
+            // 计算目标透明度
+            float target = _isActive ? 1f : 0f;
+            float duration = _isActive ? FADE_IN_DURATION : FADE_OUT_DURATION;
+
+            // 缓动函数：EaseOutQuart - 更加柔和的缓动曲线
+            float progress = Math.Min(_animationTimer / duration, 1f);
+            float easedProgress = 1f - (float)Math.Pow(1f - progress, 4f);
+
+            // 更新透明度 - 确保在30%进度时几乎透明
+            if (_isActive)
+            {
+                // 淡入：使用指数缓动，前期慢后期快
+                // 30%时 (0.3) 的 easedProgress 约为 0.08，alpha 约为 0.08（几乎透明）
+                // 70%时 (0.7) 的 easedProgress 约为 0.24，alpha 约为 0.24（半透明）
+                // 100%时达到完全不透明
+                _alpha = easedProgress;
+            }
+            else
+            {
+                // 淡出：更平滑的淡出
+                _alpha = MathHelper.Lerp(1f, 0f, easedProgress);
+            }
+
+            // 更新滑动偏移（从上到下的滑入效果）
+            if (_isActive)
+            {
+                // 淡入时：从上方滑入，带有柔和弹跳效果
+                _slideOffset = MathHelper.Lerp(-SLIDE_DOWN_DISTANCE, 0f, easedProgress);
+
+                // 添加柔和弹跳 - 持续时间更长
+                if (_animationTimer < FADE_IN_DURATION * 0.8f) // 弹跳持续80%的时间
+                {
+                    float bounce = (float)Math.Sin(_bouncePhase * BOUNCE_FREQUENCY) *
+                                  BOUNCE_AMPLITUDE *
+                                  (float)Math.Exp(-_bouncePhase * BOUNCE_DECAY);
+                    _slideOffset += bounce;
+                    _bouncePhase += deltaTime;
+                }
+                else
+                {
+                    _bouncePhase = 0f;
+                }
+            }
+            else
+            {
+                // 淡出时：柔和向下移出
+                _slideOffset = MathHelper.Lerp(0f, SLIDE_DOWN_DISTANCE * 0.6f, easedProgress);
+            }
+
+            // 检查动画是否完成
+            if (_animationTimer >= duration)
+            {
+                _isAnimating = false;
+                _alpha = target;
+                _slideOffset = _isActive ? 0f : SLIDE_DOWN_DISTANCE * 0.6f;
+                _bouncePhase = 0f;
+            }
+
+            // 应用透明度到UI元素
+            ApplyAlphaToUI();
+        }
+
+        /// <summary>
+        /// 应用透明度到所有UI元素
+        /// </summary>
+        private void ApplyAlphaToUI()
+        {
+            if (_backgroundPanel != null)
+            {
+                _backgroundPanel.Alpha = _alpha;
+            }
+
+            if (_npcIconImage != null)
+            {
+                _npcIconImage.Color = Color.White * _alpha;
+            }
+
+            if (_npcBarImage != null)
+            {
+                _npcBarImage.Color = Color.White * _alpha;
+            }
+
+            if (_npcNameUI != null)
+            {
+                _npcNameUI.TextColor = Color.White * _alpha;
+            }
+
+            if (_mainTextUI != null)
+            {
+                _mainTextUI.TextColor = Color.White * _alpha;
+            }
+
+            if (_nextStepButton != null)
+            {
+                _nextStepButton.Color = Color.White * _alpha;
+            }
+
+            // 选项的透明度会随着整体淡入淡出变化
+            if (_optionsHanger != null && _optionsHanger.Children != null)
+            {
+                foreach (var child in _optionsHanger.Children)
+                {
+                    ApplyAlphaToContainer(child, _alpha);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 递归应用透明度到容器及其子元素
+        /// </summary>
+        private void ApplyAlphaToContainer(LuxUIContainer container, float alpha)
+        {
+            if (container == null)
+                return;
+
+            // 检查是否是文本元素
+            if (container is LuxUIText textElement)
+            {
+                textElement.TextColor = textElement.TextColor * alpha;
+            }
+            // 检查是否是图片元素
+            else if (container is LuxUIImage imageElement)
+            {
+                imageElement.Color = Color.White * alpha;
+            }
+            // 检查是否是面板元素
+            else if (container is LuxUIPanel panelElement)
+            {
+                panelElement.Alpha = alpha;
+            }
+
+            // 递归应用到子元素
+            if (container.Children != null)
+            {
+                foreach (var child in container.Children)
+                {
+                    ApplyAlphaToContainer(child, alpha);
+                }
+            }
         }
     }
 

@@ -1,30 +1,59 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Luxcinder.Core.Renderer;
+﻿using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.UISystem.UICore;
 using ReLogic.Content;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.UI;
 
 namespace Luxcinder.Functions.UISystem.UINodes;
+
+/// <summary>
+/// 九宫格面板组件，支持任意尺寸的自适应缩放
+/// </summary>
 public class LuxUIPanel : LuxUIContainer
 {
-    private int _cornerTop = 12;
-    private int _cornerLeft = 12;
-    private int _cornerRight = 12;
-    private int _cornerBottom = 12;
+    #region 字段
 
-    private Asset<Texture2D> _panel9GridTexture;
-    public Color Color
+    private readonly int _cornerTop;
+    private readonly int _cornerLeft;
+    private readonly int _cornerRight;
+    private readonly int _cornerBottom;
+    private readonly Asset<Texture2D> _panel9GridTexture;
+
+    #endregion
+
+    #region 属性
+
+    /// <summary>
+    /// 面板颜色
+    /// </summary>
+    public Color Color { get; set; }
+
+    /// <summary>
+    /// 透明度（0-1）
+    /// </summary>
+    public float Alpha
     {
-        get;
-        set;
+        get => Color.A / 255f;
+        set => Color = Color.White * Math.Clamp(value, 0f, 1f);
     }
 
+    #endregion
 
-    public LuxUIPanel(Asset<Texture2D> panel9GridTexture, int cornerSizeTop = 12, int cornerSizeLeft = 12, int cornerSizeRight = 12, int cornerSizeBottom = 12)
+    /// <summary>
+    /// 初始化九宫格面板
+    /// </summary>
+    /// <param name="panel9GridTexture">九宫格纹理资源</param>
+    /// <param name="cornerSizeTop">顶部圆角大小</param>
+    /// <param name="cornerSizeLeft">左侧圆角大小</param>
+    /// <param name="cornerSizeRight">右侧圆角大小</param>
+    /// <param name="cornerSizeBottom">底部圆角大小</param>
+    public LuxUIPanel(
+        Asset<Texture2D> panel9GridTexture,
+        int cornerSizeTop = 12,
+        int cornerSizeLeft = 12,
+        int cornerSizeRight = 12,
+        int cornerSizeBottom = 12)
     {
         Color = Color.White;
         _panel9GridTexture = panel9GridTexture;
@@ -34,31 +63,59 @@ public class LuxUIPanel : LuxUIContainer
         _cornerBottom = cornerSizeBottom;
     }
 
-    private void DrawPanel(SpriteBatchX spriteBatch, Texture2D texture, Color color)
-    {
-        CalculatedStyle dimensions = GetDimensions();
-        Point point = new Point((int)dimensions.X, (int)dimensions.Y);
-        Point point2 = new Point(point.X + (int)dimensions.Width - _cornerRight, point.Y + (int)dimensions.Height - _cornerBottom);
-        int width = point2.X - point.X - _cornerLeft;
-        int height = point2.Y - point.Y - _cornerTop;
-
-        // 以九宫格的形式绘制填充
-        spriteBatch.Draw(texture, new Rectangle(point.X, point.Y, _cornerLeft, _cornerTop), new Rectangle(0, 0, _cornerLeft, _cornerTop), color);
-        spriteBatch.Draw(texture, new Rectangle(point2.X, point.Y, _cornerRight, _cornerTop), new Rectangle(texture.Width - _cornerRight, 0, _cornerRight, _cornerTop), color);
-        spriteBatch.Draw(texture, new Rectangle(point.X, point2.Y, _cornerLeft, _cornerBottom), new Rectangle(0, texture.Height - _cornerBottom, _cornerLeft, _cornerBottom), color);
-        spriteBatch.Draw(texture, new Rectangle(point2.X, point2.Y, _cornerRight, _cornerBottom), new Rectangle(texture.Width - _cornerRight, texture.Height - _cornerBottom, _cornerRight, _cornerBottom), color);
-
-        spriteBatch.Draw(texture, new Rectangle(point.X + _cornerLeft, point.Y, width, _cornerTop), new Rectangle(_cornerLeft, 0, texture.Width - _cornerLeft - _cornerRight, _cornerTop), color);
-        spriteBatch.Draw(texture, new Rectangle(point.X + _cornerLeft, point2.Y, width, _cornerBottom), new Rectangle(_cornerLeft, texture.Height - _cornerBottom, texture.Width - _cornerLeft - _cornerRight, _cornerBottom), color);
-        spriteBatch.Draw(texture, new Rectangle(point.X, point.Y + _cornerTop, _cornerLeft, height), new Rectangle(0, _cornerTop, _cornerLeft, texture.Height - _cornerTop - _cornerBottom), color);
-        spriteBatch.Draw(texture, new Rectangle(point2.X, point.Y + _cornerTop, _cornerRight, height), new Rectangle(texture.Width - _cornerRight, _cornerTop, _cornerRight, texture.Height - _cornerTop - _cornerBottom), color);
-
-        spriteBatch.Draw(texture, new Rectangle(point.X + _cornerLeft, point.Y + _cornerTop, width, height), new Rectangle(_cornerLeft, _cornerTop, texture.Width - _cornerLeft - _cornerRight, texture.Height - _cornerTop - _cornerBottom), color);
-    }
+    #region 绘制
 
     protected override void DrawSelf(SpriteBatchX spriteBatch)
     {
-        if (_panel9GridTexture != null)
-            DrawPanel(spriteBatch, _panel9GridTexture.Value, Color);
+        if (_panel9GridTexture == null) return;
+
+        DrawPanel(spriteBatch, _panel9GridTexture.Value, Color);
     }
+
+    /// <summary>
+    /// 九宫格绘制
+    /// </summary>
+    private void DrawPanel(SpriteBatchX spriteBatch, Texture2D texture, Color color)
+    {
+        var dimensions = GetDimensions();
+        var pos = new Point((int)dimensions.X, (int)dimensions.Y);
+        var bottomRight = new Point(
+            pos.X + (int)dimensions.Width - _cornerRight,
+            pos.Y + (int)dimensions.Height - _cornerBottom
+        );
+
+        var width = bottomRight.X - pos.X - _cornerLeft;
+        var height = bottomRight.Y - pos.Y - _cornerTop;
+
+        var texWidth = texture.Width;
+        var texHeight = texture.Height;
+        var centerWidth = texWidth - _cornerLeft - _cornerRight;
+        var centerHeight = texHeight - _cornerTop - _cornerBottom;
+
+        // 四角
+        spriteBatch.Draw(texture, new Rectangle(pos.X, pos.Y, _cornerLeft, _cornerTop),
+            new Rectangle(0, 0, _cornerLeft, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, pos.Y, _cornerRight, _cornerTop),
+            new Rectangle(texWidth - _cornerRight, 0, _cornerRight, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X, bottomRight.Y, _cornerLeft, _cornerBottom),
+            new Rectangle(0, texHeight - _cornerBottom, _cornerLeft, _cornerBottom), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, bottomRight.Y, _cornerRight, _cornerBottom),
+            new Rectangle(texWidth - _cornerRight, texHeight - _cornerBottom, _cornerRight, _cornerBottom), color);
+
+        // 四边
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, pos.Y, width, _cornerTop),
+            new Rectangle(_cornerLeft, 0, centerWidth, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, bottomRight.Y, width, _cornerBottom),
+            new Rectangle(_cornerLeft, texHeight - _cornerBottom, centerWidth, _cornerBottom), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X, pos.Y + _cornerTop, _cornerLeft, height),
+            new Rectangle(0, _cornerTop, _cornerLeft, centerHeight), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, pos.Y + _cornerTop, _cornerRight, height),
+            new Rectangle(texWidth - _cornerRight, _cornerTop, _cornerRight, centerHeight), color);
+
+        // 中心
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, pos.Y + _cornerTop, width, height),
+            new Rectangle(_cornerLeft, _cornerTop, centerWidth, centerHeight), color);
+    }
+
+    #endregion
 }
