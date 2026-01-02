@@ -592,6 +592,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             if (!NPC.HasValidTarget)
             {
                 NPC.noTileCollide = true;
+                NPC.noGravity = false;
                 return;
             }
             else
@@ -773,7 +774,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         NPC.velocity.Y = Math.Min(NPC.velocity.Y, Phase2MaxFallSpeed);
 
                         // 接近目标高度时开启碰撞检测
-                        if (NPC.position.Y + NPC.height + NPC.velocity.Y >= target.Center.Y + 8.0f)
+                        if (NPC.position.Y + NPC.height + NPC.velocity.Y >= target.Center.Y + 2.0f)
                         {
                             NPC.noTileCollide = false;
                         }
