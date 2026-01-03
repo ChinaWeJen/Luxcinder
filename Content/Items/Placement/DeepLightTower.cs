@@ -12,25 +12,30 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void SetDefaults()
         {
-            Item.width = 36;
-            Item.height = 27;
+            Item.width = 20;
+            Item.height = 20;
             Item.maxStack = 99;
-            Item.useTurn = true;
-            Item.autoReuse = true;
-            Item.useAnimation = 30;
-            Item.useTime = 25;
+            Item.value = Item.buyPrice(0, 5, 0, 0);
+
+            // 使用设置
             Item.useStyle = ItemUseStyleID.Swing;
+            Item.useTurn = true;
+            Item.useAnimation = 15;
+            Item.useTime = 10;
+            Item.autoReuse = true;
             Item.consumable = true;
-            Item.noMelee = true;
-            Item.value = Item.buyPrice(0, 10, 0, 0);
+
+
             Item.createTile = ModContent.TileType<Content.Tiles.Building.DeepLightTowerA.DeepLightTowerPhase01>();
         }
 
         public override void AddRecipes()
         {
+            // 基础合成配方
             Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ItemID.StoneBlock, 100);
-            recipe.AddTile(TileID.WorkBenches);
+            recipe.AddIngredient(ItemID.Glass, 50);
+            recipe.AddIngredient(ItemID.FallenStar, 5);
+            recipe.AddTile(TileID.Anvils);
             recipe.Register();
         }
     }
