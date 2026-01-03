@@ -529,6 +529,10 @@ Mods: {
 			ForgedSteelAnvil.MapEntry: 泽铁砧
 			// AshPortalRuins.MapEntry: Ash Portal Ruins
 			// AshPortalInactive.MapEntry: Ash Portal Inactive
+			// DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
+			// DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
+			// DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
+			// DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤

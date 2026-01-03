@@ -658,7 +658,7 @@ namespace Luxcinder.Content.Menu
             }
 
             // 在右上角绘制QQ群号
-            string qqText = "Luxcinder开发交流群号:646872537";
+            string qqText = "Luxcinder开发交流QQ群号:646872537";
             Vector2 qqSize = FontAssets.MouseText.Value.MeasureString(qqText);
             Vector2 qqPos = new Vector2(Main.screenWidth - qqSize.X - 20, 20);
             Color qqColor = Color.HotPink;

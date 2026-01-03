@@ -1,74 +1,133 @@
-# Luxcinder Mod for Terraria
+# 🌟 Luxcinder - 圣光之塔
 
-![Mod Logo](https://via.placeholder.com/150) <!-- 替换为实际logo路径 -->
+> *"在光明与黑暗的哲学思辨中，成为宇宙的修正者"*
 
-一个为Terraria添加全新内容和功能的综合性模组，专注于提供独特的游戏体验和平衡的游戏玩法。
+![Mod Logo](icon.png) ![Workshop Icon](icon_workshop.png)
 
-## ✨ 主要特性
+**Luxcinder** 是一款基于希腊神话剧情的深度剧情向泰拉瑞亚模组，由 **Eirna Team** 精心打造。融合精美视觉效果、丰富游戏机制和深刻哲学内涵，为玩家带来前所未有的泰拉瑞亚体验。
 
-- **全新武器系统**：添加多系列独特武器，包括：
-  - PureEdge系列能量武器
-  - 元素魔法武器
-  - 特殊机制近战武器
+[![Build Status](https://img.shields.io/badge/build-2.1.0--beta.1-blue)]() [![TModLoader](https://img.shields.io/badge/tModLoader-Compatible-green)]() [![License](https://img.shields.io/badge/license-MIT-orange)]()
 
-- **装备系统**：
-  - 10+套全新盔甲套装
-  - 30+种饰品和配件
-  - 独特的套装效果和组合
+## 🎯 核心亮点
 
-- **游戏体验改进**：
-  - 优化的UI界面
-  - 新增游戏机制
-  - 平衡性调整
+### 🏰 **全新建筑系统 - 圣光之塔**
+- **四阶段可升级建筑**：选址 → 阶梯 → 中枢 → 竣工
+- **智能材料检测**：实时显示所需材料数量和库存状态
+- **沉浸式交互**：右键升级、粒子特效、音效反馈
+- **阶段材料需求**：
+  - 📍 **选址**：20×石块 + 10×木材
+  - 🔧 **阶梯**：30×石块 + 10×铁锭 + 50×木材  
+  - ⚡ **中枢**：50×石块 + 10×金锭/铂金锭
 
-## 🛠️ 安装指南
+### ⚔️ **史诗级Boss战**
+- **梦魇核心 (NightmareCore)**：双阶段空中霸主，具备幻影生成、瞬移冲刺等复杂AI
+- **神明微光 (GoddessDimLight)**：多形态转换，考验玩家策略思维
+- **光蚀之眼 (LightEclipseEye)**：动态难度调整，每次战斗都充满挑战
 
-### 通过tModLoader安装
-1. 确保已安装最新版[tModLoader](https://github.com/tModLoader/tModLoader)
-2. 在模组浏览器中搜索"Luxcinder"
-3. 点击"下载"按钮
-4. 启用模组并重启游戏
+### 🎭 **深度剧情系统**
+- **Siay NPC**：5阶段剧情对话，逐步揭示"蚀痕之人"的真相
+- **任务链系统**：收集、探索、征服三大类任务，推动剧情发展
+- **双语支持**：完整中英文本地化，文化细节精心打磨
+
+### ✨ **视听盛宴**
+- **动态主菜单**：背景轮换、极光粒子、呼吸光晕效果
+- **专属音轨**：深海洋主题音乐、Boss战紧张配乐
+- **粒子特效**：升级光效、战斗轨迹、环境氛围
+
+### 🛡️ **装备与合成**
+- **泽铁系列**：全套武器防具，独特属性加成
+- **任务装备**：冰之吻、失落古坠、源灵之弓等剧情物品
+- **智能配方**：RecipeSystem动态解锁合成配方
+
+## 🚀 快速开始
+
+### 自动安装 (推荐)
+1. 安装 [tModLoader](https://github.com/tModLoader/tModLoader) 最新版本
+2. 启动游戏，进入 **Mods** 菜单
+3. 搜索 **"Luxcinder"** 或 **"圣光之塔"**
+4. 点击 **Download** → **Enable** → **Restart Game**
 
 ### 手动安装
-1. 下载最新版本模组文件(.tmod)
-2. 将文件放入`Documents/My Games/Terraria/ModLoader/Mods`目录
-3. 在tModLoader中启用模组
+```bash
+# 1. 下载最新 .tmod 文件
+# 2. 复制到模组文件夹
+cp Luxcinder.tmod ~/Documents/My\ Games/Terraria/tModLoader/Mods/
+# 3. 在游戏中启用模组
+```
 
-## 🎮 使用说明
+### 首次体验建议
+- 🎯 **新手引导**：寻找NPC **Siay**，开启主线剧情
+- 🏗️ **建筑入门**：收集20石块+10木材，建造第一座圣光之塔
+- ⚔️ **战斗准备**：制作基础装备，挑战梦魇核心Boss
+- 📚 **深度体验**：完成Siay的5阶段对话，解锁全部剧情
 
-### 基础内容
-- 所有新增内容可通过正常游戏进程获得
-- 部分高级物品需要特定条件解锁
+## ⚙️ 配置与定制
 
-### 配置选项
-在模组配置界面(`Mod Config`菜单)中可调整：
-- 游戏难度设置
-- 内容生成频率
-- 视觉效果选项
+### 模组设置 (Mod Config)
+- **难度模式**：休闲/普通/困难/噩梦
+- **视觉效果**：粒子密度、光影质量、UI透明度
+- **音频设置**：背景音乐音量、音效开关、语音语言
+- **建筑系统**：升级提示、材料高亮、自动收集
 
-## 🤝 贡献指南
+### 快捷键
+- `Ctrl + R`：快速打开食谱界面
+- `Alt + S`：切换圣光之塔建造模式
+- `F8`：调试信息显示 (开发者模式)
 
-我们欢迎各种形式的贡献！参与方式包括：
-- 提交问题报告
-- 提出功能建议
-- 提交代码改进
+## 👥 社区与贡献
 
-### 开发环境设置
-1. 克隆仓库
-2. 安装tModLoader开发环境
-3. 使用Visual Studio或Rider打开项目
+### 参与方式
+- 🐛 **Bug报告**：详细描述复现步骤和环境信息
+- 💡 **功能建议**：分享您的创意，我们一起实现
+- 🎨 **美术资源**：提供图标、音效、纹理素材
+- 💻 **代码贡献**：遵循编码规范，提交Pull Request
+- 🌍 **本地化**：协助翻译更多语言版本
 
-## 📜 许可证
+### 开发环境搭建
+```bash
+# 1. 克隆项目
+git clone https://github.com/EirnaTeam/Luxcinder.git
+cd Luxcinder
 
-本项目采用[MIT License](LICENSE.md)开源协议。
+# 2. 安装依赖
+# 确保已安装 tModLoader Dev Environment
 
-## 📞 联系方式
+# 3. 编译项目
+msbuild Luxcinder.sln
+# 或使用 Visual Studio/Rider 打开解决方案
+```
 
-- 问题追踪: [GitHub Issues](https://github.com/yourusername/Luxcinder/issues)
-- 讨论区: [官方论坛](https://forums.terraria.org/)
-- Discord: [加入服务器](https://discord.gg/yourinvite)
+### 编码规范
+- 遵循现有代码风格和命名约定
+- 添加详细注释，特别是复杂逻辑
+- 提交前运行测试，确保兼容性
+- 大型改动请先在Issues讨论
 
-## 项目结构（开发者参考）
+## 📜 开源协议
+
+本项目采用 **MIT License** 开源协议 - 允许自由使用、修改和分发。
+
+```
+Copyright (c) 2025 Eirna Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files..., see LICENSE file.
+```
+
+## 🌐 联系我们
+
+- 📖 **项目主页**：[GitHub Repository](https://github.com/EirnaTeam/Luxcinder)
+- 🐛 **问题追踪**：[GitHub Issues](https://github.com/EirnaTeam/Luxcinder/issues)
+- 💬 **社区讨论**：[官方论坛 Thread](https://forums.terraria.org/index.php?threads/luxcinder.120000/)
+- 🎮 **Discord**：[Eirna Team 服务器](https://discord.gg/eirna)
+- 📧 **邮箱联系**：team@eirna.studio
+
+### 致谢
+特别感谢所有测试者、贡献者和泰拉瑞亚社区的支持！
+
+---
+
+## 📁 项目架构概览 (开发者参考)
 ```markdown
 Luxcinder/ (根目录)
 ├── Assets/                                # 静态资源库

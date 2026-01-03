@@ -417,7 +417,7 @@ namespace Luxcinder.Content.NPCs.Siay
         {
             MissionAPI.Accept(Missions.Tower);
             LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
-            Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DeepLightTower>());
+            Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), ModContent.ItemType<Content.Items.Placement.DeepLightTower>());
         }
 
         private static void CompleteMission2(Mod mod)
