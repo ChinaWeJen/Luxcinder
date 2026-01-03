@@ -506,6 +506,11 @@ Mods: {
 				DisplayName: Strange Stone
 				Tooltip: ""
 			}
+
+			ExchangeB: {
+				Tooltip: ""
+				DisplayName: Exchange B
+			}
 		}
 
 		Buffs: {
@@ -533,6 +538,10 @@ Mods: {
 			DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
 			DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
 			DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
+			ExchangeA04.MapEntry: Exchange A04
+			ExchangeA03.MapEntry: Exchange A03
+			ExchangeA02.MapEntry: Exchange A02
+			ExchangeA01.MapEntry: Exchange A01
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
