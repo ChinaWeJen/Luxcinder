@@ -27,44 +27,53 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
         {
             // 【重要】告诉游戏这个瓷砖需要关注框架，这样动画才能正常工作
             Main.tileFrameImportant[Type] = true;
-            
+
             // 禁止其他瓷砖附着在这个塔上（防止玩家在建筑上放其他方块）
             Main.tileNoAttach[Type] = true;
-            
+
             // 塔会被岩浆摧毁（符合泰拉瑞亚的物理规则）
             Main.tileLavaDeath[Type] = true;
-            
+
             // ========== 设置建筑数据 ==========
             // 设置建筑占用的格子大小
             TileObjectData.newTile.Width = TileWidth;      // 宽度36格
             TileObjectData.newTile.Height = TileHeight;    // 高度27格
-            
+
             // 设置每行的高度（每行都是标准的16像素高）
             TileObjectData.newTile.CoordinateHeights = new int[TileHeight];
             for (int i = 0; i < TileHeight; i++)
             {
                 TileObjectData.newTile.CoordinateHeights[i] = 16;  // 每行16像素
             }
-            
+
             // 启用自定义放置逻辑（允许我们精确控制塔的放置位置）
             TileObjectData.newTile.UsesCustomCanPlace = true;
-            
+
             // 设置每个瓷砖的宽度和间距
             TileObjectData.newTile.CoordinateWidth = 16;     // 每个瓷砖16像素宽
             TileObjectData.newTile.CoordinatePadding = 2;    // 瓷砖间留2像素间距
-            
+
             // 设置建筑的原点（锚点），这里是建筑的中心偏下的位置
             // X=18表示从左边开始的第19格为中心，Y=22表示从顶部开始的第23行
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
-            
+
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
+
             // ========== 设置物理属性 ==========
             Main.tileSolid[Type] = false;       // 不是实心方块（玩家可以穿过）
             Main.tileSolidTop[Type] = false;    // 顶部不是实心的（雨可以穿透）
             Main.tileBlockLight[Type] = false;  // 不阻挡光线（不会造成阴影）
-            
+
+            // 阻止破坏此建筑下方的方块
+            TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+
             // 将建筑数据添加到游戏中
             TileObjectData.addTile(Type);
-            
+
             // 在地图上显示为灰色，名称为"深光之塔"
             AddMapEntry(new Microsoft.Xna.Framework.Color(150, 150, 150), CreateMapEntryName()); // 灰色 - 阶段1
         }
@@ -80,7 +89,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
         {
             // 获取本地玩家（正在操作的玩家）
             Player player = Main.LocalPlayer;
-            
+
             // ========== 第一步：找到塔的完整区域 ==========
             // 因为玩家可能点击塔的任意部位，我们需要找到整个塔的左上角起点
             int towerTileType = Type;  // 当前塔的类型
@@ -91,7 +100,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // 只要左边的格子存在且是同一种塔的瓷砖，就继续向左
             while (startX > 0 && Main.tile[startX - 1, j].HasTile && Main.tile[startX - 1, j].TileType == towerTileType)
                 startX--;
-            
+
             // 向上搜索，直到找到塔的最上边界
             while (startY > 0 && Main.tile[startX, startY - 1].HasTile && Main.tile[startX, startY - 1].TileType == towerTileType)
                 startY--;
@@ -100,7 +109,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // 阶段1升级到阶段2需要：20个石块 + 10个木材
             const int requiredStone = 20;   // 需要20个石块
             const int requiredWood = 10;    // 需要10个木材
-            
+
             // 检查玩家背包里有多少这些材料
             int haveStone = player.CountItem(ItemID.StoneBlock);  // 统计石块数量
             int haveWood = player.CountItem(ItemID.Wood);        // 统计木材数量
@@ -124,7 +133,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                     int take = System.Math.Min(it.stack, needStone);
                     player.inventory[idx].stack -= take;  // 减少背包里的石块数量
                     needStone -= take;                    // 减少还需要扣除的数量
-                    
+
                     // 如果这个格子的石块用完了，清空这个格子
                     if (player.inventory[idx].stack <= 0)
                         player.inventory[idx].TurnToAir();
@@ -166,7 +175,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // ========== 第六步：建造新塔 ==========
             // 获取下一阶段塔的类型（阶段2）
             int newTowerType = ModContent.TileType<DeepLightTowerPhase02>();
-            
+
             // 计算新塔的放置位置（基于之前找到的原点）
             int placeX = startX + 18; // Origin.X - 使用之前定义的原点X坐标
             int placeY = startY + 22; // Origin.Y - 使用之前定义的原点Y坐标
@@ -210,90 +219,90 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // 计算建筑的中心位置（世界坐标）
             int centerX = startX + width / 2;
             int centerY = startY + height / 2;
-            
+
             // 创建石头碎片粒子效果
             for (int i = 0; i < 75; i++) // 增加粒子数量到75个
             {
                 // 随机粒子位置，围绕建筑区域
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = startY * 16f + Main.rand.NextFloat(height * 16f);
-                
+
                 // 粒子速度（向外扩散）
                 float speedX = Main.rand.NextFloat(-3f, 3f);
                 float speedY = Main.rand.NextFloat(-3f, 3f);
-                
+
                 // 创建石头碎片粒子
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Stone, // 石头粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     100, // alpha
                     Microsoft.Xna.Framework.Color.Gray, // 灰色
                     Main.rand.NextFloat(2.5f, 4.0f)); // 增大尺寸到2.5-4.0
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.2f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建向上飞升的灰尘粒子效果
             for (int i = 0; i < 45; i++) // 增加粒子数量到45个
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 4f, width * 4f);
                 float y = centerY * 16f;
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
                     new Microsoft.Xna.Framework.Vector2(0, -Main.rand.NextFloat(2f, 5f)), // 向上飞
-                    100, 
+                    100,
                     Microsoft.Xna.Framework.Color.LightGray, // 浅灰色
                     Main.rand.NextFloat(1.5f, 2.7f)); // 增大尺寸到1.5-2.7
-                
+
                 dust.noGravity = true;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建从建筑下方飞起的浓郁灰尘效果
             for (int i = 0; i < 60; i++) // 增加粒子数量到60个
             {
                 // 在建筑底部区域生成粒子
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = (startY + height) * 16f + Main.rand.NextFloat(-10f, 10f); // 建筑底部
-                
+
                 // 粒子向上飞起，带有随机水平偏移
                 float speedX = Main.rand.NextFloat(-2f, 2f);
                 float speedY = -Main.rand.NextFloat(3f, 8f); // 向上飞起
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     180, // 更高的alpha值，更浓郁
                     Microsoft.Xna.Framework.Color.DarkGray, // 深灰色
                     Main.rand.NextFloat(2.0f, 3.5f)); // 增大尺寸到2.0-3.5
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.5f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 添加木屑效果（仅在第一阶段升级时）
             for (int i = 0; i < 30; i++) // 增加木屑粒子数量
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 4f, width * 4f);
                 float y = centerY * 16f + Main.rand.NextFloat(-height * 2f, height * 2f);
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.WoodFurniture, // 木屑粒子
-                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2f, 2f)), 
-                    100, 
+                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2f, 2f)),
+                    100,
                     Microsoft.Xna.Framework.Color.SaddleBrown, // 棕色
                     Main.rand.NextFloat(1.0f, 2.0f)); // 木屑尺寸
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.0f;
                 dust.velocity *= 0.05f;
@@ -313,7 +322,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
             Main.tileLavaDeath[Type] = true;
-            
+
             // 设置建筑尺寸
             TileObjectData.newTile.Width = TileWidth;
             TileObjectData.newTile.Height = TileHeight;
@@ -322,25 +331,34 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             {
                 TileObjectData.newTile.CoordinateHeights[i] = 16;
             }
-            
+
             TileObjectData.newTile.UsesCustomCanPlace = true;
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
-            
+
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
+
             Main.tileSolid[Type] = false;
             Main.tileSolidTop[Type] = false;
             Main.tileBlockLight[Type] = false;
-            
+
+            // 阻止破坏此建筑下方的方块
+            TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+
             TileObjectData.addTile(Type);
-            
+
             AddMapEntry(new Microsoft.Xna.Framework.Color(100, 180, 220), CreateMapEntryName()); // 浅蓝色 - 阶段2
         }
 
         public override bool RightClick(int i, int j)
         {
             Player player = Main.LocalPlayer;
-            
+
             // 搜索塔的左上角
             int towerTileType = Type;
             int startX = i;
@@ -461,90 +479,90 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // 计算建筑的中心位置（世界坐标）
             int centerX = startX + width / 2;
             int centerY = startY + height / 2;
-            
+
             // 创建石头碎片粒子效果
             for (int i = 0; i < 75; i++) // 增加粒子数量到75个
             {
                 // 随机粒子位置，围绕建筑区域
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = startY * 16f + Main.rand.NextFloat(height * 16f);
-                
+
                 // 粒子速度（向外扩散）
                 float speedX = Main.rand.NextFloat(-3f, 3f);
                 float speedY = Main.rand.NextFloat(-3f, 3f);
-                
+
                 // 创建石头碎片粒子
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Stone, // 石头粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     100, // alpha
                     Microsoft.Xna.Framework.Color.Gray, // 灰色
                     Main.rand.NextFloat(2.5f, 4.0f)); // 增大尺寸到2.5-4.0
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.2f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建向上飞升的灰尘粒子效果
             for (int i = 0; i < 45; i++) // 增加粒子数量到45个
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 4f, width * 4f);
                 float y = centerY * 16f;
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
                     new Microsoft.Xna.Framework.Vector2(0, -Main.rand.NextFloat(2f, 5f)), // 向上飞
-                    100, 
+                    100,
                     Microsoft.Xna.Framework.Color.LightGray, // 浅灰色
                     Main.rand.NextFloat(1.5f, 2.7f)); // 增大尺寸到1.5-2.7
-                
+
                 dust.noGravity = true;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建从建筑下方飞起的浓郁灰尘效果
             for (int i = 0; i < 60; i++) // 增加粒子数量到60个
             {
                 // 在建筑底部区域生成粒子
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = (startY + height) * 16f + Main.rand.NextFloat(-10f, 10f); // 建筑底部
-                
+
                 // 粒子向上飞起，带有随机水平偏移
                 float speedX = Main.rand.NextFloat(-2f, 2f);
                 float speedY = -Main.rand.NextFloat(3f, 8f); // 向上飞起
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     180, // 更高的alpha值，更浓郁
                     Microsoft.Xna.Framework.Color.DarkGray, // 深灰色
                     Main.rand.NextFloat(2.0f, 3.5f)); // 增大尺寸到2.0-3.5
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.5f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 添加金属光泽效果
             for (int i = 0; i < 20; i++) // 金属光泽粒子
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 6f, width * 6f);
                 float y = centerY * 16f + Main.rand.NextFloat(-height * 3f, height * 3f);
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.SilverFlame, // 银色火焰粒子
-                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-1f, 1f)), 
-                    150, 
+                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-1f, 1f)),
+                    150,
                     Microsoft.Xna.Framework.Color.Silver, // 银色
                     Main.rand.NextFloat(1.2f, 1.8f)); // 光泽尺寸
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 0.6f;
                 dust.velocity *= 0.05f;
@@ -564,7 +582,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
             Main.tileLavaDeath[Type] = true;
-            
+
             // 设置建筑尺寸
             TileObjectData.newTile.Width = TileWidth;
             TileObjectData.newTile.Height = TileHeight;
@@ -573,25 +591,34 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             {
                 TileObjectData.newTile.CoordinateHeights[i] = 16;
             }
-            
+
             TileObjectData.newTile.UsesCustomCanPlace = true;
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
-            
+
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
+
             Main.tileSolid[Type] = false;
             Main.tileSolidTop[Type] = false;
             Main.tileBlockLight[Type] = false;
-            
+
+            // 阻止破坏此建筑下方的方块
+            TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+
             TileObjectData.addTile(Type);
-            
+
             AddMapEntry(new Microsoft.Xna.Framework.Color(80, 160, 200), CreateMapEntryName()); // 中等蓝色 - 阶段3
         }
 
         public override bool RightClick(int i, int j)
         {
             Player player = Main.LocalPlayer;
-            
+
             // 搜索塔的左上角
             int towerTileType = Type;
             int startX = i;
@@ -700,115 +727,115 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             // 计算建筑的中心位置（世界坐标）
             int centerX = startX + width / 2;
             int centerY = startY + height / 2;
-            
+
             // 创建石头碎片粒子效果
             for (int i = 0; i < 75; i++) // 增加粒子数量到75个
             {
                 // 随机粒子位置，围绕建筑区域
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = startY * 16f + Main.rand.NextFloat(height * 16f);
-                
+
                 // 粒子速度（向外扩散）
                 float speedX = Main.rand.NextFloat(-3f, 3f);
                 float speedY = Main.rand.NextFloat(-3f, 3f);
-                
+
                 // 创建石头碎片粒子
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Stone, // 石头粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     100, // alpha
                     Microsoft.Xna.Framework.Color.Gray, // 灰色
                     Main.rand.NextFloat(2.5f, 4.0f)); // 增大尺寸到2.5-4.0
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.2f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建向上飞升的灰尘粒子效果
             for (int i = 0; i < 45; i++) // 增加粒子数量到45个
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 4f, width * 4f);
                 float y = centerY * 16f;
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
                     new Microsoft.Xna.Framework.Vector2(0, -Main.rand.NextFloat(2f, 5f)), // 向上飞
-                    100, 
+                    100,
                     Microsoft.Xna.Framework.Color.LightGray, // 浅灰色
                     Main.rand.NextFloat(1.5f, 2.7f)); // 增大尺寸到1.5-2.7
-                
+
                 dust.noGravity = true;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 创建从建筑下方飞起的浓郁灰尘效果
             for (int i = 0; i < 60; i++) // 增加粒子数量到60个
             {
                 // 在建筑底部区域生成粒子
                 float x = startX * 16f + Main.rand.NextFloat(width * 16f);
                 float y = (startY + height) * 16f + Main.rand.NextFloat(-10f, 10f); // 建筑底部
-                
+
                 // 粒子向上飞起，带有随机水平偏移
                 float speedX = Main.rand.NextFloat(-2f, 2f);
                 float speedY = -Main.rand.NextFloat(3f, 8f); // 向上飞起
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.Smoke, // 烟雾粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     180, // 更高的alpha值，更浓郁
                     Microsoft.Xna.Framework.Color.DarkGray, // 深灰色
                     Main.rand.NextFloat(2.0f, 3.5f)); // 增大尺寸到2.0-3.5
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 1.5f;
                 dust.velocity *= 0.05f; // 再次降低速度以延长持续时间2倍（总共6倍）
                 dust.scale *= 1.2f; // 增大尺寸
                 dust.noLight = false; // 允许发光
             }
-            
+
             // 添加生命水晶粒子效果
             for (int i = 0; i < 25; i++) // 生命水晶粒子
             {
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 8f, width * 8f);
                 float y = centerY * 16f + Main.rand.NextFloat(-height * 4f, height * 4f);
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.PinkCrystalShard, // 粉色水晶粒子
-                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-1.5f, 1.5f), Main.rand.NextFloat(-1.5f, 1.5f)), 
-                    200, 
+                    new Microsoft.Xna.Framework.Vector2(Main.rand.NextFloat(-1.5f, 1.5f), Main.rand.NextFloat(-1.5f, 1.5f)),
+                    200,
                     Microsoft.Xna.Framework.Color.Pink, // 粉色
                     Main.rand.NextFloat(1.5f, 2.5f)); // 水晶尺寸
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 0.8f;
                 dust.velocity *= 0.05f;
                 dust.scale *= 1.1f;
                 dust.noLight = false;
             }
-            
+
             // 添加金色光束效果（仅在最后一次升级时）
             for (int i = 0; i < 25; i++) // 增加光束粒子数量
             {
                 // 在建筑上方生成光束
                 float x = centerX * 16f + Main.rand.NextFloat(-width * 8f, width * 8f);
                 float y = (startY - 20) * 16f; // 建筑上方
-                
+
                 // 光束向下移动
                 float speedX = Main.rand.NextFloat(-0.5f, 0.5f);
                 float speedY = Main.rand.NextFloat(2f, 6f); // 向下移动
-                
-                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y), 
+
+                Dust dust = Dust.NewDustPerfect(new Microsoft.Xna.Framework.Vector2(x, y),
                     DustID.GoldFlame, // 金色火焰粒子
-                    new Microsoft.Xna.Framework.Vector2(speedX, speedY), 
+                    new Microsoft.Xna.Framework.Vector2(speedX, speedY),
                     200, // 高alpha值
                     Microsoft.Xna.Framework.Color.Gold, // 金色
                     Main.rand.NextFloat(1.8f, 3.0f)); // 光束尺寸
-                
+
                 dust.noGravity = true;
                 dust.fadeIn = 0.8f;
                 dust.velocity *= 0.05f; // 降低速度延长持续时间
@@ -828,7 +855,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
             Main.tileLavaDeath[Type] = true;
-            
+
             // 设置建筑尺寸
             TileObjectData.newTile.Width = TileWidth;
             TileObjectData.newTile.Height = TileHeight;
@@ -837,18 +864,27 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             {
                 TileObjectData.newTile.CoordinateHeights[i] = 16;
             }
-            
+
             TileObjectData.newTile.UsesCustomCanPlace = true;
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
-            
+
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
+
             Main.tileSolid[Type] = false;
             Main.tileSolidTop[Type] = false;
             Main.tileBlockLight[Type] = false;
-            
+
+            // 阻止破坏此建筑下方的方块
+            TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+
             TileObjectData.addTile(Type);
-            
+
             AddMapEntry(new Microsoft.Xna.Framework.Color(50, 120, 200), CreateMapEntryName()); // 深蓝色 - 最终阶段
         }
 

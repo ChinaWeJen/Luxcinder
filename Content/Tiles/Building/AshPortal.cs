@@ -22,10 +22,10 @@ namespace Luxcinder.Content.Tiles.Building
         {
             // 告诉游戏这个瓦片需要关注框架，用于动画
             Main.tileFrameImportant[Type] = true;
-            
+
             // 禁止其他瓦片附着在这个传送门上
             Main.tileNoAttach[Type] = true;
-            
+
             // 传送门会被岩浆摧毁
             Main.tileLavaDeath[Type] = true;
 
@@ -33,7 +33,7 @@ namespace Luxcinder.Content.Tiles.Building
             // 这是一个中等大小的建筑结构
             TileObjectData.newTile.Width = 22;
             TileObjectData.newTile.Height = 12;
-            
+
             // 设置每行的高度为16像素（标准瓦片高度）
             TileObjectData.newTile.CoordinateHeights = new int[12];
             for (int i = 0; i < 12; i++)
@@ -43,18 +43,27 @@ namespace Luxcinder.Content.Tiles.Building
 
             // 启用自定义放置逻辑，允许精确控制传送门的位置
             TileObjectData.newTile.UsesCustomCanPlace = true;
-            
+
             // 设置每个瓦片的宽度和间距
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2; // 瓦片间留2像素间距
-            
+
             // 设置建筑的原点（锚点）为(11,11)，即建筑中心位置
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(11, 11);
+
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
 
             // 设置物理属性
             Main.tileSolid[Type] = false;       // 不是实心方块（玩家可以穿过）
             Main.tileSolidTop[Type] = false;    // 顶部不是实心的
             Main.tileBlockLight[Type] = false;  // 不阻挡光线
+
+            // 阻止破坏此建筑下方的方块
+            TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
 
             // 将建筑数据添加到游戏中
             TileObjectData.addTile(Type);
@@ -92,7 +101,7 @@ namespace Luxcinder.Content.Tiles.Building
         {
             // 获取当前瓦片
             Tile tile = Main.tile[i, j];
-            
+
             // 只在传送门的中心瓦片（帧坐标为0,0）上绘制特效
             if (tile.TileFrameX == 0 && tile.TileFrameY == 0)
             {
@@ -104,17 +113,17 @@ namespace Luxcinder.Content.Tiles.Building
                 {
                     // 获取传送门特效纹理
                     Texture2D portalEffect = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Tiles/PortalEffect").Value;
-                    
+
                     // 计算传送门中心位置
                     // 以TileObjectData原点(11,11)为基础，向右下偏移一定距离
                     Vector2 baseCenter = position + new Vector2(11 * 16, 11 * 16);
                     Vector2 portalCenter = baseCenter + new Vector2(12 * 16, 7 * 16 + 8); // X偏移12tile，Y偏移7tile-8像素
-                    
+
                     // 设置动画参数（垂直4帧动画）
                     int frameCount = 4;
                     int frameHeight = portalEffect.Height / frameCount;
                     int frame = (int)(Main.GameUpdateCount / 9 % frameCount); // 每9帧切换一次
-                    
+
                     // 计算当前帧的矩形区域
                     Rectangle frameRect = new Rectangle(0, frame * frameHeight, portalEffect.Width, frameHeight);
 
@@ -147,14 +156,14 @@ namespace Luxcinder.Content.Tiles.Building
                         {
                             // 计算当前点到中心的距离
                             float distance = (float)Math.Sqrt(x * x + y * y);
-                            
+
                             // 只在半径范围内添加光照
                             if (distance <= radius)
                             {
                                 // 计算光照衰减，距离越远光照越弱
                                 float decay = 1f - (distance / radius);
                                 Vector2 lightPos = portalCenter + new Vector2(x * 16, y * 16);
-                                
+
                                 // 添加扩散光照点
                                 Lighting.AddLight(lightPos,
                                     0.5f * decay * lightIntensity, // 红色分量

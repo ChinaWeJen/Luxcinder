@@ -46,6 +46,12 @@ namespace Luxcinder.Content.Tiles.Building
             // 原点设置在底部中心
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(TileWidth / 2, TileHeight - 1);
 
+            // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
+            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
+                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+                TileObjectData.newTile.Width, // 整个宽度都需要支撑
+                0);
+
             // 允许玩家穿过建筑
             Main.tileSolid[Type] = false;
             Main.tileSolidTop[Type] = false;
