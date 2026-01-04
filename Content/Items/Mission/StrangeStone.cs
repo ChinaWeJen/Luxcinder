@@ -176,8 +176,10 @@ namespace Luxcinder.Content.Items.Mission
                     // 找到遗迹左上角
                     int sx = mouseTileX;
                     int sy = mouseTileY;
-                    while (sx > 0 && Main.tile[sx - 1, mouseTileY].HasTile && Main.tile[sx - 1, mouseTileY].TileType == ModContent.TileType<AshPortalRuins>()) sx--;
-                    while (sy > 0 && Main.tile[sx, sy - 1].HasTile && Main.tile[sx, sy - 1].TileType == ModContent.TileType<AshPortalRuins>()) sy--;
+                    while (sx > 0 && Main.tile[sx - 1, mouseTileY].HasTile && Main.tile[sx - 1, mouseTileY].TileType == ModContent.TileType<AshPortalRuins>())
+                        sx--;
+                    while (sy > 0 && Main.tile[sx, sy - 1].HasTile && Main.tile[sx, sy - 1].TileType == ModContent.TileType<AshPortalRuins>())
+                        sy--;
                     ruinsStartX = sx;
                     ruinsStartY = sy;
                 }
@@ -196,10 +198,10 @@ namespace Luxcinder.Content.Items.Mission
             const int requiredWood = 30;
             if (player.CountItem(ItemID.StoneBlock) >= requiredStone && player.CountItem(ItemID.Wood) >= requiredWood && player.HasItem(ModContent.ItemType<StrangeStone>()))
             {
-			}
+            }
 
-			// 更新 hover 状态与 alpha（淡入淡出）
-			if (overRuins && withinPlayerRange)
+            // 更新 hover 状态与 alpha（淡入淡出）
+            if (overRuins && withinPlayerRange)
             {
                 _hoverCounter++;
             }
@@ -316,7 +318,7 @@ namespace Luxcinder.Content.Items.Mission
             bool rightDown = Main.mouseRight && Main.hasFocus;
 
             // 在检测NPC生成之前，先检查世界中是否已有该 NPC（优先阻止）
-            if (NPC.AnyNPCs(ModContent.NPCType<StrangeStoneNPC>()))
+            if (NPC.AnyNPCs(ModContent.NPCType<GolemScorpion>()))
             {
                 _prevRightDown = rightDown;
                 return;
@@ -338,7 +340,7 @@ namespace Luxcinder.Content.Items.Mission
                     Vector2 ruinsCenter = new Vector2((ruinsStartX + RuinsWidth * 0.5f) * TileSizeLocal, (ruinsStartY + RuinsHeight * 0.5f) * TileSizeLocal);
                     Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
 
-                    int npcIndex = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("Luxcinder"), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<StrangeStoneNPC>());
+                    int npcIndex = NPC.NewNPC(new Terraria.DataStructures.EntitySource_Misc("Luxcinder"), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<GolemScorpion>());
                     if (Main.netMode == NetmodeID.Server && npcIndex < Main.maxNPCs)
                     {
                         NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
