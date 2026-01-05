@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Siay;
 
 namespace Luxcinder.Content.Items.Debug
 {
@@ -14,7 +15,7 @@ namespace Luxcinder.Content.Items.Debug
         public override string Texture => "Terraria/Images/Item_" + ItemID.CopperAxe;
 
         // 对话页码计数器
-        public int Counter { get; set; } = 0;
+        public int Counter { get; set; } = 1;
 
         public override void SetDefaults()
         {
@@ -33,19 +34,30 @@ namespace Luxcinder.Content.Items.Debug
         {
             if (player.whoAmI != Main.myPlayer) return null;
 
+            int totalPages = SiayDialogue.GetDebugTotalPages();
+
             if (player.altFunctionUse == 2)
             {
                 // 右键：增加计数
                 Counter++;
+                if (totalPages > 0 && Counter > totalPages)
+                    Counter = 1;
             }
             else
             {
-                // 左键：减少计数，最小为0
-                if (Counter > 0) Counter--;
+                // 左键：减少计数
+                Counter--;
+                if (Counter < 1)
+                    Counter = totalPages > 0 ? totalPages : 1;
             }
 
             // 提示玩家当前计数
-            Main.NewText($"[DialogueDebugger] Page: {Counter}", Color.Yellow);
+            Main.NewText(
+                totalPages > 0
+                    ? $"[DialogueDebugger] Page: {Counter}/{totalPages}"
+                    : $"[DialogueDebugger] Page: {Counter}",
+                Color.Yellow
+            );
             return true;
         }
 

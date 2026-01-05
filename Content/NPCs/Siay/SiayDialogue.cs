@@ -22,6 +22,14 @@ namespace Luxcinder.Content.NPCs.Siay
     {
         private const string NPCInternalName = Siay.NPCInternalName;
 
+        internal const int DebugItemsPerPage = 5;
+
+        public static int GetDebugTotalPages()
+        {
+            int totalPhases = Phases.Count;
+            return totalPhases <= 0 ? 0 : (totalPhases + DebugItemsPerPage - 1) / DebugItemsPerPage;
+        }
+
         // 建议将任务 ID 放在这里或单独的类，保持模块化
         public static class Missions
         {
@@ -173,17 +181,17 @@ namespace Luxcinder.Content.NPCs.Siay
         public static DialogueLine BuildDebugDialogue(Mod mod, int pageIndex)
         {
             // 计算分页
-            int itemsPerPage = 5;
             int totalPhases = Phases.Count;
-            int totalPages = (totalPhases + itemsPerPage - 1) / itemsPerPage;
+            int totalPages = GetDebugTotalPages();
 
             if (totalPages == 0)
                 return new DialogueLine(() => "No dialogues found.", AvatarPath).OnEnd(NPCChatAPI.Close);
 
             // 防止 pageIndex 越界
-            int currentPage = pageIndex % totalPages;
-            int startIndex = currentPage * itemsPerPage;
-            int count = Math.Min(itemsPerPage, totalPhases - startIndex);
+            int normalizedPageIndex = pageIndex < 1 ? 1 : pageIndex;
+            int currentPage = (normalizedPageIndex - 1) % totalPages;
+            int startIndex = currentPage * DebugItemsPerPage;
+            int count = Math.Min(DebugItemsPerPage, totalPhases - startIndex);
 
             // 构建选项
             var options = new List<Func<string>>();
