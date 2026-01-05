@@ -111,7 +111,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         public static SoundStyle ShootSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreShoot");
         public static SoundStyle BornSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreBorn");
         public static SoundStyle HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreHurt");
-        public static SoundStyle DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDied");
+        public static SoundStyle DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDie");
 
         public const int FrameCount = 4;
         public const int Width = 242;
