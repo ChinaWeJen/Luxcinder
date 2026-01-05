@@ -6,7 +6,7 @@ using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Tiles.Building;
 using Terraria.GameContent;
 
-namespace Luxcinder.Content.NPCs
+namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 {
     /// <summary>
     /// 石蝎子
