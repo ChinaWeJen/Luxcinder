@@ -78,6 +78,9 @@ namespace Luxcinder.Functions.NPCChat
         private LuxUIImage _npcBarImage; // 目前是月亮图
         private LuxUIImage _npcIconImage; // NPC 头像图
 
+        private Func<string> _avatarTexturePathFunc;
+        private string _lastAvatarTexturePath;
+
         private Asset<Texture2D> _texture_Moon;
         private Asset<Texture2D> _texture_Gem;
         private Asset<Texture2D> _texture_NextStep;
@@ -255,6 +258,12 @@ namespace Luxcinder.Functions.NPCChat
         {
             base.Update(gameTime);
 
+            // 动态头像：允许每帧更新（可用于“协程式”随时间变化的头像）
+            if (_avatarTexturePathFunc != null)
+            {
+                UpdateAvatarTexture(null);
+            }
+
             // 更新动画状态
             UpdateAnimation(gameTime);
 
@@ -360,14 +369,9 @@ namespace Luxcinder.Functions.NPCChat
 
             }
 
-            if (!string.IsNullOrEmpty(page.AvatarTexturePath))
-            {
-                _npcIconImage.SetImage(ModContent.Request<Texture2D>(page.AvatarTexturePath));
-            }
-            else
-            {
-                _npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
-            }
+            _avatarTexturePathFunc = page.AvatarTexturePathFunc;
+            _lastAvatarTexturePath = null;
+            UpdateAvatarTexture(page);
 
             // 将此处改为列表里的所有元素的字符串相等
             if (!(_options?.SequenceEqual(page.Options ?? new List<string>()) ?? (page.Options == null)))
@@ -425,6 +429,49 @@ namespace Luxcinder.Functions.NPCChat
             _typewriterCharCount = 0;
             _lastText = "";
             _updateCounter = 0;
+            _avatarTexturePathFunc = null;
+            _lastAvatarTexturePath = null;
+        }
+
+        private void UpdateAvatarTexture(NPCChatPage page)
+        {
+            string path = null;
+
+            if (_avatarTexturePathFunc != null)
+            {
+                try
+                {
+                    path = _avatarTexturePathFunc.Invoke();
+                }
+                catch
+                {
+                    path = null;
+                }
+            }
+
+            if (string.IsNullOrEmpty(path))
+            {
+                path = page?.AvatarTexturePath;
+            }
+
+            if (string.IsNullOrEmpty(path))
+            {
+                if (_lastAvatarTexturePath != "__default__")
+                {
+                    _npcIconImage.SetImage(TextureAssets.NpcHead[NPCHeadID.Guide]);
+                    _lastAvatarTexturePath = "__default__";
+                }
+
+                return;
+            }
+
+            if (path == _lastAvatarTexturePath)
+            {
+                return;
+            }
+
+            _npcIconImage.SetImage(ModContent.Request<Texture2D>(path));
+            _lastAvatarTexturePath = path;
         }
 
         /// <summary>

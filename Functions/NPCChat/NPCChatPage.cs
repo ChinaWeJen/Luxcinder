@@ -24,6 +24,11 @@ namespace Luxcinder.Functions.NPCChat
         public string AvatarTexturePath { get; set; }
 
         /// <summary>
+        /// 头像纹理路径（动态）
+        /// </summary>
+        public Func<string> AvatarTexturePathFunc { get; set; }
+
+        /// <summary>
         /// 是否立即显示，不使用打字机效果
         /// </summary>
         public bool ImmediateShow { get; set; }
@@ -46,7 +51,8 @@ namespace Luxcinder.Functions.NPCChat
         /// </summary>
         public static NPCChatPage FromDialogueLine(DialogueLine line)
         {
-            if (line == null) return null;
+            if (line == null)
+                return null;
 
             var options = new List<string>();
             foreach (var opt in line.Options)
@@ -54,11 +60,14 @@ namespace Luxcinder.Functions.NPCChat
                 options.Add(opt?.Invoke());
             }
 
-            return new NPCChatPage(
+            var page = new NPCChatPage(
                 line.Text?.Invoke() ?? "",
                 options,
                 line.AvatarPath
             );
+
+            page.AvatarTexturePathFunc = line.AvatarPathFunc;
+            return page;
         }
     }
 }

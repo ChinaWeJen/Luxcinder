@@ -19,9 +19,14 @@ namespace Luxcinder.Functions.NPCChat
         public Func<string> Text { get; private set; }
 
         /// <summary>
-        /// 头像路径
+        /// 头像路径（静态；优先级低于 AvatarPathFunc）
         /// </summary>
         public string AvatarPath { get; set; }
+
+        /// <summary>
+        /// 头像路径（动态；每帧/每次取值时可变化）
+        /// </summary>
+        public Func<string> AvatarPathFunc { get; private set; }
 
         /// <summary>
         /// 可选项列表（为空则显示"下一步"按钮）
@@ -77,16 +82,50 @@ namespace Luxcinder.Functions.NPCChat
             _chainTail = this;
         }
 
+        public DialogueLine(Func<string> text, Func<string> avatarPath)
+        {
+            Text = text;
+            AvatarPathFunc = avatarPath;
+            _chainTail = this;
+        }
+
         /// <summary>
         /// 链式添加下一句对话
         /// </summary>
         public DialogueLine Say(Func<string> text, string avatarPath = null)
         {
-            var next = new DialogueLine(text, avatarPath ?? AvatarPath);
+            var next = new DialogueLine(text, avatarPath ?? AvatarPath)
+            {
+                AvatarPathFunc = AvatarPathFunc
+            };
             _chainTail.NextLine = next;
             next._chainTail = next;
             _chainTail = next;
             return this; // 返回头节点，保持链式调用
+        }
+
+        /// <summary>
+        /// 链式添加下一句对话（动态头像）
+        /// </summary>
+        public DialogueLine Say(Func<string> text, Func<string> avatarPath)
+        {
+            var next = new DialogueLine(text, avatarPath)
+            {
+                AvatarPath = AvatarPath
+            };
+            _chainTail.NextLine = next;
+            next._chainTail = next;
+            _chainTail = next;
+            return this; // 返回头节点，保持链式调用
+        }
+
+        /// <summary>
+        /// 为当前链尾设置动态头像路径
+        /// </summary>
+        public DialogueLine WithAvatar(Func<string> avatarPath)
+        {
+            _chainTail.AvatarPathFunc = avatarPath;
+            return this;
         }
 
         /// <summary>
