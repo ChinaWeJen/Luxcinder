@@ -10,6 +10,7 @@ using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Content.NPCs;
 using Terraria.Localization;
 using Terraria.GameContent;
+using Luxcinder.Content.NPCs.Bosses.GolemScorpion;
 
 namespace Luxcinder.Content.Items.Mission
 {
