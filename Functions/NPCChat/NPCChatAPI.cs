@@ -58,6 +58,15 @@ namespace Luxcinder.Functions.NPCChat
             _current = firstLine;
             _isActive = true;
 
+            // 确保原版“处于对话中”的状态被正确设置。
+            // 否则 NPCChatSystem 会因为 Main.npcChatText 为空而立刻 Close()。
+            // 这里使用非空字符串占位即可触发原版对话态。
+            if (Main.myPlayer >= 0 && Main.LocalPlayer != null)
+            {
+                Main.npcChatText = " ";
+                Main.LocalPlayer.SetTalkNPC(npc?.whoAmI ?? -1);
+            }
+
             OnDialogueStart?.Invoke();
             _current?.OnShow?.Invoke();
             OnLineChanged?.Invoke(_current);
@@ -101,6 +110,13 @@ namespace Luxcinder.Functions.NPCChat
         {
             if (_current == null)
                 return;
+
+            // 选项可能是动态生成的，这里做一次边界保护，避免 UI 与 Options 计算结果不同步导致越界。
+            int optionCount = _current.Options?.Count ?? 0;
+            if (index < 0 || index >= optionCount)
+            {
+                return;
+            }
 
             // OnComplete() may modify _current
             var oldCurrent = _current;

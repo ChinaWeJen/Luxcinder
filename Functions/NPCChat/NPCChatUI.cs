@@ -553,23 +553,27 @@ namespace Luxcinder.Functions.NPCChat
             if (container == null)
                 return;
 
-            // 检查是否是文本元素
+            // 注意：这里不能用“当前颜色 * alpha”去累乘。
+            // Update() 每帧都会调用 ApplyAlphaToUI()，如果累乘会导致 alpha 指数衰减，
+            // 进而出现“文字几乎看不见/只有悬停改色后才短暂可见”的现象。
+
             if (container is LuxUIText textElement)
             {
-                textElement.TextColor = textElement.TextColor * alpha;
+                // 选项文字仅需要整体透明度控制；悬停变色仍然通过 OnMouseOver/Out 来做。
+                // 不要逐帧叠乘 alpha；直接用“目标颜色 * alpha”覆盖即可。
+                // 这里的基底色固定为白色（和 ResetOptionsUI 的默认一致），这样不会出现黑字。
+                textElement.TextColor = Color.White * alpha;
             }
-            // 检查是否是图片元素
             else if (container is LuxUIImage imageElement)
             {
+                // 图标通常也应为白色基底（与之前的 Color.White * alpha 行为一致）。
                 imageElement.Color = Color.White * alpha;
             }
-            // 检查是否是面板元素
             else if (container is LuxUIPanel panelElement)
             {
                 panelElement.Alpha = alpha;
             }
 
-            // 递归应用到子元素
             if (container.Children != null)
             {
                 foreach (var child in container.Children)

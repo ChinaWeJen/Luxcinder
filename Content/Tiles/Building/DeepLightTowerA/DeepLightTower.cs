@@ -5,6 +5,8 @@ using Terraria.ObjectData;
 using Terraria.ID;
 using Terraria.Audio;
 using Luxcinder;
+using Terraria.DataStructures;
+using Terraria.Enums;
 
 namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
 {
@@ -58,8 +60,8 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
-            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
-                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+            TileObjectData.newTile.AnchorBottom = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidWithTop,
                 TileObjectData.newTile.Width, // 整个宽度都需要支撑
                 0);
 
@@ -195,7 +197,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
 
             // ========== 第七步：播放音效 ==========
             // 在玩家位置播放建造音效
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build") , player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
 
             // ========== 第八步：多人游戏同步 ==========
             // 如果不是单人游戏，需要通知其他玩家这个塔已经升级了
@@ -338,8 +340,8 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
-            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
-                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+            TileObjectData.newTile.AnchorBottom = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidWithTop,
                 TileObjectData.newTile.Width, // 整个宽度都需要支撑
                 0);
 
@@ -457,7 +459,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                 WorldGen.PlaceTile(placeX, placeY, newTowerType, true, true);
             }
 
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build") , player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
 
             // 同步网络
             if (Main.netMode != NetmodeID.SinglePlayer)
@@ -598,8 +600,8 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
-            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
-                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+            TileObjectData.newTile.AnchorBottom = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidWithTop,
                 TileObjectData.newTile.Width, // 整个宽度都需要支撑
                 0);
 
@@ -871,8 +873,8 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(18, 22);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
-            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
-                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+            TileObjectData.newTile.AnchorBottom = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidWithTop,
                 TileObjectData.newTile.Width, // 整个宽度都需要支撑
                 0);
 

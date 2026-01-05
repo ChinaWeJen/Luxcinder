@@ -81,6 +81,7 @@ Mods: {
 			NightmarePhantom.DisplayName: 梦魇
 			NightmareSpit.DisplayName: 梦魇唾液
 			// StrangeStoneNPC.DisplayName: Strange Stone N P C
+			// GolemScorpion.DisplayName: Golem Scorpion
 		}
 
 		Spy.DisplayName: 间谍

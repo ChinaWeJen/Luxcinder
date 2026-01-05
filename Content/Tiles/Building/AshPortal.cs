@@ -5,6 +5,11 @@ using Terraria.Graphics.Shaders;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
+using Terraria.ID;
+using Terraria.DataStructures;
+using Terraria.Enums;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace Luxcinder.Content.Tiles.Building
 {
@@ -49,11 +54,11 @@ namespace Luxcinder.Content.Tiles.Building
             TileObjectData.newTile.CoordinatePadding = 2; // 瓦片间留2像素间距
 
             // 设置建筑的原点（锚点）为(11,11)，即建筑中心位置
-            TileObjectData.newTile.Origin = new Terraria.DataStructures.Point16(11, 11);
+            TileObjectData.newTile.Origin = new Point16(11, 11);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
-            TileObjectData.newTile.AnchorBottom = new Terraria.Enums.AnchorData(
-                Terraria.Enums.AnchorType.SolidTile | Terraria.Enums.AnchorType.SolidWithTop,
+            TileObjectData.newTile.AnchorBottom = new AnchorData(
+                AnchorType.SolidTile | AnchorType.SolidWithTop,
                 TileObjectData.newTile.Width, // 整个宽度都需要支撑
                 0);
 
