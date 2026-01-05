@@ -159,8 +159,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             NPC.netAlways = true;
             NPC.aiStyle = -1;
             NPC.alpha = 255;
-            NPC.damage = 70;
-            NPC.lifeMax = 15000;
+            NPC.damage = 28;
+            NPC.lifeMax = 11000;
 
             NPC.HitSound = HitSound;
             NPC.DeathSound = DeathSound;
