@@ -32,15 +32,23 @@ Mods: {
 			// NightmareSpit.DisplayName: Nightmare Spit
 		}
 
-		MissionSystem: {
-			ReturnText: 把任务交回给NPC以完成任务
-			Conditions.Biome: 前往 {0}
-			Biomes.Shimmer: 微光
-		}
+                MissionSystem: {
+                        ReturnText: 把任务交回给NPC以完成任务
+                        Conditions.Biome: 前往 {0}
+                        Biomes.Shimmer: 微光
+                }
 
-		NPCs: {
-			DisplayName: Siay
-			EndDemon.DisplayName: 终末恶魔
+                GameTips: {
+                        WorldGen01: 不知道先做什么？先去找城镇 NPC「希娅 Siay」。
+                        WorldGen02: 希娅的第一份委托需要三本书：百科全书、科技与创新、生存指南。
+                        WorldGen03: 放置「深光之塔」后，圣光之塔的升级之路才会真正开始。
+                        WorldGen04: 追逐那道“闪光”之前，先准备好基础装备与药水。
+                        WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
+                }
+
+                NPCs: {
+                        DisplayName: Siay
+                        EndDemon.DisplayName: 终末恶魔
 			FleshSacrificedFang.DisplayName: 血肉献祭之牙
 			FrostBitingGiantWormBody.DisplayName: 霜噬巨虫身体
 			FrostBitingGiantWormHead.DisplayName: 霜噬巨虫头部
