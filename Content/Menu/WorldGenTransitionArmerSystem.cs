@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using MonoMod.RuntimeDetour;
 using Terraria;
 using Terraria.GameContent.UI.States;
 using Terraria.ModLoader;
@@ -10,11 +11,11 @@ namespace Luxcinder.Content.Menu
     // - 只有从 UIWorldCreation 离开并随后进入 WorldGen.gen 的流程才会被 Armed。
     public class WorldGenTransitionArmerSystem : ModSystem
     {
-        private static bool _installed;
+        private static Hook _updateMenuHook;
 
         public override void OnModLoad()
         {
-            if (Main.dedServ || _installed)
+            if (Main.dedServ || _updateMenuHook != null)
                 return;
 
             try
@@ -28,8 +29,7 @@ namespace Luxcinder.Content.Menu
                     return;
                 }
 
-                MonoModHooks.Add(updateMenu, (Action<Action>)Hook_UpdateMenu);
-                _installed = true;
+                _updateMenuHook = new Hook(updateMenu, (Action<Action>)Hook_UpdateMenu);
             }
             catch (Exception ex)
             {
@@ -37,9 +37,15 @@ namespace Luxcinder.Content.Menu
             }
         }
 
+        public override void OnModUnload()
+        {
+            try { _updateMenuHook?.Dispose(); } catch { }
+            _updateMenuHook = null;
+        }
+
         private static void Hook_UpdateMenu(Action orig)
         {
-            Type prevState = Main.MenuUI?.CurrentState?.GetType();        
+            Type prevState = Main.MenuUI?.CurrentState?.GetType();
             bool prevWorldGen = WorldGen.gen;
 
             orig();

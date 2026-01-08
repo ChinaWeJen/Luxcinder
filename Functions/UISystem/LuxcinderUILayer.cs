@@ -28,7 +28,8 @@ public abstract class LuxcinderUILayer : ILoadable
 
     public void Unload()
     {
-        // Unregister UI elements or clean up resources here
+        LuxUISystem.UnregisterUI(this);
+        Mod = null;
     }
 
     /// <summary>

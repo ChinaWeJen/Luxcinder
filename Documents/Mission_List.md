@@ -47,7 +47,7 @@
 *   **接受时获得**:
     *   [Ice Dagger (冰匕首)](../Content/Items/Mission/IceDagger.cs)
 *   **完成条件**:
-    1.  **世界标记**: `downedNightmareCorruption` (击败梦魇核心 BOSS)
+    1.  **世界标记**: `downedNightmareCore` (击败梦魇核心 BOSS)
 *   **奖励**:
     *   推进 Siay 对话至 Phase 4。
 

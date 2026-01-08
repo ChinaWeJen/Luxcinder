@@ -48,6 +48,11 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
+            if (_installedIlDrawMenuHook)
+            {
+                try { IL_Main.DrawMenu -= IL_DrawMenu; } catch { }
+            }
+
             _wallpaperAsset = null;
             _lastWorldGen = false;
             _exitActive = false;
@@ -327,4 +332,3 @@ namespace Luxcinder.Content.Menu
         }
     }
 }
-

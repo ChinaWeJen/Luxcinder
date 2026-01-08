@@ -114,28 +114,11 @@ public class DeadStoneHeldProj : ModProjectile
 		Vector2 tomouse = (Main.MouseWorld - Owner.Center).SafeNormalize(Vector2.Zero);
 		Vector2 projcen = Owner.Center + new Vector2(-3, -3) + tomouse * 30f;
 
-		Lighting.AddLight(projcen, 1.95f, 0.97f, 2.1f);
-		//太难看了,先不要了
-		if (1 == 0)
-		{
-			for (int j = 0; j < 50; j++)
-			{
-				int num = Dust.NewDust(projcen - tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(-MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600), 0, 0, DustID.PurpleTorch, 0f, 0f, 10, Color.White, 1f);
-				Main.dust[num].velocity *= 0;
-				Main.dust[num].noGravity = true;
-			}
+                Lighting.AddLight(projcen, 1.95f, 0.97f, 2.1f);
 
-			for (int j = 0; j < 50; j++)
-			{
-				int num = Dust.NewDust(projcen + tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600), 0, 0, DustID.CrimsonTorch, 0f, 0f, 10, Color.Red, 1f);
-				Main.dust[num].velocity *= 0;
-				Main.dust[num].noGravity = true;
-			}
-		}
-
-		//泰拉瑞亚以正右为0,顺时针为正,正左同时为正负π
-		for (int i = 0; i < Main.maxNPCs; i++)
-		{
+                //泰拉瑞亚以正右为0,顺时针为正,正左同时为正负π
+                for (int i = 0; i < Main.maxNPCs; i++)
+                {
 			NPC tar = Main.npc[i];
 			Vector2 totar = (Main.npc[i].Center - Owner.Center).SafeNormalize(Vector2.Zero);
 			if (Vector2.Distance(Main.npc[i].Center, Owner.Center) < 800

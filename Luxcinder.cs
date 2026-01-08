@@ -7,6 +7,8 @@ global using Terraria;
 global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+using Luxcinder.Common;
 using Luxcinder.Content.Menu;
 using ReLogic.Content;
 
@@ -47,6 +49,8 @@ namespace Luxcinder
                 // tModLoader会自动处理大部分资源释放
                 // 这里主要确保自定义资源的清理
 
+                BrightnessShader = null;
+
                 // 示例：清理静态字段或单例
                 // if (MyStaticResource != null)
                 // {
@@ -60,6 +64,99 @@ namespace Luxcinder
             {
                 Logger.Error($"Error during mod unloading: {ex}");
                 throw; // 重新抛出以确保tModLoader知道卸载失败
+            }
+        }
+
+        public override object Call(params object[] args)
+        {
+            try
+            {
+                if (args is not { Length: > 0 } || args[0] is not string op)
+                {
+                    return new TagCompound
+                    {
+                        ["ok"] = false,
+                        ["error"] = "missing_op",
+                    };
+                }
+
+                switch (op)
+                {
+                    case "Tuning.ApiVersion":
+                        return LuxTuning.ApiVersion;
+                    case "Tuning.Path":
+                        return LuxTuning.FilePath;
+                    case "Tuning.List":
+                        return LuxTuning.List(args.Length >= 2 ? args[1] as string : null);
+                    case "Tuning.Get":
+                    {
+                        if (args.Length < 2 || args[1] is not string key)
+                            return new TagCompound { ["ok"] = false, ["error"] = "missing_key" };
+                        LuxTuning.TryGet(key, out TagCompound info);
+                        return info;
+                    }
+                    case "Tuning.Set":
+                    {
+                        if (args.Length < 3 || args[1] is not string key)
+                            return new TagCompound { ["ok"] = false, ["error"] = "missing_key_or_value" };
+                        object value = args[2];
+                        bool ok = LuxTuning.TrySet(key, value, out string error);
+                        return new TagCompound
+                        {
+                            ["ok"] = ok,
+                            ["key"] = key,
+                            ["error"] = error ?? string.Empty,
+                        };
+                    }
+                    case "Tuning.Reset":
+                    {
+                        if (args.Length < 2 || args[1] is not string key)
+                            return new TagCompound { ["ok"] = false, ["error"] = "missing_key" };
+                        bool ok = LuxTuning.TryReset(key, out string error);
+                        return new TagCompound
+                        {
+                            ["ok"] = ok,
+                            ["key"] = key,
+                            ["error"] = error ?? string.Empty,
+                        };
+                    }
+                    case "Tuning.Reload":
+                    {
+                        bool ok = LuxTuning.ReloadFromDisk(out string error);
+                        return new TagCompound
+                        {
+                            ["ok"] = ok,
+                            ["path"] = LuxTuning.FilePath,
+                            ["error"] = error ?? string.Empty,
+                        };
+                    }
+                    case "Tuning.Save":
+                    {
+                        bool ok = LuxTuning.SaveOverridesToDisk(out string error);
+                        return new TagCompound
+                        {
+                            ["ok"] = ok,
+                            ["path"] = LuxTuning.FilePath,
+                            ["error"] = error ?? string.Empty,
+                        };
+                    }
+                    default:
+                        return new TagCompound
+                        {
+                            ["ok"] = false,
+                            ["error"] = "unknown_op",
+                            ["op"] = op,
+                        };
+                }
+            }
+            catch (Exception ex)
+            {
+                return new TagCompound
+                {
+                    ["ok"] = false,
+                    ["error"] = ex.GetType().Name,
+                    ["message"] = ex.Message,
+                };
             }
         }
 

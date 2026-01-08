@@ -8,8 +8,6 @@ using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat;
 using Luxcinder.Functions.UISystem;
-using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.Options;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -111,6 +109,7 @@ namespace Luxcinder.Content.NPCs.Siay
         public class SiayMissionSystem : ModSystem
         {
             public override void OnModLoad() => RegisterMissions(Mod);
+            public override void OnModUnload() => _phases = null;
         }
 
         public static void RegisterMissions(Mod mod)

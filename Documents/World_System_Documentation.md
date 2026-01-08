@@ -24,7 +24,7 @@
 *   `downedFleshSacrificedFang`: 血肉祭牙 (Flesh Sacrificed Fang)
 *   `downedGoddessDimLight`: 黯光女神 (Goddess Dim Light)
 *   `downedLightEclipseEye`: 光蚀之眼 (Light Eclipse Eye)
-*   `downedNightmareCorruption`: 梦魇腐化 (Nightmare Corruption)
+*   `downedNightmareCore`: 梦魇核心 (Nightmare Core)
 *   `downedSolarChariot`: 太阳战车 (Solar Chariot)
 
 这些变量是静态的，因此可以在模组的任何地方直接访问。

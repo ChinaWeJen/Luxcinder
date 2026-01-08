@@ -21,6 +21,13 @@ namespace Luxcinder.Functions.NPCChat
             On_Main.GUIChatDraw += On_Main_GUIChatDraw;
         }
 
+        public override void Unload()
+        {
+            try { On_Main.GUIChatDraw -= On_Main_GUIChatDraw; } catch { }
+            _chatUI = null;
+            _wasActive = false;
+        }
+
         public override void PostSetupContent()
         {
             _chatUI = new NPCDialogLayer();
@@ -28,6 +35,9 @@ namespace Luxcinder.Functions.NPCChat
 
         public override void PostUpdateNPCs()
         {
+            if (_chatUI == null)
+                return;
+
             // 检测对话状态变化
             bool isInGameChat = (Main.npcChatText != "" || Main.LocalPlayer.sign != -1) && !Main.editChest;
 
@@ -95,6 +105,12 @@ namespace Luxcinder.Functions.NPCChat
 
         private void On_Main_GUIChatDraw(On_Main.orig_GUIChatDraw orig, Main self)
         {
+            if (_chatUI == null)
+            {
+                orig(self);
+                return;
+            }
+
             // 如果使用自定义对话系统，替换原版 UI
             if (NPCChatAPI.IsActive && NPCChatAPI.TargetNPC != null)
             {

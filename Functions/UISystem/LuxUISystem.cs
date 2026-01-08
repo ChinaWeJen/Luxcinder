@@ -1,28 +1,44 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Luxcinder.Functions.UISystem.Utils;
 using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.ModLoader;
 using Terraria.UI;
 
 namespace Luxcinder.Functions.UISystem;
 internal class LuxUISystem : ModSystem
 {
-    private static Dictionary<string, LuxcinderUILayer> LoadedUIs = new Dictionary<string, LuxcinderUILayer>();
+    private static Dictionary<string, LuxcinderUILayer> LoadedUIs = new();
 
     public static void RegisterUI(LuxcinderUILayer ui)
     {
-        if (!LoadedUIs.ContainsKey(ui.GetType().Name))
+        if (ui == null)
+            throw new ArgumentNullException(nameof(ui));
+
+        string key = ui.GetType().Name;
+        if (LoadedUIs.TryGetValue(key, out var existing) && !ReferenceEquals(existing, ui))
         {
-            LoadedUIs.Add(ui.GetType().Name, ui);
+            try
+            {
+                ModContent.GetInstance<Luxcinder>().Logger.Warn(
+                    $"[UISystem] UI {key} 已注册，正在覆盖（可能是热重载/静态泄漏导致的重复注册）。");
+            }
+            catch
+            {
+            }
         }
-		else
-		{
-			throw new Exception($"UI {ui.GetType().Name} is already registered in UISystem.");
-		}
+
+        LoadedUIs[key] = ui;
+    }
+
+    internal static void UnregisterUI(LuxcinderUILayer ui)
+    {
+        if (ui == null)
+            return;
+
+        string key = ui.GetType().Name;
+        LoadedUIs.Remove(key);
     }
 
 	public static void Toggle<T>() where T : LuxcinderUILayer
@@ -82,37 +98,43 @@ internal class LuxUISystem : ModSystem
 		}
 	}
 
-	public override void Load()
-	{
-		UIAssetLocator.Load();
-	}
+        public override void Load()
+        {
+                UIAssetLocator.Load();
+        }
+
+        public override void Unload()
+        {
+                LoadedUIs.Clear();
+        }
 
     public override void OnModLoad()
     {
-		foreach (var ui in LoadedUIs)
-		{
-			ui.Value.Initialize();
-		}
+                foreach (var ui in LoadedUIs.Values)
+                {
+                        ui.Initialize();
+                }
     }
 
     public override void UpdateUI(GameTime gameTime)
     {
     }
 
-    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers) 
     {
         // 在Inventory界面层上添加任务按钮
         int inventoryLayerIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Inventory"));
 
         if (inventoryLayerIndex != -1)
         {
+            int insertIndex = Math.Max(0, inventoryLayerIndex - 1);
             foreach (var ui in LoadedUIs.Values)
             {
                 string name = ui.InterfaceLayerName;
-                layers.Insert(inventoryLayerIndex - 1, new LegacyGameInterfaceLayer(name, delegate ()
+                layers.Insert(insertIndex, new LegacyGameInterfaceLayer(name, delegate ()
                 {
-					ui.Update(Main.gameTimeCache);
-					ui.Draw(Main.spriteBatch);
+                                        ui.Update(Main.gameTimeCache);
+                                        ui.Draw(Main.spriteBatch);
                     return true;
                 }, InterfaceScaleType.UI));
             }

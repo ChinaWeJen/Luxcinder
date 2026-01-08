@@ -33,19 +33,30 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         // 水平追击
         // 速度单位：px/tick。用户口径用 mph，这里按“1 tile≈1 英尺（16px）”换算：
-        // 1 mph = 1.4666667 ft/s = 16px*1.4666667/60 px/tick ≈ 0.3911 px/tick
+        // 1 mph = 1.4666667 ft/s = 16px*1.4666667/60 px/tick ≈ 0.3911 px/tick  
         private const float MphToPxPerTick = (16f * 1.4666667f) / 60f;
-        private const float MoveMaxSpeed = 22f * MphToPxPerTick;
-        private const float MoveAcceleration = 0.10f;
-        private const float MoveDeceleration = 1.0f;
-        private const float MoveMaxSpeedFar = 50f * MphToPxPerTick;
-        private const float MoveDistanceToSpeedFactor = 0.0075f; // px -> speed
-        private const float MoveAccelerationFarBonus = 0.15f;
-        private const float MoveDecelerationFarBonus = 2.0f;
+        private const string TuneKey = "NPC/FleshSacrificedFang/";
+        private static readonly TunableFloat Tune_MoveMaxSpeedMph = LuxTuning.Float(TuneKey + "MoveMaxSpeedMph", 22f, min: 0f, max: 250f, note: "水平追击最大速度（mph）");
+        private static readonly TunableFloat Tune_MoveMaxSpeedFarMph = LuxTuning.Float(TuneKey + "MoveMaxSpeedFarMph", 50f, min: 0f, max: 400f, note: "远距离水平追击最大速度（mph）");
+        private static readonly TunableFloat Tune_MoveAcceleration = LuxTuning.Float(TuneKey + "MoveAcceleration", 0.10f, min: 0f, max: 5f);
+        private static readonly TunableFloat Tune_MoveDeceleration = LuxTuning.Float(TuneKey + "MoveDeceleration", 1.0f, min: 0f, max: 20f);
+        private static readonly TunableFloat Tune_MoveDistanceToSpeedFactor = LuxTuning.Float(TuneKey + "MoveDistanceToSpeedFactor", 0.0075f, min: 0f, max: 0.2f, note: "px -> speed");
+        private static readonly TunableFloat Tune_MoveAccelerationFarBonus = LuxTuning.Float(TuneKey + "MoveAccelerationFarBonus", 0.15f, min: 0f, max: 10f);
+        private static readonly TunableFloat Tune_MoveDecelerationFarBonus = LuxTuning.Float(TuneKey + "MoveDecelerationFarBonus", 2.0f, min: 0f, max: 50f);
+
+        private static float MoveMaxSpeed => Tune_MoveMaxSpeedMph.Value * MphToPxPerTick;
+        private static float MoveMaxSpeedFar => Tune_MoveMaxSpeedFarMph.Value * MphToPxPerTick;
+        private static float MoveAcceleration => Tune_MoveAcceleration.Value;
+        private static float MoveDeceleration => Tune_MoveDeceleration.Value;
+        private static float MoveDistanceToSpeedFactor => Tune_MoveDistanceToSpeedFactor.Value;
+        private static float MoveAccelerationFarBonus => Tune_MoveAccelerationFarBonus.Value;
+        private static float MoveDecelerationFarBonus => Tune_MoveDecelerationFarBonus.Value;
 
         // 身体高度跟随（弹簧）
-        private const float HeightFollowStrength = 0.20f;
-        private const float HeightMaxSpeed = 12f;
+        private static readonly TunableFloat Tune_HeightFollowStrength = LuxTuning.Float(TuneKey + "HeightFollowStrength", 0.20f, min: 0f, max: 5f);
+        private static readonly TunableFloat Tune_HeightMaxSpeed = LuxTuning.Float(TuneKey + "HeightMaxSpeed", 12f, min: 0f, max: 80f);
+        private static float HeightFollowStrength => Tune_HeightFollowStrength.Value;
+        private static float HeightMaxSpeed => Tune_HeightMaxSpeed.Value;
 
         // 腿
         private const int LegsPerSide = 3;
@@ -61,65 +72,116 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private const float MaxKneeAngleDegrees = 150f;
 
         // 步态
-        private const float StepTriggerDistanceBase = 48f;
-        private const float StepEmergencyDistanceBase = 110f;
-        private const float StepSpeed = 0.075f;
-        private const float StepLift = 22f;
-        private const float StepLead = 18f;
-        private const float StepPredictFrames = 14f;
+        private static readonly TunableFloat Tune_StepTriggerDistanceBase = LuxTuning.Float(TuneKey + "StepTriggerDistanceBase", 48f, min: 0f, max: 400f);
+        private static readonly TunableFloat Tune_StepEmergencyDistanceBase = LuxTuning.Float(TuneKey + "StepEmergencyDistanceBase", 110f, min: 0f, max: 800f);
+        private static readonly TunableFloat Tune_StepSpeed = LuxTuning.Float(TuneKey + "StepSpeed", 0.075f, min: 0.001f, max: 1.0f);
+        private static readonly TunableFloat Tune_StepLift = LuxTuning.Float(TuneKey + "StepLift", 22f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_StepLead = LuxTuning.Float(TuneKey + "StepLead", 18f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_StepPredictFrames = LuxTuning.Float(TuneKey + "StepPredictFrames", 14f, min: 0f, max: 120f);
+
+        private static float StepTriggerDistanceBase => Tune_StepTriggerDistanceBase.Value;
+        private static float StepEmergencyDistanceBase => Tune_StepEmergencyDistanceBase.Value;
+        private static float StepSpeed => Tune_StepSpeed.Value;
+        private static float StepLift => Tune_StepLift.Value;
+        private static float StepLead => Tune_StepLead.Value;
+        private static float StepPredictFrames => Tune_StepPredictFrames.Value;
 
         // 战斗
-        private const float HandRadiusTiles = 25f;
-        private const float HandRadiusPx = HandRadiusTiles * 16f;
-        private const float SlashAngleDegrees = 210f;
-        private const int ChaseJumpTicks = 60 * 3; // 追击满 3 秒触发跳跃       
-        private const int SlashWindupTicks = 90;
-        private const int SlashActiveTicks = 26;
-        private const int SlashRecoverTicks = 10;
-        private const int SlashPauseTicks = 120;
-        private const int AttackEnterDelayTicks = 10;
-        private const int AttackExitDelayTicks = 24;
-        private const float AttackMoveMaxSpeed = 2.6f;
+        private static readonly TunableFloat Tune_HandRadiusTiles = LuxTuning.Float(TuneKey + "HandRadiusTiles", 25f, min: 0f, max: 250f);
+        private static readonly TunableFloat Tune_SlashAngleDegrees = LuxTuning.Float(TuneKey + "SlashAngleDegrees", 210f, min: 0f, max: 360f);
+        private static readonly TunableInt Tune_ChaseJumpTicks = LuxTuning.Int(TuneKey + "ChaseJumpTicks", 60 * 3, min: 0, max: 60 * 60);
+        private static readonly TunableInt Tune_SlashWindupTicks = LuxTuning.Int(TuneKey + "SlashWindupTicks", 90, min: 1, max: 60 * 10);
+        private static readonly TunableInt Tune_SlashActiveTicks = LuxTuning.Int(TuneKey + "SlashActiveTicks", 26, min: 1, max: 60 * 10);
+        private static readonly TunableInt Tune_SlashRecoverTicks = LuxTuning.Int(TuneKey + "SlashRecoverTicks", 10, min: 0, max: 60 * 10);
+        private static readonly TunableInt Tune_SlashPauseTicks = LuxTuning.Int(TuneKey + "SlashPauseTicks", 120, min: 0, max: 60 * 30);
+        private static readonly TunableInt Tune_AttackEnterDelayTicks = LuxTuning.Int(TuneKey + "AttackEnterDelayTicks", 10, min: 0, max: 60 * 10);
+        private static readonly TunableInt Tune_AttackExitDelayTicks = LuxTuning.Int(TuneKey + "AttackExitDelayTicks", 24, min: 0, max: 60 * 10);
+        private static readonly TunableFloat Tune_AttackMoveMaxSpeed = LuxTuning.Float(TuneKey + "AttackMoveMaxSpeed", 2.6f, min: 0f, max: 50f);
+
+        private static float HandRadiusTiles => Tune_HandRadiusTiles.Value;
+        private static float HandRadiusPx => HandRadiusTiles * 16f;
+        private static float SlashAngleDegrees => Tune_SlashAngleDegrees.Value;
+        private static int ChaseJumpTicks => Tune_ChaseJumpTicks.Value;
+        private static int SlashWindupTicks => Tune_SlashWindupTicks.Value;
+        private static int SlashActiveTicks => Tune_SlashActiveTicks.Value;
+        private static int SlashRecoverTicks => Tune_SlashRecoverTicks.Value;
+        private static int SlashPauseTicks => Tune_SlashPauseTicks.Value;
+        private static int AttackEnterDelayTicks => Tune_AttackEnterDelayTicks.Value;
+        private static int AttackExitDelayTicks => Tune_AttackExitDelayTicks.Value;
+        private static float AttackMoveMaxSpeed => Tune_AttackMoveMaxSpeed.Value;
 
         // 跳跃（抛体单位：px/tick）
-        private const float HopGravity = 0.60f;
-        private const float HopMaxVy = 34f;
-        private const float HopMaxVx = 30f; // 仅用于安全限幅
-        private const float HopAirSteerAccel = 2.10f;
-        private const float PounceBaseHeightPx = 150f; // 空旷：低平扑击
-        private const float PounceMaxHeightPx = 220f;
-        private const float PounceMaxVx = 20f;
-        private const float HighHopBaseHeightPx = 380f; // 有遮挡/高低差：高跳
-        private const float HighHopMaxHeightPx = 720f;
-        private const float HighHopMaxVx = 17f;
+        private static readonly TunableFloat Tune_HopGravity = LuxTuning.Float(TuneKey + "HopGravity", 0.60f, min: 0.01f, max: 10f);
+        private static readonly TunableFloat Tune_HopMaxVy = LuxTuning.Float(TuneKey + "HopMaxVy", 34f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_HopMaxVx = LuxTuning.Float(TuneKey + "HopMaxVx", 30f, min: 0f, max: 200f, note: "仅用于安全限幅");
+        private static readonly TunableFloat Tune_HopAirSteerAccel = LuxTuning.Float(TuneKey + "HopAirSteerAccel", 2.10f, min: 0f, max: 50f);
+        private static readonly TunableFloat Tune_PounceBaseHeightPx = LuxTuning.Float(TuneKey + "PounceBaseHeightPx", 150f, min: 0f, max: 2000f, note: "空旷：低平扑击");
+        private static readonly TunableFloat Tune_PounceMaxHeightPx = LuxTuning.Float(TuneKey + "PounceMaxHeightPx", 220f, min: 0f, max: 3000f);
+        private static readonly TunableFloat Tune_PounceMaxVx = LuxTuning.Float(TuneKey + "PounceMaxVx", 20f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_HighHopBaseHeightPx = LuxTuning.Float(TuneKey + "HighHopBaseHeightPx", 380f, min: 0f, max: 4000f, note: "有遮挡/高低差：高跳");
+        private static readonly TunableFloat Tune_HighHopMaxHeightPx = LuxTuning.Float(TuneKey + "HighHopMaxHeightPx", 720f, min: 0f, max: 6000f);
+        private static readonly TunableFloat Tune_HighHopMaxVx = LuxTuning.Float(TuneKey + "HighHopMaxVx", 17f, min: 0f, max: 200f);
+
+        private static float HopGravity => Tune_HopGravity.Value;
+        private static float HopMaxVy => Tune_HopMaxVy.Value;
+        private static float HopMaxVx => Tune_HopMaxVx.Value;
+        private static float HopAirSteerAccel => Tune_HopAirSteerAccel.Value;
+        private static float PounceBaseHeightPx => Tune_PounceBaseHeightPx.Value;
+        private static float PounceMaxHeightPx => Tune_PounceMaxHeightPx.Value;
+        private static float PounceMaxVx => Tune_PounceMaxVx.Value;
+        private static float HighHopBaseHeightPx => Tune_HighHopBaseHeightPx.Value;
+        private static float HighHopMaxHeightPx => Tune_HighHopMaxHeightPx.Value;
+        private static float HighHopMaxVx => Tune_HighHopMaxVx.Value;
 
         // 追击喷射（去心邻域，以 Boss 为中心）
-        private const float ShootFanDegrees = 90f;
-        private const float ShootNotchDegrees = 30f;
-        private const float ShootMinRadiusPx = 144f;
-        private const float ShootMaxRadiusPx = 960f;
+        private static readonly TunableFloat Tune_ShootFanDegrees = LuxTuning.Float(TuneKey + "ShootFanDegrees", 90f, min: 0f, max: 360f);
+        private static readonly TunableFloat Tune_ShootNotchDegrees = LuxTuning.Float(TuneKey + "ShootNotchDegrees", 30f, min: 0f, max: 360f);
+        private static readonly TunableFloat Tune_ShootMinRadiusPx = LuxTuning.Float(TuneKey + "ShootMinRadiusPx", 144f, min: 0f, max: 4000f);
+        private static readonly TunableFloat Tune_ShootMaxRadiusPx = LuxTuning.Float(TuneKey + "ShootMaxRadiusPx", 960f, min: 0f, max: 8000f);
+
+        private static float ShootFanDegrees => Tune_ShootFanDegrees.Value;
+        private static float ShootNotchDegrees => Tune_ShootNotchDegrees.Value;
+        private static float ShootMinRadiusPx => Tune_ShootMinRadiusPx.Value;
+        private static float ShootMaxRadiusPx => Tune_ShootMaxRadiusPx.Value;
 
         // 喷射弹道解算模式：
         // - true：只约束“落点区间”（去心邻域），用飞行时间反推初速度（更稳定，避免无解兜底导致落点漂移）
         // - false：约束“发射角扇形”，再反推速度（更接近“上方扇形喷射”的设想）
-        private static bool SpraySolveByLandingRange = false;
+        private static readonly TunableBool Tune_SpraySolveByLandingRange = LuxTuning.Bool(TuneKey + "SpraySolveByLandingRange", false);
+        private static bool SpraySolveByLandingRange => Tune_SpraySolveByLandingRange.Value;
 
         // SpraySolveByLandingRange 下使用：飞行时间窗口（tick）
-        private const float SprayFlightTimeMinTicks = 26f;
-        private const float SprayFlightTimeMaxTicks = 62f;
-        private const int SprayShotsPerBurst = 12;
-        private const int SprayBurstCooldownTicks = 4;
-        private const float SprayGroundCastUpOffsetPx = 32f;
-        private const float SprayGroundCastExtraDistPx = 520f;
-        private const float SpraySpawnYOffsetBodyFactor = 0.45f;
-        private const float SprayMinDxPx = 10f;
-        private const float SprayAngleMinDegrees = 10f;
-        private const float SprayAngleMaxDegrees = 80f;
-        private const float SprayDefaultSpeed = 14f;
-        private const float SprayMinSpeed = 9f;
-        private const float SprayMaxSpeed = 22f;
-        private const int SprayDamageDivisor = 3;
-        private const float SprayKnockback = 2f;
+        private static readonly TunableFloat Tune_SprayFlightTimeMinTicks = LuxTuning.Float(TuneKey + "SprayFlightTimeMinTicks", 26f, min: 1f, max: 600f);
+        private static readonly TunableFloat Tune_SprayFlightTimeMaxTicks = LuxTuning.Float(TuneKey + "SprayFlightTimeMaxTicks", 62f, min: 1f, max: 600f);
+        private static readonly TunableInt Tune_SprayShotsPerBurst = LuxTuning.Int(TuneKey + "SprayShotsPerBurst", 12, min: 0, max: 200);
+        private static readonly TunableInt Tune_SprayBurstCooldownTicks = LuxTuning.Int(TuneKey + "SprayBurstCooldownTicks", 4, min: 0, max: 60);
+        private static readonly TunableFloat Tune_SprayGroundCastUpOffsetPx = LuxTuning.Float(TuneKey + "SprayGroundCastUpOffsetPx", 32f, min: 0f, max: 2000f);
+        private static readonly TunableFloat Tune_SprayGroundCastExtraDistPx = LuxTuning.Float(TuneKey + "SprayGroundCastExtraDistPx", 520f, min: 0f, max: 10000f);
+        private static readonly TunableFloat Tune_SpraySpawnYOffsetBodyFactor = LuxTuning.Float(TuneKey + "SpraySpawnYOffsetBodyFactor", 0.45f, min: -2f, max: 2f);
+        private static readonly TunableFloat Tune_SprayMinDxPx = LuxTuning.Float(TuneKey + "SprayMinDxPx", 10f, min: 0f, max: 2000f);
+        private static readonly TunableFloat Tune_SprayAngleMinDegrees = LuxTuning.Float(TuneKey + "SprayAngleMinDegrees", 10f, min: 0f, max: 90f);
+        private static readonly TunableFloat Tune_SprayAngleMaxDegrees = LuxTuning.Float(TuneKey + "SprayAngleMaxDegrees", 80f, min: 0f, max: 89.99f);
+        private static readonly TunableFloat Tune_SprayDefaultSpeed = LuxTuning.Float(TuneKey + "SprayDefaultSpeed", 14f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_SprayMinSpeed = LuxTuning.Float(TuneKey + "SprayMinSpeed", 9f, min: 0f, max: 200f);
+        private static readonly TunableFloat Tune_SprayMaxSpeed = LuxTuning.Float(TuneKey + "SprayMaxSpeed", 22f, min: 0f, max: 400f);
+        private static readonly TunableInt Tune_SprayDamageDivisor = LuxTuning.Int(TuneKey + "SprayDamageDivisor", 3, min: 1, max: 1000);
+        private static readonly TunableFloat Tune_SprayKnockback = LuxTuning.Float(TuneKey + "SprayKnockback", 2f, min: 0f, max: 100f);
+
+        private static float SprayFlightTimeMinTicks => Tune_SprayFlightTimeMinTicks.Value;
+        private static float SprayFlightTimeMaxTicks => Tune_SprayFlightTimeMaxTicks.Value;
+        private static int SprayShotsPerBurst => Tune_SprayShotsPerBurst.Value;
+        private static int SprayBurstCooldownTicks => Tune_SprayBurstCooldownTicks.Value;
+        private static float SprayGroundCastUpOffsetPx => Tune_SprayGroundCastUpOffsetPx.Value;
+        private static float SprayGroundCastExtraDistPx => Tune_SprayGroundCastExtraDistPx.Value;
+        private static float SpraySpawnYOffsetBodyFactor => Tune_SpraySpawnYOffsetBodyFactor.Value;
+        private static float SprayMinDxPx => Tune_SprayMinDxPx.Value;
+        private static float SprayAngleMinDegrees => Tune_SprayAngleMinDegrees.Value;
+        private static float SprayAngleMaxDegrees => Tune_SprayAngleMaxDegrees.Value;
+        private static float SprayDefaultSpeed => Tune_SprayDefaultSpeed.Value;
+        private static float SprayMinSpeed => Tune_SprayMinSpeed.Value;
+        private static float SprayMaxSpeed => Tune_SprayMaxSpeed.Value;
+        private static int SprayDamageDivisor => Tune_SprayDamageDivisor.Value;
+        private static float SprayKnockback => Tune_SprayKnockback.Value;
 
         // 普通攻击表现（体态/绘制）
         private const float SlashWindupSwayRadians = 0.22f;

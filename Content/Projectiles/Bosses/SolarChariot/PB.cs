@@ -53,6 +53,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
             Projectile.rotation = Projectile.velocity.ToRotation();
         }
 
+        [System.Obsolete]
         public override void Kill(int timeLeft)
         {
             // 死亡时的小爆炸效果

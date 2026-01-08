@@ -6,7 +6,7 @@ using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
-namespace LuxCinder.Content.Effects
+namespace Luxcinder.Content.Effects
 {
     public class MenuHaloEffect : ModSystem
     {
@@ -17,10 +17,10 @@ namespace LuxCinder.Content.Effects
         {
             if (!Main.dedServ)
             {
-                Filters.Scene["LuxCinder:MenuHalo"] = new Filter(
-                    new ScreenShaderData("FilterMiniTower")
+                Filters.Scene["Luxcinder:MenuHalo"] = new Filter(
+                    new ScreenShaderData("FilterMiniTower")      
                         .UseColor(1f, 0.9f, 0.8f)
-                        .UseOpacity(0), 
+                        .UseOpacity(0),
                     EffectPriority.VeryHigh);
             }
         }
@@ -34,9 +34,9 @@ namespace LuxCinder.Content.Effects
                 pulseSpeed = 0.5f + intensity * 0.3f;
                 
                 // 更新着色器参数
-                if (Filters.Scene["LuxCinder:MenuHalo"]?.IsActive() == true)
+                if (Filters.Scene["Luxcinder:MenuHalo"]?.IsActive() == true)    
                 {
-                    Filters.Scene["LuxCinder:MenuHalo"].GetShader()
+                    Filters.Scene["Luxcinder:MenuHalo"].GetShader()
                         .UseIntensity(intensity)
                         .UseProgress(pulseSpeed);
                 }
@@ -51,8 +51,8 @@ namespace LuxCinder.Content.Effects
         {
             if (Main.menuMode == 0 && intensity > 0.1f)
             {
-                Filters.Scene["LuxCinder:MenuHalo"].Activate(Main.screenPosition, Main.ScreenSize);
-                Filters.Scene["LuxCinder:MenuHalo"].GetShader()
+                Filters.Scene["Luxcinder:MenuHalo"].Activate(Main.screenPosition, Main.ScreenSize);
+                Filters.Scene["Luxcinder:MenuHalo"].GetShader()
                     .UseColor(
                         MathHelper.Lerp(0.8f, 1.2f, intensity),
                         MathHelper.Lerp(0.7f, 1.1f, intensity),
