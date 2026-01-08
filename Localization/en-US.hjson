@@ -30,25 +30,26 @@ Mods: {
 			NightmareAfterimage.DisplayName: Nightmare Afterimage
 			NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
 			NightmareSpit.DisplayName: Nightmare Spit
+			FleshIchorBlob.DisplayName: Flesh Ichor Blob
 		}
 
-                MissionSystem: {
-                        ReturnText: Return to the NPC to complete the mission   
-                        Conditions.Biome: Go to {0}
-                        Biomes.Shimmer: Shimmer
-                }
+		MissionSystem: {
+			ReturnText: Return to the NPC to complete the mission
+			Conditions.Biome: Go to {0}
+			Biomes.Shimmer: Shimmer
+		}
 
-                GameTips: {
-                        WorldGen01: Not sure where to start? Go find the town NPC Siay.
-                        WorldGen02: Siay's first request needs three books: Encyclopedia, Science, Technology & Innovation, and Survival Guide.
-                        WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
-                        WorldGen04: Before chasing that flash, prepare some basic gear and potions.
-                        WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
-                }
+		GameTips: {
+			WorldGen01: Not sure where to start? Go find the town NPC Siay.
+			WorldGen02: Siay's first request needs three books: Encyclopedia, Science, Technology & Innovation, and Survival Guide.
+			WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
+			WorldGen04: Before chasing that flash, prepare some basic gear and potions.
+			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
+		}
 
-                NPCs: {
-                        DisplayName: Siay
-                        EndDemon.DisplayName: End Demon
+		NPCs: {
+			DisplayName: Siay
+			EndDemon.DisplayName: End Demon
 			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
 			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
@@ -90,6 +91,7 @@ Mods: {
 			NightmareSpit.DisplayName: Nightmare Spit
 			StrangeStoneNPC.DisplayName: Strange Stone N P C
 			GolemScorpion.DisplayName: Golem Scorpion
+			StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
 		}
 
 		Spy.DisplayName: Spy
@@ -519,6 +521,16 @@ Mods: {
 			ExchangeB: {
 				Tooltip: ""
 				DisplayName: Exchange B
+			}
+
+			StiltSpiderPrototypeSummon: {
+				DisplayName: Stilt Spider Prototype Summon
+				Tooltip: ""
+			}
+
+			FleshSacrificedFangSummon: {
+				DisplayName: Flesh Sacrificed Fang Summon
+				Tooltip: ""
 			}
 		}
 
