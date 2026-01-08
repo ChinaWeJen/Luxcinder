@@ -1,6 +1,7 @@
 using System;
 using Luxcinder.Common;
-using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;  
+using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
+using Luxcinder.Core.BehaviorTree;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -190,9 +191,25 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private int _cantHitStreak;
         private bool _pendingChase;
 
+        private float _gaitSpeed01;
+        private float _gaitPhaseSpeed;
+        private float _stepSpeed;
+        private float _stepLift;
+        private float _stepLead;
+        private float _stepPredictFrames;
+
+        private bool _vxDynamicsInitialized;
+        private bool _visualCenterInitialized;
+        private Vector2 _visualCenterWorld;
+
+        private readonly SecondOrderDynamics _vxDynamics = new SecondOrderDynamics(frequency: 4.2f, dampingRatio: 0.85f, responseScale: 1.0f);
+        private readonly SecondOrderDynamics _supportGroundDynamics = new SecondOrderDynamics(frequency: 2.6f, dampingRatio: 1.20f, responseScale: 0.90f);
+        private readonly SecondOrderDynamics _clearanceDynamics = new SecondOrderDynamics(frequency: 2.3f, dampingRatio: 1.15f, responseScale: 0.85f);
+        private readonly SecondOrderDynamics _visualCenterDynamics = new SecondOrderDynamics(frequency: 6.0f, dampingRatio: 0.90f, responseScale: 1.0f);
+
         private readonly Vector2[] _footWorld = new Vector2[LegCount];
-        private readonly Vector2[] _stepFromWorld = new Vector2[LegCount];
-        private readonly Vector2[] _stepToWorld = new Vector2[LegCount];
+        private readonly Vector2[] _stepFromWorld = new Vector2[LegCount];      
+        private readonly Vector2[] _stepToWorld = new Vector2[LegCount];        
         private readonly float[] _stepProgress = new float[LegCount];
         private readonly bool[] _stepping = new bool[LegCount];
         private readonly float[] _supportYBuffer = new float[LegCount];
@@ -238,6 +255,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             NPC.boss = true;
 
             _legsInitialized = false;
+            _legTime = 0f;
             _supportInitialized = false;
             _clearanceInitialized = false;
             _hopTimer = 0;
@@ -248,6 +266,17 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _canHitStreak = 0;
             _cantHitStreak = 0;
             _pendingChase = false;
+
+            _gaitSpeed01 = 0f;
+            _gaitPhaseSpeed = 1f;
+            _stepSpeed = StepSpeed;
+            _stepLift = StepLift;
+            _stepLead = StepLead;
+            _stepPredictFrames = StepPredictFrames;
+
+            _vxDynamicsInitialized = false;
+            _visualCenterInitialized = false;
+            _visualCenterWorld = Vector2.Zero;
 
             CurrentState = AIState.Chasing;
             StateTimer = 0;
@@ -263,8 +292,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private float StandingHalfWidthPxScaled => (StandingHeightPxScaled * 3f / 4f) * 0.5f;
         private float LegUpperLengthScaled => LegUpperLength;
         private float LegLowerLengthScaled => LegLowerLength;
-        private float StepLeadScaled => StepLead;
-        private float StepLiftScaled => StepLift;
+        private float StepLeadScaled => _stepLead;
+        private float StepLiftScaled => _stepLift;
 
 #if false
         private void GetHitCircle(out Vector2 center, out float radius)
@@ -363,6 +392,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             int desiredHand = SelectAttackHand(target);
             int reachHand = CurrentState == AIState.Chasing ? desiredHand : AttackHand;
             bool canHitTheoretically = !isHopping && CanHitTargetTheoretically(target, reachHand);
+            float support01 = ComputeSupport01FromFeet();
 
             if (canHitTheoretically)
             {
@@ -414,6 +444,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float accel = MoveAcceleration + chaseSpeed01 * MoveAccelerationFarBonus;
             float decel = MoveDeceleration + chaseSpeed01 * MoveDecelerationFarBonus;
 
+            float drive = MathHelper.Lerp(0.55f, 1.00f, support01);
+            accel *= drive;
+            decel *= MathHelper.Lerp(0.65f, 1.05f, support01);
+
             float desiredX;
             if (isHopping)
             {
@@ -431,7 +465,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 desiredX = ComputeAttackFollowDesiredVx(target, AttackHand, chaseSpeed);
             }
 
-            NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);
+            if (!isHopping)
+                desiredX = ApplyDesiredVxDynamics(desiredX);
+
+            NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);  
 
             float moveDir = MathF.Sign(desiredX);
             if (moveDir == 0f)
@@ -488,12 +525,72 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (CurrentState == AIState.Chasing)
             {
                 float targetRot = MathHelper.Clamp(NPC.velocity.X * 0.020f, -0.22f, 0.22f);
-                NPC.rotation = NPC.rotation.AngleTowards(targetRot, 0.05f);
+                NPC.rotation = NPC.rotation.AngleTowards(targetRot, 0.05f);     
             }
+
+            UpdateVisualCenterDynamics();
 
             NPC.spriteDirection = 1;
             NPC.direction = 1;
         }
+
+        private float ComputeSupport01FromFeet()
+        {
+            if (!_legsInitialized)
+                return 1f;
+
+            int supported = 0;
+            for (int i = 0; i < LegCount; i++)
+            {
+                if (_stepping[i])
+                    continue;
+                if (Collision.SolidCollision(_footWorld[i] + new Vector2(-2f, 2f), 4, 4))
+                    supported++;
+            }
+
+            return MathHelper.Clamp(supported / (float)LegCount, 0f, 1f);
+        }
+
+        private float ApplyDesiredVxDynamics(float desiredX)
+        {
+            const float dt = 1f / 60f;
+
+            if (!_vxDynamicsInitialized)
+            {
+                _vxDynamics.Init(new Vector2(desiredX, 0f), new Vector2(0f, 0f));
+                _vxDynamicsInitialized = true;
+                return desiredX;
+            }
+
+            float filtered = _vxDynamics.Update(dt, new Vector2(desiredX, 0f)).X;
+            filtered = MathHelper.Clamp(filtered, -MoveMaxSpeedFar * 1.10f, MoveMaxSpeedFar * 1.10f);
+            float blend = CurrentState == AIState.Chasing ? 1.00f : 0.65f;
+            return MathHelper.Lerp(desiredX, filtered, blend);
+        }
+
+        private void UpdateVisualCenterDynamics()
+        {
+            const float dt = 1f / 60f;
+
+            Vector2 targetCenter = NPC.Center + NPC.velocity;
+            if (!_visualCenterInitialized)
+            {
+                _visualCenterDynamics.Init(targetCenter, NPC.velocity);
+                _visualCenterWorld = targetCenter;
+                _visualCenterInitialized = true;
+                return;
+            }
+
+            _visualCenterWorld = _visualCenterDynamics.Update(dt, targetCenter, NPC.velocity);
+
+            Vector2 delta = _visualCenterWorld - NPC.Center;
+            const float maxOffset = 12f;
+            float lenSq = delta.LengthSquared();
+            if (lenSq > maxOffset * maxOffset)
+                _visualCenterWorld = NPC.Center + delta * (maxOffset / MathF.Sqrt(lenSq));
+        }
+
+        private Vector2 GetVisualBodyCenterWorld() => _visualCenterInitialized ? _visualCenterWorld : NPC.Center;
 
         private void UpdateIchorSpray(bool allow, float supportGroundY)
         {
@@ -609,12 +706,14 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             {
                 _smoothedSupportGroundY = rawSupportGroundY;
                 _supportInitialized = true;
+                _supportGroundDynamics.Init(new Vector2(0f, rawSupportGroundY), Vector2.Zero);
                 return rawSupportGroundY;
             }
 
             const float maxDeltaPerTick = 10f;
             float clamped = MathHelper.Clamp(rawSupportGroundY, _smoothedSupportGroundY - maxDeltaPerTick, _smoothedSupportGroundY + maxDeltaPerTick);
-            _smoothedSupportGroundY = MathHelper.Lerp(_smoothedSupportGroundY, clamped, 0.20f);
+            float y = _supportGroundDynamics.Update(1f / 60f, new Vector2(0f, clamped)).Y;
+            _smoothedSupportGroundY = MathHelper.Clamp(y, clamped - maxDeltaPerTick * 1.5f, clamped + maxDeltaPerTick * 1.5f);
             return _smoothedSupportGroundY;
         }
 
@@ -630,12 +729,14 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             {
                 _smoothedClearancePx = rawClearancePx;
                 _clearanceInitialized = true;
+                _clearanceDynamics.Init(new Vector2(rawClearancePx, 0f), Vector2.Zero);
                 return rawClearancePx;
             }
 
             const float maxDeltaPerTick = 14f;
             float clamped = MathHelper.Clamp(rawClearancePx, _smoothedClearancePx - maxDeltaPerTick, _smoothedClearancePx + maxDeltaPerTick);
-            _smoothedClearancePx = MathHelper.Lerp(_smoothedClearancePx, clamped, 0.18f);
+            float x = _clearanceDynamics.Update(1f / 60f, new Vector2(clamped, 0f)).X;
+            _smoothedClearancePx = MathHelper.Clamp(x, clamped - maxDeltaPerTick * 1.25f, clamped + maxDeltaPerTick * 1.25f);
             return _smoothedClearancePx;
         }
 
@@ -1010,7 +1111,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private float UpdateLegsAndGetSupportGroundY(Player target)
         {
-            _legTime += 1f;
+            UpdateGaitParameters();
+            _legTime += _gaitPhaseSpeed;
 
             for (int i = 0; i < LegCount; i++)
             {
@@ -1074,13 +1176,13 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                         if (!supported || embedded)
                             _footWorld[index] = desiredFoot;
                         else
-                            _footWorld[index] = Vector2.Lerp(_footWorld[index], desiredFoot, 0.02f);
+                            _footWorld[index] = Vector2.Lerp(_footWorld[index], desiredFoot, 0.005f);
                         continue;
                     }
 
                     if (_stepping[index])
                     {
-                        _stepProgress[index] = MathF.Min(1f, _stepProgress[index] + StepSpeed);
+                        _stepProgress[index] = MathF.Min(1f, _stepProgress[index] + _stepSpeed);
                         float t = SmoothStep(_stepProgress[index]);
                         float lift = MathF.Sin(MathHelper.Pi * _stepProgress[index]) * StepLiftScaled;
 
@@ -1270,6 +1372,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private void StartHop(Player target)
         {
             _landRecoverTimer = 0;
+            _vxDynamicsInitialized = false;
 
             float vx, vy;
             int ticks;
@@ -1409,6 +1512,14 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             return NPC.Center + new Vector2(hipX, hipY);
         }
 
+        private Vector2 GetHipWorldVisual(int side, int leg)
+        {
+            float sideSign = side == 0 ? -1f : 1f;
+            float hipX = sideSign * (BodyWidthPxScaled * HipXBodyFactor);
+            float hipY = BodyHeightPxScaled * HipYBodyFactor;
+            return GetVisualBodyCenterWorld() + new Vector2(hipX, hipY);
+        }
+
         private static float GetLegDepthFactor(int leg) => leg switch
         {
             // 0 更“靠前”，2 更“靠后”：做一个简单的景深（更暗、更细）
@@ -1492,7 +1603,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 _ => 1.00f
             });
 
-            float predict = NPC.velocity.X * StepPredictFrames;
+            float predict = NPC.velocity.X * _stepPredictFrames;
             float baseX = NPC.Center.X + sideSign * (baseOut + fan) + moveDir * lead + predict;
             float castStartY = NPC.position.Y + NPC.height + 40f;
             Vector2 hip = GetHipWorld(side, leg);
@@ -1635,7 +1746,27 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             return false;
         }
 
-        private static int GetStepCooldownFrames() => 10;
+        private int GetStepCooldownFrames()
+        {
+            float frames = MathHelper.Lerp(14f, 7f, _gaitSpeed01);
+            if (CurrentState != AIState.Chasing)
+                frames *= 1.25f;
+            return (int)Math.Clamp(MathF.Round(frames), 6f, 20f);
+        }
+
+        private void UpdateGaitParameters()
+        {
+            float absVx = MathF.Abs(NPC.velocity.X);
+            _gaitSpeed01 = MathHelper.Clamp(absVx / MathF.Max(0.01f, MoveMaxSpeedFar), 0f, 1f);
+
+            float chaseScale = CurrentState == AIState.Chasing ? 1.00f : 0.85f;
+
+            _gaitPhaseSpeed = MathHelper.Lerp(0.55f, 1.65f, _gaitSpeed01) * chaseScale;
+            _stepSpeed = MathHelper.Lerp(0.055f, 0.115f, _gaitSpeed01) * chaseScale;
+            _stepLift = MathHelper.Lerp(18f, 30f, _gaitSpeed01) * chaseScale;
+            _stepLead = MathHelper.Lerp(10f, 24f, _gaitSpeed01) * chaseScale;
+            _stepPredictFrames = MathHelper.Lerp(8f, 20f, _gaitSpeed01) * chaseScale;
+        }
 
         private float GetStepTriggerDistance(int leg)       
         {
@@ -1751,7 +1882,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Texture2D daggerTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/WickedBloodDagger").Value;
 
             float lift = GetStepLiftAmount();
-            Vector2 drawCenterWorld = NPC.Center - Vector2.UnitY * (lift * 2.0f);
+            Vector2 drawCenterWorld = GetVisualBodyCenterWorld() - Vector2.UnitY * (lift * 2.0f);
 
             DrawLegSide(spriteBatch, thighTex, shinTex, screenPos, side: 0, drawColor);
             DrawLegSide(spriteBatch, thighTex, shinTex, screenPos, side: 1, drawColor);
@@ -1845,7 +1976,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             for (int leg = LegsPerSide - 1; leg >= 0; leg--)
             {
                 int index = Index(side, leg);
-                Vector2 hipWorld = GetHipWorld(side, leg);
+                Vector2 hipWorld = GetHipWorldVisual(side, leg);
                 Vector2 footWorld = _legsInitialized ? _footWorld[index] : FindDesiredFootSmart(side, leg, moveDir: 1f, target);
 
                 float depth = GetLegDepthFactor(leg);

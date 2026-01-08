@@ -23,7 +23,7 @@ namespace Luxcinder.Core.BehaviorTree
         {
             _prevInput = x0;
             _position = x0;
-            _velocity ??= Vector2.Zero;
+            _velocity = v0 ?? Vector2.Zero;
         }
 
         // 用于设置系统参量
