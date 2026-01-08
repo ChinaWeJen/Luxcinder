@@ -55,7 +55,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang
 
             // extraUpdates 会导致 AI 多次运行；重力只在每 tick 施加一次，保持弹道与Boss端反推一致
             if (Projectile.numUpdates == 0)
-                Projectile.velocity.Y += GravityPerTick;
+            {
+                float substeps = Projectile.extraUpdates + 1f;
+                Projectile.velocity.Y += GravityPerTick / MathF.Max(1f, substeps);
+            }
 
             if (Main.rand.NextBool(DustChanceDenominator))
             {

@@ -95,13 +95,13 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         // 追击喷射（去心邻域，以 Boss 为中心）
         private const float ShootFanDegrees = 90f;
         private const float ShootNotchDegrees = 30f;
-        private const float ShootMinRadiusPx = 72f;
-        private const float ShootMaxRadiusPx = 540f;
+        private const float ShootMinRadiusPx = 144f;
+        private const float ShootMaxRadiusPx = 960f;
 
         // 喷射弹道解算模式：
         // - true：只约束“落点区间”（去心邻域），用飞行时间反推初速度（更稳定，避免无解兜底导致落点漂移）
         // - false：约束“发射角扇形”，再反推速度（更接近“上方扇形喷射”的设想）
-        private const bool SpraySolveByLandingRange = true;
+        private static bool SpraySolveByLandingRange = false;
 
         // SpraySolveByLandingRange 下使用：飞行时间窗口（tick）
         private const float SprayFlightTimeMinTicks = 26f;
@@ -895,7 +895,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float castStartY = supportGroundY - ClearancePxScaled - SprayGroundCastUpOffsetPx;
             float targetY = FindFootPoint(new Vector2(targetX, castStartY), Vector2.UnitY, maxDist).Y;
 
-            Vector2 spawnPos = NPC.Center + new Vector2(0f, -BodyHeightPxScaled * SpraySpawnYOffsetBodyFactor);
+            float lift = GetStepLiftAmount();
+            Vector2 drawCenterWorld = NPC.Center - Vector2.UnitY * (lift * 2.0f);
+            Vector2 spawnPos = drawCenterWorld + new Vector2(0f, -BodyHeightPxScaled * SpraySpawnYOffsetBodyFactor);
             float dx = MathF.Abs(targetX - spawnPos.X);
             float dy = targetY - spawnPos.Y;
             dx = MathF.Max(SprayMinDxPx, dx);
@@ -956,21 +958,26 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
                 float cos = MathF.Cos(angleFromHorizontal);
                 float sin = MathF.Sin(angleFromHorizontal);
-                float denom = 2f * cos * cos * (dx * (sin / MathF.Max(0.001f, cos)) - dy);
-                float v = SprayDefaultSpeed;
-                if (denom > 0.001f)
-                {
-                    float v2 = g * dx * dx / denom;
-                    if (v2 > 0.01f)
-                        v = MathHelper.Clamp(MathF.Sqrt(v2), SprayMinSpeed, SprayMaxSpeed);
-                }
+                float tan = sin / MathF.Max(0.001f, cos);
 
-                velocity = new Vector2(sideSign * cos * v, -sin * v);
+                // 用“每 tick 先加重力再移动”的离散公式反推飞行时间，再得出初速度（更贴近实际落点）
+                // dy = -dx*tan + g*t*(t+1)/2  =>  t = (-1 + sqrt(1 + 8*(dy + dx*tan)/g)) / 2
+                float s = dy + dx * tan;
+                float disc = 1f + (8f * MathF.Max(0f, s) / MathF.Max(0.001f, g));
+                float t = disc > 0f ? (-1f + MathF.Sqrt(disc)) * 0.5f : 0f;
+                t = MathF.Max(1f, t);
+                float v = dx / (MathF.Max(0.001f, cos) * t);
+
+                velocity = new Vector2(sideSign * cos * v, -sin * v);       
             }
 
             // Projectile.extraUpdates 会让同一 tick 内位移次数增加；这里按子步数缩放初速，保证“落点解算”与实际运动一致
             float substeps = FleshIchorBlob.ExtraUpdates + 1f;
-            velocity /= MathF.Max(1f, substeps);
+            float substepsSafe = MathF.Max(1f, substeps);
+            velocity /= substepsSafe;
+            // 以 Boss 为参考系：把 Boss 当前水平速度叠加到弹幕上（伽利略变换），
+            // 这样 Boss 跑动时喷射带也会随之移动，而不是“留在原地”。
+            velocity.X += NPC.velocity.X / substepsSafe;
 
             int type = ModContent.ProjectileType<FleshIchorBlob>();
             int damage = Math.Max(1, NPC.damage / SprayDamageDivisor);
@@ -1411,14 +1418,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _ => 1.00f
         };
 
-        private static float GetLegThicknessDepthFactor(int leg) => leg switch
-        {
-            0 => 1.00f,
-            1 => 0.92f,
-            2 => 0.86f,
-            _ => 1.00f
-        };
-
         private static float GetLegUpperScale(int leg) => leg switch
         {
             0 => 1.08f,
@@ -1755,6 +1754,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Vector2 drawCenterWorld = NPC.Center - Vector2.UnitY * (lift * 2.0f);
 
             DrawLegSide(spriteBatch, thighTex, shinTex, screenPos, side: 0, drawColor);
+            DrawLegSide(spriteBatch, thighTex, shinTex, screenPos, side: 1, drawColor);
 
             Rectangle frame = NPC.frame;
             if (frame.Width <= 0 || frame.Height <= 0)
@@ -1762,7 +1762,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Vector2 origin = new Vector2(frame.Width * 0.5f, frame.Height * 0.5f);
             Main.EntitySpriteDraw(bodyTex, drawCenterWorld - screenPos, frame, drawColor, NPC.rotation, origin, BodyScale, SpriteEffects.None, 0);
 
-            DrawLegSide(spriteBatch, thighTex, shinTex, screenPos, side: 1, drawColor);
             DrawHands(spriteBatch, daggerTex, screenPos, drawColor);
 
             return false;
@@ -1843,19 +1842,22 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Vector2 ShinFootTex() => new Vector2(0f, shinTex.Height); // 左下角（足端）
 
             Player target = Main.player[NPC.target];
-            for (int leg = 0; leg < LegsPerSide; leg++)
+            for (int leg = LegsPerSide - 1; leg >= 0; leg--)
             {
                 int index = Index(side, leg);
                 Vector2 hipWorld = GetHipWorld(side, leg);
                 Vector2 footWorld = _legsInitialized ? _footWorld[index] : FindDesiredFootSmart(side, leg, moveDir: 1f, target);
+
+                float depth = GetLegDepthFactor(leg);
+                Color legColor = drawColor * depth;
 
                 float upperScale = GetLegUpperScale(leg);
                 float lowerScale = GetLegLowerScale(leg);
 
                 SolveTwoBoneIKOutward(hipWorld, footWorld, LegUpperLengthScaled * upperScale, LegLowerLengthScaled * lowerScale, NPC.Center.X, sideSign, out Vector2 kneeWorld);
 
-                DrawAnchoredSegment(spriteBatch, thighTex, screenPos, hipWorld, kneeWorld, ThighHipTex(), ThighKneeTex(), flipX, drawColor, thighThicknessScale);
-                DrawAnchoredSegment(spriteBatch, shinTex, screenPos, kneeWorld, footWorld, ShinKneeTex(), ShinFootTex(), shinFlipX, drawColor, shinThicknessScale);
+                DrawAnchoredSegment(spriteBatch, thighTex, screenPos, hipWorld, kneeWorld, ThighHipTex(), ThighKneeTex(), flipX, legColor, thighThicknessScale);
+                DrawAnchoredSegment(spriteBatch, shinTex, screenPos, kneeWorld, footWorld, ShinKneeTex(), ShinFootTex(), shinFlipX, legColor, shinThicknessScale);
             }
         }
 
