@@ -15,3 +15,25 @@ String joinAll(String root, List<String> parts) {
   }
   return acc;
 }
+
+String basename(String path) {
+  if (path.isEmpty) return path;
+  final normalized = path.replaceAll('\\', '/');
+  final idx = normalized.lastIndexOf('/');
+  return idx >= 0 ? normalized.substring(idx + 1) : normalized;
+}
+
+String dirname(String path) {
+  if (path.isEmpty) return path;
+  final normalized = path.replaceAll('\\', '/');
+  final idx = normalized.lastIndexOf('/');
+  if (idx < 0) return '';
+  if (idx == 0) return normalized.substring(0, 1);
+  return normalized.substring(0, idx).replaceAll('/', Platform.pathSeparator);
+}
+
+String stem(String fileName) {
+  final base = basename(fileName);
+  final idx = base.lastIndexOf('.');
+  return idx > 0 ? base.substring(0, idx) : base;
+}

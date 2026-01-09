@@ -16,4 +16,11 @@ Tools/LuxDlgEd/*.iml
 Tools/LuxDlgEd/android/.gradle/
 Tools/LuxDlgEd/ios/Pods/
 Tools/LuxDlgEd/ios/.symlinks/
-Tools/LuxDlgEd/windows/flutter/ephemeral/
+Tools/LuxDlgEd/windows/flutter/ephemeral/   
+
+# Dialogue editor cache (schema JSON), repo uses .dlg as source of truth
+Assets/Dialogue/.luxdlged/
+Assets/Dialogue/*.luxdlg.json
+
+# Flow tooling cache (authoring)
+Assets/Flow/.tooling/

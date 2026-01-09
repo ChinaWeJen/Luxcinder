@@ -82,9 +82,7 @@ class HomePage extends ConsumerWidget {
                       data: (files) {
                         if (files.isEmpty) {
                           return const Center(
-                            child: Text(
-                              '暂无对话文件（Assets/Dialogue/*.luxdlg.json）',
-                            ),
+                            child: Text('暂无对话文件（Assets/Dialogue/*.dlg）'),
                           );
                         }
                         return ListView.separated(

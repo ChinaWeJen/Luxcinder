@@ -39,7 +39,7 @@ class DialogueFileIO {
       final name = e.key;
       final modifiedMs = e.value;
       if (name is! String) continue;
-      if (!name.endsWith('.luxdlg.json')) continue;
+      if (!name.endsWith('.dlg')) continue;
       if (modifiedMs is! int) continue;
 
       final dataKey = '$_dataPrefix$name';
@@ -106,6 +106,6 @@ class DialogueFileIO {
         .trim()
         .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
         .replaceAll(RegExp(r'\s+'), ' ');
-    return '$safeStem.luxdlg.json';
+    return '$safeStem.dlg';
   }
 }

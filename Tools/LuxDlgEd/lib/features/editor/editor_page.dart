@@ -51,17 +51,17 @@ class _EditorPageState extends ConsumerState<EditorPage> {
         actions: [
           IconButton(
             tooltip: '添加对白',
-            onPressed: doc == null ? null : notifier.addSay,
+            onPressed: doc == null || state.readOnly ? null : notifier.addSay,
             icon: const Icon(Icons.record_voice_over),
           ),
           IconButton(
             tooltip: '添加调用',
-            onPressed: doc == null ? null : notifier.addCall,
+            onPressed: doc == null || state.readOnly ? null : notifier.addCall,
             icon: const Icon(Icons.bolt),
           ),
           IconButton(
             tooltip: '保存',
-            onPressed: doc == null || state.isSaving
+            onPressed: doc == null || state.isSaving || state.readOnly
                 ? null
                 : () async {
                     var path = state.filePath;
@@ -112,33 +112,60 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                   child: TextField(
                     controller: _titleController,
                     decoration: const InputDecoration(labelText: '标题'),
+                    enabled: !state.readOnly,
                     onChanged: notifier.updateTitle,
                   ),
                 ),
                 Expanded(
-                  child: ReorderableListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    itemCount: doc.commands.length,
-                    onReorder: notifier.move,
-                    itemBuilder: (context, index) {
-                      final cmd = doc.commands[index];
-                      final selected = index == state.selectedIndex;
-                      return Card(
-                        key: ValueKey('cmd_${index}_${cmd.type}'),
-                        color: selected
-                            ? Theme.of(context).colorScheme.secondaryContainer
-                            : null,
-                        child: ListTile(
-                          title: Text(commandTitle(cmd)),
-                          subtitle: Text(commandSubtitle(cmd)),
-                          leading: Text('${index + 1}'),
-                          trailing: const Icon(Icons.drag_handle),
-                          selected: selected,
-                          onTap: () => notifier.select(index),
+                  child: state.readOnly
+                      ? ListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: doc.commands.length,
+                          itemBuilder: (context, index) {
+                            final cmd = doc.commands[index];
+                            final selected = index == state.selectedIndex;
+                            return Card(
+                              key: ValueKey('cmd_${index}_${cmd.type}'),
+                              color: selected
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.secondaryContainer
+                                  : null,
+                              child: ListTile(
+                                title: Text(commandTitle(cmd)),
+                                subtitle: Text(commandSubtitle(cmd)),
+                                leading: Text('${index + 1}'),
+                                selected: selected,
+                                onTap: () => notifier.select(index),
+                              ),
+                            );
+                          },
+                        )
+                      : ReorderableListView.builder(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          itemCount: doc.commands.length,
+                          onReorder: notifier.move,
+                          itemBuilder: (context, index) {
+                            final cmd = doc.commands[index];
+                            final selected = index == state.selectedIndex;
+                            return Card(
+                              key: ValueKey('cmd_${index}_${cmd.type}'),
+                              color: selected
+                                  ? Theme.of(
+                                      context,
+                                    ).colorScheme.secondaryContainer
+                                  : null,
+                              child: ListTile(
+                                title: Text(commandTitle(cmd)),
+                                subtitle: Text(commandSubtitle(cmd)),
+                                leading: Text('${index + 1}'),
+                                trailing: const Icon(Icons.drag_handle),
+                                selected: selected,
+                                onTap: () => notifier.select(index),
+                              ),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
                 const Divider(height: 1),
                 SizedBox(
@@ -149,6 +176,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
                       cmd: state.selectedIndex >= 0
                           ? doc.commands[state.selectedIndex]
                           : null,
+                      readOnly: state.readOnly,
                       onUpdate: notifier.updateSelected,
                       onDelete: notifier.removeSelected,
                     ),
@@ -175,7 +203,7 @@ class _EditorPageState extends ConsumerState<EditorPage> {
             controller: controller,
             decoration: const InputDecoration(
               labelText: '文件名（不含扩展名）',
-              hintText: '例如：intro_01',
+              hintText: '例如：intro_01（保存为 .dlg）',
             ),
             autofocus: true,
           ),
@@ -223,11 +251,13 @@ String commandSubtitle(DialogueCommand cmd) {
 class _CommandEditor extends StatefulWidget {
   const _CommandEditor({
     required this.cmd,
+    required this.readOnly,
     required this.onUpdate,
     required this.onDelete,
   });
 
   final DialogueCommand? cmd;
+  final bool readOnly;
   final ValueChanged<DialogueCommand> onUpdate;
   final VoidCallback onDelete;
 
@@ -268,7 +298,7 @@ class _CommandEditorState extends State<_CommandEditor> {
             ),
             IconButton(
               tooltip: '删除当前指令',
-              onPressed: widget.onDelete,
+              onPressed: widget.readOnly ? null : widget.onDelete,
               icon: const Icon(Icons.delete_outline),
             ),
           ],
@@ -304,6 +334,7 @@ class _CommandEditorState extends State<_CommandEditor> {
         TextField(
           controller: _speaker,
           decoration: const InputDecoration(labelText: '说话人'),
+          enabled: !widget.readOnly,
           onChanged: (v) {
             final current = widget.cmd;
             if (current is! SayCommand) return;
@@ -316,6 +347,7 @@ class _CommandEditorState extends State<_CommandEditor> {
           decoration: const InputDecoration(labelText: '文本'),
           minLines: 3,
           maxLines: 6,
+          enabled: !widget.readOnly,
           onChanged: (v) {
             final current = widget.cmd;
             if (current is! SayCommand) return;
@@ -334,6 +366,7 @@ class _CommandEditorState extends State<_CommandEditor> {
       children: [
         TextField(
           controller: _target,
+          enabled: !widget.readOnly,
           decoration: const InputDecoration(labelText: '调用目标（例如：Quest.Start）'),
           onChanged: (v) {
             final current = widget.cmd;

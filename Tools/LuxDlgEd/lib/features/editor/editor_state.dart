@@ -7,6 +7,7 @@ class EditorState {
     required this.filePath,
     required this.selectedIndex,
     required this.dirty,
+    required this.readOnly,
     required this.isSaving,
     required this.errorMessage,
   });
@@ -16,6 +17,7 @@ class EditorState {
   final String? filePath;
   final int selectedIndex;
   final bool dirty;
+  final bool readOnly;
   final bool isSaving;
   final String? errorMessage;
 
@@ -25,6 +27,7 @@ class EditorState {
     String? filePath,
     int? selectedIndex,
     bool? dirty,
+    bool? readOnly,
     bool? isSaving,
     String? errorMessage,
     bool clearErrorMessage = false,
@@ -35,6 +38,7 @@ class EditorState {
       filePath: filePath ?? this.filePath,
       selectedIndex: selectedIndex ?? this.selectedIndex,
       dirty: dirty ?? this.dirty,
+      readOnly: readOnly ?? this.readOnly,
       isSaving: isSaving ?? this.isSaving,
       errorMessage: clearErrorMessage
           ? null
@@ -48,6 +52,7 @@ class EditorState {
     filePath: null,
     selectedIndex: -1,
     dirty: false,
+    readOnly: false,
     isSaving: false,
     errorMessage: null,
   );

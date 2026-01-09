@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../fs/path_utils.dart';
+import 'dlg_script_codec.dart';
 import 'dialogue_document.dart';
 
 class DialogueFileEntry {
@@ -35,7 +36,7 @@ class DialogueFileIO {
 
     await for (final entity in dir.list(followLinks: false)) {
       if (entity is! File) continue;
-      if (!entity.path.endsWith('.luxdlg.json')) continue;
+      if (!entity.path.endsWith('.dlg')) continue;
       final stat = await entity.stat();
       entries.add(
         DialogueFileEntry(
@@ -53,12 +54,33 @@ class DialogueFileIO {
   }
 
   static Future<DialogueDocument> load(String filePath) async {
-    final file = File(filePath);
-    final text = await file.readAsString();
-    final decoded = jsonDecode(text);
-    if (decoded is! Map) {
-      throw FormatException('对话文件格式不正确：$filePath');
+    if (filePath.endsWith('.dlg')) {
+      final scriptFile = File(filePath);
+      if (!await scriptFile.exists()) {
+        throw StateError('对话脚本不存在：$filePath');
+      }
+
+      final cacheFile = File(_cachePathForDlg(filePath));
+      if (await cacheFile.exists()) {
+        final cacheStat = await cacheFile.stat();
+        final scriptStat = await scriptFile.stat();
+        if (!cacheStat.modified.isBefore(scriptStat.modified)) {
+          final cachedText = await cacheFile.readAsString();
+          final decoded = jsonDecode(cachedText);
+          if (decoded is Map) {
+            return DialogueDocument.fromJson(decoded.cast<String, Object?>());
+          }
+        }
+      }
+
+      final scriptText = await scriptFile.readAsString();
+      return DlgScriptCodec.decode(scriptText).document;
     }
+
+    final jsonFile = File(filePath);
+    final text = await jsonFile.readAsString();
+    final decoded = jsonDecode(text);
+    if (decoded is! Map) throw FormatException('对话文件格式不正确：$filePath');
     return DialogueDocument.fromJson(decoded.cast<String, Object?>());
   }
 
@@ -66,10 +88,28 @@ class DialogueFileIO {
     required String filePath,
     required DialogueDocument document,
   }) async {
-    final file = File(filePath);
-    await file.parent.create(recursive: true);
+    if (filePath.endsWith('.dlg')) {
+      final scriptFile = File(filePath);
+      await scriptFile.parent.create(recursive: true);
+      await scriptFile.writeAsString(DlgScriptCodec.encode(document));
+
+      final cachePath = _cachePathForDlg(filePath);
+      final cacheFile = File(cachePath);
+      await cacheFile.parent.create(recursive: true);
+      const encoder = JsonEncoder.withIndent('  ');
+      await cacheFile.writeAsString(encoder.convert(document.toJson()));
+      return;
+    }
+
+    // Backward compat: save JSON and also emit a sibling .dlg for review.
+    final jsonFile = File(filePath);
+    await jsonFile.parent.create(recursive: true);
     const encoder = JsonEncoder.withIndent('  ');
-    await file.writeAsString(encoder.convert(document.toJson()));
+    await jsonFile.writeAsString(encoder.convert(document.toJson()));
+
+    final dlgPath = joinPath(dirname(filePath), '${stem(filePath)}.dlg');
+    final scriptFile = File(dlgPath);
+    await scriptFile.writeAsString(DlgScriptCodec.encode(document));
   }
 
   static String resolveDefaultPath({
@@ -80,6 +120,12 @@ class DialogueFileIO {
         .trim()
         .replaceAll(RegExp(r'[\\/:*?"<>|]'), '_')
         .replaceAll(RegExp(r'\s+'), ' ');
-    return joinPath(_dialogueDir(workspaceRoot), '$safeStem.luxdlg.json');
+    return joinPath(_dialogueDir(workspaceRoot), '$safeStem.dlg');
+  }
+
+  static String _cachePathForDlg(String dlgPath) {
+    final dir = dirname(dlgPath);
+    final name = '${stem(dlgPath)}.luxdlg.json';
+    return joinAll(dir, ['.luxdlged', name]);
   }
 }

@@ -23,9 +23,12 @@ class EditorController extends Notifier<EditorState> {
     try {
       if (args.filePath != null) {
         final doc = await DialogueFileIO.load(args.filePath!);
+        final readOnly = doc.commands.any((c) => c is UnknownCommand);
         state = state.copyWith(
           document: doc,
           selectedIndex: doc.commands.isEmpty ? -1 : 0,
+          readOnly: readOnly,
+          errorMessage: readOnly ? '脚本包含当前编辑器不支持的指令，已进入只读模式（避免保存破坏脚本）。' : null,
         );
       } else {
         state = state.copyWith(document: DialogueDocument.empty());
@@ -33,6 +36,12 @@ class EditorController extends Notifier<EditorState> {
     } catch (e) {
       state = state.copyWith(errorMessage: '打开失败：$e');
     }
+  }
+
+  bool _ensureWritable() {
+    if (!state.readOnly) return true;
+    state = state.copyWith(errorMessage: '当前为只读模式，无法修改或保存。');
+    return false;
   }
 
   void select(int index) {
@@ -43,12 +52,14 @@ class EditorController extends Notifier<EditorState> {
   }
 
   void updateTitle(String title) {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     if (doc == null) return;
     state = state.copyWith(document: doc.copyWith(title: title), dirty: true);
   }
 
   void addSay() {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     if (doc == null) return;
     final next = [...doc.commands, const SayCommand(speaker: '', text: '')];
@@ -60,6 +71,7 @@ class EditorController extends Notifier<EditorState> {
   }
 
   void addCall() {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     if (doc == null) return;
     final next = [...doc.commands, const CallCommand(target: '', args: {})];
@@ -71,6 +83,7 @@ class EditorController extends Notifier<EditorState> {
   }
 
   void removeSelected() {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     final index = state.selectedIndex;
     if (doc == null) return;
@@ -84,6 +97,7 @@ class EditorController extends Notifier<EditorState> {
   }
 
   void move(int oldIndex, int newIndex) {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     if (doc == null) return;
     final cmds = [...doc.commands];
@@ -111,6 +125,7 @@ class EditorController extends Notifier<EditorState> {
   }
 
   void updateSelected(DialogueCommand cmd) {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     final index = state.selectedIndex;
     if (doc == null) return;
@@ -121,8 +136,16 @@ class EditorController extends Notifier<EditorState> {
   }
 
   Future<void> saveAs(String filePath) async {
+    if (!_ensureWritable()) return;
     final doc = state.document;
     if (doc == null) return;
+
+    final validationError = _validate(doc);
+    if (validationError != null) {
+      state = state.copyWith(errorMessage: validationError);
+      return;
+    }
+
     state = state.copyWith(isSaving: true, clearErrorMessage: true);
     try {
       await DialogueFileIO.save(filePath: filePath, document: doc);
@@ -130,5 +153,15 @@ class EditorController extends Notifier<EditorState> {
     } catch (e) {
       state = state.copyWith(isSaving: false, errorMessage: '保存失败：$e');
     }
+  }
+
+  String? _validate(DialogueDocument document) {
+    for (var i = 0; i < document.commands.length; i++) {
+      final cmd = document.commands[i];
+      if (cmd is CallCommand && cmd.target.trim().isEmpty) {
+        return '第 ${i + 1} 条调用缺少目标（call target）。';
+      }
+    }
+    return null;
   }
 }
