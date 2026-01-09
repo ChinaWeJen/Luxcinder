@@ -114,7 +114,7 @@ public static class DialogueScriptParser
                     Op = DialogueOp.Call,
                     SourceLine = sourceLine,
                     CallName = tokens[1],
-                    CallArgs = tokens.Skip(2).ToList(),
+                    CallArgs = tokens.Skip(2).Select(ParseCallArg).ToList(),
                 });
                 continue;
             }
@@ -307,6 +307,14 @@ public static class DialogueScriptParser
         return token;
     }
 
+    private static string ParseCallArg(string token)
+    {
+        token = token.Trim();
+        if (token.StartsWith("\"", StringComparison.Ordinal) && token.EndsWith("\"", StringComparison.Ordinal) && token.Length >= 2)
+            return Unescape(token[1..^1]);
+        return token;
+    }
+
     private static string Unescape(string s) => s.Replace("\\\"", "\"").Replace("\\n", "\n").Replace("\\t", "\t").Replace("\\\\", "\\");
 
     private static List<string> Tokenize(string line)
@@ -356,4 +364,3 @@ public static class DialogueScriptParser
 
     private readonly record struct IfFrame(int IfIndex, int ElseJumpIndex = -1);
 }
-
