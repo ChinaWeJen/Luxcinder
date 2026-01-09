@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.UISystem;
-public abstract class LuxcinderUILayer : ILoadable
+public abstract class LuxcinderUILayer : ILoadable 
 {
     public Mod Mod { get; private set; }
 
@@ -28,8 +28,13 @@ public abstract class LuxcinderUILayer : ILoadable
 
     public void Unload()
     {
+        OnUnload();
         LuxUISystem.UnregisterUI(this);
         Mod = null;
+    }
+
+    protected virtual void OnUnload()
+    {
     }
 
     /// <summary>

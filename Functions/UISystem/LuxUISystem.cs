@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Luxcinder.Functions.UISystem.Utils;
 using Luxcinder.Common.Lifecycle;
+using Luxcinder.Functions.UISystem.UICore;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -103,6 +104,8 @@ internal class LuxUISystem : ModSystem
         {
                 UIAssetLocator.Load();
                 LuxLifecycle.RegisterCleanup("UISystem.ClearLoadedUIs", static () => LoadedUIs.Clear());
+                LuxLifecycle.RegisterCleanup("UISystem.UIAssetLocator.Unload", UIAssetLocator.Unload);
+                LuxLifecycle.RegisterCleanup("UISystem.ResetLuxUIActiveInstance", static () => LuxUI.ActiveInstance = null);
         }
 
     public override void OnModLoad()

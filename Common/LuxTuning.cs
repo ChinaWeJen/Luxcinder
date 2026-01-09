@@ -2,6 +2,8 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Threading;
+using Luxcinder.Common.Lifecycle;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -23,6 +25,7 @@ public static class LuxTuning
 
     private static bool _loaded;
     private static string? _filePath;
+    private static int _cleanupRegistered;
 
     public static string FilePath
     {
@@ -208,6 +211,8 @@ public static class LuxTuning
 
     private static bool EnsureLoaded(out string? error)
     {
+        EnsureCleanupRegistered();
+
         if (_loaded)
         {
             error = null;
@@ -258,6 +263,29 @@ public static class LuxTuning
             error = ex.GetType().Name;
             TryLog($"[LuxTuning] Load failed ({FilePath}): {ex}");
             return false;
+        }
+    }
+
+    private static void EnsureCleanupRegistered()
+    {
+        if (Interlocked.Exchange(ref _cleanupRegistered, 1) == 1)
+            return;
+
+        LuxLifecycle.RegisterCleanup("LuxTuning.Clear", ClearForUnload);
+    }
+
+    internal static void ClearForUnload()
+    {
+        try
+        {
+            Entries.Clear();
+            LoadedOverrides.Clear();
+            _filePath = null;
+            _loaded = false;
+            Interlocked.Exchange(ref _cleanupRegistered, 0);
+        }
+        catch
+        {
         }
     }
 

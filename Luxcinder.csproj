@@ -5,6 +5,9 @@
 
 	<!-- General -->
 	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<LangVersion>12.0</LangVersion>
+		<PlatformTarget>AnyCPU</PlatformTarget>
 	</PropertyGroup>
 	<ItemGroup>
 	  <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />

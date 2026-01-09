@@ -13,6 +13,7 @@ using Terraria.GameContent;
 using ReLogic.Graphics;
 using Terraria.UI;
 using Terraria.GameContent.UI.Elements;
+using Luxcinder.Common.Lifecycle;
 
 namespace Luxcinder.Content.Menu
 {
@@ -330,6 +331,12 @@ namespace Luxcinder.Content.Menu
 
         public override void Load()
         {
+            LuxLifecycle.RegisterCleanup("Menu.LuxcinderModMenu.ClearParticles", static () =>
+            {
+                try { Cinders?.Clear(); } catch { }
+                try { SmokeParticles?.Clear(); } catch { }
+            });
+
             // 预加载纹理
             // 支持切换的背景贴图数组
             _backgroundTextures = new Asset<Texture2D>[]
@@ -345,12 +352,29 @@ namespace Luxcinder.Content.Menu
             };
             _currentBackgroundIndex = 0;
             _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
-            _cinderDustTexture = this.RequestModRelativeTexture("粒子");
+            _cinderDustTexture = this.RequestModRelativeTexture("粒子");        
             _smokeTexture = this.RequestModRelativeTexture("烟雾");
             MusicLoader.AddMusic(this.Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
       }
 
-        public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor)
+        public override void Unload()
+        {
+            try { _logoTimer?.Dispose(); } catch { }
+            _logoTimer = null;
+
+            _backgroundTransitionSystem = null;
+            _logoTransitionSystem = null;
+            _backgroundTextures = null;
+            _logoTextures = null;
+            _backgroundTexture = null;
+            _cinderDustTexture = null;
+            _smokeTexture = null;
+
+            try { Cinders?.Clear(); } catch { }
+            try { SmokeParticles?.Clear(); } catch { }
+        }
+
+        public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor) 
         {
             // 更新背景切换系统
             _backgroundTransitionSystem.Update();

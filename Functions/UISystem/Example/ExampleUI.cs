@@ -10,25 +10,40 @@ using Terraria.UI;
 namespace Luxcinder.Functions.UISystem.Example;
 public class ExampleUI : LuxcinderUILayer
 {
-	private LuxUI _userInterface;
-	private ExampleUIState _exampleUIState;
+        private LuxUI _userInterface;
+        private ExampleUIState _exampleUIState;
 
-	public static ExampleUI Instance { get; private set; }
+        public static ExampleUI Instance { get; private set; }
 
 	public override string InterfaceLayerName => "Luxcinder.ExampleUI.ExampleUI";
 
-	public ExampleUI()
-	{
-		Instance = this;
+        public ExampleUI()
+        {
+                Instance = this;
         _userInterface = new LuxUI();
-		_exampleUIState = new ExampleUIState();
-	}
+                _exampleUIState = new ExampleUIState();
+        }
 
-	public void Activate()
-	{
+        protected override void OnUnload()
+        {
+                try
+                {
+                        Deactivate();
+                }
+                catch
+                {
+                }
+
+                Instance = null;
+                _exampleUIState = null;
+                _userInterface = null;
+        }
+
+        public void Activate()
+        {
         _exampleUIState = new ExampleUIState();
         _userInterface.SetState(_exampleUIState);
-	}
+        }
 
 	public override void Update(GameTime gameTime)
 	{
