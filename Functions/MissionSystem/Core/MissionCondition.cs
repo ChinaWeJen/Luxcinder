@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Systems.World;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.Config;
@@ -146,13 +147,16 @@ public class WorldFlagCondition : MissionCondition
 		DescriptionKey = descriptionKey;
 	}
 
-	public override bool IsAccomplished(Player player)
-	{
-		var field = typeof(LuxcinderWorld).GetField(FlagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
-		if (field != null)
-		{
-			return (bool)field.GetValue(null);
-		}
+  public override bool IsAccomplished(Player player)
+  {
+          if (LuxWorldFlags.TryGetValue(FlagName, out bool value))
+                  return value;
+
+          var field = typeof(LuxcinderWorld).GetField(FlagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+          if (field != null)
+          {
+                  return (bool)field.GetValue(null);
+          }
 		return false;
 	}
 

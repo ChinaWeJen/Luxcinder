@@ -15,7 +15,8 @@ Siay 是 Luxcinder 模组的主要城镇 NPC，她的系统包含：
 ### 2.1 核心文件结构
 
 *   **`Content/NPCs/Siay/Siay.cs`**: NPC 主类，定义基本属性、AI 和城镇 NPC 行为
-*   **`Content/NPCs/Siay/SiayDialogue.cs`**: 对话逻辑构建，负责创建对话树
+*   **`Content/NPCs/Siay/SiayDialogue.cs`**: 对话逻辑构建（阶段选择 + 对话树构建）
+*   **`Content/NPCs/Siay/SiayMissions.cs`**: 任务定义与注册（从对话逻辑中拆分）
 *   **`Content/NPCs/Siay/Localization/zh-Hans_Mods.Luxcinder.Siay.hjson`**: 中文对话文本
 *   **`Content/NPCs/Siay/Localization/en-US_Mods.Luxcinder.Siay.hjson`**: 英文对话文本
 
@@ -65,7 +66,7 @@ Siay 的对话系统采用分阶段设计，随着玩家完成特定的任务链
 *   **结束动作**: 完成 `Siay_ChaseFlash`，移除吊坠，接受 `Siay_Shimmer`
 
 ### Phase 5: 归还吊坠 (Return Pendant)
-*   **触发条件**: 任务 `Siay_Shimmer` 已接受且吊坠不在玩家身上
+*   **触发条件**: 任务 `Siay_Shimmer` 已接受且玩家持有 `Lostancientpendant`
 *   **主要内容**: 希娅归还吊坠
 *   **结束动作**: 给予 `Lostancientpendant`
 
@@ -80,7 +81,7 @@ Siay 的对话系统采用分阶段设计，随着玩家完成特定的任务链
 | :--- | :--- | :--- | :--- |
 | `Siay_Help` | `First_Books` | 收集 3 本书 | Phase 1 → 2 |
 | `Siay_Tower` | `Tower` | 放置 DeepLightTower | Phase 2 → 3 |
-| `Siay_ChaseFlash` | `Chase` | 击败 NightmareCorruption | Phase 3 → 4 |
+| `Siay_ChaseFlash` | `Chase` | 击败 NightmareCore（世界标记：`downedNightmareCore`） | Phase 3 → 4 |
 | `Siay_Shimmer` | `Shimmer` | 处于微光 (Shimmer) | Phase 4 → End |
 
 详见 [`Mission_List.md`](Mission_List.md)。

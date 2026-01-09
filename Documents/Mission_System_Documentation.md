@@ -86,9 +86,17 @@ if (!MissionAPI.IsAccepted(MyMissions.TestMission)) {
 
 ## 4. 条件类型 (Condition Types)
 - `ItemCollectCondition`: 收集物品。
-- `WorldFlagCondition`: 世界标记（如下级 Boss 击败）。
+- `WorldFlagCondition`: 世界标记（如下级 Boss 击败）。建议优先使用 `Luxcinder.Systems.World.LuxWorldFlags` 中的常量作为 `FlagName`，避免散落字符串导致错拼/不同步。
 - `BiomeCondition`: 生物群落检测 (支持 Beach, Underworld, Temple 等)。
 - 更多条件可继承 `MissionCondition` 扩展。
+
+### 4.1 世界标记推荐写法
+`WorldFlagCondition` 会优先尝试通过 `LuxWorldFlags` 的映射读取（更稳定、无需反射），失败时再回退到反射读取 `LuxcinderWorld` 的同名字段。
+
+示例：
+```csharp
+.Condition(new WorldFlagCondition(LuxWorldFlags.DownedNightmareCore, "Siay.Missions.Chase.Condition"))
+```
 
 ## 5. UI 系统 (UI System)
 

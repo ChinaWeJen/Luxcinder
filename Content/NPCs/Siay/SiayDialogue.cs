@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Items.Placement;
 using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat;
 using Luxcinder.Functions.UISystem;
@@ -31,10 +29,10 @@ namespace Luxcinder.Content.NPCs.Siay
         // 建议将任务 ID 放在这里或单独的类，保持模块化
         public static class Missions
         {
-            public const string Help = "Siay_Help";
-            public const string Tower = "Siay_Tower";
-            public const string Chase = "Siay_ChaseFlash";
-            public const string Shimmer = "Siay_Shimmer";
+            public const string Help = SiayMissions.Help;
+            public const string Tower = SiayMissions.Tower;
+            public const string Chase = SiayMissions.Chase;
+            public const string Shimmer = SiayMissions.Shimmer;
         }
 
         private struct DialoguePhase
@@ -105,58 +103,10 @@ namespace Luxcinder.Content.NPCs.Siay
 
         private static string L(Mod mod, string key) => mod.GetLocalization($"{NPCInternalName}.Dialogue.{key}").Value;
 
-        // 自动注册系统
-        public class SiayMissionSystem : ModSystem
+        // 仅负责对话阶段缓存的释放；任务注册已迁移到 SiayMissionsSystem。
+        public class SiayDialogueSystem : ModSystem
         {
-            public override void OnModLoad() => RegisterMissions(Mod);
             public override void OnModUnload() => _phases = null;
-        }
-
-        public static void RegisterMissions(Mod mod)
-        {
-            // 注册任务 1: 收集书籍
-            MissionRegistry.RegisterMission(Missions.Help, () => new MissionBuilder()
-                .Id(Missions.Help)
-                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Title"))
-                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.First_Books.Description"))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1))
-                .Build(),
-                // 奖励 - 目前没有定义奖励物品，或者是在对话中处理？
-                // 原代码 CompleteMission1 没有任何特殊奖励逻辑，只是状态变更。
-                null
-            );
-
-            // 注册任务 2: 建造塔
-            MissionRegistry.RegisterMission(Missions.Tower, () => new MissionBuilder()
-                .Id(Missions.Tower)
-                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Title"))
-                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Tower.Description"))
-                .Condition(new WorldFlagCondition("deepLightTowerPlaced", $"{NPCInternalName}.Missions.Tower.Condition"))
-                .Build(),
-                null // 完成时似乎没有物品奖励，只有对话推进
-            );
-
-            // 注册任务 3: 追逐闪光
-            MissionRegistry.RegisterMission(Missions.Chase, () => new MissionBuilder()
-                .Id(Missions.Chase)
-                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Title"))
-                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Chase.Description"))
-                .Condition(new WorldFlagCondition("downedNightmareCore", $"{NPCInternalName}.Missions.Chase.Condition"))
-                .Build(),
-                null
-            );
-
-            // 注册任务 4: 寻找 Shimmer
-            MissionRegistry.RegisterMission(Missions.Shimmer, () => new MissionBuilder()
-                .Id(Missions.Shimmer)
-                .Name(mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Title"))
-                .Description(mod.GetLocalization($"{NPCInternalName}.Missions.Shimmer.Description"))
-                .Condition(new BiomeCondition("Shimmer")) // 之后可以改成本地化 Key
-                .Build(),
-                null
-            );
         }
 
         /// <summary>
