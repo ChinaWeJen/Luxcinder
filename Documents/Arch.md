@@ -163,6 +163,14 @@ Luxcinder/
 
 ## 8. 开发指南
 
+### 8.0 生命周期与 Hook（强制规范）
+本项目大量依赖 Hook（`On_`/`IL_`/`RuntimeDetour`）以及静态缓存/单例。为了避免热重载叠加、旧程序集被钉住、静态状态污染，已引入统一的生命周期注册表：
+- `Luxcinder.Common.Lifecycle.LuxLifecycle`
+- `Luxcinder.Common.Lifecycle.LuxHooks`
+
+**硬规则**：任何 Hook/静态状态必须登记到注册表，并可在卸载时统一回收。  
+详细规范见：`Documents/Lifecycle.md`。
+
 ### 8.1 添加新内容
 1. 在适当的Content子目录中创建新类
 2. 实现必要的接口和方法

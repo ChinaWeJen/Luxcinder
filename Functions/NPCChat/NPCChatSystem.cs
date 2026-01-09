@@ -19,16 +19,10 @@ namespace Luxcinder.Functions.NPCChat
 
         public override void Load()
         {
-            LuxLifecycle.TryInstallHook(
+            LuxHooks.TryInstall(
                 "UI.NPCChat.On_Main.GUIChatDraw",
-                () =>
-                {
-                    On_Main.GUIChatDraw += On_Main_GUIChatDraw;
-                    return new ActionDisposable(() =>
-                    {
-                        try { On_Main.GUIChatDraw -= On_Main_GUIChatDraw; } catch { }
-                    });
-                },
+                () => On_Main.GUIChatDraw += On_Main_GUIChatDraw,
+                () => On_Main.GUIChatDraw -= On_Main_GUIChatDraw,
                 out _);
         }
 

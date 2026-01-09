@@ -63,16 +63,10 @@ namespace Luxcinder.Content.Menu
             if (LuxLifecycle.IsHookInstalled(DrawMenuIlHookKey))
                 return;
 
-            if (LuxLifecycle.TryInstallHook(
+            if (LuxHooks.TryInstall(
                     DrawMenuIlHookKey,
-                    () =>
-                    {
-                        IL_Main.DrawMenu += IL_DrawMenu;
-                        return new ActionDisposable(static () =>
-                        {
-                            try { IL_Main.DrawMenu -= IL_DrawMenu; } catch { }
-                        });
-                    },
+                    () => IL_Main.DrawMenu += IL_DrawMenu,
+                    () => IL_Main.DrawMenu -= IL_DrawMenu,
                     out var error))
             {
                 ModContent.GetInstance<Luxcinder>().Logger.Warn("[WorldGenWallpaperLayer] IL_Main.DrawMenu hook installed.");
