@@ -9,6 +9,7 @@ using Terraria.Audio;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Luxcinder.Common;
+using Luxcinder.Common.Lifecycle;
 using Luxcinder.Content.Menu;
 using ReLogic.Content;
 
@@ -50,6 +51,7 @@ namespace Luxcinder
                 // 这里主要确保自定义资源的清理
 
                 BrightnessShader = null;
+                LuxLifecycle.Unload();
 
                 // 示例：清理静态字段或单例
                 // if (MyStaticResource != null)

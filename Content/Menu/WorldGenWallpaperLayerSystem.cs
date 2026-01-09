@@ -6,6 +6,7 @@ using MonoMod.Cil;
 using ReLogic.Content;
 using System;
 using System.Reflection;
+using Luxcinder.Common.Lifecycle;
 using Terraria;
 using Terraria.GameContent.UI.States;
 using Terraria.ModLoader;
@@ -17,13 +18,13 @@ namespace Luxcinder.Content.Menu
     // 且仅覆盖“创建世界 -> 世界生成”路径，并在生成结束回到世界列表时提供撕裂退场。
     public class WorldGenWallpaperLayerSystem : ModSystem
     {
+        private const string DrawMenuIlHookKey = "Menu.WorldGenWallpaperLayer.IL_Main.DrawMenu";
+
         private static Asset<Texture2D> _wallpaperAsset;
 
         private static bool _lastWorldGen;
         private static bool _exitActive;
         private static bool _wasActive;
-
-        private static bool _installedIlDrawMenuHook;
         private static bool _ilDrawMenuInserted;
 
         private static TimeSpan _lastDrawMenuTotalTime;
@@ -48,16 +49,10 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
-            if (_installedIlDrawMenuHook)
-            {
-                try { IL_Main.DrawMenu -= IL_DrawMenu; } catch { }
-            }
-
             _wallpaperAsset = null;
             _lastWorldGen = false;
             _exitActive = false;
             _wasActive = false;
-            _installedIlDrawMenuHook = false;
             _ilDrawMenuInserted = false;
             _lastDrawMenuTotalTime = default;
             _drewThisFrame = false;
@@ -65,18 +60,26 @@ namespace Luxcinder.Content.Menu
 
         private static void TryInstallDrawMenuILHook()
         {
-            if (_installedIlDrawMenuHook)
+            if (LuxLifecycle.IsHookInstalled(DrawMenuIlHookKey))
                 return;
 
-            try
+            if (LuxLifecycle.TryInstallHook(
+                    DrawMenuIlHookKey,
+                    () =>
+                    {
+                        IL_Main.DrawMenu += IL_DrawMenu;
+                        return new ActionDisposable(static () =>
+                        {
+                            try { IL_Main.DrawMenu -= IL_DrawMenu; } catch { }
+                        });
+                    },
+                    out var error))
             {
-                IL_Main.DrawMenu += IL_DrawMenu;
-                _installedIlDrawMenuHook = true;
                 ModContent.GetInstance<Luxcinder>().Logger.Warn("[WorldGenWallpaperLayer] IL_Main.DrawMenu hook installed.");
             }
-            catch (Exception ex)
+            else
             {
-                ModContent.GetInstance<Luxcinder>().Logger.Warn("[WorldGenWallpaperLayer] IL_Main.DrawMenu hook failed: " + ex.GetType().Name);
+                ModContent.GetInstance<Luxcinder>().Logger.Warn("[WorldGenWallpaperLayer] IL_Main.DrawMenu hook failed: " + (error?.GetType().Name ?? "Unknown"));
             }
         }
 

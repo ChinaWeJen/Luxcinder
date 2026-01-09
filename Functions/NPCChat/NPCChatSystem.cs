@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Lifecycle;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -18,12 +19,21 @@ namespace Luxcinder.Functions.NPCChat
 
         public override void Load()
         {
-            On_Main.GUIChatDraw += On_Main_GUIChatDraw;
+            LuxLifecycle.TryInstallHook(
+                "UI.NPCChat.On_Main.GUIChatDraw",
+                () =>
+                {
+                    On_Main.GUIChatDraw += On_Main_GUIChatDraw;
+                    return new ActionDisposable(() =>
+                    {
+                        try { On_Main.GUIChatDraw -= On_Main_GUIChatDraw; } catch { }
+                    });
+                },
+                out _);
         }
 
         public override void Unload()
         {
-            try { On_Main.GUIChatDraw -= On_Main_GUIChatDraw; } catch { }
             _chatUI = null;
             _wasActive = false;
         }

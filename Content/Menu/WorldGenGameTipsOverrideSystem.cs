@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.GameContent.UI;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Luxcinder.Common.Lifecycle;
 
 namespace Luxcinder.Content.Menu
 {
@@ -13,7 +14,6 @@ namespace Luxcinder.Content.Menu
     // 但仍然完全使用原版 GameTipsDisplay 的绘制与动画。
     public class WorldGenGameTipsOverrideSystem : ModSystem
     {
-        private static Hook _updateHook;
         private static FieldInfo _allTipsField;
 
         private static bool _active;
@@ -22,7 +22,7 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModLoad()
         {
-            if (Main.dedServ || _updateHook != null)
+            if (Main.dedServ)
                 return;
 
             try
@@ -41,7 +41,13 @@ namespace Luxcinder.Content.Menu
                     return;
                 }
 
-                _updateHook = new Hook(update, (Action<Action<GameTipsDisplay>, GameTipsDisplay>)Hook_GameTipsUpdate);
+                if (!LuxLifecycle.TryInstallHook(
+                        "Menu.WorldGenGameTipsOverride.GameTipsDisplay.Update",
+                        () => new Hook(update, (Action<Action<GameTipsDisplay>, GameTipsDisplay>)Hook_GameTipsUpdate),
+                        out var error))
+                {
+                    Mod.Logger.Error("[WorldGenTips] hook failed", error);
+                }
             }
             catch (Exception ex)
             {
@@ -51,9 +57,6 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
-            try { _updateHook?.Dispose(); } catch { }
-            _updateHook = null;
-
             _allTipsField = null;
             _active = false;
             _savedAllTips = null;
