@@ -15,7 +15,8 @@ Siay 是 Luxcinder 模组的主要城镇 NPC，她的系统包含：
 ### 2.1 核心文件结构
 
 *   **`Content/NPCs/Siay/Siay.cs`**: NPC 主类，定义基本属性、AI 和城镇 NPC 行为
-*   **`Content/NPCs/Siay/SiayDialogue.cs`**: 对话逻辑构建（阶段选择 + 对话树构建）
+*   **`Content/NPCs/Siay/SiayDialogue.cs`**: 对话逻辑入口（选择阶段 + Debug 对话入口）
+*   **`Content/NPCs/Siay/SiayDialogue.Phases.cs`**: 对话阶段定义与对话树构建实现
 *   **`Content/NPCs/Siay/SiayMissions.cs`**: 任务定义与注册（从对话逻辑中拆分）
 *   **`Content/NPCs/Siay/Localization/zh-Hans_Mods.Luxcinder.Siay.hjson`**: 中文对话文本
 *   **`Content/NPCs/Siay/Localization/en-US_Mods.Luxcinder.Siay.hjson`**: 英文对话文本
