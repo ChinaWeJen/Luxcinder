@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Functions.NPCChat;
+using Luxcinder.Functions.NPCChat.Scripting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -52,6 +53,17 @@ namespace Luxcinder.Content.NPCs.Siay
             if (player.HeldItem?.ModItem is Items.Debug.DialogueDebugger debugger)
             {
                 dialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
+            }
+            else if (player.HeldItem?.ModItem is Items.Debug.DialogueScriptDebugger)
+            {
+                NPCChatScriptAPI.Start(
+                    NPC,
+                    Mod,
+                    "Content/NPCs/Siay/Dialogue/SiayDemo.dlg",
+                    entryLabel: "start",
+                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait"
+                );
+                return " ";
             }
             else
             {

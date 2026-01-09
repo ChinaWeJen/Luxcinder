@@ -532,6 +532,11 @@ Mods: {
 				DisplayName: Flesh Sacrificed Fang Summon
 				Tooltip: ""
 			}
+
+			DialogueScriptDebugger: {
+				Tooltip: ""
+				DisplayName: Dialogue Script Debugger
+			}
 		}
 
 		Buffs: {

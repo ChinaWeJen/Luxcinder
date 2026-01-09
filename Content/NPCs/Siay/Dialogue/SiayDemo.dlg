@@ -1,0 +1,41 @@
+# Siay 脚本对话演示（原型）
+# - 文本用 @本地化Key 引用现有 hjson
+# - 逻辑用 if/jump/choice/call
+
+label start
+if mission.accepted "Siay_Help"
+  say "（脚本）你已经接了任务，先去把书找齐吧。"
+  end
+endif
+
+say @Siay.Dialogue.Phase1.Line1
+say @Siay.Dialogue.Phase1.Line2
+say @Siay.Dialogue.Phase1.Line3
+
+label hub
+say @Siay.Dialogue.Phase1.Line6
+choice
+  option @Siay.Dialogue.Phase1.OptionA -> ansA
+  option @Siay.Dialogue.Phase1.OptionB -> ansB
+  option @Siay.Dialogue.Phase1.OptionC -> ansC
+  option "我准备好了（接任务）" -> accept
+endchoice
+
+label ansA
+say @Siay.Dialogue.Phase1.AnswerA
+jump hub
+
+label ansB
+say @Siay.Dialogue.Phase1.AnswerB
+jump hub
+
+label ansC
+say @Siay.Dialogue.Phase1.AnswerC
+jump hub
+
+label accept
+call mission.accept "Siay_Help"
+call ui.missionAcceptance
+say "（脚本）任务已接受。"
+end
+
