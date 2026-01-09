@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "target": { "type": "npc", "id": "Siay" },
+  "bindings": [
+    {
+      "id": "siay.talk.demo",
+      "trigger": { "type": "npcTalk" },
+      "entry": {
+        "script": "Scripts/NPC/Siay/siay_demo.luxflow",
+        "label": "start"
+      },
+      "presenter": {
+        "type": "npcChat",
+        "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait"
+      }
+    }
+  ]
+}
+

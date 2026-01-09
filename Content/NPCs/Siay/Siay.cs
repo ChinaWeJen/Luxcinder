@@ -1,6 +1,7 @@
 using System;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Scripting;
+using Luxcinder.Functions.NPCChat.Scripting;    
+using Luxcinder.Functions.Flow;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -67,6 +68,9 @@ namespace Luxcinder.Content.NPCs.Siay
             }
             else
             {
+                if (FlowNpcChatRouter.TryStartNpcTalk(Mod, NPC, NPCInternalName))
+                    return " ";
+
                 dialogue = SiayDialogue.BuildDialogue(Mod);
             }
 

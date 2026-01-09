@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Luxcinder.Functions.Flow;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -13,7 +14,7 @@ public static class NPCChatScriptAPI
     public static void Start(NPC npc, Mod mod, string scriptPath, string entryLabel = "start", string? defaultAvatarPath = null)
     {
         string? scriptText = TryLoadScriptText(mod, scriptPath, out string? loadError);
-
+        
         if (scriptText == null)
         {
             mod.Logger.Warn($"[NPCChatScript] Load failed: {scriptPath} ({loadError})");
@@ -64,6 +65,10 @@ public static class NPCChatScriptAPI
     {
         error = null;
 
+        string normalizedFlowRel = FlowPaths.NormalizeFlowRelativePath(scriptPath);
+        string embeddedCandidate = FlowPaths.ToEmbeddedPath(normalizedFlowRel);
+        string overrideCandidate = FlowPaths.ToOverrideAbsolutePath(mod, normalizedFlowRel);
+
         try
         {
             if (Path.IsPathRooted(scriptPath) && File.Exists(scriptPath))
@@ -77,8 +82,13 @@ public static class NPCChatScriptAPI
 
         try
         {
+            // Preferred override root: .../Mods/<ModName>/flow/<path relative to Assets/Flow/>
+            if (File.Exists(overrideCandidate))
+                return File.ReadAllText(overrideCandidate, Encoding.UTF8);
+
+            // Backward compat: old override root .../dialogue/ keeps working for existing workflows.
             string normalized = scriptPath.Replace('\\', '/');
-            string overridePath = Path.Combine(
+            string legacyOverridePath = Path.Combine(
                 Main.SavePath,
                 "Mods",
                 mod.Name,
@@ -86,10 +96,10 @@ public static class NPCChatScriptAPI
                 normalized.Replace('/', Path.DirectorySeparatorChar)
             );
 
-            if (File.Exists(overridePath))
-                return File.ReadAllText(overridePath, Encoding.UTF8);
+            if (File.Exists(legacyOverridePath))
+                return File.ReadAllText(legacyOverridePath, Encoding.UTF8);
 
-            string overrideByName = Path.Combine(
+            string legacyOverrideByName = Path.Combine(
                 Main.SavePath,
                 "Mods",
                 mod.Name,
@@ -97,8 +107,8 @@ public static class NPCChatScriptAPI
                 Path.GetFileName(normalized)
             );
 
-            if (File.Exists(overrideByName))
-                return File.ReadAllText(overrideByName, Encoding.UTF8);
+            if (File.Exists(legacyOverrideByName))
+                return File.ReadAllText(legacyOverrideByName, Encoding.UTF8);
         }
         catch
         {
@@ -107,7 +117,15 @@ public static class NPCChatScriptAPI
 
         try
         {
-            byte[] bytes = mod.GetFileBytes(scriptPath);
+            // Allow both "Assets/Flow/<...>" and flow-relative "<...>" paths.
+            string embeddedPath = scriptPath.Replace('\\', '/').TrimStart('/');
+            bool isModRootPath =
+                embeddedPath.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) ||
+                embeddedPath.StartsWith("Content/", StringComparison.OrdinalIgnoreCase);
+            if (!isModRootPath)
+                embeddedPath = embeddedCandidate;
+
+            byte[] bytes = mod.GetFileBytes(embeddedPath);
             return Encoding.UTF8.GetString(bytes);
         }
         catch (Exception ex)
