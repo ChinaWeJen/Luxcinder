@@ -10,10 +10,10 @@
         "label": "start"
       },
       "presenter": {
-        "type": "npcChat",
+        "type": "npcTalkMux",
+        "profile": "npcTalkMux",
         "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait"
       }
     }
   ]
 }
-

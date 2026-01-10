@@ -1,41 +1,45 @@
-# Siay 脚本对话演示（原型）
-# - 文本用 @本地化Key 引用现有 hjson
-# - 逻辑用 if/jump/choice/call
+# Siay 对话脚本演示（v2 / MVP）
+# - 简单语句以 ; 结尾
+# - 结构用 { } 组织（if/loop/choose）
+# - say/option 的内容是 RichText（字符串内支持 $expr）
 
-label start
-if mission.accepted "Siay_Help"
-  say "你已经接了任务，先去把书找齐吧！"
-  end
-endif
+entry {
+  if mission.accepted "Siay_Help" {
+    say "你已经接了任务，先去把书找齐吧！";
+    return;
+  }
 
-say @Siay.Dialogue.Phase1.Line1
-say @Siay.Dialogue.Phase1.Line2
-say @Siay.Dialogue.Phase1.Line3
+  say { zh "你好，旅行者。"; en "Hello, traveler."; };
+  say "如果你愿意帮我一点小忙，我会很感激。";
+  say "当然，你也可以先随便聊聊。";
 
-label hub
-say @Siay.Dialogue.Phase1.Line6
-choice
-  option @Siay.Dialogue.Phase1.OptionA -> ansA
-  option @Siay.Dialogue.Phase1.OptionB -> ansB
-  option @Siay.Dialogue.Phase1.OptionC -> ansC
-  option "我准备好了（接任务）" -> accept
-endchoice
+  loop {
+    say "你想先从哪件事开始？";
 
-label ansA
-say @Siay.Dialogue.Phase1.AnswerA
-jump hub
+    choose {
+      option [town] "关于这座城镇……" {
+        say "这里看似平静，其实暗流涌动。保持警惕。";
+        continue;
+      }
 
-label ansB
-say @Siay.Dialogue.Phase1.AnswerB
-jump hub
+      option [self] "关于你自己……" {
+        say "我只是个记录者……有些事说多了会惹麻烦。";
+        continue;
+      }
 
-label ansC
-say @Siay.Dialogue.Phase1.AnswerC
-jump hub
+      option [advice] "有没有什么建议？" {
+        say "准备好基础装备和药水。别逞强。";
+        continue;
+      }
 
-label accept
-call mission.accept "Siay_Help"
-call ui.missionAcceptance
-say "（脚本）任务已接受。"
-end
+      option [accept] "我准备好了（接任务）" {
+        accept("Siay_Help");
+        ui.missionAcceptance;
+        say "（脚本）任务已接受。";
+        break;
+      }
+    }
+  }
 
+  return;
+}

@@ -57,12 +57,15 @@ namespace Luxcinder.Content.NPCs.Siay
             }
             else if (player.HeldItem?.ModItem is Items.Debug.DialogueScriptDebugger)
             {
+                FlowProfileStore.TryGet(Mod, "npcTalkMux", out FlowProfileFile profile, out _);
                 NPCChatScriptAPI.Start(
                     NPC,
                     Mod,
-                    "Content/NPCs/Siay/Dialogue/SiayDemo.dlg",
+                    "Scripts/NPC/Siay/siay_demo.luxflow",
                     entryLabel: "start",
-                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait"
+                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait",
+                    alsoToTerraChat: true,
+                    profile: profile
                 );
                 return " ";
             }

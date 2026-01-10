@@ -68,7 +68,9 @@ public sealed class FlowBindingPresenter
     [JsonPropertyName("type")]
     public string Type { get; set; } = string.Empty; // npcChat/...
 
+    [JsonPropertyName("profile")]
+    public string? Profile { get; set; }
+
     [JsonPropertyName("defaultPortrait")]
     public string? DefaultPortrait { get; set; }
 }
-

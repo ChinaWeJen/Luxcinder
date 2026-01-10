@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Luxcinder.Functions.Flow.Scripting;
 using Luxcinder.Functions.Flow;
 using Terraria;
 using Terraria.ModLoader;
@@ -11,10 +12,18 @@ namespace Luxcinder.Functions.NPCChat.Scripting;
 
 public static class NPCChatScriptAPI
 {
-    public static void Start(NPC npc, Mod mod, string scriptPath, string entryLabel = "start", string? defaultAvatarPath = null)
+    public static void Start(
+        NPC npc,
+        Mod mod,
+        string scriptPath,
+        string entryLabel = "start",
+        string? defaultAvatarPath = null,
+        bool alsoToTerraChat = false,
+        global::Luxcinder.Functions.Flow.FlowProfileFile? profile = null
+    )
     {
         string? scriptText = TryLoadScriptText(mod, scriptPath, out string? loadError);
-        
+
         if (scriptText == null)
         {
             mod.Logger.Warn($"[NPCChatScript] Load failed: {scriptPath} ({loadError})");
@@ -24,37 +33,117 @@ public static class NPCChatScriptAPI
             return;
         }
 
-        DialogueScript script;
-        try
+        // v2: only .luxflow (structured blocks + semicolons)
+        if (!scriptPath.EndsWith(".luxflow", StringComparison.OrdinalIgnoreCase))
         {
-            script = DialogueScriptParser.Parse(scriptPath, scriptText);
-        }
-        catch (Exception ex)
-        {
-            mod.Logger.Warn($"[NPCChatScript] Parse failed: {scriptPath} ({ex.GetType().Name}: {ex.Message})");
-            var line = new DialogueLine(() => $"[NPCChatScript] 脚本解析失败：{ex.Message}", defaultAvatarPath)
+            mod.Logger.Warn($"[FlowV2] Unsupported script extension: {scriptPath}");
+            var line = new DialogueLine(() => $"[FlowV2] 仅支持 .luxflow 脚本：{scriptPath}", defaultAvatarPath)
                 .OnEnd(NPCChatAPI.Close);
             NPCChatAPI.Start(npc, line);
             return;
         }
 
-        var ctx = new DialogueScriptContext(mod, npc, Main.LocalPlayer, defaultAvatarPath);
-        var runner = new DialogueRunner(script, ctx);
-        runner.Start(entryLabel);
+        LuxFlowV2Script v2;
+        try
+        {
+            v2 = LuxFlowV2Parser.Parse(scriptPath, scriptText);
+        }
+        catch (Exception ex)
+        {
+            mod.Logger.Warn($"[FlowV2] Parse failed: {scriptPath} ({ex.GetType().Name}: {ex.Message})");
+            var line = new DialogueLine(() => $"[FlowV2] 脚本解析失败：{ex.Message}", defaultAvatarPath)
+                .OnEnd(NPCChatAPI.Close);
+            NPCChatAPI.Start(npc, line);
+            return;
+        }
+
+        if (!LuxFlowV2Validator.TryValidate(v2, profile, out string? validateError, out var warnings))
+        {
+            mod.Logger.Warn($"[FlowV2] Validate failed: {scriptPath} ({validateError})");
+            var line = new DialogueLine(() => $"[FlowV2] 脚本校验失败：{validateError}", defaultAvatarPath)
+                .OnEnd(NPCChatAPI.Close);
+            NPCChatAPI.Start(npc, line);
+            return;
+        }
+
+        if (warnings.Count > 0)
+        {
+            mod.Logger.Warn($"[FlowV2] Lint warnings: {scriptPath} ({warnings.Count})");
+            foreach (string w in warnings.Take(5))
+                mod.Logger.Warn($"[FlowV2] {w}");
+            if (warnings.Count > 5)
+                mod.Logger.Warn($"[FlowV2] ... +{warnings.Count - 5} more");
+        }
+
+        var flowCtx = new LuxFlowV2RuntimeContext(mod, npc, Main.LocalPlayer, defaultAvatarPath, profile);
+        var allow = profile?.Actions?.Allow ?? new List<string>
+        {
+            "close",
+            "mission.accept",
+            "mission.complete",
+            "ui.missionAcceptance",
+            "player.giveItem",
+        };
+        var aliases = (IReadOnlyDictionary<string, string>?)profile?.Actions?.Aliases;
+
+        var invoker = new LuxFlowV2ActionInvoker(allow, aliases);
+        var runner = new LuxFlowV2Runner(v2, flowCtx, invoker);
+        runner.Start(string.IsNullOrWhiteSpace(entryLabel) ? "start" : entryLabel);
+
+        bool closedByRunner = false;
+        void OnDialogueEnd()
+        {
+            if (closedByRunner || runner.IsEnded)
+                return;
+            runner.Cancel();
+            NPCChatAPI.OnDialogueEnd -= OnDialogueEnd;
+        }
+
+        NPCChatAPI.OnDialogueEnd += OnDialogueEnd;
+
+        string ResolveOptionLabel(LuxFlowV2LocRichText label) =>
+            LuxFlowV2RichText.Render(
+                label.ResolveForCulture(Terraria.Localization.Language.ActiveCulture.Name, flowCtx.Profile?.LocaleAliases),
+                flowCtx
+            );
 
         var driver = new DialogueLine(
-            () => runner.CurrentText,
-            () => runner.CurrentAvatarPath ?? defaultAvatarPath
+            () => runner.CurrentYield.Kind == LuxFlowV2YieldKind.Text ? runner.CurrentYield.Text : string.Empty,
+            () => defaultAvatarPath
         );
 
         driver
-            .WithOptions(() => runner.CurrentOptions.Select(o => (Func<string>)(() => o)).ToArray())
+            .WithOptions(() =>
+            {
+                if (runner.CurrentYield.Kind != LuxFlowV2YieldKind.Choice)
+                    return Array.Empty<Func<string>>();
+                return runner.CurrentYield.Options.Select(o => (Func<string>)(() => ResolveOptionLabel(o.Label))).ToArray();
+            })
             .OnSelect(runner.SelectOption)
+            .OnEnter(() =>
+            {
+                if (alsoToTerraChat && runner.CurrentYield.Kind == LuxFlowV2YieldKind.Text)
+                    Main.NewText(runner.CurrentYield.Text);
+            })
             .OnEnd(() =>
             {
                 runner.Advance();
-                if (runner.IsEnded)
+                if (runner.EndStatus == LuxFlowV2EndStatus.Faulted)
+                {
+                    mod.Logger.Warn($"[FlowV2] Runtime error: {scriptPath} ({runner.LastError})");
+                    Main.NewText($"[FlowV2] 脚本运行失败：{runner.LastError}");
+                    closedByRunner = true;
+                    NPCChatAPI.OnDialogueEnd -= OnDialogueEnd;
                     NPCChatAPI.Close();
+                    return;
+                }
+
+                if (runner.IsEnded)
+                {
+                    closedByRunner = true;
+                    NPCChatAPI.OnDialogueEnd -= OnDialogueEnd;
+                    NPCChatAPI.Close();
+                }
             });
 
         driver.Then(driver);
@@ -85,30 +174,6 @@ public static class NPCChatScriptAPI
             // Preferred override root: .../Mods/<ModName>/flow/<path relative to Assets/Flow/>
             if (File.Exists(overrideCandidate))
                 return File.ReadAllText(overrideCandidate, Encoding.UTF8);
-
-            // Backward compat: old override root .../dialogue/ keeps working for existing workflows.
-            string normalized = scriptPath.Replace('\\', '/');
-            string legacyOverridePath = Path.Combine(
-                Main.SavePath,
-                "Mods",
-                mod.Name,
-                "dialogue",
-                normalized.Replace('/', Path.DirectorySeparatorChar)
-            );
-
-            if (File.Exists(legacyOverridePath))
-                return File.ReadAllText(legacyOverridePath, Encoding.UTF8);
-
-            string legacyOverrideByName = Path.Combine(
-                Main.SavePath,
-                "Mods",
-                mod.Name,
-                "dialogue",
-                Path.GetFileName(normalized)
-            );
-
-            if (File.Exists(legacyOverrideByName))
-                return File.ReadAllText(legacyOverrideByName, Encoding.UTF8);
         }
         catch
         {

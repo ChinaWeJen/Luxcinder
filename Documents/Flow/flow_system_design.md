@@ -38,6 +38,8 @@
   - `Assets/Flow/Bindings/NPC/<NpcId>.json`
   - `Assets/Flow/Bindings/Boss/<BossId>.json`
   - `Assets/Flow/Bindings/Weapon/<WeaponId>.json`
+- Flow 本地化（供编辑器同屏编辑使用）：
+  - `Assets/Flow/Localization/<locale>.json`（例如 `zh-Hans.json` / `en-US.json`）
 - 工具缓存/中间产物（不进 Git）：
   - `Assets/Flow/.tooling/`（或按子系统放置）
 
@@ -86,16 +88,28 @@ Flow 与 Binding 必须引用稳定 ID（避免路径/类名变动导致资产�
 }
 ```
 
-## Flow 脚本格式（阶段 1）
+## Flow 脚本格式（阶段 1 / v2）
 
-阶段 1 优先沿用当前脚本语法能力（现有 `.dlg` 解析器），仅替换扩展名为 `.luxflow`。
+阶段 1 直接使用 LuxFlow Script v2（`.luxflow`），不再支持 `.dlg`（避免双语法体系造成混乱）。
 
-建议保留的基础指令集合：
-- 流程控制：`label` / `jump` / `end`
-- 分支：`if` / `else` / `endif`
-- 交互：`say` / `choice ... endchoice`
-- 状态：`set`
-- 扩展：`call`
+语法与语义以 `Documents/Flow/flow_script_v2.md` 为准。
+
+### 文本写法（v2）
+
+- 最简：`say "你好";`
+- 稳定锚点：`say [Siay.ph1.line1] "你好";`
+- 多语言块：
+
+```luxflow
+say [Siay.ph1.line1] {
+  zh "你好";
+  en "Hello";
+};
+```
+
+当存在 `TextId` 时，会按 v2 规则优先从 `Assets/Flow/Localization/<locale>.json` 查找；缺失再回退到脚本内容。
+
+编辑器侧支持在脚本编辑时“同屏编辑本地化”，并可把字面量一键转换为 `@Flow...` 的 Key，自动写入 `Assets/Flow/Localization/<locale>.json`。
 
 后续扩展（阶段 5）：
 - 时间/事件：`wait` / `emit` / `await`（或 `signal`）

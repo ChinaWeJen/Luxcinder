@@ -27,7 +27,38 @@ public static class FlowNpcChatRouter
             return false;
 
         string presenter = selected.Presenter?.Type ?? "npcChat";
-        if (!string.Equals(presenter, "npcChat", StringComparison.OrdinalIgnoreCase))
+        string? profileId = selected.Presenter?.Profile;
+
+        // Default profiles by presenter type (MVP).
+        if (string.IsNullOrWhiteSpace(profileId) &&
+            string.Equals(presenter, "npcTalkMux", StringComparison.OrdinalIgnoreCase))
+        {
+            profileId = "npcTalkMux";
+        }
+
+        FlowProfileFile? profile = null;
+        if (!string.IsNullOrWhiteSpace(profileId))
+        {
+            bool explicitProfile = !string.IsNullOrWhiteSpace(selected.Presenter?.Profile);
+            if (!FlowProfileStore.TryGet(mod, profileId!, out profile, out string? perr))
+            {
+                if (!string.IsNullOrWhiteSpace(perr))
+                    mod.Logger.Warn($"[Flow] Profile load failed ({profileId}): {perr}");
+                if (explicitProfile)
+                    return false;
+                profile = null;
+            }
+        }
+
+        bool alsoToTerraChat = false;
+        string effectivePresenter = profile?.Presenter?.Type ?? presenter;
+        if (string.Equals(effectivePresenter, "npcTalkMux", StringComparison.OrdinalIgnoreCase))
+            alsoToTerraChat = true;
+        else if (profile?.Presenter?.Sinks?.Any(s => string.Equals(s, "terraChat", StringComparison.OrdinalIgnoreCase)) == true)
+            alsoToTerraChat = true;
+
+        if (!string.Equals(presenter, "npcTalkMux", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(presenter, "npcChat", StringComparison.OrdinalIgnoreCase))
         {
             mod.Logger.Warn($"[Flow] Unsupported presenter '{presenter}' for npc:{npcId} ({selected.Id})");
             return false;
@@ -43,9 +74,16 @@ public static class FlowNpcChatRouter
             return false;
         }
 
-        // For now we reuse NPCChatScript runner as the presenter implementation.
-        NPCChatScriptAPI.Start(npc, mod, script, entryLabel: label, defaultAvatarPath: portrait);
+        // MVP: npcTalk 仍复用 NPCChat 宿主；不同 presenter 仅影响输出路由。
+        NPCChatScriptAPI.Start(
+            npc,
+            mod,
+            script,
+            entryLabel: label,
+            defaultAvatarPath: portrait,
+            alsoToTerraChat: alsoToTerraChat,
+            profile: profile
+        );
         return true;
     }
 }
-
