@@ -1,14 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-	<!-- Import tModLoader mod properties -->
-	<Import Project="..\tModLoader.targets" />
+        <!-- Import tModLoader mod properties -->
+        <Import Project="..\tModLoader.targets" />
 
-	<!-- General -->
-	<PropertyGroup>
-	</PropertyGroup>
-	<ItemGroup>
-	  <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />
-	</ItemGroup>
+        <!--
+          说明：tML 的构建会直接扫描项目目录；我们已用 build.txt 的 buildIgnore 排除 Tools。
+          这里再补一层：避免 IDE/dotnet build 把 Tools（外部编辑器）也编进 Mod 工程。
+        -->
+        <PropertyGroup>
+          <TargetFramework>net8.0</TargetFramework>
+          <DefaultItemExcludes>$(DefaultItemExcludes);**\obj\**;**\bin\**;Tools\**\*</DefaultItemExcludes>
+        </PropertyGroup>
 
-	<!-- References -->
+        <ItemGroup>
+          <Compile Remove="Tools\**\*.cs" />
+          <EmbeddedResource Remove="Tools\**\*" />
+          <Content Remove="Tools\**\*" />
+          <None Remove="Tools\**\*" />
+        </ItemGroup>
+        
+        <ItemGroup>
+          <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />
+        </ItemGroup>
+
+        <!-- References -->
 </Project>
