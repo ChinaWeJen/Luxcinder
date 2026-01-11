@@ -532,6 +532,16 @@ Mods: {
 				// DisplayName: Flesh Sacrificed Fang Summon
 				// Tooltip: ""
 			}
+
+			DimLightStoneTabletItem: {
+				DisplayName: 暗光石碑
+				Tooltip: ""
+			}
+
+			DimLightSanctuaryItem: {
+				DisplayName: 暗光圣所
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -553,6 +563,8 @@ Mods: {
 			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
 			ForgedSteelAnvil.MapEntry: 泽铁砧
+			DimLightStoneTablet.MapEntry: 暗光石碑
+			DimLightSanctuary.MapEntry: 暗光圣所
 			// AshPortalRuins.MapEntry: Ash Portal Ruins
 			// AshPortalInactive.MapEntry: Ash Portal Inactive
 			// DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01

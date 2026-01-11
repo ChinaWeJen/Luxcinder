@@ -11,7 +11,7 @@ using Spine;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
-    [AutoloadBossHead]
+    // [AutoloadBossHead] // 临时禁用：头部贴图文件损坏（460 B）
     public class NightmareCore : ModNPC
     {
         #region Enums & State Management

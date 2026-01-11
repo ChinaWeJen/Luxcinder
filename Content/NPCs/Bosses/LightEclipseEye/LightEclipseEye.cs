@@ -60,8 +60,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                 NPC.dontTakeDamage = true; // 无敌状态
                 NPC.ai[3] = 0; // 重置计时器
                 
-                // 播放出场音效
-                SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Music/Boss/SGZY/GDYX") with { Volume = 1.3f }, NPC.Center);
+                // 播放出场音效（已禁用：文件缺失）
+                // SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Music/Boss/SGZY/GDYX") with { Volume = 1.3f }, NPC.Center);
                 
                 // 强烈初始特效
                 for (int i = 0; i < 50; i++) // 增加粒子数量
@@ -139,8 +139,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                             velocity, 100, default, 2.5f).noGravity = true;
                     }
 
-                    // 爆炸音效
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/BZ") with { Volume = 1.3f }, NPC.Center);
+                    // 爆炸音效（已禁用：文件缺失）
+                    // SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/BZ") with { Volume = 1.3f }, NPC.Center);
 
                     // 圆形弹幕圈
                     int projectiles = 12;
@@ -148,7 +148,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     for (int i = 0; i < projectiles; i++)
                     {
                         Vector2 velocity = Vector2.UnitX.RotatedBy(rotation * i) * 8f;
-                        SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
+                        // 播放发射音效（已禁用：文件缺失）
+                        // SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
                         Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, 
                             ModContent.ProjectileType<LightEclipseBolt>(), 40, 2f);
                     }
@@ -255,6 +256,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     Vector2 predictPos = player.Center + player.velocity * (offset.Length() / 10f); // 预测玩家位置
                     Vector2 projectileVel = (predictPos - projectilePos).SafeNormalize(Vector2.Zero) * 10f;
                     
+                    // 播放发射音效
                     SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/BulletScreenLaunch"), NPC.Center);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), projectilePos, projectileVel, 
                         ModContent.ProjectileType<LightEclipseBolt>(), 30, 2f);
@@ -404,7 +406,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     Vector2 baseDir = (player.Center - spawnPos).SafeNormalize(Vector2.Zero);
                     Vector2 projectileVel = baseDir.RotatedBy(Main.rand.NextFloat(-0.3f, 0.3f)) * 10f; // 增加散布角度并降低速度
                     
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
+                    // 播放发射音效（已禁用：文件缺失）
+                    // SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/SGZY/DMYX"), NPC.Center);
                     Projectile.NewProjectile(NPC.GetSource_FromAI(), spawnPos, projectileVel,
                         ModContent.ProjectileType<LightEclipseBolt>(), 50, 2f);
                 }
