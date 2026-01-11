@@ -1,0 +1,160 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Luxcinder.Editor.ViewModels"
+        xmlns:m="using:Luxcinder.Editor.Models"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="1200"
+        d:DesignHeight="720"
+        x:Class="Luxcinder.Editor.Views.MainWindow"
+        x:Name="Root"
+        x:DataType="vm:MainWindowViewModel"
+        Title="Luxcinder Editor"
+        Background="{DynamicResource LuxBrush.Bg}">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Grid ColumnDefinitions="56,360,*" RowDefinitions="*">
+        <Border Grid.Column="0"
+                Background="{DynamicResource LuxBrush.Panel}"
+                BorderBrush="{DynamicResource LuxBrush.Border}"
+                BorderThickness="0,0,1,0">
+            <ListBox ItemsSource="{Binding ContentKinds}"
+                     SelectedItem="{Binding SelectedContentKind}"
+                     BorderThickness="0"
+                     Background="Transparent"
+                     Classes="nav">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:ContentKindItem">
+                        <TextBlock Text="{Binding Label}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <Border Grid.Column="1"
+                Background="{DynamicResource LuxBrush.Panel}"
+                BorderBrush="{DynamicResource LuxBrush.Border}"
+                BorderThickness="0,0,1,0"
+                Padding="12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="8">
+                    <TextBox Watermark="搜索 Target（Id / 显示名）"
+                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="{Binding JunctionStatusText}" Opacity="0.85" FontSize="12"/>
+                        <Button Content="打开联接脚本（setup_flow_override_link.ps1）"
+                                HorizontalAlignment="Left"
+                                Command="{Binding OpenJunctionSetupCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding TargetGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:TargetGroup">
+                                <StackPanel Spacing="8" Margin="0,12,0,0">
+                                    <TextBlock Text="{Binding Name}" FontSize="12" Opacity="0.85"/>
+
+                                    <ListBox ItemsSource="{Binding Items}"
+                                             SelectedItem="{Binding DataContext.SelectedTarget, ElementName=Root, Mode=TwoWay}"
+                                             BorderThickness="0"
+                                             Background="Transparent"
+                                             Classes="targets">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel/>
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate x:DataType="m:TargetItem">
+                                                <Grid ColumnDefinitions="56,*" RowDefinitions="*">
+                                                    <Border Width="48"
+                                                            Height="48"
+                                                            CornerRadius="10"
+                                                            Background="{DynamicResource LuxBrush.Panel}"
+                                                            VerticalAlignment="Center"
+                                                            HorizontalAlignment="Center">
+                                                        <Image Source="{Binding Icon}" Stretch="UniformToFill"/>
+                                                    </Border>
+
+                                                    <StackPanel Grid.Column="1"
+                                                                Spacing="2"
+                                                                Margin="10,0,0,0"
+                                                                VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Id}" Opacity="0.75" FontSize="11"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Column="2"
+                Background="{DynamicResource LuxBrush.Bg}"
+                Padding="14">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Spacing="6">
+                    <TextBlock Text="{Binding SelectedTarget.DisplayName, TargetNullValue='(未选择)'}" FontSize="18" FontWeight="Bold"/>
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="{Binding SelectedTarget.Id, TargetNullValue=''}" Opacity="0.85"/>
+                        <TextBlock Text="{Binding ActiveBindingPath, StringFormat=Binding: {0}}" Opacity="0.65"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <TabControl Margin="0,12,0,0">
+                    <TabItem Header="Content">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10">
+                                <TextBlock Text="{Binding ActiveScriptPath}" Opacity="0.85" VerticalAlignment="Center"/>
+                                <Button Content="保存脚本" Command="{Binding SaveScriptCommand}"/>
+                                <Button Content="重载" Command="{Binding ReloadCommand}"/>
+                            </StackPanel>
+
+                            <TextBox Text="{Binding ActiveScriptText, Mode=TwoWay}"
+                                     AcceptsReturn="True"
+                                     AcceptsTab="True"
+                                     FontFamily="Consolas"
+                                     FontSize="13"
+                                     Background="{DynamicResource LuxBrush.Bg}"
+                                     BorderBrush="{DynamicResource LuxBrush.Border}"
+                                     BorderThickness="1"
+                                     CornerRadius="10"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                        </DockPanel>
+                    </TabItem>
+
+                    <TabItem Header="Properties">
+                        <TextBlock Text="一期先做 TownNPC + Flow；Properties/Assets 槽位将由 Template Contract 驱动。"
+                                   Opacity="0.85"
+                                   TextWrapping="Wrap"/>
+                    </TabItem>
+
+                    <TabItem Header="Diagnostics">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Status" FontWeight="SemiBold"/>
+                            <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding RepoRoot, StringFormat=Repo: {0}}" Opacity="0.75"/>
+                        </StackPanel>
+                    </TabItem>
+                </TabControl>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>
