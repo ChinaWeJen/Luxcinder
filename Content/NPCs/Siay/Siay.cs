@@ -62,7 +62,7 @@ namespace Luxcinder.Content.NPCs.Siay
                     NPC,
                     Mod,
                     "Scripts/NPC/Siay/siay_demo.luxflow",
-                    entryLabel: "start",
+                    entryLabel: "npcTalk",
                     defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait",
                     alsoToTerraChat: true,
                     profile: profile

@@ -20,7 +20,7 @@ public static class FlowLocalizationStore
 
     private static readonly Dictionary<string, CacheEntry> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static bool TryGetText(Mod mod, string key, out string value)
+    public static bool TryGetText(Mod mod, string key, out string value)        
     {
         value = string.Empty;
         if (mod == null || string.IsNullOrWhiteSpace(key))
@@ -30,13 +30,16 @@ public static class FlowLocalizationStore
         if (TryGetTextForLocale(mod, cultureName, key, out value))
             return true;
 
-        // Fallback chain (common cases for this repo).
-        if (!cultureName.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase) &&
-            TryGetTextForLocale(mod, "zh-Hans", key, out value))
+        // Script content uses zh-Hans as the baseline; localization should be conservative.
+        // Only apply fallback locales for cultures other than zh-Hans/en-US.
+        if (cultureName.Equals("zh-Hans", StringComparison.OrdinalIgnoreCase) ||
+            cultureName.Equals("en-US", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (TryGetTextForLocale(mod, "zh-Hans", key, out value))
             return true;
 
-        if (!cultureName.Equals("en-US", StringComparison.OrdinalIgnoreCase) &&
-            TryGetTextForLocale(mod, "en-US", key, out value))
+        if (TryGetTextForLocale(mod, "en-US", key, out value))
             return true;
 
         return false;

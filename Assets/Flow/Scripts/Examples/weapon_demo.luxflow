@@ -1,8 +1,8 @@
 # 武器脚本示例（仅语法与可读性展示；未接入运行时）
 #
-# 思路：用 entry 分割“触发点”，把复杂行为拆成几个入口，Binding/调用方负责选 entry。
+# 思路：用 trigger 块分割“触发点”，把复杂行为拆成几个入口，调用方按 trigger 选择入口。
 
-entry use {
+use {
   # 单次使用：播放挥砍、生成判定、写提示
   swing "light";
   spawnHitbox "SlashA";
@@ -10,12 +10,12 @@ entry use {
   return;
 }
 
-entry combo {
+combo {
   cancel { return; }
 
   loop {
     choose {
-      option [a] "轻击" { swing "light"; spawnHitbox "SlashA"; continue; }
+      option [a] "轻击" { swing "light"; spawnHitbox "SlashA"; continue; }      
       option [b] "重击" { swing "heavy"; spawnHitbox "SlashB"; break; }
       option [x] "取消" { break; }
     }
@@ -23,4 +23,3 @@ entry combo {
 
   return;
 }
-

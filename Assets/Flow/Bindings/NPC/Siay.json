@@ -7,7 +7,7 @@
       "trigger": { "type": "npcTalk" },
       "entry": {
         "script": "Scripts/NPC/Siay/siay_demo.luxflow",
-        "label": "start"
+        "label": "npcTalk"
       },
       "presenter": {
         "type": "npcTalkMux",

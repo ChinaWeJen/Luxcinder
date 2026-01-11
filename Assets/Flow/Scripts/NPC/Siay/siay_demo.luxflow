@@ -1,41 +1,36 @@
-# Siay 对话脚本演示（v2 / MVP）
-# - 简单语句以 ; 结尾
-# - 结构用 { } 组织（if/loop/choose）
-# - say/option 的内容是 RichText（字符串内支持 $expr）
-
-entry {
+npcTalk {
   if mission.accepted "Siay_Help" {
-    say "你已经接了任务，先去把书找齐吧！";
+    say [Siay.demo.accepted] "你已经接了任务，先去把书找齐吧！";
     return;
   }
 
-  say { zh "你好，旅行者。"; en "Hello, traveler."; };
-  say "如果你愿意帮我一点小忙，我会很感激。";
-  say "当然，你也可以先随便聊聊。";
+  say [Siay.demo.greeting] "你好，旅行者。";
+  say [Siay.demo.line2] "如果你愿意帮我一点小忙，我会很感激。";
+  say [Siay.demo.line3] "当然，你也可以先随便聊聊。";
 
   loop {
-    say "你想先从哪件事开始？";
+    say [Siay.demo.hub] "你想先从哪件事开始？";
 
     choose {
-      option [town] "关于这座城镇……" {
-        say "这里看似平静，其实暗流涌动。保持警惕。";
+      option [Siay.demo.town] "关于这座城镇……" {
+        say [Siay.demo.town.1] "这里看似平静，其实暗流涌动。保持警惕。"; 
         continue;
       }
 
-      option [self] "关于你自己……" {
-        say "我只是个记录者……有些事说多了会惹麻烦。";
+      option [Siay.demo.self] "关于你自己……" {
+        say [Siay.demo.self.1] "我只是个记录者……有些事说多了会惹麻烦。";
         continue;
       }
 
-      option [advice] "有没有什么建议？" {
-        say "准备好基础装备和药水。别逞强。";
+      option [Siay.demo.advice] "有没有什么建议？" {
+        say [Siay.demo.advice.1] "准备好基础装备和药水。别逞强。";
         continue;
       }
 
-      option [accept] "我准备好了（接任务）" {
+      option [Siay.demo.accept] "我准备好了（接任务）" {
         accept("Siay_Help");
         ui.missionAcceptance;
-        say "（脚本）任务已接受。";
+        say [Siay.demo.accept.1] "（脚本）任务已接受。";
         break;
       }
     }
