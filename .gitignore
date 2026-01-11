@@ -3,5 +3,24 @@ bin/
 obj/
 .agent
 .codebuddy
-.rules
-AGENTS.md
+.rules    
+AGENTS.md 
+
+# Flutter editor (Tools/LuxDlgEd)
+Tools/LuxDlgEd/.dart_tool/
+Tools/LuxDlgEd/build/
+Tools/LuxDlgEd/.flutter-plugins
+Tools/LuxDlgEd/.flutter-plugins-dependencies
+Tools/LuxDlgEd/.idea/
+Tools/LuxDlgEd/*.iml
+Tools/LuxDlgEd/android/.gradle/
+Tools/LuxDlgEd/ios/Pods/
+Tools/LuxDlgEd/ios/.symlinks/
+Tools/LuxDlgEd/windows/flutter/ephemeral/   
+
+# Dialogue editor cache (schema JSON), repo uses .dlg as source of truth
+Assets/Dialogue/.luxdlged/
+Assets/Dialogue/*.luxdlg.json
+
+# Flow tooling cache (authoring)
+Assets/Flow/.tooling/

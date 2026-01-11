@@ -533,14 +533,9 @@ Mods: {
 				// Tooltip: ""
 			}
 
-			DimLightStoneTabletItem: {
-				DisplayName: 暗光石碑
-				Tooltip: ""
-			}
-
-			DimLightSanctuaryItem: {
-				DisplayName: 暗光圣所
-				Tooltip: ""
+			DialogueScriptDebugger: {
+				// Tooltip: ""
+				// DisplayName: Dialogue Script Debugger
 			}
 		}
 

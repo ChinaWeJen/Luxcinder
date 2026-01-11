@@ -1,5 +1,7 @@
 using System;
 using Luxcinder.Functions.NPCChat;
+using Luxcinder.Functions.NPCChat.Scripting;    
+using Luxcinder.Functions.Flow;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -53,8 +55,25 @@ namespace Luxcinder.Content.NPCs.Siay
             {
                 dialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
             }
+            else if (player.HeldItem?.ModItem is Items.Debug.DialogueScriptDebugger)
+            {
+                FlowProfileStore.TryGet(Mod, "npcTalkMux", out FlowProfileFile profile, out _);
+                NPCChatScriptAPI.Start(
+                    NPC,
+                    Mod,
+                    "Scripts/NPC/Siay/siay_demo.luxflow",
+                    entryLabel: "start",
+                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait",
+                    alsoToTerraChat: true,
+                    profile: profile
+                );
+                return " ";
+            }
             else
             {
+                if (FlowNpcChatRouter.TryStartNpcTalk(Mod, NPC, NPCInternalName))
+                    return " ";
+
                 dialogue = SiayDialogue.BuildDialogue(Mod);
             }
 
