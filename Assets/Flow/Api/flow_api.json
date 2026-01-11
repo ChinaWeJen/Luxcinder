@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "actions": [
+    {
+      "name": "close",
+      "minArgs": 0,
+      "maxArgs": 0,
+      "summary": "关闭当前对话/Presenter"
+    },
+    {
+      "name": "mission.accept",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "missionId", "type": "string" }
+      ],
+      "summary": "接受任务"
+    },
+    {
+      "name": "mission.complete",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "missionId", "type": "string" }
+      ],
+      "summary": "完成任务（直接标记完成）"
+    },
+    {
+      "name": "ui.missionAcceptance",
+      "minArgs": 0,
+      "maxArgs": 0,
+      "summary": "打开任务接受 UI"
+    },
+    {
+      "name": "player.giveItem",
+      "minArgs": 1,
+      "maxArgs": 2,
+      "args": [
+        { "name": "itemId", "type": "string", "example": "Luxcinder:AlloyRipper" },
+        { "name": "count", "type": "int", "optional": true, "default": 1 }
+      ],
+      "summary": "给予玩家物品"
+    }
+  ],
+  "conditions": [
+    {
+      "name": "mission.accepted",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "missionId", "type": "string" }
+      ],
+      "summary": "任务是否已接受"
+    },
+    {
+      "name": "mission.completed",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "missionId", "type": "string" }
+      ],
+      "summary": "任务是否已完成"
+    },
+    {
+      "name": "mission.canComplete",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "missionId", "type": "string" }
+      ],
+      "summary": "任务是否可完成（条件满足）"
+    },
+    {
+      "name": "player.hasItem",
+      "minArgs": 1,
+      "maxArgs": 1,
+      "args": [
+        { "name": "item", "type": "int|string" }
+      ],
+      "summary": "玩家是否拥有物品（支持数字 type 或 ModName:ItemName）"
+    },
+    {
+      "name": "var.equals",
+      "minArgs": 2,
+      "maxArgs": 2,
+      "args": [
+        { "name": "key", "type": "string" },
+        { "name": "value", "type": "string" }
+      ],
+      "summary": "临时变量是否等于指定值"
+    }
+  ]
+}
+
