@@ -48,11 +48,22 @@ public static class LuxFlowV2Parser
                     continue;
                 }
 
-                throw ErrorHere($"顶层仅允许 entry，遇到：{_t.Text}");
+                // Trigger blocks, e.g.:
+                // npcTalk { ... }  => entry npcTalk { ... }
+                if (_t.Kind == TokenKind.Identifier && !string.IsNullOrWhiteSpace(_t.Text))
+                {
+                    string name = _t.Text;
+                    Next();
+                    LuxFlowV2Block body = ParseBlock();
+                    entries[name] = new LuxFlowV2Entry(name, body);
+                    continue;
+                }
+
+                throw ErrorHere($"顶层仅允许 trigger 块或 entry，遇到：{_t.Text}");
             }
 
             if (entries.Count == 0)
-                throw ErrorHere("脚本没有任何 entry。");
+                throw ErrorHere("脚本没有任何 trigger 块（或 entry）。");
 
             return new LuxFlowV2Script(_lexer.SourceName, entries);
         }
@@ -222,7 +233,7 @@ public static class LuxFlowV2Parser
             bool isAutoId = false;
             if (string.IsNullOrWhiteSpace(optId))
             {
-                optId = LuxFlowV2RichText.AutoIdFromContent(
+                optId = LuxFlowV2Ids.AutoIdFromContent(
                     "option",
                     label.Default ?? label.ByLocale?.Values.FirstOrDefault() ?? string.Empty
                 );
@@ -318,49 +329,14 @@ public static class LuxFlowV2Parser
                 return LuxFlowV2LocRichText.FromDefault(s);
             }
 
-            if (!IsSymbol("{"))
-                throw ErrorHere("期望 RichText（字符串或 { ... } 多语言块）。");
-
-            int line = _t.Line;
-            ExpectSymbol("{");
-
-            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string? @default = null;
-
-            while (!IsSymbol("}"))
+            if (IsSymbol("{"))
             {
-                SkipTrivia();
-                if (IsSymbol("}"))
-                    break;
-
-                if (_t.Kind == TokenKind.String)
-                {
-                    // Shorthand: { "xxx"; }
-                    string s = _t.StringValue ?? string.Empty;
-                    Next();
-                    ExpectSymbol(";");
-                    @default ??= s;
-                    continue;
-                }
-
-                if (_t.Kind != TokenKind.Identifier)
-                    throw ErrorHere("多语言块格式应为：<locale> \"...\"; 或 \"...\";");
-
-                string locale = _t.Text;
-                Next();
-                if (_t.Kind != TokenKind.String)
-                    throw ErrorHere("多语言块项缺少字符串。");
-                string value = _t.StringValue ?? string.Empty;
-                Next();
-                ExpectSymbol(";");
-
-                map[locale] = value;
-                @default ??= value;
+                throw ErrorHere(
+                    "脚本内多语言块已废弃：请在脚本中只写基准语言（zh-Hans），其他语言写入 Assets/Flow/Localization/<locale>.json。"
+                );
             }
 
-            ExpectSymbol("}");
-
-            return LuxFlowV2LocRichText.FromMap(map, @default);
+            throw ErrorHere("期望 RichText（字符串）。");
         }
 
         private string ParseBracketId()
@@ -411,21 +387,30 @@ public static class LuxFlowV2Parser
                 _t = _lexer.Next();
         }
 
-        private bool IsKeyword(string k) =>
-            _t.Kind == TokenKind.Identifier && _t.Text.Equals(k, StringComparison.OrdinalIgnoreCase);
+        private bool IsKeyword(string k)
+        {
+            SkipTrivia();
+            return _t.Kind == TokenKind.Identifier &&
+                   _t.Text.Equals(k, StringComparison.OrdinalIgnoreCase);
+        }
 
         private void ExpectKeyword(string k)
         {
+            SkipTrivia();
             if (!IsKeyword(k))
                 throw ErrorHere($"期望关键字 {k}。");
             Next();
         }
 
-        private bool IsSymbol(string s) =>
-            _t.Kind == TokenKind.Symbol && _t.Text == s;
+        private bool IsSymbol(string s)
+        {
+            SkipTrivia();
+            return _t.Kind == TokenKind.Symbol && _t.Text == s;
+        }
 
         private void ExpectSymbol(string s)
         {
+            SkipTrivia();
             if (!IsSymbol(s))
                 throw ErrorHere($"期望符号 {s}。");
             Next();

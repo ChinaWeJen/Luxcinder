@@ -148,7 +148,7 @@ public sealed class LuxFlowV2Runner
                         if (f.NoYield)
                             continue;
                         string text = _ctx.RenderSay(
-                            say.TextId ?? LuxFlowV2RichText.AutoIdFromContent("say", say.Content.Default ?? string.Empty),
+                            say.TextId ?? LuxFlowV2Ids.AutoIdFromContent("say", say.Content.Default ?? string.Empty),
                             say.Content
                         );
                         _yield = LuxFlowV2Yield.TextYield(text);

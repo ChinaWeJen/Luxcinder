@@ -7,18 +7,12 @@ namespace Luxcinder.Functions.Flow.Scripting;
 
 public static class LuxFlowV2Validator
 {
-    public static bool TryValidate(
-        LuxFlowV2Script script,
-        global::Luxcinder.Functions.Flow.FlowProfileFile? profile,
-        out string? error
-    )
-    {
-        return TryValidate(script, profile, out error, out _);
-    }
+    public static bool TryValidate(LuxFlowV2Script script, LuxFlowV2ValidationProfile? profile, out string? error) =>
+        TryValidate(script, profile, out error, out _);
 
     public static bool TryValidate(
         LuxFlowV2Script script,
-        global::Luxcinder.Functions.Flow.FlowProfileFile? profile,
+        LuxFlowV2ValidationProfile? profile,
         out string? error,
         out List<string> warnings
     )
@@ -31,36 +25,10 @@ public static class LuxFlowV2Validator
             return false;
         }
 
-        var allowedActions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var actionAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var allowedRichFuncs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        if (profile?.Actions?.Allow != null)
-        {
-            foreach (string s in profile.Actions.Allow)
-            {
-                if (!string.IsNullOrWhiteSpace(s))
-                    allowedActions.Add(s.Trim());
-            }
-        }
-
-        if (profile?.Actions?.Aliases != null)
-        {
-            foreach ((string k, string v) in profile.Actions.Aliases)
-            {
-                if (!string.IsNullOrWhiteSpace(k) && !string.IsNullOrWhiteSpace(v))
-                    actionAliases[k.Trim()] = v.Trim();
-            }
-        }
-
-        if (profile?.RichText?.Functions != null)
-        {
-            foreach (string s in profile.RichText.Functions)
-            {
-                if (!string.IsNullOrWhiteSpace(s))
-                    allowedRichFuncs.Add(s.Trim());
-            }
-        }
+        profile ??= LuxFlowV2ValidationProfile.Empty;
+        var allowedActions = new HashSet<string>(profile.AllowedActions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        var actionAliases = new Dictionary<string, string>(profile.ActionAliases ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
+        var allowedRichFuncs = new HashSet<string>(profile.AllowedRichTextFunctions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
 
         foreach ((string entryName, LuxFlowV2Entry entry) in script.Entries)
         {
@@ -257,7 +225,7 @@ public static class LuxFlowV2Validator
 
         foreach (string v in values)
         {
-            foreach (string fn in LuxFlowV2RichText.ScanFunctions(v))
+            foreach (string fn in LuxFlowV2RichTextScanner.ScanFunctions(v))
             {
                 if (!allowedRichFuncs.Contains(fn))
                 {
@@ -270,3 +238,4 @@ public static class LuxFlowV2Validator
         return true;
     }
 }
+

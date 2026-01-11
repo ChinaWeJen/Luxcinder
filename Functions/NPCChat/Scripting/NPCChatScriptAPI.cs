@@ -57,7 +57,13 @@ public static class NPCChatScriptAPI
             return;
         }
 
-        if (!LuxFlowV2Validator.TryValidate(v2, profile, out string? validateError, out var warnings))
+        var validationProfile = LuxFlowV2ValidationProfile.From(
+            profile?.Actions?.Allow,
+            profile?.Actions?.Aliases,
+            profile?.RichText?.Functions
+        );
+
+        if (!LuxFlowV2Validator.TryValidate(v2, validationProfile, out string? validateError, out var warnings))
         {
             mod.Logger.Warn($"[FlowV2] Validate failed: {scriptPath} ({validateError})");
             var line = new DialogueLine(() => $"[FlowV2] 脚本校验失败：{validateError}", defaultAvatarPath)
@@ -101,11 +107,20 @@ public static class NPCChatScriptAPI
 
         NPCChatAPI.OnDialogueEnd += OnDialogueEnd;
 
-        string ResolveOptionLabel(LuxFlowV2LocRichText label) =>
-            LuxFlowV2RichText.Render(
-                label.ResolveForCulture(Terraria.Localization.Language.ActiveCulture.Name, flowCtx.Profile?.LocaleAliases),
-                flowCtx
-            );
+        string ResolveOptionLabel(LuxFlowV2ChoiceOption opt)
+        {
+            // Multi-locale blocks in scripts are deprecated; option label localization is driven by FlowLocalization.
+            // Convention: use option.Id as the localization key (editor should generate stable, namespaced ids).
+            string raw;
+            if (FlowLocalizationStore.TryGetText(mod, opt.Id, out string localized))
+                raw = localized;
+            else
+                raw = opt.Label.ResolveForCulture(
+                    Terraria.Localization.Language.ActiveCulture.Name,
+                    flowCtx.Profile?.LocaleAliases
+                );
+            return LuxFlowV2RichText.Render(raw, flowCtx);
+        }
 
         var driver = new DialogueLine(
             () => runner.CurrentYield.Kind == LuxFlowV2YieldKind.Text ? runner.CurrentYield.Text : string.Empty,
@@ -115,9 +130,11 @@ public static class NPCChatScriptAPI
         driver
             .WithOptions(() =>
             {
-                if (runner.CurrentYield.Kind != LuxFlowV2YieldKind.Choice)
+                if (runner.CurrentYield.Kind != LuxFlowV2YieldKind.Choice)      
                     return Array.Empty<Func<string>>();
-                return runner.CurrentYield.Options.Select(o => (Func<string>)(() => ResolveOptionLabel(o.Label))).ToArray();
+                return runner.CurrentYield.Options
+                    .Select(o => (Func<string>)(() => ResolveOptionLabel(o)))
+                    .ToArray();
             })
             .OnSelect(runner.SelectOption)
             .OnEnter(() =>
