@@ -558,6 +558,8 @@ Mods: {
 			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
 			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
 			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+			DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
+			DimLightSanctuary.MapEntry: Dim Light Sanctuary
 			AshPortalRuins.MapEntry: Ash Portal Ruins
 			AshPortalInactive.MapEntry: Ash Portal Inactive
 			DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01

@@ -221,6 +221,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Main.npcFrameCount[Type] = 7;
             NPCID.Sets.DangerDetectRange[Type] = 1600;
             NPCID.Sets.MustAlwaysDraw[Type] = true;
+            
+            // 设置 Boss 战斗背景音乐
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/XZJY/FleshAndBloodLament");
         }
 
         public override void FindFrame(int frameHeight)

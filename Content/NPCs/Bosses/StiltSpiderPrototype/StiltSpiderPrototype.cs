@@ -15,9 +15,9 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
     /// - 6 条腿（左右各 3 条），腿外张撑地
     /// - 身体底边离地 10 格（160px）
     /// - 站立整体宽高比约 3:4（包含腿）
-    /// - 步态：脚点锁定 -> 抬脚 -> 落脚（减少“滑行拖腿”）
+    /// - 步态：脚点锁定 -> 抬脚 -> 落脚（减少"滑行拖腿"）
     /// </summary>
-    [AutoloadBossHead]
+    // [AutoloadBossHead] // 临时禁用：头部贴图文件缺失
     public class StiltSpiderPrototype : ModNPC
     {
         #region 常量
@@ -51,8 +51,8 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
         private const int SideCount = 2; // 0=左，1=右
         private const int LegCount = LegsPerSide * SideCount;
 
-        // 腿长：必须覆盖“离地 10 格 + 外张”，这里给足裕量
-        // 让腿在“站立离地 10 格”时依然有明显膝关节折角：总长需要显著大于髋->脚距离
+        // 腿长：必须覆盖"离地 10 格 + 外张"，这里给足裕量
+        // 让腿在"站立离地 10 格"时依然有明显膝关节折角：总长需要显著大于髋->脚距离
         private const float LegUpperLength = 158f;
         private const float LegLowerLength = 142f;
         private const float LegReachMargin = 18f;
@@ -63,7 +63,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
         private const float StepLift = 22f;
         private const float StepPredictFrames = 14f;
 
-        // 用于让步态更像蜘蛛：每次落脚会略微“向前”一点
+        // 用于让步态更像蜘蛛：每次落脚会略微"向前"一点
         private const float StepLead = 18f;
 
         // 临时调试：显示跳跃地形采样与判定（F9 切换）
@@ -152,7 +152,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
             NPC.aiStyle = -1;
 
             NPC.noGravity = true;
-            // 大体型 Boss 用“核心碰撞”或无碰撞更自然；原型先走无碰撞路线
+            // 大体型 Boss 用"核心碰撞"或无碰撞更自然；原型先走无碰撞路线
             NPC.noTileCollide = true;
             NPC.boss = true;
 
@@ -193,7 +193,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
                 desiredX = 0f;
             NPC.velocity.X = Approach(NPC.velocity.X, desiredX, MoveAcceleration, MoveDeceleration);
 
-            // 卡住检测（用于越障跳跃）：用“实际位移很小 + 前方有碰撞 + 仍在尝试前进”判定
+            // 卡住检测（用于越障跳跃）：用"实际位移很小 + 前方有碰撞 + 仍在尝试前进"判定
             if (!_posInitialized)
             {
                 _lastPos = NPC.position;
@@ -207,7 +207,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
                 moveDir = _cachedMoveDir;
             bool tryingMove = MathF.Abs(desiredX) > 1.2f;
             bool blockedAhead = tryingMove && IsBlockedAhead(moveDir);
-            // 不用 desiredX==0 时的 velocity 判定，否则“撞墙时速度被压成 0”会导致永远不算卡住
+            // 不用 desiredX==0 时的 velocity 判定，否则"撞墙时速度被压成 0"会导致永远不算卡住
             if (tryingMove && blockedAhead && MathF.Abs(NPC.velocity.X) < 0.35f && MathF.Abs(movedX) < 0.10f)
                 _stuckTimer++;
             else
@@ -243,14 +243,14 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
             bool hasSupport = !float.IsNaN(supportGroundY);
 
-            // 越障跳跃：无碰撞模式下，以“前方地形高度变化/深坑预测”为主；卡住计时作为兜底
+            // 越障跳跃：无碰撞模式下，以"前方地形高度变化/深坑预测"为主；卡住计时作为兜底
             if (_hopTimer <= 0 && _hopCooldown <= 0 && hasSupport && tryingMove)
             {
                 if (ShouldHopForTerrain(moveDir, supportGroundY, target, tryingMove, hasSupport) || _stuckTimer >= 18)
                     StartHop(moveDir, supportGroundY);
             }
 
-            // 3) 根据支撑高度维持“身体底边离地 >= 10 格”
+            // 3) 根据支撑高度维持"身体底边离地 >= 10 格"
             float rawClearancePx = ComputeDesiredClearancePx();
             float clearancePx = rawClearancePx;
             if (hasSupport)
@@ -349,7 +349,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
                     {
                         _stepping[index] = false;
                         _stepProgress[index] = 0f;
-                        // 站立时优先“脚锁定”，只在脚点无效时才回正，避免停下后脚点自己乱跑/跨线
+                        // 站立时优先"脚锁定"，只在脚点无效时才回正，避免停下后脚点自己乱跑/跨线
                         bool supported = Collision.SolidCollision(_footWorld[index] + new Vector2(-2f, 2f), 4, 4);
                         bool embedded = !IsFootSpaceClear(_footWorld[index]);
                         if (!supported || embedded)
@@ -414,7 +414,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
                     }
                     else
                     {
-                        // “脚锁定”：不走步时不跟随身体滑动
+                        // "脚锁定"：不走步时不跟随身体滑动
                         // 若脚点落在空中（例如越过坑），则补种一次避免飘       
                         bool supported = Collision.SolidCollision(_footWorld[index] + new Vector2(-2f, 2f), 4, 4);
                         bool embedded = Collision.SolidCollision(_footWorld[index] + new Vector2(-2f, -2f), 4, 4);
@@ -426,7 +426,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
             _legsInitialized = true;
 
-            // 支撑高度：用中位数代替平均值，抗“单条腿测地面抖动”
+            // 支撑高度：用中位数代替平均值，抗"单条腿测地面抖动"
             int count = 0;
             for (int i = 0; i < LegCount; i++)
             {
@@ -462,8 +462,8 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
         {
             float sideSign = side == 0 ? -1f : 1f;
 
-            // 让腿呈“扇形外张”，不要平行排队：
-            // 注意：站立时希望整体宽高比约 3:4（包含腿），因此以 StandingHalfWidthPx 为“外轮廓上限”
+            // 让腿呈"扇形外张"，不要平行排队：
+            // 注意：站立时希望整体宽高比约 3:4（包含腿），因此以 StandingHalfWidthPx 为"外轮廓上限"
             float baseOut = StandingHalfWidthPx - 18f;
             float fan = leg switch
             {
@@ -501,7 +501,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
             float sideSign = side == 0 ? -1f : 1f;
             int index = Index(side, leg);
 
-            // 站立时希望整体宽高比约 3:4（包含腿），因此以 StandingHalfWidthPx 为“外轮廓上限”
+            // 站立时希望整体宽高比约 3:4（包含腿），因此以 StandingHalfWidthPx 为"外轮廓上限"
             float baseOut = StandingHalfWidthPx - 18f;
             float fan = leg switch
             {
@@ -529,7 +529,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
             float strideRange = MathHelper.Clamp(boneSum * 0.55f, 90f, 260f) * GetStepDistanceScale(leg);
             float referenceY = _supportInitialized ? _smoothedSupportGroundY : (NPC.position.Y + NPC.height + ClearancePx);
 
-            // 追击目标在更低处时，允许落脚更深（下洞追击）；否则优先选地表/台阶，避免“竖裂缝探到洞底”
+            // 追击目标在更低处时，允许落脚更深（下洞追击）；否则优先选地表/台阶，避免"竖裂缝探到洞底"
             float maxDrop = 112f;
             if (target != null && target.Center.Y > NPC.Center.Y + 160f)
                 maxDrop = 360f;
@@ -626,7 +626,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private static float GetSwingOut(int leg)
         {
-            // 抬脚时外摆更大：迈腿时更“张开”，同时减少互相穿插
+            // 抬脚时外摆更大：迈腿时更"张开"，同时减少互相穿插
             return leg switch
             {
                 0 => 40f,
@@ -669,7 +669,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private static float GetStepDistanceScale(int leg)
         {
-            // 外侧腿更长，也允许迈更大步，减少“碎步”
+            // 外侧腿更长，也允许迈更大步，减少"碎步"
             return leg switch
             {
                 0 => 1.15f,
@@ -696,7 +696,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private int GetStepCooldownFrames()
         {
-            // 大步幅 + 低频落脚：用冷却防止“刚落脚又立即触发下一步”
+            // 大步幅 + 低频落脚：用冷却防止"刚落脚又立即触发下一步"
             float speed01 = MathHelper.Clamp(MathF.Abs(NPC.velocity.X) / MoveMaxSpeed, 0f, 1f);
             return (int)MathF.Round(MathHelper.Lerp(46f, 22f, speed01));
         }
@@ -733,7 +733,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private static bool IsFootSpaceClear(Vector2 footWorld)
         {
-            // 4x4 太严格会误判斜坡边缘；稍微放大到 8x10，并检查脚点上方一点避免“插进墙边”
+            // 4x4 太严格会误判斜坡边缘；稍微放大到 8x10，并检查脚点上方一点避免"插进墙边"
             if (Collision.SolidCollision(footWorld + new Vector2(-4f, -8f), 8, 10))
                 return false;
             if (Collision.SolidCollision(footWorld + new Vector2(-3f, -18f), 6, 10))
@@ -743,7 +743,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private bool ShouldHopForTerrain(float moveDir, float supportGroundY, Player target, bool tryingMove, bool hasSupport)
         {
-            // 预测前方 2~3 个采样点的地表高度，遇到“深凹/陡坎/锯齿”就跳，避免掉进生命树/竖裂缝凹槽
+            // 预测前方 2~3 个采样点的地表高度，遇到"深凹/陡坎/锯齿"就跳，避免掉进生命树/竖裂缝凹槽
             float speed01 = MathHelper.Clamp(MathF.Abs(NPC.velocity.X) / MoveMaxSpeed, 0f, 1f);
             float lookAhead = MathHelper.Lerp(110f, 190f, speed01);
             float castStartY = supportGroundY - ClearancePx - 32f;
@@ -766,7 +766,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
             float minAhead = MathF.Min(y1, MathF.Min(y2, y3));
             float maxAhead = MathF.Max(y1, MathF.Max(y2, y3));
 
-            // 目标在明显更低处时允许下探，减少“明明要下洞追击却一直跳”
+            // 目标在明显更低处时允许下探，减少"明明要下洞追击却一直跳"
             bool targetBelow = target != null && target.Center.Y > NPC.Center.Y + 220f;
 
             float rise = y0 - minAhead; // 正值=前方更高（需要上抬/翻越）
@@ -807,7 +807,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
         private bool IsBlockedAhead(float moveDir)
         {
             int dir = moveDir >= 0f ? 1 : -1;
-            // 用更靠近底部的检测，解决“坡/台阶能爬但判不到阻挡”
+            // 用更靠近底部的检测，解决"坡/台阶能爬但判不到阻挡"
             Vector2 lower = NPC.position + new Vector2(dir * 10f, NPC.height * 0.58f);
             Vector2 mid = NPC.position + new Vector2(dir * 10f, NPC.height * 0.30f);
             int checkW = 18;
@@ -964,7 +964,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
                 float upperScale = GetLegUpperScale(leg);
                 float lowerScale = GetLegLowerScale(leg);
 
-                // 膝盖尽量朝外（向左右张开），形成“高脚”折线
+                // 膝盖尽量朝外（向左右张开），形成"高脚"折线
                 SolveTwoBoneIKOutward(hipWorld, footWorld, LegUpperLength * upperScale, LegLowerLength * lowerScale, NPC.Center.X, sideSign, out Vector2 kneeWorld);
 
                 DrawLine(spriteBatch, pixel, hipWorld - screenPos, kneeWorld - screenPos, upperThickness, upperColor);
@@ -1076,7 +1076,7 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         private static Vector2 FindFootPoint(Vector2 startWorld, Vector2 dir, float maxDist)
         {
-            // 旧版用 4px 步进会导致脚点/支撑高度被“量化”，身体就会跟着抖。
+            // 旧版用 4px 步进会导致脚点/支撑高度被"量化"，身体就会跟着抖。
             // 改成按 tile 向下扫描，并按 slope/半砖计算精确表面高度，抖动会小很多。
             if (dir.Y <= 0f)
                 return startWorld + dir * maxDist;
