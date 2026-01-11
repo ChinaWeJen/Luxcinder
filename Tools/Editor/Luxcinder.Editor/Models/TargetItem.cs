@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using Avalonia.Media.Imaging;
+using Luxcinder.Templates.Flow;
 
 namespace Luxcinder.Editor.Models;
 
@@ -77,4 +78,3 @@ public sealed class TargetItem
         return contentCandidate;
     }
 }
-

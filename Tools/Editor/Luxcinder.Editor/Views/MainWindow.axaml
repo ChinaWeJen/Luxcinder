@@ -48,6 +48,20 @@
                 <StackPanel DockPanel.Dock="Top" Spacing="8">
                     <TextBox Watermark="搜索 Target（Id / 显示名）"
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Border Background="{DynamicResource LuxBrush.Panel2}" BorderBrush="{DynamicResource LuxBrush.Border}" BorderThickness="1" CornerRadius="10" Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="新建 TownNPC（生成 targets/binding/script/ModNPC）" Opacity="0.85" FontSize="12"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBox Width="140"
+                                         Watermark="TargetId (C# 标识符)"
+                                         Text="{Binding NewTargetId, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Width="160"
+                                         Watermark="显示名"
+                                         Text="{Binding NewTargetDisplayName, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Button Content="创建" Command="{Binding CreateTownNpcCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding JunctionStatusText}" Opacity="0.85" FontSize="12"/>
                         <Button Content="打开联接脚本（setup_flow_override_link.ps1）"

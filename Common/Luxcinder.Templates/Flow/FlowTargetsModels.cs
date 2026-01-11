@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-namespace Luxcinder.Editor.Models;
+namespace Luxcinder.Templates.Flow;
 
 public sealed class FlowTargetsFile
 {

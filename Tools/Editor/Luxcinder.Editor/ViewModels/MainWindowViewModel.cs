@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -9,6 +10,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Luxcinder.Editor.Models;
 using Luxcinder.Editor.Services;
+using Luxcinder.Templates;
+using Luxcinder.Templates.Flow;
 
 namespace Luxcinder.Editor.ViewModels;
 
@@ -57,6 +60,12 @@ public partial class MainWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private string junctionStatusText = string.Empty;
+
+    [ObservableProperty]
+    private string newTargetId = string.Empty;
+
+    [ObservableProperty]
+    private string newTargetDisplayName = string.Empty;
 
     [RelayCommand]
     private void Reload()
@@ -109,6 +118,32 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private bool CanOpenJunctionSetup() => RepoRoot != null;
 
+    [RelayCommand(CanExecute = nameof(CanCreateTownNpc))]
+    private void CreateTownNpc()
+    {
+        if (RepoRoot == null)
+            return;
+
+        string id = (NewTargetId ?? string.Empty).Trim();
+        string displayName = string.IsNullOrWhiteSpace(NewTargetDisplayName) ? id : NewTargetDisplayName.Trim();
+
+        if (!TownNpcTemplate.TryCreateOrUpdate(RepoRoot, id, displayName, out string? error))
+        {
+            StatusText = error ?? "创建失败。";
+            return;
+        }
+
+        StatusText = $"已生成 TownNPC：{id}";
+        LoadTargets();
+        SelectedTarget = TargetGroups.SelectMany(g => g.Items).FirstOrDefault(t =>
+            string.Equals(t.Id, id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private bool CanCreateTownNpc() =>
+        RepoRoot != null &&
+        SelectedContentKind?.Kind == ContentKind.Npcs &&
+        !string.IsNullOrWhiteSpace(NewTargetId);
+
     [RelayCommand(CanExecute = nameof(CanSaveScript))]
     private void SaveScript()
     {
@@ -142,9 +177,15 @@ public partial class MainWindowViewModel : ViewModelBase
         LoadSelectedTargetScript(value);
     }
 
-    partial void OnSearchTextChanged(string value) => LoadTargets();
+    partial void OnSearchTextChanged(string value) => LoadTargets();      
 
     partial void OnSelectedContentKindChanged(ContentKindItem? value) => LoadTargets();
+
+    partial void OnNewTargetIdChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(NewTargetDisplayName))
+            NewTargetDisplayName = value?.Trim() ?? string.Empty;
+    }
 
     private void LoadTargets()
     {
@@ -168,7 +209,7 @@ public partial class MainWindowViewModel : ViewModelBase
         }
 
         FlowTargetsFile decoded =
-            JsonSerializer.Deserialize<FlowTargetsFile>(File.ReadAllText(flowTargetsPath)) ??
+            JsonSerializer.Deserialize<FlowTargetsFile>(File.ReadAllText(flowTargetsPath), TownNpcTemplate.JsonOptions) ??
             new FlowTargetsFile();
 
         var items = (decoded.Npcs ?? new())
@@ -214,7 +255,7 @@ public partial class MainWindowViewModel : ViewModelBase
         ActiveBindingPath = $"Bindings/NPC/{target.Id}.json";
 
         FlowBindingFile decoded =
-            JsonSerializer.Deserialize<FlowBindingFile>(File.ReadAllText(bindingAbs)) ??
+            JsonSerializer.Deserialize<FlowBindingFile>(File.ReadAllText(bindingAbs), TownNpcTemplate.JsonOptions) ??
             new FlowBindingFile();
 
         FlowBinding? talk = decoded.Bindings?
