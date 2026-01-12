@@ -42,6 +42,8 @@ public sealed record LuxScriptBreakStmt(int SourceLine) : LuxScriptStmt(SourceLi
 
 public sealed record LuxScriptContinueStmt(int SourceLine) : LuxScriptStmt(SourceLine);
 
+public sealed record LuxScriptGotoStmt(int SourceLine, string TargetEntry) : LuxScriptStmt(SourceLine);
+
 public sealed record LuxScriptCancelStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);
 
 public sealed record LuxScriptDeferStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);
@@ -124,4 +126,3 @@ public sealed record LuxScriptLocRichText(IReadOnlyDictionary<string, string>? B
         return n.ToLowerInvariant();
     }
 }
-

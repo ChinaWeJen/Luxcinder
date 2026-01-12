@@ -123,6 +123,9 @@ public static class LuxScriptParser
             if (IsKeyword("continue"))
                 return ParseSimple("continue", l => new LuxScriptContinueStmt(l));
 
+            if (IsKeyword("goto"))
+                return ParseGoto();
+
             if (IsKeyword("cancel"))
                 return ParseCancel();
 
@@ -288,6 +291,21 @@ public static class LuxScriptParser
 
             ExpectSymbol(";");
             return new LuxScriptActionStmt(line, name, args);
+        }
+
+        private LuxScriptGotoStmt ParseGoto()
+        {
+            int line = _t.Line;
+            ExpectKeyword("goto");
+
+            if (_t.Kind != TokenKind.Identifier || string.IsNullOrWhiteSpace(_t.Text))
+                throw ErrorHere("goto 目标必须是入口名（标识符）。");
+
+            string target = _t.Text.Trim();
+            Next();
+
+            ExpectSymbol(";");
+            return new LuxScriptGotoStmt(line, target);
         }
 
         private string ParseSimpleArg()
@@ -540,4 +558,3 @@ public static class LuxScriptParser
         }
     }
 }
-

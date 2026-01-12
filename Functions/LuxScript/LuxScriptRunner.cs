@@ -195,6 +195,28 @@ public sealed class LuxScriptRunner
                             throw new FormatException($"{_script.SourceName}:{stmt.SourceLine} continue 不在 loop 内。");
                         continue;
 
+                    case LuxScriptGotoStmt g:
+                    {
+                        if (!_script.Entries.TryGetValue(g.TargetEntry, out LuxScriptEntry? targetEntry) ||
+                            targetEntry == null)
+                            throw new FormatException($"{_script.SourceName}:{g.SourceLine} goto 目标入口不存在：{g.TargetEntry}");
+
+                        LuxScriptBlock? cancel = FindNearestCancelHandler();
+
+                        _stack.Clear();
+                        _yield = LuxScriptYield.None;
+                        _pendingOptions = null;
+                        _pendingChoice = null;
+
+                        _stack.Push(new Frame
+                        {
+                            Block = targetEntry.Body,
+                            StartLine = targetEntry.Body.Statements.FirstOrDefault()?.SourceLine ?? 1,
+                            CancelHandler = cancel,
+                        });
+                        continue;
+                    }
+
                     case LuxScriptCancelStmt cancel:
                         f.CancelHandler = cancel.Handler;
                         continue;
@@ -324,6 +346,9 @@ public sealed class LuxScriptRunner
                 case LuxScriptChooseStmt:
                     continue;
 
+                case LuxScriptGotoStmt:
+                    return;
+
                 case LuxScriptActionStmt act:
                     _actions.TryInvoke(_ctx, act.Name, act.Args, out _);
                     continue;
@@ -352,4 +377,3 @@ public sealed class LuxScriptRunner
         }
     }
 }
-

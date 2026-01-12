@@ -37,7 +37,14 @@ public static class LuxScriptValidator
                 continue;
 
             string prefix = $"{script.SourceName} entry:{entryName}";
-            if (!TryValidateBlock(entry.Body, loopDepth: 0, warnings, prefix, out error))
+            if (!TryValidateBlock(
+                script.Entries,
+                entry.Body,
+                loopDepth: 0,
+                isInCancelOrDeferHandler: false,
+                warnings,
+                prefix,
+                out error))
             {
                 error = $"{prefix} {error}";
                 return false;
@@ -48,8 +55,10 @@ public static class LuxScriptValidator
     }
 
     private static bool TryValidateBlock(
+        IReadOnlyDictionary<string, LuxScriptEntry> entries,
         LuxScriptBlock block,
         int loopDepth,
+        bool isInCancelOrDeferHandler,
         List<string> warnings,
         string prefix,
         out string? error
@@ -63,10 +72,28 @@ public static class LuxScriptValidator
         {
             switch (stmt)
             {
+                case LuxScriptGotoStmt g:
+                    if (isInCancelOrDeferHandler)
+                    {
+                        error = $"line {g.SourceLine}: goto 不允许出现在 cancel/defer 处理块内。";
+                        return false;
+                    }
+                    if (string.IsNullOrWhiteSpace(g.TargetEntry))
+                    {
+                        error = $"line {g.SourceLine}: goto 目标为空。";
+                        return false;
+                    }
+                    if (!entries.ContainsKey(g.TargetEntry))
+                    {
+                        error = $"line {g.SourceLine}: goto 目标入口不存在：{g.TargetEntry}";
+                        return false;
+                    }
+                    break;
+
                 case LuxScriptBreakStmt b:
                     if (loopDepth <= 0)
                     {
-                        error = $"line {b.SourceLine}: break 不在 loop 内。";
+                        error = $"line {b.SourceLine}: break 不在 loop 内。";   
                         return false;
                     }
                     break;
@@ -93,30 +120,79 @@ public static class LuxScriptValidator
                             warnings.Add($"{prefix} line {opt.SourceLine}: option 未声明 OptionId（将自动生成），涉及存档/奖励/任务分支时强烈建议显式写 option [id] ...");
                         if (!TryValidateLocRichText(ch.SourceLine, opt.Label, out error))
                             return false;
-                        if (!TryValidateBlock(opt.Body, loopDepth, warnings, prefix, out error))
+                        if (!TryValidateBlock(
+                                entries,
+                                opt.Body,
+                                loopDepth,
+                                isInCancelOrDeferHandler,
+                                warnings,
+                                prefix,
+                                out error
+                            ))
                             return false;
                     }
                     break;
 
                 case LuxScriptIfStmt @if:
-                    if (!TryValidateBlock(@if.Then, loopDepth, warnings, prefix, out error))
+                    if (!TryValidateBlock(
+                            entries,
+                            @if.Then,
+                            loopDepth,
+                            isInCancelOrDeferHandler,
+                            warnings,
+                            prefix,
+                            out error
+                        ))
                         return false;
-                    if (@if.Else != null && !TryValidateBlock(@if.Else, loopDepth, warnings, prefix, out error))
+                    if (@if.Else != null &&
+                        !TryValidateBlock(
+                            entries,
+                            @if.Else,
+                            loopDepth,
+                            isInCancelOrDeferHandler,
+                            warnings,
+                            prefix,
+                            out error
+                        ))
                         return false;
                     break;
 
                 case LuxScriptLoopStmt loop:
-                    if (!TryValidateBlock(loop.Body, loopDepth + 1, warnings, prefix, out error))
+                    if (!TryValidateBlock(
+                            entries,
+                            loop.Body,
+                            loopDepth + 1,
+                            isInCancelOrDeferHandler,
+                            warnings,
+                            prefix,
+                            out error
+                        ))
                         return false;
                     break;
 
                 case LuxScriptCancelStmt cancel:
-                    if (!TryValidateBlock(cancel.Handler, loopDepth, warnings, prefix, out error))
+                    if (!TryValidateBlock(
+                            entries,
+                            cancel.Handler,
+                            loopDepth,
+                            isInCancelOrDeferHandler: true,
+                            warnings,
+                            prefix,
+                            out error
+                        ))
                         return false;
                     break;
 
                 case LuxScriptDeferStmt defer:
-                    if (!TryValidateBlock(defer.Handler, loopDepth, warnings, prefix, out error))
+                    if (!TryValidateBlock(
+                            entries,
+                            defer.Handler,
+                            loopDepth,
+                            isInCancelOrDeferHandler: true,
+                            warnings,
+                            prefix,
+                            out error
+                        ))
                         return false;
                     break;
             }
@@ -146,4 +222,3 @@ public static class LuxScriptValidator
         return true;
     }
 }
-
