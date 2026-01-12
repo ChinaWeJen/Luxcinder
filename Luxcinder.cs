@@ -97,6 +97,11 @@ namespace Luxcinder
                     Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
                     return;
 
+                case LuxPacketId.Dialogue_StateDelta:
+                case LuxPacketId.Dialogue_PlayerStateFull:
+                    DialogueStateNet.HandlePacket(this, reader, whoAmI, id);
+                    return;
+
                 default:
                     Logger.Warn($"Unknown packet id: {(byte)id}");
                     return;

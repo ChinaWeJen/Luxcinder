@@ -22,7 +22,6 @@ public static class NpcTalkNet
         public required int HostNpcIndex { get; init; }
         public required string NpcId { get; init; }
         public required string? DefaultPortrait { get; init; }
-        public required bool AlsoToTerraChat { get; init; }
         public required LuxScriptRuntimeContext Ctx { get; init; }
         public required LuxScriptRunner Runner { get; init; }
     }
@@ -33,7 +32,6 @@ public static class NpcTalkNet
         public required int HostNpcIndex { get; init; }
         public required string NpcId { get; init; }
         public required string? DefaultPortrait { get; init; }
-        public required bool AlsoToTerraChat { get; init; }
 
         public string Text { get; set; } = "（加载中……）";
         public List<string> Options { get; } = new();
@@ -59,7 +57,6 @@ public static class NpcTalkNet
             HostNpcIndex = npc.whoAmI,
             NpcId = npcId,
             DefaultPortrait = def.DefaultPortrait,
-            AlsoToTerraChat = def.AlsoToTerraChat,
         };
         ClientSessions[sessionId] = session;
 
@@ -281,7 +278,6 @@ public static class NpcTalkNet
             HostNpcIndex = hostNpcIndex,
             NpcId = npcId,
             DefaultPortrait = def.DefaultPortrait,
-            AlsoToTerraChat = def.AlsoToTerraChat,
             Ctx = ctx,
             Runner = runner,
         };
@@ -378,9 +374,6 @@ public static class NpcTalkNet
             s.Options.AddRange(options);
 
         s.AwaitingServer = false;
-
-        if (s.AlsoToTerraChat && kind == LuxScriptYieldKind.Text && !string.IsNullOrWhiteSpace(text))
-            Main.NewText(text);
     }
 
     private static void HandleClient_End(BinaryReader reader)

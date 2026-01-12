@@ -71,6 +71,7 @@ public static class LuxScriptParser
             ExpectKeyword("entry");
 
             string name = "start";
+            SkipTrivia();
             if (_t.Kind == TokenKind.Identifier && !IsSymbol("{"))
             {
                 name = _t.Text;
@@ -298,6 +299,7 @@ public static class LuxScriptParser
             int line = _t.Line;
             ExpectKeyword("goto");
 
+            SkipTrivia();
             if (_t.Kind != TokenKind.Identifier || string.IsNullOrWhiteSpace(_t.Text))
                 throw ErrorHere("goto 目标必须是入口名（标识符）。");
 

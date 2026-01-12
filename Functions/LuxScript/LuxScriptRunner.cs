@@ -143,10 +143,9 @@ public sealed class LuxScriptRunner
                     case LuxScriptSayStmt say:
                         if (f.NoYield)
                             continue;
-                        string text = _ctx.RenderSay(
-                            say.TextId ?? LuxScriptIds.AutoIdFromContent("say", say.Content.Default ?? string.Empty),
-                            say.Content
-                        );
+                        string sayId =
+                            say.TextId ?? LuxScriptIds.AutoIdFromContent("say", say.Content.Default ?? string.Empty);
+                        string text = _ctx.RenderSay(_script.SourceName, sayId, say.Content);
                         _yield = LuxScriptYield.TextYield(text);
                         return;
 
@@ -175,10 +174,7 @@ public sealed class LuxScriptRunner
                             continue;
                         _pendingOptions = choose.Options;
                         _yield = LuxScriptYield.ChoiceYield(choose.Options.Select(o =>
-                            LuxScriptRichText.Render(
-                                o.Label.ResolveForCulture(Terraria.Localization.Language.ActiveCulture.Name, localeAliases: null),
-                                _ctx
-                            )).ToArray());
+                            _ctx.RenderOption(_script.SourceName, o.Id, o.Label)).ToArray());
                         return;
 
                     case LuxScriptReturnStmt:

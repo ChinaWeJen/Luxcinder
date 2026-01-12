@@ -107,6 +107,26 @@ public sealed class DialogueCondition
             if (fn.Equals("mission.canComplete", StringComparison.OrdinalIgnoreCase))
                 return GetMissionPlayer(ctx).IsMissionCanComplete(args.Count > 0 ? args[0] : "");
 
+            if (fn.Equals("pflag.has", StringComparison.OrdinalIgnoreCase))
+                return ctx.PlayerState.HasFlag(args.Count > 0 ? args[0] : "");
+            if (fn.Equals("wflag.has", StringComparison.OrdinalIgnoreCase))
+                return ctx.WorldState.HasFlag(args.Count > 0 ? args[0] : "");
+
+            if (fn.Equals("pvar.equals", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Count < 2)
+                    return false;
+                return ctx.PlayerState.TryGetVar(args[0], out string v) &&
+                       string.Equals(v, args[1], StringComparison.OrdinalIgnoreCase);
+            }
+            if (fn.Equals("wvar.equals", StringComparison.OrdinalIgnoreCase))
+            {
+                if (args.Count < 2)
+                    return false;
+                return ctx.WorldState.TryGetVar(args[0], out string v) &&
+                       string.Equals(v, args[1], StringComparison.OrdinalIgnoreCase);
+            }
+
             if (fn.Equals("player.hasItem", StringComparison.OrdinalIgnoreCase))
             {
                 if (args.Count == 0)
@@ -220,4 +240,3 @@ public sealed class DialogueCondition
         return token;
     }
 }
-

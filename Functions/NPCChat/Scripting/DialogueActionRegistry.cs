@@ -90,10 +90,14 @@ public static class DialogueActionRegistry
             if (mission == null)
                 return;
 
-            player.GetModPlayer<MissionPlayer>().AcceptMission(mission);
+            MissionPlayer mp = player.GetModPlayer<MissionPlayer>();
+            mp.AcceptMission(mission);
 
             if (Main.netMode == NetmodeID.Server)
-                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, MissionStatus.InProgress);
+            {
+                MissionStatus status = mp.GetMission(id)?.Status ?? MissionStatus.NotAccepted;
+                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, status);
+            }
         });
 
         Register("mission.complete", ctx =>
@@ -103,10 +107,14 @@ public static class DialogueActionRegistry
                 return;
 
             Player player = ctx.Context.Player;
-            player.GetModPlayer<MissionPlayer>().CompleteMission(id);
+            MissionPlayer mp = player.GetModPlayer<MissionPlayer>();
+            mp.CompleteMission(id);
 
             if (Main.netMode == NetmodeID.Server)
-                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, MissionStatus.Completed);
+            {
+                MissionStatus status = mp.GetMission(id)?.Status ?? MissionStatus.NotAccepted;
+                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, status);
+            }
         });
 
         Register("ui.missionAcceptance", ctx =>
@@ -153,6 +161,132 @@ public static class DialogueActionRegistry
             if (string.IsNullOrWhiteSpace(key))
                 return;
             ctx.Context.Vars.Remove(key);
+        });
+
+        Register("pflag.set", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            Player player = ctx.Context.Player;
+            player.GetModPlayer<DialogueStatePlayer>().SetFlag(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendDialoguePlayerFlag(ctx.Context.Mod, player.whoAmI, key, value: true);
+        });
+
+        Register("pflag.unset", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            Player player = ctx.Context.Player;
+            player.GetModPlayer<DialogueStatePlayer>().UnsetFlag(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendDialoguePlayerFlag(ctx.Context.Mod, player.whoAmI, key, value: false);
+        });
+
+        Register("pvar.set", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+            string value = ctx.GetString(1);
+
+            Player player = ctx.Context.Player;
+            player.GetModPlayer<DialogueStatePlayer>().SetVar(key, value);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendDialoguePlayerVar(ctx.Context.Mod, player.whoAmI, key, value);
+        });
+
+        Register("pvar.unset", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            Player player = ctx.Context.Player;
+            player.GetModPlayer<DialogueStatePlayer>().UnsetVar(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendDialoguePlayerVar(ctx.Context.Mod, player.whoAmI, key, valueOrNull: null);
+        });
+
+        Register("wflag.set", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            ModContent.GetInstance<DialogueStateSystem>().SetFlag(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.BroadcastDialogueWorldFlag(ctx.Context.Mod, key, value: true);
+        });
+
+        Register("wflag.unset", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            ModContent.GetInstance<DialogueStateSystem>().UnsetFlag(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.BroadcastDialogueWorldFlag(ctx.Context.Mod, key, value: false);
+        });
+
+        Register("wvar.set", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+            string value = ctx.GetString(1);
+
+            ModContent.GetInstance<DialogueStateSystem>().SetVar(key, value);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.BroadcastDialogueWorldVar(ctx.Context.Mod, key, value);
+        });
+
+        Register("wvar.unset", ctx =>
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+
+            ModContent.GetInstance<DialogueStateSystem>().UnsetVar(key);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.BroadcastDialogueWorldVar(ctx.Context.Mod, key, valueOrNull: null);
         });
     }
 }

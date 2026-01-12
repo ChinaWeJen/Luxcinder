@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Luxcinder.Functions.Defs;
 using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.NPCChat.Scripting;
+using Luxcinder.Functions.NPCChat.Scripting; 
 using Terraria;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.LuxScript;
@@ -49,9 +51,44 @@ public sealed class LuxScriptRuntimeContext
 
     public DialogueScriptContext ScriptContext { get; }
 
-    public string RenderSay(string? _textIdIgnored, LuxScriptLocRichText content)
+    public string RenderSay(string scriptSourceName, string textId, LuxScriptLocRichText content)
     {
-        string raw = content.ResolveForCulture(Terraria.Localization.Language.ActiveCulture.Name, localeAliases: null);
+        return RenderLocalized(scriptSourceName, "say", textId, content);
+    }
+
+    public string RenderOption(string scriptSourceName, string optionId, LuxScriptLocRichText label)
+    {
+        return RenderLocalized(scriptSourceName, "option", optionId, label);
+    }
+
+    private string RenderLocalized(string scriptSourceName, string kind, string id, LuxScriptLocRichText content)
+    {
+        string rawFallback = content.ResolveForCulture(Language.ActiveCulture.Name, localeAliases: null);
+        string raw = rawFallback;
+
+        if (!string.IsNullOrWhiteSpace(scriptSourceName) &&
+            !string.IsNullOrWhiteSpace(kind) &&
+            !string.IsNullOrWhiteSpace(id))
+        {
+            string defsRel = DefsPaths.NormalizeDefsRelativePath(scriptSourceName);
+            string path = defsRel.Replace('\\', '/');
+
+            const string ext = ".luxscript";
+            if (path.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
+                path = path[..^ext.Length];
+
+            path = path.Replace('/', '.');
+
+            string key = $"LuxScript.{path}.{kind}.{id}";
+            string fullKey = $"Mods.{Mod.Name}.{key}";
+            if (Language.Exists(fullKey))
+            {
+                string v = Language.GetTextValue(fullKey);
+                if (!string.IsNullOrEmpty(v))
+                    raw = v;
+            }
+        }
+
         return LuxScriptRichText.Render(raw, this);
     }
 }
@@ -301,6 +338,20 @@ public static class LuxScriptRichText
             return string.Empty;
         }
 
+        const string pvarsPrefix = "pvars.";
+        if (p.StartsWith(pvarsPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            string key = p[pvarsPrefix.Length..];
+            return ctx.ScriptContext.PlayerState.TryGetVar(key, out string v) ? v : string.Empty;
+        }
+
+        const string wvarsPrefix = "wvars.";
+        if (p.StartsWith(wvarsPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            string key = p[wvarsPrefix.Length..];
+            return ctx.ScriptContext.WorldState.TryGetVar(key, out string v) ? v : string.Empty;
+        }
+
         return string.Empty;
     }
 }
@@ -336,4 +387,3 @@ public sealed class LuxScriptActionInvoker
         return DialogueActionRegistry.TryInvoke(mapped, actionCtx, out error);
     }
 }
-

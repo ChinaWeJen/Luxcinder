@@ -22,5 +22,8 @@ public sealed class DialogueScriptContext
     public string? DefaultAvatarPath { get; }
 
     public Dictionary<string, object?> Vars { get; } = new(StringComparer.OrdinalIgnoreCase);
-}
 
+    public DialogueStatePlayer PlayerState => Player.GetModPlayer<DialogueStatePlayer>();
+
+    public DialogueStateSystem WorldState => ModContent.GetInstance<DialogueStateSystem>();
+}

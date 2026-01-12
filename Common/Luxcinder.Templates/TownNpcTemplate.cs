@@ -43,8 +43,6 @@ public static class TownNpcTemplate
         [JsonPropertyName("defaultPortrait")]
         public string? DefaultPortrait { get; set; }
 
-        [JsonPropertyName("alsoToTerraChat")]
-        public bool AlsoToTerraChat { get; set; } = false;
     }
 
     public static bool TryCreateOrUpdate(string repoRoot, string targetId, string displayName, out string? error)

@@ -183,11 +183,6 @@ public static class NpcTalkService
                 return runner.CurrentYield.Options.Select(o => (Func<string>)(() => o)).ToArray();
             })
             .OnSelect(runner.SelectOption)
-            .OnEnter(() =>
-            {
-                if (def.AlsoToTerraChat && runner.CurrentYield.Kind == LuxScriptYieldKind.Text)
-                    Main.NewText(runner.CurrentYield.Text);
-            })
             .OnEnd(() =>
             {
                 runner.Advance();

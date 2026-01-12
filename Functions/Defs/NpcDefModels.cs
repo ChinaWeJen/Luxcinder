@@ -20,7 +20,5 @@ public sealed class NpcDefFile
     [JsonPropertyName("defaultPortrait")]
     public string? DefaultPortrait { get; set; }
 
-    [JsonPropertyName("alsoToTerraChat")]
-    public bool AlsoToTerraChat { get; set; } = false;
 }
 

@@ -42,20 +42,18 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override string GetChat()
         {
-            Player player = Main.LocalPlayer;
-
-            if (player.HeldItem?.ModItem is Items.Debug.DialogueDebugger debugger)
-            {
-                DialogueLine debugDialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
-                NPCChatAPI.Start(NPC, debugDialogue);
-                return " ";
-            }
-
             if (NpcTalkService.TryStartNpcTalk(Mod, NPC, NPCInternalName))
                 return " ";
 
-            DialogueLine dialogue = SiayDialogue.BuildDialogue(Mod);
-            NPCChatAPI.Start(NPC, dialogue);
+            const string defaultPortrait = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
+            var line = new DialogueLine(
+                    () => $"[NpcTalk] 未找到或无法启动脚本：{NPCInternalName}\n" +
+                          $"请检查 `Assets/Defs/NPCs/TownNPCs/{NPCInternalName}.json` 与 `{NPCInternalName}.luxscript`。\n" +
+                          $"你也可以在存档目录下用 override 覆盖：`{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/TownNPCs/`",
+                    defaultPortrait
+                )
+                .OnEnd(NPCChatAPI.Close);
+            NPCChatAPI.Start(NPC, line);
             return " ";
         }
 
@@ -105,4 +103,3 @@ namespace Luxcinder.Content.NPCs.Siay
         }
     }
 }
-

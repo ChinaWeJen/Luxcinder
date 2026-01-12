@@ -3,7 +3,5 @@
   "id": "Siay",
   "displayName": "Siay",
   "script": "Siay.luxscript",
-  "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait",
-  "alsoToTerraChat": true
+  "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait"
 }
-

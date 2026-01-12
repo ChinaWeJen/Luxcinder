@@ -36,17 +36,44 @@ namespace Luxcinder.Functions.NPCChat
             get
             {
                 if (_optionsFunc == null)
+                    return new List<Func<string>>();
+
+                Func<string>[] options;
+                try
+                {
+                    options = _optionsFunc.Invoke();
+                }
+                catch
                 {
                     return new List<Func<string>>();
                 }
 
-                var options = _optionsFunc.Invoke();
-                if (options == null)
-                {
+                if (options == null || options.Length == 0)
                     return new List<Func<string>>();
-                }
 
-                return new List<Func<string>>(options);
+                var result = new List<Func<string>>(options.Length);
+                foreach (Func<string> opt in options)
+                {
+                    if (opt == null)
+                        continue;
+
+                    string text;
+                    try
+                    {
+                        text = opt.Invoke();
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+
+                    if (string.IsNullOrWhiteSpace(text))
+                        continue;
+
+                    string captured = text;
+                    result.Add(() => captured);
+                }
+                return result;
             }
         }
 

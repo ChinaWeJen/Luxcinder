@@ -2,20 +2,17 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Content.NPCs.Siay;
+using Luxcinder.Functions.NPCChat.Scripting;
 
 namespace Luxcinder.Content.Items.Debug
 {
     /// <summary>
-    /// 调试道具：用于测试 Siay 对话系统
+    /// 调试道具：用于查看对话脚本的玩家/世界持久状态
     /// </summary>
     public class DialogueDebugger : ModItem
     {
         // 使用 Terraria 原版贴图
         public override string Texture => "Terraria/Images/Item_" + ItemID.CopperAxe;
-
-        // 对话页码计数器
-        public int Counter { get; set; } = 1;
 
         public override void SetDefaults()
         {
@@ -32,32 +29,35 @@ namespace Luxcinder.Content.Items.Debug
 
         public override bool? UseItem(Player player)
         {
-            if (player.whoAmI != Main.myPlayer) return null;
+            if (player.whoAmI != Main.myPlayer)
+                return null;
 
-            int totalPages = SiayDialogue.GetDebugTotalPages();
+            DialogueStatePlayer ps = player.GetModPlayer<DialogueStatePlayer>();
+            DialogueStateSystem ws = ModContent.GetInstance<DialogueStateSystem>();
 
-            if (player.altFunctionUse == 2)
+            bool showWorld = player.altFunctionUse == 2;
+            if (showWorld)
             {
-                // 右键：增加计数
-                Counter++;
-                if (totalPages > 0 && Counter > totalPages)
-                    Counter = 1;
+                Main.NewText(
+                    $"[DialogueDebugger] World flags={ws.Flags.Count} vars={ws.Vars.Count}",
+                    Color.Yellow
+                );
+                foreach (string f in ws.Flags.Take(6))
+                    Main.NewText($"  [WFlag] {f}", Color.Gray);
+                foreach ((string k, string v) in ws.Vars.Take(6))
+                    Main.NewText($"  [WVar] {k}={v}", Color.Gray);
             }
             else
             {
-                // 左键：减少计数
-                Counter--;
-                if (Counter < 1)
-                    Counter = totalPages > 0 ? totalPages : 1;
+                Main.NewText(
+                    $"[DialogueDebugger] Player flags={ps.Flags.Count} vars={ps.Vars.Count}",
+                    Color.Yellow
+                );
+                foreach (string f in ps.Flags.Take(6))
+                    Main.NewText($"  [PFlag] {f}", Color.Gray);
+                foreach ((string k, string v) in ps.Vars.Take(6))
+                    Main.NewText($"  [PVar] {k}={v}", Color.Gray);
             }
-
-            // 提示玩家当前计数
-            Main.NewText(
-                totalPages > 0
-                    ? $"[DialogueDebugger] Page: {Counter}/{totalPages}"
-                    : $"[DialogueDebugger] Page: {Counter}",
-                Color.Yellow
-            );
             return true;
         }
 
