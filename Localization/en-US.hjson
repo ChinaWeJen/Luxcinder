@@ -537,6 +537,16 @@ Mods: {
 				Tooltip: ""
 				DisplayName: Dialogue Script Debugger
 			}
+
+			DimLightSanctuaryItem: {
+				DisplayName: Dim Light Sanctuary Item
+				Tooltip: ""
+			}
+
+			DimLightStoneTabletItem: {
+				DisplayName: Dim Light Stone Tablet Item
+				Tooltip: ""
+			}
 		}
 
 		Buffs: {
