@@ -3,7 +3,7 @@ using System;
 using System.IO;
 using System.Text;
 using Luxcinder.Functions.Defs;
-using Luxcinder.Functions.LuxScriptV2;
+using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat;
 using Terraria;
 using Terraria.ID;
@@ -125,10 +125,10 @@ public static class NpcTalkService
             return true;
         }
 
-        LuxScriptV2Script script;
+        LuxScriptScript script;
         try
         {
-            script = LuxScriptV2Parser.Parse(scriptDefsRelativePath, scriptText);
+            script = LuxScriptParser.Parse(scriptDefsRelativePath, scriptText);
         }
         catch (Exception ex)
         {
@@ -139,7 +139,7 @@ public static class NpcTalkService
             return true;
         }
 
-        if (!LuxScriptV2Validator.TryValidate(script, out string? validateError, out var warnings))
+        if (!LuxScriptValidator.TryValidate(script, out string? validateError, out var warnings))
         {
             error = validateError;
             var line = new DialogueLine(() => $"[NpcTalk] 脚本校验失败：{validateError}", def.DefaultPortrait)
@@ -155,8 +155,8 @@ public static class NpcTalkService
                 mod.Logger.Warn($"[NpcTalk] {w}");
         }
 
-        var ctx = new LuxScriptV2RuntimeContext(mod, npc, Main.LocalPlayer, def.DefaultPortrait);
-        var runner = new LuxScriptV2Runner(script, ctx, new LuxScriptV2ActionInvoker());
+        var ctx = new LuxScriptRuntimeContext(mod, npc, Main.LocalPlayer, def.DefaultPortrait);
+        var runner = new LuxScriptRunner(script, ctx, new LuxScriptActionInvoker());
         runner.Start("npcTalk");
 
         bool closedByRunner = false;
@@ -171,27 +171,27 @@ public static class NpcTalkService
         NPCChatAPI.OnDialogueEnd += OnDialogueEnd;
 
         var driver = new DialogueLine(
-            () => runner.CurrentYield.Kind == LuxScriptV2YieldKind.Text ? runner.CurrentYield.Text : string.Empty,
+            () => runner.CurrentYield.Kind == LuxScriptYieldKind.Text ? runner.CurrentYield.Text : string.Empty,
             () => def.DefaultPortrait
         );
 
         driver
             .WithOptions(() =>
             {
-                if (runner.CurrentYield.Kind != LuxScriptV2YieldKind.Choice)
+                if (runner.CurrentYield.Kind != LuxScriptYieldKind.Choice)
                     return Array.Empty<Func<string>>();
                 return runner.CurrentYield.Options.Select(o => (Func<string>)(() => o)).ToArray();
             })
             .OnSelect(runner.SelectOption)
             .OnEnter(() =>
             {
-                if (def.AlsoToTerraChat && runner.CurrentYield.Kind == LuxScriptV2YieldKind.Text)
+                if (def.AlsoToTerraChat && runner.CurrentYield.Kind == LuxScriptYieldKind.Text)
                     Main.NewText(runner.CurrentYield.Text);
             })
             .OnEnd(() =>
             {
                 runner.Advance();
-                if (runner.EndStatus == LuxScriptV2EndStatus.Faulted)
+                if (runner.EndStatus == LuxScriptEndStatus.Faulted)
                 {
                     mod.Logger.Warn($"[NpcTalk] Runtime error: {scriptDefsRelativePath} ({runner.LastError})");
                     Main.NewText($"[NpcTalk] 脚本运行失败：{runner.LastError}");

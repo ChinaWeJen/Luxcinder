@@ -1,5 +1,5 @@
 using System.Text;
-using Luxcinder.Functions.LuxScriptV2;
+using Luxcinder.Functions.LuxScript;
 using Xunit;
 
 namespace Luxcinder.FlowTests;
@@ -10,7 +10,7 @@ public sealed class ParserTests
     public void Parse_TriggerBlock_AllowsSpaceBeforeBrace()
     {
         string src = "npcTalk { say [a] \"hi\"; }";
-        LuxScriV2Script script = LuxScptV2Parser.Parse("<mem>", src);
+        LuxScriScript script = LuxScptParser.Parse("<mem>", src);
         Assert.True(script.Entries.ContainsKey("npcTalk"));
     }
 
@@ -22,7 +22,7 @@ public sealed class ParserTests
                        say [Siay.demo.accepted] "ok";
                      }
                      """;
-        LuxScriV2Script script = LuxScptV2Parser.Parse("<mem>", src);
+        LuxScriScript script = LuxScptParser.Parse("<mem>", src);
         Assert.True(script.Entries.ContainsKey("npcTalk"));
     }
 
@@ -34,9 +34,9 @@ public sealed class ParserTests
         Assert.True(File.Exists(path), $"Missing test asset: {path}");
 
         string text = File.ReadAllText(path, Encoding.UTF8);
-        LuxScriV2Script script = LuxScptV2Parser.Parse(path, text);
+        LuxScriScript script = LuxScptParser.Parse(path, text);
 
-        bool ok = LuxScriV2Validator.TryValidate(script, out sing? error, out var warnings);
+        bool ok = LuxScriValidator.TryValidate(script, out sing? error, out var warnings);
         Assert.True(ok, error);
         Assert.NotNull(warnings);
     }

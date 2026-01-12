@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Luxcinder.Functions.Defs;
-using Luxcinder.Functions.LuxScriptV2;
+using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat;
 using Luxcinder.Functions.Net;
 using Terraria;
@@ -23,8 +23,8 @@ public static class NpcTalkNet
         public required string NpcId { get; init; }
         public required string? DefaultPortrait { get; init; }
         public required bool AlsoToTerraChat { get; init; }
-        public required LuxScriptV2RuntimeContext Ctx { get; init; }
-        public required LuxScriptV2Runner Runner { get; init; }
+        public required LuxScriptRuntimeContext Ctx { get; init; }
+        public required LuxScriptRunner Runner { get; init; }
     }
 
     private sealed class ClientSession
@@ -178,7 +178,7 @@ public static class NpcTalkNet
 
     private static void SendYield(Mod mod, int toClient, ServerSession s)
     {
-        LuxScriptV2Yield y = s.Runner.CurrentYield;
+        LuxScriptYield y = s.Runner.CurrentYield;
         ModPacket p = mod.GetPacket();
         p.Write((byte)LuxPacketId.NpcTalk_Yield);
         p.Write(s.SessionId);
@@ -195,7 +195,7 @@ public static class NpcTalkNet
         // terraChat sink: client side Main.NewText handled when receiving yield.
     }
 
-    private static void SendEnd(Mod mod, int toClient, int sessionId, LuxScriptV2EndStatus status, string? message)
+    private static void SendEnd(Mod mod, int toClient, int sessionId, LuxScriptEndStatus status, string? message)
     {
         ModPacket p = mod.GetPacket();
         p.Write((byte)LuxPacketId.NpcTalk_End);
@@ -219,14 +219,14 @@ public static class NpcTalkNet
 
         if (hostNpcIndex < 0 || hostNpcIndex >= Main.maxNPCs)
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, $"hostNpcIndex out of range: {hostNpcIndex}");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, $"hostNpcIndex out of range: {hostNpcIndex}");
             return;
         }
 
         NPC host = Main.npc[hostNpcIndex];
         if (!host.active)
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, $"host NPC not active: {hostNpcIndex}");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, $"host NPC not active: {hostNpcIndex}");
             return;
         }
 
@@ -234,43 +234,43 @@ public static class NpcTalkNet
             def == null ||
             string.IsNullOrWhiteSpace(scriptRel))
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, err ?? "NpcDef/script not found.");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, err ?? "NpcDef/script not found.");
             return;
         }
 
         if (!NpcTalkService.TryLoadScriptText(mod, scriptRel!, out string? text, out string? loadError) || text == null)
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, loadError ?? "Script load failed.");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, loadError ?? "Script load failed.");
             return;
         }
 
-        LuxScriptV2Script script;
+        LuxScriptScript script;
         try
         {
-            script = LuxScriptV2Parser.Parse(scriptRel!, text);
+            script = LuxScriptParser.Parse(scriptRel!, text);
         }
         catch (Exception ex)
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, $"Parse failed: {ex.Message}");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, $"Parse failed: {ex.Message}");
             return;
         }
 
-        if (!LuxScriptV2Validator.TryValidate(script, out string? validateError, out _))
+        if (!LuxScriptValidator.TryValidate(script, out string? validateError, out _))
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, $"Validate failed: {validateError}");
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, $"Validate failed: {validateError}");
             return;
         }
 
         Player player = Main.player[whoAmI];
-        var ctx = new LuxScriptV2RuntimeContext(mod, host, player, def.DefaultPortrait);
-        var runner = new LuxScriptV2Runner(script, ctx, new LuxScriptV2ActionInvoker());
+        var ctx = new LuxScriptRuntimeContext(mod, host, player, def.DefaultPortrait);
+        var runner = new LuxScriptRunner(script, ctx, new LuxScriptActionInvoker());
         try
         {
             runner.Start("npcTalk");
         }
         catch (Exception ex)
         {
-            SendEnd(mod, whoAmI, sessionId, LuxScriptV2EndStatus.Faulted, ex.Message);
+            SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, ex.Message);
             return;
         }
 
@@ -313,7 +313,7 @@ public static class NpcTalkNet
         s.Runner.Advance();
         if (s.Runner.IsEnded)
         {
-            SendEnd(mod, whoAmI, sessionId, s.Runner.EndStatus, s.Runner.EndStatus == LuxScriptV2EndStatus.Faulted ? s.Runner.LastError : null);
+            SendEnd(mod, whoAmI, sessionId, s.Runner.EndStatus, s.Runner.EndStatus == LuxScriptEndStatus.Faulted ? s.Runner.LastError : null);
             ServerSessions.Remove((whoAmI, sessionId));
             return;
         }
@@ -335,7 +335,7 @@ public static class NpcTalkNet
         s.Runner.Advance();
         if (s.Runner.IsEnded)
         {
-            SendEnd(mod, whoAmI, sessionId, s.Runner.EndStatus, s.Runner.EndStatus == LuxScriptV2EndStatus.Faulted ? s.Runner.LastError : null);
+            SendEnd(mod, whoAmI, sessionId, s.Runner.EndStatus, s.Runner.EndStatus == LuxScriptEndStatus.Faulted ? s.Runner.LastError : null);
             ServerSessions.Remove((whoAmI, sessionId));
             return;
         }
@@ -362,7 +362,7 @@ public static class NpcTalkNet
             return;
 
         int sessionId = reader.ReadInt32();
-        LuxScriptV2YieldKind kind = (LuxScriptV2YieldKind)reader.ReadByte();
+        LuxScriptYieldKind kind = (LuxScriptYieldKind)reader.ReadByte();
         string text = reader.ReadString();
         short optCount = reader.ReadInt16();
         var options = new List<string>();
@@ -372,14 +372,14 @@ public static class NpcTalkNet
         if (!ClientSessions.TryGetValue(sessionId, out ClientSession? s) || s == null)
             return;
 
-        s.Text = kind == LuxScriptV2YieldKind.Text ? text : string.Empty;
+        s.Text = kind == LuxScriptYieldKind.Text ? text : string.Empty;
         s.Options.Clear();
-        if (kind == LuxScriptV2YieldKind.Choice)
+        if (kind == LuxScriptYieldKind.Choice)
             s.Options.AddRange(options);
 
         s.AwaitingServer = false;
 
-        if (s.AlsoToTerraChat && kind == LuxScriptV2YieldKind.Text && !string.IsNullOrWhiteSpace(text))
+        if (s.AlsoToTerraChat && kind == LuxScriptYieldKind.Text && !string.IsNullOrWhiteSpace(text))
             Main.NewText(text);
     }
 
@@ -389,7 +389,7 @@ public static class NpcTalkNet
             return;
 
         int sessionId = reader.ReadInt32();
-        LuxScriptV2EndStatus status = (LuxScriptV2EndStatus)reader.ReadByte();
+        LuxScriptEndStatus status = (LuxScriptEndStatus)reader.ReadByte();
         string message = reader.ReadString();
 
         if (!ClientSessions.TryGetValue(sessionId, out ClientSession? s) || s == null)
@@ -403,7 +403,7 @@ public static class NpcTalkNet
             s.Text = $"[NpcTalk] {message}";
             s.EndMessage = message;
         }
-        else if (status == LuxScriptV2EndStatus.Faulted)
+        else if (status == LuxScriptEndStatus.Faulted)
         {
             s.Text = "[NpcTalk] 脚本运行失败。";
             s.EndMessage = s.Text;

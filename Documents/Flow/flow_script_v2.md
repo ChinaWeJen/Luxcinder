@@ -1,6 +1,6 @@
-# LuxFlow Script v2（对话 MVP）
+# LuxFlow Script （对话 MVP）
 
-本文档定义 LuxFlow v2 的脚本语法与运行语义，目标是让策划在不接触 C# 与资源路径的前提下编排“流程/对话/选择/循环/收尾”。
+本文档定义 LuxFlow  的脚本语法与运行语义，目标是让策划在不接触 C# 与资源路径的前提下编排“流程/对话/选择/循环/收尾”。
 
 Profile 规范见：`Documents/Flow/flow_profile_schema.md`。
 

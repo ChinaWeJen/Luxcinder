@@ -1,4 +1,4 @@
-# LuxFlow Profile（草案 / v2）
+# LuxFlow Profile（草案 / ）
 
 Profile（Preset）用于把“脚本语义之外的具体设定”从脚本中剥离出来：能力边界（允许哪些动作/函数）、资源/ID 别名、Presenter 路由、i18n 语言码映射、降级策略等。
 
@@ -6,7 +6,7 @@ Profile（Preset）用于把“脚本语义之外的具体设定”从脚本中�
 Profile：写“这类脚本在这个场景里能做什么、怎么呈现、怎么解析别名”。  
 Binding：只选用哪个 Profile，并决定入口。
 
-脚本语法见：`Documents/Flow/flow_script_v2.md`。
+脚本语法见：`Documents/Flow/flow_script_.md`。
 
 ## 1. 文件位置
 
