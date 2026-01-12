@@ -8,7 +8,14 @@ global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
 using Luxcinder.Content.Menu;
+using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Net;
+using Luxcinder.Functions.NPCChat.Scripting;
+using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.MissionSystem.UI;
 using ReLogic.Content;
+using System.IO;
 
 
 
@@ -60,6 +67,39 @@ namespace Luxcinder
             {
                 Logger.Error($"Error during mod unloading: {ex}");
                 throw; // 重新抛出以确保tModLoader知道卸载失败
+            }
+        }
+
+        public override void HandlePacket(BinaryReader reader, int whoAmI)
+        {
+            LuxPacketId id = (LuxPacketId)reader.ReadByte();
+            switch (id)
+            {
+                case LuxPacketId.NpcTalk_RequestStart:
+                case LuxPacketId.NpcTalk_Advance:
+                case LuxPacketId.NpcTalk_Select:
+                case LuxPacketId.NpcTalk_Cancel:
+                case LuxPacketId.NpcTalk_Yield:
+                case LuxPacketId.NpcTalk_End:
+                    NpcTalkNet.HandlePacket(this, reader, whoAmI, id);
+                    return;
+
+                case LuxPacketId.Ui_OpenMissionAcceptance:
+                    if (Main.netMode != NetmodeID.Server)
+                        LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+                    return;
+
+                case LuxPacketId.Mission_SyncStatus:
+                    if (Main.netMode == NetmodeID.Server)
+                        return;
+                    string missionId = reader.ReadString();
+                    var status = (MissionStatus)reader.ReadByte();
+                    Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
+                    return;
+
+                default:
+                    Logger.Warn($"Unknown packet id: {(byte)id}");
+                    return;
             }
         }
 

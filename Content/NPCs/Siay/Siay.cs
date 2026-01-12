@@ -1,12 +1,10 @@
 using System;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Scripting;    
-using Luxcinder.Functions.Flow;
+using Luxcinder.Functions.NPCChat.Scripting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -40,59 +38,29 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public const string NPCInternalName = nameof(Siay);
 
-        public override bool CanChat()
-        {
-            return true;
-        }
+        public override bool CanChat() => true;
 
         public override string GetChat()
         {
-            var player = Main.LocalPlayer;
-            DialogueLine dialogue;
+            Player player = Main.LocalPlayer;
 
-            // 检测玩家是否手持调试道具
             if (player.HeldItem?.ModItem is Items.Debug.DialogueDebugger debugger)
             {
-                dialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
-            }
-            else if (player.HeldItem?.ModItem is Items.Debug.DialogueScriptDebugger)
-            {
-                FlowProfileStore.TryGet(Mod, "npcTalkMux", out FlowProfileFile profile, out _);
-                NPCChatScriptAPI.Start(
-                    NPC,
-                    Mod,
-                    "Scripts/NPC/Siay/siay_demo.luxflow",
-                    entryLabel: "npcTalk",
-                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait",
-                    alsoToTerraChat: true,
-                    profile: profile
-                );
+                DialogueLine debugDialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
+                NPCChatAPI.Start(NPC, debugDialogue);
                 return " ";
             }
-            else
-            {
-                if (FlowNpcChatRouter.TryStartNpcTalk(Mod, NPC, NPCInternalName))
-                    return " ";
 
-                dialogue = SiayDialogue.BuildDialogue(Mod);
-            }
+            if (NpcTalkService.TryStartNpcTalk(Mod, NPC, NPCInternalName))
+                return " ";
 
+            DialogueLine dialogue = SiayDialogue.BuildDialogue(Mod);
             NPCChatAPI.Start(NPC, dialogue);
-            return " "; // 返回非空字符串以触发对话框
+            return " ";
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            // Texture2D texture = TextureAssets.Npc[Type].Value;
-            // Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
-            // float scale = 0.5f;
-
-
-            // Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
-            //     NPC.frame, drawColor, NPC.rotation,
-            //     drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-
-            // return false;
             return true;
         }
 
@@ -137,3 +105,4 @@ namespace Luxcinder.Content.NPCs.Siay
         }
     }
 }
+

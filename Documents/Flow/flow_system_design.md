@@ -16,7 +16,7 @@
 
 ## 核心概念（术语表）
 
-- **Flow Script**：上层流程脚本文件，扩展名为 `.luxflow`。
+- **Flow Script**：上层流程脚本文件，扩展名为 `.luxscript`。
   - 脚本顶层使用 trigger 块作为入口：`npcTalk { ... }` / `use { ... }` 等（实现上仍映射为 entry，但编辑器侧不暴露 entry 概念）。
 - **Binding**：绑定资产，描述“触发器 → 脚本 + Profile/Preset + 少量覆写”的映射。
   - 文件扩展名：`.json`（按目标拆分，通过目录位置识别语义）。
@@ -32,7 +32,7 @@
 以“制作/编排资产在 `Assets/`”为主，运行时可通过 override 目录热更新读取。
 
 - Flow 脚本：
-  - `Assets/Flow/Scripts/**/*.luxflow`
+  - `Assets/Flow/Scripts/**/*.luxscript`
 - Binding 资产（按目标拆分）：
   - `Assets/Flow/Bindings/NPC/<NpcId>.json`
   - `Assets/Flow/Bindings/Boss/<BossId>.json`
@@ -56,7 +56,7 @@ Flow 与 Binding 必须引用稳定 ID（避免路径/类名变动导致资产�
 1. 游戏触发某个 `onXXX`（例如玩家点击 NPC 对话）。
 2. C# 侧触发器分发：`Raise(Trigger)`，包含 `TriggerType + TargetId + RuntimeContext`。
 3. 绑定匹配：加载/缓存对应目标的 binding 文件（`Assets/Flow/Bindings/<Type>/<Id>.json`），按优先级/条件挑选入口。
-4. 脚本加载：读取 `.luxflow`（支持从 override 目录优先加载，以便热更新）。
+4. 脚本加载：读取 `.luxscript`（支持从 override 目录优先加载，以便热更新）。
 5. 解析为 IR：入口（trigger 块）+ 指令列表。
 6. 执行：运行到 yield 点（Text/Choice/Wait/...）交给 Host；Host 回调继续推进。
 
@@ -81,7 +81,7 @@ Flow 与 Binding 必须引用稳定 ID（避免路径/类名变动导致资产�
     {
       "id": "siay.talk.default",
       "trigger": { "type": "npcTalk" },
-      "entry": { "script": "Scripts/NPC/Siay/siay_main.luxflow", "label": "npcTalk" },
+      "entry": { "script": "Scripts/NPC/Siay/siay_main.luxscript", "label": "npcTalk" },
       "presenter": { "type": "npcTalkMux", "profile": "npcTalkMux", "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait" }
     }
   ]

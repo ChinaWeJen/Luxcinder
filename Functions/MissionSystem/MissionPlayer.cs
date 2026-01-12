@@ -80,7 +80,10 @@ public class MissionPlayer : ModPlayer
 			return;
 		}
 		Missions[missionName].Status = MissionStatus.Completed;
-		Missions[missionName].GiveReward(Player);
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                        Missions[missionName].GiveReward(Player);
+                }
 		Main.NewText($"任务 [{Missions[missionName].Name.Value}] 已完成！", Color.Lime);
 	}
 
@@ -150,10 +153,26 @@ public class MissionPlayer : ModPlayer
 		return Missions.Count;
 	}
 
-	// --- 存档与读取 ---
-	public override void SaveData(TagCompound tag)
-	{
-		var missionsTag = new List<TagCompound>();
+        public void ApplyNetStatus(string id, MissionStatus status)
+        {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                        return;
+                }
+
+                if (!Missions.TryGetValue(id, out Mission mission) || mission == null)
+                {
+                        mission = MissionRegistry.CreateMission(id) ?? new Mission { Id = id };
+                        Missions[id] = mission;
+                }
+
+                mission.Status = status;
+        }
+
+        // --- 存档与读取 ---
+        public override void SaveData(TagCompound tag)
+        {
+                var missionsTag = new List<TagCompound>();
 		foreach (var mission in Missions.Values)
 		{
 			var missionTag = new TagCompound

@@ -12,7 +12,7 @@ Profile 规范见：`Documents/Flow/flow_profile_schema.md`。
 - Localization：多语言文本统一写入 `Assets/Flow/Localization/<locale>.json`。
 
 目录建议：
-- 脚本：`Assets/Flow/Scripts/**/*.luxflow`
+- 脚本：`Assets/Flow/Scripts/**/*.luxscript`
 - Profile：`Assets/Flow/Profiles/<ProfileId>.json`
 - Binding：`Assets/Flow/Bindings/**/<TargetId>.json`
 - 本地化：`Assets/Flow/Localization/<locale>.json`
@@ -135,7 +135,7 @@ choose {
 
 ## 9. 示例：对话 Hub（loop + choose）
 
-```luxflow
+```luxscript
 npcTalk {
   cancel { return; }
 

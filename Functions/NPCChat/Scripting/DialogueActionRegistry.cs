@@ -2,7 +2,9 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.Net;
 using Luxcinder.Functions.UISystem;
 using Terraria;
 using Terraria.ModLoader;
@@ -70,26 +72,59 @@ public static class DialogueActionRegistry
             return;
         _builtinsRegistered = true;
 
-        Register("close", _ => NPCChatAPI.Close());
+        Register("close", _ =>
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+            NPCChatAPI.Close();
+        });
 
         Register("mission.accept", ctx =>
         {
             string id = ctx.GetString(0);
-            if (!string.IsNullOrWhiteSpace(id))
-                MissionAPI.Accept(id);
+            if (string.IsNullOrWhiteSpace(id))
+                return;
+
+            Player player = ctx.Context.Player;
+            Mission? mission = MissionRegistry.CreateMission(id);
+            if (mission == null)
+                return;
+
+            player.GetModPlayer<MissionPlayer>().AcceptMission(mission);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, MissionStatus.InProgress);
         });
 
         Register("mission.complete", ctx =>
         {
             string id = ctx.GetString(0);
-            if (!string.IsNullOrWhiteSpace(id))
-                MissionAPI.Complete(id);
+            if (string.IsNullOrWhiteSpace(id))
+                return;
+
+            Player player = ctx.Context.Player;
+            player.GetModPlayer<MissionPlayer>().CompleteMission(id);
+
+            if (Main.netMode == NetmodeID.Server)
+                LuxNet.SendMissionStatus(ctx.Context.Mod, player.whoAmI, id, MissionStatus.Completed);
         });
 
-        Register("ui.missionAcceptance", _ => LuxUISystem.SetActive<MissionAcceptanceLayer>(true));
+        Register("ui.missionAcceptance", ctx =>
+        {
+            if (Main.netMode == NetmodeID.Server)
+            {
+                LuxNet.SendUiOpenMissionAcceptance(ctx.Context.Mod, ctx.Context.Player.whoAmI);
+                return;
+            }
+
+            LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+        });
 
         Register("player.giveItem", ctx =>
         {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
             string raw = ctx.GetString(0);
             int count = Math.Max(1, ctx.GetInt(1, 1));
             if (string.IsNullOrWhiteSpace(raw))
@@ -101,6 +136,23 @@ public static class DialogueActionRegistry
 
             Player player = ctx.Context.Player;
             player.QuickSpawnItem(player.GetSource_GiftOrReward(), modItem.Type, count);
+        });
+
+        Register("var.set", ctx =>
+        {
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+            string value = ctx.GetString(1);
+            ctx.Context.Vars[key] = value;
+        });
+
+        Register("var.unset", ctx =>
+        {
+            string key = ctx.GetString(0);
+            if (string.IsNullOrWhiteSpace(key))
+                return;
+            ctx.Context.Vars.Remove(key);
         });
     }
 }

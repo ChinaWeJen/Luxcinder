@@ -1,8 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <!-- 避免在 Mod 目录里生成嵌套 obj/bin，防止被 tML/脚本扫描误伤。 -->
-    <BaseIntermediateOutputPath>..\..\obj\FlowScript\</BaseIntermediateOutputPath>
-    <BaseOutputPath>..\..\bin\FlowScript\</BaseOutputPath>
-  </PropertyGroup>
-</Project>
-

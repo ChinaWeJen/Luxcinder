@@ -1,24 +1,18 @@
 #nullable enable
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using Luxcinder.Templates.Flow;
 
 namespace Luxcinder.Templates;
 
 public static class TownNpcTemplate
 {
-    public const int TargetsVersion = 1;
-    public const int BindingVersion = 1;
-
-    public const string TriggerNpcTalk = "npcTalk";
-    public const string DefaultPresenter = "npcTalkMux";
-    public const string DefaultProfile = "npcTalkMux";
+    public const int DefVersion = 1;
+    public const int TownNpcFrameCount = 25;
 
     private const string PlaceholderPngBase64 =
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+XU6kAAAAASUVORK5CYII=";
@@ -31,6 +25,27 @@ public static class TownNpcTemplate
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
+
+    private sealed class TownNpcDefFile
+    {
+        [JsonPropertyName("version")]
+        public int Version { get; set; } = DefVersion;
+
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = string.Empty;
+
+        [JsonPropertyName("displayName")]
+        public string? DisplayName { get; set; }
+
+        [JsonPropertyName("script")]
+        public string? Script { get; set; }
+
+        [JsonPropertyName("defaultPortrait")]
+        public string? DefaultPortrait { get; set; }
+
+        [JsonPropertyName("alsoToTerraChat")]
+        public bool AlsoToTerraChat { get; set; } = false;
+    }
 
     public static bool TryCreateOrUpdate(string repoRoot, string targetId, string displayName, out string? error)
     {
@@ -52,11 +67,7 @@ public static class TownNpcTemplate
 
         try
         {
-            EnsureFlowTargets(repoRoot, id, shown, out error);
-            if (!string.IsNullOrWhiteSpace(error))
-                return false;
-
-            EnsureNpcBinding(repoRoot, id, out error);
+            EnsureNpcDef(repoRoot, id, shown, out error);
             if (!string.IsNullOrWhiteSpace(error))
                 return false;
 
@@ -64,7 +75,7 @@ public static class TownNpcTemplate
             if (!string.IsNullOrWhiteSpace(error))
                 return false;
 
-            EnsureContentPlaceholders(repoRoot, id, out error);
+            EnsureRuntimePlaceholders(repoRoot, id, out error);
             if (!string.IsNullOrWhiteSpace(error))
                 return false;
 
@@ -81,94 +92,29 @@ public static class TownNpcTemplate
         }
     }
 
-    private static void EnsureFlowTargets(string repoRoot, string id, string displayName, out string? error)
+    private static void EnsureNpcDef(string repoRoot, string id, string displayName, out string? error)
     {
         error = null;
 
-        string path = Path.Combine(repoRoot, "Assets", "Flow", "Api", "flow_targets.json");
+        string path = Path.Combine(repoRoot, "Assets", "Defs", "NPCs", "TownNPCs", $"{id}.json");
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
-        FlowTargetsFile file;
+        TownNpcDefFile file;
         if (File.Exists(path))
         {
-            file = JsonSerializer.Deserialize<FlowTargetsFile>(File.ReadAllText(path, Encoding.UTF8), JsonOptions) ??
-                   new FlowTargetsFile();
+            file = JsonSerializer.Deserialize<TownNpcDefFile>(File.ReadAllText(path, Encoding.UTF8), JsonOptions) ??
+                   new TownNpcDefFile();
         }
         else
         {
-            file = new FlowTargetsFile { Version = TargetsVersion, Npcs = new List<FlowNpcTarget>() };
+            file = new TownNpcDefFile();
         }
 
-        file.Version = TargetsVersion;
-        file.Npcs ??= new List<FlowNpcTarget>();
-
-        FlowNpcTarget? existing = file.Npcs.FirstOrDefault(n =>
-            string.Equals(n.Id, id, StringComparison.OrdinalIgnoreCase));
-
-        string defaultPortrait = GetDefaultPortraitPath(id);
-
-        if (existing == null)
-        {
-            existing = new FlowNpcTarget
-            {
-                Id = id,
-                DisplayName = displayName,
-                DefaultPortrait = defaultPortrait,
-                DefaultPresenter = DefaultPresenter,
-                DefaultProfile = DefaultProfile,
-            };
-            file.Npcs.Add(existing);
-        }
-        else
-        {
-            existing.DisplayName = displayName;
-            existing.DefaultPortrait ??= defaultPortrait;
-            existing.DefaultPresenter ??= DefaultPresenter;
-            existing.DefaultProfile ??= DefaultProfile;
-        }
-
-        file.Npcs = file.Npcs
-            .OrderBy(n => n.Id, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        string json = JsonSerializer.Serialize(file, JsonOptions);
-        File.WriteAllText(path, json + Environment.NewLine, new UTF8Encoding(false));
-    }
-
-    private static void EnsureNpcBinding(string repoRoot, string id, out string? error)
-    {
-        error = null;
-
-        string path = Path.Combine(repoRoot, "Assets", "Flow", "Bindings", "NPC", $"{id}.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-
-        if (File.Exists(path))
-            return;
-
-        var file = new FlowBindingFile
-        {
-            Version = BindingVersion,
-            Target = new FlowBindingTarget { Type = "npc", Id = id },
-            Bindings = new List<FlowBinding>
-            {
-                new()
-                {
-                    Id = $"{id}.npcTalk",
-                    Trigger = new FlowBindingTrigger { Type = TriggerNpcTalk },
-                    Entry = new FlowBindingEntry
-                    {
-                        Script = GetDefaultScriptRelPath(id),
-                        Label = TriggerNpcTalk,
-                    },
-                    Presenter = new FlowBindingPresenter
-                    {
-                        Type = DefaultPresenter,
-                        Profile = DefaultProfile,
-                        DefaultPortrait = GetDefaultPortraitPath(id),
-                    },
-                }
-            }
-        };
+        file.Version = DefVersion;
+        file.Id = id;
+        file.DisplayName = displayName;
+        file.Script = $"{id}.luxscript";
+        file.DefaultPortrait = GetDefaultPortraitPath(id);
 
         string json = JsonSerializer.Serialize(file, JsonOptions);
         File.WriteAllText(path, json + Environment.NewLine, new UTF8Encoding(false));
@@ -178,8 +124,7 @@ public static class TownNpcTemplate
     {
         error = null;
 
-        string rel = GetDefaultScriptRelPath(id);
-        string abs = Path.Combine(repoRoot, "Assets", "Flow", rel.Replace('/', Path.DirectorySeparatorChar));
+        string abs = Path.Combine(repoRoot, "Assets", "Defs", "NPCs", "TownNPCs", $"{id}.luxscript");
         Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
 
         if (File.Exists(abs))
@@ -187,8 +132,9 @@ public static class TownNpcTemplate
 
         string textId = $"npc.{id}.greeting";
         string script = $$"""
-                        {{TriggerNpcTalk}} {
+                        npcTalk {
                           say [{{textId}}] "你好，我是 {{id}}。";
+                          return;
                         }
                         """;
 
@@ -206,12 +152,12 @@ public static class TownNpcTemplate
         File.WriteAllText(path, GenerateModNpcCode(id), new UTF8Encoding(false));
     }
 
-    private static void EnsureContentPlaceholders(string repoRoot, string id, out string? error)
+    private static void EnsureRuntimePlaceholders(string repoRoot, string id, out string? error)
     {
         error = null;
 
-        string npcPng = Path.Combine(repoRoot, "Content", "NPCs", "Generated", "TownNPCs", $"{id}.png");
-        string portraitPng = Path.Combine(repoRoot, "Content", "NPCs", "Generated", "TownNPCs", $"{id}Portrait.png");
+        string npcPng = GetNpcTextureRepoPngPath(repoRoot, id);
+        string portraitPng = GetNpcPortraitRepoPngPath(repoRoot, id);
 
         EnsurePlaceholderPng(npcPng);
         EnsurePlaceholderPng(portraitPng);
@@ -230,113 +176,36 @@ public static class TownNpcTemplate
     private static string GenerateModNpcCode(string id)
     {
         string texture = GetNpcTexturePath(id);
-        const int frameCount = 25;
 
         return $$"""
                  // <auto-generated />
                  #nullable enable
-                 using Luxcinder.Functions.Flow;
-                 using Microsoft.Xna.Framework;
-                 using Microsoft.Xna.Framework.Graphics;
-                 using Terraria;
-                 using Terraria.Audio;
-                 using Terraria.GameContent;
-                 using Terraria.ID;
-                 using Terraria.ModLoader;
-                 
+                 using Luxcinder.Content.NPCs.TownNPCs;
+
                  namespace Luxcinder.Generated.NPCs;
-                 
-                 public sealed class {{id}} : ModNPC
+
+                 public sealed class {{id}} : LuxTownNpcBase
                  {
                      public override string Texture => "{{texture}}";
-                 
+
                      public const string NPCInternalName = "{{id}}";
-                 
-                     public override void SetStaticDefaults()
-                     {
-                         Main.npcFrameCount[Type] = {{frameCount}};
-                     }
-                 
-                     public override void SetDefaults()
-                     {
-                         NPC.width = 40;
-                         NPC.height = 70;
-                         NPC.aiStyle = NPCAIStyleID.Passive;
-                         NPC.damage = 10;
-                         NPC.defense = 15;
-                         NPC.lifeMax = 250;
-                         NPC.HitSound = SoundID.NPCHit1;
-                         NPC.DeathSound = SoundID.NPCDeath1;
-                         NPC.knockBackResist = 0.5f;
-                         NPC.friendly = true;
-                         NPC.townNPC = true;
-                         NPC.noGravity = false;
-                         NPC.noTileCollide = false;
-                         NPC.rarity = 1;
-                         NPC.value = Item.buyPrice(0, 5, 0, 0);
-                     }
-                 
-                     public override bool CanChat() => true;
-                 
-                     public override string GetChat()
-                     {
-                         if (FlowNpcChatRouter.TryStartNpcTalk(Mod, NPC, NPCInternalName))
-                             return " ";
-                         return "...";
-                     }
-                 
-                     public override void FindFrame(int frameHeight)
-                     {
-                         NPC.frameCounter++;
-                         if (NPC.frameCounter < 6.0)
-                             return;
-                         NPC.frameCounter = 0.0;
-                 
-                         if (NPC.ai[1] == 1)
-                         {
-                             NPC.frame.Y += frameHeight;
-                             if (NPC.frame.Y < 1 * frameHeight || NPC.frame.Y >= 10 * frameHeight)
-                                 NPC.frame.Y = 1 * frameHeight;
-                         }
-                         else if (NPC.velocity.Y != 0)
-                         {
-                             NPC.frame.Y = 0 * frameHeight;
-                         }
-                         else if (NPC.velocity.X != 0)
-                         {
-                             NPC.frame.Y += frameHeight;
-                             if (NPC.frame.Y >= 24 * frameHeight)
-                                 NPC.frame.Y = 11 * frameHeight;
-                             else if (NPC.frame.Y < 11 * frameHeight)
-                                 NPC.frame.Y = 11 * frameHeight;
-                         }
-                         else
-                         {
-                             NPC.frame.Y = 0;
-                         }
-                     }
-                 
-                     public override void AI()
-                     {
-                         if (NPC.velocity.X > 0)
-                             NPC.spriteDirection = -1;
-                         else if (NPC.velocity.X < 0)
-                             NPC.spriteDirection = 1;
-                     }
-                 
-                     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor) => true;
+
+                     public override string TownNpcId => "{{id}}";
                  }
                  """;
     }
 
-    private static string GetDefaultScriptRelPath(string id) =>
-        $"Scripts/NPC/{id}/{id}.luxflow";
-
     private static string GetNpcTexturePath(string id) =>
-        $"Luxcinder/Content/NPCs/Generated/TownNPCs/{id}";
+        $"Luxcinder/Assets/Textures/NPCs/TownNPCs/{id}";
 
     private static string GetDefaultPortraitPath(string id) =>
-        $"Luxcinder/Content/NPCs/Generated/TownNPCs/{id}Portrait";
+        $"Luxcinder/Assets/Textures/NPCs/TownNPCs/{id}Portrait";
+
+    public static string GetNpcTextureRepoPngPath(string repoRoot, string id) =>
+        Path.Combine(repoRoot, "Assets", "Textures", "NPCs", "TownNPCs", $"{id}.png");
+
+    public static string GetNpcPortraitRepoPngPath(string repoRoot, string id) =>
+        Path.Combine(repoRoot, "Assets", "Textures", "NPCs", "TownNPCs", $"{id}Portrait.png");
 
     private static bool IsValidCSharpIdentifier(string s)
     {

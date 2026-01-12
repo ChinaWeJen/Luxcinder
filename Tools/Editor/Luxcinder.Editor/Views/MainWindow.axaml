@@ -50,7 +50,7 @@
                              Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
                     <Border Background="{DynamicResource LuxBrush.Panel2}" BorderBrush="{DynamicResource LuxBrush.Border}" BorderThickness="1" CornerRadius="10" Padding="10">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="新建 TownNPC（生成 targets/binding/script/ModNPC）" Opacity="0.85" FontSize="12"/>
+                            <TextBlock Text="新建 TownNPC（生成 binding/script/ModNPC）" Opacity="0.85" FontSize="12"/>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <TextBox Width="140"
                                          Watermark="TargetId (C# 标识符)"
@@ -64,7 +64,7 @@
                     </Border>
                     <StackPanel Spacing="4">
                         <TextBlock Text="{Binding JunctionStatusText}" Opacity="0.85" FontSize="12"/>
-                        <Button Content="打开联接脚本（setup_flow_override_link.ps1）"
+                        <Button Content="打开联接脚本（setup_defs_override_link.ps1）"
                                 HorizontalAlignment="Left"
                                 Command="{Binding OpenJunctionSetupCommand}"/>
                     </StackPanel>
@@ -155,9 +155,64 @@
                     </TabItem>
 
                     <TabItem Header="Properties">
-                        <TextBlock Text="一期先做 TownNPC + Flow；Properties/Assets 槽位将由 Template Contract 驱动。"
-                                   Opacity="0.85"
-                                   TextWrapping="Wrap"/>
+                        <ScrollViewer>
+                            <StackPanel Spacing="12">
+                                <TextBlock Text="TownNPC 素材" FontWeight="SemiBold"/>
+
+                                <Border Background="{DynamicResource LuxBrush.Panel2}"
+                                        BorderBrush="{DynamicResource LuxBrush.Border}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="12">
+                                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto">
+                                        <TextBlock Text="贴图" Opacity="0.85" VerticalAlignment="Top"/>
+                                        <StackPanel Grid.Column="1" Spacing="6">
+                                            <TextBlock Text="{Binding TownNpcAuthoringTexturePath, TargetNullValue='(未导入)'}"
+                                                       Opacity="0.75"
+                                                       FontSize="12"/>
+                                            <Image Source="{Binding TownNpcAuthoringTexturePreview}"
+                                                   Height="140"
+                                                   Stretch="Uniform"/>
+                                            <Button Content="导入贴图（25 帧纵向）"
+                                                    HorizontalAlignment="Left"
+                                                    Command="{Binding ImportTownNpcTextureCommand}"/>
+                                        </StackPanel>
+
+                                        <TextBlock Grid.Row="1" Text="头像" Opacity="0.85" VerticalAlignment="Top"/>
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Spacing="6">
+                                            <TextBlock Text="{Binding TownNpcAuthoringPortraitPath, TargetNullValue='(未导入)'}"
+                                                       Opacity="0.75"
+                                                       FontSize="12"/>
+                                            <Image Source="{Binding TownNpcAuthoringPortraitPreview}"
+                                                   Height="140"
+                                                   Stretch="Uniform"/>
+                                            <Button Content="导入头像"
+                                                    HorizontalAlignment="Left"
+                                                    Command="{Binding ImportTownNpcPortraitCommand}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <Border Background="{DynamicResource LuxBrush.Panel2}"
+                                        BorderBrush="{DynamicResource LuxBrush.Border}"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Padding="12">
+                                    <StackPanel Spacing="8">
+                                        <TextBlock Text="运行时落点（游戏读取）" Opacity="0.85"/>
+                                        <TextBlock Text="{Binding TownNpcRuntimeTexturePath, TargetNullValue=''}" Opacity="0.75" FontSize="12"/>
+                                        <TextBlock Text="{Binding TownNpcRuntimePortraitPath, TargetNullValue=''}" Opacity="0.75" FontSize="12"/>
+                                        <Button Content="导出到运行时"
+                                                HorizontalAlignment="Left"
+                                                Command="{Binding ExportTownNpcAssetsCommand}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Text="规则：贴图高度必须能被 25 整除（25 帧纵向）；未导出时游戏会继续使用占位图。"
+                                           Opacity="0.75"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </ScrollViewer>
                     </TabItem>
 
                     <TabItem Header="Diagnostics">

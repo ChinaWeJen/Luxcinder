@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Common\FlowScript\Luxcinder.FlowScript.csproj" />
+    <ProjectReference Include="..\..\..\Common\LuxScriptV2\Luxcinder.LuxScriptV2.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -19,4 +19,3 @@
     </PackageReference>
   </ItemGroup>
 </Project>
-

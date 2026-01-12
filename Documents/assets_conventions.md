@@ -34,7 +34,7 @@
 ## Flow 相关的目录约定
 
 阶段 0 起新增 Flow 相关文件统一放置：
-- 脚本：`Assets/Flow/Scripts/**/*.luxflow`
+- 脚本：`Assets/Flow/Scripts/**/*.luxscript`
 - 绑定：`Assets/Flow/Bindings/**/<Id>.json`
 - 工具缓存：`Assets/Flow/.tooling/`（禁止提交）
 

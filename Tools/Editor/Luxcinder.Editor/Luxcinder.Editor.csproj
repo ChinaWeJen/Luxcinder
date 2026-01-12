@@ -27,7 +27,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Common\FlowScript\Luxcinder.FlowScript.csproj" />
+    <ProjectReference Include="..\..\..\Common\LuxScriptV2\Luxcinder.LuxScriptV2.csproj" />
     <ProjectReference Include="..\..\..\Common\Luxcinder.Templates\Luxcinder.Templates.csproj" />
   </ItemGroup>
 </Project>
