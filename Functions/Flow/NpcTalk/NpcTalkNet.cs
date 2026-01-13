@@ -266,8 +266,8 @@ public static class NpcTalkNet
         var runner = new LuxScriptRunner(
             script,
             ctx,
-            new DialogueLuxScriptActionInvoker(),
-            new DialogueLuxScriptConditionEvaluator()
+            new NpcTalkLuxScriptActionInvoker(),
+            new NpcTalkLuxScriptConditionEvaluator()
         );
         try
         {

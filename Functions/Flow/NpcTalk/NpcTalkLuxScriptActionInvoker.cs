@@ -1,11 +1,12 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat.Scripting;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Flow.NpcTalk;
 
-public sealed class DialogueLuxScriptActionInvoker : ILuxScriptActionInvoker
+public sealed class NpcTalkLuxScriptActionInvoker : ILuxScriptActionInvoker
 {
     private static readonly Dictionary<string, string> BuiltInAliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -24,7 +25,7 @@ public sealed class DialogueLuxScriptActionInvoker : ILuxScriptActionInvoker
 
         if (ctx.Context is not DialogueScriptContext dctx)
         {
-            error = "Dialogue actions require DialogueScriptContext.";
+            error = "NpcTalk actions require DialogueScriptContext.";
             return false;
         }
 

@@ -1,10 +1,11 @@
 #nullable enable
 using System;
+using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat.Scripting;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Flow.NpcTalk;
 
-public sealed class DialogueLuxScriptConditionEvaluator : ILuxScriptConditionEvaluator
+public sealed class NpcTalkLuxScriptConditionEvaluator : ILuxScriptConditionEvaluator
 {
     public bool TryEvaluate(LuxScriptRuntimeContext ctx, string expr, out bool result, out string? error)
     {
@@ -13,7 +14,7 @@ public sealed class DialogueLuxScriptConditionEvaluator : ILuxScriptConditionEva
 
         if (ctx.Context is not DialogueScriptContext dctx)
         {
-            error = "Dialogue conditions require DialogueScriptContext.";
+            error = "NpcTalk conditions require DialogueScriptContext.";
             return false;
         }
 

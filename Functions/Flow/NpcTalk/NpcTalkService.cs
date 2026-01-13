@@ -151,8 +151,8 @@ public static class NpcTalkService
         var runner = new LuxScriptRunner(
             script,
             ctx,
-            new DialogueLuxScriptActionInvoker(),
-            new DialogueLuxScriptConditionEvaluator()
+            new NpcTalkLuxScriptActionInvoker(),
+            new NpcTalkLuxScriptConditionEvaluator()
         );
         runner.Start("npcTalk");
 
@@ -206,4 +206,3 @@ public static class NpcTalkService
         return true;
     }
 }
-
