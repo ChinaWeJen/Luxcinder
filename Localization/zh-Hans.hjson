@@ -539,8 +539,8 @@ Mods: {
 			}
 
 			DimLightSanctuaryItem: {
-				// Tooltip: ""
 				// DisplayName: Dim Light Sanctuary Item
+				// Tooltip: ""
 			}
 
 			DimLightStoneTabletItem: {

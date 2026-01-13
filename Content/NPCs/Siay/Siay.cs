@@ -1,12 +1,10 @@
 using System;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Scripting;    
-using Luxcinder.Functions.Flow;
+using Luxcinder.Functions.NPCChat.Scripting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -40,59 +38,27 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public const string NPCInternalName = nameof(Siay);
 
-        public override bool CanChat()
-        {
-            return true;
-        }
+        public override bool CanChat() => true;
 
         public override string GetChat()
         {
-            var player = Main.LocalPlayer;
-            DialogueLine dialogue;
-
-            // 检测玩家是否手持调试道具
-            if (player.HeldItem?.ModItem is Items.Debug.DialogueDebugger debugger)
-            {
-                dialogue = SiayDialogue.BuildDebugDialogue(Mod, debugger.Counter);
-            }
-            else if (player.HeldItem?.ModItem is Items.Debug.DialogueScriptDebugger)
-            {
-                FlowProfileStore.TryGet(Mod, "npcTalkMux", out FlowProfileFile profile, out _);
-                NPCChatScriptAPI.Start(
-                    NPC,
-                    Mod,
-                    "Scripts/NPC/Siay/siay_demo.luxflow",
-                    entryLabel: "start",
-                    defaultAvatarPath: "Luxcinder/Content/NPCs/Siay/SiayPortrait",
-                    alsoToTerraChat: true,
-                    profile: profile
-                );
+            if (NpcTalkService.TryStartNpcTalk(Mod, NPC, NPCInternalName))
                 return " ";
-            }
-            else
-            {
-                if (FlowNpcChatRouter.TryStartNpcTalk(Mod, NPC, NPCInternalName))
-                    return " ";
 
-                dialogue = SiayDialogue.BuildDialogue(Mod);
-            }
-
-            NPCChatAPI.Start(NPC, dialogue);
-            return " "; // 返回非空字符串以触发对话框
+            const string defaultPortrait = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
+            var line = new DialogueLine(
+                    () => $"[NpcTalk] 未找到或无法启动脚本：{NPCInternalName}\n" +
+                          $"请检查 `Assets/Defs/NPCs/TownNPCs/{NPCInternalName}.json` 与 `{NPCInternalName}.luxscript`。\n" +
+                          $"你也可以在存档目录下用 override 覆盖：`{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/TownNPCs/`",
+                    defaultPortrait
+                )
+                .OnEnd(NPCChatAPI.Close);
+            NPCChatAPI.Start(NPC, line);
+            return " ";
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            // Texture2D texture = TextureAssets.Npc[Type].Value;
-            // Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
-            // float scale = 0.5f;
-
-
-            // Main.EntitySpriteDraw(texture, NPC.Center - Main.screenPosition,
-            //     NPC.frame, drawColor, NPC.rotation,
-            //     drawOrigin, scale, NPC.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
-
-            // return false;
             return true;
         }
 

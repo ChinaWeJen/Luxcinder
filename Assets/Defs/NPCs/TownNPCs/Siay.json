@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "Siay",
+  "displayName": "Siay",
+  "script": "Siay.luxscript",
+  "defaultPortrait": "Luxcinder/Content/NPCs/Siay/SiayPortrait"
+}

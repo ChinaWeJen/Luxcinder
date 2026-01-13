@@ -539,17 +539,12 @@ Mods: {
 			}
 
 			DimLightSanctuaryItem: {
-				Tooltip: ""
 				DisplayName: Dim Light Sanctuary Item
+				Tooltip: ""
 			}
 
 			DimLightStoneTabletItem: {
 				DisplayName: Dim Light Stone Tablet Item
-				Tooltip: ""
-			}
-
-			AncientDeepLightTeleportationGateItem: {
-				DisplayName: Ancient Deep Light Teleportation Gate Item
 				Tooltip: ""
 			}
 		}

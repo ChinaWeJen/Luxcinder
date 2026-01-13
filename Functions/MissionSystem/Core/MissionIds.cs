@@ -2,11 +2,11 @@ namespace Luxcinder.Functions.MissionSystem.Core;
 
 /// <summary>
 /// 任务 ID 常量示例
-/// 建议在各自模块中定义任务 ID，如 SiayDialogue.cs 中定义 Siay 相关任务
+/// 建议在各自模块中定义任务 ID，如 Content/NPCs/Siay/SiayMissions.cs 中定义 Siay 相关任务
 /// 这样可以保持代码的模块化和可维护性
 /// </summary>
 /// <example>
-/// // 在 SiayDialogue.cs 中:
+/// // 在 Content/NPCs/Siay/SiayMissions.cs 中:
 /// public static class SiayMissions
 /// {
 ///     public const string Help = "Siay_Help";

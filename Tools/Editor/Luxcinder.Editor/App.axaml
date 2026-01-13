@@ -1,0 +1,130 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Luxcinder.Editor.App"
+             xmlns:local="using:Luxcinder.Editor"
+             RequestedThemeVariant="Dark">
+    <!-- Editor 固定暗色主题；避免系统主题导致对比度不一致。 -->
+
+    <Application.DataTemplates>
+        <local:ViewLocator/>
+    </Application.DataTemplates>
+
+    <Application.Resources>
+        <!-- Palette：高对比，尽量少“灰上灰”。 -->
+        <SolidColorBrush x:Key="LuxBrush.Bg" Color="#0F1115"/>
+        <SolidColorBrush x:Key="LuxBrush.Panel" Color="#151821"/>
+        <SolidColorBrush x:Key="LuxBrush.Panel2" Color="#1B2030"/>
+        <SolidColorBrush x:Key="LuxBrush.Panel3" Color="#20273A"/>
+        <SolidColorBrush x:Key="LuxBrush.Border" Color="#2A3145"/>
+
+        <SolidColorBrush x:Key="LuxBrush.Text" Color="#E8ECF2"/>
+        <SolidColorBrush x:Key="LuxBrush.Text2" Color="#B6C0D0"/>
+        <SolidColorBrush x:Key="LuxBrush.Text3" Color="#8692A8"/>
+
+        <SolidColorBrush x:Key="LuxBrush.Accent" Color="#3DA1FF"/>
+        <SolidColorBrush x:Key="LuxBrush.Accent2" Color="#2B86E3"/>
+    </Application.Resources>
+
+    <Application.Styles>
+        <FluentTheme/>
+
+        <Style Selector="Window">
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Bg}"/>
+        </Style>
+
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text}"/>
+        </Style>
+
+        <Style Selector="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text}"/>
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LuxBrush.Border}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="SelectionBrush" Value="{DynamicResource LuxBrush.Accent2}"/>
+            <Setter Property="CaretBrush" Value="{DynamicResource LuxBrush.Accent}"/>
+        </Style>
+
+        <Style Selector="Button">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text}"/>
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel2}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LuxBrush.Border}"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+
+        <Style Selector="Button:pointerover">
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel3}"/>
+        </Style>
+
+        <Style Selector="Button:pressed">
+            <Setter Property="Background" Value="#1A2131"/>
+        </Style>
+
+        <Style Selector="TabControl">
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel}"/>
+        </Style>
+
+        <Style Selector="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text2}"/>
+        </Style>
+
+        <Style Selector="TabItem:selected">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text}"/>
+        </Style>
+
+        <Style Selector="ListBox">
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style Selector="ListBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource LuxBrush.Text}"/>
+            <Setter Property="Background" Value="Transparent"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:selected">
+            <Setter Property="Background" Value="#22324A"/>
+        </Style>
+
+        <Style Selector="ListBoxItem:pointerover">
+            <Setter Property="Background" Value="#1B2537"/>
+        </Style>
+
+        <!-- Left nav -->
+        <Style Selector="ListBox.nav ListBoxItem">
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="Margin" Value="4"/>
+            <Setter Property="CornerRadius" Value="10"/>
+        </Style>
+
+        <Style Selector="ListBox.nav ListBoxItem:selected">
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel2}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LuxBrush.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <!-- Target cards -->
+        <Style Selector="ListBox.targets ListBoxItem">
+            <Setter Property="Width" Value="170"/>
+            <Setter Property="Height" Value="92"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel2}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LuxBrush.Border}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+        </Style>
+
+        <Style Selector="ListBox.targets ListBoxItem:pointerover">
+            <Setter Property="Background" Value="{DynamicResource LuxBrush.Panel3}"/>
+        </Style>
+
+        <Style Selector="ListBox.targets ListBoxItem:selected">
+            <Setter Property="Background" Value="#22324A"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource LuxBrush.Accent2}"/>
+        </Style>
+    </Application.Styles>
+</Application>

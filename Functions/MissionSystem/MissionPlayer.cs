@@ -37,11 +37,11 @@ public class MissionPlayer : ModPlayer
 
 	public void AcceptMission(Mission mission)
 	{
-		if (Missions.ContainsKey(mission.Id))
-		{
-			Main.NewText($"Mission with ID {mission.Id} already exists.", Color.Red);
+		if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
 			return;
-		}
+
+		if (Missions.ContainsKey(mission.Id))
+			return;
 
 		Missions[mission.Id] = mission;
 		mission.Status = MissionStatus.InProgress; // 默认状态为进行中
@@ -74,14 +74,23 @@ public class MissionPlayer : ModPlayer
 
 	public void CompleteMission(string missionName)
 	{
-		// 完成任务
-		if (!Missions.ContainsKey(missionName))
-		{
+		if (string.IsNullOrWhiteSpace(missionName))
 			return;
-		}
-		Missions[missionName].Status = MissionStatus.Completed;
-		Missions[missionName].GiveReward(Player);
-		Main.NewText($"任务 [{Missions[missionName].Name.Value}] 已完成！", Color.Lime);
+
+		if (!Missions.TryGetValue(missionName, out Mission mission) || mission == null)
+			return;
+
+		if (mission.Status == MissionStatus.Completed)
+			return;
+
+		// 只有满足条件才允许完成；这一步会把状态推进到 CanComplete。
+		if (!mission.CheckCanComplete(Player))
+			return;
+
+		if (Main.netMode != NetmodeID.MultiplayerClient)
+			mission.GiveReward(Player);
+
+		Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
 	}
 
 	// --- 任务状态检查辅助方法 ---
@@ -150,10 +159,26 @@ public class MissionPlayer : ModPlayer
 		return Missions.Count;
 	}
 
-	// --- 存档与读取 ---
-	public override void SaveData(TagCompound tag)
-	{
-		var missionsTag = new List<TagCompound>();
+        public void ApplyNetStatus(string id, MissionStatus status)
+        {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                        return;
+                }
+
+                if (!Missions.TryGetValue(id, out Mission mission) || mission == null)
+                {
+                        mission = MissionRegistry.CreateMission(id) ?? new Mission { Id = id };
+                        Missions[id] = mission;
+                }
+
+                mission.Status = status;
+        }
+
+        // --- 存档与读取 ---
+        public override void SaveData(TagCompound tag)
+        {
+                var missionsTag = new List<TagCompound>();
 		foreach (var mission in Missions.Values)
 		{
 			var missionTag = new TagCompound
