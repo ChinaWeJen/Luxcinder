@@ -337,7 +337,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!Directory.Exists(defsDir))
         {
             TargetGroups.Add(new TargetGroup("TownNPCs", Array.Empty<TargetItem>()));
-            StatusText = "缺少目录：Assets/Defs/NPCs/TownNPCs";
+            StatusText = "缺少目录：Content/NPCs/TownNPCs";
             return;
         }
 
@@ -612,7 +612,7 @@ public partial class MainWindowViewModel : ViewModelBase
         string expectedTarget = Path.Combine(RepoRoot, "Assets", "Defs");
         IsJunctionOk = JunctionChecker.IsDirectoryLinkTo(linkPath, expectedTarget);
         JunctionStatusText = IsJunctionOk
-            ? "Junction: OK（override 已联接到仓库 Assets/Defs）"
+            ? "Junction: OK（override 已联接到仓库 Content）"
             : "Junction: 未配置（先跑 Tools/Dev/setup_defs_override_link.ps1）";
     }
 }

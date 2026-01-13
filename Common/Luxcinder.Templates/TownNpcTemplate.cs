@@ -24,6 +24,7 @@ public static class TownNpcTemplate
         AllowTrailingCommas = true,
         WriteIndented = true,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     };
 
     private sealed class TownNpcDefFile
@@ -42,7 +43,6 @@ public static class TownNpcTemplate
 
         [JsonPropertyName("defaultPortrait")]
         public string? DefaultPortrait { get; set; }
-
     }
 
     public static bool TryCreateOrUpdate(string repoRoot, string targetId, string displayName, out string? error)
@@ -77,7 +77,7 @@ public static class TownNpcTemplate
             if (!string.IsNullOrWhiteSpace(error))
                 return false;
 
-            EnsureGeneratedModNpc(repoRoot, id, out error);
+            EnsureNpcHostCode(repoRoot, id, out error);
             if (!string.IsNullOrWhiteSpace(error))
                 return false;
 
@@ -94,8 +94,10 @@ public static class TownNpcTemplate
     {
         error = null;
 
-        string path = Path.Combine(repoRoot, "Assets", "Defs", "NPCs", "TownNPCs", $"{id}.json");
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        string dir = GetNpcContentDir(repoRoot, id);
+        Directory.CreateDirectory(dir);
+
+        string path = Path.Combine(dir, $"{id}.json");
 
         TownNpcDefFile file;
         if (File.Exists(path))
@@ -111,7 +113,7 @@ public static class TownNpcTemplate
         file.Version = DefVersion;
         file.Id = id;
         file.DisplayName = displayName;
-        file.Script = $"{id}.luxscript";
+        file.Script = null;
         file.DefaultPortrait = GetDefaultPortraitPath(id);
 
         string json = JsonSerializer.Serialize(file, JsonOptions);
@@ -122,9 +124,10 @@ public static class TownNpcTemplate
     {
         error = null;
 
-        string abs = Path.Combine(repoRoot, "Assets", "Defs", "NPCs", "TownNPCs", $"{id}.luxscript");
-        Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
+        string dir = GetNpcContentDir(repoRoot, id);
+        Directory.CreateDirectory(dir);
 
+        string abs = Path.Combine(dir, $"{id}.luxscript");
         if (File.Exists(abs))
             return;
 
@@ -139,14 +142,17 @@ public static class TownNpcTemplate
         File.WriteAllText(abs, script.Replace("\r\n", "\n") + "\n", new UTF8Encoding(false));
     }
 
-    private static void EnsureGeneratedModNpc(string repoRoot, string id, out string? error)
+    private static void EnsureNpcHostCode(string repoRoot, string id, out string? error)
     {
         error = null;
 
-        string dir = Path.Combine(repoRoot, "Generated", "NPCs");
+        string dir = GetNpcContentDir(repoRoot, id);
         Directory.CreateDirectory(dir);
 
-        string path = Path.Combine(dir, $"{id}.g.cs");
+        string path = Path.Combine(dir, $"{id}.cs");
+        if (File.Exists(path))
+            return;
+
         File.WriteAllText(path, GenerateModNpcCode(id), new UTF8Encoding(false));
     }
 
@@ -180,18 +186,21 @@ public static class TownNpcTemplate
                  #nullable enable
                  using Luxcinder.Content.NPCs.TownNPCs;
 
-                 namespace Luxcinder.Generated.NPCs;
+                 namespace Luxcinder.Content.NPCs.TownNPCs.{{id}};
 
                  public sealed class {{id}} : LuxTownNpcBase
                  {
                      public override string Texture => "{{texture}}";
 
-                     public const string NPCInternalName = "{{id}}";
+                     public const string NPCInternalName = nameof({{id}});
 
-                     public override string TownNpcId => "{{id}}";
+                     public override string TownNpcId => NPCInternalName;
                  }
                  """;
     }
+
+    private static string GetNpcContentDir(string repoRoot, string id) =>
+        Path.Combine(repoRoot, "Content", "NPCs", "TownNPCs", id);
 
     private static string GetNpcTexturePath(string id) =>
         $"Luxcinder/Assets/Textures/NPCs/TownNPCs/{id}";
@@ -204,6 +213,12 @@ public static class TownNpcTemplate
 
     public static string GetNpcPortraitRepoPngPath(string repoRoot, string id) =>
         Path.Combine(repoRoot, "Assets", "Textures", "NPCs", "TownNPCs", $"{id}Portrait.png");
+
+    public static string GetNpcAuthoringTextureRepoPngPath(string repoRoot, string id) =>
+        GetNpcTextureRepoPngPath(repoRoot, id);
+
+    public static string GetNpcAuthoringPortraitRepoPngPath(string repoRoot, string id) =>
+        GetNpcPortraitRepoPngPath(repoRoot, id);
 
     private static bool IsValidCSharpIdentifier(string s)
     {

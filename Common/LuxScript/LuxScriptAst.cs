@@ -44,6 +44,8 @@ public sealed record LuxScriptContinueStmt(int SourceLine) : LuxScriptStmt(Sourc
 
 public sealed record LuxScriptGotoStmt(int SourceLine, string TargetEntry) : LuxScriptStmt(SourceLine);
 
+public sealed record LuxScriptWaitStmt(int SourceLine, int Ticks) : LuxScriptStmt(SourceLine);
+
 public sealed record LuxScriptCancelStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);
 
 public sealed record LuxScriptDeferStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);

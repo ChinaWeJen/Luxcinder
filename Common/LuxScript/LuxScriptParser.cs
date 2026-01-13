@@ -127,6 +127,9 @@ public static class LuxScriptParser
             if (IsKeyword("goto"))
                 return ParseGoto();
 
+            if (IsKeyword("wait"))
+                return ParseWait();
+
             if (IsKeyword("cancel"))
                 return ParseCancel();
 
@@ -308,6 +311,34 @@ public static class LuxScriptParser
 
             ExpectSymbol(";");
             return new LuxScriptGotoStmt(line, target);
+        }
+
+        private LuxScriptWaitStmt ParseWait()
+        {
+            int line = _t.Line;
+            ExpectKeyword("wait");
+
+            SkipTrivia();
+
+            string raw;
+            if (IsSymbol("("))
+            {
+                Next(); // (
+                SkipTrivia();
+                raw = ParseSimpleArg();
+                SkipTrivia();
+                ExpectSymbol(")");
+            }
+            else
+            {
+                raw = ParseSimpleArg();
+            }
+
+            if (!int.TryParse(raw, out int ticks) || ticks < 0)
+                throw ErrorAt(line, 1, $"wait 参数必须是非负整数 tick，遇到：{raw}");
+
+            ExpectSymbol(";");
+            return new LuxScriptWaitStmt(line, ticks);
         }
 
         private string ParseSimpleArg()
@@ -543,7 +574,7 @@ public static class LuxScriptParser
             }
         }
 
-        private static bool IsSymbolChar(char c) => c is '{' or '}' or '(' or ')' or '[' or ']' or ';' or ',' or '!' or '&' or '|' or '=';
+        private static bool IsSymbolChar(char c) => c is '{' or '}' or '(' or ')' or '[' or ']' or ';' or ',' or '!' or '&' or '|' or '=' or '<' or '>';
 
         private void Advance(char c)
         {

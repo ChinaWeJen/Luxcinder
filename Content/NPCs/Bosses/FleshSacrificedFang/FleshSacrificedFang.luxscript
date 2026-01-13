@@ -1,0 +1,55 @@
+# FleshSacrificedFang（血肉祭牙）Boss AI：脚本只做“编排”，逐帧运动/腿IK/弹道由 C# 原语完成
+
+bossAI {
+  phase.set("p1");
+  goto p1;
+}
+
+
+p1 {
+  loop {
+    if boss.hpPct < vars.phase2HpPct { goto p2; }
+
+    move.chase("normal");
+    wait(120);
+
+    attack.slash("auto");
+    wait(220);
+
+    if boss.distanceToPlayerTiles > 35 {
+      move.hop();
+      wait(70);
+    } else {
+      shoot.spray(12, 4);
+      wait(90);
+    }
+  }
+}
+
+p2 {
+  phase.set("p2");
+  loop {
+    if boss.hpPct < vars.enragedHpPct { goto enraged; }
+
+    move.chase("fast");
+    wait(80);
+
+    attack.slash("auto");
+    wait(180);
+
+    shoot.spray(18, 3);
+    wait(70);
+  }
+}
+
+enraged {
+  phase.set("enraged");
+  loop {
+    move.chase("fast");
+    wait(45);
+
+    attack.slash("auto"); wait(130);
+    attack.slash("auto"); wait(130);
+    attack.slash("auto"); wait(170);
+  }
+}

@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Luxcinder.Common;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.Defs;
@@ -21,10 +23,11 @@ public static class NpcDefStore
 
     private static readonly Dictionary<string, Cached> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static bool TryGetTownNpcDef(Mod mod, string npcId, out NpcDefFile? def, out string? error)
+    public static bool TryGetTownNpcDef(Mod mod, NPC? hostNpc, string npcId, out NpcDefFile? def, out string? error)
     {
         def = null;
         error = null;
+
         if (mod == null || string.IsNullOrWhiteSpace(npcId))
         {
             error = "npcId is empty.";
@@ -32,12 +35,41 @@ public static class NpcDefStore
         }
 
         string id = npcId.Trim();
-        string key = $"townnpc:{id}";
-        string rel = $"NPCs/TownNPCs/{id}.json";
-        return TryGetByPath(mod, key, rel, out def, out error);
+
+        var relCandidates = new List<string>();
+        Type? npcType = hostNpc?.ModNPC?.GetType();
+        if (npcType != null &&
+            ContentPathConventions.TryGetContentRelativePath(npcType, $"{id}.json", out string? fromType, out _))
+        {
+            relCandidates.Add(fromType!);
+        }
+
+        relCandidates.Add($"NPCs/{id}/{id}.json");
+        relCandidates.Add($"NPCs/TownNPCs/{id}.json"); // legacy
+
+        foreach (string rel in relCandidates)
+        {
+            string overridePath = DefsPaths.ToOverrideAbsolutePath(mod, rel);
+            string embeddedPath = DefsPaths.ToEmbeddedPath(rel);
+
+            if (!File.Exists(overridePath) && !mod.FileExists(embeddedPath))
+                continue;
+
+            string cacheKey = $"townnpc:{id}:{rel}";
+            return TryGetByPath(mod, cacheKey, rel, out def, out error);
+        }
+
+        error = $"NpcDef not found: {id}";
+        return false;
     }
 
-    private static bool TryGetByPath(Mod mod, string cacheKey, string defsRelativePath, out NpcDefFile? def, out string? error)
+    private static bool TryGetByPath(
+        Mod mod,
+        string cacheKey,
+        string defsRelativePath,
+        out NpcDefFile? def,
+        out string? error
+    )
     {
         def = null;
         error = null;

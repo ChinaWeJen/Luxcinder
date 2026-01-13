@@ -10,10 +10,12 @@ public static class DefsPaths
             return string.Empty;
 
         string p = path.Replace('\\', '/').TrimStart('/');
-        const string embeddedRoot = "Assets/Defs/";
+        const string embeddedRoot = "Content/";
         if (p.StartsWith(embeddedRoot, StringComparison.OrdinalIgnoreCase))
             return p[embeddedRoot.Length..];
+        const string legacyEmbeddedRoot = "Assets/Defs/";
+        if (p.StartsWith(legacyEmbeddedRoot, StringComparison.OrdinalIgnoreCase))
+            return p[legacyEmbeddedRoot.Length..];
         return p;
     }
 }
-

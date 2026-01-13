@@ -18,38 +18,38 @@ public enum LuxScriptYieldKind
     None = 0,
     Text = 1,
     Choice = 2,
+    Wait = 3,
 }
 
 public readonly record struct LuxScriptYield(
     LuxScriptYieldKind Kind,
     string Text,
-    IReadOnlyList<string> Options
+    IReadOnlyList<string> Options,
+    int WaitTicks
 )
 {
-    public static LuxScriptYield None => new(LuxScriptYieldKind.None, string.Empty, Array.Empty<string>());
+    public static LuxScriptYield None => new(LuxScriptYieldKind.None, string.Empty, Array.Empty<string>(), 0);
     public static LuxScriptYield TextYield(string text) =>
-        new(LuxScriptYieldKind.Text, text ?? string.Empty, Array.Empty<string>());
-    public static LuxScriptYield ChoiceYield(IReadOnlyList<string> options) =>
-        new(LuxScriptYieldKind.Choice, string.Empty, options ?? Array.Empty<string>());
+        new(LuxScriptYieldKind.Text, text ?? string.Empty, Array.Empty<string>(), 0);
+    public static LuxScriptYield ChoiceYield(IReadOnlyList<string> options) =>  
+        new(LuxScriptYieldKind.Choice, string.Empty, options ?? Array.Empty<string>(), 0);
+    public static LuxScriptYield Wait(int ticks) =>
+        new(LuxScriptYieldKind.Wait, string.Empty, Array.Empty<string>(), Math.Max(0, ticks));
 }
 
 public sealed class LuxScriptRuntimeContext
 {
-    public LuxScriptRuntimeContext(Mod mod, NPC? npc, Player player, string? defaultPortraitPath)
+    public LuxScriptRuntimeContext(LuxScriptContext context)
     {
-        Mod = mod ?? throw new ArgumentNullException(nameof(mod));
-        Npc = npc;
-        Player = player ?? throw new ArgumentNullException(nameof(player));
-        DefaultPortraitPath = defaultPortraitPath;
-        ScriptContext = new DialogueScriptContext(mod, npc, player, defaultPortraitPath);
+        Context = context ?? throw new ArgumentNullException(nameof(context));
     }
 
-    public Mod Mod { get; }
-    public NPC? Npc { get; }
-    public Player Player { get; }
-    public string? DefaultPortraitPath { get; }
+    public LuxScriptContext Context { get; }
 
-    public DialogueScriptContext ScriptContext { get; }
+    public Mod Mod => Context.Mod;
+    public NPC? Npc => Context.Npc;
+    public Player Player => Context.Player;
+    public string? DefaultPortraitPath => Context.DefaultPortraitPath;
 
     public string RenderSay(string scriptSourceName, string textId, LuxScriptLocRichText content)
     {
@@ -70,8 +70,7 @@ public sealed class LuxScriptRuntimeContext
             !string.IsNullOrWhiteSpace(kind) &&
             !string.IsNullOrWhiteSpace(id))
         {
-            string defsRel = DefsPaths.NormalizeDefsRelativePath(scriptSourceName);
-            string path = defsRel.Replace('\\', '/');
+            string path = NormalizeScriptSourceForLocKey(scriptSourceName);
 
             const string ext = ".luxscript";
             if (path.EndsWith(ext, StringComparison.OrdinalIgnoreCase))
@@ -90,6 +89,23 @@ public sealed class LuxScriptRuntimeContext
         }
 
         return LuxScriptRichText.Render(raw, this);
+    }
+
+    private static string NormalizeScriptSourceForLocKey(string scriptSourceName)
+    {
+        string p = (scriptSourceName ?? string.Empty).Trim().Replace('\\', '/').TrimStart('/');
+
+        if (p.StartsWith(DefsPaths.EmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
+            return p[DefsPaths.EmbeddedDefsRoot.Length..];
+
+        if (p.StartsWith(DefsPaths.LegacyEmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
+            return p[DefsPaths.LegacyEmbeddedDefsRoot.Length..];
+
+        const string legacyAssetsFlowPrefix = "Assets/Flow/";
+        if (p.StartsWith(legacyAssetsFlowPrefix, StringComparison.OrdinalIgnoreCase))
+            return p["Assets/".Length..];
+
+        return p;
     }
 }
 
@@ -313,7 +329,7 @@ public static class LuxScriptRichText
         return string.Empty;
     }
 
-    private static string? EvalVar(string path, LuxScriptRuntimeContext ctx)
+    private static string? EvalVar(string path, LuxScriptRuntimeContext ctx)    
     {
         string p = path.Trim();
         if (p.Length == 0)
@@ -330,60 +346,32 @@ public static class LuxScriptRichText
             return ctx.Npc?.GivenOrTypeName ?? string.Empty;
 
         const string varsPrefix = "vars.";
-        if (p.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))
+        if (p.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))       
         {
             string key = p[varsPrefix.Length..];
-            if (ctx.ScriptContext.Vars.TryGetValue(key, out object? v))
+            if (ctx.Context.Vars.TryGetValue(key, out object? v))
                 return Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty;
             return string.Empty;
         }
 
         const string pvarsPrefix = "pvars.";
-        if (p.StartsWith(pvarsPrefix, StringComparison.OrdinalIgnoreCase))
+        if (p.StartsWith(pvarsPrefix, StringComparison.OrdinalIgnoreCase))      
         {
             string key = p[pvarsPrefix.Length..];
-            return ctx.ScriptContext.PlayerState.TryGetVar(key, out string v) ? v : string.Empty;
+            if (ctx.Context is DialogueScriptContext d)
+                return d.PlayerState.TryGetVar(key, out string v) ? v : string.Empty;
+            return string.Empty;
         }
 
         const string wvarsPrefix = "wvars.";
-        if (p.StartsWith(wvarsPrefix, StringComparison.OrdinalIgnoreCase))
+        if (p.StartsWith(wvarsPrefix, StringComparison.OrdinalIgnoreCase))      
         {
             string key = p[wvarsPrefix.Length..];
-            return ctx.ScriptContext.WorldState.TryGetVar(key, out string v) ? v : string.Empty;
+            if (ctx.Context is DialogueScriptContext d)
+                return d.WorldState.TryGetVar(key, out string v) ? v : string.Empty;
+            return string.Empty;
         }
 
         return string.Empty;
-    }
-}
-
-public sealed class LuxScriptActionInvoker
-{
-    private static readonly Dictionary<string, string> BuiltInAliases = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["accept"] = "mission.accept",
-        ["complete"] = "mission.complete",
-    };
-
-    public bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<string> args, out string? error)
-    {
-        error = null;
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            error = "Empty action name.";
-            return false;
-        }
-
-        string mapped = name.Trim();
-        if (BuiltInAliases.TryGetValue(mapped, out string? aliasTarget) && !string.IsNullOrWhiteSpace(aliasTarget))
-            mapped = aliasTarget.Trim();
-
-        var actionCtx = new DialogueActionContext
-        {
-            Context = ctx.ScriptContext,
-            ActionName = mapped,
-            Args = args ?? Array.Empty<string>(),
-        };
-
-        return DialogueActionRegistry.TryInvoke(mapped, actionCtx, out error);
     }
 }

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "id": "FleshSacrificedFang",
+
+  "phase2HpPct": 0.70,
+  "enragedHpPct": 0.35,
+
+  "chaseSpeedFactors": {
+    "normal": 1.0,
+    "fast": 1.45,
+    "slow": 0.75
+  },
+
+  "sprayDefaultIntervalTicks": 4
+}
+

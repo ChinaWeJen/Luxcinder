@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Functions.NPCChat.Scripting;
 
 namespace Luxcinder.Functions.LuxScript;
 
@@ -29,18 +28,24 @@ public sealed class LuxScriptRunner
 
     private readonly LuxScriptScript _script;
     private readonly LuxScriptRuntimeContext _ctx;
-    private readonly LuxScriptActionInvoker _actions;
+    private readonly ILuxScriptActionInvoker _actions;
+    private readonly ILuxScriptConditionEvaluator _conditions;
     private readonly Stack<Frame> _stack = new();
 
     private LuxScriptYield _yield = LuxScriptYield.None;
     private int? _pendingChoice;
     private IReadOnlyList<LuxScriptChoiceOption>? _pendingOptions;
 
-    public LuxScriptRunner(LuxScriptScript script, LuxScriptRuntimeContext ctx, LuxScriptActionInvoker actions)
+    public LuxScriptRunner(
+        LuxScriptScript script,
+        LuxScriptRuntimeContext ctx,
+        ILuxScriptActionInvoker actions,
+        ILuxScriptConditionEvaluator conditions)
     {
-        _script = script ?? throw new ArgumentNullException(nameof(script));
+        _script = script ?? throw new ArgumentNullException(nameof(script));    
         _ctx = ctx ?? throw new ArgumentNullException(nameof(ctx));
         _actions = actions ?? throw new ArgumentNullException(nameof(actions));
+        _conditions = conditions ?? throw new ArgumentNullException(nameof(conditions));
     }
 
     public LuxScriptYield CurrentYield => _yield;
@@ -114,8 +119,13 @@ public sealed class LuxScriptRunner
     {
         try
         {
+            const int maxSteps = 20000;
+            int steps = 0;
             while (true)
             {
+                if (steps++ >= maxSteps)
+                    throw new InvalidOperationException($"Script step budget exceeded: {maxSteps}");
+
                 if (_stack.Count == 0)
                 {
                     EndStatus = LuxScriptEndStatus.Completed;
@@ -151,7 +161,8 @@ public sealed class LuxScriptRunner
 
                     case LuxScriptIfStmt @if:
                     {
-                        bool ok = DialogueCondition.Parse(@if.ConditionExpr).Evaluate(_ctx.ScriptContext);
+                        if (!_conditions.TryEvaluate(_ctx, @if.ConditionExpr, out bool ok, out string? condError))
+                            throw new FormatException($"{_script.SourceName}:{stmt.SourceLine} 条件解析/执行失败：{condError}");
                         _stack.Push(new Frame
                         {
                             Block = ok ? @if.Then : (@if.Else ?? new LuxScriptBlock(Array.Empty<LuxScriptStmt>())),
@@ -175,6 +186,12 @@ public sealed class LuxScriptRunner
                         _pendingOptions = choose.Options;
                         _yield = LuxScriptYield.ChoiceYield(choose.Options.Select(o =>
                             _ctx.RenderOption(_script.SourceName, o.Id, o.Label)).ToArray());
+                        return;
+
+                    case LuxScriptWaitStmt wait:
+                        if (f.NoYield)
+                            continue;
+                        _yield = LuxScriptYield.Wait(wait.Ticks);
                         return;
 
                     case LuxScriptReturnStmt:
@@ -351,7 +368,8 @@ public sealed class LuxScriptRunner
 
                 case LuxScriptIfStmt @if:
                 {
-                    bool ok = DialogueCondition.Parse(@if.ConditionExpr).Evaluate(_ctx.ScriptContext);
+                    if (!_conditions.TryEvaluate(_ctx, @if.ConditionExpr, out bool ok, out _))
+                        ok = false;
                     LuxScriptBlock next = ok ? @if.Then : (@if.Else ?? new LuxScriptBlock(Array.Empty<LuxScriptStmt>()));
                     stack.Push((next, 0, false));
                     continue;
@@ -366,6 +384,7 @@ public sealed class LuxScriptRunner
 
                 case LuxScriptBreakStmt:
                 case LuxScriptContinueStmt:
+                case LuxScriptWaitStmt:
                 case LuxScriptCancelStmt:
                 case LuxScriptDeferStmt:
                     continue;

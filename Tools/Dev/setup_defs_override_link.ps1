@@ -1,14 +1,13 @@
 <#
 .SYNOPSIS
-  为 tModLoader 的 defs override 目录创建 Junction（目录联接），指向本仓库的 Assets/Defs。
+  为 tModLoader 的 defs override 目录创建 Junction（目录联接），指向本仓库的 Content。
 
 .DESCRIPTION
   运行后会创建：
-    <tML_SavePath>\Mods\<ModName>\defs  ->  <RepoRoot>\Assets\Defs
+    <tML_SavePath>\Mods\<ModName>\defs  ->  <RepoRoot>\Content
 
   这样修改仓库中的：
-    Assets/Defs/**.json
-    Assets/Defs/**.luxscript
+    Content/**.json
   在游戏里“下一次触发”即可生效（无需复制文件）。
 
 .PARAMETER ModNames
@@ -85,7 +84,7 @@ function Resolve-TmlSavePath {
 }
 
 $repoRootResolved = (Resolve-Path $RepoRoot).Path
-$sourceDefs = Join-Path $repoRootResolved 'Assets\Defs'
+$sourceDefs = Join-Path $repoRootResolved 'Content'
 if (!(Test-Path $sourceDefs)) {
   New-Item -ItemType Directory -Path $sourceDefs -Force | Out-Null
 }
@@ -136,6 +135,5 @@ foreach ($modName in $ModNames) {
 }
 
 Write-Host ''
-Write-Host '完成。后续直接修改仓库 Assets/Defs 下的文件即可。'
+Write-Host '完成。后续直接修改仓库 Content 下的参数文件即可。'
 Write-Host '注意：若你改过 C# 代码，需要在 tModLoader 中 Reload Mods 后才会生效。'
-

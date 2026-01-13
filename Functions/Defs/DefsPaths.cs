@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.IO;
+using Luxcinder.Common;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -8,7 +9,8 @@ namespace Luxcinder.Functions.Defs;
 
 public static class DefsPaths
 {
-    public const string EmbeddedDefsRoot = "Assets/Defs/";
+    public const string EmbeddedDefsRoot = ContentPathConventions.EmbeddedContentRoot;
+    public const string LegacyEmbeddedDefsRoot = "Assets/Defs/";
     public const string OverrideDefsRootDirName = "defs";
 
     public static string NormalizeDefsRelativePath(string path)
@@ -19,6 +21,8 @@ public static class DefsPaths
         string p = path.Replace('\\', '/').TrimStart('/');
         if (p.StartsWith(EmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
             return p[EmbeddedDefsRoot.Length..];
+        if (p.StartsWith(LegacyEmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
+            return p[LegacyEmbeddedDefsRoot.Length..];
         return p;
     }
 

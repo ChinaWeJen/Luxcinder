@@ -90,6 +90,16 @@ public static class LuxScriptValidator
                     }
                     break;
 
+                case LuxScriptWaitStmt wait:
+                    if (isInCancelOrDeferHandler)
+                    {
+                        error = $"line {wait.SourceLine}: wait 不允许出现在 cancel/defer 处理块内。";
+                        return false;
+                    }
+                    if (wait.Ticks <= 0)
+                        warnings.Add($"{prefix} line {wait.SourceLine}: wait({wait.Ticks}) 是空等待；若非刻意，建议删掉或改成正数。");
+                    break;
+
                 case LuxScriptBreakStmt b:
                     if (loopDepth <= 0)
                     {

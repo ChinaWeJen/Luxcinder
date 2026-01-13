@@ -4,14 +4,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Luxcinder.Functions.Defs;
+using Luxcinder.Functions.Flow;
 using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat;
+using Luxcinder.Functions.NPCChat.Scripting;
 using Luxcinder.Functions.Net;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat.Scripting;
+namespace Luxcinder.Functions.Flow.NpcTalk;
 
 public static class NpcTalkNet
 {
@@ -227,7 +229,7 @@ public static class NpcTalkNet
             return;
         }
 
-        if (!NpcTalkService.TryResolveTownNpcScript(mod, npcId, out NpcDefFile? def, out string? scriptRel, out string? err) ||
+        if (!NpcTalkService.TryResolveTownNpcScript(mod, host, npcId, out NpcDefFile? def, out string? scriptRel, out string? err) ||
             def == null ||
             string.IsNullOrWhiteSpace(scriptRel))
         {
@@ -235,7 +237,7 @@ public static class NpcTalkNet
             return;
         }
 
-        if (!NpcTalkService.TryLoadScriptText(mod, scriptRel!, out string? text, out string? loadError) || text == null)
+        if (!FlowScriptLoader.TryLoad(mod, scriptRel!, out string? text, out string? loadError) || text == null)
         {
             SendEnd(mod, whoAmI, sessionId, LuxScriptEndStatus.Faulted, loadError ?? "Script load failed.");
             return;
@@ -244,7 +246,7 @@ public static class NpcTalkNet
         LuxScriptScript script;
         try
         {
-            script = LuxScriptParser.Parse(scriptRel!, text);
+            script = LuxScriptParser.Parse(FlowScriptLoader.ToSourceName(scriptRel!), text);
         }
         catch (Exception ex)
         {
@@ -259,8 +261,14 @@ public static class NpcTalkNet
         }
 
         Player player = Main.player[whoAmI];
-        var ctx = new LuxScriptRuntimeContext(mod, host, player, def.DefaultPortrait);
-        var runner = new LuxScriptRunner(script, ctx, new LuxScriptActionInvoker());
+        var scriptCtx = new DialogueScriptContext(mod, host, player, def.DefaultPortrait);
+        var ctx = new LuxScriptRuntimeContext(scriptCtx);
+        var runner = new LuxScriptRunner(
+            script,
+            ctx,
+            new DialogueLuxScriptActionInvoker(),
+            new DialogueLuxScriptConditionEvaluator()
+        );
         try
         {
             runner.Start("npcTalk");

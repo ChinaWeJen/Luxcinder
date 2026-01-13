@@ -6,14 +6,13 @@
 
 1. **按“生命周期”划分优先于按“方便”划分**：制作源（可编辑）与运行时产物（稳定引用）不要混在同一目录里。
 2. **路径稳定性优先**：运行时代码引用的资源路径尽量稳定，避免大规模搬迁造成全仓库引用链断裂。
-3. **工具只写 `Assets/`**：编辑器/脚本工具在 `Assets/` 工作，产物可选择导出到 override 或生成运行时资源。
+3. **内容文件收敛到 `Content/`**：脚本/参数 JSON/宿主代码尽量同目录同名，策划只需要认一个“目标目录”。
 
 ## 建议定位
 
 ### `Assets/`
 - 用途：制作/编排资产（策划/美术/工具编辑的源数据）。
 - 允许：
-  - Flow 脚本与绑定（`Assets/Flow/...`）
   - 美术源文件、配置表源文件、工具工程文件
   - 工具缓存/中间产物（必须在 `.gitignore` 排除）
 - 不建议：
@@ -33,10 +32,12 @@
 
 ## Flow 相关的目录约定
 
-阶段 0 起新增 Flow 相关文件统一放置：
-- 脚本：`Assets/Flow/Scripts/**/*.luxscript`
-- 绑定：`Assets/Flow/Bindings/**/<Id>.json`
-- 工具缓存：`Assets/Flow/.tooling/`（禁止提交）
+阶段 0 起新增 Flow/Defs 相关文件统一放置（同目录同名绑定，按类型名）：
+- 脚本：`Content/**/<TypeName>.luxscript`
+- 参数：`Content/**/<TypeName>.json`
+- 热更 override（路径与 `Content/` 同构，去掉 `Content/` 前缀）：
+  - `Main.SavePath/Mods/<ModName>/flow/<ContentRelativePath>`
+  - `Main.SavePath/Mods/<ModName>/defs/<ContentRelativePath>`
 
 ## 渐进式迁移策略（建议）
 
