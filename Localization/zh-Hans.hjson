@@ -537,6 +537,21 @@ Mods: {
 				// Tooltip: ""
 				// DisplayName: Dialogue Script Debugger
 			}
+
+			DimLightSanctuaryItem: {
+				// Tooltip: ""
+				// DisplayName: Dim Light Sanctuary Item
+			}
+
+			DimLightStoneTabletItem: {
+				// DisplayName: Dim Light Stone Tablet Item
+				// Tooltip: ""
+			}
+
+			AncientDeepLightTeleportationGateItem: {
+				// DisplayName: Ancient Deep Light Teleportation Gate Item
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -570,6 +585,7 @@ Mods: {
 			// ExchangeA03.MapEntry: Exchange A03
 			// ExchangeA02.MapEntry: Exchange A02
 			// ExchangeA01.MapEntry: Exchange A01
+			// AncientDeepLightTeleportationGate.MapEntry: Ancient Deep Light Teleportation Gate
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
