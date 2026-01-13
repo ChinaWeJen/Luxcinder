@@ -11,7 +11,6 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
 using Terraria.GameInput;
@@ -19,8 +18,9 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.UI;
 using Terraria.UI;
+using Terraria.UI.Chat;
 
-namespace Luxcinder.Functions.NPCChat
+namespace Luxcinder.Functions.NPCChat  
 {
     public enum NPCDialogState
     {
@@ -46,14 +46,15 @@ namespace Luxcinder.Functions.NPCChat
         private const int NpcBarTopOffset = 5;
         private const int NpcNameTopOffset = 5;
         private const int NpcIconTopOffsetScreen = 50;
-        private const int NextStepButtonOffset = 16;
         private const float OptionSplitRatio = 0.1f;
-        private const int OptionHeight = 30;
+        private const int OptionHeight = 42; // 选项“误触余量”：整行更容易点中
+        private const int HeaderSpacing = 8; // 基准外边距：头像->对话框（同时用于名字框等的外边距）
+        private const int NameBarTextPaddingX = 32;
 
         // =============== 动画帧数常量 (Animation Constants) ===============
         private const int NextStepNormalFrames = 1;
         private const int NextStepHoverFrames = 7;
-        private const int TypewriterCharStep = 2; // 每次更新显示的字符数
+        private const int TypewriterCharStep = 6; // 每次更新显示的字符数（提速）
 
         // =============== UI动画参数 (UI Animation Parameters) ===============
         private const float FADE_IN_DURATION = 0.6f; // 淡入动画持续时间（秒）- 增加到0.6秒
@@ -62,11 +63,6 @@ namespace Luxcinder.Functions.NPCChat
         private const float BOUNCE_AMPLITUDE = 5f; // 弹跳幅度（像素）- 增加到5像素
         private const float BOUNCE_FREQUENCY = 6f; // 弹跳频率 - 降低到6Hz
         private const float BOUNCE_DECAY = 3f; // 弹跳衰减速度 - 降低到3，持续更久
-
-        // =============== 音效参数常量 (Sound Constants) ===============
-        private const float TypingSoundVolume = 0.9f;
-        private const float TypingSoundPitchVariance = 0.2f;
-        private const int TypingSoundMaxInstances = 3;
 
         private LuxUIPanel _backgroundPanel;
         private LuxUIFramedImage _nextStepButton;
@@ -85,7 +81,6 @@ namespace Luxcinder.Functions.NPCChat
         private Asset<Texture2D> _texture_Gem;
         private Asset<Texture2D> _texture_NextStep;
         private Asset<Texture2D> _texture_NextStep_Hover;
-        private SoundStyle _sound_Typing;
 
         private int _typewriterCharCount = 0;
         private int _updateCounter = 0;
@@ -146,6 +141,7 @@ namespace Luxcinder.Functions.NPCChat
             _backgroundPanel.PaddingRight = PanelPadding;
             _backgroundPanel.MinHeight.Set(PanelMinHeight, 0);
             _backgroundPanel.Height.SetAuto(true);
+            _backgroundPanel.OnLeftClick += _backgroundPanel_OnLeftClick;
 
             // 初始化内容容器
             _contentContainer = new LuxUIVertialAlign();
@@ -154,11 +150,9 @@ namespace Luxcinder.Functions.NPCChat
             _backgroundPanel.AddChild(_contentContainer);
 
             // 初始化下一步按钮
-            _nextStepButton = new LuxUIFramedImage(_texture_NextStep, 1, 6);
+            _nextStepButton = new LuxUIFramedImage(_texture_NextStep_Hover, NextStepHoverFrames, 6);
             _nextStepButton.NormalizedOrigin = Vector2.One * 0.5f;
-            _nextStepButton.OnMouseOver += _nextStepButton_OnMouseOver;
-            _nextStepButton.OnMouseOut += _nextStepButton_OnMouseOut;
-            _nextStepButton.OnLeftClick += _nextStepButton_OnLeftClick;
+            _nextStepButton.IgnoresMouseInteraction = true; // 点击对话框即可：next 只做提示，不参与交互
 
             // 初始化主文本
             _mainTextUI = new LuxUIText("");
@@ -174,9 +168,9 @@ namespace Luxcinder.Functions.NPCChat
             _contentContainer.AddChild(_optionsHanger);
 
             // 添加子元素到背景面板
-            _backgroundPanel.AddChild(_nextStepButton);
-            _nextStepButton.Left.Set(-NextStepButtonOffset, 1f);
-            _nextStepButton.Top.Set(-NextStepButtonOffset, 1f);
+            _backgroundPanel.AddChild(_nextStepButton);       
+            _nextStepButton.Left.Set(0f, 0f);
+            _nextStepButton.Top.Set(0f, 0f);
 
             _npcNameUI = new LuxUIText("");
             _npcBarImage = new LuxUIImage(_texture_Moon);
@@ -186,29 +180,17 @@ namespace Luxcinder.Functions.NPCChat
             _npcIconImage.Height.Set(NpcIconHeight, 0);
 
             base.AddChild(_backgroundPanel);
-            base.AddChild(_npcNameUI);
             base.AddChild(_npcBarImage);
+            base.AddChild(_npcNameUI);
             base.AddChild(_npcIconImage);
         }
 
-        private void _nextStepButton_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
+        private void _backgroundPanel_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
         {
-            _nextStepButton.SetImage(_texture_NextStep);
-            _nextStepButton.Frames = NextStepNormalFrames;
-        }
-
-        private void _nextStepButton_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-        {
-            _nextStepButton.SetImage(_texture_NextStep_Hover);
-            _nextStepButton.Frames = NextStepHoverFrames;
-        }
-
-        private void _nextStepButton_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-        {
-            if (IsReady)
-            {
+            if (!IsReady)
+                _typewriterCharCount = _currentText.Length;
+            else if (_options.Count == 0)
                 _chosenOption = 0;
-            }
         }
 
         private void InitializeResources()
@@ -218,12 +200,6 @@ namespace Luxcinder.Functions.NPCChat
             _texture_Gem = ModContent.Request<Texture2D>($"{relativePath}/Images/Gem");
             _texture_NextStep = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep");
             _texture_NextStep_Hover = ModContent.Request<Texture2D>($"{relativePath}/Images/NextStep_Hover");
-            _sound_Typing = new SoundStyle($"{relativePath}/Sounds/对话音效")
-            {
-                Volume = TypingSoundVolume,
-                PitchVariance = TypingSoundPitchVariance,
-                MaxInstances = TypingSoundMaxInstances,
-            };
         }
 
         public override void OnActivate()
@@ -277,11 +253,12 @@ namespace Luxcinder.Functions.NPCChat
                 int textHeight = TextLineHeight * _wrappedText.Count + Math.Max(1, _options.Count) * OptionHeight + TextLineHeight;
                 _backgroundPanel.Height.Set(Math.Max(PanelMinHeight, textHeight), 0);
 
-                var backgroundSize = _backgroundPanel.GetDimensions();
+                var backgroundSize = _backgroundPanel.GetDimensions();    
                 var avatarSize = _npcIconImage.GetDimensions();
                 var barSize = _npcBarImage.GetDimensions();
-                var nameBarSize = _npcNameUI.GetDimensions();
-                var itemMargin = 8;
+                var npcName = targetNPC.GivenOrTypeName;
+                _npcNameUI.SetText(npcName);
+                Vector2 npcNameTextSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, npcName, Vector2.One);
 
                 // 将NPC在Game View中的位置转换到UI坐标下
                 Vector2 npcScreenPos = targetNPC.Center - Main.screenPosition;
@@ -295,27 +272,33 @@ namespace Luxcinder.Functions.NPCChat
                 _backgroundPanel.Left.Set(npcUIPos.X - backgroundSize.Width / 2, 0f);
                 _backgroundPanel.Top.Set(animatedTop, 0f);
 
+                float panelLeft = npcUIPos.X - backgroundSize.Width / 2f;
+                float headerBottom = animatedTop - HeaderSpacing;
 
-                var currentLeft = npcUIPos.X - backgroundSize.Width / 2;
-                _npcIconImage.Left.Set(currentLeft, 0);
-                _npcIconImage.Top.Set(animatedTop - avatarSize.Height - itemMargin, 0f);
+                _npcIconImage.Left.Set(panelLeft, 0f);
+                _npcIconImage.Top.Set(headerBottom - avatarSize.Height, 0f);
                 _npcIconImage.NormalizedOrigin = Vector2.One * 0.5f;
 
-                currentLeft += avatarSize.Width / 2 + barSize.Width / 2 + itemMargin;
-
-                _npcBarImage.Left.Set(currentLeft, 0f);
-                _npcBarImage.Top.Set(animatedTop - barSize.Height - itemMargin, 0f);
+                float nameBarLeft = panelLeft + avatarSize.Width + HeaderSpacing;
+                float nameBarTop = headerBottom - barSize.Height;
+                _npcBarImage.Left.Set(nameBarLeft, 0f);
+                _npcBarImage.Top.Set(nameBarTop, 0f);
                 _npcBarImage.NormalizedOrigin = Vector2.Zero;
 
-                _npcNameUI.SetText(targetNPC.GivenOrTypeName);
-                _npcNameUI.Left.Set(currentLeft + 32, 0f);
-                _npcNameUI.Top.Set(animatedTop - nameBarSize.Height - itemMargin, 0f);
+                float nameTextLeft = nameBarLeft + NameBarTextPaddingX;
+                float nameTextTop = nameBarTop + (barSize.Height - npcNameTextSize.Y) / 2f;
+                _npcNameUI.Left.Set(nameTextLeft, 0f);
+                _npcNameUI.Top.Set(nameTextTop, 0f);
+
+                var panelSize = _backgroundPanel.GetDimensions();
+                var nextSize = _nextStepButton.GetDimensions();
+                _nextStepButton.Left.Set(panelSize.Width - _backgroundPanel.PaddingLeft - HeaderSpacing - nextSize.Width, 0f);
+                _nextStepButton.Top.Set(panelSize.Height - _backgroundPanel.PaddingTop - HeaderSpacing - nextSize.Height, 0f);
 
 
-                bool canShowNextStep = IsReady && _options.Count == 0;
-                _nextStepButton.Visible = canShowNextStep;
+                _nextStepButton.Visible = true;
                 _optionsHanger.SetVisibleRecursive(IsReady);
-                _nextStepButton.IgnoresMouseInteraction = !(canShowNextStep);
+                _nextStepButton.IgnoresMouseInteraction = true;
 
                 if (_backgroundPanel.IsMouseHovering)
                 {
@@ -332,9 +315,6 @@ namespace Luxcinder.Functions.NPCChat
                     _typewriterCharCount += TypewriterCharStep;
                     _typewriterCharCount = Math.Min(_typewriterCharCount, _currentText.Length);
                     _updateCounter = 0;
-
-                    // 播放打字机音效
-                    SoundEngine.PlaySound(_sound_Typing, _targetNPC.Center);
                 }
             }
 
@@ -380,7 +360,7 @@ namespace Luxcinder.Functions.NPCChat
                 ResetOptionsUI();
             }
 
-            _typingInterval = page.TypewriterTypeInterval;
+            _typingInterval = 1;
         }
 
         private void ResetOptionsUI()
@@ -400,29 +380,18 @@ namespace Luxcinder.Functions.NPCChat
                 uiText.GfxOffset = new Vector2(0, 4f);
                 uiText.TextLayout = TextLayout.Inline;
                 int capturedIndex = index;
-                uiText.OnLeftClick += (evt, ui) =>
-                {
-                    _chosenOption = capturedIndex;
-                };
-                uiText.OnMouseOver += (evt, ui) =>
-                {
-                    uiText.TextColor = Color.Yellow;
-                };
-                uiText.OnMouseOut += (evt, ui) =>
-                {
-                    uiText.TextColor = Color.White;
-                };
 
                 var alignBox = new LuxUIHorizontalSplit(OptionSplitRatio, new LuxUIAnchor(uiIcon, Vector2.One * 0.5f, Vector2.One * 0.5f),
                     new LuxUIAnchor(uiText, new Vector2(0, 0.5f), new Vector2(0, 0.5f)));
+                alignBox.OnLeftClick += (evt, ui) => _chosenOption = capturedIndex;
+                alignBox.OnMouseOver += (evt, ui) => uiText.TextColor = Color.Yellow;
+                alignBox.OnMouseOut += (evt, ui) => uiText.TextColor = Color.White;
                 alignBox.Height.Set(OptionHeight, 0);
                 alignBox.Width.Set(0, 1);
                 _optionsHanger.AddChild(alignBox);
                 index++;
             }
         }
-
-        private void UiText_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement) => throw new NotImplementedException();
 
         public void Reset()
         {
