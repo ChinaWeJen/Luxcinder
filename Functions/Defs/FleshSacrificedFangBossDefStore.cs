@@ -141,7 +141,21 @@ public static class FleshSacrificedFangBossDefStore
         if (!def.ChaseSpeedFactors.ContainsKey("normal"))
             def.ChaseSpeedFactors["normal"] = 1f;
 
+        def.Skills ??= new Dictionary<string, FleshSacrificedFangSkillDef>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string k, FleshSacrificedFangSkillDef v) in def.Skills)
+        {
+            if (string.IsNullOrWhiteSpace(k))
+            {
+                error = $"BossDef skills has empty key: {defsRelativePath}";
+                return false;
+            }
+            if (v == null || string.IsNullOrWhiteSpace(v.Type))
+            {
+                error = $"BossDef skill '{k}' missing type: {defsRelativePath}";
+                return false;
+            }
+        }
+
         return true;
     }
 }
-

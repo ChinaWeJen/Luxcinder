@@ -5,6 +5,5 @@ namespace Luxcinder.Functions.LuxScript;
 
 public interface ILuxScriptActionInvoker
 {
-    bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<string> args, out string? error);
+    bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<LuxScriptArg> args, out string? error);
 }
-

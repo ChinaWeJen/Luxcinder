@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.Json;
 using Luxcinder.Common;
 using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
 using Luxcinder.Core.BehaviorTree;
@@ -188,6 +189,18 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private int _bossScriptSprayRemaining;
         private int _bossScriptSprayCooldown;
         private int _bossScriptSprayIntervalTicks = 4;
+
+        private enum BossScriptSkillKind
+        {
+            None = 0,
+            Slash = 1,
+            Spray = 2,
+            Hop = 3,
+        }
+
+        private BossScriptSkillKind _bossScriptBusySkillKind;
+        private string? _bossScriptBusySkillId;
+
         private int _bossDefRefreshCooldown;
         private FleshSacrificedFangBossDefFile? _bossDef;
 
@@ -296,6 +309,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _bossScriptSprayRemaining = 0;
             _bossScriptSprayCooldown = 0;
             _bossScriptSprayIntervalTicks = 4;
+            _bossScriptBusySkillKind = BossScriptSkillKind.None;
+            _bossScriptBusySkillId = null;
             _bossDefRefreshCooldown = 0;
             _bossDef = null;
 
@@ -334,9 +349,13 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         NPC IBossScriptHost.Npc => NPC;
 
-        Player IBossScriptHost.TargetPlayer => Main.player[NPC.target];
+        Player IBossScriptHost.TargetPlayer => Main.player[NPC.target];  
 
         string IBossScriptHost.PhaseId => _bossScriptPhaseId;
+
+        bool IBossScriptHost.IsBusy => _bossScriptBusySkillKind != BossScriptSkillKind.None;
+
+        string? IBossScriptHost.BusySkillId => _bossScriptBusySkillId;
 
         void IBossScriptHost.SetPhase(string phaseId)
         {
@@ -411,13 +430,109 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             NPC.netUpdate = true;
         }
 
-        void IBossScriptHost.StartSpray(int shotCount, int intervalTicks)
+        void IBossScriptHost.StartSpray(int shotCount, int intervalTicks)       
         {
             _bossScriptSprayRemaining = Math.Max(0, shotCount);
             int configured = _bossDef?.SprayDefaultIntervalTicks ?? 4;
             int resolvedInterval = intervalTicks > 0 ? intervalTicks : configured;
-            _bossScriptSprayIntervalTicks = Math.Max(1, resolvedInterval);
+            _bossScriptSprayIntervalTicks = Math.Max(1, resolvedInterval);      
             _bossScriptSprayCooldown = 0;
+        }
+
+        bool IBossScriptHost.TryCastSkill(string skillId, out string? error)
+        {
+            error = null;
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                error = "skill.cast 只能由服务器权威执行。";
+                return false;
+            }
+
+            string id = (skillId ?? string.Empty).Trim();
+            if (id.Length == 0)
+            {
+                error = "skill.cast skillId is empty.";
+                return false;
+            }
+
+            if (_bossScriptBusySkillKind != BossScriptSkillKind.None)
+            {
+                error = $"skill.cast rejected: boss is busy ({_bossScriptBusySkillId ?? _bossScriptBusySkillKind.ToString()}).";
+                return false;
+            }
+
+            if (_bossDef?.Skills == null || _bossDef.Skills.Count == 0)
+            {
+                error = "BossDef missing 'skills' table.";
+                return false;
+            }
+
+            if (!TryGetSkillDef(_bossDef, id, out FleshSacrificedFangSkillDef? def) || def == null)
+            {
+                error = $"Unknown skillId: {id}";
+                return false;
+            }
+
+            string type = (def.Type ?? string.Empty).Trim();
+            if (type.Length == 0)
+            {
+                error = $"Skill '{id}' missing type.";
+                return false;
+            }
+
+            switch (type.ToLowerInvariant())
+            {
+                case "slash":
+                {
+                    string hand = GetSkillString(def, "hand", fallback: "auto");
+                    var before = CurrentState;
+                    ((IBossScriptHost)this).StartSlash(hand);
+                    bool started = CurrentState != before && CurrentState == AIState.SlashWindup;
+                    if (!started)
+                    {
+                        error = $"Skill '{id}' cannot start now (state:{CurrentState}).";
+                        return false;
+                    }
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Slash;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+
+                case "spray":
+                {
+                    int shotCount = GetSkillInt(def, "shotCount", fallback: 0);
+                    int interval = GetSkillInt(def, "intervalTicks", fallback: 0);
+                    ((IBossScriptHost)this).StartSpray(shotCount, interval);
+
+                    if (_bossScriptSprayRemaining <= 0)
+                        return true;
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Spray;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+
+                case "hop":
+                {
+                    int before = _hopTimer;
+                    ((IBossScriptHost)this).StartHop();
+                    bool started = _hopTimer > before;
+                    if (!started)
+                    {
+                        error = $"Skill '{id}' cannot start now (hopTimer:{_hopTimer}).";
+                        return false;
+                    }
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Hop;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+            }
+
+            error = $"Unsupported skill type: {type} (skill:{id})";
+            return false;
         }
 
         private int ResolveScriptHand(string handId, Player target)
@@ -430,6 +545,82 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (s.Equals("right", StringComparison.OrdinalIgnoreCase) || s.Equals("r", StringComparison.OrdinalIgnoreCase) || s == "1")
                 return 1;
             return SelectAttackHand(target);
+        }
+
+        private void UpdateBossScriptBusySkill(bool scriptDriven)
+        {
+            if (!scriptDriven || !IsBossScriptDriven)
+            {
+                _bossScriptBusySkillKind = BossScriptSkillKind.None;
+                _bossScriptBusySkillId = null;
+                return;
+            }
+
+            if (_bossScriptBusySkillKind == BossScriptSkillKind.None)
+                return;
+
+            bool done = _bossScriptBusySkillKind switch
+            {
+                BossScriptSkillKind.Slash => CurrentState == AIState.Chasing,
+                BossScriptSkillKind.Spray => _bossScriptSprayRemaining <= 0,
+                BossScriptSkillKind.Hop => _hopTimer <= 0,
+                _ => true,
+            };
+
+            if (done)
+            {
+                _bossScriptBusySkillKind = BossScriptSkillKind.None;
+                _bossScriptBusySkillId = null;
+            }
+        }
+
+        private static bool TryGetSkillDef(FleshSacrificedFangBossDefFile bossDef, string skillId, out FleshSacrificedFangSkillDef? def)
+        {
+            def = null;
+            if (bossDef.Skills == null)
+                return false;
+
+            if (bossDef.Skills.TryGetValue(skillId, out def) && def != null)
+                return true;
+
+            foreach ((string k, FleshSacrificedFangSkillDef v) in bossDef.Skills)
+            {
+                if (string.Equals(k, skillId, StringComparison.OrdinalIgnoreCase))
+                {
+                    def = v;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string GetSkillString(FleshSacrificedFangSkillDef def, string key, string fallback)
+        {
+            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
+                return fallback;
+
+            if (e.ValueKind == JsonValueKind.String)
+                return (e.GetString() ?? fallback).Trim();
+
+            if (e.ValueKind is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
+                return e.ToString() ?? fallback;
+
+            return fallback;
+        }
+
+        private static int GetSkillInt(FleshSacrificedFangSkillDef def, string key, int fallback)
+        {
+            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
+                return fallback;
+
+            if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int n))
+                return n;
+
+            if (e.ValueKind == JsonValueKind.String && int.TryParse(e.GetString(), out int s))
+                return s;
+
+            return fallback;
         }
 
         private void UpdateBossScriptSpray(float supportGroundY)
@@ -758,6 +949,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             }
 
             UpdateVisualCenterDynamics();
+
+            UpdateBossScriptBusySkill(scriptDriven);
 
             NPC.spriteDirection = 1;
             NPC.direction = 1;

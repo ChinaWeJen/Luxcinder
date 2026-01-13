@@ -1,8 +1,19 @@
 #nullable enable
+using System;
 using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Luxcinder.Functions.Defs;
+
+public sealed class FleshSacrificedFangSkillDef
+{
+    [JsonPropertyName("type")]
+    public string Type { get; set; } = string.Empty;
+
+    [JsonExtensionData]
+    public Dictionary<string, JsonElement> Extra { get; set; } = new();
+}
 
 public sealed class FleshSacrificedFangBossDefFile
 {
@@ -28,5 +39,7 @@ public sealed class FleshSacrificedFangBossDefFile
 
     [JsonPropertyName("sprayDefaultIntervalTicks")]
     public int SprayDefaultIntervalTicks { get; set; } = 4;
-}
 
+    [JsonPropertyName("skills")]
+    public Dictionary<string, FleshSacrificedFangSkillDef> Skills { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}

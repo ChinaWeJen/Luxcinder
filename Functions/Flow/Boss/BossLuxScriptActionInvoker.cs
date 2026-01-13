@@ -14,7 +14,7 @@ public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
         _host = host ?? throw new ArgumentNullException(nameof(host));
     }
 
-    public bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<string> args, out string? error)
+    public bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<LuxScriptArg> args, out string? error)
     {
         error = null;
         string n = (name ?? string.Empty).Trim();
@@ -24,23 +24,36 @@ public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
             return false;
         }
 
-        args ??= Array.Empty<string>();
+        args ??= Array.Empty<LuxScriptArg>();
 
         try
         {
             switch (n.ToLowerInvariant())
             {
+                case "skill.cast":
+                    if (args.Count < 1)
+                    {
+                        error = "skill.cast requires 1 arg: skillId (identifier).";
+                        return false;
+                    }
+                    if (args[0].Kind != LuxScriptArgKind.Identifier)
+                    {
+                        error = "skill.cast skillId 必须是裸标识符（不要加引号）。";
+                        return false;
+                    }
+                    return _host.TryCastSkill(args[0].Text, out error);
+
                 case "phase.set":
                     if (args.Count < 1)
                     {
                         error = "phase.set requires 1 arg: phaseId.";
                         return false;
                     }
-                    _host.SetPhase(args[0]);
+                    _host.SetPhase(args[0].Text);
                     return true;
 
                 case "move.chase":
-                    _host.SetChaseSpeed(args.Count >= 1 ? args[0] : "normal");
+                    _host.SetChaseSpeed(args.Count >= 1 ? args[0].Text : "normal");
                     return true;
 
                 case "move.stop":
@@ -48,7 +61,7 @@ public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
                     return true;
 
                 case "attack.slash":
-                    _host.StartSlash(args.Count >= 1 ? args[0] : "auto");
+                    _host.StartSlash(args.Count >= 1 ? args[0].Text : "auto");
                     return true;
 
                 case "move.hop":
@@ -61,17 +74,17 @@ public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
                         error = "shoot.spray requires at least 1 arg: shotCount (int).";
                         return false;
                     }
-                    if (!int.TryParse(args[0], out int count) || count < 0)
+                    if (!int.TryParse(args[0].Text, out int count) || count < 0)
                     {
-                        error = $"shoot.spray shotCount must be >=0 int, got: {args[0]}";
+                        error = $"shoot.spray shotCount must be >=0 int, got: {args[0].Text}";
                         return false;
                     }
                     int interval = 0;
-                    if (args.Count >= 2 && !string.IsNullOrWhiteSpace(args[1]))
+                    if (args.Count >= 2 && !string.IsNullOrWhiteSpace(args[1].Text))
                     {
-                        if (!int.TryParse(args[1], out interval) || interval < 1)
+                        if (!int.TryParse(args[1].Text, out interval) || interval < 1)
                         {
-                            error = $"shoot.spray intervalTicks must be >=1 int, got: {args[1]}";
+                            error = $"shoot.spray intervalTicks must be >=1 int, got: {args[1].Text}";
                             return false;
                         }
                     }

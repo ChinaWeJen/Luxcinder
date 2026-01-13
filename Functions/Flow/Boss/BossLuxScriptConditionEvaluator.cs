@@ -146,8 +146,15 @@ public sealed class BossLuxScriptConditionEvaluator : ILuxScriptConditionEvaluat
         if (k.Equals("boss.phase", StringComparison.OrdinalIgnoreCase))
             return Value.FromString(_host.PhaseId ?? string.Empty);
 
+        if (k.Equals("boss.busy", StringComparison.OrdinalIgnoreCase))
+            return Value.FromBool(_host.IsBusy);
+
+        if (k.Equals("boss.busySkill", StringComparison.OrdinalIgnoreCase) ||
+            k.Equals("boss.skill", StringComparison.OrdinalIgnoreCase))
+            return Value.FromString(_host.BusySkillId ?? string.Empty);
+
         const string varsPrefix = "vars.";
-        if (k.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))
+        if (k.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))       
         {
             string key = k[varsPrefix.Length..];
             if (ctx.Context.Vars.TryGetValue(key, out object? v))
@@ -409,4 +416,3 @@ public sealed class BossLuxScriptConditionEvaluator : ILuxScriptConditionEvaluat
         }
     }
 }
-

@@ -194,6 +194,22 @@ public sealed class LuxScriptRunner
                         _yield = LuxScriptYield.Wait(wait.Ticks);
                         return;
 
+                    case LuxScriptWaitUntilStmt waitUntil:
+                    {
+                        if (f.NoYield)
+                            continue;
+
+                        if (!_conditions.TryEvaluate(_ctx, waitUntil.ConditionExpr, out bool ok, out _))
+                            ok = false;
+
+                        if (ok)
+                            continue;
+
+                        _yield = LuxScriptYield.Wait(1);
+                        f.Ip = Math.Max(0, f.Ip - 1);
+                        return;
+                    }
+
                     case LuxScriptReturnStmt:
                         FinalizeEnd(LuxScriptEndStatus.Completed);
                         return;
@@ -385,6 +401,7 @@ public sealed class LuxScriptRunner
                 case LuxScriptBreakStmt:
                 case LuxScriptContinueStmt:
                 case LuxScriptWaitStmt:
+                case LuxScriptWaitUntilStmt:
                 case LuxScriptCancelStmt:
                 case LuxScriptDeferStmt:
                     continue;

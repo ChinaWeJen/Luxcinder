@@ -11,6 +11,10 @@ public interface IBossScriptHost
 
     string PhaseId { get; }
 
+    bool IsBusy { get; }
+
+    string? BusySkillId { get; }
+
     void SetPhase(string phaseId);
 
     void SetChaseSpeed(string speedId);
@@ -22,5 +26,6 @@ public interface IBossScriptHost
     void StartHop();
 
     void StartSpray(int shotCount, int intervalTicks);
-}
 
+    bool TryCastSkill(string skillId, out string? error);
+}

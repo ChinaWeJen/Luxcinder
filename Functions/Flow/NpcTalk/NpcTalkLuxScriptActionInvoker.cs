@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat.Scripting;
 
@@ -14,7 +15,7 @@ public sealed class NpcTalkLuxScriptActionInvoker : ILuxScriptActionInvoker
         ["complete"] = "mission.complete",
     };
 
-    public bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<string> args, out string? error)
+    public bool TryInvoke(LuxScriptRuntimeContext ctx, string name, IReadOnlyList<LuxScriptArg> args, out string? error)
     {
         error = null;
         if (string.IsNullOrWhiteSpace(name))
@@ -37,10 +38,9 @@ public sealed class NpcTalkLuxScriptActionInvoker : ILuxScriptActionInvoker
         {
             Context = dctx,
             ActionName = mapped,
-            Args = args ?? Array.Empty<string>(),
+            Args = (args ?? Array.Empty<LuxScriptArg>()).Select(a => a.Text).ToArray(),
         };
 
         return DialogueActionRegistry.TryInvoke(mapped, actionCtx, out error);
     }
 }
-

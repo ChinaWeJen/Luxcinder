@@ -1,55 +1,58 @@
-# FleshSacrificedFang（血肉祭牙）Boss AI：脚本只做“编排”，逐帧运动/腿IK/弹道由 C# 原语完成
+# FleshSacrificedFang（血肉祭牙）
+# 约定：技能由宿主层实现，脚本只编排；skillId 使用裸标识符（不加引号）。
 
 bossAI {
-  phase.set("p1");
+  phase.set(p1);
   goto p1;
 }
-
 
 p1 {
   loop {
     if boss.hpPct < vars.phase2HpPct { goto p2; }
 
-    move.chase("normal");
-    wait(120);
+    move.chase(normal);
+    wait(60);
 
-    attack.slash("auto");
-    wait(220);
+    skill.cast(p1_slash);
+    wait until !boss.busy;
+    wait(20);
 
     if boss.distanceToPlayerTiles > 35 {
-      move.hop();
-      wait(70);
+      skill.cast(p1_hop);
+      wait until !boss.busy;
+      wait(10);
     } else {
-      shoot.spray(12, 4);
-      wait(90);
+      skill.cast(p1_spray);
+      wait until !boss.busy;
+      wait(20);
     }
   }
 }
 
 p2 {
-  phase.set("p2");
+  phase.set(p2);
   loop {
     if boss.hpPct < vars.enragedHpPct { goto enraged; }
 
-    move.chase("fast");
-    wait(80);
+    move.chase(fast);
+    wait(30);
 
-    attack.slash("auto");
-    wait(180);
+    skill.cast(p2_slash);
+    wait until !boss.busy;
 
-    shoot.spray(18, 3);
-    wait(70);
+    skill.cast(p2_spray);
+    wait until !boss.busy;
   }
 }
 
 enraged {
-  phase.set("enraged");
+  phase.set(enraged);
   loop {
-    move.chase("fast");
-    wait(45);
+    move.chase(fast);
+    wait(30);
 
-    attack.slash("auto"); wait(130);
-    attack.slash("auto"); wait(130);
-    attack.slash("auto"); wait(170);
+    skill.cast(p2_slash);
+    wait until !boss.busy;
+    wait(30);
   }
 }

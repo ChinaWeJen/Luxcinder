@@ -5,6 +5,20 @@ using System.Linq;
 
 namespace Luxcinder.Functions.LuxScript;
 
+public enum LuxScriptArgKind
+{
+    Identifier = 0,
+    String = 1,
+}
+
+public sealed record LuxScriptArg(LuxScriptArgKind Kind, string Text)
+{
+    public static LuxScriptArg Ident(string text) => new(LuxScriptArgKind.Identifier, text ?? string.Empty);
+    public static LuxScriptArg Str(string text) => new(LuxScriptArgKind.String, text ?? string.Empty);
+
+    public override string ToString() => Text ?? string.Empty;
+}
+
 public sealed record LuxScriptChoiceOption(
     int SourceLine,
     string Id,
@@ -46,11 +60,13 @@ public sealed record LuxScriptGotoStmt(int SourceLine, string TargetEntry) : Lux
 
 public sealed record LuxScriptWaitStmt(int SourceLine, int Ticks) : LuxScriptStmt(SourceLine);
 
+public sealed record LuxScriptWaitUntilStmt(int SourceLine, string ConditionExpr) : LuxScriptStmt(SourceLine);
+
 public sealed record LuxScriptCancelStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);
 
 public sealed record LuxScriptDeferStmt(int SourceLine, LuxScriptBlock Handler) : LuxScriptStmt(SourceLine);
 
-public sealed record LuxScriptActionStmt(int SourceLine, string Name, IReadOnlyList<string> Args) : LuxScriptStmt(SourceLine);
+public sealed record LuxScriptActionStmt(int SourceLine, string Name, IReadOnlyList<LuxScriptArg> Args) : LuxScriptStmt(SourceLine);
 
 public sealed record LuxScriptLocRichText(IReadOnlyDictionary<string, string>? ByLocale, string? Default)
 {
