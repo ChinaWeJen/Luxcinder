@@ -134,8 +134,26 @@ public static class FleshSacrificedFangBossDefStore
         }
 
         def.Phase2HpPct = Math.Clamp(def.Phase2HpPct, 0f, 1f);
-        def.EnragedHpPct = Math.Clamp(def.EnragedHpPct, 0f, 1f);
         def.SprayDefaultIntervalTicks = Math.Max(1, def.SprayDefaultIntervalTicks);
+
+        def.Bubbles ??= new FleshSacrificedFangBubblesDef();
+        def.Bubbles.CooldownTicks = Math.Max(0, def.Bubbles.CooldownTicks);
+        def.Bubbles.MaxAt100Pct = Math.Clamp(def.Bubbles.MaxAt100Pct, 0, 3);
+        def.Bubbles.MaxAt50Pct = Math.Clamp(def.Bubbles.MaxAt50Pct, 0, 3);
+        def.Bubbles.MaxAt25Pct = Math.Clamp(def.Bubbles.MaxAt25Pct, 0, 3);
+
+        int m100 = def.Bubbles.MaxAt100Pct;
+        int m50 = Math.Max(def.Bubbles.MaxAt50Pct, m100);
+        int m25 = Math.Max(def.Bubbles.MaxAt25Pct, m50);
+        def.Bubbles.MaxAt50Pct = m50;
+        def.Bubbles.MaxAt25Pct = m25;
+
+        def.Bubbles.ExplosionRadiusTiles = Math.Clamp(def.Bubbles.ExplosionRadiusTiles, 1f, 30f);
+        def.Bubbles.ExplosionDamage = Math.Max(0, def.Bubbles.ExplosionDamage);
+        def.Bubbles.IchorBuffSeconds = Math.Clamp(def.Bubbles.IchorBuffSeconds, 0, 60);
+        def.Bubbles.SpeedFactor = Math.Clamp(def.Bubbles.SpeedFactor, 0f, 10f);
+        def.Bubbles.MinSpeed = Math.Max(0f, def.Bubbles.MinSpeed);
+        def.Bubbles.MaxSpeed = Math.Max(def.Bubbles.MinSpeed, def.Bubbles.MaxSpeed);
 
         def.ChaseSpeedFactors ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
         if (!def.ChaseSpeedFactors.ContainsKey("normal"))

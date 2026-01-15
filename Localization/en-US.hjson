@@ -31,6 +31,7 @@ Mods: {
 			NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
 			NightmareSpit.DisplayName: Nightmare Spit
 			FleshIchorBlob.DisplayName: Flesh Ichor Blob
+			FleshIchorBubbleExplosion.DisplayName: Flesh Ichor Bubble Explosion
 		}
 
 		MissionSystem: {
@@ -92,6 +93,7 @@ Mods: {
 			StrangeStoneNPC.DisplayName: Strange Stone N P C
 			GolemScorpion.DisplayName: Golem Scorpion
 			StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
+			FleshIchorBubble.DisplayName: Flesh Ichor Bubble
 		}
 
 		Spy.DisplayName: Spy
