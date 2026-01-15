@@ -11,16 +11,19 @@
 ## 2. 资源与代码结构 (Structure)
 
 - `Content/NPCs/Siay/Siay.cs`：城镇 NPC 主类（聊天入口）
-- `Assets/Defs/NPCs/TownNPCs/Siay.json`：NPC Def（脚本路径、头像路径等）
-- `Assets/Defs/NPCs/TownNPCs/Siay.luxscript`：对话脚本（入口 `npcTalk`）
-- `Functions/NPCChat/Scripting/NpcTalkService.cs`：单机/客户端脚本加载与运行
-- `Functions/NPCChat/Scripting/NpcTalkNet.cs`：联机脚本会话（服务器驱动、客户端显示）
+- `Content/NPCs/Siay/Siay.json`：NPC Def（头像路径等）
+- `Content/NPCs/Siay/Siay.luxscript`：对话脚本（入口 `npcTalk`）
+- `Functions/Flow/NpcTalk/NpcTalkService.cs`：单机/客户端脚本加载与运行
+- `Functions/Flow/NpcTalk/NpcTalkNet.cs`：联机脚本会话（服务器驱动、客户端显示）
 - `Content/NPCs/Siay/SiayMissions.cs`：任务注册（`MissionRegistry`）
 
 ## 3. 脚本运行链路 (Runtime)
 
-- Def 解析：`NpcDefStore` 解析 `Siay.json`，定位 `.luxscript` 相对路径
-- 加载：优先读取存档目录 `Mods/Luxcinder/defs/...` override，其次读取内置资源 `Assets/Defs/...`
+- Def 解析：`NpcDefStore` 解析 `Content/NPCs/Siay/Siay.json`
+- 脚本绑定：默认同目录同名 `Content/NPCs/Siay/Siay.luxscript`（可用 Def 的 `script` 覆盖）
+- 加载：优先读取存档目录 override，其次读取内置资源（Content）
+  - `Mods/Luxcinder/defs/NPCs/Siay/Siay.json`
+  - `Mods/Luxcinder/flow/NPCs/Siay/Siay.luxscript`
 - 解析/校验：`LuxScriptParser` → `LuxScriptValidator`
 - 运行：`LuxScriptRunner` 产出 `Text/Choice` yield，`NPCChatAPI` 负责展示与输入转发
 
@@ -60,4 +63,3 @@ npcTalk {
 
 > 文档版本: 4.0
 > 最后更新: 2026-01-12
-

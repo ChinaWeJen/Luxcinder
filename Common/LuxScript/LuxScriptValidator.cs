@@ -90,6 +90,26 @@ public static class LuxScriptValidator
                     }
                     break;
 
+                case LuxScriptWaitStmt wait:
+                    if (isInCancelOrDeferHandler)
+                    {
+                        error = $"line {wait.SourceLine}: wait 不允许出现在 cancel/defer 处理块内。";
+                        return false;
+                    }
+                    if (wait.Ticks <= 0)
+                        warnings.Add($"{prefix} line {wait.SourceLine}: wait({wait.Ticks}) 是空等待；若非刻意，建议删掉或改成正数。");
+                    break;
+
+                case LuxScriptWaitUntilStmt waitUntil:
+                    if (isInCancelOrDeferHandler)
+                    {
+                        error = $"line {waitUntil.SourceLine}: wait until 不允许出现在 cancel/defer 处理块内。";
+                        return false;
+                    }
+                    if (string.IsNullOrWhiteSpace(waitUntil.ConditionExpr))
+                        warnings.Add($"{prefix} line {waitUntil.SourceLine}: wait until 条件为空；若非刻意，建议删掉。");
+                    break;
+
                 case LuxScriptBreakStmt b:
                     if (loopDepth <= 0)
                     {
@@ -194,6 +214,22 @@ public static class LuxScriptValidator
                             out error
                         ))
                         return false;
+                    break;
+
+                case LuxScriptActionStmt act:
+                    if (act.Name.Equals("skill.cast", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (act.Args.Count < 1)
+                        {
+                            error = $"line {act.SourceLine}: skill.cast 缺少 skillId 参数。";
+                            return false;
+                        }
+                        if (act.Args[0].Kind != LuxScriptArgKind.Identifier || string.IsNullOrWhiteSpace(act.Args[0].Text))
+                        {
+                            error = $"line {act.SourceLine}: skill.cast 的 skillId 必须是裸标识符（不要加引号）。";
+                            return false;
+                        }
+                    }
                     break;
             }
         }

@@ -127,6 +127,9 @@ public static class LuxScriptParser
             if (IsKeyword("goto"))
                 return ParseGoto();
 
+            if (IsKeyword("wait"))
+                return ParseWait();
+
             if (IsKeyword("cancel"))
                 return ParseCancel();
 
@@ -258,7 +261,7 @@ public static class LuxScriptParser
             string name = _t.Text;
             Next();
 
-            var args = new List<string>();
+            var args = new List<LuxScriptArg>();
             SkipTrivia();
 
             if (IsSymbol("("))
@@ -310,19 +313,55 @@ public static class LuxScriptParser
             return new LuxScriptGotoStmt(line, target);
         }
 
-        private string ParseSimpleArg()
+        private LuxScriptStmt ParseWait()
+        {
+            int line = _t.Line;
+            ExpectKeyword("wait");
+
+            SkipTrivia();
+
+            if (IsKeyword("until"))
+            {
+                Next(); // until
+                string cond = ReadRawUntilSemicolon();
+                ExpectSymbol(";");
+                return new LuxScriptWaitUntilStmt(line, cond);
+            }
+
+            string raw;
+            if (IsSymbol("("))
+            {
+                Next(); // (
+                SkipTrivia();
+                raw = ParseSimpleArg().Text;
+                SkipTrivia();
+                ExpectSymbol(")");
+            }
+            else
+            {
+                raw = ParseSimpleArg().Text;
+            }
+
+            if (!int.TryParse(raw, out int ticks) || ticks < 0)
+                throw ErrorAt(line, 1, $"wait 参数必须是非负整数 tick，遇到：{raw}");
+
+            ExpectSymbol(";");
+            return new LuxScriptWaitStmt(line, ticks);
+        }
+
+        private LuxScriptArg ParseSimpleArg()
         {
             if (_t.Kind == TokenKind.String)
             {
                 string v = _t.StringValue ?? string.Empty;
                 Next();
-                return v;
+                return LuxScriptArg.Str(v);
             }
             if (_t.Kind == TokenKind.Identifier)
             {
                 string v = _t.Text;
                 Next();
-                return v;
+                return LuxScriptArg.Ident(v);
             }
             throw ErrorHere("动作参数仅支持字符串或标识符。");
         }
@@ -375,6 +414,26 @@ public static class LuxScriptParser
 
                 Next();
             }
+            return string.Join(" ", parts).Trim();
+        }
+
+        private string ReadRawUntilSemicolon()
+        {
+            SkipTrivia();
+            var parts = new List<string>();
+            while (!IsSymbol(";"))
+            {
+                if (_t.Kind == TokenKind.Eof)
+                    throw ErrorHere("wait until 条件后缺少 ';'。");
+
+                if (_t.Kind == TokenKind.String)
+                    parts.Add($"\"{EscapeForCondition(_t.StringValue ?? string.Empty)}\"");
+                else
+                    parts.Add(_t.Text);
+
+                Next();
+            }
+
             return string.Join(" ", parts).Trim();
         }
 
@@ -543,7 +602,7 @@ public static class LuxScriptParser
             }
         }
 
-        private static bool IsSymbolChar(char c) => c is '{' or '}' or '(' or ')' or '[' or ']' or ';' or ',' or '!' or '&' or '|' or '=';
+        private static bool IsSymbolChar(char c) => c is '{' or '}' or '(' or ')' or '[' or ']' or ';' or ',' or '!' or '&' or '|' or '=' or '<' or '>';
 
         private void Advance(char c)
         {

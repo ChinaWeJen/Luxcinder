@@ -1,7 +1,11 @@
 using System;
+using System.IO;
+using System.Text.Json;
 using Luxcinder.Common;
 using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
 using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Functions.Defs;
+using Luxcinder.Functions.Flow.Boss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -13,7 +17,7 @@ using Terraria.ModLoader;
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 {
     [AutoloadBossHead]
-    public class FleshSacrificedFang : ModNPC
+    public class FleshSacrificedFang : ModNPC, IBossScriptHost
     {
         #region 常量
 
@@ -174,6 +178,32 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         #endregion
 
+        private const string BossScriptId = "FleshSacrificedFang";
+
+        private bool _bossScriptInitialized;
+        private BossScriptDriver? _bossScript;
+        private bool _bossScriptNetDriven;
+        private string _bossScriptPhaseId = "p1";
+        private float _bossScriptChaseSpeedFactor = 1f;
+        private bool _bossScriptStopMoving;
+        private int _bossScriptSprayRemaining;
+        private int _bossScriptSprayCooldown;
+        private int _bossScriptSprayIntervalTicks = 4;
+
+        private enum BossScriptSkillKind
+        {
+            None = 0,
+            Slash = 1,
+            Spray = 2,
+            Hop = 3,
+        }
+
+        private BossScriptSkillKind _bossScriptBusySkillKind;
+        private string? _bossScriptBusySkillId;
+
+        private int _bossDefRefreshCooldown;
+        private FleshSacrificedFangBossDefFile? _bossDef;
+
         private bool _legsInitialized;
         private float _legTime;
         private float _cachedMoveDir = 1f;
@@ -270,6 +300,20 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _cantHitStreak = 0;
             _pendingChase = false;
 
+            _bossScriptInitialized = false;
+            _bossScript = null;
+            _bossScriptNetDriven = false;
+            _bossScriptPhaseId = "p1";
+            _bossScriptChaseSpeedFactor = 1f;
+            _bossScriptStopMoving = false;
+            _bossScriptSprayRemaining = 0;
+            _bossScriptSprayCooldown = 0;
+            _bossScriptSprayIntervalTicks = 4;
+            _bossScriptBusySkillKind = BossScriptSkillKind.None;
+            _bossScriptBusySkillId = null;
+            _bossDefRefreshCooldown = 0;
+            _bossDef = null;
+
             _gaitSpeed01 = 0f;
             _gaitPhaseSpeed = 1f;
             _stepSpeed = StepSpeed;
@@ -285,6 +329,347 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             StateTimer = 0;
             AttackHand = 1;
             ChaseTimer = 0;
+        }
+
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            writer.Write(IsBossScriptDriven);
+            writer.Write(_bossScriptChaseSpeedFactor);
+            writer.Write(_bossScriptStopMoving);
+        }
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            _bossScriptNetDriven = reader.ReadBoolean();
+            _bossScriptChaseSpeedFactor = reader.ReadSingle();
+            _bossScriptStopMoving = reader.ReadBoolean();
+        }
+
+        private bool IsBossScriptDriven => _bossScript?.IsActive == true;
+
+        NPC IBossScriptHost.Npc => NPC;
+
+        Player IBossScriptHost.TargetPlayer => Main.player[NPC.target];  
+
+        string IBossScriptHost.PhaseId => _bossScriptPhaseId;
+
+        bool IBossScriptHost.IsBusy => _bossScriptBusySkillKind != BossScriptSkillKind.None;
+
+        string? IBossScriptHost.BusySkillId => _bossScriptBusySkillId;
+
+        void IBossScriptHost.SetPhase(string phaseId)
+        {
+            _bossScriptPhaseId = (phaseId ?? string.Empty).Trim();
+            if (_bossScriptPhaseId.Length == 0)
+                _bossScriptPhaseId = "p1";
+        }
+
+        void IBossScriptHost.SetChaseSpeed(string speedId)
+        {
+            _bossScriptStopMoving = false;
+            string s = (speedId ?? string.Empty).Trim();
+
+            float factor = 1f;
+            if (_bossDef != null &&
+                _bossDef.ChaseSpeedFactors != null &&
+                _bossDef.ChaseSpeedFactors.TryGetValue(string.IsNullOrWhiteSpace(s) ? "normal" : s, out float defFactor))
+            {
+                factor = defFactor;
+            }
+            else
+            {
+                factor =
+                    s.Equals("fast", StringComparison.OrdinalIgnoreCase) ? 1.45f :
+                    s.Equals("slow", StringComparison.OrdinalIgnoreCase) ? 0.75f :
+                    1f;
+            }
+            _bossScriptChaseSpeedFactor = factor;
+            NPC.netUpdate = true;
+
+            if (_hopTimer <= 0 &&
+                CurrentState != AIState.SlashWindup &&
+                CurrentState != AIState.Slashing &&
+                CurrentState != AIState.SlashRecover)
+            {
+                CurrentState = AIState.Chasing;
+                StateTimer = 0;
+                NPC.netUpdate = true;
+            }
+        }
+
+        void IBossScriptHost.StopMoving()
+        {
+            _bossScriptStopMoving = true;
+            NPC.netUpdate = true;
+        }
+
+        void IBossScriptHost.StartSlash(string handId)
+        {
+            if (_hopTimer > 0)
+                return;
+
+            if (CurrentState != AIState.Chasing)
+                return;
+
+            Player target = Main.player[NPC.target];
+            int hand = ResolveScriptHand(handId, target);
+
+            AttackHand = hand;
+            CurrentState = AIState.SlashWindup;
+            StateTimer = 0;
+            _hitThisSwing = false;
+            _pendingChase = false;
+            NPC.netUpdate = true;
+        }
+
+        void IBossScriptHost.StartHop()
+        {
+            if (_hopTimer > 0)
+                return;
+            StartHop(Main.player[NPC.target]);
+            NPC.netUpdate = true;
+        }
+
+        void IBossScriptHost.StartSpray(int shotCount, int intervalTicks)       
+        {
+            _bossScriptSprayRemaining = Math.Max(0, shotCount);
+            int configured = _bossDef?.SprayDefaultIntervalTicks ?? 4;
+            int resolvedInterval = intervalTicks > 0 ? intervalTicks : configured;
+            _bossScriptSprayIntervalTicks = Math.Max(1, resolvedInterval);      
+            _bossScriptSprayCooldown = 0;
+        }
+
+        bool IBossScriptHost.TryCastSkill(string skillId, out string? error)
+        {
+            error = null;
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                error = "skill.cast 只能由服务器权威执行。";
+                return false;
+            }
+
+            string id = (skillId ?? string.Empty).Trim();
+            if (id.Length == 0)
+            {
+                error = "skill.cast skillId is empty.";
+                return false;
+            }
+
+            if (_bossScriptBusySkillKind != BossScriptSkillKind.None)
+            {
+                error = $"skill.cast rejected: boss is busy ({_bossScriptBusySkillId ?? _bossScriptBusySkillKind.ToString()}).";
+                return false;
+            }
+
+            if (_bossDef?.Skills == null || _bossDef.Skills.Count == 0)
+            {
+                error = "BossDef missing 'skills' table.";
+                return false;
+            }
+
+            if (!TryGetSkillDef(_bossDef, id, out FleshSacrificedFangSkillDef? def) || def == null)
+            {
+                error = $"Unknown skillId: {id}";
+                return false;
+            }
+
+            string type = (def.Type ?? string.Empty).Trim();
+            if (type.Length == 0)
+            {
+                error = $"Skill '{id}' missing type.";
+                return false;
+            }
+
+            switch (type.ToLowerInvariant())
+            {
+                case "slash":
+                {
+                    string hand = GetSkillString(def, "hand", fallback: "auto");
+                    var before = CurrentState;
+                    ((IBossScriptHost)this).StartSlash(hand);
+                    bool started = CurrentState != before && CurrentState == AIState.SlashWindup;
+                    if (!started)
+                    {
+                        error = $"Skill '{id}' cannot start now (state:{CurrentState}).";
+                        return false;
+                    }
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Slash;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+
+                case "spray":
+                {
+                    int shotCount = GetSkillInt(def, "shotCount", fallback: 0);
+                    int interval = GetSkillInt(def, "intervalTicks", fallback: 0);
+                    ((IBossScriptHost)this).StartSpray(shotCount, interval);
+
+                    if (_bossScriptSprayRemaining <= 0)
+                        return true;
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Spray;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+
+                case "hop":
+                {
+                    int before = _hopTimer;
+                    ((IBossScriptHost)this).StartHop();
+                    bool started = _hopTimer > before;
+                    if (!started)
+                    {
+                        error = $"Skill '{id}' cannot start now (hopTimer:{_hopTimer}).";
+                        return false;
+                    }
+
+                    _bossScriptBusySkillKind = BossScriptSkillKind.Hop;
+                    _bossScriptBusySkillId = id;
+                    return true;
+                }
+            }
+
+            error = $"Unsupported skill type: {type} (skill:{id})";
+            return false;
+        }
+
+        private int ResolveScriptHand(string handId, Player target)
+        {
+            string s = (handId ?? string.Empty).Trim();
+            if (s.Length == 0 || s.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                return SelectAttackHand(target);
+            if (s.Equals("left", StringComparison.OrdinalIgnoreCase) || s.Equals("l", StringComparison.OrdinalIgnoreCase) || s == "0")
+                return 0;
+            if (s.Equals("right", StringComparison.OrdinalIgnoreCase) || s.Equals("r", StringComparison.OrdinalIgnoreCase) || s == "1")
+                return 1;
+            return SelectAttackHand(target);
+        }
+
+        private void UpdateBossScriptBusySkill(bool scriptDriven)
+        {
+            if (!scriptDriven || !IsBossScriptDriven)
+            {
+                _bossScriptBusySkillKind = BossScriptSkillKind.None;
+                _bossScriptBusySkillId = null;
+                return;
+            }
+
+            if (_bossScriptBusySkillKind == BossScriptSkillKind.None)
+                return;
+
+            bool done = _bossScriptBusySkillKind switch
+            {
+                BossScriptSkillKind.Slash => CurrentState == AIState.Chasing,
+                BossScriptSkillKind.Spray => _bossScriptSprayRemaining <= 0,
+                BossScriptSkillKind.Hop => _hopTimer <= 0,
+                _ => true,
+            };
+
+            if (done)
+            {
+                _bossScriptBusySkillKind = BossScriptSkillKind.None;
+                _bossScriptBusySkillId = null;
+            }
+        }
+
+        private static bool TryGetSkillDef(FleshSacrificedFangBossDefFile bossDef, string skillId, out FleshSacrificedFangSkillDef? def)
+        {
+            def = null;
+            if (bossDef.Skills == null)
+                return false;
+
+            if (bossDef.Skills.TryGetValue(skillId, out def) && def != null)
+                return true;
+
+            foreach ((string k, FleshSacrificedFangSkillDef v) in bossDef.Skills)
+            {
+                if (string.Equals(k, skillId, StringComparison.OrdinalIgnoreCase))
+                {
+                    def = v;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static string GetSkillString(FleshSacrificedFangSkillDef def, string key, string fallback)
+        {
+            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
+                return fallback;
+
+            if (e.ValueKind == JsonValueKind.String)
+                return (e.GetString() ?? fallback).Trim();
+
+            if (e.ValueKind is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
+                return e.ToString() ?? fallback;
+
+            return fallback;
+        }
+
+        private static int GetSkillInt(FleshSacrificedFangSkillDef def, string key, int fallback)
+        {
+            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
+                return fallback;
+
+            if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int n))
+                return n;
+
+            if (e.ValueKind == JsonValueKind.String && int.TryParse(e.GetString(), out int s))
+                return s;
+
+            return fallback;
+        }
+
+        private void UpdateBossScriptSpray(float supportGroundY)
+        {
+            if (_bossScriptSprayRemaining <= 0)
+                return;
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            if (float.IsNaN(supportGroundY))
+                return;
+
+            if (_bossScriptSprayCooldown > 0)
+            {
+                _bossScriptSprayCooldown--;
+                return;
+            }
+
+            TryShootIchorSpray(supportGroundY);
+            _bossScriptSprayRemaining--;
+            _bossScriptSprayCooldown = _bossScriptSprayIntervalTicks;
+        }
+
+        private void RefreshBossDefIfNeeded()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            if (_bossDefRefreshCooldown > 0)
+            {
+                _bossDefRefreshCooldown--;
+                return;
+            }
+
+            _bossDefRefreshCooldown = 60;
+
+            if (!FleshSacrificedFangBossDefStore.TryGet(Mod, out FleshSacrificedFangBossDefFile? def, out _))
+                return;
+
+            _bossDef = def;
+
+            if (_bossScript != null)
+            {
+                _bossScript.RuntimeContext.Context.Vars["phase2HpPct"] = def!.Phase2HpPct;
+                _bossScript.RuntimeContext.Context.Vars["enragedHpPct"] = def!.EnragedHpPct;
+            }
+
+            _bossScriptSprayIntervalTicks = Math.Max(1, def!.SprayDefaultIntervalTicks);
         }
 
         // 站立轮廓宽高比（包含腿）：3:4（用于落脚外张模板）
@@ -391,8 +776,24 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 return;
             }
 
+            if (!_bossScriptInitialized && Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                _bossScriptInitialized = true;
+                if (!BossScriptService.TryCreate(Mod, BossScriptId, this, out _bossScript, out string? scriptError) &&
+                    !string.IsNullOrWhiteSpace(scriptError))
+                {
+                    Mod.Logger.Warn($"[BossScript] {BossScriptId} 加载失败：{scriptError}");
+                }
+            }
+
+            RefreshBossDefIfNeeded();
+
+            _bossScript?.Tick();
+            bool scriptDriven =
+                Main.netMode == NetmodeID.MultiplayerClient ? _bossScriptNetDriven : IsBossScriptDriven;
+
             bool isHopping = _hopTimer > 0;
-            int desiredHand = SelectAttackHand(target);
+            int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);
             int reachHand = CurrentState == AIState.Chasing ? desiredHand : AttackHand;
             bool canHitTheoretically = !isHopping && CanHitTargetTheoretically(target, reachHand);
             float support01 = ComputeSupport01FromFeet();
@@ -409,7 +810,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             }
 
             // 状态切换加“滞回”：避免可达边缘抖动；攻击态也会根据玩家位置微调姿态
-            if (!isHopping)
+            if (!scriptDriven && !isHopping)
             {
                 if (CurrentState == AIState.Chasing)
                 {
@@ -443,6 +844,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float dirToPlayer = absToPlayerX < 0.001f ? 0f : MathF.Sign(toPlayerX);
 
             float chaseSpeed = MathHelper.Clamp(MoveMaxSpeed + absToPlayerX * MoveDistanceToSpeedFactor, MoveMaxSpeed, MoveMaxSpeedFar);
+            if (scriptDriven)
+                chaseSpeed = MathHelper.Clamp(chaseSpeed * _bossScriptChaseSpeedFactor, 0f, MoveMaxSpeedFar * 1.25f);
             float chaseSpeed01 = MathHelper.Clamp((chaseSpeed - MoveMaxSpeed) / MathF.Max(0.01f, MoveMaxSpeedFar - MoveMaxSpeed), 0f, 1f);
             float accel = MoveAcceleration + chaseSpeed01 * MoveAccelerationFarBonus;
             float decel = MoveDeceleration + chaseSpeed01 * MoveDecelerationFarBonus;
@@ -459,7 +862,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             }
             else if (CurrentState == AIState.Chasing)
             {
-                desiredX = dirToPlayer * chaseSpeed;
+                desiredX = scriptDriven && _bossScriptStopMoving ? 0f : dirToPlayer * chaseSpeed;
                 if (absToPlayerX < 20f)
                     desiredX = 0f;
             }
@@ -478,10 +881,17 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 moveDir = _cachedMoveDir;
 
             // 追击计时（用于 5 秒跳跃）
-            if (CurrentState == AIState.Chasing)
-                ChaseTimer++;
+            if (!scriptDriven)
+            {
+                if (CurrentState == AIState.Chasing)
+                    ChaseTimer++;
+                else
+                    ChaseTimer = 0;
+            }
             else
+            {
                 ChaseTimer = 0;
+            }
 
             if (_hopCooldown > 0)
                 _hopCooldown--;
@@ -491,7 +901,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float supportGroundY = SmoothSupportGroundY(rawSupportGroundY);
             bool hasSupport = !float.IsNaN(supportGroundY);
 
-            if (_hopTimer <= 0 && _hopCooldown <= 0 && hasSupport && CurrentState == AIState.Chasing && ChaseTimer >= ChaseJumpTicks)
+            if (!scriptDriven && _hopTimer <= 0 && _hopCooldown <= 0 && hasSupport && CurrentState == AIState.Chasing && ChaseTimer >= ChaseJumpTicks)
             {
                 StartHop(target);
                 ChaseTimer = 0;
@@ -521,9 +931,16 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                     break;
             }
 
-            // 脱离近战后：允许边追击边喷射（但近战/跳跃时不喷射）
-            bool allowSpray = !isHopping && (CurrentState == AIState.Chasing || _pendingChase) && !canHitTheoretically;
-            UpdateIchorSpray(allowSpray, hasSupport ? supportGroundY : float.NaN);
+            if (!scriptDriven)
+            {
+                // 脱离近战后：允许边追击边喷射（但近战/跳跃时不喷射）
+                bool allowSpray = !isHopping && (CurrentState == AIState.Chasing || _pendingChase) && !canHitTheoretically;
+                UpdateIchorSpray(allowSpray, hasSupport ? supportGroundY : float.NaN);
+            }
+            else
+            {
+                UpdateBossScriptSpray(hasSupport ? supportGroundY : float.NaN);
+            }
 
             if (CurrentState == AIState.Chasing)
             {
@@ -532,6 +949,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             }
 
             UpdateVisualCenterDynamics();
+
+            UpdateBossScriptBusySkill(scriptDriven);
 
             NPC.spriteDirection = 1;
             NPC.direction = 1;
@@ -657,6 +1076,16 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
             if (StateTimer >= SlashRecoverTicks)
             {
+                if (IsBossScriptDriven)
+                {
+                    CurrentState = AIState.Chasing;
+                    StateTimer = 0;
+                    _pendingChase = false;
+                    _hitThisSwing = false;
+                    NPC.netUpdate = true;
+                    return;
+                }
+
                 if (_pendingChase)
                 {
                     CurrentState = AIState.Chasing;
@@ -676,6 +1105,16 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private void AI_SlashPause()
         {
             NPC.rotation = NPC.rotation.AngleTowards(0f, SlashBodyRotationApproach);
+
+            if (IsBossScriptDriven)
+            {
+                CurrentState = AIState.Chasing;
+                StateTimer = 0;
+                _pendingChase = false;
+                _hitThisSwing = false;
+                NPC.netUpdate = true;
+                return;
+            }
 
             if (_pendingChase)
             {

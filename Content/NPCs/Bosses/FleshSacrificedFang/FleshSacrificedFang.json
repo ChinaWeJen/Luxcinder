@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "id": "FleshSacrificedFang",
+  "phase2HpPct": 0.70,
+  "enragedHpPct": 0.35,
+  "chaseSpeedFactors": {
+    "normal": 1.0,
+    "fast": 1.45,
+    "slow": 0.75
+  },
+  "sprayDefaultIntervalTicks": 4,
+  "skills": {
+    "p1_slash": {
+      "type": "slash",
+      "hand": "auto"
+    },
+    "p1_spray": {
+      "type": "spray",
+      "shotCount": 12,
+      "intervalTicks": 4
+    },
+    "p1_hop": {
+      "type": "hop"
+    },
+    "p2_slash": {
+      "type": "slash",
+      "hand": "auto"
+    },
+    "p2_spray": {
+      "type": "spray",
+      "shotCount": 18,
+      "intervalTicks": 3
+    }
+  }
+}

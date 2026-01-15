@@ -1,15 +1,17 @@
 #nullable enable
 using System;
-using System.IO;
-using System.Text;
+using System.Linq;
+using Luxcinder.Common;
 using Luxcinder.Functions.Defs;
+using Luxcinder.Functions.Flow;
 using Luxcinder.Functions.LuxScript;
 using Luxcinder.Functions.NPCChat;
+using Luxcinder.Functions.NPCChat.Scripting;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat.Scripting;
+namespace Luxcinder.Functions.Flow.NpcTalk;
 
 public static class NpcTalkService
 {
@@ -21,7 +23,7 @@ public static class NpcTalkService
         if (Main.netMode == NetmodeID.Server)
             return false;
 
-        if (!TryResolveTownNpcScript(mod, npcId, out NpcDefFile? def, out string? scriptDefsRelativePath, out string? error))
+        if (!TryResolveTownNpcScript(mod, npc, npcId, out NpcDefFile? def, out string? scriptFlowRelativePath, out string? error))
         {
             if (!string.IsNullOrWhiteSpace(error))
                 mod.Logger.Warn($"[NpcTalk] Def/script resolve failed (npc:{npcId}): {error}");
@@ -34,89 +36,78 @@ public static class NpcTalkService
             return true;
         }
 
-        return TryStartLocal(mod, npc, npcId, def!, scriptDefsRelativePath!, out _);
+        return TryStartLocal(mod, npc, npcId, def!, scriptFlowRelativePath!, out _);
     }
 
     internal static bool TryResolveTownNpcScript(
         Mod mod,
+        NPC? hostNpc,
         string npcId,
         out NpcDefFile? def,
-        out string? scriptDefsRelativePath,
+        out string? scriptFlowRelativePath,
         out string? error
     )
     {
         def = null;
-        scriptDefsRelativePath = null;
+        scriptFlowRelativePath = null;
         error = null;
 
-        if (!NpcDefStore.TryGetTownNpcDef(mod, npcId, out def, out error) || def == null)
+        if (!NpcDefStore.TryGetTownNpcDef(mod, hostNpc, npcId, out def, out error) || def == null)
             return false;
 
-        string defsRel = $"NPCs/TownNPCs/{npcId}.json";
-        string dir = Path.GetDirectoryName(defsRel.Replace('\\', '/'))?.Replace('\\', '/') ?? "NPCs/TownNPCs";
+        string scriptRel = (def.Script ?? string.Empty).Trim();
+        Type? npcType = hostNpc?.ModNPC?.GetType();
+        string defaultFlowRel = TryGetDefaultScriptPath(npcType, npcId);
 
-        string scriptRel = string.IsNullOrWhiteSpace(def.Script) ? $"{npcId}.luxscript" : def.Script!.Trim();
+        if (string.IsNullOrWhiteSpace(scriptRel))
+        {
+            scriptFlowRelativePath = defaultFlowRel;
+            return true;
+        }
+
         scriptRel = scriptRel.Replace('\\', '/').TrimStart('/');
 
         if (!scriptRel.Contains('/'))
-            scriptDefsRelativePath = $"{dir}/{scriptRel}";
-        else
-            scriptDefsRelativePath = scriptRel.StartsWith("NPCs/", StringComparison.OrdinalIgnoreCase) ||
-                                    scriptRel.StartsWith("Defs/", StringComparison.OrdinalIgnoreCase) ||
-                                    scriptRel.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase)
-                ? DefsPaths.NormalizeDefsRelativePath(scriptRel)
-                : $"{dir}/{scriptRel}";
+        {
+            int slash = defaultFlowRel.LastIndexOf('/');
+            scriptFlowRelativePath = slash > 0 ? $"{defaultFlowRel[..slash]}/{scriptRel}" : scriptRel;
+            return true;
+        }
 
+        if (scriptRel.StartsWith("Content/", StringComparison.OrdinalIgnoreCase) ||
+            scriptRel.StartsWith(FlowPaths.LegacyEmbeddedFlowRoot, StringComparison.OrdinalIgnoreCase))
+        {
+            scriptFlowRelativePath = FlowPaths.NormalizeFlowRelativePath(scriptRel);
+            return true;
+        }
+
+        scriptFlowRelativePath = scriptRel;
         return true;
     }
 
-    internal static bool TryLoadScriptText(Mod mod, string scriptDefsRelativePath, out string? text, out string? error)
+    private static string TryGetDefaultScriptPath(Type? npcType, string npcId)
     {
-        text = null;
-        error = null;
-
-        if (mod == null || string.IsNullOrWhiteSpace(scriptDefsRelativePath))
+        if (npcType != null &&
+            ContentPathConventions.TryGetContentRelativePath(npcType, $"{npcType.Name}.luxscript", out string? rel, out _))
         {
-            error = "script path is empty.";
-            return false;
+            return rel;
         }
 
-        string rel = DefsPaths.NormalizeDefsRelativePath(scriptDefsRelativePath);
-        string overridePath = DefsPaths.ToOverrideAbsolutePath(mod, rel);
-
-        try
-        {
-            if (File.Exists(overridePath))
-            {
-                text = File.ReadAllText(overridePath, Encoding.UTF8);
-                return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            error = $"{ex.GetType().Name}: {ex.Message}";
-            return false;
-        }
-
-        try
-        {
-            string embeddedPath = DefsPaths.ToEmbeddedPath(rel);
-            byte[] bytes = mod.GetFileBytes(embeddedPath);
-            text = Encoding.UTF8.GetString(bytes);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            error = $"file not found ({ex.GetType().Name})";
-            return false;
-        }
+        return $"NPCs/{npcId}/{npcId}.luxscript";
     }
 
-    internal static bool TryStartLocal(Mod mod, NPC npc, string npcId, NpcDefFile def, string scriptDefsRelativePath, out string? error)
+    internal static bool TryStartLocal(
+        Mod mod,
+        NPC npc,
+        string npcId,
+        NpcDefFile def,
+        string scriptFlowRelativePath,
+        out string? error
+    )
     {
         error = null;
 
-        if (!TryLoadScriptText(mod, scriptDefsRelativePath, out string? scriptText, out string? loadError) || scriptText == null)
+        if (!FlowScriptLoader.TryLoad(mod, scriptFlowRelativePath, out string? scriptText, out string? loadError) || scriptText == null)
         {
             error = loadError;
             var line = new DialogueLine(() => $"[NpcTalk] 脚本加载失败：{npcId}", def.DefaultPortrait)
@@ -128,7 +119,7 @@ public static class NpcTalkService
         LuxScriptScript script;
         try
         {
-            script = LuxScriptParser.Parse(scriptDefsRelativePath, scriptText);
+            script = LuxScriptParser.Parse(FlowScriptLoader.ToSourceName(scriptFlowRelativePath), scriptText);
         }
         catch (Exception ex)
         {
@@ -150,13 +141,19 @@ public static class NpcTalkService
 
         if (warnings.Count > 0)
         {
-            mod.Logger.Warn($"[NpcTalk] Lint warnings: {scriptDefsRelativePath} ({warnings.Count})");
+            mod.Logger.Warn($"[NpcTalk] Lint warnings: {scriptFlowRelativePath} ({warnings.Count})");
             foreach (string w in warnings.Take(5))
                 mod.Logger.Warn($"[NpcTalk] {w}");
         }
 
-        var ctx = new LuxScriptRuntimeContext(mod, npc, Main.LocalPlayer, def.DefaultPortrait);
-        var runner = new LuxScriptRunner(script, ctx, new LuxScriptActionInvoker());
+        var scriptCtx = new DialogueScriptContext(mod, npc, Main.LocalPlayer, def.DefaultPortrait);
+        var ctx = new LuxScriptRuntimeContext(scriptCtx);
+        var runner = new LuxScriptRunner(
+            script,
+            ctx,
+            new NpcTalkLuxScriptActionInvoker(),
+            new NpcTalkLuxScriptConditionEvaluator()
+        );
         runner.Start("npcTalk");
 
         bool closedByRunner = false;
@@ -188,7 +185,7 @@ public static class NpcTalkService
                 runner.Advance();
                 if (runner.EndStatus == LuxScriptEndStatus.Faulted)
                 {
-                    mod.Logger.Warn($"[NpcTalk] Runtime error: {scriptDefsRelativePath} ({runner.LastError})");
+                    mod.Logger.Warn($"[NpcTalk] Runtime error: {scriptFlowRelativePath} ({runner.LastError})");
                     Main.NewText($"[NpcTalk] 脚本运行失败：{runner.LastError}");
                     closedByRunner = true;
                     NPCChatAPI.OnDialogueEnd -= OnDialogueEnd;

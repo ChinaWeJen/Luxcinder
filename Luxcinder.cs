@@ -8,6 +8,7 @@ global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
 using Luxcinder.Content.Menu;
+using Luxcinder.Functions.Flow.NpcTalk;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.Net;

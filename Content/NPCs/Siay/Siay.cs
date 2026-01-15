@@ -1,6 +1,6 @@
 using System;
+using Luxcinder.Functions.Flow.NpcTalk;
 using Luxcinder.Functions.NPCChat;
-using Luxcinder.Functions.NPCChat.Scripting;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -48,8 +48,10 @@ namespace Luxcinder.Content.NPCs.Siay
             const string defaultPortrait = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
             var line = new DialogueLine(
                     () => $"[NpcTalk] 未找到或无法启动脚本：{NPCInternalName}\n" +
-                          $"请检查 `Assets/Defs/NPCs/TownNPCs/{NPCInternalName}.json` 与 `{NPCInternalName}.luxscript`。\n" +
-                          $"你也可以在存档目录下用 override 覆盖：`{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/TownNPCs/`",
+                          $"请检查 `Content/NPCs/Siay/{NPCInternalName}.json` 与 `Content/NPCs/Siay/{NPCInternalName}.luxscript`。\n" +
+                          $"你也可以在存档目录下用 override 覆盖：\n" +
+                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/Siay/{NPCInternalName}.json`\n" +
+                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/flow/NPCs/Siay/{NPCInternalName}.luxscript`",
                     defaultPortrait
                 )
                 .OnEnd(NPCChatAPI.Close);

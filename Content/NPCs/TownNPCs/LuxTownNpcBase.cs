@@ -1,5 +1,5 @@
 #nullable enable
-using Luxcinder.Functions.NPCChat.Scripting;
+using Luxcinder.Functions.Flow.NpcTalk;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;

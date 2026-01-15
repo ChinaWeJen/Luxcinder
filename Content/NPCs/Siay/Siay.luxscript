@@ -15,7 +15,6 @@ npcTalk {
 
   # {2} 任务1可交付：帮助异乡人（Siay_Help）
   if mission.canComplete "Siay_Help" { mission.complete("Siay_Help"); }
-
   # {2} 完成任务1后推进到任务2：建造幽光庇护所（Siay_Tower）
   if mission.completed "Siay_Help" { goto phase2; }
 
@@ -25,6 +24,7 @@ npcTalk {
   # {1} 初次相遇
   goto phase1;
 }
+
 
 phase1 {
   say [Siay.p1.1] "【希娅】（希娅从传送门飞出，重重摔落在地）";

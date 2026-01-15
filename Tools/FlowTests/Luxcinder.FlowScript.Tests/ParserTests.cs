@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Text;
 using Luxcinder.Functions.LuxScript;
 using Xunit;
@@ -10,19 +12,15 @@ public sealed class ParserTests
     public void Parse_TriggerBlock_AllowsSpaceBeforeBrace()
     {
         string src = "npcTalk { say [a] \"hi\"; }";
-        LuxScriScript script = LuxScptParser.Parse("<mem>", src);
+        LuxScriptScript script = LuxScriptParser.Parse("<mem>", src);
         Assert.True(script.Entries.ContainsKey("npcTalk"));
     }
 
     [Fact]
     public void Parse_Say_AllowsSpaceBeforeTextIdBracket()
     {
-        string src = """
-                     npcTalk {
-                       say [Siay.demo.accepted] "ok";
-                     }
-                     """;
-        LuxScriScript script = LuxScptParser.Parse("<mem>", src);
+        string src = "npcTalk { say [Siay.demo.accepted] \"ok\"; }";
+        LuxScriptScript script = LuxScriptParser.Parse("<mem>", src);
         Assert.True(script.Entries.ContainsKey("npcTalk"));
     }
 
@@ -30,13 +28,13 @@ public sealed class ParserTests
     public void Parse_AndValidate_SiayDemo()
     {
         string repoRoot = FindRepoRoot();
-        string path = Path.Combine(repoRoot, "Assets", "Defs", "NPCs", "TownNPCs", "Siay.luxscript");
+        string path = Path.Combine(repoRoot, "Content", "NPCs", "Siay", "Siay.luxscript");
         Assert.True(File.Exists(path), $"Missing test asset: {path}");
 
         string text = File.ReadAllText(path, Encoding.UTF8);
-        LuxScriScript script = LuxScptParser.Parse(path, text);
+        LuxScriptScript script = LuxScriptParser.Parse(path.Replace('\\', '/'), text);
 
-        bool ok = LuxScriValidator.TryValidate(script, out sing? error, out var warnings);
+        bool ok = LuxScriptValidator.TryValidate(script, out string? error, out var warnings);
         Assert.True(ok, error);
         Assert.NotNull(warnings);
     }
