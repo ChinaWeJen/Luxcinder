@@ -238,6 +238,24 @@ public partial class FleshSacrificedFang
                 doneCheck = () => _hopTimer <= 0;
                 return true;
             }
+
+            case "phase2_transition":
+            {
+                if (!TryStartPhase2Transition(def, out error))
+                    return false;
+
+                doneCheck = () => !_phase2TransitionActive;
+                return true;
+            }
+
+            case "ambush":
+            {
+                if (!TryStartAmbush(def, out error))
+                    return false;
+
+                doneCheck = () => !_ambushActive;
+                return true;
+            }
         }
 
         error = $"Unsupported skill type: {type} (skill:{skillId})";
@@ -315,6 +333,23 @@ public partial class FleshSacrificedFang
             return n;
 
         if (e.ValueKind == JsonValueKind.String && int.TryParse(e.GetString(), out int s))
+            return s;
+
+        return fallback;
+    }
+
+    private static float GetSkillFloat(FleshSacrificedFangSkillDef def, string key, float fallback)
+    {
+        if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
+            return fallback;
+
+        if (e.ValueKind == JsonValueKind.Number && e.TryGetSingle(out float n))
+            return n;
+
+        if (e.ValueKind == JsonValueKind.Number && e.TryGetDouble(out double dn))
+            return (float)dn;
+
+        if (e.ValueKind == JsonValueKind.String && float.TryParse(e.GetString(), out float s))
             return s;
 
         return fallback;

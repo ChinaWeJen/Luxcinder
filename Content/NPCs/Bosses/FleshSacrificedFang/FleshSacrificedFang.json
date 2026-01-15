@@ -22,6 +22,11 @@
     "maxSpeed": 10.0
   },
   "skills": {
+    "p2_transition": {
+      "type": "phase2_transition",
+      "durationTicks": 120,
+      "invulnTicks": 60
+    },
     "p1_slash": {
       "type": "slash",
       "hand": "auto"
@@ -33,6 +38,19 @@
     },
     "p1_hop": {
       "type": "hop"
+    },
+    "p1_ambush": {
+      "type": "ambush",
+      "windupTicks": 45,
+      "stealthTicks": 45,
+      "charges": 3,
+      "chargeTicks": 18,
+      "betweenTicks": 14,
+      "chargeSpeedMph": 65,
+      "teleportRadiusTiles": 22,
+      "teleportHalfAngleDeg": 45,
+      "vulnerableTicks": 300,
+      "vulnerableMultiplier": 1.5
     },
     "p2_slash": {
       "type": "slash",

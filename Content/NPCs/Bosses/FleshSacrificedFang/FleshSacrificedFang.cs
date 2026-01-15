@@ -288,6 +288,22 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _bossDefRefreshCooldown = 0;
             _bossDef = null;
 
+            _vulnerableTicks = 0;
+            _vulnerableDamageMultiplier = 1f;
+            _hideHealthBar = false;
+            _contactDamageEnabled = true;
+
+            _isPhase2 = false;
+            _phase2TransitionActive = false;
+            _phase2TransitionTimer = 0;
+            _phase2TransitionDuration = 0;
+            _phase2TransitionInvulnTicks = 0;
+
+            _ambushActive = false;
+            _ambushState = AmbushState.None;
+            _ambushTimer = 0;
+            _ambushChargesRemaining = 0;
+
             _bubblesCooldownTicks = 0;
             _bubblesAliveLastTick = 0;
             ClearBubbleCache();
@@ -413,6 +429,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 return;
             }
 
+            UpdateVulnerability();
+
             if (!_bossScriptInitialized && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 _bossScriptInitialized = true;
@@ -429,6 +447,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _bossScript?.Tick();
             bool scriptDriven =
                 Main.netMode == NetmodeID.MultiplayerClient ? _bossScriptNetDriven : IsBossScriptDriven;
+
+            ResetSkillPerTickOverrides();
+            UpdatePhase2TransitionSkill();
+            UpdateAmbushSkill(target);
 
             bool isHopping = _hopTimer > 0;
             int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);
@@ -512,7 +534,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (!isHopping)
                 desiredX = ApplyDesiredVxDynamics(desiredX);
 
-            NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);  
+            if (!isHopping && _skillImmediateVelocityXActive)
+            {
+                desiredX = _skillImmediateVelocityX;
+                NPC.velocity.X = desiredX;
+            }
+            else
+            {
+                NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);
+            }
 
             float moveDir = MathF.Sign(desiredX);
             if (moveDir == 0f)

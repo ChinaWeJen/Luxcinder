@@ -8,23 +8,33 @@ bossAI {
 
 p1 {
   loop {
-    if boss.hpPct < vars.phase2HpPct { goto p2; }
+    if boss.hpPct < vars.phase2HpPct {
+      skill.cast(p2_transition);
+      wait until !boss.busy;
+      goto p2;
+    }
 
     move.chase(normal);
     wait(60);
 
+    skill.cast(p1_spray);
+    wait until !boss.busy;
+    wait(15);
+
     skill.cast(p1_slash);
     wait until !boss.busy;
-    wait(20);
+    wait(18);
 
-    if boss.distanceToPlayerTiles > 35 {
-      skill.cast(p1_hop);
-      wait until !boss.busy;
-      wait(10);
-    } else {
-      skill.cast(p1_spray);
+    if boss.distanceToPlayerTiles < 28 {
+      skill.cast(p1_ambush);
       wait until !boss.busy;
       wait(20);
+    } else {
+      if boss.distanceToPlayerTiles > 40 {
+        skill.cast(p1_hop);
+        wait until !boss.busy;
+        wait(10);
+      }
     }
   }
 }
