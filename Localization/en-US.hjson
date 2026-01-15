@@ -547,6 +547,11 @@ Mods: {
 				DisplayName: Dim Light Stone Tablet Item
 				Tooltip: ""
 			}
+
+			AncientDeepLightTeleportationGateItem: {
+				Tooltip: ""
+				DisplayName: Ancient Deep Light Teleportation Gate Item
+			}
 		}
 
 		Buffs: {

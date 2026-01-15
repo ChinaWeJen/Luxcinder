@@ -549,8 +549,8 @@ Mods: {
 			}
 
 			AncientDeepLightTeleportationGateItem: {
-				// DisplayName: Ancient Deep Light Teleportation Gate Item
 				// Tooltip: ""
+				// DisplayName: Ancient Deep Light Teleportation Gate Item
 			}
 		}
 
