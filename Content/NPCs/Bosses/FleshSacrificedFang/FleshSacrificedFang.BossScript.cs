@@ -402,4 +402,19 @@ public partial class FleshSacrificedFang
 
         _bossScriptSprayIntervalTicks = Math.Max(1, def!.SprayDefaultIntervalTicks);
     }
+
+    private void ForceDespawnDueToBossScriptError(string? error)
+    {
+        if (Main.netMode != NetmodeID.Server)
+        {
+            string msg = $"[BossScript] {BossScriptId} 脚本错误：{error}";
+            if (msg.Length > 220)
+                msg = msg[..220] + "...";
+            Main.NewText(msg, 255, 60, 60);
+        }
+
+        NPC.dontTakeDamage = true;
+        NPC.active = false;
+        NPC.netUpdate = true;
+    }
 }

@@ -437,7 +437,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 if (!BossScriptService.TryCreate(Mod, BossScriptId, this, out _bossScript, out string? scriptError) &&
                     !string.IsNullOrWhiteSpace(scriptError))
                 {
-                    Mod.Logger.Warn($"[BossScript] {BossScriptId} 加载失败：{scriptError}");
+                    Mod.Logger.Error($"[BossScript] {BossScriptId} 加载失败（将强制撤退Boss，避免fallback隐瞒问题）：{scriptError}");
+                    ForceDespawnDueToBossScriptError(scriptError);
+                    return;
                 }
             }
 
@@ -445,6 +447,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             UpdatePassiveBubbles();
 
             _bossScript?.Tick();
+            if (Main.netMode != NetmodeID.MultiplayerClient &&
+                _bossScript != null &&
+                !_bossScript.IsActive)
+            {
+                string reason = _bossScript.LastError ?? "Script ended unexpectedly.";
+                Mod.Logger.Error($"[BossScript] {BossScriptId} 脚本已结束（将强制撤退Boss，避免fallback隐瞒问题）：{reason}");
+                ForceDespawnDueToBossScriptError(reason);
+                return;
+            }
             bool scriptDriven =
                 Main.netMode == NetmodeID.MultiplayerClient ? _bossScriptNetDriven : IsBossScriptDriven;
 

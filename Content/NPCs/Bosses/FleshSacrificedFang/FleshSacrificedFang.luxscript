@@ -29,12 +29,10 @@ p1 {
       skill.cast(p1_ambush);
       wait until !boss.busy;
       wait(20);
-    } else {
-      if boss.distanceToPlayerTiles > 40 {
-        skill.cast(p1_hop);
-        wait until !boss.busy;
-        wait(10);
-      }
+    } else if boss.distanceToPlayerTiles > 40 {
+      skill.cast(p1_hop);
+      wait until !boss.busy;
+      wait(10);
     }
   }
 }

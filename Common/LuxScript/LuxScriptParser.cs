@@ -177,7 +177,16 @@ public static class LuxScriptParser
             if (IsKeyword("else"))
             {
                 Next();
-                elseBlock = ParseBlock();
+                SkipTrivia();
+                if (IsKeyword("if"))
+                {
+                    LuxScriptIfStmt elseIf = ParseIf();
+                    elseBlock = new LuxScriptBlock(new LuxScriptStmt[] { elseIf });
+                }
+                else
+                {
+                    elseBlock = ParseBlock();
+                }
             }
 
             return new LuxScriptIfStmt(line, cond, thenBlock, elseBlock);
