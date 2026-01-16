@@ -289,6 +289,17 @@ public partial class FleshSacrificedFang
 
                 return true;
             }
+
+            case "feast":
+            {
+                if (!TryStartFeast(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => _feastBusyTicks <= 0;
+
+                return true;
+            }
         }
 
         error = $"Unsupported skill type: {type} (skill:{skillId})";

@@ -52,6 +52,19 @@
       "vulnerableTicks": 300,
       "vulnerableMultiplier": 1.5
     },
+    "p2_ambush": {
+      "type": "ambush",
+      "windupTicks": 40,
+      "stealthTicks": 35,
+      "charges": 3,
+      "chargeTicks": 16,
+      "betweenTicks": 12,
+      "chargeSpeedMph": 70,
+      "teleportRadiusTiles": 22,
+      "teleportHalfAngleDeg": 45,
+      "vulnerableTicks": 120,
+      "vulnerableMultiplier": 1.5
+    },
     "p2_slash": {
       "type": "slash",
       "hand": "auto"
@@ -94,6 +107,16 @@
       "orbitRadiusTiles": 6.0,
       "orbitAngularVel": 0.18,
       "vulnerableTicks": 180,
+      "vulnerableMultiplier": 1.5
+    },
+    "p2_feast": {
+      "type": "feast",
+      "cooldownTicks": 240,
+      "busyTicks": 140,
+      "orbitCount": 12,
+      "orbitRadiusTiles": 7.0,
+      "orbitAngularVel": 0.20,
+      "vulnerableTicks": 300,
       "vulnerableMultiplier": 1.5
     }
   }

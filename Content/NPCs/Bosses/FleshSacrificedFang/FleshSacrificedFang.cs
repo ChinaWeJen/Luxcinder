@@ -318,6 +318,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _shipSwingsDone = 0;
             _shipBusyTicks = 0;
 
+            _feastCooldownTicks = 0;
+            _feastBusyTicks = 0;
+            _feastActive = false;
+            _feastState = FeastState.None;
+            _feastTimer = 0;
+
             _bubblesCooldownTicks = 0;
             _bubblesAliveLastTick = 0;
             ClearBubbleCache();
@@ -479,6 +485,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             UpdateTetherShotSkill();
             UpdateShatterSkill(target);
             UpdateShipSkill(target);
+            UpdateFeastSkill();
 
             bool isHopping = _hopTimer > 0;
             int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);
