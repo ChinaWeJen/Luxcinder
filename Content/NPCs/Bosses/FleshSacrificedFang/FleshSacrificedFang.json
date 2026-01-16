@@ -60,6 +60,28 @@
       "type": "spray",
       "shotCount": 18,
       "intervalTicks": 3
+    },
+    "p2_tether": {
+      "type": "tether",
+      "cooldownTicks": 240,
+      "busyTicks": 45,
+      "fangCount": 3,
+      "radiusTiles": 18.0,
+      "dotDps": 20,
+      "speedFactor": 0.010,
+      "minSpeed": 10.0,
+      "maxSpeed": 28.0,
+      "spreadDeg": 12.0
+    },
+    "p2_shatter": {
+      "type": "shatter",
+      "cooldownTicks": 240,
+      "windupTicks": 35,
+      "recoverTicks": 30,
+      "chargeSpeedMph": 90,
+      "shardCount": 14,
+      "shardSpeed": 9.0,
+      "homingDelayTicks": 22
     }
   }
 }

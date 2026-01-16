@@ -256,6 +256,28 @@ public partial class FleshSacrificedFang
                 doneCheck = () => !_ambushActive;
                 return true;
             }
+
+            case "tether":
+            {
+                if (!TryStartTetherShot(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => _tetherBusyTicks <= 0;
+
+                return true;
+            }
+
+            case "shatter":
+            {
+                if (!TryStartShatter(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => !_shatterActive;
+
+                return true;
+            }
         }
 
         error = $"Unsupported skill type: {type} (skill:{skillId})";

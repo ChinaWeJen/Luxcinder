@@ -304,6 +304,14 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _ambushTimer = 0;
             _ambushChargesRemaining = 0;
 
+            _tetherCooldownTicks = 0;
+            _tetherBusyTicks = 0;
+
+            _shatterCooldownTicks = 0;
+            _shatterActive = false;
+            _shatterState = ShatterState.None;
+            _shatterTimer = 0;
+
             _bubblesCooldownTicks = 0;
             _bubblesAliveLastTick = 0;
             ClearBubbleCache();
@@ -462,6 +470,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             ResetSkillPerTickOverrides();
             UpdatePhase2TransitionSkill();
             UpdateAmbushSkill(target);
+            UpdateTetherShotSkill();
+            UpdateShatterSkill(target);
 
             bool isHopping = _hopTimer > 0;
             int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);

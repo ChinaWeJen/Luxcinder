@@ -32,6 +32,8 @@ Mods: {
 			// NightmareSpit.DisplayName: Nightmare Spit
 			// FleshIchorBlob.DisplayName: Flesh Ichor Blob
 			// FleshIchorBubbleExplosion.DisplayName: Flesh Ichor Bubble Explosion
+			// FleshGutFang.DisplayName: Flesh Gut Fang
+			// FleshShatterShard.DisplayName: Flesh Shatter Shard
 		}
 
 		MissionSystem: {
@@ -94,6 +96,7 @@ Mods: {
 			// GolemScorpion.DisplayName: Golem Scorpion
 			// StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
 			// FleshIchorBubble.DisplayName: Flesh Ichor Bubble
+			// FleshGutTether.DisplayName: Flesh Gut Tether
 		}
 
 		Spy.DisplayName: 间谍
@@ -565,6 +568,11 @@ Mods: {
 			Frostbite: {
 				Description: Mods.Luxcinder.Buffs.Frostbite.Description
 				DisplayName: 冻伤
+			}
+
+			FleshGutTethered: {
+				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
+				DisplayName: 肠线束缚
 			}
 		}
 
