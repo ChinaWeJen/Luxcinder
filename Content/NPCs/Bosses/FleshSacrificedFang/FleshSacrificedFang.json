@@ -82,6 +82,19 @@
       "shardCount": 14,
       "shardSpeed": 9.0,
       "homingDelayTicks": 22
+    },
+    "p2_ship": {
+      "type": "ship",
+      "cooldownTicks": 240,
+      "busyTicks": 160,
+      "periodTicks": 40,
+      "swings": 3,
+      "amplitudeTiles": 10.0,
+      "orbitCount": 10,
+      "orbitRadiusTiles": 6.0,
+      "orbitAngularVel": 0.18,
+      "vulnerableTicks": 180,
+      "vulnerableMultiplier": 1.5
     }
   }
 }

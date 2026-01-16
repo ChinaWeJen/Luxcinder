@@ -278,6 +278,17 @@ public partial class FleshSacrificedFang
 
                 return true;
             }
+
+            case "ship":
+            {
+                if (!TryStartShip(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => _shipBusyTicks <= 0;
+
+                return true;
+            }
         }
 
         error = $"Unsupported skill type: {type} (skill:{skillId})";

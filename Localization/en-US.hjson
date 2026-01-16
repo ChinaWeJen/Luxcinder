@@ -34,6 +34,7 @@ Mods: {
 			FleshIchorBubbleExplosion.DisplayName: Flesh Ichor Bubble Explosion
 			FleshGutFang.DisplayName: Flesh Gut Fang
 			FleshShatterShard.DisplayName: Flesh Shatter Shard
+			FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
 		}
 
 		MissionSystem: {
