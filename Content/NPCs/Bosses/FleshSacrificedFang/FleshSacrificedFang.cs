@@ -324,6 +324,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _feastState = FeastState.None;
             _feastTimer = 0;
 
+            _heavySlashCooldownTicks = 0;
+            _heavySlashBusyTicks = 0;
+            _heavySlashActive = false;
+            _heavySlashState = HeavySlashState.None;
+            _heavySlashTimer = 0;
+            _slashOverridesArmed = false;
+            _slashWindupTicksCurrent = SlashWindupTicks;
+            _slashDamageMultiplierCurrent = 1f;
+
             _bubblesCooldownTicks = 0;
             _bubblesAliveLastTick = 0;
             ClearBubbleCache();
@@ -486,6 +495,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             UpdateShatterSkill(target);
             UpdateShipSkill(target);
             UpdateFeastSkill();
+            UpdateHeavyDualSlashSkill();
 
             bool isHopping = _hopTimer > 0;
             int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);
@@ -738,11 +748,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private void AI_SlashWindup()
         {
-            float t = MathHelper.Clamp(StateTimer / (float)SlashWindupTicks, 0f, 1f);
+            int windup = Math.Max(1, _slashWindupTicksCurrent > 0 ? _slashWindupTicksCurrent : SlashWindupTicks);
+            float t = MathHelper.Clamp(StateTimer / (float)windup, 0f, 1f);
             float sway = MathF.Sin(t * MathHelper.TwoPi) * SlashWindupSwayRadians;
             NPC.rotation = NPC.rotation.AngleTowards(sway, SlashBodyRotationApproach);
 
-            if (StateTimer >= SlashWindupTicks)
+            if (StateTimer >= windup)
             {
                 CurrentState = AIState.Slashing;
                 StateTimer = 0;
@@ -1082,7 +1093,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 return;
 
             int dir = target.Center.X < NPC.Center.X ? -1 : 1;
-            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, dir);
+            float mult = _slashDamageMultiplierCurrent > 1f ? _slashDamageMultiplierCurrent : 1f;
+            int damage = Math.Max(1, (int)MathF.Round(NPC.damage * mult));
+            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), damage, dir);
             _hitThisSwing = true;
         }
 
@@ -2072,7 +2085,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
                 if (CurrentState == AIState.SlashWindup)
                 {
-                    float t = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashWindupTicks), 0f, 1f);
+                    int windup = Math.Max(1, _slashWindupTicksCurrent > 0 ? _slashWindupTicksCurrent : SlashWindupTicks);
+                    float t = MathHelper.Clamp(StateTimer / (float)windup, 0f, 1f);
                     float e = EaseOutCubic(t);
 
                     // 前摇：水平外摆 -> 垂直举起，同时淡入、由小到大

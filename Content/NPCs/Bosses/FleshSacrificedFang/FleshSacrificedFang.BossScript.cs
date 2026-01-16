@@ -111,6 +111,8 @@ public partial class FleshSacrificedFang
         if (CurrentState != AIState.Chasing)
             return;
 
+        ConsumeSlashOverridesOrDefaults();
+
         Player target = Main.player[NPC.target];
         int hand = ResolveScriptHand(handId, target);
 
@@ -268,6 +270,17 @@ public partial class FleshSacrificedFang
                 return true;
             }
 
+            case "tether_lock":
+            {
+                if (!TryStartTetherLock(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => _tetherBusyTicks <= 0;
+
+                return true;
+            }
+
             case "shatter":
             {
                 if (!TryStartShatter(def, out bool started, out error))
@@ -297,6 +310,17 @@ public partial class FleshSacrificedFang
 
                 if (started)
                     doneCheck = () => _feastBusyTicks <= 0;
+
+                return true;
+            }
+
+            case "heavy_dual_slash":
+            {
+                if (!TryStartHeavyDualSlash(def, out bool started, out error))
+                    return false;
+
+                if (started)
+                    doneCheck = () => _heavySlashBusyTicks <= 0;
 
                 return true;
             }

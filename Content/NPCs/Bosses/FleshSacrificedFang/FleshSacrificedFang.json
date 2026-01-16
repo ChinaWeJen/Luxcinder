@@ -118,6 +118,20 @@
       "orbitAngularVel": 0.20,
       "vulnerableTicks": 300,
       "vulnerableMultiplier": 1.5
+    },
+    "p2_tether_lock": {
+      "type": "tether_lock",
+      "cooldownTicks": 240,
+      "busyTicks": 60,
+      "radiusTiles": 18.0,
+      "dotDps": 0
+    },
+    "p2_heavy_dual_slash": {
+      "type": "heavy_dual_slash",
+      "cooldownTicks": 240,
+      "busyTicks": 160,
+      "windupTicks": 140,
+      "damageMultiplier": 1.8
     }
   }
 }

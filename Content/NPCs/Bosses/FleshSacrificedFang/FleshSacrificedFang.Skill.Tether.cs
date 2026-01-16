@@ -102,4 +102,61 @@ public partial class FleshSacrificedFang
         if (_tetherBusyTicks > 0)
             _tetherBusyTicks--;
     }
+
+    private bool TryStartTetherLock(FleshSacrificedFangSkillDef def, out bool started, out string? error)
+    {
+        error = null;
+        started = false;
+
+        if (!_isPhase2 || _phase2TransitionActive || _ambushActive || _shatterActive || _shipActive || _feastActive)
+            return true;
+
+        if (_tetherCooldownTicks > 0)
+            return true;
+
+        int cooldown = Math.Max(0, GetSkillInt(def, "cooldownTicks", fallback: 240));
+        int busyTicks = Math.Max(0, GetSkillInt(def, "busyTicks", fallback: 60));
+        float radiusTiles = GetSkillFloat(def, "radiusTiles", fallback: 18f);
+        int dotDps = Math.Clamp(GetSkillInt(def, "dotDps", fallback: 0), 0, 200);
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return true;
+
+        int tetherType = ModContent.NPCType<FleshGutTether>();
+        int existing = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC n = Main.npc[i];
+            if (!n.active || n.type != tetherType)
+                continue;
+            if ((int)n.ai[0] != NPC.whoAmI)
+                continue;
+            existing++;
+        }
+        if (existing >= 3)
+        {
+            _tetherCooldownTicks = Math.Max(0, cooldown / 2);
+            return true;
+        }
+
+        Player target = Main.player[NPC.target];
+        int idx = NPC.NewNPC(
+            NPC.GetSource_FromAI(),
+            (int)target.Center.X,
+            (int)target.Center.Y,
+            tetherType,
+            0,
+            NPC.whoAmI,
+            target.whoAmI,
+            radiusTiles,
+            dotDps
+        );
+        if (idx >= 0 && idx < Main.maxNPCs)
+            Main.npc[idx].netUpdate = true;
+
+        _tetherCooldownTicks = cooldown;
+        _tetherBusyTicks = busyTicks;
+        started = _tetherBusyTicks > 0;
+        return true;
+    }
 }

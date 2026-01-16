@@ -45,12 +45,22 @@ p2 {
     move.chase(fast);
     wait(30);
 
-    skill.cast(p2_tether);
-    wait until !boss.busy;
-    wait(10);
+    if boss.distanceToPlayerTiles < 26 {
+      skill.cast(p2_tether_lock);
+      wait until !boss.busy;
+      wait(10);
 
-    skill.cast(p2_slash);
-    wait until !boss.busy;
+      skill.cast(p2_heavy_dual_slash);
+      wait until !boss.busy;
+      wait(10);
+    } else {
+      skill.cast(p2_tether);
+      wait until !boss.busy;
+      wait(10);
+
+      skill.cast(p2_slash);
+      wait until !boss.busy;
+    }
 
     skill.cast(p2_feast);
     wait until !boss.busy;
