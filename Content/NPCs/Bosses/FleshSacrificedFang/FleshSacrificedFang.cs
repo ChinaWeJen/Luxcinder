@@ -100,8 +100,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         // 追击喷射（去心邻域，以 Boss 为中心）
         private const float ShootFanDegrees = 90f;
         private const float ShootNotchDegrees = 30f;
-        private const float ShootMinRadiusPx = 144f;
-        private const float ShootMaxRadiusPx = 960f;
+        private const float ShootMinRadiusPx = 256f;
+        private const float ShootMaxRadiusPx = 1920f;
 
         // 喷射弹道解算模式：
         // - true：只约束“落点区间”（去心邻域），用飞行时间反推初速度（更稳定，避免无解兜底导致落点漂移）
@@ -280,6 +280,11 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _bossScriptSprayCooldown = 0;
             _bossScriptSprayIntervalTicks = 4;
             _bossScriptBusySkill = null;
+            _bossScriptSprayShotsPerBurst = 1;
+            _scriptInAttackRange = true;
+            _scriptCanHitStreak = 0;
+            _scriptCantHitStreak = 0;
+            _scriptOutOfAttackRangeTicks = 0;
             _bossDefRefreshCooldown = 0;
             _bossDef = null;
 
@@ -469,6 +474,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
             RefreshBossDefIfNeeded();
             UpdatePassiveBubbles();
+
+            UpdateScriptAttackRangeState(target);
 
             _bossScript?.Tick();
             if (Main.netMode != NetmodeID.MultiplayerClient &&

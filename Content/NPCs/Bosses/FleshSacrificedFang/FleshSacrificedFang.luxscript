@@ -2,79 +2,42 @@
 # 约定：技能由宿主层实现，脚本只编排；skillId 使用裸标识符（不加引号）。
 
 bossAI {
-  phase.set(p1);
-  goto p1;
+  phase.set(v0);
+  goto in;
 }
 
-p1 {
+in {
+  move.chase(normal);
+  shoot.spray(0);
   loop {
-    if boss.hpPct < vars.phase2HpPct {
-      skill.cast(p2_transition);
-      wait until !boss.busy;
-      goto p2;
+    if boss.outOfAttackRange {
+      goto out;
     }
 
-    move.chase(normal);
-    wait(60);
-
-    skill.cast(p1_spray);
-    wait until !boss.busy;
-    wait(15);
-
-    skill.cast(p1_slash);
-    wait until !boss.busy;
-    wait(18);
-
-    if boss.distanceToPlayerTiles < 28 {
-      skill.cast(p1_ambush);
+    if boss.inAttackRange {
+      skill.cast(v0_slash);
       wait until !boss.busy;
       wait(20);
-    } else if boss.distanceToPlayerTiles > 40 {
-      skill.cast(p1_hop);
-      wait until !boss.busy;
-      wait(10);
     }
+
+    wait(10);
   }
 }
 
-p2 {
-  phase.set(p2);
-  skill.cast(p2_ship);
-  wait until !boss.busy;
+out {
+  move.stop();
+  shoot.spray(999999, 1, 6);
   loop {
-    move.chase(fast);
-    wait(30);
-
-    if boss.distanceToPlayerTiles < 26 {
-      skill.cast(p2_tether_lock);
-      wait until !boss.busy;
-      wait(10);
-
-      skill.cast(p2_heavy_dual_slash);
-      wait until !boss.busy;
-      wait(10);
-    } else {
-      skill.cast(p2_tether);
-      wait until !boss.busy;
-      wait(10);
-
-      skill.cast(p2_slash);
-      wait until !boss.busy;
+    if boss.inAttackRange {
+      goto in;
     }
 
-    skill.cast(p2_feast);
-    wait until !boss.busy;
+    if boss.outOfAttackRangeTicks >= 300 {
+      skill.cast(v0_hop);
+      wait until !boss.busy;
+      wait(10);
+    }
+
     wait(10);
-
-    skill.cast(p2_ambush);
-    wait until !boss.busy;
-    wait(12);
-
-    skill.cast(p2_shatter);
-    wait until !boss.busy;
-    wait(20);
-
-    skill.cast(p2_spray);
-    wait until !boss.busy;
   }
 }

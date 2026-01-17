@@ -14,6 +14,9 @@ public partial class FleshSacrificedFang
 {
     private const string BossScriptId = "FleshSacrificedFang";
 
+    private const int ScriptAttackRangeExitDebounceTicks = 12;
+    private const int ScriptAttackRangeEnterDebounceTicks = 6;
+
     private bool _bossScriptInitialized;
     private BossScriptDriver? _bossScript;
     private bool _bossScriptNetDriven;
@@ -23,6 +26,12 @@ public partial class FleshSacrificedFang
     private int _bossScriptSprayRemaining;
     private int _bossScriptSprayCooldown;
     private int _bossScriptSprayIntervalTicks = 4;
+    private int _bossScriptSprayShotsPerBurst = 1;
+
+    private bool _scriptInAttackRange = true;
+    private int _scriptCanHitStreak;
+    private int _scriptCantHitStreak;
+    private int _scriptOutOfAttackRangeTicks;
 
     private sealed record BossBusySkill(string SkillId, Func<bool> IsDone);
 
@@ -50,6 +59,12 @@ public partial class FleshSacrificedFang
     NPC IBossScriptHost.Npc => NPC;
 
     Player IBossScriptHost.TargetPlayer => Main.player[NPC.target];
+
+    bool IBossScriptHost.IsPlayerInAttackRange => _scriptInAttackRange;
+
+    bool IBossScriptHost.IsPlayerOutOfAttackRange => !_scriptInAttackRange;
+
+    int IBossScriptHost.OutOfAttackRangeTicks => _scriptOutOfAttackRangeTicks;
 
     string IBossScriptHost.PhaseId => _bossScriptPhaseId;
 
@@ -121,6 +136,7 @@ public partial class FleshSacrificedFang
         StateTimer = 0;
         _hitThisSwing = false;
         _pendingChase = false;
+        _bossScriptSprayShotsPerBurst = 1;
         NPC.netUpdate = true;
     }
 
@@ -129,15 +145,18 @@ public partial class FleshSacrificedFang
         if (_hopTimer > 0)
             return;
         StartHop(Main.player[NPC.target]);
+        _scriptOutOfAttackRangeTicks = 0;
+        _bossScriptSprayShotsPerBurst = 1;
         NPC.netUpdate = true;
     }
 
-    void IBossScriptHost.StartSpray(int shotCount, int intervalTicks)
+    void IBossScriptHost.StartSpray(int shotCount, int intervalTicks, int shotsPerBurst)
     {
         _bossScriptSprayRemaining = Math.Max(0, shotCount);
         int configured = _bossDef?.SprayDefaultIntervalTicks ?? 4;
         int resolvedInterval = intervalTicks > 0 ? intervalTicks : configured;
         _bossScriptSprayIntervalTicks = Math.Max(1, resolvedInterval);
+        _bossScriptSprayShotsPerBurst = Math.Max(1, shotsPerBurst);
         _bossScriptSprayCooldown = 0;
     }
 
@@ -219,7 +238,8 @@ public partial class FleshSacrificedFang
             {
                 int shotCount = GetSkillInt(def, "shotCount", fallback: 0);
                 int interval = GetSkillInt(def, "intervalTicks", fallback: 0);
-                ((IBossScriptHost)this).StartSpray(shotCount, interval);
+                int shotsPerBurst = GetSkillInt(def, "shotsPerBurst", fallback: 1);
+                ((IBossScriptHost)this).StartSpray(shotCount, interval, shotsPerBurst);
 
                 if (_bossScriptSprayRemaining > 0)
                     doneCheck = () => _bossScriptSprayRemaining <= 0;
@@ -440,8 +460,11 @@ public partial class FleshSacrificedFang
             return;
         }
 
-        TryShootIchorSpray(supportGroundY);
-        _bossScriptSprayRemaining--;
+        int shots = Math.Clamp(_bossScriptSprayShotsPerBurst, 1, _bossScriptSprayRemaining);
+        for (int i = 0; i < shots; i++)
+            TryShootIchorSpray(supportGroundY);
+
+        _bossScriptSprayRemaining = Math.Max(0, _bossScriptSprayRemaining - shots);
         _bossScriptSprayCooldown = _bossScriptSprayIntervalTicks;
     }
 
@@ -469,6 +492,61 @@ public partial class FleshSacrificedFang
         }
 
         _bossScriptSprayIntervalTicks = Math.Max(1, def!.SprayDefaultIntervalTicks);
+    }
+
+    private void UpdateScriptAttackRangeState(Player target)
+    {
+        if (target == null || !target.active || target.dead)
+        {
+            _scriptInAttackRange = true;
+            _scriptCanHitStreak = 0;
+            _scriptCantHitStreak = 0;
+            _scriptOutOfAttackRangeTicks = 0;
+            return;
+        }
+
+        if (_hopTimer > 0)
+            return;
+
+        bool canHitEither =
+            CanHitTargetTheoretically(target, 0) ||
+            CanHitTargetTheoretically(target, 1);
+
+        if (_scriptInAttackRange)
+        {
+            if (canHitEither)
+            {
+                _scriptCanHitStreak = Math.Min(600, _scriptCanHitStreak + 1);
+                _scriptCantHitStreak = 0;
+                _scriptOutOfAttackRangeTicks = 0;
+                return;
+            }
+
+            _scriptCantHitStreak = Math.Min(600, _scriptCantHitStreak + 1);
+            _scriptCanHitStreak = 0;
+            if (_scriptCantHitStreak >= ScriptAttackRangeExitDebounceTicks)
+            {
+                _scriptInAttackRange = false;
+                _scriptOutOfAttackRangeTicks = 0;
+            }
+            return;
+        }
+
+        if (!canHitEither)
+        {
+            _scriptCanHitStreak = 0;
+            _scriptCantHitStreak = Math.Min(600, _scriptCantHitStreak + 1);
+            _scriptOutOfAttackRangeTicks = Math.Min(60 * 60, _scriptOutOfAttackRangeTicks + 1);
+            return;
+        }
+
+        _scriptCanHitStreak = Math.Min(600, _scriptCanHitStreak + 1);
+        _scriptCantHitStreak = 0;
+        if (_scriptCanHitStreak >= ScriptAttackRangeEnterDebounceTicks)
+        {
+            _scriptInAttackRange = true;
+            _scriptOutOfAttackRangeTicks = 0;
+        }
     }
 
     private void ForceDespawnDueToBossScriptError(string? error)

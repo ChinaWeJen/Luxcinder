@@ -143,6 +143,18 @@ public sealed class BossLuxScriptConditionEvaluator : ILuxScriptConditionEvaluat
             return Value.FromNumber(dist);
         }
 
+        if (k.Equals("boss.inAttackRange", StringComparison.OrdinalIgnoreCase) ||
+            k.Equals("boss.inRange", StringComparison.OrdinalIgnoreCase))
+            return Value.FromBool(_host.IsPlayerInAttackRange);
+
+        if (k.Equals("boss.outOfAttackRange", StringComparison.OrdinalIgnoreCase) ||
+            k.Equals("boss.outOfRange", StringComparison.OrdinalIgnoreCase))
+            return Value.FromBool(_host.IsPlayerOutOfAttackRange);
+
+        if (k.Equals("boss.outOfAttackRangeTicks", StringComparison.OrdinalIgnoreCase) ||
+            k.Equals("boss.outOfRangeTicks", StringComparison.OrdinalIgnoreCase))
+            return Value.FromNumber(_host.OutOfAttackRangeTicks);
+
         if (k.Equals("boss.phase", StringComparison.OrdinalIgnoreCase))
             return Value.FromString(_host.PhaseId ?? string.Empty);
 
@@ -237,6 +249,25 @@ public sealed class BossLuxScriptConditionEvaluator : ILuxScriptConditionEvaluat
                 continue;
             }
 
+            static int SkipWs(string s, int idx)
+            {
+                while (idx < s.Length && char.IsWhiteSpace(s[idx]))
+                    idx++;
+                return idx;
+            }
+
+            bool TryMatchOp2(char second, TokenKind kind)
+            {
+                int j = SkipWs(expr, i + 1);
+                if (j < expr.Length && expr[j] == second)
+                {
+                    tokens.Add(new Token(kind, $"{c}{second}"));
+                    i = j + 1;
+                    return true;
+                }
+                return false;
+            }
+
             if (c == '"')
             {
                 i++;
@@ -272,46 +303,20 @@ public sealed class BossLuxScriptConditionEvaluator : ILuxScriptConditionEvaluat
                 continue;
             }
 
-            if (i + 1 < expr.Length)
-            {
-                char n = expr[i + 1];
-                if (c == '&' && n == '&')
-                {
-                    tokens.Add(new Token(TokenKind.And, "&&"));
-                    i += 2;
-                    continue;
-                }
-                if (c == '|' && n == '|')
-                {
-                    tokens.Add(new Token(TokenKind.Or, "||"));
-                    i += 2;
-                    continue;
-                }
-                if (c == '=' && n == '=')
-                {
-                    tokens.Add(new Token(TokenKind.Eq, "=="));
-                    i += 2;
-                    continue;
-                }
-                if (c == '!' && n == '=')
-                {
-                    tokens.Add(new Token(TokenKind.Ne, "!="));
-                    i += 2;
-                    continue;
-                }
-                if (c == '<' && n == '=')
-                {
-                    tokens.Add(new Token(TokenKind.Le, "<="));
-                    i += 2;
-                    continue;
-                }
-                if (c == '>' && n == '=')
-                {
-                    tokens.Add(new Token(TokenKind.Ge, ">="));
-                    i += 2;
-                    continue;
-                }
-            }
+            // LuxScriptParser 的 ReadRawUntilBlockStart / ReadRawUntilSemicolon 会把符号 token 用空格连接：
+            // 例如 >= 会变成 "> ="，&& 会变成 "& &"。这里需要允许中间有空白。
+            if (c == '&' && TryMatchOp2('&', TokenKind.And))
+                continue;
+            if (c == '|' && TryMatchOp2('|', TokenKind.Or))
+                continue;
+            if (c == '=' && TryMatchOp2('=', TokenKind.Eq))
+                continue;
+            if (c == '!' && TryMatchOp2('=', TokenKind.Ne))
+                continue;
+            if (c == '<' && TryMatchOp2('=', TokenKind.Le))
+                continue;
+            if (c == '>' && TryMatchOp2('=', TokenKind.Ge))
+                continue;
 
             switch (c)
             {

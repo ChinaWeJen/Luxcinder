@@ -9,6 +9,12 @@ public interface IBossScriptHost
 
     Player TargetPlayer { get; }
 
+    bool IsPlayerInAttackRange { get; }
+
+    bool IsPlayerOutOfAttackRange { get; }
+
+    int OutOfAttackRangeTicks { get; }
+
     string PhaseId { get; }
 
     bool IsBusy { get; }
@@ -25,7 +31,7 @@ public interface IBossScriptHost
 
     void StartHop();
 
-    void StartSpray(int shotCount, int intervalTicks);
+    void StartSpray(int shotCount, int intervalTicks, int shotsPerBurst);
 
     bool TryCastSkill(string skillId, out string? error);
 }

@@ -88,7 +88,16 @@ public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
                             return false;
                         }
                     }
-                    _host.StartSpray(count, interval);
+                    int shotsPerBurst = 1;
+                    if (args.Count >= 3 && !string.IsNullOrWhiteSpace(args[2].Text))
+                    {
+                        if (!int.TryParse(args[2].Text, out shotsPerBurst) || shotsPerBurst < 1)
+                        {
+                            error = $"shoot.spray shotsPerBurst must be >=1 int, got: {args[2].Text}";
+                            return false;
+                        }
+                    }
+                    _host.StartSpray(count, interval, shotsPerBurst);
                     return true;
             }
         }
