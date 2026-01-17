@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.IO;
 using System.Text.Json;
@@ -8,6 +9,7 @@ using Luxcinder.Functions.Defs;
 using Luxcinder.Functions.Flow.Boss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
@@ -17,8 +19,11 @@ using Terraria.ModLoader;
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 {
     [AutoloadBossHead]
-    public class FleshSacrificedFang : ModNPC, IBossScriptHost
+    public partial class FleshSacrificedFang : ModNPC, IBossScriptHost
     {
+        private static bool DebugShieldSweepEnabled;
+        private static ulong _debugHotkeyProcessedUpdate;
+
         #region 常量
 
         // 只放大“身体贴图/碰撞”（等价于外部把身体素材放大后替换进来）。
@@ -39,7 +44,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         // 速度单位：px/tick。用户口径用 mph，这里按“1 tile≈1 英尺（16px）”换算：
         // 1 mph = 1.4666667 ft/s = 16px*1.4666667/60 px/tick ≈ 0.3911 px/tick
         private const float MphToPxPerTick = (16f * 1.4666667f) / 60f;
-        private const float MoveMaxSpeed = 22f * MphToPxPerTick;
+        private const float MoveMaxSpeed = 20f * MphToPxPerTick;
         private const float MoveAcceleration = 0.10f;
         private const float MoveDeceleration = 1.0f;
         private const float MoveMaxSpeedFar = 50f * MphToPxPerTick;
@@ -73,9 +78,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private const float StepPredictFrames = 14f;
 
         // 战斗
-        private const float HandRadiusTiles = 25f;
-        private const float HandRadiusPx = HandRadiusTiles * 16f;
-        private const float SlashAngleDegrees = 210f;
+        // 普攻命中/进入攻击判定基于“手臂两段 + 骨盾”总伸展长度（世界尺寸，不随 BodyScale 缩放）。
+        private float ArmReachPx => ArmUpperLengthPx + ArmLowerLengthPx + GetShieldHitReachPx();
         private const int ChaseJumpTicks = 60 * 3; // 追击满 3 秒触发跳跃       
         private const int SlashWindupTicks = 90;
         private const int SlashActiveTicks = 26;
@@ -100,8 +104,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         // 追击喷射（去心邻域，以 Boss 为中心）
         private const float ShootFanDegrees = 90f;
         private const float ShootNotchDegrees = 30f;
-        private const float ShootMinRadiusPx = 144f;
-        private const float ShootMaxRadiusPx = 960f;
+        private const float ShootMinRadiusPx = 256f;
+        private const float ShootMaxRadiusPx = 1920f;
 
         // 喷射弹道解算模式：
         // - true：只约束“落点区间”（去心邻域），用飞行时间反推初速度（更稳定，避免无解兜底导致落点漂移）
@@ -125,13 +129,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private const int SprayDamageDivisor = 3;
         private const float SprayKnockback = 2f;
 
-        // 普通攻击表现（体态/绘制）
+        // 普通攻击表现（体态）
         private const float SlashWindupSwayRadians = 0.22f;
         private const float SlashBodyRotationApproach = 0.18f;
-        private const float HandRestOutwardRadians = 0.30f;
-        private const float HandWindupLenScaleStart = 0.20f;
-        private const float HandWindupThicknessScaleStart = 0.40f;
-        private const float HandSlashFadeStartT01 = 0.75f;
 
         // 腿部连接点/景深（仅影响髋点位置与绘制）
         private const float HipXBodyFactor = 0.48f; // 往里收一点（原先 0.52）
@@ -177,32 +177,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         }
 
         #endregion
-
-        private const string BossScriptId = "FleshSacrificedFang";
-
-        private bool _bossScriptInitialized;
-        private BossScriptDriver? _bossScript;
-        private bool _bossScriptNetDriven;
-        private string _bossScriptPhaseId = "p1";
-        private float _bossScriptChaseSpeedFactor = 1f;
-        private bool _bossScriptStopMoving;
-        private int _bossScriptSprayRemaining;
-        private int _bossScriptSprayCooldown;
-        private int _bossScriptSprayIntervalTicks = 4;
-
-        private enum BossScriptSkillKind
-        {
-            None = 0,
-            Slash = 1,
-            Spray = 2,
-            Hop = 3,
-        }
-
-        private BossScriptSkillKind _bossScriptBusySkillKind;
-        private string? _bossScriptBusySkillId;
-
-        private int _bossDefRefreshCooldown;
-        private FleshSacrificedFangBossDefFile? _bossDef;
 
         private bool _legsInitialized;
         private float _legTime;
@@ -275,8 +249,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             NPC.width = (int)MathF.Round(BodyWidthPx * BodyScale);
             NPC.height = (int)MathF.Round(BodyHeightPx * BodyScale);
             NPC.damage = 24;
-            NPC.defense = 10;
-            NPC.lifeMax = 3000;
+            NPC.defense = Main.masterMode ? 30 : Main.expertMode ? 25 : 20;
+            NPC.lifeMax = Main.masterMode ? 20000 : Main.expertMode ? 17500 : 15000;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath14;
             NPC.value = Item.buyPrice(gold: 1);
@@ -309,10 +283,63 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             _bossScriptSprayRemaining = 0;
             _bossScriptSprayCooldown = 0;
             _bossScriptSprayIntervalTicks = 4;
-            _bossScriptBusySkillKind = BossScriptSkillKind.None;
-            _bossScriptBusySkillId = null;
+            _bossScriptBusySkill = null;
+            _bossScriptSprayShotsPerBurst = 1;
+            _scriptInAttackRange = true;
+            _scriptCanHitStreak = 0;
+            _scriptCantHitStreak = 0;
+            _scriptOutOfAttackRangeTicks = 0;
             _bossDefRefreshCooldown = 0;
             _bossDef = null;
+
+            _vulnerableTicks = 0;
+            _vulnerableDamageMultiplier = 1f;
+            _hideHealthBar = false;
+            _contactDamageEnabled = true;
+
+            _isPhase2 = false;
+            _phase2TransitionActive = false;
+            _phase2TransitionTimer = 0;
+            _phase2TransitionDuration = 0;
+            _phase2TransitionInvulnTicks = 0;
+
+            _ambushActive = false;
+            _ambushState = AmbushState.None;
+            _ambushTimer = 0;
+            _ambushChargesRemaining = 0;
+
+            _tetherCooldownTicks = 0;
+            _tetherBusyTicks = 0;
+
+            _shatterCooldownTicks = 0;
+            _shatterActive = false;
+            _shatterState = ShatterState.None;
+            _shatterTimer = 0;
+
+            _shipCooldownTicks = 0;
+            _shipActive = false;
+            _shipTimer = 0;
+            _shipSwingsDone = 0;
+            _shipBusyTicks = 0;
+
+            _feastCooldownTicks = 0;
+            _feastBusyTicks = 0;
+            _feastActive = false;
+            _feastState = FeastState.None;
+            _feastTimer = 0;
+
+            _heavySlashCooldownTicks = 0;
+            _heavySlashBusyTicks = 0;
+            _heavySlashActive = false;
+            _heavySlashState = HeavySlashState.None;
+            _heavySlashTimer = 0;
+            _slashOverridesArmed = false;
+            _slashWindupTicksCurrent = SlashWindupTicks;
+            _slashDamageMultiplierCurrent = 1f;
+
+            _bubblesCooldownTicks = 0;
+            _bubblesAliveLastTick = 0;
+            ClearBubbleCache();
 
             _gaitSpeed01 = 0f;
             _gaitPhaseSpeed = 1f;
@@ -329,347 +356,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             StateTimer = 0;
             AttackHand = 1;
             ChaseTimer = 0;
-        }
-
-        public override void SendExtraAI(BinaryWriter writer)
-        {
-            writer.Write(IsBossScriptDriven);
-            writer.Write(_bossScriptChaseSpeedFactor);
-            writer.Write(_bossScriptStopMoving);
-        }
-
-        public override void ReceiveExtraAI(BinaryReader reader)
-        {
-            _bossScriptNetDriven = reader.ReadBoolean();
-            _bossScriptChaseSpeedFactor = reader.ReadSingle();
-            _bossScriptStopMoving = reader.ReadBoolean();
-        }
-
-        private bool IsBossScriptDriven => _bossScript?.IsActive == true;
-
-        NPC IBossScriptHost.Npc => NPC;
-
-        Player IBossScriptHost.TargetPlayer => Main.player[NPC.target];  
-
-        string IBossScriptHost.PhaseId => _bossScriptPhaseId;
-
-        bool IBossScriptHost.IsBusy => _bossScriptBusySkillKind != BossScriptSkillKind.None;
-
-        string? IBossScriptHost.BusySkillId => _bossScriptBusySkillId;
-
-        void IBossScriptHost.SetPhase(string phaseId)
-        {
-            _bossScriptPhaseId = (phaseId ?? string.Empty).Trim();
-            if (_bossScriptPhaseId.Length == 0)
-                _bossScriptPhaseId = "p1";
-        }
-
-        void IBossScriptHost.SetChaseSpeed(string speedId)
-        {
-            _bossScriptStopMoving = false;
-            string s = (speedId ?? string.Empty).Trim();
-
-            float factor = 1f;
-            if (_bossDef != null &&
-                _bossDef.ChaseSpeedFactors != null &&
-                _bossDef.ChaseSpeedFactors.TryGetValue(string.IsNullOrWhiteSpace(s) ? "normal" : s, out float defFactor))
-            {
-                factor = defFactor;
-            }
-            else
-            {
-                factor =
-                    s.Equals("fast", StringComparison.OrdinalIgnoreCase) ? 1.45f :
-                    s.Equals("slow", StringComparison.OrdinalIgnoreCase) ? 0.75f :
-                    1f;
-            }
-            _bossScriptChaseSpeedFactor = factor;
-            NPC.netUpdate = true;
-
-            if (_hopTimer <= 0 &&
-                CurrentState != AIState.SlashWindup &&
-                CurrentState != AIState.Slashing &&
-                CurrentState != AIState.SlashRecover)
-            {
-                CurrentState = AIState.Chasing;
-                StateTimer = 0;
-                NPC.netUpdate = true;
-            }
-        }
-
-        void IBossScriptHost.StopMoving()
-        {
-            _bossScriptStopMoving = true;
-            NPC.netUpdate = true;
-        }
-
-        void IBossScriptHost.StartSlash(string handId)
-        {
-            if (_hopTimer > 0)
-                return;
-
-            if (CurrentState != AIState.Chasing)
-                return;
-
-            Player target = Main.player[NPC.target];
-            int hand = ResolveScriptHand(handId, target);
-
-            AttackHand = hand;
-            CurrentState = AIState.SlashWindup;
-            StateTimer = 0;
-            _hitThisSwing = false;
-            _pendingChase = false;
-            NPC.netUpdate = true;
-        }
-
-        void IBossScriptHost.StartHop()
-        {
-            if (_hopTimer > 0)
-                return;
-            StartHop(Main.player[NPC.target]);
-            NPC.netUpdate = true;
-        }
-
-        void IBossScriptHost.StartSpray(int shotCount, int intervalTicks)       
-        {
-            _bossScriptSprayRemaining = Math.Max(0, shotCount);
-            int configured = _bossDef?.SprayDefaultIntervalTicks ?? 4;
-            int resolvedInterval = intervalTicks > 0 ? intervalTicks : configured;
-            _bossScriptSprayIntervalTicks = Math.Max(1, resolvedInterval);      
-            _bossScriptSprayCooldown = 0;
-        }
-
-        bool IBossScriptHost.TryCastSkill(string skillId, out string? error)
-        {
-            error = null;
-
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                error = "skill.cast 只能由服务器权威执行。";
-                return false;
-            }
-
-            string id = (skillId ?? string.Empty).Trim();
-            if (id.Length == 0)
-            {
-                error = "skill.cast skillId is empty.";
-                return false;
-            }
-
-            if (_bossScriptBusySkillKind != BossScriptSkillKind.None)
-            {
-                error = $"skill.cast rejected: boss is busy ({_bossScriptBusySkillId ?? _bossScriptBusySkillKind.ToString()}).";
-                return false;
-            }
-
-            if (_bossDef?.Skills == null || _bossDef.Skills.Count == 0)
-            {
-                error = "BossDef missing 'skills' table.";
-                return false;
-            }
-
-            if (!TryGetSkillDef(_bossDef, id, out FleshSacrificedFangSkillDef? def) || def == null)
-            {
-                error = $"Unknown skillId: {id}";
-                return false;
-            }
-
-            string type = (def.Type ?? string.Empty).Trim();
-            if (type.Length == 0)
-            {
-                error = $"Skill '{id}' missing type.";
-                return false;
-            }
-
-            switch (type.ToLowerInvariant())
-            {
-                case "slash":
-                {
-                    string hand = GetSkillString(def, "hand", fallback: "auto");
-                    var before = CurrentState;
-                    ((IBossScriptHost)this).StartSlash(hand);
-                    bool started = CurrentState != before && CurrentState == AIState.SlashWindup;
-                    if (!started)
-                    {
-                        error = $"Skill '{id}' cannot start now (state:{CurrentState}).";
-                        return false;
-                    }
-
-                    _bossScriptBusySkillKind = BossScriptSkillKind.Slash;
-                    _bossScriptBusySkillId = id;
-                    return true;
-                }
-
-                case "spray":
-                {
-                    int shotCount = GetSkillInt(def, "shotCount", fallback: 0);
-                    int interval = GetSkillInt(def, "intervalTicks", fallback: 0);
-                    ((IBossScriptHost)this).StartSpray(shotCount, interval);
-
-                    if (_bossScriptSprayRemaining <= 0)
-                        return true;
-
-                    _bossScriptBusySkillKind = BossScriptSkillKind.Spray;
-                    _bossScriptBusySkillId = id;
-                    return true;
-                }
-
-                case "hop":
-                {
-                    int before = _hopTimer;
-                    ((IBossScriptHost)this).StartHop();
-                    bool started = _hopTimer > before;
-                    if (!started)
-                    {
-                        error = $"Skill '{id}' cannot start now (hopTimer:{_hopTimer}).";
-                        return false;
-                    }
-
-                    _bossScriptBusySkillKind = BossScriptSkillKind.Hop;
-                    _bossScriptBusySkillId = id;
-                    return true;
-                }
-            }
-
-            error = $"Unsupported skill type: {type} (skill:{id})";
-            return false;
-        }
-
-        private int ResolveScriptHand(string handId, Player target)
-        {
-            string s = (handId ?? string.Empty).Trim();
-            if (s.Length == 0 || s.Equals("auto", StringComparison.OrdinalIgnoreCase))
-                return SelectAttackHand(target);
-            if (s.Equals("left", StringComparison.OrdinalIgnoreCase) || s.Equals("l", StringComparison.OrdinalIgnoreCase) || s == "0")
-                return 0;
-            if (s.Equals("right", StringComparison.OrdinalIgnoreCase) || s.Equals("r", StringComparison.OrdinalIgnoreCase) || s == "1")
-                return 1;
-            return SelectAttackHand(target);
-        }
-
-        private void UpdateBossScriptBusySkill(bool scriptDriven)
-        {
-            if (!scriptDriven || !IsBossScriptDriven)
-            {
-                _bossScriptBusySkillKind = BossScriptSkillKind.None;
-                _bossScriptBusySkillId = null;
-                return;
-            }
-
-            if (_bossScriptBusySkillKind == BossScriptSkillKind.None)
-                return;
-
-            bool done = _bossScriptBusySkillKind switch
-            {
-                BossScriptSkillKind.Slash => CurrentState == AIState.Chasing,
-                BossScriptSkillKind.Spray => _bossScriptSprayRemaining <= 0,
-                BossScriptSkillKind.Hop => _hopTimer <= 0,
-                _ => true,
-            };
-
-            if (done)
-            {
-                _bossScriptBusySkillKind = BossScriptSkillKind.None;
-                _bossScriptBusySkillId = null;
-            }
-        }
-
-        private static bool TryGetSkillDef(FleshSacrificedFangBossDefFile bossDef, string skillId, out FleshSacrificedFangSkillDef? def)
-        {
-            def = null;
-            if (bossDef.Skills == null)
-                return false;
-
-            if (bossDef.Skills.TryGetValue(skillId, out def) && def != null)
-                return true;
-
-            foreach ((string k, FleshSacrificedFangSkillDef v) in bossDef.Skills)
-            {
-                if (string.Equals(k, skillId, StringComparison.OrdinalIgnoreCase))
-                {
-                    def = v;
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private static string GetSkillString(FleshSacrificedFangSkillDef def, string key, string fallback)
-        {
-            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
-                return fallback;
-
-            if (e.ValueKind == JsonValueKind.String)
-                return (e.GetString() ?? fallback).Trim();
-
-            if (e.ValueKind is JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False)
-                return e.ToString() ?? fallback;
-
-            return fallback;
-        }
-
-        private static int GetSkillInt(FleshSacrificedFangSkillDef def, string key, int fallback)
-        {
-            if (def.Extra == null || !def.Extra.TryGetValue(key, out JsonElement e))
-                return fallback;
-
-            if (e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out int n))
-                return n;
-
-            if (e.ValueKind == JsonValueKind.String && int.TryParse(e.GetString(), out int s))
-                return s;
-
-            return fallback;
-        }
-
-        private void UpdateBossScriptSpray(float supportGroundY)
-        {
-            if (_bossScriptSprayRemaining <= 0)
-                return;
-
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            if (float.IsNaN(supportGroundY))
-                return;
-
-            if (_bossScriptSprayCooldown > 0)
-            {
-                _bossScriptSprayCooldown--;
-                return;
-            }
-
-            TryShootIchorSpray(supportGroundY);
-            _bossScriptSprayRemaining--;
-            _bossScriptSprayCooldown = _bossScriptSprayIntervalTicks;
-        }
-
-        private void RefreshBossDefIfNeeded()
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            if (_bossDefRefreshCooldown > 0)
-            {
-                _bossDefRefreshCooldown--;
-                return;
-            }
-
-            _bossDefRefreshCooldown = 60;
-
-            if (!FleshSacrificedFangBossDefStore.TryGet(Mod, out FleshSacrificedFangBossDefFile? def, out _))
-                return;
-
-            _bossDef = def;
-
-            if (_bossScript != null)
-            {
-                _bossScript.RuntimeContext.Context.Vars["phase2HpPct"] = def!.Phase2HpPct;
-                _bossScript.RuntimeContext.Context.Vars["enragedHpPct"] = def!.EnragedHpPct;
-            }
-
-            _bossScriptSprayIntervalTicks = Math.Max(1, def!.SprayDefaultIntervalTicks);
         }
 
         // 站立轮廓宽高比（包含腿）：3:4（用于落脚外张模板）
@@ -776,27 +462,61 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                 return;
             }
 
+            UpdateVulnerability();
+
             if (!_bossScriptInitialized && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 _bossScriptInitialized = true;
                 if (!BossScriptService.TryCreate(Mod, BossScriptId, this, out _bossScript, out string? scriptError) &&
                     !string.IsNullOrWhiteSpace(scriptError))
                 {
-                    Mod.Logger.Warn($"[BossScript] {BossScriptId} 加载失败：{scriptError}");
+                    Mod.Logger.Error($"[BossScript] {BossScriptId} 加载失败（将强制撤退Boss，避免fallback隐瞒问题）：{scriptError}");
+                    ForceDespawnDueToBossScriptError(scriptError);
+                    return;
                 }
             }
 
             RefreshBossDefIfNeeded();
+            UpdatePassiveBubbles();
+
+            UpdateScriptAttackRangeState(target);
 
             _bossScript?.Tick();
+            if (Main.netMode != NetmodeID.MultiplayerClient &&
+                _bossScript != null &&
+                !_bossScript.IsActive)
+            {
+                string reason = _bossScript.LastError ?? "Script ended unexpectedly.";
+                Mod.Logger.Error($"[BossScript] {BossScriptId} 脚本已结束（将强制撤退Boss，避免fallback隐瞒问题）：{reason}");
+                ForceDespawnDueToBossScriptError(reason);
+                return;
+            }
             bool scriptDriven =
                 Main.netMode == NetmodeID.MultiplayerClient ? _bossScriptNetDriven : IsBossScriptDriven;
+
+            ResetSkillPerTickOverrides();
+            UpdatePhase2TransitionSkill();
+            UpdateAmbushSkill(target);
+            UpdateTetherShotSkill();
+            UpdateShatterSkill(target);
+            UpdateShipSkill(target);
+            UpdateFeastSkill();
+            UpdateHeavyDualSlashSkill();
 
             bool isHopping = _hopTimer > 0;
             int desiredHand = scriptDriven ? AttackHand : SelectAttackHand(target);
             int reachHand = CurrentState == AIState.Chasing ? desiredHand : AttackHand;
             bool canHitTheoretically = !isHopping && CanHitTargetTheoretically(target, reachHand);
             float support01 = ComputeSupport01FromFeet();
+
+            // 近战挥砍期关闭接触伤害：避免“贴身碰撞先触发免疫帧”导致盾击看似命中却不掉血。
+            if (!_phase2TransitionActive && !_isPhase2)
+            {
+                _contactDamageEnabled =
+                    CurrentState != AIState.SlashWindup &&
+                    CurrentState != AIState.Slashing &&
+                    CurrentState != AIState.SlashRecover;
+            }
 
             if (canHitTheoretically)
             {
@@ -817,6 +537,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                     _pendingChase = false;
                     if (canHitTheoretically && _canHitStreak >= AttackEnterDelayTicks)
                     {
+                        ConsumeSlashOverridesOrDefaults();
                         AttackHand = desiredHand;
                         CurrentState = AIState.SlashWindup;
                         StateTimer = 0;
@@ -874,7 +595,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (!isHopping)
                 desiredX = ApplyDesiredVxDynamics(desiredX);
 
-            NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);  
+            if (!isHopping && _skillImmediateVelocityXActive)
+            {
+                desiredX = _skillImmediateVelocityX;
+                NPC.velocity.X = desiredX;
+            }
+            else
+            {
+                NPC.velocity.X = Approach(NPC.velocity.X, desiredX, accel, decel);
+            }
 
             float moveDir = MathF.Sign(desiredX);
             if (moveDir == 0f)
@@ -1035,11 +764,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private void AI_SlashWindup()
         {
-            float t = MathHelper.Clamp(StateTimer / (float)SlashWindupTicks, 0f, 1f);
+            int windup = Math.Max(1, _slashWindupTicksCurrent > 0 ? _slashWindupTicksCurrent : SlashWindupTicks);
+            float t = MathHelper.Clamp(StateTimer / (float)windup, 0f, 1f);
             float sway = MathF.Sin(t * MathHelper.TwoPi) * SlashWindupSwayRadians;
             NPC.rotation = NPC.rotation.AngleTowards(sway, SlashBodyRotationApproach);
 
-            if (StateTimer >= SlashWindupTicks)
+            if (StateTimer >= windup)
             {
                 CurrentState = AIState.Slashing;
                 StateTimer = 0;
@@ -1053,16 +783,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (Main.netMode != NetmodeID.MultiplayerClient && !_hitThisSwing)
             {
                 int prevTimer = Math.Max(0, StateTimer - 1);
-                float prevT = MathHelper.Clamp(prevTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-                float curT = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-
-                Vector2 origin = GetHandOriginWorld(AttackHand);
-                float prevAngle = GetHandSwingAngle(AttackHand, prevT);
-                float curAngle = GetHandSwingAngle(AttackHand, curT);
-                TryApplySwingDamage(target, AttackHand, origin, prevAngle, curAngle);
+                if (TryApplyDigShieldDamage(target, AttackHand, prevTimer, StateTimer))
+                    _hitThisSwing = true;
             }
 
-            if (StateTimer >= SlashActiveTicks)
+            // 让 Slashing 能走到“最后一帧”（t=1），避免到底瞬间切 Recover 导致观感像硬刹车。
+            if (StateTimer > SlashActiveTicks)
             {
                 CurrentState = AIState.SlashRecover;
                 StateTimer = 0;
@@ -1128,6 +854,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
             if (StateTimer >= SlashPauseTicks)
             {
+                ConsumeSlashOverridesOrDefaults();
                 AttackHand = SelectAttackHand(Main.player[NPC.target]);
                 CurrentState = AIState.SlashWindup;
                 StateTimer = 0;
@@ -1209,40 +936,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             NPC.velocity.Y = MathHelper.Clamp(NPC.velocity.Y + 0.25f, -HeightMaxSpeed, HeightMaxSpeed);
         }
 
-        private void DoSectorSlashDamage(Player target, int hand)
-        {
-            Vector2 to = target.Center - NPC.Center;
-            float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return;
-            if (dist < 0.001f)
-                return;
-
-            // 扇形起始边与铅垂线平行：以“正上方”为起始边，左右手决定展开方向
-            // - 右手：从上方起始边逆时针展开 210°
-            // - 左手：从上方起始边顺时针展开 210°
-            float startEdge = -MathHelper.PiOver2;
-            float sweep = MathHelper.ToRadians(SlashAngleDegrees);
-            float ang = to.ToRotation();
-            float diff = hand == 1 ? WrapAnglePositive(ang - startEdge) : WrapAnglePositive(startEdge - ang);
-            if (diff > sweep)
-                return;
-
-            if (target.immune)
-                return;
-
-            int dir = target.Center.X < NPC.Center.X ? -1 : 1;
-            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, dir);
-        }
-
-        private static float WrapAnglePositive(float angle)
-        {
-            angle %= MathHelper.TwoPi;
-            if (angle < 0f)
-                angle += MathHelper.TwoPi;
-            return angle;
-        }
-
         private float ComputeAttackFollowDesiredVx(Player target, int hand, float chaseSpeed)
         {
             // 攻击态持续逼近（方案 A）：离得越远越主动贴脸；接近到舒适距离后进入小死区，避免左右抖动。
@@ -1250,7 +943,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float absToPlayerX = MathF.Abs(toPlayerX);
             float dirToPlayer = absToPlayerX < 0.001f ? 0f : MathF.Sign(toPlayerX);
 
-            float desiredAbs = MathHelper.Clamp(HandRadiusPx * 0.42f, 180f, 320f);
+            float desiredAbs = MathHelper.Clamp(ArmReachPx * 0.48f, 180f, 360f);
             float error = absToPlayerX - desiredAbs;
             if (MathF.Abs(error) < 14f)
                 return 0f;
@@ -1273,9 +966,16 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private int SelectAttackHand(Player target)
         {
+            bool can0 = CanHitTargetTheoretically(target, 0);
+            bool can1 = CanHitTargetTheoretically(target, 1);
+            if (can0 && !can1)
+                return 0;
+            if (can1 && !can0)
+                return 1;
+
             // 0=左手，1=右手：优先按“离玩家更近的手臂连接点”选手，避免在身体加宽/位移抖动时选反
-            float dx0 = MathF.Abs(target.Center.X - GetHandOriginWorld(0).X);
-            float dx1 = MathF.Abs(target.Center.X - GetHandOriginWorld(1).X);
+            float dx0 = MathF.Abs(target.Center.X - GetArmShoulderWorld(0).X);
+            float dx1 = MathF.Abs(target.Center.X - GetArmShoulderWorld(1).X);
             if (dx0 < dx1 - 6f)
                 return 0;
             if (dx1 < dx0 - 6f)
@@ -1286,141 +986,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private bool CanHitTargetTheoretically(Player target, int hand)
         {
-            Vector2 origin = GetHandOriginWorld(hand);
-            Vector2 to = target.Center - origin;
+            Vector2 shoulder = GetArmShoulderWorld(hand);
+            Vector2 to = target.Center - shoulder;
             float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return false;
-            if (dist < 0.001f)
-                return true;
-
-            float angle = to.ToRotation();
-            float start = -MathHelper.PiOver2;
-            float end = start + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-            return IsAngleWithinSweep(angle, start, end, GetHandSweepDirSign(hand));
-        }
-
-        private Vector2 GetHandOriginWorld(int hand)
-        {
-            float sideSign = GetHandSideSign(hand);
-            Vector2 basePos = NPC.Center + new Vector2(0f, -BodyHeightPxScaled * 0.12f);
-            return basePos + new Vector2(sideSign * (BodyWidthPxScaled * 0.22f), 0f);
-        }
-
-        private static float GetHandSideSign(int hand) => hand == 0 ? -1f : 1f;
-
-        // 角度系统是“Y 向下”：角度增大为顺时针。
-        // 需求：右手顺时针挥砍 210°（从 -90° 开始往 + 方向扫）；左手相反。
-        private static float GetHandSweepDirSign(int hand) => hand == 0 ? -1f : 1f;
-
-        private static float GetHandRestAngle(int hand)
-        {
-            float sideSign = GetHandSideSign(hand);
-            // 两手待机都应自然“向下且朝各自外侧”，这里要做左右镜像
-            return MathHelper.PiOver2 - sideSign * HandRestOutwardRadians;
-        }
-
-        private static float GetHandRaisedAngle() => -MathHelper.PiOver2;
-
-        private static float GetHandHorizontalAngle(int hand)
-        {
-            // 平时不显示手；出现时先从“水平外摆”开始再抬到垂直
-            // 右手(1)：向右(0°)；左手(0)：向左(180°)
-            return hand == 0 ? MathHelper.Pi : 0f;
-        }
-
-        private static float GetHandSwingAngle(int hand, float t01)
-        {
-            float t = EaseInOutCubic(MathHelper.Clamp(t01, 0f, 1f));
-            float start = GetHandRaisedAngle();
-            float end = start + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-            return start + (end - start) * t;
-        }
-
-        private static float LerpAngleShortest(float from, float to, float t)
-        {
-            float diff = MathHelper.WrapAngle(to - from);
-            return from + diff * MathHelper.Clamp(t, 0f, 1f);
-        }
-
-        private static float LerpAngleDirected(float from, float to, float t, int dirSign)
-        {
-            t = MathHelper.Clamp(t, 0f, 1f);
-            from = WrapAnglePositive(from);
-            to = WrapAnglePositive(to);
-
-            if (dirSign >= 0)
-            {
-                float delta = WrapAnglePositive(to - from);
-                return from + delta * t;
-            }
-            else
-            {
-                float delta = WrapAnglePositive(from - to);
-                return from - delta * t;
-            }
-        }
-
-        private void TryApplySwingDamage(Player target, int hand, Vector2 origin, float prevAngle, float curAngle)
-        {
-            Vector2 to = target.Center - origin;
-            float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return;
-            if (dist < 0.001f)
-                return;
-
-            float angle = to.ToRotation();
-            int dirSign = GetHandSweepDirSign(hand) > 0f ? 1 : -1;
-            if (!IsAngleWithinSweepDelta(angle, prevAngle, curAngle, dirSign))
-                return;
-
-            if (target.immune)
-                return;
-
-            int dir = target.Center.X < NPC.Center.X ? -1 : 1;
-            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, dir);
-            _hitThisSwing = true;
-        }
-
-        private static bool IsAngleWithinSweep(float angle, float startAngle, float endAngle, float dirSign)
-        {
-            if (dirSign >= 0f)
-            {
-                float total = WrapAnglePositive(endAngle - startAngle);
-                float delta = WrapAnglePositive(angle - startAngle);
-                return delta <= total;
-            }
-            else
-            {
-                float total = WrapAnglePositive(startAngle - endAngle);
-                float delta = WrapAnglePositive(startAngle - angle);
-                return delta <= total;
-            }
-        }
-
-        private static bool IsAngleWithinSweepDelta(float angle, float fromAngle, float toAngle, int dirSign)
-        {
-            if (dirSign >= 0)
-            {
-                float total = WrapAnglePositive(toAngle - fromAngle);
-                float delta = WrapAnglePositive(angle - fromAngle);
-                return delta <= total;
-            }
-            else
-            {
-                float total = WrapAnglePositive(fromAngle - toAngle);
-                float delta = WrapAnglePositive(fromAngle - angle);
-                return delta <= total;
-            }
-        }
-
-        private static float EaseInOutCubic(float t)
-        {
-            if (t < 0.5f)
-                return 4f * t * t * t;
-            float u = -2f * t + 2f;
-            return 1f - (u * u * u) / 2f;
+            return dist <= ArmReachPx * 0.92f;
         }
 
         private void TryShootIchorSpray(float supportGroundY)
@@ -2261,6 +1830,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private static float SmoothStep(float t) => t * t * (3f - 2f * t);
 
+        private static float EaseInCubic(float t)
+        {
+            t = MathHelper.Clamp(t, 0f, 1f);
+            return t * t * t;
+        }
+
         private static Vector2 FindFootPoint(Vector2 startWorld, Vector2 dir, float maxDist)
         {
             // 对齐原型：按 tile 扫描地表，并计算斜坡/半砖精确表面高度
@@ -2318,9 +1893,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            UpdateDebugHotkeys();
+
             Texture2D bodyTex = TextureAssets.Npc[Type].Value;
             Texture2D thighTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodthirstyBlade").Value;
             Texture2D shinTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodInvokingBoneStaff").Value;
+            Texture2D shieldTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodiedBoneBow").Value;
             Texture2D daggerTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/WickedBloodDagger").Value;
 
             float lift = GetStepLiftAmount();
@@ -2335,69 +1913,79 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Vector2 origin = new Vector2(frame.Width * 0.5f, frame.Height * 0.5f);
             Main.EntitySpriteDraw(bodyTex, drawCenterWorld - screenPos, frame, drawColor, NPC.rotation, origin, BodyScale, SpriteEffects.None, 0);
 
-            DrawHands(spriteBatch, daggerTex, screenPos, drawColor);
+            DrawArmsAndShields(spriteBatch, daggerTex, shieldTex, screenPos, drawColor);
+            DrawDebugShieldSweep(spriteBatch, screenPos);
 
             return false;
         }
 
-        private void DrawHands(SpriteBatch spriteBatch, Texture2D daggerTex, Vector2 screenPos, Color drawColor)
+        private static void UpdateDebugHotkeys()
         {
-            float visualLen = HandRadiusPx;
-
-            // WickedBloodDagger：斜向“左下 -> 右上”，按用户描述左下为末端（握柄端）
-            Vector2 handleTex = new Vector2(0f, daggerTex.Height);
-            Vector2 tipTex = new Vector2(daggerTex.Width, 0f);
-
-            // 手臂像泰拉近战武器：平时不存在，只在攻击动作中出现
-            if (CurrentState != AIState.SlashWindup && CurrentState != AIState.Slashing)
+            if (Main.dedServ || Main.gameMenu)
                 return;
 
-            for (int hand = 0; hand < 2; hand++)
+            // PreDraw 可能被多次调用；同 tick 内只处理一次按键边沿。
+            if (_debugHotkeyProcessedUpdate == Main.GameUpdateCount)
+                return;
+            _debugHotkeyProcessedUpdate = Main.GameUpdateCount;
+
+            if (Main.keyState.IsKeyDown(Keys.F9) && !Main.oldKeyState.IsKeyDown(Keys.F9))
             {
-                bool active = hand == AttackHand;
-                if (!active)
-                    continue;
-
-                float rest = GetHandRestAngle(hand);
-                float raised = GetHandRaisedAngle();
-                float end = raised + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-
-                float angle = rest;
-                float alpha = 1f;
-                float lenScale = 1f;
-                float thicknessScale = 1f;
-
-                if (CurrentState == AIState.SlashWindup)
-                {
-                    float t = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashWindupTicks), 0f, 1f);
-                    float e = EaseOutCubic(t);
-
-                    // 前摇：水平外摆 -> 垂直举起，同时淡入、由小到大
-                    float horizontal = GetHandHorizontalAngle(hand);
-                    angle = LerpAngleShortest(horizontal, raised, e);
-
-                    alpha = e;
-                    lenScale = MathHelper.Lerp(HandWindupLenScaleStart, 1.00f, e);
-                    thicknessScale = MathHelper.Lerp(HandWindupThicknessScaleStart, 1.00f, e);
-                }
-                else if (CurrentState == AIState.Slashing)
-                {
-                    float t = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-                    angle = GetHandSwingAngle(hand, t);
-
-                    // 快结束时淡出：在 210° 末端（t=1）完全消失
-                    float outT = MathHelper.Clamp((t - HandSlashFadeStartT01) / MathF.Max(0.001f, 1f - HandSlashFadeStartT01), 0f, 1f);
-                    alpha = 1f - SmoothStep(outT);
-                }
-
-                Vector2 originWorld = GetHandOriginWorld(hand);
-                float len = visualLen * lenScale;
-                if (len <= 0.001f || alpha <= 0.001f)
-                    continue;
-
-                Vector2 tipWorld = originWorld + RotVec(angle) * len;
-                DrawAnchoredSegment(spriteBatch, daggerTex, screenPos, originWorld, tipWorld, handleTex, tipTex, flipX: hand == 0, drawColor * alpha, thicknessScale);
+                DebugShieldSweepEnabled = !DebugShieldSweepEnabled;
+                Main.NewText($"[F9] Fang Shield Debug: {(DebugShieldSweepEnabled ? "ON" : "OFF")}", 220, 220, 80);
             }
+        }
+
+        private void DrawDebugShieldSweep(SpriteBatch spriteBatch, Vector2 screenPos)
+        {
+            if (Main.dedServ)
+                return;
+
+            if (!DebugShieldSweepEnabled)
+                return;
+
+            if (CurrentState != AIState.Slashing)
+                return;
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            int hand = AttackHand;
+
+            int current = Math.Clamp(StateTimer, 0, SlashActiveTicks);
+            const int samples = 18;
+
+            // B：黄色扫过留下红色痕迹（从 0 到当前计时逐步展开，而不是全包络静态）。
+            Color trail = new Color(255, 70, 70, 90);
+            for (int i = 0; i <= samples; i++)
+            {
+                int t = (int)MathF.Round((i / (float)samples) * current);
+                ShieldHitObb obb = EvaluateShieldHitObb(hand, AIState.Slashing, t);
+                GetShieldHitObbCorners(obb, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3);
+                DrawLine(spriteBatch, pixel, p0 - screenPos, p1 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p1 - screenPos, p2 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p2 - screenPos, p3 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p3 - screenPos, p0 - screenPos, 2f, trail);
+            }
+
+            // 当前命中盒（黄色）
+            Color curC = new Color(255, 235, 80, 220);
+            ShieldHitObb cur = EvaluateShieldHitObb(hand, AIState.Slashing, current);
+            GetShieldHitObbCorners(cur, out Vector2 c0, out Vector2 c1, out Vector2 c2, out Vector2 c3);
+            DrawLine(spriteBatch, pixel, c0 - screenPos, c1 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c1 - screenPos, c2 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c2 - screenPos, c3 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c3 - screenPos, c0 - screenPos, 3f, curC);
+        }
+
+        private static void DrawLine(SpriteBatch sb, Texture2D pixel, Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 delta = to - from;
+            float length = delta.Length();
+            if (length <= 0.001f)
+                return;
+
+            float rotation = delta.ToRotation();
+            Vector2 center = (from + to) * 0.5f;
+            sb.Draw(pixel, center, new Rectangle(0, 0, 1, 1), color, rotation, new Vector2(0.5f, 0.5f), new Vector2(length, thickness), SpriteEffects.None, 0f);
         }
 
         private void DrawLegSide(SpriteBatch spriteBatch, Texture2D thighTex, Texture2D shinTex, Vector2 screenPos, int side, Color drawColor)
@@ -2565,11 +2153,27 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private static float Approach(float current, float target, float accel, float decel)
         {
-            if (current < target)
-                return MathF.Min(target, current + accel);
-            if (current > target)
-                return MathF.Max(target, current - decel);
-            return current;
+            if (current == target)
+                return target;
+
+            accel = MathF.Max(0f, accel);
+            decel = MathF.Max(0f, decel);
+
+            float delta = target - current;
+            float absDelta = MathF.Abs(delta);
+            if (absDelta <= 0.00001f)
+                return target;
+
+            bool currentIsZero = MathF.Abs(current) <= 0.00001f;
+            bool sameDir = !currentIsZero && MathF.Sign(current) == MathF.Sign(target) && MathF.Abs(target) > 0.00001f;
+            float step = (currentIsZero || (sameDir && MathF.Abs(target) > MathF.Abs(current))) ? accel : decel;
+            if (step <= 0.00001f)
+                return current;
+
+            if (absDelta <= step)
+                return target;
+
+            return current + MathF.Sign(delta) * step;
         }
 
         #endregion

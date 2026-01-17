@@ -1,15 +1,39 @@
 {
   "version": 1,
   "id": "FleshSacrificedFang",
-  "phase2HpPct": 0.70,
-  "enragedHpPct": 0.35,
+  "phase2HpPct": 0.50,
   "chaseSpeedFactors": {
     "normal": 1.0,
     "fast": 1.45,
     "slow": 0.75
   },
   "sprayDefaultIntervalTicks": 4,
+  "bubbles": {
+    "enabled": true,
+    "cooldownTicks": 600,
+    "maxAt100Pct": 1,
+    "maxAt50Pct": 2,
+    "maxAt25Pct": 3,
+    "explosionRadiusTiles": 2.0,
+    "explosionDamage": 45,
+    "ichorBuffSeconds": 6,
+    "speedFactor": 0.012,
+    "minSpeed": 1.2,
+    "maxSpeed": 10.0
+  },
   "skills": {
+    "v0_slash": {
+      "type": "slash",
+      "hand": "auto"
+    },
+    "v0_hop": {
+      "type": "hop"
+    },
+    "p2_transition": {
+      "type": "phase2_transition",
+      "durationTicks": 120,
+      "invulnTicks": 60
+    },
     "p1_slash": {
       "type": "slash",
       "hand": "auto"
@@ -22,6 +46,32 @@
     "p1_hop": {
       "type": "hop"
     },
+    "p1_ambush": {
+      "type": "ambush",
+      "windupTicks": 45,
+      "stealthTicks": 45,
+      "charges": 3,
+      "chargeTicks": 18,
+      "betweenTicks": 14,
+      "chargeSpeedMph": 65,
+      "teleportRadiusTiles": 22,
+      "teleportHalfAngleDeg": 45,
+      "vulnerableTicks": 300,
+      "vulnerableMultiplier": 1.5
+    },
+    "p2_ambush": {
+      "type": "ambush",
+      "windupTicks": 40,
+      "stealthTicks": 35,
+      "charges": 3,
+      "chargeTicks": 16,
+      "betweenTicks": 12,
+      "chargeSpeedMph": 70,
+      "teleportRadiusTiles": 22,
+      "teleportHalfAngleDeg": 45,
+      "vulnerableTicks": 120,
+      "vulnerableMultiplier": 1.5
+    },
     "p2_slash": {
       "type": "slash",
       "hand": "auto"
@@ -30,6 +80,65 @@
       "type": "spray",
       "shotCount": 18,
       "intervalTicks": 3
+    },
+    "p2_tether": {
+      "type": "tether",
+      "cooldownTicks": 240,
+      "busyTicks": 45,
+      "fangCount": 3,
+      "radiusTiles": 18.0,
+      "dotDps": 20,
+      "speedFactor": 0.010,
+      "minSpeed": 10.0,
+      "maxSpeed": 28.0,
+      "spreadDeg": 12.0
+    },
+    "p2_shatter": {
+      "type": "shatter",
+      "cooldownTicks": 240,
+      "windupTicks": 35,
+      "recoverTicks": 30,
+      "chargeSpeedMph": 90,
+      "shardCount": 14,
+      "shardSpeed": 9.0,
+      "homingDelayTicks": 22
+    },
+    "p2_ship": {
+      "type": "ship",
+      "cooldownTicks": 240,
+      "busyTicks": 160,
+      "periodTicks": 40,
+      "swings": 3,
+      "amplitudeTiles": 10.0,
+      "orbitCount": 10,
+      "orbitRadiusTiles": 6.0,
+      "orbitAngularVel": 0.18,
+      "vulnerableTicks": 180,
+      "vulnerableMultiplier": 1.5
+    },
+    "p2_feast": {
+      "type": "feast",
+      "cooldownTicks": 240,
+      "busyTicks": 140,
+      "orbitCount": 12,
+      "orbitRadiusTiles": 7.0,
+      "orbitAngularVel": 0.20,
+      "vulnerableTicks": 300,
+      "vulnerableMultiplier": 1.5
+    },
+    "p2_tether_lock": {
+      "type": "tether_lock",
+      "cooldownTicks": 240,
+      "busyTicks": 60,
+      "radiusTiles": 18.0,
+      "dotDps": 0
+    },
+    "p2_heavy_dual_slash": {
+      "type": "heavy_dual_slash",
+      "cooldownTicks": 240,
+      "busyTicks": 160,
+      "windupTicks": 140,
+      "damageMultiplier": 1.8
     }
   }
 }

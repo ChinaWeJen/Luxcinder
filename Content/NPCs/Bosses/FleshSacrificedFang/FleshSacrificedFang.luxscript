@@ -2,57 +2,42 @@
 # 约定：技能由宿主层实现，脚本只编排；skillId 使用裸标识符（不加引号）。
 
 bossAI {
-  phase.set(p1);
-  goto p1;
+  phase.set(v0);
+  goto in;
 }
 
-p1 {
+in {
+  move.chase(normal);
+  shoot.spray(0);
   loop {
-    if boss.hpPct < vars.phase2HpPct { goto p2; }
+    if boss.outOfAttackRange {
+      goto out;
+    }
 
-    move.chase(normal);
-    wait(60);
-
-    skill.cast(p1_slash);
-    wait until !boss.busy;
-    wait(20);
-
-    if boss.distanceToPlayerTiles > 35 {
-      skill.cast(p1_hop);
-      wait until !boss.busy;
-      wait(10);
-    } else {
-      skill.cast(p1_spray);
+    if boss.inAttackRange {
+      skill.cast(v0_slash);
       wait until !boss.busy;
       wait(20);
     }
+
+    wait(10);
   }
 }
 
-p2 {
-  phase.set(p2);
+out {
+  move.stop();
+  shoot.spray(999999, 1, 6);
   loop {
-    if boss.hpPct < vars.enragedHpPct { goto enraged; }
+    if boss.inAttackRange {
+      goto in;
+    }
 
-    move.chase(fast);
-    wait(30);
+    if boss.outOfAttackRangeTicks >= 300 {
+      skill.cast(v0_hop);
+      wait until !boss.busy;
+      wait(10);
+    }
 
-    skill.cast(p2_slash);
-    wait until !boss.busy;
-
-    skill.cast(p2_spray);
-    wait until !boss.busy;
-  }
-}
-
-enraged {
-  phase.set(enraged);
-  loop {
-    move.chase(fast);
-    wait(30);
-
-    skill.cast(p2_slash);
-    wait until !boss.busy;
-    wait(30);
+    wait(10);
   }
 }
