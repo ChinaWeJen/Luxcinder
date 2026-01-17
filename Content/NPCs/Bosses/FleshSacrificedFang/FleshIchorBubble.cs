@@ -2,6 +2,7 @@
 using Luxcinder.Functions.Defs;
 using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -10,10 +11,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 
 public class FleshIchorBubble : ModNPC
 {
-    public override string Texture => "Terraria/Images/Projectile_" + ProjectileID.GoldenShowerFriendly;
+    private const int BubbleSizeTiles = 4;
+    private const float BubbleSizePx = BubbleSizeTiles * 16f;
+    private const float BubbleRadiusPx = BubbleSizePx * 0.5f;
+
+    public override string Texture => "Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/CarnageGloves";
 
     public override void SetStaticDefaults()
     {
+        Main.npcFrameCount[Type] = 1;
         NPCID.Sets.CantTakeLunchMoney[Type] = true;
         NPCID.Sets.DontDoHardmodeScaling[Type] = true;
         NPCID.Sets.ImmuneToAllBuffs[Type] = true;
@@ -22,8 +28,8 @@ public class FleshIchorBubble : ModNPC
 
     public override void SetDefaults()
     {
-        NPC.width = 20;
-        NPC.height = 20;
+        NPC.width = (int)BubbleSizePx;
+        NPC.height = (int)BubbleSizePx;
         NPC.damage = 0;
         NPC.defense = 0;
         NPC.lifeMax = Main.masterMode ? 90 : Main.expertMode ? 75 : 60;
@@ -39,6 +45,26 @@ public class FleshIchorBubble : ModNPC
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
 
     public override bool CheckActive() => false;
+
+    public override void FindFrame(int frameHeight)
+    {
+        NPC.frame = Terraria.GameContent.TextureAssets.Npc[Type].Value.Frame();
+    }
+
+    public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+    {
+        Texture2D tex = Terraria.GameContent.TextureAssets.Npc[Type].Value;
+        Rectangle frame = tex.Bounds;
+
+        Vector2 origin = frame.Size() * 0.5f;
+        Vector2 pos = NPC.Center - screenPos;
+
+        Color baseColor = NPC.GetAlpha(drawColor);
+        float scale = BubbleSizePx / MathF.Max(1f, MathF.Max(frame.Width, frame.Height));
+
+        spriteBatch.Draw(tex, pos, frame, baseColor, NPC.rotation, origin, scale, SpriteEffects.None, 0f);
+        return false;
+    }
 
     public override void AI()
     {
@@ -73,14 +99,17 @@ public class FleshIchorBubble : ModNPC
         Vector2 desiredVel = dist < 0.001f ? Vector2.Zero : to * (desiredSpeed / dist);
         NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, 0.08f);
 
-        NPC.rotation = NPC.velocity.ToRotation() + MathHelper.PiOver2;
+        // 贴图口径：左下->右上这条对角线是“朝向”，右上为正面朝向玩家。
+        if (to.LengthSquared() > 0.001f)
+            NPC.rotation = to.ToRotation() + MathHelper.PiOver4;
         NPC.alpha = 40;
 
         if (Main.rand.NextBool(4))
         {
-            Dust d = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.IchorTorch);
+            Dust d = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Blood, Alpha: 140);
             d.noGravity = true;
             d.velocity *= 0.2f;
+            d.scale = Main.rand.NextFloat(0.80f, 1.15f);
         }
     }
 
@@ -96,7 +125,6 @@ public class FleshIchorBubble : ModNPC
         if (!bubbles.Enabled || bubbles.ExplosionDamage <= 0)
             return;
 
-        float radiusPx = bubbles.ExplosionRadiusTiles * 16f;
         int damage = bubbles.ExplosionDamage;
         int ichorSec = bubbles.IchorBuffSeconds;
 
@@ -108,7 +136,7 @@ public class FleshIchorBubble : ModNPC
             damage,
             2f,
             Main.myPlayer,
-            radiusPx,
+            BubbleRadiusPx,
             ichorSec
         );
     }

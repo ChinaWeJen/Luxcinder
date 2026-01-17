@@ -14,7 +14,7 @@
     "maxAt100Pct": 1,
     "maxAt50Pct": 2,
     "maxAt25Pct": 3,
-    "explosionRadiusTiles": 6.0,
+    "explosionRadiusTiles": 2.0,
     "explosionDamage": 45,
     "ichorBuffSeconds": 6,
     "speedFactor": 0.012,
