@@ -54,4 +54,3 @@ public partial class FleshSacrificedFang
         _vulnerableDamageMultiplier = MathHelper.Clamp(damageMultiplier, 1f, 5f);
     }
 }
-

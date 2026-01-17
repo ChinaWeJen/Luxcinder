@@ -9,6 +9,7 @@ using Luxcinder.Functions.Defs;
 using Luxcinder.Functions.Flow.Boss;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
@@ -20,6 +21,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
     [AutoloadBossHead]
     public partial class FleshSacrificedFang : ModNPC, IBossScriptHost
     {
+        private static bool DebugShieldSweepEnabled;
+        private static ulong _debugHotkeyProcessedUpdate;
+
         #region 常量
 
         // 只放大“身体贴图/碰撞”（等价于外部把身体素材放大后替换进来）。
@@ -783,7 +787,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                     _hitThisSwing = true;
             }
 
-            if (StateTimer >= SlashActiveTicks)
+            // 让 Slashing 能走到“最后一帧”（t=1），避免到底瞬间切 Recover 导致观感像硬刹车。
+            if (StateTimer > SlashActiveTicks)
             {
                 CurrentState = AIState.SlashRecover;
                 StateTimer = 0;
@@ -961,6 +966,13 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private int SelectAttackHand(Player target)
         {
+            bool can0 = CanHitTargetTheoretically(target, 0);
+            bool can1 = CanHitTargetTheoretically(target, 1);
+            if (can0 && !can1)
+                return 0;
+            if (can1 && !can0)
+                return 1;
+
             // 0=左手，1=右手：优先按“离玩家更近的手臂连接点”选手，避免在身体加宽/位移抖动时选反
             float dx0 = MathF.Abs(target.Center.X - GetArmShoulderWorld(0).X);
             float dx1 = MathF.Abs(target.Center.X - GetArmShoulderWorld(1).X);
@@ -1818,6 +1830,12 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private static float SmoothStep(float t) => t * t * (3f - 2f * t);
 
+        private static float EaseInCubic(float t)
+        {
+            t = MathHelper.Clamp(t, 0f, 1f);
+            return t * t * t;
+        }
+
         private static Vector2 FindFootPoint(Vector2 startWorld, Vector2 dir, float maxDist)
         {
             // 对齐原型：按 tile 扫描地表，并计算斜坡/半砖精确表面高度
@@ -1875,6 +1893,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
+            UpdateDebugHotkeys();
+
             Texture2D bodyTex = TextureAssets.Npc[Type].Value;
             Texture2D thighTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodthirstyBlade").Value;
             Texture2D shinTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodInvokingBoneStaff").Value;
@@ -1894,8 +1914,78 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Main.EntitySpriteDraw(bodyTex, drawCenterWorld - screenPos, frame, drawColor, NPC.rotation, origin, BodyScale, SpriteEffects.None, 0);
 
             DrawArmsAndShields(spriteBatch, daggerTex, shieldTex, screenPos, drawColor);
+            DrawDebugShieldSweep(spriteBatch, screenPos);
 
             return false;
+        }
+
+        private static void UpdateDebugHotkeys()
+        {
+            if (Main.dedServ || Main.gameMenu)
+                return;
+
+            // PreDraw 可能被多次调用；同 tick 内只处理一次按键边沿。
+            if (_debugHotkeyProcessedUpdate == Main.GameUpdateCount)
+                return;
+            _debugHotkeyProcessedUpdate = Main.GameUpdateCount;
+
+            if (Main.keyState.IsKeyDown(Keys.F9) && !Main.oldKeyState.IsKeyDown(Keys.F9))
+            {
+                DebugShieldSweepEnabled = !DebugShieldSweepEnabled;
+                Main.NewText($"[F9] Fang Shield Debug: {(DebugShieldSweepEnabled ? "ON" : "OFF")}", 220, 220, 80);
+            }
+        }
+
+        private void DrawDebugShieldSweep(SpriteBatch spriteBatch, Vector2 screenPos)
+        {
+            if (Main.dedServ)
+                return;
+
+            if (!DebugShieldSweepEnabled)
+                return;
+
+            if (CurrentState != AIState.Slashing)
+                return;
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            int hand = AttackHand;
+
+            int current = Math.Clamp(StateTimer, 0, SlashActiveTicks);
+            const int samples = 18;
+
+            // B：黄色扫过留下红色痕迹（从 0 到当前计时逐步展开，而不是全包络静态）。
+            Color trail = new Color(255, 70, 70, 90);
+            for (int i = 0; i <= samples; i++)
+            {
+                int t = (int)MathF.Round((i / (float)samples) * current);
+                ShieldHitObb obb = EvaluateShieldHitObb(hand, AIState.Slashing, t);
+                GetShieldHitObbCorners(obb, out Vector2 p0, out Vector2 p1, out Vector2 p2, out Vector2 p3);
+                DrawLine(spriteBatch, pixel, p0 - screenPos, p1 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p1 - screenPos, p2 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p2 - screenPos, p3 - screenPos, 2f, trail);
+                DrawLine(spriteBatch, pixel, p3 - screenPos, p0 - screenPos, 2f, trail);
+            }
+
+            // 当前命中盒（黄色）
+            Color curC = new Color(255, 235, 80, 220);
+            ShieldHitObb cur = EvaluateShieldHitObb(hand, AIState.Slashing, current);
+            GetShieldHitObbCorners(cur, out Vector2 c0, out Vector2 c1, out Vector2 c2, out Vector2 c3);
+            DrawLine(spriteBatch, pixel, c0 - screenPos, c1 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c1 - screenPos, c2 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c2 - screenPos, c3 - screenPos, 3f, curC);
+            DrawLine(spriteBatch, pixel, c3 - screenPos, c0 - screenPos, 3f, curC);
+        }
+
+        private static void DrawLine(SpriteBatch sb, Texture2D pixel, Vector2 from, Vector2 to, float thickness, Color color)
+        {
+            Vector2 delta = to - from;
+            float length = delta.Length();
+            if (length <= 0.001f)
+                return;
+
+            float rotation = delta.ToRotation();
+            Vector2 center = (from + to) * 0.5f;
+            sb.Draw(pixel, center, new Rectangle(0, 0, 1, 1), color, rotation, new Vector2(0.5f, 0.5f), new Vector2(length, thickness), SpriteEffects.None, 0f);
         }
 
         private void DrawLegSide(SpriteBatch spriteBatch, Texture2D thighTex, Texture2D shinTex, Vector2 screenPos, int side, Color drawColor)
@@ -2063,11 +2153,27 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private static float Approach(float current, float target, float accel, float decel)
         {
-            if (current < target)
-                return MathF.Min(target, current + accel);
-            if (current > target)
-                return MathF.Max(target, current - decel);
-            return current;
+            if (current == target)
+                return target;
+
+            accel = MathF.Max(0f, accel);
+            decel = MathF.Max(0f, decel);
+
+            float delta = target - current;
+            float absDelta = MathF.Abs(delta);
+            if (absDelta <= 0.00001f)
+                return target;
+
+            bool currentIsZero = MathF.Abs(current) <= 0.00001f;
+            bool sameDir = !currentIsZero && MathF.Sign(current) == MathF.Sign(target) && MathF.Abs(target) > 0.00001f;
+            float step = (currentIsZero || (sameDir && MathF.Abs(target) > MathF.Abs(current))) ? accel : decel;
+            if (step <= 0.00001f)
+                return current;
+
+            if (absDelta <= step)
+                return target;
+
+            return current + MathF.Sign(delta) * step;
         }
 
         #endregion
