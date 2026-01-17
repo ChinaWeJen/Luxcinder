@@ -74,9 +74,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private const float StepPredictFrames = 14f;
 
         // 战斗
-        private const float HandRadiusTiles = 25f;
-        private const float HandRadiusPx = HandRadiusTiles * 16f;
-        private const float SlashAngleDegrees = 210f;
+        // 普攻命中/进入攻击判定基于“手臂两段 + 骨盾”总伸展长度（世界尺寸，不随 BodyScale 缩放）。
+        private float ArmReachPx => ArmUpperLengthPx + ArmLowerLengthPx + GetShieldHitReachPx();
         private const int ChaseJumpTicks = 60 * 3; // 追击满 3 秒触发跳跃       
         private const int SlashWindupTicks = 90;
         private const int SlashActiveTicks = 26;
@@ -126,13 +125,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private const int SprayDamageDivisor = 3;
         private const float SprayKnockback = 2f;
 
-        // 普通攻击表现（体态/绘制）
+        // 普通攻击表现（体态）
         private const float SlashWindupSwayRadians = 0.22f;
         private const float SlashBodyRotationApproach = 0.18f;
-        private const float HandRestOutwardRadians = 0.30f;
-        private const float HandWindupLenScaleStart = 0.20f;
-        private const float HandWindupThicknessScaleStart = 0.40f;
-        private const float HandSlashFadeStartT01 = 0.75f;
 
         // 腿部连接点/景深（仅影响髋点位置与绘制）
         private const float HipXBodyFactor = 0.48f; // 往里收一点（原先 0.52）
@@ -503,6 +498,15 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             bool canHitTheoretically = !isHopping && CanHitTargetTheoretically(target, reachHand);
             float support01 = ComputeSupport01FromFeet();
 
+            // 近战挥砍期关闭接触伤害：避免“贴身碰撞先触发免疫帧”导致盾击看似命中却不掉血。
+            if (!_phase2TransitionActive && !_isPhase2)
+            {
+                _contactDamageEnabled =
+                    CurrentState != AIState.SlashWindup &&
+                    CurrentState != AIState.Slashing &&
+                    CurrentState != AIState.SlashRecover;
+            }
+
             if (canHitTheoretically)
             {
                 _canHitStreak = Math.Min(600, _canHitStreak + 1);
@@ -522,6 +526,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
                     _pendingChase = false;
                     if (canHitTheoretically && _canHitStreak >= AttackEnterDelayTicks)
                     {
+                        ConsumeSlashOverridesOrDefaults();
                         AttackHand = desiredHand;
                         CurrentState = AIState.SlashWindup;
                         StateTimer = 0;
@@ -767,13 +772,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             if (Main.netMode != NetmodeID.MultiplayerClient && !_hitThisSwing)
             {
                 int prevTimer = Math.Max(0, StateTimer - 1);
-                float prevT = MathHelper.Clamp(prevTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-                float curT = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-
-                Vector2 origin = GetHandOriginWorld(AttackHand);
-                float prevAngle = GetHandSwingAngle(AttackHand, prevT);
-                float curAngle = GetHandSwingAngle(AttackHand, curT);
-                TryApplySwingDamage(target, AttackHand, origin, prevAngle, curAngle);
+                if (TryApplyDigShieldDamage(target, AttackHand, prevTimer, StateTimer))
+                    _hitThisSwing = true;
             }
 
             if (StateTimer >= SlashActiveTicks)
@@ -842,6 +842,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
             if (StateTimer >= SlashPauseTicks)
             {
+                ConsumeSlashOverridesOrDefaults();
                 AttackHand = SelectAttackHand(Main.player[NPC.target]);
                 CurrentState = AIState.SlashWindup;
                 StateTimer = 0;
@@ -923,40 +924,6 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             NPC.velocity.Y = MathHelper.Clamp(NPC.velocity.Y + 0.25f, -HeightMaxSpeed, HeightMaxSpeed);
         }
 
-        private void DoSectorSlashDamage(Player target, int hand)
-        {
-            Vector2 to = target.Center - NPC.Center;
-            float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return;
-            if (dist < 0.001f)
-                return;
-
-            // 扇形起始边与铅垂线平行：以“正上方”为起始边，左右手决定展开方向
-            // - 右手：从上方起始边逆时针展开 210°
-            // - 左手：从上方起始边顺时针展开 210°
-            float startEdge = -MathHelper.PiOver2;
-            float sweep = MathHelper.ToRadians(SlashAngleDegrees);
-            float ang = to.ToRotation();
-            float diff = hand == 1 ? WrapAnglePositive(ang - startEdge) : WrapAnglePositive(startEdge - ang);
-            if (diff > sweep)
-                return;
-
-            if (target.immune)
-                return;
-
-            int dir = target.Center.X < NPC.Center.X ? -1 : 1;
-            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, dir);
-        }
-
-        private static float WrapAnglePositive(float angle)
-        {
-            angle %= MathHelper.TwoPi;
-            if (angle < 0f)
-                angle += MathHelper.TwoPi;
-            return angle;
-        }
-
         private float ComputeAttackFollowDesiredVx(Player target, int hand, float chaseSpeed)
         {
             // 攻击态持续逼近（方案 A）：离得越远越主动贴脸；接近到舒适距离后进入小死区，避免左右抖动。
@@ -964,7 +931,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             float absToPlayerX = MathF.Abs(toPlayerX);
             float dirToPlayer = absToPlayerX < 0.001f ? 0f : MathF.Sign(toPlayerX);
 
-            float desiredAbs = MathHelper.Clamp(HandRadiusPx * 0.42f, 180f, 320f);
+            float desiredAbs = MathHelper.Clamp(ArmReachPx * 0.48f, 180f, 360f);
             float error = absToPlayerX - desiredAbs;
             if (MathF.Abs(error) < 14f)
                 return 0f;
@@ -988,8 +955,8 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         private int SelectAttackHand(Player target)
         {
             // 0=左手，1=右手：优先按“离玩家更近的手臂连接点”选手，避免在身体加宽/位移抖动时选反
-            float dx0 = MathF.Abs(target.Center.X - GetHandOriginWorld(0).X);
-            float dx1 = MathF.Abs(target.Center.X - GetHandOriginWorld(1).X);
+            float dx0 = MathF.Abs(target.Center.X - GetArmShoulderWorld(0).X);
+            float dx1 = MathF.Abs(target.Center.X - GetArmShoulderWorld(1).X);
             if (dx0 < dx1 - 6f)
                 return 0;
             if (dx1 < dx0 - 6f)
@@ -1000,143 +967,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
 
         private bool CanHitTargetTheoretically(Player target, int hand)
         {
-            Vector2 origin = GetHandOriginWorld(hand);
-            Vector2 to = target.Center - origin;
+            Vector2 shoulder = GetArmShoulderWorld(hand);
+            Vector2 to = target.Center - shoulder;
             float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return false;
-            if (dist < 0.001f)
-                return true;
-
-            float angle = to.ToRotation();
-            float start = -MathHelper.PiOver2;
-            float end = start + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-            return IsAngleWithinSweep(angle, start, end, GetHandSweepDirSign(hand));
-        }
-
-        private Vector2 GetHandOriginWorld(int hand)
-        {
-            float sideSign = GetHandSideSign(hand);
-            Vector2 basePos = NPC.Center + new Vector2(0f, -BodyHeightPxScaled * 0.12f);
-            return basePos + new Vector2(sideSign * (BodyWidthPxScaled * 0.22f), 0f);
-        }
-
-        private static float GetHandSideSign(int hand) => hand == 0 ? -1f : 1f;
-
-        // 角度系统是“Y 向下”：角度增大为顺时针。
-        // 需求：右手顺时针挥砍 210°（从 -90° 开始往 + 方向扫）；左手相反。
-        private static float GetHandSweepDirSign(int hand) => hand == 0 ? -1f : 1f;
-
-        private static float GetHandRestAngle(int hand)
-        {
-            float sideSign = GetHandSideSign(hand);
-            // 两手待机都应自然“向下且朝各自外侧”，这里要做左右镜像
-            return MathHelper.PiOver2 - sideSign * HandRestOutwardRadians;
-        }
-
-        private static float GetHandRaisedAngle() => -MathHelper.PiOver2;
-
-        private static float GetHandHorizontalAngle(int hand)
-        {
-            // 平时不显示手；出现时先从“水平外摆”开始再抬到垂直
-            // 右手(1)：向右(0°)；左手(0)：向左(180°)
-            return hand == 0 ? MathHelper.Pi : 0f;
-        }
-
-        private static float GetHandSwingAngle(int hand, float t01)
-        {
-            float t = EaseInOutCubic(MathHelper.Clamp(t01, 0f, 1f));
-            float start = GetHandRaisedAngle();
-            float end = start + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-            return start + (end - start) * t;
-        }
-
-        private static float LerpAngleShortest(float from, float to, float t)
-        {
-            float diff = MathHelper.WrapAngle(to - from);
-            return from + diff * MathHelper.Clamp(t, 0f, 1f);
-        }
-
-        private static float LerpAngleDirected(float from, float to, float t, int dirSign)
-        {
-            t = MathHelper.Clamp(t, 0f, 1f);
-            from = WrapAnglePositive(from);
-            to = WrapAnglePositive(to);
-
-            if (dirSign >= 0)
-            {
-                float delta = WrapAnglePositive(to - from);
-                return from + delta * t;
-            }
-            else
-            {
-                float delta = WrapAnglePositive(from - to);
-                return from - delta * t;
-            }
-        }
-
-        private void TryApplySwingDamage(Player target, int hand, Vector2 origin, float prevAngle, float curAngle)
-        {
-            Vector2 to = target.Center - origin;
-            float dist = to.Length();
-            if (dist > HandRadiusPx)
-                return;
-            if (dist < 0.001f)
-                return;
-
-            float angle = to.ToRotation();
-            int dirSign = GetHandSweepDirSign(hand) > 0f ? 1 : -1;
-            if (!IsAngleWithinSweepDelta(angle, prevAngle, curAngle, dirSign))
-                return;
-
-            if (target.immune)
-                return;
-
-            int dir = target.Center.X < NPC.Center.X ? -1 : 1;
-            float mult = _slashDamageMultiplierCurrent > 1f ? _slashDamageMultiplierCurrent : 1f;
-            int damage = Math.Max(1, (int)MathF.Round(NPC.damage * mult));
-            target.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), damage, dir);
-            _hitThisSwing = true;
-        }
-
-        private static bool IsAngleWithinSweep(float angle, float startAngle, float endAngle, float dirSign)
-        {
-            if (dirSign >= 0f)
-            {
-                float total = WrapAnglePositive(endAngle - startAngle);
-                float delta = WrapAnglePositive(angle - startAngle);
-                return delta <= total;
-            }
-            else
-            {
-                float total = WrapAnglePositive(startAngle - endAngle);
-                float delta = WrapAnglePositive(startAngle - angle);
-                return delta <= total;
-            }
-        }
-
-        private static bool IsAngleWithinSweepDelta(float angle, float fromAngle, float toAngle, int dirSign)
-        {
-            if (dirSign >= 0)
-            {
-                float total = WrapAnglePositive(toAngle - fromAngle);
-                float delta = WrapAnglePositive(angle - fromAngle);
-                return delta <= total;
-            }
-            else
-            {
-                float total = WrapAnglePositive(fromAngle - toAngle);
-                float delta = WrapAnglePositive(fromAngle - angle);
-                return delta <= total;
-            }
-        }
-
-        private static float EaseInOutCubic(float t)
-        {
-            if (t < 0.5f)
-                return 4f * t * t * t;
-            float u = -2f * t + 2f;
-            return 1f - (u * u * u) / 2f;
+            return dist <= ArmReachPx * 0.92f;
         }
 
         private void TryShootIchorSpray(float supportGroundY)
@@ -2037,6 +1871,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Texture2D bodyTex = TextureAssets.Npc[Type].Value;
             Texture2D thighTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodthirstyBlade").Value;
             Texture2D shinTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodInvokingBoneStaff").Value;
+            Texture2D shieldTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodiedBoneBow").Value;
             Texture2D daggerTex = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/WickedBloodDagger").Value;
 
             float lift = GetStepLiftAmount();
@@ -2051,70 +1886,9 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
             Vector2 origin = new Vector2(frame.Width * 0.5f, frame.Height * 0.5f);
             Main.EntitySpriteDraw(bodyTex, drawCenterWorld - screenPos, frame, drawColor, NPC.rotation, origin, BodyScale, SpriteEffects.None, 0);
 
-            DrawHands(spriteBatch, daggerTex, screenPos, drawColor);
+            DrawArmsAndShields(spriteBatch, daggerTex, shieldTex, screenPos, drawColor);
 
             return false;
-        }
-
-        private void DrawHands(SpriteBatch spriteBatch, Texture2D daggerTex, Vector2 screenPos, Color drawColor)
-        {
-            float visualLen = HandRadiusPx;
-
-            // WickedBloodDagger：斜向“左下 -> 右上”，按用户描述左下为末端（握柄端）
-            Vector2 handleTex = new Vector2(0f, daggerTex.Height);
-            Vector2 tipTex = new Vector2(daggerTex.Width, 0f);
-
-            // 手臂像泰拉近战武器：平时不存在，只在攻击动作中出现
-            if (CurrentState != AIState.SlashWindup && CurrentState != AIState.Slashing)
-                return;
-
-            for (int hand = 0; hand < 2; hand++)
-            {
-                bool active = hand == AttackHand;
-                if (!active)
-                    continue;
-
-                float rest = GetHandRestAngle(hand);
-                float raised = GetHandRaisedAngle();
-                float end = raised + GetHandSweepDirSign(hand) * MathHelper.ToRadians(SlashAngleDegrees);
-
-                float angle = rest;
-                float alpha = 1f;
-                float lenScale = 1f;
-                float thicknessScale = 1f;
-
-                if (CurrentState == AIState.SlashWindup)
-                {
-                    int windup = Math.Max(1, _slashWindupTicksCurrent > 0 ? _slashWindupTicksCurrent : SlashWindupTicks);
-                    float t = MathHelper.Clamp(StateTimer / (float)windup, 0f, 1f);
-                    float e = EaseOutCubic(t);
-
-                    // 前摇：水平外摆 -> 垂直举起，同时淡入、由小到大
-                    float horizontal = GetHandHorizontalAngle(hand);
-                    angle = LerpAngleShortest(horizontal, raised, e);
-
-                    alpha = e;
-                    lenScale = MathHelper.Lerp(HandWindupLenScaleStart, 1.00f, e);
-                    thicknessScale = MathHelper.Lerp(HandWindupThicknessScaleStart, 1.00f, e);
-                }
-                else if (CurrentState == AIState.Slashing)
-                {
-                    float t = MathHelper.Clamp(StateTimer / (float)Math.Max(1, SlashActiveTicks), 0f, 1f);
-                    angle = GetHandSwingAngle(hand, t);
-
-                    // 快结束时淡出：在 210° 末端（t=1）完全消失
-                    float outT = MathHelper.Clamp((t - HandSlashFadeStartT01) / MathF.Max(0.001f, 1f - HandSlashFadeStartT01), 0f, 1f);
-                    alpha = 1f - SmoothStep(outT);
-                }
-
-                Vector2 originWorld = GetHandOriginWorld(hand);
-                float len = visualLen * lenScale;
-                if (len <= 0.001f || alpha <= 0.001f)
-                    continue;
-
-                Vector2 tipWorld = originWorld + RotVec(angle) * len;
-                DrawAnchoredSegment(spriteBatch, daggerTex, screenPos, originWorld, tipWorld, handleTex, tipTex, flipX: hand == 0, drawColor * alpha, thicknessScale);
-            }
         }
 
         private void DrawLegSide(SpriteBatch spriteBatch, Texture2D thighTex, Texture2D shinTex, Vector2 screenPos, int side, Color drawColor)
