@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
+namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
     /// <summary>
     /// 腐化夜眼 - 被腐化的夜视饰品
@@ -29,6 +29,6 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
                 player.GetCritChance(DamageClass.Ranged) += 3;
             }
         }
-        }    
-    
+    }
+
 }

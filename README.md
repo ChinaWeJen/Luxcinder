@@ -162,7 +162,7 @@ Luxcinder/ (根目录)
 │   │   ├── BOSS_Booty/                    # Boss战斗AI
 │   │   │   ├── FleshSacrificeFang/        #
 │   │   │   ├── LightEclipseEyeItems/      #
-│   │   │   └── NightMare/                 #
+│   │   │   └── NightmareCore/                 #
 │   │   ├── CompoundAccessories/           # 
 │   │   ├── ForgedSteelSeries/             # 工具类型
 │   │   │   └── Armor/                     # 

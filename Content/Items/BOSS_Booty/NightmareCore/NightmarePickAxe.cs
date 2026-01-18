@@ -5,7 +5,7 @@ using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 using Luxcinder.Content.Tiles.Building;
 
-namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
+namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
 	public class NightmarePickAxe : ModItem
 	{
@@ -25,8 +25,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
 			Item.useAnimation = 8;
 			Item.useStyle = ItemUseStyleID.Swing;
 			Item.knockBack = 6;
-		 	Item.value = Item.sellPrice(0, 0, 5, 0);
-            Item.rare = 2;; // 绿色
+			Item.value = Item.sellPrice(0, 0, 5, 0);
+			Item.rare = 2;
+			; // 绿色
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
 

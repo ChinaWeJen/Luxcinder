@@ -1,7 +1,7 @@
 using Terraria.ModLoader;
 
 
-namespace Luxcinder.Content.Items.BOSS_Booty.NightMare
+namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
     public class Nightmare : ModItem
     {

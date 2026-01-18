@@ -3,7 +3,7 @@
 // using Terraria.ID;
 // using Terraria.ModLoader;
 
-// namespace Luxcinder.Content.Items.BOSS_Booty.NightMare.LightEclipseEyeItems{
+// namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore.LightEclipseEyeItems{
 //     public class LightEclipseBag : ModItem
 //     {
 //         public override void SetDefaults()
@@ -26,7 +26,7 @@
 //             // 专家模式专属掉落
 //             player.QuickSpawnItem(ModContent.ItemType<CelestialFragment>(), Main.rand.Next(15, 25));
 //             player.QuickSpawnItem(ModContent.ItemType<Accessories.HolyEmblem>());
-            
+
 //             // 25%几率额外掉落开发者物品
 //             if (Main.rand.NextBool(4))
 //             {
