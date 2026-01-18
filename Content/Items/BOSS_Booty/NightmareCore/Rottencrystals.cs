@@ -29,7 +29,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         public override bool CanUseItem(Player player)
         {
             // 确保没有其他Boss存活
-            return !NPC.AnyNPCs(ModContent.NPCType<NightmareCore>());
+            return !NPC.AnyNPCs(ModContent.NPCType<NPCs.Bosses.NightmareCore.NightmareCore>());
         }
 
         public override bool? UseItem(Player player)
@@ -37,7 +37,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             if (player.whoAmI == Main.myPlayer)
             {
                 // 生成BOSS
-                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmareCore>());
+                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NPCs.Bosses.NightmareCore.NightmareCore>());
 
                 // 视觉效果和音效
                 SoundEngine.PlaySound(SoundID.Roar, player.position);
