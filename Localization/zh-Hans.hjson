@@ -35,6 +35,8 @@ Mods: {
 			// FleshGutFang.DisplayName: Flesh Gut Fang
 			// FleshShatterShard.DisplayName: Flesh Shatter Shard
 			// FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
+			// NightmareContractWave.DisplayName: Nightmare Contract Wave
+			// NightmareSecondBlade.DisplayName: Nightmare Second Blade
 		}
 
 		MissionSystem: {
@@ -557,6 +559,11 @@ Mods: {
 			AncientDeepLightTeleportationGateItem: {
 				// Tooltip: ""
 				// DisplayName: Ancient Deep Light Teleportation Gate Item
+			}
+
+			NightmareContract: {
+				// DisplayName: Nightmare Contract
+				// Tooltip: ""
 			}
 		}
 
