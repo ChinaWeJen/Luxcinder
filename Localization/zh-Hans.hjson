@@ -37,6 +37,8 @@ Mods: {
 			// FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
 			// NightmareContractWave.DisplayName: Nightmare Contract Wave
 			// NightmareSecondBlade.DisplayName: Nightmare Second Blade
+			// CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
+			// EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
 		}
 
 		MissionSystem: {
@@ -563,6 +565,16 @@ Mods: {
 
 			NightmareContract: {
 				// DisplayName: Nightmare Contract
+				// Tooltip: ""
+			}
+
+			CorruptedFilthArrow: {
+				// DisplayName: Corrupted Filth Arrow
+				// Tooltip: ""
+			}
+
+			MaliceWhisperBow: {
+				// DisplayName: Malice Whisper Bow
 				// Tooltip: ""
 			}
 		}
