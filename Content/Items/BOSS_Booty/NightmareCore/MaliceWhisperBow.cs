@@ -101,7 +101,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 // 消耗生命值
                 player.statLife -= HealthCost;
                 player.lifeRegenTime = 0;
-                CombatText.NewText(player.getRect(), Color.Purple, $"-{HealthCost} HP");
+                CombatText.NewText(player.getRect(), Color.Purple, Language.GetTextValue("Mods.Luxcinder.Items.MaliceWhisperBow.HealthCost", HealthCost));
 
                 // 生命消耗的视觉效果
                 for (int i = 0; i < 10; i++)

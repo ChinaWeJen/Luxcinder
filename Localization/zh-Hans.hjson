@@ -567,8 +567,11 @@ Mods: {
 			}
 
 			NightmareContract: {
-				// DisplayName: Nightmare Contract
-				// Tooltip: ""
+				DisplayName: 噩梦契约
+				Tooltip: ""
+				Rage: 狂暴!
+				RageEnded: 狂暴结束
+				DarkMarkBurst: 暗刻爆发! {0}
 			}
 
 			CorruptedFilthArrow: {
@@ -581,6 +584,9 @@ Mods: {
 				Tooltip: ""
 				NotEnoughHealth: 生命不足!
 				OnCooldown: 冷却中: {0}s
+				HealthCost: -{0} HP
+				DecayBurst: 溃烂爆发! {0}
+				DecayPurify: 溃烂净化! {0}
 			}
 		}
 

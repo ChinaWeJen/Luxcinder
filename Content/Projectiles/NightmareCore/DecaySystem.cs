@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.ID;
+using Terraria.Localization;
 
 namespace Luxcinder.Content.Projectiles.NightmareCore
 {
@@ -142,7 +143,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                 dust.noGravity = true;
             }
 
-            CombatText.NewText(npc.getRect(), new Color(180, 80, 220), $"溃烂爆发! {damage}");
+            CombatText.NewText(npc.getRect(), new Color(180, 80, 220), Language.GetTextValue("Mods.Luxcinder.Items.MaliceWhisperBow.DecayBurst", damage));
 
             // 清除溃烂
             DecayInfo = null;
@@ -184,7 +185,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                 dust.noGravity = true;
             }
 
-            CombatText.NewText(npc.getRect(), new Color(220, 100, 255), $"溃烂净化! {damage}");
+            CombatText.NewText(npc.getRect(), new Color(220, 100, 255), Language.GetTextValue("Mods.Luxcinder.Items.MaliceWhisperBow.DecayPurify", damage));
 
             // 清除溃烂
             DecayInfo = null;

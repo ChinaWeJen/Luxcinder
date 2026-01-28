@@ -569,6 +569,9 @@ Mods: {
 			NightmareContract: {
 				DisplayName: Nightmare Contract
 				Tooltip: ""
+				Rage: Rage!
+				RageEnded: Rage ended
+				DarkMarkBurst: Dark Mark Burst! {0}
 			}
 
 			CorruptedFilthArrow: {
@@ -581,6 +584,9 @@ Mods: {
 				Tooltip: ""
 				NotEnoughHealth: Not enough health!
 				OnCooldown: Cooldown: {0}s
+				HealthCost: -{0} HP
+				DecayBurst: Decay Burst! {0}
+				DecayPurify: Decay Purify! {0}
 			}
 		}
 

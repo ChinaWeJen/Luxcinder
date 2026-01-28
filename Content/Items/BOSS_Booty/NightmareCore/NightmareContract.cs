@@ -7,6 +7,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
@@ -156,7 +157,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     ErosionValue = 0;
                     IsRaging = false;
                     SoundEngine.PlaySound(SoundID.Item4, Player.position);
-                    CombatText.NewText(Player.getRect(), Color.Gray, "狂暴结束");
+                    CombatText.NewText(Player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.NightmareContract.RageEnded"));
                 }
 
                 // 狂暴时玩家周围散发向玩家聚拢的紫色腐化颗粒
@@ -252,7 +253,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
             IsRaging = true;
             SoundEngine.PlaySound(SoundID.Roar, Player.position);
-            CombatText.NewText(Player.getRect(), Color.Red, "狂暴!");
+            CombatText.NewText(Player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.NightmareContract.Rage"));
 
             // 狂暴特效
             for (int i = 0; i < 30; i++)
@@ -465,7 +466,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 dust.noGravity = true;
             }
 
-            CombatText.NewText(target.getRect(), Color.Magenta, $"暗刻爆发! {finalDamage}");
+            CombatText.NewText(target.getRect(), Color.Magenta, Language.GetTextValue("Mods.Luxcinder.Items.NightmareContract.DarkMarkBurst", finalDamage));
             SoundEngine.PlaySound(SoundID.Item62, target.position);
         }
     }
