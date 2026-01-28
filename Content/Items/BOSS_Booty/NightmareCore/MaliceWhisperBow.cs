@@ -5,6 +5,7 @@ using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.DataStructures;
 using Terraria.Audio;
+using Terraria.Localization;
 using Luxcinder.Content.Projectiles;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
@@ -82,7 +83,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 // 检查玩家生命值是否足够
                 if (player.statLife <= HealthCost)
                 {
-                    CombatText.NewText(player.getRect(), Color.Red, "生命不足!");
+                    CombatText.NewText(player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.MaliceWhisperBow.NotEnoughHealth"));
                     return false;
                 }
 

@@ -346,6 +346,9 @@ Mods: {
 			SwordContract: {
 				DisplayName: Sword Contract
 				Tooltip: ""
+				SacrificedLabel: "[Sacrificed]"
+				ContractActivated: Contract activated! Permanently sacrifice 30% max HP, damage increased by 50%
+				ContractDeactivated: Contract deactivated, max HP restored
 			}
 
 			NightmareEssence: {
@@ -576,6 +579,7 @@ Mods: {
 			MaliceWhisperBow: {
 				DisplayName: Malice Whisper Bow
 				Tooltip: ""
+				NotEnoughHealth: Not enough health!
 			}
 		}
 

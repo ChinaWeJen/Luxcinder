@@ -346,6 +346,9 @@ Mods: {
 			SwordContract: {
 				DisplayName: 剑之契约
 				Tooltip: ""
+				SacrificedLabel: "[已祭献]"
+				ContractActivated: 契约生效! 永久牺牲30%最大生命值,伤害提升50%
+				ContractDeactivated: 契约解除，恢复最大生命值
 			}
 
 			NightmareEssence: {
@@ -574,8 +577,9 @@ Mods: {
 			}
 
 			MaliceWhisperBow: {
-				// DisplayName: Malice Whisper Bow
-				// Tooltip: ""
+				DisplayName: 恶言轻弓
+				Tooltip: ""
+				NotEnoughHealth: 生命不足!
 			}
 		}
 

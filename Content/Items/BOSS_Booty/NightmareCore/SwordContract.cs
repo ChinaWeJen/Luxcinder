@@ -4,6 +4,7 @@ using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.Audio;
 using System.Collections.Generic;
+using Terraria.Localization;
 using Luxcinder.Common;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
@@ -35,7 +36,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
             if (buffActive)
             {
-                tooltips.Add(new TooltipLine(Mod, "Sacrificed", "[已祭献]")
+                tooltips.Add(new TooltipLine(Mod, "Sacrificed", Language.GetTextValue("Mods.Luxcinder.Items.SwordContract.SacrificedLabel"))
                 {
                     OverrideColor = Color.Red
                 });
@@ -89,7 +90,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     }
 
                     SoundEngine.PlaySound(SoundID.Item104, player.position);
-                    Main.NewText("契约生效! 永久牺牲30%最大生命值,伤害提升50%", Color.Purple);
+                    Main.NewText(Language.GetTextValue("Mods.Luxcinder.Items.SwordContract.ContractActivated"), Color.Purple);
                 }
                 else
                 {
@@ -114,7 +115,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     }
 
                     SoundEngine.PlaySound(SoundID.Item105, player.position);
-                    Main.NewText("契约解除，恢复最大生命值", Color.Purple);
+                    Main.NewText(Language.GetTextValue("Mods.Luxcinder.Items.SwordContract.ContractDeactivated"), Color.Purple);
                 }
 
                 return false;
