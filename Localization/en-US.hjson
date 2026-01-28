@@ -580,6 +580,7 @@ Mods: {
 				DisplayName: Malice Whisper Bow
 				Tooltip: ""
 				NotEnoughHealth: Not enough health!
+				OnCooldown: Cooldown: {0}s
 			}
 		}
 

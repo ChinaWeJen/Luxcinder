@@ -19,7 +19,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
         public int WeaponDamage;     // 武器基础伤害（用于结算）
         public int OwnerIndex;       // 施加者玩家索引
 
-        public const int MaxStacks = 5;
+        public const int MaxStacks = 6;
         public const int Duration = 300; // 5秒 = 300帧
     }
     #endregion
@@ -99,7 +99,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                 }
                 else
                 {
-                    // 已达5层，触发结算
+                    // 已达6层，触发结算
                     TriggerMaxStackSettlement(npc);
                 }
             }
@@ -108,14 +108,19 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
         }
 
         /// <summary>
-        /// 5层结算 - 造成 5 * 武器伤害
+        /// 6层结算 - 造成 5 * 层数 伤害（受玩家装备加成影响，与武器伤害无关）
         /// </summary>
         private void TriggerMaxStackSettlement(NPC npc)
         {
             if (DecayInfo == null)
                 return;
 
-            int damage = 5 * DecayInfo.WeaponDamage;
+            // 每层5点伤害，与武器伤害无关
+            int baseDamage = 5 * DecayInfo.Stacks;
+            
+            // 受玩家装备伤害加成影响
+            Player owner = Main.player[DecayInfo.OwnerIndex];
+            int damage = (int)(baseDamage * owner.GetTotalDamage(DamageClass.Generic).Additive);
 
             // 造成伤害
             npc.SimpleStrikeNPC(damage, 0, false, 0, null, false, 0, true);

@@ -580,6 +580,7 @@ Mods: {
 				DisplayName: 恶言轻弓
 				Tooltip: ""
 				NotEnoughHealth: 生命不足!
+				OnCooldown: 冷却中: {0}s
 			}
 		}
 

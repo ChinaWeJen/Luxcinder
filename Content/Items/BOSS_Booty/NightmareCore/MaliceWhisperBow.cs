@@ -19,6 +19,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         private int chargeTimer = 0;
         private const int MaxChargeTime = 60; // 1秒蓄力时间
         private const int HealthCost = 8; // 蓄力消耗的生命值
+        private const int ChargeCooldown = 1800; // 右键蓄力冷却：30秒 = 1800帧
 
         public override void SetDefaults()
         {
@@ -50,6 +51,16 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
             if (player.altFunctionUse == 2)
             {
+                // 检查右键蓄力冷却
+                var modPlayer = player.GetModPlayer<MaliceWhisperBowPlayer>();
+                if (modPlayer.chargeCooldown > 0)
+                {
+                    // 显示冷却时间
+                    float secondsLeft = modPlayer.chargeCooldown / 60f;
+                    CombatText.NewText(player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.MaliceWhisperBow.OnCooldown", secondsLeft.ToString("F1")));
+                    return false;
+                }
+                
                 // 右键蓄力模式
                 Item.useTime = 60;
                 Item.useAnimation = 60;
@@ -123,6 +134,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     Item.damage // 传递武器基础伤害用于溃烂计算
                 );
 
+                // 设置30秒冷却
+                var modPlayer = player.GetModPlayer<MaliceWhisperBowPlayer>();
+                modPlayer.chargeCooldown = ChargeCooldown;
+
                 // 播放特殊音效
                 SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.2f }, player.Center);
 
@@ -185,6 +200,22 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 .AddIngredient(ItemID.TissueSample, 10)
                 .AddTile(TileID.MythrilAnvil)
                 .Register();
+        }
+    }
+
+    /// <summary>
+    /// 恶言轻弓专用玩家数据 - 管理右键蓄力攻击冷却
+    /// </summary>
+    public class MaliceWhisperBowPlayer : ModPlayer
+    {
+        // 右键蓄力攻击冷却（30秒 = 1800帧）
+        public int chargeCooldown = 0;
+
+        public override void PostUpdateEquips()
+        {
+            // 递减冷却
+            if (chargeCooldown > 0)
+                chargeCooldown--;
         }
     }
 }
