@@ -67,8 +67,6 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                         1.2f
                     );
                 }
-
-                CombatText.NewText(npc.getRect(), new Color(100, 50, 150), "溃烂");
             }
             else
             {
@@ -78,8 +76,6 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                     DecayInfo.Stacks++;
                     DecayInfo.Timer = DecayData.Duration;
                     DecayInfo.WeaponDamage = Math.Max(DecayInfo.WeaponDamage, weaponDamage);
-
-                    CombatText.NewText(npc.getRect(), new Color(120, 60, 180), $"溃烂 x{DecayInfo.Stacks}");
 
                     // 粒子效果
                     for (int i = 0; i < 5; i++)

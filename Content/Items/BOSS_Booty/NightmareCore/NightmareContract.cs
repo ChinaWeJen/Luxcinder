@@ -380,8 +380,6 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     1.5f
                 );
             }
-
-            CombatText.NewText(target.getRect(), Color.DarkMagenta, "暗刻");
         }
 
         /// <summary>
