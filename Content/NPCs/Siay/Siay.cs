@@ -1,10 +1,10 @@
 using System;
-using Luxcinder.Functions.Flow.NpcTalk;
-using Luxcinder.Functions.NPCChat;
+using System.Collections.Generic;
+using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.NPCChat2.Runtime;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -12,6 +12,8 @@ namespace Luxcinder.Content.NPCs.Siay
 {
     public class Siay : ModNPC
     {
+        private const string DialoguePath = "Content/NPCs/Siay/Dialogues/";
+
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[Type] = 25;
@@ -42,21 +44,130 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override string GetChat()
         {
-            if (NpcTalkService.TryStartNpcTalk(Mod, NPC, NPCInternalName))
+            // 注册动作回调
+            RegisterDialogueCallbacks();
+
+            // 根据任务状态选择脚本
+            string scriptPath = GetDialogueScript();
+
+            if (DialogueAPI.Start(scriptPath, NPC))
                 return " ";
 
-            const string defaultPortrait = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
-            var line = new DialogueLine(
-                    () => $"[NpcTalk] 未找到或无法启动脚本：{NPCInternalName}\n" +
-                          $"请检查 `Content/NPCs/Siay/{NPCInternalName}.json` 与 `Content/NPCs/Siay/{NPCInternalName}.luxscript`。\n" +
-                          $"你也可以在存档目录下用 override 覆盖：\n" +
-                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/Siay/{NPCInternalName}.json`\n" +
-                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/flow/NPCs/Siay/{NPCInternalName}.luxscript`",
-                    defaultPortrait
-                )
-                .OnEnd(NPCChatAPI.Close);
-            NPCChatAPI.Start(NPC, line);
+            // 回退到默认消息
+            Main.npcChatText = "（希娅沉默不语）";
             return " ";
+        }
+
+        /// <summary>
+        /// 根据任务状态选择对话脚本
+        /// </summary>
+        private string GetDialogueScript()
+        {
+            // 按优先级检查任务状态（从后往前）
+            if (MissionAPI.CanComplete(SiayMissions.Shimmer))
+                return DialoguePath + "Phase5_Return";
+
+            if (MissionAPI.CanComplete(SiayMissions.Chase))
+                return DialoguePath + "Phase4_BossKilled";
+
+            if (MissionAPI.CanComplete(SiayMissions.Tower))
+                return DialoguePath + "Phase3_TowerDone";
+
+            if (MissionAPI.CanComplete(SiayMissions.Help))
+                return DialoguePath + "Phase2_HelpDone";
+
+            if (!MissionAPI.IsAccepted(SiayMissions.Help))
+                return DialoguePath + "Phase1_Meet";
+
+            // 任务进行中 - 闲置对话
+            return GetRandomIdleScript();
+        }
+
+        /// <summary>
+        /// 获取解锁的闲置对话并随机选择
+        /// </summary>
+        private string GetRandomIdleScript()
+        {
+            var unlockedIdles = GetUnlockedIdleDialogues();
+            if (unlockedIdles.Count == 0)
+                return DialoguePath + "Idle_01"; // 默认
+
+            int index = Main.rand.Next(unlockedIdles.Count);
+            return unlockedIdles[index];
+        }
+
+        /// <summary>
+        /// 根据任务进度获取已解锁的闲置对话列表
+        /// </summary>
+        private List<string> GetUnlockedIdleDialogues()
+        {
+            var list = new List<string>();
+
+            // 完成任务2（建造塔）后解锁闲置对话
+            if (MissionAPI.IsCompleted(SiayMissions.Tower))
+            {
+                list.Add(DialoguePath + "Idle_01");
+                list.Add(DialoguePath + "Idle_02");
+                list.Add(DialoguePath + "Idle_03");
+                list.Add(DialoguePath + "Idle_04");
+                list.Add(DialoguePath + "Idle_05");
+                list.Add(DialoguePath + "Idle_06");
+                list.Add(DialoguePath + "Idle_07");
+            }
+            // 如果还没完成塔，但任务进行中，也给一个基础闲置
+            else if (MissionAPI.IsAccepted(SiayMissions.Help) || MissionAPI.IsAccepted(SiayMissions.Tower))
+            {
+                list.Add(DialoguePath + "Idle_01");
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// 注册对话动作回调
+        /// </summary>
+        private void RegisterDialogueCallbacks()
+        {
+            // 添加任务
+            DialogueActionRegistry.OnAddMission = missionId =>
+            {
+                MissionAPI.Accept(missionId);
+            };
+
+            // 完成任务（通过检查条件）
+            DialogueActionRegistry.OnAccomplishMission = missionId =>
+            {
+                MissionAPI.Complete(missionId);
+            };
+
+            // 立即完成任务
+            DialogueActionRegistry.OnCompleteMission = missionId =>
+            {
+                MissionAPI.Complete(missionId);
+            };
+
+            // 给予物品
+            DialogueActionRegistry.OnGiveItem = (itemType, stack) =>
+            {
+                // 尝试解析物品类型
+                if (int.TryParse(itemType, out int itemId))
+                {
+                    Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), itemId, stack);
+                }
+                else
+                {
+                    // 尝试通过名称查找
+                    var modItem = Mod.Find<ModItem>(itemType);
+                    if (modItem != null)
+                    {
+                        Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), modItem.Type, stack);
+                    }
+                    else
+                    {
+                        Mod.Logger.Warn($"[Siay] 无法找到物品: {itemType}");
+                    }
+                }
+            };
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -105,3 +216,4 @@ namespace Luxcinder.Content.NPCs.Siay
         }
     }
 }
+
