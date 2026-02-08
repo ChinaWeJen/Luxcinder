@@ -173,7 +173,10 @@ public static class DialogueAPI
     /// </summary>
     public static string GetCurrentText()
     {
-        return State?.CurrentParagraph?.SayText?.Get(State.CurrentLanguage) ?? "";
+        string text = State?.CurrentParagraph?.SayText?.Get(State.CurrentLanguage);
+        if (string.IsNullOrEmpty(text))
+            return " "; // 防止原版认为对话结束
+        return text;
     }
 
     private static void UpdateNPCChatText()

@@ -11,6 +11,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Terraria.GameInput;
 using Terraria.UI.Chat;
 
 namespace Luxcinder.Functions.NPCChat2.UI;
@@ -48,6 +49,7 @@ public class DialogueUIState : LuxUIState
     private LuxUIFramedImage _nextStepButton;
     private Asset<Texture2D> _textureNextStep;
     private Asset<Texture2D> _textureNextStepHover;
+    private LuxUIImage _dhkDecoration;
     private bool _isNextStepHovering = false;
 
     // =============== 状态变量 ===============
@@ -114,6 +116,9 @@ public class DialogueUIState : LuxUIState
         _avatar.Width.Set(AvatarSize, 0);
         _avatar.Height.Set(AvatarSize, 0);
 
+        // DHK 装饰
+        _dhkDecoration = new LuxUIImage(ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Siay/DHK"));
+
         // NPC 名字
         _npcNameText = new LuxUIText("");
         _npcNameText.TextColor = Color.Gold;
@@ -128,6 +133,7 @@ public class DialogueUIState : LuxUIState
         _nextStepButton.OnMouseOut += OnNextStepMouseOut;
 
         base.AddChild(_panel);
+        base.AddChild(_dhkDecoration); // DHK 在头像旁边
         base.AddChild(_avatar);
         base.AddChild(_npcNameText);
         _panel.AddChild(_nextStepButton);
@@ -275,6 +281,13 @@ public class DialogueUIState : LuxUIState
     {
         base.Update(gameTime);
 
+        // ESC 关闭对话
+        if (PlayerInput.Triggers.JustPressed.Inventory)
+        {
+            Runtime.DialogueAPI.Close();
+            return;
+        }
+
         // 更新动画
         UpdateAnimation(gameTime);
 
@@ -345,6 +358,10 @@ public class DialogueUIState : LuxUIState
         _panel.Alpha = _alpha;
         _dialogueText.TextColor = Color.White * _alpha;
         _npcNameText.TextColor = Color.Gold * _alpha;
+        if (_dhkDecoration != null)
+        {
+            _dhkDecoration.Color = Color.White * _alpha;
+        }
         if (_nextStepButton != null)
         {
             _nextStepButton.Color = Color.White * _alpha;
@@ -379,17 +396,42 @@ public class DialogueUIState : LuxUIState
         _panel.Left.Set(panelX, 0);
         _panel.Top.Set(panelY, 0);
 
-        // 头像位置：面板左上角上方
-        float avatarX = panelX - AvatarSize * 0.3f;
-        float avatarY = panelY - AvatarSize - HeaderSpacing + _slideOffset;
+        // 头像与装饰的底部基准线：面板顶部上方 32px
+        float bottomLineY = panelY - 32f + _slideOffset;
+
+        // 头像位置：左对齐面板
+        float avatarX = panelX;
+        float avatarY = bottomLineY - AvatarSize;
         _avatar.Left.Set(avatarX, 0);
         _avatar.Top.Set(avatarY, 0);
 
-        // 名字位置：头像右侧
-        float nameX = avatarX + AvatarSize + HeaderSpacing;
-        float nameY = avatarY + AvatarSize * 0.5f - 10f;
-        _npcNameText.Left.Set(nameX, 0);
-        _npcNameText.Top.Set(nameY, 0);
+        // DHK 装饰位置：底部对齐基准线，位于头像右侧
+        if (_dhkDecoration != null)
+        {
+            _dhkDecoration.NormalizedOrigin = new Vector2(0f, 1f); // 底部锚点
+
+            var dhkHeight = _dhkDecoration.GetDimensions().Height;
+            float dhkX = avatarX + AvatarSize - 20f;
+            float dhkY = bottomLineY - dhkHeight; // 布局位置仍需设置 Top
+
+            _dhkDecoration.Left.Set(dhkX, 0);
+            _dhkDecoration.Top.Set(dhkY, 0);
+
+            // 名字位置：显示在 DHK 装饰上
+            float nameX = dhkX + 40f;
+            // 名字垂直位置：基于装饰的高度的一半，略微上移
+            float nameY = dhkY + dhkHeight / 2f - 10f;
+            _npcNameText.Left.Set(nameX, 0);
+            _npcNameText.Top.Set(nameY, 0);
+        }
+        else
+        {
+            // 回退逻辑
+            float nameX = avatarX + AvatarSize + HeaderSpacing;
+            float nameY = avatarY + AvatarSize * 0.5f - 10f;
+            _npcNameText.Left.Set(nameX, 0);
+            _npcNameText.Top.Set(nameY, 0);
+        }
 
         // 下一步按钮位置：面板右下角（留出边距）
         if (_nextStepButton != null)

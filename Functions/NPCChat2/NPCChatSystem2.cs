@@ -30,6 +30,20 @@ internal class NPCChatSystem2 : ModSystem
         _uiLayer = new UI.DialogueUILayer();
     }
 
+    public override void UpdateUI(GameTime gameTime)
+    {
+        if (Runtime.DialogueAPI.IsActive && _uiLayer != null)
+        {
+            try
+            {
+                _uiLayer.Activate(); // 确保激活
+            }
+            catch { }
+
+            _uiLayer.Update(gameTime);
+        }
+    }
+
     public override void PostUpdateNPCs()
     {
         bool isInGameChat = !string.IsNullOrEmpty(Main.npcChatText) && Main.LocalPlayer.sign == -1 && !Main.editChest;
@@ -93,8 +107,6 @@ internal class NPCChatSystem2 : ModSystem
         if (Runtime.DialogueAPI.IsActive && Runtime.DialogueAPI.TargetNPC != null)
         {
             // 使用自定义 UI
-            _uiLayer.Activate();
-            _uiLayer.Update(Main.gameTimeCache);
             _uiLayer.Draw(Main.spriteBatch);
         }
         else
