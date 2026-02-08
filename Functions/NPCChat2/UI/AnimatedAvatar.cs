@@ -91,7 +91,8 @@ public class AnimatedAvatar : LuxUIContainer
     /// </summary>
     protected virtual void LoadAvatarFrames(string avatarId)
     {
-        string basePath = $"Luxcinder/Functions/NPCChat2/UI/Assets/Avatars/{avatarId}";
+        // avatarId 已经是完整的资源路径（如 Luxcinder/Content/NPCs/Siay/SiayPortrait）
+        string basePath = avatarId;
 
         // 尝试加载单帧
         if (ModContent.HasAsset(basePath))

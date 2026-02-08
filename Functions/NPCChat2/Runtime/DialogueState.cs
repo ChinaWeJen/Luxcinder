@@ -227,6 +227,13 @@ public class DialogueState
         if (target != null)
         {
             CurrentParagraph = target;
+
+            // 如果该段落使用 exhaust 模式且所有选项都已耗尽，自动执行 Continue（执行 jump 等动作）
+            if (IsCurrentParagraphComplete() && target.Exhaust)
+            {
+                return Continue();
+            }
+
             return true;
         }
 

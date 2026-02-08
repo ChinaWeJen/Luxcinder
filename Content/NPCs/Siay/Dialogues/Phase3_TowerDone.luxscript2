@@ -31,17 +31,9 @@ say
 === 指引 ===
 say
   zh: 圣塔好像在追踪某种事物，你不妨在周围地形中寻找那些能够产生共鸣的事物
-
-=== 获得任务 ===
-say
-  zh: 【获得任务】追逐闪光
 add_mission Siay_ChaseFlash
 
 === 叮嘱 ===
 say
   zh: ……异乡人，保护好自己
-
-=== 给予物品 ===
-say
-  zh: 【获得物品】冰匕首
 give_item IceDagger 1
