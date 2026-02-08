@@ -34,7 +34,9 @@ public class DialogueUIState : LuxUIState
     private const float FadeInDuration = 0.4f;
     private const float FadeOutDuration = 0.3f;
     private const float SlideDistance = 20f;
-    private const int TypewriterSpeed = 2;             // 每帧显示字符数
+    private const int TypewriterSpeed = 1;             // 每帧显示字符数
+    private const int NextStepHoverFrames = 7;          // 下一步按钮动画帧数
+    private const int NextStepFrameTime = 6;            // 下一步按钮每帧时间
 
     // =============== UI 组件 ===============
     private LuxUIPanel _panel;
@@ -43,6 +45,10 @@ public class DialogueUIState : LuxUIState
     private LuxUIVertialAlign _optionsContainer;
     private AnimatedAvatar _avatar;
     private LuxUIText _npcNameText;
+    private LuxUIFramedImage _nextStepButton;
+    private Asset<Texture2D> _textureNextStep;
+    private Asset<Texture2D> _textureNextStepHover;
+    private bool _isNextStepHovering = false;
 
     // =============== 状态变量 ===============
     private string _fullText = "";
@@ -112,22 +118,61 @@ public class DialogueUIState : LuxUIState
         _npcNameText = new LuxUIText("");
         _npcNameText.TextColor = Color.Gold;
 
+        // 下一步按钮
+        _textureNextStep = this.RequestModRelativeTexture("Assets/NextStep");
+        _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
+        _nextStepButton = new LuxUIFramedImage(_textureNextStep, 1, 1); // 初始为静态图
+        _nextStepButton.NormalizedOrigin = Vector2.Zero;
+        _nextStepButton.OnLeftClick += OnNextStepClick;
+        _nextStepButton.OnMouseOver += OnNextStepMouseOver;
+        _nextStepButton.OnMouseOut += OnNextStepMouseOut;
+
         base.AddChild(_panel);
         base.AddChild(_avatar);
         base.AddChild(_npcNameText);
+        _panel.AddChild(_nextStepButton);
     }
 
     private void OnPanelClick(LuxUIMouseEvent evt, LuxUIContainer element)
     {
         if (!IsTypingComplete)
         {
-            // 跳过打字机效果
+            // 点击面板只能跳过打字机效果
             _displayedChars = _fullText.Length;
         }
-        else if (_currentOptions.Count == 0)
+        // 下一步需要点击按钮，不再支持点击面板任意位置
+    }
+
+    private void OnNextStepClick(LuxUIMouseEvent evt, LuxUIContainer element)
+    {
+        if (IsTypingComplete && _currentOptions.Count == 0)
         {
-            // 没有选项，模拟"下一步"
+            // 点击下一步按钮
             _selectedOption = 0;
+        }
+    }
+
+    private void OnNextStepMouseOver(LuxUIMouseEvent evt, LuxUIContainer element)
+    {
+        if (!_isNextStepHovering)
+        {
+            _isNextStepHovering = true;
+            // 切换到悬浮动画纹理
+            _nextStepButton.SetImage(_textureNextStepHover);
+            _nextStepButton.Frames = NextStepHoverFrames;
+            _nextStepButton.FrameTime = NextStepFrameTime;
+        }
+    }
+
+    private void OnNextStepMouseOut(LuxUIMouseEvent evt, LuxUIContainer element)
+    {
+        if (_isNextStepHovering)
+        {
+            _isNextStepHovering = false;
+            // 切换回静态纹理
+            _nextStepButton.SetImage(_textureNextStep);
+            _nextStepButton.Frames = 1;
+            _nextStepButton.FrameTime = 1;
         }
     }
 
@@ -260,6 +305,9 @@ public class DialogueUIState : LuxUIState
         {
             Main.LocalPlayer.mouseInterface = true;
         }
+
+        // 每帧应用透明度（确保 UI 可见）
+        ApplyAlpha();
     }
 
     private void UpdateAnimation(GameTime gameTime)
@@ -288,9 +336,8 @@ public class DialogueUIState : LuxUIState
         if (progress >= 1f)
         {
             _isAnimating = false;
+            _alpha = _isFadingIn ? 1f : 0f; // 确保动画结束时 alpha 为明确值
         }
-
-        ApplyAlpha();
     }
 
     private void ApplyAlpha()
@@ -298,6 +345,10 @@ public class DialogueUIState : LuxUIState
         _panel.Alpha = _alpha;
         _dialogueText.TextColor = Color.White * _alpha;
         _npcNameText.TextColor = Color.Gold * _alpha;
+        if (_nextStepButton != null)
+        {
+            _nextStepButton.Color = Color.White * _alpha;
+        }
     }
 
     private void UpdateLayout()
@@ -339,6 +390,17 @@ public class DialogueUIState : LuxUIState
         float nameY = avatarY + AvatarSize * 0.5f - 10f;
         _npcNameText.Left.Set(nameX, 0);
         _npcNameText.Top.Set(nameY, 0);
+
+        // 下一步按钮位置：面板右下角（留出边距）
+        if (_nextStepButton != null)
+        {
+            var buttonDims = _nextStepButton.GetDimensions();
+            float buttonMargin = 8f; // 按钮与面板边缘的边距
+            _nextStepButton.Left.Set(panelWidth - PanelPadding - buttonDims.Width - buttonMargin, 0);
+            _nextStepButton.Top.Set(panelDims.Height - PanelPadding - buttonDims.Height - buttonMargin, 0);
+            // 只有打字完成且没有选项时才显示下一步按钮
+            _nextStepButton.Visible = IsTypingComplete && _currentOptions.Count == 0;
+        }
     }
 
     public override void Draw(SpriteBatchX spriteBatch)
