@@ -627,6 +627,7 @@ Mods: {
 			ExchangeA02.MapEntry: Exchange A02
 			ExchangeA01.MapEntry: Exchange A01
 			AncientDeepLightTeleportationGate.MapEntry: Ancient Deep Light Teleportation Gate
+			AncientDeepLightTeleportationGate_Broken.MapEntry: Ancient Deep Light Teleportation Gate_ Broken
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class

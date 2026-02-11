@@ -36,7 +36,7 @@ public class DialogueUIState : LuxUIState
     private const float FadeOutDuration = 0.3f;
     private const float SlideDistance = 20f;
     private const int TypewriterSpeed = 1;             // 每帧显示字符数
-    private const int NextStepHoverFrames = 7;          // 下一步按钮动画帧数
+    private const int NextStepHoverFrames = 5;          // 下一步按钮动画帧数
     private const int NextStepFrameTime = 6;            // 下一步按钮每帧时间
 
     // =============== UI 组件 ===============

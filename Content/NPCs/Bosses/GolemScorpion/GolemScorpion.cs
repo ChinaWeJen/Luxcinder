@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Content.Tiles.Building;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA;
 using Terraria.GameContent;
 
 namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
@@ -366,7 +366,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private bool IsPlayerNearPortalRuins(Player player, out Vector2 ruinsPosition)
         {
             ruinsPosition = Vector2.Zero;
-            int tileType = ModContent.TileType<AshPortalRuins>();
+            int tileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
 
             // 搜索玩家周围的传送门遗迹
             int searchRadius = 50; // 搜索半径（砖块）

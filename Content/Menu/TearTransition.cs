@@ -10,11 +10,11 @@ namespace Luxcinder.Content.Menu
     // 设计目标：任意系统在“需要过渡”时调用 Request()，绘制侧调用 Update()+Draw... 消费。
     public static class TearTransition
     {
-        public const float DefaultDurationSeconds = 0.43f;
+        public const float DefaultDurationSeconds = 2f;
 
-        private const float MaxEdgeJitterPixels = 70f;
-        private const int TearBands = 48;
-        private const float BandLengthVariancePixels = 320f;
+        private const float MaxEdgeJitterPixels = 35f;
+        private const int TearBands = 140;
+        private const float BandLengthVariancePixels = 190f;
 
         private static bool _active;
         private static bool _pending;

@@ -36,7 +36,7 @@ namespace Luxcinder.Content.Items.Placement
 
             // ========== 关联Tile ==========
             // 关联到古代暗光传送门的Tile类
-            Item.createTile = ModContent.TileType<Tiles.Building.AncientDeepLightTeleportationGateA.AncientDeepLightTeleportationGate>();
+            Item.createTile = ModContent.TileType<Tiles.Building.AncientDeepLightTeleportationGateA.AncientDeepLightTeleportationGate_Broken>();
 
             // ========== 稀有度 ==========
             Item.rare = ItemRarityID.Yellow;  // 黄色稀有度

@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.Example;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;

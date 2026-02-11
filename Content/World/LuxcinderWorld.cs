@@ -9,14 +9,15 @@ using Terraria.ModLoader.IO;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
 using Luxcinder.Content.Tiles.Building;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA;
 
 namespace Luxcinder
 {
     public class LuxcinderWorld : ModSystem
     {
-        // 传送门遗迹尺寸常量（必须与 AshPortalRuins.cs 中的 TileWidth/TileHeight 保持一致）
-        private const int AshPortalRuinsWidth = 22;
-        private const int AshPortalRuinsHeight = 12;
+        // 传送门遗迹尺寸常量（必须与 AncientDeepLightTeleportationGate_Broken.cs 中的 TileWidth/TileHeight 保持一致）
+        private const int AshPortalRuinsWidth = 48;
+        private const int AshPortalRuinsHeight = 25;
 
         public static bool downedFrostBitingWorm = false;
         public static bool downedEndDemon = false;
@@ -126,7 +127,7 @@ namespace Luxcinder
             int sunflowersIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Sunflowers"));
             if (sunflowersIndex != -1)
             {
-                tasks.Insert(sunflowersIndex + 1, new PassLegacy("Ash Portal Ruins", GenerateAshPortalRuins));
+                tasks.Insert(sunflowersIndex + 1, new PassLegacy("AncientDeepLightTeleportationGate_Broken", GenerateAshPortalRuins));
             }
         }
 
@@ -135,17 +136,17 @@ namespace Luxcinder
         /// </summary>
         private void GenerateAshPortalRuins(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Generating Ash Portal Ruins...";
+            progress.Message = "Generating BrokenTeleportationGate...";
 
             int spawnX = Main.spawnTileX;
             int spawnY = Main.spawnTileY;
 
             // 生成距离范围
-            const int MinDistance = 50;
-            const int MaxDistance = 150;
+            const int MinDistance = 100;
+            const int MaxDistance = 300;
 
             // 尝试生成次数
-            const int MaxAttempts = 200;
+            const int MaxAttempts = 400;
 
             for (int attempt = 0; attempt < MaxAttempts; attempt++)
             {
@@ -155,7 +156,7 @@ namespace Luxcinder
                 int targetX = spawnX + (distance * direction);
 
                 // 边界检查
-                if (targetX < AshPortalRuinsWidth + 10 || targetX > Main.maxTilesX - AshPortalRuinsWidth - 10)
+                if (targetX < AshPortalRuinsWidth + 20 || targetX > Main.maxTilesX - AshPortalRuinsWidth - 20)
                     continue;
 
                 // 找到地表位置
@@ -238,11 +239,12 @@ namespace Luxcinder
                 }
             }
 
-            // 底部填充石板
-            FillSlabs(left - 1, y, AshPortalRuinsWidth + 2, 2);
+            // 底部填充石板（先填充，建筑会覆盖在上面）
+            // 石板填充在地表 y 和 y+1 位置（2格高）
+            FillSlabs(left - 5, y, AshPortalRuinsWidth + 10, 2);
 
             // 放置多格砖块
-            int tileType = ModContent.TileType<AshPortalRuins>();
+            int tileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
             WorldGen.PlaceTile(x, y - 1, tileType, true, true);
         }
 

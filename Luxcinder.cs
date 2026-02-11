@@ -8,11 +8,9 @@ global using Terraria.ID;
 using Terraria.Audio;
 using Terraria.ModLoader;
 using Luxcinder.Content.Menu;
-using Luxcinder.Functions.Flow.NpcTalk;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.Net;
-using Luxcinder.Functions.NPCChat.Scripting;
 using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.MissionSystem.UI;
 using ReLogic.Content;
@@ -76,15 +74,6 @@ namespace Luxcinder
             LuxPacketId id = (LuxPacketId)reader.ReadByte();
             switch (id)
             {
-                case LuxPacketId.NpcTalk_RequestStart:
-                case LuxPacketId.NpcTalk_Advance:
-                case LuxPacketId.NpcTalk_Select:
-                case LuxPacketId.NpcTalk_Cancel:
-                case LuxPacketId.NpcTalk_Yield:
-                case LuxPacketId.NpcTalk_End:
-                    NpcTalkNet.HandlePacket(this, reader, whoAmI, id);
-                    return;
-
                 case LuxPacketId.Ui_OpenMissionAcceptance:
                     if (Main.netMode != NetmodeID.Server)
                         LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
@@ -96,11 +85,6 @@ namespace Luxcinder
                     string missionId = reader.ReadString();
                     var status = (MissionStatus)reader.ReadByte();
                     Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
-                    return;
-
-                case LuxPacketId.Dialogue_StateDelta:
-                case LuxPacketId.Dialogue_PlayerStateFull:
-                    DialogueStateNet.HandlePacket(this, reader, whoAmI, id);
                     return;
 
                 default:
