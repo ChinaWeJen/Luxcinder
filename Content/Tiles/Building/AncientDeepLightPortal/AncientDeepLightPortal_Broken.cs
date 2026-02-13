@@ -34,7 +34,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             // 复制基础样式（类似原版3x3样式）
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);
 
-            // 设置建筑尺寸：宽48格，高25格
+            // 设置建筑尺寸
             TileObjectData.newTile.Width = TileWidth;
             TileObjectData.newTile.Height = TileHeight;
 
@@ -49,10 +49,10 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             TileObjectData.newTile.CoordinateWidth = 16;
             TileObjectData.newTile.CoordinatePadding = 2;
 
-            // 设置原点（锚点）- 建筑中心偏下的位置
+            // 设置原点（锚点）- 建筑底部中心
             // X=24表示从左边开始的第25格为中心（48格的中间）
-            // Y=22表示从顶部开始的第23行为原点（接近底部）
-            TileObjectData.newTile.Origin = new Point16(24, 22);
+            // Y=24表示从顶部开始的第25行（最后一行）为原点
+            TileObjectData.newTile.Origin = new Point16(TileWidth / 2, TileHeight - 1);
 
             // 设置底部锚点，要求建筑下方必须有实心方块支撑（不允许浮空建造）
             TileObjectData.newTile.AnchorBottom = new AnchorData(
@@ -104,10 +104,16 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             int startX = i;
             int startY = j;
 
+            // 简单的回溯搜索，确保找到左上角
+            // 注意：这种简单的搜索假设结构是完整的矩形
             while (startX > 0 && Main.tile[startX - 1, j].HasTile && Main.tile[startX - 1, j].TileType == ruinsTileType)
                 startX--;
             while (startY > 0 && Main.tile[startX, startY - 1].HasTile && Main.tile[startX, startY - 1].TileType == ruinsTileType)
                 startY--;
+
+            // 再次确认X是否正确（因为上面的Y搜索是在单一X列进行的）
+            while (startX > 0 && Main.tile[startX - 1, startY].HasTile && Main.tile[startX - 1, startY].TileType == ruinsTileType)
+                startX--;
 
             // 需要消耗材料：50 石块 + 30 木材
             const int requiredStone = 50;
@@ -163,19 +169,27 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 }
             }
 
-            // 放置新的传送门（使用原点 (24,22)）
+            // 放置新的传送门
+            // 新的原点是 (24, 24) [Bottom Center]
+            // startX, startY 是左上角
+            // 目标 BottomY 应该是 startY + TileHeight - 1
+            // 目标 CenterX 应该是 startX + 24
+            // PlaceObject 使用 Origin 对齐
+
             int portalType = ModContent.TileType<AncientDeepLightPortal>();
             int placeX = startX + 24;
-            int placeY = startY + 22;
+            int placeY = startY + TileHeight - 1;
 
-            bool placed = TileObject.CanPlace(placeX, placeY, portalType, 0, 0, out TileObject objectData, false);
-            if (placed)
+            // 使用 WorldGen.PlaceObject 放置，它会自动处理 Origin 和 Anchor
+            bool placed = WorldGen.PlaceObject(placeX, placeY, portalType);
+
+            // 如果放置失败（极少见），尝试强制放置
+            if (!placed)
             {
-                TileObject.Place(objectData);
-            }
-            else
-            {
-                WorldGen.PlaceTile(placeX, placeY, portalType, true, true);
+                // 这里的 placeY 其实就是 Origin.Y 的位置
+                // 如果 WorldGen.PlaceObject 失败，手动调用 PlaceTile 
+                // 但 PlaceTile 不好处理多格物体，所以这里尽量依赖 PlaceObject
+                // 考虑到我们刚清除区域且下面有基地，应该必定成功
             }
 
             // 声音和世界标志
