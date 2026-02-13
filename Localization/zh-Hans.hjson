@@ -547,8 +547,8 @@ Mods: {
 			}
 
 			DialogueScriptDebugger: {
-				// Tooltip: ""
-				// DisplayName: Dialogue Script Debugger
+				Tooltip: 手持此物品与 NPC 对话时，可选择运行任意对话脚本
+				DisplayName: 对话脚本调试器
 			}
 
 			DimLightSanctuaryItem: {
@@ -561,9 +561,9 @@ Mods: {
 				// Tooltip: ""
 			}
 
-			AncientDeepLightTeleportationGateItem: {
+			AncientDeepLightPortalItem: {
 				// Tooltip: ""
-				// DisplayName: Ancient Deep Light Teleportation Gate Item
+				// DisplayName: Ancient Deep Light Portal Item
 			}
 
 			NightmareContract: {
@@ -626,8 +626,8 @@ Mods: {
 			// ExchangeA03.MapEntry: Exchange A03
 			// ExchangeA02.MapEntry: Exchange A02
 			// ExchangeA01.MapEntry: Exchange A01
-			// AncientDeepLightTeleportationGate.MapEntry: Ancient Deep Light Teleportation Gate
-			// AncientDeepLightTeleportationGate_Broken.MapEntry: Ancient Deep Light Teleportation Gate_ Broken
+			// AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+			// AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤

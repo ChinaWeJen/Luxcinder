@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Luxcinder.Content.Items.Debug;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.NPCChat2.Runtime;
+using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -44,6 +46,16 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override string GetChat()
         {
+            // 调试器：手持调试道具时打开脚本选择 UI
+            if (Main.LocalPlayer.HeldItem?.type == ModContent.ItemType<DialogueScriptDebugger>())
+            {
+                var layer = LuxUISystem.GetUI<DebugDialogueLayer>();
+                layer.SetNPC(NPC);
+                LuxUISystem.SetActive<DebugDialogueLayer>(true);
+                Main.CloseNPCChatOrSign();
+                return " ";
+            }
+
             // 注册动作回调
             RegisterDialogueCallbacks();
 
@@ -124,10 +136,12 @@ namespace Luxcinder.Content.NPCs.Siay
         }
 
         /// <summary>
-        /// 注册对话动作回调
+        /// 注册对话动作回调（静态版本，供调试器使用）
         /// </summary>
-        private void RegisterDialogueCallbacks()
+        public static void RegisterDialogueCallbacksStatic()
         {
+            Mod mod = Terraria.ModLoader.ModContent.GetInstance<Luxcinder>();
+
             // 添加任务
             DialogueActionRegistry.OnAddMission = missionId =>
             {
@@ -157,17 +171,25 @@ namespace Luxcinder.Content.NPCs.Siay
                 else
                 {
                     // 尝试通过名称查找
-                    var modItem = Mod.Find<ModItem>(itemType);
+                    var modItem = mod.Find<ModItem>(itemType);
                     if (modItem != null)
                     {
                         Main.LocalPlayer.QuickSpawnItem(Main.LocalPlayer.GetSource_GiftOrReward(), modItem.Type, stack);
                     }
                     else
                     {
-                        Mod.Logger.Warn($"[Siay] 无法找到物品: {itemType}");
+                        mod.Logger.Warn($"[Siay] 无法找到物品: {itemType}");
                     }
                 }
             };
+        }
+
+        /// <summary>
+        /// 注册对话动作回调
+        /// </summary>
+        private void RegisterDialogueCallbacks()
+        {
+            RegisterDialogueCallbacksStatic();
         }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
