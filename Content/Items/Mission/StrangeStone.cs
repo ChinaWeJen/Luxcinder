@@ -1,6 +1,6 @@
 using Terraria.Audio;
 using Terraria.ModLoader;
-using Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Content.NPCs;
 using Terraria.GameContent;
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion;
@@ -58,7 +58,7 @@ namespace Luxcinder.Content.Items.Mission
         {
             ruinsTileX = 0;
             ruinsTileY = 0;
-            int ruinsTileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
+            int ruinsTileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
 
             int searchRadius = 10; // 搜索半径（砖块）
             int playerTileX = (int)(player.Center.X / 16);
@@ -90,7 +90,7 @@ namespace Luxcinder.Content.Items.Mission
         private void RepairPortalRuins(int tileX, int tileY)
         {
             // 找到遗迹的左上角
-            int ruinsTileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
+            int ruinsTileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
 
             // 向左上搜索找到遗迹起点（添加边界检查）
             int startX = tileX;
@@ -115,8 +115,8 @@ namespace Luxcinder.Content.Items.Mission
                 }
             }
 
-            // 放置新的传送门（AncientDeepLightTeleportationGate 是 48x25，Origin 是 (24,22)）
-            int portalType = ModContent.TileType<AncientDeepLightTeleportationGate>();
+            // 放置新的传送门（AncientDeepLightPortal 是 48x25，Origin 是 (24,22)）
+            int portalType = ModContent.TileType<AncientDeepLightPortal>();
             // 放置坐标 = 新传送门左上角 + Origin
             int placeX = startX + 24; // Origin.X
             int placeY = startY + 22; // Origin.Y
@@ -170,15 +170,15 @@ namespace Luxcinder.Content.Items.Mission
             if (mouseTileX >= 0 && mouseTileX < Main.maxTilesX && mouseTileY >= 0 && mouseTileY < Main.maxTilesY)
             {
                 Tile t = Main.tile[mouseTileX, mouseTileY];
-                if (t != null && t.HasTile && t.TileType == ModContent.TileType<AncientDeepLightTeleportationGate_Broken>())
+                if (t != null && t.HasTile && t.TileType == ModContent.TileType<AncientDeepLightPortal_Broken>())
                 {
                     overRuins = true;
                     // 找到遗迹左上角
                     int sx = mouseTileX;
                     int sy = mouseTileY;
-                    while (sx > 0 && Main.tile[sx - 1, mouseTileY].HasTile && Main.tile[sx - 1, mouseTileY].TileType == ModContent.TileType<AncientDeepLightTeleportationGate_Broken>())
+                    while (sx > 0 && Main.tile[sx - 1, mouseTileY].HasTile && Main.tile[sx - 1, mouseTileY].TileType == ModContent.TileType<AncientDeepLightPortal_Broken>())
                         sx--;
-                    while (sy > 0 && Main.tile[sx, sy - 1].HasTile && Main.tile[sx, sy - 1].TileType == ModContent.TileType<AncientDeepLightTeleportationGate_Broken>())
+                    while (sy > 0 && Main.tile[sx, sy - 1].HasTile && Main.tile[sx, sy - 1].TileType == ModContent.TileType<AncientDeepLightPortal_Broken>())
                         sy--;
                     ruinsStartX = sx;
                     ruinsStartY = sy;
@@ -355,7 +355,7 @@ namespace Luxcinder.Content.Items.Mission
 
         private bool IsNearPortalRuins(Player player)
         {
-            int ruinsTileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
+            int ruinsTileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
             int searchRadius = 10;
             int playerTileX = (int)(player.Center.X / 16);
             int playerTileY = (int)(player.Center.Y / 16);

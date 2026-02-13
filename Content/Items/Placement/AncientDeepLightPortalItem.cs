@@ -10,7 +10,7 @@ namespace Luxcinder.Content.Items.Placement
     /// 建筑尺寸：宽48格，高25格
     /// 像素尺寸：宽864，高450
     /// </summary>
-    public class AncientDeepLightTeleportationGateItem : ModItem
+    public class AncientDeepLightPortalItem : ModItem
     {
         public override void SetStaticDefaults()
         {
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.Items.Placement
 
             // ========== 关联Tile ==========
             // 关联到古代暗光传送门的Tile类
-            Item.createTile = ModContent.TileType<Tiles.Building.AncientDeepLightTeleportationGateA.AncientDeepLightTeleportationGate_Broken>();
+            Item.createTile = ModContent.TileType<Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal_Broken>();
 
             // ========== 稀有度 ==========
             Item.rare = ItemRarityID.Yellow;  // 黄色稀有度

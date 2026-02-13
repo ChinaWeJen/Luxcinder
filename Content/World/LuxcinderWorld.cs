@@ -9,13 +9,13 @@ using Terraria.ModLoader.IO;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
 using Luxcinder.Content.Tiles.Building;
-using Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
 namespace Luxcinder
 {
     public class LuxcinderWorld : ModSystem
     {
-        // 传送门遗迹尺寸常量（必须与 AncientDeepLightTeleportationGate_Broken.cs 中的 TileWidth/TileHeight 保持一致）
+        // 传送门遗迹尺寸常量（必须与 AncientDeepLightPortal_Broken.cs 中的 TileWidth/TileHeight 保持一致）
         private const int AshPortalRuinsWidth = 48;
         private const int AshPortalRuinsHeight = 25;
 
@@ -127,7 +127,7 @@ namespace Luxcinder
             int sunflowersIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Sunflowers"));
             if (sunflowersIndex != -1)
             {
-                tasks.Insert(sunflowersIndex + 1, new PassLegacy("AncientDeepLightTeleportationGate_Broken", GenerateAshPortalRuins));
+                tasks.Insert(sunflowersIndex + 1, new PassLegacy("AncientDeepLightPortal_Broken", GenerateAshPortalRuins));
             }
         }
 
@@ -136,7 +136,7 @@ namespace Luxcinder
         /// </summary>
         private void GenerateAshPortalRuins(GenerationProgress progress, GameConfiguration configuration)
         {
-            progress.Message = "Generating BrokenTeleportationGate...";
+            progress.Message = "Generating AncientDeepLightPortal_Broken...";
 
             int spawnX = Main.spawnTileX;
             int spawnY = Main.spawnTileY;
@@ -244,7 +244,7 @@ namespace Luxcinder
             FillSlabs(left - 5, y, AshPortalRuinsWidth + 10, 2);
 
             // 放置多格砖块
-            int tileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
+            int tileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
             WorldGen.PlaceTile(x, y - 1, tileType, true, true);
         }
 

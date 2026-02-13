@@ -8,14 +8,14 @@ using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Luxcinder;
 
-namespace Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA
+namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {
     /// <summary>
     /// 古代暗光传送门（损坏版）
     /// 一个大型建筑，尺寸：宽48格，高25格
     /// 像素尺寸：宽864，高450
     /// </summary>
-    public class AncientDeepLightTeleportationGate_Broken : ModTile
+    public class AncientDeepLightPortal_Broken : ModTile
     {
         // 定义建筑尺寸
         private const int TileWidth = 48;
@@ -100,7 +100,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA
             Player player = Main.LocalPlayer;
 
             // 搜索遗迹左上角
-            int ruinsTileType = ModContent.TileType<AncientDeepLightTeleportationGate_Broken>();
+            int ruinsTileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
             int startX = i;
             int startY = j;
 
@@ -164,7 +164,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA
             }
 
             // 放置新的传送门（使用原点 (24,22)）
-            int portalType = ModContent.TileType<AncientDeepLightTeleportationGate>();
+            int portalType = ModContent.TileType<AncientDeepLightPortal>();
             int placeX = startX + 24;
             int placeY = startY + 22;
 

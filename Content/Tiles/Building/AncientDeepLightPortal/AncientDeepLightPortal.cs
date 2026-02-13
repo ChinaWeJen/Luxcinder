@@ -8,13 +8,13 @@ using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace Luxcinder.Content.Tiles.Building.AncientDeepLightTeleportationGateA
+namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {
     /// <summary>
     /// 古代暗光传送门（非激活状态）
     /// 这是传送门的初始阶段，表现为灰色的石质结构
     /// </summary>
-    public class AncientDeepLightTeleportationGate : ModTile
+    public class AncientDeepLightPortal : ModTile
     {
         // 定义建筑尺寸
         private const int TileWidth = 48;
