@@ -9,7 +9,9 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameInput;
 using Terraria.UI.Chat;
@@ -34,10 +36,14 @@ public class DialogueUIState : LuxUIState
     // =============== 动画参数 ===============
     private const float FadeInDuration = 0.4f;
     private const float FadeOutDuration = 0.3f;
+    private const float DialogueTextOffsetY = 5f;
     private const float SlideDistance = 20f;
-    private const int TypewriterSpeed = 1;             // 每帧显示字符数
+    private const float TypewriterCharsPerSecond = 25f;
+    private const float TypewriterSoundInterval = 0.04f;
+    private const int TypewriterSoundMaxInstances = 32;
     private const int NextStepHoverFrames = 5;          // 下一步按钮动画帧数
     private const int NextStepFrameTime = 6;            // 下一步按钮每帧时间
+    private const float NextStepFadeInDuration = 0.5f;
 
     // =============== UI 组件 ===============
     private LuxUIPanel _panel;
@@ -47,15 +53,15 @@ public class DialogueUIState : LuxUIState
     private AnimatedAvatar _avatar;
     private LuxUIText _npcNameText;
     private LuxUIFramedImage _nextStepButton;
-    private Asset<Texture2D> _textureNextStep;
     private Asset<Texture2D> _textureNextStepHover;
     private LuxUIImage _dhkDecoration;
-    private bool _isNextStepHovering = false;
 
     // =============== 状态变量 ===============
     private string _fullText = "";
     private int _displayedChars = 0;
     private bool _isTyping = false;
+    private float _typewriterRemainder = 0f;
+    private float _typewriterSoundCooldown = 0f;
     private int _selectedOption = -1;
     private float _alpha = 0f;
     private float _slideOffset = 0f;
@@ -64,6 +70,22 @@ public class DialogueUIState : LuxUIState
     private bool _isFadingIn = false;
     private NPC _targetNPC;
     private List<Core.DialogueOption> _currentOptions = new();
+    private bool _nextStepPromptVisible = false;
+    private float _nextStepPromptAlpha = 0f;
+
+    private static readonly SoundStyle[] TypewriterSoundPool =
+    [
+        new SoundStyle("Luxcinder/Assets/Sounds/AboutNPC/SiayTalk")
+        {
+            MaxInstances = TypewriterSoundMaxInstances,
+            SoundLimitBehavior = SoundLimitBehavior.IgnoreNew,
+        },
+        new SoundStyle("Luxcinder/Assets/Sounds/AboutNPC/SiayTalk2")
+        {
+            MaxInstances = TypewriterSoundMaxInstances,
+            SoundLimitBehavior = SoundLimitBehavior.IgnoreNew,
+        },
+    ];
 
     /// <summary>
     /// 是否已完成打字
@@ -102,6 +124,7 @@ public class DialogueUIState : LuxUIState
         _dialogueText = new LuxUIText("");
         _dialogueText.TextLayout = TextLayout.AutoWrap;
         _dialogueText.Width.Set(0, 1f);
+        _dialogueText.MarginTop = DialogueTextOffsetY;
         _contentContainer.AddChild(_dialogueText);
 
         // 选项容器
@@ -124,13 +147,11 @@ public class DialogueUIState : LuxUIState
         _npcNameText.TextColor = Color.Gold;
 
         // 下一步按钮
-        _textureNextStep = this.RequestModRelativeTexture("Assets/NextStep");
         _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
-        _nextStepButton = new LuxUIFramedImage(_textureNextStep, 1, 1); // 初始为静态图
+        _nextStepButton = new LuxUIFramedImage(_textureNextStepHover, NextStepHoverFrames, NextStepFrameTime);
         _nextStepButton.NormalizedOrigin = Vector2.Zero;
+        _nextStepButton.Visible = false;
         _nextStepButton.OnLeftClick += OnNextStepClick;
-        _nextStepButton.OnMouseOver += OnNextStepMouseOver;
-        _nextStepButton.OnMouseOut += OnNextStepMouseOut;
 
         base.AddChild(_panel);
         base.AddChild(_dhkDecoration); // DHK 在头像旁边
@@ -145,8 +166,14 @@ public class DialogueUIState : LuxUIState
         {
             // 点击面板只能跳过打字机效果
             _displayedChars = _fullText.Length;
+            _isTyping = false;
+            _typewriterRemainder = 0f;
         }
-        // 下一步需要点击按钮，不再支持点击面板任意位置
+        else if (_currentOptions.Count == 0)
+        {
+            // 点击面板继续下一步
+            _selectedOption = 0;
+        }
     }
 
     private void OnNextStepClick(LuxUIMouseEvent evt, LuxUIContainer element)
@@ -155,30 +182,6 @@ public class DialogueUIState : LuxUIState
         {
             // 点击下一步按钮
             _selectedOption = 0;
-        }
-    }
-
-    private void OnNextStepMouseOver(LuxUIMouseEvent evt, LuxUIContainer element)
-    {
-        if (!_isNextStepHovering)
-        {
-            _isNextStepHovering = true;
-            // 切换到悬浮动画纹理
-            _nextStepButton.SetImage(_textureNextStepHover);
-            _nextStepButton.Frames = NextStepHoverFrames;
-            _nextStepButton.FrameTime = NextStepFrameTime;
-        }
-    }
-
-    private void OnNextStepMouseOut(LuxUIMouseEvent evt, LuxUIContainer element)
-    {
-        if (_isNextStepHovering)
-        {
-            _isNextStepHovering = false;
-            // 切换回静态纹理
-            _nextStepButton.SetImage(_textureNextStep);
-            _nextStepButton.Frames = 1;
-            _nextStepButton.FrameTime = 1;
         }
     }
 
@@ -213,6 +216,12 @@ public class DialogueUIState : LuxUIState
             _fullText = newText;
             _displayedChars = 0;
             _isTyping = true;
+            _typewriterRemainder = 0f;
+            _typewriterSoundCooldown = 0f;
+            _nextStepPromptVisible = false;
+            _nextStepPromptAlpha = 0f;
+            if (_nextStepButton != null)
+                _nextStepButton.Visible = false;
         }
 
         // 更新头像
@@ -292,9 +301,29 @@ public class DialogueUIState : LuxUIState
         UpdateAnimation(gameTime);
 
         // 更新打字机效果
+        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        _typewriterSoundCooldown = Math.Max(0f, _typewriterSoundCooldown - dt);
+        int previousDisplayedChars = _displayedChars;
         if (_isTyping && _displayedChars < _fullText.Length)
         {
-            _displayedChars = Math.Min(_displayedChars + TypewriterSpeed, _fullText.Length);
+            _typewriterRemainder += dt * TypewriterCharsPerSecond;
+            int charsToAdd = (int)_typewriterRemainder;
+            if (charsToAdd > 0)
+            {
+                _typewriterRemainder -= charsToAdd;
+                _displayedChars = Math.Min(_displayedChars + charsToAdd, _fullText.Length);
+            }
+
+            int added = _displayedChars - previousDisplayedChars;
+            if (added > 0)
+                PlayTypewriterSound(previousDisplayedChars, added);
+
+            if (_displayedChars >= _fullText.Length)
+            {
+                _displayedChars = _fullText.Length;
+                _isTyping = false;
+                _typewriterRemainder = 0f;
+            }
         }
 
         // 更新显示文本
@@ -303,6 +332,9 @@ public class DialogueUIState : LuxUIState
 
         // 只有打字完成后才显示选项
         _optionsContainer.SetVisibleRecursive(IsTypingComplete);
+
+        // 下一步按钮显示/渐显
+        UpdateNextStepPrompt(dt);
 
         // 更新布局位置
         UpdateLayout();
@@ -364,7 +396,59 @@ public class DialogueUIState : LuxUIState
         }
         if (_nextStepButton != null)
         {
-            _nextStepButton.Color = Color.White * _alpha;
+            _nextStepButton.Color = Color.White * (_alpha * _nextStepPromptAlpha);
+        }
+    }
+
+    private void UpdateNextStepPrompt(float dt)
+    {
+        if (_nextStepButton == null)
+            return;
+
+        bool shouldShow = IsTypingComplete && _currentOptions.Count == 0;
+        if (shouldShow != _nextStepPromptVisible)
+        {
+            _nextStepPromptVisible = shouldShow;
+            _nextStepButton.Visible = shouldShow;
+            _nextStepPromptAlpha = 0f;
+            if (shouldShow)
+                _nextStepButton.ResetAnimation();
+        }
+
+        if (shouldShow)
+        {
+            _nextStepPromptAlpha = NextStepFadeInDuration <= 0f
+                ? 1f
+                : Math.Min(1f, _nextStepPromptAlpha + dt / NextStepFadeInDuration);
+        }
+        else
+        {
+            _nextStepPromptAlpha = 0f;
+        }
+    }
+
+    private void PlayTypewriterSound(int startIndex, int addedCount)
+    {
+        if (_typewriterSoundCooldown > 0f)
+            return;
+
+        if (addedCount <= 0 || string.IsNullOrEmpty(_fullText))
+            return;
+
+        int end = Math.Min(_fullText.Length, startIndex + addedCount);
+        for (int i = Math.Max(0, startIndex); i < end; i++)
+        {
+            if (!char.IsWhiteSpace(_fullText[i]))
+            {
+                var baseSound = TypewriterSoundPool[Main.rand.Next(TypewriterSoundPool.Length)];
+                SoundEngine.PlaySound(baseSound with
+                {
+                    Volume = 0.45f,
+                    Pitch = Main.rand.NextFloat(-0.05f, 0.05f),
+                });
+                _typewriterSoundCooldown = TypewriterSoundInterval;
+                break;
+            }
         }
     }
 
@@ -440,8 +524,6 @@ public class DialogueUIState : LuxUIState
             float buttonMargin = 8f; // 按钮与面板边缘的边距
             _nextStepButton.Left.Set(panelWidth - PanelPadding - buttonDims.Width - buttonMargin, 0);
             _nextStepButton.Top.Set(panelDims.Height - PanelPadding - buttonDims.Height - buttonMargin, 0);
-            // 只有打字完成且没有选项时才显示下一步按钮
-            _nextStepButton.Visible = IsTypingComplete && _currentOptions.Count == 0;
         }
     }
 
@@ -460,8 +542,15 @@ public class DialogueUIState : LuxUIState
     {
         _fullText = "";
         _displayedChars = 0;
+        _isTyping = false;
+        _typewriterRemainder = 0f;
+        _typewriterSoundCooldown = 0f;
         _selectedOption = -1;
         _currentOptions.Clear();
         _optionsContainer.ClearChildren();
+        _nextStepPromptVisible = false;
+        _nextStepPromptAlpha = 0f;
+        if (_nextStepButton != null)
+            _nextStepButton.Visible = false;
     }
 }

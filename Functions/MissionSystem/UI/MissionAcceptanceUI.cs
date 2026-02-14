@@ -19,9 +19,11 @@ public class MissionAcceptanceUIState : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
+	private Asset<Texture2D> _missionBorderCodeTexture;
 
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
+	private LuxUIFramedImage _borderCode;
 
 	public override void OnInitialize()
 	{
@@ -31,6 +33,7 @@ public class MissionAcceptanceUIState : LuxUIState
 		});
 
 		_missionBorderTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder");
+		_missionBorderCodeTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder_Code");
 
 		_missionContentUI = new MissionContentUI();
 		_missionContentUI.Height.SetAuto(true);
@@ -69,7 +72,14 @@ public class MissionAcceptanceUIState : LuxUIState
 
 
 
+		_borderCode = new LuxUIFramedImage(_missionBorderCodeTexture, 8, 8)
+		{
+			IgnoresMouseInteraction = true,
+			NormalizedOrigin = Vector2.One * 0.5f
+		};
+
 		AddChild(_backgroundPanel);
+		AddChild(_borderCode);
 	}
 
 	public void SetMission(Mission mission)
@@ -87,6 +97,11 @@ public class MissionAcceptanceUIState : LuxUIState
 
 		_backgroundPanel.Top.Set(-_backgroundPanel.ResolvedOuterHeight / 2, 0.5f);
 		_backgroundPanel.Left.Set(-_backgroundPanel.ResolvedOuterWidth / 2, 0.5f);
+
+		_borderCode.Left.Set(
+			_backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f,
+			0f);
+		_borderCode.Top.Set(_backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5f, 0f);
 		base.Update(gameTime);
 	}
 

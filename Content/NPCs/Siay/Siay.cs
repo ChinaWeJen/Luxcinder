@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Functions.MissionSystem;
@@ -79,19 +79,25 @@ namespace Luxcinder.Content.NPCs.Siay
             if (MissionAPI.CanComplete(SiayMissions.Shimmer))
                 return DialoguePath + "Phase5_Return";
 
-            if (MissionAPI.CanComplete(SiayMissions.Chase))
+            if (MissionAPI.CanComplete(SiayMissions.Chase) ||
+                (MissionAPI.IsCompleted(SiayMissions.Chase) && !MissionAPI.IsAccepted(SiayMissions.Shimmer)))
                 return DialoguePath + "Phase4_BossKilled";
 
-            if (MissionAPI.CanComplete(SiayMissions.Tower))
+            if (MissionAPI.CanComplete(SiayMissions.Tower) ||
+                (MissionAPI.IsCompleted(SiayMissions.Tower) && !MissionAPI.IsAccepted(SiayMissions.Chase)))
                 return DialoguePath + "Phase3_TowerDone";
 
-            if (MissionAPI.CanComplete(SiayMissions.Help))
+            if (MissionAPI.CanComplete(SiayMissions.Help) ||
+                (MissionAPI.IsCompleted(SiayMissions.Help) && !MissionAPI.IsAccepted(SiayMissions.Tower)))
                 return DialoguePath + "Phase2_HelpDone";
 
             if (!MissionAPI.IsAccepted(SiayMissions.Help))
                 return DialoguePath + "Phase1_Meet";
 
             // 任务进行中 - 闲置对话
+            if (!MissionAPI.IsCompleted(SiayMissions.Help))
+                return DialoguePath + "InProgress_01";
+
             return GetRandomIdleScript();
         }
 
@@ -115,24 +121,35 @@ namespace Luxcinder.Content.NPCs.Siay
         {
             var list = new List<string>();
 
-            // 完成任务2（建造塔）后解锁闲置对话
-            if (MissionAPI.IsCompleted(SiayMissions.Tower))
+            // 每完成一个阶段任务，解锁两句闲置对话；阶段 1 未完成前不解锁任何闲置剧情
+            if (MissionAPI.IsCompleted(SiayMissions.Help))
             {
                 list.Add(DialoguePath + "Idle_01");
                 list.Add(DialoguePath + "Idle_02");
+            }
+
+            if (MissionAPI.IsCompleted(SiayMissions.Tower))
+            {
                 list.Add(DialoguePath + "Idle_03");
                 list.Add(DialoguePath + "Idle_04");
+            }
+
+            if (MissionAPI.IsCompleted(SiayMissions.Chase))
+            {
                 list.Add(DialoguePath + "Idle_05");
                 list.Add(DialoguePath + "Idle_06");
-                list.Add(DialoguePath + "Idle_07");
             }
-            // 如果还没完成塔，但任务进行中，也给一个基础闲置
-            else if (MissionAPI.IsAccepted(SiayMissions.Help) || MissionAPI.IsAccepted(SiayMissions.Tower))
+
+            if (MissionAPI.IsCompleted(SiayMissions.Shimmer))
             {
-                list.Add(DialoguePath + "Idle_01");
+                list.Add(DialoguePath + "Idle_07");
+                list.Add(DialoguePath + "Idle_08");
             }
 
             return list;
+
+            // 完成任务2（建造塔）后解锁闲置对话
+            // 如果还没完成塔，但任务进行中，也给一个基础闲置
         }
 
         /// <summary>

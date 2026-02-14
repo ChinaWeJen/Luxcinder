@@ -47,7 +47,12 @@ public class LuxUIFramedImage : LuxUIContainer
         get => _frames;
         set
         {
-            if (value > 0) _frames = value;
+            if (value <= 0)
+                return;
+
+            _frames = value;
+            if (_frames > 0)
+                _currentFrame %= _frames;
         }
     }
 
@@ -76,8 +81,8 @@ public class LuxUIFramedImage : LuxUIContainer
         SetImage(texture);
         NormalizedOrigin = Vector2.One;
         ImageScale = 1f;
-        _frames = frames;
-        _frameTime = frameTime;
+        Frames = frames;
+        FrameTime = frameTime;
     }
 
     /// <summary>
@@ -85,18 +90,30 @@ public class LuxUIFramedImage : LuxUIContainer
     /// </summary>
     public void SetImage(Asset<Texture2D> texture)
     {
+        if (ReferenceEquals(_texture, texture))
+            return;
+
         _texture = texture;
+        ResetAnimation();
+    }
+
+    public void ResetAnimation()
+    {
+        _currentFrame = 0;
+        _frameCounter = 0;
     }
 
     #region 尺寸解析
 
     protected override float ResolveWidth(CalculatedStyle topMostDimensions)
     {
+        if (_texture == null) return base.ResolveWidth(topMostDimensions);
         return _texture.Value.Frame(1, _frames, 0, _currentFrame).Width;
     }
 
     protected override float ResolveHeight(CalculatedStyle topMostDimensions)
     {
+        if (_texture == null) return base.ResolveHeight(topMostDimensions);
         return _texture.Value.Frame(1, _frames, 0, _currentFrame).Height;
     }
 
@@ -128,12 +145,12 @@ public class LuxUIFramedImage : LuxUIContainer
 
         var texture2D = _texture.Value;
         var dimensions = GetDimensions();
-        var size = texture2D.Size();
-        var position = dimensions.Position() + size * (1f - ImageScale) / 2f + size * NormalizedOrigin;
+        var srcRect = texture2D.Frame(1, _frames, 0, _currentFrame);
+        var frameSize = new Vector2(srcRect.Width, srcRect.Height);
+        var position = dimensions.Position() + new Vector2(dimensions.Width, dimensions.Height) * NormalizedOrigin;
 
-        spriteBatch.Draw(texture2D, position,
-            texture2D.Frame(1, _frames, 0, _currentFrame),
-            Color, 0f, size * NormalizedOrigin, ImageScale, SpriteEffects.None, 0f);
+        spriteBatch.Draw(texture2D, position, srcRect, Color, 0f, frameSize * NormalizedOrigin, ImageScale,
+            SpriteEffects.None, 0f);
     }
 
     #endregion

@@ -9,6 +9,7 @@ using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Microsoft.Xna.Framework;
 using ReLogic.Content;
 using Terraria.DataStructures;
 using Terraria.GameInput;
@@ -19,6 +20,10 @@ namespace Luxcinder.Functions.MissionSystem;
 // 背包内任务按钮图标
 public class MissionButtonUIState : LuxUIState
 {
+	private const float ScreenMarginLeft = 40f;
+	private const float ScreenMarginBottom = 40f;
+	private const float IdleAlpha = 0.5f;
+
 	private Asset<Texture2D> _missionIcon;
 	private Asset<Texture2D> _missionIconHover;
 	private Asset<Texture2D> _missionIconActive;
@@ -42,8 +47,8 @@ public class MissionButtonUIState : LuxUIState
 
 
 		_missionButtonBackground = new LuxUIFramedImage(_missionIconHover, 1, 16);
-		_missionButtonBackground.Top.Set(360, 0);
-		_missionButtonBackground.Left.Set(520, 0);
+		_missionButtonBackground.Top.Set(0, 0);
+		_missionButtonBackground.Left.Set(0, 0);
 		_missionButtonBackground.Visible = false;
 		_missionButtonBackground.NormalizedOrigin = Vector2.One * 0.5f;
 
@@ -59,28 +64,43 @@ public class MissionButtonUIState : LuxUIState
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
 		_missionButtonBackground.Visible = true;
+		_missionButtonUI.Visible = false;
 	}
 
 	private void _missionButtonUI_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
 		_missionButtonBackground.Visible = false;
+		_missionButtonUI.Visible = true;
+		_missionButtonUI.ResetAnimation();
 	}
 
 	public override void Update(GameTime gameTime)
 	{
 		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
-		if (missionPlayer.HasIncompletedMission())
+		bool hasMission = missionPlayer.HasIncompletedMission();
+		bool isHovering = _missionButtonUI.IsMouseHovering || _missionButtonBackground.IsMouseHovering;
+
+		float alpha = (hasMission || isHovering) ? 1f : IdleAlpha;
+		_missionButtonUI.Color = Color.White * alpha;
+		_missionButtonBackground.Color = Color.White * alpha;
+
+		float screenWidth = Main.screenWidth / Main.UIScale;
+		float screenHeight = Main.screenHeight / Main.UIScale;
+		_missionButtonBackground.Left.Set(ScreenMarginLeft, 0f);
+		_missionButtonBackground.Top.Set(screenHeight - ScreenMarginBottom - _missionButtonBackground.ResolvedOuterHeight, 0f);
+
+		if (hasMission)
 		{
 			_missionButtonUI.SetImage(_missionIconActive);
 			_missionButtonUI.Frames = 4;
-			_missionButtonUI.FrameTime = 8;
+			_missionButtonUI.FrameTime = 16;
 		}
 		else
 		{
 			_missionButtonUI.SetImage(_missionIcon);
 			_missionButtonUI.Frames = 1;
 		}
-		if (_missionButtonUI.IsMouseHovering)
+		if (isHovering)
 		{
 			Main.LocalPlayer.mouseInterface = true;
 		}
@@ -104,16 +124,12 @@ public class MissionButtonLayer : LuxcinderUILayer
 	public override void Update(GameTime gameTime)
 	{
 		if (Main.playerInventory)
-		{
 			_userInterface.Update(gameTime);
-		}
 	}
 
 	public override void Draw(SpriteBatch spriteBatch)
 	{
 		if (Main.playerInventory)
-		{
 			_userInterface.Draw(spriteBatch, Main._drawInterfaceGameTime);
-		}
 	}
 }

@@ -1,0 +1,10 @@
+# 希娅 - 任务进行中
+#
+# 触发条件：阶段 1 任务已接取，但未完成时
+
+avatar Luxcinder/Content/NPCs/Siay/SiayPortrait
+
+===
+say
+  zh: （她看了你一眼，没有多说什么。）
+

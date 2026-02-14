@@ -15,7 +15,60 @@ using Luxcinder.Functions.UISystem;
 namespace Luxcinder.Functions.MissionSystem;
 public class MissionPlayer : ModPlayer
 {
+    private const string SaveKey_WorldMissions = "missions_by_world";
+    private const string SaveKey_LegacyMissions = "missions";
+
     private Dictionary<string, Mission> Missions = new Dictionary<string, Mission>();
+
+    // 玩家存档按世界分片：同一玩家在不同世界的任务互不影响
+    private readonly Dictionary<string, List<TagCompound>> _missionsByWorld = new();
+    private List<TagCompound> _legacyMissions;
+    private string _activeWorldKey;
+
+    private static string GetCurrentWorldKey()
+    {
+        try
+        {
+            return Main.ActiveWorldFileData?.UniqueId.ToString() ?? "unknown";
+        }
+        catch
+        {
+            return "unknown";
+        }
+    }
+
+    private void PersistActiveWorldMissions()
+    {
+        if (string.IsNullOrWhiteSpace(_activeWorldKey) || _activeWorldKey == "unknown")
+            return;
+
+        _missionsByWorld[_activeWorldKey] = SerializeMissions();
+    }
+
+    private void LoadWorldMissions(string worldKey)
+    {
+        Missions.Clear();
+
+        if (string.IsNullOrWhiteSpace(worldKey) || worldKey == "unknown")
+            return;
+
+        if (!_missionsByWorld.TryGetValue(worldKey, out var missionsTag) || missionsTag == null)
+        {
+            // 兼容旧存档：曾经是“所有世界共用 missions”，升级后迁移到首次进入的世界
+            if (_legacyMissions != null && _legacyMissions.Count > 0)
+            {
+                missionsTag = _legacyMissions;
+                _missionsByWorld[worldKey] = missionsTag;
+                _legacyMissions = null;
+            }
+            else
+            {
+                return;
+            }
+        }
+
+        DeserializeMissions(missionsTag);
+    }
 
     //public override ModPlayer NewInstance(Player entity)
     //{
@@ -31,6 +84,9 @@ public class MissionPlayer : ModPlayer
     //}
     public override void OnEnterWorld()
     {
+        PersistActiveWorldMissions();
+        _activeWorldKey = GetCurrentWorldKey();
+        LoadWorldMissions(_activeWorldKey);
     }
 
     public override void UpdateEquips()
@@ -226,13 +282,57 @@ public class MissionPlayer : ModPlayer
             missionTag["condProgress"] = condProgress;
             missionsTag.Add(missionTag);
         }
-        tag["missions"] = missionsTag;
+        var worldKey = string.IsNullOrWhiteSpace(_activeWorldKey) ? GetCurrentWorldKey() : _activeWorldKey;
+        if (!string.IsNullOrWhiteSpace(worldKey) && worldKey != "unknown")
+            _missionsByWorld[worldKey] = missionsTag;
+
+        var worldsTag = new List<TagCompound>();
+        foreach (var kv in _missionsByWorld)
+        {
+            if (string.IsNullOrWhiteSpace(kv.Key) || kv.Key == "unknown")
+                continue;
+
+            worldsTag.Add(new TagCompound
+            {
+                ["world"] = kv.Key,
+                ["missions"] = kv.Value ?? new List<TagCompound>()
+            });
+        }
+
+        tag[SaveKey_WorldMissions] = worldsTag;
     }
 
     public override void LoadData(TagCompound tag)
     {
         Missions.Clear();
-        if (tag.ContainsKey("missions"))
+        _missionsByWorld.Clear();
+        _legacyMissions = null;
+        _activeWorldKey = null;
+
+        if (tag.ContainsKey(SaveKey_WorldMissions))
+        {
+            var worldsTag = tag.GetList<TagCompound>(SaveKey_WorldMissions);
+            foreach (var worldTag in worldsTag)
+            {
+                if (!worldTag.ContainsKey("world") || !worldTag.ContainsKey("missions"))
+                    continue;
+
+                var world = worldTag.GetString("world");
+                var missions = worldTag.GetList<TagCompound>("missions")?.ToList() ?? new List<TagCompound>();
+
+                if (string.IsNullOrWhiteSpace(world) || world == "unknown")
+                    continue;
+
+                _missionsByWorld[world] = missions;
+            }
+        }
+
+        if (tag.ContainsKey(SaveKey_LegacyMissions))
+        {
+            _legacyMissions = tag.GetList<TagCompound>(SaveKey_LegacyMissions)?.ToList();
+        }
+
+        if (false && tag.ContainsKey("missions"))
         {
             var missionsTag = tag.GetList<TagCompound>("missions");
             var invalidIds = new List<string>();
@@ -276,6 +376,79 @@ public class MissionPlayer : ModPlayer
             }
 
             // (清理逻辑已经在循环中通过 continue 处理了，不需要额外操作，但如果需要统计可以保留 list)
+        }
+    }
+
+    private List<TagCompound> SerializeMissions()
+    {
+        var missionsTag = new List<TagCompound>();
+        foreach (var mission in Missions.Values)
+        {
+            var missionTag = new TagCompound
+            {
+                ["id"] = mission.Id,
+                ["status"] = (int)mission.Status,
+                ["name"] = mission.Name.Key,
+                ["description"] = mission.Description.Key
+            };
+
+            var condProgress = new List<TagCompound>();
+            foreach (var cond in mission.Conditions)
+            {
+                TagCompound tagCond = new TagCompound();
+                tagCond["type"] = cond.GetType().FullName;
+                TagCompound conditionContent = new TagCompound();
+                cond.Save(conditionContent);
+                tagCond["content"] = conditionContent;
+                condProgress.Add(tagCond);
+            }
+            missionTag["condProgress"] = condProgress;
+
+            missionsTag.Add(missionTag);
+        }
+
+        return missionsTag;
+    }
+
+    private void DeserializeMissions(List<TagCompound> missionsTag)
+    {
+        Missions.Clear();
+        if (missionsTag == null)
+            return;
+
+        foreach (var missionTag in missionsTag)
+        {
+            string id = missionTag.GetString("id");
+            if (!MissionRegistry.IsMissionRegistered(id))
+            {
+                Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+                continue;
+            }
+
+            Mission mission = new Mission();
+            mission.Id = id;
+            mission.Name = Language.GetText(missionTag.GetString("name"));
+            mission.Description = Language.GetText(missionTag.GetString("description"));
+            mission.Status = (MissionStatus)missionTag.Get<int>("status");
+            var condProgress = missionTag.GetList<TagCompound>("condProgress");
+
+            for (int i = 0; i < condProgress.Count; i++)
+            {
+                string type = condProgress[i].GetString("type");
+                Type condType = Type.GetType(type);
+                if (condType != null)
+                {
+                    MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
+                    condition.Load(condProgress[i].Get<TagCompound>("content"));
+                    mission.Conditions.Add(condition);
+                }
+                else
+                {
+                    Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+                }
+            }
+
+            Missions.Add(mission.Id, mission);
         }
     }
 }
