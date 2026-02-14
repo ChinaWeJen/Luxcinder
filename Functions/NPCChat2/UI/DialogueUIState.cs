@@ -85,6 +85,7 @@ public class DialogueUIState : LuxUIState
             MaxInstances = TypewriterSoundMaxInstances,
             SoundLimitBehavior = SoundLimitBehavior.IgnoreNew,
         },
+
     ];
 
     /// <summary>
