@@ -526,6 +526,11 @@ Mods: {
 				// Tooltip: ""
 			}
 
+			AiiwaDebugPickaxe: {
+				DisplayName: AIIWA 调试镐
+				Tooltip: 调试物品：可破坏被标记为“不可破坏建筑”的方块
+			}
+
 			StrangeStone: {
 				// DisplayName: Strange Stone
 				// Tooltip: ""

@@ -526,6 +526,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			AiiwaDebugPickaxe: {
+				DisplayName: AIIWA Debug Pickaxe
+				Tooltip: Debug-only: breaks tiles marked as unbreakable buildings.
+			}
+
 			StrangeStone: {
 				DisplayName: Strange Stone
 				Tooltip: ""

@@ -288,9 +288,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         public override void OnKill()
         {
-            // 死亡时必定掉落奇怪的石头物品
-            Item.NewItem(NPC.GetSource_Death(), NPC.getRect(), ModContent.ItemType<StrangeStone>());
-            // 标记世界已首次击败该 NPC（仅需在服务器或单机上设置并在服务器端推送 WorldData）
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                // 死亡时必定掉落奇怪的石头物品
+                Item.NewItem(NPC.GetSource_Death(), NPC.getRect(), ModContent.ItemType<StrangeStone>());
+            }
+
             LuxcinderWorld.strangeStoneDefeated = true;
             if (Main.netMode == NetmodeID.Server)
             {
@@ -302,118 +305,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         {
             // 不使用原版生成系统，使用自定义生成逻辑
             return 0f;
-        }
-    }
-
-    /// <summary>
-    /// 奇怪的石头生成系统
-    /// </summary>
-    public class StrangeStoneSpawnSystem : ModSystem
-    {
-        private int spawnTimer = 0;
-
-        public override void PostUpdateNPCs()
-        {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                return;
-            }
-
-            // 每 15 秒检测一次
-            if (spawnTimer >= 15 * 60)
-            {
-                spawnTimer = 0;
-            }
-            spawnTimer++;
-
-            // 只有在为 1 时检测
-            if (spawnTimer > 1)
-            {
-                return;
-            }
-
-            // 检查是否已修复传送门
-            if (LuxcinderWorld.portalRepaired)
-                return;
-
-            // 检查世界上是否已存在此NPC
-            if (NPC.AnyNPCs(ModContent.NPCType<GolemScorpion>()))
-                return;
-
-            // 遍历所有玩家检查条件
-            foreach (Player player in Main.player)
-            {
-                if (!player.active || player.dead)
-                    continue;
-
-                // 检查玩家身上是否有奇怪的石头
-                if (player.HasItem(ModContent.ItemType<StrangeStone>()))
-                    continue;
-
-                // 检测玩家是否在传送门遗迹附近
-                if (IsPlayerNearPortalRuins(player, out Vector2 ruinsPosition))
-                {
-                    // 在传送门遗迹附近生成NPC
-                    SpawnStrangeStone(ruinsPosition, player);
-                    return;
-                }
-            }
-        }
-
-        /// <summary>
-        /// 检测玩家是否在传送门遗迹附近
-        /// </summary>
-        private bool IsPlayerNearPortalRuins(Player player, out Vector2 ruinsPosition)
-        {
-            ruinsPosition = Vector2.Zero;
-            int tileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
-
-            // 搜索玩家周围的传送门遗迹
-            int searchRadius = 50; // 搜索半径（砖块）
-            int playerTileX = (int)(player.Center.X / 16);
-            int playerTileY = (int)(player.Center.Y / 16);
-
-            for (int x = playerTileX - searchRadius; x < playerTileX + searchRadius; x++)
-            {
-                for (int y = playerTileY - searchRadius; y < playerTileY + searchRadius; y++)
-                {
-                    if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
-                        continue;
-
-                    Tile tile = Main.tile[x, y];
-                    if (tile.HasTile && tile.TileType == tileType)
-                    {
-                        ruinsPosition = new Vector2(x * 16, y * 16);
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        /// <summary>
-        /// 在传送门遗迹附近生成奇怪的石头NPC
-        /// </summary>
-        private void SpawnStrangeStone(Vector2 ruinsPosition, Player player)
-        {
-            // 在遗迹附近随机位置生成
-            Vector2 spawnPos = ruinsPosition + new Vector2(
-                Main.rand.Next(-200, 200),
-                Main.rand.Next(-100, 50)
-            );
-
-            int npcIndex = NPC.NewNPC(
-                player.GetSource_FromThis(),
-                (int)spawnPos.X,
-                (int)spawnPos.Y,
-                ModContent.NPCType<GolemScorpion>()
-            );
-
-            if (Main.netMode == NetmodeID.Server && npcIndex < Main.maxNPCs)
-            {
-                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
-            }
         }
     }
 }

@@ -87,6 +87,64 @@ namespace Luxcinder
                     Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
                     return;
 
+                case LuxPacketId.Portal_TryRepair:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    var player = Main.player[whoAmI];
+
+                    if (player != null && player.active)
+                    {
+                        if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalActions.TryRepairFromAnyTile(
+                                player, tileX, tileY, out var topLeft))
+                        {
+                            NetMessage.SendTileSquare(-1, topLeft.X, topLeft.Y,
+                                Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Width,
+                                Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Height);
+                            NetMessage.SendData(MessageID.WorldData);
+                        }
+                    }
+                    return;
+
+                case LuxPacketId.Portal_SummonBoss:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+
+                    short summonTileX = reader.ReadInt16();
+                    short summonTileY = reader.ReadInt16();
+                    var summonPlayer = Main.player[whoAmI];
+
+                    if (summonPlayer == null || !summonPlayer.active)
+                        return;
+
+                    int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
+                    if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
+                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
+                    {
+                        return;
+                    }
+
+                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
+                        return;
+
+                    Vector2 ruinsCenter = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(summonTopLeft);
+                    if (Vector2.Distance(ruinsCenter, summonPlayer.Center) > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
+                        return;
+                    Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
+
+                    int npcIndex = NPC.NewNPC(
+                        summonPlayer.GetSource_FromThis(),
+                        (int)spawnPos.X,
+                        (int)spawnPos.Y,
+                        ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()
+                    );
+                    if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
+                        NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+
+                    return;
+
                 default:
                     Logger.Warn($"Unknown packet id: {(byte)id}");
                     return;
