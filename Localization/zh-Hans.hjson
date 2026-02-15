@@ -43,7 +43,25 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
+			StatusLabel: 状态：{0}
+			Statuses: {
+				NotAccepted: 未接取
+				InProgress: 进行中
+				CanComplete: 可交付
+				Completed: 已完成
+				Rejected: 已拒绝
+			}
 			Conditions.Biome: 前往 {0}
+			Conditions.ItemCollect: 收集并交付 {0} ×{1}（{2}/{1}）
+			TeamProgress: {
+				Title: 队伍进度
+				Loading: （正在从服务器获取队伍进度...）
+				TeamTotal: 队伍总进度
+				ItemTotalLine: "{0}：{1}/{2}"
+				Players: 谁能交 / 个人进度
+				CanTurnIn: 可交付
+				Progress: "进度：{0}%"
+			}
 			Biomes.Shimmer: 微光
 		}
 
@@ -363,17 +381,17 @@ Mods: {
 
 			Encyclopedia: {
 				DisplayName: 百科全书
-				Tooltip: ""
+				Tooltip: 交给希娅的参考资料。\n配方：10x石块 + 30x土块 + 1x工作台（工作台）
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: 科技与创新
-				Tooltip: ""
+				Tooltip: 交给希娅的工程书。\n配方：5x铁锭 + 5x铜锭/锡锭 + 20x凝胶（铁砧）
 			}
 
 			SurvivalGuide: {
 				DisplayName: 生存指南
-				Tooltip: ""
+				Tooltip: 交给希娅的入门读物。\n配方：8x橡果 + 20x木材 + 5x蘑菇（工作台）
 			}
 
 			AshPortal: {

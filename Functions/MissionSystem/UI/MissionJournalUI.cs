@@ -74,7 +74,10 @@ public class MissionJournalUIState : LuxUIState
 		_missionContentUI.SetMission(mission);
 		if (mission != null)
 		{
-			mission.CheckCanComplete(Main.LocalPlayer);
+			// 单机：允许本地即时评估（会更新状态到 CanComplete）。
+			// 多人：CanComplete 由服务器权威评估并同步，客户端这里不做本地猜测，避免 UI/剧情分叉。
+			if (Main.netMode != NetmodeID.MultiplayerClient)
+				mission.CheckCanComplete(Main.LocalPlayer);
 		}
 	}
 
@@ -94,7 +97,7 @@ public class MissionJournalUIState : LuxUIState
 		_borderCode.Left.Set(
 			_backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f,
 			0f);
-		_borderCode.Top.Set(_backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.6f, 0f);
+		_borderCode.Top.Set(_backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.8f, 0f);
 		base.Update(gameTime);
 	}
 

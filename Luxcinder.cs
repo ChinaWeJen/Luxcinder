@@ -87,6 +87,164 @@ namespace Luxcinder
                     Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
                     return;
 
+                case LuxPacketId.Mission_SyncAll:
+                    if (Main.netMode == NetmodeID.Server)
+                        return;
+
+                    ushort count = reader.ReadUInt16();
+                    var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
+                    for (int i = 0; i < count; i++)
+                    {
+                        string idStr = reader.ReadString();
+                        var st = (MissionStatus)reader.ReadByte();
+                        missionPlayer.ApplyNetStatus(idStr, st);
+                    }
+                    return;
+
+                case LuxPacketId.Mission_RequestSyncAll:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+                    {
+                        var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
+                        LuxNet.SendMissionSyncAll(this, whoAmI, worldSystem.GetAllMissionStatuses());
+                    }
+                    return;
+
+                case LuxPacketId.Mission_RequestAccept:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+                    {
+                        string idStr = reader.ReadString();
+                        ModContent.GetInstance<MissionWorldSystem>().Accept(idStr, whoAmI);
+                    }
+                    return;
+
+                case LuxPacketId.Mission_RequestComplete:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+                    {
+                        string idStr = reader.ReadString();
+                        ModContent.GetInstance<MissionWorldSystem>().TryComplete(idStr, whoAmI);
+                    }
+                    return;
+
+                case LuxPacketId.Mission_RequestTeamProgress:
+                    if (Main.netMode != NetmodeID.Server)
+                        return;
+                    {
+                        string idStr = reader.ReadString();
+                        var snap = ModContent.GetInstance<MissionWorldSystem>().BuildTeamProgressSnapshot(idStr);
+                        if (snap == null)
+                            return;
+
+                        ModPacket p = GetPacket();
+                        p.Write((byte)LuxPacketId.Mission_SyncTeamProgress);
+                        p.Write(snap.MissionId ?? string.Empty);
+                        p.Write((ulong)snap.ServerTick);
+
+                        byte condCount = (byte)(snap.Conditions?.Count ?? 0);
+                        p.Write(condCount);
+                        for (int i = 0; i < condCount; i++)
+                        {
+                            var cond = snap.Conditions[i];
+                            p.Write((byte)cond.Kind);
+                            if (cond.Kind == MissionTeamConditionKind.ItemCount)
+                            {
+                                p.Write(cond.ItemType);
+                                p.Write(cond.Required);
+                                p.Write(cond.TeamTotal);
+                            }
+                        }
+
+                        byte playerCount = (byte)(snap.Players?.Count ?? 0);
+                        p.Write(playerCount);
+                        for (int i = 0; i < playerCount; i++)
+                        {
+                            var pi = snap.Players[i];
+                            p.Write(pi.WhoAmI);
+                            p.Write(pi.Name ?? string.Empty);
+
+                            for (int c = 0; c < condCount; c++)
+                            {
+                                p.Write(pi.Satisfied != null && c < pi.Satisfied.Length && pi.Satisfied[c]);
+                                if (snap.Conditions[c].Kind == MissionTeamConditionKind.ItemCount)
+                                {
+                                    int val = (pi.ItemCounts != null && c < pi.ItemCounts.Length) ? pi.ItemCounts[c] : 0;
+                                    p.Write(val);
+                                }
+                            }
+                        }
+
+                        p.Send(whoAmI);
+                    }
+                    return;
+
+                case LuxPacketId.Mission_SyncTeamProgress:
+                    if (Main.netMode == NetmodeID.Server)
+                        return;
+                    {
+                        string missionId2 = reader.ReadString();
+                        ulong tick = reader.ReadUInt64();
+
+                        byte condCount = reader.ReadByte();
+                        var conditions = new List<MissionTeamConditionInfo>(condCount);
+                        for (int i = 0; i < condCount; i++)
+                        {
+                            var kind = (MissionTeamConditionKind)reader.ReadByte();
+                            if (kind == MissionTeamConditionKind.ItemCount)
+                            {
+                                int itemType = reader.ReadInt32();
+                                int required = reader.ReadInt32();
+                                int teamTotal = reader.ReadInt32();
+                                conditions.Add(new MissionTeamConditionInfo
+                                {
+                                    Kind = kind,
+                                    ItemType = itemType,
+                                    Required = required,
+                                    TeamTotal = teamTotal,
+                                });
+                            }
+                            else
+                            {
+                                conditions.Add(new MissionTeamConditionInfo { Kind = kind });
+                            }
+                        }
+
+                        byte playerCount = reader.ReadByte();
+                        var players = new List<MissionTeamPlayerInfo>(playerCount);
+                        for (int i = 0; i < playerCount; i++)
+                        {
+                            byte who = reader.ReadByte();
+                            string name = reader.ReadString();
+
+                            bool[] satisfied = new bool[condCount];
+                            int[] itemCounts = new int[condCount];
+                            for (int c = 0; c < condCount; c++)
+                            {
+                                satisfied[c] = reader.ReadBoolean();
+                                if (conditions[c].Kind == MissionTeamConditionKind.ItemCount)
+                                    itemCounts[c] = reader.ReadInt32();
+                            }
+
+                            players.Add(new MissionTeamPlayerInfo
+                            {
+                                WhoAmI = who,
+                                Name = name,
+                                Satisfied = satisfied,
+                                ItemCounts = itemCounts,
+                            });
+                        }
+
+                        ModContent.GetInstance<MissionTeamProgressCache>().SetSnapshot(new MissionTeamProgressSnapshot
+                        {
+                            MissionId = missionId2,
+                            ServerTick = tick,
+                            Conditions = conditions,
+                            Players = players,
+                        });
+                    }
+                    return;
+
                 case LuxPacketId.Portal_TryRepair:
                     if (Main.netMode != NetmodeID.Server)
                         return;

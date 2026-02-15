@@ -253,9 +253,6 @@ public class DebugDialogueUIState : LuxUIState
             return;
         }
 
-        // 注册回调（与 Siay 相同）
-        NPCs.Siay.Siay.RegisterDialogueCallbacksStatic();
-
         // 清除脚本缓存以确保加载最新版本
         Functions.NPCChat2.Parser.ScriptLoader.ClearCache();
 

@@ -43,7 +43,25 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
+			StatusLabel: Status: {0}
+			Statuses: {
+				NotAccepted: Not accepted
+				InProgress: In progress
+				CanComplete: Ready to turn in
+				Completed: Completed
+				Rejected: Rejected
+			}
 			Conditions.Biome: Go to {0}
+			Conditions.ItemCollect: Collect and turn in {0} x{1} ({2}/{1})
+			TeamProgress: {
+				Title: Team Progress
+				Loading: (Requesting team progress from server...)
+				TeamTotal: Team total
+				ItemTotalLine: "{0}: {1}/{2}"
+				Players: Who can turn in / personal progress
+				CanTurnIn: Ready
+				Progress: "Progress: {0}%"
+			}
 			Biomes.Shimmer: Shimmer
 		}
 
@@ -363,17 +381,17 @@ Mods: {
 
 			Encyclopedia: {
 				DisplayName: Encyclopedia
-				Tooltip: ""
+				Tooltip: A reference book for Siay.\nRecipe: 10x Stone Block + 30x Dirt Block + 1x Work Bench (Work Bench)
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: Science Technology A N D Innovation
-				Tooltip: ""
+				Tooltip: An engineering book for Siay.\nRecipe: 5x Iron Bar + 5x Copper/Tin Bar + 20x Gel (Anvil)
 			}
 
 			SurvivalGuide: {
 				DisplayName: Survival Guide
-				Tooltip: ""
+				Tooltip: An introductory book for Siay.\nRecipe: 8x Acorn + 20x Wood + 5x Mushroom (Work Bench)
 			}
 
 			AshPortal: {

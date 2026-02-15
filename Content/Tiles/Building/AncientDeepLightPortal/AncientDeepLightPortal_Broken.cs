@@ -105,7 +105,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
                 if (AncientDeepLightPortalActions.TryRepairFromAnyTile(player, i, j, out var topLeft))
                 {
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
 
                     if (Main.netMode != NetmodeID.SinglePlayer)
                     {

@@ -197,7 +197,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
 
             // ========== 第七步：播放音效 ==========
             // 在玩家位置播放建造音效
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
 
             // ========== 第八步：多人游戏同步 ==========
             // 如果不是单人游戏，需要通知其他玩家这个塔已经升级了
@@ -459,7 +459,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                 WorldGen.PlaceTile(placeX, placeY, newTowerType, true, true);
             }
 
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
 
             // 同步网络
             if (Main.netMode != NetmodeID.SinglePlayer)
@@ -704,7 +704,7 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                 WorldGen.PlaceTile(placeX, placeY, newTowerType, true, true);
             }
 
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/Build01") with { Volume = 1.25f, Pitch = 0.2f }, player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/BuildingCompletionSound") with { Volume = 1.25f, Pitch = 0.2f }, player.Center);
 
             // 添加屏幕震动效果
             Main.screenPosition += new Microsoft.Xna.Framework.Vector2(Main.rand.Next(-5, 5), Main.rand.Next(-5, 5));

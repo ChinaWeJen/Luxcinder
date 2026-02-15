@@ -101,7 +101,7 @@ public class MissionAcceptanceUIState : LuxUIState
 		_borderCode.Left.Set(
 			_backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f,
 			0f);
-		_borderCode.Top.Set(_backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.6f, 0f);
+		_borderCode.Top.Set(_backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.8f, 0f);
 		base.Update(gameTime);
 	}
 

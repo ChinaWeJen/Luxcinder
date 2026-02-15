@@ -23,6 +23,25 @@ namespace Luxcinder.Content.Items.Mission.One
             Item.value = Item.buyPrice(0, 20, 0, 0);
         }
 
+        public override void AddRecipes()
+        {
+            // 科技与创新：5x铁锭 + 5x铜锭（或锡锭） + 20x凝胶
+            // 用两条配方兼容铜/锡世界。
+            CreateRecipe()
+                .AddIngredient(ItemID.IronBar, 5)
+                .AddIngredient(ItemID.CopperBar, 5)
+                .AddIngredient(ItemID.Gel, 20)
+                .AddTile(TileID.Anvils)
+                .Register();
+
+            CreateRecipe()
+                .AddIngredient(ItemID.IronBar, 5)
+                .AddIngredient(ItemID.TinBar, 5)
+                .AddIngredient(ItemID.Gel, 20)
+                .AddTile(TileID.Anvils)
+                .Register();
+        }
+
 
 
         public override void PostDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)

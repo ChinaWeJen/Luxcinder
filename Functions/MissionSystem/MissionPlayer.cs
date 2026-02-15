@@ -11,6 +11,7 @@ using Terraria.ModLoader.IO;
 
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.Net;
 
 namespace Luxcinder.Functions.MissionSystem;
 public class MissionPlayer : ModPlayer
@@ -84,6 +85,15 @@ public class MissionPlayer : ModPlayer
     //}
     public override void OnEnterWorld()
     {
+        // 多人客户端：任务为“世界共享”，本地玩家存档不再作为真相来源。
+        // 进入世界后向服务器请求全量任务状态，然后只做 UI 镜像缓存。
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            Missions.Clear();
+            LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            return;
+        }
+
         PersistActiveWorldMissions();
         _activeWorldKey = GetCurrentWorldKey();
         LoadWorldMissions(_activeWorldKey);
@@ -186,6 +196,11 @@ public class MissionPlayer : ModPlayer
         if (!Missions.ContainsKey(missionId))
             return false;
         var mission = Missions[missionId];
+
+        // 多人客户端：CanComplete 由服务器评估并同步，客户端不要用本地库存“猜”，否则剧情会分叉。
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return mission.Status == MissionStatus.CanComplete;
+
         return mission.CheckCanComplete(Player); // This updates status to CanComplete if true
     }
 
@@ -256,6 +271,10 @@ public class MissionPlayer : ModPlayer
     // --- 存档与读取 ---
     public override void SaveData(TagCompound tag)
     {
+        // 多人游戏：任务由世界存档（服务器）保存；玩家存档不保存，避免同一世界出现“每人一份进度”打架。
+        if (Main.netMode != NetmodeID.SinglePlayer)
+            return;
+
         var missionsTag = new List<TagCompound>();
         foreach (var mission in Missions.Values)
         {
@@ -304,6 +323,15 @@ public class MissionPlayer : ModPlayer
 
     public override void LoadData(TagCompound tag)
     {
+        if (Main.netMode != NetmodeID.SinglePlayer)
+        {
+            Missions.Clear();
+            _missionsByWorld.Clear();
+            _legacyMissions = null;
+            _activeWorldKey = null;
+            return;
+        }
+
         Missions.Clear();
         _missionsByWorld.Clear();
         _legacyMissions = null;

@@ -19,6 +19,7 @@ public class MissionContentUI : LuxUIContainer
 	private LuxUIText _missionReturnText;
 
 	private LuxUIVertialAlign _missionConditionList;
+	private MissionTeamProgressUI _teamProgressUI;
 	private Mission _mission;
 
 	public Mission Mission { get => _mission; }
@@ -42,6 +43,11 @@ public class MissionContentUI : LuxUIContainer
 		_missionConditionList = new LuxUIVertialAlign();
 		_missionConditionList.Width.Set(0, 1f);
 		luxUIVertialAlign.AddChild(_missionConditionList);
+
+		_teamProgressUI = new MissionTeamProgressUI();
+		_teamProgressUI.Width.Set(0, 1f);
+		_teamProgressUI.Height.SetAuto(true);
+		luxUIVertialAlign.AddChild(_teamProgressUI);
 
 		_missionStatusText = new LuxUIText("Mission.Status");
 		var anchor = new LuxUIAnchor(_missionStatusText, Vector2.One * 0.5f, Vector2.One * 0.5f);
@@ -67,6 +73,7 @@ public class MissionContentUI : LuxUIContainer
 	{
 		_mission = mission;
 		_missionConditionList.ClearChildren();
+		_teamProgressUI.SetMission(mission);
 		if (mission == null)
 		{
 			_missionName.SetText("");
@@ -78,7 +85,14 @@ public class MissionContentUI : LuxUIContainer
 		{
 			_missionName.SetText($"【{mission.Name.Value}】");
 			_missionDescription.SetText(mission.Description.Value);
-			_missionStatusText.SetText(mission.Status.ToString());
+
+			string statusKey = $"Mods.Luxcinder.MissionSystem.Statuses.{mission.Status}";
+			string statusText = Language.Exists(statusKey) ? Language.GetTextValue(statusKey) : mission.Status.ToString();
+			string statusLabelKey = "Mods.Luxcinder.MissionSystem.StatusLabel";
+			_missionStatusText.SetText(Language.Exists(statusLabelKey)
+				? Language.GetTextValue(statusLabelKey, statusText)
+				: statusText);
+
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
 			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
 

@@ -109,8 +109,8 @@ Dialogue: {
 Missions: {
 	First_Books: {
 		Title: 帮助希娅
-		Description: 帮助希娅了解这片地方，研究如何在这里生存下去。
-		Condition: 收集书籍
+		Description: 帮助希娅了解这片地方，研究如何在这里生存下去。收集并交付三本书：生存指南、百科全书、科技与创新。
+		Condition: 收集并交付三本书
 	}
 
 	Tower: {

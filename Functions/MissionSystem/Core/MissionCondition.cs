@@ -87,7 +87,11 @@ public class ItemCollectCondition : MissionCondition
 				count += item.stack;
 		checkBox.SetChecked(count >= Amount);
 
-		var uiText = new LuxUIText($"获得{Amount}个{target.Name} 【{count}/{Amount}】");
+		string textKey = "Mods.Luxcinder.MissionSystem.Conditions.ItemCollect";
+		string uiString = Language.Exists(textKey)
+			? Language.GetTextValue(textKey, target.Name, Amount, count)
+			: $"收集并交付 {target.Name} ×{Amount}（{count}/{Amount}）";
+		var uiText = new LuxUIText(uiString);
 		uiText.TextLayout = TextLayout.AutoWrap;
 		uiText.MarginLeft = 12f;
 		uiText.Width.Set(360, 0);
