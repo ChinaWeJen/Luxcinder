@@ -1,0 +1,290 @@
+# 我的模组（Luxcinder / 圣光之塔）
+
+> 目的：让“人类 + AI”都能快速读懂本模组当前实现了什么、核心系统怎么组织、联机语义怎么定义、以及后续改内容时应该从哪里下手。
+
+---
+
+## 0. 项目元数据（来自 `build.txt`）
+
+- 模组名：`Luxcinder`
+- 作者：`Luxcinder Team`
+- 版本：`1.0038`
+- 构建忽略：`Tools/**`、`**/obj/**`、`**/bin/**`
+
+## 1. 一句话定位
+
+**Luxcinder 是一个偏“剧情 + 任务 + 专属 UI/脚本系统 + 大型 Boss/建筑”的 tModLoader 模组**：通过 Siay（希娅）主线任务链推进剧情，并配套更偏工程化/可扩展的 UI 与联机同步能力。
+
+## 1.1 玩家视角亮点（偏宣传/概览）
+
+- 剧情向：以 Siay（希娅）为主线 NPC，通过阶段对话 + 任务链推进。
+- 建筑向：存在分阶段/可升级建筑（例如深光塔系列）、以及“破损→修复”的交互建筑（传送门）。
+- Boss 向：多套 Boss 与其子单位/投射物/特效生态，战斗密度高。
+- 视听向：自定义主菜单、Shader、粒子与音效资源（按 `Assets/` 与 `Content/Effects/` 组织）。
+
+## 2. 目录结构总览（按“读代码的方式”组织）
+
+- 入口与工程
+  - `Luxcinder.cs`：Mod 入口；`HandlePacket` 负责所有联机包分发；也在这里挂 UI 的打开指令等。
+  - `Luxcinder.csproj`：tModLoader 构建项目。
+  - `build.txt` / `description.txt`：模组元数据与商店/工坊描述。
+- `Content/`：游戏内容（NPC、Boss、物品、方块/建筑、特效、世界数据等）
+- `Functions/`：可复用系统（任务系统、对话系统、UI 系统、脚本、联机工具、骨骼/Spine 渲染等）
+- `Localization/`：全局本地化（`zh-Hans.hjson`、`en-US.hjson`）
+- `Tools/`：编辑器/工具链（通常被 `buildIgnore` 排除）
+- `Assets/`：音频、Shader、UI 贴图等资源
+
+## 3. 核心概念词典（建议统一用这些词）
+
+- **世界共享（World-shared）**：同一张世界里，任务状态在世界维度保存/同步；不是每个玩家单独一套。
+- **任务状态（MissionStatus）**：`NotAccepted` / `InProgress` / `CanComplete` / `Completed` / `Rejected`。
+- **交付（Turn-in）**：完成任务的“交付动作”（通常发生在与 NPC 对话的某一步），可能涉及扣材料 + 发奖励 + 标记完成。
+- **分散交付（Distributed Turn-in）**：允许多人把材料分着带；满足“队伍总量”即可交付，且交付时会跨玩家扣除物品。
+- **LuxScript2**：用于对话/剧情的脚本文件（`.luxscript2`），例如 `add_mission` / `complete` 等指令。
+
+## 4. 系统一览（按依赖层次）
+
+### 4.1 联机包与同步（Net）
+
+- 主要入口：`Luxcinder.cs:71`（`HandlePacket`）
+- 包 ID：`Functions/Net/LuxNet.cs`、`Functions/Net/LuxPacketId.cs`（若存在）
+- 当前已覆盖的关键同步：
+  - 任务状态同步（单条/全量）
+  - 任务“队伍进度快照”同步（单条/批量）
+  - 传送门修复请求（`Portal_TryRepair`）
+
+### 4.2 UI 系统（UISystem）
+
+- `Functions/UISystem/UICore/`：UI 树、事件、布局与基础容器
+- `Functions/UISystem/UINodes/`：可复用节点（图片、文字、九宫格/布局容器、物品槽等）
+- `Functions/UISystem/BuildHints/`：建筑/物品交互提示系统（见 4.5）
+
+### 4.3 任务系统（MissionSystem）——世界共享任务的“骨架”
+
+关键文件索引：
+
+- `Functions/MissionSystem/MissionWorldSystem.cs`：**权威端（单机/服务器）任务状态存档 + 可交付评估 + 完成交付**
+- `Functions/MissionSystem/MissionPlayer.cs`：客户端镜像（多人客户端不直接算任务，只显示服务器下发的数据）
+- `Functions/MissionSystem/Core/`：
+  - `Mission.cs`：任务实体（含 `LastCompletedBy...` 等元数据）
+  - `MissionCondition.cs`：条件类型（例如 `ItemCollectCondition`）
+  - `MissionRegistry.cs` / `MissionBuilder`：注册任务、定义奖励与条件（按项目实际文件为准）
+- `Functions/MissionSystem/UI/`：任务日志/任务内容/队伍进度等 UI
+
+任务的“世界共享语义”要点：
+
+1) **任务状态（Accepted/InProgress/CanComplete/Completed）只由服务器/单机修改**。  
+2) 客户端只发请求（接任务/交任务/请求队伍快照），服务器校验后广播同步。  
+3) `CanComplete` 的评估频率由 `MissionWorldSystem` 的 tick 定时器控制。
+
+#### 4.3.1 分散交付（多人分着带材料也能交）
+
+实现开关（可调策略）：
+
+- `Functions/MissionSystem/MissionWorldSystem.cs:49`  
+  - `DistributedTurnInAcrossOnlinePlayers = true`：开启分散交付
+  - `BroadcastTurnInConsumptionDetails = true`：交付时广播扣除明细
+
+行为定义：
+
+- **可交付判定**：`ItemCollectCondition` 用“在线玩家背包总和”；其他条件用“任意在线玩家满足”。  
+  - 入口：`UpdateSingleMissionCanComplete` → `AreAllConditionsSatisfiedByOnlinePlayersCombined`
+- **交付扣除**：优先从触发交付者扣，不足再按在线玩家顺序扣。  
+  - 入口：`TryComplete` → `TryConsumeTurnInItemsFromOnlinePlayers`
+- **扣除后同步背包**：服务器会对被扣玩家发送 `SyncPlayer`，避免出现“客户端显示没扣/瞬间回滚”的误会。
+- **提示**：交付扣除会在聊天栏广播（可本地化）
+  - 键：`Mods.Luxcinder.MissionSystem.TeamTurnIn.Consumed`
+  - 文件：`Localization/zh-Hans.hjson`、`Localization/en-US.hjson`
+
+> 设计底线：**“CanComplete 的判定语义”和“TryComplete 的校验/扣除语义”必须一致**，否则剧情脚本很容易出现“对话推进了但任务没完成 / 或反过来”的错位。
+
+### 4.4 对话系统（NPCChat2 + LuxScript2）——剧情的“血肉”
+
+关键结构：
+
+- `Functions/NPCChat2/`：对话系统模块
+  - `Parser/`：脚本解析
+  - `Runtime/`：运行时执行
+  - `UI/`：对话 UI（打字机、头像、交互等）
+- 剧情脚本（示例：Siay）
+  - `Content/NPCs/Siay/Dialogues/*.luxscript2`
+- 例如 `Content/NPCs/Siay/Dialogues/Phase1_Meet.luxscript2` 会在结尾 `add_mission Siay_Help`
+
+建议的结构约定（便于后续大量改旧对话）：
+
+- **Selector（选择器）**只负责：根据任务状态/阶段返回脚本路径  
+  - `Content/NPCs/Siay/SiayDialogueSelector.cs`
+- **脚本文件**只负责：文本 + 少量状态推进指令（如 `add_mission` / `complete`）  
+  - 保持“文案”和“系统逻辑”分离，避免脚本里堆 C# 逻辑。
+
+### 4.4.1 脚本与流程模块（LuxScript / Flow / BehaviorTree）
+
+- `Functions/LuxScript/`：脚本语言与执行基础（NPCChat2 的 `.luxscript2` 依赖其解析/运行时能力）。
+- `Functions/Flow/`：偏“流程/节点/状态机”的基础设施（更适合把玩法流程抽成可复用模块）。
+- `Core/BehaviorTree.cs`：行为树基础（常用于 Boss AI 或复杂行为组织）。
+
+### 4.5 建筑/交互提示系统（BuildHints）——“鼠标指向 + 交互距离内”的通用 UI
+
+用途：
+
+- 鼠标指向建筑且在交互距离内，显示统一提示贴图/所需材料/缺口数量/勾选等。
+- 避免把“同一套提示 UI 逻辑”复制进每个 Tile/Item 里。
+
+相关文件（按项目实际为准）：
+
+- `Functions/UISystem/BuildHints/LuxBuildHintSystem.cs`
+- `Functions/UISystem/BuildHints/LuxBuildHintRegistry.cs`
+- `Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal_Broken.cs`：示例注册与使用
+
+### 4.6 代表性内容：古代深光传送门（AncientDeepLightPortal）
+
+目录：
+
+- `Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal_Broken.cs`
+- `Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal.cs`
+- `Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortalShared.cs`
+- `Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortalActions.cs`
+
+核心目标（玩法流程）：
+
+- 世界生成阶段生成“破损传送门”
+- 玩家首次交互可触发提示/事件（例如召唤小 Boss、掉落关键物品等）
+- 背包持有关键物品时才允许进入“修复”流程；修复需要指定材料（例如 `StoneBlock×50 + Wood×30`）
+- 修复逻辑服务端权威：客户端发起请求，服务器执行并同步地形（`Luxcinder.cs:207` 的 `Portal_TryRepair` 相关）
+
+### 4.7 代表性内容：任务 UI / 任务按钮 / 边框与动效
+
+任务按钮：
+
+- `Functions/MissionSystem/MissionButtonUI.cs`
+- 使用 `LuxUIFramedImage` 显示帧动画贴图：`Assets/UI/Mission.png`、`Assets/UI/Mission_Hover.png`、`Assets/UI/Mission_Active.png`
+
+任务日志与接取界面边框：
+
+- `Functions/MissionSystem/UI/MissionJournalUI.cs`
+- `Functions/MissionSystem/UI/MissionAcceptanceUI.cs`
+- 资源：`Functions/MissionSystem/Assets/UI/MissionBorder.png`（边框九宫格）、`MissionBorder_Code.png`（顶部徽记装饰，竖向 8 帧）
+
+多人队伍进度 UI（人性化目标：告诉玩家“谁能交/队伍总进度/谁做了多少”）：
+
+- `Functions/MissionSystem/UI/MissionTeamProgressUI.cs`
+- `Functions/MissionSystem/MissionTeamProgressCache.cs`
+- `Functions/MissionSystem/UI/MissionListUI.cs`：任务日志左侧“任务栏”，每条任务右侧显示队伍摘要
+
+### 4.8 骨骼/Spine 渲染（Skeleton2D）
+
+- 目录：`Functions/Skeleton2D/`
+- 定位：为复杂角色/特效提供更强的动画与渲染能力（比纯贴图帧动画更可扩展）。
+- 注意：该模块体量较大，通常应当把“资源导入/读取/渲染管线/调试渲染”分层看（Reader/Renderer/Spine 子目录）。
+
+### 4.9 配方与配方组（RecipeSystem）
+
+- 入口：`RecipeSystem.cs`
+- 功能：注册 `CopperBar/TinBar` 配方组，并为部分任务物品注册配方。
+- 技术债提醒：如果某些物品在 `ModItem.AddRecipes()` 里也注册了配方，可能导致**重复配方/工作站不一致**；建议最终只保留一个来源（推荐：统一走 `AddRecipes()` 或统一走 `RecipeSystem`，二选一）。
+
+### 4.10 菜单与 Shader（Menu + Shaders）
+
+- 自定义菜单：`Content/Menu/`（例如 `Content/Menu/LuxcinderMenu.cs`）
+- Shader：`Assets/Shaders/`（例如 `BrightnessShader` 在 `Luxcinder.cs` 加载）
+
+## 5. 已实现内容清单（“可对照找代码/资源”）
+
+### 5.1 Boss（`Content/NPCs/Bosses/`）
+
+主类（示例，不一定是完整生态）：
+
+- `NightmareCore`：`Content/NPCs/Bosses/NightmareCore/NightmareCore.cs`
+- `GoddessDimLight`：`Content/NPCs/Bosses/GoddessDimLight/GoddessDimLight.cs`
+- `LightEclipseEye`：`Content/NPCs/Bosses/LightEclipseEye/LightEclipseEye.cs`
+- `SolarChariot`：`Content/NPCs/Bosses/SolarChariot/SolarChariot.cs`
+- `GolemScorpion`：`Content/NPCs/Bosses/GolemScorpion/GolemScorpion.cs`
+- `FleshSacrificedFang`：`Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.cs`
+- `StiltSpiderPrototype`：`Content/NPCs/Bosses/StiltSpiderPrototype/StiltSpiderPrototype.cs`
+- `EndDemon`：`Content/NPCs/Bosses/EndDemon/EndDemon.cs`
+
+> 备注：Boss 往往带多个子 NPC/投射物与效果文件，按目录递归查看即可。
+
+### 5.2 建筑/方块（`Content/Tiles/Building/`）
+
+- 深光塔（多阶段）：`Content/Tiles/Building/DeepLightTowerA/DeepLightTower.cs`（Phase01~04）
+- 破损/修复传送门：见 4.6
+- 交换建筑：`Content/Tiles/Building/ExchangeA/ExchangeA.cs`
+- 锻钢砧：`Content/Tiles/Building/ForgedSteelAnvil.cs`
+- 石爆熔炉：`Content/Tiles/Building/StoneBlastFurnace.cs`
+- 其他建筑：`DimLightSanctuary`、`DimLightStoneTablet` 等（按目录查看）
+
+### 5.3 任务与剧情 NPC：Siay（希娅）
+
+- NPC 本体：`Content/NPCs/Siay/Siay.cs`
+- 对话选择器：`Content/NPCs/Siay/SiayDialogueSelector.cs`
+- 任务注册：`Content/NPCs/Siay/SiayMissions.cs`
+- 脚本：`Content/NPCs/Siay/Dialogues/*.luxscript2`
+- 本地化（独立文件）：  
+  - `Content/NPCs/Siay/Localization/zh-Hans_Mods.Luxcinder.Siay.hjson`  
+  - `Content/NPCs/Siay/Localization/en-US_Mods.Luxcinder.Siay.hjson`
+
+任务 1（第一章 / 三本书）：
+
+- 任务 ID：`Siay_Help`（见 `SiayMissions.Help`）
+- 目标：收集并交付三本书（每本 1 个，且都有配方）
+- 任务描述已写入本地化（含配方与工作站提示）
+
+### 5.4 调试物品（Debug）
+
+调试物品统一放在：`Content/Items/Debug/`
+
+- 对话脚本调试器：`Content/Items/Debug/DialogueScriptDebugger.cs`  
+  - 在 `Siay.cs` 中检测到该物品会打开调试 UI（`DebugDialogueLayer`）
+- 调试召唤物（示例）：`StiltSpiderPrototypeSummon.cs`、`FleshSacrificedFangSummon.cs`
+- 调试镐（可破坏“不可破坏建筑”用）：`Content/Items/Debug/AiiwaDebugPickaxe.cs`  
+  - 贴图：`Content/Items/Other/AIIWA.png`
+
+## 6. 本地化（Localization）约定
+
+- 全局：`Localization/zh-Hans.hjson`、`Localization/en-US.hjson`
+- NPC 专属：放在 NPC 目录下（例如 Siay 的两份 hjson）
+- 任务系统常用键（示例）：
+  - `Mods.Luxcinder.MissionSystem.Statuses.*`
+  - `Mods.Luxcinder.MissionSystem.Conditions.*`
+  - `Mods.Luxcinder.MissionSystem.TeamProgress.*`
+  - `Mods.Luxcinder.MissionSystem.TeamTurnIn.Consumed`
+
+## 7. 构建/打包（开发者常用）
+
+- 只编译（不触发 tModLoader 的“正在运行拦截”）：  
+  - `dotnet build Luxcinder.csproj -c Release -t:Compile`
+- 完整打包（生成 `.tmod`）：  
+  - `dotnet build Luxcinder.csproj -c Release`  
+  - 注意：**tModLoader 运行时会拦截直接构建**，需要先关闭游戏或在游戏内禁用该模组再打包。
+
+## 8. 近期调整点（给后续迭代的“改动锚点”）
+
+### 8.1 世界共享任务：队伍进度与“谁能交”
+
+- 增强任务日志左侧任务列表：每条右侧显示队伍总进度、可交者/完成者（含头像与名字）：`Functions/MissionSystem/UI/MissionListUI.cs`
+- 新增“队伍进度快照”缓存与批量同步，降低刷包：  
+  - `Functions/MissionSystem/MissionTeamProgressCache.cs`  
+  - `Luxcinder.cs` / `Functions/Net/LuxNet.cs`（批量请求/同步包）
+- 记录“最后完成者”元数据并随世界任务存档/同步，UI 可展示：  
+  - `Functions/MissionSystem/Core/Mission.cs`  
+  - `Functions/MissionSystem/MissionWorldSystem.cs`  
+  - `Functions/MissionSystem/MissionPlayer.cs`
+
+### 8.2 交付语义升级：允许多人分散持有并跨玩家扣除
+
+- `CanComplete` 改为队伍总量语义：`Functions/MissionSystem/MissionWorldSystem.cs`（`AreAllConditionsSatisfiedByOnlinePlayersCombined`）
+- `TryComplete` 改为“先扣材料再发奖励”，并跨玩家扣除 + 同步背包 + 广播扣除明细：`Functions/MissionSystem/MissionWorldSystem.cs`
+- UI 同步改为“队伍可交付时显示任意玩家可交，并建议一个交付者”：  
+  - `Functions/MissionSystem/UI/MissionListUI.cs`  
+  - `Functions/MissionSystem/UI/MissionTeamProgressUI.cs`
+
+---
+
+## 9. 给 AI 的使用建议（提问模板）
+
+当你要让 AI 帮你继续开发，建议直接引用本文件，并把需求写成“可验证”的任务描述，例如：
+
+- “我要把 Siay 第一章任务 1 的交付改成不消耗物品，但仍然需要队伍总量满足；同时 UI 保留扣除明细但显示为‘未消耗’。”
+- “我要新增一个 MissionCondition：击杀某 Boss X 次（世界共享计数），并在队伍进度 UI 里显示每个玩家贡献。”
+- “我要把某段 `.luxscript2` 对话拆成多文件，并把选择器改成阶段机（明确输入/输出与阶段解锁条件）。”

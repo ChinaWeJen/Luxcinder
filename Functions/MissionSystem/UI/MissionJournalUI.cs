@@ -27,6 +27,7 @@ public class MissionJournalUIState : LuxUIState
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
 	private LuxUIFramedImage _borderCode;
+	private MissionListUI _missionListUI;
 
 	public override void OnInitialize()
 	{
@@ -53,6 +54,13 @@ public class MissionJournalUIState : LuxUIState
 		sideView.Width.Set(0, 1f);
 		sideView.Height.Set(300, 0);
 		sideView.MarginRight = 16;
+		sideView.SetPadding(10);
+
+		_missionListUI = new MissionListUI();
+		_missionListUI.Width.Set(0, 1f);
+		_missionListUI.Height.Set(0, 1f);
+		_missionListUI.OnMissionSelected += SetMission;
+		sideView.AddChild(_missionListUI);
 
 		var horizontalSplit = new LuxUIHorizontalSplit(0.33f, sideView, _missionContentUI, true);
 		horizontalSplit.Width.Set(0, 1);
@@ -72,6 +80,7 @@ public class MissionJournalUIState : LuxUIState
 	public void SetMission(Mission mission)
 	{
 		_missionContentUI.SetMission(mission);
+		_missionListUI?.SetSelectedMission(mission?.Id);
 		if (mission != null)
 		{
 			// 单机：允许本地即时评估（会更新状态到 CanComplete）。
@@ -147,6 +156,7 @@ public class MissionJournalLayer : LuxcinderUILayer
 	{
 		if (IsActive)
 		{
+			Main.LocalPlayer.mouseInterface = true;
 			_userInterface.Update(gameTime);
 
 			// 允许用户按ESC键关闭页面

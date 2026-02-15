@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Core.Renderer;
+using Luxcinder.Functions.NPCChat2.UI.Portraits;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
@@ -44,17 +45,60 @@ public class DialogueUIState : LuxUIState
     private const int NextStepHoverFrames = 5;          // 下一步按钮动画帧数
     private const int NextStepFrameTime = 6;            // 下一步按钮每帧时间
     private const float NextStepFadeInDuration = 0.5f;
+    private const float NextStepFadeOutDuration = 0.12f;
+    private const float NextStepPulseScale = 0.03f;
+    private const float NextStepPulseSpeed = 10f;
+    private const float ParagraphFadeOutDuration = 0.06f;
+    private const float ParagraphFadeInDuration = 0.10f;
+    private const float ParagraphFloatInPixels = 4f;
+    private const float ParagraphFloatInDuration = 0.12f;
+
+    // 段落切换时整块 UI 做一次非常轻的“渐隐→渐显”，让变化更柔和（幅度要小，避免影响阅读）
+    private const float SegmentPulseDuration = 0.14f;
+    private const float SegmentPulseAlphaDip = 0.08f;
+
+    private const float OptionsFadeInDuration = 0.12f;
+    private const float OptionsFadeOutDuration = 0.08f;
+    private const float OptionsInteractableFadeThreshold = 0.5f;
+
+    private const float OptionHoverTransitionDuration = 0.08f;
+    private const float OptionHoverTextShiftPixels = 6f;
+
+    // 选项悬停高亮颜色（淡亮紫）
+    private static readonly Color OptionHoverColor = new(154, 149, 232);
+
+    // 话题图标（左侧）微调：往下挪一点点，让它和文字更贴近
+    private const float TopicIconNudgeDownPixels = 20f;
+
 
     // =============== UI 组件 ===============
     private LuxUIPanel _panel;
     private LuxUIVertialAlign _contentContainer;
+    private LuxUISmoothHeight _dialogueTextSizer;
     private LuxUIText _dialogueText;
+    private LuxUISmoothHeight _optionsSizer;
     private LuxUIVertialAlign _optionsContainer;
-    private AnimatedAvatar _avatar;
+    private BlinkingAvatar _avatar;
     private LuxUIText _npcNameText;
     private LuxUIFramedImage _nextStepButton;
     private Asset<Texture2D> _textureNextStepHover;
+
+    // 对话选项左侧指示图标
+    private Asset<Texture2D> _textureTopicNotSelected;
+    private Asset<Texture2D> _textureTopicSelected;
+
     private LuxUIImage _dhkDecoration;
+
+    private sealed class OptionUIRefs
+    {
+        public int Index;
+        public LuxUIContainer Container;
+        public LuxUIText Text;
+        public DialogueTopicIcon Icon;
+        public float HoverT;
+    }
+
+    private readonly List<OptionUIRefs> _optionUIRefs = new();
 
     // =============== 状态变量 ===============
     private string _fullText = "";
@@ -71,7 +115,13 @@ public class DialogueUIState : LuxUIState
     private NPC _targetNPC;
     private List<Core.DialogueOption> _currentOptions = new();
     private bool _nextStepPromptVisible = false;
-    private float _nextStepPromptAlpha = 0f;
+    private float _nextStepPromptProgress = 0f;
+    private float _optionsFadeProgress = 0f;
+    private bool _optionsVisible = false;
+    private float _paragraphFloatTimer = ParagraphFloatInDuration;
+    private float _segmentPulseTimer = SegmentPulseDuration;
+    private int _hoveredOptionIndex = -1;
+    private int _lastPromptSoundOptionIndex = -1;
 
     private static readonly SoundStyle[] TypewriterSoundPool =
     [
@@ -87,6 +137,12 @@ public class DialogueUIState : LuxUIState
         },
 
     ];
+
+    private static readonly SoundStyle OptionPromptSound = new("Luxcinder/Assets/Sounds/AboutNPC/OptionPromptSound")
+    {
+        MaxInstances = 6,
+        SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest,
+    };
 
     /// <summary>
     /// 是否已完成打字
@@ -113,6 +169,7 @@ public class DialogueUIState : LuxUIState
         _panel.Width.Set(0, PanelWidthPercent);
         _panel.Height.SetAuto(true);
         _panel.SetPadding(PanelPadding);
+        _panel.OverflowHidden = true;
         _panel.OnLeftClick += OnPanelClick;
 
         // 内容垂直布局
@@ -122,26 +179,49 @@ public class DialogueUIState : LuxUIState
         _panel.AddChild(_contentContainer);
 
         // 对话文本
+        _dialogueTextSizer = new LuxUISmoothHeight
+        {
+            SmoothDurationSeconds = 0.10f,
+            SnapPixels = 0.5f,
+            IncludeInvisibleChildren = true,
+            OverflowHidden = true,
+        };
+        _dialogueTextSizer.Width.Set(0, 1f);
+        _dialogueTextSizer.Height.SetAuto(true);
+        _dialogueTextSizer.MarginTop = DialogueTextOffsetY;
+        _contentContainer.AddChild(_dialogueTextSizer);
+
         _dialogueText = new LuxUIText("");
         _dialogueText.TextLayout = TextLayout.AutoWrap;
         _dialogueText.Width.Set(0, 1f);
-        _dialogueText.MarginTop = DialogueTextOffsetY;
-        _contentContainer.AddChild(_dialogueText);
+        _dialogueTextSizer.AddChild(_dialogueText);
 
         // 选项容器
+        _optionsSizer = new LuxUISmoothHeight
+        {
+            SmoothDurationSeconds = 0.10f,
+            SnapPixels = 0.5f,
+            // 选项淡出/隐藏时仍占位，避免面板高度在打字阶段上下抽动
+            IncludeInvisibleChildren = true,
+        };
+        _optionsSizer.Width.Set(0, 1f);
+        _optionsSizer.Height.SetAuto(true);
+        _optionsSizer.MarginTop = 16f;
+        _contentContainer.AddChild(_optionsSizer);
+
         _optionsContainer = new LuxUIVertialAlign();
         _optionsContainer.Width.Set(0, 1f);
         _optionsContainer.Height.SetAuto(true);
-        _optionsContainer.MarginTop = 16f;
-        _contentContainer.AddChild(_optionsContainer);
+        _optionsSizer.AddChild(_optionsContainer);
 
         // 头像
         _avatar = new BlinkingAvatar();
+        _avatar.BlinkFrameIndex = -1;
         _avatar.Width.Set(AvatarSize, 0);
         _avatar.Height.Set(AvatarSize, 0);
 
         // DHK 装饰
-        _dhkDecoration = new LuxUIImage(ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Siay/DHK"));
+        _dhkDecoration = new LuxUIImage(ModContent.Request<Texture2D>(PortraitResolver.SiayDhkTexturePath));
 
         // NPC 名字
         _npcNameText = new LuxUIText("");
@@ -150,9 +230,20 @@ public class DialogueUIState : LuxUIState
         // 下一步按钮
         _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
         _nextStepButton = new LuxUIFramedImage(_textureNextStepHover, NextStepHoverFrames, NextStepFrameTime);
-        _nextStepButton.NormalizedOrigin = Vector2.Zero;
+
+        // 对话选项指示图标（左侧）
+        _textureTopicNotSelected = this.RequestModRelativeTexture("Assets/TopicNotSelected");
+        _textureTopicSelected = this.RequestModRelativeTexture("Assets/TopicSelected");
+        _nextStepButton.NormalizedOrigin = Vector2.One;
         _nextStepButton.Visible = false;
         _nextStepButton.OnLeftClick += OnNextStepClick;
+
+        // 固定锚定在面板右下角，避免面板高度变化时“滞后一帧追着跑”造成跳动感。
+        const float nextStepMargin = 8f;
+        float nextStepWidth = _textureNextStepHover.Value.Width;
+        float nextStepHeight = _textureNextStepHover.Value.Height / (float)NextStepHoverFrames;
+        _nextStepButton.Left.Set(-PanelPadding - nextStepWidth - nextStepMargin, 1f);
+        _nextStepButton.Top.Set(-PanelPadding - nextStepHeight - nextStepMargin, 1f);
 
         base.AddChild(_panel);
         base.AddChild(_dhkDecoration); // DHK 在头像旁边
@@ -214,20 +305,35 @@ public class DialogueUIState : LuxUIState
 
         if (newText != _fullText)
         {
+            _dialogueText.BeginQuickFadeFromCurrent(ParagraphFadeOutDuration, ParagraphFadeInDuration);
+            _segmentPulseTimer = 0f;
             _fullText = newText;
             _displayedChars = 0;
             _isTyping = true;
             _typewriterRemainder = 0f;
             _typewriterSoundCooldown = 0f;
             _nextStepPromptVisible = false;
-            _nextStepPromptAlpha = 0f;
+            _nextStepPromptProgress = 0f;
             if (_nextStepButton != null)
                 _nextStepButton.Visible = false;
+
+            // 段落切换时，选项应立即隐藏，避免与新段落的打字机并行出现
+            _optionsFadeProgress = 0f;
+            _optionsVisible = false;
+            _optionsContainer?.SetVisibleRecursive(false);
+            _hoveredOptionIndex = -1;
+            _lastPromptSoundOptionIndex = -1;
+
+            _paragraphFloatTimer = 0f;
+
+            // 布局始终按“完整文本”计算，避免打字/换行导致面板高度抖动。
+            _dialogueText.SetText(_fullText);
         }
 
         // 更新头像
-        string avatarId = paragraph.AvatarId ?? Runtime.DialogueAPI.State?.Script?.DefaultAvatarId;
-        _avatar.SetAvatar(avatarId);
+        string defaultAvatarId = Runtime.DialogueAPI.State?.Script?.DefaultAvatarId;
+        string avatarId = paragraph.AvatarId ?? defaultAvatarId;
+        _avatar.SetAvatar(PortraitResolver.ResolveAvatarId(Runtime.DialogueAPI.TargetNPC, avatarId, defaultAvatarId));
 
         // 更新选项
         UpdateOptions(paragraph, language);
@@ -256,6 +362,9 @@ public class DialogueUIState : LuxUIState
 
         _currentOptions = new List<Core.DialogueOption>(availableOptions);
         _optionsContainer.ClearChildren();
+        _optionUIRefs.Clear();
+        _hoveredOptionIndex = -1;
+        _lastPromptSoundOptionIndex = -1;
 
         for (int i = 0; i < _currentOptions.Count; i++)
         {
@@ -266,6 +375,9 @@ public class DialogueUIState : LuxUIState
             var optionUI = CreateOptionUI(optionText, capturedIndex);
             _optionsContainer.AddChild(optionUI);
         }
+
+        // UpdateOptions 可能在“选项隐藏中”重建子节点，需同步 Visible，避免子节点漏显示
+        _optionsContainer.SetVisibleRecursive(_optionsVisible);
     }
 
     private LuxUIContainer CreateOptionUI(string text, int index)
@@ -275,16 +387,95 @@ public class DialogueUIState : LuxUIState
         container.Height.Set(OptionHeight, 0);
         container.MarginTop = index > 0 ? OptionSpacing : 0;
 
-        var textUI = new LuxUIText("▸ " + text);
+        // 左侧图标：默认未选中，悬停时切换为选中图标
+        var topicIcon = new DialogueTopicIcon(_textureTopicNotSelected, _textureTopicSelected);
+        topicIcon.IgnoresMouseInteraction = true;
+        // 与文本顶边对齐（文本从 Top=0 开始绘制）
+        // 图标向上移动 1 个贴图高度（按你的需求：和文字对齐）
+        if (_textureTopicNotSelected?.Value != null)
+            topicIcon.Top.Set(-_textureTopicNotSelected.Value.Height + TopicIconNudgeDownPixels, 0f);
+        else
+            topicIcon.Top.Set(0f, 0f);
+        topicIcon.MarginRight = 8f;
+        container.AddChild(topicIcon);
+
+        var textUI = new LuxUIText(text);
+        textUI.IgnoresMouseInteraction = true;
         textUI.TextLayout = TextLayout.Inline;
         textUI.TextColor = Color.White;
         container.AddChild(textUI);
 
         container.OnLeftClick += (evt, elem) => _selectedOption = index;
-        container.OnMouseOver += (evt, elem) => textUI.TextColor = Color.Yellow;
-        container.OnMouseOut += (evt, elem) => textUI.TextColor = Color.White;
+        _optionUIRefs.Add(new OptionUIRefs
+        {
+            Index = index,
+            Container = container,
+            Text = textUI,
+            Icon = topicIcon,
+            HoverT = 0f,
+        });
 
         return container;
+    }
+
+    private bool ShouldPlayOptionPromptSound()
+    {
+        if (Main.LocalPlayer == null || Main.LocalPlayer.talkNPC < 0)
+            return false;
+
+        NPC npc = Main.npc[Main.LocalPlayer.talkNPC];
+        return PortraitResolver.IsSiay(npc);
+    }
+
+    private void TryPlayOptionPromptSound(int index)
+    {
+        if (!ShouldPlayOptionPromptSound())
+            return;
+
+        if (_lastPromptSoundOptionIndex == index)
+            return;
+
+        _lastPromptSoundOptionIndex = index;
+        SoundEngine.PlaySound(OptionPromptSound with
+        {
+            Volume = 0.6f,
+            Pitch = Main.rand.NextFloat(-0.03f, 0.03f),
+        });
+    }
+
+    private void UpdateHoveredOption()
+    {
+        bool optionsInteractable = IsTypingComplete && _optionsVisible && _optionsFadeProgress >= OptionsInteractableFadeThreshold;
+        if (!optionsInteractable)
+        {
+            _hoveredOptionIndex = -1;
+            _lastPromptSoundOptionIndex = -1;
+            return;
+        }
+
+        Vector2 mouse = LuxUI.ActiveInstance.MousePosition;
+
+        int hovered = -1;
+        for (int i = 0; i < _optionUIRefs.Count; i++)
+        {
+            if (_optionUIRefs[i].Container.Visible && _optionUIRefs[i].Container.ContainsPoint(mouse))
+            {
+                hovered = _optionUIRefs[i].Index;
+                break;
+            }
+        }
+
+        if (hovered == _hoveredOptionIndex)
+            return;
+
+        _hoveredOptionIndex = hovered;
+        if (_hoveredOptionIndex == -1)
+        {
+            _lastPromptSoundOptionIndex = -1;
+            return;
+        }
+
+        TryPlayOptionPromptSound(_hoveredOptionIndex);
     }
 
     public override void Update(GameTime gameTime)
@@ -303,6 +494,8 @@ public class DialogueUIState : LuxUIState
 
         // 更新打字机效果
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (_segmentPulseTimer < SegmentPulseDuration)
+            _segmentPulseTimer = Math.Min(SegmentPulseDuration, _segmentPulseTimer + dt);
         _typewriterSoundCooldown = Math.Max(0f, _typewriterSoundCooldown - dt);
         int previousDisplayedChars = _displayedChars;
         if (_isTyping && _displayedChars < _fullText.Length)
@@ -328,11 +521,15 @@ public class DialogueUIState : LuxUIState
         }
 
         // 更新显示文本
-        string displayText = _fullText.Substring(0, Math.Min(_displayedChars, _fullText.Length));
-        _dialogueText.SetText(displayText);
+        _dialogueText.SetTypewriterVisibleCharacters(_displayedChars);
 
-        // 只有打字完成后才显示选项
-        _optionsContainer.SetVisibleRecursive(IsTypingComplete);
+        // 段落切换的“轻微上浮”过渡（只影响绘制，不影响布局）
+        UpdateParagraphFloat(dt);
+
+        // 选项：打字完成后渐显，并在切换段落时隐藏
+        UpdateOptionsReveal(dt);
+        UpdateHoveredOption();
+        UpdateOptionHoverAnimation(dt);
 
         // 下一步按钮显示/渐显
         UpdateNextStepPrompt(dt);
@@ -365,8 +562,8 @@ public class DialogueUIState : LuxUIState
         _animTimer += dt;
 
         float duration = _isFadingIn ? FadeInDuration : FadeOutDuration;
-        float progress = Math.Min(_animTimer / duration, 1f);
-        float eased = 1f - MathF.Pow(1f - progress, 3f); // EaseOutCubic
+        float progress = duration <= 0f ? 1f : Math.Min(_animTimer / duration, 1f);
+        float eased = SmootherStep01(progress);
 
         if (_isFadingIn)
         {
@@ -386,18 +583,116 @@ public class DialogueUIState : LuxUIState
         }
     }
 
+    private void UpdateParagraphFloat(float dt)
+    {
+        if (_paragraphFloatTimer >= ParagraphFloatInDuration)
+        {
+            _dialogueText.GfxOffset = Vector2.Zero;
+            return;
+        }
+
+        _paragraphFloatTimer = Math.Min(ParagraphFloatInDuration, _paragraphFloatTimer + dt);
+        float t = _paragraphFloatTimer / ParagraphFloatInDuration;
+        float eased = SmootherStep01(t);
+        float offsetY = MathF.Round(MathHelper.Lerp(ParagraphFloatInPixels, 0f, eased));
+        _dialogueText.GfxOffset = new Vector2(0f, offsetY);
+    }
+
+    private void UpdateOptionsReveal(float dt)
+    {
+        bool shouldShow = IsTypingComplete && _currentOptions.Count > 0;
+
+        if (shouldShow)
+        {
+            if (!_optionsVisible)
+            { 
+                _optionsVisible = true;
+                _optionsFadeProgress = 0f;
+                _optionsContainer.SetVisibleRecursive(true);
+            }
+
+            _optionsFadeProgress = OptionsFadeInDuration <= 0f
+                ? 1f
+                : Math.Min(1f, _optionsFadeProgress + dt / OptionsFadeInDuration);
+        }
+        else
+        {
+            if (_optionsVisible)
+            {
+                _optionsFadeProgress = OptionsFadeOutDuration <= 0f
+                    ? 0f
+                    : Math.Max(0f, _optionsFadeProgress - dt / OptionsFadeOutDuration);
+
+                if (_optionsFadeProgress <= 0f)
+                {
+                    _optionsFadeProgress = 0f;
+                    _optionsVisible = false;
+                    _optionsContainer.SetVisibleRecursive(false);
+                }
+            }
+            else
+            {
+                _optionsFadeProgress = 0f;
+            }
+        }
+
+        bool interactable = IsTypingComplete && _optionsVisible && _optionsFadeProgress >= OptionsInteractableFadeThreshold;
+        for (int i = 0; i < _optionUIRefs.Count; i++)
+        {
+            _optionUIRefs[i].Container.IgnoresMouseInteraction = !interactable;
+        }
+    }
+
+    private void UpdateOptionHoverAnimation(float dt)
+    {
+        float maxDelta = OptionHoverTransitionDuration <= 0f ? 1f : MathHelper.Clamp(dt / OptionHoverTransitionDuration, 0f, 1f);
+
+        for (int i = 0; i < _optionUIRefs.Count; i++)
+        {
+            var option = _optionUIRefs[i];
+            float target = option.Index == _hoveredOptionIndex ? 1f : 0f;
+            option.HoverT = MoveTowards(option.HoverT, target, maxDelta);
+
+            float eased = SmootherStep01(option.HoverT);
+            option.Text.GfxOffset = new Vector2(MathF.Round(OptionHoverTextShiftPixels * eased), 0f);
+            option.Icon.SelectedLerp = eased;
+        }
+    }
+
     private void ApplyAlpha()
     {
-        _panel.Alpha = _alpha;
-        _dialogueText.TextColor = Color.White * _alpha;
-        _npcNameText.TextColor = Color.Gold * _alpha;
-        if (_dhkDecoration != null)
+        float pulse = 1f;
+        if (SegmentPulseDuration > 0f && _segmentPulseTimer < SegmentPulseDuration)
         {
-            _dhkDecoration.Color = Color.White * _alpha;
+            float t = _segmentPulseTimer / SegmentPulseDuration;
+            float eased = SmootherStep01(t);
+            float wave = MathF.Sin(MathF.PI * eased);
+            pulse = 1f - SegmentPulseAlphaDip * wave;
         }
+
+        float a = _alpha * pulse;
+        _panel.Alpha = a;
+        _dialogueText.TextColor = Color.White * a;
+        _npcNameText.TextColor = Color.Gold * a;
+        if (_avatar != null)
+            _avatar.Color = Color.White * a;
+        if (_dhkDecoration != null)
+            _dhkDecoration.Color = Color.White * a;
         if (_nextStepButton != null)
         {
-            _nextStepButton.Color = Color.White * (_alpha * _nextStepPromptAlpha);
+            float nextAlpha = SmootherStep01(_nextStepPromptProgress);
+            _nextStepButton.Color = Color.White * (a * nextAlpha);
+        }
+
+        float optionsAlpha = _optionsVisible ? SmootherStep01(_optionsFadeProgress) : 0f;
+        float optionA = a * optionsAlpha;
+        for (int i = 0; i < _optionUIRefs.Count; i++)
+        {
+            var option = _optionUIRefs[i];
+            float hover = SmootherStep01(option.HoverT);
+            var optionColor = Color.Lerp(Color.White, OptionHoverColor, hover) * optionA;
+            option.Icon.Color = Color.White * optionA;
+            option.Text.TextColor = optionColor;
         }
     }
 
@@ -407,25 +702,64 @@ public class DialogueUIState : LuxUIState
             return;
 
         bool shouldShow = IsTypingComplete && _currentOptions.Count == 0;
-        if (shouldShow != _nextStepPromptVisible)
-        {
-            _nextStepPromptVisible = shouldShow;
-            _nextStepButton.Visible = shouldShow;
-            _nextStepPromptAlpha = 0f;
-            if (shouldShow)
-                _nextStepButton.ResetAnimation();
-        }
 
         if (shouldShow)
         {
-            _nextStepPromptAlpha = NextStepFadeInDuration <= 0f
+            if (!_nextStepPromptVisible)
+            {
+                _nextStepPromptVisible = true;
+                _nextStepButton.Visible = true;
+                _nextStepButton.ResetAnimation();
+                _nextStepPromptProgress = 0f;
+            }
+
+            _nextStepPromptProgress = NextStepFadeInDuration <= 0f
                 ? 1f
-                : Math.Min(1f, _nextStepPromptAlpha + dt / NextStepFadeInDuration);
+                : Math.Min(1f, _nextStepPromptProgress + dt / NextStepFadeInDuration);
         }
         else
         {
-            _nextStepPromptAlpha = 0f;
+            if (_nextStepPromptProgress > 0f)
+            {
+                _nextStepPromptProgress = NextStepFadeOutDuration <= 0f
+                    ? 0f
+                    : Math.Max(0f, _nextStepPromptProgress - dt / NextStepFadeOutDuration);
+            }
+
+            if (_nextStepPromptProgress <= 0f)
+            {
+                _nextStepPromptProgress = 0f;
+                _nextStepPromptVisible = false;
+                _nextStepButton.Visible = false;
+            }
         }
+
+        // 呼吸：保持右下角对齐（Origin=BottomRight），轻微提示玩家“可以继续”
+        if (_nextStepPromptProgress > 0f)
+        {
+            float a = SmootherStep01(_nextStepPromptProgress);
+            float pulse = 1f + NextStepPulseScale * MathF.Sin(Main.GameUpdateCount / NextStepPulseSpeed);
+            _nextStepButton.ImageScale = 1f + (pulse - 1f) * a;
+        }
+        else
+        {
+            _nextStepButton.ImageScale = 1f;
+        }
+    }
+
+    private static float SmootherStep01(float t)
+    {
+        t = MathHelper.Clamp(t, 0f, 1f);
+        return t * t * t * (t * (t * 6f - 15f) + 10f);
+    }
+
+    private static float MoveTowards(float current, float target, float maxDelta)
+    {
+        if (current < target)
+            return Math.Min(current + maxDelta, target);
+        if (current > target)
+            return Math.Max(current - maxDelta, target);
+        return target;
     }
 
     private void PlayTypewriterSound(int startIndex, int addedCount)
@@ -477,26 +811,33 @@ public class DialogueUIState : LuxUIState
 
         // 确保不超出屏幕
         panelX = Math.Clamp(panelX, 10f, screenWidth - panelWidth - 10f);
+        panelX = MathF.Round(panelX);
+        panelY = MathF.Round(panelY);
 
         _panel.Left.Set(panelX, 0);
         _panel.Top.Set(panelY, 0);
 
+        bool isSiay = PortraitResolver.IsSiay(_targetNPC);
+        float headerOffsetY = PortraitResolver.GetHeaderOffsetY(_targetNPC);
+        float nameplateOffsetX = PortraitResolver.GetNameplateOffsetX(_targetNPC);
+
         // 头像与装饰的底部基准线：面板顶部上方 32px
-        float bottomLineY = panelY - 32f + _slideOffset;
+        float bottomLineY = panelY - 32f + headerOffsetY;
 
         // 头像位置：左对齐面板
-        float avatarX = panelX;
-        float avatarY = bottomLineY - AvatarSize;
+        float avatarX = MathF.Round(panelX);
+        float avatarY = MathF.Round(bottomLineY - AvatarSize);
         _avatar.Left.Set(avatarX, 0);
         _avatar.Top.Set(avatarY, 0);
 
         // DHK 装饰位置：底部对齐基准线，位于头像右侧
-        if (_dhkDecoration != null)
+        if (_dhkDecoration != null && isSiay)
         {
             _dhkDecoration.NormalizedOrigin = new Vector2(0f, 1f); // 底部锚点
 
+            _dhkDecoration.Visible = true;
             var dhkHeight = _dhkDecoration.GetDimensions().Height;
-            float dhkX = avatarX + AvatarSize - 20f;
+            float dhkX = avatarX + AvatarSize - 20f + nameplateOffsetX;
             float dhkY = bottomLineY - dhkHeight; // 布局位置仍需设置 Top
 
             _dhkDecoration.Left.Set(dhkX, 0);
@@ -512,6 +853,9 @@ public class DialogueUIState : LuxUIState
         else
         {
             // 回退逻辑
+            if (_dhkDecoration != null)
+                _dhkDecoration.Visible = false;
+
             float nameX = avatarX + AvatarSize + HeaderSpacing;
             float nameY = avatarY + AvatarSize * 0.5f - 10f;
             _npcNameText.Left.Set(nameX, 0);
@@ -521,10 +865,9 @@ public class DialogueUIState : LuxUIState
         // 下一步按钮位置：面板右下角（留出边距）
         if (_nextStepButton != null)
         {
-            var buttonDims = _nextStepButton.GetDimensions();
-            float buttonMargin = 8f; // 按钮与面板边缘的边距
-            _nextStepButton.Left.Set(panelWidth - PanelPadding - buttonDims.Width - buttonMargin, 0);
-            _nextStepButton.Top.Set(panelDims.Height - PanelPadding - buttonDims.Height - buttonMargin, 0);
+            // var buttonDims = _nextStepButton.GetDimensions();
+            // float buttonMargin = 8f; // 按钮与面板边缘的边距
+            // 已在 OnInitialize 锚定到右下角
         }
     }
 
@@ -546,12 +889,25 @@ public class DialogueUIState : LuxUIState
         _isTyping = false;
         _typewriterRemainder = 0f;
         _typewriterSoundCooldown = 0f;
+        _dialogueText.SetText("");
+        _dialogueText.DisableTypewriter();
         _selectedOption = -1;
+        _hoveredOptionIndex = -1;
+        _lastPromptSoundOptionIndex = -1;
         _currentOptions.Clear();
         _optionsContainer.ClearChildren();
+        _optionUIRefs.Clear();
         _nextStepPromptVisible = false;
-        _nextStepPromptAlpha = 0f;
+        _nextStepPromptProgress = 0f;
+        _optionsFadeProgress = 0f;
+        _optionsVisible = false;
+        _paragraphFloatTimer = ParagraphFloatInDuration;
+        _segmentPulseTimer = SegmentPulseDuration;
+        _dialogueText.GfxOffset = Vector2.Zero;
         if (_nextStepButton != null)
+        {
             _nextStepButton.Visible = false;
+            _nextStepButton.ImageScale = 1f;
+        }
     }
 }

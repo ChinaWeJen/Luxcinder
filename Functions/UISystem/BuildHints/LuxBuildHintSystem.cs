@@ -251,11 +251,26 @@ public sealed class LuxBuildHintSystem : ModSystem
             return false;
 
         // 距离阈值：用于防误触/防隔空，同时也决定 UI 是否显示。
-        Vector2 center = def.GetWorldCenterFromTopLeft(topLeft);
-        if (Vector2.Distance(center, player.Center) > def.InteractionRangePixels)
+        // 注意：用“中心点距离”会让大体积建筑（例如超宽/超高多格结构）出现体验问题：
+        // - 玩家明明站在建筑边缘并指向它，但因为离中心点太远，UI 不显示、右键也点不到。
+        // 这里改为“到建筑矩形范围的最短距离”，更符合直觉。
+        float distToBounds = DistanceToTileBounds(topLeft, def.WidthTiles, def.HeightTiles, player.Center);
+        if (distToBounds > def.InteractionRangePixels)
             return false;
 
         context = new HoverContext(tileType, topLeft);
         return true;
+    }
+
+    private static float DistanceToTileBounds(Point topLeft, int widthTiles, int heightTiles, Vector2 worldPos)
+    {
+        float left = topLeft.X * 16f;
+        float top = topLeft.Y * 16f;
+        float right = left + widthTiles * 16f;
+        float bottom = top + heightTiles * 16f;
+
+        float closestX = MathHelper.Clamp(worldPos.X, left, right);
+        float closestY = MathHelper.Clamp(worldPos.Y, top, bottom);
+        return Vector2.Distance(worldPos, new Vector2(closestX, closestY));
     }
 }

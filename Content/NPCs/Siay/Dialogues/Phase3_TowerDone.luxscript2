@@ -1,7 +1,7 @@
 # 希娅 - 阶段3：完成建造
 # 触发条件：Siay_Tower 可完成
 
-avatar Luxcinder/Content/NPCs/Siay/SiayPortrait
+avatar Default
 
 === 开场 ===
 say

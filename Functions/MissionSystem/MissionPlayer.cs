@@ -175,7 +175,15 @@ public class MissionPlayer : ModPlayer
             return;
 
         if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
             mission.GiveReward(Player);
+            if (mission.Status == MissionStatus.Completed)
+            {
+                mission.LastCompletedByName = Player.name;
+                mission.LastCompletedAtServerTick = Main.GameUpdateCount;
+                mission.LastCompletedByWhoAmI = (byte)Player.whoAmI;
+            }
+        }
 
         Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
     }
@@ -252,7 +260,7 @@ public class MissionPlayer : ModPlayer
         return Missions.Count;
     }
 
-    public void ApplyNetStatus(string id, MissionStatus status)
+    public void ApplyNetStatus(string id, MissionStatus status, byte completedByWho = 255, string completedByName = "", ulong completedTick = 0)
     {
         if (string.IsNullOrWhiteSpace(id))
         {
@@ -266,6 +274,12 @@ public class MissionPlayer : ModPlayer
         }
 
         mission.Status = status;
+        if (status == MissionStatus.Completed || !string.IsNullOrWhiteSpace(completedByName) || completedTick != 0)
+        {
+            mission.LastCompletedByWhoAmI = completedByWho;
+            mission.LastCompletedByName = completedByName ?? string.Empty;
+            mission.LastCompletedAtServerTick = completedTick;
+        }
     }
 
     // --- 存档与读取 ---
@@ -383,6 +397,10 @@ public class MissionPlayer : ModPlayer
                 mission.Name = Language.GetText(missionTag.GetString("name"));
                 mission.Description = Language.GetText(missionTag.GetString("description"));
                 mission.Status = (MissionStatus)missionTag.Get<int>("status");
+                mission.LastCompletedByName = missionTag.ContainsKey("completedBy") ? missionTag.GetString("completedBy") : string.Empty;
+                if (missionTag.ContainsKey("completedTick"))
+                    mission.LastCompletedAtServerTick = (ulong)missionTag.Get<long>("completedTick");
+                mission.LastCompletedByWhoAmI = 255;
                 var condProgress = missionTag.GetList<TagCompound>("condProgress");
 
                 for (int i = 0; i < condProgress.Count; i++)
@@ -417,7 +435,9 @@ public class MissionPlayer : ModPlayer
                 ["id"] = mission.Id,
                 ["status"] = (int)mission.Status,
                 ["name"] = mission.Name.Key,
-                ["description"] = mission.Description.Key
+                ["description"] = mission.Description.Key,
+                ["completedBy"] = mission.LastCompletedByName ?? string.Empty,
+                ["completedTick"] = (long)mission.LastCompletedAtServerTick
             };
 
             var condProgress = new List<TagCompound>();
@@ -458,6 +478,10 @@ public class MissionPlayer : ModPlayer
             mission.Name = Language.GetText(missionTag.GetString("name"));
             mission.Description = Language.GetText(missionTag.GetString("description"));
             mission.Status = (MissionStatus)missionTag.Get<int>("status");
+            mission.LastCompletedByName = missionTag.ContainsKey("completedBy") ? missionTag.GetString("completedBy") : string.Empty;
+            if (missionTag.ContainsKey("completedTick"))
+                mission.LastCompletedAtServerTick = (ulong)missionTag.Get<long>("completedTick");
+            mission.LastCompletedByWhoAmI = 255;
             var condProgress = missionTag.GetList<TagCompound>("condProgress");
 
             for (int i = 0; i < condProgress.Count; i++)

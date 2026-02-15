@@ -520,10 +520,15 @@ public class LuxUIContainer
 
 	public LuxUIContainer GetElementAt(Vector2 point)
 	{
+		if (!Visible)
+			return null;
+
 		LuxUIContainer uIElement = null;
 		for (int num = Children.Count - 1; num >= 0; num--)
 		{
 			LuxUIContainer uIElement2 = Children[num];
+			if (!uIElement2.Visible)
+				continue;
 			if (!uIElement2.IgnoresMouseInteraction && uIElement2.ContainsPoint(point))
 			{
 				uIElement = uIElement2;

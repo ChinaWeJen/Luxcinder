@@ -44,6 +44,7 @@ Mods: {
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
 			StatusLabel: Status: {0}
+
 			Statuses: {
 				NotAccepted: Not accepted
 				InProgress: In progress
@@ -51,8 +52,15 @@ Mods: {
 				Completed: Completed
 				Rejected: Rejected
 			}
-			Conditions.Biome: Go to {0}
-			Conditions.ItemCollect: Collect and turn in {0} x{1} ({2}/{1})
+
+			Conditions: {
+				Biome: Go to {0}
+				ItemCollect: Collect and turn in {0} x{1} ({2}/{1})
+				ItemTurnIn: Turn in {0} x{1} ({2}/{1})
+			}
+
+			TeamTurnIn.Consumed: Turn-in consumed: {0}
+
 			TeamProgress: {
 				Title: Team Progress
 				Loading: (Requesting team progress from server...)
@@ -60,8 +68,21 @@ Mods: {
 				ItemTotalLine: "{0}: {1}/{2}"
 				Players: Who can turn in / personal progress
 				CanTurnIn: Ready
-				Progress: "Progress: {0}%"
+				Progress: Progress: {0}%
+
+				Compact: {
+					TeamProgress: Team {0}%
+					CanTurnIn: Turn in: {0}
+					PlayerProgress: "{0} {1}%"
+					CompletedBy: Done: {0}
+				}
 			}
+
+			Journal: {
+				MissionListTitle: Missions
+				Empty: (No missions yet)
+			}
+
 			Biomes.Shimmer: Shimmer
 		}
 

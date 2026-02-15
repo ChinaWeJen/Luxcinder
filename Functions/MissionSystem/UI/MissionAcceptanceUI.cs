@@ -158,6 +158,7 @@ public class MissionAcceptanceLayer : LuxcinderUILayer
 	{
 		if (IsActive)
 		{
+			Main.LocalPlayer.mouseInterface = true;
 			_userInterface.Update(gameTime);
 		}
 

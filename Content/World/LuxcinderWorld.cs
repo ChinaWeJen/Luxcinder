@@ -26,6 +26,11 @@ namespace Luxcinder
         public static bool downedNightmareCore = false;
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
+
+        // Siay - Phase1: three books turn-in (world-shared)
+        public static bool siayHelpBookEncyclopediaTurnedIn = false;
+        public static bool siayHelpBookScienceTechTurnedIn = false;
+        public static bool siayHelpBookSurvivalGuideTurnedIn = false;
         public static bool portalRepaired = false; // 传送门修复是否完毕
         public static bool strangeStoneDefeated = false; // 是否已在世界中首次击败 StrangeStoneNPC
 
@@ -41,6 +46,9 @@ namespace Luxcinder
             deepLightTowerPlaced = false;
             portalRepaired = false;
             strangeStoneDefeated = false;
+            siayHelpBookEncyclopediaTurnedIn = false;
+            siayHelpBookScienceTechTurnedIn = false;
+            siayHelpBookSurvivalGuideTurnedIn = false;
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -65,6 +73,12 @@ namespace Luxcinder
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
                 tag["strangeStoneDefeated"] = true;
+            if (siayHelpBookEncyclopediaTurnedIn)
+                tag["siayHelpBookEncyclopediaTurnedIn"] = true;
+            if (siayHelpBookScienceTechTurnedIn)
+                tag["siayHelpBookScienceTechTurnedIn"] = true;
+            if (siayHelpBookSurvivalGuideTurnedIn)
+                tag["siayHelpBookSurvivalGuideTurnedIn"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -79,6 +93,9 @@ namespace Luxcinder
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
+            siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
+            siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
+            siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -97,6 +114,9 @@ namespace Luxcinder
             BitsByte flags2 = new BitsByte();
             flags2[0] = portalRepaired;
             flags2[1] = strangeStoneDefeated;
+            flags2[2] = siayHelpBookEncyclopediaTurnedIn;
+            flags2[3] = siayHelpBookScienceTechTurnedIn;
+            flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
             writer.Write(flags2);
         }
 
@@ -115,6 +135,9 @@ namespace Luxcinder
             BitsByte flags2 = reader.ReadByte();
             portalRepaired = flags2[0];
             strangeStoneDefeated = flags2[1];
+            siayHelpBookEncyclopediaTurnedIn = flags2[2];
+            siayHelpBookScienceTechTurnedIn = flags2[3];
+            siayHelpBookSurvivalGuideTurnedIn = flags2[4];
         }
 
         /// <summary>

@@ -1,9 +1,8 @@
-# 希娅 - 任务进行中
-#
-# 触发条件：阶段 1 任务已接取，但未完成时
+# 希娅 - 第一章任务进行中
+# 触发条件：Siay_Help 已接取但未完成
 
-avatar Luxcinder/Content/NPCs/Siay/SiayPortrait
+avatar Default
 
 ===
 say
-  zh: 充满生机的世界...怪不得你会选择在这生活
+  zh: 充满生机的世界，怪不得你会选择在这生活。

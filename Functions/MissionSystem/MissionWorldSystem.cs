@@ -4,8 +4,12 @@ using System.Linq;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.Net;
 using Terraria;
+using Terraria.Chat;
+using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using Microsoft.Xna.Framework;
 
 namespace Luxcinder.Functions.MissionSystem;
 
@@ -36,6 +40,18 @@ public sealed class MissionWorldSystem : ModSystem
     /// </summary>
     // 可调策略：默认“共享任务=全员奖励”。如果你想改成“只奖励触发者”，把它改为 false 即可。
     public static bool RewardAllOnlinePlayers = true;
+
+    /// <summary>
+    /// 共享任务的“交付判定/消耗”语义。
+    /// - true：允许多人分散持有材料，只要在线玩家背包总和满足，就进入可交付，并在完成时跨玩家扣除。
+    /// - false：保持旧语义：必须由单个玩家满足全部条件，且只从触发完成的玩家扣除。
+    /// </summary>
+    public static bool DistributedTurnInAcrossOnlinePlayers = true;
+
+    /// <summary>
+    /// 完成交付时是否广播“扣除了谁的哪些物品”，避免多人误会。
+    /// </summary>
+    public static bool BroadcastTurnInConsumptionDetails = true;
 
     public override void OnWorldLoad()
     {
@@ -79,11 +95,33 @@ public sealed class MissionWorldSystem : ModSystem
         RecalculateAndSyncCanComplete();
     }
 
-    public IReadOnlyList<(string Id, MissionStatus Status)> GetAllMissionStatuses()
+    public IReadOnlyList<(string Id, MissionStatus Status, byte CompletedByWho, string CompletedByName, ulong CompletedTick)> GetAllMissionSyncEntries()
     {
-        var list = new List<(string, MissionStatus)>(_missions.Count);
+        var list = new List<(string, MissionStatus, byte, string, ulong)>(_missions.Count);
         foreach (var kv in _missions)
-            list.Add((kv.Key, kv.Value?.Status ?? MissionStatus.NotAccepted));
+        {
+            var m = kv.Value;
+            var status = m?.Status ?? MissionStatus.NotAccepted;
+
+            string name = m?.LastCompletedByName ?? string.Empty;
+            ulong tick = m?.LastCompletedAtServerTick ?? 0UL;
+
+            byte who = m?.LastCompletedByWhoAmI ?? (byte)255;
+            if (who >= Main.maxPlayers && !string.IsNullOrWhiteSpace(name))
+            {
+                for (int i = 0; i < Main.maxPlayers; i++)
+                {
+                    var p = Main.player[i];
+                    if (p?.active == true && string.Equals(p.name, name, StringComparison.Ordinal))
+                    {
+                        who = (byte)i;
+                        break;
+                    }
+                }
+            }
+
+            list.Add((kv.Key, status, who, name, tick));
+        }
         return list;
     }
 
@@ -241,8 +279,23 @@ public sealed class MissionWorldSystem : ModSystem
         if (completingPlayer == null)
             return;
 
-        if (!AreAllConditionsSatisfiedBy(mission, completingPlayer))
+        bool ok = DistributedTurnInAcrossOnlinePlayers
+            ? AreAllConditionsSatisfiedByOnlinePlayersCombined(mission)
+            : AreAllConditionsSatisfiedBy(mission, completingPlayer);
+        if (!ok)
             return;
+
+        // 先扣材料再发奖励：避免“奖励已发但材料扣不掉”的状态错乱
+        string consumptionSummary = null;
+        if (DistributedTurnInAcrossOnlinePlayers)
+        {
+            if (!TryConsumeTurnInItemsFromOnlinePlayers(mission, completingPlayer, out consumptionSummary))
+                return;
+        }
+        else
+        {
+            ConsumeTurnInItems(mission, completingPlayer, out consumptionSummary);
+        }
 
         // 发放奖励：共享任务默认奖励发给所有在线玩家（更符合组队体验）
         if (RewardAllOnlinePlayers)
@@ -260,12 +313,18 @@ public sealed class MissionWorldSystem : ModSystem
         }
 
         // 任务交付消耗（目前只对“收集物品”条件生效）
-        ConsumeTurnInItems(mission, completingPlayer);
+        if (BroadcastTurnInConsumptionDetails && !string.IsNullOrWhiteSpace(consumptionSummary))
+            BroadcastTurnInConsumed(consumptionSummary);
+
+        // 记录“最后完成者”，用于多人世界共享任务的 UI 右侧展示
+        mission.LastCompletedByName = completingPlayer.name;
+        mission.LastCompletedAtServerTick = Main.GameUpdateCount;
+        mission.LastCompletedByWhoAmI = (byte)completingPlayer.whoAmI;
 
         mission.Status = MissionStatus.Completed;
 
         if (Main.netMode == NetmodeID.Server)
-            LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
+            LuxNet.BroadcastMissionStatus(Mod, id, mission.Status, completedByWho: mission.LastCompletedByWhoAmI, completedByName: mission.LastCompletedByName, completedTick: mission.LastCompletedAtServerTick);
     }
 
     private static bool AreAllConditionsSatisfiedBy(Mission mission, Player player)
@@ -286,6 +345,68 @@ public sealed class MissionWorldSystem : ModSystem
         return true;
     }
 
+
+    private static bool AreAllConditionsSatisfiedByOnlinePlayersCombined(Mission mission)
+    {
+        if (mission == null)
+            return false;
+
+        bool anyOnline = false;
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            if (Main.player[i]?.active == true)
+            {
+                anyOnline = true;
+                break;
+            }
+        }
+
+        if (!anyOnline)
+            return false;
+
+        foreach (var cond in mission.Conditions)
+        {
+            if (cond == null)
+                continue;
+
+            if (cond is ItemCollectCondition itemCond)
+            {
+                int total = 0;
+                for (int i = 0; i < Main.maxPlayers; i++)
+                {
+                    var p = Main.player[i];
+                    if (p?.active != true)
+                        continue;
+                    total += CountItemInInventory(p, itemCond.ItemType);
+                }
+
+                if (total < itemCond.Amount)
+                    return false;
+
+                continue;
+            }
+
+            bool satisfied = false;
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                var p = Main.player[i];
+                if (p?.active != true)
+                    continue;
+
+                if (cond.IsAccomplished(p))
+                {
+                    satisfied = true;
+                    break;
+                }
+            }
+
+            if (!satisfied)
+                return false;
+        }
+
+        return true;
+    }
+
     private static void ConsumeTurnInItems(Mission mission, Player player)
     {
         if (mission == null || player == null)
@@ -297,6 +418,189 @@ public sealed class MissionWorldSystem : ModSystem
                 continue;
 
             ConsumeItemFromPlayerInventory(player, itemCond.ItemType, itemCond.Amount);
+        }
+    }
+
+    private static void ConsumeTurnInItems(Mission mission, Player player, out string summary)
+    {
+        summary = null;
+        if (mission == null || player == null)
+            return;
+
+        List<string> lines = null;
+        foreach (var cond in mission.Conditions)
+        {
+            if (cond is not ItemCollectCondition itemCond)
+                continue;
+
+            int removed = ConsumeItemFromPlayerInventoryCount(player, itemCond.ItemType, itemCond.Amount);
+            if (removed <= 0)
+                continue;
+
+            lines ??= new List<string>();
+            string itemName = GetItemNameSafe(itemCond.ItemType);
+            lines.Add($"{itemName}×{removed}（{player.name}-{removed}）");
+        }
+
+        if (lines != null)
+            summary = string.Join("；", lines);
+    }
+
+    private static bool TryConsumeTurnInItemsFromOnlinePlayers(Mission mission, Player preferFirst, out string summary)
+    {
+        summary = null;
+        if (mission == null)
+            return false;
+
+        // 收集并合并“交付物品”条件（同物品会累加）
+        Dictionary<int, int> requiredByItem = null;
+        foreach (var cond in mission.Conditions)
+        {
+            if (cond is not ItemCollectCondition itemCond)
+                continue;
+            if (itemCond.ItemType <= 0 || itemCond.Amount <= 0)
+                continue;
+
+            requiredByItem ??= new Dictionary<int, int>();
+            requiredByItem.TryGetValue(itemCond.ItemType, out int cur);
+            requiredByItem[itemCond.ItemType] = cur + itemCond.Amount;
+        }
+
+        // 没有“交付物品”类条件：视为无需消耗
+        if (requiredByItem == null || requiredByItem.Count == 0)
+            return true;
+
+        // 先校验队伍总量是否足够（避免扣到一半才发现不够）
+        foreach (var kv in requiredByItem)
+        {
+            int itemType = kv.Key;
+            int required = kv.Value;
+
+            int total = 0;
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                var p = Main.player[i];
+                if (p?.active != true)
+                    continue;
+                total += CountItemInInventory(p, itemType);
+            }
+
+            if (total < required)
+                return false;
+        }
+
+        // 扣除顺序：优先触发者，不足再按 whoAmI 顺序扣其他在线玩家
+        List<Player> players = new List<Player>();
+        HashSet<int> added = new HashSet<int>();
+        if (preferFirst?.active == true)
+        {
+            players.Add(preferFirst);
+            added.Add(preferFirst.whoAmI);
+        }
+
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            var p = Main.player[i];
+            if (p?.active != true)
+                continue;
+            if (added.Contains(p.whoAmI))
+                continue;
+            players.Add(p);
+            added.Add(p.whoAmI);
+        }
+
+        List<string> lines = new List<string>();
+        HashSet<int> syncWhos = Main.netMode == NetmodeID.Server ? new HashSet<int>() : null;
+
+        foreach (var kv in requiredByItem)
+        {
+            int itemType = kv.Key;
+            int required = kv.Value;
+            int remaining = required;
+
+            List<string> perPlayer = new List<string>();
+            for (int i = 0; i < players.Count && remaining > 0; i++)
+            {
+                var p = players[i];
+                int taken = ConsumeItemFromPlayerInventoryCount(p, itemType, remaining);
+                if (taken <= 0)
+                    continue;
+
+                remaining -= taken;
+                perPlayer.Add($"{p.name}-{taken}");
+                syncWhos?.Add(p.whoAmI);
+            }
+
+            // 理论上不会发生（前面校验过总量），兜底避免状态错乱
+            if (remaining > 0)
+                return false;
+
+            string itemName = GetItemNameSafe(itemType);
+            lines.Add($"{itemName}×{required}（{string.Join("，", perPlayer)}）");
+        }
+
+        if (syncWhos != null)
+        {
+            foreach (int who in syncWhos)
+                NetMessage.SendData(MessageID.SyncPlayer, -1, -1, null, who);
+        }
+
+        summary = lines.Count == 0 ? null : string.Join("；", lines);
+        return true;
+    }
+
+    private static int ConsumeItemFromPlayerInventoryCount(Player player, int itemType, int amount)
+    {
+        if (player == null || amount <= 0 || itemType <= 0)
+            return 0;
+
+        int remaining = amount;
+        for (int i = 0; i < player.inventory.Length && remaining > 0; i++)
+        {
+            var item = player.inventory[i];
+            if (item == null || item.type != itemType || item.stack <= 0)
+                continue;
+
+            int take = remaining <= item.stack ? remaining : item.stack;
+            item.stack -= take;
+            remaining -= take;
+
+            if (item.stack <= 0)
+                item.TurnToAir();
+        }
+
+        return amount - remaining;
+    }
+
+    private static void BroadcastTurnInConsumed(string consumptionSummary)
+    {
+        if (string.IsNullOrWhiteSpace(consumptionSummary))
+            return;
+
+        string key = "Mods.Luxcinder.MissionSystem.TeamTurnIn.Consumed";
+        string msg = Language.Exists(key)
+            ? Language.GetTextValue(key, consumptionSummary)
+            : $"Turn-in consumed: {consumptionSummary}";
+
+        Color color = new Color(180, 240, 180);
+
+        if (Main.netMode == NetmodeID.Server)
+            ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(msg), color);
+        else
+            Main.NewText(msg, color);
+    }
+
+    private static string GetItemNameSafe(int itemType)
+    {
+        try
+        {
+            if (itemType <= 0)
+                return $"Item:{itemType}";
+            return Lang.GetItemNameValue(itemType);
+        }
+        catch
+        {
+            return $"Item:{itemType}";
         }
     }
 
@@ -421,13 +725,15 @@ public sealed class MissionWorldSystem : ModSystem
             if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
                 continue;
 
-            var missionTag = new TagCompound
-            {
-                ["id"] = mission.Id,
-                ["status"] = (int)mission.Status,
-                ["name"] = mission.Name?.Key ?? string.Empty,
-                ["description"] = mission.Description?.Key ?? string.Empty
-            };
+             var missionTag = new TagCompound
+             {
+                 ["id"] = mission.Id,
+                 ["status"] = (int)mission.Status,
+                 ["name"] = mission.Name?.Key ?? string.Empty,
+                 ["description"] = mission.Description?.Key ?? string.Empty,
+                 ["completedBy"] = mission.LastCompletedByName ?? string.Empty,
+                 ["completedTick"] = (long)mission.LastCompletedAtServerTick,
+             };
 
             var condProgress = new List<TagCompound>();
             foreach (var cond in mission.Conditions)
@@ -476,6 +782,11 @@ public sealed class MissionWorldSystem : ModSystem
                 mission.Status = MissionStatus.InProgress;
 
             // 条件进度（如果类型一致就 Load；不一致则跳过，避免版本升级炸档）
+            mission.LastCompletedByName = missionTag.ContainsKey("completedBy") ? missionTag.GetString("completedBy") : string.Empty;
+            if (missionTag.ContainsKey("completedTick"))
+                mission.LastCompletedAtServerTick = (ulong)missionTag.Get<long>("completedTick");
+            mission.LastCompletedByWhoAmI = 255;
+
             try
             {
                 var condProgress = missionTag.GetList<TagCompound>("condProgress")?.ToList() ?? new List<TagCompound>();

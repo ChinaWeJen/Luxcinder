@@ -33,6 +33,11 @@ public class AnimatedAvatar : LuxUIContainer
     public float AvatarScale { get; set; } = 1f;
 
     /// <summary>
+    /// 绘制颜色（支持透明度）
+    /// </summary>
+    public Color Color { get; set; } = Color.White;
+
+    /// <summary>
     /// 当前帧索引
     /// </summary>
     public int CurrentFrame
@@ -168,7 +173,7 @@ public class AnimatedAvatar : LuxUIContainer
             texture.Value,
             position,
             null,
-            Color.White,
+            Color,
             0f,
             Vector2.Zero,
             AvatarScale,

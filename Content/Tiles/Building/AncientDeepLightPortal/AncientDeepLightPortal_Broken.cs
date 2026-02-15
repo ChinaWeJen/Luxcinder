@@ -80,7 +80,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
 
             Vector2 ruinsCenter = AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(ruinsTopLeft);
-            if (Vector2.Distance(ruinsCenter, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
+            if (AncientDeepLightPortalShared.DistanceToBounds(ruinsTopLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
                 return true;
 
             // 交互顺序：

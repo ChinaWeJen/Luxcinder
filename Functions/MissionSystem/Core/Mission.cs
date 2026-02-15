@@ -22,6 +22,21 @@ public class Mission
 	public LocalizedText Name { get; set; }
 	public LocalizedText Description { get; set; }
 
+	/// <summary>
+	/// 最后一次完成该任务的玩家名字（世界共享任务：用于 UI 显示“谁完成的”）。
+	/// </summary>
+	public string LastCompletedByName { get; set; }
+
+	/// <summary>
+	/// 最后一次完成该任务的服务器 Tick（仅用于 UI/调试，不参与逻辑判断）。
+	/// </summary>
+	public ulong LastCompletedAtServerTick { get; set; }
+
+	/// <summary>
+	/// 最后完成者的 whoAmI（仅网络会话内可用，存档不保证可靠；离线/换槽位时会回退为名字匹配/占位头像）。
+	/// </summary>
+	public byte LastCompletedByWhoAmI { get; set; } = 255;
+
 	public List<MissionCondition> Conditions = new();
 	public MissionStatus Status = MissionStatus.NotAccepted;
 	

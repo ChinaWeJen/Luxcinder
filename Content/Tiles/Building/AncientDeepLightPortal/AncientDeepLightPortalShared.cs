@@ -40,8 +40,23 @@ internal static class AncientDeepLightPortalShared
         if (tile == null || !tile.HasTile || tile.TileType != expectedTileType)
             return false;
 
-        int startX = tileX - (tile.TileFrameX / FrameStep);
-        int startY = tileY - (tile.TileFrameY / FrameStep);
+        // 注意：TileFrameX/Y 可能包含“样式/动画”的整体偏移（例如多套贴图、竖向帧动画）。
+        // 之前直接 /FrameStep 会把偏移也算进去，导致 startX/startY 错位，从而让鼠标 hover 判定失效（图标不显示）。
+        //
+        // 这里用 “对整张多格贴图取模” 的方式得到局部坐标（0..Width-1 / 0..Height-1），
+        // 兼容：多样式、多帧动画、多套贴图。
+        int frameWidthPixels = Width * FrameStep;
+        int frameHeightPixels = Height * FrameStep;
+
+        int localFrameX = tile.TileFrameX % frameWidthPixels;
+        if (localFrameX < 0)
+            localFrameX += frameWidthPixels;
+        int localFrameY = tile.TileFrameY % frameHeightPixels;
+        if (localFrameY < 0)
+            localFrameY += frameHeightPixels;
+
+        int startX = tileX - (localFrameX / FrameStep);
+        int startY = tileY - (localFrameY / FrameStep);
 
         if (startX < 0 || startX + Width > Main.maxTilesX || startY < 0 || startY + Height > Main.maxTilesY)
             return false;
@@ -49,7 +64,8 @@ internal static class AncientDeepLightPortalShared
         Tile tl = Main.tile[startX, startY];
         if (tl == null || !tl.HasTile || tl.TileType != expectedTileType)
             return false;
-        if (tl.TileFrameX != 0 || tl.TileFrameY != 0)
+        // 左上角的局部 frame 必须为 (0,0)，但允许存在样式/动画的整体偏移。
+        if (tl.TileFrameX % frameWidthPixels != 0 || tl.TileFrameY % frameHeightPixels != 0)
             return false;
 
         topLeft = new Point(startX, startY);
@@ -62,6 +78,18 @@ internal static class AncientDeepLightPortalShared
             (topLeft.X + Width * 0.5f) * 16f,
             (topLeft.Y + Height * 0.5f) * 16f
         );
+    }
+
+    public static float DistanceToBounds(Point topLeft, Vector2 worldPos)
+    {
+        float left = topLeft.X * 16f;
+        float top = topLeft.Y * 16f;
+        float right = left + Width * 16f;
+        float bottom = top + Height * 16f;
+
+        float closestX = MathHelper.Clamp(worldPos.X, left, right);
+        float closestY = MathHelper.Clamp(worldPos.Y, top, bottom);
+        return Vector2.Distance(worldPos, new Vector2(closestX, closestY));
     }
 
     public static int BrokenTileType => ModContent.TileType<AncientDeepLightPortal_Broken>();

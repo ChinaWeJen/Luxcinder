@@ -1,0 +1,432 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Luxcinder.Functions.NPCChat2.Runtime;
+using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.UISystem;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace Luxcinder.Functions.Net;
+
+public static class LuxPacketRouter
+{
+    public static void Handle(Mod mod, BinaryReader reader, int whoAmI)
+    {
+        if (mod == null)
+            return;
+
+        LuxPacketId id = (LuxPacketId)reader.ReadByte();
+        switch (id)
+        {
+            case LuxPacketId.Ui_OpenMissionAcceptance:
+                if (Main.netMode != NetmodeID.Server)
+                    LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+                return;
+
+            case LuxPacketId.Dialogue_Start:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    string scriptPath = reader.ReadString();
+
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    if (string.IsNullOrWhiteSpace(scriptPath) || scriptPath.Length > 256)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    DialogueAPI.Start(scriptPath, npc);
+                }
+                return;
+
+            case LuxPacketId.Mission_SyncStatus:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    string missionId = reader.ReadString();
+                    var status = (MissionStatus)reader.ReadByte();
+                    byte completedByWho = reader.ReadByte();
+                    string completedByName = reader.ReadString();
+                    ulong completedTick = reader.ReadUInt64();
+                    Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(
+                        missionId,
+                        status,
+                        completedByWho,
+                        completedByName,
+                        completedTick);
+                }
+                return;
+
+            case LuxPacketId.Mission_SyncAll:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    ushort count = reader.ReadUInt16();
+                    if (count > LuxNet.MaxMissionSyncAllCount)
+                    {
+                        LuxNetLog.WarnThrottled(
+                            mod,
+                            "net.mission.syncall.too_many",
+                            $"Mission_SyncAll dropped: count={count} > {LuxNet.MaxMissionSyncAllCount}.");
+                        return;
+                    }
+
+                    var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
+                    for (int i = 0; i < count; i++)
+                    {
+                        string idStr = reader.ReadString();
+                        var st = (MissionStatus)reader.ReadByte();
+                        byte completedByWho2 = reader.ReadByte();
+                        string completedByName2 = reader.ReadString();
+                        ulong completedTick2 = reader.ReadUInt64();
+                        missionPlayer.ApplyNetStatus(idStr, st, completedByWho2, completedByName2, completedTick2);
+                    }
+                }
+                return;
+
+            case LuxPacketId.Mission_RequestSyncAll:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
+                    LuxNet.SendMissionSyncAll(mod, whoAmI, worldSystem.GetAllMissionSyncEntries());
+                }
+                return;
+
+            case LuxPacketId.Mission_RequestAccept:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    string idStr = reader.ReadString();
+                    ModContent.GetInstance<MissionWorldSystem>().Accept(idStr, whoAmI);
+                }
+                return;
+
+            case LuxPacketId.Mission_RequestComplete:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    string idStr = reader.ReadString();
+                    ModContent.GetInstance<MissionWorldSystem>().TryComplete(idStr, whoAmI);
+                }
+                return;
+
+            case LuxPacketId.Mission_RequestTeamProgress:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    string idStr = reader.ReadString();
+                    var snap = ModContent.GetInstance<MissionWorldSystem>().BuildTeamProgressSnapshot(idStr);
+                    if (snap == null)
+                        return;
+
+                    ModPacket p = mod.GetPacket();
+                    p.Write((byte)LuxPacketId.Mission_SyncTeamProgress);
+                    WriteTeamProgressSnapshot(p, snap);
+                    p.Send(whoAmI);
+                }
+                return;
+
+            case LuxPacketId.Mission_RequestTeamProgressBatch:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    ushort reqCount = reader.ReadUInt16();
+                    if (reqCount == 0)
+                        return;
+
+                    if (reqCount > LuxNet.MaxMissionTeamProgressBatchCount)
+                    {
+                        LuxNetLog.WarnThrottled(
+                            mod,
+                            "net.mission.teamprogress.reqbatch.too_many",
+                            $"Mission_RequestTeamProgressBatch rejected: reqCount={reqCount} > {LuxNet.MaxMissionTeamProgressBatchCount} (from client {whoAmI}).");
+                        return;
+                    }
+
+                    var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
+                    List<MissionTeamProgressSnapshot> snaps = new List<MissionTeamProgressSnapshot>(reqCount);
+                    for (int i = 0; i < reqCount; i++)
+                    {
+                        string idStr = reader.ReadString();
+                        var snap = worldSystem.BuildTeamProgressSnapshot(idStr);
+                        if (snap != null)
+                            snaps.Add(snap);
+                    }
+
+                    if (snaps.Count == 0)
+                        return;
+
+                    ModPacket p = mod.GetPacket();
+                    p.Write((byte)LuxPacketId.Mission_SyncTeamProgressBatch);
+                    p.Write((ushort)snaps.Count);
+                    for (int i = 0; i < snaps.Count; i++)
+                        WriteTeamProgressSnapshot(p, snaps[i]);
+                    p.Send(whoAmI);
+                }
+                return;
+
+            case LuxPacketId.Mission_SyncTeamProgress:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    var snap = ReadTeamProgressSnapshot(reader);
+                    if (snap == null)
+                    {
+                        LuxNetLog.WarnThrottled(mod, "net.mission.teamprogress.invalid", "Mission_SyncTeamProgress dropped: invalid payload.");
+                        return;
+                    }
+
+                    ModContent.GetInstance<MissionTeamProgressCache>().SetSnapshot(snap);
+                }
+                return;
+
+            case LuxPacketId.Mission_SyncTeamProgressBatch:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    ushort snapCount = reader.ReadUInt16();
+                    if (snapCount > LuxNet.MaxMissionTeamProgressSnapshotsInBatch)
+                    {
+                        LuxNetLog.WarnThrottled(
+                            mod,
+                            "net.mission.teamprogress.batch.too_many",
+                            $"Mission_SyncTeamProgressBatch dropped: snapCount={snapCount} > {LuxNet.MaxMissionTeamProgressSnapshotsInBatch}.");
+                        return;
+                    }
+                    for (int i = 0; i < snapCount; i++)
+                    {
+                        var snap = ReadTeamProgressSnapshot(reader);
+                        if (snap == null)
+                        {
+                            LuxNetLog.WarnThrottled(mod, "net.mission.teamprogress.batch.invalid", "Mission_SyncTeamProgressBatch dropped: invalid snapshot payload.");
+                            return;
+                        }
+
+                        ModContent.GetInstance<MissionTeamProgressCache>().SetSnapshot(snap);
+                    }
+                }
+                return;
+
+            case LuxPacketId.Siay_RequestDialogue:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    if (npc.type != siayType)
+                        return;
+
+                    if (Vector2.Distance(player.Center, npc.Center) > 500f)
+                        return;
+
+                    Content.NPCs.Siay.SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
+
+                    string scriptPath = Content.NPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath();
+                    LuxNet.SendDialogueStart(mod, whoAmI, npcWho, scriptPath);
+                }
+                return;
+
+            case LuxPacketId.Portal_TryRepair:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    var player = Main.player[whoAmI];
+
+                    if (player != null && player.active)
+                    {
+                        if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalActions.TryRepairFromAnyTile(
+                                player, tileX, tileY, out var topLeft))
+                        {
+                            NetMessage.SendTileSquare(
+                                -1,
+                                topLeft.X,
+                                topLeft.Y,
+                                Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Width,
+                                Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Height);
+                            NetMessage.SendData(MessageID.WorldData);
+                        }
+                    }
+                }
+                return;
+
+            case LuxPacketId.Portal_SummonBoss:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short summonTileX = reader.ReadInt16();
+                    short summonTileY = reader.ReadInt16();
+                    var summonPlayer = Main.player[whoAmI];
+
+                    if (summonPlayer == null || !summonPlayer.active)
+                        return;
+
+                    int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
+                    if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
+                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
+                    {
+                        return;
+                    }
+
+                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
+                        return;
+
+                    Vector2 ruinsCenter = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(summonTopLeft);
+                    if (Vector2.Distance(ruinsCenter, summonPlayer.Center) > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
+                        return;
+                    Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
+
+                    int npcIndex = NPC.NewNPC(
+                        summonPlayer.GetSource_FromThis(),
+                        (int)spawnPos.X,
+                        (int)spawnPos.Y,
+                        ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>());
+                    if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
+                        NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+                }
+                return;
+
+            default:
+                LuxNetLog.WarnThrottled(mod, "net.unknown_packet_id", $"Unknown packet id: {(byte)id}");
+                return;
+        }
+    }
+
+    private static void WriteTeamProgressSnapshot(ModPacket p, MissionTeamProgressSnapshot snap)
+    {
+        p.Write(snap.MissionId ?? string.Empty);
+        p.Write((ulong)snap.ServerTick);
+
+        var conditions = snap.Conditions ?? new List<MissionTeamConditionInfo>();
+        byte condCount = (byte)conditions.Count;
+        p.Write(condCount);
+        for (int i = 0; i < condCount; i++)
+        {
+            var cond = conditions[i];
+            p.Write((byte)cond.Kind);
+            if (cond.Kind == MissionTeamConditionKind.ItemCount)
+            {
+                p.Write(cond.ItemType);
+                p.Write(cond.Required);
+                p.Write(cond.TeamTotal);
+            }
+        }
+
+        var players = snap.Players ?? new List<MissionTeamPlayerInfo>();
+        byte playerCount = (byte)players.Count;
+        p.Write(playerCount);
+        for (int i = 0; i < playerCount; i++)
+        {
+            var pi = players[i];
+            p.Write(pi.WhoAmI);
+            p.Write(pi.Name ?? string.Empty);
+            for (int c = 0; c < condCount; c++)
+            {
+                p.Write(pi.Satisfied != null && c < pi.Satisfied.Length && pi.Satisfied[c]);
+                if (conditions[c].Kind == MissionTeamConditionKind.ItemCount)
+                {
+                    int val = (pi.ItemCounts != null && c < pi.ItemCounts.Length) ? pi.ItemCounts[c] : 0;
+                    p.Write(val);
+                }
+            }
+        }
+    }
+
+    private static MissionTeamProgressSnapshot? ReadTeamProgressSnapshot(BinaryReader reader)
+    {
+        string missionId = reader.ReadString();
+        if (string.IsNullOrWhiteSpace(missionId) || missionId.Length > 128)
+            return null;
+
+        ulong tick = reader.ReadUInt64();
+
+        byte condCount = reader.ReadByte();
+        if (condCount > LuxNet.MaxMissionTeamProgressConditionCount)
+            return null;
+
+        var conditions = new List<MissionTeamConditionInfo>(condCount);
+        for (int i = 0; i < condCount; i++)
+        {
+            var kind = (MissionTeamConditionKind)reader.ReadByte();
+            if (kind == MissionTeamConditionKind.ItemCount)
+            {
+                int itemType = reader.ReadInt32();
+                int required = reader.ReadInt32();
+                int teamTotal = reader.ReadInt32();
+                conditions.Add(new MissionTeamConditionInfo
+                {
+                    Kind = kind,
+                    ItemType = itemType,
+                    Required = required,
+                    TeamTotal = teamTotal,
+                });
+            }
+            else
+            {
+                conditions.Add(new MissionTeamConditionInfo { Kind = kind });
+            }
+        }
+
+        byte playerCount = reader.ReadByte();
+        if (playerCount > LuxNet.MaxMissionTeamProgressPlayerCount)
+            return null;
+
+        var players = new List<MissionTeamPlayerInfo>(playerCount);
+        for (int i = 0; i < playerCount; i++)
+        {
+            byte who = reader.ReadByte();
+            string name = reader.ReadString();
+            if (name.Length > 64)
+                return null;
+
+            bool[] satisfied = new bool[condCount];
+            int[] itemCounts = new int[condCount];
+            for (int c = 0; c < condCount; c++)
+            {
+                satisfied[c] = reader.ReadBoolean();
+                if (conditions[c].Kind == MissionTeamConditionKind.ItemCount)
+                    itemCounts[c] = reader.ReadInt32();
+            }
+
+            players.Add(new MissionTeamPlayerInfo
+            {
+                WhoAmI = who,
+                Name = name,
+                Satisfied = satisfied,
+                ItemCounts = itemCounts,
+            });
+        }
+
+        return new MissionTeamProgressSnapshot
+        {
+            MissionId = missionId,
+            ServerTick = tick,
+            Conditions = conditions,
+            Players = players,
+        };
+    }
+}

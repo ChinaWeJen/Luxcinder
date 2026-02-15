@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Core.Renderer;
+using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.Net;
 using Luxcinder.Functions.UISystem.UICore;
@@ -179,9 +180,18 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         playersList.MarginTop = 4f;
         _content.AddChild(playersList);
 
-        foreach (var p in snapshot.Players.OrderByDescending(CanTurnIn).ThenBy(x => x.Name))
+        bool distributed = MissionWorldSystem.DistributedTurnInAcrossOnlinePlayers;
+        bool teamReady = distributed && CanTurnInTeam(snapshot);
+
+        var recommended = ChooseBestPlayer(snapshot);
+        byte recommendedWho = recommended?.WhoAmI ?? (byte)255;
+
+        foreach (var p in snapshot.Players
+                     .OrderByDescending(x => teamReady && x.WhoAmI == recommendedWho)
+                     .ThenByDescending(x => GetProgressPercent(snapshot, x))
+                     .ThenBy(x => x.Name))
         {
-            playersList.AddChild(BuildPlayerRow(snapshot, p));
+            playersList.AddChild(BuildPlayerRow(snapshot, p, distributed, teamReady, recommendedWho));
         }
     }
 
@@ -192,7 +202,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         base.Draw(spriteBatch);
     }
 
-    private LuxUIContainer BuildPlayerRow(MissionTeamProgressSnapshot snapshot, MissionTeamPlayerInfo playerInfo)
+    private LuxUIContainer BuildPlayerRow(MissionTeamProgressSnapshot snapshot, MissionTeamPlayerInfo playerInfo, bool distributedTurnIn, bool teamReady, byte recommendedWho)
     {
         var row = new LuxUIContainer();
         row.Width.Set(0, 1f);
@@ -215,21 +225,21 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         nameText.Top.Set(3, 0f);
         row.AddChild(nameText);
 
-        bool canTurnIn = CanTurnIn(playerInfo);
-        string rightText = canTurnIn
+        bool showTurnIn = distributedTurnIn ? (teamReady && playerInfo.WhoAmI == recommendedWho) : CanTurnIn(playerInfo);
+        string rightText = showTurnIn
             ? Language.GetTextValue("Mods.Luxcinder.MissionSystem.TeamProgress.CanTurnIn")
             : Language.GetTextValue("Mods.Luxcinder.MissionSystem.TeamProgress.Progress", $"{GetProgressPercent(snapshot, playerInfo):0}");
 
         var right = new LuxUIText(rightText)
         {
-            TextColor = canTurnIn ? Color.Lime : Color.Silver
+            TextColor = showTurnIn ? Color.Lime : Color.Silver
         };
 
         var anchor = new LuxUIAnchor(right, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f));
         row.AddChild(anchor);
 
         // 小型“完成条件点阵”：用 ✓/· 表示每个条件是否满足（直观告诉“差哪一条”）
-        string dots = BuildConditionDots(snapshot, playerInfo);
+        string dots = distributedTurnIn ? BuildTeamConditionDotsSafe(snapshot) : BuildConditionDotsSafe(snapshot, playerInfo);
         var dotsText = new LuxUIText(dots)
         {
             TextColor = Color.LightGray
@@ -238,7 +248,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         dotsText.Top.Set(20, 0f);
         row.AddChild(dotsText);
 
-        string itemCountsLine = BuildItemCountsLine(snapshot, playerInfo);
+        string itemCountsLine = BuildItemCountsLineSafe(snapshot, playerInfo);
         if (!string.IsNullOrWhiteSpace(itemCountsLine))
         {
             var itemText = new LuxUIText(itemCountsLine)
@@ -304,6 +314,30 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         return true;
     }
 
+    private static bool CanTurnInTeam(MissionTeamProgressSnapshot snapshot)
+    {
+        if (snapshot?.Conditions == null || snapshot.Conditions.Count == 0)
+            return false;
+
+        for (int i = 0; i < snapshot.Conditions.Count; i++)
+        {
+            var c = snapshot.Conditions[i];
+            if (c.Kind == MissionTeamConditionKind.ItemCount && c.Required > 0)
+            {
+                if (c.TeamTotal < c.Required)
+                    return false;
+            }
+            else
+            {
+                bool any = snapshot.Players != null && snapshot.Players.Any(p => p.Satisfied != null && i < p.Satisfied.Length && p.Satisfied[i]);
+                if (!any)
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
     private static float GetProgressPercent(MissionTeamProgressSnapshot snapshot, MissionTeamPlayerInfo p)
     {
         if (snapshot == null || p == null || snapshot.Conditions == null || p.Satisfied == null)
@@ -335,6 +369,25 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         return cur / max * 100f;
     }
 
+    private static MissionTeamPlayerInfo? ChooseBestPlayer(MissionTeamProgressSnapshot snapshot)
+    {
+        if (snapshot?.Players == null || snapshot.Players.Count == 0)
+            return null;
+
+        MissionTeamPlayerInfo? best = null;
+        float bestScore = -1f;
+        foreach (var p in snapshot.Players)
+        {
+            float score = GetProgressPercent(snapshot, p);
+            if (score > bestScore)
+            {
+                bestScore = score;
+                best = p;
+            }
+        }
+        return best;
+    }
+
     private static string GetItemNameSafe(int itemType)
     {
         try
@@ -350,5 +403,61 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         {
             return $"Item:{itemType}";
         }
+    }
+
+    private static string BuildConditionDotsSafe(MissionTeamProgressSnapshot snapshot, MissionTeamPlayerInfo p)
+    {
+        if (snapshot?.Conditions == null || snapshot.Conditions.Count == 0 || p?.Satisfied == null)
+            return string.Empty;
+
+        char[] chars = new char[snapshot.Conditions.Count];
+        for (int i = 0; i < chars.Length; i++)
+        {
+            bool ok = i < p.Satisfied.Length && p.Satisfied[i];
+            chars[i] = ok ? '\u2713' : '\u00B7';
+        }
+        return new string(chars);
+    }
+
+    private static string BuildTeamConditionDotsSafe(MissionTeamProgressSnapshot snapshot)
+    {
+        if (snapshot?.Conditions == null || snapshot.Conditions.Count == 0)
+            return string.Empty;
+
+        char[] chars = new char[snapshot.Conditions.Count];
+        for (int i = 0; i < chars.Length; i++)
+        {
+            var c = snapshot.Conditions[i];
+            bool ok;
+            if (c.Kind == MissionTeamConditionKind.ItemCount && c.Required > 0)
+                ok = c.TeamTotal >= c.Required;
+            else
+                ok = snapshot.Players != null && snapshot.Players.Any(p => p.Satisfied != null && i < p.Satisfied.Length && p.Satisfied[i]);
+
+            chars[i] = ok ? '\u2713' : '\u00B7';
+        }
+
+        return new string(chars);
+    }
+
+    private static string BuildItemCountsLineSafe(MissionTeamProgressSnapshot snapshot, MissionTeamPlayerInfo p)
+    {
+        if (snapshot?.Conditions == null || p?.ItemCounts == null)
+            return string.Empty;
+
+        List<string> parts = null;
+        for (int i = 0; i < snapshot.Conditions.Count; i++)
+        {
+            var c = snapshot.Conditions[i];
+            if (c.Kind != MissionTeamConditionKind.ItemCount || c.Required <= 0)
+                continue;
+
+            parts ??= new List<string>();
+            int have = i < p.ItemCounts.Length ? p.ItemCounts[i] : 0;
+            string itemName = GetItemNameSafe(c.ItemType);
+            parts.Add($"{itemName} {have}/{c.Required}");
+        }
+
+        return parts == null ? string.Empty : string.Join("  \u2022  ", parts);
     }
 }

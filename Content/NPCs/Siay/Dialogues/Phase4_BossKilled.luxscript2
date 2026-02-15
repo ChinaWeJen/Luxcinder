@@ -1,7 +1,7 @@
 # 希娅 - 阶段4：击杀梦魇核心BOSS
 # 触发条件：Siay_ChaseFlash 可完成
 
-avatar Luxcinder/Content/NPCs/Siay/SiayPortrait
+avatar Default
 
 === 开场 ===
 say

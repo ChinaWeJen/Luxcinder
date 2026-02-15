@@ -40,6 +40,10 @@ internal class NPCChatSystem2 : ModSystem
             }
             catch { }
 
+            var paragraph = Runtime.DialogueAPI.CurrentParagraph;
+            if (paragraph != null)
+                // UI 同步已移到 UpdateUI（避免段落切换时布局滞后一帧导致抖动）。
+
             _uiLayer.Update(gameTime);
         }
     }

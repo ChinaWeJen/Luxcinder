@@ -106,6 +106,90 @@ public class ItemCollectCondition : MissionCondition
 	}
 }
 
+// 世界共享交付物品条件：满足由世界 Flag 决定（不绑定玩家背包持有，避免“丢物品回退阶段”）
+public class WorldFlagItemTurnInCondition : MissionCondition
+{
+	public string FlagName;
+	public int ItemType;
+	public int Amount;
+
+	public WorldFlagItemTurnInCondition()
+	{
+	}
+
+	public WorldFlagItemTurnInCondition(string flagName, int itemType, int amount)
+	{
+		FlagName = flagName;
+		ItemType = itemType;
+		Amount = amount;
+	}
+
+	public override bool IsAccomplished(Player player)
+	{
+		if (string.IsNullOrWhiteSpace(FlagName))
+			return false;
+
+		var field = typeof(LuxcinderWorld).GetField(FlagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+		if (field == null || field.FieldType != typeof(bool))
+			return false;
+
+		return (bool)field.GetValue(null);
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		FlagName = tag.GetString("FlagName");
+		Item item = ItemIO.Load(tag.Get<TagCompound>("item"));
+		ItemType = item.type;
+		Amount = tag.GetInt("amount");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["FlagName"] = FlagName ?? string.Empty;
+		Item item = new Item();
+		item.SetDefaults(ItemType);
+		tag["item"] = ItemIO.Save(item);
+		tag["amount"] = Amount;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		var checkBox = new LuxUICheckBox();
+		checkBox.Width.Set(16, 0);
+		checkBox.Height.Set(16, 0);
+
+		var uiAlign = new LuxUIHorizontalAlign(true);
+		uiAlign.Width.Set(0, 1f);
+		uiAlign.Height.SetAuto(true);
+		uiAlign.MaxWidth.Set(0, 1f);
+
+		Item target = new Item();
+		target.SetDefaults(ItemType);
+
+		bool done = IsAccomplished(player);
+		int turnedIn = done ? Amount : 0;
+		checkBox.SetChecked(done);
+
+		string textKey = "Mods.Luxcinder.MissionSystem.Conditions.ItemTurnIn";
+		string uiString = Language.Exists(textKey)
+			? Language.GetTextValue(textKey, target.Name, Amount, turnedIn)
+			: $"Turn in {target.Name} x{Amount} ({turnedIn}/{Amount})";
+
+		var uiText = new LuxUIText(uiString);
+		uiText.TextLayout = TextLayout.AutoWrap;
+		uiText.MarginLeft = 12f;
+		uiText.Width.Set(360, 0);
+
+		var uiItemSlot = new LuxUIItemSlot(target);
+		uiAlign.AddChild(checkBox);
+		uiAlign.AddChild(uiText);
+		uiAlign.AddChild(uiItemSlot);
+
+		return uiAlign;
+	}
+}
+
 public class DeathCountCondition : MissionCondition
 {
 	private int _deathCount = 0;

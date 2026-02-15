@@ -109,7 +109,7 @@ Dialogue: {
 Missions: {
 	First_Books: {
 		Title: 帮助希娅
-		Description: 帮助希娅了解这片地方，研究如何在这里生存下去。收集并交付三本书：生存指南、百科全书、科技与创新。
+		Description: Help Siay understand this world and learn how to survive here.\nCollect and turn in three books (check the mission journal for progress):\n- Survival Guide: Acorn×8 + Wood×20 + Mushroom×5 (Work Bench)\n- Encyclopedia: Stone Block×10 + Dirt Block×30 + Work Bench×1 (Work Bench)\n- Science, Technology & Innovation: Iron Bar×5 + Copper Bar/Tin Bar×5 + Gel×20 (Anvil)
 		Condition: 收集并交付三本书
 	}
 

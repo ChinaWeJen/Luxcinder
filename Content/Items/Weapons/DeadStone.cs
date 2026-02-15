@@ -87,6 +87,8 @@ public class DeadStoneHeldProj : ModProjectile
 	Player Owner => Main.player[Projectile.owner];
 
 	int count = 0;
+	private static bool EnableDisabledVfx = false;
+
 	public override void AI()
 	{
 		count++;
@@ -115,19 +117,39 @@ public class DeadStoneHeldProj : ModProjectile
 		Vector2 projcen = Owner.Center + new Vector2(-3, -3) + tomouse * 30f;
 
 		Lighting.AddLight(projcen, 1.95f, 0.97f, 2.1f);
-		//太难看了,先不要了
-		if (1 == 0)
+
+		// 视觉效果（暂时关闭）：原实现太“花”，先留着代码以便未来调参/重做。
+		// 注意：不要用 const false（会触发 CS0162 Unreachable code warning）。
+		if (EnableDisabledVfx)
 		{
 			for (int j = 0; j < 50; j++)
 			{
-				int num = Dust.NewDust(projcen - tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(-MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600), 0, 0, DustID.PurpleTorch, 0f, 0f, 10, Color.White, 1f);
+				int num = Dust.NewDust(
+					projcen - tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(-MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600),
+					0,
+					0,
+					DustID.PurpleTorch,
+					0f,
+					0f,
+					10,
+					Color.White,
+					1f);
 				Main.dust[num].velocity *= 0;
 				Main.dust[num].noGravity = true;
 			}
 
 			for (int j = 0; j < 50; j++)
 			{
-				int num = Dust.NewDust(projcen + tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600), 0, 0, DustID.CrimsonTorch, 0f, 0f, 10, Color.Red, 1f);
+				int num = Dust.NewDust(
+					projcen + tomouse.RotatedBy(MathHelper.PiOver2) * 8 + tomouse.RotatedBy(MathHelper.ToRadians(15f)) * Main.rand.NextFloat(600),
+					0,
+					0,
+					DustID.CrimsonTorch,
+					0f,
+					0f,
+					10,
+					Color.Red,
+					1f);
 				Main.dust[num].velocity *= 0;
 				Main.dust[num].noGravity = true;
 			}

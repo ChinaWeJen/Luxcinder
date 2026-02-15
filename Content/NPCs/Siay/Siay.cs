@@ -1,5 +1,6 @@
 ﻿using System;
 using Luxcinder.Content.Items.Debug;
+using Luxcinder.Functions.Net;
 using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
@@ -51,6 +52,16 @@ namespace Luxcinder.Content.NPCs.Siay
                 Main.CloseNPCChatOrSign();
                 return " ";
             }
+
+            // Multiplayer: server decides (turn-in + stage), client only requests.
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                LuxNet.RequestSiayDialogue(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI);
+                return " ";
+            }
+
+            // Singleplayer: auto turn-in before selecting script.
+            SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(Main.LocalPlayer, out _);
 
             // 根据任务状态选择脚本
             string scriptPath = SiayDialogueSelector.GetDialogueScriptPath();

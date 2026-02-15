@@ -30,9 +30,9 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Help)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Description"))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn), ModContent.ItemType<Encyclopedia>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookScienceTechTurnedIn), ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<SurvivalGuide>(), 1))
                 .Build(),
             null
         );
