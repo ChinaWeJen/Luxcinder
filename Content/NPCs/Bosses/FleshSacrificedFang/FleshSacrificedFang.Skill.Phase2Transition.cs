@@ -77,6 +77,12 @@ public partial class FleshSacrificedFang
         _phase2TransitionActive = false;
         _isPhase2 = true;
         NPC.dontTakeDamage = false;
+
+        // Entering phase 2: reset bubbles so phase-2 behavior immediately "casts" and releases 3.
+        _bubblesCooldownTicks = 0;
+        _bubblesAliveLastTick = 0;
+        DespawnCachedBubbles();
+
         NPC.netUpdate = true;
     }
 }

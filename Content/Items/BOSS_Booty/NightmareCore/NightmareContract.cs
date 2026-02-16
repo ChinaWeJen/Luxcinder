@@ -33,7 +33,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             Item.rare = ItemRarityID.LightPurple;
             Item.UseSound = SoundID.Item1;
             Item.autoReuse = true;
-            Item.useTurn = false;
+            Item.useTurn = true;
         }
 
         public override void ModifyTooltips(List<TooltipLine> tooltips)

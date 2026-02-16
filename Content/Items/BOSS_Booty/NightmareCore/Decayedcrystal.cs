@@ -4,7 +4,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class Decayedcrystal : ModItem
+    public class Decayedcrystal : ModItem //腐朽水晶
     {
 
 
