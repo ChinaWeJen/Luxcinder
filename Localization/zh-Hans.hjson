@@ -43,7 +43,46 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
-			Conditions.Biome: 前往 {0}
+			StatusLabel: 状态：{0}
+
+			Statuses: {
+				NotAccepted: 未接取
+				InProgress: 进行中
+				CanComplete: 可交付
+				Completed: 已完成
+				Rejected: 已拒绝
+			}
+
+			Conditions: {
+				Biome: 前往 {0}
+				ItemCollect: 收集并交付 {0} ×{1}（{2}/{1}）
+				ItemTurnIn: 交付 {0} ×{1}（{2}/{1}）
+			}
+
+			TeamTurnIn.Consumed: 任务交付消耗：{0}
+
+			TeamProgress: {
+				Title: 队伍进度
+				Loading: （正在从服务器获取队伍进度...）
+				TeamTotal: 队伍总进度
+				ItemTotalLine: "{0}：{1}/{2}"
+				Players: 谁能交 / 个人进度
+				CanTurnIn: 可交付
+				Progress: 进度：{0}%
+
+				Compact: {
+					TeamProgress: 队伍 {0}%
+					CanTurnIn: 可交：{0}
+					PlayerProgress: "{0} {1}%"
+					CompletedBy: 完成：{0}
+				}
+			}
+
+			Journal: {
+				MissionListTitle: 任务列表
+				Empty: （暂无任务）
+			}
+
 			Biomes.Shimmer: 微光
 		}
 
@@ -363,17 +402,17 @@ Mods: {
 
 			Encyclopedia: {
 				DisplayName: 百科全书
-				Tooltip: ""
+				Tooltip: 交给希娅的参考资料。\n配方：10x石块 + 30x土块 + 1x工作台（工作台）
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: 科技与创新
-				Tooltip: ""
+				Tooltip: 交给希娅的工程书。\n配方：5x铁锭 + 5x铜锭/锡锭 + 20x凝胶（铁砧）
 			}
 
 			SurvivalGuide: {
 				DisplayName: 生存指南
-				Tooltip: ""
+				Tooltip: 交给希娅的入门读物。\n配方：8x橡果 + 20x木材 + 5x蘑菇（工作台）
 			}
 
 			AshPortal: {
@@ -526,6 +565,11 @@ Mods: {
 				// Tooltip: ""
 			}
 
+			AiiwaDebugPickaxe: {
+				DisplayName: AIIWA 调试镐
+				Tooltip: 调试物品：可破坏被标记为“不可破坏建筑”的方块
+			}
+
 			StrangeStone: {
 				// DisplayName: Strange Stone
 				// Tooltip: ""
@@ -547,8 +591,8 @@ Mods: {
 			}
 
 			DialogueScriptDebugger: {
-				// Tooltip: ""
-				// DisplayName: Dialogue Script Debugger
+				Tooltip: 手持此物品与 NPC 对话时，可选择运行任意对话脚本
+				DisplayName: 对话脚本调试器
 			}
 
 			DimLightSanctuaryItem: {
@@ -561,9 +605,9 @@ Mods: {
 				// Tooltip: ""
 			}
 
-			AncientDeepLightTeleportationGateItem: {
+			AncientDeepLightPortalItem: {
 				// Tooltip: ""
-				// DisplayName: Ancient Deep Light Teleportation Gate Item
+				// DisplayName: Ancient Deep Light Portal Item
 			}
 
 			NightmareContract: {
@@ -626,7 +670,8 @@ Mods: {
 			// ExchangeA03.MapEntry: Exchange A03
 			// ExchangeA02.MapEntry: Exchange A02
 			// ExchangeA01.MapEntry: Exchange A01
-			// AncientDeepLightTeleportationGate.MapEntry: Ancient Deep Light Teleportation Gate
+			// AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+			// AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤

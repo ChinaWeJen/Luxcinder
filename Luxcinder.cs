@@ -5,16 +5,8 @@ global using Microsoft.Xna.Framework;
 global using Microsoft.Xna.Framework.Graphics;
 global using Terraria;
 global using Terraria.ID;
-using Terraria.Audio;
 using Terraria.ModLoader;
-using Luxcinder.Content.Menu;
-using Luxcinder.Functions.Flow.NpcTalk;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.Net;
-using Luxcinder.Functions.NPCChat.Scripting;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.MissionSystem.UI;
 using ReLogic.Content;
 using System.IO;
 
@@ -25,9 +17,6 @@ namespace Luxcinder
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
     public class Luxcinder : Mod
     {
-        public static int m54Music;
-        public static int beachMusic;
-
         public static Effect BrightnessShader;
 
         public override void PostSetupContent()
@@ -40,11 +29,7 @@ namespace Luxcinder
 
         public override void Load()
         {
-            // 注册Golden Guards死亡碎块Gore
-
-            // 安全加载音乐资源
-            MusicLoader.GetMusicSlot("Luxcinder/Assets/MenuSounds/MenuMusic/TheDeepSea");
-
+            // tModLoader 会按需加载资源；不要在这里堆“看似加载、实际无引用”的代码。
         }
 
         public override void Unload()
@@ -73,62 +58,7 @@ namespace Luxcinder
 
         public override void HandlePacket(BinaryReader reader, int whoAmI)
         {
-            LuxPacketId id = (LuxPacketId)reader.ReadByte();
-            switch (id)
-            {
-                case LuxPacketId.NpcTalk_RequestStart:
-                case LuxPacketId.NpcTalk_Advance:
-                case LuxPacketId.NpcTalk_Select:
-                case LuxPacketId.NpcTalk_Cancel:
-                case LuxPacketId.NpcTalk_Yield:
-                case LuxPacketId.NpcTalk_End:
-                    NpcTalkNet.HandlePacket(this, reader, whoAmI, id);
-                    return;
-
-                case LuxPacketId.Ui_OpenMissionAcceptance:
-                    if (Main.netMode != NetmodeID.Server)
-                        LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
-                    return;
-
-                case LuxPacketId.Mission_SyncStatus:
-                    if (Main.netMode == NetmodeID.Server)
-                        return;
-                    string missionId = reader.ReadString();
-                    var status = (MissionStatus)reader.ReadByte();
-                    Main.LocalPlayer.GetModPlayer<MissionPlayer>().ApplyNetStatus(missionId, status);
-                    return;
-
-                case LuxPacketId.Dialogue_StateDelta:
-                case LuxPacketId.Dialogue_PlayerStateFull:
-                    DialogueStateNet.HandlePacket(this, reader, whoAmI, id);
-                    return;
-
-                default:
-                    Logger.Warn($"Unknown packet id: {(byte)id}");
-                    return;
-            }
-        }
-
-        // 自定义Gore类
-        public class GoldenGuardGore : ModGore
-        {
-            private readonly string _texturePath;
-            private readonly int _index;
-
-            public GoldenGuardGore(string texturePath, int index)
-            {
-                _texturePath = texturePath;
-                _index = index;
-            }
-
-            public override void SetStaticDefaults()
-            {
-                Terraria.ID.GoreID.Sets.SpecialAI[Type] = 0;
-            }
-
-            public override string Texture => _texturePath;
-
-            public override string Name => $"GoldenGuardGore_{_index}";
+            LuxPacketRouter.Handle(this, reader, whoAmI);
         }
     }
 }

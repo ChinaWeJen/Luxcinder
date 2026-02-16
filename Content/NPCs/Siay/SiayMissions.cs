@@ -2,6 +2,7 @@
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.MissionSystem.Core;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Siay;
@@ -29,9 +30,9 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Help)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Description"))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<Encyclopedia>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
-                .Condition(new ItemCollectCondition(ModContent.ItemType<SurvivalGuide>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn), ModContent.ItemType<Encyclopedia>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookScienceTechTurnedIn), ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<SurvivalGuide>(), 1))
                 .Build(),
             null
         );
@@ -42,7 +43,14 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Description"))
                 .Condition(new WorldFlagCondition("deepLightTowerPlaced", $"{npcInternalName}.Missions.Tower.Condition"))
                 .Build(),
-            null
+            player =>
+            {
+                if (player == null)
+                    return;
+
+                // 阶段 3 对话里原本通过脚本 give_item 发放；多人模式下改为“任务奖励”统一由服务器发放。
+                player.QuickSpawnItem(player.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>(), 1);
+            }
         );
 
         MissionRegistry.RegisterMission(SiayMissions.Chase, () => new MissionBuilder()

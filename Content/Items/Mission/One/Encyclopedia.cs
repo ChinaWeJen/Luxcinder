@@ -23,6 +23,17 @@ namespace Luxcinder.Content.Items.Mission.One
             Item.value = Item.buyPrice(0, 15, 0, 0);
         }
 
+        public override void AddRecipes()
+        {
+            // 百科全书：10x石块 + 30x土块 + 1x工作台
+            CreateRecipe()
+                .AddIngredient(ItemID.StoneBlock, 10)
+                .AddIngredient(ItemID.DirtBlock, 30)
+                .AddIngredient(ItemID.WorkBench, 1)
+                .AddTile(TileID.WorkBenches)
+                .Register();
+        }
+
 
         public override void PostDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
         {

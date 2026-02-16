@@ -70,35 +70,238 @@ public class ItemCollectCondition : MissionCondition
 
 	public override LuxUIContainer GetProgressUI(Player player)
 	{
-		var checkBox = new LuxUICheckBox();
-		checkBox.Width.Set(16, 0);
-		checkBox.Height.Set(16, 0);
-		var uiAlign = new LuxUIHorizontalAlign(true);
-		uiAlign.Width.Set(0, 1f);
-		uiAlign.Height.SetAuto(true);
-		uiAlign.MaxWidth.Set(0, 1f);
+		return new ItemCollectProgressUI(ItemType, Amount, player);
+	}
 
+	private sealed class ItemCollectProgressUI : LuxUIHorizontalAlign
+	{
+		private readonly int _itemType;
+		private readonly int _amount;
+		private readonly Player _player;
 
-		Item target = new Item();
-		target.SetDefaults(ItemType);
-		int count = 0;
-		foreach (var item in player.inventory)
-			if (item.type == ItemType)
-				count += item.stack;
-		checkBox.SetChecked(count >= Amount);
+		private LuxUICheckBox _checkBox;
+		private LuxUIText _uiText;
+		private int _lastCount = -1;
+		private bool _lastDone;
+		private int _nextRecalcTick;
+		private string _itemName = "";
 
-		var uiText = new LuxUIText($"获得{Amount}个{target.Name} 【{count}/{Amount}】");
-		uiText.TextLayout = TextLayout.AutoWrap;
-		uiText.MarginLeft = 12f;
-		uiText.Width.Set(360, 0);
+		public ItemCollectProgressUI(int itemType, int amount, Player player)
+			: base(true)
+		{
+			_itemType = itemType;
+			_amount = amount;
+			_player = player;
 
-		var uiItemSlot = new LuxUIItemSlot(target);
-		uiAlign.AddChild(checkBox);
-		uiAlign.AddChild(uiText);
-		uiAlign.AddChild(uiItemSlot);
+			Width.Set(0, 1f);
+			Height.SetAuto(true);
+			MaxWidth.Set(0, 1f);
+		}
 
-		return uiAlign;
+		public override void OnInitialize()
+		{
+			_checkBox = new LuxUICheckBox();
+			_checkBox.Width.Set(16, 0);
+			_checkBox.Height.Set(16, 0);
 
+			Item target = new Item();
+			target.SetDefaults(_itemType);
+			_itemName = target.Name ?? $"Item:{_itemType}";
+
+			_uiText = new LuxUIText("");
+			_uiText.TextLayout = TextLayout.AutoWrap;
+			_uiText.MarginLeft = 12f;
+			_uiText.Width.Set(360, 0);
+
+			var uiItemSlot = new LuxUIItemSlot(target);
+			AddChild(_checkBox);
+			AddChild(_uiText);
+			AddChild(uiItemSlot);
+
+			_lastCount = -1;
+			_lastDone = false;
+			_nextRecalcTick = 0;
+			RecalcAndApply();
+		}
+
+		public override void Update(Microsoft.Xna.Framework.GameTime gameTime)
+		{
+			base.Update(gameTime);
+
+			if (Main.GameUpdateCount < (uint)_nextRecalcTick)
+				return;
+
+			_nextRecalcTick = (int)Main.GameUpdateCount + 10;
+			RecalcAndApply();
+		}
+
+		private void RecalcAndApply()
+		{
+			int count = 0;
+			if (_player != null && _player.active)
+			{
+				foreach (var item in _player.inventory)
+					if (item != null && item.type == _itemType && item.stack > 0)
+						count += item.stack;
+			}
+
+			bool done = count >= _amount;
+			if (count == _lastCount && done == _lastDone)
+				return;
+
+			_lastCount = count;
+			_lastDone = done;
+
+			_checkBox.SetChecked(done);
+
+			string textKey = "Mods.Luxcinder.MissionSystem.Conditions.ItemCollect";
+			string uiString = Language.Exists(textKey)
+				? Language.GetTextValue(textKey, _itemName, _amount, count)
+				: $"Collect and turn in {_itemName} x{_amount} ({count}/{_amount})";
+			_uiText.SetText(uiString);
+		}
+	}
+}
+
+// 世界共享交付物品条件：满足由世界 Flag 决定（不绑定玩家背包持有，避免“丢物品回退阶段”）
+public class WorldFlagItemTurnInCondition : MissionCondition
+{
+	public string FlagName;
+	public int ItemType;
+	public int Amount;
+
+	private System.Reflection.FieldInfo _flagField;
+	private bool _flagFieldResolved;
+
+	public WorldFlagItemTurnInCondition()
+	{
+	}
+
+	public WorldFlagItemTurnInCondition(string flagName, int itemType, int amount)
+	{
+		FlagName = flagName;
+		ItemType = itemType;
+		Amount = amount;
+	}
+
+	public override bool IsAccomplished(Player player)
+	{
+		if (string.IsNullOrWhiteSpace(FlagName))
+			return false;
+
+		if (!_flagFieldResolved)
+		{
+			_flagFieldResolved = true;
+			_flagField = typeof(LuxcinderWorld).GetField(
+				FlagName,
+				System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+		}
+
+		var field = _flagField;
+		if (field == null || field.FieldType != typeof(bool))
+			return false;
+
+		return (bool)field.GetValue(null);
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		FlagName = tag.GetString("FlagName");
+		_flagField = null;
+		_flagFieldResolved = false;
+		Item item = ItemIO.Load(tag.Get<TagCompound>("item"));
+		ItemType = item.type;
+		Amount = tag.GetInt("amount");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["FlagName"] = FlagName ?? string.Empty;
+		Item item = new Item();
+		item.SetDefaults(ItemType);
+		tag["item"] = ItemIO.Save(item);
+		tag["amount"] = Amount;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		return new WorldFlagItemTurnInProgressUI(this, player);
+	}
+
+	private sealed class WorldFlagItemTurnInProgressUI : LuxUIHorizontalAlign
+	{
+		private readonly WorldFlagItemTurnInCondition _condition;
+		private readonly Player _player;
+
+		private LuxUICheckBox _checkBox;
+		private LuxUIText _uiText;
+		private bool _lastDone;
+		private int _nextRecalcTick;
+		private string _itemName = "";
+
+		public WorldFlagItemTurnInProgressUI(WorldFlagItemTurnInCondition condition, Player player)
+			: base(true)
+		{
+			_condition = condition;
+			_player = player;
+
+			Width.Set(0, 1f);
+			Height.SetAuto(true);
+			MaxWidth.Set(0, 1f);
+		}
+
+		public override void OnInitialize()
+		{
+			_checkBox = new LuxUICheckBox();
+			_checkBox.Width.Set(16, 0);
+			_checkBox.Height.Set(16, 0);
+
+			Item target = new Item();
+			target.SetDefaults(_condition.ItemType);
+			_itemName = target.Name ?? $"Item:{_condition.ItemType}";
+
+			_uiText = new LuxUIText("");
+			_uiText.TextLayout = TextLayout.AutoWrap;
+			_uiText.MarginLeft = 12f;
+			_uiText.Width.Set(360, 0);
+
+			var uiItemSlot = new LuxUIItemSlot(target);
+			AddChild(_checkBox);
+			AddChild(_uiText);
+			AddChild(uiItemSlot);
+
+			_lastDone = false;
+			_nextRecalcTick = 0;
+			RecalcAndApply();
+		}
+
+		public override void Update(Microsoft.Xna.Framework.GameTime gameTime)
+		{
+			base.Update(gameTime);
+
+			if (Main.GameUpdateCount < (uint)_nextRecalcTick)
+				return;
+
+			_nextRecalcTick = (int)Main.GameUpdateCount + 10;
+			RecalcAndApply();
+		}
+
+		private void RecalcAndApply()
+		{
+			bool done = _condition.IsAccomplished(_player);
+			if (done == _lastDone && _uiText != null && _uiText.Text.Length > 0)
+				return;
+
+			_lastDone = done;
+			_checkBox.SetChecked(done);
+
+			int turnedIn = done ? _condition.Amount : 0;
+			string textKey = "Mods.Luxcinder.MissionSystem.Conditions.ItemTurnIn";
+			string uiString = Language.Exists(textKey)
+				? Language.GetTextValue(textKey, _itemName, _condition.Amount, turnedIn)
+				: $"Turn in {_itemName} x{_condition.Amount} ({turnedIn}/{_condition.Amount})";
+			_uiText.SetText(uiString);
+		}
 	}
 }
 

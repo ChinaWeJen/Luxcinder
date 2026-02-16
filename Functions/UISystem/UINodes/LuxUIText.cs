@@ -1,6 +1,7 @@
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.UISystem.UICore;
 using ReLogic.Graphics;
+using System;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.Localization;
@@ -26,6 +27,14 @@ public class LuxUIText : LuxUIContainer
     private Color _color = Color.White;
     private Color _shadowColor = Color.Black;
     private DynamicSpriteFont _customFont;
+
+    private bool _typewriterEnabled;
+    private int _typewriterRawChars = -1;
+
+    private string _fadePrevText;
+    private float _fadeTimer;
+    private float _fadeOutDuration;
+    private float _fadeInDuration;
 
     #endregion
 
@@ -95,6 +104,32 @@ public class LuxUIText : LuxUIContainer
     #endregion
 
     /// <summary>
+    /// 启用“打字机”显示：布局仍以完整文本为准，但绘制时只显示前 N 个字符（按原始文本计数）。
+    /// </summary>
+    public void SetTypewriterVisibleCharacters(int rawCharCount)
+    {
+        _typewriterEnabled = true;
+        _typewriterRawChars = Math.Max(0, rawCharCount);
+    }
+
+    public void DisableTypewriter()
+    {
+        _typewriterEnabled = false;
+        _typewriterRawChars = -1;
+    }
+
+    /// <summary>
+    /// 触发一次“快速渐出 + 渐入”的文本过渡（用于段落切换时让视觉更柔和）。
+    /// </summary>
+    public void BeginQuickFadeFromCurrent(float fadeOutSeconds, float fadeInSeconds)
+    {
+        _fadePrevText = GetDrawText();
+        _fadeTimer = 0f;
+        _fadeOutDuration = Math.Max(0f, fadeOutSeconds);
+        _fadeInDuration = Math.Max(0f, fadeInSeconds);
+    }
+
+    /// <summary>
     /// 初始化文本组件
     /// </summary>
     public LuxUIText(string text, float textScale = 1f, bool large = false)
@@ -123,9 +158,16 @@ public class LuxUIText : LuxUIContainer
     public override void ResolveDependencies()
     {
         var font = GetFont();
-        _visibleText = TextLayout == TextLayout.AutoWrap
-            ? font.CreateWrappedText(_text, ResolvedInnerWidth / _textScale)
-            : _text;
+        if (TextLayout == TextLayout.AutoWrap)
+        {
+            float scale = Math.Max(0.0001f, _textScale);
+            float wrapWidth = Math.Max(1f, ResolvedInnerWidth / scale);
+            _visibleText = font.CreateWrappedText(_text, wrapWidth);
+        }
+        else
+        {
+            _visibleText = _text;
+        }
         base.ResolveDependencies();
     }
 
@@ -223,20 +265,146 @@ public class LuxUIText : LuxUIContainer
         var dimension = GetDimensions();
         var position = dimension.Position() + _gfxOffset;
         var font = GetFont();
-        var shadowColor = new Color(0, 0, 0, _color.A);
         var baseScale = new Vector2(_textScale);
-        var snippets = ChatManager.ParseMessage(_visibleText, _color).ToArray();
+
+        string drawText = GetDrawText();
+        float prevAlpha = 0f;
+        float curAlpha = 1f;
+        bool hasPrev = !string.IsNullOrEmpty(_fadePrevText) && (_fadeOutDuration > 0f || _fadeInDuration > 0f);
+        string prevText = hasPrev ? _fadePrevText : null;
+        if (hasPrev)
+        {
+            prevAlpha = _fadeOutDuration <= 0f ? 0f : (1f - SmootherStep01(_fadeTimer / _fadeOutDuration));
+            curAlpha = _fadeInDuration <= 0f ? 1f : SmootherStep01(_fadeTimer / _fadeInDuration);
+
+            // 过渡结束：清理 prev 文本，避免每帧多一次 ParseMessage。
+            if (prevAlpha <= 0.001f && curAlpha >= 0.999f)
+            {
+                _fadePrevText = null;
+                hasPrev = false;
+                prevText = null;
+                curAlpha = 1f;
+            }
+        }
+
+        var shadowColor = new Color(0, 0, 0, (byte)(_color.A * curAlpha));
+        var curColor = _color * curAlpha;
 
         spriteBatch.Push(SpriteSortMode.Deferred, BlendState.AlphaBlend);
+
+        if (hasPrev && prevText != null)
+        {
+            float a = prevAlpha;
+            if (a > 0.001f)
+            {
+                var prevColor = _color * a;
+                var prevShadow = new Color(0, 0, 0, (byte)(_color.A * a));
+                var prevSnippets = ChatManager.ParseMessage(prevText, prevColor).ToArray();
+                ChatManager.ConvertNormalSnippets(prevSnippets);
+                ChatManager.DrawColorCodedStringShadow(
+                    spriteBatch.WrappedSpriteBatch, font, prevSnippets, position,
+                    prevShadow, 0f, Vector2.Zero, baseScale, -1f, 1.5f);
+                ChatManager.DrawColorCodedString(
+                    spriteBatch.WrappedSpriteBatch, font, prevSnippets, position,
+                    prevColor, 0f, Vector2.Zero, baseScale, out var _, -1f);
+            }
+        }
+
+        var snippets = ChatManager.ParseMessage(drawText, curColor).ToArray();
         ChatManager.ConvertNormalSnippets(snippets);
         ChatManager.DrawColorCodedStringShadow(
             spriteBatch.WrappedSpriteBatch, font, snippets, position,
             shadowColor, 0f, Vector2.Zero, baseScale, -1f, 1.5f);
         ChatManager.DrawColorCodedString(
             spriteBatch.WrappedSpriteBatch, font, snippets, position,
-            _color, 0f, Vector2.Zero, baseScale, out var _, -1f);
+            curColor, 0f, Vector2.Zero, baseScale, out var _, -1f);
+
         spriteBatch.Pop();
     }
 
     #endregion
+
+    public override void Update(GameTime gameTime)
+    {
+        if ((_fadeOutDuration > 0f || _fadeInDuration > 0f) && !string.IsNullOrEmpty(_fadePrevText))
+        {
+            _fadeTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
+        }
+        else
+        {
+            _fadeTimer = 0f;
+        }
+
+        base.Update(gameTime);
+    }
+
+    private string GetDrawText()
+    {
+        if (!_typewriterEnabled)
+            return _visibleText;
+
+        if (_typewriterRawChars < 0 || string.IsNullOrEmpty(_text))
+            return "";
+
+        if (_typewriterRawChars >= _text.Length)
+            return _visibleText;
+
+        return GetWrappedPrefixForRawCount(_typewriterRawChars);
+    }
+
+    private string GetWrappedPrefixForRawCount(int rawCount)
+    {
+        if (rawCount <= 0)
+            return "";
+
+        // 快路径：如果没有自动换行或 wrapped 与 raw 完全一致，直接 substring。
+        if (_visibleText == _text)
+            return _text[..Math.Min(rawCount, _text.Length)];
+
+        // 通过“扫描 wrapped + 对齐 raw”来得到稳定的前缀：
+        // - wrapped 里可能插入了 '\n'（换行），它不消耗 raw 字符计数。
+        // - 遇到无法对齐的情况，回退到对 raw 前缀再次 CreateWrappedText（可能会有轻微重排，但不会抖布局）。
+        int rawIndex = 0;
+        int endIndex = 0;
+
+        for (int i = 0; i < _visibleText.Length; i++)
+        {
+            char c = _visibleText[i];
+
+            if (rawIndex >= rawCount)
+                break;
+
+            if (c == '\n')
+            {
+                // raw 里如果也是 '\n'，则消耗一个 raw 字符；否则视为 wrapped 插入的换行。
+                if (rawIndex < _text.Length && _text[rawIndex] == '\n')
+                    rawIndex++;
+
+                endIndex = i + 1;
+                continue;
+            }
+
+            if (rawIndex < _text.Length && c == _text[rawIndex])
+            {
+                rawIndex++;
+                endIndex = i + 1;
+                continue;
+            }
+
+            // 对齐失败：回退。
+            var font = GetFont();
+            string rawPrefix = _text[..Math.Min(rawCount, _text.Length)];
+            return TextLayout == TextLayout.AutoWrap
+                ? font.CreateWrappedText(rawPrefix, ResolvedInnerWidth / _textScale)
+                : rawPrefix;
+        }
+
+        return _visibleText[..endIndex];
+    }
+
+    private static float SmootherStep01(float t)
+    {
+        t = MathHelper.Clamp(t, 0f, 1f);
+        return t * t * t * (t * (t * 6f - 15f) + 10f);
+    }
 }

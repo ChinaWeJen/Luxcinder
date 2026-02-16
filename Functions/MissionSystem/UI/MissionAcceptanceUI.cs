@@ -19,9 +19,54 @@ public class MissionAcceptanceUIState : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
+	private Asset<Texture2D> _missionBorderCodeTexture;
+	private Asset<Texture2D> _taskButtonNormalTexture;
+	private Asset<Texture2D> _taskButtonSelectedTexture;
+	private Asset<Texture2D> _taskButtonClickTexture;
 
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
+	private LuxUIFramedImage _borderCode;
+	private LuxUIImage _confirmButtonBackground;
+	private LuxUIText _confirmButtonText;
+
+	// 关闭动画：轻微“弹跳上浮 + 渐隐”，让确认更舒服
+	private const float CloseAnimDuration = 0.22f;
+	private const float CloseAnimFloatPixels = 22f;
+	private const float CloseAnimBackOvershoot = 1.35f;
+	private bool _isClosing;
+	private float _closeAnimTimer;
+	private Mission _missionToConfirm;
+	private readonly List<FadeTarget> _fadeTargets = new();
+
+	private enum FadeTargetKind
+	{
+		Text,
+		Image,
+		FramedImage,
+		Panel,
+	}
+
+	private readonly struct FadeTarget
+	{
+		public FadeTarget(LuxUIContainer element, FadeTargetKind kind, Color baseColor)
+		{
+			Element = element;
+			Kind = kind;
+			BaseColor = baseColor;
+		}
+
+		public LuxUIContainer Element { get; }
+		public FadeTargetKind Kind { get; }
+		public Color BaseColor { get; }
+	}
+
+	// 面板定位：不要每帧用 AutoHeight 去“重新居中”，否则内容动态刷新时会导致整个面板上下跳动。
+	// 只在：首次打开 / 分辨率变化 / 显式刷新时重新居中一次即可。
+	private bool _layoutDirty = true;
+	private int _layoutScreenWidth = -1;
+	private int _layoutScreenHeight = -1;
+	private float _layoutUiScale = -1f;
 
 	public override void OnInitialize()
 	{
@@ -31,6 +76,10 @@ public class MissionAcceptanceUIState : LuxUIState
 		});
 
 		_missionBorderTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder");
+		_missionBorderCodeTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder_Code");
+		_taskButtonNormalTexture = this.RequestModRelativeTexture("../Assets/UI/TaskButton/TaskButtonNormal");
+		_taskButtonSelectedTexture = this.RequestModRelativeTexture("../Assets/UI/TaskButton/TaskButtonSelected");
+		_taskButtonClickTexture = this.RequestModRelativeTexture("../Assets/UI/TaskButton/TaskButtonClick");
 
 		_missionContentUI = new MissionContentUI();
 		_missionContentUI.Height.SetAuto(true);
@@ -41,53 +90,282 @@ public class MissionAcceptanceUIState : LuxUIState
 		_backgroundPanel.Width.Set(500, 0f);
 		_backgroundPanel.Height.SetAuto(true);
 		_backgroundPanel.SetPadding(32);
+		_backgroundPanel.OverflowHidden = true;
 
 		var verticalAlign = new LuxUIVertialAlign();
 		verticalAlign.Height.SetAuto(true);
 		verticalAlign.Width.Set(0, 1f);
 		verticalAlign.AddChild(_missionContentUI);
 
-		var confirmButton = new LuxUIText("确认");
-		var anchor = new LuxUIAnchor(confirmButton, Vector2.One * 0.5f, Vector2.One * 0.5f);
-		anchor.Height.Set(30, 0);
-		verticalAlign.AddChild(anchor);
-		confirmButton.OnLeftClick += (evt, listeningElement) =>
+		// 确认按钮：贴图三态（Normal / Selected / Click）+ 文字“已知晓”
+		_confirmButtonBackground = new LuxUIImage(_taskButtonNormalTexture)
 		{
-			LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
-
-			Main.NewText($"成功接取了任务 [{_missionContentUI.Mission?.Name}]");
+			NormalizedOrigin = Vector2.One * 0.5f,
+			SamplerStateOverride = SamplerState.PointClamp,
 		};
-		confirmButton.OnMouseOver += (evt, listeningElement) =>
+
+		_confirmButtonText = new LuxUIText("已知晓")
 		{
-			confirmButton.TextColor = Color.Yellow;
+			IgnoresMouseInteraction = true,
 		};
-		confirmButton.OnMouseOut += (evt, listeningElement) =>
+		var buttonTextAnchor = new LuxUIAnchor(_confirmButtonText, Vector2.One * 0.5f, Vector2.One * 0.5f)
 		{
-			confirmButton.TextColor = Color.White;
+			IgnoresMouseInteraction = true,
 		};
-		_backgroundPanel.AddChild(verticalAlign);
+		_confirmButtonBackground.AddChild(buttonTextAnchor);
+
+		var confirmAnchor = new LuxUIAnchor(_confirmButtonBackground, Vector2.One * 0.5f, Vector2.One * 0.5f);
+		confirmAnchor.Height.Set(_taskButtonNormalTexture.Value.Height + 12f, 0f);
+		confirmAnchor.MarginTop = 12f;
+		verticalAlign.AddChild(confirmAnchor);
+
+		_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
+		{
+			if (_isClosing)
+				return;
+
+			SetConfirmButtonVisual(ConfirmButtonVisual.Selected);
+		};
+		_confirmButtonBackground.OnMouseOut += (evt, listeningElement) =>
+		{
+			if (_isClosing)
+				return;
+
+			SetConfirmButtonVisual(ConfirmButtonVisual.Normal);
+		};
+		_confirmButtonBackground.OnLeftMouseDown += (evt, listeningElement) =>
+		{
+			if (_isClosing)
+				return;
+
+			SetConfirmButtonVisual(ConfirmButtonVisual.Click);
+		};
+		_confirmButtonBackground.OnLeftMouseUp += (evt, listeningElement) =>
+		{
+			if (_isClosing)
+				return;
+
+			SetConfirmButtonVisual(_confirmButtonBackground.IsMouseHovering ? ConfirmButtonVisual.Selected : ConfirmButtonVisual.Normal);
+		};
+		_confirmButtonBackground.OnLeftClick += (evt, listeningElement) =>
+		{
+			if (_isClosing)
+				return;
+
+			BeginCloseAndConfirm();
+		};
+		// 内容高度会随进度刷新而变：用平滑高度容器包一层，避免底边“瞬跳”带来的闪烁感
+		var smoothContent = new LuxUISmoothHeight
+		{
+			SmoothDurationSeconds = 0.12f,
+			SnapPixels = 0.5f,
+			IncludeInvisibleChildren = true,
+		};
+		smoothContent.Width.Set(0, 1f);
+		smoothContent.Height.SetAuto(true);
+		smoothContent.AddChild(verticalAlign);
+		_backgroundPanel.AddChild(smoothContent);
 
 
+
+		_borderCode = new LuxUIFramedImage(_missionBorderCodeTexture, 8, 8)
+		{
+			IgnoresMouseInteraction = true,
+			NormalizedOrigin = Vector2.One * 0.5f
+		};
 
 		AddChild(_backgroundPanel);
+		AddChild(_borderCode);
+	}
+
+	public override void OnActivate()
+	{
+		// 每次打开都重置关闭动画与按钮状态（避免上次渐隐残留）
+		_isClosing = false;
+		_closeAnimTimer = 0f;
+		_missionToConfirm = null;
+		_fadeTargets.Clear();
+		_backgroundPanel.IgnoresMouseInteraction = false;
+		if (_confirmButtonBackground != null)
+			_confirmButtonBackground.IgnoresMouseInteraction = false;
+		SetConfirmButtonVisual(ConfirmButtonVisual.Normal);
+		base.OnActivate();
 	}
 
 	public void SetMission(Mission mission)
 	{
 		_missionContentUI.SetMission(mission);
+		_layoutDirty = true;
 	}
 
 	public void Refresh()
 	{
 		_missionContentUI.RefreshMissionUI();
+		_layoutDirty = true;
 	}
 
 	public override void Update(GameTime gameTime)
 	{
+		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+		if (Main.screenWidth != _layoutScreenWidth || Main.screenHeight != _layoutScreenHeight || Main.UIScale != _layoutUiScale)
+		{
+			_layoutDirty = true;
+			_layoutScreenWidth = Main.screenWidth;
+			_layoutScreenHeight = Main.screenHeight;
+			_layoutUiScale = Main.UIScale;
+		}
 
-		_backgroundPanel.Top.Set(-_backgroundPanel.ResolvedOuterHeight / 2, 0.5f);
-		_backgroundPanel.Left.Set(-_backgroundPanel.ResolvedOuterWidth / 2, 0.5f);
+		if (_layoutDirty || _isClosing)
+		{
+			float w = _backgroundPanel.ResolvedOuterWidth;
+			float h = _backgroundPanel.ResolvedOuterHeight;
+			if (w > 0f && h > 0f)
+			{
+				float closeT = _isClosing
+					? (CloseAnimDuration <= 0f ? 1f : Math.Min(1f, (_closeAnimTimer + dt) / CloseAnimDuration))
+					: 0f;
+				float yOffset = _isClosing ? -CloseAnimFloatPixels * EaseOutBack(closeT, CloseAnimBackOvershoot) : 0f;
+
+				_backgroundPanel.Top.Set(MathF.Round(-h / 2f + yOffset), 0.5f);
+				_backgroundPanel.Left.Set(MathF.Round(-w / 2f), 0.5f);
+				_layoutDirty = false;
+			}
+		}
+
+		float codeLeft = _backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f;
+		float codeTop = _backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.8f;
+		_borderCode.Left.Set(MathF.Round(codeLeft), 0f);
+		_borderCode.Top.Set(MathF.Round(codeTop), 0f);
 		base.Update(gameTime);
+
+		if (_isClosing)
+		{
+			_closeAnimTimer = Math.Min(CloseAnimDuration, _closeAnimTimer + dt);
+			float t = CloseAnimDuration <= 0f ? 1f : Math.Min(1f, _closeAnimTimer / CloseAnimDuration);
+			float alpha = 1f - SmootherStep01(t);
+			ApplyFade(alpha);
+
+			if (t >= 1f)
+			{
+				// 恢复为不透明，避免下次打开时保留“透明”状态
+				ApplyFade(1f);
+
+				LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
+				MissionAcceptanceEvents.RaiseConfirmed(_missionToConfirm);
+				_missionToConfirm = null;
+				_isClosing = false;
+				_closeAnimTimer = 0f;
+				_fadeTargets.Clear();
+				return;
+			}
+		}
+	}
+
+	private enum ConfirmButtonVisual
+	{
+		Normal,
+		Selected,
+		Click,
+	}
+
+	private void SetConfirmButtonVisual(ConfirmButtonVisual visual)
+	{
+		if (_confirmButtonBackground == null)
+			return;
+
+		switch (visual)
+		{
+			case ConfirmButtonVisual.Selected:
+				_confirmButtonBackground.SetImage(_taskButtonSelectedTexture);
+				break;
+			case ConfirmButtonVisual.Click:
+				_confirmButtonBackground.SetImage(_taskButtonClickTexture);
+				break;
+			default:
+				_confirmButtonBackground.SetImage(_taskButtonNormalTexture);
+				break;
+		}
+	}
+
+	private void BeginCloseAndConfirm()
+	{
+		_missionToConfirm = _missionContentUI?.Mission;
+		if (_missionToConfirm == null)
+			return;
+
+		_isClosing = true;
+		_closeAnimTimer = 0f;
+
+		// 关闭期间禁用交互，避免多次触发
+		_backgroundPanel.IgnoresMouseInteraction = true;
+		_confirmButtonBackground.IgnoresMouseInteraction = true;
+
+		// 捕获当前 UI 的基础颜色，关闭动画期间统一做“乘 alpha”
+		_fadeTargets.Clear();
+		CollectFadeTargets(this, _fadeTargets);
+	}
+
+	private static void CollectFadeTargets(LuxUIContainer root, List<FadeTarget> targets)
+	{
+		if (root == null)
+			return;
+
+		switch (root)
+		{
+			case LuxUIText t:
+				targets.Add(new FadeTarget(t, FadeTargetKind.Text, t.TextColor));
+				break;
+			case LuxUIImage img:
+				targets.Add(new FadeTarget(img, FadeTargetKind.Image, img.Color));
+				break;
+			case LuxUIFramedImage framed:
+				targets.Add(new FadeTarget(framed, FadeTargetKind.FramedImage, framed.Color));
+				break;
+			case LuxUIPanel panel:
+				targets.Add(new FadeTarget(panel, FadeTargetKind.Panel, panel.Color));
+				break;
+		}
+
+		foreach (var child in root.Children)
+			CollectFadeTargets(child, targets);
+	}
+
+	private void ApplyFade(float alpha)
+	{
+		alpha = Math.Clamp(alpha, 0f, 1f);
+		for (int i = 0; i < _fadeTargets.Count; i++)
+		{
+			var t = _fadeTargets[i];
+			var c = t.BaseColor * alpha;
+			switch (t.Kind)
+			{
+				case FadeTargetKind.Text:
+					((LuxUIText)t.Element).TextColor = c;
+					break;
+				case FadeTargetKind.Image:
+					((LuxUIImage)t.Element).Color = c;
+					break;
+				case FadeTargetKind.FramedImage:
+					((LuxUIFramedImage)t.Element).Color = c;
+					break;
+				case FadeTargetKind.Panel:
+					((LuxUIPanel)t.Element).Color = c;
+					break;
+			}
+		}
+	}
+
+	private static float SmootherStep01(float t)
+	{
+		t = MathHelper.Clamp(t, 0f, 1f);
+		return t * t * t * (t * (t * 6f - 15f) + 10f);
+	}
+
+	private static float EaseOutBack(float t, float overshoot)
+	{
+		t = MathHelper.Clamp(t, 0f, 1f);
+		float u = t - 1f;
+		return 1f + (overshoot + 1f) * (u * u * u) + overshoot * (u * u);
 	}
 
 	public override void Draw(SpriteBatchX spriteBatch)
@@ -143,6 +421,7 @@ public class MissionAcceptanceLayer : LuxcinderUILayer
 	{
 		if (IsActive)
 		{
+			Main.LocalPlayer.mouseInterface = true;
 			_userInterface.Update(gameTime);
 		}
 

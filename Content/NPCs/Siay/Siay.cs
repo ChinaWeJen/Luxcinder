@@ -1,10 +1,11 @@
-using System;
-using Luxcinder.Functions.Flow.NpcTalk;
-using Luxcinder.Functions.NPCChat;
+﻿using System;
+using Luxcinder.Content.Items.Debug;
+using Luxcinder.Functions.Net;
+using Luxcinder.Functions.NPCChat2.Runtime;
+using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -42,20 +43,34 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override string GetChat()
         {
-            if (NpcTalkService.TryStartNpcTalk(Mod, NPC, NPCInternalName))
+            // 调试器：手持调试道具时打开脚本选择 UI
+            if (Main.LocalPlayer.HeldItem?.type == ModContent.ItemType<DialogueScriptDebugger>())
+            {
+                var layer = LuxUISystem.GetUI<DebugDialogueLayer>();
+                layer.SetNPC(NPC);
+                LuxUISystem.SetActive<DebugDialogueLayer>(true);
+                Main.CloseNPCChatOrSign();
+                return " ";
+            }
+
+            // Multiplayer: server decides (turn-in + stage), client only requests.
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                LuxNet.RequestSiayDialogue(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI);
+                return " ";
+            }
+
+            // Singleplayer: auto turn-in before selecting script.
+            SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(Main.LocalPlayer, out _);
+
+            // 根据任务状态选择脚本
+            string scriptPath = SiayDialogueSelector.GetDialogueScriptPath();
+
+            if (DialogueAPI.Start(scriptPath, NPC))
                 return " ";
 
-            const string defaultPortrait = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
-            var line = new DialogueLine(
-                    () => $"[NpcTalk] 未找到或无法启动脚本：{NPCInternalName}\n" +
-                          $"请检查 `Content/NPCs/Siay/{NPCInternalName}.json` 与 `Content/NPCs/Siay/{NPCInternalName}.luxscript`。\n" +
-                          $"你也可以在存档目录下用 override 覆盖：\n" +
-                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/defs/NPCs/Siay/{NPCInternalName}.json`\n" +
-                          $"- `{Terraria.Main.SavePath}/Mods/{Mod.Name}/flow/NPCs/Siay/{NPCInternalName}.luxscript`",
-                    defaultPortrait
-                )
-                .OnEnd(NPCChatAPI.Close);
-            NPCChatAPI.Start(NPC, line);
+            // 回退到默认消息
+            Main.npcChatText = "（希娅沉默不语）";
             return " ";
         }
 
@@ -105,3 +120,4 @@ namespace Luxcinder.Content.NPCs.Siay
         }
     }
 }
+

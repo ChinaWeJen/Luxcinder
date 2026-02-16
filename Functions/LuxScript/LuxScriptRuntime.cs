@@ -5,8 +5,6 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using Luxcinder.Functions.Defs;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.NPCChat.Scripting; 
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -297,8 +295,7 @@ public static class LuxScriptRichText
             string id = args.Count > 0 ? args[0] : string.Empty;
             if (string.IsNullOrWhiteSpace(id))
                 return string.Empty;
-            var mission = MissionRegistry.CreateMission(id);
-            return mission?.Name?.Value ?? id;
+            return id;
         }
 
         if (name.Equals("npc", StringComparison.OrdinalIgnoreCase))
@@ -346,29 +343,11 @@ public static class LuxScriptRichText
             return ctx.Npc?.GivenOrTypeName ?? string.Empty;
 
         const string varsPrefix = "vars.";
-        if (p.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))       
+        if (p.StartsWith(varsPrefix, StringComparison.OrdinalIgnoreCase))
         {
             string key = p[varsPrefix.Length..];
             if (ctx.Context.Vars.TryGetValue(key, out object? v))
                 return Convert.ToString(v, CultureInfo.InvariantCulture) ?? string.Empty;
-            return string.Empty;
-        }
-
-        const string pvarsPrefix = "pvars.";
-        if (p.StartsWith(pvarsPrefix, StringComparison.OrdinalIgnoreCase))      
-        {
-            string key = p[pvarsPrefix.Length..];
-            if (ctx.Context is DialogueScriptContext d)
-                return d.PlayerState.TryGetVar(key, out string v) ? v : string.Empty;
-            return string.Empty;
-        }
-
-        const string wvarsPrefix = "wvars.";
-        if (p.StartsWith(wvarsPrefix, StringComparison.OrdinalIgnoreCase))      
-        {
-            string key = p[wvarsPrefix.Length..];
-            if (ctx.Context is DialogueScriptContext d)
-                return d.WorldState.TryGetVar(key, out string v) ? v : string.Empty;
             return string.Empty;
         }
 

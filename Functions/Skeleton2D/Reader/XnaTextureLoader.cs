@@ -50,14 +50,18 @@ public class XnaTextureLoader : TextureLoader
 		}
 		else
 		{
-			// TODO: Currently, we do not support loading multiple atlas layers, if
-			// this is needed, contact Skirt
-			throw new NotImplementedException("TODO: multiple atlas layers not implemented, contact Skirt if needed");
+			// 多图层 atlas（例如法线贴图）目前未实现。
+			// 为了避免因配置误用导致直接崩溃，这里降级为只使用传入的 targetAtlas。
+			page.rendererObject = texture;
 		}
 	}
 
 	public void Unload(Object texture)
 	{
-		((Texture2D)texture).Dispose();
+		_ = texture;
+		// 注意：这里不要 Dispose。
+		// Spine 的 AtlasPage.rendererObject 往往指向由 tModLoader 资源系统管理/共享的 Texture2D。
+		// 在此处 Dispose 可能导致后续渲染访问已释放资源而崩溃。
+		// 若未来改成由此 Loader 真实“创建”新 Texture2D，请只释放自己创建的那部分。
 	}
 }

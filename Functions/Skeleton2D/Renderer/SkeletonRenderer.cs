@@ -197,7 +197,10 @@ public class SkeletonRenderer
 			}
 			else
 			{
-				throw new NotImplementedException();
+				// 降级：未知 rendererObject 时不要直接炸游戏。
+				// 这里使用 MagicPixel 继续渲染（通常用于调试/避免崩溃），并尽量保留颜色/顶点。
+				// 如果未来要支持多图层/自定义纹理对象，可在此扩展类型判断。
+				pso.Texture = TextureAssets.MagicPixel.Value;
 			}
 			List<Vertex2D> renderVertices = new List<Vertex2D>();
 			List<int> renderIndices = new List<int>();

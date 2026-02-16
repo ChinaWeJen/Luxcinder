@@ -12,6 +12,7 @@ namespace Luxcinder.Functions.UISystem;
 internal class LuxUISystem : ModSystem
 {
     private static Dictionary<string, LuxcinderUILayer> LoadedUIs = new Dictionary<string, LuxcinderUILayer>();
+	private static readonly Dictionary<string, ulong> UiExceptionLastLogTick = new();
 
     public static void RegisterUI(LuxcinderUILayer ui)
     {
@@ -111,11 +112,29 @@ internal class LuxUISystem : ModSystem
                 string name = ui.InterfaceLayerName;
                 layers.Insert(inventoryLayerIndex - 1, new LegacyGameInterfaceLayer(name, delegate ()
                 {
-					ui.Update(Main.gameTimeCache);
-					ui.Draw(Main.spriteBatch);
+					try
+					{
+						ui.Update(Main.gameTimeCache);
+						ui.Draw(Main.spriteBatch);
+					}
+					catch (Exception ex)
+					{
+						// 防止单个 UI 每帧抛异常导致整个 UI 层闪烁/鼠标交互失效；同时保留日志便于追踪根因。
+						LogUiExceptionThrottled(name, ex);
+					}
                     return true;
                 }, InterfaceScaleType.UI));
             }
         }
     }
+
+	private static void LogUiExceptionThrottled(string layerName, Exception ex)
+	{
+		ulong now = Main.GameUpdateCount;
+		if (UiExceptionLastLogTick.TryGetValue(layerName, out ulong last) && now - last < 60)
+			return;
+
+		UiExceptionLastLogTick[layerName] = now;
+		ModContent.GetInstance<Luxcinder>()?.Logger?.Error($"[UI] Layer crashed: {layerName}", ex);
+	}
 }

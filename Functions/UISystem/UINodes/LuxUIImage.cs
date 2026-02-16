@@ -62,6 +62,13 @@ public class LuxUIImage : LuxUIContainer
     /// </summary>
     public float HorizontalRevealBlurWidth { get; set; } = 20f;
 
+    /// <summary>
+    /// 纹理采样器覆盖：
+    /// - null：保持 UI 系统默认采样器（当前为 AnisotropicClamp，会让像素贴图被“糊化”）。
+    /// - SamplerState.PointClamp：像素风图像保持清晰，避免缩放时线性滤波带来的糊边。
+    /// </summary>
+    public SamplerState SamplerStateOverride { get; set; }
+
     #endregion
 
     /// <summary>
@@ -107,17 +114,32 @@ public class LuxUIImage : LuxUIContainer
     {
         if (_texture == null) return;
 
-        var texture2D = _texture.Value;
-        var dimensions = GetDimensions();
-        var reveal = MathHelper.Clamp(HorizontalRevealProgress, 0f, 1f);
-
-        if (ScaleToFit)
+        bool pushed = false;
+        if (SamplerStateOverride != null && !ReferenceEquals(spriteBatch.CurrentState.SamplerState, SamplerStateOverride))
         {
-            DrawScaleToFit(spriteBatch, texture2D, dimensions, reveal);
+            spriteBatch.PushWithSamplerState(SamplerStateOverride);
+            pushed = true;
         }
-        else
+
+        try
         {
-            DrawWithTransform(spriteBatch, texture2D, dimensions, reveal);
+            var texture2D = _texture.Value;
+            var dimensions = GetDimensions();
+            var reveal = MathHelper.Clamp(HorizontalRevealProgress, 0f, 1f);
+
+            if (ScaleToFit)
+            {
+                DrawScaleToFit(spriteBatch, texture2D, dimensions, reveal);
+            }
+            else
+            {
+                DrawWithTransform(spriteBatch, texture2D, dimensions, reveal);
+            }
+        }
+        finally
+        {
+            if (pushed)
+                spriteBatch.Pop();
         }
     }
 

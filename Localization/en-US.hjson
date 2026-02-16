@@ -43,7 +43,46 @@ Mods: {
 
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
-			Conditions.Biome: Go to {0}
+			StatusLabel: Status: {0}
+
+			Statuses: {
+				NotAccepted: Not accepted
+				InProgress: In progress
+				CanComplete: Ready to turn in
+				Completed: Completed
+				Rejected: Rejected
+			}
+
+			Conditions: {
+				Biome: Go to {0}
+				ItemCollect: Collect and turn in {0} x{1} ({2}/{1})
+				ItemTurnIn: Turn in {0} x{1} ({2}/{1})
+			}
+
+			TeamTurnIn.Consumed: Turn-in consumed: {0}
+
+			TeamProgress: {
+				Title: Team Progress
+				Loading: (Requesting team progress from server...)
+				TeamTotal: Team total
+				ItemTotalLine: "{0}: {1}/{2}"
+				Players: Who can turn in / personal progress
+				CanTurnIn: Ready
+				Progress: Progress: {0}%
+
+				Compact: {
+					TeamProgress: Team {0}%
+					CanTurnIn: Turn in: {0}
+					PlayerProgress: "{0} {1}%"
+					CompletedBy: Done: {0}
+				}
+			}
+
+			Journal: {
+				MissionListTitle: Missions
+				Empty: (No missions yet)
+			}
+
 			Biomes.Shimmer: Shimmer
 		}
 
@@ -363,17 +402,17 @@ Mods: {
 
 			Encyclopedia: {
 				DisplayName: Encyclopedia
-				Tooltip: ""
+				Tooltip: A reference book for Siay.\nRecipe: 10x Stone Block + 30x Dirt Block + 1x Work Bench (Work Bench)
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: Science Technology A N D Innovation
-				Tooltip: ""
+				Tooltip: An engineering book for Siay.\nRecipe: 5x Iron Bar + 5x Copper/Tin Bar + 20x Gel (Anvil)
 			}
 
 			SurvivalGuide: {
 				DisplayName: Survival Guide
-				Tooltip: ""
+				Tooltip: An introductory book for Siay.\nRecipe: 8x Acorn + 20x Wood + 5x Mushroom (Work Bench)
 			}
 
 			AshPortal: {
@@ -526,6 +565,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			AiiwaDebugPickaxe: {
+				DisplayName: AIIWA Debug Pickaxe
+				Tooltip: Debug-only: breaks tiles marked as unbreakable buildings.
+			}
+
 			StrangeStone: {
 				DisplayName: Strange Stone
 				Tooltip: ""
@@ -561,9 +605,9 @@ Mods: {
 				Tooltip: ""
 			}
 
-			AncientDeepLightTeleportationGateItem: {
+			AncientDeepLightPortalItem: {
 				Tooltip: ""
-				DisplayName: Ancient Deep Light Teleportation Gate Item
+				DisplayName: Ancient Deep Light Portal Item
 			}
 
 			NightmareContract: {
@@ -626,7 +670,8 @@ Mods: {
 			ExchangeA03.MapEntry: Exchange A03
 			ExchangeA02.MapEntry: Exchange A02
 			ExchangeA01.MapEntry: Exchange A01
-			AncientDeepLightTeleportationGate.MapEntry: Ancient Deep Light Teleportation Gate
+			AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+			AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class

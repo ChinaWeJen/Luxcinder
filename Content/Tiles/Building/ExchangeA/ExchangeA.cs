@@ -284,7 +284,7 @@ namespace Luxcinder.Content.Tiles.Building.ExchangeA
             PlaceNewBuilding(newTileType, startX, startY);
 
             // 播放音效
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
 
             // 同步网络
             SyncNetwork(startX, startY);
@@ -324,7 +324,7 @@ namespace Luxcinder.Content.Tiles.Building.ExchangeA
             int newTileType = ModContent.TileType<ExchangeA03>();
             PlaceNewBuilding(newTileType, startX, startY);
 
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Build"), player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
             SyncNetwork(startX, startY);
 
             return true;
@@ -365,7 +365,7 @@ namespace Luxcinder.Content.Tiles.Building.ExchangeA
             int newTileType = ModContent.TileType<ExchangeA04>();
             PlaceNewBuilding(newTileType, startX, startY);
 
-            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/Build01") with { Volume = 1.25f, Pitch = 0.2f }, player.Center);
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/BuildingCompletionSound") with { Volume = 1.25f, Pitch = 0.2f }, player.Center);
             SyncNetwork(startX, startY);
 
             return true;

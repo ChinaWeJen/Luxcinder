@@ -8,6 +8,8 @@
 // 创建日期: 2025/8/29
 // 描述: 定义太阳战车 BOSS 的行为，包括阶段、攻击和视觉效果。
 
+using System;
+using System.Threading.Tasks;
 using Luxcinder.Content.Projectiles.Bosses.SolarChariot;
 using Terraria;
 using Terraria.Audio;
@@ -271,9 +273,36 @@ public class SolarChariot : ModNPC
 
     public class TimerSystem
     {
-	    public static void DelayAction(int i, Action action)
-	    {
-		    throw new NotImplementedException();
-	    }
+    	/// <summary>
+    	/// 简单的延迟执行：以“tick”为单位（60 tick = 1 秒）。
+    	/// 注意：此实现依赖 <see cref="Main.QueueMainThreadAction"/>，用于在主线程调度。
+    	/// 如果将来需要更精确/可取消的计时器，建议迁移到 ModSystem 的 Update 里维护队列。
+    	/// </summary>
+    	public static void DelayAction(int ticks, Action action)
+    	{
+    		if (action == null)
+    			return;
+   
+    		if (ticks <= 0)
+    		{
+    			Main.QueueMainThreadAction(action);
+    			return;
+    		}
+   
+    		// 以 Task.Delay 粗略等待，然后回到主线程执行。
+    		_ = Task.Run(async () =>
+    		{
+    			try
+    			{
+    				await Task.Delay(TimeSpan.FromSeconds(ticks / 60d)).ConfigureAwait(false);
+    			}
+    			catch
+    			{
+    				// ignore
+    			}
+   
+    			Main.QueueMainThreadAction(action);
+    		});
+    	}
     }
-}
+   }

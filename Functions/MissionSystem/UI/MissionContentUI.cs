@@ -19,7 +19,10 @@ public class MissionContentUI : LuxUIContainer
 	private LuxUIText _missionReturnText;
 
 	private LuxUIVertialAlign _missionConditionList;
+	private MissionTeamProgressUI _teamProgressUI;
 	private Mission _mission;
+	private MissionStatus _lastStatusSeen = MissionStatus.NotAccepted;
+	private ulong _lastDynamicRefreshTick;
 
 	public Mission Mission { get => _mission; }
 
@@ -43,6 +46,11 @@ public class MissionContentUI : LuxUIContainer
 		_missionConditionList.Width.Set(0, 1f);
 		luxUIVertialAlign.AddChild(_missionConditionList);
 
+		_teamProgressUI = new MissionTeamProgressUI();
+		_teamProgressUI.Width.Set(0, 1f);
+		_teamProgressUI.Height.SetAuto(true);
+		luxUIVertialAlign.AddChild(_teamProgressUI);
+
 		_missionStatusText = new LuxUIText("Mission.Status");
 		var anchor = new LuxUIAnchor(_missionStatusText, Vector2.One * 0.5f, Vector2.One * 0.5f);
 		anchor.Height.Set(38, 0);
@@ -56,39 +64,77 @@ public class MissionContentUI : LuxUIContainer
 	}
 	public override void Update(GameTime gameTime)
 	{
-		if (_mission != null)
-		{
-			_missionReturnText.Visible = _mission.Status == MissionStatus.CanComplete;
-		}
 		base.Update(gameTime);
+
+		if (_mission == null)
+			return;
+
+		_missionReturnText.Visible = _mission.Status == MissionStatus.CanComplete;
+
+		// 状态变化立即刷新；否则定期刷新一次进度（背包/世界 Flag 变化都能体现在 UI 上）
+		if (_mission.Status != _lastStatusSeen)
+		{
+			_lastStatusSeen = _mission.Status;
+			RefreshDynamicParts(force: true);
+			return;
+		}
+
+		if (Main.GameUpdateCount - _lastDynamicRefreshTick > 15)
+		{
+			_lastDynamicRefreshTick = Main.GameUpdateCount;
+			RefreshDynamicParts(force: false);
+		}
 	}
 
 	public void SetMission(Mission mission)
 	{
 		_mission = mission;
-		_missionConditionList.ClearChildren();
+		_teamProgressUI.SetMission(mission);
 		if (mission == null)
 		{
 			_missionName.SetText("");
 			_missionDescription.SetText("");
 			_missionStatusText.SetText("");
 			_missionReturnText.SetText("");
+			_missionConditionList.ClearChildren();
+			_lastStatusSeen = MissionStatus.NotAccepted;
+			_lastDynamicRefreshTick = 0;
 		}
 		else
 		{
-			_missionName.SetText($"【{mission.Name.Value}】");
+			_missionName.SetText($"\u3010{mission.Name.Value}\u3011");
 			_missionDescription.SetText(mission.Description.Value);
-			_missionStatusText.SetText(mission.Status.ToString());
+
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
 			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
+			_lastStatusSeen = mission.Status;
+			_lastDynamicRefreshTick = Main.GameUpdateCount;
+			RefreshDynamicParts(force: true);
+		}
+	}
 
-			for (int i = 0; i < mission.Conditions.Count; i++)
+	private void RefreshDynamicParts(bool force)
+	{
+		if (_mission == null)
+			return;
+
+		if (force)
+		{
+			string statusKey = $"Mods.Luxcinder.MissionSystem.Statuses.{_mission.Status}";
+			string statusText = Language.Exists(statusKey) ? Language.GetTextValue(statusKey) : _mission.Status.ToString();
+			string statusLabelKey = "Mods.Luxcinder.MissionSystem.StatusLabel";
+			_missionStatusText.SetText(Language.Exists(statusLabelKey)
+				? Language.GetTextValue(statusLabelKey, statusText)
+				: statusText);
+
+			// 只有在“强制刷新”（切换任务/状态变化）时才重建条件 UI。
+			// 条件进度的动态变化（背包数量/世界 Flag）应由各自的 UI 节点自更新，避免频繁 ClearChildren 导致闪烁。
+			_missionConditionList.ClearChildren();
+			for (int i = 0; i < _mission.Conditions.Count; i++)
 			{
-				var condition = mission.Conditions[i];
-				if (condition.NeedUIRepresentation)
-				{
+				var condition = _mission.Conditions[i];
+				if (condition != null && condition.NeedUIRepresentation)
 					_missionConditionList.AddChild(condition.GetProgressUI(Main.LocalPlayer));
-				}
 			}
 		}
 	}

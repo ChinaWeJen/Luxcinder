@@ -22,9 +22,19 @@ public class MissionJournalUIState : LuxUIState
 {
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
+	private Asset<Texture2D> _missionBorderCodeTexture;
 
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
+	private LuxUIFramedImage _borderCode;
+	private MissionListUI _missionListUI;
+
+	// 面板定位：不要每帧用 AutoHeight 去“重新居中”，否则内容动态刷新时会导致整个面板上下跳动。
+	// 只在：首次打开 / 分辨率变化 / 显式刷新时重新居中一次即可。
+	private bool _layoutDirty = true;
+	private int _layoutScreenWidth = -1;
+	private int _layoutScreenHeight = -1;
+	private float _layoutUiScale = -1f;
 
 	public override void OnInitialize()
 	{
@@ -34,6 +44,7 @@ public class MissionJournalUIState : LuxUIState
 		});
 
 		_missionBorderTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder");
+		_missionBorderCodeTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder_Code");
 
 
 		_missionContentUI = new MissionContentUI();
@@ -45,25 +56,57 @@ public class MissionJournalUIState : LuxUIState
 		_backgroundPanel.Width.Set(680, 0f);
 		_backgroundPanel.Height.SetAuto(true);
 		_backgroundPanel.SetPadding(32);
+		_backgroundPanel.OverflowHidden = true;
 
 		var sideView = new LuxUIPanel(TextureAssets.InventoryBack7);
 		sideView.Width.Set(0, 1f);
 		sideView.Height.Set(300, 0);
 		sideView.MarginRight = 16;
+		sideView.SetPadding(10);
+
+		_missionListUI = new MissionListUI();
+		_missionListUI.Width.Set(0, 1f);
+		_missionListUI.Height.Set(0, 1f);
+		_missionListUI.OnMissionSelected += SetMission;
+		sideView.AddChild(_missionListUI);
 
 		var horizontalSplit = new LuxUIHorizontalSplit(0.33f, sideView, _missionContentUI, true);
 		horizontalSplit.Width.Set(0, 1);
 		horizontalSplit.Height.SetAuto(true);
-		_backgroundPanel.AddChild(horizontalSplit);
+
+		// 内容高度会随进度刷新而变：用平滑高度容器包一层，避免底边“瞬跳”带来的闪烁感
+		var smoothContent = new LuxUISmoothHeight
+		{
+			SmoothDurationSeconds = 0.12f,
+			SnapPixels = 0.5f,
+			IncludeInvisibleChildren = true,
+		};
+		smoothContent.Width.Set(0, 1f);
+		smoothContent.Height.SetAuto(true);
+		smoothContent.AddChild(horizontalSplit);
+		_backgroundPanel.AddChild(smoothContent);
+
+		_borderCode = new LuxUIFramedImage(_missionBorderCodeTexture, 8, 8)
+		{
+			IgnoresMouseInteraction = true,
+			NormalizedOrigin = Vector2.One * 0.5f
+		};
+
 		AddChild(_backgroundPanel);
+		AddChild(_borderCode);
 	}
 
 	public void SetMission(Mission mission)
 	{
 		_missionContentUI.SetMission(mission);
+		_missionListUI?.SetSelectedMission(mission?.Id);
+		// 不要因为切换任务/文本换行导致面板重新居中，否则会出现“上下跳动”的体验问题。
 		if (mission != null)
 		{
-			mission.CheckCanComplete(Main.LocalPlayer);
+			// 单机：允许本地即时评估（会更新状态到 CanComplete）。
+			// 多人：CanComplete 由服务器权威评估并同步，客户端这里不做本地猜测，避免 UI/剧情分叉。
+			if (Main.netMode != NetmodeID.MultiplayerClient)
+				mission.CheckCanComplete(Main.LocalPlayer);
 		}
 	}
 
@@ -72,13 +115,35 @@ public class MissionJournalUIState : LuxUIState
 	public void Refresh()
 	{
 		_missionContentUI.RefreshMissionUI();
+		// Refresh 不应触发重新居中，避免内容高度波动导致面板跳动。
 	}
 
 	public override void Update(GameTime gameTime)
 	{
+		if (Main.screenWidth != _layoutScreenWidth || Main.screenHeight != _layoutScreenHeight || Main.UIScale != _layoutUiScale)
+		{
+			_layoutDirty = true;
+			_layoutScreenWidth = Main.screenWidth;
+			_layoutScreenHeight = Main.screenHeight;
+			_layoutUiScale = Main.UIScale;
+		}
 
-		_backgroundPanel.Top.Set(-_backgroundPanel.ResolvedOuterHeight / 2, 0.5f);
-		_backgroundPanel.Left.Set(-_backgroundPanel.ResolvedOuterWidth / 2, 0.5f);
+		if (_layoutDirty)
+		{
+			float w = _backgroundPanel.ResolvedOuterWidth;
+			float h = _backgroundPanel.ResolvedOuterHeight;
+			if (w > 0f && h > 0f)
+			{
+				_backgroundPanel.Top.Set(MathF.Round(-h / 2f), 0.5f);
+				_backgroundPanel.Left.Set(MathF.Round(-w / 2f), 0.5f);
+				_layoutDirty = false;
+			}
+		}
+
+		float codeLeft = _backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f;
+		float codeTop = _backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.8f;
+		_borderCode.Left.Set(MathF.Round(codeLeft), 0f);
+		_borderCode.Top.Set(MathF.Round(codeTop), 0f);
 		base.Update(gameTime);
 	}
 
@@ -128,6 +193,7 @@ public class MissionJournalLayer : LuxcinderUILayer
 	{
 		if (IsActive)
 		{
+			Main.LocalPlayer.mouseInterface = true;
 			_userInterface.Update(gameTime);
 
 			// 允许用户按ESC键关闭页面

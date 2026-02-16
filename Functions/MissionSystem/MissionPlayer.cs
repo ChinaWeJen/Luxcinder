@@ -5,255 +5,505 @@ using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.Announcements;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
+using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.Net;
+
 namespace Luxcinder.Functions.MissionSystem;
 public class MissionPlayer : ModPlayer
 {
-	private Dictionary<string, Mission> Missions = new Dictionary<string, Mission>();
+    private const string SaveKey_WorldMissions = "missions_by_world";
+    private const string SaveKey_LegacyMissions = "missions";
 
-	//public override ModPlayer NewInstance(Player entity)
-	//{
-	//	base.NewInstance(entity);
-	//}
+    private Dictionary<string, Mission> Missions = new Dictionary<string, Mission>();
 
-	//protected override bool CloneNewInstances => true;
-	//public override ModPlayer Clone(Player newEntity)
-	//{
-	//	var missionplayer = (MissionPlayer)base.Clone(newEntity);
-	//	missionplayer.Missions = new Dictionary<string, Mission>();
-	//	return missionplayer;
-	//}
-	public override void OnEnterWorld()
-	{
-	}
+    // 玩家存档按世界分片：同一玩家在不同世界的任务互不影响
+    private readonly Dictionary<string, List<TagCompound>> _missionsByWorld = new();
+    private List<TagCompound> _legacyMissions;
+    private string _activeWorldKey;
 
-	public override void UpdateEquips()
-	{
-		//Missions.Clear();
-	}
-
-	public void AcceptMission(Mission mission)
-	{
-		if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
-			return;
-
-		if (Missions.ContainsKey(mission.Id))
-			return;
-
-		Missions[mission.Id] = mission;
-		mission.Status = MissionStatus.InProgress; // 默认状态为进行中
-	}
-	public bool HasIncompletedMission()
-	{
-		foreach (var mission in Missions.Values)
-		{
-			if (mission.Status == MissionStatus.InProgress || mission.Status == MissionStatus.CanComplete)
-			{
-				return true; // 存在未完成的任务
-			}
-		}
-		return false;
-	}
-
-	public bool CheckIfMissionCompleted(string missionName)
-	{
-		if (!Missions.ContainsKey(missionName))
-		{
-			return false;
-		}
-
-		if (Missions[missionName].Status == MissionStatus.Completed || Missions[missionName].CheckCanComplete(Player))
-		{
-			return true;
-		}
-		return false;
-	}
-
-	public void CompleteMission(string missionName)
-	{
-		if (string.IsNullOrWhiteSpace(missionName))
-			return;
-
-		if (!Missions.TryGetValue(missionName, out Mission mission) || mission == null)
-			return;
-
-		if (mission.Status == MissionStatus.Completed)
-			return;
-
-		// 只有满足条件才允许完成；这一步会把状态推进到 CanComplete。
-		if (!mission.CheckCanComplete(Player))
-			return;
-
-		if (Main.netMode != NetmodeID.MultiplayerClient)
-			mission.GiveReward(Player);
-
-		Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
-	}
-
-	// --- 任务状态检查辅助方法 ---
-	public bool IsMissionAccepted(string id)
-	{
-		return Missions.ContainsKey(id);
-	}
-
-	public bool IsMissionCompleted(string id)
-	{
-		return Missions.ContainsKey(id) && Missions[id].Status == MissionStatus.Completed;
-	}
-
-	public bool IsMissionCanComplete(string missionId)
-	{
-		if (!Missions.ContainsKey(missionId)) return false;
-		var mission = Missions[missionId];
-		return mission.CheckCanComplete(Player); // This updates status to CanComplete if true
-	}
-
-	/// <summary>
-	/// 获取第一个未完成的任务（状态为 InProgress 或 CanComplete）
-	/// </summary>
-	/// <returns>返回第一个未完成的任务，如果没有未完成的任务则返回 null</returns>
-	public Mission GetFirstIncompleteMission()
-	{
-		return Missions.Values.FirstOrDefault(m => 
-			m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
-	}
-
-	/// <summary>
-	/// 获取指定 ID 的任务对象
-	/// </summary>
-	/// <param name="id">任务 ID</param>
-	/// <returns>返回对应的任务对象，如果不存在则返回 null</returns>
-	public Mission GetMission(string id)
-	{
-		return Missions.TryGetValue(id, out var mission) ? mission : null;
-	}
-
-	/// <summary>
-	/// 获取所有任务的只读集合
-	/// </summary>
-	/// <returns>返回所有任务的可枚举集合</returns>
-	public IEnumerable<Mission> GetAllMissions()
-	{
-		return Missions.Values;
-	}
-
-	/// <summary>
-	/// 获取所有未完成的任务（状态为 InProgress 或 CanComplete）
-	/// </summary>
-	/// <returns>返回所有未完成任务的集合</returns>
-	public IEnumerable<Mission> GetIncompleteMissions()
-	{
-		return Missions.Values.Where(m => 
-			m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
-	}
-
-	/// <summary>
-	/// 获取任务总数
-	/// </summary>
-	/// <returns>返回任务总数</returns>
-	public int GetMissionCount()
-	{
-		return Missions.Count;
-	}
-
-        public void ApplyNetStatus(string id, MissionStatus status)
+    private static string GetCurrentWorldKey()
+    {
+        try
         {
-                if (string.IsNullOrWhiteSpace(id))
-                {
-                        return;
-                }
+            return Main.ActiveWorldFileData?.UniqueId.ToString() ?? "unknown";
+        }
+        catch
+        {
+            return "unknown";
+        }
+    }
 
-                if (!Missions.TryGetValue(id, out Mission mission) || mission == null)
-                {
-                        mission = MissionRegistry.CreateMission(id) ?? new Mission { Id = id };
-                        Missions[id] = mission;
-                }
+    private void PersistActiveWorldMissions()
+    {
+        if (string.IsNullOrWhiteSpace(_activeWorldKey) || _activeWorldKey == "unknown")
+            return;
 
-                mission.Status = status;
+        _missionsByWorld[_activeWorldKey] = SerializeMissions();
+    }
+
+    private void LoadWorldMissions(string worldKey)
+    {
+        Missions.Clear();
+
+        if (string.IsNullOrWhiteSpace(worldKey) || worldKey == "unknown")
+            return;
+
+        if (!_missionsByWorld.TryGetValue(worldKey, out var missionsTag) || missionsTag == null)
+        {
+            // 兼容旧存档：曾经是“所有世界共用 missions”，升级后迁移到首次进入的世界
+            if (_legacyMissions != null && _legacyMissions.Count > 0)
+            {
+                missionsTag = _legacyMissions;
+                _missionsByWorld[worldKey] = missionsTag;
+                _legacyMissions = null;
+            }
+            else
+            {
+                return;
+            }
         }
 
-        // --- 存档与读取 ---
-        public override void SaveData(TagCompound tag)
+        DeserializeMissions(missionsTag);
+    }
+
+    //public override ModPlayer NewInstance(Player entity)
+    //{
+    //	base.NewInstance(entity);
+    //}
+
+    //protected override bool CloneNewInstances => true;
+    //public override ModPlayer Clone(Player newEntity)
+    //{
+    //	var missionplayer = (MissionPlayer)base.Clone(newEntity);
+    //	missionplayer.Missions = new Dictionary<string, Mission>();
+    //	return missionplayer;
+    //}
+    public override void OnEnterWorld()
+    {
+        // 多人客户端：任务为“世界共享”，本地玩家存档不再作为真相来源。
+        // 进入世界后向服务器请求全量任务状态，然后只做 UI 镜像缓存。
+        if (Main.netMode == NetmodeID.MultiplayerClient)
         {
-                var missionsTag = new List<TagCompound>();
-		foreach (var mission in Missions.Values)
-		{
-			var missionTag = new TagCompound
-			{
-				["id"] = mission.Id,
-				["status"] = (int)mission.Status,
-				// 使用Key来保存本地化文本的Key
-				["name"] = mission.Name.Key,
-				["description"] = mission.Description.Key
-			};
-			// 保存每个条件的进度（如击杀数等）
-			var condProgress = new List<TagCompound>();
-			foreach (var cond in mission.Conditions)
-			{
-				TagCompound tagCond = new TagCompound();
-				// 使用条件的类型名来标识条件类型
-				tagCond["type"] = cond.GetType().FullName;
-				TagCompound conditionContent = new TagCompound();
-				cond.Save(conditionContent);
-				tagCond["content"] = conditionContent;
-				condProgress.Add(tagCond);
-			}
-			missionTag["condProgress"] = condProgress;
-			missionsTag.Add(missionTag);
-		}
-		tag["missions"] = missionsTag;
-	}
+            Missions.Clear();
+            LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            return;
+        }
 
-	public override void LoadData(TagCompound tag)
-	{
-		Missions.Clear();
-		if (tag.ContainsKey("missions"))
-		{
-			var missionsTag = tag.GetList<TagCompound>("missions");
-			var invalidIds = new List<string>();
-			foreach (var missionTag in missionsTag)
-			{
-				string id = missionTag.GetString("id");
-				
-				// 检查任务是否已注册（防止僵尸任务）
-				// 注意：这里我们只在任务是新任务（通过Registry创建）时才进行校验
-				// 对于存档中已有的任务，如果Registry中不存在，说明该任务已被删除
-				if (!MissionRegistry.IsMissionRegistered(id))
-				{
-					Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
-					invalidIds.Add(id);
-					continue;
-				}
+        PersistActiveWorldMissions();
+        _activeWorldKey = GetCurrentWorldKey();
+        LoadWorldMissions(_activeWorldKey);
+    }
 
-				Mission mission = new Mission();
-				mission.Id = id;
-				mission.Name = Language.GetText(missionTag.GetString("name"));
-				mission.Description = Language.GetText(missionTag.GetString("description"));
-				mission.Status = (MissionStatus)missionTag.Get<int>("status");
-				var condProgress = missionTag.GetList<TagCompound>("condProgress");
+    public override void UpdateEquips()
+    {
+        //Missions.Clear();
+    }
 
-				for (int i = 0; i < condProgress.Count; i++)
-				{
-					string type = condProgress[i].GetString("type");
-					Type condType = Type.GetType(type);
-					if (condType != null)
-					{
-						MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
-						condition.Load(condProgress[i].Get<TagCompound>("content"));
-						mission.Conditions.Add(condition);
-					}
-					else 
-					{
-						Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
-					}
-				}
-				Missions.Add(mission.Id, mission);
-			}
+    public void AcceptMission(Mission mission)
+    {
+        if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
+            return;
 
-			// (清理逻辑已经在循环中通过 continue 处理了，不需要额外操作，但如果需要统计可以保留 list)
-		}
-	}
+        if (Missions.ContainsKey(mission.Id))
+            return;
+
+        Missions[mission.Id] = mission;
+        mission.Status = MissionStatus.InProgress; // 默认状态为进行中
+
+        // 弹出任务接受界面
+        MissionAnnouncementSystem.AnnounceAccepted(Player, mission);
+
+        if (Main.netMode != NetmodeID.Server && Player.whoAmI == Main.myPlayer)
+        {
+            try
+            {
+                var ui = LuxUISystem.GetUI<MissionAcceptanceLayer>();
+                if (ui != null)
+                {
+                    ui.SetMission(mission);
+                    LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+                }
+            }
+            catch (Exception e)
+            {
+                Main.NewText($"Failed to open mission UI: {e.Message}", Color.Red);
+            }
+        }
+    }
+    public bool HasIncompletedMission()
+    {
+        foreach (var mission in Missions.Values)
+        {
+            if (mission.Status == MissionStatus.InProgress || mission.Status == MissionStatus.CanComplete)
+            {
+                return true; // 存在未完成的任务
+            }
+        }
+        return false;
+    }
+
+    public bool CheckIfMissionCompleted(string missionName)
+    {
+        if (!Missions.ContainsKey(missionName))
+        {
+            return false;
+        }
+
+        if (Missions[missionName].Status == MissionStatus.Completed || Missions[missionName].CheckCanComplete(Player))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public void CompleteMission(string missionName)
+    {
+        if (string.IsNullOrWhiteSpace(missionName))
+            return;
+
+        if (!Missions.TryGetValue(missionName, out Mission mission) || mission == null)
+            return;
+
+        if (mission.Status == MissionStatus.Completed)
+            return;
+
+        // 只有满足条件才允许完成；这一步会把状态推进到 CanComplete。
+        if (!mission.CheckCanComplete(Player))
+            return;
+
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            mission.GiveReward(Player);
+            if (mission.Status == MissionStatus.Completed)
+            {
+                mission.LastCompletedByName = Player.name;
+                mission.LastCompletedAtServerTick = Main.GameUpdateCount;
+                mission.LastCompletedByWhoAmI = (byte)Player.whoAmI;
+            }
+        }
+
+        Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
+    }
+
+    // --- 任务状态检查辅助方法 ---
+    public bool IsMissionAccepted(string id)
+    {
+        return Missions.ContainsKey(id);
+    }
+
+    public bool IsMissionCompleted(string id)
+    {
+        return Missions.ContainsKey(id) && Missions[id].Status == MissionStatus.Completed;
+    }
+
+    public bool IsMissionCanComplete(string missionId)
+    {
+        if (!Missions.ContainsKey(missionId))
+            return false;
+        var mission = Missions[missionId];
+
+        // 多人客户端：CanComplete 由服务器评估并同步，客户端不要用本地库存“猜”，否则剧情会分叉。
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return mission.Status == MissionStatus.CanComplete;
+
+        return mission.CheckCanComplete(Player); // This updates status to CanComplete if true
+    }
+
+    /// <summary>
+    /// 获取第一个未完成的任务（状态为 InProgress 或 CanComplete）
+    /// </summary>
+    /// <returns>返回第一个未完成的任务，如果没有未完成的任务则返回 null</returns>
+    public Mission GetFirstIncompleteMission()
+    {
+        return Missions.Values.FirstOrDefault(m =>
+            m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
+    }
+
+    /// <summary>
+    /// 获取指定 ID 的任务对象
+    /// </summary>
+    /// <param name="id">任务 ID</param>
+    /// <returns>返回对应的任务对象，如果不存在则返回 null</returns>
+    public Mission GetMission(string id)
+    {
+        return Missions.TryGetValue(id, out var mission) ? mission : null;
+    }
+
+    /// <summary>
+    /// 获取所有任务的只读集合
+    /// </summary>
+    /// <returns>返回所有任务的可枚举集合</returns>
+    public IEnumerable<Mission> GetAllMissions()
+    {
+        return Missions.Values;
+    }
+
+    /// <summary>
+    /// 获取所有未完成的任务（状态为 InProgress 或 CanComplete）
+    /// </summary>
+    /// <returns>返回所有未完成任务的集合</returns>
+    public IEnumerable<Mission> GetIncompleteMissions()
+    {
+        return Missions.Values.Where(m =>
+            m.Status == MissionStatus.InProgress || m.Status == MissionStatus.CanComplete);
+    }
+
+    /// <summary>
+    /// 获取任务总数
+    /// </summary>
+    /// <returns>返回任务总数</returns>
+    public int GetMissionCount()
+    {
+        return Missions.Count;
+    }
+
+    public void ApplyNetStatus(string id, MissionStatus status, byte completedByWho = 255, string completedByName = "", ulong completedTick = 0)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return;
+        }
+
+        if (!Missions.TryGetValue(id, out Mission mission) || mission == null)
+        {
+            mission = MissionRegistry.CreateMission(id) ?? new Mission { Id = id };
+            Missions[id] = mission;
+        }
+
+        mission.Status = status;
+        if (status == MissionStatus.Completed || !string.IsNullOrWhiteSpace(completedByName) || completedTick != 0)
+        {
+            mission.LastCompletedByWhoAmI = completedByWho;
+            mission.LastCompletedByName = completedByName ?? string.Empty;
+            mission.LastCompletedAtServerTick = completedTick;
+        }
+    }
+
+    // --- 存档与读取 ---
+    public override void SaveData(TagCompound tag)
+    {
+        // 多人游戏：任务由世界存档（服务器）保存；玩家存档不保存，避免同一世界出现“每人一份进度”打架。
+        if (Main.netMode != NetmodeID.SinglePlayer)
+            return;
+
+        var missionsTag = new List<TagCompound>();
+        foreach (var mission in Missions.Values)
+        {
+            var missionTag = new TagCompound
+            {
+                ["id"] = mission.Id,
+                ["status"] = (int)mission.Status,
+                // 使用Key来保存本地化文本的Key
+                ["name"] = mission.Name.Key,
+                ["description"] = mission.Description.Key
+            };
+            // 保存每个条件的进度（如击杀数等）
+            var condProgress = new List<TagCompound>();
+            foreach (var cond in mission.Conditions)
+            {
+                TagCompound tagCond = new TagCompound();
+                // 使用条件的类型名来标识条件类型
+                tagCond["type"] = cond.GetType().FullName;
+                TagCompound conditionContent = new TagCompound();
+                cond.Save(conditionContent);
+                tagCond["content"] = conditionContent;
+                condProgress.Add(tagCond);
+            }
+            missionTag["condProgress"] = condProgress;
+            missionsTag.Add(missionTag);
+        }
+        var worldKey = string.IsNullOrWhiteSpace(_activeWorldKey) ? GetCurrentWorldKey() : _activeWorldKey;
+        if (!string.IsNullOrWhiteSpace(worldKey) && worldKey != "unknown")
+            _missionsByWorld[worldKey] = missionsTag;
+
+        var worldsTag = new List<TagCompound>();
+        foreach (var kv in _missionsByWorld)
+        {
+            if (string.IsNullOrWhiteSpace(kv.Key) || kv.Key == "unknown")
+                continue;
+
+            worldsTag.Add(new TagCompound
+            {
+                ["world"] = kv.Key,
+                ["missions"] = kv.Value ?? new List<TagCompound>()
+            });
+        }
+
+        tag[SaveKey_WorldMissions] = worldsTag;
+    }
+
+    public override void LoadData(TagCompound tag)
+    {
+        if (Main.netMode != NetmodeID.SinglePlayer)
+        {
+            Missions.Clear();
+            _missionsByWorld.Clear();
+            _legacyMissions = null;
+            _activeWorldKey = null;
+            return;
+        }
+
+        Missions.Clear();
+        _missionsByWorld.Clear();
+        _legacyMissions = null;
+        _activeWorldKey = null;
+
+        if (tag.ContainsKey(SaveKey_WorldMissions))
+        {
+            var worldsTag = tag.GetList<TagCompound>(SaveKey_WorldMissions);
+            foreach (var worldTag in worldsTag)
+            {
+                if (!worldTag.ContainsKey("world") || !worldTag.ContainsKey("missions"))
+                    continue;
+
+                var world = worldTag.GetString("world");
+                var missions = worldTag.GetList<TagCompound>("missions")?.ToList() ?? new List<TagCompound>();
+
+                if (string.IsNullOrWhiteSpace(world) || world == "unknown")
+                    continue;
+
+                _missionsByWorld[world] = missions;
+            }
+        }
+
+        if (tag.ContainsKey(SaveKey_LegacyMissions))
+        {
+            _legacyMissions = tag.GetList<TagCompound>(SaveKey_LegacyMissions)?.ToList();
+        }
+
+        if (false && tag.ContainsKey("missions"))
+        {
+            var missionsTag = tag.GetList<TagCompound>("missions");
+            var invalidIds = new List<string>();
+            foreach (var missionTag in missionsTag)
+            {
+                string id = missionTag.GetString("id");
+
+                // 检查任务是否已注册（防止僵尸任务）
+                // 注意：这里我们只在任务是新任务（通过Registry创建）时才进行校验
+                // 对于存档中已有的任务，如果Registry中不存在，说明该任务已被删除
+                if (!MissionRegistry.IsMissionRegistered(id))
+                {
+                    Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+                    invalidIds.Add(id);
+                    continue;
+                }
+
+                Mission mission = new Mission();
+                mission.Id = id;
+                mission.Name = Language.GetText(missionTag.GetString("name"));
+                mission.Description = Language.GetText(missionTag.GetString("description"));
+                mission.Status = (MissionStatus)missionTag.Get<int>("status");
+                mission.LastCompletedByName = missionTag.ContainsKey("completedBy") ? missionTag.GetString("completedBy") : string.Empty;
+                if (missionTag.ContainsKey("completedTick"))
+                    mission.LastCompletedAtServerTick = (ulong)missionTag.Get<long>("completedTick");
+                mission.LastCompletedByWhoAmI = 255;
+                var condProgress = missionTag.GetList<TagCompound>("condProgress");
+
+                for (int i = 0; i < condProgress.Count; i++)
+                {
+                    string type = condProgress[i].GetString("type");
+                    Type condType = Type.GetType(type);
+                    if (condType != null)
+                    {
+                        MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
+                        condition.Load(condProgress[i].Get<TagCompound>("content"));
+                        mission.Conditions.Add(condition);
+                    }
+                    else
+                    {
+                        Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+                    }
+                }
+                Missions.Add(mission.Id, mission);
+            }
+
+            // (清理逻辑已经在循环中通过 continue 处理了，不需要额外操作，但如果需要统计可以保留 list)
+        }
+    }
+
+    private List<TagCompound> SerializeMissions()
+    {
+        var missionsTag = new List<TagCompound>();
+        foreach (var mission in Missions.Values)
+        {
+            var missionTag = new TagCompound
+            {
+                ["id"] = mission.Id,
+                ["status"] = (int)mission.Status,
+                ["name"] = mission.Name.Key,
+                ["description"] = mission.Description.Key,
+                ["completedBy"] = mission.LastCompletedByName ?? string.Empty,
+                ["completedTick"] = (long)mission.LastCompletedAtServerTick
+            };
+
+            var condProgress = new List<TagCompound>();
+            foreach (var cond in mission.Conditions)
+            {
+                TagCompound tagCond = new TagCompound();
+                tagCond["type"] = cond.GetType().FullName;
+                TagCompound conditionContent = new TagCompound();
+                cond.Save(conditionContent);
+                tagCond["content"] = conditionContent;
+                condProgress.Add(tagCond);
+            }
+            missionTag["condProgress"] = condProgress;
+
+            missionsTag.Add(missionTag);
+        }
+
+        return missionsTag;
+    }
+
+    private void DeserializeMissions(List<TagCompound> missionsTag)
+    {
+        Missions.Clear();
+        if (missionsTag == null)
+            return;
+
+        foreach (var missionTag in missionsTag)
+        {
+            string id = missionTag.GetString("id");
+            if (!MissionRegistry.IsMissionRegistered(id))
+            {
+                Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+                continue;
+            }
+
+            Mission mission = new Mission();
+            mission.Id = id;
+            mission.Name = Language.GetText(missionTag.GetString("name"));
+            mission.Description = Language.GetText(missionTag.GetString("description"));
+            mission.Status = (MissionStatus)missionTag.Get<int>("status");
+            mission.LastCompletedByName = missionTag.ContainsKey("completedBy") ? missionTag.GetString("completedBy") : string.Empty;
+            if (missionTag.ContainsKey("completedTick"))
+                mission.LastCompletedAtServerTick = (ulong)missionTag.Get<long>("completedTick");
+            mission.LastCompletedByWhoAmI = 255;
+            var condProgress = missionTag.GetList<TagCompound>("condProgress");
+
+            for (int i = 0; i < condProgress.Count; i++)
+            {
+                string type = condProgress[i].GetString("type");
+                Type condType = Type.GetType(type);
+                if (condType != null)
+                {
+                    MissionCondition condition = (MissionCondition)Activator.CreateInstance(condType);
+                    condition.Load(condProgress[i].Get<TagCompound>("content"));
+                    mission.Conditions.Add(condition);
+                }
+                else
+                {
+                    Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+                }
+            }
+
+            Missions.Add(mission.Id, mission);
+        }
+    }
 }

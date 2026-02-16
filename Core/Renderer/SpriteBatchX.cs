@@ -35,6 +35,16 @@ public class SpriteBatchX
 	private Matrix _lastTransformMatrix = Matrix.Identity;
 	private Rectangle _lastScissorRectangle = Rectangle.Empty;
 
+	public SpriteBatchXState CurrentState
+	{
+		get
+		{
+			if (_spriteBatchStates == null || _spriteBatchStates.Count == 0)
+				return default;
+			return _spriteBatchStates[_spriteBatchStates.Count - 1];
+		}
+	}
+
 	// 辅助方法，用于通过反射获取私有字段的值
 	private T GetPrivateFieldValue<T>(object obj, string fieldName)
 	{
@@ -169,11 +179,15 @@ public class SpriteBatchX
 	public void Pop()
 	{
 		_wrappedSpriteBatch.End();
-		if(_spriteBatchStates != null && _spriteBatchStates.Count != 0)
+		if (_spriteBatchStates != null && _spriteBatchStates.Count > 1)
 		{
-			var state = RestoreGraphicsStates();
+			// 移除当前状态，恢复到上一个状态
+			RestoreGraphicsStates();
+			var state = _spriteBatchStates.Last();
 
 			_graphicsDevice.ScissorRectangle = state.ScissorRectangle;
+			_lastScissorRectangle = state.ScissorRectangle;
+			_lastTransformMatrix = state.TransformMatrix;
 			
 			_wrappedSpriteBatch.Begin(
 				state.SpriteSortMode,
@@ -189,6 +203,26 @@ public class SpriteBatchX
 			// 报错
 			throw new InvalidOperationException("SpriteBatchX: Cannot pop when there are no states to restore. Ensure you have called Push before Pop.");
 		}
+	}
+
+	/// <summary>
+	/// 在保持当前 SpriteBatch 状态的前提下，仅覆盖采样器状态（常用于 UI 像素风贴图的 PointClamp）。
+	/// </summary>
+	public void PushWithSamplerState(SamplerState samplerState)
+	{
+		if (samplerState == null)
+			throw new ArgumentNullException(nameof(samplerState));
+
+		var cur = CurrentState;
+		Push(
+			cur.SpriteSortMode,
+			cur.BlendState,
+			samplerState,
+			cur.DepthStencilState,
+			cur.RasterizerState,
+			cur.Effect,
+			cur.TransformMatrix,
+			cur.ScissorRectangle);
 	}
 
 	// --- Draw Overloads ---
