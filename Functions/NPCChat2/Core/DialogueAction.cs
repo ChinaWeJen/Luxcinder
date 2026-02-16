@@ -38,7 +38,8 @@ public enum DialogueActionType
     /// <summary>
     /// 给予玩家物品
     /// </summary>
-    GiveItem
+    GiveItem,
+    CustomAction
 }
 
 /// <summary>
@@ -61,6 +62,8 @@ public class DialogueAction
     /// </summary>
     public int SecondParameter { get; set; } = 1;
 
+    public string SecondStringParameter { get; set; }
+
     public static DialogueAction Jump(string paragraph) =>
         new() { Type = DialogueActionType.Jump, Parameter = paragraph };
 
@@ -81,5 +84,8 @@ public class DialogueAction
 
     public static DialogueAction GiveItem(string itemType, int stack = 1) =>
         new() { Type = DialogueActionType.GiveItem, Parameter = itemType, SecondParameter = stack };
+
+    public static DialogueAction CustomAction(string actionName, string parameter = "") =>
+        new() { Type = DialogueActionType.CustomAction, Parameter = actionName, SecondStringParameter = parameter ?? "" };
 }
 

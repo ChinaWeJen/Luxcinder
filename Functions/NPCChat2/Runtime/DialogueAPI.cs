@@ -44,10 +44,14 @@ public static class DialogueAPI
     /// </summary>
     public static event Action OnDialogueEnd;
 
+    public static event Action<Core.DialogueScript, NPC> OnDialogueReachedEnd;
+
     /// <summary>
     /// 段落变更事件
     /// </summary>
     public static event Action<Core.DialogueParagraph> OnParagraphChanged;
+
+    internal static event Func<DialogueState, NPC, bool> TryRestoreState;
 
     /// <summary>
     /// 开始对话（通过脚本路径）
@@ -94,6 +98,12 @@ public static class DialogueAPI
         }
 
         // 触发原版对话
+        try
+        {
+            TryRestoreState?.Invoke(State, npc);
+        }
+        catch { }
+
         if (npc != null)
         {
             Main.npcChatText = GetCurrentText();
@@ -140,6 +150,13 @@ public static class DialogueAPI
         }
 
         // 对话结束
+        try
+        {
+            OnDialogueReachedEnd?.Invoke(State.Script, TargetNPC);
+        }
+        catch { }
+
+        // 瀵硅瘽缁撴潫
         Close();
         return false;
     }

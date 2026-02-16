@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.NPCChat2.Runtime;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -31,6 +32,16 @@ public enum LuxPacketId : byte
 
     // Siay (Client -> Server)
     Siay_RequestDialogue = 60,
+
+    // Dialogue progress (Client -> Server)
+    Dialogue_ProgressUpdate = 61,
+    Dialogue_ProgressClear = 62,
+
+    // Debug (Client -> Server)
+    Debug_MissionResetAll = 70,
+    Debug_ResetSiayFlags = 71,
+    Debug_MissionSetStatus = 72,
+    Debug_MissionSetJustAccepted = 73,
 }
 
 public static class LuxNet
@@ -40,6 +51,12 @@ public static class LuxNet
     public const ushort MaxMissionSyncAllCount = 2048;
     public const byte MaxMissionTeamProgressConditionCount = 64;
     public const byte MaxMissionTeamProgressPlayerCount = 255;
+
+    public const ushort MaxDialogueScriptKeyLength = 256;
+    public const ushort MaxDialogueParagraphNameLength = 128;
+    public const ushort MaxDialogueStackEntryLength = 128;
+    public const byte MaxDialogueReturnStackCount = 16;
+    public const byte MaxDialogueExhaustedOptionsCount = 128;
 
     public static void SendUiOpenMissionAcceptance(Mod mod, int toClient)
     {
@@ -74,6 +91,9 @@ public static class LuxNet
     }
 
     public static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath)
+        => SendDialogueStart(mod, toClient, npcWhoAmI, scriptPath, null);
+
+    internal static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath, DialogueProgressSnapshot? snapshot)
     {
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
@@ -82,7 +102,38 @@ public static class LuxNet
         p.Write((byte)LuxPacketId.Dialogue_Start);
         p.Write((short)npcWhoAmI);
         p.Write(scriptPath ?? string.Empty);
+        p.Write(snapshot != null);
+        if (snapshot != null)
+            WriteDialogueProgressSnapshot(p, snapshot);
         p.Send(toClient);
+    }
+
+    internal static void SendDialogueProgressUpdate(Mod mod, int npcWhoAmI, DialogueProgressSnapshot snapshot)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || snapshot == null)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Dialogue_ProgressUpdate);
+        p.Write((short)npcWhoAmI);
+        WriteDialogueProgressSnapshot(p, snapshot);
+        p.Send();
+    }
+
+    public static void SendDialogueProgressClear(Mod mod, int npcWhoAmI, string scriptKey)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey);
+        if (string.IsNullOrWhiteSpace(scriptKey))
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Dialogue_ProgressClear);
+        p.Write((short)npcWhoAmI);
+        p.Write(scriptKey);
+        p.Send();
     }
 
     public static void BroadcastMissionStatus(
@@ -216,6 +267,55 @@ public static class LuxNet
         p.Send();
     }
 
+    public static void RequestDebugMissionResetAll(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Debug_MissionResetAll);
+        p.Send();
+    }
+
+    public static void RequestDebugResetSiayFlags(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Debug_ResetSiayFlags);
+        p.Send();
+    }
+
+    public static void RequestDebugMissionSetStatus(Mod mod, string missionId, MissionStatus status)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Debug_MissionSetStatus);
+        p.Write(missionId);
+        p.Write((byte)status);
+        p.Send();
+    }
+
+    public static void RequestDebugMissionSetJustAccepted(Mod mod, string missionId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Debug_MissionSetJustAccepted);
+        p.Write(missionId);
+        p.Send();
+    }
+
     public static void RequestSiayDialogue(Mod mod, int npcWhoAmI)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
@@ -225,5 +325,24 @@ public static class LuxNet
         p.Write((byte)LuxPacketId.Siay_RequestDialogue);
         p.Write((short)npcWhoAmI);
         p.Send();
+    }
+
+    private static void WriteDialogueProgressSnapshot(ModPacket p, DialogueProgressSnapshot snap)
+    {
+        string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey);
+        p.Write(scriptKey ?? string.Empty);
+        p.Write(snap.NpcType);
+        p.Write(snap.ParagraphIndex);
+        p.Write(snap.ParagraphName ?? string.Empty);
+
+        byte retCount = (byte)System.Math.Min(snap.ReturnStack?.Count ?? 0, MaxDialogueReturnStackCount);
+        p.Write(retCount);
+        for (int i = 0; i < retCount; i++)
+            p.Write(snap.ReturnStack![i] ?? string.Empty);
+
+        byte exhaustedCount = (byte)System.Math.Min(snap.ExhaustedOptions?.Count ?? 0, MaxDialogueExhaustedOptionsCount);
+        p.Write(exhaustedCount);
+        for (int i = 0; i < exhaustedCount; i++)
+            p.Write(snap.ExhaustedOptions![i] ?? string.Empty);
     }
 }

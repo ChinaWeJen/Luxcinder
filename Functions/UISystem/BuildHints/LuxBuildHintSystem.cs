@@ -81,7 +81,8 @@ public sealed class LuxBuildHintSystem : ModSystem
         // 背景贴图选择策略：
         // - 未解锁：Tip
         // - 已解锁且材料齐全：ClickToBuild
-        // - 已解锁但材料不足：ClickToBuild02（同时绘制材料清单）
+        // - 已解锁但材料不足：ClickToBuild02
+        // 约定：只要“已解锁”，材料清单就会绘制（无论足不足），避免玩家以为系统坏了。
         string? backgroundAsset = ChooseBackgroundAsset(unlocked, missingAny);
         if (backgroundAsset == null)
             return;
@@ -99,18 +100,14 @@ public sealed class LuxBuildHintSystem : ModSystem
         float scale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
 
         // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
-        Vector2 drawPos = Main.MouseScreen + LuxBuildHintTuning.CursorOffset;
+        // 注意：PostDrawInterface 使用 UI scale 矩阵绘制，因此这里必须把屏幕像素坐标转换到 UI 坐标系。
+        float uiScale = Main.UIScale <= 0.001f ? 1f : Main.UIScale;
+        Vector2 drawPos = (Main.MouseScreen / uiScale) + LuxBuildHintTuning.CursorOffset;
         Color color = Color.White * _alpha;
         Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
         spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, scale, SpriteEffects.None, 0f);
 
         if (!unlocked)
-            return;
-
-        if (!missingAny)
-            return;
-
-        if (backgroundAsset != Asset_ClickToBuild02)
             return;
 
         DrawRequirements(spriteBatch, bg, drawPos, scale, _alpha, requirements, missingAmounts, ownedAmounts);
@@ -134,6 +131,8 @@ public sealed class LuxBuildHintSystem : ModSystem
         {
             LuxBuildHintRequirement req = requirements[i];
             int count = player.CountItem(req.ItemType);
+            if (req.AlternativeItemType > 0 && req.AlternativeItemType != req.ItemType)
+                count += player.CountItem(req.AlternativeItemType);
             owned[i] = count;
             int miss = req.Amount - count;
             if (miss > 0)
@@ -161,7 +160,6 @@ public sealed class LuxBuildHintSystem : ModSystem
 
         Texture2D? tickTex = ModContent.HasAsset(Asset_Tick) ? ModContent.Request<Texture2D>(Asset_Tick).Value : null;
         Color tint = Color.White * alpha;
-        Color textTint = Color.White * alpha;
 
         // 列表从背景下沿开始往下排布。
         float iconsStartY = drawPos.Y + (background.Height * backgroundScale) / 2f + 12f;
@@ -173,9 +171,9 @@ public sealed class LuxBuildHintSystem : ModSystem
 
         for (int i = 0; i < requirements.Length; i++)
         {
-            int need = missingAmounts[i];
             int have = ownedAmounts[i];
-            texts[i] = need > 0 ? $"还需: {need}" : $"已: {have}";
+            int need = requirements[i].Amount;
+            texts[i] = $"{have}/{need}";
 
             Vector2 size = FontAssets.MouseText.Value.MeasureString(texts[i]);
             if (size.X > maxTextWidth)
@@ -196,13 +194,14 @@ public sealed class LuxBuildHintSystem : ModSystem
             spriteBatch.Draw(itemTex, iconPos, null, tint, 0f, iconOrigin, LuxBuildHintTuning.RequirementIconScale, SpriteEffects.None, 0f);
 
             string text = texts[i];
+            Color lineTextTint = (missingAmounts[i] > 0 ? Color.Orange : Color.LimeGreen) * alpha;
             Terraria.Utils.DrawBorderStringFourWay(
                 spriteBatch,
                 FontAssets.MouseText.Value,
                 text,
                 textX,
                 rowY + LuxBuildHintTuning.RequirementTextOffsetY,
-                textTint,
+                lineTextTint,
                 Color.Black * 0.6f,
                 new Vector2(0f, 0.5f),
                 0.9f

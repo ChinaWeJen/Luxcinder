@@ -239,6 +239,8 @@ public class LuxUIContainer
 			width = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				width += child.ResolvedOuterWidth;
 			}
 			return MathHelper.Clamp(width + PaddingLeft + PaddingRight, minWidth, maxWidth);
@@ -266,6 +268,8 @@ public class LuxUIContainer
 			height = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				height += child.ResolvedOuterHeight;
 			}
 			return MathHelper.Clamp(height + PaddingTop + PaddingBottom, minHeight, maxHeight);
@@ -372,7 +376,6 @@ public class LuxUIContainer
 
 		// 动态添加子节点时，如果当前容器已经处于激活态，必须立刻激活子节点，
 		// 否则子节点可能在下一帧 Update() 先运行，导致 OnInitialize() 还没执行就使用到未初始化字段（典型 NRE）。
-		if (_isActive)
 		if (_isActive && !child.IsActive)
 			child.Activate();
 	}
@@ -566,8 +569,8 @@ public class LuxUIContainer
 	public virtual bool ContainsPoint(Vector2 point)
 	{
 		var dimensions = GetDimensions();
-		if (point.X > dimensions.X && point.Y > dimensions.Y && point.X < dimensions.X + dimensions.Width)
-			return point.Y < dimensions.Y + dimensions.Height;
+		if (point.X >= dimensions.X && point.Y >= dimensions.Y && point.X <= dimensions.X + dimensions.Width)
+			return point.Y <= dimensions.Y + dimensions.Height;
 		return false;
 	}
 
@@ -581,21 +584,21 @@ public class LuxUIContainer
 
 	public virtual void Draw(SpriteBatchX spriteBatch)
 	{
+		if (!Visible)
+			return;
+
 		bool overflowHidden = OverflowHidden;
 		bool useImmediateMode = false;
 		SamplerState anisotropicClamp = SamplerState.AnisotropicClamp;
-		if (Visible)
+		if (useImmediateMode)
 		{
-			if (useImmediateMode)
-			{
-				spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix);
-				DrawSelf(spriteBatch);
-				spriteBatch.Pop();
-			}
-			else
-			{
-				DrawSelf(spriteBatch);
-			}
+			spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix);
+			DrawSelf(spriteBatch);
+			spriteBatch.Pop();
+		}
+		else
+		{
+			DrawSelf(spriteBatch);
 		}
 
 		if (overflowHidden)

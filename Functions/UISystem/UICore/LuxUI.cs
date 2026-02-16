@@ -139,6 +139,8 @@ public class LuxUI
 	private void GetMousePosition()
 	{
 		PlayerInput.SetZoom_UI();
+		// 注意：在 UI 缩放/缩放上下文切换后，Main.mouseX/Y 在 UI 逻辑里就是命中检测所需的坐标系。
+		// 不要在这里再手动除以 UIScale，否则会出现“按钮很难点到/完全点不到”的偏移。
 		MousePosition = new Vector2(Main.mouseX, Main.mouseY);
 		PlayerInput.SetZoom_Context();
 	}
@@ -148,14 +150,18 @@ public class LuxUI
 		if (_currentState == null)
 			return;
 
+		Use();
 		GetMousePosition();
-		LuxUIContainer uIElement = (Main.hasFocus ? _currentState.GetElementAt(MousePosition) : null);
 		_clickDisabledTimeRemaining = Math.Max(0.0, _clickDisabledTimeRemaining - 1);
 		bool num = _clickDisabledTimeRemaining > 0.0;
 
-        _currentState.InitializeDependencies();
+		_currentState.InitializeDependencies();
 		_currentState.ResolveDependencies();
 		_currentState.Recalculate();
+
+		// 命中检测必须在布局解析之后进行，否则拿到的是上一帧的坐标/尺寸，
+		// 会导致“鼠标第一次移入不触发、需要在范围内动一下才触发/又丢失”的抖动体验。
+		LuxUIContainer uIElement = (Main.hasFocus ? _currentState.GetElementAt(MousePosition) : null);
 
 		try
 		{

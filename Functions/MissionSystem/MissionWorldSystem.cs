@@ -228,6 +228,69 @@ public sealed class MissionWorldSystem : ModSystem
 
     public Mission Get(string id) => _missions.TryGetValue(id, out var m) ? m : null;
 
+    /// <summary>
+    /// 调试：清空当前世界的共享任务数据。
+    /// - 仅供开发/调试使用
+    /// - 不发奖励、不扣材料
+    /// </summary>
+    public void DebugResetAllMissions()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        _missions.Clear();
+
+        if (Main.netMode == NetmodeID.Server)
+            DebugSendSyncAllToAllClients();
+    }
+
+    /// <summary>
+    /// 调试：强制设置某个任务的状态（不走正常交付逻辑）。
+    /// 注意：当状态为 <see cref="MissionStatus.CanComplete"/> 时，服务器会周期性评估并可能把它改回 InProgress。
+    /// </summary>
+    public void DebugSetMissionStatus(string missionId, MissionStatus status, int requestClient = -1)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        if (status == MissionStatus.NotAccepted)
+        {
+            _missions.Remove(missionId);
+            if (Main.netMode == NetmodeID.Server)
+                DebugSendSyncAllToAllClients();
+            return;
+        }
+
+        if (!_missions.TryGetValue(missionId, out var mission) || mission == null)
+        {
+            mission = MissionRegistry.CreateMission(missionId) ?? new Mission { Id = missionId };
+            _missions[missionId] = mission;
+        }
+
+        mission.Status = status;
+
+        if (status == MissionStatus.Completed)
+        {
+            // 这是调试入口：不发奖励、不扣材料，只写“完成信息”供 UI 展示
+            if (requestClient >= 0 && requestClient < Main.maxPlayers)
+            {
+                var p = Main.player[requestClient];
+                if (p != null && p.active)
+                {
+                    mission.LastCompletedByWhoAmI = (byte)requestClient;
+                    mission.LastCompletedByName = p.name ?? string.Empty;
+                }
+            }
+            mission.LastCompletedAtServerTick = Main.GameUpdateCount;
+        }
+
+        if (Main.netMode == NetmodeID.Server)
+            DebugSendSyncAllToAllClients();
+    }
+
     public void Accept(string id, int requestClient = -1)
     {
         if (string.IsNullOrWhiteSpace(id))
@@ -259,6 +322,22 @@ public sealed class MissionWorldSystem : ModSystem
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
             if (requestClient >= 0)
                 LuxNet.SendUiOpenMissionAcceptance(Mod, requestClient);
+        }
+    }
+
+    private void DebugSendSyncAllToAllClients()
+    {
+        if (Main.netMode != NetmodeID.Server)
+            return;
+
+        var entries = GetAllMissionSyncEntries();
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            var p = Main.player[i];
+            if (p == null || !p.active)
+                continue;
+
+            LuxNet.SendMissionSyncAll(Mod, i, entries);
         }
     }
 

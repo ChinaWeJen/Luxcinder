@@ -120,6 +120,8 @@ public class DialogueUIState : LuxUIState
     private float _typewriterRemainder = 0f;
     private float _typewriterSoundCooldown = 0f;
     private float _typewriterPauseRemaining = 0f;
+    private Core.DialogueParagraph _currentParagraphRef;
+    private bool _customActionsFiredForCurrentParagraph;
     private int _selectedOption = -1;
     private float _alpha = 0f;
     private float _slideOffset = 0f;
@@ -335,6 +337,12 @@ public class DialogueUIState : LuxUIState
         if (paragraph == null)
             return;
 
+        if (!ReferenceEquals(_currentParagraphRef, paragraph))
+        {
+            _currentParagraphRef = paragraph;
+            _customActionsFiredForCurrentParagraph = false;
+        }
+
         string newText = paragraph.SayText?.Get(language) ?? "";
 
         if (newText != _fullText)
@@ -362,6 +370,7 @@ public class DialogueUIState : LuxUIState
 
             // 布局始终按“完整文本”计算，避免打字/换行导致面板高度抖动。
             _dialogueText.SetText(_fullText);
+            _customActionsFiredForCurrentParagraph = false;
         }
 
         // 更新头像
@@ -591,6 +600,7 @@ public class DialogueUIState : LuxUIState
 
         // 更新显示文本
         _dialogueText.SetTypewriterVisibleCharacters(_displayedChars);
+        TryRunCustomActionsAfterTypewriterComplete();
 
         // 段落切换的“轻微上浮”过渡（只影响绘制，不影响布局）
         UpdateParagraphFloat(dt);
@@ -650,6 +660,41 @@ public class DialogueUIState : LuxUIState
             _isAnimating = false;
             _alpha = _isFadingIn ? 1f : 0f; // 确保动画结束时 alpha 为明确值
         }
+    }
+
+    private void TryRunCustomActionsAfterTypewriterComplete()
+    {
+        if (_customActionsFiredForCurrentParagraph)
+            return;
+
+        if (!IsTypingComplete)
+            return;
+
+        var paragraph = _currentParagraphRef;
+        if (paragraph == null)
+            return;
+
+        if (paragraph.Actions == null || paragraph.Actions.Count == 0)
+        {
+            _customActionsFiredForCurrentParagraph = true;
+            return;
+        }
+
+        for (int i = 0; i < paragraph.Actions.Count; i++)
+        {
+            var action = paragraph.Actions[i];
+            if (action == null)
+                continue;
+
+            if (action.Type != Core.DialogueActionType.CustomAction)
+                continue;
+
+            Runtime.DialogueActionRegistry.ExecuteCustomAction(
+                action.Parameter,
+                action.SecondStringParameter ?? string.Empty);
+        }
+
+        _customActionsFiredForCurrentParagraph = true;
     }
 
     private void UpdateParagraphFloat(float dt)
@@ -953,8 +998,9 @@ public class DialogueUIState : LuxUIState
             anchorX = Math.Clamp(anchorX, frameW + 2f, screenWidth - 2f);
             anchorY = Math.Clamp(anchorY, frameH + 2f, screenHeight - 2f);
 
+            const float nextStepExtraOffsetY = -25f; // 图标（含命中区域）整体上移
             _nextStepButton.Left.Set(MathF.Round(anchorX - frameW), 0f);
-            _nextStepButton.Top.Set(MathF.Round(anchorY - frameH), 0f);
+            _nextStepButton.Top.Set(MathF.Round(anchorY - frameH + nextStepExtraOffsetY), 0f);
         }
     }
 

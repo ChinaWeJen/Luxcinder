@@ -24,6 +24,10 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Main.tileSolidTop[Type] = false;
             Main.tileBlockLight[Type] = false;
             TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+            // 注意：开启 Outlines 会让 tModLoader 在加载时强制寻找 `<贴图路径>_Highlight.png`。
+            // 目前项目未提供该资源，开启会导致 MissingResourceException 进而禁用模组。
+            // 如果你想要“交互高亮描边”，再补一张 `AncientDeepLightPortal_Broken_Highlight.png` 后再打开这行。
+            // TileID.Sets.HasOutlines[Type] = true;
 
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);
             TileObjectData.newTile.Width = AncientDeepLightPortalShared.Width;
@@ -112,6 +116,9 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                         NetMessage.SendTileSquare(-1, topLeft.X, topLeft.Y, AncientDeepLightPortalShared.Width, AncientDeepLightPortalShared.Height);
                         NetMessage.SendData(MessageID.WorldData);
                     }
+
+                    // 修复成功后触发 Boss 战（服务端/单人权威）。
+                    AncientDeepLightPortalBossBattle.TryStartAfterRepair(player, topLeft);
                 }
 
                 return true;

@@ -29,6 +29,8 @@ public class LuxUIHorizontalAlign : LuxUIContainer
 		float w = 0;
 		foreach (var child in Children)
 		{
+			if (!child.Visible)
+				continue;
 			w += child.ResolvedOuterWidth;
 		}
 		return MathHelper.Clamp(w + PaddingLeft + PaddingRight + MarginLeft + MarginRight, minWidth, maxWidth);
@@ -40,6 +42,8 @@ public class LuxUIHorizontalAlign : LuxUIContainer
 			float height = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				height = Math.Max(height, child.ResolvedOuterHeight);
 			}
 			return height + MarginTop + MarginBottom + PaddingTop + PaddingBottom;
@@ -55,6 +59,8 @@ public class LuxUIHorizontalAlign : LuxUIContainer
 		float curLeft = 0;
 		foreach (var child in Children)
 		{
+			if (!child.Visible)
+				continue;
 			child.Left.Set(curLeft, 0);
 			curLeft += child.ResolvedOuterWidth;
 		}

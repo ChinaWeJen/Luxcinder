@@ -42,7 +42,8 @@ public sealed class LuxBuildHintDefinition
 
     /// <summary>
     /// 材料需求清单（必填）。
-    /// <para>当解锁后：齐全则显示 ClickToBuild；缺少则显示 ClickToBuild02 + 列表。</para>
+    /// <para>当解锁后：齐全则显示 ClickToBuild；缺少则显示 ClickToBuild02。</para>
+    /// <para>材料清单的绘制时机由系统统一控制（当前：解锁后无论足不足都显示）。</para>
     /// </summary>
     public required LuxBuildHintRequirement[] Requirements { get; init; }
 

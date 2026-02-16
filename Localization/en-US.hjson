@@ -79,8 +79,8 @@ Mods: {
 			}
 
 			Journal: {
-				MissionListTitle: Missions
-				Empty: (No missions yet)
+				MissionListTitle: What can I do?
+				Empty: Haven't you met that person yet?
 			}
 
 			Biomes.Shimmer: Shimmer
@@ -631,6 +631,11 @@ Mods: {
 				HealthCost: -{0} HP
 				DecayBurst: Decay Burst! {0}
 				DecayPurify: Decay Purify! {0}
+			}
+
+			TaskDebuggingTool: {
+				Tooltip: ""
+				DisplayName: Task Debugging Tool
 			}
 		}
 

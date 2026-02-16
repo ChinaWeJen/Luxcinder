@@ -41,7 +41,9 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Tower)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Description"))
-                .Condition(new WorldFlagCondition("deepLightTowerPlaced", $"{npcInternalName}.Missions.Tower.Condition"))
+                .Condition(new WorldFlagCondition(
+                    nameof(LuxcinderWorld.deepLightTowerPlaced),
+                    mod.GetLocalization($"{npcInternalName}.Missions.Tower.Condition").Key))
                 .Build(),
             player =>
             {
@@ -57,7 +59,9 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Chase)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Description"))
-                .Condition(new WorldFlagCondition("downedNightmareCore", $"{npcInternalName}.Missions.Chase.Condition"))
+                .Condition(new WorldFlagCondition(
+                    nameof(LuxcinderWorld.downedNightmareCore),
+                    mod.GetLocalization($"{npcInternalName}.Missions.Chase.Condition").Key))
                 .Build(),
             null
         );

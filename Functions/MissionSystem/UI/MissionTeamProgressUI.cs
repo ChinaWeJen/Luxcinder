@@ -29,6 +29,15 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
     private LuxUIText _title;
     private LuxUIVertialAlign _content;
 
+	private void UpdateVisibility()
+	{
+		Visible = _mission != null && Main.netMode == NetmodeID.MultiplayerClient;
+		if (_title != null)
+			_title.Visible = Visible;
+		if (_content != null)
+			_content.Visible = Visible;
+	}
+
     public override void OnInitialize()
     {
         Width.Set(0, 1f);
@@ -45,6 +54,8 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         _content.Height.SetAuto(true);
         _content.MarginTop = 6f;
         AddChild(_content);
+
+		UpdateVisibility();
     }
 
     public void SetMission(Mission mission)
@@ -52,6 +63,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         _mission = mission;
         _lastServerTickSeen = 0;
         _lastRequestTick = 0;
+		UpdateVisibility();
         Rebuild(null);
     }
 
@@ -59,9 +71,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
     {
         base.Update(gameTime);
 
-        Visible = _mission != null && Main.netMode == NetmodeID.MultiplayerClient;
-        _title.Visible = Visible;
-        _content.Visible = Visible;
+		UpdateVisibility();
         if (!Visible || _mission == null)
             return;
 

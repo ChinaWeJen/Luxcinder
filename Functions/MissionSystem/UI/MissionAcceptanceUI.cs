@@ -34,6 +34,12 @@ public class MissionAcceptanceUIState : LuxUIState
 	private const float CloseAnimDuration = 0.22f;
 	private const float CloseAnimFloatPixels = 22f;
 	private const float CloseAnimBackOvershoot = 1.35f;
+
+	// 兜底退出：双击 ESC（Inventory 键）关闭，防止 UI 卡住无法操作
+	private const float EscDoublePressWindowSeconds = 0.45f;
+	private bool _escPressedOnce;
+	private float _escDoublePressTimer;
+
 	private bool _isClosing;
 	private float _closeAnimTimer;
 	private Mission _missionToConfirm;
@@ -102,11 +108,13 @@ public class MissionAcceptanceUIState : LuxUIState
 		{
 			NormalizedOrigin = Vector2.One * 0.5f,
 			SamplerStateOverride = SamplerState.PointClamp,
+			RemoveFloatingPointsFromDrawPosition = true,
 		};
 
 		_confirmButtonText = new LuxUIText("已知晓")
 		{
 			IgnoresMouseInteraction = true,
+			GfxOffset = new Vector2(0f, 2f),
 		};
 		var buttonTextAnchor = new LuxUIAnchor(_confirmButtonText, Vector2.One * 0.5f, Vector2.One * 0.5f)
 		{
@@ -115,8 +123,9 @@ public class MissionAcceptanceUIState : LuxUIState
 		_confirmButtonBackground.AddChild(buttonTextAnchor);
 
 		var confirmAnchor = new LuxUIAnchor(_confirmButtonBackground, Vector2.One * 0.5f, Vector2.One * 0.5f);
-		confirmAnchor.Height.Set(_taskButtonNormalTexture.Value.Height + 12f, 0f);
-		confirmAnchor.MarginTop = 12f;
+		confirmAnchor.Height.Set(_taskButtonNormalTexture.Value.Height, 0f);
+		// 上移按钮（含命中区域），避免“看到按钮但鼠标判定落在下方/难以触发”的问题。
+		confirmAnchor.MarginTop = -50f;
 		verticalAlign.AddChild(confirmAnchor);
 
 		_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
@@ -184,6 +193,8 @@ public class MissionAcceptanceUIState : LuxUIState
 		_isClosing = false;
 		_closeAnimTimer = 0f;
 		_missionToConfirm = null;
+		_escPressedOnce = false;
+		_escDoublePressTimer = 0f;
 		_fadeTargets.Clear();
 		_backgroundPanel.IgnoresMouseInteraction = false;
 		if (_confirmButtonBackground != null)
@@ -207,6 +218,11 @@ public class MissionAcceptanceUIState : LuxUIState
 	public override void Update(GameTime gameTime)
 	{
 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+
+		// 双击 ESC 兜底退出（避免按钮点不到导致“卡死”）
+		if (!_isClosing)
+			UpdateEscDoublePressExit(dt);
+
 		if (Main.screenWidth != _layoutScreenWidth || Main.screenHeight != _layoutScreenHeight || Main.UIScale != _layoutUiScale)
 		{
 			_layoutDirty = true;
@@ -259,6 +275,40 @@ public class MissionAcceptanceUIState : LuxUIState
 				return;
 			}
 		}
+	}
+
+	private void UpdateEscDoublePressExit(float dt)
+	{
+		if (_escPressedOnce)
+		{
+			_escDoublePressTimer = Math.Max(0f, _escDoublePressTimer - dt);
+			if (_escDoublePressTimer <= 0f)
+				_escPressedOnce = false;
+		}
+
+		// Terraria 里 ESC/背包 常规映射在 Inventory trigger 上（本项目对话 UI 也用它做 ESC 关闭）
+		if (!Terraria.GameInput.PlayerInput.Triggers.JustPressed.Inventory)
+			return;
+
+		if (_escPressedOnce && _escDoublePressTimer > 0f)
+		{
+			_escPressedOnce = false;
+			_escDoublePressTimer = 0f;
+
+			// 尽量走同一套“确认关闭”逻辑：动画 + RaiseConfirmed（如果 mission 存在）
+			if (_missionContentUI?.Mission != null)
+			{
+				BeginCloseAndConfirm();
+			}
+			else
+			{
+				LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
+			}
+			return;
+		}
+
+		_escPressedOnce = true;
+		_escDoublePressTimer = EscDoublePressWindowSeconds;
 	}
 
 	private enum ConfirmButtonVisual

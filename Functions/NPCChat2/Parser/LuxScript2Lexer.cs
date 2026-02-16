@@ -146,6 +146,12 @@ public class LuxScript2Lexer
             return new Token(TokenType.GiveItem, trimmed[10..].Trim(), lineNum);
         }
 
+        // action 命令 (格式: action <name> [parameter...])
+        if (trimmed.StartsWith("action "))
+        {
+            return new Token(TokenType.Action, trimmed[7..].Trim(), lineNum);
+        }
+
         // jump 命令
         var jumpMatch = JumpRegex.Match(trimmed);
         if (jumpMatch.Success)

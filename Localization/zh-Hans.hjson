@@ -79,8 +79,8 @@ Mods: {
 			}
 
 			Journal: {
-				MissionListTitle: 任务列表
-				Empty: （暂无任务）
+				MissionListTitle: 我能做什么？
+				Empty: 你还没有遇到那个人么？
 			}
 
 			Biomes.Shimmer: 微光
@@ -631,6 +631,11 @@ Mods: {
 				HealthCost: -{0} HP
 				DecayBurst: 溃烂爆发! {0}
 				DecayPurify: 溃烂净化! {0}
+			}
+
+			TaskDebuggingTool: {
+				// Tooltip: ""
+				// DisplayName: Task Debugging Tool
 			}
 		}
 

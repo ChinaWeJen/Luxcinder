@@ -1,7 +1,11 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
@@ -15,38 +19,73 @@ namespace Luxcinder.Content.Menu
         private const string TargetModName = "Luxcinder";
         private const float TimeScale = 0.5f;
 
-        private const int DustCount = 160;
-        private const int StarCount = 34;
+        private const int DustCount = 220;
+        private const int StarCount = 52;
         private const int GalaxyCount = 10;
 
         private const int NebulaTextureWidth = 384;
         private const int NebulaTextureHeight = 192;
 
-        private static bool _installed;
+        private static bool _hooksInstalled;
+        private static bool _active;
+
+        private static FieldInfo _uiElementElementsField;
+        private static PropertyInfo _uiElementElementsProperty;
 
         private static Type _uiModItemType;
-        private static FieldInfo _uiModItemModIconField;
         private static PropertyInfo _uiModItemModNameProperty;
         private static FieldInfo _uiModItemLocalModField;
         private static PropertyInfo _localModNameProperty;
         private static FieldInfo _localModNameField;
 
         private static Type _uiModDownloadItemType;
-        private static FieldInfo _uiModDownloadItemModIconField;
         private static FieldInfo _uiModDownloadItemModDownloadField;
         private static FieldInfo _modDownloadItemModNameField;
+
+        private static MethodInfo _uiTextGetTextMethod;
+        private static PropertyInfo _uiTextTextProperty;
+        private static FieldInfo _uiTextTextField;
+        private static PropertyInfo _uiTextScaleProperty;
+        private static FieldInfo _uiTextScaleField;
+        private static PropertyInfo _uiTextIsLargeProperty;
+        private static FieldInfo _uiTextIsLargeField;
 
         private static Texture2D _softParticleTexture;
         private static Texture2D _nebulaTexture;
         private static Texture2D _galaxyTexture;
+        private static Texture2D[] _cornerMaskTextures;
+
+        private static Dictionary<UIText, long> _trackedModNameTexts;
+        private static Dictionary<UIText, float> _trackedModNameTextIntensity;
+        private static Dictionary<UIPanel, long> _trackedBackgroundPanels;
+        private static Dictionary<UIPanel, float> _trackedBackgroundPanelIntensity;
+        private static long _lastTrackedCleanupFrame;
+
+        private static readonly Color BrandGold = new(255, 214, 90);
+        private static readonly Color BrandInk = new(18, 14, 20);
+        private static readonly Color BrandLavender = new(201, 184, 232);
+        private static readonly Color BrandPhantom = new(154, 149, 232);
 
         public override void OnModLoad()
         {
-            if (Main.dedServ || _installed)
+            if (Main.dedServ)
                 return;
 
+            _active = true;
+
+            _uiElementElementsField = typeof(UIElement).GetField("_elements", BindingFlags.Instance | BindingFlags.NonPublic);
+            _uiElementElementsProperty = typeof(UIElement).GetProperty("Elements", BindingFlags.Instance | BindingFlags.Public);
+
+            Type uiTextType = typeof(UIText);
+            _uiTextGetTextMethod = uiTextType.GetMethod("GetText", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, binder: null, types: Type.EmptyTypes, modifiers: null);
+            _uiTextTextProperty = uiTextType.GetProperty("Text", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            _uiTextTextField = uiTextType.GetField("_text", BindingFlags.Instance | BindingFlags.NonPublic) ?? uiTextType.GetField("Text", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            _uiTextScaleProperty = uiTextType.GetProperty("TextScale", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            _uiTextScaleField = uiTextType.GetField("_textScale", BindingFlags.Instance | BindingFlags.NonPublic);
+            _uiTextIsLargeProperty = uiTextType.GetProperty("IsLarge", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            _uiTextIsLargeField = uiTextType.GetField("_isLarge", BindingFlags.Instance | BindingFlags.NonPublic);
+
             _uiModItemType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.UI.UIModItem", throwOnError: false);
-            _uiModItemModIconField = _uiModItemType?.GetField("_modIcon", BindingFlags.Instance | BindingFlags.NonPublic);
             _uiModItemModNameProperty = _uiModItemType?.GetProperty("ModName", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             _uiModItemLocalModField = _uiModItemType?.GetField("_mod", BindingFlags.Instance | BindingFlags.NonPublic);
 
@@ -57,109 +96,261 @@ namespace Luxcinder.Content.Menu
             _uiModDownloadItemType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.UI.ModBrowser.UIModDownloadItem", throwOnError: false);
             Type modDownloadItemType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.UI.ModBrowser.ModDownloadItem", throwOnError: false);
 
-            _uiModDownloadItemModIconField = _uiModDownloadItemType?.GetField("_modIcon", BindingFlags.Instance | BindingFlags.NonPublic);
             _uiModDownloadItemModDownloadField = _uiModDownloadItemType?.GetField("ModDownload", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             _modDownloadItemModNameField = modDownloadItemType?.GetField("ModName", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
-            MethodInfo uiImageDrawSelf = typeof(UIImage).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
-            if (uiImageDrawSelf != null)
-            {
-                MonoModHooks.Add(
-                    uiImageDrawSelf,
-                    (Action<Action<UIImage, SpriteBatch>, UIImage, SpriteBatch>)HookUIImageDrawSelf);
-            }
-            else
-            {
-                Mod.Logger.Warn("[ModListIconGlow] hook skipped: UIImage.DrawSelf not found.");
-            }
+            _trackedModNameTexts ??= new Dictionary<UIText, long>(ReferenceEqualityComparer<UIText>.Instance);
+            _trackedModNameTextIntensity ??= new Dictionary<UIText, float>(ReferenceEqualityComparer<UIText>.Instance);
+            _trackedBackgroundPanels ??= new Dictionary<UIPanel, long>(ReferenceEqualityComparer<UIPanel>.Instance);
+            _trackedBackgroundPanelIntensity ??= new Dictionary<UIPanel, float>(ReferenceEqualityComparer<UIPanel>.Instance);
 
-            _installed = true;
+            if (!_hooksInstalled)
+            {
+                MethodInfo uiElementDraw = typeof(UIElement).GetMethod("Draw", BindingFlags.Instance | BindingFlags.Public);
+                if (uiElementDraw != null)
+                {
+                    MonoModHooks.Add(
+                        uiElementDraw,
+                        (Action<Action<UIElement, SpriteBatch>, UIElement, SpriteBatch>)HookUIElementDraw);
+                }
+
+                MethodInfo uiTextDrawSelf = typeof(UIText).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (uiTextDrawSelf != null)
+                {
+                    MonoModHooks.Add(
+                        uiTextDrawSelf,
+                        (Action<Action<UIText, SpriteBatch>, UIText, SpriteBatch>)HookUITextDrawSelf);
+                }
+
+                MethodInfo uiPanelDrawSelf = typeof(UIPanel).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (uiPanelDrawSelf != null)
+                {
+                    MonoModHooks.Add(
+                        uiPanelDrawSelf,
+                        (Action<Action<UIPanel, SpriteBatch>, UIPanel, SpriteBatch>)HookUIPanelDrawSelf);
+                }
+
+                _hooksInstalled = true;
+            }
         }
 
         public override void OnModUnload()
         {
-            _installed = false;
+            _active = false;
+
+            _uiElementElementsField = null;
+            _uiElementElementsProperty = null;
 
             _uiModItemType = null;
-            _uiModItemModIconField = null;
             _uiModItemModNameProperty = null;
             _uiModItemLocalModField = null;
             _localModNameProperty = null;
             _localModNameField = null;
 
             _uiModDownloadItemType = null;
-            _uiModDownloadItemModIconField = null;
             _uiModDownloadItemModDownloadField = null;
             _modDownloadItemModNameField = null;
+
+            _uiTextGetTextMethod = null;
+            _uiTextTextProperty = null;
+            _uiTextTextField = null;
+            _uiTextScaleProperty = null;
+            _uiTextScaleField = null;
+            _uiTextIsLargeProperty = null;
+            _uiTextIsLargeField = null;
 
             TryDispose(ref _softParticleTexture);
             TryDispose(ref _nebulaTexture);
             TryDispose(ref _galaxyTexture);
+            DisposeCornerMasks();
+
+            _trackedModNameTexts?.Clear();
+            _trackedModNameTexts = null;
+            _trackedModNameTextIntensity?.Clear();
+            _trackedModNameTextIntensity = null;
+            _trackedBackgroundPanels?.Clear();
+            _trackedBackgroundPanels = null;
+            _trackedBackgroundPanelIntensity?.Clear();
+            _trackedBackgroundPanelIntensity = null;
+            _lastTrackedCleanupFrame = 0;
         }
 
-        private static void HookUIImageDrawSelf(Action<UIImage, SpriteBatch> orig, UIImage self, SpriteBatch spriteBatch)
+        private static void HookUIElementDraw(Action<UIElement, SpriteBatch> orig, UIElement self, SpriteBatch spriteBatch)
         {
-            if (spriteBatch != null && TryGetLuxcinderModIconOwner(self, out UIElement ownerItem, out float extraIntensity))
+            if (orig == null)
+                return;
+
+            if (!_active || self == null || spriteBatch == null || !TryGetLuxcinderModListItem(self, out float extraIntensity))
             {
-                EnsureTextures();
-                if (_softParticleTexture != null)
-                    DrawCosmicBackdrop(spriteBatch, ownerItem.GetDimensions(), extraIntensity);
+                orig(self, spriteBatch);
+                return;
             }
 
-            orig?.Invoke(self, spriteBatch);
+            UIPanel panel = FindLikelyBackgroundPanel(self);
+            if (panel != null)
+                TrackBackgroundPanel(panel, extraIntensity);
+
+            TrackModNameUIText(self, extraIntensity);
+            orig(self, spriteBatch);
         }
 
-        private static bool TryGetLuxcinderModIconOwner(UIImage icon, out UIElement ownerItem, out float extraIntensity)
+        private static void HookUIPanelDrawSelf(Action<UIPanel, SpriteBatch> orig, UIPanel self, SpriteBatch spriteBatch)
         {
-            ownerItem = null;
-            extraIntensity = 1f;
-            if (icon == null)
+            if (orig == null)
+                return;
+
+            orig(self, spriteBatch);
+
+            if (!_active || self == null || spriteBatch == null)
+                return;
+
+            if (!IsTrackedBackgroundPanel(self, out float intensityScale))
+                return;
+
+            EnsureTextures();
+            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
+                return;
+
+            DrawCosmicBackdrop(spriteBatch, self.GetDimensions(), intensityScale);
+            DrawWatermark(spriteBatch, self.GetDimensions(), intensityScale);
+        }
+
+        private static UIPanel FindLikelyBackgroundPanel(UIElement root)
+        {
+            if (root == null)
+                return null;
+
+            if (root is UIPanel rootPanel)
+                return rootPanel;
+
+            CalculatedStyle rootStyle = root.GetDimensions();
+            Rectangle rootRect = ToInsetRectangle(rootStyle, inset: 0);
+            if (rootRect.Width <= 2 || rootRect.Height <= 2)
+                return null;
+
+            UIPanel best = null;
+            float bestScore = float.PositiveInfinity;
+            int bestArea = 0;
+
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                UIElement cur = stack.Pop();
+
+                if (cur is UIPanel p && !ReferenceEquals(p, root))
+                {
+                    CalculatedStyle s = p.GetDimensions();
+                    Rectangle r = ToInsetRectangle(s, inset: 0);
+                    if (r.Width > 2 && r.Height > 2)
+                    {
+                        float wRatio = r.Width / (float)rootRect.Width;
+                        float hRatio = r.Height / (float)rootRect.Height;
+
+                        // 背景面板通常几乎等宽/等高；按钮/开关通常小很多，直接剔除
+                        if (wRatio >= 0.80f && hRatio >= 0.80f)
+                        {
+                            float score = MathF.Abs(r.Width - rootRect.Width) + MathF.Abs(r.Height - rootRect.Height);
+                            int area = r.Width * r.Height;
+
+                            if (score < bestScore || (MathF.Abs(score - bestScore) < 0.01f && area > bestArea))
+                            {
+                                best = p;
+                                bestScore = score;
+                                bestArea = area;
+                            }
+                        }
+                    }
+                }
+
+                foreach (UIElement child in EnumerateChildren(cur))
+                    stack.Push(child);
+            }
+
+            return best;
+        }
+
+        private static void TrackBackgroundPanel(UIPanel panel, float intensityScale)
+        {
+            if (panel == null)
+                return;
+
+            long frame = (long)Main.GameUpdateCount;
+            _trackedBackgroundPanels ??= new Dictionary<UIPanel, long>(ReferenceEqualityComparer<UIPanel>.Instance);
+            _trackedBackgroundPanels[panel] = frame;
+
+            _trackedBackgroundPanelIntensity ??= new Dictionary<UIPanel, float>(ReferenceEqualityComparer<UIPanel>.Instance);
+            _trackedBackgroundPanelIntensity[panel] = intensityScale;
+
+            if (frame - _lastTrackedCleanupFrame > 240)
+            {
+                CleanupTrackedTexts(frame);
+                _lastTrackedCleanupFrame = frame;
+            }
+        }
+
+        private static bool IsTrackedBackgroundPanel(UIPanel panel, out float intensityScale)
+        {
+            intensityScale = 1f;
+
+            if (panel == null || _trackedBackgroundPanels == null)
                 return false;
 
-            for (UIElement parent = icon.Parent; parent != null; parent = parent.Parent)
+            if (!_trackedBackgroundPanels.TryGetValue(panel, out long frame))
+                return false;
+
+            long now = (long)Main.GameUpdateCount;
+            if (Math.Abs(now - frame) > 1)
+                return false;
+
+            if (_trackedBackgroundPanelIntensity != null && _trackedBackgroundPanelIntensity.TryGetValue(panel, out float v))
+                intensityScale = MathHelper.Clamp(v, 0.8f, 1.35f);
+
+            return true;
+        }
+
+        private static bool TryGetLuxcinderModListItem(UIElement element, out float extraIntensity)
+        {
+            extraIntensity = 1f;
+            if (element == null)
+                return false;
+
+            if (_uiModItemType != null && _uiModItemType.IsInstanceOfType(element))
             {
-                if (_uiModItemType != null && _uiModItemType.IsInstanceOfType(parent))
-                {
-                    if (!ReferenceEquals(icon, GetModIconViaReflection(parent, _uiModItemModIconField)))
-                        return false;
+                string modName = GetModNameFromModItem(element);
+                if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
+                    return false;
 
-                    string modName = GetModNameFromModItem(parent);
-                    if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
-                        return false;
+                extraIntensity = element.IsMouseHovering ? 1.25f : 1f;
+                return true;
+            }
 
-                    ownerItem = parent;
-                    extraIntensity = (icon.IsMouseHovering || parent.IsMouseHovering) ? 1.25f : 1f;
-                    return true;
-                }
+            if (_uiModDownloadItemType != null && _uiModDownloadItemType.IsInstanceOfType(element))
+            {
+                string modName = GetModNameFromDownloadItem(element);
+                if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
+                    return false;
 
-                if (_uiModDownloadItemType != null && _uiModDownloadItemType.IsInstanceOfType(parent))
-                {
-                    if (!ReferenceEquals(icon, GetModIconViaReflection(parent, _uiModDownloadItemModIconField)))
-                        return false;
-
-                    string modName = GetModNameFromDownloadItem(parent);
-                    if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
-                        return false;
-
-                    ownerItem = parent;
-                    extraIntensity = (icon.IsMouseHovering || parent.IsMouseHovering) ? 1.25f : 1f;
-                    return true;
-                }
+                extraIntensity = element.IsMouseHovering ? 1.25f : 1f;
+                return true;
             }
 
             return false;
         }
 
-        private static UIImage GetModIconViaReflection(object owner, FieldInfo field)
+        private static void HookUITextDrawSelf(Action<UIText, SpriteBatch> orig, UIText self, SpriteBatch spriteBatch)
         {
-            try
+            if (orig == null)
+                return;
+
+            if (_active && self != null && spriteBatch != null && IsTrackedModNameText(self))
             {
-                return (UIImage)field?.GetValue(owner);
+                DrawLuxcinderMarqueeText(spriteBatch, self);
+                return;
             }
-            catch
-            {
-                return null;
-            }
+
+            orig(self, spriteBatch);
         }
 
         private static string GetModNameFromModItem(object modItem)
@@ -199,23 +390,366 @@ namespace Luxcinder.Content.Menu
             }
         }
 
+        private static void TrackModNameUIText(UIElement root, float intensityScale)
+        {
+            if (root == null)
+                return;
+
+            long frame = (long)Main.GameUpdateCount;
+            _trackedModNameTexts ??= new Dictionary<UIText, long>(ReferenceEqualityComparer<UIText>.Instance);
+            _trackedModNameTextIntensity ??= new Dictionary<UIText, float>(ReferenceEqualityComparer<UIText>.Instance);
+
+            bool any = false;
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+                if (current is UIText text)
+                {
+                    string s = SafeGetUIText(text);
+                    if (!string.IsNullOrWhiteSpace(s) && s.IndexOf(TargetModName, StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        _trackedModNameTexts[text] = frame;
+                        _trackedModNameTextIntensity[text] = intensityScale;
+                        any = true;
+                    }
+                }
+
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+            }
+
+            if (!any)
+                return;
+
+            if (frame - _lastTrackedCleanupFrame > 240)
+            {
+                CleanupTrackedTexts(frame);
+                _lastTrackedCleanupFrame = frame;
+            }
+        }
+
+        private static bool IsTrackedModNameText(UIText text)
+        {
+            if (text == null || _trackedModNameTexts == null)
+                return false;
+
+            if (!_trackedModNameTexts.TryGetValue(text, out long frame))
+                return false;
+
+            return Math.Abs((long)Main.GameUpdateCount - frame) <= 1;
+        }
+
+        private static float GetTrackedTextIntensity(UIText text)
+        {
+            if (text == null || _trackedModNameTextIntensity == null)
+                return 1f;
+
+            return _trackedModNameTextIntensity.TryGetValue(text, out float v) ? MathHelper.Clamp(v, 0.8f, 1.35f) : 1f;
+        }
+
+        private static void CleanupTrackedTexts(long nowFrame)
+        {
+            if (_trackedModNameTexts == null || _trackedModNameTexts.Count == 0)
+            {
+                CleanupTrackedPanels(nowFrame);
+                return;
+            }
+
+            const long ttl = 30;
+            List<UIText> remove = null;
+            foreach (var kv in _trackedModNameTexts)
+            {
+                if (nowFrame - kv.Value > ttl)
+                {
+                    remove ??= new List<UIText>();
+                    remove.Add(kv.Key);
+                }
+            }
+
+            if (remove == null)
+                return;
+
+            for (int i = 0; i < remove.Count; i++)
+            {
+                UIText t = remove[i];
+                _trackedModNameTexts.Remove(t);
+                _trackedModNameTextIntensity?.Remove(t);
+            }
+
+            CleanupTrackedPanels(nowFrame);
+        }
+
+        private static void CleanupTrackedPanels(long nowFrame)
+        {
+            if (_trackedBackgroundPanels == null || _trackedBackgroundPanels.Count == 0)
+                return;
+
+            const long ttl = 30;
+            List<UIPanel> remove = null;
+            foreach (var kv in _trackedBackgroundPanels)
+            {
+                if (nowFrame - kv.Value > ttl)
+                {
+                    remove ??= new List<UIPanel>();
+                    remove.Add(kv.Key);
+                }
+            }
+
+            if (remove == null)
+                return;
+
+            for (int i = 0; i < remove.Count; i++)
+            {
+                UIPanel p = remove[i];
+                _trackedBackgroundPanels.Remove(p);
+                _trackedBackgroundPanelIntensity?.Remove(p);
+            }
+        }
+
+        private static string SafeGetUIText(UIText text)
+        {
+            try
+            {
+                if (text == null)
+                    return null;
+
+                if (_uiTextGetTextMethod != null)
+                    return _uiTextGetTextMethod.Invoke(text, null) as string;
+
+                if (_uiTextTextProperty != null)
+                    return _uiTextTextProperty.GetValue(text) as string;
+
+                if (_uiTextTextField != null)
+                    return _uiTextTextField.GetValue(text) as string;
+
+                return null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static float SafeGetUITextScale(UIText text, float fallback)
+        {
+            try
+            {
+                if (text == null)
+                    return fallback;
+
+                object v = _uiTextScaleProperty?.GetValue(text);
+                if (v is float f)
+                    return f;
+
+                v = _uiTextScaleField?.GetValue(text);
+                if (v is float ff)
+                    return ff;
+
+                return fallback;
+            }
+            catch
+            {
+                return fallback;
+            }
+        }
+
+        private static bool SafeGetUITextIsLarge(UIText text)
+        {
+            try
+            {
+                if (text == null)
+                    return false;
+
+                object v = _uiTextIsLargeProperty?.GetValue(text);
+                if (v is bool b)
+                    return b;
+
+                v = _uiTextIsLargeField?.GetValue(text);
+                if (v is bool bb)
+                    return bb;
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static IEnumerable<UIElement> EnumerateChildren(UIElement element)
+        {
+            if (element == null)
+                yield break;
+
+            IEnumerable children = null;
+            try
+            {
+                if (_uiElementElementsProperty != null)
+                    children = _uiElementElementsProperty.GetValue(element) as IEnumerable;
+            }
+            catch
+            {
+            }
+
+            if (children == null)
+            {
+                try
+                {
+                    children = _uiElementElementsField?.GetValue(element) as IEnumerable;
+                }
+                catch
+                {
+                }
+            }
+
+            if (children == null)
+                yield break;
+
+            foreach (object child in children)
+            {
+                if (child is UIElement uiChild)
+                    yield return uiChild;
+            }
+        }
+
+        private static void DrawLuxcinderMarqueeText(SpriteBatch sb, UIText uiText)
+        {
+            string text = SafeGetUIText(uiText);
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            float scale = SafeGetUITextScale(uiText, fallback: 1f);
+
+            if (SafeGetUITextIsLarge(uiText))
+                font = FontAssets.DeathText.Value;
+
+            CalculatedStyle inner = uiText.GetInnerDimensions();
+            Vector2 pos = new Vector2(inner.X, inner.Y);
+
+            Vector2 totalSize = font.MeasureString(text) * scale;
+            if (totalSize.X <= 1f || totalSize.Y <= 1f)
+                return;
+
+            float intensityScale = GetTrackedTextIntensity(uiText);
+            float time = Main.GlobalTimeWrappedHourly * 0.35f;
+            float speed = 0.65f;
+
+            Vector2 shadowOffset = new Vector2(1.5f, 1.5f);
+            Color shadow = new Color(0, 0, 0, 210);
+
+            // 紫色“幻影”尾光：轻微漂移 + 轻微拖影，不抢可读性。
+            float ghostT = time * 2.25f;
+            Vector2 ghostOffset =
+                new Vector2(MathF.Sin(ghostT) * 0.55f, -0.85f + MathF.Cos(ghostT * 0.77f) * 0.25f)
+                * (0.75f + 0.20f * intensityScale);
+
+            Color ghostColor = BrandPhantom * MathHelper.Clamp(0.22f * intensityScale, 0.12f, 0.30f);
+            Color outlineColor = BrandPhantom * MathHelper.Clamp(0.08f * intensityScale, 0.05f, 0.12f);
+
+            float xCursor = pos.X;
+            float startX = pos.X;
+            float denom = Math.Max(1f, totalSize.X);
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                string ch = text[i].ToString();
+                Vector2 size = font.MeasureString(ch) * scale;
+
+                float u = (xCursor - startX) / denom;
+                Color c = SampleTriMarquee(BrandGold, BrandInk, BrandLavender, u + time * speed);
+
+                Vector2 basePos = new Vector2(xCursor, pos.Y);
+
+                // 幻影拖影（2 段），让字体更“酷”但不糊。
+                sb.DrawString(font, ch, basePos + ghostOffset + new Vector2(-1.0f, 0f), ghostColor * 0.55f, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                sb.DrawString(font, ch, basePos + ghostOffset + new Vector2(-2.0f, 0f), ghostColor * 0.30f, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+
+                // 轻微紫色描边（只画两侧，避免过度模糊）
+                sb.DrawString(font, ch, basePos + new Vector2(-1f, 0f), outlineColor, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                sb.DrawString(font, ch, basePos + new Vector2(1f, 0f), outlineColor, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+
+                sb.DrawString(font, ch, basePos + shadowOffset, shadow, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+                sb.DrawString(font, ch, basePos, c, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+
+                xCursor += size.X;
+            }
+        }
+
+        private static Color SampleTriMarquee(Color a, Color b, Color c, float t)
+        {
+            float x = t * MathHelper.TwoPi;
+
+            float w1 = 0.5f + 0.5f * MathF.Sin(x);
+            float w2 = 0.5f + 0.5f * MathF.Sin(x + MathHelper.TwoPi / 3f);
+            float w3 = 0.5f + 0.5f * MathF.Sin(x + 2f * MathHelper.TwoPi / 3f);
+
+            float sum = Math.Max(0.0001f, w1 + w2 + w3);
+            w1 /= sum;
+            w2 /= sum;
+            w3 /= sum;
+
+            float r = a.R * w1 + b.R * w2 + c.R * w3;
+            float g = a.G * w1 + b.G * w2 + c.G * w3;
+            float bb = a.B * w1 + b.B * w2 + c.B * w3;
+            return new Color((int)r, (int)g, (int)bb);
+        }
+
+        private static void DrawWatermark(SpriteBatch sb, CalculatedStyle itemStyle, float intensityScale)
+        {
+            string text = TargetModName;
+
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            float scale = 0.92f;
+
+            Vector2 size = font.MeasureString(text) * scale;
+            if (size.X <= 1f || size.Y <= 1f)
+                return;
+
+            Rectangle itemRect = ToInsetRectangle(itemStyle, inset: 0);
+            int pad = 0;
+            Rectangle baseRect = ExpandRectangleByPixels(itemRect, pad);
+
+            float time = Main.GlobalTimeWrappedHourly * 0.35f;
+            Color c = SampleTriMarquee(BrandGold, BrandInk, BrandLavender, time * 0.65f);
+            c *= MathHelper.Clamp(0.22f * intensityScale, 0.10f, 0.32f);
+
+            float reserveRight = MathF.Max(baseRect.Height * 0.82f, 64f);
+            float x = baseRect.Right - reserveRight - size.X;
+            float leftBound = baseRect.X + baseRect.Width * 0.56f;
+            if (x < leftBound)
+                return;
+
+            Vector2 pos = new Vector2(x, baseRect.Center.Y - size.Y * 0.45f);
+
+            sb.DrawString(font, text, pos + new Vector2(1.2f, 1.2f), new Color(0, 0, 0, 160) * (c.A / 255f), 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            sb.DrawString(font, text, pos, c, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+        }
+
         private static void DrawCosmicBackdrop(SpriteBatch sb, CalculatedStyle itemStyle, float intensityScale)
         {
             float time = Main.GlobalTimeWrappedHourly * TimeScale;
 
-            Color gold = new Color(255, 214, 90);
+            Color gold = BrandGold;
             Color lavender = new Color(210, 175, 255);
 
             Rectangle itemRect = ToInsetRectangle(itemStyle, inset: 0);
             if (itemRect.Width <= 2 || itemRect.Height <= 2)
                 return;
 
-            Rectangle baseRect = itemRect;
-            int radius = Math.Clamp((int)MathF.Round(baseRect.Height * 0.22f), 10, 18);
+            // 轻微外扩用于吃掉原版框的 1~2px 漏边，但避免过度扩张导致圆角观感变形
+            int pad = 0;
+            Rectangle baseRect = ExpandRectangleByPixels(itemRect, pad);
+            // 圆角做得更“小”，尽量贴近边缘，避免四角露出原版方角/边框（穿帮）
+            int radius = Math.Clamp((int)MathF.Round(itemRect.Height * 0.12f), 6, 10);
             radius = Math.Min(radius, Math.Min(baseRect.Width / 2, baseRect.Height / 2));
+            radius = Math.Max(0, radius);
 
-            float baseAlpha = MathHelper.Clamp(0.92f * intensityScale, 0f, 1f);
-            DrawRoundedRectFill(sb, baseRect, radius, new Color(0, 0, 0) * baseAlpha);
+            float baseAlpha = MathHelper.Clamp(1.00f * intensityScale, 0f, 1f);
+            DrawRoundedRectFill(sb, baseRect, radius, new Color(5, 4, 10) * baseAlpha);
 
             int contentInset = Math.Max(3, (int)MathF.Ceiling(radius * 0.34f));
             Rectangle contentRect = InsetRectangle(baseRect, contentInset);
@@ -226,12 +760,35 @@ namespace Luxcinder.Content.Menu
             Color nebulaA = Color.Lerp(lavender, gold, hue);
             Color nebulaB = Color.Lerp(new Color(110, 80, 190), new Color(255, 180, 90), 0.35f + 0.65f * hue);
 
+            // 中心轻微发光，让“黑底”更有层次与宇宙深度
+            DrawSoftCenterGlow(sb, contentRect, time, intensityScale);
+
             DrawNebula(sb, contentRect, time, nebulaA, nebulaB, intensityScale);
             DrawGalaxies(sb, contentRect, time, intensityScale);
             DrawStardust(sb, contentRect, time, gold, lavender, intensityScale);
             DrawStars(sb, contentRect, time, gold, lavender, intensityScale);
             DrawHorizontalFade(sb, contentRect, intensityScale);
             DrawVerticalFade(sb, contentRect, intensityScale);
+        }
+
+        private static void DrawSoftCenterGlow(SpriteBatch sb, Rectangle rect, float time, float intensityScale)
+        {
+            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
+                return;
+
+            Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
+            Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
+
+            float baseScale = rect.Height / Math.Max(1f, _softParticleTexture.Height);
+            float s1 = baseScale * 2.10f;
+            float s2 = baseScale * 1.35f;
+
+            float pulse = 0.92f + 0.08f * (0.5f + 0.5f * MathF.Sin(time * 1.15f));
+            Color glowA = new Color(90, 60, 165) * (0.18f * intensityScale * pulse);
+            Color glowB = new Color(255, 190, 120) * (0.08f * intensityScale * pulse);
+
+            sb.Draw(_softParticleTexture, center, null, glowA, 0f, origin, s1, SpriteEffects.None, 0f);
+            sb.Draw(_softParticleTexture, center + new Vector2(rect.Width * 0.18f, -rect.Height * 0.10f), null, glowB, 0f, origin, s2, SpriteEffects.None, 0f);
         }
 
         private static void DrawNebula(SpriteBatch sb, Rectangle rect, float time, Color colorA, Color colorB, float intensityScale)
@@ -252,20 +809,20 @@ namespace Luxcinder.Content.Menu
             float nearScale = hScale * 1.10f;
             float wispScale = hScale * 0.80f;
 
-            Color farColor = Color.Lerp(colorA, colorB, 0.20f) * (0.10f * intensityScale);
-            Color nearColor = Color.Lerp(colorA, colorB, 0.75f) * (0.14f * intensityScale);
-            Color wispColor = Color.Lerp(colorA, colorB, 0.55f) * (0.06f * intensityScale);
+            Color farColor = Color.Lerp(colorA, colorB, 0.20f) * (0.16f * intensityScale);
+            Color nearColor = Color.Lerp(colorA, colorB, 0.75f) * (0.20f * intensityScale);
+            Color wispColor = Color.Lerp(colorA, colorB, 0.55f) * (0.10f * intensityScale);
 
             DrawTiledClipped(sb, _nebulaTexture, rect, new Vector2(scrollFar, 0f), farScale, farColor);
             DrawTiledClipped(sb, _nebulaTexture, rect, new Vector2(scrollNear, 0f), nearScale, nearColor);
             DrawTiledClipped(sb, _nebulaTexture, rect, new Vector2(scrollWisp, 0f), wispScale, wispColor);
 
-            DrawGalaxyBand(sb, rect, time, Color.Lerp(colorA, colorB, 0.55f) * (0.12f * intensityScale));
+            DrawGalaxyBand(sb, rect, time, Color.Lerp(colorA, colorB, 0.55f) * (0.18f * intensityScale));
         }
 
         private static void DrawStardust(SpriteBatch sb, Rectangle rect, float time, Color gold, Color lavender, float intensityScale)
         {
-            float baseAlpha = 0.22f * intensityScale;
+            float baseAlpha = 0.30f * intensityScale;
 
             for (int i = 0; i < DustCount; i++)
             {
@@ -298,7 +855,7 @@ namespace Luxcinder.Content.Menu
             if (_galaxyTexture == null || _galaxyTexture.IsDisposed)
                 return;
 
-            float baseAlpha = 0.26f * intensityScale;
+            float baseAlpha = 0.34f * intensityScale;
 
             for (int i = 0; i < GalaxyCount; i++)
             {
@@ -333,7 +890,7 @@ namespace Luxcinder.Content.Menu
 
         private static void DrawStars(SpriteBatch sb, Rectangle rect, float time, Color gold, Color lavender, float intensityScale)
         {
-            float baseAlpha = 0.55f * intensityScale;
+            float baseAlpha = 0.72f * intensityScale;
 
             for (int i = 0; i < StarCount; i++)
             {
@@ -397,6 +954,8 @@ namespace Luxcinder.Content.Menu
                 TryDispose(ref _galaxyTexture);
                 _galaxyTexture = CreateGalaxyTexture(gd, 256);
             }
+
+            _cornerMaskTextures ??= new Texture2D[64];
         }
 
         private static Texture2D CreateSoftParticleTexture(GraphicsDevice gd, int size)
@@ -758,29 +1317,93 @@ namespace Luxcinder.Content.Menu
 
             Texture2D pixel = TextureAssets.MagicPixel.Value;
 
-            float r = radius - 0.5f;
-            float rr = r * r;
+            int innerW = rect.Width - radius * 2;
+            int innerH = rect.Height - radius * 2;
 
-            for (int y = 0; y < rect.Height; y++)
+            if (innerW > 0)
+                sb.Draw(pixel, new Rectangle(rect.X + radius, rect.Y, innerW, rect.Height), color);
+
+            if (innerH > 0)
             {
-                int insetX = 0;
+                sb.Draw(pixel, new Rectangle(rect.X, rect.Y + radius, radius, innerH), color);
+                sb.Draw(pixel, new Rectangle(rect.Right - radius, rect.Y + radius, radius, innerH), color);
+            }
 
-                if (y < radius)
+            Texture2D cornerMask = GetCornerMaskTexture(radius);
+            if (cornerMask == null || cornerMask.IsDisposed)
+                return;
+
+            var src = new Rectangle(0, 0, cornerMask.Width, cornerMask.Height);
+
+            // 四个角严格复用同一张 mask + 翻转，保证完全对称一致
+            sb.Draw(cornerMask, new Rectangle(rect.X, rect.Y, radius, radius), src, color, 0f, Vector2.Zero, SpriteEffects.None, 0f);
+            sb.Draw(cornerMask, new Rectangle(rect.Right - radius, rect.Y, radius, radius), src, color, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally, 0f);
+            sb.Draw(cornerMask, new Rectangle(rect.X, rect.Bottom - radius, radius, radius), src, color, 0f, Vector2.Zero, SpriteEffects.FlipVertically, 0f);
+            sb.Draw(cornerMask, new Rectangle(rect.Right - radius, rect.Bottom - radius, radius, radius), src, color, 0f, Vector2.Zero, SpriteEffects.FlipHorizontally | SpriteEffects.FlipVertically, 0f);
+        }
+
+        private static Texture2D GetCornerMaskTexture(int radius)
+        {
+            if (radius <= 0)
+                return null;
+
+            _cornerMaskTextures ??= new Texture2D[64];
+            if (radius >= _cornerMaskTextures.Length)
+                return null;
+
+            Texture2D existing = _cornerMaskTextures[radius];
+            if (existing != null && !existing.IsDisposed)
+                return existing;
+
+            GraphicsDevice gd = Main.instance?.GraphicsDevice;
+            if (gd == null)
+                return null;
+
+            TryDispose(ref existing);
+            existing = CreateCornerMaskTexture(gd, radius);
+            _cornerMaskTextures[radius] = existing;
+            return existing;
+        }
+
+        private static Texture2D CreateCornerMaskTexture(GraphicsDevice gd, int radius)
+        {
+            int size = Math.Max(2, radius);
+            var texture = new Texture2D(gd, size, size, false, SurfaceFormat.Color);
+            var data = new Color[size * size];
+
+            // 生成左上角 1/4 圆的覆盖率 mask：圆内 alpha=1，圆外 alpha=0，边界 1px 平滑
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
                 {
-                    float dy = (radius - y - 0.5f);
-                    insetX = (int)MathF.Ceiling(radius - MathF.Sqrt(MathF.Max(0f, rr - dy * dy)));
-                }
-                else if (y >= rect.Height - radius)
-                {
-                    float dy = (y - (rect.Height - radius) + 0.5f);
-                    insetX = (int)MathF.Ceiling(radius - MathF.Sqrt(MathF.Max(0f, rr - dy * dy)));
-                }
+                    float dx = radius - (x + 0.5f);
+                    float dy = radius - (y + 0.5f);
+                    float dist = MathF.Sqrt(dx * dx + dy * dy);
 
-                int w = rect.Width - insetX * 2;
-                if (w <= 0)
-                    continue;
+                    float edge = radius - dist;
+                    // 稍微“向外吃”一点，减少 1px 级半透明带导致的露底（穿帮）观感
+                    float a = MathHelper.Clamp(edge + 0.85f, 0f, 1f);
+                    a = a * a * (3f - 2f * a);
 
-                sb.Draw(pixel, new Rectangle(rect.X + insetX, rect.Y + y, w, 1), color);
+                    byte alpha = (byte)(a * 255f);
+                    data[y * size + x] = new Color(255, 255, 255, alpha);
+                }
+            }
+
+            texture.SetData(data);
+            return texture;
+        }
+
+        private static void DisposeCornerMasks()
+        {
+            if (_cornerMaskTextures == null)
+                return;
+
+            for (int i = 0; i < _cornerMaskTextures.Length; i++)
+            {
+                Texture2D t = _cornerMaskTextures[i];
+                TryDispose(ref t);
+                _cornerMaskTextures[i] = null;
             }
         }
 
@@ -791,7 +1414,7 @@ namespace Luxcinder.Content.Menu
             fadeWidth = MathF.Min(fadeWidth, rect.Width * 0.30f);
             int steps = Math.Max(1, Math.Min(14, (int)MathF.Ceiling(fadeWidth)));
 
-            float maxA = 0.62f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
+            float maxA = 0.72f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
             if (maxA <= 0f || fadeWidth <= 0f)
                 return;
 
@@ -816,7 +1439,7 @@ namespace Luxcinder.Content.Menu
             fadeHeight = MathF.Min(fadeHeight, rect.Height * 0.34f);
             int steps = Math.Max(1, Math.Min(12, (int)MathF.Ceiling(fadeHeight)));
 
-            float maxA = 0.52f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
+            float maxA = 0.62f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
             if (maxA <= 0f || fadeHeight <= 0f)
                 return;
 
@@ -911,12 +1534,29 @@ namespace Luxcinder.Content.Menu
             return new Rectangle(x, y, w, h);
         }
 
+        private static Rectangle ExpandRectangleByPixels(Rectangle rect, int pad)
+        {
+            pad = Math.Max(0, pad);
+            int x = rect.X - pad;
+            int y = rect.Y - pad;
+            int w = rect.Width + pad * 2;
+            int h = rect.Height + pad * 2;
+            if (w < 0) w = 0;
+            if (h < 0) h = 0;
+            return new Rectangle(x, y, w, h);
+        }
+
         private static Rectangle ToInsetRectangle(CalculatedStyle style, int inset)
         {
-            int x = (int)MathF.Round(style.X) + inset;
-            int y = (int)MathF.Round(style.Y) + inset;
-            int w = (int)MathF.Round(style.Width) - inset * 2;
-            int h = (int)MathF.Round(style.Height) - inset * 2;
+            int left = (int)MathF.Floor(style.X) + inset;
+            int top = (int)MathF.Floor(style.Y) + inset;
+            int right = (int)MathF.Ceiling(style.X + style.Width) - inset;
+            int bottom = (int)MathF.Ceiling(style.Y + style.Height) - inset;
+
+            int x = left;
+            int y = top;
+            int w = right - left;
+            int h = bottom - top;
             if (w < 0) w = 0;
             if (h < 0) h = 0;
             return new Rectangle(x, y, w, h);
@@ -936,6 +1576,16 @@ namespace Luxcinder.Content.Menu
             {
                 texture = null;
             }
+        }
+
+        private sealed class ReferenceEqualityComparer<T> : IEqualityComparer<T>
+            where T : class
+        {
+            public static readonly ReferenceEqualityComparer<T> Instance = new();
+
+            public bool Equals(T x, T y) => ReferenceEquals(x, y);
+
+            public int GetHashCode(T obj) => RuntimeHelpers.GetHashCode(obj);
         }
     }
 }

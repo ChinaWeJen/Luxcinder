@@ -23,6 +23,7 @@ public class MissionJournalUIState : LuxUIState
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
 	private Asset<Texture2D> _missionBorderCodeTexture;
+	private Asset<Texture2D> _taskVisualBarTexture;
 
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
@@ -45,6 +46,7 @@ public class MissionJournalUIState : LuxUIState
 
 		_missionBorderTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder");
 		_missionBorderCodeTexture = this.RequestModRelativeTexture("../Assets/UI/MissionBorder_Code");
+		_taskVisualBarTexture = this.RequestModRelativeTexture("../Assets/UI/TaskVisualBar");
 
 
 		_missionContentUI = new MissionContentUI();
@@ -58,11 +60,12 @@ public class MissionJournalUIState : LuxUIState
 		_backgroundPanel.SetPadding(32);
 		_backgroundPanel.OverflowHidden = true;
 
-		var sideView = new LuxUIPanel(TextureAssets.InventoryBack7);
+		var sideView = new LuxUIPanel(_taskVisualBarTexture, 12, 12, 12, 12);
 		sideView.Width.Set(0, 1f);
 		sideView.Height.Set(300, 0);
 		sideView.MarginRight = 16;
-		sideView.SetPadding(10);
+		sideView.SetPadding(12);
+		sideView.OverflowHidden = true;
 
 		_missionListUI = new MissionListUI();
 		_missionListUI.Width.Set(0, 1f);

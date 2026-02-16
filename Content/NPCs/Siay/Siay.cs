@@ -41,6 +41,8 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override bool CanChat() => true;
 
+        public override bool CheckActive() => false;
+
         public override string GetChat()
         {
             // 调试器：手持调试道具时打开脚本选择 UI

@@ -1,0 +1,99 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using Terraria;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace Luxcinder.Functions.NPCChat2.Runtime;
+
+internal sealed class DialogueProgressWorldSystem : ModSystem
+{
+    private const string SaveKey = "npcchat2_dialogue_progress_world";
+
+    private readonly Dictionary<string, DialogueProgressSnapshot> _snapshots = new(StringComparer.Ordinal);
+
+    public override void OnWorldLoad()
+    {
+        _snapshots.Clear();
+    }
+
+    public override void OnWorldUnload()
+    {
+        _snapshots.Clear();
+    }
+
+    public override void SaveWorldData(TagCompound tag)
+    {
+        if (_snapshots.Count == 0)
+            return;
+
+        var list = new List<TagCompound>(_snapshots.Count);
+        foreach (var kv in _snapshots)
+            list.Add(kv.Value.ToTag());
+
+        tag[SaveKey] = list;
+    }
+
+    public override void LoadWorldData(TagCompound tag)
+    {
+        _snapshots.Clear();
+
+        if (!tag.ContainsKey(SaveKey))
+            return;
+
+        var list = tag.GetList<TagCompound>(SaveKey);
+        if (list == null)
+            return;
+
+        foreach (var entryTag in list)
+        {
+            var snap = DialogueProgressSnapshot.FromTag(entryTag);
+            if (snap == null)
+                continue;
+
+            string key = BuildKey(snap.NpcType, snap.ScriptKey);
+            _snapshots[key] = snap;
+        }
+    }
+
+    public bool TryGet(int npcType, string scriptKey, out DialogueProgressSnapshot? snapshot)
+    {
+        snapshot = null;
+        if (npcType <= 0)
+            return false;
+
+        scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey);
+        if (string.IsNullOrWhiteSpace(scriptKey))
+            return false;
+
+        return _snapshots.TryGetValue(BuildKey(npcType, scriptKey), out snapshot);
+    }
+
+    public void Set(DialogueProgressSnapshot snapshot)
+    {
+        if (snapshot == null || snapshot.NpcType <= 0)
+            return;
+
+        snapshot.ScriptKey = DialogueProgressSnapshot.NormalizeScriptKey(snapshot.ScriptKey);
+        if (string.IsNullOrWhiteSpace(snapshot.ScriptKey))
+            return;
+
+        _snapshots[BuildKey(snapshot.NpcType, snapshot.ScriptKey)] = snapshot;
+    }
+
+    public void Clear(int npcType, string scriptKey)
+    {
+        if (npcType <= 0)
+            return;
+
+        scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey);
+        if (string.IsNullOrWhiteSpace(scriptKey))
+            return;
+
+        _snapshots.Remove(BuildKey(npcType, scriptKey));
+    }
+
+    private static string BuildKey(int npcType, string scriptKey)
+        => npcType.ToString() + "|" + (scriptKey ?? string.Empty);
+}
