@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.Announcements;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -116,6 +117,8 @@ public class MissionPlayer : ModPlayer
         mission.Status = MissionStatus.InProgress; // 默认状态为进行中
 
         // 弹出任务接受界面
+        MissionAnnouncementSystem.AnnounceAccepted(Player, mission);
+
         if (Main.netMode != NetmodeID.Server && Player.whoAmI == Main.myPlayer)
         {
             try

@@ -158,9 +158,16 @@ public class LuxUIText : LuxUIContainer
     public override void ResolveDependencies()
     {
         var font = GetFont();
-        _visibleText = TextLayout == TextLayout.AutoWrap
-            ? font.CreateWrappedText(_text, ResolvedInnerWidth / _textScale)
-            : _text;
+        if (TextLayout == TextLayout.AutoWrap)
+        {
+            float scale = Math.Max(0.0001f, _textScale);
+            float wrapWidth = Math.Max(1f, ResolvedInnerWidth / scale);
+            _visibleText = font.CreateWrappedText(_text, wrapWidth);
+        }
+        else
+        {
+            _visibleText = _text;
+        }
         base.ResolveDependencies();
     }
 

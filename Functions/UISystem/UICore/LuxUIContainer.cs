@@ -173,6 +173,9 @@ public class LuxUIContainer
 	} = false;
 
 	private bool _isInitialized;
+	private bool _isActive;
+
+	public bool IsActive => _isActive;
 
 	// 子元素
 	public List<LuxUIContainer> Children { get; } = new();
@@ -366,6 +369,12 @@ public class LuxUIContainer
 	{
 		child.Parent = this;
 		Children.Add(child);
+
+		// 动态添加子节点时，如果当前容器已经处于激活态，必须立刻激活子节点，
+		// 否则子节点可能在下一帧 Update() 先运行，导致 OnInitialize() 还没执行就使用到未初始化字段（典型 NRE）。
+		if (_isActive)
+		if (_isActive && !child.IsActive)
+			child.Activate();
 	}
 
 	[Conditional("DEBUG")]
@@ -673,10 +682,12 @@ public class LuxUIContainer
 		if (!_isInitialized)
 			Initialize();
 
+		_isActive = true;
 		OnActivate();
 		foreach (LuxUIContainer element in Children)
 		{
-			element.Activate();
+			if (!element.IsActive)
+				element.Activate();
 		}
 	}
 
@@ -688,10 +699,12 @@ public class LuxUIContainer
 	}
 	public void Deactivate()
 	{
+		_isActive = false;
 		OnDeactivate();
 		foreach (LuxUIContainer element in Children)
 		{
-			element.Deactivate();
+			if (element.IsActive)
+				element.Deactivate();
 		}
 	}
 

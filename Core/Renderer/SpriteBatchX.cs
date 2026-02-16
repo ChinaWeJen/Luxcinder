@@ -179,11 +179,15 @@ public class SpriteBatchX
 	public void Pop()
 	{
 		_wrappedSpriteBatch.End();
-		if(_spriteBatchStates != null && _spriteBatchStates.Count != 0)
+		if (_spriteBatchStates != null && _spriteBatchStates.Count > 1)
 		{
-			var state = RestoreGraphicsStates();
+			// 移除当前状态，恢复到上一个状态
+			RestoreGraphicsStates();
+			var state = _spriteBatchStates.Last();
 
 			_graphicsDevice.ScissorRectangle = state.ScissorRectangle;
+			_lastScissorRectangle = state.ScissorRectangle;
+			_lastTransformMatrix = state.TransformMatrix;
 			
 			_wrappedSpriteBatch.Begin(
 				state.SpriteSortMode,

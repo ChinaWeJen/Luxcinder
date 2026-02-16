@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.Announcements;
 using Luxcinder.Functions.Net;
 using Terraria;
 using Terraria.Chat;
@@ -248,6 +249,13 @@ public sealed class MissionWorldSystem : ModSystem
         // 广播状态给所有客户端；同时给触发者弹出“接取任务”UI（只对触发者弹，不骚扰全员）
         if (Main.netMode == NetmodeID.Server)
         {
+            if (requestClient >= 0 && requestClient < Main.maxPlayers)
+            {
+                var triggeringPlayer = Main.player[requestClient];
+                if (triggeringPlayer != null && triggeringPlayer.active)
+                    MissionAnnouncementSystem.AnnounceAccepted(triggeringPlayer, mission);
+            }
+
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
             if (requestClient >= 0)
                 LuxNet.SendUiOpenMissionAcceptance(Mod, requestClient);

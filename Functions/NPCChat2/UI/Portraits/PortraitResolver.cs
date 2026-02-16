@@ -6,6 +6,8 @@ namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
 
 public static class PortraitResolver
 {
+    private const string SiayDialogueFolderMarker = "/Content/NPCs/Siay/Dialogues/";
+
     public const string SiayDefaultAvatarPath = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
     public const string SiayExpressionRoot = "Luxcinder/Content/NPCs/Siay/Expression";
     public const string SiayDhkTexturePath = "Luxcinder/Content/NPCs/Siay/DHK";
@@ -15,22 +17,35 @@ public static class PortraitResolver
 
     public static bool IsSiay(NPC npc)
     {
-        return npc != null && npc.active && npc.type == ModContent.NPCType<Siay>();
+        return npc != null && npc.type == ModContent.NPCType<Siay>();
     }
 
-    public static float GetHeaderOffsetY(NPC npc)
+    public static bool IsSiayDialogue(NPC npc, string scriptSourcePath)
     {
-        return IsSiay(npc) ? SiayHeaderOffsetY : 0f;
+        if (IsSiay(npc))
+            return true;
+
+        if (string.IsNullOrWhiteSpace(scriptSourcePath))
+            return false;
+
+        string normalized = scriptSourcePath.Replace('\\', '/');
+        normalized = "/" + normalized.TrimStart('/');
+        return normalized.Contains(SiayDialogueFolderMarker, StringComparison.OrdinalIgnoreCase);
     }
 
-    public static float GetNameplateOffsetX(NPC npc)
+    public static float GetHeaderOffsetY(NPC npc, string scriptSourcePath)
     {
-        return IsSiay(npc) ? SiayNameplateOffsetX : 0f;
+        return IsSiayDialogue(npc, scriptSourcePath) ? SiayHeaderOffsetY : 0f;
     }
 
-    public static string ResolveAvatarId(NPC npc, string avatarId, string fallbackAvatarId)
+    public static float GetNameplateOffsetX(NPC npc, string scriptSourcePath)
     {
-        if (!IsSiay(npc))
+        return IsSiayDialogue(npc, scriptSourcePath) ? SiayNameplateOffsetX : 0f;
+    }
+
+    public static string ResolveAvatarId(NPC npc, string scriptSourcePath, string avatarId, string fallbackAvatarId)
+    {
+        if (!IsSiayDialogue(npc, scriptSourcePath))
             return avatarId ?? fallbackAvatarId;
 
         if (TryResolveSiayAvatarKey(avatarId, out string resolved))
@@ -98,4 +113,3 @@ public static class PortraitResolver
         return char.ToUpperInvariant(key[0]) + key[1..];
     }
 }
-

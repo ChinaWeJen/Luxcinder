@@ -34,6 +34,8 @@ public class LuxUIVertialAlign : LuxUIContainer
 	{
 		foreach(var child in Children)
 		{
+			if (IsActive)
+				child.Deactivate();
 			child.Parent = null;
 		}
 		Children.Clear();

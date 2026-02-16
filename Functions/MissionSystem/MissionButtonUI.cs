@@ -41,18 +41,19 @@ public class MissionButtonUIState : LuxUIState
 		_missionButtonUI.NormalizedOrigin = Vector2.One * 0.5f;
 		_missionButtonUI.Top.Set(0, 0);
 		_missionButtonUI.Left.Set(0, 0);
-		_missionButtonUI.OnMouseOut += _missionButtonUI_OnMouseOut;
-		_missionButtonUI.OnMouseOver += _missionButtonUI_OnMouseOver;
-		_missionButtonUI.OnLeftClick += _missionButtonUI_OnLeftClick;
 
 
 		_missionButtonBackground = new LuxUIFramedImage(_missionIconHover, 1, 16);
 		_missionButtonBackground.Top.Set(0, 0);
 		_missionButtonBackground.Left.Set(0, 0);
-		_missionButtonBackground.Visible = false;
 		_missionButtonBackground.NormalizedOrigin = Vector2.One * 0.5f;
+		_missionButtonBackground.OnMouseOut += _missionButtonUI_OnMouseOut;
+		_missionButtonBackground.OnMouseOver += _missionButtonUI_OnMouseOver;
+		_missionButtonBackground.OnLeftClick += _missionButtonUI_OnLeftClick;
 
-		_missionButtonBackground.AddChild(new LuxUIAnchor(_missionButtonUI, Vector2.One * 0.5f, Vector2.One * 0.5f));
+		var iconAnchor = new LuxUIAnchor(_missionButtonUI, Vector2.One * 0.5f, Vector2.One * 0.5f);
+		iconAnchor.IgnoresMouseInteraction = true;
+		_missionButtonBackground.AddChild(iconAnchor);
 		AddChild(_missionButtonBackground);
 	}
 
@@ -63,14 +64,10 @@ public class MissionButtonUIState : LuxUIState
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
-		_missionButtonBackground.Visible = true;
-		_missionButtonUI.Visible = false;
 	}
 
 	private void _missionButtonUI_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
-		_missionButtonBackground.Visible = false;
-		_missionButtonUI.Visible = true;
 		_missionButtonUI.ResetAnimation();
 	}
 
@@ -78,13 +75,12 @@ public class MissionButtonUIState : LuxUIState
 	{
 		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
 		bool hasMission = missionPlayer.HasIncompletedMission();
-		bool isHovering = _missionButtonUI.IsMouseHovering || _missionButtonBackground.IsMouseHovering;
+		bool isHovering = _missionButtonBackground.IsMouseHovering;
 
 		float alpha = (hasMission || isHovering) ? 1f : IdleAlpha;
-		_missionButtonUI.Color = Color.White * alpha;
-		_missionButtonBackground.Color = Color.White * alpha;
+		_missionButtonUI.Color = Color.White * (isHovering ? 0f : alpha);
+		_missionButtonBackground.Color = Color.White * (isHovering ? alpha : 0f);
 
-		float screenWidth = Main.screenWidth / Main.UIScale;
 		float screenHeight = Main.screenHeight / Main.UIScale;
 		_missionButtonBackground.Left.Set(ScreenMarginLeft, 0f);
 		_missionButtonBackground.Top.Set(screenHeight - ScreenMarginBottom - _missionButtonBackground.ResolvedOuterHeight, 0f);

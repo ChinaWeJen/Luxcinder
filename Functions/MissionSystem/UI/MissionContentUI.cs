@@ -89,7 +89,6 @@ public class MissionContentUI : LuxUIContainer
 	public void SetMission(Mission mission)
 	{
 		_mission = mission;
-		_missionConditionList.ClearChildren();
 		_teamProgressUI.SetMission(mission);
 		if (mission == null)
 		{
@@ -97,6 +96,7 @@ public class MissionContentUI : LuxUIContainer
 			_missionDescription.SetText("");
 			_missionStatusText.SetText("");
 			_missionReturnText.SetText("");
+			_missionConditionList.ClearChildren();
 			_lastStatusSeen = MissionStatus.NotAccepted;
 			_lastDynamicRefreshTick = 0;
 		}
@@ -126,14 +126,16 @@ public class MissionContentUI : LuxUIContainer
 			_missionStatusText.SetText(Language.Exists(statusLabelKey)
 				? Language.GetTextValue(statusLabelKey, statusText)
 				: statusText);
-		}
 
-		_missionConditionList.ClearChildren();
-		for (int i = 0; i < _mission.Conditions.Count; i++)
-		{
-			var condition = _mission.Conditions[i];
-			if (condition != null && condition.NeedUIRepresentation)
-				_missionConditionList.AddChild(condition.GetProgressUI(Main.LocalPlayer));
+			// 只有在“强制刷新”（切换任务/状态变化）时才重建条件 UI。
+			// 条件进度的动态变化（背包数量/世界 Flag）应由各自的 UI 节点自更新，避免频繁 ClearChildren 导致闪烁。
+			_missionConditionList.ClearChildren();
+			for (int i = 0; i < _mission.Conditions.Count; i++)
+			{
+				var condition = _mission.Conditions[i];
+				if (condition != null && condition.NeedUIRepresentation)
+					_missionConditionList.AddChild(condition.GetProgressUI(Main.LocalPlayer));
+			}
 		}
 	}
 

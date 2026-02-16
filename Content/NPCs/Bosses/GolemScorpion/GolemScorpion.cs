@@ -55,8 +55,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float IdleSpacingMaxRange = 430f;
         private const float ChargeStartRange = 320f;
         private const int ChargeCooldownTicks = 90;
-        private const float ChargeOvershootDistance = 140f; // 贯穿：越过玩家的距离（像“身位”）
-        private const int ChargeMaxTicks = 190;
+        private const float ChargeOvershootDistance = 96f; // 贯穿：越过玩家的距离（像“身位”）
+        private const int ChargeMaxTicks = 140;
+        private const int ChargeWindupTicks = 16;
+        private const int ChargeAccelTicks = 18;
+        private const int RetreatSteerInTicks = 18;
 
         // （旧）组合节奏：连续攻击若干次后后撤，再来一次较慢的远程冲刺（当前基础AI不再依赖它，但保留字段避免大改）
         private const int ComboAttacksBeforeCharge = 3;
@@ -73,16 +76,23 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         // 死亡演出：颤抖上升，颤抖逐渐加剧直到真正死亡
         // 用户反馈：上升速度降低 30%，高度/时长不变；颤抖从 10% -> 100% 最剧烈，最后一帧被击败。
-        private const int DyingDurationTicks = 12;        // 2 秒左右
+        private const int DyingDurationTicks = 120;       // 2 秒左右
         private const float DyingRiseSpeedStart = -1.2f * 0.70f;   // 初始上升速度（向上为负）
         private const float DyingRiseSpeedEnd = -3.6f * 0.70f;     // 结束上升速度
         private const float DyingShakeVelStart = 0.8f * 0.40f;    // 初始颤抖速度幅度（10%）
         private const float DyingShakeVelEnd = 4f;              // 结束颤抖速度幅度（100%）
 
-        // 二阶段：伏地突击（8~15 秒一次）
+        // 二阶段：伏地突击（基础 8~15 秒一次；30% 以下每掉 5% 更频繁一点，但有下限避免过快）
         private const float Phase2LifeRatio = 0.50f;
+        private const float Phase2PanicLifeRatio = 0.20f;
+        private const float BurrowStrikeRageStartLifeRatio = 0.30f;
+        private const float BurrowStrikeRageStepLifeRatio = 0.05f;
         private const int BurrowStrikeCooldownMinTicks = 8 * 60;
         private const int BurrowStrikeCooldownMaxTicks = 15 * 60;
+        private const int BurrowStrikeCooldownRageMinFloorTicks = 6 * 60;
+        private const int BurrowStrikeCooldownRageMaxFloorTicks = 9 * 60;
+        private const int BurrowStrikeCooldownMinReducePerStepTicks = 45;
+        private const int BurrowStrikeCooldownMaxReducePerStepTicks = 75;
         private const int BurrowStrikeWarningMinTicks = 2 * 60;
         private const int BurrowStrikeWarningMaxTicks = 3 * 60;
         private const int BurrowStrikeEnterHopTicks = 12;
@@ -93,16 +103,23 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float BurrowStrikeTiltRadians = MathHelper.PiOver4;
         private const float BurrowStrikeEnterSpeed = 8.2f;
         private const float BurrowStrikeRiseOffset = 72f;
-        private const float BurrowStrikeLeapUpSpeed = 10.8f;
-        private const float BurrowStrikeLeapHorizontalSpeed = 3.2f;
-        private const float BurrowStrikeGravity = 0.48f;
+        private const float BurrowStrikeLeapUpSpeed = 14.8f;
+        private const float BurrowStrikeLeapHorizontalSpeed = 5.8f;
+        private const float BurrowStrikeGravity = 0.32f;
         private const float BurrowStrikeMaxFallSpeed = 16f;
         private const float BurrowStrikeTargetOffsetMinTiles = 4f;
         private const float BurrowStrikeTargetOffsetMaxTiles = 8f;
         private const float BurrowStrikeWarningSpreadX = 96f; // 预警范围 x3（原 32）
         private const float BurrowStrikeWarningSpreadY = 10f;
-        private const float BurrowStrikeFakeMinOffsetTiles = 10f;
-        private const float BurrowStrikeFakeMaxOffsetTiles = 18f;
+        private const float BurrowStrikeFakeMinOffsetTiles = 18f;
+        private const float BurrowStrikeFakeMaxOffsetTiles = 32f;
+        private const int BurrowStrikeFakeCountMin = 1;
+        private const int BurrowStrikeFakeCountMax = 2;
+        private const int BurrowStrikeFakeCountPanicMin = 2;
+        private const int BurrowStrikeFakeCountPanicMax = 4;
+        private const float BurrowStrikeFakeMinDistanceFromRealTiles = 16f;   // 迷惑点与真实点保持较远距离
+        private const float BurrowStrikeFakeMinDistanceBetweenFakesTiles = 14f; // 迷惑点之间也要分散
+        private const float BurrowStrikeFakeScreenMarginPixels = 90f;         // 不要贴着屏幕边缘，视觉更自然
         #endregion
 
         #region 状态管理
@@ -122,7 +139,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             BurrowStrikeWarning = 7, // 伏地突击：地表预警（石粒子）
             BurrowStrikeEmerge = 8,  // 伏地突击：破土而出
             BurrowStrikeLeap = 9,    // 伏地突击：抛物线砸地
-            BurrowStrikeRecover = 10 // 伏地突击：收招
+            BurrowStrikeRecover = 10, // 伏地突击：收招
+            ChargeWindup = 11         // 普通冲刺：短前摇（更“像生物”而非状态机瞬切）
         }
 
         // 当前状态（存储在 ai[0]）
@@ -179,7 +197,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float _burrowStrikeFakeSurfaceTopY1;
         private float _burrowStrikeFakeSurfaceX2;
         private float _burrowStrikeFakeSurfaceTopY2;
-        private int _burrowStrikeFakeStrongIndex = -1;
+        private float _burrowStrikeFakeSurfaceX3;
+        private float _burrowStrikeFakeSurfaceTopY3;
+        private float _burrowStrikeFakeSurfaceX4;
+        private float _burrowStrikeFakeSurfaceTopY4;
 
         private float _chargeDirX;
         private float _chargeDirY;
@@ -199,6 +220,37 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float t = MathHelper.Clamp(StateTimer / SummonEffectFadeInTicks, 0f, 1f);
             // smoothstep
             return t * t * (3f - 2f * t);
+        }
+
+        public float GetAmbientSmokeTargetIntensity01()
+        {
+            if (!NPC.active)
+                return 0f;
+
+            float lifeRatio = NPC.lifeMax <= 0 ? 1f : NPC.life / (float)NPC.lifeMax;
+
+            float intensity = 0.22f;
+            if (lifeRatio <= Phase2LifeRatio)
+                intensity += 0.08f;
+
+            if (CurrentState == AIState.BurrowStrikeWarning ||
+                CurrentState == AIState.BurrowStrikeEmerge ||
+                CurrentState == AIState.BurrowStrikeLeap)
+            {
+                intensity += 0.12f;
+            }
+            else if (CurrentState == AIState.BurrowStrikeEnter)
+            {
+                intensity += 0.06f;
+            }
+
+            if (CurrentState == AIState.Spawning)
+                intensity *= GetSummonEffectFade01();
+
+            if (CurrentState == AIState.Dying)
+                intensity *= 0.65f;
+
+            return MathHelper.Clamp(intensity, 0f, 0.60f);
         }
 
         public override void SetStaticDefaults()
@@ -304,7 +356,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_burrowStrikeFakeSurfaceTopY1);
             writer.Write(_burrowStrikeFakeSurfaceX2);
             writer.Write(_burrowStrikeFakeSurfaceTopY2);
-            writer.Write(_burrowStrikeFakeStrongIndex);
+            writer.Write(_burrowStrikeFakeSurfaceX3);
+            writer.Write(_burrowStrikeFakeSurfaceTopY3);
+            writer.Write(_burrowStrikeFakeSurfaceX4);
+            writer.Write(_burrowStrikeFakeSurfaceTopY4);
             writer.Write(_chargeDirX);
             writer.Write(_chargeDirY);
             writer.Write(_chargeAimX);
@@ -325,7 +380,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _burrowStrikeFakeSurfaceTopY1 = reader.ReadSingle();
             _burrowStrikeFakeSurfaceX2 = reader.ReadSingle();
             _burrowStrikeFakeSurfaceTopY2 = reader.ReadSingle();
-            _burrowStrikeFakeStrongIndex = reader.ReadInt32();
+            _burrowStrikeFakeSurfaceX3 = reader.ReadSingle();
+            _burrowStrikeFakeSurfaceTopY3 = reader.ReadSingle();
+            _burrowStrikeFakeSurfaceX4 = reader.ReadSingle();
+            _burrowStrikeFakeSurfaceTopY4 = reader.ReadSingle();
             _chargeDirX = reader.ReadSingle();
             _chargeDirY = reader.ReadSingle();
             _chargeAimX = reader.ReadSingle();
@@ -369,6 +427,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.Charging:
                     AI_Charging(target);
                     break;
+                case AIState.ChargeWindup:
+                    AI_ChargeWindup(target);
+                    break;
                 case AIState.Dying:
                     AI_Dying();
                     break;
@@ -402,11 +463,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     NPC.spriteDirection = DyingLockedSpriteDirection;
                 }
             }
-            else if (CurrentState == AIState.Retreating ||
+            else if (CurrentState == AIState.Idle ||
+                     CurrentState == AIState.Attacking ||
+                     CurrentState == AIState.Retreating ||
                      CurrentState == AIState.Charging ||
-                     (CurrentState == AIState.Idle && AttackCooldown > 0 && Vector2.Distance(target.Center, NPC.Center) < IdleSpacingMinRange))
+                     CurrentState == AIState.ChargeWindup)
             {
-                // 躲避/冲刺：不跟着移动方向“转头”，始终面朝玩家
+                // 常规行动：始终面朝玩家，不跟着移动方向“转头”
                 int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
                 NPC.direction = faceDir;
                 NPC.spriteDirection = faceDir;
@@ -516,39 +579,44 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
             }
 
-            Vector2 desiredDir = Vector2.Zero;
-
+            Vector2 desiredVel = Vector2.Zero;
             if (AttackCooldown <= 0)
             {
                 // “靠近 -> 冲刺”：先靠近到一个合理距离，再触发普通冲刺
                 if (distance > ChargeStartRange)
                 {
-                    desiredDir = toPlayer.SafeNormalize(Vector2.Zero);
+                    Vector2 dir = toPlayer.SafeNormalize(Vector2.Zero);
+                    float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
+                    dir.Y += verticalOffset;
+                    dir = dir.SafeNormalize(Vector2.Zero);
+                    desiredVel = dir * MaxSpeed;
                 }
                 else
                 {
-                    BeginCharge(target);
+                    StartChargeWindup(target);
                     return;
                 }
             }
             else
             {
-                // 平时不“蹭”玩家：保持一个舒适间距，太近就后撤，太远再靠近
-                if (distance < IdleSpacingMinRange)
-                    desiredDir = (-toPlayer).SafeNormalize(Vector2.Zero);
-                else if (distance > IdleSpacingMaxRange)
-                    desiredDir = toPlayer.SafeNormalize(Vector2.Zero);
-                else
-                    desiredDir = Vector2.Zero;
+                // 平时不“蹭”玩家：围绕一个“舒适环带”平滑调整，不要突然停/突然掉头
+                float center = (IdleSpacingMinRange + IdleSpacingMaxRange) * 0.5f;
+                float half = System.Math.Max(1f, (IdleSpacingMaxRange - IdleSpacingMinRange) * 0.5f);
+                float n = (distance - center) / half; // [-1,1] 附近
+                float strength = MathHelper.Clamp(System.Math.Abs(n), 0f, 1f);
+
+                if (strength > 0.02f)
+                {
+                    Vector2 dir = (n < 0f ? -toPlayer : toPlayer).SafeNormalize(Vector2.Zero);
+                    float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
+                    dir.Y += verticalOffset;
+                    dir = dir.SafeNormalize(Vector2.Zero);
+                    desiredVel = dir * (MaxSpeed * strength);
+                }
             }
 
-            if (desiredDir != Vector2.Zero)
+            if (desiredVel != Vector2.Zero)
             {
-                float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
-                desiredDir.Y += verticalOffset;
-                desiredDir = desiredDir.SafeNormalize(Vector2.Zero);
-
-                Vector2 desiredVel = desiredDir * MaxSpeed;
                 NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, IdleVelocityLerp);
             }
             else
@@ -559,8 +627,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.velocity *= GeneralDamping;
         }
 
-        private void BeginCharge(Player target)
+        private void StartChargeWindup(Player target)
         {
+            // 预先锁定冲刺方向与贯穿终点：前摇期间不再“临时改主意”，动作更柔和也更可读
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
                 Vector2 dir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
@@ -572,14 +641,57 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _chargeAimY = aim.Y;
             }
 
+            CurrentState = AIState.ChargeWindup;
+            StateTimer = 0f;
+
+            Vector2 dirCached = new Vector2(_chargeDirX, _chargeDirY);
+            if (dirCached.LengthSquared() < 0.001f)
+                dirCached = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
+            dirCached = dirCached.SafeNormalize(Vector2.UnitX);
+
+            // 轻微后坐 + 压低惯性，避免“瞬切开冲”
+            NPC.velocity = Vector2.Lerp(NPC.velocity, -dirCached * 1.1f, 0.35f);
+            NPC.netUpdate = true;
+        }
+
+        private void BeginCharge(Player target)
+            => BeginChargeInternal(target, recomputeAimOnServer: true);
+
+        private void BeginChargeInternal(Player target, bool recomputeAimOnServer)
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient && recomputeAimOnServer)
+            {
+                Vector2 dir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
+                _chargeDirX = dir.X;
+                _chargeDirY = dir.Y;
+
+                Vector2 aim = target.Center + dir * ChargeOvershootDistance;
+                _chargeAimX = aim.X;
+                _chargeAimY = aim.Y;
+            }
+            else if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                Vector2 dir = new Vector2(_chargeDirX, _chargeDirY);
+                if (dir.LengthSquared() < 0.001f)
+                {
+                    dir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
+                    _chargeDirX = dir.X;
+                    _chargeDirY = dir.Y;
+
+                    Vector2 aim = target.Center + dir * ChargeOvershootDistance;
+                    _chargeAimX = aim.X;
+                    _chargeAimY = aim.Y;
+                }
+            }
+
             CurrentState = AIState.Charging;
-            StateTimer = 0;
+            StateTimer = 0f;
 
             Vector2 chargeDir = new Vector2(_chargeDirX, _chargeDirY);
             if (chargeDir.LengthSquared() < 0.001f)
                 chargeDir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
 
-            NPC.velocity = chargeDir.SafeNormalize(Vector2.UnitX) * ChargeSpeed;
+            NPC.velocity = chargeDir.SafeNormalize(Vector2.UnitX) * (ChargeSpeed * 0.35f);
             NPC.netUpdate = true;
         }
 
@@ -640,6 +752,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     break;
 
                 case AIState.Attacking:
+                case AIState.ChargeWindup:
                 case AIState.Charging:
                 case AIState.Dying:
                 case AIState.BurrowStrikeEnter:
@@ -647,9 +760,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.BurrowStrikeEmerge:
                 case AIState.BurrowStrikeLeap:
                 case AIState.BurrowStrikeRecover:
-                    // 俯冲/冲刺/死亡演出都用攻击动画（抖动更有“挣扎感”）
-                    int attackFrame = (int)(StateTimer / AttackAnimSpeed);
-                    frameIndex = AttackFrameStart + System.Math.Clamp(attackFrame, 0, AttackFrameCount - 1);
+                    // 攻击类状态可能持续更久：攻击动画循环播放，避免卡在最后一帧
+                    int attackFrame = (int)(StateTimer / AttackAnimSpeed) % AttackFrameCount;
+                    frameIndex = AttackFrameStart + attackFrame;
                     break;
 
                 default:
@@ -667,10 +780,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             Vector2 away = NPC.Center - target.Center;
             if (away.LengthSquared() < 0.001f)
-                away = new Vector2(NPC.direction, 0f);
+                away = new Vector2(NPC.Center.X >= target.Center.X ? 1f : -1f, 0f);
 
             Vector2 desiredVel = away.SafeNormalize(Vector2.Zero) * RetreatSpeed;
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, RetreatVelocityLerp);
+            float rampT = MathHelper.Clamp(StateTimer / RetreatSteerInTicks, 0f, 1f);
+            float ease = rampT * rampT * (3f - 2f * rampT);
+            float steer = MathHelper.Lerp(0.03f, RetreatVelocityLerp, ease);
+            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, steer);
             NPC.velocity *= GeneralDamping;
 
             if (StateTimer >= RetreatDurationTicks)
@@ -680,6 +796,47 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                 NPC.netUpdate = true;
             }
+        }
+
+        private void AI_ChargeWindup(Player target)
+        {
+            EnsureNormalCombatPhysics();
+            StateTimer++;
+
+            Vector2 dir = new Vector2(_chargeDirX, _chargeDirY);
+            if (dir.LengthSquared() < 0.001f)
+                dir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
+            dir = dir.SafeNormalize(Vector2.UnitX);
+
+            float t = MathHelper.Clamp(StateTimer / ChargeWindupTicks, 0f, 1f);
+            float ease = t * t * (3f - 2f * t);
+
+            float damp = MathHelper.Lerp(0.82f, 0.92f, ease);
+            NPC.velocity *= damp;
+            NPC.velocity += (-dir) * MathHelper.Lerp(0.10f, 0f, ease);
+            NPC.velocity *= GeneralDamping;
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                if (StateTimer == 1f)
+                    SoundEngine.PlaySound(SoundID.Item36 with { Volume = 0.32f, Pitch = -0.20f }, NPC.Center);
+
+                if (StateTimer % 4f == 0f)
+                {
+                    Vector2 basePos = NPC.Bottom + new Vector2(Main.rand.NextFloat(-NPC.width * 0.35f, NPC.width * 0.35f), Main.rand.NextFloat(-10f, 2f));
+                    Vector2 vel =
+                        -dir.RotatedByRandom(0.45f) * Main.rand.NextFloat(0.8f, 2.0f) +
+                        new Vector2(0f, Main.rand.NextFloat(-1.4f, -0.2f));
+                    int d = Dust.NewDust(basePos, 6, 6, DustID.Smoke, vel.X, vel.Y, Alpha: 150, newColor: default, Scale: Main.rand.NextFloat(1.0f, 1.35f));
+                    Main.dust[d].noGravity = true;
+                    Main.dust[d].fadeIn = 1.05f;
+                }
+            }
+
+            if (StateTimer < ChargeWindupTicks)
+                return;
+
+            BeginChargeInternal(target, recomputeAimOnServer: false);
         }
 
         private void AI_Charging(Player target)
@@ -692,7 +849,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 dir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
 
             dir = dir.SafeNormalize(Vector2.UnitX);
-            NPC.velocity = dir * ChargeSpeed;
+            float accelT = MathHelper.Clamp(StateTimer / ChargeAccelTicks, 0f, 1f);
+            float accelEase = accelT * accelT * (3f - 2f * accelT);
+            float speed = MathHelper.Lerp(ChargeSpeed * 0.35f, ChargeSpeed, accelEase);
+            NPC.velocity = dir * speed;
 
             Vector2 aim = new Vector2(_chargeAimX, _chargeAimY);
             float remainingAlong = Vector2.Dot(aim - NPC.Center, dir);
@@ -842,46 +1002,77 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.Server)
             {
                 Vector2 surface = new Vector2(_burrowStrikeSurfaceX, _burrowStrikeSurfaceTopY);
-                int dustCount = 2 + (int)(6f * p);
+                int dustCount = 5 + (int)(10f * p);
                 for (int i = 0; i < dustCount; i++)
                 {
                     Vector2 spawnPos = surface + new Vector2(Main.rand.NextFloat(-BurrowStrikeWarningSpreadX, BurrowStrikeWarningSpreadX), Main.rand.NextFloat(-BurrowStrikeWarningSpreadY, BurrowStrikeWarningSpreadY));
                     Vector2 vel = new Vector2(Main.rand.NextFloat(-1.4f, 1.4f), Main.rand.NextFloat(-2.4f, -0.6f)) * (0.5f + 0.8f * p);
-                    int d = Dust.NewDust(spawnPos, 6, 6, DustID.Stone, vel.X, vel.Y, Alpha: 160, newColor: default, Scale: 0.95f + 0.55f * p);
+                    int d = Dust.NewDust(spawnPos, 6, 6, DustID.Stone, vel.X, vel.Y, Alpha: 130, newColor: default, Scale: 1.05f + 0.75f * p);
                     Main.dust[d].noGravity = true;
                 }
 
-                // 假预警：其他位置也随机冒一点石粒子（欺骗玩家），但不震屏
-                // 其中有一定概率出现“强假预警”（更像真预警），逼迫玩家做判断而不是只看强度。
-                if (_burrowStrikeFakeCount > 0 && StateTimer % 12f == 0f)
+                // 假预警：其他位置也冒“和真预警同规格”的石粒子（欺骗玩家），但不震屏
+                if (_burrowStrikeFakeCount > 0)
                 {
-                    int which =
-                        _burrowStrikeFakeStrongIndex >= 0
-                            ? _burrowStrikeFakeStrongIndex
-                            : (_burrowStrikeFakeCount == 1 ? 0 : Main.rand.Next(2));
+                    Vector2 screenMin = Main.screenPosition + new Vector2(BurrowStrikeFakeScreenMarginPixels, BurrowStrikeFakeScreenMarginPixels);
+                    Vector2 screenMax = Main.screenPosition + new Vector2(Main.screenWidth - BurrowStrikeFakeScreenMarginPixels, Main.screenHeight - BurrowStrikeFakeScreenMarginPixels);
 
-                    Vector2 fakeSurface =
-                        which == 0
-                            ? new Vector2(_burrowStrikeFakeSurfaceX1, _burrowStrikeFakeSurfaceTopY1)
-                            : new Vector2(_burrowStrikeFakeSurfaceX2, _burrowStrikeFakeSurfaceTopY2);
+                    static Vector2 ClampToRect(Vector2 p, Vector2 min, Vector2 max)
+                        => new Vector2(MathHelper.Clamp(p.X, min.X, max.X), MathHelper.Clamp(p.Y, min.Y, max.Y));
 
-                    bool strongFake = which == _burrowStrikeFakeStrongIndex;
-                    float fakeSpreadX = BurrowStrikeWarningSpreadX * (strongFake ? 0.95f : 0.55f);
-                    float fakeSpreadY = BurrowStrikeWarningSpreadY;
-                    int fakeDustCount = strongFake ? (2 + (int)(6f * p)) : (4 + (int)(4f * p));
-                    for (int i = 0; i < fakeDustCount; i++)
+                    float minFromRealPx = BurrowStrikeFakeMinDistanceFromRealTiles * 16f;
+                    float minBetweenPx = BurrowStrikeFakeMinDistanceBetweenFakesTiles * 16f;
+                    Vector2 shown1 = default, shown2 = default, shown3 = default;
+
+                    for (int fakeIndex = 0; fakeIndex < _burrowStrikeFakeCount; fakeIndex++)
                     {
-                        Vector2 spawnPos = fakeSurface + new Vector2(Main.rand.NextFloat(-fakeSpreadX, fakeSpreadX), Main.rand.NextFloat(-fakeSpreadY, fakeSpreadY));
-                        Vector2 vel = new Vector2(Main.rand.NextFloat(-1.1f, 1.1f), Main.rand.NextFloat(-2.0f, -0.5f)) * (0.45f + 0.75f * p) * (strongFake ? 1.15f : 1f);
-                        int d = Dust.NewDust(spawnPos, 6, 6, DustID.Stone, vel.X, vel.Y, Alpha: strongFake ? 160 : 190, newColor: default, Scale: (strongFake ? 0.98f : 0.85f) + 0.45f * p);
-                        Main.dust[d].noGravity = true;
-                    }
+                        Vector2 rawSurface =
+                            fakeIndex == 0 ? new Vector2(_burrowStrikeFakeSurfaceX1, _burrowStrikeFakeSurfaceTopY1) :
+                            fakeIndex == 1 ? new Vector2(_burrowStrikeFakeSurfaceX2, _burrowStrikeFakeSurfaceTopY2) :
+                            fakeIndex == 2 ? new Vector2(_burrowStrikeFakeSurfaceX3, _burrowStrikeFakeSurfaceTopY3) :
+                            new Vector2(_burrowStrikeFakeSurfaceX4, _burrowStrikeFakeSurfaceTopY4);
 
-                    if (strongFake)
-                    {
-                        SpawnDigDustAt(fakeSurface, strength01: 0.25f + 0.25f * p);
-                        if (StateTimer % 28f == 0f)
-                            SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.18f, Pitch = -0.35f }, fakeSurface);
+                        Vector2 fakeSurface = ClampToRect(rawSurface, screenMin, screenMax);
+
+                        // 让迷惑点离真实点足够远；但不能跑出屏幕外
+                        if (Vector2.Distance(fakeSurface, surface) < minFromRealPx)
+                        {
+                            Vector2 away = (fakeSurface - surface).SafeNormalize(Vector2.UnitX);
+                            fakeSurface = ClampToRect(surface + away * minFromRealPx, screenMin, screenMax);
+                        }
+
+                        // 让迷惑点彼此分散
+                        if (fakeIndex >= 1 && Vector2.Distance(fakeSurface, shown1) < minBetweenPx)
+                        {
+                            Vector2 away = (fakeSurface - shown1).SafeNormalize(Vector2.UnitX);
+                            fakeSurface = ClampToRect(shown1 + away * minBetweenPx, screenMin, screenMax);
+                        }
+                        if (fakeIndex >= 2 && Vector2.Distance(fakeSurface, shown2) < minBetweenPx)
+                        {
+                            Vector2 away = (fakeSurface - shown2).SafeNormalize(Vector2.UnitX);
+                            fakeSurface = ClampToRect(shown2 + away * minBetweenPx, screenMin, screenMax);
+                        }
+                        if (fakeIndex >= 3 && Vector2.Distance(fakeSurface, shown3) < minBetweenPx)
+                        {
+                            Vector2 away = (fakeSurface - shown3).SafeNormalize(Vector2.UnitX);
+                            fakeSurface = ClampToRect(shown3 + away * minBetweenPx, screenMin, screenMax);
+                        }
+
+                        if (fakeIndex == 0) shown1 = fakeSurface;
+                        else if (fakeIndex == 1) shown2 = fakeSurface;
+                        else if (fakeIndex == 2) shown3 = fakeSurface;
+
+                        int fakeDustCount = 5 + (int)(10f * p);
+                        for (int i = 0; i < fakeDustCount; i++)
+                        {
+                            Vector2 spawnPos = fakeSurface + new Vector2(Main.rand.NextFloat(-BurrowStrikeWarningSpreadX, BurrowStrikeWarningSpreadX), Main.rand.NextFloat(-BurrowStrikeWarningSpreadY, BurrowStrikeWarningSpreadY));
+                            Vector2 vel = new Vector2(Main.rand.NextFloat(-1.4f, 1.4f), Main.rand.NextFloat(-2.4f, -0.6f)) * (0.5f + 0.8f * p);
+                            int d = Dust.NewDust(spawnPos, 6, 6, DustID.Stone, vel.X, vel.Y, Alpha: 130, newColor: default, Scale: 1.05f + 0.75f * p);
+                            Main.dust[d].noGravity = true;
+                        }
+
+                        if (StateTimer % 20f == 0f)
+                            SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.16f, Pitch = -0.35f }, fakeSurface);
                     }
                 }
 
@@ -939,7 +1130,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 让落点更贴玩家位置：按“预计落地时间”解算水平速度（尾巴砸点不再飘在周围）
             float timeToLand = System.Math.Max(16f, (2f * BurrowStrikeLeapUpSpeed) / System.Math.Max(0.01f, BurrowStrikeGravity));
-            float predictX = target.Center.X + target.velocity.X * timeToLand * 0.65f;
+            float predictX = target.Center.X + target.velocity.X * timeToLand * 0.80f;
             float vx = (predictX - _burrowStrikeSurfaceX) / timeToLand;
             vx = MathHelper.Clamp(vx, -BurrowStrikeLeapHorizontalSpeed, BurrowStrikeLeapHorizontalSpeed);
             NPC.velocity = new Vector2(vx, -BurrowStrikeLeapUpSpeed);
@@ -1022,7 +1213,26 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         }
 
         private int RollBurrowStrikeCooldownTicks()
-            => Main.rand.Next(BurrowStrikeCooldownMinTicks, BurrowStrikeCooldownMaxTicks + 1);
+        {
+            float lifeRatio = NPC.lifeMax <= 0 ? 1f : NPC.life / (float)NPC.lifeMax;
+            int steps = 0;
+            if (lifeRatio < BurrowStrikeRageStartLifeRatio)
+            {
+                steps = (int)((BurrowStrikeRageStartLifeRatio - lifeRatio) / BurrowStrikeRageStepLifeRatio);
+                if (steps < 0)
+                    steps = 0;
+            }
+
+            int minTicks = BurrowStrikeCooldownMinTicks - steps * BurrowStrikeCooldownMinReducePerStepTicks;
+            int maxTicks = BurrowStrikeCooldownMaxTicks - steps * BurrowStrikeCooldownMaxReducePerStepTicks;
+
+            minTicks = System.Math.Max(minTicks, BurrowStrikeCooldownRageMinFloorTicks);
+            maxTicks = System.Math.Max(maxTicks, BurrowStrikeCooldownRageMaxFloorTicks);
+            if (maxTicks < minTicks)
+                maxTicks = minTicks;
+
+            return Main.rand.Next(minTicks, maxTicks + 1);
+        }
 
         private int RollBurrowWarningTicks()
             => Main.rand.Next(BurrowStrikeWarningMinTicks, BurrowStrikeWarningMaxTicks + 1);
@@ -1080,9 +1290,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _burrowStrikeFakeSurfaceTopY1 = 0f;
             _burrowStrikeFakeSurfaceX2 = 0f;
             _burrowStrikeFakeSurfaceTopY2 = 0f;
-            _burrowStrikeFakeStrongIndex = -1;
+            _burrowStrikeFakeSurfaceX3 = 0f;
+            _burrowStrikeFakeSurfaceTopY3 = 0f;
+            _burrowStrikeFakeSurfaceX4 = 0f;
+            _burrowStrikeFakeSurfaceTopY4 = 0f;
 
-            for (int i = 0; i < 2; i++)
+            int wantCount = RollFakeBurrowWarningCount();
+            for (int i = 0; i < wantCount; i++)
             {
                 for (int attempt = 0; attempt < 10; attempt++)
                 {
@@ -1091,31 +1305,32 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     if (!TryFindSurfaceTopY(x, target.Bottom.Y, out float surfaceWorldX, out float surfaceTopY, out _))
                         continue;
 
-                    if (System.Math.Abs(surfaceWorldX - _burrowStrikeSurfaceX) < 6f * 16f)
+                    if (System.Math.Abs(surfaceWorldX - _burrowStrikeSurfaceX) < BurrowStrikeFakeMinDistanceFromRealTiles * 16f)
                         continue;
 
-                    if (_burrowStrikeFakeCount >= 1 && System.Math.Abs(surfaceWorldX - _burrowStrikeFakeSurfaceX1) < 6f * 16f)
-                        continue;
+                    float minBetween = BurrowStrikeFakeMinDistanceBetweenFakesTiles * 16f;
+                    if (_burrowStrikeFakeCount >= 1 && System.Math.Abs(surfaceWorldX - _burrowStrikeFakeSurfaceX1) < minBetween) continue;
+                    if (_burrowStrikeFakeCount >= 2 && System.Math.Abs(surfaceWorldX - _burrowStrikeFakeSurfaceX2) < minBetween) continue;
+                    if (_burrowStrikeFakeCount >= 3 && System.Math.Abs(surfaceWorldX - _burrowStrikeFakeSurfaceX3) < minBetween) continue;
 
-                    if (_burrowStrikeFakeCount == 0)
-                    {
-                        _burrowStrikeFakeSurfaceX1 = surfaceWorldX;
-                        _burrowStrikeFakeSurfaceTopY1 = surfaceTopY;
-                    }
-                    else
-                    {
-                        _burrowStrikeFakeSurfaceX2 = surfaceWorldX;
-                        _burrowStrikeFakeSurfaceTopY2 = surfaceTopY;
-                    }
+                    if (_burrowStrikeFakeCount == 0) { _burrowStrikeFakeSurfaceX1 = surfaceWorldX; _burrowStrikeFakeSurfaceTopY1 = surfaceTopY; }
+                    else if (_burrowStrikeFakeCount == 1) { _burrowStrikeFakeSurfaceX2 = surfaceWorldX; _burrowStrikeFakeSurfaceTopY2 = surfaceTopY; }
+                    else if (_burrowStrikeFakeCount == 2) { _burrowStrikeFakeSurfaceX3 = surfaceWorldX; _burrowStrikeFakeSurfaceTopY3 = surfaceTopY; }
+                    else { _burrowStrikeFakeSurfaceX4 = surfaceWorldX; _burrowStrikeFakeSurfaceTopY4 = surfaceTopY; }
 
                     _burrowStrikeFakeCount++;
                     break;
                 }
             }
+        }
 
-            // 让“假预警”偶尔强到几乎像真预警（但仍不震屏），增加欺骗性
-            if (_burrowStrikeFakeCount > 0 && Main.rand.NextBool(3))
-                _burrowStrikeFakeStrongIndex = _burrowStrikeFakeCount == 1 ? 0 : Main.rand.Next(2);
+        private int RollFakeBurrowWarningCount()
+        {
+            bool panic = NPC.life > 0 && NPC.life <= NPC.lifeMax * Phase2PanicLifeRatio;
+            if (panic)
+                return Main.rand.Next(BurrowStrikeFakeCountPanicMin, BurrowStrikeFakeCountPanicMax + 1);
+
+            return Main.rand.Next(BurrowStrikeFakeCountMin, BurrowStrikeFakeCountMax + 1);
         }
 
         private bool TryFindSurfaceTopY(float worldX, float hintWorldY, out float surfaceWorldX, out float surfaceTopY, out float emergeTargetY)

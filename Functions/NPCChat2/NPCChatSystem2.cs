@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using Luxcinder.Functions.NPCChat2.UI;
 
 namespace Luxcinder.Functions.NPCChat2;
 
@@ -81,6 +82,11 @@ internal class NPCChatSystem2 : ModSystem
                 var options = Runtime.DialogueAPI.GetAvailableOptions();
                 if (options.Count > 0)
                 {
+                    if ((uint)selectedOption < (uint)options.Count)
+                    {
+                        string spoken = options[selectedOption]?.Text?.Get(Runtime.DialogueAPI.CurrentLanguage) ?? "";
+                        PlayerOptionSpeechPopupSystem.Show(Main.LocalPlayer, spoken);
+                    }
                     Runtime.DialogueAPI.SelectOption(selectedOption);
                 }
                 else

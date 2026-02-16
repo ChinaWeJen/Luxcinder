@@ -18,6 +18,13 @@ namespace Luxcinder
         private static int AshPortalRuinsWidth => AncientDeepLightPortalShared.Width;
         private static int AshPortalRuinsHeight => AncientDeepLightPortalShared.Height;
 
+        // World age (ticks since world created; persisted & world-shared). 1 in-game day = 86400 ticks (24 minutes).
+        public static long luxWorldTicks = 0;
+        private const int TicksPerDay = 86400;
+
+        public static int GetWorldGameDays()
+            => luxWorldTicks <= 0 ? 1 : (int)(luxWorldTicks / TicksPerDay) + 1;
+
         public static bool downedFrostBitingWorm = false;
         public static bool downedEndDemon = false;
         public static bool downedFleshSacrificedFang = false;
@@ -36,6 +43,7 @@ namespace Luxcinder
 
         public override void OnWorldLoad()
         {
+            luxWorldTicks = 0;
             downedFrostBitingWorm = false;
             downedEndDemon = false;
             downedFleshSacrificedFang = false;
@@ -51,8 +59,17 @@ namespace Luxcinder
             siayHelpBookSurvivalGuideTurnedIn = false;
         }
 
+        public override void PostUpdateWorld()
+        {
+            // Only singleplayer/server should advance the authoritative world age.
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                luxWorldTicks++;
+        }
+
         public override void SaveWorldData(TagCompound tag)
         {
+            tag["luxWorldTicks"] = luxWorldTicks;
+
             if (downedFrostBitingWorm)
                 tag["downedFrostBitingWorm"] = true;
             if (downedEndDemon)
@@ -83,6 +100,7 @@ namespace Luxcinder
 
         public override void LoadWorldData(TagCompound tag)
         {
+            luxWorldTicks = tag.ContainsKey("luxWorldTicks") ? tag.Get<long>("luxWorldTicks") : 0L;
             downedFrostBitingWorm = tag.ContainsKey("downedFrostBitingWorm");
             downedEndDemon = tag.ContainsKey("downedEndDemon");
             downedFleshSacrificedFang = tag.ContainsKey("downedFleshSacrificedFang");
@@ -118,6 +136,8 @@ namespace Luxcinder
             flags2[3] = siayHelpBookScienceTechTurnedIn;
             flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
             writer.Write(flags2);
+
+            writer.Write(luxWorldTicks);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -138,6 +158,8 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = flags2[2];
             siayHelpBookScienceTechTurnedIn = flags2[3];
             siayHelpBookSurvivalGuideTurnedIn = flags2[4];
+
+            luxWorldTicks = reader.ReadInt64();
         }
 
         /// <summary>

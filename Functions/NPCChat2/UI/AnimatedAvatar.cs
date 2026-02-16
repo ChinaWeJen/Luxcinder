@@ -102,7 +102,7 @@ public class AnimatedAvatar : LuxUIContainer
         // 尝试加载单帧
         if (ModContent.HasAsset(basePath))
         {
-            _frames = new[] { ModContent.Request<Texture2D>(basePath) };
+            _frames = new[] { ModContent.Request<Texture2D>(basePath, AssetRequestMode.ImmediateLoad) };
             _isAnimated = false;
             return;
         }
@@ -114,7 +114,7 @@ public class AnimatedAvatar : LuxUIContainer
             string framePath = $"{basePath}_{i}";
             if (ModContent.HasAsset(framePath))
             {
-                frameList.Add(ModContent.Request<Texture2D>(framePath));
+                frameList.Add(ModContent.Request<Texture2D>(framePath, AssetRequestMode.ImmediateLoad));
             }
             else if (i > 0)
             {

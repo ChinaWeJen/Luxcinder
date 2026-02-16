@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Core.Renderer;
+using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat2.UI.Portraits;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
@@ -40,6 +43,19 @@ public class DialogueUIState : LuxUIState
     private const float DialogueTextOffsetY = 5f;
     private const float SlideDistance = 20f;
     private const float TypewriterCharsPerSecond = 25f;
+
+    // 希娅（女主）发言：文字播放速度降低 30%（= 0.7 倍速度）。
+    private const float SiayTypewriterSpeedMultiplier = 0.6f;
+
+    // 标点停顿：只在“与希娅对话”时启用（避免影响其他 NPC 的节奏）。
+    private const float TypewriterCommaPauseSeconds = 0.14f;     // 逗号停顿（更明显）
+    private const float TypewriterEllipsisPauseSeconds = 0.26f;  // 省略号停顿（更明显）
+
+    // 希娅对话：布局留白（避免文字贴边，尤其右侧看起来“快出 UI”）
+    private const float SiayContentInsetX = 18f;
+    private const float SiayDialogueExtraTop = 8f;
+    private const float SiayOptionsExtraTop = 4f;
+
     private const float TypewriterSoundInterval = 0.04f;
     private const int TypewriterSoundMaxInstances = 32;
     private const int NextStepHoverFrames = 5;          // 下一步按钮动画帧数
@@ -52,10 +68,6 @@ public class DialogueUIState : LuxUIState
     private const float ParagraphFadeInDuration = 0.10f;
     private const float ParagraphFloatInPixels = 4f;
     private const float ParagraphFloatInDuration = 0.12f;
-
-    // 段落切换时整块 UI 做一次非常轻的“渐隐→渐显”，让变化更柔和（幅度要小，避免影响阅读）
-    private const float SegmentPulseDuration = 0.14f;
-    private const float SegmentPulseAlphaDip = 0.08f;
 
     private const float OptionsFadeInDuration = 0.12f;
     private const float OptionsFadeOutDuration = 0.08f;
@@ -82,6 +94,7 @@ public class DialogueUIState : LuxUIState
     private LuxUIText _npcNameText;
     private LuxUIFramedImage _nextStepButton;
     private Asset<Texture2D> _textureNextStepHover;
+    private AvatarPopupText _avatarPopupText;
 
     // 对话选项左侧指示图标
     private Asset<Texture2D> _textureTopicNotSelected;
@@ -106,6 +119,7 @@ public class DialogueUIState : LuxUIState
     private bool _isTyping = false;
     private float _typewriterRemainder = 0f;
     private float _typewriterSoundCooldown = 0f;
+    private float _typewriterPauseRemaining = 0f;
     private int _selectedOption = -1;
     private float _alpha = 0f;
     private float _slideOffset = 0f;
@@ -119,9 +133,9 @@ public class DialogueUIState : LuxUIState
     private float _optionsFadeProgress = 0f;
     private bool _optionsVisible = false;
     private float _paragraphFloatTimer = ParagraphFloatInDuration;
-    private float _segmentPulseTimer = SegmentPulseDuration;
     private int _hoveredOptionIndex = -1;
     private int _lastPromptSoundOptionIndex = -1;
+    private bool _layoutIsSiay = false;
 
     private static readonly SoundStyle[] TypewriterSoundPool =
     [
@@ -227,8 +241,12 @@ public class DialogueUIState : LuxUIState
         _npcNameText = new LuxUIText("");
         _npcNameText.TextColor = Color.Gold;
 
-        // 下一步按钮
+        // 头像旁的弹字（自言自语）
+        _avatarPopupText = new AvatarPopupText();
+
+        // 下一步提示：只使用 NextStep_Hover 动画（NextStep.png 已弃用）
         _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
+
         _nextStepButton = new LuxUIFramedImage(_textureNextStepHover, NextStepHoverFrames, NextStepFrameTime);
 
         // 对话选项指示图标（左侧）
@@ -238,18 +256,16 @@ public class DialogueUIState : LuxUIState
         _nextStepButton.Visible = false;
         _nextStepButton.OnLeftClick += OnNextStepClick;
 
-        // 固定锚定在面板右下角，避免面板高度变化时“滞后一帧追着跑”造成跳动感。
-        const float nextStepMargin = 8f;
-        float nextStepWidth = _textureNextStepHover.Value.Width;
-        float nextStepHeight = _textureNextStepHover.Value.Height / (float)NextStepHoverFrames;
-        _nextStepButton.Left.Set(-PanelPadding - nextStepWidth - nextStepMargin, 1f);
-        _nextStepButton.Top.Set(-PanelPadding - nextStepHeight - nextStepMargin, 1f);
+        // 位置信息会在 UpdateLayout 里根据面板实时计算：
+        // - 放到 UIState 顶层绘制，避免被 Panel 的 scissor 裁剪
+        // - 轻微“外扩”到边框外，让提示更自然
 
         base.AddChild(_panel);
-        base.AddChild(_dhkDecoration); // DHK 在头像旁边
         base.AddChild(_avatar);
+        base.AddChild(_dhkDecoration); // DHK 在头像旁边
         base.AddChild(_npcNameText);
-        _panel.AddChild(_nextStepButton);
+        base.AddChild(_avatarPopupText);
+        base.AddChild(_nextStepButton);
     }
 
     private void OnPanelClick(LuxUIMouseEvent evt, LuxUIContainer element)
@@ -279,6 +295,9 @@ public class DialogueUIState : LuxUIState
 
     public override void OnActivate()
     {
+        MissionAcceptanceEvents.OnConfirmed -= OnMissionAcceptanceConfirmed;
+        MissionAcceptanceEvents.OnConfirmed += OnMissionAcceptanceConfirmed;
+
         _isFadingIn = true;
         _isAnimating = true;
         _animTimer = 0f;
@@ -288,9 +307,24 @@ public class DialogueUIState : LuxUIState
 
     public override void OnDeactivate()
     {
+        MissionAcceptanceEvents.OnConfirmed -= OnMissionAcceptanceConfirmed;
+
         _isFadingIn = false;
         _isAnimating = true;
         _animTimer = 0f;
+    }
+
+    private void OnMissionAcceptanceConfirmed(Mission mission)
+    {
+        if (mission == null || mission.Id != SiayMissions.Help)
+            return;
+
+        NPC npc = GetCurrentDialogueNpc();
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        if (!PortraitResolver.IsSiayDialogue(npc, scriptSourcePath))
+            return;
+
+        _avatarPopupText?.Trigger("那我该做些什么呢（自言自语）", new Color(201, 184, 232));
     }
 
     /// <summary>
@@ -306,12 +340,12 @@ public class DialogueUIState : LuxUIState
         if (newText != _fullText)
         {
             _dialogueText.BeginQuickFadeFromCurrent(ParagraphFadeOutDuration, ParagraphFadeInDuration);
-            _segmentPulseTimer = 0f;
             _fullText = newText;
             _displayedChars = 0;
             _isTyping = true;
             _typewriterRemainder = 0f;
             _typewriterSoundCooldown = 0f;
+            _typewriterPauseRemaining = 0f;
             _nextStepPromptVisible = false;
             _nextStepPromptProgress = 0f;
             if (_nextStepButton != null)
@@ -333,7 +367,8 @@ public class DialogueUIState : LuxUIState
         // 更新头像
         string defaultAvatarId = Runtime.DialogueAPI.State?.Script?.DefaultAvatarId;
         string avatarId = paragraph.AvatarId ?? defaultAvatarId;
-        _avatar.SetAvatar(PortraitResolver.ResolveAvatarId(Runtime.DialogueAPI.TargetNPC, avatarId, defaultAvatarId));
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        _avatar.SetAvatar(PortraitResolver.ResolveAvatarId(GetCurrentDialogueNpc(), scriptSourcePath, avatarId, defaultAvatarId));
 
         // 更新选项
         UpdateOptions(paragraph, language);
@@ -418,13 +453,32 @@ public class DialogueUIState : LuxUIState
         return container;
     }
 
+    private NPC GetCurrentDialogueNpc()
+    {
+        var npc = Runtime.DialogueAPI.TargetNPC;
+        if (npc != null)
+            return npc;
+
+        if (Main.LocalPlayer == null || Main.LocalPlayer.talkNPC < 0)
+            return null;
+
+        npc = Main.npc[Main.LocalPlayer.talkNPC];
+        return npc;
+    }
+
+    private string GetCurrentScriptSourcePath()
+    {
+        return Runtime.DialogueAPI.State?.Script?.SourcePath;
+    }
+
     private bool ShouldPlayOptionPromptSound()
     {
-        if (Main.LocalPlayer == null || Main.LocalPlayer.talkNPC < 0)
+        NPC npc = GetCurrentDialogueNpc();
+        if (npc == null)
             return false;
 
-        NPC npc = Main.npc[Main.LocalPlayer.talkNPC];
-        return PortraitResolver.IsSiay(npc);
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        return PortraitResolver.IsSiayDialogue(npc, scriptSourcePath);
     }
 
     private void TryPlayOptionPromptSound(int index)
@@ -494,29 +548,44 @@ public class DialogueUIState : LuxUIState
 
         // 更新打字机效果
         float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-        if (_segmentPulseTimer < SegmentPulseDuration)
-            _segmentPulseTimer = Math.Min(SegmentPulseDuration, _segmentPulseTimer + dt);
         _typewriterSoundCooldown = Math.Max(0f, _typewriterSoundCooldown - dt);
         int previousDisplayedChars = _displayedChars;
         if (_isTyping && _displayedChars < _fullText.Length)
         {
-            _typewriterRemainder += dt * TypewriterCharsPerSecond;
-            int charsToAdd = (int)_typewriterRemainder;
-            if (charsToAdd > 0)
+            // 标点停顿：逗号/省略号触发的短暂停顿（只对希娅对话启用）
+            if (_typewriterPauseRemaining > 0f)
             {
-                _typewriterRemainder -= charsToAdd;
-                _displayedChars = Math.Min(_displayedChars + charsToAdd, _fullText.Length);
+                _typewriterPauseRemaining = Math.Max(0f, _typewriterPauseRemaining - dt);
             }
+            else
+            {
+                _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond();
 
-            int added = _displayedChars - previousDisplayedChars;
-            if (added > 0)
-                PlayTypewriterSound(previousDisplayedChars, added);
+                int startIndex = _displayedChars;
+                while (_typewriterRemainder >= 1f && _displayedChars < _fullText.Length)
+                {
+                    _typewriterRemainder -= 1f;
+                    _displayedChars++;
+
+                    if (IsSiayDialogue() && TryGetPunctuationPauseSeconds(_fullText, _displayedChars - 1, out float pauseSeconds))
+                    {
+                        _typewriterPauseRemaining = pauseSeconds;
+                        _typewriterRemainder = 0f; // 不“追帧”，停顿期间的时间不积累为字符数
+                        break;
+                    }
+                }
+
+                int added = _displayedChars - startIndex;
+                if (added > 0)
+                    PlayTypewriterSound(startIndex, added);
+            }
 
             if (_displayedChars >= _fullText.Length)
             {
                 _displayedChars = _fullText.Length;
                 _isTyping = false;
                 _typewriterRemainder = 0f;
+                _typewriterPauseRemaining = 0f;
             }
         }
 
@@ -661,16 +730,7 @@ public class DialogueUIState : LuxUIState
 
     private void ApplyAlpha()
     {
-        float pulse = 1f;
-        if (SegmentPulseDuration > 0f && _segmentPulseTimer < SegmentPulseDuration)
-        {
-            float t = _segmentPulseTimer / SegmentPulseDuration;
-            float eased = SmootherStep01(t);
-            float wave = MathF.Sin(MathF.PI * eased);
-            pulse = 1f - SegmentPulseAlphaDip * wave;
-        }
-
-        float a = _alpha * pulse;
+        float a = _alpha;
         _panel.Alpha = a;
         _dialogueText.TextColor = Color.White * a;
         _npcNameText.TextColor = Color.Gold * a;
@@ -678,6 +738,8 @@ public class DialogueUIState : LuxUIState
             _avatar.Color = Color.White * a;
         if (_dhkDecoration != null)
             _dhkDecoration.Color = Color.White * a;
+        if (_avatarPopupText != null)
+            _avatarPopupText.MasterAlpha = a;
         if (_nextStepButton != null)
         {
             float nextAlpha = SmootherStep01(_nextStepPromptProgress);
@@ -789,10 +851,9 @@ public class DialogueUIState : LuxUIState
 
     private void UpdateLayout()
     {
-        if (Main.LocalPlayer.talkNPC == -1)
+        _targetNPC = GetCurrentDialogueNpc();
+        if (_targetNPC == null)
             return;
-
-        _targetNPC = Main.npc[Main.LocalPlayer.talkNPC];
 
         // NPC 屏幕位置
         Vector2 npcScreenPos = _targetNPC.Center - Main.screenPosition;
@@ -817,9 +878,12 @@ public class DialogueUIState : LuxUIState
         _panel.Left.Set(panelX, 0);
         _panel.Top.Set(panelY, 0);
 
-        bool isSiay = PortraitResolver.IsSiay(_targetNPC);
-        float headerOffsetY = PortraitResolver.GetHeaderOffsetY(_targetNPC);
-        float nameplateOffsetX = PortraitResolver.GetNameplateOffsetX(_targetNPC);
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        bool isSiayDialogue = PortraitResolver.IsSiayDialogue(_targetNPC, scriptSourcePath);
+        float headerOffsetY = PortraitResolver.GetHeaderOffsetY(_targetNPC, scriptSourcePath);
+        float nameplateOffsetX = PortraitResolver.GetNameplateOffsetX(_targetNPC, scriptSourcePath);
+
+        ApplyDialogueInsets(isSiayDialogue);
 
         // 头像与装饰的底部基准线：面板顶部上方 32px
         float bottomLineY = panelY - 32f + headerOffsetY;
@@ -830,8 +894,17 @@ public class DialogueUIState : LuxUIState
         _avatar.Left.Set(avatarX, 0);
         _avatar.Top.Set(avatarY, 0);
 
+        // 头像旁弹字锚点：用于“确认接取任务”后的小吐槽
+        if (_avatarPopupText != null)
+        {
+            float popupX = avatarX + AvatarSize * 0.78f;
+            float popupY = avatarY + 10f;
+            _avatarPopupText.Left.Set(MathF.Round(popupX), 0f);
+            _avatarPopupText.Top.Set(MathF.Round(popupY), 0f);
+        }
+
         // DHK 装饰位置：底部对齐基准线，位于头像右侧
-        if (_dhkDecoration != null && isSiay)
+        if (_dhkDecoration != null && isSiayDialogue)
         {
             _dhkDecoration.NormalizedOrigin = new Vector2(0f, 1f); // 底部锚点
 
@@ -862,12 +935,26 @@ public class DialogueUIState : LuxUIState
             _npcNameText.Top.Set(nameY, 0);
         }
 
-        // 下一步按钮位置：面板右下角（留出边距）
+        // 下一步按钮：顶层绘制 + 不裁剪。把它略微“外扩”到边框外，观感更舒服。
         if (_nextStepButton != null)
         {
-            // var buttonDims = _nextStepButton.GetDimensions();
-            // float buttonMargin = 8f; // 按钮与面板边缘的边距
-            // 已在 OnInitialize 锚定到右下角
+            const float nextStepOutside = 10f;
+            float frameW = _textureNextStepHover.Value.Width;
+            float frameH = _textureNextStepHover.Value.Height / (float)NextStepHoverFrames;
+            float screenHeight = Main.screenHeight / Main.UIScale;
+
+            float panelHeight = _panel.ResolvedOuterHeight;
+
+            // anchor = 箭头的右下角（因为 origin=BottomRight）
+            float anchorX = panelX + panelWidth + nextStepOutside;
+            float anchorY = panelY + panelHeight + nextStepOutside;
+
+            // 避免跑出屏幕
+            anchorX = Math.Clamp(anchorX, frameW + 2f, screenWidth - 2f);
+            anchorY = Math.Clamp(anchorY, frameH + 2f, screenHeight - 2f);
+
+            _nextStepButton.Left.Set(MathF.Round(anchorX - frameW), 0f);
+            _nextStepButton.Top.Set(MathF.Round(anchorY - frameH), 0f);
         }
     }
 
@@ -902,12 +989,104 @@ public class DialogueUIState : LuxUIState
         _optionsFadeProgress = 0f;
         _optionsVisible = false;
         _paragraphFloatTimer = ParagraphFloatInDuration;
-        _segmentPulseTimer = SegmentPulseDuration;
         _dialogueText.GfxOffset = Vector2.Zero;
+        _avatarPopupText?.Clear();
         if (_nextStepButton != null)
         {
             _nextStepButton.Visible = false;
             _nextStepButton.ImageScale = 1f;
+        }
+    }
+
+    private float GetEffectiveTypewriterCharsPerSecond()
+    {
+        float cps = TypewriterCharsPerSecond;
+        return IsSiayDialogue() ? cps * SiayTypewriterSpeedMultiplier : cps;
+    }
+
+    private bool IsSiayDialogue()
+    {
+        var npc = GetCurrentDialogueNpc();
+        if (npc == null)
+            return false;
+
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        return PortraitResolver.IsSiayDialogue(npc, scriptSourcePath);
+    }
+
+    private static bool TryGetPunctuationPauseSeconds(string text, int indexJustRevealed, out float pauseSeconds)
+    {
+        pauseSeconds = 0f;
+
+        if (string.IsNullOrEmpty(text))
+            return false;
+
+        if ((uint)indexJustRevealed >= (uint)text.Length)
+            return false;
+
+        char c = text[indexJustRevealed];
+
+        // 逗号：中文/英文
+        if (c == '，' || c == ',')
+        {
+            pauseSeconds = TypewriterCommaPauseSeconds;
+            return pauseSeconds > 0f;
+        }
+
+        // 省略号：支持 “…” / “……” / “...”
+        if (c == '…')
+        {
+            bool isEnd = indexJustRevealed == text.Length - 1 || text[indexJustRevealed + 1] != '…';
+            if (isEnd)
+            {
+                pauseSeconds = TypewriterEllipsisPauseSeconds;
+                return pauseSeconds > 0f;
+            }
+        }
+
+        if (c == '.')
+        {
+            // 触发点：一段连续 '.' 的“末尾”且长度 >= 3
+            int run = 1;
+            for (int i = indexJustRevealed - 1; i >= 0 && text[i] == '.'; i--)
+                run++;
+
+            bool isEnd = indexJustRevealed == text.Length - 1 || text[indexJustRevealed + 1] != '.';
+            if (isEnd && run >= 3)
+            {
+                pauseSeconds = TypewriterEllipsisPauseSeconds;
+                return pauseSeconds > 0f;
+            }
+        }
+
+        return false;
+    }
+
+    private void ApplyDialogueInsets(bool isSiayDialogue)
+    {
+        if (_layoutIsSiay == isSiayDialogue)
+            return;
+
+        _layoutIsSiay = isSiayDialogue;
+
+        float insetX = isSiayDialogue ? SiayContentInsetX : 0f;
+        float extraTop = isSiayDialogue ? SiayDialogueExtraTop : 0f;
+        float extraOptionsTop = isSiayDialogue ? SiayOptionsExtraTop : 0f;
+
+        // 对话文本：整体下移一点，并左右多留白（尤其右侧）
+        if (_dialogueTextSizer != null)
+        {
+            _dialogueTextSizer.Left.Set(insetX, 0f);
+            _dialogueTextSizer.Width.Set(-insetX * 2f, 1f);
+            _dialogueTextSizer.MarginTop = DialogueTextOffsetY + extraTop;
+        }
+
+        // 选项区：与文本保持一致的左右留白，且顶部稍加间距
+        if (_optionsSizer != null)
+        {
+            _optionsSizer.Left.Set(insetX, 0f);
+            _optionsSizer.Width.Set(-insetX * 2f, 1f);
+            _optionsSizer.MarginTop = 16f + extraOptionsTop;
         }
     }
 }
