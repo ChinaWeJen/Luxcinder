@@ -7,9 +7,9 @@ using Luxcinder.Content.Projectiles;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class ReasonTrappedDreams : ModItem
+    public class ReasonTrappedDreams : ModItem //理性困梦
     {
-        public override void SetStaticDefaults()
+        public override void SetStaticDefaults() 
         {
             Item.staff[Item.type] = true;
         }

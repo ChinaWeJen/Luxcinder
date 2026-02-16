@@ -3,7 +3,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class Nightmare : ModItem
+    public class Nightmare : ModItem //噩梦
     {
         public override void SetStaticDefaults()
         {

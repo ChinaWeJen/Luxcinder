@@ -6,7 +6,7 @@ using Luxcinder.Content.NPCs.Bosses.NightmareCore;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class Rottencrystals : ModItem
+    public class Rottencrystals : ModItem //腐烂水晶
     {
         public override void SetStaticDefaults()
         {

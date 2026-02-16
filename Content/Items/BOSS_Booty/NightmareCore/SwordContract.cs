@@ -1,4 +1,4 @@
-﻿using Terraria;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
@@ -9,7 +9,7 @@ using Luxcinder.Common;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class SwordContract : ModItem
+    public class SwordContract : ModItem //剑之契约
     {
         private bool buffActive = false;
         private int originalMaxHP = 0;
