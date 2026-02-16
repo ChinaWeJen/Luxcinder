@@ -77,6 +77,38 @@ public class LuxUI
 
 	public LuxUIState CurrentState => _currentState;
 
+	/// <summary>
+	/// UI 缩放模式：默认跟随 Terraria 的 UI 缩放。
+	/// </summary>
+	public LuxUIScaleMode ScaleMode { get; set; } = LuxUIScaleMode.TerrariaUiScale;
+
+	/// <summary>
+	/// 当 <see cref="ScaleMode"/> 为 <see cref="LuxUIScaleMode.FixedPixels"/> 时生效。
+	/// 1 表示 1:1 像素，1.3 表示放大 130%（但不受原版 UI 缩放影响）。
+	/// </summary>
+	public float FixedScale { get; set; } = 1f;
+
+	public float ScaleFactor => EffectiveScale;
+
+	private float EffectiveScale
+	{
+		get
+		{
+			if (ScaleMode == LuxUIScaleMode.TerrariaUiScale)
+				return Main.UIScale;
+			return Math.Max(0.01f, FixedScale);
+		}
+	}
+
+	private Matrix GetTransformMatrix()
+	{
+		if (ScaleMode == LuxUIScaleMode.TerrariaUiScale)
+			return Main.UIScaleMatrix;
+
+		float s = EffectiveScale;
+		return Matrix.CreateScale(s, s, 1f);
+	}
+
 	public void ClearPointers()
 	{
 		LeftMouse.Clear();
@@ -138,6 +170,17 @@ public class LuxUI
 
 	private void GetMousePosition()
 	{
+		if (ScaleMode == LuxUIScaleMode.FixedPixels)
+		{
+			// 固定像素坐标：强制拿“未被 UI 缩放污染”的屏幕像素鼠标位置，
+			// 再通过逆矩阵映射回 UI 逻辑坐标。
+			PlayerInput.SetZoom_Context();
+			Vector2 rawMouse = new Vector2(Main.mouseX, Main.mouseY);
+			Matrix inv = Matrix.Invert(GetTransformMatrix());
+			MousePosition = Vector2.Transform(rawMouse, inv);
+			return;
+		}
+
 		PlayerInput.SetZoom_UI();
 		// 注意：在 UI 缩放/缩放上下文切换后，Main.mouseX/Y 在 UI 逻辑里就是命中检测所需的坐标系。
 		// 不要在这里再手动除以 UIScale，否则会出现“按钮很难点到/完全点不到”的偏移。
@@ -255,8 +298,8 @@ public class LuxUI
 			}
 
 			SpriteBatchX spriteBatchX = new SpriteBatchX(spriteBatch);
-			spriteBatchX.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.AnisotropicClamp, null, null, null, Main.UIScaleMatrix, null);
-            _currentState.Draw(spriteBatchX);
+			spriteBatchX.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.AnisotropicClamp, null, null, null, GetTransformMatrix(), null);
+             _currentState.Draw(spriteBatchX);
 			spriteBatchX.Pop();
         }
 	}
@@ -318,7 +361,8 @@ public class LuxUI
 	public CalculatedStyle GetDimensions()
 	{
 		Vector2 originalScreenSize = PlayerInput.OriginalScreenSize;
-		return new CalculatedStyle(0f, 0f, originalScreenSize.X / Main.UIScale, originalScreenSize.Y / Main.UIScale);
+		float s = EffectiveScale;
+		return new CalculatedStyle(0f, 0f, originalScreenSize.X / s, originalScreenSize.Y / s);
 	}
 
 	internal void RefreshState()

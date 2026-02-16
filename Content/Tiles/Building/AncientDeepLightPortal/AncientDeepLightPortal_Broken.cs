@@ -116,9 +116,6 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                         NetMessage.SendTileSquare(-1, topLeft.X, topLeft.Y, AncientDeepLightPortalShared.Width, AncientDeepLightPortalShared.Height);
                         NetMessage.SendData(MessageID.WorldData);
                     }
-
-                    // 修复成功后触发 Boss 战（服务端/单人权威）。
-                    AncientDeepLightPortalBossBattle.TryStartAfterRepair(player, topLeft);
                 }
 
                 return true;

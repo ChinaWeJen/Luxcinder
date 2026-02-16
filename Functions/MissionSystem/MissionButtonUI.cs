@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.UISystem;
@@ -81,7 +82,7 @@ public class MissionButtonUIState : LuxUIState
 		_missionButtonUI.Color = Color.White * (isHovering ? 0f : alpha);
 		_missionButtonBackground.Color = Color.White * (isHovering ? alpha : 0f);
 
-		float screenHeight = Main.screenHeight / Main.UIScale;
+		float screenHeight = LuxUI.ActiveInstance?.GetDimensions().Height ?? (Main.screenHeight / Math.Max(0.01f, Main.UIScale));
 		_missionButtonBackground.Left.Set(ScreenMarginLeft, 0f);
 		_missionButtonBackground.Top.Set(screenHeight - ScreenMarginBottom - _missionButtonBackground.ResolvedOuterHeight, 0f);
 
@@ -113,12 +114,14 @@ public class MissionButtonLayer : LuxcinderUILayer
 	public MissionButtonLayer()
 	{
 		_userInterface = new LuxUI();
+		_userInterface.ScaleMode = LuxUIScaleMode.FixedPixels;
 		_uiState = new MissionButtonUIState();
 		_userInterface.SetState(_uiState);
 	}
 
 	public override void Update(GameTime gameTime)
 	{
+		_userInterface.FixedScale = LuxcinderClientConfig.Instance.LuxUiScale;
 		if (Main.playerInventory)
 			_userInterface.Update(gameTime);
 	}

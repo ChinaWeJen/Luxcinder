@@ -1,8 +1,11 @@
 ﻿#nullable enable
+using Luxcinder.Configs;
+using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -40,6 +43,11 @@ public sealed class LuxBuildHintSystem : ModSystem
 
     public override void PostDrawInterface(SpriteBatch spriteBatch)
     {
+        // 这里既有“世界坐标（MouseWorld）”判定，又有“屏幕像素（MouseScreen）”绘制跟随。
+        // 在 UI 缩放不为 1 的情况下，如果处于 Zoom_UI 上下文会把鼠标坐标污染，导致 hover/命中整体漂移。
+        // 强制切回 Context，保证 MouseWorld 与屏幕像素都稳定。
+        PlayerInput.SetZoom_Context();
+
         Player player = Main.LocalPlayer;
         if (player == null)
             return;
@@ -94,23 +102,49 @@ public sealed class LuxBuildHintSystem : ModSystem
                 return;
         }
 
-        Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
-        // 呼吸缩放：用于让提示更“活”，但幅度过大容易显得廉价。
-        float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
-        float scale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
+        // 关键：这个提示系统“强制不吃原版 UI 缩放”。
+        // 否则 4K + UI 130% 下会出现尺寸/鼠标命中/位置整体漂移，体验很糟。
+        float luxUiScale = Math.Max(0.01f, LuxcinderClientConfig.Instance.LuxUiScale);
+        Matrix transform = Matrix.CreateScale(luxUiScale, luxUiScale, 1f);
+        Matrix invTransform = Matrix.Invert(transform);
 
-        // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
-        // 注意：PostDrawInterface 使用 UI scale 矩阵绘制，因此这里必须把屏幕像素坐标转换到 UI 坐标系。
-        float uiScale = Main.UIScale <= 0.001f ? 1f : Main.UIScale;
-        Vector2 drawPos = (Main.MouseScreen / uiScale) + LuxBuildHintTuning.CursorOffset;
-        Color color = Color.White * _alpha;
-        Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
-        spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, scale, SpriteEffects.None, 0f);
+        SpriteBatchX sbx = new SpriteBatchX(spriteBatch);
+        var cur = sbx.CurrentState;
+        sbx.Push(
+            cur.SpriteSortMode,
+            cur.BlendState,
+            cur.SamplerState,
+            cur.DepthStencilState,
+            cur.RasterizerState,
+            cur.Effect,
+            transform,
+            cur.ScissorRectangle);
 
-        if (!unlocked)
-            return;
+        try
+        {
+            Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
+            // 呼吸缩放：用于让提示更“活”，但幅度过大容易显得廉价。
+            float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
+            float backgroundScale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
 
-        DrawRequirements(spriteBatch, bg, drawPos, scale, _alpha, requirements, missingAmounts, ownedAmounts);
+            // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
+            // 注意：这里的 spriteBatch 已经切换到 Luxcinder 的“固定像素”矩阵，命中/坐标也必须用对应的逆矩阵换算。
+            Vector2 rawMouse = new Vector2(Main.mouseX, Main.mouseY);
+            Vector2 uiMouse = Vector2.Transform(rawMouse, invTransform);
+            Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset;
+            Color color = Color.White * _alpha;
+            Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
+            spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, backgroundScale, SpriteEffects.None, 0f);
+
+            if (!unlocked)
+                return;
+
+            DrawRequirements(spriteBatch, bg, drawPos, backgroundScale, _alpha, requirements, missingAmounts, ownedAmounts);
+        }
+        finally
+        {
+            sbx.Pop();
+        }
     }
 
     private static string? ChooseBackgroundAsset(bool unlocked, bool missingAny)

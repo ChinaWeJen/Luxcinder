@@ -5,6 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
@@ -37,6 +38,8 @@ namespace Luxcinder.Content.Menu
         private static FieldInfo _uiModItemLocalModField;
         private static PropertyInfo _localModNameProperty;
         private static FieldInfo _localModNameField;
+        private static PropertyInfo _localModEnabledProperty;
+        private static FieldInfo _localModEnabledField;
 
         private static Type _uiModDownloadItemType;
         private static FieldInfo _uiModDownloadItemModDownloadField;
@@ -54,17 +57,31 @@ namespace Luxcinder.Content.Menu
         private static Texture2D _nebulaTexture;
         private static Texture2D _galaxyTexture;
         private static Texture2D[] _cornerMaskTextures;
+        private static Asset<Texture2D> _helpIconAsset;
+        private static Asset<Texture2D> _modEnabledToggleAsset;
+        private static Asset<Texture2D> _modDisabledToggleAsset;
 
         private static Dictionary<UIText, long> _trackedModNameTexts;
         private static Dictionary<UIText, float> _trackedModNameTextIntensity;
         private static Dictionary<UIPanel, long> _trackedBackgroundPanels;
         private static Dictionary<UIPanel, float> _trackedBackgroundPanelIntensity;
+        private static Dictionary<UIElement, long> _trackedActionButtons;
+        private static Dictionary<UIElement, float> _trackedActionButtonIntensity;
+        private static Dictionary<UIElement, ActionButtonKind> _trackedActionButtonKind;
+        private static Dictionary<UIElement, bool> _trackedEnableToggleState;
         private static long _lastTrackedCleanupFrame;
 
         private static readonly Color BrandGold = new(255, 214, 90);
         private static readonly Color BrandInk = new(18, 14, 20);
         private static readonly Color BrandLavender = new(201, 184, 232);
         private static readonly Color BrandPhantom = new(154, 149, 232);
+
+        private enum ActionButtonKind : byte
+        {
+            EnableToggle = 0,
+            Generic = 1,
+            Help = 2,
+        }
 
         public override void OnModLoad()
         {
@@ -92,6 +109,8 @@ namespace Luxcinder.Content.Menu
             Type localModType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.Core.LocalMod", throwOnError: false);
             _localModNameProperty = localModType?.GetProperty("Name", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             _localModNameField = localModType?.GetField("Name", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            _localModEnabledProperty = localModType?.GetProperty("Enabled", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+            _localModEnabledField = localModType?.GetField("Enabled", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
             _uiModDownloadItemType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.UI.ModBrowser.UIModDownloadItem", throwOnError: false);
             Type modDownloadItemType = typeof(ModLoader).Assembly.GetType("Terraria.ModLoader.UI.ModBrowser.ModDownloadItem", throwOnError: false);
@@ -103,6 +122,22 @@ namespace Luxcinder.Content.Menu
             _trackedModNameTextIntensity ??= new Dictionary<UIText, float>(ReferenceEqualityComparer<UIText>.Instance);
             _trackedBackgroundPanels ??= new Dictionary<UIPanel, long>(ReferenceEqualityComparer<UIPanel>.Instance);
             _trackedBackgroundPanelIntensity ??= new Dictionary<UIPanel, float>(ReferenceEqualityComparer<UIPanel>.Instance);
+            _trackedActionButtons ??= new Dictionary<UIElement, long>(ReferenceEqualityComparer<UIElement>.Instance);
+            _trackedActionButtonIntensity ??= new Dictionary<UIElement, float>(ReferenceEqualityComparer<UIElement>.Instance);
+            _trackedActionButtonKind ??= new Dictionary<UIElement, ActionButtonKind>(ReferenceEqualityComparer<UIElement>.Instance);
+            _trackedEnableToggleState ??= new Dictionary<UIElement, bool>(ReferenceEqualityComparer<UIElement>.Instance);
+
+            const string helpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
+            if (ModContent.HasAsset(helpAssetPath))
+                _helpIconAsset = ModContent.Request<Texture2D>(helpAssetPath, AssetRequestMode.ImmediateLoad);
+
+            const string enabledToggleAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/ModHasBeenEnabled";
+            if (ModContent.HasAsset(enabledToggleAssetPath))
+                _modEnabledToggleAsset = ModContent.Request<Texture2D>(enabledToggleAssetPath, AssetRequestMode.ImmediateLoad);
+
+            const string disabledToggleAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/ModHasBeenDisabled";
+            if (ModContent.HasAsset(disabledToggleAssetPath))
+                _modDisabledToggleAsset = ModContent.Request<Texture2D>(disabledToggleAssetPath, AssetRequestMode.ImmediateLoad);
 
             if (!_hooksInstalled)
             {
@@ -146,6 +181,8 @@ namespace Luxcinder.Content.Menu
             _uiModItemLocalModField = null;
             _localModNameProperty = null;
             _localModNameField = null;
+            _localModEnabledProperty = null;
+            _localModEnabledField = null;
 
             _uiModDownloadItemType = null;
             _uiModDownloadItemModDownloadField = null;
@@ -172,6 +209,17 @@ namespace Luxcinder.Content.Menu
             _trackedBackgroundPanels = null;
             _trackedBackgroundPanelIntensity?.Clear();
             _trackedBackgroundPanelIntensity = null;
+            _trackedActionButtons?.Clear();
+            _trackedActionButtons = null;
+            _trackedActionButtonIntensity?.Clear();
+            _trackedActionButtonIntensity = null;
+            _trackedActionButtonKind?.Clear();
+            _trackedActionButtonKind = null;
+            _helpIconAsset = null;
+            _modEnabledToggleAsset = null;
+            _modDisabledToggleAsset = null;
+            _trackedEnableToggleState?.Clear();
+            _trackedEnableToggleState = null;
             _lastTrackedCleanupFrame = 0;
         }
 
@@ -179,6 +227,20 @@ namespace Luxcinder.Content.Menu
         {
             if (orig == null)
                 return;
+
+            if (_active && self != null && spriteBatch != null && IsTrackedActionButton(self, out ActionButtonKind kind))
+            {
+                if (kind == ActionButtonKind.EnableToggle)
+                {
+                    orig(self, spriteBatch);
+                    DrawLuxcinderEnableToggleOverlay(spriteBatch, self);
+                    return;
+                }
+
+                orig(self, spriteBatch);
+                DrawLuxcinderActionButtonOverlay(spriteBatch, self, kind);
+                return;
+            }
 
             if (!_active || self == null || spriteBatch == null || !TryGetLuxcinderModListItem(self, out float extraIntensity))
             {
@@ -191,6 +253,10 @@ namespace Luxcinder.Content.Menu
                 TrackBackgroundPanel(panel, extraIntensity);
 
             TrackModNameUIText(self, extraIntensity);
+
+            if (_uiModItemType != null && _uiModItemType.IsInstanceOfType(self))
+                TrackModListActionButtons(self, extraIntensity);
+
             orig(self, spriteBatch);
         }
 
@@ -377,6 +443,38 @@ namespace Luxcinder.Content.Menu
             }
         }
 
+        private static bool TryGetLuxcinderLocalModEnabled(object modItem, out bool enabled)
+        {
+            enabled = false;
+
+            try
+            {
+                object localMod = _uiModItemLocalModField?.GetValue(modItem);
+                if (localMod == null)
+                    return false;
+
+                object v = _localModEnabledProperty?.GetValue(localMod);
+                if (v is bool b)
+                {
+                    enabled = b;
+                    return true;
+                }
+
+                v = _localModEnabledField?.GetValue(localMod);
+                if (v is bool bb)
+                {
+                    enabled = bb;
+                    return true;
+                }
+
+                return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static string GetModNameFromDownloadItem(object downloadItem)
         {
             try
@@ -455,6 +553,7 @@ namespace Luxcinder.Content.Menu
             if (_trackedModNameTexts == null || _trackedModNameTexts.Count == 0)
             {
                 CleanupTrackedPanels(nowFrame);
+                CleanupTrackedButtons(nowFrame);
                 return;
             }
 
@@ -480,6 +579,7 @@ namespace Luxcinder.Content.Menu
             }
 
             CleanupTrackedPanels(nowFrame);
+            CleanupTrackedButtons(nowFrame);
         }
 
         private static void CleanupTrackedPanels(long nowFrame)
@@ -507,6 +607,587 @@ namespace Luxcinder.Content.Menu
                 _trackedBackgroundPanels.Remove(p);
                 _trackedBackgroundPanelIntensity?.Remove(p);
             }
+        }
+
+        private static void TrackModListActionButtons(UIElement root, float intensityScale)
+        {
+            if (root == null)
+                return;
+
+            CalculatedStyle rootStyle = root.GetDimensions();
+            Rectangle rootRect = ToInsetRectangle(rootStyle, inset: 0);
+            if (rootRect.Width <= 8 || rootRect.Height <= 8)
+                return;
+
+            long frame = (long)Main.GameUpdateCount;
+
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            UIElement bestHelp = null;
+            int bestHelpArea = 0;
+
+            UIElement bestEnable = null;
+            int bestEnableArea = 0;
+            bool bestEnableState = false;
+            bool bestEnableStateKnown = false;
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+
+                if (ReferenceEquals(current, root))
+                    continue;
+
+                if (current.IgnoresMouseInteraction)
+                    continue;
+
+                Rectangle r = ToInsetRectangle(current.GetDimensions(), inset: 0);
+                if (r.Width <= 0 || r.Height <= 0)
+                    continue;
+
+                if (!rootRect.Intersects(r))
+                    continue;
+
+                // 排除“几乎覆盖整条”的大面板，避免误判到整个条目容器
+                if (r.Width >= rootRect.Width * 0.78f && r.Height >= rootRect.Height * 0.70f)
+                    continue;
+
+                float x01 = (r.Center.X - rootRect.X) / Math.Max(1f, rootRect.Width);
+                float y01 = (r.Center.Y - rootRect.Y) / Math.Max(1f, rootRect.Height);
+                if (y01 < 0.18f || y01 > 0.82f)
+                    continue;
+
+                int area = r.Width * r.Height;
+
+                // 最可靠：直接从按钮内部文本识别“已启用/已禁用”，不再赌布局/尺寸
+                if (bestEnable == null && TryGetEnableToggleStateFromElement(current, out bool stateFromText))
+                {
+                    bestEnable = current;
+                    bestEnableArea = area;
+                    bestEnableState = stateFromText;
+                    bestEnableStateKnown = true;
+                    continue;
+                }
+
+                // 右侧“？”帮助按钮：大方块，靠最右侧（排除顶部那排小图标）
+                if (x01 >= 0.82f)
+                {
+                    float aspect = r.Width / Math.Max(1f, r.Height);
+                    bool squareish = aspect >= 0.72f && aspect <= 1.38f;
+                    bool tallEnough = r.Height >= rootRect.Height * 0.44f;
+                    bool notTooHuge = r.Height <= rootRect.Height * 0.92f && r.Width <= rootRect.Height * 1.10f;
+
+                    if (squareish && tallEnough && notTooHuge && area > bestHelpArea)
+                    {
+                        bestHelp = current;
+                        bestHelpArea = area;
+                    }
+
+                    continue;
+                }
+
+                // 左侧“已启用/开关”按钮：宽矩形，靠左侧
+                if (x01 <= 0.52f)
+                {
+                    float aspect = r.Width / Math.Max(1f, r.Height);
+                    bool wide = aspect >= 1.55f;
+                    bool heightOk = r.Height >= rootRect.Height * 0.26f && r.Height <= rootRect.Height * 0.72f;
+                    bool widthOk = r.Width >= rootRect.Width * 0.12f && r.Width <= rootRect.Width * 0.42f;
+
+                    if (wide && heightOk && widthOk && area > bestEnableArea)
+                    {
+                        bestEnable = current;
+                        bestEnableArea = area;
+                        bestEnableStateKnown = false;
+                    }
+                }
+            }
+
+            if (bestEnable != null)
+            {
+                TrackActionButton(bestEnable, ActionButtonKind.EnableToggle, frame, intensityScale);
+
+                bool enabled;
+                bool enabledKnown = TryGetLuxcinderLocalModEnabled(root, out enabled);
+                if (!enabledKnown && bestEnableStateKnown)
+                {
+                    enabledKnown = true;
+                    enabled = bestEnableState;
+                }
+
+                if (enabledKnown)
+                {
+                    _trackedEnableToggleState ??= new Dictionary<UIElement, bool>(ReferenceEqualityComparer<UIElement>.Instance);
+                    _trackedEnableToggleState[bestEnable] = enabled;
+                }
+            }
+
+            if (bestHelp != null)
+                TrackActionButton(bestHelp, ActionButtonKind.Help, frame, intensityScale);
+
+            if (frame - _lastTrackedCleanupFrame > 240)
+            {
+                CleanupTrackedTexts(frame);
+                _lastTrackedCleanupFrame = frame;
+            }
+        }
+
+        private static void TrackActionButton(UIElement element, ActionButtonKind kind, long frame, float intensityScale)
+        {
+            if (element == null)
+                return;
+
+            _trackedActionButtons ??= new Dictionary<UIElement, long>(ReferenceEqualityComparer<UIElement>.Instance);
+            _trackedActionButtonIntensity ??= new Dictionary<UIElement, float>(ReferenceEqualityComparer<UIElement>.Instance);
+            _trackedActionButtonKind ??= new Dictionary<UIElement, ActionButtonKind>(ReferenceEqualityComparer<UIElement>.Instance);
+
+            float hoverBoost = element.IsMouseHovering ? 1.25f : 1f;
+            _trackedActionButtons[element] = frame;
+            _trackedActionButtonIntensity[element] = intensityScale * hoverBoost;
+            _trackedActionButtonKind[element] = kind;
+        }
+
+        private static bool IsTrackedActionButton(UIElement element, out ActionButtonKind kind)
+        {
+            kind = ActionButtonKind.Generic;
+
+            if (element == null || _trackedActionButtons == null)
+                return false;
+
+            if (!_trackedActionButtons.TryGetValue(element, out long frame))
+                return false;
+
+            if (Math.Abs((long)Main.GameUpdateCount - frame) > 1)
+                return false;
+
+            if (_trackedActionButtonKind != null && _trackedActionButtonKind.TryGetValue(element, out ActionButtonKind k))
+                kind = k;
+
+            return true;
+        }
+
+        private static float GetTrackedActionButtonIntensity(UIElement element)
+        {
+            if (element == null || _trackedActionButtonIntensity == null)
+                return 1f;
+
+            return _trackedActionButtonIntensity.TryGetValue(element, out float v) ? MathHelper.Clamp(v, 0.8f, 1.45f) : 1f;
+        }
+
+        private static void CleanupTrackedButtons(long nowFrame)
+        {
+            if (_trackedActionButtons == null || _trackedActionButtons.Count == 0)
+                return;
+
+            const long ttl = 30;
+            List<UIElement> remove = null;
+            foreach (var kv in _trackedActionButtons)
+            {
+                if (nowFrame - kv.Value > ttl)
+                {
+                    remove ??= new List<UIElement>();
+                    remove.Add(kv.Key);
+                }
+            }
+
+            if (remove == null)
+                return;
+
+            for (int i = 0; i < remove.Count; i++)
+            {
+                UIElement element = remove[i];
+                _trackedActionButtons.Remove(element);
+                _trackedActionButtonIntensity?.Remove(element);
+                _trackedActionButtonKind?.Remove(element);
+                _trackedEnableToggleState?.Remove(element);
+            }
+        }
+
+        private static void DrawLuxcinderActionButtonOverlay(SpriteBatch sb, UIElement element, ActionButtonKind kind)
+        {
+            if (sb == null || element == null)
+                return;
+
+            EnsureTextures();
+
+            Rectangle rect = ToInsetRectangle(element.GetDimensions(), inset: 0);
+            if (rect.Width <= 2 || rect.Height <= 2)
+                return;
+
+            float time = Main.GlobalTimeWrappedHourly * TimeScale;
+            float intensityScale = GetTrackedActionButtonIntensity(element);
+
+            int radius = Math.Clamp((int)MathF.Round(MathF.Min(rect.Width, rect.Height) * 0.28f), 4, 8);
+            radius = Math.Min(radius, Math.Min(rect.Width / 2, rect.Height / 2));
+
+            float baseAlpha = MathHelper.Clamp(0.95f * intensityScale, 0.55f, 1f);
+            Color marquee = SampleTriMarquee(BrandGold, BrandInk, BrandLavender, time * 0.95f);
+            Color border = Desaturate(marquee, 0.35f) * (0.55f * baseAlpha);
+
+            Texture2D icon = null;
+            bool hasIcon = false;
+
+            if (kind == ActionButtonKind.Help)
+            {
+                icon = _helpIconAsset?.Value;
+                if ((icon == null || icon.IsDisposed) && _helpIconAsset == null)
+                {
+                    const string helpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
+                    try
+                    {
+                        if (ModContent.HasAsset(helpAssetPath))
+                            _helpIconAsset = ModContent.Request<Texture2D>(helpAssetPath, AssetRequestMode.ImmediateLoad);
+                    }
+                    catch
+                    {
+                        _helpIconAsset = null;
+                    }
+
+                    icon = _helpIconAsset?.Value;
+                }
+                hasIcon = icon != null && !icon.IsDisposed;
+                if (!hasIcon && TryGetElementTexture(element, out Texture2D fallback))
+                {
+                    icon = fallback;
+                    hasIcon = icon != null && !icon.IsDisposed;
+                }
+            }
+            else
+            {
+                if (TryGetElementTexture(element, out Texture2D tex))
+                {
+                    icon = tex;
+                    hasIcon = icon != null && !icon.IsDisposed;
+                }
+            }
+
+            if (!hasIcon)
+            {
+                Rectangle outerOnly = ExpandRectangleByPixels(rect, 1);
+                int outerOnlyRadius = Math.Min(radius + 1, Math.Min(outerOnly.Width / 2, outerOnly.Height / 2));
+                DrawRoundedRectFill(sb, outerOnly, outerOnlyRadius, border * 0.30f);
+
+                Rectangle edgeOnly = InsetRectangle(rect, 1);
+                if (edgeOnly.Width > 4 && edgeOnly.Height > 4)
+                {
+                    Color edgeColor = border * 0.25f;
+                    int topH = 1;
+                    int sideW = 1;
+                    sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edgeOnly.X + radius, edgeOnly.Y, Math.Max(0, edgeOnly.Width - radius * 2), topH), edgeColor);
+                    sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edgeOnly.X + radius, edgeOnly.Bottom - topH, Math.Max(0, edgeOnly.Width - radius * 2), topH), edgeColor * 0.85f);
+                    sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edgeOnly.X, edgeOnly.Y + radius, sideW, Math.Max(0, edgeOnly.Height - radius * 2)), edgeColor * 0.75f);
+                    sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edgeOnly.Right - sideW, edgeOnly.Y + radius, sideW, Math.Max(0, edgeOnly.Height - radius * 2)), edgeColor * 0.75f);
+                }
+
+                return;
+            }
+
+            Color baseFill = new Color(6, 5, 12) * baseAlpha;
+            Rectangle outer = ExpandRectangleByPixels(rect, 1);
+            int outerRadius = Math.Min(radius + 1, Math.Min(outer.Width / 2, outer.Height / 2));
+
+            DrawRoundedRectFill(sb, outer, outerRadius, border * 0.42f);
+            DrawRoundedRectFill(sb, rect, radius, baseFill);
+
+            Rectangle inner = InsetRectangle(rect, Math.Max(2, (int)MathF.Round(radius * 0.35f)));
+            if (inner.Width > 2 && inner.Height > 2 && _nebulaTexture != null && !_nebulaTexture.IsDisposed)
+            {
+                float hScale = inner.Height / (float)_nebulaTexture.Height;
+                float scale = hScale * 0.65f;
+                Color nebulaTint = Color.Lerp(BrandLavender, BrandGold, 0.35f + 0.65f * (0.5f + 0.5f * MathF.Sin(time * 1.10f + rect.X * 0.03f)));
+                nebulaTint = Desaturate(nebulaTint, 0.40f) * (0.20f * baseAlpha);
+                DrawTiledClipped(sb, _nebulaTexture, inner, new Vector2(time * 14f, 0f), scale, nebulaTint);
+            }
+
+            int edgeThickness = 2;
+            int innerInset = Math.Max(1, (int)MathF.Round(edgeThickness * 0.65f));
+            Rectangle edge = InsetRectangle(rect, innerInset);
+            if (edge.Width > 4 && edge.Height > 4)
+            {
+                Color edgeColor = border * 0.32f;
+                int topH = Math.Min(edgeThickness, edge.Height);
+                int sideW = Math.Min(edgeThickness, edge.Width);
+                sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edge.X + radius, edge.Y, Math.Max(0, edge.Width - radius * 2), topH), edgeColor);
+                sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edge.X + radius, edge.Bottom - topH, Math.Max(0, edge.Width - radius * 2), topH), edgeColor * 0.85f);
+                sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edge.X, edge.Y + radius, sideW, Math.Max(0, edge.Height - radius * 2)), edgeColor * 0.75f);
+                sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(edge.Right - sideW, edge.Y + radius, sideW, Math.Max(0, edge.Height - radius * 2)), edgeColor * 0.75f);
+            }
+
+            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed)
+            {
+                Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
+                Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
+                float s = (MathF.Min(rect.Width, rect.Height) / Math.Max(1f, _softParticleTexture.Height)) * 1.25f;
+                Color glow = Color.Lerp(BrandPhantom, BrandGold, 0.45f) * (0.10f * baseAlpha);
+                sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
+            }
+
+            Color iconColor = Color.White * (0.92f * baseAlpha);
+
+            if (kind == ActionButtonKind.Help)
+                iconColor = Color.White * (0.95f * baseAlpha);
+            else
+                iconColor = Color.White * (0.88f * baseAlpha);
+
+            Rectangle iconRect = InsetRectangle(rect, (int)MathF.Round(MathF.Min(rect.Width, rect.Height) * 0.24f));
+            if (iconRect.Width <= 0 || iconRect.Height <= 0)
+                return;
+
+            DrawCenteredIcon(sb, icon, iconRect, iconColor, phantomAlpha: 0.30f * baseAlpha);
+        }
+
+        private static void DrawLuxcinderEnableToggleOverlay(SpriteBatch sb, UIElement element)
+        {
+            if (sb == null || element == null)
+                return;
+
+            EnsureTextures();
+
+            Rectangle rect = ToInsetRectangle(element.GetDimensions(), inset: 0);
+            if (rect.Width <= 2 || rect.Height <= 2)
+                return;
+
+            bool enabled = false;
+            if (_trackedEnableToggleState != null && _trackedEnableToggleState.TryGetValue(element, out bool tracked))
+                enabled = tracked;
+            else
+                enabled = GuessEnableToggleStateFromText(element);
+
+            Texture2D tex = GetEnableToggleTexture(enabled);
+            if (tex == null || tex.IsDisposed)
+                return;
+
+            float intensity = GetTrackedActionButtonIntensity(element);
+            float alpha = MathHelper.Clamp(0.90f * intensity, 0.60f, 1f);
+
+            // 先直接盖住原版按钮（保留点击/tooltip），再补一层轻微 hover 光
+            sb.Draw(tex, rect, Color.White * alpha);
+
+            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed && element.IsMouseHovering)
+            {
+                Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
+                Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
+                float s = (rect.Height / Math.Max(1f, _softParticleTexture.Height)) * 1.10f;
+                Color glow = Color.Lerp(BrandPhantom, BrandGold, 0.55f) * (0.10f * alpha);
+                sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
+            }
+        }
+
+        private static Texture2D GetEnableToggleTexture(bool enabled)
+        {
+            if (enabled)
+            {
+                Texture2D tex = _modEnabledToggleAsset?.Value;
+                if (tex == null || tex.IsDisposed)
+                {
+                    const string enabledToggleAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/ModHasBeenEnabled";
+                    TryRequestTextureAsset(enabledToggleAssetPath, ref _modEnabledToggleAsset);
+                    tex = _modEnabledToggleAsset?.Value;
+                }
+
+                return tex;
+            }
+
+            {
+                Texture2D tex = _modDisabledToggleAsset?.Value;
+                if (tex == null || tex.IsDisposed)
+                {
+                    const string disabledToggleAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/ModHasBeenDisabled";
+                    TryRequestTextureAsset(disabledToggleAssetPath, ref _modDisabledToggleAsset);
+                    tex = _modDisabledToggleAsset?.Value;
+                }
+
+                return tex;
+            }
+        }
+
+        private static void TryRequestTextureAsset(string assetPath, ref Asset<Texture2D> asset)
+        {
+            if (asset != null)
+                return;
+
+            try
+            {
+                if (ModContent.HasAsset(assetPath))
+                    asset = ModContent.Request<Texture2D>(assetPath, AssetRequestMode.ImmediateLoad);
+            }
+            catch
+            {
+                asset = null;
+            }
+        }
+
+        private static bool GuessEnableToggleStateFromText(UIElement element)
+        {
+            if (element == null)
+                return false;
+
+            // fallback：从按钮内部文本猜测（中英都支持一点点）
+            var stack = new Stack<UIElement>();
+            stack.Push(element);
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+
+                if (current is UIText text)
+                {
+                    string s = SafeGetUIText(text);
+                    if (string.IsNullOrWhiteSpace(s))
+                        continue;
+
+                    if (s.Contains("已启用", StringComparison.OrdinalIgnoreCase) || s.Contains("Enabled", StringComparison.OrdinalIgnoreCase))
+                        return true;
+
+                    if (s.Contains("已禁用", StringComparison.OrdinalIgnoreCase) || s.Contains("Disabled", StringComparison.OrdinalIgnoreCase))
+                        return false;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool TryGetEnableToggleStateFromElement(UIElement element, out bool enabled)
+        {
+            enabled = false;
+            if (element == null)
+                return false;
+
+            // 只用文本信号判定：命中“已启用/已禁用”才返回 true，避免误判其它按钮
+            var stack = new Stack<UIElement>();
+            stack.Push(element);
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+
+                if (current is not UIText text)
+                    continue;
+
+                string s = SafeGetUIText(text);
+                if (string.IsNullOrWhiteSpace(s))
+                    continue;
+
+                if (s.Contains("已启用", StringComparison.OrdinalIgnoreCase) || s.Contains("Enabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    enabled = true;
+                    return true;
+                }
+
+                if (s.Contains("已禁用", StringComparison.OrdinalIgnoreCase) || s.Contains("Disabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    enabled = false;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static void DrawCenteredIcon(SpriteBatch sb, Texture2D texture, Rectangle bounds, Color color, float phantomAlpha)
+        {
+            if (sb == null || texture == null || texture.IsDisposed)
+                return;
+
+            Vector2 center = new Vector2(bounds.Center.X, bounds.Center.Y);
+            Vector2 origin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
+
+            float sx = bounds.Width / Math.Max(1f, texture.Width);
+            float sy = bounds.Height / Math.Max(1f, texture.Height);
+            float s = MathF.Min(sx, sy);
+
+            if (phantomAlpha > 0f)
+            {
+                Color phantom = BrandPhantom * phantomAlpha;
+                sb.Draw(texture, center + new Vector2(1.6f, 1.2f), null, phantom, 0f, origin, s, SpriteEffects.None, 0f);
+                sb.Draw(texture, center + new Vector2(-1.2f, 1.0f), null, phantom * 0.65f, 0f, origin, s, SpriteEffects.None, 0f);
+            }
+
+            sb.Draw(texture, center, null, color, 0f, origin, s, SpriteEffects.None, 0f);
+        }
+
+        private static bool TryGetElementTexture(UIElement element, out Texture2D texture)
+        {
+            texture = null;
+            if (element == null)
+                return false;
+
+            object v = null;
+            Type t = element.GetType();
+
+            static bool TryUnwrapTexture(object value, out Texture2D tex)
+            {
+                tex = null;
+                if (value == null)
+                    return false;
+
+                if (value is Texture2D t2)
+                {
+                    tex = t2;
+                    return true;
+                }
+
+                if (value is Asset<Texture2D> a && a.Value != null && !a.Value.IsDisposed)
+                {
+                    tex = a.Value;
+                    return true;
+                }
+
+                return false;
+            }
+
+            string[] memberNames = new[]
+            {
+                "Texture",
+                "Image",
+                "texture",
+                "_texture",
+                "_image",
+                "Tex",
+            };
+
+            for (int i = 0; i < memberNames.Length; i++)
+            {
+                string name = memberNames[i];
+
+                try
+                {
+                    PropertyInfo p = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (p != null)
+                    {
+                        v = p.GetValue(element);
+                        if (TryUnwrapTexture(v, out texture))
+                            return true;
+                    }
+                }
+                catch
+                {
+                }
+
+                try
+                {
+                    FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                    if (f != null)
+                    {
+                        v = f.GetValue(element);
+                        if (TryUnwrapTexture(v, out texture))
+                            return true;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return false;
         }
 
         private static string SafeGetUIText(UIText text)

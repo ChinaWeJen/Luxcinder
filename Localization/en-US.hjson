@@ -680,5 +680,16 @@ Mods: {
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+
+		Configs: {
+			LuxcinderClientConfig: {
+				LuxUiScale: {
+					Tooltip: ""
+					Label: Lux Ui Scale
+				}
+
+				DisplayName: Luxcinder Client Config
+			}
+		}
 	}
 }

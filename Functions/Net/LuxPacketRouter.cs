@@ -428,8 +428,7 @@ public static class LuxPacketRouter
                                 Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Height);
                             NetMessage.SendData(MessageID.WorldData);
 
-                            // 修复成功后触发 Boss 战（权威在服务器）。
-                            Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TryStartAfterRepair(player, topLeft);
+                            // 修复包只负责修复；Boss 召唤走 Portal_SummonBoss。
                         }
                     }
                 }

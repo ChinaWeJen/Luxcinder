@@ -109,7 +109,7 @@ public class MissionContentUI : LuxUIContainer
 		else
 		{
 			_missionName.SetText($"\u3010{mission.Name.Value}\u3011");
-			_missionDescription.SetText(mission.Description.Value);
+			_missionDescription.SetText(NormalizeText(mission.Description.Value));
 
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
 			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
@@ -117,6 +117,19 @@ public class MissionContentUI : LuxUIContainer
 			_lastDynamicRefreshTick = Main.GameUpdateCount;
 			RefreshDynamicParts(force: true);
 		}
+	}
+
+	private static string NormalizeText(string value)
+	{
+		if (string.IsNullOrEmpty(value))
+			return string.Empty;
+
+		// 兼容：未加引号的 hjson 文本中写的 \n（不会被解析为换行）
+		return value
+			.Replace("\r\n", "\n")
+			.Replace("\\r\\n", "\n")
+			.Replace("\\n", "\n")
+			.Replace("\\t", "    ");
 	}
 
 	private void RefreshDynamicParts(bool force)

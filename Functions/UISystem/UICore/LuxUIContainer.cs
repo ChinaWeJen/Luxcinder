@@ -590,9 +590,10 @@ public class LuxUIContainer
 		bool overflowHidden = OverflowHidden;
 		bool useImmediateMode = false;
 		SamplerState anisotropicClamp = SamplerState.AnisotropicClamp;
+		Matrix transform = spriteBatch.CurrentState.TransformMatrix;
 		if (useImmediateMode)
 		{
-			spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix);
+			spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, transform);
 			DrawSelf(spriteBatch);
 			spriteBatch.Pop();
 		}
@@ -605,7 +606,7 @@ public class LuxUIContainer
 		{
 			Rectangle clippingRectangle = GetClippingRectangle(spriteBatch);
 			Rectangle adjustedClippingRectangle = Rectangle.Intersect(clippingRectangle, spriteBatch.GraphicsDevice.ScissorRectangle);
-			spriteBatch.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix, adjustedClippingRectangle);
+			spriteBatch.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, transform, adjustedClippingRectangle);
 			DrawChildren(spriteBatch);
 			spriteBatch.Pop();
 		}
@@ -631,17 +632,21 @@ public class LuxUIContainer
 	public Rectangle GetClippingRectangle(SpriteBatchX spriteBatch)
 	{
 		var dimensions = GetDimensions();
-		Vector2 vector = new Vector2(dimensions.X, dimensions.Y);
-		Vector2 position = new Vector2(dimensions.Width, dimensions.Height) + vector;
-		vector = Vector2.Transform(vector, Main.UIScaleMatrix);
-		position = Vector2.Transform(position, Main.UIScaleMatrix);
-		Rectangle rectangle = new Rectangle((int)vector.X, (int)vector.Y, (int)(position.X - vector.X), (int)(position.Y - vector.Y));
-		int num = (int)((float)Main.screenWidth * Main.UIScale);
-		int num2 = (int)((float)Main.screenHeight * Main.UIScale);
-		rectangle.X = Terraria.Utils.Clamp(rectangle.X, 0, num);
-		rectangle.Y = Terraria.Utils.Clamp(rectangle.Y, 0, num2);
-		rectangle.Width = Terraria.Utils.Clamp(rectangle.Width, 0, num - rectangle.X);
-		rectangle.Height = Terraria.Utils.Clamp(rectangle.Height, 0, num2 - rectangle.Y);
+		Vector2 topLeft = new Vector2(dimensions.X, dimensions.Y);
+		Vector2 bottomRight = new Vector2(dimensions.Width, dimensions.Height) + topLeft;
+
+		Matrix transform = spriteBatch.CurrentState.TransformMatrix;
+		topLeft = Vector2.Transform(topLeft, transform);
+		bottomRight = Vector2.Transform(bottomRight, transform);
+
+		Rectangle rectangle = new Rectangle((int)topLeft.X, (int)topLeft.Y, (int)(bottomRight.X - topLeft.X), (int)(bottomRight.Y - topLeft.Y));
+
+		int maxW = spriteBatch.GraphicsDevice.Viewport.Width;
+		int maxH = spriteBatch.GraphicsDevice.Viewport.Height;
+		rectangle.X = Terraria.Utils.Clamp(rectangle.X, 0, maxW);
+		rectangle.Y = Terraria.Utils.Clamp(rectangle.Y, 0, maxH);
+		rectangle.Width = Terraria.Utils.Clamp(rectangle.Width, 0, maxW - rectangle.X);
+		rectangle.Height = Terraria.Utils.Clamp(rectangle.Height, 0, maxH - rectangle.Y);
 		Rectangle scissorRectangle = spriteBatch.GraphicsDevice.ScissorRectangle;
 		int num3 = Terraria.Utils.Clamp(rectangle.Left, scissorRectangle.Left, scissorRectangle.Right);
 		int num4 = Terraria.Utils.Clamp(rectangle.Top, scissorRectangle.Top, scissorRectangle.Bottom);

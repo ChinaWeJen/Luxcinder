@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.UISystem;
@@ -27,8 +28,25 @@ public class MissionAcceptanceUIState : LuxUIState
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
 	private LuxUIFramedImage _borderCode;
+	private LuxUIScrollView _scrollView;
+	private LuxUIContainer _footer;
 	private LuxUIImage _confirmButtonBackground;
 	private LuxUIText _confirmButtonText;
+
+	private const float PanelWidthPixels = 500f;
+	private const float PanelHeightPercent = 0.60f;
+	private const float PanelHeightPixelsOffset = -180f;
+	private const float PanelMinHeightPixels = 320f;
+	private const float PanelMaxHeightPixels = 520f;
+	private const float FooterHeightPixels = 92f;
+	private const float FooterButtonPaddingBottomPixels = 12f;
+
+	// 拖拽：让接取任务面板可挪位置（避免挡住原版 UI/按钮）
+	private bool _isDragging;
+	private Vector2 _dragOffsetToPanelTopLeft;
+	private Vector2 _panelPos;
+	private bool _panelPosInitialized;
+	private bool _panelPosUserAdjusted;
 
 	// 关闭动画：轻微“弹跳上浮 + 渐隐”，让确认更舒服
 	private const float CloseAnimDuration = 0.22f;
@@ -76,6 +94,10 @@ public class MissionAcceptanceUIState : LuxUIState
 
 	public override void OnInitialize()
 	{
+		// 关键：不要让 UIState（全屏容器）吞掉整屏鼠标命中。
+		// 只允许真正可交互的子节点（面板/拖拽把手）吃到鼠标。
+		IgnoresMouseInteraction = true;
+
 		Main.QueueMainThreadAction(() =>
 		{
 			_debugDrawer = new BasicDebugDrawer(Main.graphics.GraphicsDevice);
@@ -93,15 +115,24 @@ public class MissionAcceptanceUIState : LuxUIState
 		_missionContentUI.MinHeight.Set(200, 0);
 
 		_backgroundPanel = new LuxUIPanel(_missionBorderTexture, 32, 32, 32, 32);
-		_backgroundPanel.Width.Set(500, 0f);
-		_backgroundPanel.Height.SetAuto(true);
+		_backgroundPanel.Width.Set(PanelWidthPixels, 0f);
+		_backgroundPanel.Height.Set(PanelHeightPixelsOffset, PanelHeightPercent);
+		_backgroundPanel.MinHeight.Set(PanelMinHeightPixels, 0f);
+		_backgroundPanel.MaxHeight.Set(PanelMaxHeightPixels, 0f);
 		_backgroundPanel.SetPadding(32);
 		_backgroundPanel.OverflowHidden = true;
 
-		var verticalAlign = new LuxUIVertialAlign();
-		verticalAlign.Height.SetAuto(true);
-		verticalAlign.Width.Set(0, 1f);
-		verticalAlign.AddChild(_missionContentUI);
+		_scrollView = new LuxUIScrollView();
+		_scrollView.Width.Set(0, 1f);
+		_scrollView.Height.Set(-FooterHeightPixels, 1f);
+		_scrollView.ContentHost.AddChild(_missionContentUI);
+		_backgroundPanel.AddChild(_scrollView);
+
+		_footer = new LuxUIContainer();
+		_footer.Width.Set(0, 1f);
+		_footer.Height.Set(FooterHeightPixels, 0f);
+		_footer.Top.Set(-FooterHeightPixels, 1f);
+		_backgroundPanel.AddChild(_footer);
 
 		// 确认按钮：贴图三态（Normal / Selected / Click）+ 文字“已知晓”
 		_confirmButtonBackground = new LuxUIImage(_taskButtonNormalTexture)
@@ -122,11 +153,12 @@ public class MissionAcceptanceUIState : LuxUIState
 		};
 		_confirmButtonBackground.AddChild(buttonTextAnchor);
 
-		var confirmAnchor = new LuxUIAnchor(_confirmButtonBackground, Vector2.One * 0.5f, Vector2.One * 0.5f);
-		confirmAnchor.Height.Set(_taskButtonNormalTexture.Value.Height, 0f);
-		// 上移按钮（含命中区域），避免“看到按钮但鼠标判定落在下方/难以触发”的问题。
-		confirmAnchor.MarginTop = -50f;
-		verticalAlign.AddChild(confirmAnchor);
+		float buttonW = _taskButtonNormalTexture.Value.Width;
+		float buttonH = _taskButtonNormalTexture.Value.Height;
+		_confirmButtonBackground.Left.Set(-MathF.Round(buttonW / 2f), 0.5f);
+		// 按钮靠近页脚底部：视觉更稳，也不会“侵入”上方的任务物品槽/文字区域。
+		_confirmButtonBackground.Top.Set(-MathF.Round(buttonH + FooterButtonPaddingBottomPixels), 1f);
+		_footer.AddChild(_confirmButtonBackground);
 
 		_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
 		{
@@ -163,24 +195,39 @@ public class MissionAcceptanceUIState : LuxUIState
 
 			BeginCloseAndConfirm();
 		};
-		// 内容高度会随进度刷新而变：用平滑高度容器包一层，避免底边“瞬跳”带来的闪烁感
-		var smoothContent = new LuxUISmoothHeight
-		{
-			SmoothDurationSeconds = 0.12f,
-			SnapPixels = 0.5f,
-			IncludeInvisibleChildren = true,
-		};
-		smoothContent.Width.Set(0, 1f);
-		smoothContent.Height.SetAuto(true);
-		smoothContent.AddChild(verticalAlign);
-		_backgroundPanel.AddChild(smoothContent);
-
-
-
 		_borderCode = new LuxUIFramedImage(_missionBorderCodeTexture, 8, 8)
 		{
-			IgnoresMouseInteraction = true,
+			// 作为“拖拽把手”，允许鼠标命中
+			IgnoresMouseInteraction = false,
 			NormalizedOrigin = Vector2.One * 0.5f
+		};
+
+		_borderCode.OnLeftMouseDown += (evt, _) =>
+		{
+			if (_isClosing)
+				return;
+
+			BeginDrag(evt);
+		};
+		_borderCode.OnLeftMouseUp += (evt, _) =>
+		{
+			EndDrag();
+		};
+
+		_backgroundPanel.OnLeftMouseDown += (evt, _) =>
+		{
+			if (_isClosing)
+				return;
+
+			// 只允许点击到面板本体（空白处）拖动，避免影响按钮/文本的交互
+			if (evt?.Target != _backgroundPanel)
+				return;
+
+			BeginDrag(evt);
+		};
+		_backgroundPanel.OnLeftMouseUp += (evt, _) =>
+		{
+			EndDrag();
 		};
 
 		AddChild(_backgroundPanel);
@@ -200,18 +247,24 @@ public class MissionAcceptanceUIState : LuxUIState
 		if (_confirmButtonBackground != null)
 			_confirmButtonBackground.IgnoresMouseInteraction = false;
 		SetConfirmButtonVisual(ConfirmButtonVisual.Normal);
+		_scrollView?.ScrollToTop();
+
+		_isDragging = false;
+		_dragOffsetToPanelTopLeft = Vector2.Zero;
 		base.OnActivate();
 	}
 
 	public void SetMission(Mission mission)
 	{
 		_missionContentUI.SetMission(mission);
+		_scrollView?.ScrollToTop();
 		_layoutDirty = true;
 	}
 
 	public void Refresh()
 	{
 		_missionContentUI.RefreshMissionUI();
+		_scrollView?.ScrollToTop();
 		_layoutDirty = true;
 	}
 
@@ -223,30 +276,49 @@ public class MissionAcceptanceUIState : LuxUIState
 		if (!_isClosing)
 			UpdateEscDoublePressExit(dt);
 
-		if (Main.screenWidth != _layoutScreenWidth || Main.screenHeight != _layoutScreenHeight || Main.UIScale != _layoutUiScale)
+		float currentScale = LuxUI.ActiveInstance?.ScaleFactor ?? Main.UIScale;
+		bool scaleChanged = Math.Abs(currentScale - _layoutUiScale) > 0.001f;
+		if (Main.screenWidth != _layoutScreenWidth || Main.screenHeight != _layoutScreenHeight || scaleChanged)
 		{
+			if (scaleChanged && _panelPosInitialized)
+			{
+				// 缩放变化时：
+				// - 用户没拖过：重新居中（更符合直觉）
+				// - 用户拖过：保持“像素位置”不跳（避免往右下角漂移）
+				if (!_panelPosUserAdjusted)
+				{
+					_panelPosInitialized = false;
+				}
+				else if (_layoutUiScale > 0f && currentScale > 0f)
+				{
+					float ratio = _layoutUiScale / currentScale;
+					_panelPos *= ratio;
+					if (_isDragging)
+						_dragOffsetToPanelTopLeft *= ratio;
+				}
+			}
+
 			_layoutDirty = true;
 			_layoutScreenWidth = Main.screenWidth;
 			_layoutScreenHeight = Main.screenHeight;
-			_layoutUiScale = Main.UIScale;
+			_layoutUiScale = currentScale;
 		}
 
-		if (_layoutDirty || _isClosing)
+		// 拖拽移动（关闭动画期间不允许拖拽）
+		if (_isDragging && !_isClosing)
 		{
-			float w = _backgroundPanel.ResolvedOuterWidth;
-			float h = _backgroundPanel.ResolvedOuterHeight;
-			if (w > 0f && h > 0f)
-			{
-				float closeT = _isClosing
-					? (CloseAnimDuration <= 0f ? 1f : Math.Min(1f, (_closeAnimTimer + dt) / CloseAnimDuration))
-					: 0f;
-				float yOffset = _isClosing ? -CloseAnimFloatPixels * EaseOutBack(closeT, CloseAnimBackOvershoot) : 0f;
-
-				_backgroundPanel.Top.Set(MathF.Round(-h / 2f + yOffset), 0.5f);
-				_backgroundPanel.Left.Set(MathF.Round(-w / 2f), 0.5f);
-				_layoutDirty = false;
-			}
+			EnsurePanelPosInitialized();
+			UpdateDragPosition();
 		}
+
+		if (_layoutDirty)
+		{
+			EnsurePanelPosInitialized();
+			ClampPanelPosToScreen();
+			_layoutDirty = false;
+		}
+
+		ApplyPanelPosWithCloseOffset(dt);
 
 		float codeLeft = _backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f;
 		float codeTop = _backgroundPanel.ResolvedOuterTop - _borderCode.ResolvedOuterHeight / 5.8f;
@@ -275,6 +347,98 @@ public class MissionAcceptanceUIState : LuxUIState
 				return;
 			}
 		}
+	}
+
+	public bool WantsMouseInterface()
+		=> _isDragging || (_backgroundPanel?.IsMouseHovering == true) || (_borderCode?.IsMouseHovering == true) || (_confirmButtonBackground?.IsMouseHovering == true);
+
+	private void BeginDrag(LuxUIMouseEvent evt)
+	{
+		if (evt == null)
+			return;
+
+		// 关键：用“面板当前的真实位置”计算 offset，避免点击瞬间发生跳跃/错位（尤其是 UIScale 不为 1 时）。
+		float w = _backgroundPanel?.ResolvedOuterWidth ?? 0f;
+		float h = _backgroundPanel?.ResolvedOuterHeight ?? 0f;
+		if (w <= 0f || h <= 0f)
+			return;
+
+		Vector2 panelTopLeft = new Vector2(_backgroundPanel.ResolvedOuterLeft, _backgroundPanel.ResolvedOuterTop);
+		_panelPos = panelTopLeft;
+		_panelPosInitialized = true;
+		_panelPosUserAdjusted = true;
+		_isDragging = true;
+		_dragOffsetToPanelTopLeft = evt.MousePosition - panelTopLeft;
+	}
+
+	private void EndDrag()
+	{
+		_isDragging = false;
+	}
+
+	private void EnsurePanelPosInitialized()
+	{
+		if (_panelPosInitialized)
+			return;
+
+		float w = _backgroundPanel?.ResolvedOuterWidth ?? 0f;
+		float h = _backgroundPanel?.ResolvedOuterHeight ?? 0f;
+		if (w <= 0f || h <= 0f)
+			return;
+
+		var screen = LuxUI.ActiveInstance?.GetDimensions();
+		float screenWidth = screen?.Width ?? Main.screenWidth;
+		float screenHeight = screen?.Height ?? Main.screenHeight;
+		_panelPos = new Vector2(
+			MathF.Round((screenWidth - w) * 0.5f),
+			MathF.Round((screenHeight - h) * 0.5f));
+
+		_panelPosInitialized = true;
+		ClampPanelPosToScreen();
+	}
+
+	private void UpdateDragPosition()
+	{
+		// 必须使用 LuxUI 内部的 UI 坐标系鼠标（它会在 SetZoom_UI 的上下文里更新），
+		// 否则会出现“拖动不同速/拖着拖着跑偏/UIScale 越大越离谱”的体验问题。
+		Vector2 mouse = LuxUI.ActiveInstance?.MousePosition ?? new Vector2(Main.mouseX, Main.mouseY);
+		_panelPos = mouse - _dragOffsetToPanelTopLeft;
+		ClampPanelPosToScreen();
+	}
+
+	private void ClampPanelPosToScreen()
+	{
+		float w = _backgroundPanel?.ResolvedOuterWidth ?? 0f;
+		float h = _backgroundPanel?.ResolvedOuterHeight ?? 0f;
+		if (w <= 0f || h <= 0f)
+			return;
+
+		var screen = LuxUI.ActiveInstance?.GetDimensions();
+		float screenWidth = screen?.Width ?? Main.screenWidth;
+		float screenHeight = screen?.Height ?? Main.screenHeight;
+
+		const float margin = 18f;
+		float minX = margin;
+		float minY = margin;
+		float maxX = MathF.Max(margin, screenWidth - w - margin);
+		float maxY = MathF.Max(margin, screenHeight - h - margin);
+
+		_panelPos.X = MathHelper.Clamp(_panelPos.X, minX, maxX);
+		_panelPos.Y = MathHelper.Clamp(_panelPos.Y, minY, maxY);
+	}
+
+	private void ApplyPanelPosWithCloseOffset(float dt)
+	{
+		if (!_panelPosInitialized)
+			return;
+
+		float closeT = _isClosing
+			? (CloseAnimDuration <= 0f ? 1f : Math.Min(1f, (_closeAnimTimer + dt) / CloseAnimDuration))
+			: 0f;
+		float yOffset = _isClosing ? -CloseAnimFloatPixels * EaseOutBack(closeT, CloseAnimBackOvershoot) : 0f;
+
+		_backgroundPanel.Left.Set(MathF.Round(_panelPos.X), 0f);
+		_backgroundPanel.Top.Set(MathF.Round(_panelPos.Y + yOffset), 0f);
 	}
 
 	private void UpdateEscDoublePressExit(float dt)
@@ -440,6 +604,7 @@ public class MissionAcceptanceLayer : LuxcinderUILayer
 	public MissionAcceptanceLayer()
 	{
 		_userInterface = new LuxUI();
+		_userInterface.ScaleMode = LuxUIScaleMode.FixedPixels;
 		_uiState = new MissionAcceptanceUIState();
 		_userInterface.SetState(_uiState);
 	}
@@ -471,8 +636,13 @@ public class MissionAcceptanceLayer : LuxcinderUILayer
 	{
 		if (IsActive)
 		{
-			Main.LocalPlayer.mouseInterface = true;
+			_userInterface.FixedScale = LuxcinderClientConfig.Instance.LuxUiScale;
 			_userInterface.Update(gameTime);
+
+			// 只在鼠标真正落在面板/拖拽把手/按钮上时，才标记为“正在操作 UI”。
+			// 否则会导致原版按钮（例如右下角设置）点不了。
+			if (_uiState?.WantsMouseInterface() == true)
+				Main.LocalPlayer.mouseInterface = true;
 		}
 
 	}

@@ -79,8 +79,8 @@ Mods: {
 			}
 
 			Journal: {
-				MissionListTitle: 我能做什么？
-				Empty: 你还没有遇到那个人么？
+				MissionListTitle: 我的计划
+				Empty: 你还没有遇到那个人?
 			}
 
 			Biomes.Shimmer: 微光
@@ -680,5 +680,16 @@ Mods: {
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
+
+		Configs: {
+			LuxcinderClientConfig: {
+				LuxUiScale: {
+					// Tooltip: ""
+					// Label: Lux Ui Scale
+				}
+
+				// DisplayName: Luxcinder Client Config
+			}
+		}
 	}
 }
