@@ -86,6 +86,13 @@ Mods: {
 			Biomes.Shimmer: Shimmer
 		}
 
+		UI: {
+			ModManagement: {
+				Active: Active
+				Inactive: Inactive
+			}
+		}
+
 		GameTips: {
 			WorldGen01: Not sure where to start? Go find the town NPC Siay.
 			WorldGen02: Siay's first request needs three books: Encyclopedia, Science, Technology & Innovation, and Survival Guide.
@@ -689,6 +696,59 @@ Mods: {
 				}
 
 				DisplayName: Luxcinder Client Config
+
+				MissionPanelInitialAnchor: {
+					Label: 任务界面初始水平位置
+					Tooltip:
+						'''
+						任务 UI 第一次打开时，面板默认出现在屏幕的左/中/右。
+						如果你拖动过面板，则以你拖动的位置为准。
+						'''
+				}
+
+				Headers: {
+					MissionUI: Mission U I Header
+					Dialogue: Dialogue Header
+					UIScale: U I Scale Header
+				}
+
+				SiayDialogueSpeedMultiplier: {
+					Tooltip:
+						'''
+						只作用于“女主（希娅）”对话：最终速度 = 基础速度 × 倍率。
+						倍率越大越快，越小越慢。
+						'''
+					Label: 希娅对话速度倍率
+				}
+
+				DialogueBaseCharsPerSecond: {
+					Tooltip: 所有 NPCChat2 对话的基础打字机速度（字符/秒）。
+					Label: 对话打字机基础速度
+				}
+
+				MissionPanelScreenMarginPixels: {
+					Label: 任务界面边距
+					Tooltip: 当任务界面初始位置设置为左/右时，距离屏幕边缘的留白（像素）。
+				}
+			}
+
+			MissionPanelInitialHorizontalAnchor: {
+				Right: {
+					Tooltip: ""
+					Label: Right
+				}
+
+				Center: {
+					Tooltip: ""
+					Label: Center
+				}
+
+				Left: {
+					Tooltip: ""
+					Label: Left
+				}
+
+				Tooltip: ""
 			}
 		}
 	}

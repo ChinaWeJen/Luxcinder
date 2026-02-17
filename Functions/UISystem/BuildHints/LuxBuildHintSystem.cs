@@ -129,8 +129,8 @@ public sealed class LuxBuildHintSystem : ModSystem
 
             // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
             // 注意：这里的 spriteBatch 已经切换到 Luxcinder 的“固定像素”矩阵，命中/坐标也必须用对应的逆矩阵换算。
-            Vector2 rawMouse = new Vector2(Main.mouseX, Main.mouseY);
-            Vector2 uiMouse = Vector2.Transform(rawMouse, invTransform);
+            Vector2 mouseScreen = GetMouseScreenPixels();
+            Vector2 uiMouse = Vector2.Transform(mouseScreen, invTransform);
             Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset;
             Color color = Color.White * _alpha;
             Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
@@ -305,5 +305,17 @@ public sealed class LuxBuildHintSystem : ModSystem
         float closestX = MathHelper.Clamp(worldPos.X, left, right);
         float closestY = MathHelper.Clamp(worldPos.Y, top, bottom);
         return Vector2.Distance(worldPos, new Vector2(closestX, closestY));
+    }
+
+    private static Vector2 GetMouseScreenPixels()
+    {
+        // Main.mouseX/Y 在 UI 缩放不为 1 时属于“UI 逻辑坐标系”（会被 UIScale 影响），
+        // 这里把它还原成“屏幕像素坐标”，保证提示跟随鼠标不出现“移动变慢/偏移”。
+        PlayerInput.SetZoom_UI();
+        Vector2 mouseUi = new Vector2(Main.mouseX, Main.mouseY);
+        float uiScale = System.Math.Max(0.01f, Main.UIScale);
+        Vector2 screen = mouseUi * uiScale;
+        PlayerInput.SetZoom_Context();
+        return screen;
     }
 }

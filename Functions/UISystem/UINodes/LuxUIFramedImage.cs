@@ -70,6 +70,34 @@ public class LuxUIFramedImage : LuxUIContainer
 
     #endregion
 
+    public override bool ContainsPoint(Vector2 point)
+    {
+        if (!Visible)
+            return false;
+
+        if (_texture == null || _frames <= 0)
+            return base.ContainsPoint(point);
+
+        var texture2D = _texture.Value;
+        var srcRect = texture2D.Frame(1, _frames, 0, _currentFrame);
+        Vector2 frameSize = new Vector2(srcRect.Width, srcRect.Height);
+
+        float scale = ImageScale;
+        if (scale <= 0.0001f)
+            scale = 0.0001f;
+
+        var dimensions = GetDimensions();
+        Vector2 position = dimensions.Position() + new Vector2(dimensions.Width, dimensions.Height) * NormalizedOrigin;
+        Vector2 origin = frameSize * NormalizedOrigin;
+
+        float x = position.X - origin.X * scale;
+        float y = position.Y - origin.Y * scale;
+        float w = frameSize.X * scale;
+        float h = frameSize.Y * scale;
+
+        return point.X >= x && point.Y >= y && point.X <= x + w && point.Y <= y + h;
+    }
+
     /// <summary>
     /// 初始化帧动画图片
     /// </summary>

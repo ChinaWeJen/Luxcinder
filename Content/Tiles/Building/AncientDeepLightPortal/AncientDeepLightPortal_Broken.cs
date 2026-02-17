@@ -139,10 +139,8 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
             }
 
-            Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
-            int npcIndex = NPC.NewNPC(player.GetSource_FromThis(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>());
-            if (Main.netMode == NetmodeID.Server && npcIndex >= 0 && npcIndex < Main.maxNPCs)
-                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+            // 在玩家周围召唤（避免直接刷在脚下造成不公平伤害）。
+            AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(player, ruinsTopLeft);
 
             SoundEngine.PlaySound(SoundID.Roar, player.Center);
             return true;

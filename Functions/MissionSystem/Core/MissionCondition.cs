@@ -73,7 +73,7 @@ public class ItemCollectCondition : MissionCondition
 		return new ItemCollectProgressUI(ItemType, Amount, player);
 	}
 
-	private sealed class ItemCollectProgressUI : LuxUIHorizontalAlign
+	private sealed class ItemCollectProgressUI : LuxUIRow
 	{
 		private readonly int _itemType;
 		private readonly int _amount;
@@ -87,7 +87,6 @@ public class ItemCollectCondition : MissionCondition
 		private string _itemName = "";
 
 		public ItemCollectProgressUI(int itemType, int amount, Player player)
-			: base(true)
 		{
 			_itemType = itemType;
 			_amount = amount;
@@ -110,10 +109,24 @@ public class ItemCollectCondition : MissionCondition
 
 			_uiText = new LuxUIText("");
 			_uiText.TextLayout = TextLayout.AutoWrap;
-			_uiText.MarginLeft = 12f;
-			_uiText.Width.Set(360, 0);
 
-			var uiItemSlot = new LuxUIItemSlot(target);
+			var uiItemSlot = new LuxUIItemSlot(target, 0.75f);
+
+			const float gap = 12f;
+			float slotW = LuxUIItemSlot.defaultBackgroundTexture.Value.Width * 0.75f;
+			float slotH = LuxUIItemSlot.defaultBackgroundTexture.Value.Height * 0.75f;
+
+			_checkBox.Left.Set(0f, 0f);
+			_checkBox.Top.Set(-8f, 0.5f);
+
+			uiItemSlot.Left.Set(-slotW, 1f);
+			uiItemSlot.Top.Set(-slotH * 0.5f, 0.5f);
+
+			float leftReserve = 16f + gap;
+			float rightReserve = slotW + gap;
+			_uiText.Left.Set(leftReserve, 0f);
+			_uiText.Width.Set(-(leftReserve + rightReserve), 1f);
+
 			AddChild(_checkBox);
 			AddChild(_uiText);
 			AddChild(uiItemSlot);
@@ -228,7 +241,7 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		return new WorldFlagItemTurnInProgressUI(this, player);
 	}
 
-	private sealed class WorldFlagItemTurnInProgressUI : LuxUIHorizontalAlign
+	private sealed class WorldFlagItemTurnInProgressUI : LuxUIRow
 	{
 		private readonly WorldFlagItemTurnInCondition _condition;
 		private readonly Player _player;
@@ -240,7 +253,6 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		private string _itemName = "";
 
 		public WorldFlagItemTurnInProgressUI(WorldFlagItemTurnInCondition condition, Player player)
-			: base(true)
 		{
 			_condition = condition;
 			_player = player;
@@ -262,10 +274,24 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 
 			_uiText = new LuxUIText("");
 			_uiText.TextLayout = TextLayout.AutoWrap;
-			_uiText.MarginLeft = 12f;
-			_uiText.Width.Set(360, 0);
 
-			var uiItemSlot = new LuxUIItemSlot(target);
+			var uiItemSlot = new LuxUIItemSlot(target, 0.75f);
+
+			const float gap = 12f;
+			float slotW = LuxUIItemSlot.defaultBackgroundTexture.Value.Width * 0.75f;
+			float slotH = LuxUIItemSlot.defaultBackgroundTexture.Value.Height * 0.75f;
+
+			_checkBox.Left.Set(0f, 0f);
+			_checkBox.Top.Set(-8f, 0.5f);
+
+			uiItemSlot.Left.Set(-slotW, 1f);
+			uiItemSlot.Top.Set(-slotH * 0.5f, 0.5f);
+
+			float leftReserve = 16f + gap;
+			float rightReserve = slotW + gap;
+			_uiText.Left.Set(leftReserve, 0f);
+			_uiText.Width.Set(-(leftReserve + rightReserve), 1f);
+
 			AddChild(_checkBox);
 			AddChild(_uiText);
 			AddChild(uiItemSlot);

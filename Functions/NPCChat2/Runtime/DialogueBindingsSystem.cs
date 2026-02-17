@@ -69,6 +69,15 @@ public sealed class DialogueBindingsSystem : ModSystem
             if (p != null && p.active)
                 PlayerOptionSpeechPopupSystem.Show(p, text);
         });
+
+        // 自定义动作：弹出“玩家取名”UI
+        DialogueActionRegistry.RegisterAction("prompt_player_name", parameter =>
+        {
+            if (Main.netMode == Terraria.ID.NetmodeID.Server)
+                return;
+
+            PlayerNamePromptOverlay.OpenForDialogueAction(parameter);
+        });
     }
 
     public override void Unload()
