@@ -193,7 +193,7 @@ public static class DialogueAPI
         string text = State?.CurrentParagraph?.SayText?.Get(State.CurrentLanguage);
         if (string.IsNullOrEmpty(text))
             return " "; // 防止原版认为对话结束
-        return text;
+        return DialogueTextFormatter.FormatForDisplay(text);
     }
 
     private static void UpdateNPCChatText()

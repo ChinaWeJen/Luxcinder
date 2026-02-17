@@ -607,8 +607,14 @@ public class LuxUIContainer
 			Rectangle clippingRectangle = GetClippingRectangle(spriteBatch);
 			Rectangle adjustedClippingRectangle = Rectangle.Intersect(clippingRectangle, spriteBatch.GraphicsDevice.ScissorRectangle);
 			spriteBatch.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, transform, adjustedClippingRectangle);
-			DrawChildren(spriteBatch);
-			spriteBatch.Pop();
+			try
+			{
+				DrawChildren(spriteBatch);
+			}
+			finally
+			{
+				spriteBatch.Pop();
+			}
 		}
 		else
 		{

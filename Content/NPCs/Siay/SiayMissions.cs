@@ -42,7 +42,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Description"))
                 .Condition(new WorldFlagCondition(
-                    nameof(LuxcinderWorld.deepLightTowerPlaced),
+                    nameof(LuxcinderWorld.dimLightSanctuaryPlaced),
                     mod.GetLocalization($"{npcInternalName}.Missions.Tower.Condition").Key))
                 .Build(),
             player =>

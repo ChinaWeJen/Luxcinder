@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Content.NPCs.Siay;
+using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.NPCChat2.UI.Portraits;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
@@ -297,9 +296,6 @@ public class DialogueUIState : LuxUIState
 
     public override void OnActivate()
     {
-        MissionAcceptanceEvents.OnConfirmed -= OnMissionAcceptanceConfirmed;
-        MissionAcceptanceEvents.OnConfirmed += OnMissionAcceptanceConfirmed;
-
         _isFadingIn = true;
         _isAnimating = true;
         _animTimer = 0f;
@@ -309,24 +305,9 @@ public class DialogueUIState : LuxUIState
 
     public override void OnDeactivate()
     {
-        MissionAcceptanceEvents.OnConfirmed -= OnMissionAcceptanceConfirmed;
-
         _isFadingIn = false;
         _isAnimating = true;
         _animTimer = 0f;
-    }
-
-    private void OnMissionAcceptanceConfirmed(Mission mission)
-    {
-        if (mission == null || mission.Id != SiayMissions.Help)
-            return;
-
-        NPC npc = GetCurrentDialogueNpc();
-        string scriptSourcePath = GetCurrentScriptSourcePath();
-        if (!PortraitResolver.IsSiayDialogue(npc, scriptSourcePath))
-            return;
-
-        _avatarPopupText?.Trigger("那我该做些什么呢（自言自语）", new Color(201, 184, 232));
     }
 
     /// <summary>
@@ -1046,8 +1027,19 @@ public class DialogueUIState : LuxUIState
 
     private float GetEffectiveTypewriterCharsPerSecond()
     {
-        float cps = TypewriterCharsPerSecond;
-        return IsSiayDialogue() ? cps * SiayTypewriterSpeedMultiplier : cps;
+        float cps = LuxcinderClientConfig.Instance?.DialogueBaseCharsPerSecond ?? TypewriterCharsPerSecond;
+        if (float.IsNaN(cps) || float.IsInfinity(cps) || cps <= 0f)
+            cps = TypewriterCharsPerSecond;
+
+        if (!IsSiayDialogue())
+            return cps;
+
+        float mul = LuxcinderClientConfig.Instance?.SiayDialogueSpeedMultiplier ?? SiayTypewriterSpeedMultiplier;
+        if (float.IsNaN(mul) || float.IsInfinity(mul))
+            mul = SiayTypewriterSpeedMultiplier;
+
+        mul = Math.Clamp(mul, 0.05f, 10f);
+        return cps * mul;
     }
 
     private bool IsSiayDialogue()

@@ -313,6 +313,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
         LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
         LuxcinderWorld.deepLightTowerPlaced = false;
+        LuxcinderWorld.dimLightSanctuaryPlaced = false;
         LuxcinderWorld.downedNightmareCore = false;
 
         if (Main.netMode == NetmodeID.Server)

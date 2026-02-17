@@ -266,6 +266,7 @@ public static class LuxPacketRouter
                     LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
                     LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
                     LuxcinderWorld.deepLightTowerPlaced = false;
+                    LuxcinderWorld.dimLightSanctuaryPlaced = false;
                     LuxcinderWorld.downedNightmareCore = false;
 
                     // 推送世界数据，避免客户端 UI 仍显示旧 Flag（调试用途，性能无所谓）
@@ -458,15 +459,9 @@ public static class LuxPacketRouter
                     Vector2 ruinsCenter = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(summonTopLeft);
                     if (Vector2.Distance(ruinsCenter, summonPlayer.Center) > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
                         return;
-                    Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
 
-                    int npcIndex = NPC.NewNPC(
-                        summonPlayer.GetSource_FromThis(),
-                        (int)spawnPos.X,
-                        (int)spawnPos.Y,
-                        ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>());
-                    if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
-                        NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+                    // 召唤位置放在玩家周围，避免直接刷在脚下。
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(summonPlayer, summonTopLeft);
                 }
                 return;
 

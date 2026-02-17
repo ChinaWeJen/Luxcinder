@@ -10,6 +10,7 @@ using Terraria.Utilities;
 using Terraria.WorldBuilding;
 using Luxcinder.Content.Tiles.Building;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 
 namespace Luxcinder
 {
@@ -33,6 +34,7 @@ namespace Luxcinder
         public static bool downedNightmareCore = false;
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
+        public static bool dimLightSanctuaryPlaced = false;
 
         // Siay - Phase1: three books turn-in (world-shared)
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
@@ -52,18 +54,29 @@ namespace Luxcinder
             downedNightmareCore = false;
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
+            dimLightSanctuaryPlaced = false;
             portalRepaired = false;
             strangeStoneDefeated = false;
             siayHelpBookEncyclopediaTurnedIn = false;
             siayHelpBookScienceTechTurnedIn = false;
             siayHelpBookSurvivalGuideTurnedIn = false;
+            _scannedDimLightSanctuary = false;
         }
+
+        private static bool _scannedDimLightSanctuary;
 
         public override void PostUpdateWorld()
         {
             // Only singleplayer/server should advance the authoritative world age.
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 luxWorldTicks++;
+
+            // 兼容旧世界：第一次加载时可能已经放置了“幽光庇护所”，但 flag 还未写入存档。
+            if (!_scannedDimLightSanctuary && Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                _scannedDimLightSanctuary = true;
+                dimLightSanctuaryPlaced = ScanWorldForTile(ModContent.TileType<DimLightSanctuary>());
+            }
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -86,6 +99,8 @@ namespace Luxcinder
                 tag["downedSolarChariot"] = true;
             if (deepLightTowerPlaced)
                 tag["deepLightTowerPlaced"] = true;
+            if (dimLightSanctuaryPlaced)
+                tag["dimLightSanctuaryPlaced"] = true;
             if (portalRepaired)
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
@@ -109,6 +124,7 @@ namespace Luxcinder
             downedNightmareCore = tag.ContainsKey("downedNightmareCore");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
+            dimLightSanctuaryPlaced = tag.ContainsKey("dimLightSanctuaryPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
@@ -135,6 +151,7 @@ namespace Luxcinder
             flags2[2] = siayHelpBookEncyclopediaTurnedIn;
             flags2[3] = siayHelpBookScienceTechTurnedIn;
             flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
+            flags2[5] = dimLightSanctuaryPlaced;
             writer.Write(flags2);
 
             writer.Write(luxWorldTicks);
@@ -158,6 +175,7 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = flags2[2];
             siayHelpBookScienceTechTurnedIn = flags2[3];
             siayHelpBookSurvivalGuideTurnedIn = flags2[4];
+            dimLightSanctuaryPlaced = flags2[5];
 
             luxWorldTicks = reader.ReadInt64();
         }
@@ -224,6 +242,31 @@ namespace Luxcinder
                 PlaceAshPortalRuins(targetX, surfaceY);
                 return; // 成功生成后退出
             }
+        }
+
+        private static bool ScanWorldForTile(int tileType)
+        {
+            if (tileType <= 0)
+                return false;
+
+            try
+            {
+                for (int x = 0; x < Main.maxTilesX; x++)
+                {
+                    for (int y = 0; y < Main.maxTilesY; y++)
+                    {
+                        Tile t = Main.tile[x, y];
+                        if (t != null && t.HasTile && t.TileType == tileType)
+                            return true;
+                    }
+                }
+            }
+            catch
+            {
+                // 扫描失败就保持 false，避免加载期崩溃
+            }
+
+            return false;
         }
 
         /// <summary>

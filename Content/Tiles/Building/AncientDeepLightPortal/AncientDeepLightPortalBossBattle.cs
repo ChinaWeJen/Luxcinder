@@ -49,7 +49,7 @@ internal static class AncientDeepLightPortalBossBattle
             return false;
 
         Vector2 portalCenter = AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(topLeft);
-        Vector2 spawnPos = portalCenter + new Vector2(Main.rand.Next(-220, 220), Main.rand.Next(-120, 40));
+        Vector2 spawnPos = RollSummonPositionAroundPlayer(player, portalCenter);
 
         int npcIndex = NPC.NewNPC(player.GetSource_FromThis(), (int)spawnPos.X, (int)spawnPos.Y, BossType);
         if (npcIndex >= 0 && npcIndex < Main.maxNPCs && Main.netMode == NetmodeID.Server)

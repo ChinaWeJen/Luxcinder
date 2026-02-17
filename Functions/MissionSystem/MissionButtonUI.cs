@@ -34,6 +34,9 @@ public class MissionButtonUIState : LuxUIState
 
 	public override void OnInitialize()
 	{
+		// 只允许图标本体响应鼠标，避免全屏 UIState 误吃命中导致“点不到/点了没反应”的错觉
+		IgnoresMouseInteraction = true;
+
 		_missionIcon = this.RequestModRelativeTexture("Assets/UI/Mission");
 		_missionIconHover = this.RequestModRelativeTexture("Assets/UI/Mission_Hover");
 		_missionIconActive = this.RequestModRelativeTexture("Assets/UI/Mission_Active");
@@ -48,6 +51,7 @@ public class MissionButtonUIState : LuxUIState
 		_missionButtonBackground.Top.Set(0, 0);
 		_missionButtonBackground.Left.Set(0, 0);
 		_missionButtonBackground.NormalizedOrigin = Vector2.One * 0.5f;
+		_missionButtonBackground.IgnoresMouseInteraction = false;
 		_missionButtonBackground.OnMouseOut += _missionButtonUI_OnMouseOut;
 		_missionButtonBackground.OnMouseOver += _missionButtonUI_OnMouseOver;
 		_missionButtonBackground.OnLeftClick += _missionButtonUI_OnLeftClick;

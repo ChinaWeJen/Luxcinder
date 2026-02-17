@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -10,6 +11,7 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.Elements;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
@@ -19,6 +21,20 @@ namespace Luxcinder.Content.Menu
     {
         private const string TargetModName = "Luxcinder";
         private const float TimeScale = 0.5f;
+        // 调试：按住 LeftShift 显示识别框 + 输出一次性日志
+        private const bool DebugActionButtons = true;
+        private const float EnableToggleDrawScale = 0.70f;
+        private const float EnableToggleOffsetXFraction = 0.00f; // 手调：负数往左、正数往右（相对按钮原始宽度）
+        private const float EnableToggleLabelOffsetYFraction = 0.26f; // 手调：文本往下偏移（相对按钮高度）
+        private const float EnableToggleLabelScaleMultiplier = 1.4f; // 手调：文本大小倍率（1.2 = +20%）
+        private const float EnableToggleBaseXFactor = 0.80f; // fallback 推算按钮位置：越小越靠左
+        private const float EnableToggleTransitionSeconds = 0.16f; // 手调：切换动画时长（秒）
+        private const float EnableToggleTransitionScaleBump = 0.07f; // 手调：切换时轻微缩放
+        private const float EnableToggleTransitionGlowStrength = 0.18f; // 手调：切换时闪辉强度
+        private const float EnableToggleTransitionSlidePx = 6f; // 手调：切换时文本轻微滑动（像素）
+
+        private const string EnableToggleLabelActiveKey = "Mods.Luxcinder.UI.ModManagement.Active";
+        private const string EnableToggleLabelInactiveKey = "Mods.Luxcinder.UI.ModManagement.Inactive";
 
         private const int DustCount = 220;
         private const int StarCount = 52;
@@ -29,6 +45,8 @@ namespace Luxcinder.Content.Menu
 
         private static bool _hooksInstalled;
         private static bool _active;
+        private static Mod _mod;
+        private static bool _useModItemDrawSelfBackdrop;
 
         private static FieldInfo _uiElementElementsField;
         private static PropertyInfo _uiElementElementsProperty;
@@ -69,7 +87,12 @@ namespace Luxcinder.Content.Menu
         private static Dictionary<UIElement, float> _trackedActionButtonIntensity;
         private static Dictionary<UIElement, ActionButtonKind> _trackedActionButtonKind;
         private static Dictionary<UIElement, bool> _trackedEnableToggleState;
+        private static Dictionary<UIElement, EnableToggleTransitionState> _enableToggleTransitions;
         private static long _lastTrackedCleanupFrame;
+
+        private static Dictionary<UIElement, long> _debugRectsFrame;
+        private static Dictionary<UIElement, DebugRects> _debugRects;
+        private static long _lastDebugLogFrame;
 
         private static readonly Color BrandGold = new(255, 214, 90);
         private static readonly Color BrandInk = new(18, 14, 20);
@@ -83,12 +106,37 @@ namespace Luxcinder.Content.Menu
             Help = 2,
         }
 
+        private readonly struct DebugRects
+        {
+            public readonly Rectangle Root;
+            public readonly Rectangle Enable;
+            public readonly Rectangle Help;
+            public readonly bool HasEnable;
+            public readonly bool HasHelp;
+            public readonly string EnableType;
+            public readonly string HelpType;
+
+            public DebugRects(Rectangle root, Rectangle enable, Rectangle help, bool hasEnable, bool hasHelp, string enableType, string helpType)
+            {
+                Root = root;
+                Enable = enable;
+                Help = help;
+                HasEnable = hasEnable;
+                HasHelp = hasHelp;
+                EnableType = enableType;
+                HelpType = helpType;
+            }
+        }
+
         public override void OnModLoad()
         {
             if (Main.dedServ)
                 return;
 
             _active = true;
+            _mod = Mod;
+
+            _mod?.Logger?.Info("[Luxcinder] ModListIconGlowSystem loaded (Mods list UI overlays enabled).");
 
             _uiElementElementsField = typeof(UIElement).GetField("_elements", BindingFlags.Instance | BindingFlags.NonPublic);
             _uiElementElementsProperty = typeof(UIElement).GetProperty("Elements", BindingFlags.Instance | BindingFlags.Public);
@@ -126,6 +174,12 @@ namespace Luxcinder.Content.Menu
             _trackedActionButtonIntensity ??= new Dictionary<UIElement, float>(ReferenceEqualityComparer<UIElement>.Instance);
             _trackedActionButtonKind ??= new Dictionary<UIElement, ActionButtonKind>(ReferenceEqualityComparer<UIElement>.Instance);
             _trackedEnableToggleState ??= new Dictionary<UIElement, bool>(ReferenceEqualityComparer<UIElement>.Instance);
+
+            if (DebugActionButtons)
+            {
+                _debugRectsFrame ??= new Dictionary<UIElement, long>(ReferenceEqualityComparer<UIElement>.Instance);
+                _debugRects ??= new Dictionary<UIElement, DebugRects>(ReferenceEqualityComparer<UIElement>.Instance);
+            }
 
             const string helpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
             if (ModContent.HasAsset(helpAssetPath))
@@ -165,6 +219,42 @@ namespace Luxcinder.Content.Menu
                         (Action<Action<UIPanel, SpriteBatch>, UIPanel, SpriteBatch>)HookUIPanelDrawSelf);
                 }
 
+                // 背景最稳的钩子：直接挂到 UIModItem/UIModDownloadItem 的 DrawSelf 上，避免猜 panel 失败导致“宇宙背景消失”
+                try
+                {
+                    MethodInfo uiModItemDrawSelf = _uiModItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (uiModItemDrawSelf != null)
+                    {
+                        MonoModHooks.Add(
+                            uiModItemDrawSelf,
+                            (Action<Action<object, SpriteBatch>, object, SpriteBatch>)HookUIModItemDrawSelf);
+                        _useModItemDrawSelfBackdrop = true;
+                    }
+                }
+                catch
+                {
+                }
+
+                try
+                {
+                    MethodInfo uiModDownloadItemDrawSelf = _uiModDownloadItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (uiModDownloadItemDrawSelf != null)
+                    {
+                        MonoModHooks.Add(
+                            uiModDownloadItemDrawSelf,
+                            (Action<Action<object, SpriteBatch>, object, SpriteBatch>)HookUIModDownloadItemDrawSelf);
+                        _useModItemDrawSelfBackdrop = true;
+                    }
+                }
+                catch
+                {
+                }
+
+                if (_useModItemDrawSelfBackdrop)
+                    _mod?.Logger?.Info("[Luxcinder] Installed DrawSelf backdrop hooks for mod list items.");
+                else
+                    _mod?.Logger?.Warn("[Luxcinder] Failed to install DrawSelf backdrop hooks; falling back to panel tracking.");
+
                 _hooksInstalled = true;
             }
         }
@@ -172,6 +262,8 @@ namespace Luxcinder.Content.Menu
         public override void OnModUnload()
         {
             _active = false;
+            _mod = null;
+            _useModItemDrawSelfBackdrop = false;
 
             _uiElementElementsField = null;
             _uiElementElementsProperty = null;
@@ -220,6 +312,12 @@ namespace Luxcinder.Content.Menu
             _modDisabledToggleAsset = null;
             _trackedEnableToggleState?.Clear();
             _trackedEnableToggleState = null;
+            _enableToggleTransitions?.Clear();
+            _enableToggleTransitions = null;
+            _debugRectsFrame?.Clear();
+            _debugRectsFrame = null;
+            _debugRects?.Clear();
+            _debugRects = null;
             _lastTrackedCleanupFrame = 0;
         }
 
@@ -232,7 +330,6 @@ namespace Luxcinder.Content.Menu
             {
                 if (kind == ActionButtonKind.EnableToggle)
                 {
-                    orig(self, spriteBatch);
                     DrawLuxcinderEnableToggleOverlay(spriteBatch, self);
                     return;
                 }
@@ -248,16 +345,26 @@ namespace Luxcinder.Content.Menu
                 return;
             }
 
-            UIPanel panel = FindLikelyBackgroundPanel(self);
-            if (panel != null)
-                TrackBackgroundPanel(panel, extraIntensity);
-
             TrackModNameUIText(self, extraIntensity);
 
-            if (_uiModItemType != null && _uiModItemType.IsInstanceOfType(self))
+            bool isInstalledModItem = TryGetLuxcinderLocalModEnabled(self, out _);
+            if (isInstalledModItem)
                 TrackModListActionButtons(self, extraIntensity);
 
+            if (!_useModItemDrawSelfBackdrop)
+            {
+                UIPanel panel = FindLikelyBackgroundPanelByOverlap(self);
+                if (panel != null)
+                    TrackBackgroundPanel(panel, extraIntensity);
+            }
+
             orig(self, spriteBatch);
+
+            if (isInstalledModItem)
+                DrawEnableToggleOverlayFallback(spriteBatch, self);
+
+            if (DebugActionButtons && IsDebugHotkeyDown())
+                DrawDebugRectsIfAny(spriteBatch, self);
         }
 
         private static void HookUIPanelDrawSelf(Action<UIPanel, SpriteBatch> orig, UIPanel self, SpriteBatch spriteBatch)
@@ -279,6 +386,76 @@ namespace Luxcinder.Content.Menu
 
             DrawCosmicBackdrop(spriteBatch, self.GetDimensions(), intensityScale);
             DrawWatermark(spriteBatch, self.GetDimensions(), intensityScale);
+
+            if (DebugActionButtons && IsDebugHotkeyDown())
+            {
+                Rectangle r = ToInsetRectangle(self.GetDimensions(), inset: 0);
+                DrawRectOutline(spriteBatch, r, new Color(80, 150, 255) * 0.85f, thickness: 2);
+            }
+        }
+
+        private static void HookUIModItemDrawSelf(Action<object, SpriteBatch> orig, object self, SpriteBatch spriteBatch)
+        {
+            if (orig == null)
+                return;
+
+            orig(self, spriteBatch);
+
+            if (!_active || self == null || spriteBatch == null || _uiModItemType == null || !_uiModItemType.IsInstanceOfType(self))
+                return;
+
+            string modName = GetModNameFromModItem(self);
+            if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (self is not UIElement element)
+                return;
+
+            EnsureTextures();
+            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
+                return;
+
+            float intensity = element.IsMouseHovering ? 1.25f : 1f;
+            DrawCosmicBackdrop(spriteBatch, element.GetDimensions(), intensity);
+            DrawWatermark(spriteBatch, element.GetDimensions(), intensity);
+
+            if (DebugActionButtons && IsDebugHotkeyDown())
+            {
+                Rectangle r = ToInsetRectangle(element.GetDimensions(), inset: 0);
+                DrawRectOutline(spriteBatch, r, new Color(120, 190, 255) * 0.85f, thickness: 2);
+            }
+        }
+
+        private static void HookUIModDownloadItemDrawSelf(Action<object, SpriteBatch> orig, object self, SpriteBatch spriteBatch)
+        {
+            if (orig == null)
+                return;
+
+            orig(self, spriteBatch);
+
+            if (!_active || self == null || spriteBatch == null || _uiModDownloadItemType == null || !_uiModDownloadItemType.IsInstanceOfType(self))
+                return;
+
+            string modName = GetModNameFromDownloadItem(self);
+            if (!string.Equals(modName, TargetModName, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (self is not UIElement element)
+                return;
+
+            EnsureTextures();
+            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
+                return;
+
+            float intensity = element.IsMouseHovering ? 1.25f : 1f;
+            DrawCosmicBackdrop(spriteBatch, element.GetDimensions(), intensity);
+            DrawWatermark(spriteBatch, element.GetDimensions(), intensity);
+
+            if (DebugActionButtons && IsDebugHotkeyDown())
+            {
+                Rectangle r = ToInsetRectangle(element.GetDimensions(), inset: 0);
+                DrawRectOutline(spriteBatch, r, new Color(120, 190, 255) * 0.85f, thickness: 2);
+            }
         }
 
         private static UIPanel FindLikelyBackgroundPanel(UIElement root)
@@ -324,6 +501,61 @@ namespace Luxcinder.Content.Menu
                             {
                                 best = p;
                                 bestScore = score;
+                                bestArea = area;
+                            }
+                        }
+                    }
+                }
+
+                foreach (UIElement child in EnumerateChildren(cur))
+                    stack.Push(child);
+            }
+
+            return best;
+        }
+
+        private static UIPanel FindLikelyBackgroundPanelByOverlap(UIElement root)
+        {
+            if (root == null)
+                return null;
+
+            if (root is UIPanel rootPanel)
+                return rootPanel;
+
+            Rectangle rootRect = ToInsetRectangle(root.GetDimensions(), inset: 0);
+            if (rootRect.Width <= 2 || rootRect.Height <= 2)
+                return null;
+
+            int rootArea = Math.Max(1, rootRect.Width * rootRect.Height);
+            int minInterArea = (int)MathF.Round(rootArea * 0.30f);
+            int minHeight = (int)MathF.Round(rootRect.Height * 0.55f);
+
+            UIPanel best = null;
+            int bestInterArea = 0;
+            int bestArea = 0;
+
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                UIElement cur = stack.Pop();
+
+                if (cur is UIPanel panel && !ReferenceEquals(panel, root))
+                {
+                    Rectangle r = ToInsetRectangle(panel.GetDimensions(), inset: 0);
+                    if (r.Width > 2 && r.Height > 2 && r.Height >= minHeight)
+                    {
+                        Rectangle inter = Rectangle.Intersect(rootRect, r);
+                        int interArea = Math.Max(0, inter.Width) * Math.Max(0, inter.Height);
+                        if (interArea >= minInterArea)
+                        {
+                            int area = r.Width * r.Height;
+
+                            if (interArea > bestInterArea || (interArea == bestInterArea && area > bestArea))
+                            {
+                                best = panel;
+                                bestInterArea = interArea;
                                 bestArea = area;
                             }
                         }
@@ -624,13 +856,33 @@ namespace Luxcinder.Content.Menu
             var stack = new Stack<UIElement>();
             stack.Push(root);
 
+            Texture2D refEnableTex = _modEnabledToggleAsset?.Value ?? _modDisabledToggleAsset?.Value;
+            Rectangle expectedEnable = ComputeEnableToggleRect(rootRect, refEnableTex);
+            Rectangle expectedHelp = ComputeHelpButtonRect(rootRect);
+
             UIElement bestHelp = null;
             int bestHelpArea = 0;
+            Rectangle bestHelpRect = default;
+            string bestHelpType = null;
+
+            UIElement bestHelpByOverlap = null;
+            float bestHelpOverlap = 0f;
+            int bestHelpOverlapArea = int.MaxValue;
+            Rectangle bestHelpOverlapRect = default;
+            string bestHelpOverlapType = null;
 
             UIElement bestEnable = null;
             int bestEnableArea = 0;
             bool bestEnableState = false;
             bool bestEnableStateKnown = false;
+            Rectangle bestEnableRect = default;
+            string bestEnableType = null;
+
+            UIElement bestEnableByOverlap = null;
+            float bestEnableOverlap = 0f;
+            int bestEnableOverlapArea = int.MaxValue;
+            Rectangle bestEnableOverlapRect = default;
+            string bestEnableOverlapType = null;
 
             while (stack.Count > 0)
             {
@@ -642,15 +894,39 @@ namespace Luxcinder.Content.Menu
                 if (ReferenceEquals(current, root))
                     continue;
 
-                if (current.IgnoresMouseInteraction)
-                    continue;
-
                 Rectangle r = ToInsetRectangle(current.GetDimensions(), inset: 0);
                 if (r.Width <= 0 || r.Height <= 0)
                     continue;
 
                 if (!rootRect.Intersects(r))
                     continue;
+
+                // 如果我们能推算出“期望按钮位置”，优先用 overlap 锁定真正的按钮元素（跨版本布局更稳）
+                if (expectedEnable.Width > 0 && expectedEnable.Height > 0)
+                {
+                    float overlap = GetIntersectionRatio(r, expectedEnable);
+                    if (overlap > bestEnableOverlap + 0.001f || (Math.Abs(overlap - bestEnableOverlap) <= 0.001f && (r.Width * r.Height) < bestEnableOverlapArea))
+                    {
+                        bestEnableOverlap = overlap;
+                        bestEnableByOverlap = current;
+                        bestEnableOverlapArea = r.Width * r.Height;
+                        bestEnableOverlapRect = r;
+                        bestEnableOverlapType = current.GetType().FullName;
+                    }
+                }
+
+                if (expectedHelp.Width > 0 && expectedHelp.Height > 0)
+                {
+                    float overlap = GetIntersectionRatio(r, expectedHelp);
+                    if (overlap > bestHelpOverlap + 0.001f || (Math.Abs(overlap - bestHelpOverlap) <= 0.001f && (r.Width * r.Height) < bestHelpOverlapArea))
+                    {
+                        bestHelpOverlap = overlap;
+                        bestHelpByOverlap = current;
+                        bestHelpOverlapArea = r.Width * r.Height;
+                        bestHelpOverlapRect = r;
+                        bestHelpOverlapType = current.GetType().FullName;
+                    }
+                }
 
                 // 排除“几乎覆盖整条”的大面板，避免误判到整个条目容器
                 if (r.Width >= rootRect.Width * 0.78f && r.Height >= rootRect.Height * 0.70f)
@@ -663,13 +939,19 @@ namespace Luxcinder.Content.Menu
 
                 int area = r.Width * r.Height;
 
-                // 最可靠：直接从按钮内部文本识别“已启用/已禁用”，不再赌布局/尺寸
-                if (bestEnable == null && TryGetEnableToggleStateFromElement(current, out bool stateFromText))
+                // 左侧“已启用/已禁用”按钮：优先用“外形 + 内部文本信号”锁定容器元素（不要选到 UIText 本身）
+                if (IsEnableToggleContainerCandidate(current, r, rootRect, x01, out bool stateFromText))
                 {
-                    bestEnable = current;
-                    bestEnableArea = area;
-                    bestEnableState = stateFromText;
-                    bestEnableStateKnown = true;
+                    if (area > bestEnableArea)
+                    {
+                        bestEnable = current;
+                        bestEnableArea = area;
+                        bestEnableState = stateFromText;
+                        bestEnableStateKnown = true;
+                        bestEnableRect = r;
+                        bestEnableType = current.GetType().FullName;
+                    }
+
                     continue;
                 }
 
@@ -685,6 +967,8 @@ namespace Luxcinder.Content.Menu
                     {
                         bestHelp = current;
                         bestHelpArea = area;
+                        bestHelpRect = r;
+                        bestHelpType = current.GetType().FullName;
                     }
 
                     continue;
@@ -703,8 +987,27 @@ namespace Luxcinder.Content.Menu
                         bestEnable = current;
                         bestEnableArea = area;
                         bestEnableStateKnown = false;
+                        bestEnableRect = r;
+                        bestEnableType = current.GetType().FullName;
                     }
                 }
+            }
+
+            if (bestEnable == null && bestEnableByOverlap != null && bestEnableOverlap >= 0.30f)
+            {
+                bestEnable = bestEnableByOverlap;
+                bestEnableArea = bestEnableOverlapArea;
+                bestEnableStateKnown = false;
+                bestEnableRect = bestEnableOverlapRect;
+                bestEnableType = bestEnableOverlapType;
+            }
+
+            if (bestHelp == null && bestHelpByOverlap != null && bestHelpOverlap >= 0.32f)
+            {
+                bestHelp = bestHelpByOverlap;
+                bestHelpArea = bestHelpOverlapArea;
+                bestHelpRect = bestHelpOverlapRect;
+                bestHelpType = bestHelpOverlapType;
             }
 
             if (bestEnable != null)
@@ -728,6 +1031,14 @@ namespace Luxcinder.Content.Menu
 
             if (bestHelp != null)
                 TrackActionButton(bestHelp, ActionButtonKind.Help, frame, intensityScale);
+
+            if (DebugActionButtons)
+            {
+                TrackDebugRects(root, frame, rootRect, bestEnableRect, bestHelpRect, bestEnable != null, bestHelp != null, bestEnableType, bestHelpType);
+
+                if (IsDebugHotkeyDown())
+                    DebugLogActionButtonScan(root, rootRect, expectedEnable, expectedHelp, bestEnable, bestEnableRect, bestEnableOverlap, bestEnableType, bestHelp, bestHelpRect, bestHelpOverlap, bestHelpType);
+            }
 
             if (frame - _lastTrackedCleanupFrame > 240)
             {
@@ -804,6 +1115,30 @@ namespace Luxcinder.Content.Menu
                 _trackedActionButtonIntensity?.Remove(element);
                 _trackedActionButtonKind?.Remove(element);
                 _trackedEnableToggleState?.Remove(element);
+                _enableToggleTransitions?.Remove(element);
+            }
+
+            if (!DebugActionButtons || _debugRectsFrame == null || _debugRectsFrame.Count == 0)
+                return;
+
+            List<UIElement> removeDebug = null;
+            foreach (var kv in _debugRectsFrame)
+            {
+                if (nowFrame - kv.Value > ttl)
+                {
+                    removeDebug ??= new List<UIElement>();
+                    removeDebug.Add(kv.Key);
+                }
+            }
+
+            if (removeDebug == null)
+                return;
+
+            for (int i = 0; i < removeDebug.Count; i++)
+            {
+                UIElement key = removeDebug[i];
+                _debugRectsFrame.Remove(key);
+                _debugRects?.Remove(key);
             }
         }
 
@@ -940,6 +1275,105 @@ namespace Luxcinder.Content.Menu
             DrawCenteredIcon(sb, icon, iconRect, iconColor, phantomAlpha: 0.30f * baseAlpha);
         }
 
+        private static Rectangle LayoutEnableToggleRectLocal(Rectangle outerRect)
+        {
+            if (outerRect.Width <= 2 || outerRect.Height <= 2)
+                return outerRect;
+
+            float scale = EnableToggleDrawScale;
+            scale = MathHelper.Clamp(scale, 0.05f, 4f);
+
+            int w = Math.Max(1, (int)MathF.Round(outerRect.Width * scale));
+            int h = Math.Max(1, (int)MathF.Round(outerRect.Height * scale));
+
+            int x = outerRect.X + (outerRect.Width - w) / 2;
+            int y = outerRect.Y + (outerRect.Height - h) / 2;
+
+            int dx = (int)MathF.Round(outerRect.Width * EnableToggleOffsetXFraction);
+            x += dx;
+
+            if (x < outerRect.Left) x = outerRect.Left;
+            if (y < outerRect.Top) y = outerRect.Top;
+            if (x + w > outerRect.Right) x = outerRect.Right - w;
+            if (y + h > outerRect.Bottom) y = outerRect.Bottom - h;
+
+            return new Rectangle(x, y, w, h);
+        }
+
+        private sealed class EnableToggleTransitionState
+        {
+            public bool LastStableEnabled;
+            public bool FromEnabled;
+            public bool ToEnabled;
+            public long StartFrame;
+            public bool Active;
+        }
+
+        private static bool TryGetEnableToggleTransition(UIElement element, bool currentEnabled, out bool fromEnabled, out bool toEnabled, out float t01)
+        {
+            fromEnabled = currentEnabled;
+            toEnabled = currentEnabled;
+            t01 = 1f;
+
+            if (element == null)
+                return false;
+
+            long frame = (long)Main.GameUpdateCount;
+
+            _enableToggleTransitions ??= new Dictionary<UIElement, EnableToggleTransitionState>(ReferenceEqualityComparer<UIElement>.Instance);
+            if (!_enableToggleTransitions.TryGetValue(element, out EnableToggleTransitionState state) || state == null)
+            {
+                _enableToggleTransitions[element] = new EnableToggleTransitionState
+                {
+                    LastStableEnabled = currentEnabled,
+                    Active = false,
+                };
+                return false;
+            }
+
+            if (currentEnabled != state.LastStableEnabled)
+            {
+                state.FromEnabled = state.LastStableEnabled;
+                state.ToEnabled = currentEnabled;
+                state.StartFrame = frame;
+                state.Active = true;
+                state.LastStableEnabled = currentEnabled;
+            }
+
+            if (!state.Active)
+                return false;
+
+            int durationFrames = Math.Max(1, (int)MathF.Round(EnableToggleTransitionSeconds * 60f));
+            float raw = (frame - state.StartFrame) / (float)durationFrames;
+            if (raw >= 1f)
+            {
+                state.Active = false;
+                return false;
+            }
+
+            fromEnabled = state.FromEnabled;
+            toEnabled = state.ToEnabled;
+            t01 = SmootherStep01(MathHelper.Clamp(raw, 0f, 1f));
+            return true;
+        }
+
+        private static float SmootherStep01(float t)
+        {
+            // 6t^5 - 15t^4 + 10t^3
+            t = MathHelper.Clamp(t, 0f, 1f);
+            return t * t * t * (t * (t * 6f - 15f) + 10f);
+        }
+
+        private static Rectangle ScaleRectAroundCenter(Rectangle rect, float scale)
+        {
+            scale = MathHelper.Clamp(scale, 0.01f, 10f);
+            int w = Math.Max(1, (int)MathF.Round(rect.Width * scale));
+            int h = Math.Max(1, (int)MathF.Round(rect.Height * scale));
+            int x = rect.Center.X - w / 2;
+            int y = rect.Center.Y - h / 2;
+            return new Rectangle(x, y, w, h);
+        }
+
         private static void DrawLuxcinderEnableToggleOverlay(SpriteBatch sb, UIElement element)
         {
             if (sb == null || element == null)
@@ -951,11 +1385,18 @@ namespace Luxcinder.Content.Menu
             if (rect.Width <= 2 || rect.Height <= 2)
                 return;
 
+            Rectangle outerRect = rect;
+            Rectangle drawRect = LayoutEnableToggleRectLocal(outerRect);
+            if (drawRect.Width <= 2 || drawRect.Height <= 2)
+                return;
+
             bool enabled = false;
             if (_trackedEnableToggleState != null && _trackedEnableToggleState.TryGetValue(element, out bool tracked))
                 enabled = tracked;
             else
                 enabled = GuessEnableToggleStateFromText(element);
+
+            bool inTransition = TryGetEnableToggleTransition(element, enabled, out bool fromEnabled, out bool toEnabled, out float t);
 
             Texture2D tex = GetEnableToggleTexture(enabled);
             if (tex == null || tex.IsDisposed)
@@ -964,17 +1405,83 @@ namespace Luxcinder.Content.Menu
             float intensity = GetTrackedActionButtonIntensity(element);
             float alpha = MathHelper.Clamp(0.90f * intensity, 0.60f, 1f);
 
-            // 先直接盖住原版按钮（保留点击/tooltip），再补一层轻微 hover 光
-            sb.Draw(tex, rect, Color.White * alpha);
+            rect = drawRect;
 
-            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed && element.IsMouseHovering)
+            float pulse = inTransition ? MathF.Sin(t * MathF.PI) : 0f;
+            if (inTransition)
+                rect = ScaleRectAroundCenter(rect, 1f + EnableToggleTransitionScaleBump * pulse);
+
+            // 先直接盖住原版按钮（保留点击/tooltip），再补一层轻微 hover/切换 光
+            if (inTransition)
+            {
+                Texture2D fromTex = GetEnableToggleTexture(fromEnabled);
+                Texture2D toTex = GetEnableToggleTexture(toEnabled);
+
+                if (fromTex != null && !fromTex.IsDisposed && toTex != null && !toTex.IsDisposed)
+                {
+                    sb.Draw(fromTex, rect, Color.White * (alpha * (1f - t)));
+                    sb.Draw(toTex, rect, Color.White * (alpha * t));
+                }
+                else
+                {
+                    sb.Draw(tex, rect, Color.White * alpha);
+                }
+            }
+            else
+            {
+                sb.Draw(tex, rect, Color.White * alpha);
+            }
+
+            if (inTransition)
+                DrawEnableToggleLabel(sb, rect, fromEnabled, toEnabled, t, alpha);
+            else
+                DrawEnableToggleLabel(sb, rect, enabled, alpha);
+
+            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed && (element.IsMouseHovering || inTransition))
             {
                 Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
                 Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
                 float s = (rect.Height / Math.Max(1f, _softParticleTexture.Height)) * 1.10f;
-                Color glow = Color.Lerp(BrandPhantom, BrandGold, 0.55f) * (0.10f * alpha);
-                sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
+
+                float hoverGlow = element.IsMouseHovering ? 0.10f : 0f;
+                float transitionGlow = inTransition ? (EnableToggleTransitionGlowStrength * pulse) : 0f;
+                float glowStrength = MathHelper.Clamp(hoverGlow + transitionGlow, 0f, 0.35f);
+                if (glowStrength > 0.001f)
+                {
+                    Color targetGlow = Color.Lerp(BrandLavender, BrandGold, toEnabled ? 0.85f : 0.25f);
+                    Color glow = Color.Lerp(BrandPhantom, targetGlow, 0.55f) * (glowStrength * alpha);
+                    sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
+                }
             }
+        }
+
+        private static void DrawEnableToggleLabel(SpriteBatch sb, Rectangle rect, bool enabled, float alpha)
+        {
+            if (sb == null || rect.Width <= 8 || rect.Height <= 8)
+                return;
+
+            string label = enabled ? "已激活" : "激活";
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+
+            string key = enabled ? EnableToggleLabelActiveKey : EnableToggleLabelInactiveKey;
+            label = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(label) || string.Equals(label, key, StringComparison.Ordinal))
+                label = enabled ? "Active" : "Inactive";
+
+            float scale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier;
+            scale = MathHelper.Clamp(scale, 0.50f, 0.95f);
+            Vector2 size = font.MeasureString(label) * scale;
+            if (size.X <= 1f || size.Y <= 1f)
+                return;
+
+            Vector2 pos = new Vector2(rect.Center.X, rect.Center.Y) - size * 0.5f;
+            pos.Y += rect.Height * EnableToggleLabelOffsetYFraction;
+
+            Color c = (enabled ? BrandGold : BrandLavender) * MathHelper.Clamp(alpha, 0f, 1f);
+            c = Desaturate(c, 0.18f);
+
+            Color shadow = new Color(0, 0, 0, 200) * (c.A / 255f);
+            Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X, pos.Y, c, shadow, Vector2.Zero, scale);
         }
 
         private static Texture2D GetEnableToggleTexture(bool enabled)
@@ -1036,18 +1543,18 @@ namespace Luxcinder.Content.Menu
                 foreach (UIElement child in EnumerateChildren(current))
                     stack.Push(child);
 
-                if (current is UIText text)
-                {
-                    string s = SafeGetUIText(text);
-                    if (string.IsNullOrWhiteSpace(s))
-                        continue;
+                if (!MightContainText(current))
+                    continue;
 
-                    if (s.Contains("已启用", StringComparison.OrdinalIgnoreCase) || s.Contains("Enabled", StringComparison.OrdinalIgnoreCase))
-                        return true;
+                string s = SafeGetElementText(current);
+                if (string.IsNullOrWhiteSpace(s))
+                    continue;
 
-                    if (s.Contains("已禁用", StringComparison.OrdinalIgnoreCase) || s.Contains("Disabled", StringComparison.OrdinalIgnoreCase))
-                        return false;
-                }
+                if (s.Contains("已启用", StringComparison.OrdinalIgnoreCase) || s.Contains("Enabled", StringComparison.OrdinalIgnoreCase))
+                    return true;
+
+                if (s.Contains("已禁用", StringComparison.OrdinalIgnoreCase) || s.Contains("Disabled", StringComparison.OrdinalIgnoreCase))
+                    return false;
             }
 
             return false;
@@ -1069,10 +1576,10 @@ namespace Luxcinder.Content.Menu
                 foreach (UIElement child in EnumerateChildren(current))
                     stack.Push(child);
 
-                if (current is not UIText text)
+                if (!MightContainText(current))
                     continue;
 
-                string s = SafeGetUIText(text);
+                string s = SafeGetElementText(current);
                 if (string.IsNullOrWhiteSpace(s))
                     continue;
 
@@ -1090,6 +1597,360 @@ namespace Luxcinder.Content.Menu
             }
 
             return false;
+        }
+
+        private static bool MightContainText(UIElement element)
+        {
+            if (element == null)
+                return false;
+
+            if (element is UIText)
+                return true;
+
+            string name = element.GetType().Name;
+            return name.IndexOf("Text", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string SafeGetElementText(UIElement element)
+        {
+            try
+            {
+                if (element == null)
+                    return null;
+
+                if (element is UIText uiText)
+                    return SafeGetUIText(uiText);
+
+                Type t = element.GetType();
+
+                // 常见：UITextPanel<T> / UITextPanel<string> / 一些自定义文本面板
+                PropertyInfo textProp = t.GetProperty("Text", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (textProp != null)
+                {
+                    object v = textProp.GetValue(element);
+                    if (TryUnwrapTextValue(v, out string s))
+                        return s;
+                }
+
+                FieldInfo textField = t.GetField("_text", BindingFlags.Instance | BindingFlags.NonPublic) ?? t.GetField("Text", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (textField != null)
+                {
+                    object v = textField.GetValue(element);
+                    if (TryUnwrapTextValue(v, out string s))
+                        return s;
+                }
+
+                // 少数情况：LocalizedText 走 Value
+                PropertyInfo valueProp = t.GetProperty("Value", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (valueProp != null && valueProp.PropertyType == typeof(string))
+                {
+                    string v = valueProp.GetValue(element) as string;
+                    if (!string.IsNullOrWhiteSpace(v))
+                        return v;
+                }
+
+                return null;
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static bool TryUnwrapTextValue(object value, out string text)
+        {
+            text = null;
+            if (value == null)
+                return false;
+
+            if (value is string s)
+            {
+                text = s;
+                return true;
+            }
+
+            // Terraria.Localization.LocalizedText / 其它包装类：尽量只在类型名强相关时 ToString
+            string typeName = value.GetType().FullName ?? value.GetType().Name;
+            if (typeName.IndexOf("LocalizedText", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                PropertyInfo vProp = value.GetType().GetProperty("Value", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+                if (vProp != null && vProp.PropertyType == typeof(string))
+                {
+                    string vv = vProp.GetValue(value) as string;
+                    if (!string.IsNullOrWhiteSpace(vv))
+                    {
+                        text = vv;
+                        return true;
+                    }
+                }
+
+                string ts = value.ToString();
+                if (!string.IsNullOrWhiteSpace(ts) && ts != value.GetType().FullName)
+                {
+                    text = ts;
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static float GetIntersectionRatio(Rectangle candidate, Rectangle expected)
+        {
+            if (candidate.Width <= 0 || candidate.Height <= 0 || expected.Width <= 0 || expected.Height <= 0)
+                return 0f;
+
+            int x1 = Math.Max(candidate.X, expected.X);
+            int y1 = Math.Max(candidate.Y, expected.Y);
+            int x2 = Math.Min(candidate.Right, expected.Right);
+            int y2 = Math.Min(candidate.Bottom, expected.Bottom);
+            int w = x2 - x1;
+            int h = y2 - y1;
+            if (w <= 0 || h <= 0)
+                return 0f;
+
+            int interArea = w * h;
+            int expectedArea = expected.Width * expected.Height;
+            if (expectedArea <= 0)
+                return 0f;
+
+            return MathHelper.Clamp(interArea / (float)expectedArea, 0f, 1f);
+        }
+
+        private static bool IsDebugHotkeyDown()
+        {
+            try
+            {
+                return Main.keyState.IsKeyDown(Keys.LeftShift) || Main.keyState.IsKeyDown(Keys.RightShift);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void DebugLogActionButtonScan(
+            UIElement root,
+            Rectangle rootRect,
+            Rectangle expectedEnable,
+            Rectangle expectedHelp,
+            UIElement enable,
+            Rectangle enableRect,
+            float enableOverlap,
+            string enableType,
+            UIElement help,
+            Rectangle helpRect,
+            float helpOverlap,
+            string helpType)
+        {
+            if (_mod?.Logger == null)
+                return;
+
+            long frame = (long)Main.GameUpdateCount;
+            if (frame - _lastDebugLogFrame < 90)
+                return;
+
+            _lastDebugLogFrame = frame;
+
+            string enableState = TryGetLuxcinderLocalModEnabled(root, out bool enabled) ? (enabled ? "Enabled" : "Disabled") : "Unknown";
+            string texOk = (GetEnableToggleTexture(enabled: true) != null && GetEnableToggleTexture(enabled: false) != null) ? "OK" : "Missing";
+
+            _mod.Logger.Info(
+                $"[Luxcinder][UI Debug] root={root.GetType().FullName} rect={rootRect} expectedEnable={expectedEnable} expectedHelp={expectedHelp} " +
+                $"enable={(enable != null ? enableType : "null")} enableRect={enableRect} enableOverlap={enableOverlap:0.00} state={enableState} tex={texOk} " +
+                $"help={(help != null ? helpType : "null")} helpRect={helpRect} helpOverlap={helpOverlap:0.00}");
+        }
+
+        private static bool IsEnableToggleContainerCandidate(UIElement element, Rectangle rect, Rectangle rootRect, float x01, out bool enabled)
+        {
+            enabled = false;
+
+            if (element == null)
+                return false;
+
+            // 直接排除：不要把“文字控件本身”当按钮容器
+            if (element is UIText)
+                return false;
+
+            // 大概率在左侧区域，且是宽矩形
+            if (x01 > 0.62f)
+                return false;
+
+            float aspect = rect.Width / Math.Max(1f, rect.Height);
+            if (aspect < 1.25f)
+                return false;
+
+            if (rect.Height < rootRect.Height * 0.22f || rect.Height > rootRect.Height * 0.82f)
+                return false;
+
+            if (rect.Width < rootRect.Width * 0.12f || rect.Width > rootRect.Width * 0.55f)
+                return false;
+
+            // 最终确认：其子树里必须出现“已启用/已禁用”文本信号
+            return TryGetEnableToggleStateFromElement(element, out enabled);
+        }
+
+        private static void TrackDebugRects(UIElement root, long frame, Rectangle rootRect, Rectangle enableRect, Rectangle helpRect, bool hasEnable, bool hasHelp, string enableType, string helpType)
+        {
+            if (!DebugActionButtons || root == null)
+                return;
+
+            _debugRectsFrame ??= new Dictionary<UIElement, long>(ReferenceEqualityComparer<UIElement>.Instance);
+            _debugRects ??= new Dictionary<UIElement, DebugRects>(ReferenceEqualityComparer<UIElement>.Instance);
+
+            _debugRectsFrame[root] = frame;
+            _debugRects[root] = new DebugRects(rootRect, enableRect, helpRect, hasEnable, hasHelp, enableType, helpType);
+        }
+
+        private static void DrawDebugRectsIfAny(SpriteBatch sb, UIElement root)
+        {
+            if (!DebugActionButtons || sb == null || root == null || _debugRectsFrame == null || _debugRects == null)
+                return;
+
+            if (!_debugRectsFrame.TryGetValue(root, out long frame))
+                return;
+
+            if (Math.Abs((long)Main.GameUpdateCount - frame) > 1)
+                return;
+
+            if (!_debugRects.TryGetValue(root, out DebugRects rects))
+                return;
+
+            DrawRectOutline(sb, rects.Root, new Color(40, 220, 255) * 0.65f, thickness: 2);
+            if (rects.HasEnable)
+                DrawRectOutline(sb, rects.Enable, new Color(80, 255, 120) * 0.75f, thickness: 2);
+            else
+            {
+                Texture2D refTex = _modEnabledToggleAsset?.Value ?? _modDisabledToggleAsset?.Value;
+                Rectangle fallback = ComputeEnableToggleRect(rects.Root, refTex);
+                if (fallback.Width > 0 && fallback.Height > 0)
+                    DrawRectOutline(sb, fallback, new Color(255, 220, 80) * 0.85f, thickness: 2);
+            }
+
+            if (rects.HasHelp)
+                DrawRectOutline(sb, rects.Help, new Color(255, 80, 220) * 0.75f, thickness: 2);
+            else
+            {
+                Rectangle fallback = ComputeHelpButtonRect(rects.Root);
+                if (fallback.Width > 0 && fallback.Height > 0)
+                    DrawRectOutline(sb, fallback, new Color(255, 140, 60) * 0.85f, thickness: 2);
+            }
+        }
+
+        private static void DrawRectOutline(SpriteBatch sb, Rectangle rect, Color color, int thickness)
+        {
+            if (sb == null || rect.Width <= 0 || rect.Height <= 0)
+                return;
+
+            thickness = Math.Max(1, thickness);
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+
+            int t = Math.Min(thickness, Math.Min(rect.Width, rect.Height));
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, rect.Width, t), color);
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Bottom - t, rect.Width, t), color);
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, t, rect.Height), color);
+            sb.Draw(pixel, new Rectangle(rect.Right - t, rect.Y, t, rect.Height), color);
+        }
+
+        private static void DrawEnableToggleOverlayFallback(SpriteBatch sb, UIElement root)
+        {
+            if (sb == null || root == null)
+                return;
+
+            // 如果本帧已经锁定到真实的启用按钮并覆盖绘制过了，就不要再用推算矩形补画一遍（避免“糊两层”）
+            if (HasTrackedEnableToggleInSubtree(root))
+                return;
+
+            if (!TryGetLuxcinderLocalModEnabled(root, out bool enabled))
+                enabled = GuessEnableToggleStateFromText(root);
+
+            Texture2D tex = GetEnableToggleTexture(enabled);
+            if (tex == null || tex.IsDisposed)
+                return;
+
+            Rectangle rootRect = ToInsetRectangle(root.GetDimensions(), inset: 0);
+            if (rootRect.Width <= 2 || rootRect.Height <= 2)
+                return;
+
+            Rectangle rect = ComputeEnableToggleRect(rootRect, tex);
+            if (rect.Width <= 2 || rect.Height <= 2)
+                return;
+
+            float alpha = 0.98f;
+
+            Rectangle outerRect = rect;
+            Rectangle drawRect = LayoutEnableToggleRectLocal(outerRect);
+            if (drawRect.Width <= 2 || drawRect.Height <= 2)
+                return;
+
+            sb.Draw(tex, drawRect, Color.White * alpha);
+            DrawEnableToggleLabel(sb, drawRect, enabled, alpha);
+        }
+
+        private static bool HasTrackedEnableToggleInSubtree(UIElement root)
+        {
+            if (root == null || _trackedActionButtons == null || _trackedActionButtons.Count == 0)
+                return false;
+
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+
+                if (ReferenceEquals(current, root))
+                    continue;
+
+                if (IsTrackedActionButton(current, out ActionButtonKind kind) && kind == ActionButtonKind.EnableToggle)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static Rectangle ComputeEnableToggleRect(Rectangle rootRect, Texture2D referenceTexture)
+        {
+            float height = MathHelper.Clamp(rootRect.Height * 0.46f, 24f, 52f);
+            float ratio = referenceTexture != null ? referenceTexture.Width / Math.Max(1f, referenceTexture.Height) : 2.6f;
+            float width = height * ratio;
+
+            width = MathHelper.Clamp(width, rootRect.Width * 0.12f, rootRect.Width * 0.46f);
+
+            int x = rootRect.X + (int)MathF.Round(rootRect.Height * EnableToggleBaseXFactor);
+            int centerY = rootRect.Y + (int)MathF.Round(rootRect.Height * 0.64f);
+
+            int w = (int)MathF.Round(width);
+            int h = (int)MathF.Round(height);
+            int y = centerY - (h / 2);
+
+            // 保底：限制在条目内部，避免盖到图标边框或溢出
+            int pad = Math.Max(2, (int)MathF.Round(rootRect.Height * 0.03f));
+            int minX = rootRect.X + pad;
+            int maxX = rootRect.Right - pad - w;
+            int minY = rootRect.Y + pad;
+            int maxY = rootRect.Bottom - pad - h;
+
+            x = Math.Clamp(x, minX, Math.Max(minX, maxX));
+            y = Math.Clamp(y, minY, Math.Max(minY, maxY));
+
+            return new Rectangle(x, y, w, h);
+        }
+
+        private static Rectangle ComputeHelpButtonRect(Rectangle rootRect)
+        {
+            int size = (int)MathF.Round(MathHelper.Clamp(rootRect.Height * 0.56f, 26f, 52f));
+            int pad = Math.Max(2, (int)MathF.Round(rootRect.Height * 0.06f));
+
+            int x = rootRect.Right - pad - size;
+            int y = rootRect.Y + (rootRect.Height - size) / 2;
+
+            // 避免顶上的小图标区：稍微往下挪一点点
+            y += (int)MathF.Round(rootRect.Height * 0.02f);
+
+            return new Rectangle(x, y, size, size);
         }
 
         private static void DrawCenteredIcon(SpriteBatch sb, Texture2D texture, Rectangle bounds, Color color, float phantomAlpha)

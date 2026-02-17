@@ -1,7 +1,7 @@
+using Luxcinder.Functions.NPCChat2.UI;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using Luxcinder.Functions.NPCChat2.UI;
 
 namespace Luxcinder.Functions.NPCChat2;
 
@@ -10,8 +10,9 @@ namespace Luxcinder.Functions.NPCChat2;
 /// </summary>
 internal class NPCChatSystem2 : ModSystem
 {
-    private UI.DialogueUILayer _uiLayer;
+    private DialogueUILayer _uiLayer;
     private bool _wasActive;
+    private bool _wasChatWindowActive;
 
     // 距离检测
     private const float MaxChatDistance = 500f;
@@ -28,25 +29,28 @@ internal class NPCChatSystem2 : ModSystem
 
     public override void PostSetupContent()
     {
-        _uiLayer = new UI.DialogueUILayer();
+        _uiLayer = new DialogueUILayer();
     }
 
     public override void UpdateUI(GameTime gameTime)
     {
-        if (Runtime.DialogueAPI.IsActive && _uiLayer != null)
+        if (!Runtime.DialogueAPI.IsActive || _uiLayer == null)
+            return;
+
+        try
         {
-            try
-            {
-                _uiLayer.Activate(); // 确保激活
-            }
-            catch { }
-
-            var paragraph = Runtime.DialogueAPI.CurrentParagraph;
-            if (paragraph != null)
-                // UI 同步已移到 UpdateUI（避免段落切换时布局滞后一帧导致抖动）。
-
-            _uiLayer.Update(gameTime);
+            _uiLayer.Activate();
         }
+        catch { }
+
+        // “下次与希娅对话还会再问”取名弹窗：打开时暂停对话 UI 的推进，避免背后打字机继续跑。
+        if (!PlayerNamePromptOverlay.IsOpen)
+            PlayerNamePromptOverlay.TryAutoOpenForSiayDialogueStart();
+
+        if (!PlayerNamePromptOverlay.IsOpen)
+            _uiLayer.Update(gameTime);
+
+        PlayerNamePromptOverlay.Update(gameTime);
     }
 
     public override void PostUpdateNPCs()
@@ -55,6 +59,12 @@ internal class NPCChatSystem2 : ModSystem
 
         if (Runtime.DialogueAPI.IsActive && isInGameChat)
         {
+            if (!_wasChatWindowActive)
+            {
+                PlayerNamePromptOverlay.ResetDialogueSession();
+                _wasChatWindowActive = true;
+            }
+
             // 距离检测
             if (Runtime.DialogueAPI.TargetNPC != null && Main.LocalPlayer != null)
             {
@@ -64,6 +74,7 @@ internal class NPCChatSystem2 : ModSystem
                     Runtime.DialogueAPI.Close();
                     _uiLayer.Deactivate();
                     _wasActive = false;
+                    _wasChatWindowActive = false;
                     return;
                 }
             }
@@ -71,8 +82,13 @@ internal class NPCChatSystem2 : ModSystem
             // 同步 UI
             var paragraph = Runtime.DialogueAPI.CurrentParagraph;
             if (paragraph != null)
-            {
                 _uiLayer.SetDialogue(paragraph, Runtime.DialogueAPI.CurrentLanguage);
+
+            // 弹窗打开时：阻断对话输入，避免“点弹窗=点到对话选项/继续”
+            if (PlayerNamePromptOverlay.IsOpen)
+            {
+                _wasActive = true;
+                return;
             }
 
             // 处理用户输入
@@ -102,6 +118,7 @@ internal class NPCChatSystem2 : ModSystem
             // 对话结束
             _uiLayer.Deactivate();
             _wasActive = false;
+            _wasChatWindowActive = false;
         }
         else if (!isInGameChat && Runtime.DialogueAPI.IsActive)
         {
@@ -109,6 +126,7 @@ internal class NPCChatSystem2 : ModSystem
             Runtime.DialogueAPI.Close();
             _uiLayer.Deactivate();
             _wasActive = false;
+            _wasChatWindowActive = false;
         }
     }
 
@@ -116,14 +134,14 @@ internal class NPCChatSystem2 : ModSystem
     {
         if (Runtime.DialogueAPI.IsActive && Runtime.DialogueAPI.TargetNPC != null)
         {
-            // 使用自定义 UI
             _uiLayer.Draw(Main.spriteBatch);
+            PlayerNamePromptOverlay.Draw(Main.spriteBatch);
         }
         else
         {
-            // 使用原版 UI
             _uiLayer.Deactivate();
             orig(self);
         }
     }
 }
+
