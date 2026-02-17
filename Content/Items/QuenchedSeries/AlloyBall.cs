@@ -33,7 +33,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
             // 设置悠悠球特有属性
             Item.channel = true; // 悠悠球需要持续按下按键
-            Item.useTurn = true; // 使用时转动
+            Item.useTurn = false; // 使用时转动
             Item.autoReuse = true; // 自动重复使用
 		}
 
