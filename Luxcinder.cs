@@ -18,12 +18,14 @@ namespace Luxcinder
     public class Luxcinder : Mod
     {
         public static Effect BrightnessShader;
+        public static Effect AncientPortalShader;
 
         public override void PostSetupContent()
         {
             if (!Main.dedServ)
             {
                 BrightnessShader = Assets.Request<Effect>("Assets/Shaders/BrightnessShader", AssetRequestMode.ImmediateLoad).Value;
+                AncientPortalShader = Assets.Request<Effect>("Assets/Shaders/AncientPortalShader", AssetRequestMode.ImmediateLoad).Value;
             }
         }
 
