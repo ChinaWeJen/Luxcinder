@@ -1460,13 +1460,8 @@ namespace Luxcinder.Content.Menu
             if (sb == null || rect.Width <= 8 || rect.Height <= 8)
                 return;
 
-            string label = enabled ? "已激活" : "激活";
             DynamicSpriteFont font = FontAssets.MouseText.Value;
-
-            string key = enabled ? EnableToggleLabelActiveKey : EnableToggleLabelInactiveKey;
-            label = Language.GetTextValue(key);
-            if (string.IsNullOrWhiteSpace(label) || string.Equals(label, key, StringComparison.Ordinal))
-                label = enabled ? "Active" : "Inactive";
+            string label = GetEnableToggleLabel(enabled);
 
             float scale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier;
             scale = MathHelper.Clamp(scale, 0.50f, 0.95f);
@@ -1482,6 +1477,66 @@ namespace Luxcinder.Content.Menu
 
             Color shadow = new Color(0, 0, 0, 200) * (c.A / 255f);
             Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X, pos.Y, c, shadow, Vector2.Zero, scale);
+        }
+
+        private static void DrawEnableToggleLabel(SpriteBatch sb, Rectangle rect, bool fromEnabled, bool toEnabled, float t, float alpha)
+        {
+            if (sb == null || rect.Width <= 8 || rect.Height <= 8)
+                return;
+
+            t = MathHelper.Clamp(t, 0f, 1f);
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+
+            string fromLabel = GetEnableToggleLabel(fromEnabled);
+            string toLabel = GetEnableToggleLabel(toEnabled);
+
+            float baseScale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier;
+            baseScale = MathHelper.Clamp(baseScale, 0.50f, 0.95f);
+
+            float pulse = MathF.Sin(t * MathF.PI);
+            float scale = baseScale * (1f + 0.02f * pulse);
+
+            float fromAlpha = alpha * (1f - t);
+            float toAlpha = alpha * t;
+
+            DrawEnableToggleLabelSingle(sb, rect, font, fromLabel, fromEnabled, fromAlpha, scale, xOffset: EnableToggleTransitionSlidePx * t);
+            DrawEnableToggleLabelSingle(sb, rect, font, toLabel, toEnabled, toAlpha, scale, xOffset: -EnableToggleTransitionSlidePx * (1f - t));
+        }
+
+        private static void DrawEnableToggleLabelSingle(SpriteBatch sb, Rectangle rect, DynamicSpriteFont font, string label, bool enabled, float alpha, float scale, float xOffset)
+        {
+            if (sb == null || font == null || string.IsNullOrWhiteSpace(label))
+                return;
+
+            alpha = MathHelper.Clamp(alpha, 0f, 1f);
+            if (alpha <= 0.001f)
+                return;
+
+            Vector2 size = font.MeasureString(label) * scale;
+            if (size.X <= 1f || size.Y <= 1f)
+                return;
+
+            Vector2 pos = new Vector2(rect.Center.X, rect.Center.Y) - size * 0.5f;
+            pos.X += xOffset;
+            pos.Y += rect.Height * EnableToggleLabelOffsetYFraction;
+
+            Color c = (enabled ? BrandGold : BrandLavender) * alpha;
+            c = Desaturate(c, 0.18f);
+
+            Color phantom = BrandPhantom * (0.20f * alpha);
+            Color shadow = new Color(0, 0, 0, 200) * (c.A / 255f);
+
+            Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X + 1f, pos.Y + 1f, phantom, shadow, Vector2.Zero, scale);
+            Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X, pos.Y, c, shadow, Vector2.Zero, scale);
+        }
+
+        private static string GetEnableToggleLabel(bool enabled)
+        {
+            string key = enabled ? EnableToggleLabelActiveKey : EnableToggleLabelInactiveKey;
+            string label = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(label) || string.Equals(label, key, StringComparison.Ordinal))
+                return enabled ? "Active" : "Inactive";
+            return label;
         }
 
         private static Texture2D GetEnableToggleTexture(bool enabled)

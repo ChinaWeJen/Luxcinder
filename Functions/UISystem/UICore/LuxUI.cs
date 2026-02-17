@@ -109,11 +109,6 @@ public class LuxUI
 		return Matrix.CreateScale(s, s, 1f);
 	}
 
-	private bool _hasFixedMouseCandidates;
-	private Vector2 _fixedMouseCandidateA;
-	private Vector2 _fixedMouseCandidateB;
-	private bool _useFixedMouseCandidateB;
-
 	public void ClearPointers()
 	{
 		LeftMouse.Clear();
@@ -179,8 +174,6 @@ public class LuxUI
 		{
 			// FixedPixels：UI 逻辑坐标始终以“未缩放像素”为单位；Draw 会套一个 scale matrix。
 			// 所以命中检测必须把“屏幕像素鼠标”除以 scale，得到 UI 逻辑坐标。
-			_hasFixedMouseCandidates = false;
-
 			PlayerInput.SetZoom_Context();
 			Vector2 mousePixels = new Vector2(Main.mouseX, Main.mouseY);
 			PlayerInput.SetZoom_Context();
@@ -198,46 +191,6 @@ public class LuxUI
 		// 不要在这里再手动除以 UIScale，否则会出现“按钮很难点到/完全点不到”的偏移。
 		MousePosition = new Vector2(Main.mouseX, Main.mouseY);
 		PlayerInput.SetZoom_Context();
-	}
-
-	private bool ChooseFixedMouseCandidateB(LuxUIContainer hitA, LuxUIContainer hitB)
-	{
-		int scoreA = 0;
-		int scoreB = 0;
-
-		if (hitA != null)
-			scoreA += 1;
-		if (hitB != null)
-			scoreB += 1;
-
-		if (_lastElementHover != null)
-		{
-			if (hitA == _lastElementHover)
-				scoreA += 2;
-			if (hitB == _lastElementHover)
-				scoreB += 2;
-		}
-
-		if (LeftMouse.LastDown != null)
-		{
-			if (LeftMouse.LastDown.ContainsPoint(_fixedMouseCandidateA))
-				scoreA += 4;
-			if (LeftMouse.LastDown.ContainsPoint(_fixedMouseCandidateB))
-				scoreB += 4;
-		}
-
-		if (RightMouse.LastDown != null)
-		{
-			if (RightMouse.LastDown.ContainsPoint(_fixedMouseCandidateA))
-				scoreA += 4;
-			if (RightMouse.LastDown.ContainsPoint(_fixedMouseCandidateB))
-				scoreB += 4;
-		}
-
-		if (scoreA == scoreB)
-			return _useFixedMouseCandidateB;
-
-		return scoreB > scoreA;
 	}
 
 	private LuxUIContainer GetMousePositionAndElementAfterLayout()

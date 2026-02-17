@@ -135,6 +135,14 @@ internal class NPCChatSystem2 : ModSystem
         if (Runtime.DialogueAPI.IsActive && Runtime.DialogueAPI.TargetNPC != null)
         {
             _uiLayer.Draw(Main.spriteBatch);
+
+            // 防止前一个 UI 留下 scissor 裁剪导致弹窗“其实画了但被裁没了”
+            try
+            {
+                Main.spriteBatch.GraphicsDevice.ScissorRectangle = Main.spriteBatch.GraphicsDevice.Viewport.Bounds;
+            }
+            catch { }
+
             PlayerNamePromptOverlay.Draw(Main.spriteBatch);
         }
         else
@@ -144,4 +152,3 @@ internal class NPCChatSystem2 : ModSystem
         }
     }
 }
-

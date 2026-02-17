@@ -14,6 +14,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
+using Microsoft.Xna.Framework.Input;
 
 namespace Luxcinder.Functions.NPCChat2.UI;
 
@@ -133,7 +134,6 @@ public static class PlayerNamePromptOverlay
 
         // 文字输入模式：尽量阻止游戏快捷键/移动干扰
         PlayerInput.WritingText = true;
-        Main.blockInput = true;
         Main.LocalPlayer.mouseInterface = true;
 
         _ui.Update(gameTime);
@@ -256,7 +256,8 @@ public static class PlayerNamePromptOverlay
                 return;
 
             // ESC：等价于“我待会告诉你”（防止卡住）
-            if (PlayerInput.Triggers.JustPressed.Inventory)
+            // 不用 PlayerInput.Triggers：有时会被其它 UI/状态拦截，导致“按了没反应”。
+            if (Main.keyState.IsKeyDown(Keys.Escape) && !Main.oldKeyState.IsKeyDown(Keys.Escape))
             {
                 Close(true);
                 if (_closeBehavior == PromptCloseBehavior.ContinueDialogue)
