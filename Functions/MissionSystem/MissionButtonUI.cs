@@ -14,6 +14,7 @@ using Microsoft.Xna.Framework;
 using ReLogic.Content;
 using Terraria.DataStructures;
 using Terraria.GameInput;
+using Terraria.Audio;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.MissionSystem;
@@ -24,6 +25,8 @@ public class MissionButtonUIState : LuxUIState
 	private const float ScreenMarginLeft = 40f;
 	private const float ScreenMarginBottom = 40f;
 	private const float IdleAlpha = 0.5f;
+
+	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
 
 	private Asset<Texture2D> _missionIcon;
 	private Asset<Texture2D> _missionIconHover;
@@ -69,6 +72,11 @@ public class MissionButtonUIState : LuxUIState
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
+		SoundEngine.PlaySound(UIButtonHoverSound with
+		{
+			Volume = 0.55f,
+			Pitch = Main.rand.NextFloat(-0.02f, 0.02f),
+		});
 	}
 
 	private void _missionButtonUI_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)

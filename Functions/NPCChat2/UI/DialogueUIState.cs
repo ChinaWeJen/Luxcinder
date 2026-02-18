@@ -395,6 +395,7 @@ public class DialogueUIState : LuxUIState
         {
             var option = _currentOptions[i];
             string optionText = option.Text?.Get(language) ?? "";
+            optionText = Runtime.DialogueTextFormatter.FormatForDisplay(optionText);
             int capturedIndex = i;
 
             var optionUI = CreateOptionUI(optionText, capturedIndex);

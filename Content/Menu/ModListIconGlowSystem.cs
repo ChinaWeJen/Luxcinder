@@ -21,17 +21,21 @@ namespace Luxcinder.Content.Menu
     {
         private const string TargetModName = "Luxcinder";
         private const float TimeScale = 0.5f;
-        // 调试：按住 LeftShift 显示识别框 + 输出一次性日志
-        private const bool DebugActionButtons = true;
+        // 调试：按住 LeftShift 显示识别框 + 输出一次性日志（默认关闭，避免误触/闪烁）
+        private const bool DebugActionButtons = false;
+        private const float EnableToggleGlobalScale = 1.01f; // 手调：按钮贴图 + 文本同时缩放（1.05 = +5%）
         private const float EnableToggleDrawScale = 0.70f;
-        private const float EnableToggleOffsetXFraction = 0.00f; // 手调：负数往左、正数往右（相对按钮原始宽度）
-        private const float EnableToggleLabelOffsetYFraction = 0.26f; // 手调：文本往下偏移（相对按钮高度）
-        private const float EnableToggleLabelScaleMultiplier = 1.4f; // 手调：文本大小倍率（1.2 = +20%）
+        private const float EnableToggleOffsetXFraction = -0.02f; // 手调：负数往左、正数往右（相对按钮原始宽度）
+        private const float EnableToggleLabelOffsetYFraction = 0.30f; // 手调：文本往下偏移（相对按钮高度）
+        private const float EnableToggleLabelOffsetYPixels = -2f; // 手调：文本像素级 Y 偏移（负数上移）
+        private const float EnableToggleLabelScaleMultiplier = 1.45f; // 手调：文本大小倍率（1.2 = +20%）
+        private const float EnableToggleLabelExtraScale = 1.10f; // 手调：额外缩放（1.10 = +10%）
         private const float EnableToggleBaseXFactor = 0.80f; // fallback 推算按钮位置：越小越靠左
-        private const float EnableToggleTransitionSeconds = 0.16f; // 手调：切换动画时长（秒）
-        private const float EnableToggleTransitionScaleBump = 0.07f; // 手调：切换时轻微缩放
-        private const float EnableToggleTransitionGlowStrength = 0.18f; // 手调：切换时闪辉强度
-        private const float EnableToggleTransitionSlidePx = 6f; // 手调：切换时文本轻微滑动（像素）
+
+        private const float HelpButtonFillAlphaMultiplier = 0f; // 手调：帮助按钮底色强度（越小越不黑）
+        private const float HelpIconOffsetXPixels = 7f; // 手调：帮助贴图向右（像素）
+        private const float HelpIconOffsetYPixels = 16f; // 手调：帮助贴图向下（像素）
+        private const float HelpIconScaleMultiplier = 1f; // 手调：帮助贴图缩放（1.10 = +10%）
 
         private const string EnableToggleLabelActiveKey = "Mods.Luxcinder.UI.ModManagement.Active";
         private const string EnableToggleLabelInactiveKey = "Mods.Luxcinder.UI.ModManagement.Inactive";
@@ -87,7 +91,6 @@ namespace Luxcinder.Content.Menu
         private static Dictionary<UIElement, float> _trackedActionButtonIntensity;
         private static Dictionary<UIElement, ActionButtonKind> _trackedActionButtonKind;
         private static Dictionary<UIElement, bool> _trackedEnableToggleState;
-        private static Dictionary<UIElement, EnableToggleTransitionState> _enableToggleTransitions;
         private static long _lastTrackedCleanupFrame;
 
         private static Dictionary<UIElement, long> _debugRectsFrame;
@@ -181,7 +184,7 @@ namespace Luxcinder.Content.Menu
                 _debugRects ??= new Dictionary<UIElement, DebugRects>(ReferenceEqualityComparer<UIElement>.Instance);
             }
 
-            const string helpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
+            const string helpAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/Help";
             if (ModContent.HasAsset(helpAssetPath))
                 _helpIconAsset = ModContent.Request<Texture2D>(helpAssetPath, AssetRequestMode.ImmediateLoad);
 
@@ -312,8 +315,6 @@ namespace Luxcinder.Content.Menu
             _modDisabledToggleAsset = null;
             _trackedEnableToggleState?.Clear();
             _trackedEnableToggleState = null;
-            _enableToggleTransitions?.Clear();
-            _enableToggleTransitions = null;
             _debugRectsFrame?.Clear();
             _debugRectsFrame = null;
             _debugRects?.Clear();
@@ -331,6 +332,13 @@ namespace Luxcinder.Content.Menu
                 if (kind == ActionButtonKind.EnableToggle)
                 {
                     DrawLuxcinderEnableToggleOverlay(spriteBatch, self);
+                    return;
+                }
+
+                if (kind == ActionButtonKind.Help)
+                {
+                    orig(self, spriteBatch);
+                    DrawLuxcinderHelpIconOverlay(spriteBatch, self);
                     return;
                 }
 
@@ -361,7 +369,10 @@ namespace Luxcinder.Content.Menu
             orig(self, spriteBatch);
 
             if (isInstalledModItem)
+            {
                 DrawEnableToggleOverlayFallback(spriteBatch, self);
+                DrawHelpOverlayFallback(spriteBatch, self, extraIntensity);
+            }
 
             if (DebugActionButtons && IsDebugHotkeyDown())
                 DrawDebugRectsIfAny(spriteBatch, self);
@@ -867,7 +878,10 @@ namespace Luxcinder.Content.Menu
 
             UIElement bestHelpByOverlap = null;
             float bestHelpOverlap = 0f;
+            float bestHelpOverlapExpected = 0f;
+            float bestHelpOverlapCandidate = 0f;
             int bestHelpOverlapArea = int.MaxValue;
+            float bestHelpOverlapSizeDelta = float.MaxValue;
             Rectangle bestHelpOverlapRect = default;
             string bestHelpOverlapType = null;
 
@@ -917,12 +931,24 @@ namespace Luxcinder.Content.Menu
 
                 if (expectedHelp.Width > 0 && expectedHelp.Height > 0)
                 {
-                    float overlap = GetIntersectionRatio(r, expectedHelp);
-                    if (overlap > bestHelpOverlap + 0.001f || (Math.Abs(overlap - bestHelpOverlap) <= 0.001f && (r.Width * r.Height) < bestHelpOverlapArea))
+                    float overlapExpected = GetIntersectionRatio(r, expectedHelp);
+                    float overlapCandidate = GetIntersectionRatioOverCandidate(r, expectedHelp);
+                    float sizeDelta = MathF.Abs(r.Width - expectedHelp.Width) + MathF.Abs(r.Height - expectedHelp.Height);
+
+                    // 对“背景面板/容器”降权：它们往往能 100% 覆盖 expected，但自身面积远大，overlapCandidate 会很低
+                    bool sizeClose = sizeDelta <= (expectedHelp.Width + expectedHelp.Height) * 0.55f;
+                    float score = (overlapCandidate * 1.20f) + (overlapExpected * 0.30f) - (sizeDelta / Math.Max(1f, expectedHelp.Width + expectedHelp.Height));
+
+                    if (sizeClose && (score > bestHelpOverlap + 0.001f ||
+                        (Math.Abs(score - bestHelpOverlap) <= 0.001f && (sizeDelta < bestHelpOverlapSizeDelta - 0.01f ||
+                        (Math.Abs(sizeDelta - bestHelpOverlapSizeDelta) <= 0.01f && (r.Width * r.Height) < bestHelpOverlapArea)))))
                     {
-                        bestHelpOverlap = overlap;
+                        bestHelpOverlap = score;
+                        bestHelpOverlapExpected = overlapExpected;
+                        bestHelpOverlapCandidate = overlapCandidate;
                         bestHelpByOverlap = current;
                         bestHelpOverlapArea = r.Width * r.Height;
+                        bestHelpOverlapSizeDelta = sizeDelta;
                         bestHelpOverlapRect = r;
                         bestHelpOverlapType = current.GetType().FullName;
                     }
@@ -962,8 +988,12 @@ namespace Luxcinder.Content.Menu
                     bool squareish = aspect >= 0.72f && aspect <= 1.38f;
                     bool tallEnough = r.Height >= rootRect.Height * 0.44f;
                     bool notTooHuge = r.Height <= rootRect.Height * 0.92f && r.Width <= rootRect.Height * 1.10f;
+                    bool sizeClose = expectedHelp.Width > 0 ?
+                        (MathF.Abs(r.Width - expectedHelp.Width) <= expectedHelp.Width * 0.40f &&
+                         MathF.Abs(r.Height - expectedHelp.Height) <= expectedHelp.Height * 0.40f) :
+                        true;
 
-                    if (squareish && tallEnough && notTooHuge && area > bestHelpArea)
+                    if (squareish && tallEnough && notTooHuge && sizeClose && area > bestHelpArea)
                     {
                         bestHelp = current;
                         bestHelpArea = area;
@@ -1002,7 +1032,8 @@ namespace Luxcinder.Content.Menu
                 bestEnableType = bestEnableOverlapType;
             }
 
-            if (bestHelp == null && bestHelpByOverlap != null && bestHelpOverlap >= 0.32f)
+            // overlapCandidate 足够高意味着“这个元素本身”就是那个按钮，而不是覆盖它的背景面板
+            if (bestHelp == null && bestHelpByOverlap != null && bestHelpOverlapCandidate >= 0.62f)
             {
                 bestHelp = bestHelpByOverlap;
                 bestHelpArea = bestHelpOverlapArea;
@@ -1115,7 +1146,6 @@ namespace Luxcinder.Content.Menu
                 _trackedActionButtonIntensity?.Remove(element);
                 _trackedActionButtonKind?.Remove(element);
                 _trackedEnableToggleState?.Remove(element);
-                _enableToggleTransitions?.Remove(element);
             }
 
             if (!DebugActionButtons || _debugRectsFrame == null || _debugRectsFrame.Count == 0)
@@ -1168,28 +1198,8 @@ namespace Luxcinder.Content.Menu
 
             if (kind == ActionButtonKind.Help)
             {
-                icon = _helpIconAsset?.Value;
-                if ((icon == null || icon.IsDisposed) && _helpIconAsset == null)
-                {
-                    const string helpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
-                    try
-                    {
-                        if (ModContent.HasAsset(helpAssetPath))
-                            _helpIconAsset = ModContent.Request<Texture2D>(helpAssetPath, AssetRequestMode.ImmediateLoad);
-                    }
-                    catch
-                    {
-                        _helpIconAsset = null;
-                    }
-
-                    icon = _helpIconAsset?.Value;
-                }
+                icon = GetHelpIconTexture(element);
                 hasIcon = icon != null && !icon.IsDisposed;
-                if (!hasIcon && TryGetElementTexture(element, out Texture2D fallback))
-                {
-                    icon = fallback;
-                    hasIcon = icon != null && !icon.IsDisposed;
-                }
             }
             else
             {
@@ -1221,7 +1231,8 @@ namespace Luxcinder.Content.Menu
                 return;
             }
 
-            Color baseFill = new Color(6, 5, 12) * baseAlpha;
+            float fillAlphaMul = kind == ActionButtonKind.Help ? HelpButtonFillAlphaMultiplier : 1f;
+            Color baseFill = new Color(6, 5, 12) * (baseAlpha * fillAlphaMul);
             Rectangle outer = ExpandRectangleByPixels(rect, 1);
             int outerRadius = Math.Min(radius + 1, Math.Min(outer.Width / 2, outer.Height / 2));
 
@@ -1272,7 +1283,10 @@ namespace Luxcinder.Content.Menu
             if (iconRect.Width <= 0 || iconRect.Height <= 0)
                 return;
 
-            DrawCenteredIcon(sb, icon, iconRect, iconColor, phantomAlpha: 0.30f * baseAlpha);
+            if (kind == ActionButtonKind.Help)
+                DrawCenteredIconAdjusted(sb, icon, iconRect, iconColor, phantomAlpha: 0.30f * baseAlpha, offsetX: HelpIconOffsetXPixels, offsetY: HelpIconOffsetYPixels, scaleMultiplier: HelpIconScaleMultiplier);
+            else
+                DrawCenteredIcon(sb, icon, iconRect, iconColor, phantomAlpha: 0.30f * baseAlpha);
         }
 
         private static Rectangle LayoutEnableToggleRectLocal(Rectangle outerRect)
@@ -1280,7 +1294,7 @@ namespace Luxcinder.Content.Menu
             if (outerRect.Width <= 2 || outerRect.Height <= 2)
                 return outerRect;
 
-            float scale = EnableToggleDrawScale;
+            float scale = EnableToggleDrawScale * EnableToggleGlobalScale;
             scale = MathHelper.Clamp(scale, 0.05f, 4f);
 
             int w = Math.Max(1, (int)MathF.Round(outerRect.Width * scale));
@@ -1297,80 +1311,6 @@ namespace Luxcinder.Content.Menu
             if (x + w > outerRect.Right) x = outerRect.Right - w;
             if (y + h > outerRect.Bottom) y = outerRect.Bottom - h;
 
-            return new Rectangle(x, y, w, h);
-        }
-
-        private sealed class EnableToggleTransitionState
-        {
-            public bool LastStableEnabled;
-            public bool FromEnabled;
-            public bool ToEnabled;
-            public long StartFrame;
-            public bool Active;
-        }
-
-        private static bool TryGetEnableToggleTransition(UIElement element, bool currentEnabled, out bool fromEnabled, out bool toEnabled, out float t01)
-        {
-            fromEnabled = currentEnabled;
-            toEnabled = currentEnabled;
-            t01 = 1f;
-
-            if (element == null)
-                return false;
-
-            long frame = (long)Main.GameUpdateCount;
-
-            _enableToggleTransitions ??= new Dictionary<UIElement, EnableToggleTransitionState>(ReferenceEqualityComparer<UIElement>.Instance);
-            if (!_enableToggleTransitions.TryGetValue(element, out EnableToggleTransitionState state) || state == null)
-            {
-                _enableToggleTransitions[element] = new EnableToggleTransitionState
-                {
-                    LastStableEnabled = currentEnabled,
-                    Active = false,
-                };
-                return false;
-            }
-
-            if (currentEnabled != state.LastStableEnabled)
-            {
-                state.FromEnabled = state.LastStableEnabled;
-                state.ToEnabled = currentEnabled;
-                state.StartFrame = frame;
-                state.Active = true;
-                state.LastStableEnabled = currentEnabled;
-            }
-
-            if (!state.Active)
-                return false;
-
-            int durationFrames = Math.Max(1, (int)MathF.Round(EnableToggleTransitionSeconds * 60f));
-            float raw = (frame - state.StartFrame) / (float)durationFrames;
-            if (raw >= 1f)
-            {
-                state.Active = false;
-                return false;
-            }
-
-            fromEnabled = state.FromEnabled;
-            toEnabled = state.ToEnabled;
-            t01 = SmootherStep01(MathHelper.Clamp(raw, 0f, 1f));
-            return true;
-        }
-
-        private static float SmootherStep01(float t)
-        {
-            // 6t^5 - 15t^4 + 10t^3
-            t = MathHelper.Clamp(t, 0f, 1f);
-            return t * t * t * (t * (t * 6f - 15f) + 10f);
-        }
-
-        private static Rectangle ScaleRectAroundCenter(Rectangle rect, float scale)
-        {
-            scale = MathHelper.Clamp(scale, 0.01f, 10f);
-            int w = Math.Max(1, (int)MathF.Round(rect.Width * scale));
-            int h = Math.Max(1, (int)MathF.Round(rect.Height * scale));
-            int x = rect.Center.X - w / 2;
-            int y = rect.Center.Y - h / 2;
             return new Rectangle(x, y, w, h);
         }
 
@@ -1392,11 +1332,13 @@ namespace Luxcinder.Content.Menu
 
             bool enabled = false;
             if (_trackedEnableToggleState != null && _trackedEnableToggleState.TryGetValue(element, out bool tracked))
+            {
                 enabled = tracked;
+            }
             else
+            {
                 enabled = GuessEnableToggleStateFromText(element);
-
-            bool inTransition = TryGetEnableToggleTransition(element, enabled, out bool fromEnabled, out bool toEnabled, out float t);
+            }
 
             Texture2D tex = GetEnableToggleTexture(enabled);
             if (tex == null || tex.IsDisposed)
@@ -1407,52 +1349,51 @@ namespace Luxcinder.Content.Menu
 
             rect = drawRect;
 
-            float pulse = inTransition ? MathF.Sin(t * MathF.PI) : 0f;
-            if (inTransition)
-                rect = ScaleRectAroundCenter(rect, 1f + EnableToggleTransitionScaleBump * pulse);
+            // 先直接盖住原版按钮（保留点击/tooltip），再补一层轻微 hover 光
+            sb.Draw(tex, rect, Color.White * alpha);
 
-            // 先直接盖住原版按钮（保留点击/tooltip），再补一层轻微 hover/切换 光
-            if (inTransition)
-            {
-                Texture2D fromTex = GetEnableToggleTexture(fromEnabled);
-                Texture2D toTex = GetEnableToggleTexture(toEnabled);
+            DrawEnableToggleLabel(sb, rect, enabled, alpha);
 
-                if (fromTex != null && !fromTex.IsDisposed && toTex != null && !toTex.IsDisposed)
-                {
-                    sb.Draw(fromTex, rect, Color.White * (alpha * (1f - t)));
-                    sb.Draw(toTex, rect, Color.White * (alpha * t));
-                }
-                else
-                {
-                    sb.Draw(tex, rect, Color.White * alpha);
-                }
-            }
-            else
-            {
-                sb.Draw(tex, rect, Color.White * alpha);
-            }
-
-            if (inTransition)
-                DrawEnableToggleLabel(sb, rect, fromEnabled, toEnabled, t, alpha);
-            else
-                DrawEnableToggleLabel(sb, rect, enabled, alpha);
-
-            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed && (element.IsMouseHovering || inTransition))
+            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed && element.IsMouseHovering)
             {
                 Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
                 Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
                 float s = (rect.Height / Math.Max(1f, _softParticleTexture.Height)) * 1.10f;
-
-                float hoverGlow = element.IsMouseHovering ? 0.10f : 0f;
-                float transitionGlow = inTransition ? (EnableToggleTransitionGlowStrength * pulse) : 0f;
-                float glowStrength = MathHelper.Clamp(hoverGlow + transitionGlow, 0f, 0.35f);
-                if (glowStrength > 0.001f)
-                {
-                    Color targetGlow = Color.Lerp(BrandLavender, BrandGold, toEnabled ? 0.85f : 0.25f);
-                    Color glow = Color.Lerp(BrandPhantom, targetGlow, 0.55f) * (glowStrength * alpha);
-                    sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
-                }
+                Color glow = Color.Lerp(BrandPhantom, BrandGold, 0.55f) * (0.10f * alpha);
+                sb.Draw(_softParticleTexture, center, null, glow, 0f, origin, s, SpriteEffects.None, 0f);
             }
+        }
+
+        private static void DrawLuxcinderHelpIconOverlay(SpriteBatch sb, UIElement element)
+        {
+            if (sb == null || element == null)
+                return;
+
+            Texture2D icon = GetHelpIconTexture(element);
+            if (icon == null || icon.IsDisposed)
+                return;
+
+            Rectangle rect = ToInsetRectangle(element.GetDimensions(), inset: 0);
+            if (rect.Width <= 2 || rect.Height <= 2)
+                return;
+
+            float intensity = GetTrackedActionButtonIntensity(element);
+            float alpha = MathHelper.Clamp(0.92f * intensity, 0.60f, 1f);
+
+            int inset = Math.Max(1, (int)MathF.Round(MathF.Min(rect.Width, rect.Height) * 0.10f));
+            Rectangle iconRect = InsetRectangle(rect, inset);
+            if (iconRect.Width <= 0 || iconRect.Height <= 0)
+                return;
+
+            DrawCenteredIconAdjusted(
+                sb,
+                icon,
+                iconRect,
+                Color.White * alpha,
+                phantomAlpha: 0.14f * alpha,
+                offsetX: HelpIconOffsetXPixels,
+                offsetY: HelpIconOffsetYPixels,
+                scaleMultiplier: HelpIconScaleMultiplier);
         }
 
         private static void DrawEnableToggleLabel(SpriteBatch sb, Rectangle rect, bool enabled, float alpha)
@@ -1463,7 +1404,7 @@ namespace Luxcinder.Content.Menu
             DynamicSpriteFont font = FontAssets.MouseText.Value;
             string label = GetEnableToggleLabel(enabled);
 
-            float scale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier;
+            float scale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier * EnableToggleLabelExtraScale * EnableToggleGlobalScale;
             scale = MathHelper.Clamp(scale, 0.50f, 0.95f);
             Vector2 size = font.MeasureString(label) * scale;
             if (size.X <= 1f || size.Y <= 1f)
@@ -1471,62 +1412,12 @@ namespace Luxcinder.Content.Menu
 
             Vector2 pos = new Vector2(rect.Center.X, rect.Center.Y) - size * 0.5f;
             pos.Y += rect.Height * EnableToggleLabelOffsetYFraction;
+            pos.Y += EnableToggleLabelOffsetYPixels;
 
             Color c = (enabled ? BrandGold : BrandLavender) * MathHelper.Clamp(alpha, 0f, 1f);
             c = Desaturate(c, 0.18f);
 
             Color shadow = new Color(0, 0, 0, 200) * (c.A / 255f);
-            Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X, pos.Y, c, shadow, Vector2.Zero, scale);
-        }
-
-        private static void DrawEnableToggleLabel(SpriteBatch sb, Rectangle rect, bool fromEnabled, bool toEnabled, float t, float alpha)
-        {
-            if (sb == null || rect.Width <= 8 || rect.Height <= 8)
-                return;
-
-            t = MathHelper.Clamp(t, 0f, 1f);
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-
-            string fromLabel = GetEnableToggleLabel(fromEnabled);
-            string toLabel = GetEnableToggleLabel(toEnabled);
-
-            float baseScale = MathHelper.Clamp(rect.Height / 44f, 0.50f, 0.76f) * EnableToggleLabelScaleMultiplier;
-            baseScale = MathHelper.Clamp(baseScale, 0.50f, 0.95f);
-
-            float pulse = MathF.Sin(t * MathF.PI);
-            float scale = baseScale * (1f + 0.02f * pulse);
-
-            float fromAlpha = alpha * (1f - t);
-            float toAlpha = alpha * t;
-
-            DrawEnableToggleLabelSingle(sb, rect, font, fromLabel, fromEnabled, fromAlpha, scale, xOffset: EnableToggleTransitionSlidePx * t);
-            DrawEnableToggleLabelSingle(sb, rect, font, toLabel, toEnabled, toAlpha, scale, xOffset: -EnableToggleTransitionSlidePx * (1f - t));
-        }
-
-        private static void DrawEnableToggleLabelSingle(SpriteBatch sb, Rectangle rect, DynamicSpriteFont font, string label, bool enabled, float alpha, float scale, float xOffset)
-        {
-            if (sb == null || font == null || string.IsNullOrWhiteSpace(label))
-                return;
-
-            alpha = MathHelper.Clamp(alpha, 0f, 1f);
-            if (alpha <= 0.001f)
-                return;
-
-            Vector2 size = font.MeasureString(label) * scale;
-            if (size.X <= 1f || size.Y <= 1f)
-                return;
-
-            Vector2 pos = new Vector2(rect.Center.X, rect.Center.Y) - size * 0.5f;
-            pos.X += xOffset;
-            pos.Y += rect.Height * EnableToggleLabelOffsetYFraction;
-
-            Color c = (enabled ? BrandGold : BrandLavender) * alpha;
-            c = Desaturate(c, 0.18f);
-
-            Color phantom = BrandPhantom * (0.20f * alpha);
-            Color shadow = new Color(0, 0, 0, 200) * (c.A / 255f);
-
-            Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X + 1f, pos.Y + 1f, phantom, shadow, Vector2.Zero, scale);
             Terraria.Utils.DrawBorderStringFourWay(sb, font, label, pos.X, pos.Y, c, shadow, Vector2.Zero, scale);
         }
 
@@ -1575,7 +1466,13 @@ namespace Luxcinder.Content.Menu
             try
             {
                 if (ModContent.HasAsset(assetPath))
+                {
                     asset = ModContent.Request<Texture2D>(assetPath, AssetRequestMode.ImmediateLoad);
+                    return;
+                }
+
+                // 有时 HasAsset 可能在某些加载时机/路径上给出 false；直接尝试请求更稳
+                asset = ModContent.Request<Texture2D>(assetPath, AssetRequestMode.ImmediateLoad);
             }
             catch
             {
@@ -1772,6 +1669,28 @@ namespace Luxcinder.Content.Menu
             return MathHelper.Clamp(interArea / (float)expectedArea, 0f, 1f);
         }
 
+        private static float GetIntersectionRatioOverCandidate(Rectangle candidate, Rectangle expected)
+        {
+            if (candidate.Width <= 0 || candidate.Height <= 0 || expected.Width <= 0 || expected.Height <= 0)
+                return 0f;
+
+            int x1 = Math.Max(candidate.X, expected.X);
+            int y1 = Math.Max(candidate.Y, expected.Y);
+            int x2 = Math.Min(candidate.Right, expected.Right);
+            int y2 = Math.Min(candidate.Bottom, expected.Bottom);
+            int w = x2 - x1;
+            int h = y2 - y1;
+            if (w <= 0 || h <= 0)
+                return 0f;
+
+            int interArea = w * h;
+            int candidateArea = candidate.Width * candidate.Height;
+            if (candidateArea <= 0)
+                return 0f;
+
+            return MathHelper.Clamp(interArea / (float)candidateArea, 0f, 1f);
+        }
+
         private static bool IsDebugHotkeyDown()
         {
             try
@@ -1942,6 +1861,41 @@ namespace Luxcinder.Content.Menu
             DrawEnableToggleLabel(sb, drawRect, enabled, alpha);
         }
 
+        private static void DrawHelpOverlayFallback(SpriteBatch sb, UIElement root, float intensityScale)
+        {
+            if (sb == null || root == null)
+                return;
+
+            // 如果本帧已锁定到真实的帮助按钮并覆盖绘制过了，就不要再用推算矩形补画一遍（避免“糊两层”）
+            if (HasTrackedHelpInSubtree(root))
+                return;
+
+            Texture2D icon = GetHelpIconTexture(elementForFallback: null);
+            if (icon == null || icon.IsDisposed)
+                return;
+
+            Rectangle rootRect = ToInsetRectangle(root.GetDimensions(), inset: 0);
+            if (rootRect.Width <= 2 || rootRect.Height <= 2)
+                return;
+
+            Rectangle rect = ComputeHelpButtonRect(rootRect);
+            if (rect.Width <= 2 || rect.Height <= 2)
+                return;
+
+            bool hovering = rect.Contains(Main.mouseX, Main.mouseY);
+            float intensity = MathHelper.Clamp(intensityScale, 0.8f, 1.45f) * (hovering ? 1.25f : 1f);
+            float alpha = MathHelper.Clamp(0.92f * intensity, 0.60f, 1f);
+
+            // 只替换问号图标：不再自绘边框/底座，避免出现“橙黄色闪框”
+            int inset = Math.Max(1, (int)MathF.Round(MathF.Min(rect.Width, rect.Height) * 0.10f));
+            Rectangle iconRect = InsetRectangle(rect, inset);
+            if (iconRect.Width <= 0 || iconRect.Height <= 0)
+                return;
+
+            Color iconColor = Color.White * alpha;
+            DrawCenteredIconAdjusted(sb, icon, iconRect, iconColor, phantomAlpha: 0.14f * alpha, offsetX: HelpIconOffsetXPixels, offsetY: HelpIconOffsetYPixels, scaleMultiplier: HelpIconScaleMultiplier);
+        }
+
         private static bool HasTrackedEnableToggleInSubtree(UIElement root)
         {
             if (root == null || _trackedActionButtons == null || _trackedActionButtons.Count == 0)
@@ -1960,6 +1914,30 @@ namespace Luxcinder.Content.Menu
                     continue;
 
                 if (IsTrackedActionButton(current, out ActionButtonKind kind) && kind == ActionButtonKind.EnableToggle)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool HasTrackedHelpInSubtree(UIElement root)
+        {
+            if (root == null || _trackedActionButtons == null || _trackedActionButtons.Count == 0)
+                return false;
+
+            var stack = new Stack<UIElement>();
+            stack.Push(root);
+
+            while (stack.Count > 0)
+            {
+                UIElement current = stack.Pop();
+                foreach (UIElement child in EnumerateChildren(current))
+                    stack.Push(child);
+
+                if (ReferenceEquals(current, root))
+                    continue;
+
+                if (IsTrackedActionButton(current, out ActionButtonKind kind) && kind == ActionButtonKind.Help)
                     return true;
             }
 
@@ -2028,6 +2006,51 @@ namespace Luxcinder.Content.Menu
             }
 
             sb.Draw(texture, center, null, color, 0f, origin, s, SpriteEffects.None, 0f);
+        }
+
+        private static void DrawCenteredIconAdjusted(SpriteBatch sb, Texture2D texture, Rectangle bounds, Color color, float phantomAlpha, float offsetX, float offsetY, float scaleMultiplier)
+        {
+            if (sb == null || texture == null || texture.IsDisposed)
+                return;
+
+            Vector2 center = new Vector2(bounds.Center.X + offsetX, bounds.Center.Y + offsetY);
+            Vector2 origin = new Vector2(texture.Width * 0.5f, texture.Height * 0.5f);
+
+            float sx = bounds.Width / Math.Max(1f, texture.Width);
+            float sy = bounds.Height / Math.Max(1f, texture.Height);
+            float s = MathF.Min(sx, sy) * MathHelper.Clamp(scaleMultiplier, 0.05f, 10f);
+
+            if (phantomAlpha > 0f)
+            {
+                Color phantom = BrandPhantom * phantomAlpha;
+                sb.Draw(texture, center + new Vector2(1.6f, 1.2f), null, phantom, 0f, origin, s, SpriteEffects.None, 0f);
+                sb.Draw(texture, center + new Vector2(-1.2f, 1.0f), null, phantom * 0.65f, 0f, origin, s, SpriteEffects.None, 0f);
+            }
+
+            sb.Draw(texture, center, null, color, 0f, origin, s, SpriteEffects.None, 0f);
+        }
+
+        private static Texture2D GetHelpIconTexture(UIElement elementForFallback)
+        {
+            Texture2D icon = _helpIconAsset?.Value;
+            if (icon == null || icon.IsDisposed)
+            {
+                const string helpAssetPath = "Luxcinder/Content/Menu/ModManagementTextures/Help";
+                TryRequestTextureAsset(helpAssetPath, ref _helpIconAsset);
+
+                icon = _helpIconAsset?.Value;
+                if (icon == null || icon.IsDisposed)
+                {
+                    const string legacyHelpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
+                    TryRequestTextureAsset(legacyHelpAssetPath, ref _helpIconAsset);
+                    icon = _helpIconAsset?.Value;
+                }
+            }
+
+            if ((icon == null || icon.IsDisposed) && elementForFallback != null && TryGetElementTexture(elementForFallback, out Texture2D fallback))
+                icon = fallback;
+
+            return (icon != null && !icon.IsDisposed) ? icon : null;
         }
 
         private static bool TryGetElementTexture(UIElement element, out Texture2D texture)

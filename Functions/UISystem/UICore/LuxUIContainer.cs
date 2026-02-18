@@ -141,23 +141,35 @@ public class LuxUIContainer
 	public float MarginBottom = 0;
 
 	public float PaddingLeft = 0;
-	public float PaddingRight = 0;
-	public float PaddingTop = 0;
-	public float PaddingBottom = 0;
+		public float PaddingRight = 0;
+		public float PaddingTop = 0;
+		public float PaddingBottom = 0;
 
-	public event MouseEvent OnLeftMouseDown;
-	public event MouseEvent OnLeftMouseUp;
-	public event MouseEvent OnLeftClick;
-	public event MouseEvent OnLeftDoubleClick;
-	public event MouseEvent OnRightMouseDown;
-	public event MouseEvent OnRightMouseUp;
-	public event MouseEvent OnRightClick;
-	public event MouseEvent OnRightDoubleClick;
-	/// <summary> Called by <see cref="MouseOver(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
-	public event MouseEvent OnMouseOver;
-	/// <summary> Called by <see cref="MouseOut(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
-	public event MouseEvent OnMouseOut;
-	public event ScrollWheelEvent OnScrollWheel;
+		private MouseEvent _onLeftMouseDown;
+		private MouseEvent _onLeftMouseUp;
+		private MouseEvent _onLeftClick;
+		private MouseEvent _onLeftDoubleClick;
+		private MouseEvent _onRightMouseDown;
+		private MouseEvent _onRightMouseUp;
+		private MouseEvent _onRightClick;
+		private MouseEvent _onRightDoubleClick;
+		/// <summary> Called by <see cref="MouseOver(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
+		private MouseEvent _onMouseOver;
+		/// <summary> Called by <see cref="MouseOut(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
+		private MouseEvent _onMouseOut;
+		private ScrollWheelEvent _onScrollWheel;
+
+		public event MouseEvent OnLeftMouseDown { add => _onLeftMouseDown += value; remove => _onLeftMouseDown -= value; }
+		public event MouseEvent OnLeftMouseUp { add => _onLeftMouseUp += value; remove => _onLeftMouseUp -= value; }
+		public event MouseEvent OnLeftClick { add => _onLeftClick += value; remove => _onLeftClick -= value; }
+		public event MouseEvent OnLeftDoubleClick { add => _onLeftDoubleClick += value; remove => _onLeftDoubleClick -= value; }
+		public event MouseEvent OnRightMouseDown { add => _onRightMouseDown += value; remove => _onRightMouseDown -= value; }
+		public event MouseEvent OnRightMouseUp { add => _onRightMouseUp += value; remove => _onRightMouseUp -= value; }
+		public event MouseEvent OnRightClick { add => _onRightClick += value; remove => _onRightClick -= value; }
+		public event MouseEvent OnRightDoubleClick { add => _onRightDoubleClick += value; remove => _onRightDoubleClick -= value; }
+		public event MouseEvent OnMouseOver { add => _onMouseOver += value; remove => _onMouseOver -= value; }
+		public event MouseEvent OnMouseOut { add => _onMouseOut += value; remove => _onMouseOut -= value; }
+		public event ScrollWheelEvent OnScrollWheel { add => _onScrollWheel += value; remove => _onScrollWheel -= value; }
 
 	public bool IsMouseHovering { get; private set; }
 
@@ -191,6 +203,7 @@ public class LuxUIContainer
 	{
 		get; set;
 	}
+
 	public bool IgnoresMouseInteraction { get; set; }
 
 
@@ -424,111 +437,100 @@ public class LuxUIContainer
 	/// <para/> Since the method is called on all parent elements in the hierarchy, check <c>if (evt.Target == this)</c> for code only interested in direct clicks to this element. Children elements overlaying this element can be ignored by setting <see cref="IgnoresMouseInteraction"/> to true on them.
 	/// </summary>
 	/// <param name="evt"></param>
-	public virtual void LeftMouseDown(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftMouseDown != null)
-			this.OnLeftMouseDown(evt, this);
+		public virtual void LeftMouseDown(LuxUIMouseEvent evt)
+		{
+			_onLeftMouseDown?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftMouseDown(evt);
-	}
+			if (Parent != null)
+				Parent.LeftMouseDown(evt);
+		}
 
-	public virtual void LeftMouseUp(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftMouseUp != null)
-			this.OnLeftMouseUp(evt, this);
+		public virtual void LeftMouseUp(LuxUIMouseEvent evt)
+		{
+			_onLeftMouseUp?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftMouseUp(evt);
-	}
+			if (Parent != null)
+				Parent.LeftMouseUp(evt);
+		}
 
-	public virtual void LeftClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftClick != null)
-			this.OnLeftClick(evt, this);
+		public virtual void LeftClick(LuxUIMouseEvent evt)
+		{
+			_onLeftClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftClick(evt);
-	}
+			if (Parent != null)
+				Parent.LeftClick(evt);
+		}
 
-	public virtual void LeftDoubleClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftDoubleClick != null)
-			this.OnLeftDoubleClick(evt, this);
+		public virtual void LeftDoubleClick(LuxUIMouseEvent evt)
+		{
+			_onLeftDoubleClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftDoubleClick(evt);
-	}
+			if (Parent != null)
+				Parent.LeftDoubleClick(evt);
+		}
 
-	public virtual void RightMouseDown(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightMouseDown != null)
-			this.OnRightMouseDown(evt, this);
+		public virtual void RightMouseDown(LuxUIMouseEvent evt)
+		{
+			_onRightMouseDown?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightMouseDown(evt);
-	}
+			if (Parent != null)
+				Parent.RightMouseDown(evt);
+		}
 
-	public virtual void RightMouseUp(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightMouseUp != null)
-			this.OnRightMouseUp(evt, this);
+		public virtual void RightMouseUp(LuxUIMouseEvent evt)
+		{
+			_onRightMouseUp?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightMouseUp(evt);
-	}
+			if (Parent != null)
+				Parent.RightMouseUp(evt);
+		}
 
-	public virtual void RightClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightClick != null)
-			this.OnRightClick(evt, this);
+		public virtual void RightClick(LuxUIMouseEvent evt)
+		{
+			_onRightClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightClick(evt);
-	}
+			if (Parent != null)
+				Parent.RightClick(evt);
+		}
 
-	public virtual void RightDoubleClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightDoubleClick != null)
-			this.OnRightDoubleClick(evt, this);
+		public virtual void RightDoubleClick(LuxUIMouseEvent evt)
+		{
+			_onRightDoubleClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightDoubleClick(evt);
-	}
+			if (Parent != null)
+				Parent.RightDoubleClick(evt);
+		}
 
-	public virtual void MouseOver(LuxUIMouseEvent evt)
-	{
-		IsMouseHovering = true;
-		if (this.OnMouseOver != null)
-			this.OnMouseOver(evt, this);
+		public virtual void MouseOver(LuxUIMouseEvent evt)
+		{
+			IsMouseHovering = true;
+			_onMouseOver?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.MouseOver(evt);
-	}
+			if (Parent != null)
+				Parent.MouseOver(evt);
+		}
 
 	/// <summary>
 	/// Called once when this UIElement is no longer moused over. Default implementation sets <see cref="IsMouseHovering"/> to false, calls <see cref="OnMouseOut"/> event, then calls this same method on the <see cref="Parent"/> element.
 	/// <para/> Useful for changing visuals to indicate the element is no longer interactable, as is the <see cref="OnMouseOut"/> event.
 	/// <para/> <see cref="MouseOver(UIMouseEvent)"/> will be called when it is hovered once again.
 	/// </summary>
-	public virtual void MouseOut(LuxUIMouseEvent evt)
-	{
-		IsMouseHovering = false;
-		if (this.OnMouseOut != null)
-			this.OnMouseOut(evt, this);
+		public virtual void MouseOut(LuxUIMouseEvent evt)
+		{
+			IsMouseHovering = false;
+			_onMouseOut?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.MouseOut(evt);
-	}
+			if (Parent != null)
+				Parent.MouseOut(evt);
+		}
 
-	public virtual void ScrollWheel(LuxUIScrollWheelEvent evt)
-	{
-		if (this.OnScrollWheel != null)
-			this.OnScrollWheel(evt, this);
+		public virtual void ScrollWheel(LuxUIScrollWheelEvent evt)
+		{
+			_onScrollWheel?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.ScrollWheel(evt);
-	}
+			if (Parent != null)
+				Parent.ScrollWheel(evt);
+		}
 
 	public LuxUIContainer GetElementAt(Vector2 point)
 	{

@@ -20,7 +20,8 @@ say
 === 问名字 ===
 say
   zh: 这个名字是不是还不错？哈哈…对了，那你呢？
-action prompt_player_name continue
+option -> 道歉
+  zh: 【玩家名称】
 
 === 道歉 ===
 say
@@ -42,4 +43,3 @@ say
 === 鼓励 ===
 say
   zh: 我会在旁边及时帮你的（握拳打气）
-

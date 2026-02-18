@@ -39,6 +39,9 @@ Mods: {
 			NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
+			StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
+			StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
+			StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
 		}
 
 		MissionSystem: {
@@ -91,6 +94,8 @@ Mods: {
 				Active: Active
 				Inactive: Inactive
 			}
+
+			CharacterCreation.NameAffectsStory: Your character name will affect the story. Please choose carefully.
 		}
 
 		GameTips: {
@@ -643,6 +648,11 @@ Mods: {
 			TaskDebuggingTool: {
 				Tooltip: ""
 				DisplayName: Task Debugging Tool
+			}
+
+			GolemScorpionTreasureBag: {
+				DisplayName: Golem Scorpion Treasure Bag
+				Tooltip: ""
 			}
 		}
 

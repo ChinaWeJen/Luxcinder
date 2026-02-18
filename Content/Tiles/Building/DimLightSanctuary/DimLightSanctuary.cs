@@ -17,6 +17,26 @@ public class DimLightSanctuary : ModTile
     private const int TileHeight = 26;
     private const int AnimationFrames = 6;
 
+    private const int TileFrameStridePixels = 18; // 16px tile + 2px padding
+    private const int AnimationFrameHeightPixels = TileHeight * TileFrameStridePixels; // 468
+
+    // 发光区域：水平“半宽”且居中；垂直为每帧贴图最底部 1~4 格
+    private const int LightRegionWidthTiles = TileWidth / 2; // 17
+    private const int LightRegionStartX = (TileWidth - LightRegionWidthTiles) / 2; // 8
+    private const int LightRegionEndXExclusive = LightRegionStartX + LightRegionWidthTiles; // 25
+    private const int LightRegionEndYExclusive = TileHeight; // 26
+    private const int LightRegionStartY = TileHeight - 4; // 22
+
+    // 暖黄光（偏“篝火黄”）
+    private const float LightColorR = 1.00f;
+    private const float LightColorG = 0.86f;
+    private const float LightColorB = 0.44f;
+
+    // 夜晚明显；白天也有但很弱，并在黎明/黄昏做渐变
+    private const float NightStrength = 0.70f;
+    private const float DayStrength = 0.12f;
+    private const float DawnDuskFadeTicks = 3600f; // 1 in-game hour
+
     public override void SetStaticDefaults()
     {
         Main.tileFrameImportant[Type] = true;
@@ -45,6 +65,7 @@ public class DimLightSanctuary : ModTile
         Main.tileSolid[Type] = false;
         Main.tileSolidTop[Type] = false;
         Main.tileBlockLight[Type] = false;
+        Main.tileLighted[Type] = true;
 
         // 阻止移除其下方方块（避免建筑“骑空”导致错位）
         TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
@@ -55,6 +76,38 @@ public class DimLightSanctuary : ModTile
         AnimationFrameHeight = 468;
 
         AddMapEntry(new Color(100, 100, 150), CreateMapEntryName());
+    }
+
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        Tile tile = Main.tile[i, j];
+        if (tile == null || !tile.HasTile || tile.TileType != Type)
+            return;
+
+        if (!TryGetLocalTileCoords(tile, out int localX, out int localY))
+            return;
+
+        if (localX < LightRegionStartX || localX >= LightRegionEndXExclusive)
+            return;
+        if (localY < LightRegionStartY || localY >= LightRegionEndYExclusive)
+            return;
+
+        float ambient = GetAmbientStrength();
+
+        float pulse = (float)System.Math.Sin(Main.GlobalTimeWrappedHourly * 3.0 + (localX * 0.35) + (localY * 0.55)) * 0.08f + 0.92f;
+
+        float xCenter = (LightRegionStartX + LightRegionEndXExclusive - 1) * 0.5f;
+        float xHalf = (LightRegionWidthTiles - 1) * 0.5f;
+        float xDist01 = xHalf <= 0.001f ? 0f : (float)(System.Math.Abs(localX - xCenter) / xHalf);
+        float xWeight = MathHelper.Lerp(1.0f, 0.70f, MathHelper.Clamp(xDist01, 0f, 1f));
+
+        float y01 = (localY - LightRegionStartY) / 3f; // 0..1 (4 rows)
+        float yWeight = MathHelper.Lerp(0.75f, 1.00f, MathHelper.Clamp(y01, 0f, 1f));
+
+        float strength = ambient * pulse * xWeight * yWeight;
+        r = LightColorR * strength;
+        g = LightColorG * strength;
+        b = LightColorB * strength;
     }
 
     public override void AnimateTile(ref int frame, ref int frameCounter)
@@ -108,5 +161,37 @@ public class DimLightSanctuary : ModTile
 
         return false;
     }
-}
 
+    private static bool TryGetLocalTileCoords(Tile tile, out int localX, out int localY)
+    {
+        localX = tile.TileFrameX / TileFrameStridePixels;
+
+        int frameY = tile.TileFrameY;
+        if (AnimationFrameHeightPixels > 0)
+            frameY %= AnimationFrameHeightPixels;
+
+        localY = frameY / TileFrameStridePixels;
+
+        if (localX < 0 || localX >= TileWidth || localY < 0 || localY >= TileHeight)
+            return false;
+
+        return true;
+    }
+
+    private static float GetAmbientStrength()
+    {
+        if (!Main.dayTime)
+            return NightStrength;
+
+        float t = (float)Main.time; // 0..54000
+        const float DayLength = 54000f;
+
+        if (t < DawnDuskFadeTicks)
+            return MathHelper.Lerp(NightStrength, DayStrength, t / DawnDuskFadeTicks);
+
+        if (t > DayLength - DawnDuskFadeTicks)
+            return MathHelper.Lerp(DayStrength, NightStrength, (t - (DayLength - DawnDuskFadeTicks)) / DawnDuskFadeTicks);
+
+        return DayStrength;
+    }
+}

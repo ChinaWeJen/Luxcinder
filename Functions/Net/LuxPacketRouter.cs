@@ -267,6 +267,7 @@ public static class LuxPacketRouter
                     LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
                     LuxcinderWorld.deepLightTowerPlaced = false;
                     LuxcinderWorld.dimLightSanctuaryPlaced = false;
+                    LuxcinderWorld.downedFleshSacrificedFang = false;
                     LuxcinderWorld.downedNightmareCore = false;
 
                     // 推送世界数据，避免客户端 UI 仍显示旧 Flag（调试用途，性能无所谓）
@@ -462,6 +463,21 @@ public static class LuxPacketRouter
 
                     // 召唤位置放在玩家周围，避免直接刷在脚下。
                     Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(summonPlayer, summonTopLeft);
+                }
+                return;
+
+            case LuxPacketId.Portal_SummonSiayDebug:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    var player = Main.player[whoAmI];
+
+                    if (player == null || !player.active)
+                        return;
+
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal.TrySummonSiayDebugFromAnyTile(player, tileX, tileY);
                 }
                 return;
 

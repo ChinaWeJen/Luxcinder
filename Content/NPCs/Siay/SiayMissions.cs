@@ -3,6 +3,7 @@ using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.MissionSystem.Core;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Siay;
@@ -59,11 +60,22 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Chase)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Description"))
-                .Condition(new WorldFlagCondition(
-                    nameof(LuxcinderWorld.downedNightmareCore),
-                    mod.GetLocalization($"{npcInternalName}.Missions.Chase.Condition").Key))
+                // 世界邪恶类型二选一：
+                // - 腐化世界：击败 梦魇核心（NightmareCore）
+                // - 猩红世界：击败 血肉祭牙（FleshSacrificedFang）
+                .Condition(new WorldEvilWorldFlagCondition(
+                    corruptionFlagName: nameof(LuxcinderWorld.downedNightmareCore),
+                    crimsonFlagName: nameof(LuxcinderWorld.downedFleshSacrificedFang),
+                    descriptionKey: mod.GetLocalization($"{npcInternalName}.Missions.Chase.Condition").Key))
                 .Build(),
-            null
+            player =>
+            {
+                if (player == null)
+                    return;
+
+                // 阶段 4 对话：递给玩家恢复药剂（多人模式下由服务器发放）
+                player.QuickSpawnItem(player.GetSource_GiftOrReward(), ItemID.GreaterHealingPotion, 2);
+            }
         );
 
         MissionRegistry.RegisterMission(SiayMissions.Shimmer, () => new MissionBuilder()
@@ -72,7 +84,14 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Shimmer.Description"))
                 .Condition(new BiomeCondition("Shimmer"))
                 .Build(),
-            null
+            player =>
+            {
+                if (player == null)
+                    return;
+
+                // 阶段 5 对话“归还吊坠”：这里收口为“真正交付任务物品”，避免联机客户端脚本改背包导致不同步。
+                player.ConsumeItem(ModContent.ItemType<Lostancientpendant>());
+            }
         );
     }
 }

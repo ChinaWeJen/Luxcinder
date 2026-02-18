@@ -22,6 +22,7 @@ public enum LuxPacketId : byte
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
     Portal_TryRepair = 40,
     Portal_SummonBoss = 41,
+    Portal_SummonSiayDebug = 42,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -234,6 +235,18 @@ public static class LuxNet
 
         ModPacket p = mod.GetPacket();
         p.Write((byte)LuxPacketId.Portal_SummonBoss);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void RequestPortalSummonSiayDebug(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Portal_SummonSiayDebug);
         p.Write((short)tileX);
         p.Write((short)tileY);
         p.Send();

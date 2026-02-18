@@ -21,6 +21,8 @@ namespace Luxcinder.Functions.MissionSystem.UI;
 // 任务日志界面
 public class MissionJournalUIState : LuxUIState
 {
+	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
 	private Asset<Texture2D> _missionBorderCodeTexture;
@@ -136,10 +138,15 @@ public class MissionJournalUIState : LuxUIState
 		_returnButton.Top.Set(returnMargin, 0f);
 		_backgroundPanel.AddChild(_returnButton);
 
-		_returnButton.OnMouseOver += (evt, listeningElement) =>
-		{
-			_returnButton.SetImage(_returnHoverTexture);
-		};
+			_returnButton.OnMouseOver += (evt, listeningElement) =>
+			{
+				SoundEngine.PlaySound(UIButtonHoverSound with
+				{
+					Volume = 0.55f,
+					Pitch = Main.rand.NextFloat(-0.02f, 0.02f),
+				});
+				_returnButton.SetImage(_returnHoverTexture);
+			};
 		_returnButton.OnMouseOut += (evt, listeningElement) =>
 		{
 			_returnButton.SetImage(_returnTexture);
@@ -388,6 +395,11 @@ public class MissionJournalUIState : LuxUIState
 		if (ui == null)
 			return new Vector2(Main.mouseX, Main.mouseY);
 
+		return ui.MousePosition;
+
+#if false
+
+
 		// FixedPixels：此时 Main.mouseX/Y 处于 Context 缩放（屏幕像素），除以 UI 缩放即得到 UI 逻辑坐标。
 		if (ui.ScaleMode == LuxUIScaleMode.FixedPixels)
 		{
@@ -399,6 +411,7 @@ public class MissionJournalUIState : LuxUIState
 
 		// TerrariaUiScale：直接用 LuxUI 在 SetZoom_UI 下计算的鼠标位置。
 		return ui.MousePosition;
+#endif
 	}
 
 	private void ClampPanelPosToScreen()

@@ -163,13 +163,32 @@ public class LuxUI
 				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
 		}
 
-		ClearPointers();
-		_lastElementHover = null;
-		_clickDisabledTimeRemaining = Math.Max(_clickDisabledTimeRemaining, 20.0);
-	}
+			ClearPointers();
+			_lastElementHover = null;
+			_clickDisabledTimeRemaining = Math.Max(_clickDisabledTimeRemaining, 20.0);
+		}
 
 	private void GetMousePosition()
 	{
+		// 不要在这里切换 PlayerInput 的 Zoom 上下文：LuxUISystem 的 Layer 是 InterfaceScaleType.UI，
+		// 外层会自行管理 Zoom。这里切换会污染后续 UI（按钮点不到、拖动闪、背包交互异常等）。
+		Vector2 mouseUi = new Vector2(Main.mouseX, Main.mouseY);
+
+		if (ScaleMode == LuxUIScaleMode.FixedPixels)
+		{
+			float uiScale = Math.Max(0.01f, Main.UIScale);
+			float s = EffectiveScale;
+			if (s <= 0.001f)
+				s = 1f;
+
+			MousePosition = mouseUi * uiScale / s;
+			return;
+		}
+
+		MousePosition = mouseUi;
+		return;
+
+#if false
 		if (ScaleMode == LuxUIScaleMode.FixedPixels)
 		{
 			// FixedPixels：UI 逻辑坐标始终以“未缩放像素”为单位；Draw 会套一个 scale matrix。
@@ -191,6 +210,7 @@ public class LuxUI
 		// 不要在这里再手动除以 UIScale，否则会出现“按钮很难点到/完全点不到”的偏移。
 		MousePosition = new Vector2(Main.mouseX, Main.mouseY);
 		PlayerInput.SetZoom_Context();
+#endif
 	}
 
 	private LuxUIContainer GetMousePositionAndElementAfterLayout()
@@ -236,16 +256,16 @@ public class LuxUI
 	}
 
 	// A split to add a try-catch-finally block without indentation issues.
-	private void Update_Inner(GameTime time, LuxUIContainer uIElement, ref bool num)
-	{
-		if (uIElement != _lastElementHover)
+		private void Update_Inner(GameTime time, LuxUIContainer uIElement, ref bool num)
 		{
-			if (_lastElementHover != null)
-				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
+			if (uIElement != _lastElementHover)
+			{
+				if (_lastElementHover != null)
+					_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
 
-			uIElement?.MouseOver(new LuxUIMouseEvent(uIElement, MousePosition));
-			_lastElementHover = uIElement;
-		}
+				uIElement?.MouseOver(new LuxUIMouseEvent(uIElement, MousePosition));
+				_lastElementHover = uIElement;
+			}
 
 		if (!num)
 		{
@@ -266,9 +286,28 @@ public class LuxUI
 	// Another split, to be called in 'finally'.
 	private void Update_End(GameTime time)
 	{
-		if (_currentState != null)
-			_currentState.Update(time);
-	}
+		if (_currentState == null)
+			return;
+
+		// State.Update 通常会改变布局（拖动、自动高度、动态定位等）。
+		_currentState.Update(time);
+
+		// 同一帧把 Update 里修改过的布局立刻 Recalculate，避免“拖动不跟手/命中不一致/闪回”等问题。
+		_currentState.InitializeDependencies();
+		_currentState.ResolveDependencies();
+		_currentState.Recalculate();
+
+		// 重新同步 Hover（只做 Hover，不再处理 Click/Scroll，避免一帧内触发两次输入事件）。
+		LuxUIContainer hoverAfterUpdate = GetMousePositionAndElementAfterLayout();
+		if (hoverAfterUpdate != _lastElementHover)
+		{
+			if (_lastElementHover != null)
+				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
+
+				hoverAfterUpdate?.MouseOver(new LuxUIMouseEvent(hoverAfterUpdate, MousePosition));
+				_lastElementHover = hoverAfterUpdate;
+			}
+		}
 
 
 	private void HandleClick(InputPointerCache cache, GameTime time, bool isDown, LuxUIContainer mouseElement)

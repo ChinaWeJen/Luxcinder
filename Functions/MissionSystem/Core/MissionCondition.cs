@@ -418,6 +418,76 @@ public class WorldFlagCondition : MissionCondition
 	}
 }
 
+/// <summary>
+/// 按世界邪恶类型（腐化/猩红）选择不同 WorldFlag 的条件。
+/// 用于“二选一 Boss”这类任务：同一个任务 ID，在不同世界里完成路径不同。
+/// </summary>
+public sealed class WorldEvilWorldFlagCondition : MissionCondition
+{
+	public string CorruptionFlagName;
+	public string CrimsonFlagName;
+	public string DescriptionKey; // Key for localization or raw text
+
+	public WorldEvilWorldFlagCondition() { }
+
+	public WorldEvilWorldFlagCondition(string corruptionFlagName, string crimsonFlagName, string descriptionKey = "")
+	{
+		CorruptionFlagName = corruptionFlagName;
+		CrimsonFlagName = crimsonFlagName;
+		DescriptionKey = descriptionKey;
+	}
+
+	public override bool IsAccomplished(Player player)
+	{
+		string flagName = WorldGen.crimson ? CrimsonFlagName : CorruptionFlagName;
+		if (string.IsNullOrWhiteSpace(flagName))
+			return false;
+
+		var field = typeof(LuxcinderWorld).GetField(flagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+		if (field == null || field.FieldType != typeof(bool))
+			return false;
+
+		return (bool)field.GetValue(null);
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		CorruptionFlagName = tag.GetString("CorruptionFlagName");
+		CrimsonFlagName = tag.GetString("CrimsonFlagName");
+		DescriptionKey = tag.GetString("DescriptionKey");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["CorruptionFlagName"] = CorruptionFlagName ?? string.Empty;
+		tag["CrimsonFlagName"] = CrimsonFlagName ?? string.Empty;
+		tag["DescriptionKey"] = DescriptionKey ?? string.Empty;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		var checkBox = new LuxUICheckBox();
+		checkBox.Width.Set(16, 0);
+		checkBox.Height.Set(16, 0);
+		checkBox.SetChecked(IsAccomplished(player));
+
+		string text = string.IsNullOrEmpty(DescriptionKey)
+			? (WorldGen.crimson ? CrimsonFlagName : CorruptionFlagName)
+			: Terraria.Localization.Language.GetTextValue(DescriptionKey);
+		var uiText = new LuxUIText(text);
+		uiText.TextLayout = TextLayout.AutoWrap;
+		uiText.MarginLeft = 12f;
+		uiText.Width.Set(360, 0);
+
+		var uiAlign = new LuxUIHorizontalAlign(true);
+		uiAlign.Width.Set(0, 1f);
+		uiAlign.Height.SetAuto(true);
+		uiAlign.AddChild(checkBox);
+		uiAlign.AddChild(uiText);
+		return uiAlign;
+	}
+}
+
 public class BiomeCondition : MissionCondition
 {
 	public string BiomeName; // "Shimmer", "Corruption", etc.

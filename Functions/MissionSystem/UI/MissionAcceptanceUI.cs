@@ -12,12 +12,15 @@ using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
 using ReLogic.Content;
 using ReLogic.Graphics;
+using Terraria.Audio;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
 // 鎺ュ彈浠诲姟鐣岄潰
 public class MissionAcceptanceUIState : LuxUIState
 {
+	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
 	private Asset<Texture2D> _missionBorderCodeTexture;
@@ -174,13 +177,18 @@ public class MissionAcceptanceUIState : LuxUIState
 		anchorY = MathHelper.Clamp(anchorY, 0.5f, 1f);
 		var confirmButtonAnchor = new LuxUIAnchor(_confirmButtonBackground, new Vector2(0.5f, anchorY), new Vector2(0.5f, 0.5f));
 		_footer.AddChild(confirmButtonAnchor);
-		_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
-		{
-			if (_isClosing)
-				return;
+			_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
+			{
+				if (_isClosing)
+					return;
 
-			SetConfirmButtonVisual(ConfirmButtonVisual.Selected);
-		};
+				SoundEngine.PlaySound(UIButtonHoverSound with
+				{
+					Volume = 0.55f,
+					Pitch = Main.rand.NextFloat(-0.02f, 0.02f),
+				});
+				SetConfirmButtonVisual(ConfirmButtonVisual.Selected);
+			};
 		_confirmButtonBackground.OnMouseOut += (evt, listeningElement) =>
 		{
 			if (_isClosing)
@@ -535,6 +543,11 @@ public class MissionAcceptanceUIState : LuxUIState
 		if (ui == null)
 			return new Vector2(Main.mouseX, Main.mouseY);
 
+		return ui.MousePosition;
+
+#if false
+
+
 		// FixedPixels锛氭鏃?Main.mouseX/Y 澶勪簬 Context 缂╂斁锛堝睆骞曞儚绱狅級锛岄櫎浠?UI 缂╂斁鍗冲緱鍒?UI 閫昏緫鍧愭爣銆?	
 		if (ui.ScaleMode == LuxUIScaleMode.FixedPixels)
 		{
@@ -546,6 +559,7 @@ public class MissionAcceptanceUIState : LuxUIState
 
 		// TerrariaUiScale锛氱洿鎺ョ敤 LuxUI 鍦?SetZoom_UI 涓嬭绠楃殑榧犳爣浣嶇疆銆?
 		return ui.MousePosition;
+#endif
 	}
 
 	private void ClampPanelPosToScreen()

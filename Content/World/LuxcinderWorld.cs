@@ -40,6 +40,7 @@ namespace Luxcinder
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
         public static bool siayHelpBookScienceTechTurnedIn = false;
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
+        public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool portalRepaired = false; // 传送门修复是否完毕
         public static bool strangeStoneDefeated = false; // 是否已在世界中首次击败 StrangeStoneNPC
 
@@ -60,6 +61,7 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = false;
             siayHelpBookScienceTechTurnedIn = false;
             siayHelpBookSurvivalGuideTurnedIn = false;
+            siaySummonDebugActivated = false;
             _scannedDimLightSanctuary = false;
         }
 
@@ -105,6 +107,8 @@ namespace Luxcinder
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
                 tag["strangeStoneDefeated"] = true;
+            if (siaySummonDebugActivated)
+                tag["siaySummonDebugActivated"] = true;
             if (siayHelpBookEncyclopediaTurnedIn)
                 tag["siayHelpBookEncyclopediaTurnedIn"] = true;
             if (siayHelpBookScienceTechTurnedIn)
@@ -127,6 +131,7 @@ namespace Luxcinder
             dimLightSanctuaryPlaced = tag.ContainsKey("dimLightSanctuaryPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
+            siaySummonDebugActivated = tag.ContainsKey("siaySummonDebugActivated");
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
@@ -152,6 +157,7 @@ namespace Luxcinder
             flags2[3] = siayHelpBookScienceTechTurnedIn;
             flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
             flags2[5] = dimLightSanctuaryPlaced;
+            flags2[6] = siaySummonDebugActivated;
             writer.Write(flags2);
 
             writer.Write(luxWorldTicks);
@@ -176,6 +182,7 @@ namespace Luxcinder
             siayHelpBookScienceTechTurnedIn = flags2[3];
             siayHelpBookSurvivalGuideTurnedIn = flags2[4];
             dimLightSanctuaryPlaced = flags2[5];
+            siaySummonDebugActivated = flags2[6];
 
             luxWorldTicks = reader.ReadInt64();
         }
