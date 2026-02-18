@@ -142,7 +142,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float DualPeakForgivingRadiusTiles = 4.0f;
         private const float DualPeakForgivingMinOffsetTiles = 1.5f;
 
-        // 超远弹射冲刺：50% 以下每 10 秒左右一次（抛物线贯穿玩家，可穿墙；蓄力时一圈石粒子）
+        // 超远“浮空撞击”：50% 以下每 10 秒左右一次
+        // 1) 蓄力期：轻轻慢慢浮空，身边一圈石粒子环绕
+        // 2) 起手：倾斜 45° 用贴图底部冲出去撞击玩家
+        // 3) 飞行：慢慢回正，直到撞到地面收招
         private const float LongArcDashTriggerLifeRatio = 0.50f;
         private const int LongArcDashCooldownMinTicks = 9 * 60;
         private const int LongArcDashCooldownMaxTicks = 11 * 60;
@@ -152,6 +155,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float LongArcDashGravity = 0.34f;
         private const float LongArcDashMaxFallSpeed = 22.0f;
         private const float LongArcDashMaxHorizSpeed = 14.0f;
+        private const float LongArcDashMaxDownSpeed = 7.0f;
         private const float LongArcDashMinUpSpeed = 12.0f;
         private const float LongArcDashMaxUpSpeed = 26.0f;
         private const float LongArcDashTriggerMinRange = 620f;
@@ -162,6 +166,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float LongArcDashTargetPreciseRadiusTiles = 2.0f; // 精准也别太准
         private const float LongArcDashTargetForgivingRadiusTiles = 7.0f;
         private const float LongArcDashTargetForgivingMinOffsetTiles = 2.0f;
+        private const float LongArcDashPreciseChance = 0.50f;
 
         // 新技能：天降石碎（在贴图 25~40 段播放；到全局第 30 帧抛射碎片；结束后大跳砸地）
         private const int SkyShatterCooldownMinTicks = 9 * 60;
@@ -174,8 +179,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float SkyShatterDebrisHorizSpeed = 7.2f;
         private const float SkyShatterDebrisMinUpSpeed = 12.0f;
         private const float SkyShatterDebrisMaxUpSpeed = 22.0f;
-        // 摔落速度 -40%（通过弹幕重力/落速倍率实现）
-        private const float SkyShatterDebrisFallSpeedMul = 0.60f;
+        // 摔落速度：整体 +30%（通过弹幕重力/落速倍率实现）
+        private const float SkyShatterDebrisFallSpeedMul = 0.78f;
 
         // 技能收尾：大跳砸地（降低运动速度，提高容错）
         private const int SkyShatterSlamWindupTicks = 10;
@@ -206,7 +211,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int DyingDebrisRainIntervalTicks = 18;
         private const int DyingDebrisRainMinPerBurst = 10; // 数量 2~3 倍
         private const int DyingDebrisRainMaxPerBurst = 9;
-        private const float DyingDebrisRainFallSpeedMul = 0.28f; // 越小越慢
+        private const float DyingDebrisRainFallSpeedMul = 0.364f; // 越小越慢；这里已整体 +30%
 
         // 技能触发血量门槛
         private const float BurrowStrikeTriggerLifeRatio = 0.70f;
@@ -215,9 +220,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float DyingTremblePixelsEnd = 14.0f;   // 临近自爆：非常剧烈
         private const float DyingTremblePosMul = 1.00f;
 
-        // 10% 暴走：血量到 10% 时触发一次；在“天降石碎”的大跳砸地后立刻三连小跳（技能期间不进行其它攻击）
-        private const float RageTripleHopTriggerLifeRatio = 0.10f;
-        private const int RageTripleHopCount = 3;
+        // 暴走连跳机制：
+        // - 30% 以下开始启用：每次“大跳砸地”后接连跳（技能期间不进行其它攻击）
+        // - 10% 以下增强：从 3 连跳提升为 5 连跳
+        private const float RageHopMechanicTriggerLifeRatio = 0.30f;
+        private const float RageHopFrenzyTriggerLifeRatio = 0.10f;
+        private const int RageHopBaseCount = 3;
+        private const int RageHopFrenzyCount = 5;
         private const int RageHopWindupTicks = 10;
         private const int RageHopMinFlightTicks = 28;
         private const int RageHopMaxFlightTicks = 46;
@@ -406,6 +415,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private int _longArcDashCooldown;
         private int _longArcDashFlightTotalTicks;
+        private float _longArcDashAimSurfaceX;
         private float _longArcDashTargetSurfaceTopY;
         private float _longArcDashStartVelX;
         private float _longArcDashStartVelY;
@@ -449,7 +459,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             => NPC.active && NPC.life > 0 && GetLifeRatio() <= SkyShatterTriggerLifeRatio;
 
         private bool IsRageTripleHopEnabled()
-            => NPC.active && NPC.life > 0 && GetLifeRatio() <= RageTripleHopTriggerLifeRatio;
+            => NPC.active && NPC.life > 0 && GetLifeRatio() <= RageHopMechanicTriggerLifeRatio;
+
+        private int GetRageHopCountForCurrentLife()
+        {
+            float lifeRatio = GetLifeRatio();
+            return lifeRatio <= RageHopFrenzyTriggerLifeRatio ? RageHopFrenzyCount : RageHopBaseCount;
+        }
 
         private float GetSpeedMultiplier()
             => IsLowLifeBoostActive() ? LowLifeSpeedMultiplier : 1f;
@@ -754,6 +770,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_rageHopStartVelX);
             writer.Write(_rageHopStartVelY);
             writer.Write(_rageHopLastTargetX);
+            writer.Write(_longArcDashCooldown);
+            writer.Write(_longArcDashFlightTotalTicks);
+            writer.Write(_longArcDashAimSurfaceX);
+            writer.Write(_longArcDashTargetSurfaceTopY);
+            writer.Write(_longArcDashStartVelX);
+            writer.Write(_longArcDashStartVelY);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -811,6 +833,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _rageHopStartVelX = reader.ReadSingle();
             _rageHopStartVelY = reader.ReadSingle();
             _rageHopLastTargetX = reader.ReadSingle();
+            _longArcDashCooldown = reader.ReadInt32();
+            _longArcDashFlightTotalTicks = reader.ReadInt32();
+            _longArcDashAimSurfaceX = reader.ReadSingle();
+            _longArcDashTargetSurfaceTopY = reader.ReadSingle();
+            _longArcDashStartVelX = reader.ReadSingle();
+            _longArcDashStartVelY = reader.ReadSingle();
         }
 
         public override void AI()
@@ -837,6 +865,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (_dashLeapCooldown > 0 && CurrentState != AIState.Dying)
                 _dashLeapCooldown--;
 
+            if (_longArcDashCooldown > 0 && CurrentState != AIState.Dying)
+                _longArcDashCooldown--;
+
             if (_skyShatterCooldown > 0 && CurrentState != AIState.Dying)
                 _skyShatterCooldown--;
 
@@ -851,7 +882,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.MultiplayerClient && !_rage10Triggered && NPC.life > 0 && NPC.lifeMax > 0)
             {
                 float lifeRatio = GetLifeRatio();
-                bool above = lifeRatio > RageTripleHopTriggerLifeRatio;
+                bool above = lifeRatio > RageHopFrenzyTriggerLifeRatio;
                 if (_rage10WasAbove && !above)
                 {
                     _rage10Triggered = true;
@@ -960,7 +991,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                      CurrentState == AIState.DashLeapWindup ||
                      CurrentState == AIState.DashLeap ||
                      CurrentState == AIState.LongArcDashWindup ||
-                     CurrentState == AIState.LongArcDash ||
                      CurrentState == AIState.SkyShatter ||
                      CurrentState == AIState.SkyShatterSlamWindup ||
                       CurrentState == AIState.SkyShatterSlam)
@@ -1295,6 +1325,18 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
             }
 
+            // 50% 以下：每 10 秒左右一次的超远弹射冲刺（给远程玩家压力，同时不追求必中）
+            if (IsLongArcDashEnabled() &&
+                _longArcDashCooldown <= 0 &&
+                AttackCooldown <= 0 &&
+                distance >= LongArcDashTriggerMinRange &&
+                distance <= LongArcDashTriggerMaxRange &&
+                Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                StartLongArcDash(target);
+                return;
+            }
+
             if (IsBurrowStrikeEnabled() && _burrowStrikeCooldown <= 0)
             {
                 // 二阶段：距离较远时优先用“天降石碎”压制远程玩家，否则继续使用伏地突击。
@@ -1537,6 +1579,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.SkyShatterSlam:
                 case AIState.RageHopWindup:
                 case AIState.RageHop:
+                case AIState.LongArcDashWindup:
+                case AIState.LongArcDash:
                     // 攻击类状态可能持续更久：攻击动画循环播放，避免卡在最后一帧
                     int attackFrame = (int)(StateTimer / AttackAnimSpeed) % AttackFrameCount;
                     frameIndex = AttackFrameStart + attackFrame;
@@ -2369,7 +2413,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (lifeRatio >= 0.70f)
                 return baseTicks;
 
-            int steps = (int)System.MathF.Floor((0.70f - lifeRatio) / 0.10f) + 1;
+            // 70% -> 60% 记 1 档；60% -> 50% 记 2 档……（用 Ceiling 避免整档边界多算 1 次）
+            int steps = (int)System.MathF.Ceiling((0.70f - lifeRatio) / 0.10f);
             steps = System.Math.Clamp(steps, 1, 16);
 
             float mul = 1f - 0.10f * steps;
@@ -2438,6 +2483,91 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private int RollDashLeapCooldownTicks()
             => Main.rand.Next(DashLeapCooldownMinTicks, DashLeapCooldownMaxTicks + 1);
+
+        private int RollLongArcDashCooldownTicks()
+            => Main.rand.Next(LongArcDashCooldownMinTicks, LongArcDashCooldownMaxTicks + 1);
+
+        private void StartLongArcDash(Player target)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            if (_longArcDashCooldown > 0)
+                return;
+
+            if (target == null || !target.active || target.dead)
+                return;
+
+            if (!TryPickLongArcDashTarget(target, out float aimX, out float aimSurfaceTopY))
+            {
+                _longArcDashCooldown = 60;
+                NPC.netUpdate = true;
+                return;
+            }
+
+            // “每 10 秒左右一次”：开招即进入冷却，避免被其它状态打断后瞬间再次触发
+            _longArcDashCooldown = RollLongArcDashCooldownTicks();
+
+            // 先只存目标点；真正“冲出去”的速度在蓄力结束那一刻按当前高度重新计算
+            _longArcDashAimSurfaceX = aimX;
+            _longArcDashTargetSurfaceTopY = aimSurfaceTopY;
+            _longArcDashFlightTotalTicks = 0;
+            _longArcDashStartVelX = 0f;
+            _longArcDashStartVelY = 0f;
+
+            int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
+            NPC.direction = faceDir;
+            NPC.spriteDirection = faceDir;
+
+            CurrentState = AIState.LongArcDashWindup;
+            StateTimer = 0f;
+            NPC.velocity *= 0.25f;
+            NPC.netUpdate = true;
+        }
+
+        private bool TryPickLongArcDashTarget(Player target, out float aimSurfaceWorldX, out float aimSurfaceTopY)
+        {
+            aimSurfaceWorldX = 0f;
+            aimSurfaceTopY = 0f;
+
+            if (target == null || !target.active)
+                return false;
+
+            float predictedX = target.Center.X + target.velocity.X * Main.rand.NextFloat(10f, 24f);
+            float baseY = target.Bottom.Y;
+            float preciseChance = LongArcDashPreciseChance; // 50% 准度（精准/容错各一半）
+
+            int dir = target.Center.X >= NPC.Center.X ? 1 : -1;
+            float maxDelta = 52f * 16f; // 超远但仍以“玩家附近”落点为主，避免飞到天边看不到
+
+            for (int attempt = 0; attempt < 28; attempt++)
+            {
+                bool precise = Main.rand.NextFloat() < preciseChance;
+                float radius = precise ? LongArcDashTargetPreciseRadiusTiles : LongArcDashTargetForgivingRadiusTiles;
+                float offTiles = Main.rand.NextFloat(-radius, radius);
+                if (!precise && System.Math.Abs(offTiles) < LongArcDashTargetForgivingMinOffsetTiles)
+                {
+                    float sign = offTiles == 0f ? (Main.rand.NextBool() ? 1f : -1f) : System.MathF.Sign(offTiles);
+                    offTiles = sign * LongArcDashTargetForgivingMinOffsetTiles;
+                }
+
+                float crossX = predictedX + offTiles * 16f;
+                crossX = MathHelper.Clamp(crossX, target.Center.X - maxDelta, target.Center.X + maxDelta);
+
+                float overshoot = Main.rand.NextFloat(LongArcDashOvershootMinTiles, LongArcDashOvershootMaxTiles) * 16f;
+                float aimX = crossX + dir * overshoot;
+                aimX = MathHelper.Clamp(aimX, target.Center.X - maxDelta, target.Center.X + maxDelta);
+
+                if (!TryFindSurfaceTopY(aimX, baseY, out float sx, out float topY, out _))
+                    continue;
+
+                aimSurfaceWorldX = sx;
+                aimSurfaceTopY = topY;
+                return true;
+            }
+
+            return false;
+        }
 
         private void StartDashLeap(Player target)
         {
@@ -2886,12 +3016,207 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.netUpdate = true;
         }
 
+        private void AI_LongArcDashWindup(Player target)
+        {
+            EnsureNormalCombatPhysics();
+            StateTimer++;
+
+            // “轻轻慢慢浮空”：蓄力期允许穿墙，避免卡墙导致观感糟糕
+            NPC.noTileCollide = true;
+            NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.12f);
+
+            float t = MathHelper.Clamp(StateTimer / LongArcDashWindupTicks, 0f, 1f);
+            float ease = t * t * (3f - 2f * t);
+            NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, 0f, 0.08f);
+            float hoverVy = MathHelper.Lerp(-0.55f, -1.35f, ease);
+            NPC.velocity.Y = MathHelper.Lerp(NPC.velocity.Y, hoverVy, 0.08f);
+            NPC.velocity *= MathHelper.Lerp(0.90f, 0.96f, ease);
+            NPC.velocity *= GeneralDamping;
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                if (StateTimer == 1f)
+                {
+                    ScreenShakeSystem.ShakeAt(NPC.Center, strength: 1.0f, radius: 820f);
+                    SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.38f, Pitch = -0.20f }, NPC.Center);
+                }
+
+                SpawnLongArcChargeRingDust(NPC.Center, ease);
+            }
+
+            if (StateTimer < LongArcDashWindupTicks)
+                return;
+
+            // 蓄力结束那一刻，按“当前底部高度”重新计算冲刺弹道，确保浮空不会导致偏移
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                float speedMul = GetSpeedMultiplier();
+                float g = LongArcDashGravity * speedMul;
+
+                Vector2 start = NPC.Bottom;
+                Vector2 end = new Vector2(_longArcDashAimSurfaceX, _longArcDashTargetSurfaceTopY);
+                float dx = end.X - start.X;
+                float dy = end.Y - start.Y;
+                float distX = System.MathF.Abs(dx);
+
+                float maxVx = LongArcDashMaxHorizSpeed * speedMul;
+                int minTicksByHoriz = (int)System.MathF.Ceiling(distX / System.Math.Max(0.01f, maxVx));
+
+                float desiredTicks = MathHelper.Lerp(LongArcDashMinFlightTicks, LongArcDashMaxFlightTicks, MathHelper.Clamp(distX / 1600f, 0f, 1f));
+                int totalTicks = (int)System.MathF.Round(MathHelper.Clamp(desiredTicks, LongArcDashMinFlightTicks, LongArcDashMaxFlightTicks));
+                if (totalTicks < minTicksByHoriz)
+                    totalTicks = minTicksByHoriz;
+                totalTicks = System.Math.Clamp(totalTicks, LongArcDashMinFlightTicks, LongArcDashMaxFlightTicks);
+
+                float vx = dx / System.Math.Max(1f, totalTicks);
+                float vy = (dy - 0.5f * g * totalTicks * totalTicks) / System.Math.Max(1f, totalTicks);
+
+                // 这是“撞击/俯冲”而非“纯跳跃”：允许初速度略向下（但也限制上抛过猛）
+                float minVy = -LongArcDashMaxUpSpeed * speedMul;
+                float maxVy = LongArcDashMaxDownSpeed * speedMul;
+                vy = MathHelper.Clamp(vy, minVy, maxVy);
+
+                _longArcDashFlightTotalTicks = totalTicks;
+                _longArcDashStartVelX = vx;
+                _longArcDashStartVelY = vy;
+
+                int dir = vx >= 0f ? 1 : -1;
+                NPC.direction = dir;
+                NPC.spriteDirection = dir;
+            }
+
+            CurrentState = AIState.LongArcDash;
+            StateTimer = 0f;
+
+            // 起手：倾斜 45° 用贴图底部冲出去
+            NPC.noTileCollide = true;
+            NPC.rotation = BurrowStrikeTiltRadians * NPC.spriteDirection;
+            NPC.velocity = new Vector2(_longArcDashStartVelX, _longArcDashStartVelY);
+            NPC.netUpdate = true;
+        }
+
+        private void SpawnLongArcChargeRingDust(Vector2 center, float strength01)
+        {
+            strength01 = MathHelper.Clamp(strength01, 0f, 1f);
+            if (StateTimer % 2f != 0f)
+                return;
+
+            int count = 6 + (int)(10f * strength01);
+            float radius = MathHelper.Lerp(18f, 44f, strength01);
+            float phase = StateTimer * 0.22f;
+            float tangential = MathHelper.Lerp(1.0f, 2.4f, strength01);
+
+            for (int i = 0; i < count; i++)
+            {
+                float a = phase + MathHelper.TwoPi * i / System.Math.Max(1, count);
+                Vector2 dir = new Vector2(System.MathF.Cos(a), System.MathF.Sin(a));
+                Vector2 pos = center + dir * radius + Main.rand.NextVector2Circular(1.6f, 1.6f);
+                Vector2 vel = new Vector2(-dir.Y, dir.X) * tangential + Main.rand.NextVector2Circular(0.35f, 0.35f);
+
+                int d = Dust.NewDust(pos, 2, 2, DustID.Stone, vel.X, vel.Y, Alpha: 160, newColor: default, Scale: 1.05f + 0.45f * strength01);
+                Main.dust[d].noGravity = true;
+                Main.dust[d].fadeIn = 1.15f;
+
+                if (Main.rand.NextBool(5))
+                {
+                    int s = Dust.NewDust(pos, 2, 2, DustID.Smoke, vel.X * 0.55f, vel.Y * 0.55f, Alpha: 210, newColor: default, Scale: 0.95f + 0.55f * strength01);
+                    Main.dust[s].noGravity = true;
+                }
+            }
+        }
+
+        private void AI_LongArcDash(Player target)
+        {
+            EnsureNormalCombatPhysics();
+            StateTimer++;
+
+            float speedMul = GetSpeedMultiplier();
+            float g = LongArcDashGravity * speedMul;
+
+            // 伤害更高：克眼时期的“危险技能”手感
+            NPC.damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * LongArcDashDamageMul));
+
+            int dashDir = _longArcDashStartVelX >= 0f ? 1 : -1;
+            if (StateTimer == 1f)
+            {
+                // 飞行期间不再“面朝玩家”翻转：锁定冲刺方向，避免穿过玩家后突然转身
+                NPC.direction = dashDir;
+                NPC.spriteDirection = dashDir;
+                NPC.rotation = BurrowStrikeTiltRadians * dashDir;
+            }
+
+            float surfaceTopY = _longArcDashTargetSurfaceTopY;
+            float maxValidY = (Main.maxTilesY - 10) * 16f;
+            if (surfaceTopY < 160f || surfaceTopY > maxValidY)
+            {
+                if (target != null && target.active &&
+                    TryFindSurfaceTopY(target.Center.X, target.Bottom.Y, out _, out float topY, out _))
+                {
+                    surfaceTopY = topY;
+                }
+                else if (TryFindSurfaceTopY(NPC.Center.X, NPC.Bottom.Y, out _, out float topY2, out _))
+                {
+                    surfaceTopY = topY2;
+                }
+
+                surfaceTopY = MathHelper.Clamp(surfaceTopY, 160f, maxValidY);
+                _longArcDashTargetSurfaceTopY = surfaceTopY;
+            }
+            else
+            {
+                surfaceTopY = MathHelper.Clamp(surfaceTopY, 160f, maxValidY);
+                _longArcDashTargetSurfaceTopY = surfaceTopY;
+            }
+
+            surfaceTopY = _longArcDashTargetSurfaceTopY;
+            // 全程穿墙：这是“超远弹射冲刺”的卖点；落地用“Y 达到地表”判定收招
+            NPC.noTileCollide = true;
+
+            NPC.velocity.Y = System.Math.Min(LongArcDashMaxFallSpeed * speedMul, NPC.velocity.Y + g);
+            NPC.velocity.X *= 0.999f;
+
+            int total = System.Math.Max(1, _longArcDashFlightTotalTicks);
+            float rotT = MathHelper.Clamp(StateTimer / total, 0f, 1f);
+            NPC.rotation = MathHelper.Lerp(BurrowStrikeTiltRadians * dashDir, 0f, rotT);
+            bool landed =
+                (NPC.velocity.Y >= 0f && NPC.Bottom.Y >= surfaceTopY - 2f);
+
+            if (!landed)
+            {
+                if (StateTimer < total + 150)
+                    return;
+
+                landed = true;
+            }
+
+            NPC.noTileCollide = false;
+            NPC.rotation = 0f;
+            float desiredTopY = _longArcDashTargetSurfaceTopY - NPC.height;
+            if (NPC.position.Y > desiredTopY || StateTimer >= total + 150)
+                NPC.position.Y = desiredTopY;
+            NPC.velocity = new Vector2(NPC.velocity.X * 0.25f, 0f);
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                Vector2 impact = NPC.Bottom;
+                SpawnDigDustAt(impact, strength01: 1.0f);
+                ScreenShakeSystem.ShakeAt(impact, strength: 2.6f, radius: 1150f);
+                SoundEngine.PlaySound(SoundID.Item70 with { Volume = 0.55f, Pitch = -0.18f }, impact);
+            }
+
+            AttackCooldown = ChargeCooldownTicks;
+            ComboCounter = 0;
+            CurrentState = AIState.Retreating;
+            StateTimer = 0f;
+            NPC.netUpdate = true;
+        }
+
         private void StartRageTripleHop(Player target)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            _rageHopRemaining = RageTripleHopCount;
+            _rageHopRemaining = GetRageHopCountForCurrentLife();
             _rageHopLastTargetX = float.NaN;
 
             StartRageHop(target);
@@ -2903,7 +3228,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
 
             if (_rageHopRemaining <= 0)
-                _rageHopRemaining = RageTripleHopCount;
+                _rageHopRemaining = GetRageHopCountForCurrentLife();
 
             if (!TryPickRageHopTarget(target, out float surfaceWorldX, out float surfaceTopY, out float emergeTargetY))
             {
@@ -3204,7 +3529,27 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             int p3 = ModContent.ProjectileType<StoneDebisBarrage3>();
 
             Vector2 basePos = NPC.Top + new Vector2(0f, -8f);
-            for (int i = 0; i < count; i++)
+            Player target = NPC.HasValidTarget ? Main.player[NPC.target] : null;
+            bool hasTarget = target != null && target.active && !target.dead;
+            float dirToPlayer = hasTarget ? (target.Center.X >= NPC.Center.X ? 1f : -1f) : 0f;
+
+            // 需求回调：
+            // - “玩家头顶直接降落”的那一批：掉落速度 -40%，数量 -40%，分散度 +30%
+            int overheadCount = 0;
+            if (hasTarget && count > 0)
+            {
+                overheadCount = (int)System.MathF.Round(count * 0.72f * 0.60f);
+                overheadCount = System.Math.Clamp(overheadCount, 0, count);
+                if (count >= 4)
+                    overheadCount = System.Math.Max(1, overheadCount);
+            }
+            int otherCount = System.Math.Max(0, count - overheadCount);
+
+            float overheadFallMul = SkyShatterDebrisFallSpeedMul * 0.60f;
+            float overheadTightXTiles = 5.5f * 1.30f;
+            float overheadLooseXTiles = 12.0f * 1.30f;
+
+            for (int i = 0; i < overheadCount; i++)
             {
                 int type = Main.rand.Next(3) switch
                 {
@@ -3213,19 +3558,60 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     _ => p3
                 };
 
+                // 需求：天降碎石更偏“从玩家头顶附近落下”，但其他地方也要来一点
+                Vector2 pos;
+                Vector2 vel;
+
+                if (hasTarget)
+                {
+                    float baseX = target.Center.X + target.velocity.X * Main.rand.NextFloat(10f, 22f);
+
+                    // 70% 的“头顶附近”更紧凑，30% 略微分散（仍在屏幕附近）
+                    float offXTiles = Main.rand.NextFloat() < 0.70f
+                        ? Main.rand.NextFloat(-overheadTightXTiles, overheadTightXTiles)
+                        : Main.rand.NextFloat(-overheadLooseXTiles, overheadLooseXTiles);
+
+                    float x = baseX + offXTiles * 16f;
+                    x = MathHelper.Clamp(x, 16f, (Main.maxTilesX - 2) * 16f);
+
+                    float y = target.Center.Y - Main.rand.NextFloat(520f, 980f);
+                    y = MathHelper.Clamp(y, 16f, (Main.maxTilesY - 20) * 16f);
+
+                    pos = new Vector2(x, y);
+
+                    // 主要是下落，带一点横向漂移（看起来更像“落石雨”而不是抛射散弹）
+                    vel = new Vector2(Main.rand.NextFloat(-0.75f, 0.75f), Main.rand.NextFloat(0.20f, 1.10f));
+                }
+                else
+                {
+                    pos = basePos;
+                    vel = Vector2.Zero;
+                }
+
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), pos, vel, type, damage, kb, Main.myPlayer, overheadFallMul);
+            }
+
+            for (int i = 0; i < otherCount; i++)
+            {
+                int type = Main.rand.Next(3) switch
+                {
+                    0 => p1,
+                    1 => p2,
+                    _ => p3
+                };
+
+                Vector2 pos = basePos + Main.rand.NextVector2Circular(14f, 10f);
+
+                // 少量维持“从Boss头顶抛射”的味道，增加变化
                 Vector2 vel = new Vector2(
                     Main.rand.NextFloat(-SkyShatterDebrisHorizSpeed, SkyShatterDebrisHorizSpeed),
                     -Main.rand.NextFloat(SkyShatterDebrisMinUpSpeed, SkyShatterDebrisMaxUpSpeed)
                 );
 
-                if (NPC.HasValidTarget)
-                {
-                    Player t = Main.player[NPC.target];
-                    float dir = t.Center.X >= NPC.Center.X ? 1f : -1f;
-                    vel.X += dir * Main.rand.NextFloat(0.4f, 1.6f);
-                }
+                if (hasTarget)
+                    vel.X += dirToPlayer * Main.rand.NextFloat(0.4f, 1.6f);
 
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), basePos + Main.rand.NextVector2Circular(14f, 10f), vel, type, damage, kb, Main.myPlayer, SkyShatterDebrisFallSpeedMul);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), pos, vel, type, damage, kb, Main.myPlayer, SkyShatterDebrisFallSpeedMul);
             }
 
             NPC.netUpdate = true;
