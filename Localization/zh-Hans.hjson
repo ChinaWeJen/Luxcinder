@@ -39,6 +39,18 @@ Mods: {
 			// NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			// CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			// EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
+			// StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
+			// StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
+			// StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
+			// Base.DisplayName: Base
+			// ReverseBase.DisplayName: Reverse Base
+			// TransparentBase.DisplayName: Transparent Base
+			// NightmareContractSwing.DisplayName: Nightmare Contract Swing
+			// ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
+			// SwordSecondBlade.DisplayName: Sword Second Blade
+			// ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
+			// SwordContractSwing.DisplayName: Sword Contract Swing
+			// SwordContractWave.DisplayName: Sword Contract Wave
 		}
 
 		MissionSystem: {
