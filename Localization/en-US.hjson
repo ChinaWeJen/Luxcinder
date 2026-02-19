@@ -35,10 +35,19 @@ Mods: {
 			FleshGutFang.DisplayName: Flesh Gut Fang
 			FleshShatterShard.DisplayName: Flesh Shatter Shard
 			FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
-			NightmareContractWave.DisplayName: Nightmare Contract Wave
+			NightmareContractWave.DisplayName: Nightmare Conract Wave
 			NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
+			Base.DisplayName: Base
+			ReverseBase.DisplayName: Reverse Base
+			TransparentBase.DisplayName: Transparent Base
+			NightmareContractSwing.DisplayName: Nightmare Contract Swing
+			ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
+			SwordSecondBlade.DisplayName: Sword Second Blade
+			ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
+			SwordContractSwing.DisplayName: Sword Contract Swing
+			SwordContractWave.DisplayName: Sword Contract Wave
 		}
 
 		MissionSystem: {
