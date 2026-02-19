@@ -17,6 +17,7 @@ public class MissionContentUI : LuxUIContainer
 	private LuxUIText _missionDescription;
 	private LuxUIText _missionStatusText;
 	private LuxUIText _missionReturnText;
+	private LuxUIAnchor _missionReturnAnchor;
 
 	private LuxUIVertialAlign _missionConditionList;
 	private MissionTeamProgressUI _teamProgressUI;
@@ -57,9 +58,9 @@ public class MissionContentUI : LuxUIContainer
 		luxUIVertialAlign.AddChild(anchor);
 
 		_missionReturnText = new LuxUIText("Mission.ReturnText");
-		var anchor2 = new LuxUIAnchor(_missionReturnText, Vector2.One * 0.5f, Vector2.One * 0.5f);
-		anchor2.Height.Set(32, 0);
-		luxUIVertialAlign.AddChild(anchor2);
+		_missionReturnAnchor = new LuxUIAnchor(_missionReturnText, Vector2.One * 0.5f, Vector2.One * 0.5f);
+		_missionReturnAnchor.Height.Set(32, 0);
+		luxUIVertialAlign.AddChild(_missionReturnAnchor);
 
 	}
 	public override void Update(GameTime gameTime)
@@ -69,7 +70,10 @@ public class MissionContentUI : LuxUIContainer
 		if (_mission == null)
 			return;
 
-		_missionReturnText.Visible = _mission.Status == MissionStatus.CanComplete;
+		bool showReturn = _mission.Status == MissionStatus.CanComplete;
+		_missionReturnText.Visible = showReturn;
+		// LuxUIVertialAlign 不会因为 Visible=false 自动回收高度，所以这里显式调整占位高度。
+		_missionReturnAnchor.Height.Set(showReturn ? 32f : 16f, 0f);
 
 		// 状态变化立即刷新；否则定期刷新一次进度（背包/世界 Flag 变化都能体现在 UI 上）
 		if (_mission.Status != _lastStatusSeen)
@@ -96,6 +100,8 @@ public class MissionContentUI : LuxUIContainer
 			_missionDescription.SetText("");
 			_missionStatusText.SetText("");
 			_missionReturnText.SetText("");
+			_missionReturnText.Visible = false;
+			_missionReturnAnchor?.Height.Set(16f, 0f);
 			_missionConditionList.ClearChildren();
 			_lastStatusSeen = MissionStatus.NotAccepted;
 			_lastDynamicRefreshTick = 0;
@@ -103,7 +109,7 @@ public class MissionContentUI : LuxUIContainer
 		else
 		{
 			_missionName.SetText($"\u3010{mission.Name.Value}\u3011");
-			_missionDescription.SetText(mission.Description.Value);
+			_missionDescription.SetText(NormalizeText(mission.Description.Value));
 
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
 			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
@@ -111,6 +117,19 @@ public class MissionContentUI : LuxUIContainer
 			_lastDynamicRefreshTick = Main.GameUpdateCount;
 			RefreshDynamicParts(force: true);
 		}
+	}
+
+	private static string NormalizeText(string value)
+	{
+		if (string.IsNullOrEmpty(value))
+			return string.Empty;
+
+		// 兼容：未加引号的 hjson 文本中写的 \n（不会被解析为换行）
+		return value
+			.Replace("\r\n", "\n")
+			.Replace("\\r\\n", "\n")
+			.Replace("\\n", "\n")
+			.Replace("\\t", "    ");
 	}
 
 	private void RefreshDynamicParts(bool force)

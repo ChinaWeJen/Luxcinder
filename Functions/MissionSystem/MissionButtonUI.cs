@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.UISystem;
@@ -13,6 +14,7 @@ using Microsoft.Xna.Framework;
 using ReLogic.Content;
 using Terraria.DataStructures;
 using Terraria.GameInput;
+using Terraria.Audio;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.MissionSystem;
@@ -24,6 +26,8 @@ public class MissionButtonUIState : LuxUIState
 	private const float ScreenMarginBottom = 40f;
 	private const float IdleAlpha = 0.5f;
 
+	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+
 	private Asset<Texture2D> _missionIcon;
 	private Asset<Texture2D> _missionIconHover;
 	private Asset<Texture2D> _missionIconActive;
@@ -33,6 +37,9 @@ public class MissionButtonUIState : LuxUIState
 
 	public override void OnInitialize()
 	{
+		// 只允许图标本体响应鼠标，避免全屏 UIState 误吃命中导致“点不到/点了没反应”的错觉
+		IgnoresMouseInteraction = true;
+
 		_missionIcon = this.RequestModRelativeTexture("Assets/UI/Mission");
 		_missionIconHover = this.RequestModRelativeTexture("Assets/UI/Mission_Hover");
 		_missionIconActive = this.RequestModRelativeTexture("Assets/UI/Mission_Active");
@@ -47,6 +54,7 @@ public class MissionButtonUIState : LuxUIState
 		_missionButtonBackground.Top.Set(0, 0);
 		_missionButtonBackground.Left.Set(0, 0);
 		_missionButtonBackground.NormalizedOrigin = Vector2.One * 0.5f;
+		_missionButtonBackground.IgnoresMouseInteraction = false;
 		_missionButtonBackground.OnMouseOut += _missionButtonUI_OnMouseOut;
 		_missionButtonBackground.OnMouseOver += _missionButtonUI_OnMouseOver;
 		_missionButtonBackground.OnLeftClick += _missionButtonUI_OnLeftClick;
@@ -64,6 +72,11 @@ public class MissionButtonUIState : LuxUIState
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
+		SoundEngine.PlaySound(UIButtonHoverSound with
+		{
+			Volume = 0.55f,
+			Pitch = Main.rand.NextFloat(-0.02f, 0.02f),
+		});
 	}
 
 	private void _missionButtonUI_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
@@ -81,7 +94,7 @@ public class MissionButtonUIState : LuxUIState
 		_missionButtonUI.Color = Color.White * (isHovering ? 0f : alpha);
 		_missionButtonBackground.Color = Color.White * (isHovering ? alpha : 0f);
 
-		float screenHeight = Main.screenHeight / Main.UIScale;
+		float screenHeight = LuxUI.ActiveInstance?.GetDimensions().Height ?? (Main.screenHeight / Math.Max(0.01f, Main.UIScale));
 		_missionButtonBackground.Left.Set(ScreenMarginLeft, 0f);
 		_missionButtonBackground.Top.Set(screenHeight - ScreenMarginBottom - _missionButtonBackground.ResolvedOuterHeight, 0f);
 
@@ -113,12 +126,14 @@ public class MissionButtonLayer : LuxcinderUILayer
 	public MissionButtonLayer()
 	{
 		_userInterface = new LuxUI();
+		_userInterface.ScaleMode = LuxUIScaleMode.FixedPixels;
 		_uiState = new MissionButtonUIState();
 		_userInterface.SetState(_uiState);
 	}
 
 	public override void Update(GameTime gameTime)
 	{
+		_userInterface.FixedScale = LuxcinderClientConfig.Instance.LuxUiScale;
 		if (Main.playerInventory)
 			_userInterface.Update(gameTime);
 	}

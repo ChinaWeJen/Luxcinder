@@ -71,6 +71,45 @@ public class LuxUIImage : LuxUIContainer
 
     #endregion
 
+    public override bool ContainsPoint(Vector2 point)
+    {
+        if (!Visible)
+            return false;
+
+        if (_texture == null)
+            return base.ContainsPoint(point);
+
+        // 有旋转时不做精确命中（绝大多数 UI 按钮不旋转）；保持旧行为避免误判。
+        if (Rotation != 0f)
+            return base.ContainsPoint(point);
+
+        // ScaleToFit 直接画在 GetDimensions() 上，命中区域天然一致。
+        if (ScaleToFit)
+            return base.ContainsPoint(point);
+
+        var dimensions = GetDimensions();
+        var texture2D = _texture.Value;
+
+        float scale = ImageScale;
+        if (scale <= 0.0001f)
+            scale = 0.0001f;
+
+        Vector2 origin = texture2D.Size() * NormalizedOrigin;
+        Vector2 position = dimensions.Position() + new Vector2(dimensions.Width, dimensions.Height) * NormalizedOrigin;
+        if (RemoveFloatingPointsFromDrawPosition)
+            position = position.Floor();
+
+        float x = position.X - origin.X * scale;
+        float y = position.Y - origin.Y * scale;
+        float w = texture2D.Width * scale;
+        float h = texture2D.Height * scale;
+
+        float reveal = MathHelper.Clamp(HorizontalRevealProgress, 0f, 1f);
+        w *= reveal;
+
+        return point.X >= x && point.Y >= y && point.X <= x + w && point.Y <= y + h;
+    }
+
     /// <summary>
     /// 初始化图片组件
     /// </summary>

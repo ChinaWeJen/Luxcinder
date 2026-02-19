@@ -73,7 +73,7 @@ public class ItemCollectCondition : MissionCondition
 		return new ItemCollectProgressUI(ItemType, Amount, player);
 	}
 
-	private sealed class ItemCollectProgressUI : LuxUIHorizontalAlign
+	private sealed class ItemCollectProgressUI : LuxUIRow
 	{
 		private readonly int _itemType;
 		private readonly int _amount;
@@ -87,7 +87,6 @@ public class ItemCollectCondition : MissionCondition
 		private string _itemName = "";
 
 		public ItemCollectProgressUI(int itemType, int amount, Player player)
-			: base(true)
 		{
 			_itemType = itemType;
 			_amount = amount;
@@ -110,10 +109,24 @@ public class ItemCollectCondition : MissionCondition
 
 			_uiText = new LuxUIText("");
 			_uiText.TextLayout = TextLayout.AutoWrap;
-			_uiText.MarginLeft = 12f;
-			_uiText.Width.Set(360, 0);
 
-			var uiItemSlot = new LuxUIItemSlot(target);
+			var uiItemSlot = new LuxUIItemSlot(target, 0.75f);
+
+			const float gap = 12f;
+			float slotW = LuxUIItemSlot.defaultBackgroundTexture.Value.Width * 0.75f;
+			float slotH = LuxUIItemSlot.defaultBackgroundTexture.Value.Height * 0.75f;
+
+			_checkBox.Left.Set(0f, 0f);
+			_checkBox.Top.Set(-8f, 0.5f);
+
+			uiItemSlot.Left.Set(-slotW, 1f);
+			uiItemSlot.Top.Set(-slotH * 0.5f, 0.5f);
+
+			float leftReserve = 16f + gap;
+			float rightReserve = slotW + gap;
+			_uiText.Left.Set(leftReserve, 0f);
+			_uiText.Width.Set(-(leftReserve + rightReserve), 1f);
+
 			AddChild(_checkBox);
 			AddChild(_uiText);
 			AddChild(uiItemSlot);
@@ -228,7 +241,7 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		return new WorldFlagItemTurnInProgressUI(this, player);
 	}
 
-	private sealed class WorldFlagItemTurnInProgressUI : LuxUIHorizontalAlign
+	private sealed class WorldFlagItemTurnInProgressUI : LuxUIRow
 	{
 		private readonly WorldFlagItemTurnInCondition _condition;
 		private readonly Player _player;
@@ -240,7 +253,6 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		private string _itemName = "";
 
 		public WorldFlagItemTurnInProgressUI(WorldFlagItemTurnInCondition condition, Player player)
-			: base(true)
 		{
 			_condition = condition;
 			_player = player;
@@ -262,10 +274,24 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 
 			_uiText = new LuxUIText("");
 			_uiText.TextLayout = TextLayout.AutoWrap;
-			_uiText.MarginLeft = 12f;
-			_uiText.Width.Set(360, 0);
 
-			var uiItemSlot = new LuxUIItemSlot(target);
+			var uiItemSlot = new LuxUIItemSlot(target, 0.75f);
+
+			const float gap = 12f;
+			float slotW = LuxUIItemSlot.defaultBackgroundTexture.Value.Width * 0.75f;
+			float slotH = LuxUIItemSlot.defaultBackgroundTexture.Value.Height * 0.75f;
+
+			_checkBox.Left.Set(0f, 0f);
+			_checkBox.Top.Set(-8f, 0.5f);
+
+			uiItemSlot.Left.Set(-slotW, 1f);
+			uiItemSlot.Top.Set(-slotH * 0.5f, 0.5f);
+
+			float leftReserve = 16f + gap;
+			float rightReserve = slotW + gap;
+			_uiText.Left.Set(leftReserve, 0f);
+			_uiText.Width.Set(-(leftReserve + rightReserve), 1f);
+
 			AddChild(_checkBox);
 			AddChild(_uiText);
 			AddChild(uiItemSlot);
@@ -379,6 +405,76 @@ public class WorldFlagCondition : MissionCondition
 		checkBox.SetChecked(IsAccomplished(player));
 
 		var uiText = new LuxUIText(string.IsNullOrEmpty(DescriptionKey) ? FlagName : Terraria.Localization.Language.GetTextValue(DescriptionKey));
+		uiText.TextLayout = TextLayout.AutoWrap;
+		uiText.MarginLeft = 12f;
+		uiText.Width.Set(360, 0);
+
+		var uiAlign = new LuxUIHorizontalAlign(true);
+		uiAlign.Width.Set(0, 1f);
+		uiAlign.Height.SetAuto(true);
+		uiAlign.AddChild(checkBox);
+		uiAlign.AddChild(uiText);
+		return uiAlign;
+	}
+}
+
+/// <summary>
+/// 按世界邪恶类型（腐化/猩红）选择不同 WorldFlag 的条件。
+/// 用于“二选一 Boss”这类任务：同一个任务 ID，在不同世界里完成路径不同。
+/// </summary>
+public sealed class WorldEvilWorldFlagCondition : MissionCondition
+{
+	public string CorruptionFlagName;
+	public string CrimsonFlagName;
+	public string DescriptionKey; // Key for localization or raw text
+
+	public WorldEvilWorldFlagCondition() { }
+
+	public WorldEvilWorldFlagCondition(string corruptionFlagName, string crimsonFlagName, string descriptionKey = "")
+	{
+		CorruptionFlagName = corruptionFlagName;
+		CrimsonFlagName = crimsonFlagName;
+		DescriptionKey = descriptionKey;
+	}
+
+	public override bool IsAccomplished(Player player)
+	{
+		string flagName = WorldGen.crimson ? CrimsonFlagName : CorruptionFlagName;
+		if (string.IsNullOrWhiteSpace(flagName))
+			return false;
+
+		var field = typeof(LuxcinderWorld).GetField(flagName, System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+		if (field == null || field.FieldType != typeof(bool))
+			return false;
+
+		return (bool)field.GetValue(null);
+	}
+
+	public override void Load(TagCompound tag)
+	{
+		CorruptionFlagName = tag.GetString("CorruptionFlagName");
+		CrimsonFlagName = tag.GetString("CrimsonFlagName");
+		DescriptionKey = tag.GetString("DescriptionKey");
+	}
+
+	public override void Save(TagCompound tag)
+	{
+		tag["CorruptionFlagName"] = CorruptionFlagName ?? string.Empty;
+		tag["CrimsonFlagName"] = CrimsonFlagName ?? string.Empty;
+		tag["DescriptionKey"] = DescriptionKey ?? string.Empty;
+	}
+
+	public override LuxUIContainer GetProgressUI(Player player)
+	{
+		var checkBox = new LuxUICheckBox();
+		checkBox.Width.Set(16, 0);
+		checkBox.Height.Set(16, 0);
+		checkBox.SetChecked(IsAccomplished(player));
+
+		string text = string.IsNullOrEmpty(DescriptionKey)
+			? (WorldGen.crimson ? CrimsonFlagName : CorruptionFlagName)
+			: Terraria.Localization.Language.GetTextValue(DescriptionKey);
+		var uiText = new LuxUIText(text);
 		uiText.TextLayout = TextLayout.AutoWrap;
 		uiText.MarginLeft = 12f;
 		uiText.Width.Set(360, 0);

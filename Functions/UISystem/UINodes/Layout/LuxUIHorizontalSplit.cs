@@ -50,6 +50,8 @@ public class LuxUIHorizontalSplit : LuxUIContainer
 			float height = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				height = Math.Max(height, child.ResolvedOuterHeight);
 			}
 			return height + MarginTop + MarginBottom + PaddingTop + PaddingBottom;

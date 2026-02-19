@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using Luxcinder.Content.NPCs;
+using Luxcinder.Content.Items.Mission;
 using System.Globalization;
 using Spine;
 
@@ -867,6 +868,20 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         {
             DamageTaken += hit.Damage;
             onHit();
+        }
+
+        public override void OnKill()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            LuxcinderWorld.downedNightmareCore = true;
+
+            // 阶段 4 对话里提到的“古老吊坠”：由 Boss 掉落，后续去微光湖净化并归还。
+            Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<Lostancientpendant>(), 1);
+
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
         }
         #endregion
     }

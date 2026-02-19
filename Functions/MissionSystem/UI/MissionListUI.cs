@@ -8,8 +8,10 @@ using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
 using Luxcinder.Functions.UISystem.UINodes.Layout;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.UI.Chat;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
@@ -20,10 +22,12 @@ public sealed class MissionListUI : LuxUIContainer
 {
     private const float HeaderHeight = 26f;
     private const float ScrollStepPixelsPerNotch = 22f;
+    private const float EmptyHintTextScale = 0.95f;
 
     private LuxUIText _title = null!;
     private LuxUIContainer _viewport = null!;
     private LuxUIVertialAlign _list = null!;
+    private LuxUIText _emptyHint = null!;
 
     private string? _selectedMissionId;
     private float _scrollOffset;
@@ -37,8 +41,8 @@ public sealed class MissionListUI : LuxUIContainer
         Height.Set(0, 1f);
 
         const string titleKey = "Mods.Luxcinder.MissionSystem.Journal.MissionListTitle";
-        string fallbackTitle = LanguageManager.Instance.ActiveCulture.Name == "zh-Hans" ? "任务列表" : "Missions";
-        string titleText = Language.Exists(titleKey) ? Language.GetTextValue(titleKey) : fallbackTitle;
+        string fallbackTitle = LanguageManager.Instance.ActiveCulture.Name == "zh-Hans" ? "我能做什么？" : "What can I do?";
+        string titleText = GetSafeText(titleKey, fallbackTitle);
 
         _title = new LuxUIText(titleText)
         {
@@ -62,6 +66,14 @@ public sealed class MissionListUI : LuxUIContainer
         _list.Width.Set(0, 1f);
         _list.Height.SetAuto(true);
         _viewport.AddChild(_list);
+
+        _emptyHint = new LuxUIText("")
+        {
+            TextColor = Color.Silver,
+            TextLayout = TextLayout.Inline,
+            Visible = false,
+        };
+        _viewport.AddChild(_emptyHint);
     }
 
     public void SetSelectedMission(string? missionId)
@@ -88,18 +100,21 @@ public sealed class MissionListUI : LuxUIContainer
     private void Rebuild(List<Mission> missions)
     {
         _list.ClearChildren();
+        _list.Visible = true;
+        _emptyHint.Visible = false;
 
         if (missions.Count == 0)
         {
-            var empty = new LuxUIText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.Journal.Empty"))
-            {
-                TextColor = Color.Silver,
-                TextLayout = TextLayout.Block,
-            };
-            empty.Left.Set(6, 0f);
-            empty.Top.Set(4, 0f);
-            empty.Width.Set(-12, 1f);
-            _list.AddChild(empty);
+            const string emptyKey = "Mods.Luxcinder.MissionSystem.Journal.Empty";
+            string fallbackEmpty = LanguageManager.Instance.ActiveCulture.Name == "zh-Hans"
+                ? "\u4f60\u8fd8\u6ca1\u6709\u9047\u5230\u90a3\u4e2a\u4eba\u4e48\uff1f"
+                : "Haven't you met that person yet?";
+            string emptyText = GetSafeText(emptyKey, fallbackEmpty);
+
+            _list.Visible = false;
+            SetCenteredInlineText(_emptyHint, emptyText, EmptyHintTextScale);
+            _emptyHint.Visible = true;
+
             _scrollOffset = 0f;
             _list.Top.Set(0, 0f);
             return;
@@ -203,6 +218,34 @@ public sealed class MissionListUI : LuxUIContainer
             return hash;
         }
     }
+
+    private static string GetSafeText(string key, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return fallback ?? string.Empty;
+
+        string s = Language.GetTextValue(key);
+        if (string.IsNullOrWhiteSpace(s) || string.Equals(s, key, StringComparison.Ordinal))
+            return fallback ?? string.Empty;
+
+        return s;
+    }
+
+    private static void SetCenteredInlineText(LuxUIText text, string value, float scale)
+    {
+        value ??= string.Empty;
+        scale = Math.Max(0.1f, scale);
+
+        text.SetText(value, scale, large: false);
+        text.TextLayout = TextLayout.Inline;
+
+        Vector2 size = ChatManager.GetStringSize(FontAssets.MouseText.Value, value, Vector2.One) * scale;
+        float left = -MathF.Round(size.X / 2f);
+        float top = -MathF.Round(size.Y / 2f);
+
+        text.Left.Set(left, 0.5f);
+        text.Top.Set(top, 0.5f);
+    }
 }
 
 internal sealed class MissionListTextEntryUI : LuxUIContainer
@@ -299,4 +342,3 @@ internal sealed class MissionListTextEntryUI : LuxUIContainer
         };
     }
 }
-

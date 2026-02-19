@@ -1,0 +1,371 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.Net;
+using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UISystem.UINodes;
+using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace Luxcinder.Content.Items.Debug;
+
+/// <summary>
+/// 任务调试面板：用于快速重置/切换任务状态，避免“卡进度 / UI 卡死”。
+/// </summary>
+public sealed class TaskDebuggingUIState : LuxUIState
+{
+    private static readonly Color ButtonHoverColor = new(154, 149, 232);
+
+    private Asset<Texture2D> _panelTexture;
+    private LuxUIPanel _panel;
+
+    private LuxUIText _infoText;
+    private LuxUIText _selectedText;
+    private LuxUIVertialAlign _missionList;
+
+    private string _selectedMissionId;
+    private readonly List<(string Id, LuxUIText Text)> _missionEntries = new();
+
+    public override void OnInitialize()
+    {
+        _panelTexture = ModContent.Request<Texture2D>("Luxcinder/Functions/MissionSystem/Assets/UI/MissionBorder", AssetRequestMode.ImmediateLoad);
+
+        _panel = new LuxUIPanel(_panelTexture, 32, 32, 32, 32);
+        _panel.Width.Set(720, 0f);
+        _panel.Height.SetAuto(true);
+        _panel.SetPadding(24f);
+        _panel.OverflowHidden = true;
+
+        var anchor = new LuxUIAnchor(_panel, Vector2.One * 0.5f, Vector2.One * 0.5f);
+        AddChild(anchor);
+
+        var root = new LuxUIVertialAlign();
+        root.Width.Set(0, 1f);
+        root.Height.SetAuto(true);
+        _panel.AddChild(root);
+
+        var title = new LuxUIText("任务调试面板");
+        title.Width.Set(0, 1f);
+        title.TextColor = Color.Gold;
+        root.AddChild(title);
+
+        _infoText = new LuxUIText("");
+        _infoText.Width.Set(0, 1f);
+        _infoText.TextLayout = TextLayout.AutoWrap;
+        _infoText.MarginTop = 8f;
+        root.AddChild(_infoText);
+
+        _selectedText = new LuxUIText("");
+        _selectedText.Width.Set(0, 1f);
+        _selectedText.TextLayout = TextLayout.AutoWrap;
+        _selectedText.MarginTop = 10f;
+        root.AddChild(_selectedText);
+
+        // 操作按钮（文字按钮：简单、稳定）
+        var actions = new LuxUIHorizontalAlign(autoHeight: true);
+        actions.Width.Set(0, 1f);
+        actions.Height.SetAuto(true);
+        actions.MarginTop = 10f;
+        root.AddChild(actions);
+
+        actions.AddChild(MakeButton("重置任务(仅任务列表)", ResetMissionsOnly));
+        actions.AddChild(MakeSpacer(18f));
+        actions.AddChild(MakeButton("重置任务+希娅Flag", ResetMissionsAndSiayFlags));
+        actions.AddChild(MakeSpacer(18f));
+        actions.AddChild(MakeButton("关闭", () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+
+        var actions2 = new LuxUIHorizontalAlign(autoHeight: true);
+        actions2.Width.Set(0, 1f);
+        actions2.Height.SetAuto(true);
+        actions2.MarginTop = 10f;
+        root.AddChild(actions2);
+
+        actions2.AddChild(MakeButton("设为刚接取(弹出任务UI)", SetSelectedAsJustAccepted));
+        actions2.AddChild(MakeSpacer(18f));
+        actions2.AddChild(MakeButton("设为未接取", () => SetSelectedStatus(MissionStatus.NotAccepted)));
+        actions2.AddChild(MakeSpacer(18f));
+        actions2.AddChild(MakeButton("设为可交付", () => SetSelectedStatus(MissionStatus.CanComplete)));
+        actions2.AddChild(MakeSpacer(18f));
+        actions2.AddChild(MakeButton("设为已完成(不发奖励)", () => SetSelectedStatus(MissionStatus.Completed)));
+
+        var listTitle = new LuxUIText("任务列表（点选）：");
+        listTitle.Width.Set(0, 1f);
+        listTitle.MarginTop = 14f;
+        listTitle.TextColor = Color.White;
+        root.AddChild(listTitle);
+
+        _missionList = new LuxUIVertialAlign();
+        _missionList.Width.Set(0, 1f);
+        _missionList.Height.SetAuto(true);
+        _missionList.MarginTop = 6f;
+        root.AddChild(_missionList);
+    }
+
+    public override void OnActivate()
+    {
+        Refresh();
+        base.OnActivate();
+    }
+
+    public override void Update(GameTime gameTime)
+    {
+        base.Update(gameTime);
+
+        // 单击 ESC 关闭调试面板（不干扰任务 UI 的“双击 ESC 兜底退出”）
+        if (PlayerInput.Triggers.JustPressed.Inventory)
+        {
+            LuxUISystem.SetActive<TaskDebuggingLayer>(false);
+            return;
+        }
+
+        // 阻止鼠标穿透（避免点按钮时误操作游戏）
+        if (_panel?.IsMouseHovering == true)
+            Main.LocalPlayer.mouseInterface = true;
+
+        UpdateInfoText();
+        UpdateMissionEntryColors();
+    }
+
+    private void Refresh()
+    {
+        _missionEntries.Clear();
+        _missionList.ClearChildren();
+
+        var ids = MissionRegistry.AllMissionIds?.OrderBy(x => x, StringComparer.Ordinal).ToList() ?? new List<string>();
+        if (ids.Count == 0)
+        {
+            var empty = new LuxUIText("(没有已注册的任务)");
+            empty.Width.Set(0, 1f);
+            empty.TextColor = Color.Gray;
+            _missionList.AddChild(empty);
+            return;
+        }
+
+        foreach (string id in ids)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                continue;
+
+            var line = new LuxUIText(id);
+            line.Width.Set(0, 1f);
+            line.MarginTop = 2f;
+
+            line.OnLeftClick += (evt, elem) =>
+            {
+                _selectedMissionId = id;
+                SoundEngine.PlaySound(SoundID.MenuTick);
+            };
+            line.OnMouseOver += (evt, elem) =>
+            {
+                if (elem is LuxUIText t && !string.Equals(id, _selectedMissionId, StringComparison.Ordinal))
+                    t.TextColor = ButtonHoverColor;
+            };
+            line.OnMouseOut += (evt, elem) =>
+            {
+                // 颜色在 UpdateMissionEntryColors 里统一刷新
+            };
+
+            _missionEntries.Add((id, line));
+            _missionList.AddChild(line);
+
+            // 默认选中第一个
+            _selectedMissionId ??= id;
+        }
+
+        UpdateInfoText();
+        UpdateMissionEntryColors();
+    }
+
+    private void UpdateInfoText()
+    {
+        string mode = Main.netMode switch
+        {
+            NetmodeID.SinglePlayer => "单机",
+            NetmodeID.MultiplayerClient => "多人客户端",
+            NetmodeID.Server => "服务器",
+            _ => Main.netMode.ToString(),
+        };
+
+        _infoText.SetText($"模式：{mode}\n提示：多人模式下，“重置/强制状态”需要主机权限；如果无效请用主机执行。");
+
+        if (string.IsNullOrWhiteSpace(_selectedMissionId))
+        {
+            _selectedText.SetText("当前选择：<无>");
+            return;
+        }
+
+        var mission = MissionAPI.Get(_selectedMissionId);
+        var st = mission?.Status ?? MissionStatus.NotAccepted;
+        string statusText = st.ToString();
+        _selectedText.SetText($"当前选择：{_selectedMissionId}（状态：{statusText}）");
+    }
+
+    private void UpdateMissionEntryColors()
+    {
+        for (int i = 0; i < _missionEntries.Count; i++)
+        {
+            var (id, text) = _missionEntries[i];
+            if (text == null)
+                continue;
+
+            if (string.Equals(id, _selectedMissionId, StringComparison.Ordinal))
+            {
+                text.TextColor = ButtonHoverColor;
+                continue;
+            }
+
+            var mission = MissionAPI.Get(id);
+            text.TextColor = mission?.Status switch
+            {
+                MissionStatus.InProgress => Color.White,
+                MissionStatus.CanComplete => Color.LightGreen,
+                MissionStatus.Completed => Color.Gray,
+                MissionStatus.Rejected => Color.OrangeRed,
+                _ => Color.Silver
+            };
+        }
+    }
+
+    private LuxUIContainer MakeSpacer(float width)
+    {
+        var spacer = new LuxUIContainer();
+        spacer.Width.Set(width, 0f);
+        spacer.Height.Set(1f, 0f);
+        spacer.IgnoresMouseInteraction = true;
+        return spacer;
+    }
+
+    private LuxUIText MakeButton(string label, Action onClick, Color? hover = null)
+    {
+        var btn = new LuxUIText(label);
+        btn.MarginTop = 2f;
+        btn.MarginBottom = 2f;
+        btn.TextColor = Color.White;
+        btn.OnLeftClick += (evt, elem) =>
+        {
+            SoundEngine.PlaySound(SoundID.MenuTick);
+            onClick?.Invoke();
+        };
+        btn.OnMouseOver += (evt, elem) =>
+        {
+            btn.TextColor = hover ?? ButtonHoverColor;
+        };
+        btn.OnMouseOut += (evt, elem) =>
+        {
+            btn.TextColor = Color.White;
+        };
+        return btn;
+    }
+
+    private void CloseMissionUIs()
+    {
+        LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
+        LuxUISystem.SetActive<MissionJournalLayer>(false);
+    }
+
+    private void ResetMissionsOnly()
+    {
+        CloseMissionUIs();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugMissionResetAll(ModContent.GetInstance<Luxcinder>());
+            LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            return;
+        }
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            ModContent.GetInstance<MissionWorldSystem>().DebugResetAllMissions();
+            return;
+        }
+
+        Main.LocalPlayer?.GetModPlayer<MissionPlayer>()?.DebugResetAllMissionsForCurrentWorld();
+    }
+
+    private void ResetMissionsAndSiayFlags()
+    {
+        ResetMissionsOnly();
+        ResetSiayFlags();
+    }
+
+    private void ResetSiayFlags()
+    {
+        // 单机/服务器才能改世界 Flag；多人客户端需要请求服务器
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugResetSiayFlags(ModContent.GetInstance<Luxcinder>());
+            return;
+        }
+
+        LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;
+        LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
+        LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
+        LuxcinderWorld.deepLightTowerPlaced = false;
+        LuxcinderWorld.dimLightSanctuaryPlaced = false;
+        LuxcinderWorld.downedNightmareCore = false;
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            // 主动推送世界数据，避免客户端仍显示旧 Flag（调试用，性能无所谓）
+            NetMessage.SendData(MessageID.WorldData);
+        }
+    }
+
+    private void SetSelectedAsJustAccepted()
+    {
+        if (string.IsNullOrWhiteSpace(_selectedMissionId))
+            return;
+
+        CloseMissionUIs();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugMissionSetJustAccepted(ModContent.GetInstance<Luxcinder>(), _selectedMissionId);
+            return;
+        }
+
+        // 先确保“未接取”，再接取，模拟“刚接收”的时刻
+        SetSelectedStatus(MissionStatus.NotAccepted);
+        MissionAPI.Accept(_selectedMissionId);
+    }
+
+    private void SetSelectedStatus(MissionStatus status)
+    {
+        if (string.IsNullOrWhiteSpace(_selectedMissionId))
+            return;
+
+        SetMissionStatus(_selectedMissionId, status);
+    }
+
+    private void SetMissionStatus(string missionId, MissionStatus status)
+    {
+        CloseMissionUIs();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugMissionSetStatus(ModContent.GetInstance<Luxcinder>(), missionId, status);
+            LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            return;
+        }
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            ModContent.GetInstance<MissionWorldSystem>().DebugSetMissionStatus(missionId, status, requestClient: -1);
+            return;
+        }
+
+        Main.LocalPlayer?.GetModPlayer<MissionPlayer>()?.DebugSetMissionStatusForCurrentWorld(missionId, status);
+    }
+}

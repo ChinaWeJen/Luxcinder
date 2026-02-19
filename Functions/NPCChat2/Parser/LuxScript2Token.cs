@@ -66,6 +66,11 @@ public enum TokenType
     GiveItem,
 
     /// <summary>
+    /// action 命令（自定义动作）
+    /// </summary>
+    Action,
+
+    /// <summary>
     /// jump 命令
     /// </summary>
     Jump,

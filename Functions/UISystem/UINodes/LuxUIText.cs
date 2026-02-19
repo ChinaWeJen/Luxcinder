@@ -157,17 +157,14 @@ public class LuxUIText : LuxUIContainer
 
     public override void ResolveDependencies()
     {
-        var font = GetFont();
-        if (TextLayout == TextLayout.AutoWrap)
-        {
-            float scale = Math.Max(0.0001f, _textScale);
-            float wrapWidth = Math.Max(1f, ResolvedInnerWidth / scale);
-            _visibleText = font.CreateWrappedText(_text, wrapWidth);
-        }
-        else
-        {
-            _visibleText = _text;
-        }
+        // 重要：不要在这里做 AutoWrap 计算。
+        // LuxUI 的依赖解析顺序是：先 ResolveDependencies 再 Recalculate，
+        // 在此阶段 ResolvedInnerWidth 仍可能是上一帧/默认值，导致 wrapped 文本与高度计算不同步，出现：
+        // - 高度估算偏小 -> 后续组件（按钮/物品槽）“侵入”文本区域
+        // - UIScale/分辨率变化时 UI 抖动、闪烁、点击区域错位
+        //
+        // AutoWrap 的 _visibleText 统一在 ResolveHeight 里按“当前已解析的宽度”生成，保证布局与绘制一致。
+        _visibleText = _text;
         base.ResolveDependencies();
     }
 
@@ -206,10 +203,18 @@ public class LuxUIText : LuxUIContainer
             TextLayout.Inline => ChatManager.GetStringSize(font, _visibleText, Vector2.One).Y * _textScale
                 + PaddingTop + PaddingBottom + MarginTop + MarginBottom,
             TextLayout.Block => base.ResolveHeight(topMostDimensions),
-            TextLayout.AutoWrap => ChatManager.GetStringSize(font, _visibleText, Vector2.One).Y * _textScale
-                + PaddingTop + PaddingBottom + MarginTop + MarginBottom,
+            TextLayout.AutoWrap => ResolveAutoWrapHeight(font),
             _ => base.ResolveHeight(topMostDimensions)
         };
+
+        float ResolveAutoWrapHeight(DynamicSpriteFont f)
+        {
+            float scale = Math.Max(0.0001f, _textScale);
+            float wrapWidth = Math.Max(1f, ResolvedInnerWidth / scale);
+            _visibleText = f.CreateWrappedText(_text, wrapWidth);
+            return ChatManager.GetStringSize(f, _visibleText, Vector2.One).Y * _textScale
+                   + PaddingTop + PaddingBottom + MarginTop + MarginBottom;
+        }
     }
 
     #endregion

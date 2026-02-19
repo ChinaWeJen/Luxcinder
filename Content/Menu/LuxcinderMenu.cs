@@ -13,6 +13,7 @@ using Terraria.GameContent;
 using ReLogic.Graphics;
 using Terraria.UI;
 using Terraria.GameContent.UI.Elements;
+using Terraria.Localization;
 
 namespace Luxcinder.Content.Menu
 {
@@ -41,6 +42,10 @@ namespace Luxcinder.Content.Menu
         private System.Timers.Timer _logoTimer;
         // 透明度控制（0-1）
         private float _alpha = 0f;
+
+        private const string TeamTipsTextKey = "Mods.Luxcinder.Menu.TeamTips";
+        private const string TeamTipsTextFallback = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
+        private float _logoHoverTipAlpha;
         
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
@@ -536,6 +541,32 @@ namespace Luxcinder.Content.Menu
             float verticalOffset = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 0.5f) * 15f;
             float horizontalOffset = (float)Math.Cos(Main.GlobalTimeWrappedHourly * 0.3f) * 3.9f;
             Vector2 drawPos = new Vector2(Main.screenWidth / 2f + horizontalOffset, 120f + verticalOffset);
+
+            Texture2D logoTex = null;
+            try { logoTex = _logoTransitionSystem.CurrentLogo.Value; } catch { }
+
+            if (logoTex != null)
+            {
+                const float baseScale = 1.6f;
+
+                Vector2 mouseScreen = Main.MouseScreen;
+                Vector2 logoCenterScreen;
+                try { logoCenterScreen = Vector2.Transform(drawPos, Main.UIScaleMatrix); }
+                catch { logoCenterScreen = drawPos; }
+
+                float sx = MathF.Abs(Main.UIScaleMatrix.M11);
+                float sy = MathF.Abs(Main.UIScaleMatrix.M22);
+                if (sx <= 0.0001f) sx = 1f;
+                if (sy <= 0.0001f) sy = 1f;
+
+                Rectangle logoRect = GetCenteredRect(logoCenterScreen, logoTex.Width * baseScale * sx, logoTex.Height * baseScale * sy, pad: 10f);
+                bool hoveringLogo = logoRect.Contains(mouseScreen.ToPoint());
+                _logoHoverTipAlpha = MathHelper.Lerp(_logoHoverTipAlpha, hoveringLogo ? 1f : 0f, 0.12f);
+            }
+            else
+            {
+                _logoHoverTipAlpha = MathHelper.Lerp(_logoHoverTipAlpha, 0f, 0.12f);
+            }
             
             // 准备光晕效果绘制
             spriteBatch.End();
@@ -606,6 +637,9 @@ namespace Luxcinder.Content.Menu
 
             // 在左上角添加自定义文本
             // 多行文本内容
+            if (_logoHoverTipAlpha > 0.02f && logoTex != null)
+                DrawHoverTooltip(spriteBatch, drawPos, logoTex, 1.6f, _logoHoverTipAlpha);
+
             string[] lines = new string[]
             {
                 "感谢支持Luxcinder模组",
@@ -686,6 +720,164 @@ namespace Luxcinder.Content.Menu
             }
 
             return false;
+        }
+
+        private static Rectangle GetCenteredRect(Vector2 center, float width, float height, float pad)
+        {
+            width = MathF.Max(1f, width + pad * 2f);
+            height = MathF.Max(1f, height + pad * 2f);
+
+            int w = (int)MathF.Round(width);
+            int h = (int)MathF.Round(height);
+
+            int x = (int)MathF.Round(center.X - w * 0.5f);
+            int y = (int)MathF.Round(center.Y - h * 0.5f);
+
+            return new Rectangle(x, y, w, h);
+        }
+
+        private static void DrawHoverTooltip(SpriteBatch spriteBatch, Vector2 logoCenter, Texture2D logoTex, float logoScale, float alpha01)
+        {
+            alpha01 = MathHelper.Clamp(alpha01, 0f, 1f);
+            if (alpha01 <= 0.001f)
+                return;
+
+            string text = Language.GetTextValue(TeamTipsTextKey);
+            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, TeamTipsTextKey, StringComparison.Ordinal))
+                text = TeamTipsTextFallback;
+
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            const float textScale = 0.9f;
+            const float pad = 12f;
+            const float lineGap = 2f;
+
+            Vector2 uiMax = GetUIScreenSizeUI();
+            float maxTextWidth = MathF.Min(520f, MathF.Max(240f, uiMax.X - 80f));
+
+            List<string> lines = WrapTextByChars(font, text, maxTextWidth, textScale);
+            if (lines.Count == 0)
+                return;
+
+            float maxLineW = 0f;
+            for (int i = 0; i < lines.Count; i++)
+            {
+                float w = font.MeasureString(lines[i]).X * textScale;
+                if (w > maxLineW)
+                    maxLineW = w;
+            }
+
+            float panelW = MathF.Min(maxTextWidth, maxLineW) + pad * 2f;
+            float panelH = lines.Count * (font.LineSpacing * textScale) + (lines.Count - 1) * lineGap + pad * 2f;
+
+            float logoH = logoTex.Height * logoScale;
+            Vector2 panelPos = logoCenter + new Vector2(-panelW * 0.5f, logoH * 0.5f + 18f);
+
+            panelPos.X = MathHelper.Clamp(panelPos.X, 12f, uiMax.X - panelW - 12f);
+            panelPos.Y = MathHelper.Clamp(panelPos.Y, 12f, uiMax.Y - panelH - 12f);
+
+            Rectangle panel = new Rectangle(
+                (int)MathF.Round(panelPos.X),
+                (int)MathF.Round(panelPos.Y),
+                (int)MathF.Round(panelW),
+                (int)MathF.Round(panelH));
+
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            Color bg = new Color(18, 14, 20) * (0.86f * alpha01);
+            Color border = new Color(255, 214, 90) * (0.95f * alpha01);
+            Color textColor = Color.White * alpha01;
+            Color shadow = Color.Black * (0.65f * alpha01);
+
+            spriteBatch.Draw(pixel, panel, bg);
+            DrawRectBorder(spriteBatch, pixel, panel, border, thickness: 2);
+
+            Vector2 cursor = new Vector2(panel.X + pad, panel.Y + pad);
+            for (int i = 0; i < lines.Count; i++)
+            {
+                string line = lines[i];
+                if (line.Length > 0)
+                {
+                    spriteBatch.DrawString(font, line, cursor + new Vector2(1f, 1f), shadow, 0f, Vector2.Zero, textScale, SpriteEffects.None, 0f);
+                    spriteBatch.DrawString(font, line, cursor, textColor, 0f, Vector2.Zero, textScale, SpriteEffects.None, 0f);
+                }
+                cursor.Y += font.LineSpacing * textScale + lineGap;
+            }
+        }
+
+        private static Vector2 GetUIScreenSizeUI()
+        {
+            Vector2 screen = new Vector2(Main.screenWidth, Main.screenHeight);
+            try
+            {
+                Matrix inv = Matrix.Invert(Main.UIScaleMatrix);
+                return Vector2.Transform(screen, inv);
+            }
+            catch
+            {
+                float uiScale = Main.UIScale;
+                if (uiScale <= 0f)
+                    uiScale = 1f;
+
+                return screen / uiScale;
+            }
+        }
+
+        private static List<string> WrapTextByChars(DynamicSpriteFont font, string text, float maxWidth, float scale)
+        {
+            var result = new List<string>();
+            if (string.IsNullOrEmpty(text))
+                return result;
+
+            text = text.Replace("\r\n", "\n");
+            string[] paragraphs = text.Split('\n');
+            for (int p = 0; p < paragraphs.Length; p++)
+            {
+                string para = paragraphs[p] ?? string.Empty;
+                if (para.Length == 0)
+                {
+                    result.Add(string.Empty);
+                    continue;
+                }
+
+                string line = string.Empty;
+                for (int i = 0; i < para.Length; i++)
+                {
+                    char ch = para[i];
+                    string next = line.Length == 0 ? ch.ToString() : (line + ch);
+                    float w = font.MeasureString(next).X * scale;
+                    if (w > maxWidth && line.Length > 0)
+                    {
+                        result.Add(line);
+                        line = ch.ToString();
+                    }
+                    else
+                    {
+                        line = next;
+                    }
+                }
+
+                if (line.Length > 0)
+                    result.Add(line);
+            }
+
+            // Trim trailing empty lines.
+            for (int i = result.Count - 1; i >= 0; i--)
+            {
+                if (result[i].Length != 0)
+                    break;
+                result.RemoveAt(i);
+            }
+
+            return result;
+        }
+
+        private static void DrawRectBorder(SpriteBatch sb, Texture2D pixel, Rectangle rect, Color color, int thickness)
+        {
+            thickness = Math.Max(1, thickness);
+
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, rect.Width, thickness), color);
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Bottom - thickness, rect.Width, thickness), color);
+            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, thickness, rect.Height), color);
+            sb.Draw(pixel, new Rectangle(rect.Right - thickness, rect.Y, thickness, rect.Height), color);
         }
     }
 

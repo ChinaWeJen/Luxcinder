@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Luxcinder.Functions.NPCChat2.Runtime;
 
@@ -39,6 +40,68 @@ public class DialogueState
     {
         Script = script ?? throw new ArgumentNullException(nameof(script));
         CurrentParagraph = script.GetBeginParagraph();
+    }
+
+    public int GetCurrentParagraphIndexSafe() => CurrentParagraph?.Index ?? 0;
+
+    public string GetCurrentParagraphNameSafe() => CurrentParagraph?.Name ?? string.Empty;
+
+    public string[] GetReturnStackSnapshot()
+        => _returnStack.Count == 0 ? Array.Empty<string>() : _returnStack.ToArray();
+
+    public string[] GetExhaustedOptionsSnapshot()
+        => _exhaustedOptions.Count == 0 ? Array.Empty<string>() : _exhaustedOptions.ToArray();
+
+    public void RestoreStacks(IReadOnlyList<string> returnStackTopToBottom, IReadOnlyList<string> exhaustedOptions)
+    {
+        _returnStack.Clear();
+        _exhaustedOptions.Clear();
+
+        if (exhaustedOptions != null)
+        {
+            for (int i = 0; i < exhaustedOptions.Count; i++)
+            {
+                var key = exhaustedOptions[i];
+                if (!string.IsNullOrWhiteSpace(key))
+                    _exhaustedOptions.Add(key);
+            }
+        }
+
+        if (returnStackTopToBottom == null || returnStackTopToBottom.Count == 0)
+            return;
+
+        // Stack.ToArray() gives [top..bottom]. To restore the same stack, push bottom->top.
+        for (int i = returnStackTopToBottom.Count - 1; i >= 0; i--)
+        {
+            string name = returnStackTopToBottom[i];
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+
+            if (_returnStack.Count >= MaxReturnStackSize)
+                break;
+
+            _returnStack.Push(name);
+        }
+    }
+
+    public bool TryRestoreParagraph(string paragraphName, int paragraphIndex)
+    {
+        if (Script == null)
+            return false;
+
+        Core.DialogueParagraph target = null;
+
+        if (!string.IsNullOrWhiteSpace(paragraphName))
+            target = Script.GetParagraph(paragraphName);
+
+        if (target == null && paragraphIndex >= 0 && paragraphIndex < Script.ParagraphList.Count)
+            target = Script.ParagraphList[paragraphIndex];
+
+        if (target == null)
+            return false;
+
+        CurrentParagraph = target;
+        return true;
     }
 
     /// <summary>

@@ -141,23 +141,35 @@ public class LuxUIContainer
 	public float MarginBottom = 0;
 
 	public float PaddingLeft = 0;
-	public float PaddingRight = 0;
-	public float PaddingTop = 0;
-	public float PaddingBottom = 0;
+		public float PaddingRight = 0;
+		public float PaddingTop = 0;
+		public float PaddingBottom = 0;
 
-	public event MouseEvent OnLeftMouseDown;
-	public event MouseEvent OnLeftMouseUp;
-	public event MouseEvent OnLeftClick;
-	public event MouseEvent OnLeftDoubleClick;
-	public event MouseEvent OnRightMouseDown;
-	public event MouseEvent OnRightMouseUp;
-	public event MouseEvent OnRightClick;
-	public event MouseEvent OnRightDoubleClick;
-	/// <summary> Called by <see cref="MouseOver(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
-	public event MouseEvent OnMouseOver;
-	/// <summary> Called by <see cref="MouseOut(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
-	public event MouseEvent OnMouseOut;
-	public event ScrollWheelEvent OnScrollWheel;
+		private MouseEvent _onLeftMouseDown;
+		private MouseEvent _onLeftMouseUp;
+		private MouseEvent _onLeftClick;
+		private MouseEvent _onLeftDoubleClick;
+		private MouseEvent _onRightMouseDown;
+		private MouseEvent _onRightMouseUp;
+		private MouseEvent _onRightClick;
+		private MouseEvent _onRightDoubleClick;
+		/// <summary> Called by <see cref="MouseOver(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
+		private MouseEvent _onMouseOver;
+		/// <summary> Called by <see cref="MouseOut(UIMouseEvent)"/>. Use this event instead of inheritance if suitable. </summary>
+		private MouseEvent _onMouseOut;
+		private ScrollWheelEvent _onScrollWheel;
+
+		public event MouseEvent OnLeftMouseDown { add => _onLeftMouseDown += value; remove => _onLeftMouseDown -= value; }
+		public event MouseEvent OnLeftMouseUp { add => _onLeftMouseUp += value; remove => _onLeftMouseUp -= value; }
+		public event MouseEvent OnLeftClick { add => _onLeftClick += value; remove => _onLeftClick -= value; }
+		public event MouseEvent OnLeftDoubleClick { add => _onLeftDoubleClick += value; remove => _onLeftDoubleClick -= value; }
+		public event MouseEvent OnRightMouseDown { add => _onRightMouseDown += value; remove => _onRightMouseDown -= value; }
+		public event MouseEvent OnRightMouseUp { add => _onRightMouseUp += value; remove => _onRightMouseUp -= value; }
+		public event MouseEvent OnRightClick { add => _onRightClick += value; remove => _onRightClick -= value; }
+		public event MouseEvent OnRightDoubleClick { add => _onRightDoubleClick += value; remove => _onRightDoubleClick -= value; }
+		public event MouseEvent OnMouseOver { add => _onMouseOver += value; remove => _onMouseOver -= value; }
+		public event MouseEvent OnMouseOut { add => _onMouseOut += value; remove => _onMouseOut -= value; }
+		public event ScrollWheelEvent OnScrollWheel { add => _onScrollWheel += value; remove => _onScrollWheel -= value; }
 
 	public bool IsMouseHovering { get; private set; }
 
@@ -191,6 +203,7 @@ public class LuxUIContainer
 	{
 		get; set;
 	}
+
 	public bool IgnoresMouseInteraction { get; set; }
 
 
@@ -239,6 +252,8 @@ public class LuxUIContainer
 			width = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				width += child.ResolvedOuterWidth;
 			}
 			return MathHelper.Clamp(width + PaddingLeft + PaddingRight, minWidth, maxWidth);
@@ -266,6 +281,8 @@ public class LuxUIContainer
 			height = 0;
 			foreach (var child in Children)
 			{
+				if (!child.Visible)
+					continue;
 				height += child.ResolvedOuterHeight;
 			}
 			return MathHelper.Clamp(height + PaddingTop + PaddingBottom, minHeight, maxHeight);
@@ -372,7 +389,6 @@ public class LuxUIContainer
 
 		// 动态添加子节点时，如果当前容器已经处于激活态，必须立刻激活子节点，
 		// 否则子节点可能在下一帧 Update() 先运行，导致 OnInitialize() 还没执行就使用到未初始化字段（典型 NRE）。
-		if (_isActive)
 		if (_isActive && !child.IsActive)
 			child.Activate();
 	}
@@ -421,111 +437,100 @@ public class LuxUIContainer
 	/// <para/> Since the method is called on all parent elements in the hierarchy, check <c>if (evt.Target == this)</c> for code only interested in direct clicks to this element. Children elements overlaying this element can be ignored by setting <see cref="IgnoresMouseInteraction"/> to true on them.
 	/// </summary>
 	/// <param name="evt"></param>
-	public virtual void LeftMouseDown(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftMouseDown != null)
-			this.OnLeftMouseDown(evt, this);
+		public virtual void LeftMouseDown(LuxUIMouseEvent evt)
+		{
+			_onLeftMouseDown?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftMouseDown(evt);
-	}
+			if (Parent != null)
+				Parent.LeftMouseDown(evt);
+		}
 
-	public virtual void LeftMouseUp(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftMouseUp != null)
-			this.OnLeftMouseUp(evt, this);
+		public virtual void LeftMouseUp(LuxUIMouseEvent evt)
+		{
+			_onLeftMouseUp?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftMouseUp(evt);
-	}
+			if (Parent != null)
+				Parent.LeftMouseUp(evt);
+		}
 
-	public virtual void LeftClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftClick != null)
-			this.OnLeftClick(evt, this);
+		public virtual void LeftClick(LuxUIMouseEvent evt)
+		{
+			_onLeftClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftClick(evt);
-	}
+			if (Parent != null)
+				Parent.LeftClick(evt);
+		}
 
-	public virtual void LeftDoubleClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnLeftDoubleClick != null)
-			this.OnLeftDoubleClick(evt, this);
+		public virtual void LeftDoubleClick(LuxUIMouseEvent evt)
+		{
+			_onLeftDoubleClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.LeftDoubleClick(evt);
-	}
+			if (Parent != null)
+				Parent.LeftDoubleClick(evt);
+		}
 
-	public virtual void RightMouseDown(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightMouseDown != null)
-			this.OnRightMouseDown(evt, this);
+		public virtual void RightMouseDown(LuxUIMouseEvent evt)
+		{
+			_onRightMouseDown?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightMouseDown(evt);
-	}
+			if (Parent != null)
+				Parent.RightMouseDown(evt);
+		}
 
-	public virtual void RightMouseUp(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightMouseUp != null)
-			this.OnRightMouseUp(evt, this);
+		public virtual void RightMouseUp(LuxUIMouseEvent evt)
+		{
+			_onRightMouseUp?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightMouseUp(evt);
-	}
+			if (Parent != null)
+				Parent.RightMouseUp(evt);
+		}
 
-	public virtual void RightClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightClick != null)
-			this.OnRightClick(evt, this);
+		public virtual void RightClick(LuxUIMouseEvent evt)
+		{
+			_onRightClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightClick(evt);
-	}
+			if (Parent != null)
+				Parent.RightClick(evt);
+		}
 
-	public virtual void RightDoubleClick(LuxUIMouseEvent evt)
-	{
-		if (this.OnRightDoubleClick != null)
-			this.OnRightDoubleClick(evt, this);
+		public virtual void RightDoubleClick(LuxUIMouseEvent evt)
+		{
+			_onRightDoubleClick?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.RightDoubleClick(evt);
-	}
+			if (Parent != null)
+				Parent.RightDoubleClick(evt);
+		}
 
-	public virtual void MouseOver(LuxUIMouseEvent evt)
-	{
-		IsMouseHovering = true;
-		if (this.OnMouseOver != null)
-			this.OnMouseOver(evt, this);
+		public virtual void MouseOver(LuxUIMouseEvent evt)
+		{
+			IsMouseHovering = true;
+			_onMouseOver?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.MouseOver(evt);
-	}
+			if (Parent != null)
+				Parent.MouseOver(evt);
+		}
 
 	/// <summary>
 	/// Called once when this UIElement is no longer moused over. Default implementation sets <see cref="IsMouseHovering"/> to false, calls <see cref="OnMouseOut"/> event, then calls this same method on the <see cref="Parent"/> element.
 	/// <para/> Useful for changing visuals to indicate the element is no longer interactable, as is the <see cref="OnMouseOut"/> event.
 	/// <para/> <see cref="MouseOver(UIMouseEvent)"/> will be called when it is hovered once again.
 	/// </summary>
-	public virtual void MouseOut(LuxUIMouseEvent evt)
-	{
-		IsMouseHovering = false;
-		if (this.OnMouseOut != null)
-			this.OnMouseOut(evt, this);
+		public virtual void MouseOut(LuxUIMouseEvent evt)
+		{
+			IsMouseHovering = false;
+			_onMouseOut?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.MouseOut(evt);
-	}
+			if (Parent != null)
+				Parent.MouseOut(evt);
+		}
 
-	public virtual void ScrollWheel(LuxUIScrollWheelEvent evt)
-	{
-		if (this.OnScrollWheel != null)
-			this.OnScrollWheel(evt, this);
+		public virtual void ScrollWheel(LuxUIScrollWheelEvent evt)
+		{
+			_onScrollWheel?.Invoke(evt, this);
 
-		if (Parent != null)
-			Parent.ScrollWheel(evt);
-	}
+			if (Parent != null)
+				Parent.ScrollWheel(evt);
+		}
 
 	public LuxUIContainer GetElementAt(Vector2 point)
 	{
@@ -566,8 +571,8 @@ public class LuxUIContainer
 	public virtual bool ContainsPoint(Vector2 point)
 	{
 		var dimensions = GetDimensions();
-		if (point.X > dimensions.X && point.Y > dimensions.Y && point.X < dimensions.X + dimensions.Width)
-			return point.Y < dimensions.Y + dimensions.Height;
+		if (point.X >= dimensions.X && point.Y >= dimensions.Y && point.X <= dimensions.X + dimensions.Width)
+			return point.Y <= dimensions.Y + dimensions.Height;
 		return false;
 	}
 
@@ -581,30 +586,37 @@ public class LuxUIContainer
 
 	public virtual void Draw(SpriteBatchX spriteBatch)
 	{
+		if (!Visible)
+			return;
+
 		bool overflowHidden = OverflowHidden;
 		bool useImmediateMode = false;
 		SamplerState anisotropicClamp = SamplerState.AnisotropicClamp;
-		if (Visible)
+		Matrix transform = spriteBatch.CurrentState.TransformMatrix;
+		if (useImmediateMode)
 		{
-			if (useImmediateMode)
-			{
-				spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix);
-				DrawSelf(spriteBatch);
-				spriteBatch.Pop();
-			}
-			else
-			{
-				DrawSelf(spriteBatch);
-			}
+			spriteBatch.Push(SpriteSortMode.Immediate, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, transform);
+			DrawSelf(spriteBatch);
+			spriteBatch.Pop();
+		}
+		else
+		{
+			DrawSelf(spriteBatch);
 		}
 
 		if (overflowHidden)
 		{
 			Rectangle clippingRectangle = GetClippingRectangle(spriteBatch);
 			Rectangle adjustedClippingRectangle = Rectangle.Intersect(clippingRectangle, spriteBatch.GraphicsDevice.ScissorRectangle);
-			spriteBatch.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, Main.UIScaleMatrix, adjustedClippingRectangle);
-			DrawChildren(spriteBatch);
-			spriteBatch.Pop();
+			spriteBatch.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, anisotropicClamp, DepthStencilState.None, OverflowHiddenRasterizerState, null, transform, adjustedClippingRectangle);
+			try
+			{
+				DrawChildren(spriteBatch);
+			}
+			finally
+			{
+				spriteBatch.Pop();
+			}
 		}
 		else
 		{
@@ -628,17 +640,21 @@ public class LuxUIContainer
 	public Rectangle GetClippingRectangle(SpriteBatchX spriteBatch)
 	{
 		var dimensions = GetDimensions();
-		Vector2 vector = new Vector2(dimensions.X, dimensions.Y);
-		Vector2 position = new Vector2(dimensions.Width, dimensions.Height) + vector;
-		vector = Vector2.Transform(vector, Main.UIScaleMatrix);
-		position = Vector2.Transform(position, Main.UIScaleMatrix);
-		Rectangle rectangle = new Rectangle((int)vector.X, (int)vector.Y, (int)(position.X - vector.X), (int)(position.Y - vector.Y));
-		int num = (int)((float)Main.screenWidth * Main.UIScale);
-		int num2 = (int)((float)Main.screenHeight * Main.UIScale);
-		rectangle.X = Terraria.Utils.Clamp(rectangle.X, 0, num);
-		rectangle.Y = Terraria.Utils.Clamp(rectangle.Y, 0, num2);
-		rectangle.Width = Terraria.Utils.Clamp(rectangle.Width, 0, num - rectangle.X);
-		rectangle.Height = Terraria.Utils.Clamp(rectangle.Height, 0, num2 - rectangle.Y);
+		Vector2 topLeft = new Vector2(dimensions.X, dimensions.Y);
+		Vector2 bottomRight = new Vector2(dimensions.Width, dimensions.Height) + topLeft;
+
+		Matrix transform = spriteBatch.CurrentState.TransformMatrix;
+		topLeft = Vector2.Transform(topLeft, transform);
+		bottomRight = Vector2.Transform(bottomRight, transform);
+
+		Rectangle rectangle = new Rectangle((int)topLeft.X, (int)topLeft.Y, (int)(bottomRight.X - topLeft.X), (int)(bottomRight.Y - topLeft.Y));
+
+		int maxW = spriteBatch.GraphicsDevice.Viewport.Width;
+		int maxH = spriteBatch.GraphicsDevice.Viewport.Height;
+		rectangle.X = Terraria.Utils.Clamp(rectangle.X, 0, maxW);
+		rectangle.Y = Terraria.Utils.Clamp(rectangle.Y, 0, maxH);
+		rectangle.Width = Terraria.Utils.Clamp(rectangle.Width, 0, maxW - rectangle.X);
+		rectangle.Height = Terraria.Utils.Clamp(rectangle.Height, 0, maxH - rectangle.Y);
 		Rectangle scissorRectangle = spriteBatch.GraphicsDevice.ScissorRectangle;
 		int num3 = Terraria.Utils.Clamp(rectangle.Left, scissorRectangle.Left, scissorRectangle.Right);
 		int num4 = Terraria.Utils.Clamp(rectangle.Top, scissorRectangle.Top, scissorRectangle.Bottom);

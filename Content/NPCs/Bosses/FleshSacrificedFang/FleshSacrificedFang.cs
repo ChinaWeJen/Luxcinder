@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Luxcinder.Common;
+using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
 using Luxcinder.Core.BehaviorTree;
 using Luxcinder.Functions.Defs;
@@ -2461,6 +2462,20 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         }
 
         #endregion
+
+        public override void OnKill()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            LuxcinderWorld.downedFleshSacrificedFang = true;
+
+            // 阶段 4 对话里提到的“古老吊坠”：由 Boss 掉落，后续去微光湖净化并归还。
+            Item.NewItem(NPC.GetSource_Loot(), NPC.getRect(), ModContent.ItemType<Lostancientpendant>(), 1);
+
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
+        }
 
         #region 工具
 

@@ -157,6 +157,25 @@ public class LuxScript2Parser
                     Advance();
                     break;
 
+                case TokenType.Action:
+                    // 解析 action <name> [parameter...]
+                    string actionRaw = token.Value ?? string.Empty;
+                    string actionName = actionRaw;
+                    string actionParam = string.Empty;
+
+                    int firstSpace = actionRaw.IndexOf(' ');
+                    if (firstSpace >= 0)
+                    {
+                        actionName = actionRaw[..firstSpace].Trim();
+                        actionParam = actionRaw[(firstSpace + 1)..].TrimStart();
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(actionName))
+                        paragraph.Actions.Add(Core.DialogueAction.CustomAction(actionName.Trim(), actionParam));
+
+                    Advance();
+                    break;
+
                 case TokenType.Jump:
                     if (token.CanReturn)
                         paragraph.Actions.Add(Core.DialogueAction.JumpWithReturn(token.Value));

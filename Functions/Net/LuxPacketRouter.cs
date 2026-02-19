@@ -16,6 +16,23 @@ namespace Luxcinder.Functions.Net;
 
 public static class LuxPacketRouter
 {
+    private static bool CanUseDebugTools(int whoAmI)
+    {
+        // 这是纯调试能力：默认只允许“主机/第一位连接的玩家”执行，避免联机被随意重置进度。
+        // 如果你以后需要更严格/更灵活的权限（白名单/Config/指令），这里是唯一入口。
+        if (Main.netMode != NetmodeID.Server)
+            return false;
+
+        if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
+            return false;
+
+        var p = Main.player[whoAmI];
+        if (p == null || !p.active)
+            return false;
+
+        return whoAmI == 0;
+    }
+
     public static void Handle(Mod mod, BinaryReader reader, int whoAmI)
     {
         if (mod == null)
@@ -35,6 +52,14 @@ public static class LuxPacketRouter
                 {
                     short npcWho = reader.ReadInt16();
                     string scriptPath = reader.ReadString();
+                    bool hasSnapshot = false;
+                    DialogueProgressSnapshot? snapshot = null;
+                    if (reader.BaseStream.Position < reader.BaseStream.Length)
+                    {
+                        hasSnapshot = reader.ReadBoolean();
+                        if (hasSnapshot)
+                            snapshot = ReadDialogueProgressSnapshot(reader);
+                    }
 
                     if (npcWho < 0 || npcWho >= Main.maxNPCs)
                         return;
@@ -46,6 +71,7 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
+                    DialogueProgressSystem.SetPendingNetRestore(npcWho, scriptPath, snapshot);
                     DialogueAPI.Start(scriptPath, npc);
                 }
                 return;
@@ -83,6 +109,7 @@ public static class LuxPacketRouter
                     }
 
                     var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
+                    missionPlayer.ClearMissionsForNetSync();
                     for (int i = 0; i < count; i++)
                     {
                         string idStr = reader.ReadString();
@@ -219,6 +246,60 @@ public static class LuxPacketRouter
                 }
                 return;
 
+            case LuxPacketId.Debug_MissionResetAll:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    ModContent.GetInstance<MissionWorldSystem>().DebugResetAllMissions();
+                }
+                return;
+
+            case LuxPacketId.Debug_ResetSiayFlags:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;
+                    LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
+                    LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
+                    LuxcinderWorld.deepLightTowerPlaced = false;
+                    LuxcinderWorld.dimLightSanctuaryPlaced = false;
+                    LuxcinderWorld.downedFleshSacrificedFang = false;
+                    LuxcinderWorld.downedNightmareCore = false;
+
+                    // 推送世界数据，避免客户端 UI 仍显示旧 Flag（调试用途，性能无所谓）
+                    NetMessage.SendData(MessageID.WorldData);
+                }
+                return;
+
+            case LuxPacketId.Debug_MissionSetStatus:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    string missionId = reader.ReadString();
+                    var status = (MissionStatus)reader.ReadByte();
+                    ModContent.GetInstance<MissionWorldSystem>().DebugSetMissionStatus(missionId, status, requestClient: whoAmI);
+                }
+                return;
+
+            case LuxPacketId.Debug_MissionSetJustAccepted:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    string missionId = reader.ReadString();
+                    var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
+                    worldSystem.DebugSetMissionStatus(missionId, MissionStatus.NotAccepted, requestClient: whoAmI);
+                    worldSystem.Accept(missionId, whoAmI);
+                }
+                return;
+
             case LuxPacketId.Siay_RequestDialogue:
                 if (Main.netMode != NetmodeID.Server)
                     return;
@@ -245,7 +326,86 @@ public static class LuxPacketRouter
                     Content.NPCs.Siay.SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
 
                     string scriptPath = Content.NPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath();
-                    LuxNet.SendDialogueStart(mod, whoAmI, npcWho, scriptPath);
+                    string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
+                    var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
+                    worldProgress.TryGet(npc.type, scriptKey, out var progressSnapshot);
+                    LuxNet.SendDialogueStart(mod, whoAmI, npcWho, scriptPath, progressSnapshot);
+                }
+                return;
+
+            case LuxPacketId.Dialogue_ProgressUpdate:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    var snap = ReadDialogueProgressSnapshot(reader);
+                    if (snap == null)
+                        return;
+
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    if (npc.type != siayType)
+                        return;
+
+                    if (Vector2.Distance(player.Center, npc.Center) > 500f)
+                        return;
+
+                    if (snap.NpcType != npc.type)
+                        return;
+
+                    string safeKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey).Replace('\\', '/');
+                    if (safeKey.Length > LuxNet.MaxDialogueScriptKeyLength)
+                        return;
+                    if (!safeKey.Contains("Content/NPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                        return;
+
+                    snap.ScriptKey = safeKey;
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().Set(snap);
+                }
+                return;
+
+            case LuxPacketId.Dialogue_ProgressClear:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    string scriptKey = reader.ReadString();
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey).Replace('\\', '/');
+                    if (string.IsNullOrWhiteSpace(scriptKey) || scriptKey.Length > LuxNet.MaxDialogueScriptKeyLength)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    if (npc.type != siayType)
+                        return;
+
+                    if (Vector2.Distance(player.Center, npc.Center) > 500f)
+                        return;
+
+                    if (!scriptKey.Contains("Content/NPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                        return;
+
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(npc.type, scriptKey);
                 }
                 return;
 
@@ -269,6 +429,8 @@ public static class LuxPacketRouter
                                 Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Width,
                                 Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Height);
                             NetMessage.SendData(MessageID.WorldData);
+
+                            // 修复包只负责修复；Boss 召唤走 Portal_SummonBoss。
                         }
                     }
                 }
@@ -298,15 +460,24 @@ public static class LuxPacketRouter
                     Vector2 ruinsCenter = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(summonTopLeft);
                     if (Vector2.Distance(ruinsCenter, summonPlayer.Center) > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
                         return;
-                    Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
 
-                    int npcIndex = NPC.NewNPC(
-                        summonPlayer.GetSource_FromThis(),
-                        (int)spawnPos.X,
-                        (int)spawnPos.Y,
-                        ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>());
-                    if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
-                        NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+                    // 召唤位置放在玩家周围，避免直接刷在脚下。
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(summonPlayer, summonTopLeft);
+                }
+                return;
+
+            case LuxPacketId.Portal_SummonSiayDebug:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    var player = Main.player[whoAmI];
+
+                    if (player == null || !player.active)
+                        return;
+
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal.TrySummonSiayDebugFromAnyTile(player, tileX, tileY);
                 }
                 return;
 
@@ -428,5 +599,72 @@ public static class LuxPacketRouter
             Conditions = conditions,
             Players = players,
         };
+    }
+
+    private static DialogueProgressSnapshot? ReadDialogueProgressSnapshot(BinaryReader reader)
+    {
+        if (reader == null)
+            return null;
+
+        try
+        {
+            string scriptKey = reader.ReadString();
+            if (string.IsNullOrWhiteSpace(scriptKey) || scriptKey.Length > LuxNet.MaxDialogueScriptKeyLength)
+                return null;
+
+            int npcType = reader.ReadInt32();
+            if (npcType <= 0)
+                return null;
+
+            int paragraphIndex = reader.ReadInt32();
+            if (paragraphIndex < 0)
+                paragraphIndex = 0;
+
+            string paragraphName = reader.ReadString();
+            if (paragraphName.Length > LuxNet.MaxDialogueParagraphNameLength)
+                return null;
+
+            byte retCount = reader.ReadByte();
+            if (retCount > LuxNet.MaxDialogueReturnStackCount)
+                return null;
+
+            var ret = new List<string>(retCount);
+            for (int i = 0; i < retCount; i++)
+            {
+                string s = reader.ReadString();
+                if (s.Length > LuxNet.MaxDialogueStackEntryLength)
+                    return null;
+                if (!string.IsNullOrWhiteSpace(s))
+                    ret.Add(s);
+            }
+
+            byte exhaustedCount = reader.ReadByte();
+            if (exhaustedCount > LuxNet.MaxDialogueExhaustedOptionsCount)
+                return null;
+
+            var exh = new List<string>(exhaustedCount);
+            for (int i = 0; i < exhaustedCount; i++)
+            {
+                string s = reader.ReadString();
+                if (s.Length > LuxNet.MaxDialogueStackEntryLength)
+                    return null;
+                if (!string.IsNullOrWhiteSpace(s))
+                    exh.Add(s);
+            }
+
+            return new DialogueProgressSnapshot
+            {
+                ScriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey),
+                NpcType = npcType,
+                ParagraphIndex = paragraphIndex,
+                ParagraphName = paragraphName ?? string.Empty,
+                ReturnStack = ret,
+                ExhaustedOptions = exh,
+            };
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

@@ -14,6 +14,8 @@ public class LuxUIVertialAlign : LuxUIContainer
 		float height = 0;
 		foreach (var child in Children)
 		{
+			if (!child.Visible)
+				continue;
 			height += child.ResolvedOuterHeight;
 		}
 		return height + MarginTop + MarginBottom + PaddingTop + PaddingBottom;
@@ -24,6 +26,8 @@ public class LuxUIVertialAlign : LuxUIContainer
         float curHeight = 0;
         foreach (var child in Children)
         {
+			if (!child.Visible)
+				continue;
 			child.Top.Set(curHeight, 0);
             curHeight += child.ResolvedOuterHeight;
         }

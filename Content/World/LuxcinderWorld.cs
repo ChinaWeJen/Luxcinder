@@ -10,6 +10,7 @@ using Terraria.Utilities;
 using Terraria.WorldBuilding;
 using Luxcinder.Content.Tiles.Building;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 
 namespace Luxcinder
 {
@@ -33,11 +34,13 @@ namespace Luxcinder
         public static bool downedNightmareCore = false;
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
+        public static bool dimLightSanctuaryPlaced = false;
 
         // Siay - Phase1: three books turn-in (world-shared)
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
         public static bool siayHelpBookScienceTechTurnedIn = false;
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
+        public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool portalRepaired = false; // 传送门修复是否完毕
         public static bool strangeStoneDefeated = false; // 是否已在世界中首次击败 StrangeStoneNPC
 
@@ -52,18 +55,30 @@ namespace Luxcinder
             downedNightmareCore = false;
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
+            dimLightSanctuaryPlaced = false;
             portalRepaired = false;
             strangeStoneDefeated = false;
             siayHelpBookEncyclopediaTurnedIn = false;
             siayHelpBookScienceTechTurnedIn = false;
             siayHelpBookSurvivalGuideTurnedIn = false;
+            siaySummonDebugActivated = false;
+            _scannedDimLightSanctuary = false;
         }
+
+        private static bool _scannedDimLightSanctuary;
 
         public override void PostUpdateWorld()
         {
             // Only singleplayer/server should advance the authoritative world age.
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 luxWorldTicks++;
+
+            // 兼容旧世界：第一次加载时可能已经放置了“幽光庇护所”，但 flag 还未写入存档。
+            if (!_scannedDimLightSanctuary && Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                _scannedDimLightSanctuary = true;
+                dimLightSanctuaryPlaced = ScanWorldForTile(ModContent.TileType<DimLightSanctuary>());
+            }
         }
 
         public override void SaveWorldData(TagCompound tag)
@@ -86,10 +101,14 @@ namespace Luxcinder
                 tag["downedSolarChariot"] = true;
             if (deepLightTowerPlaced)
                 tag["deepLightTowerPlaced"] = true;
+            if (dimLightSanctuaryPlaced)
+                tag["dimLightSanctuaryPlaced"] = true;
             if (portalRepaired)
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
                 tag["strangeStoneDefeated"] = true;
+            if (siaySummonDebugActivated)
+                tag["siaySummonDebugActivated"] = true;
             if (siayHelpBookEncyclopediaTurnedIn)
                 tag["siayHelpBookEncyclopediaTurnedIn"] = true;
             if (siayHelpBookScienceTechTurnedIn)
@@ -109,8 +128,10 @@ namespace Luxcinder
             downedNightmareCore = tag.ContainsKey("downedNightmareCore");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
+            dimLightSanctuaryPlaced = tag.ContainsKey("dimLightSanctuaryPlaced");
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
+            siaySummonDebugActivated = tag.ContainsKey("siaySummonDebugActivated");
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
@@ -135,6 +156,8 @@ namespace Luxcinder
             flags2[2] = siayHelpBookEncyclopediaTurnedIn;
             flags2[3] = siayHelpBookScienceTechTurnedIn;
             flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
+            flags2[5] = dimLightSanctuaryPlaced;
+            flags2[6] = siaySummonDebugActivated;
             writer.Write(flags2);
 
             writer.Write(luxWorldTicks);
@@ -158,6 +181,8 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = flags2[2];
             siayHelpBookScienceTechTurnedIn = flags2[3];
             siayHelpBookSurvivalGuideTurnedIn = flags2[4];
+            dimLightSanctuaryPlaced = flags2[5];
+            siaySummonDebugActivated = flags2[6];
 
             luxWorldTicks = reader.ReadInt64();
         }
@@ -224,6 +249,31 @@ namespace Luxcinder
                 PlaceAshPortalRuins(targetX, surfaceY);
                 return; // 成功生成后退出
             }
+        }
+
+        private static bool ScanWorldForTile(int tileType)
+        {
+            if (tileType <= 0)
+                return false;
+
+            try
+            {
+                for (int x = 0; x < Main.maxTilesX; x++)
+                {
+                    for (int y = 0; y < Main.maxTilesY; y++)
+                    {
+                        Tile t = Main.tile[x, y];
+                        if (t != null && t.HasTile && t.TileType == tileType)
+                            return true;
+                    }
+                }
+            }
+            catch
+            {
+                // 扫描失败就保持 false，避免加载期崩溃
+            }
+
+            return false;
         }
 
         /// <summary>

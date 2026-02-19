@@ -285,6 +285,68 @@ public class MissionPlayer : ModPlayer
         }
     }
 
+    /// <summary>
+    /// 多人客户端：接收服务器的全量同步前，先清空本地镜像。
+    /// </summary>
+    public void ClearMissionsForNetSync()
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            return;
+
+        Missions.Clear();
+    }
+
+    /// <summary>
+    /// 调试：清空当前世界的任务数据（仅单机：任务存档在玩家存档里）。
+    /// </summary>
+    public void DebugResetAllMissionsForCurrentWorld()
+    {
+        if (Main.netMode != NetmodeID.SinglePlayer)
+            return;
+
+        Missions.Clear();
+
+        // 让存档立刻反映清空结果，避免“退出重进又回来了”。
+        PersistActiveWorldMissions();
+    }
+
+    /// <summary>
+    /// 调试：强制设置当前世界某个任务状态（仅单机）。
+    /// - Completed：不发奖励、不扣材料，仅用于跳阶段/测 UI
+    /// - NotAccepted：从列表移除（等价于未接取）
+    /// </summary>
+    public void DebugSetMissionStatusForCurrentWorld(string missionId, MissionStatus status)
+    {
+        if (Main.netMode != NetmodeID.SinglePlayer)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        if (status == MissionStatus.NotAccepted)
+        {
+            Missions.Remove(missionId);
+            PersistActiveWorldMissions();
+            return;
+        }
+
+        if (!Missions.TryGetValue(missionId, out var mission) || mission == null)
+        {
+            mission = MissionRegistry.CreateMission(missionId) ?? new Mission { Id = missionId };
+            Missions[missionId] = mission;
+        }
+
+        mission.Status = status;
+        if (status == MissionStatus.Completed)
+        {
+            mission.LastCompletedByWhoAmI = (byte)Player.whoAmI;
+            mission.LastCompletedByName = Player.name ?? string.Empty;
+            mission.LastCompletedAtServerTick = Main.GameUpdateCount;
+        }
+
+        PersistActiveWorldMissions();
+    }
+
     // --- 存档与读取 ---
     public override void SaveData(TagCompound tag)
     {

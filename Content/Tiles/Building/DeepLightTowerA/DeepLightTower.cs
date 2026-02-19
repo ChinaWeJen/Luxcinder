@@ -215,6 +215,17 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
             num = fail ? 1 : 3;
         }
 
+        public override void PlaceInWorld(int i, int j, Item item)
+        {
+            // 阶段 2 任务（建造深光之塔）只要求“放置第一阶段”，因此 Flag 必须在 Phase01 就置为 true。
+            LuxcinderWorld.deepLightTowerPlaced = true;
+        }
+
+        public override void KillMultiTile(int i, int j, int frameX, int frameY)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = false;
+        }
+
         // 创建升级粒子效果的辅助方法
         private void CreateUpgradeParticles(int startX, int startY, int width, int height)
         {
@@ -572,6 +583,16 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                 dust.noLight = false;
             }
         }
+
+        public override void PlaceInWorld(int i, int j, Item item)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = true;
+        }
+
+        public override void KillMultiTile(int i, int j, int frameX, int frameY)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = false;
+        }
     }
 
     public class DeepLightTowerPhase03 : ModTile
@@ -844,6 +865,16 @@ namespace Luxcinder.Content.Tiles.Building.DeepLightTowerA
                 dust.scale *= 1.1f;
                 dust.noLight = false;
             }
+        }
+
+        public override void PlaceInWorld(int i, int j, Item item)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = true;
+        }
+
+        public override void KillMultiTile(int i, int j, int frameX, int frameY)
+        {
+            LuxcinderWorld.deepLightTowerPlaced = false;
         }
     }
 

@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.NPCChat2.UI;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -57,6 +58,18 @@ public sealed class DialogueBindingsSystem : ModSystem
 
             mod.Logger.Warn($"[NPCChat2] 无法找到物品: {itemType}");
         };
+
+        // 自定义动作：在玩家头顶弹出一句话（复用“点击选项”蹦字效果）
+        DialogueActionRegistry.RegisterAction("player_popup", text =>
+        {
+            if (Main.netMode == Terraria.ID.NetmodeID.Server)
+                return;
+
+            var p = Main.LocalPlayer;
+            if (p != null && p.active)
+                PlayerOptionSpeechPopupSystem.Show(p, text);
+        });
+
     }
 
     public override void Unload()
@@ -64,4 +77,3 @@ public sealed class DialogueBindingsSystem : ModSystem
         DialogueActionRegistry.Clear();
     }
 }
-

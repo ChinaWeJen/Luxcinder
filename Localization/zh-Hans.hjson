@@ -39,15 +39,6 @@ Mods: {
 			// NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			// CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			// EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
-			// Base.DisplayName: Base
-			// ReverseBase.DisplayName: Reverse Base
-			// TransparentBase.DisplayName: Transparent Base
-			// NightmareContractSwing.DisplayName: Nightmare Contract Swing
-			// ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
-			// SwordSecondBlade.DisplayName: Sword Second Blade
-			// ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
-			// SwordContractSwing.DisplayName: Sword Contract Swing
-			// SwordContractWave.DisplayName: Sword Contract Wave
 		}
 
 		MissionSystem: {
@@ -88,11 +79,20 @@ Mods: {
 			}
 
 			Journal: {
-				MissionListTitle: 任务列表
-				Empty: （暂无任务）
+				MissionListTitle: 我的计划
+				Empty: 你还没有遇到那个人?
 			}
 
 			Biomes.Shimmer: 微光
+		}
+
+		UI: {
+			ModManagement: {
+				Active: 已激活
+				Inactive: 未激活
+			}
+
+			CharacterCreation.NameAffectsStory: 您的取名会影响到剧情发展，请认真填写
 		}
 
 		GameTips: {
@@ -641,6 +641,16 @@ Mods: {
 				DecayBurst: 溃烂爆发! {0}
 				DecayPurify: 溃烂净化! {0}
 			}
+
+			TaskDebuggingTool: {
+				// Tooltip: ""
+				// DisplayName: Task Debugging Tool
+			}
+
+			GolemScorpionTreasureBag: {
+				// DisplayName: Golem Scorpion Treasure Bag
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -684,5 +694,69 @@ Mods: {
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
+
+		Configs: {
+			LuxcinderClientConfig: {
+				LuxUiScale: {
+					// Tooltip: ""
+					// Label: Lux Ui Scale
+				}
+
+				// DisplayName: Luxcinder Client Config
+
+				MissionPanelInitialAnchor: {
+					// Label: 任务界面初始水平位置
+					/* Tooltip:
+						'''
+						任务 UI 第一次打开时，面板默认出现在屏幕的左/中/右。
+						如果你拖动过面板，则以你拖动的位置为准。
+						''' */
+				}
+
+				Headers: {
+					MissionUI: 任务 UI
+					Dialogue: 对话
+					UIScale: UI 缩放
+				}
+
+				SiayDialogueSpeedMultiplier: {
+					/* Tooltip:
+						'''
+						只作用于“女主（希娅）”对话：最终速度 = 基础速度 × 倍率。
+						倍率越大越快，越小越慢。
+						''' */
+					// Label: 希娅对话速度倍率
+				}
+
+				DialogueBaseCharsPerSecond: {
+					// Tooltip: 所有 NPCChat2 对话的基础打字机速度（字符/秒）。
+					// Label: 对话打字机基础速度
+				}
+
+				MissionPanelScreenMarginPixels: {
+					// Label: 任务界面边距
+					// Tooltip: 当任务界面初始位置设置为左/右时，距离屏幕边缘的留白（像素）。
+				}
+			}
+
+			MissionPanelInitialHorizontalAnchor: {
+				Right: {
+					// Tooltip: ""
+					// Label: Right
+				}
+
+				Center: {
+					// Tooltip: ""
+					// Label: Center
+				}
+
+				Left: {
+					// Tooltip: ""
+					// Label: Left
+				}
+
+				// Tooltip: ""
+			}
+		}
 	}
 }

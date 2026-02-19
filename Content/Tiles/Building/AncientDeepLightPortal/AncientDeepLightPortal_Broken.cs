@@ -24,6 +24,10 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Main.tileSolidTop[Type] = false;
             Main.tileBlockLight[Type] = false;
             TileID.Sets.PreventsTileRemovalIfOnTopOfIt[Type] = true;
+            // 注意：开启 Outlines 会让 tModLoader 在加载时强制寻找 `<贴图路径>_Highlight.png`。
+            // 目前项目未提供该资源，开启会导致 MissingResourceException 进而禁用模组。
+            // 如果你想要“交互高亮描边”，再补一张 `AncientDeepLightPortal_Broken_Highlight.png` 后再打开这行。
+            // TileID.Sets.HasOutlines[Type] = true;
 
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);
             TileObjectData.newTile.Width = AncientDeepLightPortalShared.Width;
@@ -135,10 +139,8 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
             }
 
-            Vector2 spawnPos = ruinsCenter + new Vector2(Main.rand.Next(-200, 200), Main.rand.Next(-100, 50));
-            int npcIndex = NPC.NewNPC(player.GetSource_FromThis(), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>());
-            if (Main.netMode == NetmodeID.Server && npcIndex >= 0 && npcIndex < Main.maxNPCs)
-                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
+            // 在玩家周围召唤（避免直接刷在脚下造成不公平伤害）。
+            AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(player, ruinsTopLeft);
 
             SoundEngine.PlaySound(SoundID.Roar, player.Center);
             return true;

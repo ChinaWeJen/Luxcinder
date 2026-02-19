@@ -77,6 +77,38 @@ public class LuxUI
 
 	public LuxUIState CurrentState => _currentState;
 
+	/// <summary>
+	/// UI 缩放模式：默认跟随 Terraria 的 UI 缩放。
+	/// </summary>
+	public LuxUIScaleMode ScaleMode { get; set; } = LuxUIScaleMode.TerrariaUiScale;
+
+	/// <summary>
+	/// 当 <see cref="ScaleMode"/> 为 <see cref="LuxUIScaleMode.FixedPixels"/> 时生效。
+	/// 1 表示 1:1 像素，1.3 表示放大 130%（但不受原版 UI 缩放影响）。
+	/// </summary>
+	public float FixedScale { get; set; } = 1f;
+
+	public float ScaleFactor => EffectiveScale;
+
+	private float EffectiveScale
+	{
+		get
+		{
+			if (ScaleMode == LuxUIScaleMode.TerrariaUiScale)
+				return Main.UIScale;
+			return Math.Max(0.01f, FixedScale);
+		}
+	}
+
+	private Matrix GetTransformMatrix()
+	{
+		if (ScaleMode == LuxUIScaleMode.TerrariaUiScale)
+			return Main.UIScaleMatrix;
+
+		float s = EffectiveScale;
+		return Matrix.CreateScale(s, s, 1f);
+	}
+
 	public void ClearPointers()
 	{
 		LeftMouse.Clear();
@@ -131,16 +163,65 @@ public class LuxUI
 				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
 		}
 
-		ClearPointers();
-		_lastElementHover = null;
-		_clickDisabledTimeRemaining = Math.Max(_clickDisabledTimeRemaining, 20.0);
-	}
+			ClearPointers();
+			_lastElementHover = null;
+			_clickDisabledTimeRemaining = Math.Max(_clickDisabledTimeRemaining, 20.0);
+		}
 
 	private void GetMousePosition()
 	{
+		// 不要在这里切换 PlayerInput 的 Zoom 上下文：LuxUISystem 的 Layer 是 InterfaceScaleType.UI，
+		// 外层会自行管理 Zoom。这里切换会污染后续 UI（按钮点不到、拖动闪、背包交互异常等）。
+		Vector2 mouseUi = new Vector2(Main.mouseX, Main.mouseY);
+
+		if (ScaleMode == LuxUIScaleMode.FixedPixels)
+		{
+			float uiScale = Math.Max(0.01f, Main.UIScale);
+			float s = EffectiveScale;
+			if (s <= 0.001f)
+				s = 1f;
+
+			MousePosition = mouseUi * uiScale / s;
+			return;
+		}
+
+		MousePosition = mouseUi;
+		return;
+
+#if false
+		if (ScaleMode == LuxUIScaleMode.FixedPixels)
+		{
+			// FixedPixels：UI 逻辑坐标始终以“未缩放像素”为单位；Draw 会套一个 scale matrix。
+			// 所以命中检测必须把“屏幕像素鼠标”除以 scale，得到 UI 逻辑坐标。
+			PlayerInput.SetZoom_Context();
+			Vector2 mousePixels = new Vector2(Main.mouseX, Main.mouseY);
+			PlayerInput.SetZoom_Context();
+
+			float s = EffectiveScale;
+			if (s <= 0.001f)
+				s = 1f;
+
+			MousePosition = mousePixels / s;
+			return;
+		}
+
 		PlayerInput.SetZoom_UI();
+		// 注意：在 UI 缩放/缩放上下文切换后，Main.mouseX/Y 在 UI 逻辑里就是命中检测所需的坐标系。
+		// 不要在这里再手动除以 UIScale，否则会出现“按钮很难点到/完全点不到”的偏移。
 		MousePosition = new Vector2(Main.mouseX, Main.mouseY);
 		PlayerInput.SetZoom_Context();
+#endif
+	}
+
+	private LuxUIContainer GetMousePositionAndElementAfterLayout()
+	{
+		// 命中必须在 Recalculate() 之后做，否则会用到上一帧布局导致抖动/点不到。
+		GetMousePosition();
+
+		if (!Main.hasFocus)
+			return null;
+
+		return _currentState.GetElementAt(MousePosition);
 	}
 
 	public void Update(GameTime time)
@@ -148,14 +229,17 @@ public class LuxUI
 		if (_currentState == null)
 			return;
 
-		GetMousePosition();
-		LuxUIContainer uIElement = (Main.hasFocus ? _currentState.GetElementAt(MousePosition) : null);
+		Use();
 		_clickDisabledTimeRemaining = Math.Max(0.0, _clickDisabledTimeRemaining - 1);
 		bool num = _clickDisabledTimeRemaining > 0.0;
 
-        _currentState.InitializeDependencies();
+		_currentState.InitializeDependencies();
 		_currentState.ResolveDependencies();
 		_currentState.Recalculate();
+
+		// 命中检测必须在布局解析之后进行，否则拿到的是上一帧的坐标/尺寸，
+		// 会导致“鼠标第一次移入不触发、需要在范围内动一下才触发/又丢失”的抖动体验。
+		LuxUIContainer uIElement = GetMousePositionAndElementAfterLayout();
 
 		try
 		{
@@ -172,16 +256,16 @@ public class LuxUI
 	}
 
 	// A split to add a try-catch-finally block without indentation issues.
-	private void Update_Inner(GameTime time, LuxUIContainer uIElement, ref bool num)
-	{
-		if (uIElement != _lastElementHover)
+		private void Update_Inner(GameTime time, LuxUIContainer uIElement, ref bool num)
 		{
-			if (_lastElementHover != null)
-				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
+			if (uIElement != _lastElementHover)
+			{
+				if (_lastElementHover != null)
+					_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
 
-			uIElement?.MouseOver(new LuxUIMouseEvent(uIElement, MousePosition));
-			_lastElementHover = uIElement;
-		}
+				uIElement?.MouseOver(new LuxUIMouseEvent(uIElement, MousePosition));
+				_lastElementHover = uIElement;
+			}
 
 		if (!num)
 		{
@@ -202,9 +286,28 @@ public class LuxUI
 	// Another split, to be called in 'finally'.
 	private void Update_End(GameTime time)
 	{
-		if (_currentState != null)
-			_currentState.Update(time);
-	}
+		if (_currentState == null)
+			return;
+
+		// State.Update 通常会改变布局（拖动、自动高度、动态定位等）。
+		_currentState.Update(time);
+
+		// 同一帧把 Update 里修改过的布局立刻 Recalculate，避免“拖动不跟手/命中不一致/闪回”等问题。
+		_currentState.InitializeDependencies();
+		_currentState.ResolveDependencies();
+		_currentState.Recalculate();
+
+		// 重新同步 Hover（只做 Hover，不再处理 Click/Scroll，避免一帧内触发两次输入事件）。
+		LuxUIContainer hoverAfterUpdate = GetMousePositionAndElementAfterLayout();
+		if (hoverAfterUpdate != _lastElementHover)
+		{
+			if (_lastElementHover != null)
+				_lastElementHover.MouseOut(new LuxUIMouseEvent(_lastElementHover, MousePosition));
+
+				hoverAfterUpdate?.MouseOver(new LuxUIMouseEvent(hoverAfterUpdate, MousePosition));
+				_lastElementHover = hoverAfterUpdate;
+			}
+		}
 
 
 	private void HandleClick(InputPointerCache cache, GameTime time, bool isDown, LuxUIContainer mouseElement)
@@ -249,9 +352,15 @@ public class LuxUI
 			}
 
 			SpriteBatchX spriteBatchX = new SpriteBatchX(spriteBatch);
-			spriteBatchX.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.AnisotropicClamp, null, null, null, Main.UIScaleMatrix, null);
-            _currentState.Draw(spriteBatchX);
-			spriteBatchX.Pop();
+			spriteBatchX.Push(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.AnisotropicClamp, null, null, null, GetTransformMatrix(), null);
+			try
+			{
+				_currentState.Draw(spriteBatchX);
+			}
+			finally
+			{
+				spriteBatchX.Pop();
+			}
         }
 	}
 
@@ -312,7 +421,8 @@ public class LuxUI
 	public CalculatedStyle GetDimensions()
 	{
 		Vector2 originalScreenSize = PlayerInput.OriginalScreenSize;
-		return new CalculatedStyle(0f, 0f, originalScreenSize.X / Main.UIScale, originalScreenSize.Y / Main.UIScale);
+		float s = EffectiveScale;
+		return new CalculatedStyle(0f, 0f, originalScreenSize.X / s, originalScreenSize.Y / s);
 	}
 
 	internal void RefreshState()
