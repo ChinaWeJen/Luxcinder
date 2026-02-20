@@ -42,6 +42,15 @@ Mods: {
 			// StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
 			// StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
 			// StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
+			// Base.DisplayName: Base
+			// ReverseBase.DisplayName: Reverse Base
+			// TransparentBase.DisplayName: Transparent Base
+			// NightmareContractSwing.DisplayName: Nightmare Contract Swing
+			// ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
+			// SwordSecondBlade.DisplayName: Sword Second Blade
+			// ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
+			// SwordContractSwing.DisplayName: Sword Contract Swing
+			// SwordContractWave.DisplayName: Sword Contract Wave
 			// OrbitingStoneShard.DisplayName: Orbiting Stone Shard
 		}
 
@@ -97,6 +106,15 @@ Mods: {
 			}
 
 			CharacterCreation.NameAffectsStory: 您的取名会影响到剧情发展，请认真填写
+		}
+
+		Menu: {
+			TeamTips:
+				'''
+				Luxcinder团队的小提示
+				目前模组为测试版本，请携带Hero或者其他调试MOD使用。
+				此模组目前不稳定，不建议带入正常游玩。
+				'''
 		}
 
 		GameTips: {

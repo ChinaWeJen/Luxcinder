@@ -42,6 +42,15 @@ Mods: {
 			StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
 			StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
 			StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
+			Base.DisplayName: Base
+			ReverseBase.DisplayName: Reverse Base
+			TransparentBase.DisplayName: Transparent Base
+			NightmareContractSwing.DisplayName: Nightmare Contract Swing
+			ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
+			SwordSecondBlade.DisplayName: Sword Second Blade
+			ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
+			SwordContractSwing.DisplayName: Sword Contract Swing
+			SwordContractWave.DisplayName: Sword Contract Wave
 			OrbitingStoneShard.DisplayName: Orbiting Stone Shard
 		}
 
@@ -97,6 +106,15 @@ Mods: {
 			}
 
 			CharacterCreation.NameAffectsStory: Your character name will affect the story. Please choose carefully.
+		}
+
+		Menu: {
+			TeamTips:
+				'''
+				Tips from the Luxcinder team
+				This mod is in testing. Please use it with HEROsMod or other debugging mods.
+				It's currently unstable and not recommended for normal play.
+				'''
 		}
 
 		GameTips: {
