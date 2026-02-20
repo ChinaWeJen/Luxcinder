@@ -47,7 +47,14 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Vector2 spawnPos = FindReasonableSiaySpawnPos(player, portalCenter);
             int npcIndex = NPC.NewNPC(new EntitySource_TileInteraction(player, topLeft.X, topLeft.Y), (int)spawnPos.X, (int)spawnPos.Y, siayType);
             if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
+            {
                 Main.npc[npcIndex].netUpdate = true;
+
+                // 希娅一旦被召唤/出现过，就应当持久存在（退出重进也会恢复）
+                SiayPersistenceSystem.ExistsInWorld = true;
+                SiayPersistenceSystem.LastTileX = (int)(spawnPos.X / 16f);
+                SiayPersistenceSystem.LastTileY = (int)(spawnPos.Y / 16f);
+            }
 
             LuxcinderWorld.siaySummonDebugActivated = true;
 

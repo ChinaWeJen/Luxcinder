@@ -19,29 +19,30 @@ public sealed class SiayPersistenceSystem : ModSystem
     private const string KeyTileX = "tileX";
     private const string KeyTileY = "tileY";
 
+    private const int InitialWorldJoinSpawnDelayTicks = 60;
+    private const int RespawnCooldownTicksSuccess = 300;
+    private const int RespawnCooldownTicksFail = 30;
+
     public static bool ExistsInWorld;
     public static int LastTileX;
     public static int LastTileY;
 
-    private bool _spawnAttempted;
     private int _spawnDelay;
+    private int _respawnCooldown;
 
     public override void OnWorldLoad()
     {
         ExistsInWorld = false;
         LastTileX = 0;
         LastTileY = 0;
-        _spawnAttempted = false;
         _spawnDelay = 0;
+        _respawnCooldown = 0;
     }
 
     public override void OnWorldUnload()
     {
-        ExistsInWorld = false;
-        LastTileX = 0;
-        LastTileY = 0;
-        _spawnAttempted = false;
         _spawnDelay = 0;
+        _respawnCooldown = 0;
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -99,20 +100,40 @@ public sealed class SiayPersistenceSystem : ModSystem
             return;
         }
 
+        // 兼容旧存档/旧版本：如果世界进度已经证明“希娅出现过”，但我们没有保存到 siay_persist，也照样补档并刷新出来。
         if (!ExistsInWorld)
-            return;
-
-        if (_spawnAttempted)
-            return;
+        {
+            if (global::Luxcinder.LuxcinderWorld.siaySummonDebugActivated ||
+                global::Luxcinder.LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn ||
+                global::Luxcinder.LuxcinderWorld.siayHelpBookScienceTechTurnedIn ||
+                global::Luxcinder.LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
+            {
+                ExistsInWorld = true;
+                if (!IsTileCoordinateSane(LastTileX, LastTileY))
+                {
+                    LastTileX = Main.spawnTileX;
+                    LastTileY = Main.spawnTileY;
+                }
+            }
+            else
+            {
+                return;
+            }
+        }
 
         // 延迟一点再生成，避免进世界最开始的各种初始化阶段导致位置/碰撞异常
-        if (_spawnDelay < 60)
+        if (_spawnDelay < InitialWorldJoinSpawnDelayTicks)
             return;
 
-        if (!TrySpawnSiay(siayType))
+        // 允许失败后重试：避免“生成在方块里秒死/卡死 -> 永久消失”。
+        if (_respawnCooldown > 0)
+        {
+            _respawnCooldown--;
             return;
+        }
 
-        _spawnAttempted = true;
+        bool spawned = TrySpawnSiay(siayType);
+        _respawnCooldown = spawned ? RespawnCooldownTicksSuccess : RespawnCooldownTicksFail;
     }
 
     private static NPC? FindActiveNpc(int npcType)
@@ -137,18 +158,20 @@ public sealed class SiayPersistenceSystem : ModSystem
             tileY = Main.spawnTileY;
         }
 
-        int worldX = tileX * 16;
-        int worldY = tileY * 16;
+        Vector2 spawnPos = FindReasonableSpawnPos(tileX, tileY);
 
         try
         {
-            int index = NPC.NewNPC(new Terraria.DataStructures.EntitySource_WorldEvent(), worldX, worldY, siayType);
+            int index = NPC.NewNPC(new Terraria.DataStructures.EntitySource_WorldEvent(), (int)spawnPos.X, (int)spawnPos.Y, siayType);
             if (index < 0 || index >= Main.maxNPCs)
                 return false;
 
             var npc = Main.npc[index];
             if (npc != null)
             {
+                ExistsInWorld = true;
+                LastTileX = (int)(npc.Center.X / 16f);
+                LastTileY = (int)(npc.Center.Y / 16f);
                 npc.netUpdate = true;
                 return true;
             }
@@ -161,6 +184,39 @@ public sealed class SiayPersistenceSystem : ModSystem
         return false;
     }
 
+    private static Vector2 FindReasonableSpawnPos(int baseTileX, int baseTileY)
+    {
+        Vector2 fallback = new Vector2(Main.spawnTileX * 16f + 8f, Main.spawnTileY * 16f - 16f);
+
+        int attempts = 80;
+        for (int attempt = 0; attempt < attempts; attempt++)
+        {
+            int tileX = Utils.Clamp(baseTileX + Main.rand.Next(-10, 11), 10, Main.maxTilesX - 11);
+            int tileY = Utils.Clamp(baseTileY - Main.rand.Next(6, 14), 10, Main.maxTilesY - 11);
+
+            int foundSolidY = -1;
+            int scanEnd = Math.Min(tileY + 160, Main.maxTilesY - 11);
+            for (int yy = tileY; yy <= scanEnd; yy++)
+            {
+                if (!WorldGen.SolidOrSlopedTile(tileX, yy))
+                    continue;
+                foundSolidY = yy;
+                break;
+            }
+
+            if (foundSolidY == -1)
+                continue;
+
+            Vector2 pos = new Vector2(tileX * 16f + 8f, foundSolidY * 16f - 16f);
+            if (Collision.SolidCollision(pos - new Vector2(20f, 70f), 40, 70))
+                continue;
+
+            return pos;
+        }
+
+        return fallback;
+    }
+
     private static bool IsTileCoordinateSane(int tileX, int tileY)
     {
         if (tileX <= 10 || tileX >= Main.maxTilesX - 10)
@@ -170,4 +226,3 @@ public sealed class SiayPersistenceSystem : ModSystem
         return true;
     }
 }
-

@@ -1,6 +1,10 @@
 #nullable enable
 using System;
 using System.Linq;
+using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.NPCChat2.Runtime;
+using Luxcinder.Functions.NPCChat2.UI.Portraits;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Graphics;
@@ -8,13 +12,8 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
-using Luxcinder.Content.NPCs.Siay;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.NPCChat2.Runtime;
-using Luxcinder.Functions.NPCChat2.UI.Portraits;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Content.NPCs.Siay;
 
 /// <summary>
 /// 希娅（Siay）头顶的“自言自语”文本：在对话结束后延迟 1~2 秒出现，并停留更久。
@@ -85,7 +84,7 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 
 		NPC npc = DialogueAPI.TargetNPC;
 		string scriptSourcePath = DialogueAPI.State?.Script?.SourcePath;
-		bool isSiayContext = PortraitResolver.IsSiayDialogue(npc, scriptSourcePath);
+		bool isSiayContext = string.Equals(PortraitResolver.ResolveProfile(npc, scriptSourcePath)?.Id, nameof(Siay), StringComparison.Ordinal);
 
 		int npcType = ModContent.NPCType<Siay>();
 		int npcWhoAmI = -1;
@@ -309,3 +308,4 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 		return font.CreateWrappedText(text, width);
 	}
 }
+

@@ -28,5 +28,4 @@ avatar <Key>
 
 ## 回退行为
 
-当 `<Key>` 对应的资源不存在时，会回退到默认头像：`Content/NPCs/Siay/SiayPortrait.png`。
-
+当 `<Key>` 对应的资源不存在时，会回退到默认头像：`Content/NPCs/Siay/Assets/UI/SiayPortrait_Still.png`。

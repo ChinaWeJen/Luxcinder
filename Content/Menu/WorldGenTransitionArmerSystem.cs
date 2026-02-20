@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using Luxcinder.Common.Hooking;
 using Terraria;
 using Terraria.GameContent.UI.States;
 using Terraria.ModLoader;
@@ -11,6 +12,8 @@ namespace Luxcinder.Content.Menu
     public class WorldGenTransitionArmerSystem : ModSystem
     {
         private static bool _installed;
+        private static MethodInfo _updateMenuMethod;
+        private static Action<Action> _hookUpdateMenuDelegate;
 
         public override void OnModLoad()
         {
@@ -28,13 +31,25 @@ namespace Luxcinder.Content.Menu
                     return;
                 }
 
-                MonoModHooks.Add(updateMenu, (Action<Action>)Hook_UpdateMenu);
+                _updateMenuMethod = updateMenu;
+                _hookUpdateMenuDelegate = Hook_UpdateMenu;
+                MonoModHooks.Add(updateMenu, _hookUpdateMenuDelegate);
                 _installed = true;
             }
             catch (Exception ex)
             {
                 Mod.Logger.Error("[WorldGenArmer] hook failed", ex);
             }
+        }
+
+        public override void OnModUnload()
+        {
+            if (_installed)
+                MonoModHookLifecycle.TryRemove(_updateMenuMethod, _hookUpdateMenuDelegate, Mod, "WorldGenArmer: Main.UpdateMenu");
+
+            _installed = false;
+            _updateMenuMethod = null;
+            _hookUpdateMenuDelegate = null;
         }
 
         private static void Hook_UpdateMenu(Action orig)

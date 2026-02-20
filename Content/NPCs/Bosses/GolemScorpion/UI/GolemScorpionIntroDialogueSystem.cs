@@ -33,6 +33,9 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         public int FadeOutTicks;
 
         public int SoundCooldownTicks;
+
+        public float TextScale = 1f;
+        public float TremblePixels = 0f;
     }
 
     private static Popup _active;
@@ -51,7 +54,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
     private const int FadeOutTicks = 28;
 
     // 位置（UI 坐标：已经除过 Main.UIScale）。
-    // 你只要改这几个参数就能微调到你截图红框那一块。
+    // 调这几个参数即可微调对话框落点。
     private const float FrameAnchorX01 = 0.3f; // 屏幕宽度比例（0=最左，1=最右）
     private const float FrameAnchorY01 = 0.62f; // 屏幕高度比例（0=最上，1=最下）
     private const int FrameOffsetX = 0; // 像素微调：左(-)右(+)
@@ -61,7 +64,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
     private const int AvatarOffsetX = -14; // 左(-)右(+)
     private const int AvatarOffsetY = -100; // 上(-)下(+)
 
-    public static void RequestLine(NPC npc, string text, bool interrupt = false)
+    public static void RequestLine(NPC npc, string text, bool interrupt = false, float textScale = 1f, float tremblePixels = 0f)
     {
         if (npc == null || !npc.active)
             return;
@@ -87,6 +90,9 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
                 return;
         }
 
+        textScale = MathHelper.Clamp(textScale, 0.85f, 1.6f);
+        tremblePixels = MathHelper.Clamp(tremblePixels, 0f, 8f);
+
         Popup popup = new Popup
         {
             NpcWhoAmI = npc.whoAmI,
@@ -100,6 +106,8 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             HoldTicks = 0,
             FadeOutTicks = 0,
             SoundCooldownTicks = 0,
+            TextScale = textScale,
+            TremblePixels = tremblePixels,
         };
 
         if (interrupt)
@@ -123,7 +131,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
 
     public static void RequestIntro(NPC npc)
     {
-        RequestLine(npc, "无论你是谁........都不该..");
+        RequestLine(npc, "你不能这么做...咔咔.....你得离开这里");
     }
 
     public override void Unload()
@@ -173,11 +181,11 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             if (_active.DisplayedChars > before && _active.SoundCooldownTicks <= 0)
             {
                 _active.SoundCooldownTicks = 4;
-	                PlayStoneTypewriterSound();
-	            }
+                PlayStoneTypewriterSound();
+            }
 
-	            return;
-	        }
+            return;
+        }
 
         if (_active.HoldTicks < HoldAfterDoneTicks)
         {
@@ -228,7 +236,18 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             drawText = drawText.Substring(0, _active.DisplayedChars);
 
         Vector2 textPos = new(dest.X + 76, dest.Y + 26);
-        float maxWidth = dest.Width - 92;
+        float textScale = MathHelper.Clamp(_active.TextScale, 0.85f, 1.6f);
+        float maxWidth = (dest.Width - 92) / textScale;
+
+        Vector2 tremble = Vector2.Zero;
+        if (_active.TremblePixels > 0.01f)
+        {
+            float phase = _active.AgeTicks * 0.65f + _active.DisplayedChars * 0.25f + _active.NpcWhoAmI * 1.73f;
+            tremble = new Vector2((float)Math.Sin(phase * 4.6f) + 0.35f * (float)Math.Sin(phase * 9.4f), (float)Math.Cos(phase * 3.9f) + 0.30f * (float)Math.Cos(phase * 8.1f));
+            tremble *= (_active.TremblePixels * alpha);
+        }
+
+        textPos += tremble;
         string wrapped = font.CreateWrappedText(drawText, maxWidth);
 
         Color textColor = new Color(214, 214, 214) * alpha;
@@ -237,6 +256,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         TextSnippet[] snippets = ChatManager.ParseMessage(wrapped, textColor).ToArray();
         ChatManager.ConvertNormalSnippets(snippets);
 
+        Vector2 scale = Vector2.One * textScale;
         ChatManager.DrawColorCodedStringShadow(
             spriteBatch,
             font,
@@ -245,7 +265,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             shadow,
             0f,
             Vector2.Zero,
-            Vector2.One,
+            scale,
             -1f,
             1.5f);
 
@@ -257,7 +277,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             textColor,
             0f,
             Vector2.Zero,
-            Vector2.One,
+            scale,
             out _,
             -1f);
     }
@@ -281,16 +301,16 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         return x * x * x * (x * (x * 6f - 15f) + 10f);
     }
 
-	    private static void PlayStoneTypewriterSound()
-	    {
-	        if (Main.netMode == NetmodeID.Server)
-	            return;
+    private static void PlayStoneTypewriterSound()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
 
-	        // 清脆一点：用更“敲击感”的音色 + 略高的 Pitch
-	        float pitch = 0.15f + Main.rand.NextFloat(-0.08f, 0.08f);
-	        float volume = 0.30f + Main.rand.NextFloat(-0.04f, 0.03f);
-	        SoundEngine.PlaySound(SoundID.Tink with { Volume = volume, Pitch = pitch });
-	    }
+        // 清脆一点：用更“敲击感”的音色 + 略高的 Pitch
+        float pitch = 0.15f + Main.rand.NextFloat(-0.08f, 0.08f);
+        float volume = 0.30f + Main.rand.NextFloat(-0.04f, 0.03f);
+        SoundEngine.PlaySound(SoundID.Tink with { Volume = volume, Pitch = pitch });
+    }
 
     private static NPC ResolveNpc(Popup popup)
     {

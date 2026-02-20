@@ -1,7 +1,7 @@
 displayName = Luxcinder
 author = Luxcinder Team
-version = 1.40
-buildVersion = 1.40
+version = 1.4002
+buildVersion = 1.4002
 buildNum = 1
 build = 170056
 buildDate = 2020-10-13T06:28:20+08:00

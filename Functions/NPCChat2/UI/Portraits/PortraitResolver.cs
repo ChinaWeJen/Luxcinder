@@ -1,4 +1,6 @@
-using Luxcinder.Content.NPCs.Siay;
+using System;
+using Luxcinder.Functions.NPCChat2.UI.Avatars;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -6,64 +8,59 @@ namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
 
 public static class PortraitResolver
 {
-    private const string SiayDialogueFolderMarker = "/Content/NPCs/Siay/Dialogues/";
+    public static DialoguePortraitProfile? ResolveProfile(NPC? npc, string? scriptSourcePath)
+        => PortraitProfileRegistry.Resolve(npc, scriptSourcePath);
 
-    public const string SiayDefaultAvatarPath = "Luxcinder/Content/NPCs/Siay/SiayPortrait";
-    public const string SiayExpressionRoot = "Luxcinder/Content/NPCs/Siay/Expression";
-    public const string SiayDhkTexturePath = "Luxcinder/Content/NPCs/Siay/DHK";
+    public static DialogueHeaderStyle GetHeaderStyle(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.HeaderStyle ?? default;
 
-    public const float SiayHeaderOffsetY = 30f;
-    public const float SiayNameplateOffsetX = 20f;
+    public static bool ShouldPlayOptionPromptSound(NPC? npc, string? scriptSourcePath)
+        => GetHeaderStyle(npc, scriptSourcePath).EnableOptionPromptSound;
 
-    public static bool IsSiay(NPC npc)
+    public static bool ShouldEnableTypewriterSpeedMultiplier(NPC? npc, string? scriptSourcePath)
+        => GetHeaderStyle(npc, scriptSourcePath).EnableTypewriterSpeedMultiplier;
+
+    public static bool ShouldEnablePunctuationPauses(NPC? npc, string? scriptSourcePath)
+        => GetHeaderStyle(npc, scriptSourcePath).EnablePunctuationPauses;
+
+    public static Vector2 GetLegacyAvatarScale2D(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.LegacyAvatarScale2D ?? Vector2.One;
+
+    public static Vector2 GetLegacyAvatarOffsetPixels(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.LegacyAvatarOffsetPixels ?? Vector2.Zero;
+
+    public static DialogueAvatarStyle? ResolveAvatarStyle(NPC? npc, string? scriptSourcePath, string? avatarKey, string? fallbackAvatarKey)
     {
-        return npc != null && npc.type == ModContent.NPCType<Siay>();
+        var profile = ResolveProfile(npc, scriptSourcePath);
+        var resolver = profile?.AvatarStyleResolver;
+        if (resolver == null)
+            return null;
+
+        return resolver(avatarKey) ?? resolver(fallbackAvatarKey) ?? resolver(null);
     }
 
-    public static bool IsSiayDialogue(NPC npc, string scriptSourcePath)
+    public static string ResolveAvatarId(NPC? npc, string? scriptSourcePath, string? avatarId, string? fallbackAvatarId)
     {
-        if (IsSiay(npc))
-            return true;
-
-        if (string.IsNullOrWhiteSpace(scriptSourcePath))
-            return false;
-
-        string normalized = scriptSourcePath.Replace('\\', '/');
-        normalized = "/" + normalized.TrimStart('/');
-        return normalized.Contains(SiayDialogueFolderMarker, StringComparison.OrdinalIgnoreCase);
-    }
-
-    public static float GetHeaderOffsetY(NPC npc, string scriptSourcePath)
-    {
-        return IsSiayDialogue(npc, scriptSourcePath) ? SiayHeaderOffsetY : 0f;
-    }
-
-    public static float GetNameplateOffsetX(NPC npc, string scriptSourcePath)
-    {
-        return IsSiayDialogue(npc, scriptSourcePath) ? SiayNameplateOffsetX : 0f;
-    }
-
-    public static string ResolveAvatarId(NPC npc, string scriptSourcePath, string avatarId, string fallbackAvatarId)
-    {
-        if (!IsSiayDialogue(npc, scriptSourcePath))
+        var profile = ResolveProfile(npc, scriptSourcePath);
+        if (profile == null)
             return avatarId ?? fallbackAvatarId;
 
-        if (TryResolveSiayAvatarKey(avatarId, out string resolved))
+        if (TryResolveExpressionKey(profile, avatarId, out string resolved))
             return resolved;
 
         if (!string.IsNullOrWhiteSpace(avatarId) && avatarId.Contains('/'))
             return avatarId;
 
-        if (TryResolveSiayAvatarKey(fallbackAvatarId, out string fallbackResolved))
+        if (TryResolveExpressionKey(profile, fallbackAvatarId, out string fallbackResolved))
             return fallbackResolved;
 
         if (!string.IsNullOrWhiteSpace(fallbackAvatarId) && fallbackAvatarId.Contains('/'))
             return fallbackAvatarId;
 
-        return SiayDefaultAvatarPath;
+        return profile.DefaultAvatarPath;
     }
 
-    private static bool TryResolveSiayAvatarKey(string avatarKey, out string avatarId)
+    private static bool TryResolveExpressionKey(DialoguePortraitProfile profile, string? avatarKey, out string avatarId)
     {
         avatarId = null;
 
@@ -73,8 +70,11 @@ public static class PortraitResolver
         if (avatarKey.Contains('/'))
             return false;
 
+        if (profile == null || string.IsNullOrWhiteSpace(profile.ExpressionRoot))
+            return false;
+
         string normalizedKey = NormalizeExpressionKey(avatarKey);
-        string candidate = $"{SiayExpressionRoot}/{normalizedKey}";
+        string candidate = $"{profile.ExpressionRoot}/{normalizedKey}";
         if (!ModContent.HasAsset(candidate) && !ModContent.HasAsset(candidate + "_0"))
             return false;
 

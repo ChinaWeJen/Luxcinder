@@ -1,0 +1,11 @@
+[10:51:48.727] [Main Thread/INFO] [TerrariaSteamClient]: Working Directory: G:\SteamLibrary\steamapps\common\tModLoader
+[10:51:48.733] [Main Thread/INFO] [TerrariaSteamClient]: Args: G:\SteamLibrary\steamapps\common\tModLoader\tModLoader.dll -terrariasteamclient 1632
+[10:51:48.733] [Main Thread/INFO] [TerrariaSteamClient]: Setting steam app id to 105600
+[10:51:48.735] [Main Thread/INFO] [TerrariaSteamClient]: SteamAPI.Init()
+[10:51:48.737] [Main Thread/DEBUG] [tML]: Native Resolve: Steamworks.NET, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null -> steam_api
+[10:51:48.737] [Main Thread/DEBUG] [tML]: 	delegating to Steamworks.NET.AnyCPU resolver
+[10:51:48.989] [Main Thread/INFO] [TerrariaSteamClient]: Terraria BuildID: 21789025
+[10:51:48.994] [Main Thread/DEBUG] [TerrariaSteamClient]: Send: init_success
+[10:51:48.996] [Main Thread/DEBUG] [TerrariaSteamClient]: Recv: acknowledged
+[00:17:57.422] [Main Thread/DEBUG] [TerrariaSteamClient]: Recv: shutdown
+[00:17:57.472] [Main Thread/INFO] [TerrariaSteamClient]: SteamAPI.Shutdown()

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.UISystem.UICore;
@@ -21,6 +21,7 @@ public class AnimatedAvatar : LuxUIContainer
     protected int _frameDelay = 6; // 每帧持续的游戏帧数
     protected string _currentAvatarId;
     protected bool _isAnimated;
+    private Vector2 _avatarScale2D = Vector2.One;
 
     /// <summary>
     /// 头像原点偏移（用于精确定位）
@@ -30,7 +31,24 @@ public class AnimatedAvatar : LuxUIContainer
     /// <summary>
     /// 头像缩放
     /// </summary>
-    public float AvatarScale { get; set; } = 1f;
+    public float AvatarScale
+    {
+        get => _avatarScale2D.X;
+        set
+        {
+            float v = MathF.Max(0.001f, value);
+            _avatarScale2D = new Vector2(v, v);
+        }
+    }
+
+    /// <summary>
+    /// 头像缩放（允许非等比缩放）
+    /// </summary>
+    public Vector2 AvatarScale2D
+    {
+        get => _avatarScale2D;
+        set => _avatarScale2D = new Vector2(MathF.Max(0.001f, value.X), MathF.Max(0.001f, value.Y));
+    }
 
     /// <summary>
     /// 绘制颜色（支持透明度）
@@ -96,7 +114,7 @@ public class AnimatedAvatar : LuxUIContainer
     /// </summary>
     protected virtual void LoadAvatarFrames(string avatarId)
     {
-        // avatarId 已经是完整的资源路径（如 Luxcinder/Content/NPCs/Siay/SiayPortrait）
+        // avatarId 已经是完整的资源路径（如 Luxcinder/Content/NPCs/Siay/Assets/UI/SiayPortrait_Still）
         string basePath = avatarId;
 
         // 尝试加载单帧
@@ -176,7 +194,7 @@ public class AnimatedAvatar : LuxUIContainer
             Color,
             0f,
             Vector2.Zero,
-            AvatarScale,
+            AvatarScale2D,
             SpriteEffects.None,
             0f
         );
@@ -282,3 +300,4 @@ public abstract class CustomDrawAvatar : AnimatedAvatar
     /// </summary>
     protected abstract void DrawAvatar(SpriteBatchX spriteBatch, Vector2 position);
 }
+

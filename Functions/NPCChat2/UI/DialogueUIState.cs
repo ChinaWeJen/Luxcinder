@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
+using Luxcinder.Functions.NPCChat2.UI.Avatars;
 using Luxcinder.Functions.NPCChat2.UI.Portraits;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
@@ -33,8 +33,20 @@ public class DialogueUIState : LuxUIState
     private const float PanelPadding = 24f;            // 内边距
     private const float OptionHeight = 36f;            // 选项高度
     private const float OptionSpacing = 8f;            // 选项间距
-    private const float AvatarSize = 96f;              // 头像大小
+    private const float AvatarSize = 144f;             // 头像大小（+50%）
     private const float HeaderSpacing = 12f;           // 头像与面板间距
+
+    private const float EmoteIconSizePercentOfAvatar = 0.34f;
+    private const float EmoteIconScaleMultiplier = 1.5f; // 放大 50%
+
+    // ---- 定位调参（集中到这里，避免“到处都是神秘数字”）----
+    private const float PanelShiftLeftPercentOfWidth = 0f;                 // 整体向左：按面板宽度百分比
+    private const float PanelAnchorOffsetFromNpcY = 120f;                  // 面板锚点：NPC 位置向下多少像素（UI 坐标）
+    private const float PanelExtraOffsetY = 0f;                            // 面板额外下移（像素，留给临时微调）
+
+    private const float HeaderBottomLineBaseOffsetFromPanelTop = -32f;     // 头像/装饰底部基准线相对面板 Top 的偏移（负值=在面板上方）
+    private const float HeaderShiftDownPercentOfAvatar = 0.30f;            // 头像区整体向下：按头像尺寸百分比（红框）
+    private const float LayeredHeaderShiftUpPercentOfAvatar = 0.10f;       // 动态头像向上：按头像尺寸百分比
 
     // =============== 动画参数 ===============
     private const float FadeInDuration = 0.4f;
@@ -43,17 +55,13 @@ public class DialogueUIState : LuxUIState
     private const float SlideDistance = 20f;
     private const float TypewriterCharsPerSecond = 25f;
 
-    // 希娅（女主）发言：文字播放速度降低 30%（= 0.7 倍速度）。
-    private const float SiayTypewriterSpeedMultiplier = 0.6f;
+    // 某些“带头像抬头区”的对话，会更慢一点以匹配演出节奏。
+    //（当前仅希娅 Profile 启用；其具体启用由 Portrait Profile 决定。）
+    private const float ProfileTypewriterSpeedMultiplierFallback = 0.6f;
 
-    // 标点停顿：只在“与希娅对话”时启用（避免影响其他 NPC 的节奏）。
+    // 标点停顿：只在启用该特性的 Profile 中开启（避免影响其他 NPC 的节奏）。
     private const float TypewriterCommaPauseSeconds = 0.14f;     // 逗号停顿（更明显）
     private const float TypewriterEllipsisPauseSeconds = 0.26f;  // 省略号停顿（更明显）
-
-    // 希娅对话：布局留白（避免文字贴边，尤其右侧看起来“快出 UI”）
-    private const float SiayContentInsetX = 18f;
-    private const float SiayDialogueExtraTop = 8f;
-    private const float SiayOptionsExtraTop = 4f;
 
     private const float TypewriterSoundInterval = 0.04f;
     private const int TypewriterSoundMaxInstances = 32;
@@ -89,17 +97,25 @@ public class DialogueUIState : LuxUIState
     private LuxUIText _dialogueText;
     private LuxUISmoothHeight _optionsSizer;
     private LuxUIVertialAlign _optionsContainer;
-    private BlinkingAvatar _avatar;
+    private BlinkingAvatar _legacyAvatar;
+    private LayeredSpriteSheetDialogueAvatar _layeredAvatar;
+    private bool _useLayeredAvatar;
+    private DialogueAvatarStyle? _appliedLayeredAvatarStyle;
+    private AvatarEmoteIcon _avatarEmoteIcon;
     private LuxUIText _npcNameText;
     private LuxUIFramedImage _nextStepButton;
     private Asset<Texture2D> _textureNextStepHover;
     private AvatarPopupText _avatarPopupText;
+    private Asset<Texture2D> _textureExclamationMark;
+    private int _lastExclamationEmoteParagraphIndex = -1;
+    private string _lastExclamationEmoteScriptSourcePath = string.Empty;
 
     // 对话选项左侧指示图标
     private Asset<Texture2D> _textureTopicNotSelected;
     private Asset<Texture2D> _textureTopicSelected;
 
-    private LuxUIImage _dhkDecoration;
+    private LuxUIImage _nameplateDecoration;
+    private string _nameplateDecorationPath;
 
     private sealed class OptionUIRefs
     {
@@ -136,7 +152,10 @@ public class DialogueUIState : LuxUIState
     private float _paragraphFloatTimer = ParagraphFloatInDuration;
     private int _hoveredOptionIndex = -1;
     private int _lastPromptSoundOptionIndex = -1;
-    private bool _layoutIsSiay = false;
+    private bool _layoutInsetsInitialized;
+    private float _layoutInsetXApplied;
+    private float _layoutExtraTopApplied;
+    private float _layoutExtraOptionsTopApplied;
 
     private static readonly SoundStyle[] TypewriterSoundPool =
     [
@@ -230,13 +249,24 @@ public class DialogueUIState : LuxUIState
         _optionsSizer.AddChild(_optionsContainer);
 
         // 头像
-        _avatar = new BlinkingAvatar();
-        _avatar.BlinkFrameIndex = -1;
-        _avatar.Width.Set(AvatarSize, 0);
-        _avatar.Height.Set(AvatarSize, 0);
+        _legacyAvatar = new BlinkingAvatar();
+        _legacyAvatar.BlinkFrameIndex = -1;
+        _legacyAvatar.Width.Set(AvatarSize, 0);
+        _legacyAvatar.Height.Set(AvatarSize, 0);
 
-        // DHK 装饰
-        _dhkDecoration = new LuxUIImage(ModContent.Request<Texture2D>(PortraitResolver.SiayDhkTexturePath));
+        _layeredAvatar = new LayeredSpriteSheetDialogueAvatar();
+        _layeredAvatar.Width.Set(AvatarSize, 0);
+        _layeredAvatar.Height.Set(AvatarSize, 0);
+        _layeredAvatar.Visible = false;
+        _useLayeredAvatar = false;
+
+        // 名牌装饰（由 Portrait Profile 决定是否启用以及使用哪个贴图）
+        _nameplateDecoration = new LuxUIImage(TextureAssets.MagicPixel);
+        _nameplateDecoration.Visible = false;
+        _nameplateDecoration.AllowResizingDimensions = true;
+        _nameplateDecoration.ScaleToFit = false;
+        _nameplateDecoration.ImageScale = 1f;
+        _nameplateDecorationPath = string.Empty;
 
         // NPC 名字
         _npcNameText = new LuxUIText("");
@@ -244,6 +274,17 @@ public class DialogueUIState : LuxUIState
 
         // 头像旁的弹字（自言自语）
         _avatarPopupText = new AvatarPopupText();
+
+        // 头像右上角的提示图标（感叹号等）
+        // 这里用 ImmediateLoad，避免 AsyncLoad 时序导致“触发了但没画出来”。
+        _textureExclamationMark = ModContent.Request<Texture2D>(
+            NpcChat2AssetPaths.AvatarComponentsRoot + "/ExclamationMark1",
+            AssetRequestMode.ImmediateLoad);
+        _avatarEmoteIcon = new AvatarEmoteIcon
+        {
+            IgnoresMouseInteraction = true,
+            Visible = false,
+        };
 
         // 下一步提示：只使用 NextStep_Hover 动画（NextStep.png 已弃用）
         _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
@@ -262,11 +303,13 @@ public class DialogueUIState : LuxUIState
         // - 轻微“外扩”到边框外，让提示更自然
 
         base.AddChild(_panel);
-        base.AddChild(_avatar);
-        base.AddChild(_dhkDecoration); // DHK 在头像旁边
+        base.AddChild(_legacyAvatar);
+        base.AddChild(_layeredAvatar);
+        base.AddChild(_nameplateDecoration); // 名牌装饰在头像旁边（可选）
         base.AddChild(_npcNameText);
         base.AddChild(_avatarPopupText);
         base.AddChild(_nextStepButton);
+        base.AddChild(_avatarEmoteIcon); // 始终在最上层（盖过头像/按钮等）
     }
 
     private void OnPanelClick(LuxUIMouseEvent evt, LuxUIContainer element)
@@ -301,6 +344,9 @@ public class DialogueUIState : LuxUIState
         _animTimer = 0f;
         _alpha = 0f;
         _slideOffset = -SlideDistance;
+        _avatarEmoteIcon?.Stop();
+        _lastExclamationEmoteParagraphIndex = -1;
+        _lastExclamationEmoteScriptSourcePath = string.Empty;
     }
 
     public override void OnDeactivate()
@@ -318,6 +364,7 @@ public class DialogueUIState : LuxUIState
         if (paragraph == null)
             return;
 
+        bool paragraphChanged = !ReferenceEquals(_currentParagraphRef, paragraph);
         if (!ReferenceEquals(_currentParagraphRef, paragraph))
         {
             _currentParagraphRef = paragraph;
@@ -325,6 +372,7 @@ public class DialogueUIState : LuxUIState
         }
 
         string newText = paragraph.SayText?.Get(language) ?? "";
+        newText = Runtime.DialogueTextFormatter.FormatForDisplay(newText);
 
         if (newText != _fullText)
         {
@@ -356,12 +404,61 @@ public class DialogueUIState : LuxUIState
 
         // 更新头像
         string defaultAvatarId = Runtime.DialogueAPI.State?.Script?.DefaultAvatarId;
-        string avatarId = paragraph.AvatarId ?? defaultAvatarId;
+        string avatarKey = paragraph.AvatarId ?? defaultAvatarId;
         string scriptSourcePath = GetCurrentScriptSourcePath();
-        _avatar.SetAvatar(PortraitResolver.ResolveAvatarId(GetCurrentDialogueNpc(), scriptSourcePath, avatarId, defaultAvatarId));
+        NPC avatarNpc = GetCurrentDialogueNpc();
+
+        var avatarStyle = PortraitResolver.ResolveAvatarStyle(avatarNpc, scriptSourcePath, avatarKey, defaultAvatarId);
+        bool wantLayered = avatarStyle.HasValue;
+        if (_useLayeredAvatar != wantLayered)
+        {
+            _useLayeredAvatar = wantLayered;
+            _layeredAvatar.Visible = _useLayeredAvatar;
+            _legacyAvatar.Visible = !_useLayeredAvatar;
+        }
+
+        if (wantLayered)
+        {
+            if (!_appliedLayeredAvatarStyle.HasValue || !_appliedLayeredAvatarStyle.Value.Equals(avatarStyle.Value))
+            {
+                _layeredAvatar.ApplyStyle(avatarStyle.Value);
+                _appliedLayeredAvatarStyle = avatarStyle.Value;
+            }
+        }
+        else
+        {
+            _appliedLayeredAvatarStyle = null;
+            _legacyAvatar.SetAvatar(PortraitResolver.ResolveAvatarId(avatarNpc, scriptSourcePath, avatarKey, defaultAvatarId));
+            _legacyAvatar.AvatarScale2D = PortraitResolver.GetLegacyAvatarScale2D(avatarNpc, scriptSourcePath);
+            _legacyAvatar.AvatarOffset = PortraitResolver.GetLegacyAvatarOffsetPixels(avatarNpc, scriptSourcePath);
+        }
+
+        if (ShouldTriggerExclamationMark(paragraph, newText))
+        {
+            // 触发只做一次：防止某些情况下段落引用不稳定导致每帧 Trigger，把 elapsed 永远刷回 0 而“看不见”。
+            int pIndex = paragraph.Index;
+            if (pIndex != _lastExclamationEmoteParagraphIndex ||
+                !string.Equals(scriptSourcePath, _lastExclamationEmoteScriptSourcePath, StringComparison.Ordinal))
+            {
+                _avatarEmoteIcon.Trigger(_textureExclamationMark);
+                _lastExclamationEmoteParagraphIndex = pIndex;
+                _lastExclamationEmoteScriptSourcePath = scriptSourcePath ?? string.Empty;
+            }
+        }
 
         // 更新选项
         UpdateOptions(paragraph, language);
+    }
+
+    private static bool ShouldTriggerExclamationMark(Core.DialogueParagraph paragraph, string displayedText)
+    {
+        if (paragraph == null)
+            return false;
+
+        if (string.Equals(paragraph.Name, "你怎么在我旁边", StringComparison.Ordinal))
+            return true;
+
+        return !string.IsNullOrEmpty(displayedText) && displayedText.Contains("你怎么在我旁边", StringComparison.Ordinal);
     }
 
     private void UpdateOptions(Core.DialogueParagraph paragraph, string language)
@@ -469,7 +566,7 @@ public class DialogueUIState : LuxUIState
             return false;
 
         string scriptSourcePath = GetCurrentScriptSourcePath();
-        return PortraitResolver.IsSiayDialogue(npc, scriptSourcePath);
+        return PortraitResolver.ShouldPlayOptionPromptSound(npc, scriptSourcePath);
     }
 
     private void TryPlayOptionPromptSound(int index)
@@ -552,13 +649,14 @@ public class DialogueUIState : LuxUIState
             {
                 _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond();
 
+                bool enablePause = PortraitResolver.ShouldEnablePunctuationPauses(GetCurrentDialogueNpc(), GetCurrentScriptSourcePath());
                 int startIndex = _displayedChars;
                 while (_typewriterRemainder >= 1f && _displayedChars < _fullText.Length)
                 {
                     _typewriterRemainder -= 1f;
                     _displayedChars++;
 
-                    if (IsSiayDialogue() && TryGetPunctuationPauseSeconds(_fullText, _displayedChars - 1, out float pauseSeconds))
+                    if (enablePause && TryGetPunctuationPauseSeconds(_fullText, _displayedChars - 1, out float pauseSeconds))
                     {
                         _typewriterPauseRemaining = pauseSeconds;
                         _typewriterRemainder = 0f; // 不“追帧”，停顿期间的时间不积累为字符数
@@ -583,6 +681,11 @@ public class DialogueUIState : LuxUIState
         // 更新显示文本
         _dialogueText.SetTypewriterVisibleCharacters(_displayedChars);
         TryRunCustomActionsAfterTypewriterComplete();
+
+        if (_useLayeredAvatar)
+        {
+            _layeredAvatar.SetTyping(_isTyping && _displayedChars < _fullText.Length);
+        }
 
         // 段落切换的“轻微上浮”过渡（只影响绘制，不影响布局）
         UpdateParagraphFloat(dt);
@@ -761,12 +864,16 @@ public class DialogueUIState : LuxUIState
         _panel.Alpha = a;
         _dialogueText.TextColor = Color.White * a;
         _npcNameText.TextColor = Color.Gold * a;
-        if (_avatar != null)
-            _avatar.Color = Color.White * a;
-        if (_dhkDecoration != null)
-            _dhkDecoration.Color = Color.White * a;
+        if (_legacyAvatar != null)
+            _legacyAvatar.Color = Color.White * a;
+        if (_layeredAvatar != null)
+            _layeredAvatar.Color = Color.White * a;
+        if (_nameplateDecoration != null)
+            _nameplateDecoration.Color = Color.White * a;
         if (_avatarPopupText != null)
             _avatarPopupText.MasterAlpha = a;
+        if (_avatarEmoteIcon != null)
+            _avatarEmoteIcon.MasterAlpha = a;
         if (_nextStepButton != null)
         {
             float nextAlpha = SmootherStep01(_nextStepPromptProgress);
@@ -892,10 +999,18 @@ public class DialogueUIState : LuxUIState
         float panelWidth = Math.Clamp(screenWidth * PanelWidthPercent, PanelMinWidth, PanelMaxWidth);
         _panel.Width.Set(panelWidth, 0);
 
-        // 面板位置：NPC 下方居中
-        var panelDims = _panel.GetDimensions();
+        // 面板位置：NPC 下方居中（用“清晰的锚点 + 少量可控偏移”，避免依赖面板高度这种不稳定量）
         float panelX = npcUIPos.X - panelWidth / 2f;
-        float panelY = npcUIPos.Y + 50f + _slideOffset;
+        float panelY = npcUIPos.Y + PanelAnchorOffsetFromNpcY + _slideOffset + PanelExtraOffsetY;
+
+        // 整体向左轻推
+        panelX -= panelWidth * PanelShiftLeftPercentOfWidth;
+
+        // 可选：Y 向下也做个软限制（用上一帧的高度，避免第一次布局时高度为 0）
+        float uiScreenHeight = Main.screenHeight / Main.UIScale;
+        float panelHeightForClamp = _panel.ResolvedOuterHeight;
+        if (panelHeightForClamp > 1f)
+            panelY = Math.Clamp(panelY, 10f, uiScreenHeight - panelHeightForClamp - 10f);
 
         // 确保不超出屏幕
         panelX = Math.Clamp(panelX, 10f, screenWidth - panelWidth - 10f);
@@ -906,20 +1021,38 @@ public class DialogueUIState : LuxUIState
         _panel.Top.Set(panelY, 0);
 
         string scriptSourcePath = GetCurrentScriptSourcePath();
-        bool isSiayDialogue = PortraitResolver.IsSiayDialogue(_targetNPC, scriptSourcePath);
-        float headerOffsetY = PortraitResolver.GetHeaderOffsetY(_targetNPC, scriptSourcePath);
-        float nameplateOffsetX = PortraitResolver.GetNameplateOffsetX(_targetNPC, scriptSourcePath);
+        DialogueHeaderStyle headerStyle = PortraitResolver.GetHeaderStyle(_targetNPC, scriptSourcePath);
 
-        ApplyDialogueInsets(isSiayDialogue);
+        ApplyDialogueInsets(headerStyle.ContentInsetX, headerStyle.DialogueExtraTop, headerStyle.OptionsExtraTop);
 
-        // 头像与装饰的底部基准线：面板顶部上方 32px
-        float bottomLineY = panelY - 32f + headerOffsetY;
+        // 头像与装饰的底部基准线：相对面板 Top（再按需求下移 / 动态头像上移）
+        float headerDownShift = AvatarSize * HeaderShiftDownPercentOfAvatar;
+        float bottomLineY = panelY + HeaderBottomLineBaseOffsetFromPanelTop + headerStyle.HeaderOffsetY + headerDownShift;
+        float layeredHeaderShiftUp = _useLayeredAvatar ? AvatarSize * LayeredHeaderShiftUpPercentOfAvatar : 0f;
+        float headerBottomLineY = bottomLineY - layeredHeaderShiftUp;
 
-        // 头像位置：左对齐面板
-        float avatarX = MathF.Round(panelX);
-        float avatarY = MathF.Round(bottomLineY - AvatarSize);
-        _avatar.Left.Set(avatarX, 0);
-        _avatar.Top.Set(avatarY, 0);
+        // 头像位置：左对齐面板（分层头像可用 Style 做微调）
+        Vector2 layeredGroupOffset = (_useLayeredAvatar && _appliedLayeredAvatarStyle.HasValue)
+            ? _appliedLayeredAvatarStyle.Value.GroupOffsetPixels
+            : Vector2.Zero;
+
+        float avatarX = MathF.Round(panelX + layeredGroupOffset.X);
+        float avatarY = MathF.Round(headerBottomLineY - AvatarSize);
+        avatarY = MathF.Round(avatarY + layeredGroupOffset.Y);
+        _legacyAvatar.Left.Set(avatarX, 0);
+        _legacyAvatar.Top.Set(avatarY, 0);
+        _layeredAvatar.Left.Set(avatarX, 0);
+        _layeredAvatar.Top.Set(avatarY, 0);
+
+        if (_avatarEmoteIcon != null)
+        {
+            float iconAnchorX = avatarX + AvatarSize * 0.86f;
+            float iconAnchorY = avatarY - AvatarSize * 0.06f;
+            _avatarEmoteIcon.Left.Set(MathF.Round(iconAnchorX), 0f);
+            _avatarEmoteIcon.Top.Set(MathF.Round(iconAnchorY), 0f);
+            _avatarEmoteIcon.TargetSizePixels = AvatarSize * EmoteIconSizePercentOfAvatar * EmoteIconScaleMultiplier;
+            _avatarEmoteIcon.DriftPixels = new Vector2(AvatarSize * 0.22f, -AvatarSize * 0.28f);
+        }
 
         // 头像旁弹字锚点：用于“确认接取任务”后的小吐槽
         if (_avatarPopupText != null)
@@ -930,34 +1063,46 @@ public class DialogueUIState : LuxUIState
             _avatarPopupText.Top.Set(MathF.Round(popupY), 0f);
         }
 
-        // DHK 装饰位置：底部对齐基准线，位于头像右侧
-        if (_dhkDecoration != null && isSiayDialogue)
+        // 名牌装饰位置：底部对齐基准线，位于头像右侧
+        if (_nameplateDecoration != null &&
+            headerStyle.HasNameplateDecoration &&
+            !string.IsNullOrWhiteSpace(headerStyle.NameplateDecorationTexturePath) &&
+            ModContent.HasAsset(headerStyle.NameplateDecorationTexturePath))
         {
-            _dhkDecoration.NormalizedOrigin = new Vector2(0f, 1f); // 底部锚点
+            // 按需加载贴图
+            string decoPath = headerStyle.NameplateDecorationTexturePath;
+            if (!string.IsNullOrWhiteSpace(decoPath) && decoPath != _nameplateDecorationPath && ModContent.HasAsset(decoPath))
+            {
+                _nameplateDecoration.SetImage(ModContent.Request<Texture2D>(decoPath));
+                _nameplateDecorationPath = decoPath;
+            }
 
-            _dhkDecoration.Visible = true;
-            var dhkHeight = _dhkDecoration.GetDimensions().Height;
-            float dhkX = avatarX + AvatarSize - 20f + nameplateOffsetX;
-            float dhkY = bottomLineY - dhkHeight; // 布局位置仍需设置 Top
+            _nameplateDecoration.NormalizedOrigin = new Vector2(0f, 1f); // 底部锚点
+            _nameplateDecoration.Visible = true;
 
-            _dhkDecoration.Left.Set(dhkX, 0);
-            _dhkDecoration.Top.Set(dhkY, 0);
+            var decoHeight = _nameplateDecoration.GetDimensions().Height;
+            float decoX = avatarX + AvatarSize + headerStyle.DecorationOffsetFromAvatarRightX + headerStyle.NameplateOffsetX;
+            float nameplateGroupShiftY = AvatarSize * headerStyle.NameplateGroupOffsetYPercentOfAvatar + headerStyle.NameplateGroupOffsetYPixels;
+            float decoY = headerBottomLineY - decoHeight + nameplateGroupShiftY; // 布局位置仍需设置 Top
 
-            // 名字位置：显示在 DHK 装饰上
-            float nameX = dhkX + 40f;
-            // 名字垂直位置：基于装饰的高度的一半，略微上移
-            float nameY = dhkY + dhkHeight / 2f - 10f;
+            _nameplateDecoration.Left.Set(decoX, 0);
+            _nameplateDecoration.Top.Set(decoY, 0);
+
+            // 名字位置：显示在名牌装饰上
+            float nameX = decoX + headerStyle.NameTextOffsetFromDecorationX;
+            float nameY = decoY + decoHeight / 2f + headerStyle.NameTextOffsetFromDecorationCenterY;
             _npcNameText.Left.Set(nameX, 0);
             _npcNameText.Top.Set(nameY, 0);
         }
         else
         {
             // 回退逻辑
-            if (_dhkDecoration != null)
-                _dhkDecoration.Visible = false;
+            if (_nameplateDecoration != null)
+                _nameplateDecoration.Visible = false;
 
             float nameX = avatarX + AvatarSize + HeaderSpacing;
-            float nameY = avatarY + AvatarSize * 0.5f - 10f;
+            float nameplateGroupShiftY = AvatarSize * headerStyle.NameplateGroupOffsetYPercentOfAvatar + headerStyle.NameplateGroupOffsetYPixels;
+            float nameY = avatarY + AvatarSize * 0.5f - 10f + nameplateGroupShiftY;
             _npcNameText.Left.Set(nameX, 0);
             _npcNameText.Top.Set(nameY, 0);
         }
@@ -1032,25 +1177,17 @@ public class DialogueUIState : LuxUIState
         if (float.IsNaN(cps) || float.IsInfinity(cps) || cps <= 0f)
             cps = TypewriterCharsPerSecond;
 
-        if (!IsSiayDialogue())
+        NPC npc = GetCurrentDialogueNpc();
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        if (!PortraitResolver.ShouldEnableTypewriterSpeedMultiplier(npc, scriptSourcePath))
             return cps;
 
-        float mul = LuxcinderClientConfig.Instance?.SiayDialogueSpeedMultiplier ?? SiayTypewriterSpeedMultiplier;
+        float mul = LuxcinderClientConfig.Instance?.SiayDialogueSpeedMultiplier ?? ProfileTypewriterSpeedMultiplierFallback;
         if (float.IsNaN(mul) || float.IsInfinity(mul))
-            mul = SiayTypewriterSpeedMultiplier;
+            mul = ProfileTypewriterSpeedMultiplierFallback;
 
         mul = Math.Clamp(mul, 0.05f, 10f);
         return cps * mul;
-    }
-
-    private bool IsSiayDialogue()
-    {
-        var npc = GetCurrentDialogueNpc();
-        if (npc == null)
-            return false;
-
-        string scriptSourcePath = GetCurrentScriptSourcePath();
-        return PortraitResolver.IsSiayDialogue(npc, scriptSourcePath);
     }
 
     private static bool TryGetPunctuationPauseSeconds(string text, int indexJustRevealed, out float pauseSeconds)
@@ -1101,16 +1238,18 @@ public class DialogueUIState : LuxUIState
         return false;
     }
 
-    private void ApplyDialogueInsets(bool isSiayDialogue)
+    private void ApplyDialogueInsets(float insetX, float extraTop, float extraOptionsTop)
     {
-        if (_layoutIsSiay == isSiayDialogue)
+        if (_layoutInsetsInitialized &&
+            _layoutInsetXApplied == insetX &&
+            _layoutExtraTopApplied == extraTop &&
+            _layoutExtraOptionsTopApplied == extraOptionsTop)
             return;
 
-        _layoutIsSiay = isSiayDialogue;
-
-        float insetX = isSiayDialogue ? SiayContentInsetX : 0f;
-        float extraTop = isSiayDialogue ? SiayDialogueExtraTop : 0f;
-        float extraOptionsTop = isSiayDialogue ? SiayOptionsExtraTop : 0f;
+        _layoutInsetsInitialized = true;
+        _layoutInsetXApplied = insetX;
+        _layoutExtraTopApplied = extraTop;
+        _layoutExtraOptionsTopApplied = extraOptionsTop;
 
         // 对话文本：整体下移一点，并左右多留白（尤其右侧）
         if (_dialogueTextSizer != null)

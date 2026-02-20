@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Luxcinder.Common.Hooking;
 using Terraria;
 using Terraria.GameContent.UI;
 using Terraria.Localization;
@@ -14,6 +15,8 @@ namespace Luxcinder.Content.Menu
     {
         private static bool _installed;
         private static FieldInfo _allTipsField;
+        private static MethodInfo _updateMethod;
+        private static Action<Action<GameTipsDisplay>, GameTipsDisplay> _hookUpdateDelegate;
 
         private static bool _active;
         private static List<GameTipData> _savedAllTips;
@@ -40,7 +43,9 @@ namespace Luxcinder.Content.Menu
                     return;
                 }
 
-                MonoModHooks.Add(update, (Action<Action<GameTipsDisplay>, GameTipsDisplay>)Hook_GameTipsUpdate);
+                _updateMethod = update;
+                _hookUpdateDelegate = Hook_GameTipsUpdate;
+                MonoModHooks.Add(update, _hookUpdateDelegate);
                 _installed = true;
             }
             catch (Exception ex)
@@ -51,8 +56,25 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
+            if (_installed)
+                MonoModHookLifecycle.TryRemove(_updateMethod, _hookUpdateDelegate, Mod, "WorldGenTips: GameTipsDisplay.Update");
+
+            try
+            {
+                if (_active && Main.gameTips != null && _savedAllTips != null)
+                {
+                    TrySetAllTips(Main.gameTips, _savedAllTips);
+                    TryClearCurrentTips(Main.gameTips);
+                }
+            }
+            catch
+            {
+            }
+
             _installed = false;
             _allTipsField = null;
+            _updateMethod = null;
+            _hookUpdateDelegate = null;
             _active = false;
             _savedAllTips = null;
             _ourAllTips = null;

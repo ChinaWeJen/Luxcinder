@@ -5,11 +5,13 @@ avatar Default
 begin 开场
 
 === 开场 ===
+avatar Stranger
 say
   zh: 这么快就搞定了？我还在琢磨这个异世界的规则呢（惊讶地睁大眼）
 complete Siay_Help
 
 === 看书 ===
+avatar Stranger
 say
   zh: 好！让我看看这本《生存指南》里都写了些什么…（接过手册，指尖划过封面烫金的字迹）
 

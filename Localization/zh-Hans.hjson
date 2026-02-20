@@ -42,6 +42,7 @@ Mods: {
 			// StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
 			// StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
 			// StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
+			// OrbitingStoneShard.DisplayName: Orbiting Stone Shard
 		}
 
 		MissionSystem: {
