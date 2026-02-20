@@ -254,7 +254,7 @@ public class DebugDialogueUIState : LuxUIState
         }
 
         // 清除脚本缓存以确保加载最新版本
-        Functions.NPCChat2.Parser.ScriptLoader.ClearCache();
+        Functions.NPCChat2.DialogueScripting.DialogueScriptLoader.ClearCache();
 
         // 启动对话
         if (!DialogueAPI.Start(scriptPath, _targetNPC))

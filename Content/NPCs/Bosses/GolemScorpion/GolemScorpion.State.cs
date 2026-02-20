@@ -48,6 +48,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             FrenzyRest = 24,              // 10% 以下：五连跳后歇息（1~3s），然后重击（循环）
             RageHeal = 25,                // 3% 以下：一次性“吼叫回血”演出（释放环绕弹幕 -> 回血 -> 进入只重击循环）
             HighApproach = 26,            // 玩家在极高处：快速飞行贴近玩家（替代“几倍高度跳跃”）
+            HeavySmashWindup = 27,        // 重击前摇：50% 概率先后撤跳（面朝玩家），再接重击
         }
 
         // 当前状态（存储在 ai[0]）
@@ -172,6 +173,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float _heavySmashStartVelX;
         private float _heavySmashStartVelY;
 
+        private int _heavySmashWindupMode; // 0=原地前摇；1=后撤跳前摇
+        private int _heavySmashWindupHopTotalTicks;
+        private float _heavySmashWindupHopTargetSurfaceTopY;
+        private float _heavySmashWindupHopStartVelX;
+        private float _heavySmashWindupHopStartVelY;
+ 
         private int _frenzyRestTotalTicks;
 
         private int _baseDefense;
@@ -187,6 +194,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _postHealComboState;
         private const int PostHealCombo_None = 0;
         private const int PostHealCombo_AfterSmash_Hops = 1;
+        private const int PostHealCombo_PostHealFinalSmash_LinkHop = 2;
 
         // 回血后最后 5%：一次性“快速 3 连重击”
         private bool _postHealFinalSmashTriggered;
@@ -340,8 +348,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             TryCrossDialogue(prev, now, 0.90f, 1 << 0, "我正在给你机会....咔咔...你还不愿放弃吗?");
             TryCrossDialogue(prev, now, 0.60f, 1 << 1, "你的任何举动....只会让事情变的....更复杂");
-            TryCrossDialogue(prev, now, 0.40f, 1 << 2, "执着本不是一件坏事，但你却选择了错误这条路");
-            TryCrossDialogue(prev, now, 0.20f, 1 << 3, "你根本不明白你将来会面对什么 !");
+            TryCrossDialogue(prev, now, 0.40f, 1 << 2, "执着本不是一件坏事，但你却选择了这条错误的路...");
+            TryCrossDialogue(prev, now, 0.20f, 1 << 3, "你根本不明白你将来会面对什么..!");
             TryCrossDialogue(prev, now, 0.10f, 1 << 4, "你...很无知..咔咔....很愚昧 !");
         }
 

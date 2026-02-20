@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.NPCChat2.Parser;
+namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
 
 /// <summary>
 /// 词法单元类型

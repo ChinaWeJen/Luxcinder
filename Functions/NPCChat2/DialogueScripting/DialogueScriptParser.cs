@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.NPCChat2.Parser;
+namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
 
 /// <summary>
 /// .luxscript2 语法解析器
 /// </summary>
-public class LuxScript2Parser
+public class DialogueScriptParser
 {
     private readonly List<Token> _tokens;
     private int _position;
@@ -14,7 +14,7 @@ public class LuxScript2Parser
 
     public IReadOnlyList<string> Errors => _errors;
 
-    public LuxScript2Parser(List<Token> tokens)
+    public DialogueScriptParser(List<Token> tokens)
     {
         _tokens = tokens;
         _position = 0;
@@ -25,9 +25,9 @@ public class LuxScript2Parser
     /// </summary>
     public static Core.DialogueScript Parse(string source, string sourcePath = null)
     {
-        var lexer = new LuxScript2Lexer(source);
+        var lexer = new DialogueScriptLexer(source);
         var tokens = lexer.Tokenize();
-        var parser = new LuxScript2Parser(tokens);
+        var parser = new DialogueScriptParser(tokens);
         var script = parser.ParseScript();
         script.SourcePath = sourcePath;
         return script;

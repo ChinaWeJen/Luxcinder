@@ -14,9 +14,16 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
     private DialogueAvatarStyle _style;
     private bool _hasStyle;
 
+    private DialogueAvatarStyle _previousStyle;
+    private bool _hasPreviousStyle;
+
     private Asset<Texture2D>? _outerFrame;
     private Asset<Texture2D>? _idleSheet;
     private Asset<Texture2D>? _speakingSheet;
+
+    private Asset<Texture2D>? _previousOuterFrame;
+    private Asset<Texture2D>? _previousIdleSheet;
+    private Asset<Texture2D>? _previousSpeakingSheet;
 
     private bool _isTyping;
 
@@ -25,10 +32,46 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
     private int _speakingFrame;
     private int _speakingCounter;
 
+    private int _previousIdleFrame;
+    private int _previousSpeakingFrame;
+
+    private int _styleTransitionTicksLeft;
+
     public Color Color { get; set; } = Color.White;
+
+    public int StyleTransitionTicks { get; set; } = 18;
 
     public void ApplyStyle(in DialogueAvatarStyle style)
     {
+        bool shouldTransition =
+            _hasStyle &&
+            StyleTransitionTicks > 0 &&
+            (!string.Equals(_style.IdleSpriteSheetTexturePath, style.IdleSpriteSheetTexturePath, StringComparison.Ordinal) ||
+             !string.Equals(_style.SpeakingSpriteSheetTexturePath, style.SpeakingSpriteSheetTexturePath, StringComparison.Ordinal));
+
+        if (shouldTransition)
+        {
+            _previousStyle = _style;
+            _hasPreviousStyle = true;
+
+            _previousOuterFrame = _outerFrame;
+            _previousIdleSheet = _idleSheet;
+            _previousSpeakingSheet = _speakingSheet;
+
+            _previousIdleFrame = _idleFrame;
+            _previousSpeakingFrame = _speakingFrame;
+
+            _styleTransitionTicksLeft = StyleTransitionTicks;
+        }
+        else
+        {
+            _hasPreviousStyle = false;
+            _previousOuterFrame = null;
+            _previousIdleSheet = null;
+            _previousSpeakingSheet = null;
+            _styleTransitionTicksLeft = 0;
+        }
+
         _style = style;
         _hasStyle = true;
 
@@ -73,6 +116,22 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
         if (!_hasStyle)
             return;
 
+        if (_styleTransitionTicksLeft > 0)
+        {
+            bool currentReady = _idleSheet != null && _idleSheet.IsLoaded;
+            if (currentReady)
+            {
+                _styleTransitionTicksLeft--;
+                if (_styleTransitionTicksLeft <= 0)
+                {
+                    _hasPreviousStyle = false;
+                    _previousOuterFrame = null;
+                    _previousIdleSheet = null;
+                    _previousSpeakingSheet = null;
+                }
+            }
+        }
+
         bool speakingActive = _isTyping && _speakingSheet != null;
         if (speakingActive)
         {
@@ -114,27 +173,68 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
 
     protected override void DrawSelf(SpriteBatchX spriteBatch)
     {
-        if (!_hasStyle || _idleSheet == null || !_idleSheet.IsLoaded)
+        bool currentReady = _hasStyle && _idleSheet != null && _idleSheet.IsLoaded;
+        bool previousReady = _hasPreviousStyle && _previousIdleSheet != null && _previousIdleSheet.IsLoaded;
+
+        if (!currentReady && !previousReady)
             return;
 
         var dims = GetDimensions();
         Vector2 destCenter = new Vector2(dims.X + dims.Width * 0.5f, dims.Y + dims.Height * 0.5f);
 
-        if (_outerFrame != null && _outerFrame.IsLoaded)
+        var frame = _outerFrame;
+        if ((frame == null || !frame.IsLoaded) && _previousOuterFrame != null && _previousOuterFrame.IsLoaded)
+            frame = _previousOuterFrame;
+
+        if (frame != null && frame.IsLoaded)
         {
-            DrawCentered(spriteBatch, _outerFrame.Value, null, destCenter, dims.Width, dims.Height, Color, 1f, _style.OuterFrameOffsetPixels);
+            Vector2 frameOffset = currentReady ? _style.OuterFrameOffsetPixels : _previousStyle.OuterFrameOffsetPixels;
+            DrawCentered(spriteBatch, frame.Value, null, destCenter, dims.Width, dims.Height, Color, 1f, frameOffset);
         }
 
-        bool speakingActive = _isTyping && _speakingSheet != null && _speakingSheet.IsLoaded;
-        var sheet = speakingActive ? _speakingSheet! : _idleSheet;
-        int frameWidth = _style.FrameWidth;
-        int frameHeight = _style.FrameHeight;
+        float transitionProgress = 1f;
+        if (_styleTransitionTicksLeft > 0 && StyleTransitionTicks > 0 && currentReady && previousReady)
+            transitionProgress = 1f - (_styleTransitionTicksLeft / (float)StyleTransitionTicks);
+
+        if (_styleTransitionTicksLeft > 0 && previousReady)
+        {
+            float oldAlpha = currentReady ? MathHelper.Clamp(1f - transitionProgress, 0f, 1f) : 1f;
+            DrawAvatar(spriteBatch, destCenter, dims.Width, dims.Height, _previousStyle, _previousIdleSheet, _previousSpeakingSheet, _previousIdleFrame, _previousSpeakingFrame, Color * oldAlpha);
+        }
+
+        if (currentReady)
+        {
+            float newAlpha = (_styleTransitionTicksLeft > 0 && previousReady) ? MathHelper.Clamp(transitionProgress, 0f, 1f) : 1f;
+            DrawAvatar(spriteBatch, destCenter, dims.Width, dims.Height, _style, _idleSheet, _speakingSheet, _idleFrame, _speakingFrame, Color * newAlpha);
+        }
+    }
+
+    private void DrawAvatar(
+        SpriteBatchX spriteBatch,
+        Vector2 destCenter,
+        float destWidth,
+        float destHeight,
+        in DialogueAvatarStyle style,
+        Asset<Texture2D>? idleSheet,
+        Asset<Texture2D>? speakingSheet,
+        int idleFrame,
+        int speakingFrame,
+        Color color)
+    {
+        if (idleSheet == null || !idleSheet.IsLoaded)
+            return;
+
+        bool speakingActive = _isTyping && speakingSheet != null && speakingSheet.IsLoaded;
+        var sheet = speakingActive ? speakingSheet! : idleSheet;
+
+        int frameWidth = style.FrameWidth;
+        int frameHeight = style.FrameHeight;
         int frames = GetFrameCount(sheet.Value, frameWidth);
-        int frameIndex = speakingActive ? _speakingFrame : _idleFrame;
+        int frameIndex = speakingActive ? speakingFrame : idleFrame;
         frameIndex = frames > 0 ? (frameIndex % frames) : 0;
 
         var src = new Rectangle(frameIndex * frameWidth, 0, Math.Min(frameWidth, sheet.Value.Width), Math.Min(frameHeight, sheet.Value.Height));
-        DrawCentered(spriteBatch, sheet.Value, src, destCenter, dims.Width, dims.Height, Color, _style.AvatarScale, _style.AvatarOffsetPixels);
+        DrawCentered(spriteBatch, sheet.Value, src, destCenter, destWidth, destHeight, color, style.AvatarScale, style.AvatarOffsetPixels);
     }
 
     private static void DrawCentered(

@@ -14,6 +14,24 @@ public enum MissionPanelInitialHorizontalAnchor
 	Right,
 }
 
+public enum MissionPromptSoundPreset
+{
+	[Description("无")]
+	None,
+
+	[Description("原版：菜单打开")]
+	Vanilla_MenuOpen,
+
+	[Description("原版：菜单提示")]
+	Vanilla_MenuTick,
+
+	[Description("原版：金属叮")]
+	Vanilla_Tink,
+
+	[Description("原版：魔法音效(Item4)")]
+	Vanilla_Item4,
+}
+
 public sealed class LuxcinderClientConfig : ModConfig
 {
 	public override ConfigScope Mode => ConfigScope.ClientSide;
@@ -62,4 +80,22 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[Increment(2f)]
 	[DrawTicks]
 	public float MissionPanelScreenMarginPixels { get; set; } = 40f;
+
+	[Label("接取任务提示音效")]
+	[Tooltip("左侧任务提示条（MissionPrompt）在“接取任务”时播放的音效预设。")]
+	[DefaultValue(MissionPromptSoundPreset.Vanilla_MenuOpen)]
+	public MissionPromptSoundPreset MissionPromptAcceptedSound { get; set; } = MissionPromptSoundPreset.Vanilla_MenuOpen;
+
+	[Label("完成任务提示音效")]
+	[Tooltip("左侧任务提示条（MissionPrompt）在“完成任务”时播放的音效预设。")]
+	[DefaultValue(MissionPromptSoundPreset.Vanilla_Item4)]
+	public MissionPromptSoundPreset MissionPromptCompletedSound { get; set; } = MissionPromptSoundPreset.Vanilla_Item4;
+
+	[Label("提示音效音量")]
+	[Tooltip("接取/完成任务提示音效的总音量倍率。")]
+	[DefaultValue(0.9f)]
+	[Range(0f, 1.5f)]
+	[Increment(0.05f)]
+	[DrawTicks]
+	public float MissionPromptSoundVolume { get; set; } = 0.9f;
 }

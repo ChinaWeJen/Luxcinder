@@ -23,6 +23,7 @@ public enum LuxPacketId : byte
     Portal_TryRepair = 40,
     Portal_SummonBoss = 41,
     Portal_SummonSiayDebug = 42,
+    Portal_Activate = 43,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -247,6 +248,18 @@ public static class LuxNet
 
         ModPacket p = mod.GetPacket();
         p.Write((byte)LuxPacketId.Portal_SummonSiayDebug);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void RequestPortalActivate(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.Portal_Activate);
         p.Write((short)tileX);
         p.Write((short)tileY);
         p.Send();

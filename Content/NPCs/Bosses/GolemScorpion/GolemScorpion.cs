@@ -390,6 +390,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.RageHop:
                     AI_RageHop(target);
                     break;
+                case AIState.HeavySmashWindup:
+                    AI_HeavySmashWindup(target);
+                    break;
                 case AIState.HeavySmashJump:
                     AI_HeavySmashJump(target);
                     break;
@@ -437,6 +440,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                      CurrentState == AIState.HeavySmashJump ||
                      CurrentState == AIState.HeavySmashCharge ||
                      CurrentState == AIState.HeavySmashSlam ||
+                     CurrentState == AIState.HeavySmashWindup ||
                      CurrentState == AIState.FrenzyRest ||
                      CurrentState == AIState.RageHeal ||
                      CurrentState == AIState.HighApproach ||
@@ -483,6 +487,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 CurrentState == AIState.HeavySmashJump ||
                 CurrentState == AIState.HeavySmashCharge ||
                 CurrentState == AIState.HeavySmashSlam ||
+                CurrentState == AIState.HeavySmashWindup ||
                 CurrentState == AIState.FrenzyRest ||
                 CurrentState == AIState.LongArcDashWindup ||
                 CurrentState == AIState.LongArcDash ||
@@ -591,6 +596,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 CurrentState == AIState.HeavySmashJump ||
                 CurrentState == AIState.HeavySmashCharge ||
                 CurrentState == AIState.HeavySmashSlam ||
+                CurrentState == AIState.HeavySmashWindup ||
                 CurrentState == AIState.FrenzyRest ||
                 CurrentState == AIState.LongArcDashWindup ||
                 CurrentState == AIState.LongArcDash ||
@@ -640,6 +646,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 CurrentState == AIState.HeavySmashJump ||
                 CurrentState == AIState.HeavySmashCharge ||
                 CurrentState == AIState.HeavySmashSlam ||
+                CurrentState == AIState.HeavySmashWindup ||
                 CurrentState == AIState.SkyShatter ||
                 CurrentState == AIState.SkyShatterSlamWindup ||
                 CurrentState == AIState.SkyShatterSlam ||
@@ -1124,6 +1131,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.HeavySmashJump:
                 case AIState.HeavySmashCharge:
                 case AIState.HeavySmashSlam:
+                case AIState.HeavySmashWindup:
                 case AIState.LongArcDashWindup:
                 case AIState.LongArcDash:
                     // 攻击类状态可能持续更久：攻击动画循环播放，避免卡在最后一帧

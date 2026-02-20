@@ -238,38 +238,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float worldMinCenterY = 160f;
             _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
 
-            float speedMul = GetSpeedMultiplier();
-            float g = HeavySmashGravity * speedMul;
-            Vector2 start = NPC.Center;
-            Vector2 end = new Vector2(_heavySmashTargetSurfaceX, _heavySmashHoverCenterY);
-            float dx = end.X - start.X;
-            float dy = end.Y - start.Y;
+            _heavySmashJumpTotalTicks = 0;
+            _heavySmashStartVelX = 0f;
+            _heavySmashStartVelY = 0f;
 
-            int totalTicks = HeavySmashJumpTicks;
-            float maxVx = HeavySmashMaxHorizSpeed * speedMul;
-            int minTicksByHoriz = (int)System.MathF.Ceiling(System.MathF.Abs(dx) / System.Math.Max(0.01f, maxVx));
-            if (totalTicks < minTicksByHoriz)
-                totalTicks = minTicksByHoriz;
-            totalTicks = System.Math.Clamp(totalTicks, 28, 90);
-
-            float vx = dx / System.Math.Max(1f, totalTicks);
-            float vy = (dy - 0.5f * g * totalTicks * totalTicks) / System.Math.Max(1f, totalTicks);
-            float minUp = -HeavySmashBaseUpSpeed * speedMul;
-            float maxUp = -HeavySmashMaxUpSpeed * speedMul;
-            if (vy > minUp)
-                vy = minUp;
-            vy = System.Math.Max(vy, maxUp);
-
-            _heavySmashJumpTotalTicks = totalTicks;
-            _heavySmashStartVelX = vx;
-            _heavySmashStartVelY = vy;
-
-            CurrentState = AIState.HeavySmashJump;
-            StateTimer = 0f;
-            NPC.velocity *= 0.20f;
-            NPC.noTileCollide = true;
-            NPC.velocity = new Vector2(_heavySmashStartVelX, _heavySmashStartVelY);
-            NPC.netUpdate = true;
+            StartHeavySmashWindup(target);
         }
 
         private void StartHeavySmashFrenzy(Player target)
@@ -300,6 +273,132 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float minHoverCenterY = viewTop + 96f;
             float worldMinCenterY = 160f;
             _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
+
+            _heavySmashJumpTotalTicks = 0;
+            _heavySmashStartVelX = 0f;
+            _heavySmashStartVelY = 0f;
+
+            StartHeavySmashWindup(target);
+        }
+
+        // 用于“回血后最后 5% 三连重击”这类需要快速衔接的场景：跳过前摇，直接起跳进入重击
+        private void StartHeavySmashFrenzyInstant(Player target)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            if (target == null || !target.active || target.dead)
+                return;
+
+            if (!TryPickHeavySmashTarget(target, frenzy: true, out float sx, out float topY))
+                return;
+
+            _heavySmashCooldown = 0;
+            _heavySmashTargetSurfaceX = sx;
+            _heavySmashTargetSurfaceTopY = topY;
+            _heavySmashHoverCenterY = topY - HeavySmashHoverHeight;
+
+            GetApproxViewHalfExtentsPixels(out _, out float halfH);
+            float viewTop = target.Center.Y - halfH;
+            float minHoverCenterY = viewTop + 96f;
+            float worldMinCenterY = 160f;
+            _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
+
+            _heavySmashJumpTotalTicks = 0;
+            _heavySmashStartVelX = 0f;
+            _heavySmashStartVelY = 0f;
+            BeginHeavySmashJumpToQueuedTarget();
+        }
+
+        private void StartHeavySmashWindup(Player target)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            _heavySmashWindupMode = 0;
+            _heavySmashWindupHopTotalTicks = 0;
+            _heavySmashWindupHopTargetSurfaceTopY = 0f;
+            _heavySmashWindupHopStartVelX = 0f;
+            _heavySmashWindupHopStartVelY = 0f;
+
+            // 50%：先后撤跳（像躲避），但仍面朝玩家
+            if (Main.rand.NextBool(2))
+            {
+                if (TrySetupHeavySmashBackHop(target))
+                    _heavySmashWindupMode = 1;
+            }
+
+            CurrentState = AIState.HeavySmashWindup;
+            StateTimer = 0f;
+            NPC.damage = 0;
+            NPC.noTileCollide = _phaseWallTicks > 0;
+            NPC.velocity *= 0.35f;
+            NPC.netUpdate = true;
+        }
+
+        private bool TrySetupHeavySmashBackHop(Player target)
+        {
+            if (target == null || !target.active || target.dead)
+                return false;
+
+            int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
+            if (faceDir == 0) faceDir = 1;
+            int awayDir = -faceDir;
+
+            float x = NPC.Center.X + awayDir * Main.rand.NextFloat(HeavySmashBackHopMinTiles, HeavySmashBackHopMaxTiles) * 16f;
+
+            // 别跳出玩家屏幕外：否则“像瞬移”且压迫感丢失
+            GetApproxViewHalfExtentsPixels(out float halfW, out _);
+            float viewMinX = target.Center.X - halfW + 140f;
+            float viewMaxX = target.Center.X + halfW - 140f;
+            if (viewMinX < viewMaxX)
+                x = MathHelper.Clamp(x, viewMinX, viewMaxX);
+
+            float hintY = System.MathF.Max(NPC.Bottom.Y, target.Bottom.Y);
+            if (!TryFindSurfaceTopY(x, hintY, out float sx, out float topY, out float emergeY))
+                return false;
+
+            Vector2 start = NPC.Center;
+            Vector2 end = new Vector2(sx, emergeY + NPC.height * 0.5f);
+            float dx = end.X - start.X;
+            float dy = end.Y - start.Y;
+
+            float speedMul = GetSpeedMultiplier();
+            float g = DashLeapGravity * speedMul;
+
+            float distX = System.MathF.Abs(dx);
+            float desiredTicks = 22f + distX / 26f;
+            float maxVx = DashLeapMaxHorizSpeed * speedMul;
+            int minTicksByHoriz = (int)System.MathF.Ceiling(distX / System.Math.Max(0.01f, maxVx));
+            int totalTicks = (int)System.MathF.Round(MathHelper.Clamp(desiredTicks, HeavySmashBackHopMinTicks, HeavySmashBackHopMaxTicks));
+            if (totalTicks < minTicksByHoriz)
+                totalTicks = minTicksByHoriz;
+            totalTicks = System.Math.Clamp(totalTicks, HeavySmashBackHopMinTicks, HeavySmashBackHopMaxTicks);
+
+            float vx = dx / System.Math.Max(1f, totalTicks);
+            float vy = (dy - 0.5f * g * totalTicks * totalTicks) / System.Math.Max(1f, totalTicks);
+
+            // 后撤跳比常规小跳更“短促”，避免抢走重击的主节奏
+            float minUp = -DashLeapMinUpSpeed * speedMul * 0.75f;
+            float maxUp = -DashLeapMaxUpSpeed * speedMul * 0.75f;
+            if (vy > minUp)
+                vy = minUp;
+            vy = System.Math.Max(vy, maxUp);
+
+            _heavySmashWindupHopTotalTicks = totalTicks;
+            _heavySmashWindupHopTargetSurfaceTopY = topY;
+            _heavySmashWindupHopStartVelX = vx;
+            _heavySmashWindupHopStartVelY = vy;
+            return true;
+        }
+
+        private void BeginHeavySmashJumpToQueuedTarget()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            _heavySmashWindupMode = 0;
+            _heavySmashWindupHopTotalTicks = 0;
 
             float speedMul = GetSpeedMultiplier();
             float g = HeavySmashGravity * speedMul;
@@ -471,6 +570,79 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 防止“前一状态的惯性”让起跳显得飘
             NPC.velocity *= 0.35f;
             NPC.netUpdate = true;
+        }
+
+        // 回血后最后 5%：三连重击之间的“短小跳过渡”（不走 DashLeapWindup，节奏更紧凑）
+        private bool TryStartPostHealFinalSmashLinkHop(Player target)
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return false;
+
+            if (target == null || !target.active || target.dead)
+                return false;
+
+            // 目标点：以 Boss 当前点为基准，向玩家方向小幅跳跃（不做大位移，只做衔接/节奏感）
+            int dir = target.Center.X >= NPC.Center.X ? 1 : -1;
+            float offsetTiles = Main.rand.NextFloat(2.5f, 5.0f);
+            float x = NPC.Center.X + dir * offsetTiles * 16f + Main.rand.NextFloat(-0.75f, 0.75f) * 16f;
+
+            // 不要跳出玩家屏幕边缘：否则观感和压迫感都很差
+            GetApproxViewHalfExtentsPixels(out float halfW, out _);
+            float viewMinX = target.Center.X - halfW + 120f;
+            float viewMaxX = target.Center.X + halfW - 120f;
+            if (viewMinX < viewMaxX)
+                x = MathHelper.Clamp(x, viewMinX, viewMaxX);
+
+            float baseY = System.MathF.Max(NPC.Bottom.Y, target.Bottom.Y);
+            if (!TryFindSurfaceTopY(x, baseY, out float sx, out float topY, out float emergeY))
+            {
+                // 兜底：直接以玩家脚下附近找一次
+                if (!TryFindSurfaceTopY(target.Center.X, baseY, out sx, out topY, out emergeY))
+                    return false;
+            }
+
+            _dashLeapTargetCenterX = sx;
+            _dashLeapTargetCenterY = emergeY + NPC.height * 0.5f;
+            _dashLeapTargetSurfaceTopY = topY;
+            _dashLeapCooldown = 0;
+
+            float speedMul = GetSpeedMultiplier();
+            float g = DashLeapGravity * speedMul;
+
+            Vector2 start = NPC.Center;
+            Vector2 end = new Vector2(_dashLeapTargetCenterX, _dashLeapTargetCenterY);
+            float dx = end.X - start.X;
+            float dy = end.Y - start.Y;
+
+            float distX = System.MathF.Abs(dx);
+            float desiredTicks = 18f + distX / 28f;
+            float maxVx = DashLeapMaxHorizSpeed * speedMul;
+            int minTicksByHoriz = (int)System.MathF.Ceiling(distX / System.Math.Max(0.01f, maxVx));
+            int totalTicks = (int)System.MathF.Round(MathHelper.Clamp(desiredTicks, 16f, 26f));
+            if (totalTicks < minTicksByHoriz)
+                totalTicks = minTicksByHoriz;
+            totalTicks = System.Math.Clamp(totalTicks, 16, 30);
+
+            float vx = dx / System.Math.Max(1f, totalTicks);
+            float vy = (dy - 0.5f * g * totalTicks * totalTicks) / System.Math.Max(1f, totalTicks);
+
+            float minUp = -DashLeapMinUpSpeed * speedMul;
+            float maxUp = -DashLeapMaxUpSpeed * speedMul;
+            if (vy > minUp)
+                vy = minUp;
+            vy = System.Math.Max(vy, maxUp);
+
+            _dashLeapFlightTotalTicks = totalTicks;
+            _dashLeapStartVelX = vx;
+            _dashLeapStartVelY = vy;
+
+            CurrentState = AIState.DashLeap;
+            StateTimer = 0f;
+            NPC.noTileCollide = true;
+            NPC.rotation = BurrowStrikeTiltRadians * dir;
+            NPC.velocity = new Vector2(_dashLeapStartVelX, _dashLeapStartVelY);
+            NPC.netUpdate = true;
+            return true;
         }
 
         private bool TryStartDashLeapForced(Player target)

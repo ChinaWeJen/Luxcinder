@@ -95,6 +95,22 @@ public sealed class SiayPersistenceSystem : ModSystem
         if (siay != null)
         {
             ExistsInWorld = true;
+
+            // 重载世界时：若幽光庇护所存在，则优先把希娅“拉回/刷回”到庇护所地面附近，避免她记在很远的位置。
+            // 仅在刚进世界的短时间内执行一次，避免游戏过程中突然瞬移打断观感。
+            if (_spawnDelay < InitialWorldJoinSpawnDelayTicks + 90 &&
+                global::Luxcinder.LuxcinderWorld.TryGetDimLightSanctuaryAnchorTile(out int anchorX, out int anchorY))
+            {
+                float distTiles = Vector2.Distance(siay.Center / 16f, new Vector2(anchorX, anchorY));
+                if (distTiles > 60f)
+                {
+                    Vector2 bottomCenter = SiaySpawnUtil.FindReasonableSpawnPosBottomCenter(anchorX, anchorY, siay.width, siay.height);
+                    siay.Bottom = bottomCenter;
+                    siay.velocity = Vector2.Zero;
+                    siay.netUpdate = true;
+                }
+            }
+
             LastTileX = (int)(siay.Center.X / 16f);
             LastTileY = (int)(siay.Center.Y / 16f);
             return;
@@ -152,13 +168,21 @@ public sealed class SiayPersistenceSystem : ModSystem
         int tileX = LastTileX;
         int tileY = LastTileY;
 
+        if (global::Luxcinder.LuxcinderWorld.TryGetDimLightSanctuaryAnchorTile(out int anchorX, out int anchorY))
+        {
+            tileX = anchorX;
+            tileY = anchorY;
+        }
+
         if (!IsTileCoordinateSane(tileX, tileY))
         {
             tileX = Main.spawnTileX;
             tileY = Main.spawnTileY;
         }
 
-        Vector2 spawnPos = FindReasonableSpawnPos(tileX, tileY);
+        const int SiayWidth = 40;
+        const int SiayHeight = 70;
+        Vector2 spawnPos = SiaySpawnUtil.FindReasonableSpawnPosBottomCenter(tileX, tileY, SiayWidth, SiayHeight);
 
         try
         {
@@ -182,39 +206,6 @@ public sealed class SiayPersistenceSystem : ModSystem
         }
 
         return false;
-    }
-
-    private static Vector2 FindReasonableSpawnPos(int baseTileX, int baseTileY)
-    {
-        Vector2 fallback = new Vector2(Main.spawnTileX * 16f + 8f, Main.spawnTileY * 16f - 16f);
-
-        int attempts = 80;
-        for (int attempt = 0; attempt < attempts; attempt++)
-        {
-            int tileX = Utils.Clamp(baseTileX + Main.rand.Next(-10, 11), 10, Main.maxTilesX - 11);
-            int tileY = Utils.Clamp(baseTileY - Main.rand.Next(6, 14), 10, Main.maxTilesY - 11);
-
-            int foundSolidY = -1;
-            int scanEnd = Math.Min(tileY + 160, Main.maxTilesY - 11);
-            for (int yy = tileY; yy <= scanEnd; yy++)
-            {
-                if (!WorldGen.SolidOrSlopedTile(tileX, yy))
-                    continue;
-                foundSolidY = yy;
-                break;
-            }
-
-            if (foundSolidY == -1)
-                continue;
-
-            Vector2 pos = new Vector2(tileX * 16f + 8f, foundSolidY * 16f - 16f);
-            if (Collision.SolidCollision(pos - new Vector2(20f, 70f), 40, 70))
-                continue;
-
-            return pos;
-        }
-
-        return fallback;
     }
 
     private static bool IsTileCoordinateSane(int tileX, int tileY)

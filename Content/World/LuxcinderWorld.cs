@@ -35,6 +35,9 @@ namespace Luxcinder
         public static bool downedSolarChariot = false;
         public static bool deepLightTowerPlaced = false;
         public static bool dimLightSanctuaryPlaced = false;
+        public static bool dimLightSanctuaryHasAnchor = false;
+        public static int dimLightSanctuaryAnchorTileX = 0;
+        public static int dimLightSanctuaryAnchorTileY = 0;
 
         // Siay - Phase1: three books turn-in (world-shared)
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
@@ -56,6 +59,9 @@ namespace Luxcinder
             downedSolarChariot = false;
             deepLightTowerPlaced = false;
             dimLightSanctuaryPlaced = false;
+            dimLightSanctuaryHasAnchor = false;
+            dimLightSanctuaryAnchorTileX = 0;
+            dimLightSanctuaryAnchorTileY = 0;
             portalRepaired = false;
             strangeStoneDefeated = false;
             siayHelpBookEncyclopediaTurnedIn = false;
@@ -78,6 +84,16 @@ namespace Luxcinder
             {
                 _scannedDimLightSanctuary = true;
                 dimLightSanctuaryPlaced = ScanWorldForTile(ModContent.TileType<DimLightSanctuary>());
+                if (dimLightSanctuaryPlaced)
+                {
+                    RebuildDimLightSanctuaryAnchor();
+                }
+                else
+                {
+                    dimLightSanctuaryHasAnchor = false;
+                    dimLightSanctuaryAnchorTileX = 0;
+                    dimLightSanctuaryAnchorTileY = 0;
+                }
             }
         }
 
@@ -103,6 +119,11 @@ namespace Luxcinder
                 tag["deepLightTowerPlaced"] = true;
             if (dimLightSanctuaryPlaced)
                 tag["dimLightSanctuaryPlaced"] = true;
+            if (dimLightSanctuaryHasAnchor)
+            {
+                tag["dimLightSanctuaryAnchorTileX"] = dimLightSanctuaryAnchorTileX;
+                tag["dimLightSanctuaryAnchorTileY"] = dimLightSanctuaryAnchorTileY;
+            }
             if (portalRepaired)
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
@@ -129,6 +150,12 @@ namespace Luxcinder
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
             dimLightSanctuaryPlaced = tag.ContainsKey("dimLightSanctuaryPlaced");
+            dimLightSanctuaryHasAnchor =
+                dimLightSanctuaryPlaced &&
+                tag.ContainsKey("dimLightSanctuaryAnchorTileX") &&
+                tag.ContainsKey("dimLightSanctuaryAnchorTileY");
+            dimLightSanctuaryAnchorTileX = dimLightSanctuaryHasAnchor ? tag.GetInt("dimLightSanctuaryAnchorTileX") : 0;
+            dimLightSanctuaryAnchorTileY = dimLightSanctuaryHasAnchor ? tag.GetInt("dimLightSanctuaryAnchorTileY") : 0;
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
             siaySummonDebugActivated = tag.ContainsKey("siaySummonDebugActivated");
@@ -161,6 +188,10 @@ namespace Luxcinder
             writer.Write(flags2);
 
             writer.Write(luxWorldTicks);
+
+            writer.Write(dimLightSanctuaryHasAnchor);
+            writer.Write(dimLightSanctuaryAnchorTileX);
+            writer.Write(dimLightSanctuaryAnchorTileY);
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -185,6 +216,171 @@ namespace Luxcinder
             siaySummonDebugActivated = flags2[6];
 
             luxWorldTicks = reader.ReadInt64();
+
+            if (reader.BaseStream.Position < reader.BaseStream.Length)
+            {
+                dimLightSanctuaryHasAnchor = reader.ReadBoolean();
+                dimLightSanctuaryAnchorTileX = reader.ReadInt32();
+                dimLightSanctuaryAnchorTileY = reader.ReadInt32();
+            }
+            else
+            {
+                dimLightSanctuaryHasAnchor = false;
+                dimLightSanctuaryAnchorTileX = 0;
+                dimLightSanctuaryAnchorTileY = 0;
+            }
+        }
+
+        public static bool TryGetDimLightSanctuaryAnchorTile(out int tileX, out int tileY)
+        {
+            tileX = 0;
+            tileY = 0;
+
+            if (!dimLightSanctuaryPlaced || !dimLightSanctuaryHasAnchor)
+                return false;
+
+            if (!IsTileCoordinateSane(dimLightSanctuaryAnchorTileX, dimLightSanctuaryAnchorTileY))
+                return false;
+
+            tileX = dimLightSanctuaryAnchorTileX;
+            tileY = dimLightSanctuaryAnchorTileY;
+            return true;
+        }
+
+        internal static void NotifyDimLightSanctuaryPlacedAt(int i, int j)
+        {
+            if (i < 0 || j < 0 || i >= Main.maxTilesX || j >= Main.maxTilesY)
+                return;
+
+            Tile t = Main.tile[i, j];
+            if (t == null || !t.HasTile)
+                return;
+
+            int sanctuaryType = ModContent.TileType<DimLightSanctuary>();
+            if (sanctuaryType <= 0 || t.TileType != sanctuaryType)
+                return;
+
+            if (!TryGetDimLightSanctuaryTopLeftFromAnyTile(i, j, t, out int topLeftX, out int topLeftY))
+                return;
+
+            dimLightSanctuaryPlaced = true;
+            ConsiderDimLightSanctuaryAnchorTopLeft(topLeftX, topLeftY);
+        }
+
+        internal static void RebuildDimLightSanctuaryAnchor()
+        {
+            dimLightSanctuaryHasAnchor = false;
+            dimLightSanctuaryAnchorTileX = 0;
+            dimLightSanctuaryAnchorTileY = 0;
+
+            if (!dimLightSanctuaryPlaced)
+                return;
+
+            int sanctuaryType = ModContent.TileType<DimLightSanctuary>();
+            if (sanctuaryType <= 0)
+                return;
+
+            try
+            {
+                for (int x = 0; x < Main.maxTilesX; x++)
+                {
+                    for (int y = 0; y < Main.maxTilesY; y++)
+                    {
+                        Tile t = Main.tile[x, y];
+                        if (t == null || !t.HasTile || t.TileType != sanctuaryType)
+                            continue;
+
+                        if (!TryGetDimLightSanctuaryLocalCoords(t, out int localX, out int localY))
+                            continue;
+
+                        if (localX != 0 || localY != 0)
+                            continue;
+
+                        ConsiderDimLightSanctuaryAnchorTopLeft(x, y);
+                    }
+                }
+            }
+            catch
+            {
+                // ignored
+            }
+        }
+
+        private static void ConsiderDimLightSanctuaryAnchorTopLeft(int topLeftX, int topLeftY)
+        {
+            const int TileWidth = 34;
+            const int TileHeight = 26;
+
+            int anchorX = topLeftX + (TileWidth / 2);
+            int anchorY = topLeftY + (TileHeight - 1);
+            if (!IsTileCoordinateSane(anchorX, anchorY))
+                return;
+
+            if (!dimLightSanctuaryHasAnchor)
+            {
+                dimLightSanctuaryHasAnchor = true;
+                dimLightSanctuaryAnchorTileX = anchorX;
+                dimLightSanctuaryAnchorTileY = anchorY;
+                return;
+            }
+
+            long cand = Dist2(anchorX, anchorY, Main.spawnTileX, Main.spawnTileY);
+            long cur = Dist2(dimLightSanctuaryAnchorTileX, dimLightSanctuaryAnchorTileY, Main.spawnTileX, Main.spawnTileY);
+            if (cand < cur)
+            {
+                dimLightSanctuaryAnchorTileX = anchorX;
+                dimLightSanctuaryAnchorTileY = anchorY;
+            }
+        }
+
+        private static bool TryGetDimLightSanctuaryTopLeftFromAnyTile(int i, int j, Tile tile, out int topLeftX, out int topLeftY)
+        {
+            topLeftX = 0;
+            topLeftY = 0;
+
+            if (!TryGetDimLightSanctuaryLocalCoords(tile, out int localX, out int localY))
+                return false;
+
+            topLeftX = i - localX;
+            topLeftY = j - localY;
+            return true;
+        }
+
+        private static bool TryGetDimLightSanctuaryLocalCoords(Tile tile, out int localX, out int localY)
+        {
+            const int TileWidth = 34;
+            const int TileHeight = 26;
+            const int TileFrameStridePixels = 18; // 16px tile + 2px padding
+            const int AnimationFrameHeightPixels = TileHeight * TileFrameStridePixels; // 468
+
+            localX = tile.TileFrameX / TileFrameStridePixels;
+
+            int frameY = tile.TileFrameY;
+            if (AnimationFrameHeightPixels > 0)
+                frameY %= AnimationFrameHeightPixels;
+
+            localY = frameY / TileFrameStridePixels;
+
+            if (localX < 0 || localX >= TileWidth || localY < 0 || localY >= TileHeight)
+                return false;
+
+            return true;
+        }
+
+        private static long Dist2(int ax, int ay, int bx, int by)
+        {
+            long dx = ax - bx;
+            long dy = ay - by;
+            return dx * dx + dy * dy;
+        }
+
+        private static bool IsTileCoordinateSane(int tileX, int tileY)
+        {
+            if (tileX <= 10 || tileX >= Main.maxTilesX - 10)
+                return false;
+            if (tileY <= 10 || tileY >= Main.maxTilesY - 10)
+                return false;
+            return true;
         }
 
         /// <summary>

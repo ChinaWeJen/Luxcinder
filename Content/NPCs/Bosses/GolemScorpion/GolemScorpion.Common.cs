@@ -407,6 +407,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 CurrentState != AIState.Charging &&
                 CurrentState != AIState.ChargeWindup &&
                 CurrentState != AIState.DashLeapWindup &&
+                CurrentState != AIState.HeavySmashWindup &&
                 CurrentState != AIState.SkyShatterSlamWindup &&
                 CurrentState != AIState.FrenzyRest)
             {

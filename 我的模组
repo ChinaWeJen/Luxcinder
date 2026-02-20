@@ -40,7 +40,7 @@
 - **任务状态（MissionStatus）**：`NotAccepted` / `InProgress` / `CanComplete` / `Completed` / `Rejected`。
 - **交付（Turn-in）**：完成任务的“交付动作”（通常发生在与 NPC 对话的某一步），可能涉及扣材料 + 发奖励 + 标记完成。
 - **分散交付（Distributed Turn-in）**：允许多人把材料分着带；满足“队伍总量”即可交付，且交付时会跨玩家扣除物品。
-- **LuxScript2**：用于对话/剧情的脚本文件（`.luxscript2`），例如 `add_mission` / `complete` 等指令。
+- **对话脚本（`.luxscript2`）**：NPCChat2 使用的剧情脚本文件，例如 `add_mission` / `complete` / `give_item` / `action` 等指令。
 
 ## 4. 系统一览（按依赖层次）
 
@@ -98,7 +98,7 @@
 
 > 设计底线：**“CanComplete 的判定语义”和“TryComplete 的校验/扣除语义”必须一致**，否则剧情脚本很容易出现“对话推进了但任务没完成 / 或反过来”的错位。
 
-### 4.4 对话系统（NPCChat2 + LuxScript2）——剧情的“血肉”
+### 4.4 对话系统（NPCChat2 + 对话脚本 `.luxscript2`）——剧情的“血肉”
 
 关键结构：
 
@@ -119,7 +119,9 @@
 
 ### 4.4.1 脚本与流程模块（LuxScript / Flow / BehaviorTree）
 
-- `Functions/LuxScript/`：脚本语言与执行基础（NPCChat2 的 `.luxscript2` 依赖其解析/运行时能力）。
+- `Shared/LuxScriptCore/`：LuxScript 语言核心（AST/解析/校验；不依赖 Terraria，供 Tools 与 Flow 复用）。
+- `Functions/LuxScript/`：LuxScript 游戏运行时层（依赖 Terraria；主要服务 `Functions/Flow/`）。
+- `Functions/NPCChat2/DialogueScripting/`：对话脚本（`.luxscript2`）解析/加载（独立于 LuxScript）。
 - `Functions/Flow/`：偏“流程/节点/状态机”的基础设施（更适合把玩法流程抽成可复用模块）。
 - `Core/BehaviorTree.cs`：行为树基础（常用于 Boss AI 或复杂行为组织）。
 

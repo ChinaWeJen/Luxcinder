@@ -4,27 +4,27 @@ using System.IO;
 using System.Linq;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.Parser;
+namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
 
 /// <summary>
 /// 脚本加载器（带缓存）
 /// </summary>
-public class ScriptLoader
+public class DialogueScriptLoader
 {
     private static readonly Dictionary<string, Core.DialogueScript> _cache = new();
     private const int MaxLoggedParseErrors = 20;
 
     private static Core.DialogueScript ParseWithDiagnostics(string source, string sourcePath, Mod mod)
     {
-        var lexer = new LuxScript2Lexer(source);
+        var lexer = new DialogueScriptLexer(source);
         var tokens = lexer.Tokenize();
-        var parser = new LuxScript2Parser(tokens);
+        var parser = new DialogueScriptParser(tokens);
         var script = parser.ParseScript();
         script.SourcePath = sourcePath;
 
         if (parser.Errors.Count > 0)
         {
-            mod?.Logger?.Warn($"LuxScript2 解析到 {parser.Errors.Count} 个问题：{sourcePath}");
+            mod?.Logger?.Warn($"NPCChatScript(.luxscript2) 解析到 {parser.Errors.Count} 个问题：{sourcePath}");
             foreach (var err in parser.Errors.Take(MaxLoggedParseErrors))
                 mod?.Logger?.Warn(err);
 
@@ -55,7 +55,7 @@ public class ScriptLoader
                 if (!string.IsNullOrEmpty(opt.TargetParagraph) && script.GetParagraph(opt.TargetParagraph) == null)
                 {
                     mod.Logger.Warn(
-                        $"LuxScript2 无效 Option 目标：script={script.SourcePath}, paragraph={paragraph.Name ?? paragraph.Index.ToString()}, optionIndex={i}, target={opt.TargetParagraph}");
+                        $"NPCChatScript(.luxscript2) 无效 Option 目标：script={script.SourcePath}, paragraph={paragraph.Name ?? paragraph.Index.ToString()}, optionIndex={i}, target={opt.TargetParagraph}");
                 }
             }
 
@@ -69,7 +69,7 @@ public class ScriptLoader
                     script.GetParagraph(action.Parameter) == null)
                 {
                     mod.Logger.Warn(
-                        $"LuxScript2 无效 Jump 目标：script={script.SourcePath}, paragraph={paragraph.Name ?? paragraph.Index.ToString()}, target={action.Parameter}");
+                        $"NPCChatScript(.luxscript2) 无效 Jump 目标：script={script.SourcePath}, paragraph={paragraph.Name ?? paragraph.Index.ToString()}, target={action.Parameter}");
                 }
             }
         }

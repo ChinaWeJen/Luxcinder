@@ -80,6 +80,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_heavySmashHoverCenterY);
             writer.Write(_heavySmashStartVelX);
             writer.Write(_heavySmashStartVelY);
+            writer.Write(_heavySmashWindupMode);
+            writer.Write(_heavySmashWindupHopTotalTicks);
+            writer.Write(_heavySmashWindupHopTargetSurfaceTopY);
+            writer.Write(_heavySmashWindupHopStartVelX);
+            writer.Write(_heavySmashWindupHopStartVelY);
             writer.Write(_frenzyRestTotalTicks);
             writer.Write(_heavySmashPhaseUnlocked);
             writer.Write(_orbitShardTargetCount);
@@ -166,6 +171,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashHoverCenterY = reader.ReadSingle();
             _heavySmashStartVelX = reader.ReadSingle();
             _heavySmashStartVelY = reader.ReadSingle();
+            _heavySmashWindupMode = reader.ReadInt32();
+            _heavySmashWindupHopTotalTicks = reader.ReadInt32();
+            _heavySmashWindupHopTargetSurfaceTopY = reader.ReadSingle();
+            _heavySmashWindupHopStartVelX = reader.ReadSingle();
+            _heavySmashWindupHopStartVelY = reader.ReadSingle();
             _frenzyRestTotalTicks = reader.ReadInt32();
             _heavySmashPhaseUnlocked = reader.ReadBoolean();
             _orbitShardTargetCount = reader.ReadInt32();

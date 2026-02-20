@@ -286,6 +286,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HeavySmashHoverHeight = 520f;
         private const float HeavySmashWarnRingRadius = 220f;
         private const float HeavySmashWarnRingThickness = 40f;
+        private const int HeavySmashWindupTicks = 14;
+        private const float HeavySmashBackHopMinTiles = 6.0f;
+        private const float HeavySmashBackHopMaxTiles = 10.0f;
+        private const int HeavySmashBackHopMinTicks = 18;
+        private const int HeavySmashBackHopMaxTicks = 28;
+        private const float HeavySmashBackHopMaxFallSpeed = 18.0f;
         private const int HeavySmashSlamMaxTicks = 120;
         private const float HeavySmashSlamGravity = 0.72f;
         private const float HeavySmashSlamMaxFallSpeed = 28.0f;

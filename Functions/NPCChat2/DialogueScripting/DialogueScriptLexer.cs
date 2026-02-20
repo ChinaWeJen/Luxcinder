@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.NPCChat2.Parser;
+namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
 
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 /// <summary>
 /// .luxscript2 词法分析器
 /// </summary>
-public class LuxScript2Lexer
+public class DialogueScriptLexer
 {
     // 段落开始: === 段落名 ===
     private static readonly Regex ParagraphStartRegex = new(@"^===+\s*(.*?)\s*=*$", RegexOptions.Compiled);
@@ -23,7 +23,7 @@ public class LuxScript2Lexer
     private readonly string[] _lines;
     private int _currentLine;
 
-    public LuxScript2Lexer(string source)
+    public DialogueScriptLexer(string source)
     {
         _lines = source.Replace("\r\n", "\n").Replace("\r", "\n").Split('\n');
         _currentLine = 0;

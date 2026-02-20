@@ -163,7 +163,7 @@ public class MissionAcceptanceUIState : LuxUIState
 		_confirmButtonText = new LuxUIText("已知晓")
 		{
 			IgnoresMouseInteraction = true,
-			GfxOffset = new Vector2(0f, 2f),
+			GfxOffset = new Vector2(0f, 10.5f),
 		};
 		var buttonTextAnchor = new LuxUIAnchor(_confirmButtonText, Vector2.One * 0.5f, Vector2.One * 0.5f)
 		{

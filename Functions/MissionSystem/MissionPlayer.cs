@@ -27,6 +27,9 @@ public class MissionPlayer : ModPlayer
     private List<TagCompound> _legacyMissions;
     private string _activeWorldKey;
 
+    // 多人客户端：接收服务器全量 Mission_SyncAll 时，禁止弹“接取/完成”提示，避免进世界刷屏。
+    private bool _suppressNetSyncAllPrompts;
+
     private static string GetCurrentWorldKey()
     {
         try
@@ -118,6 +121,7 @@ public class MissionPlayer : ModPlayer
 
         // 弹出任务接受界面
         MissionAnnouncementSystem.AnnounceAccepted(Player, mission);
+        MissionPromptToastSystem.ShowAccepted(mission);
 
         if (Main.netMode != NetmodeID.Server && Player.whoAmI == Main.myPlayer)
         {
@@ -189,6 +193,7 @@ public class MissionPlayer : ModPlayer
         }
 
         Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
+        MissionPromptToastSystem.ShowCompleted(mission);
     }
 
     // --- 任务状态检查辅助方法 ---
@@ -270,7 +275,10 @@ public class MissionPlayer : ModPlayer
             return;
         }
 
-        if (!Missions.TryGetValue(id, out Mission mission) || mission == null)
+        bool existed = Missions.TryGetValue(id, out Mission mission) && mission != null;
+        MissionStatus oldStatus = existed ? mission.Status : MissionStatus.NotAccepted;
+
+        if (!existed)
         {
             mission = MissionRegistry.CreateMission(id) ?? new Mission { Id = id };
             Missions[id] = mission;
@@ -283,6 +291,28 @@ public class MissionPlayer : ModPlayer
             mission.LastCompletedByName = completedByName ?? string.Empty;
             mission.LastCompletedAtServerTick = completedTick;
         }
+
+        // 多人客户端：当任务在运行中被“接取/完成”时，弹屏幕左侧提示条。
+        // 注意：SyncAll（进世界全量同步）不弹，避免刷屏。
+        if (Main.netMode == NetmodeID.MultiplayerClient && !_suppressNetSyncAllPrompts)
+        {
+            if (!existed && (status == MissionStatus.InProgress || status == MissionStatus.CanComplete))
+                MissionPromptToastSystem.ShowAccepted(mission);
+            else if (oldStatus != MissionStatus.Completed && status == MissionStatus.Completed)
+                MissionPromptToastSystem.ShowCompleted(mission);
+        }
+    }
+
+    internal void BeginNetSyncAll()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            _suppressNetSyncAllPrompts = true;
+    }
+
+    internal void EndNetSyncAll()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            _suppressNetSyncAllPrompts = false;
     }
 
     /// <summary>

@@ -11,6 +11,111 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
     // 技能：重击（含暴走歇息）。
     public partial class GolemScorpion : ModNPC
     {
+        private void AI_HeavySmashWindup(Player target)
+        {
+            EnsureNormalCombatPhysics();
+            StateTimer++;
+
+            NPC.damage = 0;
+
+            int faceDir = target != null && target.active ? (target.Center.X >= NPC.Center.X ? 1 : -1) : NPC.spriteDirection;
+            if (faceDir == 0) faceDir = 1;
+            NPC.direction = faceDir;
+            NPC.spriteDirection = faceDir;
+
+            if (StateTimer == 1f && Main.netMode != NetmodeID.Server)
+            {
+                Vector2 p = NPC.Bottom;
+                SpawnDigDustAt(p, strength01: 0.65f);
+                ScreenShakeSystem.ShakeAt(p, strength: 0.8f, radius: 650f);
+                SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.30f, Pitch = -0.30f }, p);
+            }
+
+            // 0=原地前摇；1=后撤跳前摇
+            if (_heavySmashWindupMode != 1)
+            {
+                NPC.noTileCollide = _phaseWallTicks > 0;
+                NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.18f);
+                NPC.velocity *= 0.86f;
+
+                if (Main.netMode != NetmodeID.Server && StateTimer % 3f == 0f)
+                    SpawnDigDustAt(NPC.Bottom, strength01: 0.45f);
+
+                if (StateTimer < HeavySmashWindupTicks)
+                    return;
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                    BeginHeavySmashJumpToQueuedTarget();
+                return;
+            }
+
+            // 后撤跳（面对玩家不转身）
+            float speedMul = GetSpeedMultiplier();
+            float g = DashLeapGravity * speedMul;
+
+            // 同步兜底：刚进入状态但还没收到 ExtraAI 时，先原地等待一帧
+            if (_heavySmashWindupHopTotalTicks <= 0)
+            {
+                NPC.velocity *= 0.90f;
+                return;
+            }
+
+            float surfaceTopY = _heavySmashWindupHopTargetSurfaceTopY;
+            float maxValidY = (Main.maxTilesY - 10) * 16f;
+            surfaceTopY = MathHelper.Clamp(surfaceTopY, 160f, maxValidY);
+            _heavySmashWindupHopTargetSurfaceTopY = surfaceTopY;
+
+            if (StateTimer == 1f)
+            {
+                NPC.noTileCollide = true;
+                NPC.velocity = new Vector2(_heavySmashWindupHopStartVelX, _heavySmashWindupHopStartVelY);
+                NPC.netUpdate = true;
+            }
+
+            int tiltDir = NPC.velocity.X > 0.15f ? 1 : (NPC.velocity.X < -0.15f ? -1 : -faceDir);
+            NPC.rotation = MathHelper.Lerp(NPC.rotation, BurrowStrikeTiltRadians * tiltDir, 0.12f);
+
+            bool closeToGround = NPC.Bottom.Y >= surfaceTopY - 80f;
+            bool enableCollide = closeToGround && NPC.velocity.Y > 0f;
+            NPC.noTileCollide = _phaseWallTicks > 0 || !enableCollide;
+
+            NPC.velocity.Y = System.Math.Min(HeavySmashBackHopMaxFallSpeed * speedMul, NPC.velocity.Y + g);
+            NPC.velocity.X *= 0.996f;
+
+            bool landed =
+                (!NPC.noTileCollide && NPC.collideY) ||
+                (NPC.velocity.Y >= 0f && NPC.Bottom.Y >= surfaceTopY - 2f);
+
+            if (!landed)
+            {
+                if (StateTimer < _heavySmashWindupHopTotalTicks + 120)
+                    return;
+                landed = true;
+            }
+
+            // 以“当前位置”重新取一次地表，避免目标点与实际落点地形高度差导致的闪跳
+            if (TryFindSurfaceTopY(NPC.Center.X, NPC.Bottom.Y, out _, out float snapTopY, out _))
+            {
+                float maxY = (Main.maxTilesY - 10) * 16f;
+                surfaceTopY = MathHelper.Clamp(snapTopY, 160f, maxY);
+            }
+
+            NPC.noTileCollide = false;
+            NPC.rotation = 0f;
+            NPC.position.Y = surfaceTopY - NPC.height;
+            NPC.velocity = new Vector2(NPC.velocity.X * 0.25f, 0f);
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                Vector2 impact = NPC.Bottom;
+                SpawnDigDustAt(impact, strength01: 0.85f);
+                ScreenShakeSystem.ShakeAt(impact, strength: 1.1f, radius: 760f);
+            }
+
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                BeginHeavySmashJumpToQueuedTarget();
+        }
+
         private void AI_HeavySmashJump(Player target)
         {
             EnsureNormalCombatPhysics();
@@ -232,10 +337,18 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                 if (_postHealFinalSmashRemaining > 0)
                 {
-                    StartHeavySmashFrenzy(target);
-                    return;
-                }
-            }
+                    _postHealComboState = PostHealCombo_PostHealFinalSmash_LinkHop;
+                    NPC.netUpdate = true;
+
+                    // 先小跳过渡，再接下一次重击（更柔和，但保持节奏快）
+                     if (!TryStartPostHealFinalSmashLinkHop(target))
+                     {
+                         _postHealComboState = PostHealCombo_None;
+                        StartHeavySmashFrenzyInstant(target);
+                     }
+                     return;
+                 }
+             }
 
             // 回血后固定循环：重击落地后接 1~3 次小跳，再接 1 次天降石碎，最后固定歇息 3 秒
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode)
