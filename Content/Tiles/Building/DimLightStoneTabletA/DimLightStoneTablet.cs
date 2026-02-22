@@ -1,3 +1,4 @@
+#nullable enable
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -76,7 +77,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 
         internal static void UnloadRuntimeResources()
         {
-            Texture2D tex = _beamTexture;
+            Texture2D? tex = _beamTexture;
             _beamTexture = null;
             if (tex == null)
                 return;

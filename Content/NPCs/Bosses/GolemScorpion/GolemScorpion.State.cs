@@ -178,6 +178,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float _heavySmashWindupHopTargetSurfaceTopY;
         private float _heavySmashWindupHopStartVelX;
         private float _heavySmashWindupHopStartVelY;
+        private const int HeavySmashWindupMode_Normal = 0;
+        private const int HeavySmashWindupMode_BackHop = 1;
+        private const int HeavySmashWindupMode_BackHopLandingPause = 2;
+        private const int HeavySmashWindupMode_LinkHopPause = 3;
  
         private int _frenzyRestTotalTicks;
 

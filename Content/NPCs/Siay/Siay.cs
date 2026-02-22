@@ -1,4 +1,5 @@
 ﻿using System;
+#nullable enable
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Functions.Net;
 using Luxcinder.Functions.NPCChat2.Runtime;
@@ -56,7 +57,7 @@ namespace Luxcinder.Content.NPCs.Siay
 
         public override bool CheckActive() => false;
 
-        public override ITownNPCProfile TownNPCProfile() => _townProfile;
+        public override ITownNPCProfile TownNPCProfile() => _townProfile ??= new DirectionalHeadTownNpcProfile(Texture);
 
         public override bool CanBeHitByNPC(NPC attacker)
         {

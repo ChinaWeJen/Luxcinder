@@ -31,7 +31,7 @@ public class LuxUIItemSlot : LuxUIContainer
 
     private readonly float _scale = 0.75f;
     private readonly Item _item;
-    private bool _hideSlot;
+    private bool _hideSlot = false;
     private Asset<Texture2D> _backgroundTexture = defaultBackgroundTexture;
 
     #endregion

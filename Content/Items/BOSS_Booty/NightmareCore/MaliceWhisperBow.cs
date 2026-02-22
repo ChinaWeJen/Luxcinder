@@ -16,7 +16,6 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
     public class MaliceWhisperBow : ModItem
     {
         // 蓄力计时器
-        private int chargeTimer = 0;
         private const int MaxChargeTime = 60; // 1秒蓄力时间
         private const int HealthCost = 8; // 蓄力消耗的生命值
         private const int ChargeCooldown = 1800; // 右键蓄力冷却：30秒 = 1800帧

@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.MissionSystem.Core;
@@ -51,7 +51,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 if (player == null)
                     return;
 
-                // 阶段 3 对话里原本通过脚本 give_item 发放；多人模式下改为“任务奖励”统一由服务器发放。
+                // 阶段 3：发放冰匕首（多人模式由服务器发放）
                 player.QuickSpawnItem(player.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>(), 1);
             }
         );
@@ -60,11 +60,11 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Chase)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Description"))
-                // 世界邪恶类型二选一：
+                // 世界邪恶二选一：
                 // - 腐化世界：击败 梦魇核心（NightmareCore）
                 // - 猩红世界：击败 血肉祭牙（FleshSacrificedFang）
                 .Condition(new WorldEvilWorldFlagCondition(
-                    corruptionFlagName: nameof(LuxcinderWorld.downedNightmareCore),
+                    corruptionFlagName: nameof(LuxcinderWorld.downedNightmaresNucleus),
                     crimsonFlagName: nameof(LuxcinderWorld.downedFleshSacrificedFang),
                     descriptionKey: mod.GetLocalization($"{npcInternalName}.Missions.Chase.Condition").Key))
                 .Build(),
@@ -73,7 +73,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 if (player == null)
                     return;
 
-                // 阶段 4 对话：递给玩家恢复药剂（多人模式下由服务器发放）
+                // 阶段 4：发放强效恢复药剂（多人模式由服务器发放）
                 player.QuickSpawnItem(player.GetSource_GiftOrReward(), ItemID.GreaterHealingPotion, 2);
             }
         );
@@ -89,10 +89,9 @@ public sealed class SiayMissionsSystem : ModSystem
                 if (player == null)
                     return;
 
-                // 阶段 5 对话“归还吊坠”：这里收口为“真正交付任务物品”，避免联机客户端脚本改背包导致不同步。
+                // 阶段 5：交付吊坠任务物品
                 player.ConsumeItem(ModContent.ItemType<Lostancientpendant>());
             }
         );
     }
 }
-

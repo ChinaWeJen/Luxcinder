@@ -57,6 +57,11 @@ internal static class AncientDeepLightPortalActions
         // 只有成功放置后才消耗材料，避免放置失败也扣材料的糟糕体验。
         TryConsumeRepairMaterials(player);
         LuxcinderWorld.portalRepaired = true;
+        LuxcinderWorld.ancientDeepLightPortalActivated = false;
+        LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
+        AncientDeepLightPortalActivationSystem.Reset(topLeft);
         return true;
     }
 

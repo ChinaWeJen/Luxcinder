@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
@@ -60,6 +61,12 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     private static bool _activationTextureLoadFailedLogged;
 
     public static bool IsAnimating(Point topLeft) => _busy.ContainsKey(topLeft) || _animations.ContainsKey(topLeft);
+
+    public static void Reset(Point topLeft)
+    {
+        _busy.Remove(topLeft);
+        _animations.Remove(topLeft);
+    }
 
     public static bool TryBeginActivation(Point topLeft)
     {
@@ -201,9 +208,21 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
 
             state.Tick++;
             if (state.Tick >= totalTicks)
+            {
                 _animations.Remove(key);
+
+                if (!global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated &&
+                    Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated = true;
+                    if (Main.netMode == NetmodeID.Server)
+                        NetMessage.SendData(MessageID.WorldData);
+                }
+            }
             else
+            {
                 _animations[key] = state;
+            }
         }
     }
 

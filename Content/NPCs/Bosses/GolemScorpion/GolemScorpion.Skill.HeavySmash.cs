@@ -23,6 +23,34 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.direction = faceDir;
             NPC.spriteDirection = faceDir;
 
+            if (_heavySmashWindupMode == HeavySmashWindupMode_BackHopLandingPause)
+            {
+                NPC.noTileCollide = _phaseWallTicks > 0;
+                NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.16f);
+                NPC.velocity *= 0.80f;
+
+                if (StateTimer < HeavySmashBackHopLandingPauseTicks)
+                    return;
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                    BeginHeavySmashJumpToQueuedTarget();
+                return;
+            }
+
+            if (_heavySmashWindupMode == HeavySmashWindupMode_LinkHopPause)
+            {
+                NPC.noTileCollide = _phaseWallTicks > 0;
+                NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.16f);
+                NPC.velocity *= 0.82f;
+
+                if (StateTimer < HeavySmashLinkHopBufferTicks)
+                    return;
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                    BeginHeavySmashJumpToQueuedTarget();
+                return;
+            }
+
             if (StateTimer == 1f && Main.netMode != NetmodeID.Server)
             {
                 Vector2 p = NPC.Bottom;
@@ -32,7 +60,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             }
 
             // 0=原地前摇；1=后撤跳前摇
-            if (_heavySmashWindupMode != 1)
+            if (_heavySmashWindupMode != HeavySmashWindupMode_BackHop)
             {
                 NPC.noTileCollide = _phaseWallTicks > 0;
                 NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.18f);
@@ -113,7 +141,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             }
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
-                BeginHeavySmashJumpToQueuedTarget();
+            {
+                _heavySmashWindupMode = HeavySmashWindupMode_BackHopLandingPause;
+                StateTimer = 0f;
+                NPC.netUpdate = true;
+            }
         }
 
         private void AI_HeavySmashJump(Player target)

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,12 +23,12 @@ namespace Luxcinder.Functions.MissionSystem.UI;
 /// </summary>
 public sealed class MissionTeamProgressUI : LuxUIContainer
 {
-    private Mission _mission;
+    private Mission? _mission;
     private ulong _lastServerTickSeen;
     private ulong _lastRequestTick;
 
-    private LuxUIText _title;
-    private LuxUIVertialAlign _content;
+    private LuxUIText? _title;
+    private LuxUIVertialAlign? _content;
 
 	private void UpdateVisibility()
 	{
@@ -100,8 +101,11 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         }
     }
 
-    private void Rebuild(MissionTeamProgressSnapshot snapshot)
+    private void Rebuild(MissionTeamProgressSnapshot? snapshot)
     {
+        if (_content == null)
+            return;
+
         _content.ClearChildren();
 
         if (_mission == null)
@@ -295,7 +299,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         if (snapshot?.Conditions == null || p?.ItemCounts == null)
             return string.Empty;
 
-        List<string> parts = null;
+        List<string>? parts = null;
         for (int i = 0; i < snapshot.Conditions.Count; i++)
         {
             var c = snapshot.Conditions[i];
@@ -455,7 +459,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         if (snapshot?.Conditions == null || p?.ItemCounts == null)
             return string.Empty;
 
-        List<string> parts = null;
+        List<string>? parts = null;
         for (int i = 0; i < snapshot.Conditions.Count; i++)
         {
             var c = snapshot.Conditions[i];

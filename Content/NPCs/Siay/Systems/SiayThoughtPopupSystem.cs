@@ -83,7 +83,7 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 			return;
 
 		NPC npc = DialogueAPI.TargetNPC;
-		string scriptSourcePath = DialogueAPI.State?.Script?.SourcePath;
+			string? scriptSourcePath = DialogueAPI.State?.Script?.SourcePath;
 		bool isSiayContext = string.Equals(PortraitResolver.ResolveProfile(npc, scriptSourcePath)?.Id, nameof(Siay), StringComparison.Ordinal);
 
 		int npcType = ModContent.NPCType<Siay>();
@@ -308,4 +308,3 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 		return font.CreateWrappedText(text, width);
 	}
 }
-

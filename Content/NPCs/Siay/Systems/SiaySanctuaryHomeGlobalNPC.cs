@@ -10,7 +10,6 @@ namespace Luxcinder.Content.NPCs.Siay;
 public sealed class SiaySanctuaryHomeGlobalNPC : GlobalNPC
 {
     private const float SoftRadiusTiles = 60f;
-    private const float HardRadiusTiles = 120f;
 
     public override void PostAI(NPC npc)
     {
@@ -29,15 +28,6 @@ public sealed class SiaySanctuaryHomeGlobalNPC : GlobalNPC
         Vector2 npcTile = npc.Center / 16f;
         Vector2 anchorTile = new Vector2(anchorTileX, anchorTileY);
         float distTiles = Vector2.Distance(npcTile, anchorTile);
-
-        if (distTiles > HardRadiusTiles)
-        {
-            Vector2 bottomCenter = SiaySpawnUtil.FindReasonableSpawnPosBottomCenter(anchorTileX, anchorTileY, npc.width, npc.height);
-            npc.Bottom = bottomCenter;
-            npc.velocity = Vector2.Zero;
-            npc.netUpdate = true;
-            return;
-        }
 
         if (distTiles <= SoftRadiusTiles)
             return;

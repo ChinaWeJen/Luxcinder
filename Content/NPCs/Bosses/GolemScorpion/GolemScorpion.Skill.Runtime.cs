@@ -325,7 +325,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.rand.NextBool(2))
             {
                 if (TrySetupHeavySmashBackHop(target))
-                    _heavySmashWindupMode = 1;
+                    _heavySmashWindupMode = HeavySmashWindupMode_BackHop;
             }
 
             CurrentState = AIState.HeavySmashWindup;

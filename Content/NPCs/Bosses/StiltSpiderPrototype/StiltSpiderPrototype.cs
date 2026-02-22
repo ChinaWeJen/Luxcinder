@@ -118,10 +118,6 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
         private bool _debugHopTryingMove;
         private bool _debugHopHasSupport;
         private bool _debugHopShouldHop;
-        private bool _debugHopFiredThisTick;
-        private ulong _debugHopUpdatedAt;
-        private ulong _debugHopFiredAt;
-        private float _debugHopDesiredX;
         private readonly Vector2[] _footWorld = new Vector2[LegCount];
         private readonly Vector2[] _stepFromWorld = new Vector2[LegCount];      
         private readonly Vector2[] _stepToWorld = new Vector2[LegCount];        

@@ -8,9 +8,9 @@ using Terraria.ModLoader.IO;
 namespace Luxcinder.Content.NPCs.Siay;
 
 /// <summary>
-/// 希娅 NPC 的“世界持久化”：
-/// - 一旦本世界出现过希娅，就在世界存档里记录她的存在与位置
-/// - 重新进入世界时，如果希娅不存在则自动在记录的位置复活/生成
+/// Siay NPC 世界持久化：
+/// - 记录是否出现过以及最后位置
+/// - 重新进入世界时若 NPC 不存在则在记录位置生成
 /// </summary>
 public sealed class SiayPersistenceSystem : ModSystem
 {
@@ -95,28 +95,12 @@ public sealed class SiayPersistenceSystem : ModSystem
         if (siay != null)
         {
             ExistsInWorld = true;
-
-            // 重载世界时：若幽光庇护所存在，则优先把希娅“拉回/刷回”到庇护所地面附近，避免她记在很远的位置。
-            // 仅在刚进世界的短时间内执行一次，避免游戏过程中突然瞬移打断观感。
-            if (_spawnDelay < InitialWorldJoinSpawnDelayTicks + 90 &&
-                global::Luxcinder.LuxcinderWorld.TryGetDimLightSanctuaryAnchorTile(out int anchorX, out int anchorY))
-            {
-                float distTiles = Vector2.Distance(siay.Center / 16f, new Vector2(anchorX, anchorY));
-                if (distTiles > 60f)
-                {
-                    Vector2 bottomCenter = SiaySpawnUtil.FindReasonableSpawnPosBottomCenter(anchorX, anchorY, siay.width, siay.height);
-                    siay.Bottom = bottomCenter;
-                    siay.velocity = Vector2.Zero;
-                    siay.netUpdate = true;
-                }
-            }
-
             LastTileX = (int)(siay.Center.X / 16f);
             LastTileY = (int)(siay.Center.Y / 16f);
             return;
         }
 
-        // 兼容旧存档/旧版本：如果世界进度已经证明“希娅出现过”，但我们没有保存到 siay_persist，也照样补档并刷新出来。
+        // 兼容旧存档：世界进度已满足但未保存到 siay_persist 时，仍允许生成
         if (!ExistsInWorld)
         {
             if (global::Luxcinder.LuxcinderWorld.siaySummonDebugActivated ||
@@ -137,11 +121,11 @@ public sealed class SiayPersistenceSystem : ModSystem
             }
         }
 
-        // 延迟一点再生成，避免进世界最开始的各种初始化阶段导致位置/碰撞异常
+        // 延迟生成，避免刚进世界的初始化阶段碰撞异常
         if (_spawnDelay < InitialWorldJoinSpawnDelayTicks)
             return;
 
-        // 允许失败后重试：避免“生成在方块里秒死/卡死 -> 永久消失”。
+        // 失败后重试，避免生成在方块内导致永久消失
         if (_respawnCooldown > 0)
         {
             _respawnCooldown--;

@@ -109,6 +109,28 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _postHealComboState = PostHealCombo_None;
                 NPC.netUpdate = true;
 
+                if (target != null && target.active && !target.dead &&
+                    TryPickHeavySmashTarget(target, frenzy: true, out float sx, out float topY))
+                {
+                    _heavySmashCooldown = 0;
+                    _heavySmashTargetSurfaceX = sx;
+                    _heavySmashTargetSurfaceTopY = topY;
+                    _heavySmashHoverCenterY = topY - HeavySmashHoverHeight;
+
+                    GetApproxViewHalfExtentsPixels(out _, out float halfH);
+                    float viewTop = target.Center.Y - halfH;
+                    float minHoverCenterY = viewTop + 96f;
+                    float worldMinCenterY = 160f;
+                    _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
+
+                    _heavySmashWindupMode = HeavySmashWindupMode_LinkHopPause;
+                    CurrentState = AIState.HeavySmashWindup;
+                    StateTimer = 0f;
+                    NPC.velocity *= 0.25f;
+                    NPC.netUpdate = true;
+                    return;
+                }
+
                 StartHeavySmashFrenzyInstant(target);
                 return;
             }

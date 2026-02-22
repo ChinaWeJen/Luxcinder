@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using Luxcinder.Functions.NPCChat2.UI.Avatars;
 using Microsoft.Xna.Framework;
@@ -43,7 +44,7 @@ public static class PortraitResolver
     {
         var profile = ResolveProfile(npc, scriptSourcePath);
         if (profile == null)
-            return avatarId ?? fallbackAvatarId;
+            return avatarId ?? fallbackAvatarId ?? string.Empty;
 
         if (TryResolveExpressionKey(profile, avatarId, out string resolved))
             return resolved;
@@ -62,7 +63,7 @@ public static class PortraitResolver
 
     private static bool TryResolveExpressionKey(DialoguePortraitProfile profile, string? avatarKey, out string avatarId)
     {
-        avatarId = null;
+        avatarId = string.Empty;
 
         if (string.IsNullOrWhiteSpace(avatarKey))
             return false;

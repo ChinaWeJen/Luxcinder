@@ -10,8 +10,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight.FrostBitingGiantWorm;
 
     internal class FrostBitingGiantWormTail : ModNPC
     {
-        private bool EnteredPortal = false;
-        private FrostBitingGiantWormBody HeadNPC;
         
         public override void SetStaticDefaults()
         {

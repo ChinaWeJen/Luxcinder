@@ -542,11 +542,19 @@ public class MissionJournalUIState : LuxUIState
 		// 关键：按钮不要放在任务面板内部（会被裁剪/遮挡）；把它当成“悬浮在面板外层”的控件
 		// 目前按钮是 300% 大小（相对旧版 0.4x），如果只往上挪十几像素视觉上仍会“卡在返回按钮附近”。
 		// 这里改成：按钮基本“挂在面板顶边之上”，仅保留少量重叠量，观感更像 UI 顶部工具按钮。
-		const float insetX = 10f; // 向内收一点，贴在右上角但不顶死
+		// X：把按钮放到“面板顶栏区域”的更靠中间位置（避免看起来像是贴在右侧外挂的一块）
+		// 这个锚点是可调的：0=最左，1=最右。
+		const float anchorXFraction = 0.55f;
+		const float anchorXNudgePixels = 0f;
+
 		const float overlapOnTopEdge = 10f; // 与面板顶边重叠多少像素（越大越往下）
 
-		float desiredX = MathF.Round(missionLeft + missionW - _blueprintButtonDrawW - insetX);
+		float desiredX = MathF.Round(missionLeft + missionW * anchorXFraction - _blueprintButtonDrawW * 0.5f + anchorXNudgePixels);
 		float desiredY = MathF.Round(missionTop - _blueprintButtonDrawH + overlapOnTopEdge);
+
+		// 用户要求：位置“向上 1 个图标高度、向右 3 个图标宽度”（按当前显示尺寸计算）
+		desiredX = MathF.Round(desiredX + _blueprintButtonDrawW * 3f);
+		desiredY = MathF.Round(desiredY - _blueprintButtonDrawH * 1f);
 
 		// 防止用户把面板拖到极端位置时，按钮跑出屏幕导致“看起来没生效 / 像是还在原位置”。
 		var screen = LuxUI.ActiveInstance?.GetDimensions();

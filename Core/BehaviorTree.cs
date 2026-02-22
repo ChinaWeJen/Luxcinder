@@ -331,7 +331,6 @@ namespace Luxcinder.Core.BehaviorTree
     public class WaitUntilNode : Node
     {
         private Func<bool> _condition;
-        private bool _hasStarted = false;
 
         public WaitUntilNode(Func<bool> condition)
         {
@@ -340,13 +339,11 @@ namespace Luxcinder.Core.BehaviorTree
 
         public override NodeState Evaluate()
         {
-            _hasStarted = true;
             return _condition() ? NodeState.Success : NodeState.Running;
         }
 
         public override void Reset()
         {
-            _hasStarted = false;
             base.Reset();
         }
     }

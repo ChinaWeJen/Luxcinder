@@ -24,7 +24,7 @@ public sealed class AvatarPopupText : LuxUIContainer
 
     public float MasterAlpha { get; set; } = 1f;
     public Color TextColor { get; private set; } = Color.White;
-    public bool IsActive => Visible && _age < TotalDurationSeconds && !string.IsNullOrEmpty(_text);
+    public new bool IsActive => Visible && _age < TotalDurationSeconds && !string.IsNullOrEmpty(_text);
 
     public AvatarPopupText()
     {

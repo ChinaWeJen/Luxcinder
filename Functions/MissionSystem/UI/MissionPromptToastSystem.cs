@@ -60,8 +60,10 @@ internal sealed class MissionPromptToastSystem : ModSystem
 	// 文本锚点：贴图“中间偏右一点点”
 	private const float TextAnchorXFraction = 0.60f;
 	private const float TextAnchorYFraction = 0.50f;
-	private static readonly Vector2 TextNudgeUiPixels = new(10f, 0f);
-	private const float TextScale = 0.95f; // 会再乘 PromptScale
+	// 文字微调：左移、下移一点
+	private static readonly Vector2 TextNudgeUiPixels = new(-8f, 6f);
+	// 文字缩小 50%
+	private const float TextScale = 0.475f; // 会再乘 PromptScale
 	private const float TextMaxWidthFraction = 0.72f;
 
 	// Hover 提示（鼠标移上去显示）

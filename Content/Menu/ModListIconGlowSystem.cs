@@ -23,7 +23,7 @@ namespace Luxcinder.Content.Menu
         private const string TargetModName = "Luxcinder";
         private const float TimeScale = 0.5f;
         // 调试：按住 LeftShift 显示识别框 + 输出一次性日志（默认关闭，避免误触/闪烁）
-        private const bool DebugActionButtons = false;
+        private static bool DebugActionButtons = false;
         private const float EnableToggleGlobalScale = 1.01f; // 手调：按钮贴图 + 文本同时缩放（1.05 = +5%）
         private const float EnableToggleDrawScale = 0.70f;
         private const float EnableToggleOffsetXFraction = -0.02f; // 手调：负数往左、正数往右（相对按钮原始宽度）

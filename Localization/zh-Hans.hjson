@@ -53,6 +53,9 @@ Mods: {
 			// SwordContractWave.DisplayName: Sword Contract Wave
 			// OrbitingStoneShard.DisplayName: Orbiting Stone Shard
 			// AncientDeepLightPortalActivationStoneProjectile.DisplayName: Ancient Deep Light Portal Activation Stone Projectile
+			// NightmareLaserBeam.DisplayName: Nightmare Laser Beam
+			// NightmareLaserTelegraph.DisplayName: Nightmare Laser Telegraph
+			// NightmaresBreath.DisplayName: Nightmares Breath
 		}
 
 		MissionSystem: {
@@ -171,6 +174,10 @@ Mods: {
 			// StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
 			// FleshIchorBubble.DisplayName: Flesh Ichor Bubble
 			// FleshGutTether.DisplayName: Flesh Gut Tether
+			// NightmaresNucleus.DisplayName: Nightmares Nucleus
+			// NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
+			// NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
+			// NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
 		}
 
 		Spy.DisplayName: 间谍
@@ -597,7 +604,7 @@ Mods: {
 
 			AiiwaDebugPickaxe: {
 				DisplayName: AIIWA 调试镐
-				Tooltip: 调试物品：可破坏被标记为“不可破坏建筑”的方块
+				Tooltip: 调试物品：没有什么是它挖不掉的，还能让你起死回生香得很
 			}
 
 			StrangeStone: {
@@ -672,6 +679,11 @@ Mods: {
 				// DisplayName: Golem Scorpion Treasure Bag
 				// Tooltip: ""
 			}
+
+			NightmareCoreSummon: {
+				// DisplayName: Nightmare Core Summon
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -688,6 +700,21 @@ Mods: {
 			FleshGutTethered: {
 				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
 				DisplayName: 肠线束缚
+			}
+
+			RottingFearHigh: {
+				// DisplayName: Rotting Fear High
+				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+			}
+
+			RottingFearLow: {
+				// DisplayName: Rotting Fear Low
+				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+			}
+
+			RottingFearMid: {
+				// DisplayName: Rotting Fear Mid
+				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
 			}
 		}
 
