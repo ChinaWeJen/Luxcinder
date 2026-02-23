@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -8,12 +9,14 @@ using Terraria.ObjectData;
 using Luxcinder.Core;
 using Luxcinder.Functions.Net;
 using Luxcinder.Content.NPCs.Siay;
+using Luxcinder.Content.Items.Mission;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {
     public class AncientDeepLightPortal : ModTile
     {
-        private const string Portal2TexturePath = "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal2";
+        internal const string PortalTexturePath = "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal";
+        internal const string Portal2TexturePath = "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal2";
 
         #region 希娅召唤调试
 
@@ -47,7 +50,12 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Vector2 spawnPos = FindReasonableSiaySpawnPos(player, portalCenter);
             int npcIndex = NPC.NewNPC(new EntitySource_TileInteraction(player, topLeft.X, topLeft.Y), (int)spawnPos.X, (int)spawnPos.Y, siayType);
             if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
+            {
                 Main.npc[npcIndex].netUpdate = true;
+                SiayPersistenceSystem.ExistsInWorld = true;
+                SiayPersistenceSystem.LastTileX = (int)(spawnPos.X / 16f);
+                SiayPersistenceSystem.LastTileY = (int)(spawnPos.Y / 16f);
+            }
 
             LuxcinderWorld.siaySummonDebugActivated = true;
 
@@ -59,8 +67,6 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
         private static Vector2 FindReasonableSiaySpawnPos(Player player, Vector2 portalCenter)
         {
-            // “先这样”：先保证大概率不刷进方块里，优先刷在传送门附近的地表上方。
-            // 失败则回退到玩家附近，避免阻塞流程。
             Vector2 fallback = player.Center + new Vector2(player.direction * 64f, -16f);
             int attempts = 80;
 
@@ -154,6 +160,28 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (player == null || !player.active)
                 return false;
 
+            if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out var topLeft))
+                return true;
+
+            if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
+                return true;
+
+            int keyType = ModContent.ItemType<StrangeStone>();
+            if (player.HeldItem != null && player.HeldItem.type == keyType && player.HeldItem.stack > 0)
+            {
+                if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
+                    return true;
+
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                {
+                    LuxNet.RequestPortalActivate(Mod, i, j);
+                    return true;
+                }
+
+                AncientDeepLightPortalActivationActions.TryActivate(player, topLeft);
+                return true;
+            }
+
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 LuxNet.RequestPortalSummonSiayDebug(Mod, i, j);
@@ -169,71 +197,27 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (tile == null || !tile.HasTile)
                 return false;
 
-            // 这是一栋超大多格 Tile：禁止每一格都绘制/切 SpriteBatch，否则玩家在建筑附近会爆卡。
-            // 只允许左上角绘制整栋结构一次；若无法解析左上角则回退到原版逐格绘制（避免“有碰撞但看不见”）。
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out Point topLeft))
                 return true;
-            if (topLeft.X != i || topLeft.Y != j)
-                return false;
 
-            bool usePortal2 = LuxcinderWorld.siaySummonDebugActivated;
-            string texPath = usePortal2 ? Portal2TexturePath : Texture;
+            bool isAnimating = AncientDeepLightPortalActivationSystem.IsAnimating(topLeft);
+            bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated;
 
-            Texture2D tileTexture = ModContent.Request<Texture2D>(texPath).Value;
-
-            bool useShader = usePortal2 && Luxcinder.AncientPortalShader != null && !Main.dedServ;
-            if (useShader)
+            if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft ||
+                LuxcinderWorld.ancientDeepLightPortalTopLeftX != topLeft.X ||
+                LuxcinderWorld.ancientDeepLightPortalTopLeftY != topLeft.Y)
             {
-                spriteBatch.End();
-                spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone, Luxcinder.AncientPortalShader, Main.GameViewMatrix.TransformationMatrix);
-
-                Texture2D portalTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Tiles/AncientPortalWorld").Value;
-                Main.graphics.GraphicsDevice.Textures[1] = portalTexture;
+                LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
+                LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
+                LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
             }
 
-            DrawFullStructure(i, j, tileTexture, spriteBatch, worldSpace: useShader);
+            if (!usePortal2 && !isAnimating)
+                return true;
 
-            if (useShader)
-            {
-                spriteBatch.End();
-                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-            }
             return false;
         }
 
-        private void DrawFullStructure(int topLeftI, int topLeftJ, Texture2D tileTexture, SpriteBatch spriteBatch, bool worldSpace)
-        {
-            int w = AncientDeepLightPortalShared.Width;
-            int h = AncientDeepLightPortalShared.Height;
-            int type = Type;
-            Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
-
-            for (int dx = 0; dx < w; dx++)
-            {
-                int x = topLeftI + dx;
-                if (x < 0 || x >= Main.maxTilesX)
-                    continue;
-
-                for (int dy = 0; dy < h; dy++)
-                {
-                    int y = topLeftJ + dy;
-                    if (y < 0 || y >= Main.maxTilesY)
-                        continue;
-
-                    Tile t = Main.tile[x, y];
-                    if (t == null || !t.HasTile || t.TileType != type)
-                        continue;
-
-                    Vector2 drawPos = worldSpace
-                        ? new Vector2(x * 16f, y * 16f)
-                        : new Vector2(x * 16f - Main.screenPosition.X, y * 16f - Main.screenPosition.Y) + zero;
-                    Rectangle sourceRect = new Rectangle(t.TileFrameX, t.TileFrameY, 16, 16);
-                    Color lightColor = Lighting.GetColor(x, y);
-                    spriteBatch.Draw(tileTexture, drawPos, sourceRect, lightColor);
-                }
-            }
-        }
         public override void NumDust(int i, int j, bool fail, ref int num) => num = fail ? 1 : 3;
-
     }
 }

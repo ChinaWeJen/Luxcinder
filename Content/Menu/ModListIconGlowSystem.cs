@@ -6,6 +6,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Luxcinder.Common.Hooking;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
@@ -22,7 +23,7 @@ namespace Luxcinder.Content.Menu
         private const string TargetModName = "Luxcinder";
         private const float TimeScale = 0.5f;
         // 调试：按住 LeftShift 显示识别框 + 输出一次性日志（默认关闭，避免误触/闪烁）
-        private const bool DebugActionButtons = false;
+        private static bool DebugActionButtons = false;
         private const float EnableToggleGlobalScale = 1.01f; // 手调：按钮贴图 + 文本同时缩放（1.05 = +5%）
         private const float EnableToggleDrawScale = 0.70f;
         private const float EnableToggleOffsetXFraction = -0.02f; // 手调：负数往左、正数往右（相对按钮原始宽度）
@@ -51,6 +52,17 @@ namespace Luxcinder.Content.Menu
         private static bool _active;
         private static Mod _mod;
         private static bool _useModItemDrawSelfBackdrop;
+
+        private static MethodInfo _uiElementDrawMethod;
+        private static Action<Action<UIElement, SpriteBatch>, UIElement, SpriteBatch> _hookUIElementDrawDelegate;
+        private static MethodInfo _uiTextDrawSelfMethod;
+        private static Action<Action<UIText, SpriteBatch>, UIText, SpriteBatch> _hookUITextDrawSelfDelegate;
+        private static MethodInfo _uiPanelDrawSelfMethod;
+        private static Action<Action<UIPanel, SpriteBatch>, UIPanel, SpriteBatch> _hookUIPanelDrawSelfDelegate;
+        private static MethodInfo _uiModItemDrawSelfMethod;
+        private static Action<Action<object, SpriteBatch>, object, SpriteBatch> _hookUIModItemDrawSelfDelegate;
+        private static MethodInfo _uiModDownloadItemDrawSelfMethod;
+        private static Action<Action<object, SpriteBatch>, object, SpriteBatch> _hookUIModDownloadItemDrawSelfDelegate;
 
         private static FieldInfo _uiElementElementsField;
         private static PropertyInfo _uiElementElementsProperty;
@@ -198,39 +210,43 @@ namespace Luxcinder.Content.Menu
 
             if (!_hooksInstalled)
             {
-                MethodInfo uiElementDraw = typeof(UIElement).GetMethod("Draw", BindingFlags.Instance | BindingFlags.Public);
-                if (uiElementDraw != null)
+                _uiElementDrawMethod = typeof(UIElement).GetMethod("Draw", BindingFlags.Instance | BindingFlags.Public);
+                if (_uiElementDrawMethod != null)
                 {
+                    _hookUIElementDrawDelegate = HookUIElementDraw;
                     MonoModHooks.Add(
-                        uiElementDraw,
-                        (Action<Action<UIElement, SpriteBatch>, UIElement, SpriteBatch>)HookUIElementDraw);
+                        _uiElementDrawMethod,
+                        _hookUIElementDrawDelegate);
                 }
 
-                MethodInfo uiTextDrawSelf = typeof(UIText).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (uiTextDrawSelf != null)
+                _uiTextDrawSelfMethod = typeof(UIText).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_uiTextDrawSelfMethod != null)
                 {
+                    _hookUITextDrawSelfDelegate = HookUITextDrawSelf;
                     MonoModHooks.Add(
-                        uiTextDrawSelf,
-                        (Action<Action<UIText, SpriteBatch>, UIText, SpriteBatch>)HookUITextDrawSelf);
+                        _uiTextDrawSelfMethod,
+                        _hookUITextDrawSelfDelegate);
                 }
 
-                MethodInfo uiPanelDrawSelf = typeof(UIPanel).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (uiPanelDrawSelf != null)
+                _uiPanelDrawSelfMethod = typeof(UIPanel).GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                if (_uiPanelDrawSelfMethod != null)
                 {
+                    _hookUIPanelDrawSelfDelegate = HookUIPanelDrawSelf;
                     MonoModHooks.Add(
-                        uiPanelDrawSelf,
-                        (Action<Action<UIPanel, SpriteBatch>, UIPanel, SpriteBatch>)HookUIPanelDrawSelf);
+                        _uiPanelDrawSelfMethod,
+                        _hookUIPanelDrawSelfDelegate);
                 }
 
                 // 背景最稳的钩子：直接挂到 UIModItem/UIModDownloadItem 的 DrawSelf 上，避免猜 panel 失败导致“宇宙背景消失”
                 try
                 {
-                    MethodInfo uiModItemDrawSelf = _uiModItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
-                    if (uiModItemDrawSelf != null)
+                    _uiModItemDrawSelfMethod = _uiModItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (_uiModItemDrawSelfMethod != null)
                     {
+                        _hookUIModItemDrawSelfDelegate = HookUIModItemDrawSelf;
                         MonoModHooks.Add(
-                            uiModItemDrawSelf,
-                            (Action<Action<object, SpriteBatch>, object, SpriteBatch>)HookUIModItemDrawSelf);
+                            _uiModItemDrawSelfMethod,
+                            _hookUIModItemDrawSelfDelegate);
                         _useModItemDrawSelfBackdrop = true;
                     }
                 }
@@ -240,12 +256,13 @@ namespace Luxcinder.Content.Menu
 
                 try
                 {
-                    MethodInfo uiModDownloadItemDrawSelf = _uiModDownloadItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
-                    if (uiModDownloadItemDrawSelf != null)
+                    _uiModDownloadItemDrawSelfMethod = _uiModDownloadItemType?.GetMethod("DrawSelf", BindingFlags.Instance | BindingFlags.NonPublic);
+                    if (_uiModDownloadItemDrawSelfMethod != null)
                     {
+                        _hookUIModDownloadItemDrawSelfDelegate = HookUIModDownloadItemDrawSelf;
                         MonoModHooks.Add(
-                            uiModDownloadItemDrawSelf,
-                            (Action<Action<object, SpriteBatch>, object, SpriteBatch>)HookUIModDownloadItemDrawSelf);
+                            _uiModDownloadItemDrawSelfMethod,
+                            _hookUIModDownloadItemDrawSelfDelegate);
                         _useModItemDrawSelfBackdrop = true;
                     }
                 }
@@ -264,9 +281,30 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
+            if (_hooksInstalled)
+            {
+                MonoModHookLifecycle.TryRemove(_uiElementDrawMethod, _hookUIElementDrawDelegate, Mod, "ModListIconGlow: UIElement.Draw");
+                MonoModHookLifecycle.TryRemove(_uiTextDrawSelfMethod, _hookUITextDrawSelfDelegate, Mod, "ModListIconGlow: UIText.DrawSelf");
+                MonoModHookLifecycle.TryRemove(_uiPanelDrawSelfMethod, _hookUIPanelDrawSelfDelegate, Mod, "ModListIconGlow: UIPanel.DrawSelf");
+                MonoModHookLifecycle.TryRemove(_uiModItemDrawSelfMethod, _hookUIModItemDrawSelfDelegate, Mod, "ModListIconGlow: UIModItem.DrawSelf");
+                MonoModHookLifecycle.TryRemove(_uiModDownloadItemDrawSelfMethod, _hookUIModDownloadItemDrawSelfDelegate, Mod, "ModListIconGlow: UIModDownloadItem.DrawSelf");
+            }
+
             _active = false;
             _mod = null;
             _useModItemDrawSelfBackdrop = false;
+            _hooksInstalled = false;
+
+            _uiElementDrawMethod = null;
+            _hookUIElementDrawDelegate = null;
+            _uiTextDrawSelfMethod = null;
+            _hookUITextDrawSelfDelegate = null;
+            _uiPanelDrawSelfMethod = null;
+            _hookUIPanelDrawSelfDelegate = null;
+            _uiModItemDrawSelfMethod = null;
+            _hookUIModItemDrawSelfDelegate = null;
+            _uiModDownloadItemDrawSelfMethod = null;
+            _hookUIModDownloadItemDrawSelfDelegate = null;
 
             _uiElementElementsField = null;
             _uiElementElementsProperty = null;
@@ -320,6 +358,7 @@ namespace Luxcinder.Content.Menu
             _debugRects?.Clear();
             _debugRects = null;
             _lastTrackedCleanupFrame = 0;
+            _lastDebugLogFrame = 0;
         }
 
         private static void HookUIElementDraw(Action<UIElement, SpriteBatch> orig, UIElement self, SpriteBatch spriteBatch)
@@ -3184,17 +3223,36 @@ namespace Luxcinder.Content.Menu
 
         private static void TryDispose(ref Texture2D texture)
         {
+            Texture2D tex = texture;
+            texture = null;
+            if (tex == null)
+                return;
+
+            // FNA3D 图形资源释放必须在主线程；卸载/切换菜单时可能触发在非主线程。
             try
             {
-                if (texture != null && !texture.IsDisposed)
-                    texture.Dispose();
+                Main.QueueMainThreadAction(() =>
+                {
+                    try
+                    {
+                        if (!tex.IsDisposed)
+                            tex.Dispose();
+                    }
+                    catch
+                    {
+                    }
+                });
             }
             catch
             {
-            }
-            finally
-            {
-                texture = null;
+                try
+                {
+                    if (!tex.IsDisposed)
+                        tex.Dispose();
+                }
+                catch
+                {
+                }
             }
         }
 

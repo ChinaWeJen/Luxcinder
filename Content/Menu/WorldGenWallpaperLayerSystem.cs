@@ -48,6 +48,16 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
+            try
+            {
+                if (_installedIlDrawMenuHook)
+                    IL_Main.DrawMenu -= IL_DrawMenu;
+            }
+            catch (Exception ex)
+            {
+                ModContent.GetInstance<Luxcinder>().Logger.Warn("[WorldGenWallpaperLayer] IL_Main.DrawMenu unhook failed: " + ex.GetType().Name);
+            }
+
             _wallpaperAsset = null;
             _lastWorldGen = false;
             _exitActive = false;

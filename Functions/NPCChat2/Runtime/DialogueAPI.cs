@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Terraria;
+using Luxcinder.Functions.NPCChat2.DialogueScripting;
 
 namespace Luxcinder.Functions.NPCChat2.Runtime;
 
@@ -60,7 +61,7 @@ public static class DialogueAPI
     {
         try
         {
-            var script = Parser.ScriptLoader.Load(scriptPath);
+            var script = DialogueScriptLoader.Load(scriptPath);
             return Start(script, npc, language);
         }
         catch (Exception ex)

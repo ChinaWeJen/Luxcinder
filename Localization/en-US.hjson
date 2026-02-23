@@ -35,7 +35,7 @@ Mods: {
 			FleshGutFang.DisplayName: Flesh Gut Fang
 			FleshShatterShard.DisplayName: Flesh Shatter Shard
 			FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
-			NightmareContractWave.DisplayName: Nightmare Conract Wave
+			NightmareContractWave.DisplayName: Nightmare Contract Wave
 			NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
@@ -51,6 +51,11 @@ Mods: {
 			ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
 			SwordContractSwing.DisplayName: Sword Contract Swing
 			SwordContractWave.DisplayName: Sword Contract Wave
+			OrbitingStoneShard.DisplayName: Orbiting Stone Shard
+			AncientDeepLightPortalActivationStoneProjectile.DisplayName: Ancient Deep Light Portal Activation Stone Projectile
+			NightmareLaserBeam.DisplayName: Nightmare Laser Beam
+			NightmareLaserTelegraph.DisplayName: Nightmare Laser Telegraph
+			NightmaresBreath.DisplayName: Nightmares Breath
 			BitterProjectile.DisplayName: Bitter Projectile
 			BitterEcho.DisplayName: Bitter Echo
 		}
@@ -109,6 +114,13 @@ Mods: {
 			CharacterCreation.NameAffectsStory: Your character name will affect the story. Please choose carefully.
 		}
 
+		Menu.TeamTips:
+			'''
+			Tips from the Luxcinder team
+			This mod is in testing. Please use it with HEROsMod or other debugging mods.
+			It's currently unstable and not recommended for normal play.
+			'''
+
 		GameTips: {
 			WorldGen01: Not sure where to start? Go find the town NPC Siay.
 			WorldGen02: Siay's first request needs three books: Encyclopedia, Science, Technology & Innovation, and Survival Guide.
@@ -164,6 +176,10 @@ Mods: {
 			StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
 			FleshIchorBubble.DisplayName: Flesh Ichor Bubble
 			FleshGutTether.DisplayName: Flesh Gut Tether
+			NightmaresNucleus.DisplayName: Nightmares Nucleus
+			NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
+			NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
+			NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
 		}
 
 		Spy.DisplayName: Spy
@@ -590,7 +606,7 @@ Mods: {
 
 			AiiwaDebugPickaxe: {
 				DisplayName: AIIWA Debug Pickaxe
-				Tooltip: Debug-only: breaks tiles marked as unbreakable buildings.
+				Tooltip: Debug-only: nothing it can't dig through, and it revives you from death.
 			}
 
 			StrangeStone: {
@@ -666,6 +682,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			NightmareCoreSummon: {
+				DisplayName: Nightmare Core Summon
+				Tooltip: ""
+			}
+
 			Bitter: {
 				DisplayName: Bitter
 				Tooltip: ""
@@ -686,6 +707,21 @@ Mods: {
 			FleshGutTethered: {
 				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
 				DisplayName: Flesh Gut Tethered
+			}
+
+			RottingFearHigh: {
+				DisplayName: Rotting Fear High
+				Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+			}
+
+			RottingFearLow: {
+				DisplayName: Rotting Fear Low
+				Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+			}
+
+			RottingFearMid: {
+				DisplayName: Rotting Fear Mid
+				Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
 			}
 
 			EchoTag: {
@@ -761,6 +797,21 @@ Mods: {
 					Label: 任务界面边距
 					Tooltip: 当任务界面初始位置设置为左/右时，距离屏幕边缘的留白（像素）。
 				}
+
+				MissionPromptAcceptedSound: {
+					Label: 接取任务提示音效
+					Tooltip: 左侧任务提示条（MissionPrompt）在“接取任务”时播放的音效预设。
+				}
+
+				MissionPromptCompletedSound: {
+					Label: 完成任务提示音效
+					Tooltip: 左侧任务提示条（MissionPrompt）在“完成任务”时播放的音效预设。
+				}
+
+				MissionPromptSoundVolume: {
+					Label: 提示音效音量
+					Tooltip: 接取/完成任务提示音效的总音量倍率。
+				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
@@ -780,6 +831,35 @@ Mods: {
 				}
 
 				Tooltip: ""
+			}
+
+			MissionPromptSoundPreset: {
+				Vanilla_MenuOpen: {
+					Tooltip: ""
+					Label: Vanilla_ Menu Open
+				}
+
+				None: {
+					Tooltip: ""
+					Label: None
+				}
+
+				Tooltip: ""
+
+				Vanilla_MenuTick: {
+					Label: Vanilla_ Menu Tick
+					Tooltip: ""
+				}
+
+				Vanilla_Tink: {
+					Label: Vanilla_ Tink
+					Tooltip: ""
+				}
+
+				Vanilla_Item4: {
+					Label: Vanilla_ Item4
+					Tooltip: ""
+				}
 			}
 		}
 	}

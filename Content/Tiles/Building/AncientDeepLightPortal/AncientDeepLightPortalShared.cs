@@ -1,5 +1,6 @@
 ﻿#nullable enable
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -19,6 +20,12 @@ internal static class AncientDeepLightPortalShared
 
     // CoordinateWidth(16) + CoordinatePadding(2)
     public const int FrameStep = 18;
+
+    public const string SpaceMaskTexturePath =
+        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceBasicGreenScreen";
+
+    public const string SpaceTexturePath =
+        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Space";
 
     // ========= 交互距离（像素）=========
     // 240px ≈ 15 格左右（1 格 = 16px）。调大更容易点到，但也更容易误触/隔空交互。
@@ -94,4 +101,45 @@ internal static class AncientDeepLightPortalShared
 
     public static int BrokenTileType => ModContent.TileType<AncientDeepLightPortal_Broken>();
     public static int RepairedTileType => ModContent.TileType<AncientDeepLightPortal>();
+
+    public static void DrawStructure(
+        int topLeftI,
+        int topLeftJ,
+        int tileType,
+        Texture2D tileTexture,
+        SpriteBatch spriteBatch,
+        bool worldSpace,
+        int frameOffsetX,
+        int frameOffsetY)
+    {
+        int w = Width;
+        int h = Height;
+        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
+        for (int dx = 0; dx < w; dx++)
+        {
+            int x = topLeftI + dx;
+            if (x < 0 || x >= Main.maxTilesX)
+                continue;
+
+            for (int dy = 0; dy < h; dy++)
+            {
+                int y = topLeftJ + dy;
+                if (y < 0 || y >= Main.maxTilesY)
+                    continue;
+
+                Tile t = Main.tile[x, y];
+                if (t == null || !t.HasTile || t.TileType != tileType)
+                    continue;
+
+                Vector2 drawPos = worldSpace
+                    ? new Vector2(x * 16f, y * 16f)
+                    : new Vector2(x * 16f - Main.screenPosition.X, y * 16f - Main.screenPosition.Y) + zero;
+                int localFrameX = dx * FrameStep;
+                int localFrameY = dy * FrameStep;
+                Rectangle sourceRect = new Rectangle(localFrameX + frameOffsetX, localFrameY + frameOffsetY, 16, 16);
+                Color lightColor = Lighting.GetColor(x, y);
+                spriteBatch.Draw(tileTexture, drawPos, sourceRect, lightColor);
+            }
+        }
+    }
 }

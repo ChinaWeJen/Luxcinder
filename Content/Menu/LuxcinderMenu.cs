@@ -21,12 +21,8 @@ namespace Luxcinder.Content.Menu
     public class LuxcinderModMenu : ModMenu
     {
         // 动态壁纸参数
-        private float _clearRadius = 0f;
-        private float _radiusChangeSpeed = 0.5f;
-        private float _darknessIntensity = 0.8f; // 黑暗强度
 
         // 极光效果参数
-        private float _auroraTime;
         private Vector2[] _auroraPoints = new Vector2[8];
         private Color[] _auroraColors = {
             new Color(80, 120, 255, 80),  // 浅蓝
@@ -39,9 +35,6 @@ namespace Luxcinder.Content.Menu
         // 标题贴图数组
         private Asset<Texture2D>[] _logoTextures;
         private int _currentLogoIndex = 0;
-        private System.Timers.Timer _logoTimer;
-        // 透明度控制（0-1）
-        private float _alpha = 0f;
 
         private const string TeamTipsTextKey = "Mods.Luxcinder.Menu.TeamTips";
         private const string TeamTipsTextFallback = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";

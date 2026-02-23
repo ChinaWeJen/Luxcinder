@@ -128,6 +128,7 @@ public class DimLightSanctuary : ModTile
     {
         // 任务2条件：世界中放置“幽光庇护所”
         LuxcinderWorld.dimLightSanctuaryPlaced = true;
+        LuxcinderWorld.NotifyDimLightSanctuaryPlacedAt(i, j);
 
         // 多人：推送世界数据，确保客户端 UI 立即看到最新 Flag（放置频率极低，允许重一点）
         if (Main.netMode == NetmodeID.Server)
@@ -138,6 +139,7 @@ public class DimLightSanctuary : ModTile
     {
         // 若仍存在其它庇护所，则不要把 flag 清掉
         LuxcinderWorld.dimLightSanctuaryPlaced = ScanWorldForSelf();
+        LuxcinderWorld.RebuildDimLightSanctuaryAnchor();
 
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);

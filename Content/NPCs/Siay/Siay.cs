@@ -1,21 +1,35 @@
 ﻿using System;
+#nullable enable
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Functions.Net;
 using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Siay
 {
+    [AutoloadHead]
     public class Siay : ModNPC
     {
+        public override string HeadTexture => SiayAssetPaths.Head;
+
+        private static int _headFlipIndex = -1;
+        private static ITownNPCProfile? _townProfile;
+
+        internal static void SetHeadFlipIndex(int headFlipIndex) => _headFlipIndex = headFlipIndex;
+
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[Type] = 25;
+
+            if (!Main.dedServ)
+                _townProfile ??= new DirectionalHeadTownNpcProfile(Texture);
         }
 
         public override void SetDefaults()
@@ -25,7 +39,7 @@ namespace Luxcinder.Content.NPCs.Siay
             NPC.aiStyle = NPCAIStyleID.Passive;
             NPC.damage = 10;
             NPC.defense = 15;
-            NPC.lifeMax = 250;
+            NPC.lifeMax = 9999;
             NPC.HitSound = SoundID.NPCHit1;
             NPC.DeathSound = SoundID.NPCDeath1;
             NPC.knockBackResist = 0.5f;
@@ -42,6 +56,32 @@ namespace Luxcinder.Content.NPCs.Siay
         public override bool CanChat() => true;
 
         public override bool CheckActive() => false;
+
+        public override ITownNPCProfile TownNPCProfile() => _townProfile ??= new DirectionalHeadTownNpcProfile(Texture);
+
+        public override bool CanBeHitByNPC(NPC attacker)
+        {
+            if (attacker == null || !attacker.active)
+                return true;
+
+            // 只屏蔽敌对生物（接触伤害）。环境伤害、脚本杀等不在这里处理。
+            if (!attacker.friendly && !attacker.townNPC && attacker.damage > 0)
+                return false;
+
+            return true;
+        }
+
+        public override bool? CanBeHitByProjectile(Projectile projectile)
+        {
+            if (projectile == null || !projectile.active)
+                return null;
+
+            // 屏蔽敌对生物的投射物伤害（大多数怪物子弹都是 hostile=true）。
+            if (projectile.hostile && !projectile.friendly)
+                return false;
+
+            return null;
+        }
 
         public override string GetChat()
         {
@@ -119,6 +159,33 @@ namespace Luxcinder.Content.NPCs.Siay
                 NPC.spriteDirection = -1;
             else if (NPC.velocity.X < 0)
                 NPC.spriteDirection = 1;
+        }
+
+        private sealed class DirectionalHeadTownNpcProfile : ITownNPCProfile
+        {
+            private readonly Asset<Texture2D> _npcTexture;
+
+            public DirectionalHeadTownNpcProfile(string npcTexturePath)
+            {
+                _npcTexture = ModContent.Request<Texture2D>(npcTexturePath);
+            }
+
+            public int RollVariation() => 0;
+
+            public string GetNameForVariant(NPC npc) => npc.GivenOrTypeName;
+
+            public Asset<Texture2D> GetTextureNPCShouldUse(NPC npc) => _npcTexture;
+
+            public int GetHeadTextureIndex(NPC npc)
+            {
+                int normalIndex = NPC.TypeToDefaultHeadIndex(npc.type);
+                if (normalIndex < 0 || _headFlipIndex < 0)
+                    return normalIndex;
+
+                // Terraria 的绘制通常在 spriteDirection == 1 时进行水平翻转。
+                // 假定 SiayHead.png 为“未翻转”的朝向，SiayHead_Flip.png 为其水平镜像。
+                return npc.spriteDirection == 1 ? _headFlipIndex : normalIndex;
+            }
         }
     }
 }

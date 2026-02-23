@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Functions.MissionSystem;
@@ -72,16 +72,16 @@ public sealed class TaskDebuggingUIState : LuxUIState
         _selectedText.MarginTop = 10f;
         root.AddChild(_selectedText);
 
-        // 操作按钮（文字按钮：简单、稳定）
+        // 操作按钮（文本按钮：简单、稳定）
         var actions = new LuxUIHorizontalAlign(autoHeight: true);
         actions.Width.Set(0, 1f);
         actions.Height.SetAuto(true);
         actions.MarginTop = 10f;
         root.AddChild(actions);
 
-        actions.AddChild(MakeButton("重置任务(仅任务列表)", ResetMissionsOnly));
+        actions.AddChild(MakeButton("重置任务（仅任务列表）", ResetMissionsOnly));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton("重置任务+希娅Flag", ResetMissionsAndSiayFlags));
+        actions.AddChild(MakeButton("重置任务 + 希娅Flag", ResetMissionsAndSiayFlags));
         actions.AddChild(MakeSpacer(18f));
         actions.AddChild(MakeButton("关闭", () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
 
@@ -91,15 +91,15 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions2.MarginTop = 10f;
         root.AddChild(actions2);
 
-        actions2.AddChild(MakeButton("设为刚接取(弹出任务UI)", SetSelectedAsJustAccepted));
+        actions2.AddChild(MakeButton("设为刚接取（弹出任务UI）", SetSelectedAsJustAccepted));
         actions2.AddChild(MakeSpacer(18f));
         actions2.AddChild(MakeButton("设为未接取", () => SetSelectedStatus(MissionStatus.NotAccepted)));
         actions2.AddChild(MakeSpacer(18f));
         actions2.AddChild(MakeButton("设为可交付", () => SetSelectedStatus(MissionStatus.CanComplete)));
         actions2.AddChild(MakeSpacer(18f));
-        actions2.AddChild(MakeButton("设为已完成(不发奖励)", () => SetSelectedStatus(MissionStatus.Completed)));
+        actions2.AddChild(MakeButton("设为已完成（不发奖励）", () => SetSelectedStatus(MissionStatus.Completed)));
 
-        var listTitle = new LuxUIText("任务列表（点选）：");
+        var listTitle = new LuxUIText("任务列表（点选）");
         listTitle.Width.Set(0, 1f);
         listTitle.MarginTop = 14f;
         listTitle.TextColor = Color.White;
@@ -122,14 +122,14 @@ public sealed class TaskDebuggingUIState : LuxUIState
     {
         base.Update(gameTime);
 
-        // 单击 ESC 关闭调试面板（不干扰任务 UI 的“双击 ESC 兜底退出”）
+        // 单击 ESC 关闭调试面板（不干扰任务 UI 的“连按 ESC 退出”）
         if (PlayerInput.Triggers.JustPressed.Inventory)
         {
             LuxUISystem.SetActive<TaskDebuggingLayer>(false);
             return;
         }
 
-        // 阻止鼠标穿透（避免点按钮时误操作游戏）
+        // 防止鼠标穿透（避免点按钮时误操作游戏）
         if (_panel?.IsMouseHovering == true)
             Main.LocalPlayer.mouseInterface = true;
 
@@ -197,11 +197,11 @@ public sealed class TaskDebuggingUIState : LuxUIState
             _ => Main.netMode.ToString(),
         };
 
-        _infoText.SetText($"模式：{mode}\n提示：多人模式下，“重置/强制状态”需要主机权限；如果无效请用主机执行。");
+        _infoText.SetText($"模式：{mode}\n提示：多人模式下，‘重置/强制状态’需要主机权限；若无效请用主机执行。" );
 
         if (string.IsNullOrWhiteSpace(_selectedMissionId))
         {
-            _selectedText.SetText("当前选择：<无>");
+            _selectedText.SetText("当前选择：无");
             return;
         }
 
@@ -302,7 +302,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     private void ResetSiayFlags()
     {
-        // 单机/服务器才能改世界 Flag；多人客户端需要请求服务器
+        // 单机/服务器才能改世界 Flag，多人客户端需要请求服务器
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             LuxNet.RequestDebugResetSiayFlags(ModContent.GetInstance<Luxcinder>());
@@ -314,7 +314,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
         LuxcinderWorld.deepLightTowerPlaced = false;
         LuxcinderWorld.dimLightSanctuaryPlaced = false;
-        LuxcinderWorld.downedNightmareCore = false;
+        LuxcinderWorld.downedNightmaresNucleus = false;
 
         if (Main.netMode == NetmodeID.Server)
         {

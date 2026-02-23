@@ -27,7 +27,6 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot
 /// </summary>
 public class SolarChariot : ModNPC
     {
-        private bool hasTriggeredSpecialAttack = false; // 标记是否已触发特殊攻击
 
         // 三次方缓动函数（Cubic Ease Out）
         private float CubicEaseOut(float t, float start, float end, float duration)

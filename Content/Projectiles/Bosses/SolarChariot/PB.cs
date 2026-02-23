@@ -1,3 +1,4 @@
+using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -53,6 +54,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
             Projectile.rotation = Projectile.velocity.ToRotation();
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 死亡时的小爆炸效果

@@ -1,3 +1,4 @@
+using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -52,6 +53,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
             // 旋转效果（可选）
         }
 
+        [Obsolete]
         public override void Kill(int timeLeft)
         {
             // 死亡时的小爆炸效果

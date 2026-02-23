@@ -8,7 +8,6 @@
           这里再补一层：避免 IDE/dotnet build 把 Tools（外部编辑器）也编进 Mod 工程。
         -->
         <PropertyGroup>
-          <TargetFramework>net8.0</TargetFramework>
           <DefaultItemExcludes>$(DefaultItemExcludes);**\obj\**;**\bin\**;Tools\**\*;设计方案\**\*</DefaultItemExcludes>
         </PropertyGroup>
 

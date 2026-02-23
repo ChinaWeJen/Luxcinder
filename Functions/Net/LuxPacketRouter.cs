@@ -109,6 +109,7 @@ public static class LuxPacketRouter
                     }
 
                     var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
+                    missionPlayer.BeginNetSyncAll();
                     missionPlayer.ClearMissionsForNetSync();
                     for (int i = 0; i < count; i++)
                     {
@@ -119,6 +120,7 @@ public static class LuxPacketRouter
                         ulong completedTick2 = reader.ReadUInt64();
                         missionPlayer.ApplyNetStatus(idStr, st, completedByWho2, completedByName2, completedTick2);
                     }
+                    missionPlayer.EndNetSyncAll();
                 }
                 return;
 
@@ -267,6 +269,9 @@ public static class LuxPacketRouter
                     LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
                     LuxcinderWorld.deepLightTowerPlaced = false;
                     LuxcinderWorld.dimLightSanctuaryPlaced = false;
+                    LuxcinderWorld.dimLightSanctuaryHasAnchor = false;
+                    LuxcinderWorld.dimLightSanctuaryAnchorTileX = 0;
+                    LuxcinderWorld.dimLightSanctuaryAnchorTileY = 0;
                     LuxcinderWorld.downedFleshSacrificedFang = false;
                     LuxcinderWorld.downedNightmareCore = false;
 
@@ -478,6 +483,29 @@ public static class LuxPacketRouter
                         return;
 
                     Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal.TrySummonSiayDebugFromAnyTile(player, tileX, tileY);
+                }
+                return;
+
+            case LuxPacketId.Portal_Activate:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    var player = Main.player[whoAmI];
+
+                    if (player == null || !player.active)
+                        return;
+
+                    int repairedType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.RepairedTileType;
+                    if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(tileX, tileY, repairedType, out var topLeft))
+                        return;
+
+                    if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center)
+                        > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
+                        return;
+
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalActivationActions.TryActivate(player, topLeft);
                 }
                 return;
 
