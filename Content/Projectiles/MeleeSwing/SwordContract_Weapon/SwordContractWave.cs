@@ -12,6 +12,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
 {
     public class SwordContractWave : ModProjectile
     {
+
         public override void SetStaticDefaults()
         {
 
@@ -40,7 +41,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
             Projectile.usesLocalNPCImmunity = true;
             Projectile.localNPCHitCooldown = 9999; // 使整段挥砍期内同一NPC只受击一次
 
-            Projectile.timeLeft = 90;
+            Projectile.timeLeft = 75;
         }
 
         public override void AI()
@@ -48,9 +49,10 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
             // 旋转弹幕以匹配运动方向
             Projectile.rotation = Projectile.velocity.ToRotation();
             // 添加一些光效
-            Projectile.velocity *= 0.97f;
+            
+            Projectile.velocity *= 0.95f;
 
-            if (Math.Abs(Projectile.velocity.X) < 0.001f && Math.Abs(Projectile.velocity.Y) < 0.001f)
+            if (Math.Abs(Projectile.velocity.X) < 0.001f && Math.Abs(Projectile.velocity.Y) < 0.01f)
                 Projectile.Kill();
 
         }
@@ -127,8 +129,8 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
 
         private void beforeKill()
         {
-            Projectile.velocity *= 0.2f;
-            Projectile.timeLeft = 9;
+            Projectile.velocity *= 1f;
+            Projectile.timeLeft = 3;
         }
 
 

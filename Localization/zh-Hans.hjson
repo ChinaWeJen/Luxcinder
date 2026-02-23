@@ -51,6 +51,8 @@ Mods: {
 			// ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
 			// SwordContractSwing.DisplayName: Sword Contract Swing
 			// SwordContractWave.DisplayName: Sword Contract Wave
+			// BitterProjectile.DisplayName: Bitter Projectile
+			// BitterEcho.DisplayName: Bitter Echo
 		}
 
 		MissionSystem: {
@@ -663,6 +665,11 @@ Mods: {
 				// DisplayName: Golem Scorpion Treasure Bag
 				// Tooltip: ""
 			}
+
+			Bitter: {
+				// DisplayName: Bitter
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
@@ -679,6 +686,11 @@ Mods: {
 			FleshGutTethered: {
 				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
 				DisplayName: 肠线束缚
+			}
+
+			EchoTag: {
+				// DisplayName: Echo Tag
+				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
 			}
 		}
 
