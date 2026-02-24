@@ -15,9 +15,9 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    #region 噩梦契约武器
+    #region 剑之契约武器
     /// <summary>
-    /// 噩梦契约 - 一把拥有侵蚀值系统的双刀武器
+    /// 剑之契约 - 一把拥有侵蚀值系统的双刀武器
     /// 侵蚀值50%时解锁第二把刀，100%时进入狂暴状态
     /// </summary>
     public class SwordContract : ModItem
@@ -417,11 +417,12 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             Projectile.NewProjectile(
                 Player.GetSource_ItemUse(Player.HeldItem),
                 Player.Center,
-                direction * 20f,
+                direction * 40f,
                 ModContent.ProjectileType<SwordContractWave>(),
                 Player.HeldItem.damage,
                 3f,
                 Player.whoAmI
+                
             );
 
             SoundEngine.PlaySound(SoundID.Item60, Player.position);
@@ -571,28 +572,29 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         private void CashOutSwordDarkMarkHealingOnRageEnd()
         {
-            int totalHeal = pendingRageHeal;
-            pendingRageHeal = 0;
+            //int totalHeal = pendingRageHeal;
+            //pendingRageHeal = 0;
 
-            foreach (var kvp in darkMarks)
-            {
-                var data = kvp.Value;
-                if (data.HealingCashedOut)
-                    continue;
+            //foreach (var kvp in darkMarks)
+            //{
+            //    var data = kvp.Value;
+            //    if (data.HealingCashedOut)
+            //        continue;
 
-                NPC target = Main.npc[data.TargetIndex];
-                if (!target.active)
-                    continue;
+            //    NPC target = Main.npc[data.TargetIndex];
+            //    if (!target.active)
+            //        continue;
 
-                int finalDamage = CalculateSwordDarkMarkExplosionDamage(data);
-                totalHeal += CalculateSwordDarkMarkHealAmount(finalDamage);
+            //    int finalDamage = CalculateSwordDarkMarkExplosionDamage(data);
+            //    totalHeal += CalculateSwordDarkMarkHealAmount(finalDamage);
 
-                data.HealingCashedOut = true;
-                data.Locked = true; // 狂暴结束后不再继续累积暗刻伤害
-            }
+            //    data.HealingCashedOut = true;
+            //    data.Locked = true; // 狂暴结束后不再继续累积暗刻伤害
+            //}
 
-            if (totalHeal > 0)
-                Player.Heal(totalHeal);
+            //if (totalHeal > 0)
+            //    Player.Heal(totalHeal);
+            Player.Heal(10);
         }
     }
     #endregion
