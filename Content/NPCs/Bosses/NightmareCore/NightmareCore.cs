@@ -12,56 +12,56 @@ using Spine;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 {
-    // [AutoloadBossHead] // 临时禁用：头部贴图文件损坏（460 B�?
+    // [AutoloadBossHead] // 涓存椂绂佺敤锛氬ご閮ㄨ创鍥炬枃浠舵崯鍧忥紙460 B锛?
     public class NightmareCore : ModNPC
     {
         #region Enums & State Management
 
         /// <summary>
-        /// Boss 的主要状�?
+        /// Boss 鐨勪富瑕佺姸鎬?
         /// </summary>
         public enum BossState
         {
-            Spawning, // 出生
-            Phase1,   // 第一阶段
-            Phase2,   // 第二阶段
-            Dying,    // 死亡
+            Spawning, // 鍑虹敓
+            Phase1,   // 绗竴闃舵
+            Phase2,   // 绗簩闃舵
+            Dying,    // 姝讳骸
         }
 
         /// <summary>
-        /// 第一阶段的具体行�?
+        /// 绗竴闃舵鐨勫叿浣撹涓?
         /// </summary>
         public enum Phase1Action
         {
-            Chasing,        // 追逐玩家（当距离过远时�?
-            AimingLeft,     // 在左侧瞄准射�?
-            AimingRight,    // 在右侧瞄准射�?
-            BeforeSummon,   // 召唤前的准备（减速）
-            Summoning,      // 召唤仆从并冲�?
-            Marching,       // 移动调整（撤退/游走�?
-            PrepareSummon,   // 准备进入召唤状态（远离玩家�?
-            FiringLaser,      // 发射光束
+            Chasing,        // 杩介€愮帺瀹讹紙褰撹窛绂昏繃杩滄椂锛?
+            AimingLeft,     // 鍦ㄥ乏渚х瀯鍑嗗皠鍑?
+            AimingRight,    // 鍦ㄥ彸渚х瀯鍑嗗皠鍑?
+            BeforeSummon,   // 鍙敜鍓嶇殑鍑嗗锛堝噺閫燂級
+            Summoning,      // 鍙敜浠嗕粠骞跺啿鍒?
+            Marching,       // 绉诲姩璋冩暣锛堟挙閫€/娓歌蛋锛?
+            PrepareSummon,   // 鍑嗗杩涘叆鍙敜鐘舵€侊紙杩滅鐜╁锛?
+            FiringLaser,      // 鍙戝皠鍏夋潫
         }
 
         /// <summary>
-        /// 第二阶段的具体行�?
+        /// 绗簩闃舵鐨勫叿浣撹涓?
         /// </summary>
         public enum Phase2Action
         {
-            Targeting,      // 寻找目标并准备跳跃下�?
-            Chasing,        // 隐身追逐（当距离过远时�?
-            Slamming,       // 下砸攻击
-            AdjustingSlam,  // 下砸前的水平位置调整
-            BeforeSlam,     // 下砸前的短暂滞空
-            Encircling,     // 环绕玩家并在周围生成幻影
-            Sniping,        // 狙击模式
-            Marching,       // 阶段切换间的移动调整
+            Targeting,      // 瀵绘壘鐩爣骞跺噯澶囪烦璺冧笅鐮?
+            Chasing,        // 闅愯韩杩介€愶紙褰撹窛绂昏繃杩滄椂锛?
+            Slamming,       // 涓嬬牳鏀诲嚮
+            AdjustingSlam,  // 涓嬬牳鍓嶇殑姘村钩浣嶇疆璋冩暣
+            BeforeSlam,     // 涓嬬牳鍓嶇殑鐭殏婊炵┖
+            Encircling,     // 鐜粫鐜╁骞跺湪鍛ㄥ洿鐢熸垚骞诲奖
+            Sniping,        // 鐙欏嚮妯″紡
+            Marching,       // 闃舵鍒囨崲闂寸殑绉诲姩璋冩暣
         }
 
-        // 使用属性封�?ai 数组，提高代码可读�?
+        // 浣跨敤灞炴€у皝瑁?ai 鏁扮粍锛屾彁楂樹唬鐮佸彲璇绘€?
 
         /// <summary>
-        /// ai[0]: Boss 的主要状�?<see cref="BossState"/>
+        /// ai[0]: Boss 鐨勪富瑕佺姸鎬?<see cref="BossState"/>
         /// </summary>
         private BossState CurrentState
         {
@@ -70,7 +70,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// ai[1]: 第一阶段子状�?<see cref="Phase1Action"/>
+        /// ai[1]: 绗竴闃舵瀛愮姸鎬?<see cref="Phase1Action"/>
         /// </summary>
         private Phase1Action P1Action
         {
@@ -79,7 +79,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// ai[1]: 第二阶段子状�?<see cref="Phase2Action"/>
+        /// ai[1]: 绗簩闃舵瀛愮姸鎬?<see cref="Phase2Action"/>
         /// </summary>
         private Phase2Action P2Action
         {
@@ -88,7 +88,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// ai[2]: 累计受到的伤害，用于触发特殊机制
+        /// ai[2]: 绱鍙楀埌鐨勪激瀹筹紝鐢ㄤ簬瑙﹀彂鐗规畩鏈哄埗
         /// </summary>
         private int DamageTaken
         {
@@ -97,7 +97,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// ai[3]: 通用计时�?
+        /// ai[3]: 閫氱敤璁℃椂鍣?
         /// </summary>
         private int Timer
         {
@@ -118,7 +118,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         public const int Width = 242;
         public const int Height = 192;
 
-        // Phase 1 常量
+        // Phase 1 甯搁噺
         private const float Phase1AimingSpeed = 6.0f;
         private const float Phase1ChaseSpeed = 19.0f;
         private const float Phase1ChaseLerp = 0.037f;
@@ -126,14 +126,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         private const float Phase1ChaseDistEnd = 320f;
         private const float Phase1SummonChargeSpeed = 16.0f;
 
-        // Phase 2 常量
+        // Phase 2 甯搁噺
         private const int Phase2TeleportFadeOutTime = 30;
         private const int Phase2TeleportFadeInTime = 60;
         private const float Phase2SnipeBulletSpeed = 13.0f;
         private const float Phase2MaxFallSpeed = 20.0f;
         private const float Phase2SlamGravity = 0.8f;
 
-        // 伤害阈值比�?
+        // 浼ゅ闃堝€兼瘮渚?
         private const float DamageThresholdRatio = 0.1f;
 
         public static int SpitDamage => NPCUtils.CalculateProjectileDamage(70, 120, 180);
@@ -219,7 +219,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         public override bool CanHitPlayer(Player target, ref int cooldownSlot)
         {
-            // 出生阶段不可造成伤害
+            // 鍑虹敓闃舵涓嶅彲閫犳垚浼ゅ
             return CurrentState != BossState.Spawning && base.CanHitPlayer(target, ref cooldownSlot);
         }
 
@@ -227,7 +227,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         #region Phase Logic
         /// <summary>
-        /// 处理共同 AI 逻辑
+        /// 澶勭悊鍏卞悓 AI 閫昏緫
         /// </summary>
         private void HandleCommonAI()
         {
@@ -237,7 +237,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// 处理出生阶段逻辑
+        /// 澶勭悊鍑虹敓闃舵閫昏緫
         /// </summary>
         private void HandleSpawning()
         {
@@ -266,11 +266,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// 处理第一阶段逻辑
+        /// 澶勭悊绗竴闃舵閫昏緫
         /// </summary>
         private void HandlePhase1()
         {
-            // 半血进入二阶�?
+            // 鍗婅杩涘叆浜岄樁娈?
             if (NPC.life <= NPC.lifeMax * 0.5)
             {
                 CurrentState = BossState.Phase2;
@@ -286,7 +286,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var target = NPCUtils.GetTargetPlayer(NPC.target);
             var speed = NPC.velocity.Length();
 
-            // 如果没有目标，飞离屏�?
+            // 濡傛灉娌℃湁鐩爣锛岄绂诲睆骞?
             if (!NPC.HasValidTarget)
             {
                 speed = Math.Max(25.0f, speed + 1.0f);
@@ -299,7 +299,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var direction = toTarget.SafeNormalize(Vector2.Zero);
             var velocityDirection = NPC.velocity.SafeNormalize(Vector2.UnitX);
 
-            // 距离过远强制进入追逐模�?
+            // 璺濈杩囪繙寮哄埗杩涘叆杩介€愭ā寮?
             if (dist > Phase1ChaseDistStart && (P1Action == Phase1Action.AimingLeft || P1Action == Phase1Action.AimingRight))
             {
                 P1Action = Phase1Action.Chasing;
@@ -313,7 +313,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 }
                 NPC.netUpdate = true;
             }
-            // 距离足够近，结束追逐，随机选择射击位置
+            // 璺濈瓒冲杩戯紝缁撴潫杩介€愶紝闅忔満閫夋嫨灏勫嚮浣嶇疆
             else if (dist <= Phase1ChaseDistEnd && P1Action == Phase1Action.Chasing)
             {
                 NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
@@ -322,7 +322,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 });
             }
 
-            // 累计伤害达到阈值，生成 DazedGrasp
+            // 绱浼ゅ杈惧埌闃堝€硷紝鐢熸垚 DazedGrasp
             if (DamageTaken >= NPC.lifeMax * DamageThresholdRatio)
             {
                 var grasp = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)target.Center.X, (int)target.Center.Y + 1000,
@@ -340,12 +340,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     break;
 
                 case Phase1Action.PrepareSummon:
-                    // 靠近目标时减�?
+                    // 闈犺繎鐩爣鏃跺噺閫?
                     if (dist < 320.0f)
                     {
                         NPC.velocity = Vector2.Lerp(NPC.velocity, -direction * 15.0f, 0.05f);
                     }
-                    // 准备完毕，进入召唤前�?
+                    // 鍑嗗瀹屾瘯锛岃繘鍏ュ彫鍞ゅ墠鎽?
                     else
                     {
                         P1Action = Phase1Action.BeforeSummon;
@@ -356,13 +356,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                 case Phase1Action.AimingRight:
                 case Phase1Action.AimingLeft:
-                    // 处于合适角度且时间满足，进行射�?
+                    // 澶勪簬鍚堥€傝搴︿笖鏃堕棿婊¤冻锛岃繘琛屽皠鍑?
                     if (Math.Abs(direction.AngleFrom(Vector2.UnitY)) < 1.4f && Timer > 150)
                     {
                         NPCUtils.PlaySound(this, ShootSound);
                         if (Main.netMode != NetmodeID.MultiplayerClient)
                         {
-                            // 1/3 的概率发射光�?
+                            // 1/3 鐨勬鐜囧彂灏勫厜娉?
                             if (Main.rand.NextBool(3))
                             {
                                 NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
@@ -373,10 +373,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                                 });
                                 goto AfterAimed;
                             }
-                            // 发射弹幕
+                            // 鍙戝皠寮瑰箷
                             else
                             {
-                                // 大师模式下弹幕更多更密集
+                                // 澶у笀妯″紡涓嬪脊骞曟洿澶氭洿瀵嗛泦
                                 int n = Main.masterMode ? 2 : 1;
                                 float f = Main.masterMode ? 0.07f : 0.7f;
                                 for (int i = -n; i <= n; ++i)
@@ -387,7 +387,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             }
                         }
 
-                        // 状态切�?
+                        // 鐘舵€佸垏鎹?
                         NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
                         {
                             if (Main.rand.NextBool(2))
@@ -405,7 +405,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     }
                     else if (Timer < 200)
                     {
-                        // 移动到目标上方偏移位�?
+                        // 绉诲姩鍒扮洰鏍囦笂鏂瑰亸绉讳綅缃?
                         var hoverPos = target.Center;
                         hoverPos.Y -= 300;
                         if (P1Action == Phase1Action.AimingLeft)
@@ -419,13 +419,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                         var acc = (hoverPos - NPC.Center).SafeNormalize(Vector2.Zero) * 0.55f;
                         NPC.velocity += acc;
-                        // 包含由于正弦波动产生的位�?
+                        // 鍖呭惈鐢变簬姝ｅ鸡娉㈠姩浜х敓鐨勪綅绉?
                         NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * Math.Min(NPC.velocity.Length(), Phase1AimingSpeed)
                                        + 0.1f * new Vector2((float)Math.Sin(Timer / 120.0), (float)Math.Sin(Timer / 120.0 + 0.2));
                     }
                     else
                     {
-                        // 没能锁定玩家，发射光�?
+                        // 娌¤兘閿佸畾鐜╁锛屽彂灏勫厜娉?
                         NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
                         {
                             P1Action = Phase1Action.FiringLaser;
@@ -436,7 +436,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                 case Phase1Action.BeforeSummon:
                     {
-                        // 减速直到几乎停�?
+                        // 鍑忛€熺洿鍒板嚑涔庡仠姝?
                         var resFromVel = -velocityDirection * Math.Min(speed, 0.6f);
                         NPC.velocity += resFromVel;
                         if (NPC.velocity.Length() < 1E-2f)
@@ -453,14 +453,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         const int ticksToCharge = 45;
                         const int ticksToBoost = 20;
 
-                        // 蓄力后退
+                        // 钃勫姏鍚庨€€
                         if (Timer < ticksToCharge)
                         {
                             var k = 1 / (float)ticksToCharge * Math.PI;
                             var acc = direction * (float)(-55.0f * k * k * Math.Cos(Timer * k));
                             NPC.velocity += acc;
                         }
-                        // 冲刺
+                        // 鍐插埡
                         else if (Timer < ticksToCharge + ticksToBoost)
                         {
                             if (Timer == ticksToCharge)
@@ -472,14 +472,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             var acc = direction * Phase1SummonChargeSpeed / ticksToBoost;
                             NPC.velocity += acc;
                         }
-                        // 召唤与发�?
+                        // 鍙敜涓庡彂灏?
                         else
                         {
                             SoundEngine.PlaySound(SoundID.Roar, NPC.Center);
                             SummonMinions();
                             if (Main.netMode != NetmodeID.MultiplayerClient)
                             {
-                                // 大师模式下发射更多子�?
+                                // 澶у笀妯″紡涓嬪彂灏勬洿澶氬瓙寮?
                                 int n = Main.masterMode ? 3 : 2;
                                 float f = Main.masterMode ? 0.7853f : 1.0417f;
                                 for (int i = -n; i <= n; ++i)
@@ -511,7 +511,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Corruption, marchingDustVelocity.X, marchingDustVelocity.Y);
                         }
 
-                        // 减速并切换回射击状�?
+                        // 鍑忛€熷苟鍒囨崲鍥炲皠鍑荤姸鎬?
                         if (speed <= Phase1AimingSpeed)
                         {
                             P1Action = direction.X > 0 ? Phase1Action.AimingLeft : Phase1Action.AimingRight;
@@ -547,21 +547,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         break;
                     }
             }
-            // 生成环境粒子
+            // 鐢熸垚鐜绮掑瓙
             var dustVelocity = Main.rand.NextVector2Circular(0.5f, 0.5f);
             Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Corruption, dustVelocity.X, dustVelocity.Y);
         }
 
         private void SummonMinions()
         {
-            // 3/10(普�?, 4/5 (专家) 概率召唤小兵
+            // 3/10(鏅€?, 4/5 (涓撳) 姒傜巼鍙敜灏忓叺
             if (Main.netMode != NetmodeID.MultiplayerClient && ((Main.expertMode && Main.rand.NextBool(4, 5)) || Main.rand.NextBool(3, 10)))
             {
                 int weight = Main.masterMode ? 4 : Main.expertMode ? 3 : 2;
                 var minions = new[]
                 {
                     (NPCID.DevourerHead, 2),
-                    // 必须有一个权重为 1 的小�?
+                    // 蹇呴』鏈変竴涓潈閲嶄负 1 鐨勫皬鍏?
                     (NPCID.EaterofSouls, 1)
                 };
                 while (weight > 0)
@@ -582,7 +582,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         private int _numPhantoms = 0;
 
         /// <summary>
-        /// 处理第二阶段逻辑
+        /// 澶勭悊绗簩闃舵閫昏緫
         /// </summary>
         private void HandlePhase2()
         {
@@ -604,7 +604,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
             var dist = (target.Center - NPC.Center).Length();
 
-            // 距离过远或高度差过大，进入隐身追�?
+            // 璺濈杩囪繙鎴栭珮搴﹀樊杩囧ぇ锛岃繘鍏ラ殣韬拷閫?
             if ((dist > 2000.0f || NPC.Center.Y >= target.Center.Y + 700.0f) && P2Action != Phase2Action.Chasing)
             {
                 P2Action = Phase2Action.Chasing;
@@ -612,7 +612,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 NPC.netUpdate = true;
             }
 
-            // 下砸落地粒子效果
+            // 涓嬬牳钀藉湴绮掑瓙鏁堟灉
             if (Main.netMode != NetmodeID.Server)
             {
                 if (!_onGroundBefore && NPC.collideY && NPC.oldVelocity.Y > 3.0f)
@@ -625,7 +625,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 }
             }
 
-            // 累计伤害达标，生成幻�?
+            // 绱浼ゅ杈炬爣锛岀敓鎴愬够褰?
             if (DamageTaken > NPC.lifeMax * DamageThresholdRatio)
             {
                 DamageTaken = 0;
@@ -652,7 +652,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                         bool collideY = collisionTest.Y < 16.0f;
 
-                        // 刹车
+                        // 鍒硅溅
                         if (collideY)
                         {
                             NPC.velocity.X = Math.Sign(NPC.velocity.X) * Math.Min(0.0f, Math.Abs(NPC.velocity.X) - 0.4f);
@@ -662,11 +662,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                             NPC.velocity.X = Math.Sign(NPC.velocity.X) * Math.Min(0.0f, Math.Abs(NPC.velocity.X) - 0.2f);
                         }
 
-                        // 准备起跳下砸
+                        // 鍑嗗璧疯烦涓嬬牳
                         if ((collideY && Timer > 100) || Timer > 240)
                         {
                             var heightDiff = Math.Max(0.0f, NPC.Center.Y - target.Center.Y);
-                            // 根据高度差决定跳跃力�?
+                            // 鏍规嵁楂樺害宸喅瀹氳烦璺冨姏搴?
                             if (heightDiff < 200.0f)
                             {
                                 NPC.velocity.Y = -16.0f;
@@ -690,12 +690,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 case Phase2Action.BeforeSlam:
                     NPC.noTileCollide = true;
                     NPC.noGravity = false;
-                    // 到达跳跃顶端（Y速度转正�?
+                    // 鍒拌揪璺宠穬椤剁锛圷閫熷害杞锛?
                     if (NPC.velocity.Y > 0.0)
                     {
                         NPC.velocity.Y = 0.0f;
                         var xDist = Math.Abs(target.Center.X - NPC.Center.X);
-                        // 如果水平距离不足，先调整位置
+                        // 濡傛灉姘村钩璺濈涓嶈冻锛屽厛璋冩暣浣嶇疆
                         if (xDist > 60.0f)
                         {
                             P2Action = Phase2Action.AdjustingSlam;
@@ -713,7 +713,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     NPC.noGravity = true;
                     NPC.noTileCollide = true;
                     var toTargetX = target.Center.X - NPC.Center.X;
-                    // 快速水平移动对齐玩�?
+                    // 蹇€熸按骞崇Щ鍔ㄥ榻愮帺瀹?
                     NPC.velocity.X = Math.Sign(toTargetX) * Math.Min(Math.Abs(toTargetX), 16.34f);
                     if (Math.Abs(toTargetX) < 10.0f)
                     {
@@ -724,7 +724,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     break;
 
                 case Phase2Action.Chasing:
-                    // 隐身并瞬�?
+                    // 闅愯韩骞剁灛绉?
                     if (Timer < Phase2TeleportFadeOutTime)
                     {
                         NPC.alpha = Math.Min(255, NPC.alpha + 255 / (Phase2TeleportFadeOutTime - 1));
@@ -764,17 +764,17 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     }
                     else if (Timer < TicksToPrepare)
                     {
-                        // 悬停震动
+                        // 鎮仠闇囧姩
                         const float k = (float)(1 / (double)TicksToPrepare * Math.PI);
                         NPC.velocity.Y = -100.0f * k * (float)Math.Cos(Timer * k);
                     }
                     else
                     {
-                        // 下坠
+                        // 涓嬪潬
                         NPC.velocity.Y += Phase2SlamGravity;
                         NPC.velocity.Y = Math.Min(NPC.velocity.Y, Phase2MaxFallSpeed);
 
-                        // 接近目标高度时开启碰撞检�?
+                        // 鎺ヨ繎鐩爣楂樺害鏃跺紑鍚鎾炴娴?
                         if (NPC.position.Y + NPC.height + NPC.velocity.Y >= target.Center.Y + 2.0f)
                         {
                             NPC.noTileCollide = false;
@@ -814,6 +814,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                     if (Timer == 89)
                     {
                         var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * Phase2SnipeBulletSpeed, ModContent.ProjectileType<NightmareSpit>(), SpitDamage, 0.5f);
+                        projtl.ai[1] = 1f;
                         projtl.netUpdate = true;
 
                         P2Action = Phase2Action.Marching;
@@ -825,7 +826,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 case Phase2Action.Marching:
                     NPC.noTileCollide = true;
                     NPC.noGravity = true;
-                    // 短暂的冲刺调�?
+                    // 鐭殏鐨勫啿鍒鸿皟鏁?
                     if (Timer == 15)
                     {
                         NPC.velocity = direction * 2.0f;
@@ -851,7 +852,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         private void onHit()
         {
-            // 受击时概率切换回准备状�?
+            // 鍙楀嚮鏃舵鐜囧垏鎹㈠洖鍑嗗鐘舵€?
             if (CurrentState == BossState.Phase1 && (P1Action == Phase1Action.AimingLeft || P1Action == Phase1Action.AimingRight))
             {
                 NPCUtils.ForceSyncNPCWithAction(NPC.whoAmI, () =>
@@ -877,7 +878,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
             LuxcinderWorld.downedNightmareCore = true;
 
-            // 阶段 4 对话里提到的“古老吊坠”：�?Boss 掉落，后续去微光湖净化并归还�?            
+            // 闃舵 4 瀵硅瘽閲屾彁鍒扮殑鈥滃彜鑰佸悐鍧犫€濓細鐢?Boss 鎺夎惤锛屽悗缁幓寰厜婀栧噣鍖栧苟褰掕繕銆?            
 
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.WorldData);
@@ -885,3 +886,4 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         #endregion
     }
 }
+

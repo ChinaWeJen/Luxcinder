@@ -13,6 +13,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         // 该值会被 `GolemScorpionSummonEffectSystem` 读取，避免“跨文件魔法同步”。
         public const float SummonEffectFadeInTicks = 60f;
 
+        // Boss music fade in/out (ticks)
+        private const int BossMusicFadeInTicks = 90;
+        private const int BossMusicFadeOutTicks = 120;
+
         // 动画帧配置
         private const int SpawnFrameCount = 15;     // 出生动画帧数
         private const int IdleFrameCount = 5;       // 待机动画帧数

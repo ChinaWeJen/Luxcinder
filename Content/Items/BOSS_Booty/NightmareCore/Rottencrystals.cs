@@ -6,7 +6,7 @@ using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    public class Rottencrystals : ModItem //腐烂水晶
+    public class Rottencrystals : ModItem //鑵愮儌姘存櫠
     {
         public override void SetStaticDefaults()
         {
@@ -28,7 +28,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override bool CanUseItem(Player player)
         {
-            // 确保没有其他Boss存活
+            // 纭繚娌℃湁鍏朵粬Boss瀛樻椿
             return !NPC.AnyNPCs(ModContent.NPCType<NPCs.Bosses.NightmaresNucleus.NightmaresNucleus>());
         }
 
@@ -36,13 +36,13 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
             if (player.whoAmI == Main.myPlayer)
             {
-                // 生成BOSS
+                // 鐢熸垚BOSS
                 NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NPCs.Bosses.NightmaresNucleus.NightmaresNucleus>());
 
-                // 视觉效果和音�?
+                // 瑙嗚鏁堟灉鍜岄煶鏁?
                 SoundEngine.PlaySound(SoundID.Roar, player.position);
 
-                // 生成紫色粒子效果
+                // 鐢熸垚绱壊绮掑瓙鏁堟灉
                 for (int i = 0; i < 30; i++)
                 {
                     Dust.NewDust(player.position, player.width, player.height, DustID.PurpleTorch, 0f, 0f, 100, default, 2f);

@@ -20,8 +20,8 @@ public abstract class RottingFearBase : ModBuff
         int stacks = RottingFearPlayer.GetStacks(Main.LocalPlayer);
         if (stacks < 0)
             stacks = 0;
-        if (stacks > 10)
-            stacks = 10;
+        if (stacks > 6)
+            stacks = 6;
 
         tip = BuildTip(stacks);
     }
@@ -46,12 +46,11 @@ public abstract class RottingFearBase : ModBuff
         };
 
         var sb = new StringBuilder();
-        sb.Append($"层数：{stacks}/10\n");
+        sb.Append($"层数：{stacks}/6\n");
         sb.Append($"{current}\n");
         sb.Append("1-3层：移速-5%\n");
         sb.Append("4-5层：伤害-10%\n");
-        sb.Append("6-9层：即将引爆\n");
-        sb.Append("10层：在激光起点召唤噩梦虫并造成20真实伤害，随后清零\n");
+        sb.Append("6层：即将引爆（下一次激光命中在激光起点召唤噩梦虫并造成20真实伤害，随后清零）\n");
         sb.Append("激光命中刷新20秒，时间到清零");
         return sb.ToString();
     }
@@ -67,12 +66,11 @@ public abstract class RottingFearBase : ModBuff
         };
 
         var sb = new StringBuilder();
-        sb.Append($"Stacks: {stacks}/10\n");
+        sb.Append($"Stacks: {stacks}/6\n");
         sb.Append($"{current}\n");
         sb.Append("1-3: -5% move speed\n");
         sb.Append("4-5: -10% damage\n");
-        sb.Append("6-9: nearing detonation\n");
-        sb.Append("10: spawns a Nightmare Grasp at the laser origin and deals 20 true damage, then clears\n");
+        sb.Append("6: nearing detonation (next laser hit spawns a Nightmare Grasp at the laser origin, deals 20 true damage, then clears)\n");
         sb.Append("Laser hits refresh 20s, expires clears stacks");
         return sb.ToString();
     }

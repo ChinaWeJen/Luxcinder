@@ -305,6 +305,27 @@ public static class LuxPacketRouter
                 }
                 return;
 
+            case LuxPacketId.RottenSpore_Toggle:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    if (npc.ModNPC is global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.RottenSpore spore)
+                        spore.TryInteract(player);
+                }
+                return;
+
             case LuxPacketId.Siay_RequestDialogue:
                 if (Main.netMode != NetmodeID.Server)
                     return;

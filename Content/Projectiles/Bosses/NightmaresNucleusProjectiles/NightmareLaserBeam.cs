@@ -5,13 +5,14 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     public class NightmareLaserBeam : ModProjectile, IRottingFearLaser
     {
         private static int _manualDrawFrame = -1;
-        private const int LaserDurationTicks = 225; // 3.75 seconds
+        private const int LaserDurationTicks = 250; // 4.17 seconds
         private const int LaserGrowTicks = 45;
         private const float LaserMaxLength = 3600f;
         private const float BeamCollisionWidth = 18f;
@@ -22,6 +23,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const float LaserEaseOutWindow = 0.2f;
         private const int TailFrameCount = 4;
         private const int TailFrameTicks = 6;
+        private const int OriginRingDustCount = 18;
+        private const int OriginRingFadeOutTicks = 20;
+        private const float OriginRingRadiusFallback = 90f;
         public const float ConvergeGapDegrees = 30f;
         private const float FadeStartLength = 1200f;
         private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
@@ -137,6 +141,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
 
             EmitLaserVfx(unit, length);
+            EmitOriginRingVfx();
         }
 
         private float GetTileHitLength(Vector2 unit)
@@ -196,6 +201,66 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Dust d = Dust.NewDustPerfect(p, DustID.PurpleTorch, Vector2.Zero, 160, default, 0.9f);
                 d.noGravity = true;
             }
+        }
+
+        private void EmitOriginRingVfx()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+
+            if (!ShouldEmitOriginRing())
+                return;
+
+            float fade = GetOriginRingFade();
+            if (fade <= 0f)
+                return;
+
+            int dustCount = (int)Math.Max(6f, Math.Round(OriginRingDustCount * fade));
+            float radius = GetOriginRingRadius();
+            Vector2 center = Projectile.Center;
+            int alpha = (int)MathHelper.Lerp(160f, 40f, fade);
+            float scale = MathHelper.Lerp(0.7f, 1.15f, fade);
+
+            for (int i = 0; i < dustCount; i++)
+            {
+                float angle = MathHelper.TwoPi * (i / (float)dustCount);
+                Vector2 unit = angle.ToRotationVector2();
+                float jitter = Main.rand.NextFloat(-2.5f, 2.5f);
+                Vector2 pos = center + unit * (radius + jitter);
+                Vector2 vel = Vector2.Zero;
+                Dust d = Dust.NewDustPerfect(pos, DustID.PurpleTorch, vel, alpha, default, scale);
+                d.noGravity = true;
+            }
+        }
+
+        private bool ShouldEmitOriginRing()
+        {
+            if (IsRotateMode)
+                return Projectile.ai[1] > 0f;
+            if (IsStaticMode)
+                return true;
+            return BeamType == 1;
+        }
+
+        private float GetOriginRingFade()
+        {
+            if (Projectile.timeLeft <= OriginRingFadeOutTicks)
+                return MathHelper.Clamp(Projectile.timeLeft / (float)OriginRingFadeOutTicks, 0f, 1f);
+
+            return 1f;
+        }
+
+        private static float GetOriginRingRadius()
+        {
+            int bossId = NPC.FindFirstNPC(ModContent.NPCType<NightmaresNucleus>());
+            if (bossId >= 0)
+            {
+                NPC boss = Main.npc[bossId];
+                if (boss.active)
+                    return boss.width * 0.5f * boss.scale;
+            }
+
+            return OriginRingRadiusFallback;
         }
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)

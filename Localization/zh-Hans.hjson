@@ -56,6 +56,9 @@ Mods: {
 			// NightmareLaserBeam.DisplayName: Nightmare Laser Beam
 			// NightmareLaserTelegraph.DisplayName: Nightmare Laser Telegraph
 			// NightmaresBreath.DisplayName: Nightmares Breath
+			// DecayedProjectile1.DisplayName: Decayed Projectile1
+			// DecayedProjectile2.DisplayName: Decayed Projectile2
+			// DecayedProjectileExplosionEffect.DisplayName: Decayed Projectile Explosion Effect
 		}
 
 		MissionSystem: {
@@ -166,6 +169,9 @@ Mods: {
 			DazedGrasp.DisplayName: 恍惚之握
 			DazedGraspBody.DisplayName: 恍惚之握
 			DazedGraspTail.DisplayName: 恍惚之握
+			// NucleusDazedGrasp.DisplayName: Dazed Grasp
+			// NucleusDazedGraspBody.DisplayName: Dazed Grasp Body
+			// NucleusDazedGraspTail.DisplayName: Dazed Grasp Tail
 			NightmareCore.DisplayName: 梦魇核心
 			NightmarePhantom.DisplayName: 梦魇
 			NightmareSpit.DisplayName: 梦魇唾液
@@ -178,6 +184,10 @@ Mods: {
 			// NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
 			// NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
 			// NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
+			// RottenLair.DisplayName: Rotten Lair
+			// EyeballBat.DisplayName: Eyeball Bat
+			// RottenSpore.DisplayName: Rotten Spore
+			// DecayedCrystal.DisplayName: Decayed Crystal
 		}
 
 		Spy.DisplayName: 间谍
@@ -467,6 +477,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			BlueprintFoundationItem: {
+				// DisplayName: Strange Foundation Brick
+				// Tooltip: ""
+			}
+
 			IceDagger: {
 				DisplayName: 冰之吻
 				Tooltip: ""
@@ -724,6 +739,7 @@ Mods: {
 			QuenchedTile.MapEntry: 熔炼石
 			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
+			// BlueprintFoundation1.MapEntry: Strange Foundation Brick
 			ForgedSteelAnvil.MapEntry: 泽铁砧
 			DimLightStoneTablet.MapEntry: 暗光石碑
 			DimLightSanctuary.MapEntry: 暗光圣所
@@ -848,6 +864,21 @@ Mods: {
 					// Label: Vanilla_ Item4
 					// Tooltip: ""
 				}
+			}
+
+			LuxcinderWorldGenConfig: {
+				OlympusRangeScale: {
+					// Tooltip: ""
+					// Label: Olympus Range Scale
+				}
+
+				EnableOlympusRange: {
+					// Tooltip: ""
+					// Label: Enable Olympus Range
+				}
+
+				// Headers.WorldGen: World Gen Header
+				// DisplayName: Luxcinder World Gen Config
 			}
 		}
 	}

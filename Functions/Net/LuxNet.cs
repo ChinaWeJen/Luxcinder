@@ -44,6 +44,9 @@ public enum LuxPacketId : byte
     Debug_ResetSiayFlags = 71,
     Debug_MissionSetStatus = 72,
     Debug_MissionSetJustAccepted = 73,
+
+    // Rotten spore interaction (Client -> Server)
+    RottenSpore_Toggle = 80,
 }
 
 public static class LuxNet
@@ -339,6 +342,20 @@ public static class LuxNet
         ModPacket p = mod.GetPacket();
         p.Write((byte)LuxPacketId.Debug_MissionSetJustAccepted);
         p.Write(missionId);
+        p.Send();
+    }
+
+    public static void RequestRottenSporeToggle(Mod mod, int npcWhoAmI)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (npcWhoAmI < 0 || npcWhoAmI >= Main.maxNPCs)
+            return;
+
+        ModPacket p = mod.GetPacket();
+        p.Write((byte)LuxPacketId.RottenSpore_Toggle);
+        p.Write((short)npcWhoAmI);
         p.Send();
     }
 

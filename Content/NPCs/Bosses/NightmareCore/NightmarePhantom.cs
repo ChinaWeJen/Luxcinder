@@ -11,11 +11,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCore/NightmareCore";
 
-        // 关联的主 NPC
+        // 鍏宠仈鐨勪富 NPC
         private NPC _OriginNPC => Main.npc[(int)NPC.ai[0]];
-        // 计时器（从主 NPC 同步）
+        // 璁℃椂鍣紙浠庝富 NPC 鍚屾锛?
         private int _Timer => (int)_OriginNPC.ai[3];
-        // 幻影的序号
+        // 骞诲奖鐨勫簭鍙?
         private int _Order => (_OriginNPC.whoAmI + (int)NPC.ai[1]) % 4;
 
         private int _OwnTimer
@@ -24,25 +24,25 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             set => NPC.ai[2] = value;
         }
 
-        // 当前第二阶段的状态（从主 NPC 同步）
+        // 褰撳墠绗簩闃舵鐨勭姸鎬侊紙浠庝富 NPC 鍚屾锛?
         private NightmareCore.Phase2Action Phase2Action => (NightmareCore.Phase2Action)_OriginNPC.ai[1];
 
-        // 移动物理参数
+        // 绉诲姩鐗╃悊鍙傛暟
         private const float DefaultMaxSpeed = 28.0f;
         private const float DefaultMaxAcceleration = 5.0f;
         private const float DefaultResistanceFactor = 2.0f;
 
-        // 追随模式参数
+        // 杩介殢妯″紡鍙傛暟
         private const float FollowMaxSpeed = 14.0f;
         private const float FollowOriginAccelPower = 0.6f;
         private const float TeleportDistanceThreshold = 3400f;
 
-        // 射击参数
+        // 灏勫嚮鍙傛暟
         private const float SpitBulletSpeed = 10.0f;
         private const float ChasingBulletSpeed = 18.0f;
         private const float EncircleBulletSpeed = 12.0f;
 
-        // 透明度常量
+        // 閫忔槑搴﹀父閲?
         public const int BaseAlpha = 188;
 
         public override void SetStaticDefaults()
@@ -92,7 +92,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 NPC.active = false;
                 return;
             }
-            // 距离过远则瞬移回本体身边
+            // 璺濈杩囪繙鍒欑灛绉诲洖鏈綋韬竟
             else if ((_OriginNPC.Center - NPC.Center).Length() > TeleportDistanceThreshold)
             {
                 NPC.Center = _OriginNPC.Center + Main.rand.NextVector2Circular(100.0f, 100.0f);
@@ -110,7 +110,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 case NightmareCore.Phase2Action.AdjustingSlam:
                 case NightmareCore.Phase2Action.BeforeSlam:
                 case NightmareCore.Phase2Action.Slamming:
-                    // 确定汇聚方向
+                    // 纭畾姹囪仛鏂瑰悜
                     if ((
                         Phase2Action == NightmareCore.Phase2Action.AdjustingSlam && _Timer < 15) ||
                         (Phase2Action == NightmareCore.Phase2Action.Chasing && _Timer < 30))
@@ -150,7 +150,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                                 projtl.netUpdate = true;
                             }
                         }
-                        // 射击后跟随
+                        // 灏勫嚮鍚庤窡闅?
                         else
                         {
                             FollowOrigin();
@@ -166,14 +166,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         (-1, 1),
                         (1, 1)
                     };
-                    // 射击
+                    // 灏勫嚮
                     if (_Timer == 89)
                     {
                         var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
                         var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * EncircleBulletSpeed, ModContent.ProjectileType<NightmareSpit>(), NightmareCore.SpitDamage, 0.5f);
                         projtl.netUpdate = true;
 
-                        // 大师模式额外技能：囚笼
+                        // 澶у笀妯″紡棰濆鎶€鑳斤細鍥氱
                         if (Main.masterMode)
                         {
                             var positionInteger = orderToPosition[_Order];
@@ -193,7 +193,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                         NPCUtils.PlaySound(this, NightmareCore.ShootSound);
                     }
-                    // 环绕跟随
+                    // 鐜粫璺熼殢
                     else
                     {
                         var dest = target.Center;
@@ -205,7 +205,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
                         GetToPosition(dest, 46.0f);
 
-                        // 生成特效 Projectile
+                        // 鐢熸垚鐗规晥 Projectile
                         if (_Timer == 49)
                         {
                             var g = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center,
@@ -221,6 +221,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                         {
                             var direction = (target.Center - NPC.Center).SafeNormalize(Vector2.Zero);
                             var projtl = Projectile.NewProjectileDirect(NPC.GetSource_FromAI(), NPC.Center, direction * 13.0f, ModContent.ProjectileType<NightmareSpit>(), NightmareCore.SpitDamage, 0.5f);
+                            projtl.ai[1] = 1f;
                             projtl.netUpdate = true;
                         }
                         else
@@ -270,12 +271,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
 
         /// <summary>
-        /// 平滑移动到目标位置
+        /// 骞虫粦绉诲姩鍒扮洰鏍囦綅缃?
         /// </summary>
-        /// <param name="targetPos">目标位置</param>
-        /// <param name="maxSpeed">最大速度</param>
-        /// <param name="maxAcceleration">最大加速度</param>
-        /// <param name="resFactor">阻力因子</param>
+        /// <param name="targetPos">鐩爣浣嶇疆</param>
+        /// <param name="maxSpeed">鏈€澶ч€熷害</param>
+        /// <param name="maxAcceleration">鏈€澶у姞閫熷害</param>
+        /// <param name="resFactor">闃诲姏鍥犲瓙</param>
         private void GetToPosition(Vector2 targetPos, float maxSpeed = DefaultMaxSpeed, float maxAcceleration = DefaultMaxAcceleration, float resFactor = DefaultResistanceFactor)
         {
             var toDest = targetPos - NPC.Center;
@@ -284,12 +285,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
             var direction = toDest.SafeNormalize(Vector2.Zero);
             float accLen = maxAcceleration;
 
-            // 当接近目标时减小加速度 (实现类似弹簧的阻尼效果)
+            // 褰撴帴杩戠洰鏍囨椂鍑忓皬鍔犻€熷害 (瀹炵幇绫讳技寮圭哀鐨勯樆灏兼晥鏋?
             float dampening = Math.Min(Math.Max(dist - maxAcceleration * maxAcceleration, 0.0f) / maxAcceleration * maxAcceleration, maxAcceleration);
 
             var accToDest = direction * accLen;
 
-            // 计算基于速度的阻力，防止过冲
+            // 璁＄畻鍩轰簬閫熷害鐨勯樆鍔涳紝闃叉杩囧啿
             var resFromVel = -NPC.velocity.SafeNormalize(Vector2.Zero) *
                 (float)Math.Min(Math.Pow(NPC.velocity.Length() / maxSpeed, resFactor) * dampening, NPC.velocity.Length());
 
@@ -310,7 +311,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 null,
                 Main.GameViewMatrix.TransformationMatrix);
 
-            // 射击提示
+            // 灏勫嚮鎻愮ず
             float brightness = 1.0f;
             if (Phase2Action == NightmareCore.Phase2Action.Encircling)
             {
@@ -352,3 +353,4 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
         }
     }
 }
+

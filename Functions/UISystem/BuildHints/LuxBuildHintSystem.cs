@@ -47,103 +47,109 @@ public sealed class LuxBuildHintSystem : ModSystem
         // 在 UI 缩放不为 1 的情况下，如果处于 Zoom_UI 上下文会把鼠标坐标污染，导致 hover/命中整体漂移。
         // 强制切回 Context，保证 MouseWorld 与屏幕像素都稳定。
         PlayerInput.SetZoom_Context();
-
-        Player player = Main.LocalPlayer;
-        if (player == null)
-            return;
-
-        // 只要“鼠标指向 + 玩家在交互距离内”，就视为 hover。
-        bool hovering = TryGetHoverContext(player, out HoverContext hover);
-        float target = hovering ? 1f : 0f;
-        _alpha = MathHelper.Clamp(MathHelper.Lerp(_alpha, target, LuxBuildHintTuning.FadeLerpSpeed), 0f, 1f);
-
-        if (hovering)
-            _active = hover;
-
-        // alpha 很小时直接不画，避免多余的 draw call。
-        if (_alpha <= 0.01f)
-        {
-            if (!hovering)
-                _active = null;
-            return;
-        }
-
-        if (_active is not HoverContext active)
-            return;
-
-        if (!LuxBuildHintRegistry.TryGetTile(active.TileType, out var def))
-        {
-            _active = null;
-            return;
-        }
-
-        // unlocked 由定义决定：比如“背包是否有钥匙物品/是否完成某阶段/是否击败Boss”等。
-        bool unlocked = def.IsUnlocked?.Invoke(player) ?? false;
-        var requirements = def.Requirements;
-        int[] missingAmounts = System.Array.Empty<int>();
-        int[] ownedAmounts = System.Array.Empty<int>();
-        bool missingAny = false;
-        if (unlocked)
-            missingAny = HasMissingRequirements(player, requirements, out missingAmounts, out ownedAmounts);
-
-        // 背景贴图选择策略：
-        // - 未解锁：Tip
-        // - 已解锁且材料齐全：ClickToBuild
-        // - 已解锁但材料不足：ClickToBuild02
-        // 约定：只要“已解锁”，材料清单就会绘制（无论足不足），避免玩家以为系统坏了。
-        string? backgroundAsset = ChooseBackgroundAsset(unlocked, missingAny);
-        if (backgroundAsset == null)
-            return;
-        if (!ModContent.HasAsset(backgroundAsset))
-        {
-            // 资源缺失时降级：至少保证有一张可画的背景，避免 UI 直接消失。
-            backgroundAsset = Asset_Tip;
-            if (!ModContent.HasAsset(backgroundAsset))
-                return;
-        }
-
-        // 关键：这个提示系统“强制不吃原版 UI 缩放”。
-        // 否则 4K + UI 130% 下会出现尺寸/鼠标命中/位置整体漂移，体验很糟。
-        float luxUiScale = Math.Max(0.01f, LuxcinderClientConfig.Instance.LuxUiScale);
-        Matrix transform = Matrix.CreateScale(luxUiScale, luxUiScale, 1f);
-        Matrix invTransform = Matrix.Invert(transform);
-
-        SpriteBatchX sbx = new SpriteBatchX(spriteBatch);
-        var cur = sbx.CurrentState;
-        sbx.Push(
-            cur.SpriteSortMode,
-            cur.BlendState,
-            cur.SamplerState,
-            cur.DepthStencilState,
-            cur.RasterizerState,
-            cur.Effect,
-            transform,
-            cur.ScissorRectangle);
-
         try
         {
-            Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
-            // 呼吸缩放：用于让提示更“活”，但幅度过大容易显得廉价。
-            float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
-            float backgroundScale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
-
-            // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
-            // 注意：这里的 spriteBatch 已经切换到 Luxcinder 的“固定像素”矩阵，命中/坐标也必须用对应的逆矩阵换算。
-            Vector2 mouseScreen = GetMouseScreenPixels();
-            Vector2 uiMouse = Vector2.Transform(mouseScreen, invTransform);
-            Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset;
-            Color color = Color.White * _alpha;
-            Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
-            spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, backgroundScale, SpriteEffects.None, 0f);
-
-            if (!unlocked)
+            Player player = Main.LocalPlayer;
+            if (player == null)
                 return;
 
-            DrawRequirements(spriteBatch, bg, drawPos, backgroundScale, _alpha, requirements, missingAmounts, ownedAmounts);
+            // 只要“鼠标指向 + 玩家在交互距离内”，就视为 hover。
+            bool hovering = TryGetHoverContext(player, out HoverContext hover);
+            float target = hovering ? 1f : 0f;
+            _alpha = MathHelper.Clamp(MathHelper.Lerp(_alpha, target, LuxBuildHintTuning.FadeLerpSpeed), 0f, 1f);
+
+            if (hovering)
+                _active = hover;
+
+            // alpha 很小时直接不画，避免多余的 draw call。
+            if (_alpha <= 0.01f)
+            {
+                if (!hovering)
+                    _active = null;
+                return;
+            }
+
+            if (_active is not HoverContext active)
+                return;
+
+            if (!LuxBuildHintRegistry.TryGetTile(active.TileType, out var def))
+            {
+                _active = null;
+                return;
+            }
+
+            // unlocked 由定义决定：比如“背包是否有钥匙物品/是否完成某阶段/是否击败Boss”等。
+            bool unlocked = def.IsUnlocked?.Invoke(player) ?? false;
+            var requirements = def.Requirements;
+            int[] missingAmounts = System.Array.Empty<int>();
+            int[] ownedAmounts = System.Array.Empty<int>();
+            bool missingAny = false;
+            if (unlocked)
+                missingAny = HasMissingRequirements(player, requirements, out missingAmounts, out ownedAmounts);
+
+            // 背景贴图选择策略：
+            // - 未解锁：Tip
+            // - 已解锁且材料齐全：ClickToBuild
+            // - 已解锁但材料不足：ClickToBuild02
+            // 约定：只要“已解锁”，材料清单就会绘制（无论足不足），避免玩家以为系统坏了。
+            string? backgroundAsset = ChooseBackgroundAsset(unlocked, missingAny);
+            if (backgroundAsset == null)
+                return;
+            if (!ModContent.HasAsset(backgroundAsset))
+            {
+                // 资源缺失时降级：至少保证有一张可画的背景，避免 UI 直接消失。
+                backgroundAsset = Asset_Tip;
+                if (!ModContent.HasAsset(backgroundAsset))
+                    return;
+            }
+
+            // 关键：这个提示系统“强制不吃原版 UI 缩放”。
+            // 否则 4K + UI 130% 下会出现尺寸/鼠标命中/位置整体漂移，体验很糟。
+            float luxUiScale = Math.Max(0.01f, LuxcinderClientConfig.Instance.LuxUiScale);
+            Matrix transform = Matrix.CreateScale(luxUiScale, luxUiScale, 1f);
+            Matrix invTransform = Matrix.Invert(transform);
+
+            SpriteBatchX sbx = new SpriteBatchX(spriteBatch);
+            var cur = sbx.CurrentState;
+            sbx.Push(
+                cur.SpriteSortMode,
+                cur.BlendState,
+                cur.SamplerState,
+                cur.DepthStencilState,
+                cur.RasterizerState,
+                cur.Effect,
+                transform,
+                cur.ScissorRectangle);
+
+            try
+            {
+                Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
+                // 呼吸缩放：用于让提示更“活”，但幅度过大容易显得廉价。
+                float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
+                float backgroundScale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
+
+                // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
+                // 注意：这里的 spriteBatch 已经切换到 Luxcinder 的“固定像素”矩阵，命中/坐标也必须用对应的逆矩阵换算。
+                Vector2 mouseScreen = GetMouseScreenPixels();
+                Vector2 uiMouse = Vector2.Transform(mouseScreen, invTransform);
+                Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset;
+                Color color = Color.White * _alpha;
+                Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
+                spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, backgroundScale, SpriteEffects.None, 0f);
+
+                if (!unlocked)
+                    return;
+
+                DrawRequirements(spriteBatch, bg, drawPos, backgroundScale, _alpha, requirements, missingAmounts, ownedAmounts);
+            }
+            finally
+            {
+                sbx.Pop();
+            }
         }
         finally
         {
-            sbx.Pop();
+            PlayerInput.SetZoom_UI();
         }
     }
 
