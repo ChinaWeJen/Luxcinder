@@ -105,6 +105,17 @@ Mods: {
 				Empty: Haven't you met that person yet?
 			}
 
+			Blueprint: {
+				FoundationName: Blueprint Foundation Block
+				FoundationRequirement: Foundation requirement: {0} × {1}
+				Usage: Usage: place {0} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build (foundations are not consumed)
+
+				Descriptions: {
+					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
+					DimLightStoneTablet: Dim Light Stone Tablet: A strange tablet filled with mysterious power. It seems to require an enchantment or a sacred ritual to activate.
+				}
+			}
+
 			Biomes.Shimmer: Shimmer
 		}
 

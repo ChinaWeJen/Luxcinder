@@ -20,6 +20,9 @@ public partial class NightmaresNucleus
         TrySpawnRottenLair();
         UpdateCombatPhase();
         UpdatePhaseAttacks();
+        if (_devourerLockTicks > 0)
+            _devourerLockTicks--;
+        _devourerCastActive = _devourerLockTicks > 0;
         if (Main.netMode == NetmodeID.MultiplayerClient && !IsLaserActive && _laserOutroTicks > 0)
             _laserOutroTicks--;
 
@@ -66,28 +69,35 @@ public partial class NightmaresNucleus
 
     private void UpdatePhaseAttacks()
     {
-        switch ((NucleusPhase)_combatPhase)
-        {
-            case NucleusPhase.FullHealth:
-                // 100%~80%: 甯歌闈欐€佹敾鍑伙紙鍣╂ⅵ鐙欏嚮鐢卞熀纭€閫昏緫澶勭悊锛?
-                break;
-            case NucleusPhase.StaticMulti:
-                // <80%: 澶氭柟浣嶃€佸瑙嗚闈欐€佹敾鍑伙紙寰呭啓锛?
-                break;
-            case NucleusPhase.Adaptive:
-                // <60%: 鍔ㄦ€佹敾鍑伙紙鍖呭惈涓夋妯垏銆佷袱闈㈠彈鏁岋級
-                UpdateLaserAttack();
-                break;
-            case NucleusPhase.Coordination:
-                // <40%: 鍗忓悓鍘嬪埗鏀诲嚮锛堝緟鍐欙級
-                StopLaserAttack();
-                break;
-            case NucleusPhase.Cataclysm:
-                // <20%: 鍏ㄥ睆/澶ц寖鍥村姩鎬佷激瀹筹紙寰呭啓锛?
-                StopLaserAttack();
-                break;
+            switch ((NucleusPhase)_combatPhase)
+            {
+                case NucleusPhase.FullHealth:
+                    // 100%~80%: 甯歌闈欐€佹敾鍑伙紙鍣╂ⅵ鐙欏嚮鐢卞熀纭€閫昏緫澶勭悊锛?
+                    StopStaticLaserAttack();
+                    break;
+                case NucleusPhase.StaticMulti:
+                    // <80%: 澶氭柟浣嶃€佸瑙嗚闈欐€佹敾鍑伙紙寰呭啓锛?
+                    UpdateStaticLaserAttack();
+                    TrySpawnDevourers();
+                    break;
+                case NucleusPhase.Adaptive:
+                    // <60%: 鍔ㄦ€佹敾鍑伙紙鍖呭惈涓夋妯垏銆佷袱闈㈠彈鏁岋級
+                    StopStaticLaserAttack();
+                    UpdateLaserAttack();
+                    TrySpawnDevourers();
+                    break;
+                case NucleusPhase.Coordination:
+                    // <40%: 鍗忓悓鍘嬪埗鏀诲嚮锛堝緟鍐欙級
+                    StopStaticLaserAttack();
+                    StopLaserAttack();
+                    break;
+                case NucleusPhase.Cataclysm:
+                    // <20%: 鍏ㄥ睆/澶ц寖鍥村姩鎬佷激瀹筹紙寰呭啓锛?
+                    StopStaticLaserAttack();
+                    StopLaserAttack();
+                    break;
+            }
         }
-    }
 
     private void TrySpawnRottenLair()
     {

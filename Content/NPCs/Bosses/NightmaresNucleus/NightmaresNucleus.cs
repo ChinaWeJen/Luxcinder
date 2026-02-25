@@ -116,6 +116,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _usedThreeCut;
         private bool _usedTwoFronts;
         private bool _summonedGrasp;
+        private int _devourerTimer;
+        private int _devourerLockTicks;
+        private bool _devourerCastActive;
+
+        public bool IsDevourerCastActive()
+        {
+            return _devourerCastActive;
+        }
         private bool _threeCutSpawned;
         private float _threeCutAngle;
         private float _twoFrontsBaseAngle;
@@ -135,6 +143,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private float _twoFrontsDirectionSign;
         private Vector2 _lastHitKickDir = Vector2.Zero;
         private int _laserOutroTicks;
+        private int _staticLaserTimer;
+        private bool _staticLaserInitialized;
+        private int _staticLaserMode;
+        private StaticLaserState _staticLaserState;
+        private readonly int[] _staticTelegraphIds = new int[4];
+        private readonly int[] _staticBeamIds = new int[4];
 
         private int LaserTimer
         {
@@ -157,7 +171,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         }
 
         private bool IsLaserActive => LaserPhase == (int)LaserPhaseState.ThreeCut || LaserPhase == (int)LaserPhaseState.TwoFronts;
-        private bool IsLaserVisualActive => IsLaserActive || _laserOutroTicks > 0;
+        private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
+        private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _laserOutroTicks > 0;
 
         private enum NucleusPhase
         {

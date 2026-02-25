@@ -160,7 +160,9 @@ public static class LuxPacketRouter
                     if (snap == null)
                         return;
 
-                    ModPacket p = mod.GetPacket();
+                    ModPacket? p = LuxNet.GetPacketSafe(mod);
+                    if (p == null)
+                        return;
                     p.Write((byte)LuxPacketId.Mission_SyncTeamProgress);
                     WriteTeamProgressSnapshot(p, snap);
                     p.Send(whoAmI);
@@ -197,7 +199,9 @@ public static class LuxPacketRouter
                     if (snaps.Count == 0)
                         return;
 
-                    ModPacket p = mod.GetPacket();
+                    ModPacket? p = LuxNet.GetPacketSafe(mod);
+                    if (p == null)
+                        return;
                     p.Write((byte)LuxPacketId.Mission_SyncTeamProgressBatch);
                     p.Write((ushort)snaps.Count);
                     for (int i = 0; i < snaps.Count; i++)

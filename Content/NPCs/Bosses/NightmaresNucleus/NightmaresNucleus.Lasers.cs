@@ -10,6 +10,29 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
+    private enum StaticLaserState
+    {
+        Cooldown,
+        Telegraph,
+        Firing
+    }
+
+    private static readonly float[] StaticCrossAngles =
+    {
+        0f,
+        MathHelper.PiOver2,
+        MathHelper.Pi,
+        MathHelper.Pi + MathHelper.PiOver2
+    };
+
+    private static readonly float[] StaticXAngles =
+    {
+        MathHelper.PiOver4,
+        MathHelper.PiOver4 * 3f,
+        MathHelper.PiOver4 * 5f,
+        MathHelper.PiOver4 * 7f
+    };
+
     private void StopLaserAttack()
     {
         if (IsLaserVisualActive)
@@ -495,5 +518,148 @@ public partial class NightmaresNucleus
         proj.ai[1] = NightmareLaserBeam.StaticBeamType;
         proj.timeLeft = Math.Max(2, timeLeft);
         proj.netUpdate = true;
+    }
+
+    private void UpdateStaticLaserAttack()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        if (!_staticLaserInitialized)
+            InitializeStaticLaserState();
+
+        switch (_staticLaserState)
+        {
+            case StaticLaserState.Cooldown:
+                _staticLaserTimer++;
+                if (_staticLaserTimer >= LaserCooldownTicks)
+                {
+                    _staticLaserTimer = 0;
+                    _staticLaserState = StaticLaserState.Telegraph;
+                    SpawnStaticTelegraphs();
+                }
+                break;
+            case StaticLaserState.Telegraph:
+                _staticLaserTimer++;
+                if (_staticLaserTimer >= LaserTelegraphTicks)
+                {
+                    _staticLaserTimer = 0;
+                    _staticLaserState = StaticLaserState.Firing;
+                    SpawnStaticBeams();
+                }
+                break;
+            case StaticLaserState.Firing:
+                _staticLaserTimer++;
+                if (_staticLaserTimer >= LaserDurationTicks)
+                {
+                    _staticLaserTimer = 0;
+                    _staticLaserState = StaticLaserState.Cooldown;
+                    _staticLaserMode = 1 - _staticLaserMode;
+                    ClearStaticLaserProjectiles();
+                }
+                break;
+        }
+    }
+
+    private void StopStaticLaserAttack()
+    {
+        if (!_staticLaserInitialized)
+            return;
+
+        ClearStaticLaserProjectiles();
+        _staticLaserTimer = 0;
+        _staticLaserMode = 0;
+        _staticLaserState = StaticLaserState.Cooldown;
+        _staticLaserInitialized = false;
+    }
+
+    private void InitializeStaticLaserState()
+    {
+        _staticLaserInitialized = true;
+        _staticLaserTimer = 0;
+        _staticLaserMode = 0;
+        _staticLaserState = StaticLaserState.Cooldown;
+        ResetStaticLaserIds();
+    }
+
+    private void ResetStaticLaserIds()
+    {
+        for (int i = 0; i < _staticTelegraphIds.Length; i++)
+            _staticTelegraphIds[i] = -1;
+        for (int i = 0; i < _staticBeamIds.Length; i++)
+            _staticBeamIds[i] = -1;
+    }
+
+    private void SpawnStaticTelegraphs()
+    {
+        ResetStaticLaserIds();
+        Vector2 origin = GetLaserOrigin();
+        float[] angles = _staticLaserMode == 0 ? StaticCrossAngles : StaticXAngles;
+        for (int i = 0; i < angles.Length; i++)
+            _staticTelegraphIds[i] = SpawnStaticTelegraph(origin, angles[i]);
+    }
+
+    private void SpawnStaticBeams()
+    {
+        Vector2 origin = GetLaserOrigin();
+        SpawnLaserRingVfx(origin);
+        float[] angles = _staticLaserMode == 0 ? StaticCrossAngles : StaticXAngles;
+        for (int i = 0; i < angles.Length; i++)
+            _staticBeamIds[i] = SpawnStaticBeam(origin, angles[i]);
+    }
+
+    private int SpawnStaticTelegraph(Vector2 origin, float angle)
+    {
+        var proj = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            origin,
+            Vector2.Zero,
+            ModContent.ProjectileType<NightmareLaserTelegraph>(),
+            0,
+            0f);
+        proj.ai[0] = angle;
+        proj.timeLeft = LaserTelegraphTicks + 1;
+        proj.netUpdate = true;
+        return proj.whoAmI;
+    }
+
+    private int SpawnStaticBeam(Vector2 origin, float angle)
+    {
+        var proj = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            origin,
+            Vector2.Zero,
+            ModContent.ProjectileType<NightmareLaserBeam>(),
+            BreathDamage,
+            0f);
+        proj.ai[0] = angle;
+        proj.ai[1] = NightmareLaserBeam.StaticBeamType;
+        proj.timeLeft = LaserDurationTicks;
+        proj.netUpdate = true;
+        return proj.whoAmI;
+    }
+
+    private void ClearStaticLaserProjectiles()
+    {
+        int beamType = ModContent.ProjectileType<NightmareLaserBeam>();
+        int telegraphType = ModContent.ProjectileType<NightmareLaserTelegraph>();
+        for (int i = 0; i < _staticTelegraphIds.Length; i++)
+            ClearStaticProjectileById(_staticTelegraphIds[i], telegraphType, requireStaticBeam: false);
+        for (int i = 0; i < _staticBeamIds.Length; i++)
+            ClearStaticProjectileById(_staticBeamIds[i], beamType, requireStaticBeam: true);
+        ResetStaticLaserIds();
+    }
+
+    private static void ClearStaticProjectileById(int id, int expectedType, bool requireStaticBeam)
+    {
+        if (id < 0 || id >= Main.maxProjectiles)
+            return;
+
+        Projectile proj = Main.projectile[id];
+        if (proj == null || !proj.active || proj.type != expectedType)
+            return;
+        if (requireStaticBeam && (int)proj.ai[1] != NightmareLaserBeam.StaticBeamType)
+            return;
+        proj.Kill();
     }
 }

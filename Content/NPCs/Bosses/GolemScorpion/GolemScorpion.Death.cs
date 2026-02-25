@@ -209,6 +209,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (ticks >= endTick)
             {
+                if (Main.netMode != NetmodeID.Server)
+                    GolemScorpionMusicFadeSystem.RequestFadeOut(Music, BossMusicFadeOutTicks);
+
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
                     NPC.life = 0;

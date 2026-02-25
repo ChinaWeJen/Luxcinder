@@ -7,7 +7,9 @@ using System.Threading.Tasks;
 using Luxcinder.Configs;
 using Luxcinder.Core.Animation;
 using Luxcinder.Core.Renderer;
+using Luxcinder.Content.Tiles.Block;
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
+using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.UISystem.UICore;
@@ -18,15 +20,19 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ObjectData;
+using Terraria.UI.Chat;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
 // 浠诲姟鏃ュ織鐣岄潰
 public class MissionJournalUIState : LuxUIState
 {
-	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
+private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/Sounds/UISound/ShellHitPromptTone");
 
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
@@ -39,6 +45,8 @@ public class MissionJournalUIState : LuxUIState
 	private Asset<Texture2D> _architecturalDrawingDisplayTexture;
 	private Asset<Texture2D> _blueprintSelectionButtonTexture;
 	private Asset<Texture2D> _blueprintSelectionButtonSelectedTexture;
+	private Asset<Texture2D> _blueprintBuildReadyTexture;
+	private Asset<Texture2D> _blueprintBuildBlockedTexture;
 
 	private MissionContentUI _missionContentUI;
 	private LuxUIPanel _backgroundPanel;
@@ -52,9 +60,18 @@ public class MissionJournalUIState : LuxUIState
 	private LuxUIImage _blueprintInterface;
 	private LuxUIImage _architecturalDrawingDisplay;
 	private BlueprintPreviewImage _blueprintPreview;
+	private LuxUIImage _blueprintBuildButton;
+	private LuxUIText _blueprintBuildBlockedHint;
+	private LuxUIText _blueprintInfoText;
 	private readonly List<BlueprintEntry> _blueprintEntries = new();
 	private readonly List<BlueprintSelectionItem> _blueprintSelectionItems = new();
 	private BlueprintEntry _selectedBlueprint;
+	private string _selectedBlueprintId;
+	private bool _hasBlueprintSelection;
+	private bool _blueprintBuildHasPlacement;
+	private bool _blueprintBuildBlocked;
+	private Point _blueprintBuildTopLeft;
+	private Point _blueprintBuildPlaceOrigin;
 	private bool _blueprintOpenTarget;
 	private float _blueprintOpenProgress;
 	private float _blueprintEased;
@@ -65,6 +82,8 @@ public class MissionJournalUIState : LuxUIState
 	private float _blueprintButtonDrawH;
 	private float _blueprintSelectionButtonDrawW;
 	private float _blueprintSelectionButtonDrawH;
+	private float _blueprintBuildButtonDrawW;
+	private float _blueprintBuildButtonDrawH;
 
 	private const float PanelWidthPixels = 680f;
 	private const float PanelHeightPercent = 0.75f;
@@ -75,20 +94,40 @@ public class MissionJournalUIState : LuxUIState
 	private const float BlueprintPanelGapPixels = 10f;
 	private const float BlueprintPanelMinWidthPixels = 240f;
 	private const float BlueprintShiftFactor = 0.5f;
-	private const float BlueprintButtonScreenOffsetXPercent = 0.03f;
-	private const float BlueprintButtonScreenOffsetYPercent = 0.02f;
+	private const float BlueprintButtonScreenOffsetXPercent = 0f;
+	private const float BlueprintButtonScreenOffsetYPercent = 0f;
+	private const float BlueprintButtonPanelOffsetXPercent = 0.30f;
+	private const float BlueprintButtonPanelOffsetYPercent = 0.10f;
+	private const bool ClampBlueprintButtonToScreen = false;
+	private const float BlueprintButtonScreenMarginPixels = 8f;
 	private const float BlueprintOverlayOffsetXPixels = 0f;
 	private const float BlueprintOverlayOffsetYPixels = 0f;
-	private const float BlueprintOverlayScreenOffsetXPercent = 0.02f;
-	private const float BlueprintOverlayScreenOffsetYPercent = 0f;
+	private const float BlueprintOverlayScreenOffsetXPercent = -0.01f;
+	private const float BlueprintOverlayScreenOffsetYPercent = 0.01f;
 	private const float BlueprintSelectionButtonScale = 1.0f;
 	private const float BlueprintSelectionButtonAnchorXFraction = 0.22f;
 	private const float BlueprintSelectionButtonAnchorYFraction = 0.30f;
 	private const float BlueprintSelectionButtonSpacingPixels = 10f;
-	private const float BlueprintSelectionScreenOffsetXPercent = 0.05f;
-	private const float BlueprintSelectionScreenOffsetYPercent = 0.05f;
-	private const float BlueprintSelectionLabelOffsetYPixels = -8f;
+	private const float BlueprintSelectionButtonSpacingInterfacePercent = 0.10f;
+	private const float BlueprintSelectionPanelOffsetXPercent = -0.20f;
+	private const float BlueprintSelectionPanelOffsetYPercent = -0.10f;
+	private const float BlueprintSelectionLabelMaxWidthFactor = 0.90f;
+	private const float BlueprintSelectionLabelOffsetXPixels = 0f;
+	private const float BlueprintSelectionLabelOffsetYPixels = 0f;
 	private const float BlueprintSelectionLabelScale = 0.85f;
+	private const float BlueprintSelectionLabelOffsetXPercent = 0.10f;
+	private const float BlueprintSelectionLabelOffsetYPercent = 0.10f;
+	private const int BlueprintBuildSearchRangeTiles = 50;
+	private const float BlueprintBuildButtonScale = 1.0f;
+	private const float BlueprintBuildButtonMarginPixels = 12f;
+	private const float BlueprintBuildBlockedHintScale = 0.85f;
+	private const float BlueprintBuildBlockedHintOffsetYPixels = -6f;
+	private const string BlueprintBuildBlockedHintText = "建造处有方块阻碍";
+	private const float BlueprintInfoTextScale = 0.85f;
+	private const float BlueprintInfoMarginTopPixels = 10f;
+	private const string BlueprintInfoFoundationNameKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationName";
+	private const string BlueprintInfoFoundationRequirementKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationRequirement";
+	private const string BlueprintInfoUsageKey = "Mods.Luxcinder.MissionSystem.Blueprint.Usage";
 	private const float BlueprintPreviewPaddingPixels = 10f;
 	private const float BlueprintPreviewOffsetXPixels = 0f;
 	private const float BlueprintPreviewOffsetYPixels = 0f;
@@ -106,6 +145,7 @@ public class MissionJournalUIState : LuxUIState
 		public int FrameStartYPixels;
 		public int PreviewFrameIndex;
 		public string DisplayNameKey;
+		public string DescriptionKey;
 
 		public string GetDisplayName()
 		{
@@ -147,9 +187,7 @@ public class MissionJournalUIState : LuxUIState
 	private sealed class BlueprintSelectionItem
 	{
 		public BlueprintEntry Entry;
-		public LuxUIImage Button;
-		public LuxUIText Label;
-		public bool IsHovered;
+		public BlueprintSelectionButtonImage Button;
 	}
 
 	private sealed class BlueprintPreviewImage : LuxUIContainer
@@ -204,6 +242,58 @@ public class MissionJournalUIState : LuxUIState
 		}
 	}
 
+	private sealed class BlueprintSelectionButtonImage : LuxUIImage
+	{
+		public string LabelText;
+		public float LabelScale = 1f;
+		public Vector2 LabelOffset;
+		public Color LabelColor = Color.White;
+		public bool LabelVisible = true;
+
+		public BlueprintSelectionButtonImage(Asset<Texture2D> texture)
+			: base(texture)
+		{
+		}
+
+		protected override void DrawSelf(SpriteBatchX spriteBatch)
+		{
+			base.DrawSelf(spriteBatch);
+
+			if (!LabelVisible || string.IsNullOrWhiteSpace(LabelText))
+				return;
+
+			var dims = GetDimensions();
+			Vector2 pos = new Vector2(dims.X + LabelOffset.X, dims.Y + LabelOffset.Y);
+			float alpha = Color.A / 255f;
+			Color color = LabelColor * alpha;
+			var font = FontAssets.MouseText.Value;
+			var snippets = ChatManager.ParseMessage(LabelText, color).ToArray();
+			ChatManager.ConvertNormalSnippets(snippets);
+			ChatManager.DrawColorCodedStringShadow(
+				spriteBatch.WrappedSpriteBatch,
+				font,
+				snippets,
+				pos,
+				new Color(0, 0, 0, (byte)(color.A)),
+				0f,
+				Vector2.Zero,
+				new Vector2(LabelScale),
+				-1f,
+				1.2f);
+			ChatManager.DrawColorCodedString(
+				spriteBatch.WrappedSpriteBatch,
+				font,
+				snippets,
+				pos,
+				color,
+				0f,
+				Vector2.Zero,
+				new Vector2(LabelScale),
+				out _,
+				-1f);
+		}
+	}
+
 	// 鎷栨嫿锛氳浠诲姟鏃ュ織闈㈡澘鍙互鎸綅缃紙閬垮厤鎸′綇鍘熺増 UI/鎸夐挳锛?
 	private bool _isDragging;
 	private Vector2 _dragOffsetToPanelTopLeft;
@@ -239,6 +329,8 @@ public class MissionJournalUIState : LuxUIState
 		_architecturalDrawingDisplayTexture = this.RequestModRelativeTexture("../Assets/UI/LargeConstructionProjectBlueprintInterfaceUI/ArchitecturalDrawingDisplayUI");
 		_blueprintSelectionButtonTexture = this.RequestModRelativeTexture("../Assets/UI/LargeConstructionProjectBlueprintInterfaceUI/BlueprintSelectionButton");
 		_blueprintSelectionButtonSelectedTexture = this.RequestModRelativeTexture("../Assets/UI/LargeConstructionProjectBlueprintInterfaceUI/BlueprintSelectionButtonSelected");
+		_blueprintBuildReadyTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/UI/ClickToBuild");
+		_blueprintBuildBlockedTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/UI/ClickToBuild02");
 
 		InitializeBlueprintEntries();
 
@@ -293,7 +385,7 @@ public class MissionJournalUIState : LuxUIState
 
 		_blueprintHost = new LuxUIContainer
 		{
-			IgnoresMouseInteraction = true,
+			IgnoresMouseInteraction = false,
 			OverflowHidden = true,
 			Visible = false,
 		};
@@ -304,7 +396,7 @@ public class MissionJournalUIState : LuxUIState
 
 		_blueprintInterface = new LuxUIImage(_blueprintInterfaceTexture)
 		{
-			IgnoresMouseInteraction = true,
+			IgnoresMouseInteraction = false,
 			SamplerStateOverride = SamplerState.PointClamp,
 			RemoveFloatingPointsFromDrawPosition = true,
 			AllowResizingDimensions = false,
@@ -347,6 +439,58 @@ public class MissionJournalUIState : LuxUIState
 		_blueprintPreview.Width.Set(0f, 0f);
 		_blueprintPreview.Height.Set(0f, 0f);
 		_blueprintInterface.AddChild(_blueprintPreview);
+
+		float buildButtonW = _blueprintBuildReadyTexture.Value.Width;
+		float buildButtonH = _blueprintBuildReadyTexture.Value.Height;
+		_blueprintBuildButtonDrawW = MathF.Round(buildButtonW * BlueprintBuildButtonScale);
+		_blueprintBuildButtonDrawH = MathF.Round(buildButtonH * BlueprintBuildButtonScale);
+		_blueprintBuildButton = new LuxUIImage(_blueprintBuildBlockedTexture)
+		{
+			IgnoresMouseInteraction = false,
+			NormalizedOrigin = Vector2.Zero,
+			SamplerStateOverride = SamplerState.PointClamp,
+			RemoveFloatingPointsFromDrawPosition = true,
+			AllowResizingDimensions = false,
+			ImageScale = BlueprintBuildButtonScale,
+			Visible = false,
+		};
+		_blueprintBuildButton.Width.Set(_blueprintBuildButtonDrawW, 0f);
+		_blueprintBuildButton.Height.Set(_blueprintBuildButtonDrawH, 0f);
+		_blueprintBuildButton.Left.Set(0f, 0f);
+		_blueprintBuildButton.Top.Set(0f, 0f);
+		_blueprintBuildButton.OnLeftClick += (_, __) =>
+		{
+			TryBuildSelectedBlueprint();
+		};
+		_blueprintInterface.AddChild(_blueprintBuildButton);
+
+		_blueprintBuildBlockedHint = new LuxUIText(BlueprintBuildBlockedHintText, BlueprintBuildBlockedHintScale)
+		{
+			IgnoresMouseInteraction = true,
+			TextLayout = TextLayout.Inline,
+			TextOriginX = 0f,
+			TextOriginY = 0f,
+			TextColor = new Color(255, 215, 0),
+			Visible = false,
+		};
+		_blueprintBuildBlockedHint.Left.Set(0f, 0f);
+		_blueprintBuildBlockedHint.Top.Set(0f, 0f);
+		_blueprintInterface.AddChild(_blueprintBuildBlockedHint);
+
+		_blueprintInfoText = new LuxUIText(string.Empty, BlueprintInfoTextScale)
+		{
+			IgnoresMouseInteraction = true,
+			TextLayout = TextLayout.AutoWrap,
+			TextOriginX = 0f,
+			TextOriginY = 0f,
+			TextColor = new Color(255, 215, 0),
+			Visible = false,
+		};
+		_blueprintInfoText.Left.Set(0f, 0f);
+		_blueprintInfoText.Top.Set(0f, 0f);
+		_blueprintInfoText.Width.Set(0f, 0f);
+		_blueprintInfoText.Height.Set(0f, 0f);
+		_blueprintInterface.AddChild(_blueprintInfoText);
 		_blueprintHost.AddChild(_blueprintInterface);
 		// 工程按钮放大到 300%（相对原先 0.40f 的显示比例）
 		const float blueprintButtonScale = 1.20f;
@@ -386,9 +530,15 @@ public class MissionJournalUIState : LuxUIState
 			SamplerStateOverride = SamplerState.PointClamp,
 			RemoveFloatingPointsFromDrawPosition = true,
 		};
-		float returnW = _returnTexture.Value.Width;
+		const float returnButtonScale = 2.0f;
+		const float returnButtonPanelOffsetXPercent = 0.05f;
+		float returnW = _returnTexture.Value.Width * returnButtonScale;
+		float returnH = _returnTexture.Value.Height * returnButtonScale;
 		float returnMargin = 6f;
-		_returnButton.Left.Set(-MathF.Round(returnW + returnMargin), 1f);
+		_returnButton.ImageScale = returnButtonScale;
+		_returnButton.Width.Set(MathF.Round(returnW), 0f);
+		_returnButton.Height.Set(MathF.Round(returnH), 0f);
+		_returnButton.Left.Set(-MathF.Round(returnW + returnMargin), 1f + returnButtonPanelOffsetXPercent);
 		_returnButton.Top.Set(MathF.Round(returnMargin), 0f);
 		_backgroundPanel.AddChild(_returnButton);
 
@@ -526,6 +676,7 @@ public class MissionJournalUIState : LuxUIState
 		   || (_borderCode?.IsMouseHovering == true)
 		   || (_returnButton?.IsMouseHovering == true)
 		   || (_blueprintButton?.IsMouseHovering == true)
+		   || (_blueprintBuildButton?.IsMouseHovering == true)
 		   || IsAnyBlueprintSelectionHovering();
 
 	private bool IsAnyBlueprintSelectionHovering()
@@ -556,6 +707,20 @@ public class MissionJournalUIState : LuxUIState
 			AnimationFrameHeightPixels = 26 * 18,
 			PreviewFrameIndex = 0,
 			DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightSanctuary.MapEntry",
+			DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightSanctuary",
+		});
+
+		AddBlueprint(new BlueprintEntry
+		{
+			Id = nameof(DimLightStoneTablet),
+			TileType = ModContent.TileType<DimLightStoneTablet>(),
+			WidthTiles = 15,
+			HeightTiles = 26,
+			TileFrameStridePixels = 18,
+			AnimationFrameHeightPixels = 26 * 18,
+			PreviewFrameIndex = 0,
+			DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightStoneTablet.MapEntry",
+			DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightStoneTablet",
 		});
 	}
 
@@ -578,7 +743,7 @@ public class MissionJournalUIState : LuxUIState
 		for (int i = 0; i < _blueprintEntries.Count; i++)
 		{
 			BlueprintEntry entry = _blueprintEntries[i];
-			var button = new LuxUIImage(_blueprintSelectionButtonTexture)
+			var button = new BlueprintSelectionButtonImage(_blueprintSelectionButtonTexture)
 			{
 				IgnoresMouseInteraction = false,
 				NormalizedOrigin = Vector2.Zero,
@@ -592,45 +757,28 @@ public class MissionJournalUIState : LuxUIState
 			button.Left.Set(0f, 0f);
 			button.Top.Set(0f, 0f);
 
-			var label = new LuxUIText(entry.GetDisplayName(), BlueprintSelectionLabelScale)
-			{
-				IgnoresMouseInteraction = true,
-				TextLayout = TextLayout.Inline,
-				TextOriginX = 0.5f,
-				TextOriginY = 1f,
-			};
-			label.Left.Set(0f, 0f);
-			label.Top.Set(0f, 0f);
-
 			var item = new BlueprintSelectionItem
 			{
 				Entry = entry,
 				Button = button,
-				Label = label,
 			};
 
-			button.OnMouseOver += (_, __) =>
-			{
-				item.IsHovered = true;
-				UpdateBlueprintSelectionVisuals();
-			};
-			button.OnMouseOut += (_, __) =>
-			{
-				item.IsHovered = false;
-				UpdateBlueprintSelectionVisuals();
-			};
 			button.OnLeftClick += (_, __) =>
 			{
+				SoundEngine.PlaySound(BlueprintSelectSound);
 				SelectBlueprint(entry);
 			};
 
 			_blueprintSelectionItems.Add(item);
 			_blueprintInterface.AddChild(button);
-			_blueprintInterface.AddChild(label);
 		}
 
-		if (_blueprintEntries.Count > 0)
-			SelectBlueprint(_blueprintEntries[0], false);
+		_selectedBlueprint = null;
+		_selectedBlueprintId = null;
+		_hasBlueprintSelection = false;
+		if (_blueprintPreview != null)
+			_blueprintPreview.Entry = null;
+		UpdateBlueprintSelectionVisuals();
 	}
 
 	private void SelectBlueprint(BlueprintEntry entry, bool refreshLayout = true)
@@ -640,6 +788,8 @@ public class MissionJournalUIState : LuxUIState
 
 		bool changed = !ReferenceEquals(entry, _selectedBlueprint);
 		_selectedBlueprint = entry;
+		_selectedBlueprintId = entry.Id;
+		_hasBlueprintSelection = true;
 		if (_blueprintPreview != null)
 			_blueprintPreview.Entry = entry;
 
@@ -653,18 +803,52 @@ public class MissionJournalUIState : LuxUIState
 		if (_blueprintSelectionItems.Count == 0 || _blueprintSelectionButtonTexture == null || _blueprintSelectionButtonSelectedTexture == null)
 			return;
 
-		Color normalText = new Color(255, 215, 0) * _blueprintEased;
+		EnsureSelectedBlueprintResolved();
+
+		Color normalText = new Color(255, 215, 0);
 		Color highlightText = normalText;
 
 		for (int i = 0; i < _blueprintSelectionItems.Count; i++)
 		{
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
-			bool selected = ReferenceEquals(item.Entry, _selectedBlueprint);
-			bool highlight = selected || item.IsHovered;
+			bool selected = IsEntrySelected(item.Entry);
+			bool highlight = selected;
 
 			item.Button?.SetImage(highlight ? _blueprintSelectionButtonSelectedTexture : _blueprintSelectionButtonTexture);
-			if (item.Label != null)
-				item.Label.TextColor = highlight ? highlightText : normalText;
+			if (item.Button != null)
+				item.Button.LabelColor = highlight ? highlightText : normalText;
+		}
+	}
+
+	private bool IsEntrySelected(BlueprintEntry entry)
+	{
+		if (!_hasBlueprintSelection || entry == null)
+			return false;
+		if (ReferenceEquals(entry, _selectedBlueprint))
+			return true;
+		if (!string.IsNullOrEmpty(_selectedBlueprintId) && !string.IsNullOrEmpty(entry.Id)
+		    && string.Equals(entry.Id, _selectedBlueprintId, StringComparison.Ordinal))
+			return true;
+		return false;
+	}
+
+	private void EnsureSelectedBlueprintResolved()
+	{
+		if (!_hasBlueprintSelection)
+			return;
+		if (_selectedBlueprint != null || string.IsNullOrEmpty(_selectedBlueprintId))
+			return;
+
+		for (int i = 0; i < _blueprintEntries.Count; i++)
+		{
+			BlueprintEntry entry = _blueprintEntries[i];
+			if (entry != null && string.Equals(entry.Id, _selectedBlueprintId, StringComparison.Ordinal))
+			{
+				_selectedBlueprint = entry;
+				if (_blueprintPreview != null)
+					_blueprintPreview.Entry = entry;
+				break;
+			}
 		}
 	}
 
@@ -675,8 +859,6 @@ public class MissionJournalUIState : LuxUIState
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
 			if (item.Button != null)
 				item.Button.Visible = visible;
-			if (item.Label != null)
-				item.Label.Visible = visible;
 		}
 	}
 
@@ -685,19 +867,32 @@ public class MissionJournalUIState : LuxUIState
 		if (_blueprintSelectionItems.Count == 0)
 			return;
 
+		EnsureSelectedBlueprintResolved();
+
 		float startX = MathF.Round(interfaceWidth * BlueprintSelectionButtonAnchorXFraction - _blueprintSelectionButtonDrawW * 0.5f);
 		float startY = MathF.Round(interfaceHeight * BlueprintSelectionButtonAnchorYFraction - _blueprintSelectionButtonDrawH * 0.5f);
 
-		float screenOffsetX = MathF.Round(screenW * BlueprintSelectionScreenOffsetXPercent);
-		float screenOffsetY = MathF.Round(screenH * BlueprintSelectionScreenOffsetYPercent);
-		startX -= screenOffsetX;
-		startY -= screenOffsetY;
+		float spacingByInterface = MathF.Round(interfaceHeight * BlueprintSelectionButtonSpacingInterfacePercent);
+		float spacing = MathF.Max(BlueprintSelectionButtonSpacingPixels, spacingByInterface);
+		float panelOffsetX = MathF.Round(interfaceWidth * BlueprintSelectionPanelOffsetXPercent);
+		float panelOffsetY = MathF.Round(interfaceHeight * BlueprintSelectionPanelOffsetYPercent);
+		startX += panelOffsetX;
+		startY += panelOffsetY;
+
+		float totalHeight = _blueprintSelectionItems.Count * _blueprintSelectionButtonDrawH;
+		if (_blueprintSelectionItems.Count > 1)
+			totalHeight += (_blueprintSelectionItems.Count - 1) * spacing;
+
+		float maxX = Math.Max(0f, interfaceWidth - _blueprintSelectionButtonDrawW);
+		float maxY = Math.Max(0f, interfaceHeight - totalHeight);
+		startX = MathHelper.Clamp(startX, 0f, maxX);
+		startY = MathHelper.Clamp(startY, 0f, maxY);
 
 		for (int i = 0; i < _blueprintSelectionItems.Count; i++)
 		{
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
 			float x = startX;
-			float y = startY + i * (_blueprintSelectionButtonDrawH + BlueprintSelectionButtonSpacingPixels);
+			float y = startY + i * (_blueprintSelectionButtonDrawH + spacing);
 
 			if (item.Button != null)
 			{
@@ -705,18 +900,22 @@ public class MissionJournalUIState : LuxUIState
 				item.Button.Top.Set(MathF.Round(y), 0f);
 				item.Button.Color = Color.White * _blueprintEased;
 				item.Button.Visible = true;
-			}
 
-			if (item.Label != null)
-			{
 				string displayName = item.Entry?.GetDisplayName() ?? string.Empty;
-				if (!string.Equals(item.Label.Text, displayName, StringComparison.Ordinal))
-					item.Label.SetText(displayName);
-				float labelX = x + _blueprintSelectionButtonDrawW * 0.5f;
-				float labelY = y + BlueprintSelectionLabelOffsetYPixels;
-				item.Label.Left.Set(MathF.Round(labelX), 0f);
-				item.Label.Top.Set(MathF.Round(labelY), 0f);
-				item.Label.Visible = true;
+				if (string.IsNullOrWhiteSpace(displayName))
+					displayName = item.Entry?.Id ?? string.Empty;
+
+				float scale = BlueprintSelectionLabelScale;
+				Vector2 labelSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, displayName, Vector2.One) * scale;
+				float labelX = x + (_blueprintSelectionButtonDrawW - labelSize.X) * 0.5f + BlueprintSelectionLabelOffsetXPixels;
+				float labelY = y + (_blueprintSelectionButtonDrawH - labelSize.Y) * 0.5f + BlueprintSelectionLabelOffsetYPixels;
+				labelX += MathF.Round(interfaceWidth * BlueprintSelectionLabelOffsetXPercent);
+				labelY += MathF.Round(interfaceHeight * BlueprintSelectionLabelOffsetYPercent);
+
+				item.Button.LabelText = displayName;
+				item.Button.LabelScale = scale;
+				item.Button.LabelOffset = new Vector2(MathF.Round(labelX - x), MathF.Round(labelY - y));
+				item.Button.LabelVisible = true;
 			}
 		}
 
@@ -756,6 +955,77 @@ public class MissionJournalUIState : LuxUIState
 		_blueprintPreview.Width.Set(drawW, 0f);
 		_blueprintPreview.Height.Set(drawH, 0f);
 		_blueprintPreview.Visible = true;
+	}
+
+	private void UpdateBlueprintInfoTextLayout(float overlayLeft, float overlayTop, float overlayW, float overlayH, float interfaceWidth, float interfaceHeight)
+	{
+		if (_blueprintInfoText == null)
+			return;
+
+		EnsureSelectedBlueprintResolved();
+
+		bool hasSelection = _hasBlueprintSelection && _selectedBlueprint != null;
+		if (!hasSelection || overlayW <= 1f || overlayH <= 1f)
+		{
+			_blueprintInfoText.Visible = false;
+			return;
+		}
+
+		string infoText = BuildBlueprintInfoText(_selectedBlueprint);
+		if (string.IsNullOrWhiteSpace(infoText))
+		{
+			_blueprintInfoText.Visible = false;
+			return;
+		}
+
+		float left = MathF.Round(overlayLeft);
+		float top = MathF.Round(overlayTop + overlayH + BlueprintInfoMarginTopPixels);
+		float maxWidth = MathF.Min(overlayW, MathF.Max(1f, interfaceWidth - left));
+		maxWidth = MathF.Max(1f, maxWidth);
+		float maxHeight = MathF.Max(1f, interfaceHeight - top);
+
+		_blueprintInfoText.Width.Set(MathF.Round(maxWidth), 0f);
+		_blueprintInfoText.Height.Set(MathF.Round(maxHeight), 0f);
+		_blueprintInfoText.Left.Set(left, 0f);
+		_blueprintInfoText.Top.Set(top, 0f);
+		_blueprintInfoText.SetText(infoText, BlueprintInfoTextScale, false);
+		_blueprintInfoText.TextColor = new Color(255, 215, 0) * _blueprintEased;
+		_blueprintInfoText.Visible = true;
+	}
+
+	private static string GetLocalizedTextOrEmpty(string key)
+	{
+		if (string.IsNullOrWhiteSpace(key))
+			return string.Empty;
+
+		string value = Language.GetTextValue(key);
+		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+			return string.Empty;
+		return value;
+	}
+
+	private string BuildBlueprintInfoText(BlueprintEntry entry)
+	{
+		if (entry == null)
+			return string.Empty;
+
+		string foundationName = GetLocalizedTextOrEmpty(BlueprintInfoFoundationNameKey);
+		if (string.IsNullOrWhiteSpace(foundationName))
+			foundationName = "BlueprintFoundation1";
+
+		string requirement = Language.GetTextValue(BlueprintInfoFoundationRequirementKey, foundationName, entry.WidthTiles);
+		if (string.IsNullOrWhiteSpace(requirement) || string.Equals(requirement, BlueprintInfoFoundationRequirementKey, StringComparison.Ordinal))
+			requirement = $"底座需求：{foundationName} × {entry.WidthTiles}";
+
+		string usage = Language.GetTextValue(BlueprintInfoUsageKey, entry.WidthTiles);
+		if (string.IsNullOrWhiteSpace(usage) || string.Equals(usage, BlueprintInfoUsageKey, StringComparison.Ordinal))
+			usage = $"用法：在附近铺设连续 {entry.WidthTiles} 格底座 → 点击右下角建造图标 → 自动建造";
+
+		string description = GetLocalizedTextOrEmpty(entry.DescriptionKey);
+		if (string.IsNullOrWhiteSpace(description))
+			return $"{requirement}\n{usage}";
+
+		return $"{requirement}\n{usage}\n{description}";
 	}
 
 	public void SetMission(Mission mission)
@@ -916,6 +1186,12 @@ public class MissionJournalUIState : LuxUIState
 			{
 				_blueprintPreview.Visible = false;
 			}
+			if (_blueprintBuildButton != null)
+				_blueprintBuildButton.Visible = false;
+			if (_blueprintBuildBlockedHint != null)
+				_blueprintBuildBlockedHint.Visible = false;
+			if (_blueprintInfoText != null)
+				_blueprintInfoText.Visible = false;
 			SetBlueprintSelectionVisible(false);
 			return;
 		}
@@ -986,6 +1262,8 @@ public class MissionJournalUIState : LuxUIState
 
 		UpdateBlueprintPreviewLayout(overlayLeft, overlayTop, overlayW, overlayH);
 		UpdateBlueprintSelectionLayout(drawW, drawH, screenW, screenH);
+		UpdateBlueprintBuildButtonLayout(drawW, drawH);
+		UpdateBlueprintInfoTextLayout(overlayLeft, overlayTop, overlayW, overlayH, drawW, drawH);
 	}
 
 	private bool UpdateBlueprintButtonPlacement()
@@ -996,6 +1274,7 @@ public class MissionJournalUIState : LuxUIState
 		EnsurePanelPosInitialized();
 
 		float missionW = _backgroundPanel.ResolvedOuterWidth;
+		float missionH = _backgroundPanel.ResolvedOuterHeight;
 		float missionLeft = _panelPos.X - _blueprintShiftAppliedPixels;
 		float missionTop = _panelPos.Y;
 
@@ -1016,14 +1295,19 @@ public class MissionJournalUIState : LuxUIState
 		float screenW = screen?.Width ?? Main.screenWidth;
 		float screenH = screen?.Height ?? Main.screenHeight;
 
-		// 屏幕相对位移：向右/向上按百分比偏移。
+		// 位移：按面板/屏幕百分比偏移。
+		desiredX = MathF.Round(desiredX + missionW * BlueprintButtonPanelOffsetXPercent);
+		desiredY = MathF.Round(desiredY - missionH * BlueprintButtonPanelOffsetYPercent);
 		desiredX = MathF.Round(desiredX + screenW * BlueprintButtonScreenOffsetXPercent);
 		desiredY = MathF.Round(desiredY - screenH * BlueprintButtonScreenOffsetYPercent);
 
-		// 防止用户把面板拖到极端位置时，按钮跑出屏幕导致“看起来没生效 / 像是还在原位置”。
-		const float screenMargin = 8f;
-		desiredX = MathHelper.Clamp(desiredX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _blueprintButtonDrawW));
-		desiredY = MathHelper.Clamp(desiredY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _blueprintButtonDrawH));
+		// 可选：限制按钮始终在屏幕内。
+		if (ClampBlueprintButtonToScreen)
+		{
+			float screenMargin = BlueprintButtonScreenMarginPixels;
+			desiredX = MathHelper.Clamp(desiredX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _blueprintButtonDrawW));
+			desiredY = MathHelper.Clamp(desiredY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _blueprintButtonDrawH));
+		}
 
 		float beforeX = _blueprintButton.Left.Pixels;
 		float beforeY = _blueprintButton.Top.Pixels;
@@ -1041,6 +1325,202 @@ public class MissionJournalUIState : LuxUIState
 
 		float t = 1f - MathF.Exp(-speed * dt);
 		return MathHelper.Lerp(current, target, t);
+	}
+
+	private void UpdateBlueprintBuildButtonLayout(float interfaceWidth, float interfaceHeight)
+	{
+		if (_blueprintBuildButton == null || _blueprintBuildReadyTexture == null || _blueprintBuildBlockedTexture == null)
+			return;
+
+		EnsureSelectedBlueprintResolved();
+
+		bool hasSelection = _hasBlueprintSelection && _selectedBlueprint != null;
+		bool hasPlacement = false;
+		bool blocked = false;
+		Point topLeft = default;
+		Point placeOrigin = default;
+
+		if (hasSelection)
+			hasPlacement = TryFindBlueprintFoundationPlacement(_selectedBlueprint, Main.LocalPlayer, out topLeft, out placeOrigin, out blocked);
+
+		_blueprintBuildHasPlacement = hasPlacement;
+		_blueprintBuildBlocked = hasPlacement && blocked;
+		_blueprintBuildTopLeft = topLeft;
+		_blueprintBuildPlaceOrigin = placeOrigin;
+
+		Asset<Texture2D> texture = (_blueprintBuildHasPlacement && !_blueprintBuildBlocked)
+			? _blueprintBuildReadyTexture
+			: _blueprintBuildBlockedTexture;
+
+		if (texture != null)
+			_blueprintBuildButton.SetImage(texture);
+
+		float buttonW = MathF.Round(texture.Value.Width * BlueprintBuildButtonScale);
+		float buttonH = MathF.Round(texture.Value.Height * BlueprintBuildButtonScale);
+		_blueprintBuildButtonDrawW = buttonW;
+		_blueprintBuildButtonDrawH = buttonH;
+		_blueprintBuildButton.Width.Set(buttonW, 0f);
+		_blueprintBuildButton.Height.Set(buttonH, 0f);
+
+		float x = MathF.Round(interfaceWidth - buttonW - BlueprintBuildButtonMarginPixels);
+		float y = MathF.Round(interfaceHeight - buttonH - BlueprintBuildButtonMarginPixels);
+		_blueprintBuildButton.Left.Set(x, 0f);
+		_blueprintBuildButton.Top.Set(y, 0f);
+		_blueprintBuildButton.Color = Color.White * _blueprintEased;
+		_blueprintBuildButton.Visible = true;
+
+		if (_blueprintBuildBlockedHint != null)
+		{
+			bool showHint = _blueprintBuildBlocked && _blueprintBuildButton.IsMouseHovering;
+			_blueprintBuildBlockedHint.Visible = showHint;
+			if (showHint)
+			{
+				string text = BlueprintBuildBlockedHintText;
+				Vector2 baseSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, text, Vector2.One);
+				float scale = BlueprintBuildBlockedHintScale;
+				Vector2 size = baseSize * scale;
+				float hintX = x + (buttonW - size.X) * 0.5f;
+				float hintY = y - size.Y + BlueprintBuildBlockedHintOffsetYPixels;
+				_blueprintBuildBlockedHint.SetText(text, scale, false);
+				_blueprintBuildBlockedHint.Left.Set(MathF.Round(hintX), 0f);
+				_blueprintBuildBlockedHint.Top.Set(MathF.Round(hintY), 0f);
+				_blueprintBuildBlockedHint.TextColor = new Color(255, 215, 0) * _blueprintEased;
+			}
+		}
+	}
+
+	private bool TryFindBlueprintFoundationPlacement(
+		BlueprintEntry entry,
+		Player player,
+		out Point topLeft,
+		out Point placeOrigin,
+		out bool blocked)
+	{
+		topLeft = default;
+		placeOrigin = default;
+		blocked = true;
+
+		if (entry == null || player == null)
+			return false;
+
+		int width = entry.WidthTiles;
+		int height = entry.HeightTiles;
+		if (width <= 0 || height <= 0)
+			return false;
+
+		int playerTileX = (int)(player.Center.X / 16f);
+		int playerTileY = (int)(player.Center.Y / 16f);
+		int range = BlueprintBuildSearchRangeTiles;
+		int foundationType = ModContent.TileType<BlueprintFoundation1>();
+
+		int minX = Math.Max(0, playerTileX - range);
+		int maxX = Math.Min(Main.maxTilesX - width, playerTileX + range);
+		int minY = Math.Max(0, playerTileY - range);
+		int maxY = Math.Min(Main.maxTilesY - 1, playerTileY + range);
+
+		bool found = false;
+		float bestDistSq = float.MaxValue;
+		int bestStartX = 0;
+		int bestY = 0;
+		float maxDistSq = range * range;
+
+		for (int y = minY; y <= maxY; y++)
+		{
+			for (int x = minX; x <= maxX; x++)
+			{
+				if (!IsFoundationRow(foundationType, x, y, width))
+					continue;
+
+				float centerX = x + (width - 1) * 0.5f;
+				float dx = centerX - playerTileX;
+				float dy = y - playerTileY;
+				float distSq = dx * dx + dy * dy;
+				if (distSq > maxDistSq)
+					continue;
+				if (distSq >= bestDistSq)
+					continue;
+
+				bestDistSq = distSq;
+				bestStartX = x;
+				bestY = y;
+				found = true;
+			}
+		}
+
+		if (!found)
+			return false;
+
+		int topY = bestY - height;
+		if (topY < 0 || bestStartX < 0 || bestStartX + width > Main.maxTilesX || topY + height > Main.maxTilesY)
+			return false;
+
+		topLeft = new Point(bestStartX, topY);
+		blocked = IsAreaBlocked(topLeft.X, topLeft.Y, width, height);
+		placeOrigin = GetPlaceOrigin(entry, topLeft);
+		return true;
+	}
+
+	private static bool IsFoundationRow(int tileType, int startX, int y, int width)
+	{
+		for (int i = 0; i < width; i++)
+		{
+			Tile tile = Main.tile[startX + i, y];
+			if (tile == null || !tile.HasTile || tile.TileType != tileType)
+				return false;
+		}
+
+		return true;
+	}
+
+	private static bool IsAreaBlocked(int left, int top, int width, int height)
+	{
+		for (int x = left; x < left + width; x++)
+		{
+			for (int y = top; y < top + height; y++)
+			{
+				if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
+					return true;
+				Tile tile = Main.tile[x, y];
+				if (tile != null && tile.HasTile)
+					return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static Point GetPlaceOrigin(BlueprintEntry entry, Point topLeft)
+	{
+		int originX = entry.WidthTiles / 2;
+		int originY = entry.HeightTiles - 1;
+		TileObjectData data = TileObjectData.GetTileData(entry.TileType, 0);
+		if (data != null)
+		{
+			originX = data.Origin.X;
+			originY = data.Origin.Y;
+		}
+
+		return new Point(topLeft.X + originX, topLeft.Y + originY);
+	}
+
+	private void TryBuildSelectedBlueprint()
+	{
+		if (!_hasBlueprintSelection || _selectedBlueprint == null)
+			return;
+		if (!_blueprintBuildHasPlacement || _blueprintBuildBlocked)
+			return;
+		if (Main.netMode == NetmodeID.MultiplayerClient)
+			return;
+
+		Point origin = _blueprintBuildPlaceOrigin;
+		bool placed = WorldGen.PlaceObject(origin.X, origin.Y, _selectedBlueprint.TileType);
+		if (!placed)
+			return;
+
+		int size = Math.Max(_selectedBlueprint.WidthTiles, _selectedBlueprint.HeightTiles);
+		WorldGen.SquareTileFrame(origin.X, origin.Y, true);
+		if (Main.netMode == NetmodeID.Server)
+			NetMessage.SendTileSquare(-1, origin.X, origin.Y, size);
 	}
 
 	private void BeginDrag(LuxUIMouseEvent evt)

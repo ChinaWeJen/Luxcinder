@@ -480,7 +480,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _musicFadingOut = false;
             }
 
-            bool shouldFadeOut = CurrentState == AIState.Dying || NPC.timeLeft <= BossMusicFadeOutTicks;
+            bool shouldFadeOut = NPC.timeLeft <= BossMusicFadeOutTicks;
             if (shouldFadeOut && !_musicFadingOut)
             {
                 _musicFadingOut = true;

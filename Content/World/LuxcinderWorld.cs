@@ -477,12 +477,6 @@ namespace Luxcinder
                 OlympusRangeWorldGen.InsertTasks(tasks, riftIndex + 1);
             }
 
-            int sunflowersIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Sunflowers"));
-            if (sunflowersIndex != -1)
-            {
-                tasks.Insert(sunflowersIndex + 1, new PassLegacy("AncientDeepLightPortal_Broken", GenerateAshPortalRuins));
-            }
-
             OlympusRangeWorldGen.InsertFinalCleanupTask(tasks);
         }
 

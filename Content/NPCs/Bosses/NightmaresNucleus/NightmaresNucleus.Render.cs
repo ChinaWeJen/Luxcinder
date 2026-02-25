@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameContent;
 using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
@@ -10,6 +11,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
+    private static int _manualDevourerDrawFrame = -1;
+
     private float GetHeartbeatOffsetY()
     {
         int t = (int)(Main.GameUpdateCount % HeartbeatCycleTicks);
@@ -137,6 +140,36 @@ public partial class NightmaresNucleus
             Vector2 blinkOrigin = new Vector2(blinkFrameWidth, blinkTexture.Height) * 0.5f;
             spriteBatch.Draw(blinkTexture, drawPos, blinkRect, NPC.GetAlpha(drawColor), NPC.rotation, blinkOrigin, NPC.scale, effects, 0f);
         }
+        DrawManualDevourers(spriteBatch);
         return false;
+    }
+
+    private static void DrawManualDevourers(SpriteBatch spriteBatch)
+    {
+        int frame = (int)Main.GameUpdateCount;
+        if (_manualDevourerDrawFrame == frame)
+            return;
+
+        _manualDevourerDrawFrame = frame;
+        Texture2D texture = Terraria.GameContent.TextureAssets.Npc[NPCID.EaterofSouls].Value;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC npc = Main.npc[i];
+            if (!npc.active || npc.type != NPCID.EaterofSouls)
+                continue;
+
+            var devourer = npc.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>();
+            if (!devourer.SpawnedByNucleus || !devourer.CastActive)
+                continue;
+
+            Rectangle frameRect = npc.frame.Width > 0 && npc.frame.Height > 0
+                ? npc.frame
+                : new Rectangle(0, 0, texture.Width, texture.Height);
+            Vector2 origin = frameRect.Size() * 0.5f;
+            Vector2 pos = npc.Center - Main.screenPosition + new Vector2(0f, npc.gfxOffY);
+            SpriteEffects effects = npc.spriteDirection == 1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+            Color lightColor = Lighting.GetColor((int)(npc.Center.X / 16f), (int)(npc.Center.Y / 16f));
+            spriteBatch.Draw(texture, pos, frameRect, npc.GetAlpha(lightColor), npc.rotation, origin, npc.scale, effects, 0f);
+        }
     }
 }
