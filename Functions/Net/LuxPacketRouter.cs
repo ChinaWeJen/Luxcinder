@@ -160,7 +160,9 @@ public static class LuxPacketRouter
                     if (snap == null)
                         return;
 
-                    ModPacket p = mod.GetPacket();
+                    ModPacket? p = LuxNet.GetPacketSafe(mod);
+                    if (p == null)
+                        return;
                     p.Write((byte)LuxPacketId.Mission_SyncTeamProgress);
                     WriteTeamProgressSnapshot(p, snap);
                     p.Send(whoAmI);
@@ -197,7 +199,9 @@ public static class LuxPacketRouter
                     if (snaps.Count == 0)
                         return;
 
-                    ModPacket p = mod.GetPacket();
+                    ModPacket? p = LuxNet.GetPacketSafe(mod);
+                    if (p == null)
+                        return;
                     p.Write((byte)LuxPacketId.Mission_SyncTeamProgressBatch);
                     p.Write((ushort)snaps.Count);
                     for (int i = 0; i < snaps.Count; i++)
@@ -302,6 +306,27 @@ public static class LuxPacketRouter
                     var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
                     worldSystem.DebugSetMissionStatus(missionId, MissionStatus.NotAccepted, requestClient: whoAmI);
                     worldSystem.Accept(missionId, whoAmI);
+                }
+                return;
+
+            case LuxPacketId.RottenSpore_Toggle:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short npcWho = reader.ReadInt16();
+                    if (npcWho < 0 || npcWho >= Main.maxNPCs)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    NPC npc = Main.npc[npcWho];
+                    if (npc == null || !npc.active)
+                        return;
+
+                    if (npc.ModNPC is global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.RottenSpore spore)
+                        spore.TryInteract(player);
                 }
                 return;
 

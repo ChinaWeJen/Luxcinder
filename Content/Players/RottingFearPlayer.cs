@@ -9,7 +9,7 @@ namespace Luxcinder.Content.Players;
 public sealed class RottingFearPlayer : ModPlayer
 {
     private const int BuffDuration = 20 * 60;
-    private const int MaxStacks = 10;
+    private const int MaxStacks = 6;
 
     private int _stacks;
 
@@ -79,7 +79,6 @@ public sealed class RottingFearPlayer : ModPlayer
         if (!CanApply())
             return;
 
-        _stacks = Math.Min(MaxStacks, _stacks + 1);
         if (_stacks >= MaxStacks)
         {
             TriggerFinal(source);
@@ -88,6 +87,7 @@ public sealed class RottingFearPlayer : ModPlayer
             return;
         }
 
+        _stacks = Math.Min(MaxStacks, _stacks + 1);
         EnsureBuffVisual(BuffDuration);
     }
 

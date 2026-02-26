@@ -56,6 +56,9 @@ Mods: {
 			NightmareLaserBeam.DisplayName: Nightmare Laser Beam
 			NightmareLaserTelegraph.DisplayName: Nightmare Laser Telegraph
 			NightmaresBreath.DisplayName: Nightmares Breath
+			DecayedProjectile1.DisplayName: Decayed Projectile1
+			DecayedProjectile2.DisplayName: Decayed Projectile2
+			DecayedProjectileExplosionEffect.DisplayName: Decayed Projectile Explosion Effect
 			BitterProjectile.DisplayName: Bitter Projectile
 			BitterEcho.DisplayName: Bitter Echo
 		}
@@ -100,6 +103,17 @@ Mods: {
 			Journal: {
 				MissionListTitle: What can I do?
 				Empty: Haven't you met that person yet?
+			}
+
+			Blueprint: {
+				FoundationName: Blueprint Foundation Block
+				FoundationRequirement: Foundation requirement: {0} × {1}
+				Usage: Usage: place {0} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build (foundations are not consumed)
+
+				Descriptions: {
+					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
+					DimLightStoneTablet: Dim Light Stone Tablet: A strange tablet filled with mysterious power. It seems to require an enchantment or a sacred ritual to activate.
+				}
 			}
 
 			Biomes.Shimmer: Shimmer
@@ -147,14 +161,14 @@ Mods: {
 
 			Siay: {
 				TownNPCMood: {
-					Princess_LovesNPC: 我喜欢 {NPCName}。
-					LikeNPC_Princess: 我喜欢 {NPCName}。
-					HateCrowded: 我讨厌这么拥挤。
-					DislikeCrowded: 我不喜欢这么拥挤。
-					LoveSpace: 我非常喜欢有这么大的空间。
-					FarFromHome: 我离家太远了。
-					NoHome: 我讨厌没有家。
-					Content: 我很满足。
+					Princess_LovesNPC: 鎴戝枩娆?{NPCName}銆?
+					LikeNPC_Princess: 鎴戝枩娆?{NPCName}銆?
+					HateCrowded: 鎴戣鍘岃繖涔堟嫢鎸ゃ€?
+					DislikeCrowded: 鎴戜笉鍠滄杩欎箞鎷ユ尋銆?
+					LoveSpace: 鎴戦潪甯稿枩娆㈡湁杩欎箞澶х殑绌洪棿銆?
+					FarFromHome: 鎴戠瀹跺お杩滀簡銆?
+					NoHome: 鎴戣鍘屾病鏈夊銆?
+					Content: 鎴戝緢婊¤冻銆?
 				}
 
 				DisplayName: Siay
@@ -168,6 +182,9 @@ Mods: {
 			DazedGrasp.DisplayName: Dazed Grasp
 			DazedGraspBody.DisplayName: Dazed Grasp Body
 			DazedGraspTail.DisplayName: Dazed Grasp Tail
+			NucleusDazedGrasp.DisplayName: Dazed Grasp
+			NucleusDazedGraspBody.DisplayName: Dazed Grasp Body
+			NucleusDazedGraspTail.DisplayName: Dazed Grasp Tail
 			NightmareCore.DisplayName: Nightmare Core
 			NightmarePhantom.DisplayName: Nightmare Phantom
 			NightmareSpit.DisplayName: Nightmare Spit
@@ -180,6 +197,10 @@ Mods: {
 			NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
 			NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
 			NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
+			RottenLair.DisplayName: Rotten Lair
+			EyeballBat.DisplayName: Eyeball Bat
+			RottenSpore.DisplayName: Rotten Spore
+			DecayedCrystal.DisplayName: Decayed Crystal
 		}
 
 		Spy.DisplayName: Spy
@@ -469,6 +490,11 @@ Mods: {
 				Tooltip: ""
 			}
 
+			BlueprintFoundationItem: {
+				DisplayName: Strange Foundation Brick
+				Tooltip: ""
+			}
+
 			IceDagger: {
 				DisplayName: Ice Dagger
 				Tooltip: ""
@@ -736,6 +762,7 @@ Mods: {
 			QuenchedTile.MapEntry: Quenched Tile
 			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
 			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+			BlueprintFoundation1.MapEntry: Strange Foundation Brick
 			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
 			DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
 			DimLightSanctuary.MapEntry: Dim Light Sanctuary
@@ -765,11 +792,11 @@ Mods: {
 				DisplayName: Luxcinder Client Config
 
 				MissionPanelInitialAnchor: {
-					Label: 任务界面初始水平位置
+					Label: 浠诲姟鐣岄潰鍒濆姘村钩浣嶇疆
 					Tooltip:
 						'''
-						任务 UI 第一次打开时，面板默认出现在屏幕的左/中/右。
-						如果你拖动过面板，则以你拖动的位置为准。
+						浠诲姟 UI 绗竴娆℃墦寮€鏃讹紝闈㈡澘榛樿鍑虹幇鍦ㄥ睆骞曠殑宸?涓?鍙炽€?
+						濡傛灉浣犳嫋鍔ㄨ繃闈㈡澘锛屽垯浠ヤ綘鎷栧姩鐨勪綅缃负鍑嗐€?
 						'''
 				}
 
@@ -782,35 +809,35 @@ Mods: {
 				SiayDialogueSpeedMultiplier: {
 					Tooltip:
 						'''
-						只作用于“女主（希娅）”对话：最终速度 = 基础速度 × 倍率。
-						倍率越大越快，越小越慢。
+						鍙綔鐢ㄤ簬鈥滃コ涓伙紙甯屽▍锛夆€濆璇濓細鏈€缁堥€熷害 = 鍩虹閫熷害 脳 鍊嶇巼銆?
+						鍊嶇巼瓒婂ぇ瓒婂揩锛岃秺灏忚秺鎱€?
 						'''
-					Label: 希娅对话速度倍率
+					Label: 甯屽▍瀵硅瘽閫熷害鍊嶇巼
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: 所有 NPCChat2 对话的基础打字机速度（字符/秒）。
-					Label: 对话打字机基础速度
+					Tooltip: 鎵€鏈?NPCChat2 瀵硅瘽鐨勫熀纭€鎵撳瓧鏈洪€熷害锛堝瓧绗?绉掞級銆?
+					Label: 瀵硅瘽鎵撳瓧鏈哄熀纭€閫熷害
 				}
 
 				MissionPanelScreenMarginPixels: {
-					Label: 任务界面边距
-					Tooltip: 当任务界面初始位置设置为左/右时，距离屏幕边缘的留白（像素）。
+					Label: 浠诲姟鐣岄潰杈硅窛
+					Tooltip: 褰撲换鍔＄晫闈㈠垵濮嬩綅缃缃负宸?鍙虫椂锛岃窛绂诲睆骞曡竟缂樼殑鐣欑櫧锛堝儚绱狅級銆?
 				}
 
 				MissionPromptAcceptedSound: {
-					Label: 接取任务提示音效
-					Tooltip: 左侧任务提示条（MissionPrompt）在“接取任务”时播放的音效预设。
+					Label: 鎺ュ彇浠诲姟鎻愮ず闊虫晥
+					Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滄帴鍙栦换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
 				}
 
 				MissionPromptCompletedSound: {
-					Label: 完成任务提示音效
-					Tooltip: 左侧任务提示条（MissionPrompt）在“完成任务”时播放的音效预设。
+					Label: 瀹屾垚浠诲姟鎻愮ず闊虫晥
+					Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滃畬鎴愪换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
 				}
 
 				MissionPromptSoundVolume: {
-					Label: 提示音效音量
-					Tooltip: 接取/完成任务提示音效的总音量倍率。
+					Label: 鎻愮ず闊虫晥闊抽噺
+					Tooltip: 鎺ュ彇/瀹屾垚浠诲姟鎻愮ず闊虫晥鐨勬€婚煶閲忓€嶇巼銆?
 				}
 			}
 
@@ -860,6 +887,21 @@ Mods: {
 					Label: Vanilla_ Item4
 					Tooltip: ""
 				}
+			}
+
+			LuxcinderWorldGenConfig: {
+				OlympusRangeScale: {
+					Tooltip: ""
+					Label: Olympus Range Scale
+				}
+
+				EnableOlympusRange: {
+					Tooltip: ""
+					Label: Enable Olympus Range
+				}
+
+				Headers.WorldGen: World Gen Header
+				DisplayName: Luxcinder World Gen Config
 			}
 		}
 	}

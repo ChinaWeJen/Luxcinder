@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent.Generation;
 using Terraria.ID;
@@ -11,6 +13,7 @@ using Terraria.WorldBuilding;
 using Luxcinder.Content.Tiles.Building;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
+using Luxcinder.Content.World.OlympusRange;
 
 namespace Luxcinder
 {
@@ -55,6 +58,7 @@ namespace Luxcinder
         public override void OnWorldLoad()
         {
             luxWorldTicks = 0;
+            OlympusRangeWorldGen.Reset();
             downedFrostBitingWorm = false;
             downedEndDemon = false;
             downedFleshSacrificedFang = false;
@@ -465,23 +469,29 @@ namespace Luxcinder
             return true;
         }
 
-        /// <summary>
-        /// 娣诲姞浼犻€侀棬閬楄抗鐨勪笘鐣岀敓鎴愪换鍔?
-        /// </summary>
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
-            // 鍦?"Sunflowers" 姝ラ涔嬪悗鎻掑叆鐢熸垚浠诲姟锛堢‘淇濆湴琛ㄥ凡鐢熸垚瀹屾瘯锛?
-            int sunflowersIndex = tasks.FindIndex(genpass => genpass.Name.Equals("Sunflowers"));
-            if (sunflowersIndex != -1)
+            int riftIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
+            if (riftIndex != -1)
             {
-                tasks.Insert(sunflowersIndex + 1, new PassLegacy("AncientDeepLightPortal_Broken", GenerateAshPortalRuins));
+                OlympusRangeWorldGen.InsertTasks(tasks, riftIndex + 1);
             }
+
+            OlympusRangeWorldGen.InsertFinalCleanupTask(tasks);
         }
 
-        /// <summary>
-        /// 鍦ㄥ嚭鐢熺偣闄勮繎鐢熸垚鈥滃彜浠ｆ殫鍏変紶閫侀棬閬楄抗鈥濄€?
-        /// 鐢熸垚鐩爣锛氬钩鍘?缂撳潯锛堜笉鍦ㄩ珮灞遍《锛夛紝涓斾笉钀藉叆娲炵┐/鍦颁笅寮€鍙ｃ€?
-        /// </summary>
+        private static int FindWorldGenIndex(List<GenPass> tasks, params string[] names)
+        {
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = tasks.FindIndex(genpass => genpass.Name.Equals(names[i]));
+                if (index != -1)
+                    return index;
+            }
+
+            return -1;
+        }
+
         private void GenerateAshPortalRuins(GenerationProgress progress, GameConfiguration configuration)
         {
             progress.Message = "Generating AncientDeepLightPortal_Broken...";
@@ -600,7 +610,7 @@ namespace Luxcinder
         /// <summary>
         /// 鏌ユ壘鎸囧畾 X 鍧愭爣鐨勨€滅湡瀹炲湴琛ㄢ€漎 鍧愭爣锛氱涓€鍧楀疄蹇冨湴闈紝涓斿叾涓婃柟鏄┖姘斻€?
         /// </summary>
-        private bool TryFindSurfaceY(int x, out int surfaceY)
+        private static bool TryFindSurfaceY(int x, out int surfaceY)
         {
             surfaceY = -1;
 
@@ -780,3 +790,11 @@ namespace Luxcinder
         }
     }
 }
+
+
+
+
+
+
+
+

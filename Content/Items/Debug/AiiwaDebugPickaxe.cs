@@ -12,7 +12,7 @@ public sealed class AiiwaDebugPickaxe : ModItem
 
     public override void SetDefaults()
     {
-        Item.damage = 1;
+        Item.damage = 85449;
         Item.DamageType = DamageClass.Melee;
         Item.width = 40;
         Item.height = 40;
@@ -20,8 +20,9 @@ public sealed class AiiwaDebugPickaxe : ModItem
         Item.useAnimation = 12;
         Item.useStyle = ItemUseStyleID.Swing;
         Item.useTurn = true;
-        Item.knockBack = 1f;
+        Item.knockBack = 5f;
         Item.value = 0;
+        Item.crit = 200;
         Item.rare = ItemRarityID.Expert;
         Item.UseSound = SoundID.Item1;
         Item.autoReuse = true;

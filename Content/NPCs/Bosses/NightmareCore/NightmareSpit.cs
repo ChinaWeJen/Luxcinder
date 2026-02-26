@@ -1,4 +1,4 @@
-using Microsoft.Build.Evaluation;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -10,6 +10,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
     {
         public override string Texture => "Terraria/Images/NPC_" + NPCID.VileSpit;
         private bool _isBeam => ((int)Projectile.ai[0]) != 0;
+        private bool _isSnipeHoming => Projectile.ai[1] > 0f;
+        private const float SnipeHomingStrength = 0.2f;
 
         public override void SetDefaults()
         {
@@ -27,6 +29,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
 
         public override void AI()
         {
+            if (_isSnipeHoming)
+                ApplySnipeHoming();
+
             // 随机生成粒子
             int factor = _isBeam ? 14 : 3;
             if (Main.rand.NextBool(factor))
@@ -34,6 +39,25 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmareCore
                 Color[] colors = [new Color(18, 118, 166), new Color(128, 0, 128)];
                 Dust.NewDust(Projectile.Center, 0, 0, DustID.TintableDustLighted, newColor: colors[Main.rand.Next(colors.Length)]);
             }
+        }
+
+        private void ApplySnipeHoming()
+        {
+            Player target = Main.player[Player.FindClosest(Projectile.Center, 1, 1)];
+            if (target == null || !target.active || target.dead)
+                return;
+
+            Vector2 toTarget = target.Center - Projectile.Center;
+            if (toTarget.LengthSquared() < 1f)
+                return;
+
+            float speed = Projectile.velocity.Length();
+            if (speed < 0.1f)
+                speed = 0.1f;
+
+            Vector2 desired = toTarget.SafeNormalize(Projectile.velocity.SafeNormalize(Vector2.UnitX)) * speed;
+            float lerp = SnipeHomingStrength / (1 + Projectile.extraUpdates);
+            Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, lerp);
         }
 
         public override void OnHitPlayer(Player target, Player.HurtInfo info)

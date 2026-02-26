@@ -113,6 +113,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.height = 136;
             DrawOffsetY = 34; // 为了适配贴图留白
             ApplyStatsForCurrentDifficulty(numPlayers: 1);
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/GolemScorpionMusic/MegalithGenesis");
             NPC.HitSound = StoneHitSound;
             NPC.DeathSound = SoundID.NPCDeath7;
             NPC.value = 0f;
@@ -197,6 +198,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             Player target = Main.player[NPC.target];
 
             TryTriggerLifeDialogueLines();
+
+            if (Main.netMode != NetmodeID.Server)
+                UpdateBossMusicFade();
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 TryInitPhase2();
@@ -460,6 +464,47 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 else if (NPC.velocity.X < -0.1f)
                     NPC.spriteDirection = -1;
             }
+        }
+
+        private void UpdateBossMusicFade()
+        {
+            int slot = Music;
+            if (slot < 0 || slot >= Main.musicFade.Length)
+                return;
+
+            if (!_musicFadeInitialized)
+            {
+                _musicFadeInitialized = true;
+                _musicFadeInTimer = 0;
+                _musicFadeOutTimer = 0;
+                _musicFadingOut = false;
+            }
+
+            bool shouldFadeOut = NPC.timeLeft <= BossMusicFadeOutTicks;
+            if (shouldFadeOut && !_musicFadingOut)
+            {
+                _musicFadingOut = true;
+                _musicFadeOutTimer = 0;
+            }
+
+            float fade;
+            if (_musicFadingOut)
+            {
+                _musicFadeOutTimer++;
+                float t = MathHelper.Clamp(_musicFadeOutTimer / (float)System.Math.Max(1, BossMusicFadeOutTicks), 0f, 1f);
+                float ease = t * t * (3f - 2f * t);
+                fade = 1f - ease;
+            }
+            else
+            {
+                _musicFadeInTimer++;
+                float t = MathHelper.Clamp(_musicFadeInTimer / (float)System.Math.Max(1, BossMusicFadeInTicks), 0f, 1f);
+                float ease = t * t * (3f - 2f * t);
+                fade = ease;
+            }
+
+            if (Main.musicFade[slot] > fade)
+                Main.musicFade[slot] = fade;
         }
 
         private bool TryStartUnstuckBurrowStrike(Player target)

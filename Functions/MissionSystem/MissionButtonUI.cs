@@ -26,7 +26,7 @@ public class MissionButtonUIState : LuxUIState
 	private const float ScreenMarginBottom = 40f;
 	private const float IdleAlpha = 0.5f;
 
-	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 
 	private Asset<Texture2D> _missionIcon;
 	private Asset<Texture2D> _missionIconHover;

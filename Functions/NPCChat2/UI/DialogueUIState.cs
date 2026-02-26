@@ -172,7 +172,7 @@ public class DialogueUIState : LuxUIState
 
     ];
 
-    private static readonly SoundStyle OptionPromptSound = new("Luxcinder/Assets/Sounds/AboutNPC/OptionPromptSound")
+    private static readonly SoundStyle OptionPromptSound = new("Luxcinder/Assets/Sounds/UISound/OptionPromptSound")
     {
         MaxInstances = 6,
         SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest,

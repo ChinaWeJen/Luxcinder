@@ -19,7 +19,7 @@ namespace Luxcinder.Functions.MissionSystem.UI;
 // 鎺ュ彈浠诲姟鐣岄潰
 public class MissionAcceptanceUIState : LuxUIState
 {
-	private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/AboutNPC/UIButton");
+private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;

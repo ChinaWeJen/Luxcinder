@@ -44,6 +44,9 @@ public enum LuxPacketId : byte
     Debug_ResetSiayFlags = 71,
     Debug_MissionSetStatus = 72,
     Debug_MissionSetJustAccepted = 73,
+
+    // Rotten spore interaction (Client -> Server)
+    RottenSpore_Toggle = 80,
 }
 
 public static class LuxNet
@@ -65,7 +68,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Ui_OpenMissionAcceptance);
         p.Send(toClient);
     }
@@ -82,7 +87,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_SyncStatus);
         p.Write(missionId ?? string.Empty);
         p.Write((byte)status);
@@ -100,7 +107,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Dialogue_Start);
         p.Write((short)npcWhoAmI);
         p.Write(scriptPath ?? string.Empty);
@@ -115,7 +124,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || snapshot == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Dialogue_ProgressUpdate);
         p.Write((short)npcWhoAmI);
         WriteDialogueProgressSnapshot(p, snapshot);
@@ -131,7 +142,9 @@ public static class LuxNet
         if (string.IsNullOrWhiteSpace(scriptKey))
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Dialogue_ProgressClear);
         p.Write((short)npcWhoAmI);
         p.Write(scriptKey);
@@ -150,7 +163,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_SyncStatus);
         p.Write(missionId ?? string.Empty);
         p.Write((byte)status);
@@ -168,7 +183,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_SyncAll);
         p.Write((ushort)(missions?.Count ?? 0));
         if (missions != null)
@@ -190,7 +207,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_RequestSyncAll);
         p.Send();
     }
@@ -200,7 +219,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_RequestAccept);
         p.Write(missionId ?? string.Empty);
         p.Send();
@@ -211,7 +232,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_RequestComplete);
         p.Write(missionId ?? string.Empty);
         p.Send();
@@ -222,7 +245,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Portal_TryRepair);
         p.Write((short)tileX);
         p.Write((short)tileY);
@@ -234,7 +259,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Portal_SummonBoss);
         p.Write((short)tileX);
         p.Write((short)tileY);
@@ -246,7 +273,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Portal_SummonSiayDebug);
         p.Write((short)tileX);
         p.Write((short)tileY);
@@ -258,7 +287,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Portal_Activate);
         p.Write((short)tileX);
         p.Write((short)tileY);
@@ -270,7 +301,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_RequestTeamProgress);
         p.Write(missionId ?? string.Empty);
         p.Send();
@@ -284,7 +317,9 @@ public static class LuxNet
         if (missionIds == null || missionIds.Count == 0)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Mission_RequestTeamProgressBatch);
         ushort count = (ushort)System.Math.Min(missionIds.Count, MaxMissionTeamProgressBatchCount);
         p.Write(count);
@@ -298,7 +333,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Debug_MissionResetAll);
         p.Send();
     }
@@ -308,7 +345,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Debug_ResetSiayFlags);
         p.Send();
     }
@@ -321,7 +360,9 @@ public static class LuxNet
         if (string.IsNullOrWhiteSpace(missionId))
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Debug_MissionSetStatus);
         p.Write(missionId);
         p.Write((byte)status);
@@ -336,9 +377,27 @@ public static class LuxNet
         if (string.IsNullOrWhiteSpace(missionId))
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Debug_MissionSetJustAccepted);
         p.Write(missionId);
+        p.Send();
+    }
+
+    public static void RequestRottenSporeToggle(Mod mod, int npcWhoAmI)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (npcWhoAmI < 0 || npcWhoAmI >= Main.maxNPCs)
+            return;
+
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.RottenSpore_Toggle);
+        p.Write((short)npcWhoAmI);
         p.Send();
     }
 
@@ -347,7 +406,9 @@ public static class LuxNet
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
 
-        ModPacket p = mod.GetPacket();
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
         p.Write((byte)LuxPacketId.Siay_RequestDialogue);
         p.Write((short)npcWhoAmI);
         p.Send();
@@ -371,4 +432,16 @@ public static class LuxNet
         for (int i = 0; i < exhaustedCount; i++)
             p.Write(snap.ExhaustedOptions![i] ?? string.Empty);
     }
+
+    public static ModPacket? GetPacketSafe(Mod mod)
+    {
+        if (mod == null)
+            return null;
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            return null;
+        return mod.GetPacket();
+    }
 }
+
+
+

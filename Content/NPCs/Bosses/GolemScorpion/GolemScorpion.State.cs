@@ -93,6 +93,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             set => NPC.localAI[3] = value;
         }
 
+        private bool _musicFadeInitialized;
+        private int _musicFadeInTimer;
+        private int _musicFadeOutTimer;
+        private bool _musicFadingOut;
+
         private bool _phase2Initialized;
         private int _burrowStrikeCooldown;
         private int _burrowStrikeWarningTotalTicks;

@@ -74,7 +74,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
                 _segmentsSpawned = true;
             }
 
-            if (BossId <= 0 || BossId >= Main.maxNPCs)
+            if (BossId < 0 || BossId >= Main.maxNPCs)
             {
                 NPC.active = false;
                 return;
@@ -150,7 +150,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             Vector2 pos = npc.Center - Main.screenPosition;
             SpriteEffects effects = npc.spriteDirection == -1 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
             if (npc.type == headType)
-                effects |= SpriteEffects.FlipVertically;
+            {
+                effects ^= SpriteEffects.FlipHorizontally;
+                effects ^= SpriteEffects.FlipVertically;
+            }
             Color lightColor = Lighting.GetColor((int)(npc.Center.X / 16f), (int)(npc.Center.Y / 16f));
             Main.spriteBatch.Draw(texture, pos, frame, npc.GetAlpha(lightColor), npc.rotation, origin, npc.scale, effects, 0f);
         }
