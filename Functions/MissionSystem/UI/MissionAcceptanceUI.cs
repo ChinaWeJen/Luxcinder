@@ -13,6 +13,7 @@ using Luxcinder.Functions.UISystem.UINodes.Layout;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria.Audio;
+using Terraria.Localization;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
@@ -44,6 +45,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	private const float HeaderHeightPixels = 56f;
 	private const float FooterHeightPixels = 92f;
 	private const float FooterButtonPaddingBottomPixels = 12f;
+	private const string ConfirmButtonTextKey = "Mods.Luxcinder.MissionSystem.Acknowledge";
 
 	// 鎷栨嫿锛氳鎺ュ彇浠诲姟闈㈡澘鍙尓浣嶇疆锛堥伩鍏嶆尅浣忓師鐗?UI/鎸夐挳锛?
 	private bool _isDragging;
@@ -160,7 +162,9 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			RemoveFloatingPointsFromDrawPosition = true,
 		};
 
-		_confirmButtonText = new LuxUIText("已知晓")
+		bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+		string confirmText = GetLocalizedOrFallback(ConfirmButtonTextKey, isZh ? "已知晓" : "Got it");
+		_confirmButtonText = new LuxUIText(confirmText)
 		{
 			IgnoresMouseInteraction = true,
 			GfxOffset = new Vector2(0f, 10.5f),
@@ -659,6 +663,18 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 				_confirmButtonBackground.SetImage(_taskButtonNormalTexture);
 				break;
 		}
+	}
+
+	private static string GetLocalizedOrFallback(string key, string fallback)
+	{
+		if (string.IsNullOrWhiteSpace(key))
+			return fallback ?? string.Empty;
+
+		string value = Language.GetTextValue(key);
+		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+			return fallback ?? string.Empty;
+
+		return value;
 	}
 
 	private void BeginCloseAndConfirm()

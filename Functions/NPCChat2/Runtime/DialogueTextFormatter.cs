@@ -1,9 +1,12 @@
+using System;
 using Terraria;
+using Terraria.Localization;
 
 namespace Luxcinder.Functions.NPCChat2.Runtime;
 
 internal static class DialogueTextFormatter
 {
+    private const string PlayerNameFallbackKey = "Mods.Luxcinder.NPCChat2.PlayerNameFallback";
     private const string PlayerNameToken = "【玩家名称】";
 
     public static string FormatForDisplay(string text)
@@ -24,8 +27,13 @@ internal static class DialogueTextFormatter
     private static string GetPlayerDisplayName()
     {
         var p = Main.LocalPlayer;
-        if (p == null)
-            return "玩家";
-        return string.IsNullOrWhiteSpace(p.name) ? "玩家" : p.name;
+        if (p != null && !string.IsNullOrWhiteSpace(p.name))
+            return p.name;
+
+        string fallback = Language.GetTextValue(PlayerNameFallbackKey);
+        if (string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback, PlayerNameFallbackKey, StringComparison.Ordinal))
+            fallback = Language.ActiveCulture.Name.StartsWith("zh") ? "玩家" : "Player";
+
+        return fallback;
     }
 }

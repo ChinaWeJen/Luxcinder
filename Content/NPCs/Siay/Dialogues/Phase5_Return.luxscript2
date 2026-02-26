@@ -1,4 +1,4 @@
-# 希娅 - 阶段5：归还吊坠
+﻿# 希娅 - 阶段5：归还吊坠
 # 触发条件：Siay_Shimmer 可完成
 
 avatar Default
@@ -6,36 +6,47 @@ avatar Default
 === 开场 ===
 say
   zh: …………
+  en: ......
 option
-  zh: 你怎么了？看上去无精打采的
+  zh: 你怎么了？看起来很疲惫。
+  en: What's wrong? You look exhausted.
 
 === 希娅状态 ===
 say
-  zh: 我……莫名的好累，有种刺骨的冰感。这不正常，我并不感到冷，但却有一种深入骨髓的寒意。手脚都变得麻木了……
+  zh: 我……忽然很累，有种刺骨的冰感。这不正常，我并不觉得冷，却有寒意深入骨髓，手脚也麻木了。
+  en: I... suddenly feel very tired, with a biting chill. It's not normal—I don't feel cold, yet the chill goes to my bones, and my limbs are numb.
 
 === 给予吊坠 ===
 say
-  zh: 【给予物品】吊坠（惊讶）这……这个……
+  zh: 【给予物品】吊坠 这……这个……
+  en: 【Give Item】Pendant... this...
 complete Siay_Shimmer
 option
-  zh: 怎么了
+  zh: 怎么了？
+  en: What is it?
 
 === 希娅掩饰 ===
 say
-  zh: 没……没什么，吊坠我先拿着研究一下。你……现在感觉怎么样？
+  zh: 没什么。吊坠我先拿去研究。你现在感觉如何？
+  en: It's nothing. I'll take the pendant to study it. How do you feel now?
 option
-  zh: 啥
+  zh: 嗯？
+  en: Huh?
 
 === 希娅追问 ===
 say
-  zh: 你不感到有一种……嗯……奇怪的寒意吗？
+  zh: 你没有感到奇怪的寒意吗？
+  en: You don't feel a strange chill?
 option
-  zh: 呃……我感到想躺在床上睡觉的困意算么
+  zh: 我只是有点困，想躺下睡一会儿。
+  en: I'm just sleepy. I'd like to lie down for a while.
 
 === 希娅结语 ===
 say
-  zh: ……或许是我的错觉吧，你记得多休息。啊…..我得去研究吊坠的来源了，就先不打扰了
+  zh: 也许是我的错觉。你记得多休息。我得去追查吊坠的来源，先不打扰你了。
+  en: Maybe it's just my imagination. Get some rest. I need to trace the pendant's origin—I'll leave you be.
 
 === 寓言 ===
 say
-  zh: 传说有个寓言，当一个人强大到连黑暗之物都害怕，就会连着光明之神都会嫉妒
+  zh: 传说有则寓言：当一个人强大到令黑暗之物畏惧，连光明之神也会嫉妒。
+  en: There is a tale: when someone becomes strong enough to make darkness itself afraid, even the god of light grows jealous.

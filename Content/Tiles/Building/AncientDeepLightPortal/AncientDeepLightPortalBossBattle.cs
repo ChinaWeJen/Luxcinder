@@ -1,4 +1,5 @@
 #nullable enable
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
@@ -10,6 +11,8 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
 internal static class AncientDeepLightPortalBossBattle
 {
+    private const string BossSummonTextKey = "Mods.Luxcinder.World.AncientDeepLightPortal.BossSummon";
+
     private static int BossType => ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>();
 
     public static bool CanStart() => !NPC.AnyNPCs(BossType);
@@ -55,7 +58,12 @@ internal static class AncientDeepLightPortalBossBattle
         if (npcIndex >= 0 && npcIndex < Main.maxNPCs && Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, npcIndex);
 
-        const string msg = "传送门的裂隙在修复的瞬间轰鸣作响——有什么东西被唤醒了。";
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string msg = Language.GetTextValue(BossSummonTextKey);
+        if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, BossSummonTextKey, StringComparison.Ordinal))
+            msg = isZh
+                ? "传送门的裂隙在修复的瞬间轰鸣作响——有什么东西被唤醒了。"
+                : "As the portal is repaired, the rift roars to life—something has been awakened.";
         Color color = Color.MediumPurple;
         if (Main.netMode == NetmodeID.Server)
             ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(msg), color);

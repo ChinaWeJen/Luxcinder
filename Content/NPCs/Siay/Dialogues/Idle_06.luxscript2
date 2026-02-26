@@ -1,8 +1,9 @@
-# 希娅 - 闲置对话 6
+﻿# 希娅 - 闲置对话 6
 # 解锁条件：阶段3后
 
 avatar Default
 
 ===
 say
-  zh: 生活在这片大陆的都会是哪些人呢？（托着腮帮子，满是求知欲）
+  zh: 生活在这片大陆的，会是怎样的人呢？
+  en: What kind of people live on this land?

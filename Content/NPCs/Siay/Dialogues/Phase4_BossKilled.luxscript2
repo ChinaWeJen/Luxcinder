@@ -1,42 +1,56 @@
-# 希娅 - 阶段4：击败邪恶之地的异物
+﻿# 希娅 - 阶段4：击败邪恶之地的异物
 # 触发条件：Siay_ChaseFlash 可完成
 
 avatar Default
 
 === 开场 ===
 say
-  zh: 你看上去有些疲惫，应该经历了一场很艰苦的战斗吧？（关切地打量你）
+  zh: 你看上去有些疲惫，想必经历了一场艰难的战斗。
+  en: You look tired. You must have been through a hard fight.
 say
-  zh: 谢谢你帮我清除了那些危险……这不仅是帮了我，也是为这片大陆做了件好事呢！（唇角扬起欣慰的笑）
+  zh: 谢谢你清除了那些危险。这不仅是帮了我，也是为这片大陆做了件好事。
+  en: Thank you for removing those dangers. You helped me, and you did something good for this land.
 say
-  zh: 好好休息一下吧，别累坏了。（递过两瓶强效治疗药水）
+  zh: 这两瓶强效治疗药水给你，先好好休息。
+  en: Take these two Greater Healing Potions and get some rest.
 complete Siay_ChaseFlash
 say
-  zh: （系统提示：获得物品【强效治疗药水】×2）
+  zh: 系统提示：获得物品【强效治疗药水】×2。
+  en: System: Obtained item [Greater Healing Potion] ×2.
 option
-  zh: 等等，它似乎掉落了一个不知用途的物品，像是个项链
+  zh: 等等，它掉了个不知用途的物件，像一条项链。
+  en: Wait, it dropped something of unknown use, like a necklace.
 
 === 希娅查看 ===
 say
-  zh: 嗯哼~（笑着伸手拿过来）让我看看。
+  zh: 我拿来看看。
+  en: Let me see.
 say
-  zh: （希娅捧着项链，眉头紧蹙，指尖轻轻摩挲着上面古老的纹路，陷入沉思）
+  zh: 她捧着项链，眉头微蹙，指尖摩挲其上古老纹路，陷入沉思。
+  en: She cradles the necklace, brows knit, fingertips tracing the ancient patterns as she falls into thought.
 say
-  zh: 这是个十分古老的吊坠，缠绕着岁月的忧愁和伤痕。（语气变得凝重）
+  zh: 这是极古老的吊坠，缠着岁月的忧愁与伤痕。
+  en: It's a very ancient pendant, wrapped in the sorrow and scars of time.
 
 === 建议净化 ===
 say
-  zh: 根据百科全书上说，肮脏之物可以去一个地方净化……说不定会有意想不到的效果。（翻开随身携带的书籍）
+  zh: 百科全书提到，污秽之物可在某处净化，或许会有意想不到的效果。
+  en: The encyclopedia says tainted things can be purified somewhere—perhaps with unexpected results.
 say
-  zh: 微光湖，至少书上是这么写的……你应该比我更了解这里吧？（抬头看向你）
+  zh: 微光湖，书上是这么写的。你应该比我更了解这里。
+  en: The Shimmer Lake. That's what the book calls it. You should know this land better than I do.
 say
-  zh: （她把吊坠塞回你手里）路途遥远，愿你一路平安。前往寻找微光湖吧。
+  zh: 我把吊坠还给你。路途遥远，愿你一路平安。去寻微光湖吧。
+  en: I'll return the pendant to you. The road is long; may you travel safely. Seek the Shimmer Lake.
 add_mission Siay_Shimmer
 
 === 额外信息 ===
 say
-  zh: ……那个传送门也许还能派上用场？应该有某种魔法物品可以重新激活它。（若有所思地摸下巴）
+  zh: 那个传送门或许还能派上用场，或许有某种魔法物品能重新激活它。
+  en: That portal might still be of use. Perhaps some magical item could reactivate it.
 say
-  zh: 看着我干嘛？书上可没有这些知识，我只是推断而已。（摊摊手，无奈地笑）
+  zh: 别看我，这些不在书上，我只是推断。
+  en: Don't look at me—it's not in the books. I'm only guessing.
 say
-  zh: 虽然不知道会发生什么，但你可以试试哦。（眼神鼓励）
+  zh: 结果如何我也不知道，但你可以一试。
+  en: I don't know what will happen, but you can try.

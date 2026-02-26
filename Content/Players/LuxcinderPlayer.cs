@@ -2,6 +2,7 @@ using Luxcinder.Content.Items.Debug;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Players
@@ -23,7 +24,12 @@ namespace Luxcinder.Content.Players
                 return true;
 
             Player.statLife = Player.statLifeMax2;
-            CombatText.NewText(Player.getRect(), DebugNoDeathTextColor, "阻止死亡生效");
+            const string key = "Mods.Luxcinder.Debug.NoDeathText";
+            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+            string msg = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+                msg = isZh ? "阻止死亡生效" : "No-death debug prevented death";
+            CombatText.NewText(Player.getRect(), DebugNoDeathTextColor, msg);
             return false;
         }
 

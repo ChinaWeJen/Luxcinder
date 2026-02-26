@@ -1,6 +1,7 @@
 ﻿using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -8,7 +9,7 @@ namespace Luxcinder.Content.World.OlympusRange
 {
     public sealed class OlympusRangePlayer : ModPlayer
     {
-        private const string IntroText = "从未见过的景象...";
+        private const string IntroTextKey = "Mods.Luxcinder.WorldGen.OlympusRange.Intro";
         private bool _seenOlympusIntro;
 
         public override void SaveData(TagCompound tag)
@@ -49,7 +50,15 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
 
             _seenOlympusIntro = true;
-            CombatText.NewText(Player.Hitbox, new Color(230, 230, 230), IntroText, dramatic: true);
+            CombatText.NewText(Player.Hitbox, new Color(230, 230, 230), GetIntroText(), dramatic: true);
+        }
+
+        private static string GetIntroText()
+        {
+            string value = Language.GetTextValue(IntroTextKey);
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, IntroTextKey, StringComparison.Ordinal))
+                return "A sight never seen before...";
+            return value;
         }
     }
 }

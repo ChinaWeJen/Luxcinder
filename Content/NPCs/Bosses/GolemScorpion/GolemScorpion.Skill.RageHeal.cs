@@ -90,7 +90,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                         _dialogueLineMask |= postHealDialogueBit;
                         GolemScorpionIntroDialogueSystem.RequestLine(
                             NPC,
-                            "这一步...只有无尽的深渊！！！",
+                            GetLocalizedLine(
+                                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Abyss",
+                                "这一步...只有无尽的深渊！！！",
+                                "This step... leads only to the endless abyss!!!"),
                             interrupt: true,
                             textScale: 1.18f,
                             tremblePixels: 1.35f);

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 
 namespace Luxcinder.Content.NPCs
 {
@@ -39,7 +40,14 @@ namespace Luxcinder.Content.NPCs
         {
             if (phaseBehaviors.TryGetValue(newPhase, out Node newBehavior))
             {
-                Main.NewText($"阶段切换: {currentPhase} -> {newPhase}");
+                const string key = "Mods.Luxcinder.Bosses.BossBase.PhaseChanged";
+                bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+                string msg = Language.GetTextValue(key, currentPhase, newPhase);
+                if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+                    msg = isZh
+                        ? $"阶段切换：{currentPhase} → {newPhase}"
+                        : $"Phase changed: {currentPhase} -> {newPhase}";
+                Main.NewText(msg);
                 currentPhase = newPhase;
                 BehaviorTree = newBehavior;
                 OnPhaseChanged();

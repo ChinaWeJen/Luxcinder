@@ -8,6 +8,7 @@ using Luxcinder.Functions.UISystem.Utils;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameInput;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.Debug;
@@ -29,6 +30,16 @@ public class DebugDialogueUIState : LuxUIState
     private List<string> _allScriptPaths = new();
     private int _currentPage = 0;
     private int _totalPages = 1;
+
+    private static string GetText(string key, string fallbackZh, string fallbackEn, params object[] args)
+    {
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string fallback = isZh ? fallbackZh : fallbackEn;
+        string value = Language.GetTextValue(key, args);
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+            return args != null && args.Length > 0 ? string.Format(fallback, args) : fallback;
+        return value;
+    }
 
     /// <summary>
     /// 设置目标 NPC
@@ -55,7 +66,7 @@ public class DebugDialogueUIState : LuxUIState
         contentContainer.Height.SetAuto(true);
 
         // 标题
-        var title = new LuxUIText("对话脚本调试器", 1.2f);
+        var title = new LuxUIText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.Title", "对话脚本调试器", "Dialogue Script Debugger"), 1.2f);
         title.TextColor = Color.Gold;
         title.MarginBottom = 12f;
         contentContainer.AddChild(title);
@@ -72,7 +83,7 @@ public class DebugDialogueUIState : LuxUIState
         navBar.Height.Set(32f, 0);
         navBar.MarginTop = 12f;
 
-        var prevBtn = new LuxUIText("◀ 上一页");
+        var prevBtn = new LuxUIText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.PrevPage", "◀ 上一页", "◀ Previous"));
         prevBtn.TextColor = new Color(180, 180, 180);
         prevBtn.OnLeftClick += (evt, elem) => { ChangePage(-1); };
         prevBtn.OnMouseOver += (evt, elem) => ((LuxUIText)elem).TextColor = Color.Yellow;
@@ -85,7 +96,7 @@ public class DebugDialogueUIState : LuxUIState
         _pageIndicator.MarginRight = 16f;
         navBar.AddChild(_pageIndicator);
 
-        var nextBtn = new LuxUIText("下一页 ▶");
+        var nextBtn = new LuxUIText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.NextPage", "下一页 ▶", "Next ▶"));
         nextBtn.TextColor = new Color(180, 180, 180);
         nextBtn.OnLeftClick += (evt, elem) => { ChangePage(1); };
         nextBtn.OnMouseOver += (evt, elem) => ((LuxUIText)elem).TextColor = Color.Yellow;
@@ -95,7 +106,7 @@ public class DebugDialogueUIState : LuxUIState
         contentContainer.AddChild(navBar);
 
         // 关闭按钮
-        var closeBtn = new LuxUIText("[ 关闭 ]");
+        var closeBtn = new LuxUIText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.Close", "[ 关闭 ]", "[ Close ]"));
         closeBtn.TextColor = new Color(200, 200, 200);
         closeBtn.MarginTop = 12f;
         closeBtn.OnLeftClick += (evt, elem) => LuxUISystem.SetActive<DebugDialogueLayer>(false);
@@ -164,7 +175,7 @@ public class DebugDialogueUIState : LuxUIState
 
         if (_allScriptPaths.Count == 0)
         {
-            var empty = new LuxUIText("（未找到脚本文件）");
+            var empty = new LuxUIText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.Empty", "（未找到脚本文件）", "(No scripts found)"));
             empty.TextColor = Color.Gray;
             _listContainer.AddChild(empty);
             _pageIndicator?.SetText("0 / 0");
@@ -249,7 +260,7 @@ public class DebugDialogueUIState : LuxUIState
 
         if (_targetNPC == null)
         {
-            Main.NewText("[调试器] 没有目标 NPC", Color.Red);
+            Main.NewText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.NoTargetNpc", "[调试器] 没有目标 NPC", "[Debugger] No target NPC"), Color.Red);
             return;
         }
 
@@ -259,11 +270,11 @@ public class DebugDialogueUIState : LuxUIState
         // 启动对话
         if (!DialogueAPI.Start(scriptPath, _targetNPC))
         {
-            Main.NewText($"[调试器] 脚本启动失败: {scriptPath}", Color.Red);
+            Main.NewText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.StartFailed", "[调试器] 脚本启动失败：{0}", "[Debugger] Failed to start script: {0}", scriptPath), Color.Red);
         }
         else
         {
-            Main.NewText($"[调试器] 已启动: {scriptPath}", Color.Green);
+            Main.NewText(GetText("Mods.Luxcinder.Debug.DialogueDebugger.Started", "[调试器] 已启动：{0}", "[Debugger] Started: {0}", scriptPath), Color.Green);
         }
     }
 }

@@ -9,6 +9,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
@@ -131,7 +132,12 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
 
     public static void RequestIntro(NPC npc)
     {
-        RequestLine(npc, "你不能这么做...咔咔.....你得离开这里");
+        const string key = "Mods.Luxcinder.Bosses.GolemScorpion.IntroLine";
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string line = Language.GetTextValue(key);
+        if (string.IsNullOrWhiteSpace(line) || string.Equals(line, key, StringComparison.Ordinal))
+            line = isZh ? "你不能这么做……咔咔……你得离开这里。" : "You cannot do that... krrk... you must leave this place.";
+        RequestLine(npc, line);
     }
 
     public override void Unload()

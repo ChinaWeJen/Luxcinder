@@ -1,7 +1,8 @@
-# 希娅 - 阶段2闲置对话 2（解锁条件：获得任务2，建造进行中）
+﻿# 希娅 - 阶段2闲置对话 2（解锁条件：获得任务2，建造进行中）
 
 avatar Default
 
 ===
 say
-  zh: 建造的时候记得预留大一点的空间哦，庇护所会比你想象的更大。
+  zh: 建造时记得预留更大的空间，庇护所会比你想象得大。
+  en: When you build, leave more space. The shelter will be larger than you expect.

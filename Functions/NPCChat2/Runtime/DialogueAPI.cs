@@ -89,13 +89,9 @@ public static class DialogueAPI
         }
         else
         {
-            // 使用游戏语言
-            State.CurrentLanguage = Terraria.Localization.LanguageManager.Instance.ActiveCulture.Name switch
-            {
-                "zh-Hans" => "zh",
-                "en-US" => "en",
-                _ => "en"
-            };
+            // 使用游戏语言（脚本内约定使用 two-letter 语言码：zh / en）
+            string two = Terraria.Localization.LanguageManager.Instance.ActiveCulture?.CultureInfo?.TwoLetterISOLanguageName;
+            State.CurrentLanguage = string.Equals(two, "zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
         }
 
         // 触发原版对话

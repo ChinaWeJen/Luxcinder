@@ -1,8 +1,9 @@
-# 希娅 - 闲置对话 7
+﻿# 希娅 - 闲置对话 7
 # 解锁条件：阶段3后
 
 avatar Default
 
 ===
 say
-  zh: 这里的环境生态目前很稳定，如果要野外郊游，绝对是绝佳的选择！（眼睛亮了亮）
+  zh: 这里的生态相当稳定，若要野外行走，是个不错的选择。
+  en: The ecology here is stable. If you want to travel outdoors, it's a good choice.

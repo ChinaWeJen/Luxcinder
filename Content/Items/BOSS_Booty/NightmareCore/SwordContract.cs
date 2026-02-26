@@ -81,7 +81,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             var player = Main.LocalPlayer;
             var modPlayer = player.GetModPlayer<SwordContractPlayer>();
 
-            string erosionStatus = $"侵蚀值: {modPlayer.ErosionValue:F0}%";
+            string erosionStatus = ErosionTooltipHelper.BuildStatus(
+                modPlayer.ErosionValue,
+                modPlayer.IsRaging,
+                modPlayer.ErosionValue >= 50);
             Color statusColor = Color.Gray;
 
             if (modPlayer.IsRaging)
@@ -100,7 +103,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 OverrideColor = statusColor
             });
 
-            tooltips.Add(new TooltipLine(Mod, "ErosionDesc", "攻击增加侵蚀值，50%解锁双刀，100%进入狂暴"));
+            tooltips.Add(new TooltipLine(Mod, "ErosionDesc", ErosionTooltipHelper.GetDescription()));
         }
 
         public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone)

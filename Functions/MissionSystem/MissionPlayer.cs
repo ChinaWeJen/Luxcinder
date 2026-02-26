@@ -17,6 +17,16 @@ using Luxcinder.Functions.Net;
 namespace Luxcinder.Functions.MissionSystem;
 public class MissionPlayer : ModPlayer
 {
+    private static string GetLocalizedOrFallback(string key, string fallbackZh, string fallbackEn, params object[] args)
+    {
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string fallback = isZh ? fallbackZh : fallbackEn;
+        string value = Language.GetTextValue(key, args);
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+            return args != null && args.Length > 0 ? string.Format(fallback, args) : fallback;
+        return value;
+    }
+
     private const string SaveKey_WorldMissions = "missions_by_world";
     private const string SaveKey_LegacyMissions = "missions";
 
@@ -136,7 +146,12 @@ public class MissionPlayer : ModPlayer
             }
             catch (Exception e)
             {
-                Main.NewText($"Failed to open mission UI: {e.Message}", Color.Red);
+                string msg = GetLocalizedOrFallback(
+                    "Mods.Luxcinder.MissionSystem.Errors.OpenMissionUIFailed",
+                    "打开任务界面失败：{0}",
+                    "Failed to open mission UI: {0}",
+                    e.Message);
+                Main.NewText(msg, Color.Red);
             }
         }
     }
@@ -192,7 +207,13 @@ public class MissionPlayer : ModPlayer
             }
         }
 
-        Main.NewText($"任务 [{mission.Name.Value}] 已完成！", Color.Lime);
+        string missionDisplayName = mission.Name?.Value ?? mission.Id ?? "Unknown";
+        const string completedKey = "Mods.Luxcinder.MissionSystem.MissionCompletedToast";
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string completedText = Language.GetTextValue(completedKey, missionDisplayName);
+        if (string.IsNullOrWhiteSpace(completedText) || string.Equals(completedText, completedKey, StringComparison.Ordinal))
+            completedText = isZh ? $"任务「{missionDisplayName}」已完成！" : $"Mission [{missionDisplayName}] completed!";
+        Main.NewText(completedText, Color.Lime);
         MissionPromptToastSystem.ShowCompleted(mission);
     }
 
@@ -482,7 +503,12 @@ public class MissionPlayer : ModPlayer
                 // 对于存档中已有的任务，如果Registry中不存在，说明该任务已被删除
                 if (!MissionRegistry.IsMissionRegistered(id))
                 {
-                    Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+                    string msg = GetLocalizedOrFallback(
+                        "Mods.Luxcinder.MissionSystem.Errors.ClearedInvalidMission",
+                        "[任务系统] 已清理无效任务：{0}",
+                        "[MissionSystem] Cleared invalid mission: {0}",
+                        id);
+                    Main.NewText(msg, Color.Gray);
                     invalidIds.Add(id);
                     continue;
                 }
@@ -510,7 +536,13 @@ public class MissionPlayer : ModPlayer
                     }
                     else
                     {
-                        Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+                        string msg = GetLocalizedOrFallback(
+                            "Mods.Luxcinder.MissionSystem.Errors.FailedToLoadConditionType",
+                            "[任务系统] 无法加载条件类型：{0}（任务 {1}）",
+                            "[MissionSystem] Failed to load condition type: {0} for mission {1}",
+                            type,
+                            id);
+                        Main.NewText(msg, Color.Red);
                     }
                 }
                 Missions.Add(mission.Id, mission);
@@ -564,7 +596,12 @@ public class MissionPlayer : ModPlayer
             string id = missionTag.GetString("id");
             if (!MissionRegistry.IsMissionRegistered(id))
             {
-                Main.NewText($"[MissionSystem] Cleared invalid mission: {id}", Color.Gray);
+                string msg = GetLocalizedOrFallback(
+                    "Mods.Luxcinder.MissionSystem.Errors.ClearedInvalidMission",
+                    "[任务系统] 已清理无效任务：{0}",
+                    "[MissionSystem] Cleared invalid mission: {0}",
+                    id);
+                Main.NewText(msg, Color.Gray);
                 continue;
             }
 
@@ -591,7 +628,13 @@ public class MissionPlayer : ModPlayer
                 }
                 else
                 {
-                    Main.NewText($"[MissionSystem] Failed to load condition type: {type} for mission {id}", Color.Red);
+                    string msg = GetLocalizedOrFallback(
+                        "Mods.Luxcinder.MissionSystem.Errors.FailedToLoadConditionType",
+                        "[任务系统] 无法加载条件类型：{0}（任务 {1}）",
+                        "[MissionSystem] Failed to load condition type: {0} for mission {1}",
+                        type,
+                        id);
+                    Main.NewText(msg, Color.Red);
                 }
             }
 

@@ -66,6 +66,22 @@ Mods: {
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
 			StatusLabel: 状态：{0}
+			Acknowledge: 已知晓
+
+			Prompt: {
+				AcceptedPrefix: 接取：
+				CompletedPrefix: 完成：
+			}
+
+			MissionCompletedToast: 任务 [{0}] 已完成！
+
+			Errors: {
+				OpenMissionUIFailed: 打开任务界面失败：{0}
+				ClearedInvalidMission: "[任务系统] 已清理无效任务：{0}"
+				FailedToLoadConditionType: "[任务系统] 无法加载条件类型：{0}（任务 {1}）"
+			}
+
+			Announcements.MainStoryProgress: "{0}推进了主线任务：{1} 游戏天数：{2}"
 
 			Statuses: {
 				NotAccepted: 未接取
@@ -109,6 +125,7 @@ Mods: {
 				FoundationName: 蓝图底座方块
 				FoundationRequirement: 底座需求：{0} × {1}
 				Usage: 用法：在玩家附近铺设连续 {0} 格底座 → 点击右下角建造图标 → 自动建造（底座不会被消耗）
+				BuildBlockedHint: 建造处有方块阻碍
 
 				Descriptions: {
 					DimLightSanctuary: 幽光庇护所：来自其他星域种族的奇异庇护所，那里的族人需要这个东西来生存和研究，上面缠满了外形藤蔓和树茎，帐篷顶部还有一棵奇异且壮观的外星花树
@@ -134,6 +151,7 @@ Mods: {
 			目前模组为测试版本，请携带Hero或者其他调试MOD使用。
 			此模组目前不稳定，不建议带入正常游玩。
 			'''
+		RecipeGroups.CopperOrTinBars: 铜锭或锡锭
 
 		GameTips: {
 			WorldGen01: 不知道先做什么？先去找城镇 NPC「希娅 Siay」。
@@ -143,18 +161,147 @@ Mods: {
 			WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
 		}
 
+		WorldGen: {
+			OlympusRange: {
+				Name: 奥林匹斯山脉
+				ProgressMountains: 奥林匹斯山脉正在拔地而起。
+				ProgressPit: 不属于这里的无穷的力量贯穿了人间和地狱
+				ProgressXia: 有巨大岛屿从深坑中苏醒了
+				ProgressTemple: 从未见过建筑从宇宙中降落在了泰拉大陆
+				Intro: 从未见过的景象...
+			}
+		}
+
+		World: {
+			AncientDeepLightPortal: {
+				RepairMissingMaterials: 修复所需材料不足：石块 {0}，木材 {1}
+				Responding: 遗迹正在回应某种存在……
+				TouchRuins: 你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。
+			}
+		}
+
+		Bosses: {
+			BossBase.PhaseChanged: 阶段切换：{0} → {1}
+
+			GolemScorpion: {
+				IntroLine: 你不能这么做……咔咔……你得离开这里。
+
+				Lines: {
+					Opportunity: 我正在给你机会....咔咔...你还不愿放弃吗?
+					Escalate: 你的任何举动....只会让事情变的....更复杂
+					Stubborn: 执着本不是一件坏事，但你却选择了这条错误的路...
+					Future: 你根本不明白你将来会面对什么..!
+					Ignorant: 你...很无知..咔咔....很愚昧 !
+					Death: ...咔咔...这不属于..你的..命运....咔咔...咔...噗
+					Abyss: 这一步...只有无尽的深渊！！！
+				}
+			}
+		}
+
+		Debug: {
+			NoDeathText: 阻止死亡生效
+
+			DialogueDebugger: {
+				Title: 对话脚本调试器
+				PrevPage: ◀ 上一页
+				NextPage: 下一页 ▶
+				Close: "[ 关闭 ]"
+				Empty: （未找到脚本文件）
+				NoTargetNpc: "[调试器] 没有目标 NPC"
+				StartFailed: "[调试器] 脚本启动失败：{0}"
+				Started: "[调试器] 已启动：{0}"
+			}
+
+			TaskDebugger: {
+				Title: 任务调试面板
+				ListTitle: 任务列表（点选）
+				Empty: （没有已注册的任务）
+				Info:
+					'''
+					模式：{0}
+					提示：多人模式下，“重置/强制状态”需要主机权限；若无效请用主机执行。
+					'''
+				SelectedNone: 当前选择：无
+				Selected: 当前选择：{0}（状态：{1}）
+
+				Mode: {
+					SinglePlayer: 单机
+					MultiplayerClient: 多人客户端
+					Server: 服务器
+				}
+
+				Button: {
+					ResetMissionsOnly: 重置任务（仅任务列表）
+					ResetMissionsAndSiayFlags: 重置任务 + 希娅 Flag
+					Close: 关闭
+					SetJustAccepted: 设为刚接取（弹出任务 UI）
+					SetNotAccepted: 设为未接取
+					SetCanComplete: 设为可交付
+					SetCompleted: 设为已完成（不发奖励）
+				}
+			}
+		}
+
 		NPCs: {
 			DisplayName: Siay
-			EndDemon.DisplayName: 终末恶魔
-			FleshSacrificedFang.DisplayName: 血肉献祭之牙
+
+			EndDemon: {
+				DisplayName: 终末恶魔
+				Description:
+					'''
+					终末之影，来自被封锁的深空。
+					它带着诸神的失约而来。
+					若它醒来，世界将倒转誓言。
+					'''
+			}
+
+			FleshSacrificedFang: {
+				DisplayName: 血肉献祭之牙
+				Description:
+					'''
+					用血肉铸成的献祭之牙。
+					每一次咬合都像古仪的回响。
+					它不认祭品之外的名字。
+					'''
+			}
+
 			FrostBitingGiantWormBody.DisplayName: 霜噬巨虫身体
 			FrostBitingGiantWormHead.DisplayName: 霜噬巨虫头部
 			FrostBitingGiantWormTail.DisplayName: 霜噬巨虫尾部
-			GoddessDimLight.DisplayName: 女神微光
-			LightEclipseEye.DisplayName: 光蚀之眼
+
+			GoddessDimLight: {
+				DisplayName: 女神微光
+				Description:
+					'''
+					微光女神，沉睡于冰与星之间。
+					她的仁慈如薄霜，触之即伤。
+					亵渎者只会看见静默的审判。
+					'''
+			}
+
+			LightEclipseEye: {
+				DisplayName: 光蚀之眼
+				Description:
+					'''
+					光在此被蚀成黑曜之眸。
+					它观察一切，也吞噬一切。
+					仰望它的人，往往被自己的影子回答。
+					'''
+			}
+
 			GraspOfTrance.DisplayName: 恍惚之握
 			RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
-			SolarChariot.DisplayName: 太阳战车
+
+			SolarChariot: {
+				DisplayName: 太阳战车
+				Description:
+					'''
+					燃烧的神车划过天穹，如赫利俄斯的遗火。
+					它的轨迹是战场的律令。
+					敢拦其道者，只剩余灰。
+					'''
+			}
+
 			Guard.DisplayName: 守卫
 			HolyRelicDome.DisplayName: 圣物穹顶
 			Spy.DisplayName: 间谍
@@ -171,6 +318,7 @@ Mods: {
 					Content: 我很满足。
 				}
 
+				ThoughtPopup: 我现在该做什么好呢？
 				DisplayName: Siay
 			}
 
@@ -185,7 +333,17 @@ Mods: {
 			// NucleusDazedGrasp.DisplayName: Dazed Grasp
 			// NucleusDazedGraspBody.DisplayName: Dazed Grasp Body
 			// NucleusDazedGraspTail.DisplayName: Dazed Grasp Tail
-			NightmareCore.DisplayName: 梦魇核心
+
+			NightmareCore: {
+				DisplayName: 梦魇核心
+				Description:
+					'''
+					被诸神弃置的梦魇心核，仍在低鸣。
+					它以恐惧编织天空，逼人直视自我。
+					若敢挑战，先向梦的深处致敬。
+					'''
+			}
+
 			NightmarePhantom.DisplayName: 梦魇
 			NightmareSpit.DisplayName: 梦魇唾液
 			// StrangeStoneNPC.DisplayName: Strange Stone N P C
@@ -220,117 +378,213 @@ Mods: {
 		Items: {
 			LifePendant: {
 				DisplayName: 生命吊坠
-				Tooltip: ""
+				Tooltip:
+					'''
+					以星辉为线，缀住人世命脉。
+					在诸神沉默里，它仍记得心跳。
+					'''
 			}
 
 			InitialEmbers: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					开端的余烬，来自第一道圣火。
+					只要它未灭，故事就不会结束。
+					'''
 				DisplayName: 初始余烬
 			}
 
 			GuardianShield: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					为誓约而生的壁垒。
+					最暗之处，也会映出圣光。
+					'''
 				DisplayName: 守护者之盾
 			}
 
 			GoldenGuardian: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					黄金并非装饰，而是古法的封印。
+					守护者将光与秩序系于其中。
+					'''
 				DisplayName: 黄金守护者
 			}
 
 			DiamondTitaniumPlate: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					天陨金属与恒钻交织。
+					冷硬如诸神的法度。
+					'''
 				DisplayName: 钻石钛板
 			}
 
 			CorrosionNecklace: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					以腐朽作钥，开启禁忌之门。
+					佩戴者与衰败同饮。
+					'''
 				DisplayName: 腐蚀项链
 			}
 
 			CornerGrass: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					生于遗忘角落的微草。
+					轻触即可听见古林低语。
+					'''
 				DisplayName: 角落草
 			}
 
 			BlazingGold: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					被恒星淬炼的金。
+					炽焰之中仍保持圣洁。
+					'''
 				DisplayName: 炽热黄金
 			}
 
 			LightEnforcer: {
 				DisplayName: 光之执法者
-				Tooltip: ""
+				Tooltip:
+					'''
+					光律的执法者，不为人情所动。
+					每一次挥动，皆似审判。
+					'''
 			}
 
 			OmniMedal: {
 				DisplayName: 全能勋章
-				Tooltip: ""
+				Tooltip:
+					'''
+					授予通晓诸艺之人。
+					一枚跨越世代的认可。
+					'''
 			}
 
 			PlantHabitat: {
 				DisplayName: 植物栖息地
-				Tooltip: ""
+				Tooltip:
+					'''
+					为异界植物预备的微型圣域。
+					生命在封闭中缓慢重生。
+					'''
 			}
 
 			SacredDeer: {
 				DisplayName: 神圣之鹿
-				Tooltip: ""
+				Tooltip:
+					'''
+					来自神域的轻灵兽影。
+					踏过之处，尘埃亦不敢喧哗。
+					'''
 			}
 
 			SwiftBladeShield: {
 				DisplayName: 迅捷刃盾
-				Tooltip: ""
+				Tooltip:
+					'''
+					盾与刃在一息间转换。
+					适合以速度献祭的战士。
+					'''
 			}
 
 			WorldShaker: {
 				DisplayName: 世界撼动者
-				Tooltip: ""
+				Tooltip:
+					'''
+					让大地回忆起创世的震颤。
+					每一次共鸣都像诸神的心跳。
+					'''
 			}
 
 			ForgedSteelBody: {
 				DisplayName: 泽铁护甲
-				Tooltip: 适合皇家骑士的战铠！
+				Tooltip:
+					'''
+					适合皇家骑士的战铠！
+					泽铁淬于圣火，承载王权誓言。
+					披上它，便等于宣誓。
+					'''
 			}
 
 			ForgedSteelHead: {
 				DisplayName: 泽铁头盔
-				Tooltip: 适合皇家骑士的战盔！
+				Tooltip:
+					'''
+					适合皇家骑士的战盔！
+					头盔内壁刻有旧世祷文。
+					它只庇护守誓之人。
+					'''
 			}
 
 			ForgedSteelLegs: {
 				DisplayName: 泽铁护腿
-				Tooltip: 适合皇家骑士的护腿！
+				Tooltip:
+					'''
+					适合皇家骑士的护腿！
+					行走如礼，步步皆律。
+					泽铁在脚下低鸣。
+					'''
 			}
 
 			BlackHammer: {
 				DisplayName: 泽铁锤
-				Tooltip: ""
+				Tooltip:
+					'''
+					神匠与王城共用的重锤。
+					敲击声像一场宣判。
+					'''
 			}
 
 			ForgedSteelAxe: {
 				DisplayName: 泽铁斧
-				Tooltip: ""
+				Tooltip:
+					'''
+					泽铁所铸，斩断迷雾与软弱。
+					刃上仍残留誓火的温度。
+					'''
 			}
 
 			ForgedSteelBow: {
 				DisplayName: 泽铁弓
-				Tooltip: 将普通箭矢替换为黑铁剑刃的箭矢
+				Tooltip:
+					'''
+					将普通箭矢替换为黑铁剑刃的箭矢
+					每一发都是骑士的宣誓。
+					飞行的光影像审判落下。
+					'''
 			}
 
 			ForgedSteelBrick: {
 				DisplayName: 泽铁砖
-				Tooltip: ""
+				Tooltip:
+					'''
+					用于砌筑圣域的基石。
+					冰冷，却始终守护。
+					'''
 			}
 
 			ForgedSteelIngot: {
 				DisplayName: 泽铁锭
-				Tooltip: ""
+				Tooltip:
+					'''
+					从黑曜火与星砂中淬成。
+					仍残留王城的温度。
+					'''
 			}
 
 			ForgedSteelPickAxe: {
 				DisplayName: 泽铁镐
-				Tooltip: ""
+				Tooltip:
+					'''
+					以王城工艺开山。
+					它只认可坚定的手。
+					'''
 			}
 
 			ForgedSteelShield: {
@@ -339,112 +593,198 @@ Mods: {
 					'''
 					额外增加3点防御力
 					每20秒抵挡30%伤害
+					盾面刻着誓言，拒绝亵渎。
 					'''
 			}
 
 			ForgedSteelSword: {
 				DisplayName: 泽铁剑
-				Tooltip: 攻击时有概率造成高额伤害
+				Tooltip:
+					'''
+					攻击时有概率造成高额伤害
+					剑身如镜，映出持剑者的誓。
+					'''
 			}
 
 			Decayedcrystal: {
 				DisplayName: 腐朽水晶
-				Tooltip: ""
+				Tooltip:
+					'''
+					被时间与腐败侵染的棱镜。
+					折射出不属于此世的色。
+					'''
 			}
 
 			DecayedFragments: {
 				DisplayName: 腐朽碎片
-				Tooltip: ""
+				Tooltip:
+					'''
+					破碎的信标。
+					仍在指向某个禁忌。
+					'''
 			}
 
 			DecayedNightEye: {
 				DisplayName: 腐朽夜眼
-				Tooltip: ""
+				Tooltip:
+					'''
+					在无光处仍可睁开的夜眼。
+					它看见的，常被称为梦魇。
+					'''
 			}
 
 			Bloodfang: {
 				DisplayName: 血牙
-				Tooltip: ""
+				Tooltip:
+					'''
+					以献血为印的獠。
+					尖端记得祭祀的味道。
+					'''
 			}
 
 			BloodfangAxe: {
 				DisplayName: 血牙斧
-				Tooltip: ""
+				Tooltip:
+					'''
+					割开誓言的武器。
+					每一次挥斩都像献祭。
+					'''
 			}
 
 			BloodiedBoneBow: {
 				DisplayName: 血染骨弓
-				Tooltip: ""
+				Tooltip:
+					'''
+					骨与血编成的弓。
+					呼吸间牵动亡魂。
+					'''
 			}
 
 			BloodInvokingBoneStaff: {
 				DisplayName: 血唤骨杖
-				Tooltip: ""
+				Tooltip:
+					'''
+					以血为咒，以骨为媒。
+					召来禁术的回声。
+					'''
 			}
 
 			BloodMangledBones: {
 				DisplayName: 血染碎骨
-				Tooltip: ""
+				Tooltip:
+					'''
+					破碎的祭品。
+					仍带着未散的热。
+					'''
 			}
 
 			BloodthirstyBlade: {
 				DisplayName: 嗜血之刃
-				Tooltip: ""
+				Tooltip:
+					'''
+					只在饥渴中清醒。
+					它渴求的不是胜利，而是鲜活。
+					'''
 			}
 
 			CarnageGloves: {
 				DisplayName: 杀戮之爪
-				Tooltip: ""
+				Tooltip:
+					'''
+					让手指变成裁决。
+					它不问理由。
+					'''
 			}
 
 			EvilBlood: {
 				DisplayName: 血脓
-				Tooltip: ""
+				Tooltip:
+					'''
+					腐败与血的合体。
+					触之即是罪痕。
+					'''
 			}
 
 			FleshCrystal: {
 				DisplayName: 血肉水晶
-				Tooltip: ""
+				Tooltip:
+					'''
+					从血肉中生出的晶核。
+					像被封存的尖叫。
+					'''
 			}
 
 			FleshSacrifice: {
 				DisplayName: 血肉献祭
-				Tooltip: ""
+				Tooltip:
+					'''
+					祭坛最深处的凭证。
+					交付之后，沉默会回应。
+					'''
 			}
 
 			WickedBloodDagger: {
 				DisplayName: 邪恶血匕
-				Tooltip: ""
+				Tooltip:
+					'''
+					细小却阴毒。
+					它教人将誓言割成碎片。
+					'''
 			}
 
 			MeatminCeshell: {
 				DisplayName: 肉壳
-				Tooltip: ""
+				Tooltip:
+					'''
+					被遗弃的肉壳。
+					仍残留异质脉动。
+					'''
 			}
 
 			Nightmare: {
 				DisplayName: 噩梦
-				Tooltip: ""
+				Tooltip:
+					'''
+					凝结的梦魇实体。
+					你注视它时，它也在注视你。
+					'''
 			}
 
 			ReasonTrappedDreams: {
 				DisplayName: 理性困梦
-				Tooltip: ""
+				Tooltip:
+					'''
+					以理性囚禁的梦。
+					越清醒，越无法醒来。
+					'''
 			}
 
 			Rottencrystals: {
 				DisplayName: 腐烂水晶
-				Tooltip: ""
+				Tooltip:
+					'''
+					由腐败滋生的晶簇。
+					微光里有腐语。
+					'''
 			}
 
 			RottingToxin: {
 				DisplayName: 腐烂毒素
-				Tooltip: ""
+				Tooltip:
+					'''
+					缓慢侵蚀的咒。
+					像神罚般静默。
+					'''
 			}
 
 			SwordContract: {
 				DisplayName: 剑之契约
-				Tooltip: ""
+				Tooltip:
+					'''
+					与剑订下的誓约书。
+					每一次挥剑都是签字。
+					违约者会被自己的影子追讨。
+					'''
 				SacrificedLabel: "[已祭献]"
 				ContractActivated: 契约生效! 永久牺牲30%最大生命值,伤害提升50%
 				ContractDeactivated: 契约解除，恢复最大生命值
@@ -452,42 +792,77 @@ Mods: {
 
 			NightmareEssence: {
 				DisplayName: 噩梦本质
-				Tooltip: ""
+				Tooltip:
+					'''
+					梦魇之核的残响。
+					捧起它，世界会更安静。
+					'''
 			}
 
 			NonferrousMetals: {
 				DisplayName: 有色金属
-				Tooltip: ""
+				Tooltip:
+					'''
+					不受凡火支配的金属群。
+					像星轨一样冷。
+					'''
 			}
 
 			Encyclopedia: {
 				DisplayName: 百科全书
-				Tooltip: 交给希娅的参考资料。\n配方：10x石块 + 30x土块 + 1x工作台（工作台）
+				Tooltip:
+					'''
+					交给希娅的参考资料。
+					纸页像被神谕照亮过。
+					配方：10x石块 + 30x土块 + 1x工作台（工作台）
+					'''
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: 科技与创新
-				Tooltip: 交给希娅的工程书。\n配方：5x铁锭 + 5x铜锭/锡锭 + 20x凝胶（铁砧）
+				Tooltip:
+					'''
+					交给希娅的工程书。
+					古老神工与新术在此握手。
+					配方：5x铁锭 + 5x铜锭/锡锭 + 20x凝胶（铁砧）
+					'''
 			}
 
 			SurvivalGuide: {
 				DisplayName: 生存指南
-				Tooltip: 交给希娅的入门读物。\n配方：8x橡果 + 20x木材 + 5x蘑菇（工作台）
+				Tooltip:
+					'''
+					交给希娅的入门读物。
+					每一页都是在异界存活的祷告。
+					配方：8x橡果 + 20x木材 + 5x蘑菇（工作台）
+					'''
 			}
 
 			AshPortal: {
 				DisplayName: 灰烬传送门
-				Tooltip: ""
+				Tooltip:
+					'''
+					燃尽后的门仍通向彼方。
+					穿越它，像穿越神话的余温。
+					'''
 			}
 
 			DeepLightTower: {
 				DisplayName: 深光之塔
-				Tooltip: ""
+				Tooltip:
+					'''
+					沉入地心的圣光信标。
+					它把神意投向深处。
+					'''
 			}
 
 			StoneBlastFurnace: {
 				DisplayName: 巨石高炉
-				Tooltip: ""
+				Tooltip:
+					'''
+					以石为炉，以火为誓。
+					古老锻造仍在延续。
+					'''
 			}
 
 			BlueprintFoundationItem: {
@@ -497,122 +872,220 @@ Mods: {
 
 			IceDagger: {
 				DisplayName: 冰之吻
-				Tooltip: ""
+				Tooltip:
+					'''
+					冰冷的誓约之刃。
+					吻落无声，却能封存灵魂。
+					'''
 			}
 
 			Lostancientpendant: {
 				DisplayName: 失落古坠
-				Tooltip: ""
+				Tooltip:
+					'''
+					曾被神谕指引的遗物。
+					它在寻找能净化它的微光。
+					'''
 			}
 
 			SourceSpiritBow: {
 				DisplayName: 源灵之弓
-				Tooltip: ""
+				Tooltip:
+					'''
+					将源初之灵引成箭。
+					弦上回荡着远古祈祷。
+					'''
 			}
 
 			Storyfragments: {
 				DisplayName: 故事碎片
-				Tooltip: ""
+				Tooltip:
+					'''
+					破碎的叙事仍在低语。
+					集齐它们，真相才会成形。
+					'''
 			}
 
 			Vowrose: {
 				DisplayName: 誓约玫瑰
-				Tooltip: ""
+				Tooltip:
+					'''
+					以誓言灌溉的花。
+					它不向凡人开放。
+					'''
 			}
 
 			AlloyBall: {
 				DisplayName: 合金球
-				Tooltip: ""
+				Tooltip:
+					'''
+					新金属的试炼之核。
+					在掌心仍保持滚烫。
+					'''
 			}
 
 			AlloyHammerAxe: {
 				DisplayName: 合金锤斧
-				Tooltip: ""
+				Tooltip:
+					'''
+					神工与军械的合体。
+					挥动时像宣告。
+					'''
 			}
 
 			AlloyRipper: {
 				DisplayName: 合金撕裂者
-				Tooltip: 使用时最大生命值增加100
+				Tooltip:
+					'''
+					使用时最大生命值增加100
+					它自称是新纪元的裁刀。
+					'''
 			}
 
 			Arsonist: {
 				DisplayName: 纵火者
-				Tooltip: 将箭矢转换为烈火爆炸箭
+				Tooltip:
+					'''
+					将箭矢转换为烈火爆炸箭
+					火焰在它的轨迹里学会了咆哮。
+					'''
 			}
 
 			QuencheBrick: {
 				DisplayName: 淬火砖
-				Tooltip: ""
+				Tooltip:
+					'''
+					被冷却的火仍在砖心沉睡。
+					用于铸造不朽的壁垒。
+					'''
 			}
 
 			Quenched: {
 				DisplayName: 淬火石
-				Tooltip: ""
+				Tooltip:
+					'''
+					冷却过的火之石。
+					触之如神域冷铁。
+					'''
 			}
 
 			Quenchedalloypickaxe: {
 				DisplayName: 淬火镐
-				Tooltip: ""
+				Tooltip:
+					'''
+					以冷火淬成的开山之牙。
+					它不惧深处。
+					'''
+				MiningReward: 淬火合金镐：挖掘奖励 - 获得 {0} 点防御力（持续 1 分钟）
+				CoinFound: 淬火合金镐：发现 {0} 个铜币！
 			}
 
 			QuenchedIngot: {
 				DisplayName: 淬火锭
-				Tooltip: ""
+				Tooltip:
+					'''
+					火与冷的折中。
+					适合铸成禁忌之物。
+					'''
 			}
 
 			LamentStorm: {
 				DisplayName: 哀叹风暴
-				Tooltip: ""
+				Tooltip:
+					'''
+					由哀歌凝成的风暴。
+					每一道风刃都像祷文。
+					'''
 			}
 
 			PureEdge: {
 				DisplayName: 纯净之刃
-				Tooltip: ""
+				Tooltip:
+					'''
+					去除一切杂质的锋芒。
+					只有誓言能握住它。
+					'''
 			}
 
 			SeaAttack: {
 				DisplayName: 海洋攻击
-				Tooltip: ""
+				Tooltip:
+					'''
+					海在此刻成为军势。
+					潮声像古神的号令。
+					'''
 			}
 
 			Nightmaresummon: {
 				DisplayName: 噩梦呼唤
-				Tooltip: ""
+				Tooltip:
+					'''
+					向深处呼唤梦魇。
+					回应从不温柔。
+					'''
 			}
 
 			AncientSoul: {
 				DisplayName: 远古之魂
-				Tooltip: ""
+				Tooltip:
+					'''
+					残存的古代回声。
+					它知道诸神曾如何沉默。
+					'''
 			}
 
 			SearingLight: {
 				DisplayName: 灼热之光
-				Tooltip: ""
+				Tooltip:
+					'''
+					高热的神性之光。
+					照见的不只是物体。
+					'''
 			}
 
 			DeadStone: {
 				DisplayName: 死石
-				Tooltip: ""
+				Tooltip:
+					'''
+					被诅咒的黑石。
+					沉默中仍有心跳。
+					'''
 			}
 
 			SkeletonSight: {
 				DisplayName: 骷髅视野
-				Tooltip: ""
+				Tooltip:
+					'''
+					让目光穿透皮相。
+					见骨如见真相。
+					'''
 			}
 
 			UIViewer: {
 				DisplayName: UI 查看器
-				Tooltip: ""
+				Tooltip:
+					'''
+					窥见界面之界的钥匙。
+					唯造物者可直视它。
+					'''
 			}
 
 			ForgedSteelHammer: {
 				DisplayName: 泽铁锤
-				Tooltip: ""
+				Tooltip:
+					'''
+					用于圣城工坊的定形之锤。
+					落下即定律。
+					'''
 			}
 
 			ForgedSteelAnvil: {
 				DisplayName: 泽铁砧
-				Tooltip: ""
+				Tooltip:
+					'''
+					承受神工的静默器座。
+					每一次敲击都像誓约。
+					'''
 			}
 
 			NightmarePickAxe: {
@@ -632,7 +1105,12 @@ Mods: {
 
 			AiiwaDebugPickaxe: {
 				DisplayName: AIIWA 调试镐
-				Tooltip: 调试物品：没有什么是它挖不掉的，还能让你起死回生香得很
+				Tooltip:
+					'''
+					调试用的权柄之镐。
+					它只听从造物者，凡物皆可破。
+					传说能把死亡从名册里划去。
+					'''
 			}
 
 			StrangeStone: {
@@ -656,7 +1134,11 @@ Mods: {
 			}
 
 			DialogueScriptDebugger: {
-				Tooltip: 手持此物品与 NPC 对话时，可选择运行任意对话脚本
+				Tooltip:
+					'''
+					手持此物品与 NPC 对话时，可选择运行任意对话脚本
+					它像一枚钥匙，能撬开命运的旁白。
+					'''
 				DisplayName: 对话脚本调试器
 			}
 
@@ -677,7 +1159,12 @@ Mods: {
 
 			NightmareContract: {
 				DisplayName: 噩梦契约
-				Tooltip: ""
+				Tooltip:
+					'''
+					与梦魇签下的古约。
+					条款刻在灵魂背面，难以撕毁。
+					它把恐惧写成力量。
+					'''
 				Rage: 狂暴!
 				RageEnded: 狂暴结束
 				DarkMarkBurst: 暗刻爆发! {0}
@@ -690,7 +1177,12 @@ Mods: {
 
 			MaliceWhisperBow: {
 				DisplayName: 恶言轻弓
-				Tooltip: ""
+				Tooltip:
+					'''
+					低语的恶意化作弓弦。
+					它说出的每个字都在灼伤。
+					听见它的人，往往已来不及回头。
+					'''
 				NotEnoughHealth: 生命不足!
 				OnCooldown: 冷却中: {0}s
 				HealthCost: -{0} HP
@@ -785,19 +1277,19 @@ Mods: {
 		Configs: {
 			LuxcinderClientConfig: {
 				LuxUiScale: {
-					// Tooltip: ""
-					// Label: Lux Ui Scale
+					Tooltip: Luxcinder UI 的独立缩放（不受原版 UI 缩放影响）。
+					Label: Luxcinder UI 缩放
 				}
 
-				// DisplayName: Luxcinder Client Config
+				DisplayName: Luxcinder 客户端配置
 
 				MissionPanelInitialAnchor: {
-					// Label: 浠诲姟鐣岄潰鍒濆姘村钩浣嶇疆
-					/* Tooltip:
+					Label: 任务面板初始水平位置
+					Tooltip:
 						'''
-						浠诲姟 UI 绗竴娆℃墦寮€鏃讹紝闈㈡澘榛樿鍑虹幇鍦ㄥ睆骞曠殑宸?涓?鍙炽€?
-						濡傛灉浣犳嫋鍔ㄨ繃闈㈡澘锛屽垯浠ヤ綘鎷栧姩鐨勪綅缃负鍑嗐€?
-						''' */
+						任务 UI 第一次打开时，面板默认出现的位置。
+						如果你拖动过面板，将以拖动位置为准。
+						'''
 				}
 
 				Headers: {
@@ -807,85 +1299,85 @@ Mods: {
 				}
 
 				SiayDialogueSpeedMultiplier: {
-					/* Tooltip:
+					Tooltip:
 						'''
-						鍙綔鐢ㄤ簬鈥滃コ涓伙紙甯屽▍锛夆€濆璇濓細鏈€缁堥€熷害 = 鍩虹閫熷害 脳 鍊嶇巼銆?
-						鍊嶇巼瓒婂ぇ瓒婂揩锛岃秺灏忚秺鎱€?
-						''' */
-					// Label: 甯屽▍瀵硅瘽閫熷害鍊嶇巼
+						只作用于希娅对话：最终速度 = 基础速度 × 倍率。
+						倍率越大越快，越小越慢。
+						'''
+					Label: 希娅对话速度倍率
 				}
 
 				DialogueBaseCharsPerSecond: {
-					// Tooltip: 鎵€鏈?NPCChat2 瀵硅瘽鐨勫熀纭€鎵撳瓧鏈洪€熷害锛堝瓧绗?绉掞級銆?
-					// Label: 瀵硅瘽鎵撳瓧鏈哄熀纭€閫熷害
+					Tooltip: 所有 NPCChat2 对话的基础打字速度（字符/秒）。
+					Label: 对话打字机基础速度
 				}
 
 				MissionPanelScreenMarginPixels: {
-					// Label: 浠诲姟鐣岄潰杈硅窛
-					// Tooltip: 褰撲换鍔＄晫闈㈠垵濮嬩綅缃缃负宸?鍙虫椂锛岃窛绂诲睆骞曡竟缂樼殑鐣欑櫧锛堝儚绱狅級銆?
+					Label: 任务面板边距
+					Tooltip: 当初始位置为左/右时，距离屏幕边缘的留白（像素）。
 				}
 
 				MissionPromptAcceptedSound: {
-					// Label: 鎺ュ彇浠诲姟鎻愮ず闊虫晥
-					// Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滄帴鍙栦换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
+					Label: 接取任务提示音效
+					Tooltip: 任务提示条在接取任务时播放的音效。
 				}
 
 				MissionPromptCompletedSound: {
-					// Label: 瀹屾垚浠诲姟鎻愮ず闊虫晥
-					// Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滃畬鎴愪换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
+					Label: 完成任务提示音效
+					Tooltip: 任务提示条在完成任务时播放的音效。
 				}
 
 				MissionPromptSoundVolume: {
-					// Label: 鎻愮ず闊虫晥闊抽噺
-					// Tooltip: 鎺ュ彇/瀹屾垚浠诲姟鎻愮ず闊虫晥鐨勬€婚煶閲忓€嶇巼銆?
+					Label: 提示音效音量
+					Tooltip: 任务提示音效的音量倍率。
 				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
 				Right: {
-					// Tooltip: ""
-					// Label: Right
+					Tooltip: ""
+					Label: 右侧
 				}
 
 				Center: {
-					// Tooltip: ""
-					// Label: Center
+					Tooltip: ""
+					Label: 居中
 				}
 
 				Left: {
-					// Tooltip: ""
-					// Label: Left
+					Tooltip: ""
+					Label: 左侧
 				}
 
-				// Tooltip: ""
+				Tooltip: ""
 			}
 
 			MissionPromptSoundPreset: {
 				Vanilla_MenuOpen: {
-					// Tooltip: ""
-					// Label: Vanilla_ Menu Open
+					Tooltip: ""
+					Label: 原版：菜单打开
 				}
 
 				None: {
-					// Tooltip: ""
-					// Label: None
+					Tooltip: ""
+					Label: 无
 				}
 
-				// Tooltip: ""
+				Tooltip: ""
 
 				Vanilla_MenuTick: {
-					// Label: Vanilla_ Menu Tick
-					// Tooltip: ""
+					Label: 原版：菜单提示
+					Tooltip: ""
 				}
 
 				Vanilla_Tink: {
-					// Label: Vanilla_ Tink
-					// Tooltip: ""
+					Label: 原版：金属叮
+					Tooltip: ""
 				}
 
 				Vanilla_Item4: {
-					// Label: Vanilla_ Item4
-					// Tooltip: ""
+					Label: 原版：魔法音效(Item4)
+					Tooltip: ""
 				}
 			}
 

@@ -11,6 +11,7 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Terraria.Localization;
 using Terraria.UI.Chat;
 
 namespace Luxcinder.Content.NPCs.Siay;
@@ -61,7 +62,7 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 	private const float HeadOffsetWorldPixels = 32f;
 
 	private static readonly Color ThoughtColor = new(201, 184, 232);
-	private const string ThoughtText = "我现在该做什么好呢？";
+	private const string ThoughtTextKey = "Mods.Luxcinder.NPCs.Siay.ThoughtPopup";
 
 	public override void Load()
 	{
@@ -101,7 +102,7 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 		{
 			NpcWhoAmI = npcWhoAmI,
 			NpcType = npcType,
-			Text = ThoughtText,
+			Text = GetThoughtText(),
 			Color = ThoughtColor,
 			DelayMinTicks = SecondsToTicks(DelayMinSeconds),
 			DelayMaxTicks = SecondsToTicks(DelayMaxSeconds),
@@ -149,6 +150,14 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 		};
 
 		_pending = null;
+	}
+
+	private static string GetThoughtText()
+	{
+		string value = Language.GetTextValue(ThoughtTextKey);
+		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, ThoughtTextKey, StringComparison.Ordinal))
+			return "What should I do now?";
+		return value;
 	}
 
 	public override void PostUpdateNPCs()
