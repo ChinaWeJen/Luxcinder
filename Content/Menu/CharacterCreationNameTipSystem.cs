@@ -15,8 +15,11 @@ namespace Luxcinder.Content.Menu;
 public sealed class CharacterCreationNameTipSystem : ModSystem
 {
     private const string TipKey = "Mods.Luxcinder.UI.CharacterCreation.NameAffectsStory";
-
-    private const string TipPrefix = "Luxcinder Mod：";
+    private const string TipPrefixKey = "Mods.Luxcinder.UI.CharacterCreation.NameTipPrefix";
+    private const string TipFallbackZh = "您的取名会影响到剧情发展，请认真填写";
+    private const string TipFallbackEn = "Your name will affect the story. Please choose carefully.";
+    private const string TipPrefixFallbackZh = "Luxcinder 模组：";
+    private const string TipPrefixFallbackEn = "Luxcinder Mod: ";
 
     // 手调：相对“创建”按钮的位置偏移（UI 缩放坐标系下）
     // 负数向左，正数向右
@@ -79,12 +82,20 @@ public sealed class CharacterCreationNameTipSystem : ModSystem
         if (Main.MenuUI?.CurrentState is not UICharacterCreation)
             return;
 
-        string tip = Language.GetTextValue(TipKey);
-        if (string.IsNullOrWhiteSpace(tip) || tip == TipKey)
-            tip = "您的取名会影响到剧情发展，请认真填写";
+        string tip = GetLocalizedOrFallback(TipKey, TipFallbackZh, TipFallbackEn);
+        string prefix = GetLocalizedOrFallback(TipPrefixKey, TipPrefixFallbackZh, TipPrefixFallbackEn);
 
-        tip = $"{TipPrefix}{tip}";
+        tip = $"{prefix}{tip}";
         TryDrawTip(Main.spriteBatch, (UICharacterCreation)Main.MenuUI.CurrentState, tip);
+    }
+
+    private static string GetLocalizedOrFallback(string key, string zhFallback, string enFallback)
+    {
+        string value = Language.GetTextValue(key);
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+            return Language.ActiveCulture.Name.StartsWith("zh") ? zhFallback : enFallback;
+
+        return value;
     }
 
     private static void TryDrawTip(SpriteBatch spriteBatch, UICharacterCreation state, string tip)

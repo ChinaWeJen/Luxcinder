@@ -9,6 +9,7 @@ using Terraria.ID;
 using Terraria.IO;
 using Terraria.Utilities;
 using Terraria.WorldBuilding;
+using Terraria.Localization;
 using Luxcinder.Configs;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder;
@@ -17,11 +18,17 @@ namespace Luxcinder.Content.World.OlympusRange
 {
     public static class OlympusRangeWorldGen
     {
-        public const string OlympusRangeName = "奥林匹斯山脉";
-        private const string MountainsProgressText = OlympusRangeName + "正在拔地而起。";
-        private const string PitProgressText = "不属于这里的无穷的力量贯穿了人间和地狱";
-        private const string XiaProgressText = "有巨大岛屿从深坑中苏醒了";
-        private const string TempleProgressText = "从未见过建筑从宇宙中降落在了泰拉大陆";
+        private const string OlympusRangeNameKey = "Mods.Luxcinder.WorldGen.OlympusRange.Name";
+        private const string ProgressMountainsKey = "Mods.Luxcinder.WorldGen.OlympusRange.ProgressMountains";
+        private const string ProgressPitKey = "Mods.Luxcinder.WorldGen.OlympusRange.ProgressPit";
+        private const string ProgressXiaKey = "Mods.Luxcinder.WorldGen.OlympusRange.ProgressXia";
+        private const string ProgressTempleKey = "Mods.Luxcinder.WorldGen.OlympusRange.ProgressTemple";
+
+        private static string OlympusRangeName => GetLocalizedTextOrFallback(OlympusRangeNameKey, "Olympus Range");
+        private static string MountainsProgressText => GetLocalizedTextOrFallback(ProgressMountainsKey, $"{OlympusRangeName} is rising.");
+        private static string PitProgressText => GetLocalizedTextOrFallback(ProgressPitKey, "An endless force alien to this world pierces heaven and hell.");
+        private static string XiaProgressText => GetLocalizedTextOrFallback(ProgressXiaKey, "A massive island awakens from the abyss.");
+        private static string TempleProgressText => GetLocalizedTextOrFallback(ProgressTempleKey, "A structure unseen descends from the cosmos onto Terraria.");
         private static volatile string _currentProgressText = MountainsProgressText;
         public static string OlympusRangeProgressText => _currentProgressText ?? MountainsProgressText;
         public static volatile bool OlympusRangeActive;
@@ -258,6 +265,18 @@ namespace Luxcinder.Content.World.OlympusRange
                 OlympusRangeActive = false;
                 _currentProgressText = MountainsProgressText;
             }
+        }
+
+        private static string GetLocalizedTextOrFallback(string key, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                return fallback ?? string.Empty;
+
+            string value = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+                return fallback ?? string.Empty;
+
+            return value;
         }
 
         private static bool TryGetContext(out OlympusRangeContext context)

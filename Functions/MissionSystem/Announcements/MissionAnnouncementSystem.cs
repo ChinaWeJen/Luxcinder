@@ -23,9 +23,17 @@ public static class MissionAnnouncementSystem
 
         int days = LuxcinderWorld.GetWorldGameDays();
         string missionName = mission.Name?.Value ?? mission.Id ?? "Unknown";
-        string msg = $"{triggeringPlayer.name}推进了主线任务：{missionName} 游戏天数：{days}";
+        const string key = "Mods.Luxcinder.MissionSystem.Announcements.MainStoryProgress";
 
-        Broadcast(msg, MainStoryColor);
+        if (Main.netMode == NetmodeID.Server)
+        {
+            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key, triggeringPlayer.name, missionName, days), MainStoryColor);
+        }
+        else
+        {
+            string msg = Language.GetTextValue(key, triggeringPlayer.name, missionName, days);
+            Broadcast(msg, MainStoryColor);
+        }
     }
 
     public static bool IsMainStoryMissionId(string missionId)

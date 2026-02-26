@@ -1,4 +1,4 @@
-# 希娅 - 剧情二：完成任务1【帮助异乡人】
+﻿# 希娅 - 剧情二：完成任务1【帮助异乡人】
 # 触发条件：Siay_Help 可完成
 
 avatar Default
@@ -7,41 +7,51 @@ begin 开场
 === 开场 ===
 avatar Stranger
 say
-  zh: 这么快就搞定了？我还在琢磨这个异世界的规则呢（惊讶地睁大眼）
+  zh: 这么快就办妥了？我还在琢磨这世界的规则。
+  en: So quickly? I was still piecing together this world's rules.
 complete Siay_Help
 
 === 看书 ===
 avatar Stranger
 say
-  zh: 好！让我看看这本《生存指南》里都写了些什么…（接过手册，指尖划过封面烫金的字迹）
+  zh: 好，让我看看《生存指南》里写了什么。手册的封面还带着余温。
+  en: Alright, let me see what's written in the Survival Guide. The cover is still warm.
 
 === 自我介绍 ===
 say
-  zh: 对了朋友，你可以叫我希娅（唇角扬起柔和的弧度）
+  zh: 对了，你可以叫我希娅。
+  en: By the way, you can call me Siay.
 
 === 问名字 ===
 say
-  zh: 这个名字是不是还不错？哈哈…对了，那你呢？
+  zh: 这个名字还算合适。你呢？
+  en: The name suits me well enough. And you?
 option -> 道歉
   zh: 【玩家名称】
+  en: 【玩家名称】
 
 === 道歉 ===
 say
-  zh: 好，【玩家名称】…总之，真的很抱歉突然闯入你的生活，给你添麻烦了（挠挠头，有些不好意思）
+  zh: 好，【玩家名称】……总之，抱歉突然闯入你的生活，给你添麻烦了。
+  en: Alright, 【玩家名称】... In any case, I'm sorry for stepping into your life so suddenly and causing trouble.
 
 === 定居 ===
 say
-  zh: 可能我得暂时定居一段时间了...在把事情弄明白之前（眼神坚定）
+  zh: 在把事情弄明白之前，我得暂时在此落脚。
+  en: Until I make sense of this, I'll have to stay here for a while.
 
 === 建造请求 ===
 say
-  zh: 帮我建造一所专属于外域客人的住所吧？这样我就能暂时住在这里研究新事物了（递过一卷图纸）
+  zh: 能否为我建一处外域客人的住所？这样我便能在此研究新事物。
+  en: Could you build a place for an outsider like me? That way I can study new things here.
 add_mission Siay_Tower
 
 === 提醒 ===
 say
-  zh: 唔…这对咱们来说可是个不小的工程，记得预留大一点的空间哦（眨眨眼）
+  zh: 这对我们来说不算小工程，记得预留更大的空间。
+  en: It's no small project for us. Leave more space than you think.
 
 === 鼓励 ===
 say
-  zh: 我会在旁边及时帮你的（握拳打气）
+  zh: 我会在一旁协助，你不必独自承担。
+  en: I'll assist from the side. You don't have to shoulder it alone.

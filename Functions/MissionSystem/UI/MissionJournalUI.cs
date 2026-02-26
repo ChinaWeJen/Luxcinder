@@ -25,6 +25,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Terraria.UI.Chat;
+using Terraria.UI;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
 
@@ -122,7 +123,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintBuildButtonMarginPixels = 12f;
 	private const float BlueprintBuildBlockedHintScale = 0.85f;
 	private const float BlueprintBuildBlockedHintOffsetYPixels = -6f;
-	private const string BlueprintBuildBlockedHintText = "建造处有方块阻碍";
+	private const string BlueprintBuildBlockedHintKey = "Mods.Luxcinder.MissionSystem.Blueprint.BuildBlockedHint";
 	private const float BlueprintInfoTextScale = 0.85f;
 	private const float BlueprintInfoMarginTopPixels = 10f;
 	private const string BlueprintInfoFoundationNameKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationName";
@@ -253,6 +254,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		public Vector2 Origin { get; set; } = Vector2.Zero;
 		public bool RemoveFloatingPointsFromDrawPosition { get; set; } = true;
 		public SamplerState SamplerStateOverride { get; set; }
+		public bool AutoSizeToTexture { get; set; } = true;
 
 		public ManualImageButton(Asset<Texture2D> texture)
 		{
@@ -262,6 +264,30 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		public void SetImage(Asset<Texture2D> texture)
 		{
 			_texture = texture;
+		}
+
+		protected override float ResolveWidth(CalculatedStyle topMostDimensions)
+		{
+			if (!AutoSizeToTexture || _texture == null)
+				return base.ResolveWidth(topMostDimensions);
+
+			float width = _texture.Value.Width * ImageScale;
+			float containerWidth = Parent != null ? Parent.ResolvedInnerWidth : topMostDimensions.Width;
+			float maxWidth = MaxWidth.GetValue(containerWidth);
+			float minWidth = MinWidth.GetValue(containerWidth);
+			return MathHelper.Clamp(width, minWidth, maxWidth);
+		}
+
+		protected override float ResolveHeight(CalculatedStyle topMostDimensions)
+		{
+			if (!AutoSizeToTexture || _texture == null)
+				return base.ResolveHeight(topMostDimensions);
+
+			float height = _texture.Value.Height * ImageScale;
+			float containerHeight = Parent != null ? Parent.ResolvedInnerHeight : topMostDimensions.Height;
+			float maxHeight = MaxHeight.GetValue(containerHeight);
+			float minHeight = MinHeight.GetValue(containerHeight);
+			return MathHelper.Clamp(height, minHeight, maxHeight);
 		}
 
 		protected override void DrawSelf(SpriteBatchX spriteBatch)
@@ -284,7 +310,15 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 				if (RemoveFloatingPointsFromDrawPosition)
 					pos = pos.Floor();
 
-				spriteBatch.Draw(texture, pos, null, Color, Rotation, Origin, ImageScale, SpriteEffects.None, 0f);
+				Vector2 scale = new Vector2(ImageScale, ImageScale);
+				if (AutoSizeToTexture)
+				{
+					float texW = Math.Max(1f, texture.Width);
+					float texH = Math.Max(1f, texture.Height);
+					scale = new Vector2(dims.Width / texW, dims.Height / texH);
+				}
+
+				spriteBatch.Draw(texture, pos, null, Color, Rotation, Origin, scale, SpriteEffects.None, 0f);
 			}
 			finally
 			{
@@ -509,7 +543,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		};
 		_blueprintInterface.AddChild(_blueprintBuildButton);
 
-		_blueprintBuildBlockedHint = new LuxUIText(BlueprintBuildBlockedHintText, BlueprintBuildBlockedHintScale)
+		_blueprintBuildBlockedHint = new LuxUIText(string.Empty, BlueprintBuildBlockedHintScale)
 		{
 			IgnoresMouseInteraction = true,
 			TextLayout = TextLayout.Inline,
@@ -821,7 +855,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 			_blueprintSelectionItems.Add(item);
 			_blueprintInterface.AddChild(button);
-			_blueprintInterface.AddChild(label);
+			button.AddChild(label);
 		}
 
 		_selectedBlueprint = null;
@@ -960,8 +994,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 				float scale = BlueprintSelectionLabelScale;
 				Vector2 labelSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, displayName, Vector2.One) * scale;
-				float labelX = x + (_blueprintSelectionButtonDrawW - labelSize.X) * 0.5f + BlueprintSelectionLabelOffsetXPixels;
-				float labelY = y + (_blueprintSelectionButtonDrawH - labelSize.Y) * 0.5f + BlueprintSelectionLabelOffsetYPixels;
+				float labelX = (_blueprintSelectionButtonDrawW - labelSize.X) * 0.5f + BlueprintSelectionLabelOffsetXPixels;
+				float labelY = (_blueprintSelectionButtonDrawH - labelSize.Y) * 0.5f + BlueprintSelectionLabelOffsetYPixels;
 				labelX += MathF.Round(interfaceWidth * BlueprintSelectionLabelOffsetXPercent);
 				labelY += MathF.Round(interfaceHeight * BlueprintSelectionLabelOffsetYPercent);
 
@@ -1072,11 +1106,21 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		string requirement = Language.GetTextValue(BlueprintInfoFoundationRequirementKey, foundationName, entry.WidthTiles);
 		if (string.IsNullOrWhiteSpace(requirement) || string.Equals(requirement, BlueprintInfoFoundationRequirementKey, StringComparison.Ordinal))
-			requirement = $"底座需求：{foundationName} × {entry.WidthTiles}";
+		{
+			bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+			requirement = isZh
+				? $"底座需求：{foundationName} × {entry.WidthTiles}"
+				: $"Foundation requirement: {foundationName} × {entry.WidthTiles}";
+		}
 
 		string usage = Language.GetTextValue(BlueprintInfoUsageKey, entry.WidthTiles);
 		if (string.IsNullOrWhiteSpace(usage) || string.Equals(usage, BlueprintInfoUsageKey, StringComparison.Ordinal))
-			usage = $"用法：在附近铺设连续 {entry.WidthTiles} 格底座 → 点击右下角建造图标 → 自动建造";
+		{
+			bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+			usage = isZh
+				? $"用法：在附近铺设连续 {entry.WidthTiles} 格底座 → 点击右下角建造图标 → 自动建造"
+				: $"Usage: place {entry.WidthTiles} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build";
+		}
 
 		string description = GetLocalizedTextOrEmpty(entry.DescriptionKey);
 		if (string.IsNullOrWhiteSpace(description))
@@ -1432,7 +1476,10 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			_blueprintBuildBlockedHint.Visible = showHint;
 			if (showHint)
 			{
-				string text = BlueprintBuildBlockedHintText;
+				bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+				string text = GetLocalizedTextOrEmpty(BlueprintBuildBlockedHintKey);
+				if (string.IsNullOrWhiteSpace(text))
+					text = isZh ? "建造处有方块阻碍" : "Build area is blocked";
 				Vector2 baseSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, text, Vector2.One);
 				float scale = BlueprintBuildBlockedHintScale;
 				Vector2 size = baseSize * scale;

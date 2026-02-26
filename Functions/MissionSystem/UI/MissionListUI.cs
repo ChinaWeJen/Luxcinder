@@ -41,8 +41,8 @@ public sealed class MissionListUI : LuxUIContainer
         Height.Set(0, 1f);
 
         const string titleKey = "Mods.Luxcinder.MissionSystem.Journal.MissionListTitle";
-        string fallbackTitle = LanguageManager.Instance.ActiveCulture.Name == "zh-Hans" ? "我能做什么？" : "What can I do?";
-        string titleText = GetSafeText(titleKey, fallbackTitle);
+        bool isZh = LanguageManager.Instance.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        string titleText = GetSafeText(titleKey, isZh ? "我能做什么？" : "What can I do?");
 
         _title = new LuxUIText(titleText)
         {

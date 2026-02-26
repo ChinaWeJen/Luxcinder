@@ -1,5 +1,6 @@
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder
@@ -10,8 +11,21 @@ namespace Luxcinder
         {
             // 铜锭/锡锭配方组
             int[] copperOrTin = new int[] { ItemID.CopperBar, ItemID.TinBar };
-            RecipeGroup group = new RecipeGroup(() => "铜锭或锡锭", copperOrTin);
+            const string groupKey = "Mods.Luxcinder.RecipeGroups.CopperOrTinBars";
+            RecipeGroup group = new RecipeGroup(() => GetLocalizedOrFallback(groupKey, "Copper or Tin Bar"), copperOrTin);
             RecipeGroup.RegisterGroup("Luxcinder:CopperOrTinBars", group);
+        }
+
+        private static string GetLocalizedOrFallback(string key, string fallback)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                return fallback ?? string.Empty;
+
+            string value = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+                return fallback ?? string.Empty;
+
+            return value;
         }
 
         public override void AddRecipes()

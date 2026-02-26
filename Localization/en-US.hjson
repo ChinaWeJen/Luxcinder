@@ -66,6 +66,22 @@ Mods: {
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
 			StatusLabel: Status: {0}
+			Acknowledge: Got it
+
+			Prompt: {
+				AcceptedPrefix: "Accepted: "
+				CompletedPrefix: "Completed: "
+			}
+
+			MissionCompletedToast: Mission [{0}] completed!
+
+			Errors: {
+				OpenMissionUIFailed: Failed to open mission UI: {0}
+				ClearedInvalidMission: "[MissionSystem] Cleared invalid mission: {0}"
+				FailedToLoadConditionType: "[MissionSystem] Failed to load condition type: {0} for mission {1}"
+			}
+
+			Announcements.MainStoryProgress: "{0} advanced the main story: {1} Day: {2}"
 
 			Statuses: {
 				NotAccepted: Not accepted
@@ -109,6 +125,7 @@ Mods: {
 				FoundationName: Blueprint Foundation Block
 				FoundationRequirement: Foundation requirement: {0} × {1}
 				Usage: Usage: place {0} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build (foundations are not consumed)
+				BuildBlockedHint: Build area is blocked
 
 				Descriptions: {
 					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
@@ -134,6 +151,7 @@ Mods: {
 			This mod is in testing. Please use it with HEROsMod or other debugging mods.
 			It's currently unstable and not recommended for normal play.
 			'''
+		RecipeGroups.CopperOrTinBars: Copper or Tin Bar
 
 		GameTips: {
 			WorldGen01: Not sure where to start? Go find the town NPC Siay.
@@ -143,34 +161,164 @@ Mods: {
 			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
 		}
 
+		WorldGen: {
+			OlympusRange: {
+				Name: Olympus Range
+				ProgressMountains: Olympus Range is rising.
+				ProgressPit: An endless force alien to this world pierces heaven and hell.
+				ProgressXia: A massive island awakens from the abyss.
+				ProgressTemple: A structure unseen descends from the cosmos onto Terraria.
+				Intro: A sight never seen before...
+			}
+		}
+
+		World: {
+			AncientDeepLightPortal: {
+				RepairMissingMaterials: Not enough materials to repair: Stone {0}, Wood {1}
+				Responding: The ruins are responding to a presence...
+				TouchRuins: You touch the broken portal ruins; a strange presence begins to gather.
+			}
+		}
+
+		Bosses: {
+			BossBase.PhaseChanged: Phase changed: {0} -> {1}
+
+			GolemScorpion: {
+				IntroLine: You cannot do that... krrk... you must leave this place.
+
+				Lines: {
+					Opportunity: I am giving you a chance... krrk... and you still refuse to yield?
+					Escalate: Every move you make... only makes things more tangled.
+					Stubborn: Stubbornness is not wrong, but you have chosen the wrong path...
+					Future: You have no idea what awaits you!
+					Ignorant: You... are ignorant. Krrk... and foolish!
+					Death: ...krrk... this is not... your... fate.... krrk... krrk... *thud*
+					Abyss: This step... leads only to the endless abyss!!!
+				}
+			}
+		}
+
+		Debug: {
+			NoDeathText: No-death debug prevented death
+
+			DialogueDebugger: {
+				Title: Dialogue Script Debugger
+				PrevPage: ◀ Previous
+				NextPage: Next ▶
+				Close: "[ Close ]"
+				Empty: (No scripts found)
+				NoTargetNpc: "[Debugger] No target NPC"
+				StartFailed: "[Debugger] Failed to start script: {0}"
+				Started: "[Debugger] Started: {0}"
+			}
+
+			TaskDebugger: {
+				Title: Mission Debug Panel
+				ListTitle: Mission list (click to select)
+				Empty: (No missions registered)
+				Info:
+					'''
+					Mode: {0}
+					Hint: In multiplayer, reset/force actions require host authority; if it does nothing, run it on the host.
+					'''
+				SelectedNone: Selected: none
+				Selected: Selected: {0} (Status: {1})
+
+				Mode: {
+					SinglePlayer: Single player
+					MultiplayerClient: Multiplayer client
+					Server: Server
+				}
+
+				Button: {
+					ResetMissionsOnly: Reset missions (list only)
+					ResetMissionsAndSiayFlags: Reset missions + Siay flags
+					Close: Close
+					SetJustAccepted: Set as just accepted (show UI)
+					SetNotAccepted: Set to not accepted
+					SetCanComplete: Set to ready to turn in
+					SetCompleted: Set to completed (no rewards)
+				}
+			}
+		}
+
 		NPCs: {
 			DisplayName: Siay
-			EndDemon.DisplayName: End Demon
-			FleshSacrificedFang.DisplayName: Flesh Sacrificed Fang
+
+			EndDemon: {
+				DisplayName: End Demon
+				Description:
+					'''
+					The shadow of the end, from sealed deep space.
+					It arrives bearing the gods' broken vow.
+					If it wakes, the world will invert its oaths.
+					'''
+			}
+
+			FleshSacrificedFang: {
+				DisplayName: Flesh Sacrificed Fang
+				Description:
+					'''
+					A sacrificial fang forged from flesh.
+					Each bite echoes an ancient rite.
+					It recognizes no name but the offering.
+					'''
+			}
+
 			FrostBitingGiantWormBody.DisplayName: Frost Biting Giant Worm Body
 			FrostBitingGiantWormHead.DisplayName: Frost Biting Giant Worm Head
 			FrostBitingGiantWormTail.DisplayName: Frost Biting Giant Worm Tail
-			GoddessDimLight.DisplayName: Goddess Dim Light
-			LightEclipseEye.DisplayName: Light Eclipse Eye
+
+			GoddessDimLight: {
+				DisplayName: Goddess Dim Light
+				Description:
+					'''
+					The goddess of dim light, sleeping between ice and stars.
+					Her mercy is a thin frost that wounds on touch.
+					Blasphemers see only silent judgment.
+					'''
+			}
+
+			LightEclipseEye: {
+				DisplayName: Light Eclipse Eye
+				Description:
+					'''
+					Light is eclipsed here into an obsidian eye.
+					It sees all, and devours all.
+					Those who gaze upon it are answered by their own shadow.
+					'''
+			}
+
 			GraspOfTrance.DisplayName: Grasp Of Trance
 			RadiantSunFrigate.DisplayName: Radiant Sun Frigate
-			SolarChariot.DisplayName: Solar Chariot
+
+			SolarChariot: {
+				DisplayName: Solar Chariot
+				Description:
+					'''
+					A burning chariot crosses the sky, like Helios' leftover fire.
+					Its path is law upon the battlefield.
+					Those who bar its way are left as ash.
+					'''
+			}
+
 			Guard.DisplayName: Guard
 			HolyRelicDome.DisplayName: Holy Relic Dome
 			Spy.DisplayName: Spy
 
 			Siay: {
 				TownNPCMood: {
-					Princess_LovesNPC: 鎴戝枩娆?{NPCName}銆?
-					LikeNPC_Princess: 鎴戝枩娆?{NPCName}銆?
-					HateCrowded: 鎴戣鍘岃繖涔堟嫢鎸ゃ€?
-					DislikeCrowded: 鎴戜笉鍠滄杩欎箞鎷ユ尋銆?
-					LoveSpace: 鎴戦潪甯稿枩娆㈡湁杩欎箞澶х殑绌洪棿銆?
-					FarFromHome: 鎴戠瀹跺お杩滀簡銆?
-					NoHome: 鎴戣鍘屾病鏈夊銆?
-					Content: 鎴戝緢婊¤冻銆?
+					Princess_LovesNPC: I like {NPCName}.
+					LikeNPC_Princess: I like {NPCName}.
+					HateCrowded: I hate it when it's this crowded.
+					DislikeCrowded: I don't like it being this crowded.
+					LoveSpace: I really like having this much space.
+					FarFromHome: I'm far from home.
+					NoHome: I hate not having a home.
+					Content: I'm content.
 				}
 
+				ThoughtPopup: What should I do now?
 				DisplayName: Siay
 			}
 
@@ -185,7 +333,17 @@ Mods: {
 			NucleusDazedGrasp.DisplayName: Dazed Grasp
 			NucleusDazedGraspBody.DisplayName: Dazed Grasp Body
 			NucleusDazedGraspTail.DisplayName: Dazed Grasp Tail
-			NightmareCore.DisplayName: Nightmare Core
+
+			NightmareCore: {
+				DisplayName: Nightmare Core
+				Description:
+					'''
+					A nightmare heart cast away by the gods, still murmuring.
+					It weaves the sky with fear and forces you to face yourself.
+					Dare to challenge it, and bow to the deep of dreams.
+					'''
+			}
+
 			NightmarePhantom.DisplayName: Nightmare Phantom
 			NightmareSpit.DisplayName: Nightmare Spit
 			StrangeStoneNPC.DisplayName: Strange Stone N P C
@@ -220,117 +378,213 @@ Mods: {
 		Items: {
 			LifePendant: {
 				DisplayName: Life Pendant
-				Tooltip: ""
+				Tooltip:
+					'''
+					A thread of starlight ties mortal lifelines.
+					Even in the gods' silence, it remembers a heartbeat.
+					'''
 			}
 
 			InitialEmbers: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					The first ember, born of the primal sacred fire.
+					As long as it smolders, the story does not end.
+					'''
 				DisplayName: Initial Embers
 			}
 
 			GuardianShield: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					A bulwark forged for oaths.
+					In deepest dark, it still reflects holy light.
+					'''
 				DisplayName: Guardian Shield
 			}
 
 			GoldenGuardian: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					Gold here is not ornament, but an ancient seal.
+					Its keeper binds light and order within.
+					'''
 				DisplayName: Golden Guardian
 			}
 
 			DiamondTitaniumPlate: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					Meteor metal braided with eternal diamond.
+					Cold and hard as divine law.
+					'''
 				DisplayName: Diamond Titanium Plate
 			}
 
 			CorrosionNecklace: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					Decay as a key to forbidden gates.
+					The wearer drinks with ruin.
+					'''
 				DisplayName: Corrosion Necklace
 			}
 
 			CornerGrass: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					A sprout born in forgotten corners.
+					Touch it and hear the old forest whisper.
+					'''
 				DisplayName: Corner Grass
 			}
 
 			BlazingGold: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					Gold tempered in a star's heart.
+					It stays pure even in the blaze.
+					'''
 				DisplayName: Blazing Gold
 			}
 
 			LightEnforcer: {
 				DisplayName: Light Enforcer
-				Tooltip: ""
+				Tooltip:
+					'''
+					Executor of the light's law, unmoved by mercy.
+					Each swing reads like a verdict.
+					'''
 			}
 
 			OmniMedal: {
 				DisplayName: Omni Medal
-				Tooltip: ""
+				Tooltip:
+					'''
+					Awarded to those versed in every craft.
+					A recognition that outlives generations.
+					'''
 			}
 
 			PlantHabitat: {
 				DisplayName: Plant Habitat
-				Tooltip: ""
+				Tooltip:
+					'''
+					A tiny sanctuary for alien flora.
+					Life regrows in quiet containment.
+					'''
 			}
 
 			SacredDeer: {
 				DisplayName: Sacred Deer
-				Tooltip: ""
+				Tooltip:
+					'''
+					A graceful shadow from the divine realm.
+					Where it treads, even dust falls silent.
+					'''
 			}
 
 			SwiftBladeShield: {
 				DisplayName: Swift Blade Shield
-				Tooltip: ""
+				Tooltip:
+					'''
+					Shield and blade trade places in a single breath.
+					Fit for warriors who sacrifice to speed.
+					'''
 			}
 
 			WorldShaker: {
 				DisplayName: World Shaker
-				Tooltip: ""
+				Tooltip:
+					'''
+					Makes the earth recall the tremor of creation.
+					Each resonance echoes like a god's heartbeat.
+					'''
 			}
 
 			ForgedSteelBody: {
 				DisplayName: Black Iron Body
-				Tooltip: Armor for royal knights!
+				Tooltip:
+					'''
+					Armor for royal knights!
+					Forged steel tempered in holy fire, bearing royal vows.
+					To wear it is to swear.
+					'''
 			}
 
 			ForgedSteelHead: {
 				DisplayName: Black Iron Head
-				Tooltip: Helmet for royal knights!
+				Tooltip:
+					'''
+					Helmet for royal knights!
+					Prayers of the old world are etched inside.
+					It shields only the oath-bound.
+					'''
 			}
 
 			ForgedSteelLegs: {
 				DisplayName: Black Iron Legs
-				Tooltip: Leg guards for royal knights!
+				Tooltip:
+					'''
+					Leg guards for royal knights!
+					Walk as ritual; every step a law.
+					Forged steel hums beneath.
+					'''
 			}
 
 			BlackHammer: {
 				DisplayName: Black Hammer
-				Tooltip: ""
+				Tooltip:
+					'''
+					A heavy hammer shared by divine smiths and kings.
+					Its strike sounds like a sentence.
+					'''
 			}
 
 			ForgedSteelAxe: {
 				DisplayName: Black Iron Axe
-				Tooltip: ""
+				Tooltip:
+					'''
+					Forged steel to cleave fog and frailty.
+					The blade still carries a vowfire's warmth.
+					'''
 			}
 
 			ForgedSteelBow: {
 				DisplayName: Black Iron Bow
-				Tooltip: Replace ordinary arrows with black iron arrows
+				Tooltip:
+					'''
+					Replace ordinary arrows with black iron arrows
+					Each shot is a knight's oath.
+					Its flight falls like judgment.
+					'''
 			}
 
 			ForgedSteelBrick: {
 				DisplayName: Black Iron Brick
-				Tooltip: ""
+				Tooltip:
+					'''
+					A cornerstone for sacred walls.
+					Cold, yet ever guarding.
+					'''
 			}
 
 			ForgedSteelIngot: {
 				DisplayName: Black Iron Ingot
-				Tooltip: ""
+				Tooltip:
+					'''
+					Tempered from obsidian flame and star-sand.
+					It still holds the warmth of the royal city.
+					'''
 			}
 
 			ForgedSteelPickAxe: {
 				DisplayName: Black Iron Pick Axe
-				Tooltip: ""
+				Tooltip:
+					'''
+					A royal craft for cleaving mountains.
+					It answers only steady hands.
+					'''
 			}
 
 			ForgedSteelShield: {
@@ -339,112 +593,198 @@ Mods: {
 					'''
 					Add 3 additional defense points
 					Resist 30% damage every 20 seconds
+					Oaths are carved upon its face; it refuses blasphemy.
 					'''
 			}
 
 			ForgedSteelSword: {
 				DisplayName: Black Iron Sword
-				Tooltip: There is a probability that an attack will cause a large amount of damage
+				Tooltip:
+					'''
+					There is a probability that an attack will cause a large amount of damage
+					The blade is a mirror to the wielder's vow.
+					'''
 			}
 
 			Decayedcrystal: {
 				DisplayName: Decayedcrystal
-				Tooltip: ""
+				Tooltip:
+					'''
+					A prism tainted by time and rot.
+					It refracts colors not of this world.
+					'''
 			}
 
 			DecayedFragments: {
 				DisplayName: Decayed Fragments
-				Tooltip: ""
+				Tooltip:
+					'''
+					Shards of a broken beacon.
+					They still point toward a taboo.
+					'''
 			}
 
 			DecayedNightEye: {
 				DisplayName: Decayed Night Eye
-				Tooltip: ""
+				Tooltip:
+					'''
+					An eye that opens even in lightless night.
+					What it sees is often called nightmare.
+					'''
 			}
 
 			Bloodfang: {
 				DisplayName: Bloodfang
-				Tooltip: ""
+				Tooltip:
+					'''
+					A fang sealed in sacrificial blood.
+					Its tip remembers the taste of rite.
+					'''
 			}
 
 			BloodfangAxe: {
 				DisplayName: Bloodfang Axe
-				Tooltip: ""
+				Tooltip:
+					'''
+					A weapon that cleaves through vows.
+					Each swing feels like offering.
+					'''
 			}
 
 			BloodiedBoneBow: {
 				DisplayName: Bloodied Bone Bow
-				Tooltip: ""
+				Tooltip:
+					'''
+					A bow woven of bone and blood.
+					Its breath tugs at wandering souls.
+					'''
 			}
 
 			BloodInvokingBoneStaff: {
 				DisplayName: Blood Invoking Bone Staff
-				Tooltip: ""
+				Tooltip:
+					'''
+					Blood as spell, bone as medium.
+					It summons the echo of forbidden arts.
+					'''
 			}
 
 			BloodMangledBones: {
 				DisplayName: Blood Mangled Bones
-				Tooltip: ""
+				Tooltip:
+					'''
+					Shattered offerings.
+					They still carry a fading heat.
+					'''
 			}
 
 			BloodthirstyBlade: {
 				DisplayName: Bloodthirsty Blade
-				Tooltip: ""
+				Tooltip:
+					'''
+					Awake only in hunger.
+					It craves not victory, but the living.
+					'''
 			}
 
 			CarnageGloves: {
 				DisplayName: Carnage Gloves
-				Tooltip: ""
+				Tooltip:
+					'''
+					Turn fingers into verdicts.
+					It asks no reason.
+					'''
 			}
 
 			EvilBlood: {
 				DisplayName: Evil Blood
-				Tooltip: ""
+				Tooltip:
+					'''
+					A union of rot and blood.
+					To touch it is to bear a sin-mark.
+					'''
 			}
 
 			FleshCrystal: {
 				DisplayName: Flesh Crystal
-				Tooltip: ""
+				Tooltip:
+					'''
+					A crystal core born from flesh.
+					Like a scream sealed in glass.
+					'''
 			}
 
 			FleshSacrifice: {
 				DisplayName: Flesh Sacrifice
-				Tooltip: ""
+				Tooltip:
+					'''
+					A token from the deepest altar.
+					Offer it, and silence answers.
+					'''
 			}
 
 			WickedBloodDagger: {
 				DisplayName: Wicked Blood Dagger
-				Tooltip: ""
+				Tooltip:
+					'''
+					Small, yet venomous.
+					It teaches vows to fracture.
+					'''
 			}
 
 			MeatminCeshell: {
 				DisplayName: Meatmin Ceshell
-				Tooltip: ""
+				Tooltip:
+					'''
+					An abandoned shell of flesh.
+					An alien pulse still lingers.
+					'''
 			}
 
 			Nightmare: {
 				DisplayName: Nightmare
-				Tooltip: ""
+				Tooltip:
+					'''
+					A condensed body of nightmare.
+					When you stare, it stares back.
+					'''
 			}
 
 			ReasonTrappedDreams: {
 				DisplayName: Reason Trapped Dreams
-				Tooltip: ""
+				Tooltip:
+					'''
+					Dreams imprisoned by reason.
+					The clearer the mind, the less it wakes.
+					'''
 			}
 
 			Rottencrystals: {
 				DisplayName: Rottencrystals
-				Tooltip: ""
+				Tooltip:
+					'''
+					Crystals born of decay.
+					Rot whispers within their faint glow.
+					'''
 			}
 
 			RottingToxin: {
 				DisplayName: Rotting Toxin
-				Tooltip: ""
+				Tooltip:
+					'''
+					A slow devouring curse.
+					Silent as divine punishment.
+					'''
 			}
 
 			SwordContract: {
 				DisplayName: Sword Contract
-				Tooltip: ""
+				Tooltip:
+					'''
+					A covenant signed with the sword.
+					Each swing is a signature.
+					Break it, and your shadow collects.
+					'''
 				SacrificedLabel: "[Sacrificed]"
 				ContractActivated: Contract activated! Permanently sacrifice 30% max HP, damage increased by 50%
 				ContractDeactivated: Contract deactivated, max HP restored
@@ -452,42 +792,77 @@ Mods: {
 
 			NightmareEssence: {
 				DisplayName: Nightmare Essence
-				Tooltip: ""
+				Tooltip:
+					'''
+					The residual echo of a nightmare core.
+					Hold it, and the world grows quieter.
+					'''
 			}
 
 			NonferrousMetals: {
 				DisplayName: Nonferrous Metals
-				Tooltip: ""
+				Tooltip:
+					'''
+					Metals that refuse the rule of common fire.
+					Cold as star paths.
+					'''
 			}
 
 			Encyclopedia: {
 				DisplayName: Encyclopedia
-				Tooltip: A reference book for Siay.\nRecipe: 10x Stone Block + 30x Dirt Block + 1x Work Bench (Work Bench)
+				Tooltip:
+					'''
+					A reference book for Siay.
+					Its pages seem lit by an oracle.
+					Recipe: 10x Stone Block + 30x Dirt Block + 1x Work Bench (Work Bench)
+					'''
 			}
 
 			ScienceTechnologyANDInnovation: {
 				DisplayName: Science Technology A N D Innovation
-				Tooltip: An engineering book for Siay.\nRecipe: 5x Iron Bar + 5x Copper/Tin Bar + 20x Gel (Anvil)
+				Tooltip:
+					'''
+					An engineering book for Siay.
+					Ancient craft and new art shake hands here.
+					Recipe: 5x Iron Bar + 5x Copper/Tin Bar + 20x Gel (Anvil)
+					'''
 			}
 
 			SurvivalGuide: {
 				DisplayName: Survival Guide
-				Tooltip: An introductory book for Siay.\nRecipe: 8x Acorn + 20x Wood + 5x Mushroom (Work Bench)
+				Tooltip:
+					'''
+					An introductory book for Siay.
+					Every page reads like a prayer to survive.
+					Recipe: 8x Acorn + 20x Wood + 5x Mushroom (Work Bench)
+					'''
 			}
 
 			AshPortal: {
 				DisplayName: Ash Portal
-				Tooltip: ""
+				Tooltip:
+					'''
+					A gate that still opens after the burn.
+					Crossing it feels like walking through myth's afterglow.
+					'''
 			}
 
 			DeepLightTower: {
 				DisplayName: Deep Light Tower
-				Tooltip: ""
+				Tooltip:
+					'''
+					A holy beacon sunk into the earth.
+					It casts divine intent into the deep.
+					'''
 			}
 
 			StoneBlastFurnace: {
 				DisplayName: Giant Stone Blast Furnace
-				Tooltip: ""
+				Tooltip:
+					'''
+					Stone as furnace, fire as vow.
+					Old forging still endures.
+					'''
 			}
 
 			BlueprintFoundationItem: {
@@ -497,122 +872,220 @@ Mods: {
 
 			IceDagger: {
 				DisplayName: Ice Dagger
-				Tooltip: ""
+				Tooltip:
+					'''
+					A vow-blade of frost.
+					Its kiss is silent, sealing souls.
+					'''
 			}
 
 			Lostancientpendant: {
 				DisplayName: Lostancientpendant
-				Tooltip: ""
+				Tooltip:
+					'''
+					A relic once guided by prophecy.
+					It seeks the shimmer that can cleanse it.
+					'''
 			}
 
 			SourceSpiritBow: {
 				DisplayName: Source Spirit Bow
-				Tooltip: ""
+				Tooltip:
+					'''
+					Draws arrows from the primal spirit.
+					Ancient prayers echo on its string.
+					'''
 			}
 
 			Storyfragments: {
 				DisplayName: Storyfragments
-				Tooltip: ""
+				Tooltip:
+					'''
+					Broken narratives still whisper.
+					Gather them, and truth takes shape.
+					'''
 			}
 
 			Vowrose: {
 				DisplayName: Vowrose
-				Tooltip: ""
+				Tooltip:
+					'''
+					A rose watered with vows.
+					It does not open for mortals.
+					'''
 			}
 
 			AlloyBall: {
 				DisplayName: Alloy Ball
-				Tooltip: ""
+				Tooltip:
+					'''
+					A trial core of new alloy.
+					It stays hot in the palm.
+					'''
 			}
 
 			AlloyHammerAxe: {
 				DisplayName: Alloy Hammer Axe
-				Tooltip: ""
+				Tooltip:
+					'''
+					Where divine craft meets war gear.
+					Its swing sounds like a proclamation.
+					'''
 			}
 
 			AlloyRipper: {
 				DisplayName: Alloy Ripper
-				Tooltip: Increase maximum health by 100 when in use
+				Tooltip:
+					'''
+					Increase maximum health by 100 when in use
+					It calls itself the blade of a new era.
+					'''
 			}
 
 			Arsonist: {
 				DisplayName: Arsonist
-				Tooltip: Replace ordinary arrows with fierce rockets
+				Tooltip:
+					'''
+					Replace ordinary arrows with fierce rockets
+					Flame learned to roar along its path.
+					'''
 			}
 
 			QuencheBrick: {
 				DisplayName: Quenche Brick
-				Tooltip: ""
+				Tooltip:
+					'''
+					The cooled fire still sleeps inside.
+					Built for walls that must not fall.
+					'''
 			}
 
 			Quenched: {
 				DisplayName: Quenched
-				Tooltip: ""
+				Tooltip:
+					'''
+					Stone cooled by fire.
+					Cold as divine iron.
+					'''
 			}
 
 			Quenchedalloypickaxe: {
 				DisplayName: Quenchedalloypickaxe
-				Tooltip: ""
+				Tooltip:
+					'''
+					A cold-fire pick, the tooth of mountains.
+					It does not fear the depths.
+					'''
+				MiningReward: Quenched Alloy Pickaxe: mining bonus - +{0} defense (1 minute)
+				CoinFound: Quenched Alloy Pickaxe: found {0} copper coins!
 			}
 
 			QuenchedIngot: {
 				DisplayName: Quenched Ingot
-				Tooltip: ""
+				Tooltip:
+					'''
+					A compromise between heat and chill.
+					Made to forge forbidden things.
+					'''
 			}
 
 			LamentStorm: {
 				DisplayName: Lament Storm
-				Tooltip: ""
+				Tooltip:
+					'''
+					A storm condensed from lament.
+					Each blade of wind is a prayer.
+					'''
 			}
 
 			PureEdge: {
 				DisplayName: Pure Edge
-				Tooltip: ""
+				Tooltip:
+					'''
+					A blade stripped of all impurity.
+					Only a vow may hold it.
+					'''
 			}
 
 			SeaAttack: {
 				DisplayName: Sea Attack
-				Tooltip: ""
+				Tooltip:
+					'''
+					The sea becomes a host of war.
+					The tide sounds like an elder god's command.
+					'''
 			}
 
 			Nightmaresummon: {
 				DisplayName: Nightmaresummon
-				Tooltip: ""
+				Tooltip:
+					'''
+					A call cast into the abyss of dreams.
+					The answer is never gentle.
+					'''
 			}
 
 			AncientSoul: {
 				DisplayName: Ancient Soul
-				Tooltip: ""
+				Tooltip:
+					'''
+					A surviving echo of the ancient.
+					It remembers how gods learned silence.
+					'''
 			}
 
 			SearingLight: {
 				DisplayName: Searing Light
-				Tooltip: ""
+				Tooltip:
+					'''
+					A searing light of divinity.
+					It reveals more than matter.
+					'''
 			}
 
 			DeadStone: {
 				DisplayName: Dead Stone
-				Tooltip: ""
+				Tooltip:
+					'''
+					A cursed black stone.
+					Silence still carries a heartbeat.
+					'''
 			}
 
 			SkeletonSight: {
 				DisplayName: Skeleton Sight
-				Tooltip: ""
+				Tooltip:
+					'''
+					A gaze that pierces the skin.
+					To see bone is to see truth.
+					'''
 			}
 
 			UIViewer: {
 				DisplayName: U I Viewer
-				Tooltip: ""
+				Tooltip:
+					'''
+					A key to the borders of the interface.
+					Only the maker may look through.
+					'''
 			}
 
 			ForgedSteelHammer: {
 				DisplayName: Forged Steel Hammer
-				Tooltip: ""
+				Tooltip:
+					'''
+					A shaping hammer of the sacred foundry.
+					Each strike is law.
+					'''
 			}
 
 			ForgedSteelAnvil: {
 				DisplayName: Forged Steel Anvil
-				Tooltip: ""
+				Tooltip:
+					'''
+					A silent seat for divine craft.
+					Every blow sounds like a vow.
+					'''
 			}
 
 			NightmarePickAxe: {
@@ -632,7 +1105,12 @@ Mods: {
 
 			AiiwaDebugPickaxe: {
 				DisplayName: AIIWA Debug Pickaxe
-				Tooltip: Debug-only: nothing it can't dig through, and it revives you from death.
+				Tooltip:
+					'''
+					A debug pick, a privilege of creators.
+					It obeys only the maker; nothing stands.
+					Legend says it can erase death's entry.
+					'''
 			}
 
 			StrangeStone: {
@@ -656,7 +1134,11 @@ Mods: {
 			}
 
 			DialogueScriptDebugger: {
-				Tooltip: ""
+				Tooltip:
+					'''
+					Hold this while talking to an NPC to run any dialogue script
+					It is a key that pries open the narrator's margin.
+					'''
 				DisplayName: Dialogue Script Debugger
 			}
 
@@ -677,7 +1159,12 @@ Mods: {
 
 			NightmareContract: {
 				DisplayName: Nightmare Contract
-				Tooltip: ""
+				Tooltip:
+					'''
+					An ancient pact signed with nightmare.
+					Its clauses are etched on the soul's underside.
+					It writes fear into strength.
+					'''
 				Rage: Rage!
 				RageEnded: Rage ended
 				DarkMarkBurst: Dark Mark Burst! {0}
@@ -690,7 +1177,12 @@ Mods: {
 
 			MaliceWhisperBow: {
 				DisplayName: Malice Whisper Bow
-				Tooltip: ""
+				Tooltip:
+					'''
+					Malice turns into a whispering string.
+					Every word it speaks scorches.
+					Those who hear it seldom turn back.
+					'''
 				NotEnoughHealth: Not enough health!
 				OnCooldown: Cooldown: {0}s
 				HealthCost: -{0} HP
@@ -792,52 +1284,52 @@ Mods: {
 				DisplayName: Luxcinder Client Config
 
 				MissionPanelInitialAnchor: {
-					Label: 浠诲姟鐣岄潰鍒濆姘村钩浣嶇疆
+					Label: Mission panel initial horizontal anchor
 					Tooltip:
 						'''
-						浠诲姟 UI 绗竴娆℃墦寮€鏃讹紝闈㈡澘榛樿鍑虹幇鍦ㄥ睆骞曠殑宸?涓?鍙炽€?
-						濡傛灉浣犳嫋鍔ㄨ繃闈㈡澘锛屽垯浠ヤ綘鎷栧姩鐨勪綅缃负鍑嗐€?
+						When the mission panel opens for the first time, it appears at this horizontal position.
+						If you move it, your position will be remembered.
 						'''
 				}
 
 				Headers: {
-					MissionUI: Mission U I Header
-					Dialogue: Dialogue Header
-					UIScale: U I Scale Header
+					MissionUI: Mission UI
+					Dialogue: Dialogue
+					UIScale: UI Scale
 				}
 
 				SiayDialogueSpeedMultiplier: {
 					Tooltip:
 						'''
-						鍙綔鐢ㄤ簬鈥滃コ涓伙紙甯屽▍锛夆€濆璇濓細鏈€缁堥€熷害 = 鍩虹閫熷害 脳 鍊嶇巼銆?
-						鍊嶇巼瓒婂ぇ瓒婂揩锛岃秺灏忚秺鎱€?
+						Only affects Siay's dialogue: final speed = base speed × multiplier.
+						Higher is faster; lower is slower.
 						'''
-					Label: 甯屽▍瀵硅瘽閫熷害鍊嶇巼
+					Label: Siay dialogue speed multiplier
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: 鎵€鏈?NPCChat2 瀵硅瘽鐨勫熀纭€鎵撳瓧鏈洪€熷害锛堝瓧绗?绉掞級銆?
-					Label: 瀵硅瘽鎵撳瓧鏈哄熀纭€閫熷害
+					Tooltip: Base typewriter speed for NPCChat2 dialogues (characters per second).
+					Label: Dialogue base typing speed
 				}
 
 				MissionPanelScreenMarginPixels: {
-					Label: 浠诲姟鐣岄潰杈硅窛
-					Tooltip: 褰撲换鍔＄晫闈㈠垵濮嬩綅缃缃负宸?鍙虫椂锛岃窛绂诲睆骞曡竟缂樼殑鐣欑櫧锛堝儚绱狅級銆?
+					Label: Mission panel screen margin
+					Tooltip: Margin from the screen edge (pixels) when initial position is left or right.
 				}
 
 				MissionPromptAcceptedSound: {
-					Label: 鎺ュ彇浠诲姟鎻愮ず闊虫晥
-					Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滄帴鍙栦换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
+					Label: Mission accepted prompt sound
+					Tooltip: Sound played for the mission prompt toast when a mission is accepted.
 				}
 
 				MissionPromptCompletedSound: {
-					Label: 瀹屾垚浠诲姟鎻愮ず闊虫晥
-					Tooltip: 宸︿晶浠诲姟鎻愮ず鏉★紙MissionPrompt锛夊湪鈥滃畬鎴愪换鍔♀€濇椂鎾斁鐨勯煶鏁堥璁俱€?
+					Label: Mission completed prompt sound
+					Tooltip: Sound played for the mission prompt toast when a mission is completed.
 				}
 
 				MissionPromptSoundVolume: {
-					Label: 鎻愮ず闊虫晥闊抽噺
-					Tooltip: 鎺ュ彇/瀹屾垚浠诲姟鎻愮ず闊虫晥鐨勬€婚煶閲忓€嶇巼銆?
+					Label: Prompt sound volume
+					Tooltip: Volume multiplier for mission prompt sounds.
 				}
 			}
 

@@ -11,6 +11,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.Audio;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.MissionSystem.UI;
@@ -67,7 +68,9 @@ internal sealed class MissionPromptToastSystem : ModSystem
 	private const float TextMaxWidthFraction = 0.72f;
 
 	// Hover 提示（鼠标移上去显示）
-	private const string HoverHintText = "已知晓";
+	private const string HoverHintKey = "Mods.Luxcinder.MissionSystem.Acknowledge";
+	private const string AcceptedPrefixKey = "Mods.Luxcinder.MissionSystem.Prompt.AcceptedPrefix";
+	private const string CompletedPrefixKey = "Mods.Luxcinder.MissionSystem.Prompt.CompletedPrefix";
 	private const float HoverHintScale = 0.82f; // 会再乘 PromptScale
 	private const float HoverHintYOffsetUiPixels = -10f;
 
@@ -275,7 +278,11 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		{
 			sbx.Draw(bg, pos, null, Color.White * alpha, 0f, Vector2.Zero, PromptScale, SpriteEffects.None, 0f);
 
-			string prefix = _active.Kind == PromptKind.Completed ? "完成：" : "接取：";
+			string prefixKey = _active.Kind == PromptKind.Completed ? CompletedPrefixKey : AcceptedPrefixKey;
+			bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+			string prefix = GetLocalizedOrFallback(prefixKey, _active.Kind == PromptKind.Completed
+				? (isZh ? "完成：" : "Completed: ")
+				: (isZh ? "接取：" : "Accepted: "));
 			string text = prefix + _active.MissionName;
 
 			DynamicSpriteFont font = FontAssets.MouseText.Value;
@@ -297,7 +304,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 			var rectUi = new Rectangle((int)pos.X, (int)pos.Y, (int)scaledW, (int)scaledH);
 			if (rectUi.Contains(mouseUi.ToPoint()))
 			{
-				string hint = HoverHintText;
+				string hint = GetLocalizedOrFallback(HoverHintKey, isZh ? "已知晓" : "Got it");
 				float hintScale = HoverHintScale * PromptScale;
 				Vector2 hintPos = pos + new Vector2(scaledW * 0.5f, scaledH * 0.5f + (HoverHintYOffsetUiPixels * PromptScale));
 				Vector2 hintOrigin = font.MeasureString(hint) * 0.5f;
@@ -310,6 +317,18 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		{
 			sbx.Pop();
 		}
+	}
+
+	private static string GetLocalizedOrFallback(string key, string fallback)
+	{
+		if (string.IsNullOrWhiteSpace(key))
+			return fallback ?? string.Empty;
+
+		string value = Language.GetTextValue(key);
+		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+			return fallback ?? string.Empty;
+
+		return value;
 	}
 
 	private static string EllipsisToFit(DynamicSpriteFont font, string text, float maxWidth, float scale)

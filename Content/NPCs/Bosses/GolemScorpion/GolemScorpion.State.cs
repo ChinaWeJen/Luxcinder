@@ -1,7 +1,9 @@
+using System;
 using Microsoft.Xna.Framework;
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion.UI;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
@@ -355,11 +357,36 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float prev = _dialogueLastLifeRatio;
             _dialogueLastLifeRatio = now;
 
-            TryCrossDialogue(prev, now, 0.90f, 1 << 0, "我正在给你机会....咔咔...你还不愿放弃吗?");
-            TryCrossDialogue(prev, now, 0.60f, 1 << 1, "你的任何举动....只会让事情变的....更复杂");
-            TryCrossDialogue(prev, now, 0.40f, 1 << 2, "执着本不是一件坏事，但你却选择了这条错误的路...");
-            TryCrossDialogue(prev, now, 0.20f, 1 << 3, "你根本不明白你将来会面对什么..!");
-            TryCrossDialogue(prev, now, 0.10f, 1 << 4, "你...很无知..咔咔....很愚昧 !");
+            TryCrossDialogue(prev, now, 0.90f, 1 << 0, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Opportunity",
+                "我正在给你机会....咔咔...你还不愿放弃吗?",
+                "I am giving you a chance... krrk... and you still refuse to yield?"));
+            TryCrossDialogue(prev, now, 0.60f, 1 << 1, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Escalate",
+                "你的任何举动....只会让事情变的....更复杂",
+                "Every move you make... only makes things more tangled."));
+            TryCrossDialogue(prev, now, 0.40f, 1 << 2, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Stubborn",
+                "执着本不是一件坏事，但你却选择了这条错误的路...",
+                "Stubbornness is not wrong, but you have chosen the wrong path..."));
+            TryCrossDialogue(prev, now, 0.20f, 1 << 3, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Future",
+                "你根本不明白你将来会面对什么..!",
+                "You have no idea what awaits you!"));
+            TryCrossDialogue(prev, now, 0.10f, 1 << 4, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Ignorant",
+                "你...很无知..咔咔....很愚昧 !",
+                "You... are ignorant. Krrk... and foolish!"));
+        }
+
+        private static string GetLocalizedLine(string key, string zhFallback, string enFallback)
+        {
+            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+            string value = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(value) || value == key)
+                return isZh ? zhFallback : enFallback;
+
+            return value;
         }
 
         private void TryCrossDialogue(float prev, float now, float threshold, int bit, string text)

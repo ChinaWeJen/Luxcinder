@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Content.Items.QuenchedSeries;
 
@@ -79,7 +80,14 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 						// 显示buff获得提示
 						if (player.whoAmI == Main.myPlayer)
 						{
-							Main.NewText($"淬火合金镐: 挖掘奖励 - 获得{DefenseBuffAmount}点防御力(持续1分钟)", Color.LightGreen);
+							const string key = "Mods.Luxcinder.Items.Quenchedalloypickaxe.MiningReward";
+							bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+							string msg = Language.GetTextValue(key, DefenseBuffAmount);
+							if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+								msg = isZh
+									? $"淬火合金镐：挖掘奖励 - 获得 {DefenseBuffAmount} 点防御力（持续 1 分钟）"
+									: $"Quenched Alloy Pickaxe: mining bonus - +{DefenseBuffAmount} defense (1 minute)";
+							Main.NewText(msg, Color.LightGreen);
 						}
 					}
 
@@ -91,7 +99,14 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
 						if (player.whoAmI == Main.myPlayer)
 						{
-							Main.NewText($"淬火合金镐: 发现{coinAmount}个铜币!", Color.Orange);
+							const string key = "Mods.Luxcinder.Items.Quenchedalloypickaxe.CoinFound";
+							bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+							string msg = Language.GetTextValue(key, coinAmount);
+							if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+								msg = isZh
+									? $"淬火合金镐：发现 {coinAmount} 个铜币！"
+									: $"Quenched Alloy Pickaxe: found {coinAmount} copper coins!";
+							Main.NewText(msg, Color.Orange);
 						}
 					}
 				}

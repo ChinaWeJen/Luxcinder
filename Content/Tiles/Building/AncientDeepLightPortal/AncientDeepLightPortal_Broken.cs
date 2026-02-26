@@ -4,6 +4,7 @@ using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.Enums;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Luxcinder.Functions.Net;
@@ -78,6 +79,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Player player = Main.LocalPlayer;
             if (player == null)
                 return true;
+            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
 
             // 多格建筑交互统一基于左上角，避免点到不同 frame 导致中心点/同步范围不一致。
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out var ruinsTopLeft))
@@ -93,12 +95,20 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             bool hasKey = player.HasItem(ModContent.ItemType<StrangeStone>());
             if (hasKey)
             {
-                if (!AncientDeepLightPortalActions.HasRepairMaterials(player, out int missingStone, out int missingWood))
-                {
-                    if (Main.netMode != NetmodeID.Server)
-                        Main.NewText($"修复所需材料不足：石块 {missingStone}，木材 {missingWood}", Color.Orange);
-                    return true;
-                }
+				if (!AncientDeepLightPortalActions.HasRepairMaterials(player, out int missingStone, out int missingWood))
+				{
+					if (Main.netMode != NetmodeID.Server)
+					{
+						const string key = "Mods.Luxcinder.World.AncientDeepLightPortal.RepairMissingMaterials";
+						string msg = Language.GetTextValue(key, missingStone, missingWood);
+						if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+							msg = isZh
+								? $"修复所需材料不足：石块 {missingStone}，木材 {missingWood}"
+								: $"Not enough materials to repair: Stone {missingStone}, Wood {missingWood}";
+						Main.NewText(msg, Color.Orange);
+					}
+					return true;
+				}
 
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                 {
@@ -122,15 +132,27 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             }
 
             // 没钥匙时：允许反复召唤小 Boss（避免调试卡进度）。
-            if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
-            {
-                if (Main.netMode != NetmodeID.Server)
-                    Main.NewText("遗迹正在回应某种存在……", Color.LightGray);
-                return true;
-            }
+			if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
+			{
+				if (Main.netMode != NetmodeID.Server)
+				{
+					const string key = "Mods.Luxcinder.World.AncientDeepLightPortal.Responding";
+					string msg = Language.GetTextValue(key);
+					if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+						msg = isZh ? "遗迹正在回应某种存在……" : "The ruins are responding to a presence...";
+					Main.NewText(msg, Color.LightGray);
+				}
+				return true;
+			}
 
-            if (Main.netMode != NetmodeID.Server)
-                Main.NewText("你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。", Color.LightGray);
+			if (Main.netMode != NetmodeID.Server)
+			{
+				const string key = "Mods.Luxcinder.World.AncientDeepLightPortal.TouchRuins";
+				string msg = Language.GetTextValue(key);
+				if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
+					msg = isZh ? "你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。" : "You touch the broken portal ruins; a strange presence begins to gather.";
+				Main.NewText(msg, Color.LightGray);
+			}
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {

@@ -37,7 +37,17 @@ namespace Luxcinder.Content.Menu
         private int _currentLogoIndex = 0;
 
         private const string TeamTipsTextKey = "Mods.Luxcinder.Menu.TeamTips";
-        private const string TeamTipsTextFallback = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
+        private const string TeamTipsFallbackZh = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
+        private const string TeamTipsFallbackEn = "This mod is in testing. Please use it with HEROsMod or other debugging mods.\nIt's currently unstable and not recommended for normal play.";
+        private const string CreatorTextKey = "Mods.Luxcinder.Menu.CreatorTag";
+        private const string CreatorTextFallbackZh = "Lux出品";
+        private const string CreatorTextFallbackEn = "Luxcinder Presents";
+        private const string TeamThanksTextKey = "Mods.Luxcinder.Menu.TeamThanks";
+        private const string TeamThanksFallbackZh = "感谢支持Luxcinder模组\n感兴趣可以进QQ群了解更多实况和更新动态\n我们正在努力变得更好！\n---Luxcinder制作组";
+        private const string TeamThanksFallbackEn = "Thanks for supporting Luxcinder.\nJoin our QQ group for updates and playthroughs.\nWe're working hard to get better!\n---Luxcinder Team";
+        private const string QQTextKey = "Mods.Luxcinder.Menu.QQGroup";
+        private const string QQTextFallbackZh = "Luxcinder开发交流QQ群号:646872537";
+        private const string QQTextFallbackEn = "Luxcinder QQ Group: 646872537";
         private float _logoHoverTipAlpha;
         
         // 新增：记录上一帧的鼠标位置
@@ -140,8 +150,8 @@ namespace Luxcinder.Content.Menu
         public override string DisplayName => "Luxcinder";
 
         public override Asset<Texture2D> Logo => _logoTextures[_currentLogoIndex];
-        public override Asset<Texture2D> SunTexture => this.RequestModRelativeTexture("空洞像素");
-        public override Asset<Texture2D> MoonTexture => this.RequestModRelativeTexture("空洞像素");
+        public override Asset<Texture2D> SunTexture => this.RequestModRelativeTexture("HollowPixel");
+        public override Asset<Texture2D> MoonTexture => this.RequestModRelativeTexture("HollowPixel");
 
         public override ModSurfaceBackgroundStyle MenuBackgroundStyle => ModContent.GetInstance<NullSurfaceBackground>();
         public override void OnSelected()
@@ -332,19 +342,19 @@ namespace Luxcinder.Content.Menu
             // 支持切换的背景贴图数组
             _backgroundTextures = new Asset<Texture2D>[]
             {
-                this.RequestModRelativeTexture("背景"),
-                this.RequestModRelativeTexture("背景2")
+                this.RequestModRelativeTexture("MenuBackground1"),
+                this.RequestModRelativeTexture("MenuBackground2")
             };
             
             _logoTextures = new Asset<Texture2D>[]
             {
-                this.RequestModRelativeTexture("标题"),
-                this.RequestModRelativeTexture("标题2")
+                this.RequestModRelativeTexture("MenuTitle"),
+                this.RequestModRelativeTexture("MenuTitle2")
             };
             _currentBackgroundIndex = 0;
             _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
-            _cinderDustTexture = this.RequestModRelativeTexture("粒子");
-            _smokeTexture = this.RequestModRelativeTexture("烟雾");
+            _cinderDustTexture = this.RequestModRelativeTexture("MenuParticle1");
+            _smokeTexture = this.RequestModRelativeTexture("MenuSmoke");
             MusicLoader.AddMusic(this.Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
       }
 
@@ -464,6 +474,9 @@ namespace Luxcinder.Content.Menu
                 Cinders[i].Center += Cinders[i].Velocity;
             }
 
+            // 清理过期粒子，避免主菜单停留时内存持续增长
+            Cinders.RemoveAll(c => c.Time >= c.Lifetime);
+
 
 
 
@@ -496,7 +509,7 @@ namespace Luxcinder.Content.Menu
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
             
             // 添加紫色渐变文本 "Lux主创：Erina 欢迎认识一下"
-            string creatorText = "Lux出品";
+            string creatorText = GetMenuText(CreatorTextKey, CreatorTextFallbackZh, CreatorTextFallbackEn);
             Vector2 textSize = Terraria.GameContent.FontAssets.DeathText.Value.MeasureString(creatorText);
             Vector2 textPosition = new Vector2(Main.screenWidth / 2f - 30f, Main.screenHeight - 130f + textSize.Y); // 向下移动一个文本高度，向左移动10像素
             
@@ -633,13 +646,9 @@ namespace Luxcinder.Content.Menu
             if (_logoHoverTipAlpha > 0.02f && logoTex != null)
                 DrawHoverTooltip(spriteBatch, drawPos, logoTex, 1.6f, _logoHoverTipAlpha);
 
-            string[] lines = new string[]
-            {
-                "感谢支持Luxcinder模组",
-                "感兴趣可以进QQ群了解更多实况和更新动态",
-                "我们正在努力变得更好！",
-                "---Luxcinder制作组"
-            };
+            string linesText = GetMenuText(TeamThanksTextKey, TeamThanksFallbackZh, TeamThanksFallbackEn);
+            linesText = linesText.Replace("\r\n", "\n");
+            string[] lines = linesText.Split('\n');
             
             Vector2 basePosition = new Vector2(20, 20);
             float lineHeight = FontAssets.MouseText.Value.MeasureString("A").Y * 1.5f;
@@ -685,7 +694,7 @@ namespace Luxcinder.Content.Menu
             }
 
             // 在右上角绘制QQ群号
-            string qqText = "Luxcinder开发交流QQ群号:646872537";
+            string qqText = GetMenuText(QQTextKey, QQTextFallbackZh, QQTextFallbackEn);
             Vector2 qqSize = FontAssets.MouseText.Value.MeasureString(qqText);
             Vector2 qqPos = new Vector2(Main.screenWidth - qqSize.X - 20, 20);
             Color qqColor = Color.HotPink;
@@ -735,9 +744,7 @@ namespace Luxcinder.Content.Menu
             if (alpha01 <= 0.001f)
                 return;
 
-            string text = Language.GetTextValue(TeamTipsTextKey);
-            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, TeamTipsTextKey, StringComparison.Ordinal))
-                text = TeamTipsTextFallback;
+            string text = GetMenuText(TeamTipsTextKey, TeamTipsFallbackZh, TeamTipsFallbackEn);
 
             DynamicSpriteFont font = FontAssets.MouseText.Value;
             const float textScale = 0.9f;
@@ -794,6 +801,15 @@ namespace Luxcinder.Content.Menu
                 }
                 cursor.Y += font.LineSpacing * textScale + lineGap;
             }
+        }
+
+        private static string GetMenuText(string key, string zhFallback, string enFallback)
+        {
+            string value = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+                return Language.ActiveCulture.Name.StartsWith("zh") ? zhFallback : enFallback;
+
+            return value;
         }
 
         private static Vector2 GetUIScreenSizeUI()

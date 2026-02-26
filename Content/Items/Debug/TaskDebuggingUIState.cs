@@ -16,6 +16,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.Debug;
@@ -26,6 +27,16 @@ namespace Luxcinder.Content.Items.Debug;
 public sealed class TaskDebuggingUIState : LuxUIState
 {
     private static readonly Color ButtonHoverColor = new(154, 149, 232);
+
+    private static string GetText(string key, string fallbackZh, string fallbackEn, params object[] args)
+    {
+        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        string fallback = isZh ? fallbackZh : fallbackEn;
+        string value = Language.GetTextValue(key, args);
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
+            return args != null && args.Length > 0 ? string.Format(fallback, args) : fallback;
+        return value;
+    }
 
     private Asset<Texture2D> _panelTexture;
     private LuxUIPanel _panel;
@@ -55,7 +66,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         root.Height.SetAuto(true);
         _panel.AddChild(root);
 
-        var title = new LuxUIText("任务调试面板");
+        var title = new LuxUIText(GetText("Mods.Luxcinder.Debug.TaskDebugger.Title", "任务调试面板", "Mission Debug Panel"));
         title.Width.Set(0, 1f);
         title.TextColor = Color.Gold;
         root.AddChild(title);
@@ -79,11 +90,11 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions.MarginTop = 10f;
         root.AddChild(actions);
 
-        actions.AddChild(MakeButton("重置任务（仅任务列表）", ResetMissionsOnly));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsOnly", "重置任务（仅任务列表）", "Reset missions (list only)"), ResetMissionsOnly));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton("重置任务 + 希娅Flag", ResetMissionsAndSiayFlags));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsAndSiayFlags", "重置任务 + 希娅 Flag", "Reset missions + Siay flags"), ResetMissionsAndSiayFlags));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton("关闭", () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
 
         var actions2 = new LuxUIHorizontalAlign(autoHeight: true);
         actions2.Width.Set(0, 1f);
@@ -91,15 +102,15 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions2.MarginTop = 10f;
         root.AddChild(actions2);
 
-        actions2.AddChild(MakeButton("设为刚接取（弹出任务UI）", SetSelectedAsJustAccepted));
+        actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetJustAccepted", "设为刚接取（弹出任务 UI）", "Set as just accepted (show UI)"), SetSelectedAsJustAccepted));
         actions2.AddChild(MakeSpacer(18f));
-        actions2.AddChild(MakeButton("设为未接取", () => SetSelectedStatus(MissionStatus.NotAccepted)));
+        actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetNotAccepted", "设为未接取", "Set to not accepted"), () => SetSelectedStatus(MissionStatus.NotAccepted)));
         actions2.AddChild(MakeSpacer(18f));
-        actions2.AddChild(MakeButton("设为可交付", () => SetSelectedStatus(MissionStatus.CanComplete)));
+        actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetCanComplete", "设为可交付", "Set to ready to turn in"), () => SetSelectedStatus(MissionStatus.CanComplete)));
         actions2.AddChild(MakeSpacer(18f));
-        actions2.AddChild(MakeButton("设为已完成（不发奖励）", () => SetSelectedStatus(MissionStatus.Completed)));
+        actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetCompleted", "设为已完成（不发奖励）", "Set to completed (no rewards)"), () => SetSelectedStatus(MissionStatus.Completed)));
 
-        var listTitle = new LuxUIText("任务列表（点选）");
+        var listTitle = new LuxUIText(GetText("Mods.Luxcinder.Debug.TaskDebugger.ListTitle", "任务列表（点选）", "Mission list (click to select)"));
         listTitle.Width.Set(0, 1f);
         listTitle.MarginTop = 14f;
         listTitle.TextColor = Color.White;
@@ -145,7 +156,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         var ids = MissionRegistry.AllMissionIds?.OrderBy(x => x, StringComparer.Ordinal).ToList() ?? new List<string>();
         if (ids.Count == 0)
         {
-            var empty = new LuxUIText("(没有已注册的任务)");
+            var empty = new LuxUIText(GetText("Mods.Luxcinder.Debug.TaskDebugger.Empty", "（没有已注册的任务）", "(No missions registered)"));
             empty.Width.Set(0, 1f);
             empty.TextColor = Color.Gray;
             _missionList.AddChild(empty);
@@ -191,24 +202,28 @@ public sealed class TaskDebuggingUIState : LuxUIState
     {
         string mode = Main.netMode switch
         {
-            NetmodeID.SinglePlayer => "单机",
-            NetmodeID.MultiplayerClient => "多人客户端",
-            NetmodeID.Server => "服务器",
+            NetmodeID.SinglePlayer => GetText("Mods.Luxcinder.Debug.TaskDebugger.Mode.SinglePlayer", "单机", "Single player"),
+            NetmodeID.MultiplayerClient => GetText("Mods.Luxcinder.Debug.TaskDebugger.Mode.MultiplayerClient", "多人客户端", "Multiplayer client"),
+            NetmodeID.Server => GetText("Mods.Luxcinder.Debug.TaskDebugger.Mode.Server", "服务器", "Server"),
             _ => Main.netMode.ToString(),
         };
 
-        _infoText.SetText($"模式：{mode}\n提示：多人模式下，‘重置/强制状态’需要主机权限；若无效请用主机执行。" );
+        _infoText.SetText(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Info",
+            "模式：{0}\n提示：多人模式下，“重置/强制状态”需要主机权限；若无效请用主机执行。",
+            "Mode: {0}\nHint: In multiplayer, reset/force actions require host authority; if it does nothing, run it on the host.",
+            mode));
 
         if (string.IsNullOrWhiteSpace(_selectedMissionId))
         {
-            _selectedText.SetText("当前选择：无");
+            _selectedText.SetText(GetText("Mods.Luxcinder.Debug.TaskDebugger.SelectedNone", "当前选择：无", "Selected: none"));
             return;
         }
 
         var mission = MissionAPI.Get(_selectedMissionId);
         var st = mission?.Status ?? MissionStatus.NotAccepted;
         string statusText = st.ToString();
-        _selectedText.SetText($"当前选择：{_selectedMissionId}（状态：{statusText}）");
+        _selectedText.SetText(GetText("Mods.Luxcinder.Debug.TaskDebugger.Selected", "当前选择：{0}（状态：{1}）", "Selected: {0} (Status: {1})", _selectedMissionId, statusText));
     }
 
     private void UpdateMissionEntryColors()

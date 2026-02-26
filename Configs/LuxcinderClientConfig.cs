@@ -6,29 +6,29 @@ namespace Luxcinder.Configs;
 
 public enum MissionPanelInitialHorizontalAnchor
 {
-	[Description("左侧")]
+	[Description("Left")]
 	Left,
-	[Description("中间")]
+	[Description("Center")]
 	Center,
-	[Description("右侧")]
+	[Description("Right")]
 	Right,
 }
 
 public enum MissionPromptSoundPreset
 {
-	[Description("无")]
+	[Description("None")]
 	None,
 
-	[Description("原版：菜单打开")]
+	[Description("Vanilla: menu open")]
 	Vanilla_MenuOpen,
 
-	[Description("原版：菜单提示")]
+	[Description("Vanilla: menu tick")]
 	Vanilla_MenuTick,
 
-	[Description("原版：金属叮")]
+	[Description("Vanilla: metal tink")]
 	Vanilla_Tink,
 
-	[Description("原版：魔法音效(Item4)")]
+	[Description("Vanilla: magic (Item4)")]
 	Vanilla_Item4,
 }
 

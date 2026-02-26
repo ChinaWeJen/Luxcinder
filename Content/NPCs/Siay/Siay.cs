@@ -10,6 +10,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Siay
@@ -17,6 +18,8 @@ namespace Luxcinder.Content.NPCs.Siay
     [AutoloadHead]
     public class Siay : ModNPC
     {
+        private const string ChatFallbackKey = "Mods.Luxcinder.NPCs.Siay.ChatFallback";
+
         public override string HeadTexture => SiayAssetPaths.Head;
 
         private static int _headFlipIndex = -1;
@@ -112,7 +115,10 @@ namespace Luxcinder.Content.NPCs.Siay
                 return " ";
 
             // 回退到默认消息
-            Main.npcChatText = "（希娅沉默不语）";
+            string fallback = Language.GetTextValue(ChatFallbackKey);
+            if (string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback, ChatFallbackKey, StringComparison.Ordinal))
+                fallback = Language.ActiveCulture.Name.StartsWith("zh") ? "（希娅沉默不语）" : "(Siay stays silent.)";
+            Main.npcChatText = fallback;
             return " ";
         }
 

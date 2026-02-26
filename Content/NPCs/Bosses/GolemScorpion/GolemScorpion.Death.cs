@@ -617,7 +617,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     if ((_dialogueLineMask & deathBit) == 0)
                     {
                         _dialogueLineMask |= deathBit;
-                        GolemScorpionIntroDialogueSystem.RequestLine(NPC, "...咔咔...这不属于..你的..命运....咔咔...咔...噗", interrupt: true);
+                        GolemScorpionIntroDialogueSystem.RequestLine(
+                            NPC,
+                            GetLocalizedLine(
+                                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Death",
+                                "...咔咔...这不属于..你的..命运....咔咔...咔...噗",
+                                "...krrk... this is not... your... fate.... krrk... krrk... *thud*"),
+                            interrupt: true);
                     }
                 }
 
