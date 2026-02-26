@@ -1,6 +1,7 @@
 using Luxcinder.Content.Items.Debug;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Players
