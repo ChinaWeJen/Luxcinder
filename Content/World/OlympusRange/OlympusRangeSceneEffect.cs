@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using Luxcinder.Content.Menu;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -10,12 +11,14 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float HorizontalFadeRatio = 0.10f;
         private const float BottomHeightCutRatio = 0.00f;
         private const float VerticalFadeRatio = 0.06f;
+        private const float BlendSnapOut = 0.05f;
+        private const float BlendSnapIn = 0.95f;
 
         public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
         public override int Music => OlympusRangeMusicSystem.GetCurrentMusicSlot();
 
         public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle
-            => null;
+            => BackgroundBlend > 0.001f ? ModContent.GetInstance<NullSurfaceBackground>() : null;
 
         public override bool IsSceneEffectActive(Player player)
         {
@@ -23,14 +26,13 @@ namespace Luxcinder.Content.World.OlympusRange
 
             if (player == null || Main.gameMenu)
                 return false;
-            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
-                return false;
-
             if (IsPlayerInTempleRange(player))
             {
                 BackgroundBlend = 1f;
                 return true;
             }
+            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
+                return false;
 
             int leftBound = startX;
             int rightBound = endX;
@@ -111,6 +113,11 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             BackgroundBlend = MathHelper.Clamp(horizontalBlend * verticalBlend, 0f, 1f);
+            if (BackgroundBlend <= BlendSnapOut)
+                BackgroundBlend = 0f;
+            else if (BackgroundBlend >= BlendSnapIn)
+                BackgroundBlend = 1f;
+
             return BackgroundBlend > 0.001f;
         }
 

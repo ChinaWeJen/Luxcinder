@@ -1,8 +1,8 @@
 displayName = Luxcinder
 author = Luxcinder Team
-version = 1.4002
-buildVersion = 1.4002
-buildNum = 1
+version = 1.4501
+buildVersion = 1.4501
+buildNum = 2
 build = 170056
 buildDate = 2020-10-13T06:28:20+08:00
 buildIgnore = Tools/**, **/obj/**, **/bin/**

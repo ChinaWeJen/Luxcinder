@@ -165,8 +165,55 @@ namespace Luxcinder.Content.World.OlympusRange
                 TryGrowForestAboveXia(context.XiaProfile);
             }
 
+            RebuildMountainsOverDesert(context);
             RemovePreciousOresAndScatterGems(context);
             CarveMountainTriangleCavities(context);
+        }
+
+        private static void RebuildMountainsOverDesert(OlympusRangeContext context)
+        {
+            OlympusRangeRegion region = context.Region;
+            OlympusRangeSettings settings = context.Settings;
+            int[] surfaceCache = BuildSurfaceCache(region);
+            int pitSurfaceY = AverageSurfaceY(surfaceCache, region.Width / 2, 6);
+            if (pitSurfaceY <= 0)
+                pitSurfaceY = context.PitSurfaceY;
+
+            int pitEdgeBuffer = settings.PitEdgeBuffer;
+            int leftStart = region.StartX;
+            int leftEnd = region.CenterX - settings.PitTopHalfWidth - pitEdgeBuffer;
+            int rightStart = region.CenterX + settings.PitTopHalfWidth + pitEdgeBuffer;
+            int rightEnd = region.EndX;
+
+            if (leftEnd > leftStart)
+            {
+                int leftPeakX = (leftStart + leftEnd) / 2;
+                RaiseMountainRange(region, surfaceCache, leftStart, leftEnd, leftPeakX, pitSurfaceY, settings);
+                RaiseSecondaryPeak(region, surfaceCache, leftStart, leftEnd, leftPeakX, pitSurfaceY, settings, towardPit: true);
+            }
+
+            if (rightEnd > rightStart)
+            {
+                int rightPeakX = (rightStart + rightEnd) / 2;
+                RaiseMountainRange(region, surfaceCache, rightStart, rightEnd, rightPeakX, pitSurfaceY, settings);
+            }
+
+            DecorateMountainTrees(region, pitSurfaceY, settings);
+            ClearSaplingsInRange(region, 10, ClampInt((int)Main.worldSurface + 120, 10, Main.maxTilesY - 10));
+        }
+
+        private static int[] BuildSurfaceCache(OlympusRangeRegion region)
+        {
+            int[] surfaceCache = new int[region.Width];
+            for (int x = region.StartX; x <= region.EndX; x++)
+            {
+                if (!TryFindSurfaceY(x, out int surfaceY))
+                    surfaceY = (int)Main.worldSurface;
+
+                surfaceCache[x - region.StartX] = surfaceY;
+            }
+
+            return surfaceCache;
         }
 
         private static int FindLastIndex(List<GenPass> tasks, params string[] names)
@@ -850,8 +897,11 @@ namespace Luxcinder.Content.World.OlympusRange
 
             IslandBounds bounds = new IslandBounds(left, right, top, bottom);
 
-            int lakeRadius = ClampInt((int)Math.Round(islandHalfWidth * 0.45f * 1.4f), 10, islandHalfWidth - 6);
-            int lakeMaxDepth = ClampInt((int)Math.Round(lakeRadius * 0.5f), 4, Math.Max(6, lowerDepth - 3));
+            const int LakeWidth = 170;
+            const int LakeDepth = 3;
+            int lakeHalfWidth = ClampInt(LakeWidth / 2, 8, Math.Max(8, islandHalfWidth - 6));
+            int lakeMaxDepth = ClampInt(LakeDepth, 1, Math.Max(2, lowerDepth - 2));
+            int lakeRadius = lakeHalfWidth;
             return new XiaLakeProfile(centerX, top, islandHalfWidth, lowerDepth, lakeRadius, lakeMaxDepth, bounds);
         }
 
@@ -899,21 +949,19 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             int lakeLeft = ClampInt(centerX - lakeRadius, left, right);
-            int lakeRight = ClampInt(centerX + lakeRadius, left, right);
+            int lakeRight = ClampInt(centerX + lakeRadius - 1, left, right);
             int lakeTop = top + 1;
             int lakeClearTop = ClampInt(lakeTop - 3, 5, bottom - 2);
+            int cornerRadius = ClampInt(5, 0, Math.Max(0, (lakeRight - lakeLeft) / 2));
 
             for (int x = lakeLeft; x <= lakeRight; x++)
             {
-                float dx = (x - centerX) / (float)Math.Max(1, lakeRadius);
-                float dxAbs = Math.Abs(dx);
-                if (dxAbs > 1f)
+                int depth = GetRectLakeDepth(x, lakeLeft, lakeRight, lakeMaxDepth, cornerRadius);
+                if (depth <= 0)
                     continue;
 
-                float profileVal = MathF.Sqrt(1f - dxAbs * dxAbs);
-                int depth = (int)Math.Round(profileVal * lakeMaxDepth);
                 int colTop = lakeTop;
-                int colBottom = ClampInt(lakeTop + depth, lakeTop + 2, bottom - 2);
+                int colBottom = ClampInt(lakeTop + depth - 1, lakeTop, bottom - 2);
 
                 for (int y = lakeClearTop; y < colTop; y++)
                     ClearTile(x, y);
@@ -1163,11 +1211,19 @@ namespace Luxcinder.Content.World.OlympusRange
             int rightStart = region.CenterX + settings.PitTopHalfWidth + pitEdgeBuffer;
             int rightEnd = region.EndX;
 
-            CarveTriangleInRange(region, context.SurfaceCache, leftStart, leftEnd);
-            CarveTriangleInRange(region, context.SurfaceCache, rightStart, rightEnd);
+            const int LairOffsetX = 600;
+            const int LairOffsetY = 600;
+            CarveTriangleInRange(region, context.SurfaceCache, leftStart, leftEnd, -LairOffsetX, LairOffsetY);
+            CarveTriangleInRange(region, context.SurfaceCache, rightStart, rightEnd, LairOffsetX, LairOffsetY);
         }
 
-        private static void CarveTriangleInRange(OlympusRangeRegion region, int[] surfaceCache, int startX, int endX)
+        private static void CarveTriangleInRange(
+            OlympusRangeRegion region,
+            int[] surfaceCache,
+            int startX,
+            int endX,
+            int offsetX,
+            int offsetY)
         {
             if (endX <= startX)
                 return;
@@ -1200,7 +1256,18 @@ namespace Luxcinder.Content.World.OlympusRange
             if (height < 8)
                 return;
 
-            int apexY = ClampInt(peakY + 120, 10, Main.maxTilesY - 10);
+            int minPeakX = ClampInt(left + halfBase + 2, 10, Main.maxTilesX - 10);
+            int maxPeakX = ClampInt(right - halfBase - 2, 10, Main.maxTilesX - 10);
+            if (maxPeakX <= minPeakX)
+                return;
+
+            peakX = ClampInt(peakX + offsetX, minPeakX, maxPeakX);
+            int adjustedIndex = peakX - region.StartX;
+            if (adjustedIndex >= 0 && adjustedIndex < surfaceCache.Length)
+                peakY = surfaceCache[adjustedIndex];
+
+            int apexYRaw = peakY + 120 - offsetY;
+            int apexY = ClampInt(apexYRaw, peakY + 20, Main.maxTilesY - 10);
             int baseY = ClampInt(apexY + height, apexY + 2, Main.maxTilesY - 10);
             int actualHeight = Math.Max(1, baseY - apexY);
 
@@ -1514,6 +1581,9 @@ namespace Luxcinder.Content.World.OlympusRange
             int lowerDepth = Math.Max(1, profile.LowerDepth);
             int lakeRadius = Math.Max(1, profile.LakeRadius);
             int lakeMaxDepth = Math.Max(1, profile.LakeMaxDepth);
+            int lakeLeft = ClampInt(centerX - lakeRadius, left, right);
+            int lakeRight = ClampInt(centerX + lakeRadius - 1, left, right);
+            int cornerRadius = ClampInt(5, 0, Math.Max(0, (lakeRight - lakeLeft) / 2));
 
             for (int x = left; x <= right; x++)
             {
@@ -1530,14 +1600,10 @@ namespace Luxcinder.Content.World.OlympusRange
                 int colTop = top;
                 int colBottom = ClampInt(top + depth, top + 2, bottom);
 
-                float lakeDxAbs = Math.Abs((x - centerX) / (float)lakeRadius);
-                bool inLake = lakeDxAbs <= 1f;
                 int lakeDepth = 0;
+                bool inLake = x >= lakeLeft && x <= lakeRight;
                 if (inLake)
-                {
-                    float lakeProfile = MathF.Sqrt(1f - lakeDxAbs * lakeDxAbs);
-                    lakeDepth = (int)Math.Round(lakeProfile * lakeMaxDepth);
-                }
+                    lakeDepth = GetRectLakeDepth(x, lakeLeft, lakeRight, lakeMaxDepth, cornerRadius);
 
                 for (int y = colTop; y <= colBottom; y++)
                 {
@@ -1545,7 +1611,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     if (tile.HasTile || tile.LiquidAmount > 0)
                         continue;
 
-                    if (inLake && y >= colTop + 1 && y <= colTop + lakeDepth)
+                    if (inLake && lakeDepth > 0 && y >= colTop && y <= colTop + lakeDepth - 1)
                         continue;
 
                     ushort tileType;
@@ -1560,6 +1626,23 @@ namespace Luxcinder.Content.World.OlympusRange
                     WorldGen.SquareTileFrame(x, y, true);
                 }
             }
+        }
+
+        private static int GetRectLakeDepth(int x, int left, int right, int maxDepth, int cornerRadius)
+        {
+            if (maxDepth <= 0 || right < left)
+                return 0;
+
+            int distLeft = x - left;
+            int distRight = right - x;
+            int edgeDist = Math.Min(distLeft, distRight);
+            int radius = ClampInt(cornerRadius, 0, Math.Max(0, (right - left) / 2));
+            if (radius <= 0 || edgeDist >= radius)
+                return maxDepth;
+
+            float d = radius - edgeDist;
+            float y = maxDepth - radius + MathF.Sqrt(MathF.Max(0f, radius * radius - d * d));
+            return ClampInt((int)Math.Round(y), 0, maxDepth);
         }
 
         private static void ClearPitMouth(int centerX, int pitSurfaceY, OlympusRangeSettings settings, IslandBounds? protectedIsland)

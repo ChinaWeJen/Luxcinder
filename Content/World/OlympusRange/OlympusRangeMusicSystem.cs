@@ -12,8 +12,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private const string TempleMusicPath = "Assets/Music/MountOlympus/Soundtrack - Ultramarine";
         private const float FadeInSpeed = 0.04f;
         private const float FadeOutSpeed = 0.024f;
-        private const int TempleRangeExpandX = 40;
-        private const int TempleRangeExpandY = 30;
+        private const float SummitHeightThreshold = 0.60f;
 
         private static int _daySlot = -1;
         private static int _nightSlot = -1;
@@ -24,7 +23,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         internal static int GetCurrentMusicSlot()
         {
-            if (IsPlayerInTempleRange())
+            if (IsPlayerInSummitRange())
                 return _templeSlot;
             return Main.dayTime ? _daySlot : _nightSlot;
         }
@@ -59,13 +58,13 @@ namespace Luxcinder.Content.World.OlympusRange
             if (_daySlot < 0 && _nightSlot < 0 && _templeSlot < 0)
                 return;
 
-            float target = MathHelper.Clamp(OlympusRangeSceneEffect.BackgroundBlend, 0f, 1f);
             bool isDay = Main.dayTime;
-            bool templeRange = IsPlayerInTempleRange();
+            bool summitRange = IsPlayerInSummitRange();
+            float regionBlend = MathHelper.Clamp(OlympusRangeSceneEffect.BackgroundBlend, 0f, 1f);
 
-            float targetTemple = templeRange ? target : 0f;
-            float targetDay = (!templeRange && isDay) ? target : 0f;
-            float targetNight = (!templeRange && !isDay) ? target : 0f;
+            float targetTemple = summitRange ? 1f : 0f;
+            float targetDay = (!summitRange && isDay) ? regionBlend : 0f;
+            float targetNight = (!summitRange && !isDay) ? regionBlend : 0f;
 
             UpdateSlotFade(_daySlot, ref _dayBlend, targetDay);
             UpdateSlotFade(_nightSlot, ref _nightBlend, targetNight);
@@ -89,23 +88,41 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
-        private static bool IsPlayerInTempleRange()
+        private static bool IsPlayerInSummitRange()
         {
             Player player = Main.LocalPlayer;
             if (player == null)
                 return false;
 
-            if (!OlympusRangeWorldSystem.TryGetTempleBounds(out int left, out int right, out int top, out int bottom))
+            if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out int peakY, out int pitMouthTopY))
                 return false;
 
-            int expandLeft = left - TempleRangeExpandX;
-            int expandRight = right + TempleRangeExpandX;
-            int expandTop = top - TempleRangeExpandY;
-            int expandBottom = bottom + TempleRangeExpandY;
+            int leftBound;
+            int rightBound;
+            if (OlympusRangeWorldSystem.TryGetPeakSpan(out int peakLeft, out int peakRight))
+            {
+                leftBound = peakLeft;
+                rightBound = peakRight;
+            }
+            else if (OlympusRangeWorldSystem.TryGetRegion(out int regionLeft, out int regionRight))
+            {
+                leftBound = regionLeft;
+                rightBound = regionRight;
+            }
+            else
+            {
+                return false;
+            }
 
             float playerX = player.Center.X / 16f;
             float playerY = player.Center.Y / 16f;
-            return playerX >= expandLeft && playerX <= expandRight && playerY >= expandTop && playerY <= expandBottom;
+            if (playerX < leftBound || playerX > rightBound)
+                return false;
+
+            float height = Math.Max(1f, pitMouthTopY - peakY);
+            float heightT = (pitMouthTopY - playerY) / height;
+            heightT = MathHelper.Clamp(heightT, 0f, 1f);
+            return heightT >= SummitHeightThreshold;
         }
     }
 }

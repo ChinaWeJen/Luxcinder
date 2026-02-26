@@ -55,7 +55,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private MissionListUI _missionListUI;
 	private LuxUIContainer _dragHandle;
 	private LuxUIImage _returnButton;
-	private LuxUIImage _blueprintButton;
+	private ManualImageButton _blueprintButton;
 	private LuxUIContainer _blueprintHost;
 	private LuxUIImage _blueprintInterface;
 	private LuxUIImage _architecturalDrawingDisplay;
@@ -97,7 +97,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintButtonScreenOffsetXPercent = 0f;
 	private const float BlueprintButtonScreenOffsetYPercent = 0f;
 	private const float BlueprintButtonPanelOffsetXPercent = 0.30f;
-	private const float BlueprintButtonPanelOffsetYPercent = 0.10f;
+	private const float BlueprintButtonPanelOffsetYPercent = 0.12f;
 	private const bool ClampBlueprintButtonToScreen = false;
 	private const float BlueprintButtonScreenMarginPixels = 8f;
 	private const float BlueprintOverlayOffsetXPixels = 0f;
@@ -114,9 +114,9 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintSelectionLabelMaxWidthFactor = 0.90f;
 	private const float BlueprintSelectionLabelOffsetXPixels = 0f;
 	private const float BlueprintSelectionLabelOffsetYPixels = 0f;
-	private const float BlueprintSelectionLabelScale = 0.85f;
-	private const float BlueprintSelectionLabelOffsetXPercent = 0.10f;
-	private const float BlueprintSelectionLabelOffsetYPercent = 0.10f;
+	private const float BlueprintSelectionLabelScale = 1.105f;
+	private const float BlueprintSelectionLabelOffsetXPercent = 0.02f;
+	private const float BlueprintSelectionLabelOffsetYPercent = -0.05f;
 	private const int BlueprintBuildSearchRangeTiles = 50;
 	private const float BlueprintBuildButtonScale = 1.0f;
 	private const float BlueprintBuildButtonMarginPixels = 12f;
@@ -187,7 +187,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private sealed class BlueprintSelectionItem
 	{
 		public BlueprintEntry Entry;
-		public BlueprintSelectionButtonImage Button;
+		public ManualImageButton Button;
+		public ManualTextLabel Label;
 	}
 
 	private sealed class BlueprintPreviewImage : LuxUIContainer
@@ -242,53 +243,97 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		}
 	}
 
-	private sealed class BlueprintSelectionButtonImage : LuxUIImage
+	private sealed class ManualImageButton : LuxUIContainer
 	{
-		public string LabelText;
-		public float LabelScale = 1f;
-		public Vector2 LabelOffset;
-		public Color LabelColor = Color.White;
-		public bool LabelVisible = true;
+		private Asset<Texture2D> _texture;
 
-		public BlueprintSelectionButtonImage(Asset<Texture2D> texture)
-			: base(texture)
+		public float ImageScale { get; set; } = 1f;
+		public float Rotation { get; set; }
+		public Color Color { get; set; } = Color.White;
+		public Vector2 Origin { get; set; } = Vector2.Zero;
+		public bool RemoveFloatingPointsFromDrawPosition { get; set; } = true;
+		public SamplerState SamplerStateOverride { get; set; }
+
+		public ManualImageButton(Asset<Texture2D> texture)
 		{
+			SetImage(texture);
+		}
+
+		public void SetImage(Asset<Texture2D> texture)
+		{
+			_texture = texture;
 		}
 
 		protected override void DrawSelf(SpriteBatchX spriteBatch)
 		{
-			base.DrawSelf(spriteBatch);
+			if (_texture == null)
+				return;
 
-			if (!LabelVisible || string.IsNullOrWhiteSpace(LabelText))
+			bool pushed = false;
+			if (SamplerStateOverride != null && !ReferenceEquals(spriteBatch.CurrentState.SamplerState, SamplerStateOverride))
+			{
+				spriteBatch.PushWithSamplerState(SamplerStateOverride);
+				pushed = true;
+			}
+
+			try
+			{
+				var texture = _texture.Value;
+				var dims = GetDimensions();
+				Vector2 pos = dims.Position();
+				if (RemoveFloatingPointsFromDrawPosition)
+					pos = pos.Floor();
+
+				spriteBatch.Draw(texture, pos, null, Color, Rotation, Origin, ImageScale, SpriteEffects.None, 0f);
+			}
+			finally
+			{
+				if (pushed)
+					spriteBatch.Pop();
+			}
+		}
+	}
+
+	private sealed class ManualTextLabel : LuxUIContainer
+	{
+		public string Text;
+		public float TextScale = 1f;
+		public Color TextColor = Color.White;
+		public bool RemoveFloatingPointsFromDrawPosition = true;
+
+		protected override void DrawSelf(SpriteBatchX spriteBatch)
+		{
+			if (string.IsNullOrWhiteSpace(Text))
 				return;
 
 			var dims = GetDimensions();
-			Vector2 pos = new Vector2(dims.X + LabelOffset.X, dims.Y + LabelOffset.Y);
-			float alpha = Color.A / 255f;
-			Color color = LabelColor * alpha;
-			var font = FontAssets.MouseText.Value;
-			var snippets = ChatManager.ParseMessage(LabelText, color).ToArray();
+			Vector2 pos = dims.Position();
+			if (RemoveFloatingPointsFromDrawPosition)
+				pos = pos.Floor();
+
+			var snippets = ChatManager.ParseMessage(Text, TextColor).ToArray();
 			ChatManager.ConvertNormalSnippets(snippets);
+
 			ChatManager.DrawColorCodedStringShadow(
 				spriteBatch.WrappedSpriteBatch,
-				font,
+				FontAssets.MouseText.Value,
 				snippets,
 				pos,
-				new Color(0, 0, 0, (byte)(color.A)),
+				new Color(0, 0, 0, (byte)(TextColor.A)),
 				0f,
 				Vector2.Zero,
-				new Vector2(LabelScale),
+				new Vector2(TextScale),
 				-1f,
 				1.2f);
 			ChatManager.DrawColorCodedString(
 				spriteBatch.WrappedSpriteBatch,
-				font,
+				FontAssets.MouseText.Value,
 				snippets,
 				pos,
-				color,
+				TextColor,
 				0f,
 				Vector2.Zero,
-				new Vector2(LabelScale),
+				new Vector2(TextScale),
 				out _,
 				-1f);
 		}
@@ -492,8 +537,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintInfoText.Height.Set(0f, 0f);
 		_blueprintInterface.AddChild(_blueprintInfoText);
 		_blueprintHost.AddChild(_blueprintInterface);
-		// 工程按钮放大到 300%（相对原先 0.40f 的显示比例）
-		const float blueprintButtonScale = 1.20f;
+		// 工程按钮放大到 120%（相对上一版再 +20%）
+		const float blueprintButtonScale = 1.44f;
 
 		float blueprintW = _blueprintButtonTexture.Value.Width;
 		float blueprintH = _blueprintButtonTexture.Value.Height;
@@ -507,13 +552,11 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintSelectionButtonDrawW = MathF.Round(selectionButtonW * BlueprintSelectionButtonScale);
 		_blueprintSelectionButtonDrawH = MathF.Round(selectionButtonH * BlueprintSelectionButtonScale);
 
-		_blueprintButton = new LuxUIImage(_blueprintButtonTexture)
+		_blueprintButton = new ManualImageButton(_blueprintButtonTexture)
 		{
 			IgnoresMouseInteraction = false,
-			NormalizedOrigin = Vector2.Zero,
 			SamplerStateOverride = SamplerState.PointClamp,
 			RemoveFloatingPointsFromDrawPosition = true,
-			AllowResizingDimensions = false,
 			ImageScale = blueprintButtonScale,
 		};
 		_blueprintButton.Width.Set(blueprintDrawW, 0f);
@@ -743,13 +786,11 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		for (int i = 0; i < _blueprintEntries.Count; i++)
 		{
 			BlueprintEntry entry = _blueprintEntries[i];
-			var button = new BlueprintSelectionButtonImage(_blueprintSelectionButtonTexture)
+			var button = new ManualImageButton(_blueprintSelectionButtonTexture)
 			{
 				IgnoresMouseInteraction = false,
-				NormalizedOrigin = Vector2.Zero,
 				SamplerStateOverride = SamplerState.PointClamp,
 				RemoveFloatingPointsFromDrawPosition = true,
-				AllowResizingDimensions = false,
 				ImageScale = BlueprintSelectionButtonScale,
 			};
 			button.Width.Set(_blueprintSelectionButtonDrawW, 0f);
@@ -757,10 +798,19 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			button.Left.Set(0f, 0f);
 			button.Top.Set(0f, 0f);
 
+			var label = new ManualTextLabel
+			{
+				IgnoresMouseInteraction = true,
+				RemoveFloatingPointsFromDrawPosition = true,
+			};
+			label.Left.Set(0f, 0f);
+			label.Top.Set(0f, 0f);
+
 			var item = new BlueprintSelectionItem
 			{
 				Entry = entry,
 				Button = button,
+				Label = label,
 			};
 
 			button.OnLeftClick += (_, __) =>
@@ -771,6 +821,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 			_blueprintSelectionItems.Add(item);
 			_blueprintInterface.AddChild(button);
+			_blueprintInterface.AddChild(label);
 		}
 
 		_selectedBlueprint = null;
@@ -805,7 +856,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		EnsureSelectedBlueprintResolved();
 
-		Color normalText = new Color(255, 215, 0);
+		Color normalText = new Color(230, 220, 255) * _blueprintEased;
 		Color highlightText = normalText;
 
 		for (int i = 0; i < _blueprintSelectionItems.Count; i++)
@@ -815,8 +866,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			bool highlight = selected;
 
 			item.Button?.SetImage(highlight ? _blueprintSelectionButtonSelectedTexture : _blueprintSelectionButtonTexture);
-			if (item.Button != null)
-				item.Button.LabelColor = highlight ? highlightText : normalText;
+			if (item.Label != null)
+				item.Label.TextColor = highlight ? highlightText : normalText;
 		}
 	}
 
@@ -859,6 +910,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
 			if (item.Button != null)
 				item.Button.Visible = visible;
+			if (item.Label != null)
+				item.Label.Visible = visible;
 		}
 	}
 
@@ -912,10 +965,14 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 				labelX += MathF.Round(interfaceWidth * BlueprintSelectionLabelOffsetXPercent);
 				labelY += MathF.Round(interfaceHeight * BlueprintSelectionLabelOffsetYPercent);
 
-				item.Button.LabelText = displayName;
-				item.Button.LabelScale = scale;
-				item.Button.LabelOffset = new Vector2(MathF.Round(labelX - x), MathF.Round(labelY - y));
-				item.Button.LabelVisible = true;
+				if (item.Label != null)
+				{
+					item.Label.Text = displayName;
+					item.Label.TextScale = scale;
+					item.Label.Left.Set(MathF.Round(labelX), 0f);
+					item.Label.Top.Set(MathF.Round(labelY), 0f);
+					item.Label.Visible = true;
+				}
 			}
 		}
 

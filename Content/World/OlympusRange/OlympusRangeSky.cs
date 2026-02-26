@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.Graphics.Effects;
 using Terraria.ModLoader;
 
@@ -16,7 +17,9 @@ namespace Luxcinder.Content.World.OlympusRange
         private const string TexPath3 = "Content/Backgrounds/MountOlympus/MountOlympusBackground3";
         private const string TexPath4 = "Content/Backgrounds/MountOlympus/MountOlympusBackground4";
         private const string TexPath5 = "Content/Backgrounds/MountOlympus/MountOlympusBackground5";
-        private const float BlendLerp = 0.12f;
+        private const float BlendLerp = 0.48f;
+        private const float BlendSnapOut = 0.05f;
+        private const float BlendSnapIn = 0.95f;
         private const float SkyScrollSpeed = 7.2f;
         private const float CloudScrollSpeed = 2.875f;
         private const float CloudJitterAmplitude = 3f;
@@ -25,6 +28,8 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float CloudDownshiftStartHeightT = 0.70f;
         private const float CloudDownshiftEndHeightT = 1.00f;
         private const float CloudDownshiftLerp = 0.20f;
+        private const float Layer4DownshiftMaxRatio = 0.14f;
+        private const float Layer4DownshiftLerp = 0.16f;
         private const float LayerDownshiftStartHeightT = 0.45f;
         private const float LayerDownshiftEndHeightT = 0.90f;
         private const float Layer2DownshiftMaxRatio = 0.28f;
@@ -37,6 +42,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private static Asset<Texture2D> _layer4Asset;
         private static Asset<Texture2D> _layer5Asset;
         private static float _cloudDownshift;
+        private static float _layer4Downshift;
         private static float _layer2Downshift;
         private static float _layer1Downshift;
         private static float _blend;
@@ -45,6 +51,7 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             _blend = 0f;
             _cloudDownshift = 0f;
+            _layer4Downshift = 0f;
             _layer2Downshift = 0f;
             _layer1Downshift = 0f;
         }
@@ -66,8 +73,19 @@ namespace Luxcinder.Content.World.OlympusRange
         public override void Update(GameTime gameTime)
         {
             float target = MathHelper.Clamp(OlympusRangeSceneEffect.BackgroundBlend, 0f, 1f);
+            if (target <= BlendSnapOut)
+            {
+                _blend = 0f;
+                return;
+            }
+            if (target >= BlendSnapIn)
+            {
+                _blend = 1f;
+                return;
+            }
+
             _blend = MathHelper.Lerp(_blend, target, BlendLerp);
-            if (Math.Abs(_blend - target) < 0.001f)
+            if (Math.Abs(_blend - target) < 0.01f)
                 _blend = target;
         }
 
@@ -92,12 +110,11 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
 
             Color tint = GetBackgroundTint();
-            float timeFactor = GetTimeOfDayFactor();
-            tint = new Color(
-                (byte)(tint.R * timeFactor),
-                (byte)(tint.G * timeFactor),
-                (byte)(tint.B * timeFactor),
-                (byte)(255 * blend));
+            GetTimeOfDayState(out float brightness, out float warmth);
+            Color baseTint = ApplyLightingTint(tint, brightness, warmth, 1f);
+            tint = ApplyLightingTint(tint, brightness, warmth, blend);
+
+            DrawFullScreen(spriteBatch, baseTint);
 
             float heightT = GetMountainHeightRatio();
             float layer1Fade = 1f - SmoothStep01((heightT - 0.50f) / 0.15f);
@@ -106,13 +123,18 @@ namespace Luxcinder.Content.World.OlympusRange
             float layerShiftT = SmoothStep01((heightT - LayerDownshiftStartHeightT) / Math.Max(0.0001f, LayerDownshiftEndHeightT - LayerDownshiftStartHeightT));
             float targetShift = Main.screenHeight * CloudDownshiftMaxRatio * MathHelper.Clamp(cloudShiftT, 0f, 1f);
             _cloudDownshift = MathHelper.Lerp(_cloudDownshift, targetShift, CloudDownshiftLerp);
+            float targetLayer4Shift = Main.screenHeight * Layer4DownshiftMaxRatio * MathHelper.Clamp(cloudShiftT, 0f, 1f);
+            if (targetLayer4Shift > targetShift)
+                targetLayer4Shift = targetShift;
+            _layer4Downshift = MathHelper.Lerp(_layer4Downshift, targetLayer4Shift, Math.Min(Layer4DownshiftLerp, CloudDownshiftLerp));
             float targetLayer2Shift = Main.screenHeight * Layer2DownshiftMaxRatio * MathHelper.Clamp(layerShiftT, 0f, 1f);
             float targetLayer1Shift = Main.screenHeight * Layer1DownshiftMaxRatio * MathHelper.Clamp(layerShiftT, 0f, 1f);
             _layer2Downshift = MathHelper.Lerp(_layer2Downshift, targetLayer2Shift, LayerDownshiftLerp);
             _layer1Downshift = MathHelper.Lerp(_layer1Downshift, targetLayer1Shift, LayerDownshiftLerp);
 
-            DrawLayer(spriteBatch, layer5, tint, 0.03f, 0f, 1.00f, SkyScrollSpeed, 0f, 0f);
-            DrawLayer(spriteBatch, layer4, tint, 0.06f, 0f, 1.00f, 0f, 0f, 0f);
+            float skyLayerAlpha = Main.dayTime ? 0.20f : 0.12f;
+            DrawLayer(spriteBatch, layer5, ApplyAlpha(tint, skyLayerAlpha), 0.03f, 0f, 1.00f, SkyScrollSpeed, 0f, 0f);
+            DrawLayer(spriteBatch, layer4, tint, 0.06f, _layer4Downshift, 1.00f, 0f, 0f, 0f);
             DrawLayer(spriteBatch, layer3, tint, 0.10f, _cloudDownshift, 1.00f, CloudScrollSpeed, CloudJitterAmplitude, CloudJitterSpeed);
             if (layer2Fade > 0.001f)
                 DrawLayer(spriteBatch, layer2, ApplyAlpha(tint, layer2Fade), 0.16f, _layer2Downshift, 1.00f, 0f, 0f, 0f);
@@ -167,6 +189,15 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
+        private static void DrawFullScreen(SpriteBatch spriteBatch, Color tint)
+        {
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            if (pixel == null)
+                return;
+
+            spriteBatch.Draw(pixel, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), tint);
+        }
+
         private static float GetMountainHeightRatio()
         {
             Player player = Main.LocalPlayer;
@@ -198,40 +229,82 @@ namespace Luxcinder.Content.World.OlympusRange
             return t * t * (3f - 2f * t);
         }
 
-        private static float GetTimeOfDayFactor()
+        private static void GetTimeOfDayState(out float brightness, out float warmth)
         {
-            const float DayMin = 0.78f;
-            const float DayMax = 1.00f;
-            const float NightMin = 0.02f;
-            const float NightMax = 0.08f;
-            const float TwilightFraction = 0.06f;
+            float hour = GetWorldHour();
+            const float DayBright = 1.00f;
+            const float DuskStart = 16f;
+            const float DuskMid = 18f;
+            const float DuskEnd = 20f;
+            const float NightBright = 0.05f;
+            const float DawnStart = 5f;
+            const float DawnMid = 6f;
+            const float DawnEnd = 7f;
+            const float DuskSoft = 0.90f;
+            const float DawnSoft = 0.32f;
 
+            if (hour >= DuskStart && hour < DuskMid)
+            {
+                float t = SmoothStep01((hour - DuskStart) / (DuskMid - DuskStart));
+                brightness = MathHelper.Lerp(DayBright, DuskSoft, t);
+                warmth = MathHelper.Lerp(0f, 0.35f, t);
+                return;
+            }
+            if (hour >= DuskMid && hour < DuskEnd)
+            {
+                float t = SmoothStep01((hour - DuskMid) / (DuskEnd - DuskMid));
+                brightness = MathHelper.Lerp(DuskSoft, NightBright, t);
+                warmth = MathHelper.Lerp(0.35f, 0.65f, t);
+                return;
+            }
+            if (hour >= DuskEnd || hour < DawnStart)
+            {
+                brightness = NightBright;
+                warmth = 0f;
+                return;
+            }
+            if (hour >= DawnStart && hour < DawnMid)
+            {
+                float t = SmoothStep01((hour - DawnStart) / (DawnMid - DawnStart));
+                brightness = MathHelper.Lerp(NightBright, DawnSoft, t);
+                warmth = MathHelper.Lerp(0f, 0.15f, t);
+                return;
+            }
+            if (hour >= DawnMid && hour < DawnEnd)
+            {
+                float t = SmoothStep01((hour - DawnMid) / (DawnEnd - DawnMid));
+                brightness = MathHelper.Lerp(DawnSoft, DayBright, t);
+                warmth = MathHelper.Lerp(0.15f, 0f, t);
+                return;
+            }
+
+            brightness = DayBright;
+            warmth = 0f;
+        }
+
+        private static float GetWorldHour()
+        {
             if (Main.dayTime)
             {
                 float t = (float)(Main.time / 54000.0);
-                t = MathHelper.Clamp(t, 0f, 1f);
-                float curve = (float)Math.Sin(MathHelper.Pi * t);
-                float baseVal = MathHelper.Lerp(DayMin, DayMax, curve);
-
-                float duskT = MathHelper.Clamp((t - (1f - TwilightFraction)) / TwilightFraction, 0f, 1f);
-                if (duskT > 0f)
-                    baseVal = MathHelper.Lerp(baseVal, NightMin, SmoothStep01(duskT));
-
-                return baseVal;
+                return 4.5f + t * 15f;
             }
-            else
-            {
-                float t = (float)(Main.time / 32400.0);
-                t = MathHelper.Clamp(t, 0f, 1f);
-                float curve = (float)Math.Sin(MathHelper.Pi * t);
-                float baseVal = MathHelper.Lerp(NightMin, NightMax, curve);
 
-                float dawnT = MathHelper.Clamp((t - (1f - TwilightFraction)) / TwilightFraction, 0f, 1f);
-                if (dawnT > 0f)
-                    baseVal = MathHelper.Lerp(baseVal, DayMin, SmoothStep01(dawnT));
+            float nightT = (float)(Main.time / 32400.0);
+            float hour = 19.5f + nightT * 9f;
+            return hour >= 24f ? hour - 24f : hour;
+        }
 
-                return baseVal * 0.70f;
-            }
+        private static Color ApplyLightingTint(Color baseColor, float brightness, float warmth, float alpha)
+        {
+            Vector3 color = baseColor.ToVector3();
+            Vector3 warmMul = new Vector3(1.18f, 0.98f, 0.75f);
+            Vector3 mul = Vector3.Lerp(Vector3.One, warmMul, MathHelper.Clamp(warmth, 0f, 1f));
+            color *= mul * MathHelper.Clamp(brightness, 0f, 1f);
+            color = Vector3.Clamp(color, Vector3.Zero, Vector3.One);
+            Color result = new Color(color);
+            result.A = (byte)(255 * MathHelper.Clamp(alpha, 0f, 1f));
+            return result;
         }
 
         private static Color ApplyAlpha(Color c, float factor)
