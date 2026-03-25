@@ -14,6 +14,7 @@ using ReLogic.Graphics;
 using Terraria.UI;
 using Terraria.GameContent.UI.Elements;
 using Terraria.Localization;
+using Luxcinder.Assets.Register;
 
 namespace Luxcinder.Content.Menu
 {
@@ -150,8 +151,8 @@ namespace Luxcinder.Content.Menu
         public override string DisplayName => "Luxcinder";
 
         public override Asset<Texture2D> Logo => _logoTextures[_currentLogoIndex];
-        public override Asset<Texture2D> SunTexture => this.RequestModRelativeTexture("HollowPixel");
-        public override Asset<Texture2D> MoonTexture => this.RequestModRelativeTexture("HollowPixel");
+        public override Asset<Texture2D> SunTexture => LuxTexture.InvisAsset.Texture;
+        public override Asset<Texture2D> MoonTexture => LuxTexture.InvisAsset.Texture;
 
         public override ModSurfaceBackgroundStyle MenuBackgroundStyle => ModContent.GetInstance<NullSurfaceBackground>();
         public override void OnSelected()

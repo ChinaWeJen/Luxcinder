@@ -1,4 +1,4 @@
-﻿using Terraria;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
@@ -62,7 +62,7 @@ namespace Luxcinder.Content.Items.Mission
         public override void AddRecipes()
         {
             CreateRecipe()
-                .AddIngredient(ItemID.Wood, 12)
+                .AddRecipeGroup(RecipeGroupID.Wood, 12)
                 .AddIngredient(ItemID.FallenStar, 3)
                 .AddTile(TileID.WorkBenches)
                 .Register();

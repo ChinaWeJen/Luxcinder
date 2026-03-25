@@ -213,7 +213,7 @@
 - 破损/修复传送门：见 4.6
 - 交换建筑：`Content/Tiles/Building/ExchangeA/ExchangeA.cs`
 - 锻钢砧：`Content/Tiles/Building/ForgedSteelAnvil.cs`
-- 石爆熔炉：`Content/Tiles/Building/StoneBlastFurnace.cs`
+- 石爆熔炉：`Content/Tiles/Building/StoneBlastFurnaceTile.cs`
 - 其他建筑：`DimLightSanctuary`、`DimLightStoneTablet` 等（按目录查看）
 
 ### 5.3 任务与剧情 NPC：Siay（希娅）

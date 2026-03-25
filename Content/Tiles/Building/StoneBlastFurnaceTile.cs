@@ -9,7 +9,7 @@ using Terraria.Enums;
 
 namespace Luxcinder.Content.Tiles.Building
 {
-    public class StoneBlastFurnace : ModTile
+    public class StoneBlastFurnaceTile : ModTile
     {
         public override void SetStaticDefaults()
         {

@@ -18,22 +18,17 @@ namespace Luxcinder.Content.Items.Placement
             Item.useTime = 10;
             Item.useStyle = ItemUseStyleID.Swing;
             Item.consumable = true;
-            Item.createTile = ModContent.TileType<Tiles.Building.StoneBlastFurnace>();
+            Item.createTile = ModContent.TileType<Tiles.Building.StoneBlastFurnaceTile>();
         }
 
         public override void AddRecipes()
         {
-            // 创建配方
-            Recipe recipe = Recipe.Create(Type, 1);
-
-            // 添加配方材料
-            recipe.AddIngredient(ItemID.GrayBrick, 20);
-            recipe.AddIngredient(ItemID.Campfire, 1);
-            recipe.AddIngredient(ItemID.Wood, 25);
-            recipe.AddTile(TileID.WorkBenches);
-
-            // 注册配方
-            recipe.Register();
+            CreateRecipe().
+                AddIngredient(ItemID.GrayBrick, 20).
+                AddIngredient(ItemID.Campfire).
+                AddRecipeGroup(RecipeGroupID.Wood, 30).
+                AddTile(TileID.WorkBenches).
+                Register();
         }
     }
 }

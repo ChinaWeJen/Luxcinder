@@ -30,7 +30,6 @@ public class DeadStone : ModItem
 		Item.UseSound = null;
 		Item.shoot = ModContent.ProjectileType<DeadStoneHeldProj>();
 		Item.shootSpeed = 2f;
-
 		Item.autoReuse = true;
 		Item.channel = true;
 		Item.noUseGraphic = true;

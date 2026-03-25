@@ -6,10 +6,6 @@ namespace Luxcinder.Content.Items.Mission
 {
     public class Lostancientpendant : ModItem
     {
-        public override void SetStaticDefaults()
-        {
-
-        }
 
         public override void SetDefaults()
         {

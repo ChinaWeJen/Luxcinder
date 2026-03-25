@@ -1,4 +1,6 @@
+using Luxcinder.Common.GlobalInstance.Items;
 using Luxcinder.Content.Items.ForgedSteelSeries;
+using Luxcinder.Content.Tiles.Building;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -28,12 +30,11 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            Recipe recipe = Recipe.Create(Type);
-            recipe.AddIngredient(ItemID.IronAnvil, 1);
-            recipe.AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 15);
-            recipe.AddTile<Content.Tiles.Building.StoneBlastFurnace>()
-            ;
-            recipe.Register();
+            CreateRecipe().
+                AddRecipeGroup(LuxRecipeGroup.AnyIronAnvil).
+                AddIngredient<ForgedSteelIngot>(15).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
         }
     }
 }

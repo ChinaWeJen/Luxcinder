@@ -42,19 +42,11 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            // 基础合成配方
-            // 这里可以根据需要调整材料和合成台
-            Recipe recipe = CreateRecipe();
-            
-            // 示例配方：需要50个石块 + 10个木材
-            recipe.AddIngredient(ItemID.StoneBlock, 50);
-            recipe.AddIngredient(ItemID.Wood, 10);
-            
-            // 在工作台上合成
-            recipe.AddTile(TileID.WorkBenches);
-            
-            // 注册配方
-            recipe.Register();
+            CreateRecipe().
+                AddIngredient(ItemID.StoneBlock, 50).
+                AddRecipeGroup(RecipeGroupID.Wood, 10).
+                AddTile(TileID.WorkBenches).
+                Register();
         }
     }
 }

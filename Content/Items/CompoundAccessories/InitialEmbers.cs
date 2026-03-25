@@ -1,6 +1,8 @@
-﻿﻿
+
 using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
 using Luxcinder.Content.Items.BOSS_Booty.NightmareCore;
+using Luxcinder.Content.Items.ForgedSteelSeries;
+using Luxcinder.Content.Items.QuenchedSeries;
 using Luxcinder.Content.Tiles.Building;
 using Terraria;
 using Terraria.GameContent.Creative;
@@ -44,13 +46,6 @@ namespace Luxcinder.Content.Items.CompoundAccessories
             Item.value = Item.sellPrice(gold: 35);
         }
 
-        /// <summary>
-        /// 装备效果：
-        /// - 增加生命上限和生命恢复
-        /// - 免疫击退和燃烧效果
-        /// - 增强近战能力
-        /// - 高生命值时获得额外防御和伤害
-        /// </summary>
         public override void UpdateAccessory(Player player, bool hideVisual)
         {
             // 基础效果
@@ -79,19 +74,17 @@ namespace Luxcinder.Content.Items.CompoundAccessories
         {
 
             CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
-                .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
-                .AddIngredient(ModContent.ItemType<MeatminCeshell>(), 20)
-                .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<StoneBlastFurnace>()
+                .AddIngredient<ForgedSteelIngot>(10)
+                .AddIngredient<QuenchedIngot>(4)
+                .AddIngredient<MeatminCeshell>(20)
+                .AddTile<StoneBlastFurnaceTile>()
                 .Register();
 
             CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<ForgedSteelSeries.ForgedSteelIngot>(), 10)
-                .AddIngredient(ModContent.ItemType<QuenchedSeries.QuenchedIngot>(), 4)
-                .AddIngredient(ModContent.ItemType<Bloodfang>(), 20)
-                .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<StoneBlastFurnace>()
+                .AddIngredient<ForgedSteelIngot>(10)
+                .AddIngredient<QuenchedIngot>(4)
+                .AddIngredient<Bloodfang>(20)
+                .AddTile<StoneBlastFurnaceTile>()
                 .Register();
         }
     }

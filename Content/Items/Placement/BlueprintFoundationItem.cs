@@ -1,3 +1,4 @@
+using Luxcinder.Common.GlobalInstance.Items;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -15,7 +16,7 @@ namespace Luxcinder.Content.Items.Placement
         {
             Item.width = 24;
             Item.height = 24;
-            Item.maxStack = 999;
+            Item.maxStack = 9999;
             Item.useTurn = true;
             Item.autoReuse = true;
             Item.useAnimation = 15;
@@ -27,23 +28,17 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            CreateRecipe()
-                .AddRecipeGroup(RecipeGroupID.IronBar, 3)
-                .AddIngredient(ItemID.GrayBrick, 5)
-                .AddTile(TileID.Anvils)
-                .Register();
+            CreateRecipe().
+                AddRecipeGroup(LuxRecipeGroup.AnyCopperBar, 3).
+                AddIngredient(ItemID.GrayBrick, 5).
+                AddTile(TileID.Anvils).
+                Register();
+            //CreateRecipe()
+            //    .AddRecipeGroup(RecipeGroupID.IronBar, 3)
+            //    .AddIngredient(ItemID.GrayBrick, 5)
+            //    .AddTile(TileID.Anvils)
+            //    .Register();
 
-            CreateRecipe()
-                .AddIngredient(ItemID.CopperBar, 3)
-                .AddIngredient(ItemID.GrayBrick, 5)
-                .AddTile(TileID.Anvils)
-                .Register();
-
-            CreateRecipe()
-                .AddIngredient(ItemID.TinBar, 3)
-                .AddIngredient(ItemID.GrayBrick, 5)
-                .AddTile(TileID.Anvils)
-                .Register();
-        }
+                    }
     }
 }

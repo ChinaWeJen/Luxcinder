@@ -31,7 +31,6 @@ namespace Luxcinder.Content.Items.Mission
         public override void UpdateInventory(Player player)
         {
             // 更新工具提示显示当前收集进度
-
         }
     }
 }

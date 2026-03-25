@@ -16,7 +16,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             Item.width = 24; // 贴图宽度
             Item.height = 20; // 贴图高度
-            Item.maxStack = 999;
+            Item.maxStack = 9999;
             Item.useTurn = true;
             Item.autoReuse = true;
             Item.useAnimation = 15;
@@ -33,14 +33,14 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             // 原版合成：1个铁锭 → 10个黑铁砖
             CreateRecipe(10)
-                .AddIngredient(ItemID.IronBar, 1)
+                .AddRecipeGroup(RecipeGroupID.IronBar, 1)
                 .AddTile(TileID.Furnaces)
                 .Register();
 
             // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
             CreateRecipe(5)
                 .AddIngredient<Quenched>(2)
-                .AddTile<StoneBlastFurnace>()
+                .AddTile<StoneBlastFurnaceTile>()
                 .Register();
         }
     }

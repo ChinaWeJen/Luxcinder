@@ -11,33 +11,32 @@ namespace Luxcinder.Content.Items.QuenchedSeries
     public class Quenched : ModItem
     {
 
+        public override void SetStaticDefaults()
+        {
+            Main.RegisterItemAnimation(Item.type, new Terraria.DataStructures.DrawAnimationVertical(8, 9));
+            ItemID.Sets.AnimatesAsSoul[Item.type] = true;
+
+        }
         // 世界中的掉落物粒子效果（数量减少40%）
 
         public override void SetDefaults()
         {
-             Main.RegisterItemAnimation(Item.type, new Terraria.DataStructures.DrawAnimationVertical(8, 9));
-			ItemID.Sets.AnimatesAsSoul[Item.type] = true;
             // 物品基本设置
-            Item.width = 16;    // 物品宽度（像素）
-            Item.height = 16;   // 物品高度（像素）
-            Item.maxStack = 999; // 最大堆叠数量
-			Item.rare = 2;//
-            Item.useTurn = true; // 使用时会转向
-            Item.autoReuse = true; // 自动重复使用
-            Item.useAnimation = 15; // 使用动画时间
-            Item.useTime = 10;     // 使用间隔时间
-            Item.useStyle = ItemUseStyleID.Swing; // 使用动作
-            Item.UseSound = SoundID.Tink; // 金属放置音效
-			Item.value = Item.buyPrice(0, 0, 2, 0); //售卖价值
-            Item.consumable = true; // 物品会被消耗
+            Item.width = 16;
+            Item.height = 16;
+            Item.maxStack = 9999;
+            Item.rare = ItemRarityID.Green;
+            Item.useTurn = true;
+            Item.autoReuse = true;
+            Item.useAnimation = 15;
+            Item.useTime = 10;
+            Item.useStyle = ItemUseStyleID.Swing;
+            Item.UseSound = SoundID.Tink;
+            Item.value = Item.buyPrice(0, 0, 2, 0);
+            Item.consumable = true;
             Item.createTile = ModContent.TileType<QuenchedTile>();
-            // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
-            // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
-            // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
-            // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
-            // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
         }
-        
+
         public override void PostDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, float rotation, float scale, int whoAmI)
         {
             if (Item == null || Item.IsAir)
@@ -68,8 +67,5 @@ namespace Luxcinder.Content.Items.QuenchedSeries
                 }
             }
         }
-
-        // 可选：添加合成配方
-
-        }
     }
+}

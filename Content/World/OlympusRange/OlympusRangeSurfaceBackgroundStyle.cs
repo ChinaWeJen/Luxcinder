@@ -1,5 +1,6 @@
 using System;
 using System.Reflection;
+using Luxcinder.Assets.Register;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -15,7 +16,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private const string TexPath3 = "Content/Backgrounds/MountOlympus/MountOlympusBackground3";
         private const string TexPath4 = "Content/Backgrounds/MountOlympus/MountOlympusBackground4";
         private const string TexPath5 = "Content/Backgrounds/MountOlympus/MountOlympusBackground5";
-        private const string EmptyTexPath = "Content/Menu/Backgrounds/TransparentPixel";
+        public string EmptyTexPath = LuxTexture.InvisAsset.Path;
         private const float SkyScrollSpeed = 7.2f;
         private const float CloudScrollSpeed = 2.875f;
         private const float CloudJitterAmplitude = 3f;

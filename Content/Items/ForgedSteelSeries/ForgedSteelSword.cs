@@ -1,4 +1,4 @@
-﻿﻿using Terraria;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
@@ -6,6 +6,8 @@ using Terraria.Audio;
 
 using System;
 using Luxcinder.Content.Items.Placement;
+using Luxcinder.Common.GlobalInstance.Items;
+using Luxcinder.Content.Tiles.Building;
 
 namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
@@ -27,20 +29,20 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 
         public override void SetDefaults()
         {
-            Item.damage = 6; // 调整至金矿(20)和陨石矿(27)之间
+            Item.width = Item.height = 40;
+            Item.damage = 20;
             Item.DamageType = DamageClass.Melee;
-            Item.width = 40;
-            Item.height = 40;
-            Item.useTime = 22;
-            Item.useAnimation = 22;
+            Item.useTime = Item.useAnimation = 22;
             Item.useStyle = ItemUseStyleID.Swing;
-            Item.knockBack = 5f; // 中等击退
-		 	Item.value = Item.sellPrice(0, 0, 12, 0);
-            Item.rare = 2;; // 绿色
             Item.UseSound = SoundID.Item1;
+            Item.rare = ItemRarityID.Green;
+		 	Item.value = Item.sellPrice(0, 0, 12, 0);
+            Item.knockBack = 5f;
             Item.autoReuse = true;
-            Item.crit = 3; // 固定暴击率 3%
         }
+        //下次别用AI写模组了
+        //给武器增加的基础暴击率在SD里面写是不可能起效果的
+        public override void ModifyWeaponCrit(Player player, ref float crit) => crit += 3;
 
         // 音效路径
         private const string SlashSoundPath = "Luxcinder/Assets/Sounds/WeaponSounds/BlackWeapons/SlashingSoundEffect01";
@@ -116,15 +118,11 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         // 合成配方（示例）
         public override void AddRecipes()
         {
-            CreateRecipe()
-
-            .AddIngredient<ForgedSteelIngot>(12) // 自定义材料：黑铁锭
-            .AddIngredient(ItemID.GoldBar, 5) // 
-            .AddIngredient<ForgedSteelIngot>(15)
-
-		   	.AddTile(ModContent.TileType<Tiles.Building.StoneBlastFurnace>())
-			.AddTile(TileID.Anvils)
-                .Register();
+            CreateRecipe().
+                AddIngredient<ForgedSteelIngot>(12).
+                AddRecipeGroup(LuxRecipeGroup.AnyGoldBar, 5).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
         }
     }
 }

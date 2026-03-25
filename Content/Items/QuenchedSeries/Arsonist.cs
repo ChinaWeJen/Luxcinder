@@ -1,8 +1,9 @@
-﻿using Terraria;
+using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
 using Microsoft.Xna.Framework;
+using Luxcinder.Common.GlobalInstance.Items;
 
 namespace Luxcinder.Content.Items.QuenchedSeries
 {
@@ -15,7 +16,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
         public override void SetDefaults()
         {
-            Item.damage = 25; // 介于熔火弓(24)和恶魔弓(14)之间
+            Item.damage = 25;
             Item.DamageType = DamageClass.Ranged;
             Item.width = 30;
             Item.height = 50;
@@ -23,21 +24,15 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useAnimation = 25;
             Item.useStyle = ItemUseStyleID.Shoot;
             Item.noMelee = true;
-            Item.knockBack = 10f; // 中等偏弱击退
-			Item.value = Item.buyPrice(0, 0, 15, 0); //售卖价值
+            Item.knockBack = 10f;
+			Item.value = Item.buyPrice(0, 0, 15, 0);
             Item.UseSound = SoundID.Item5;
             Item.autoReuse = true;
-            Item.shoot = ProjectileID.WoodenArrowFriendly; // 基础箭矢
+            Item.shoot = ProjectileID.WoodenArrowFriendly;
             Item.shootSpeed = 12f;
-            Item.useAmmo = AmmoID.Arrow; // 使用普通箭矢作为弹药
-            Item.crit = 4; // 标准暴击率
-			Item.rare = 3;//橙色
-
-            // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
-            // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
-            // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
-            // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
-            // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
+            Item.useAmmo = AmmoID.Arrow;
+            Item.crit = 4;
+            Item.rare = ItemRarityID.Orange;
         }
 
         public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
@@ -81,7 +76,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             CreateRecipe()
                 .AddIngredient(ItemID.HellstoneBar, 10) // 狱炎锭
-                .AddIngredient(ItemID.DemonBow) // 恶魔弓
+                .AddRecipeGroup(LuxRecipeGroup.AnyEvilBow)
                 .AddTile(TileID.Anvils) // 铁砧合成
                 .Register();
         }
@@ -140,7 +135,9 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             );
         }
 
-        [Obsolete]
+        //你tm给tml官方提供的钩子写一个[Obsolete]
+        //你废弃什么你告诉我
+        //[Obsolete]
         public override void OnKill(int timeLeft)
         {
             // 播放小型爆炸音效

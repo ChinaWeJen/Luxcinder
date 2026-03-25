@@ -1,3 +1,4 @@
+using Luxcinder.Common.GlobalInstance.Items;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -44,20 +45,13 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            // 基础合成配方
-            // 这里可以根据需要调整材料和合成台
-            Recipe recipe = CreateRecipe();
-
-            // 示例配方：需要一定量的珍贵材料
-            recipe.AddIngredient(ItemID.GoldBar, 50);
-            recipe.AddIngredient(ItemID.Glass, 100);
-            recipe.AddIngredient(ItemID.FallenStar, 20);
-
-            // 在铁砧上合成
-            recipe.AddTile(TileID.MythrilAnvil);
-
-            // 注册配方
-            recipe.Register();
+            CreateRecipe().
+                AddRecipeGroup(LuxRecipeGroup.AnyGoldBar, 50).
+                AddIngredient(ItemID.Glass, 100).
+                AddIngredient(ItemID.FallenStar, 20).
+                AddTile(TileID.MythrilAnvil).
+                Register();
+            
         }
     }
 }

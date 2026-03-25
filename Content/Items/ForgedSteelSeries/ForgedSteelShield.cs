@@ -14,8 +14,8 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         {
             Item.width = 24;
             Item.height = 28;
-		 	Item.value = Item.sellPrice(0, 0, 5, 0);
-            Item.rare = 2;; // 绿色
+            Item.value = Item.sellPrice(0, 0, 5, 0);
+            Item.rare = ItemRarityID.Green;
             Item.accessory = true;
             Item.defense = 1;
         }
@@ -27,8 +27,8 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
                 player.statDefense += 3; // 额外3点防御
             }
 
-            // 抵抗30点伤害，冷却20秒
             var modPlayer = player.GetModPlayer<LuxcinderPlayer>();
+            //这个效果永远无法触发
             if (modPlayer.shieldCooldown <= 0)
             {
                 player.endurance += 0.3f; // 30%伤害减免
@@ -40,13 +40,12 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             }
         }
         public override void AddRecipes()
-		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
-			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
-			recipe.AddTile<StoneBlastFurnace>()
-			.AddTile(TileID.Anvils)
-			.Register();
-		}
+        {
+            CreateRecipe().
+                AddIngredient<ForgedSteelIngot>(10).
+                AddRecipeGroup(RecipeGroupID.Wood, 8).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
+        }
     }
 }

@@ -18,17 +18,16 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries.Armor
             Item.width = 18;
             Item.height = 18;
             Item.value = Item.sellPrice(0, 0, 5, 0);
-			Item.rare = 2;; // 绿色
+			Item.rare = ItemRarityID.Green;; // 绿色
             Item.defense = 6;
 
         }
         
         public override void AddRecipes()
         {
-            // 合成表
             CreateRecipe()
                 .AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 15)
-                .AddTile(ModContent.TileType<StoneBlastFurnace>())
+                .AddTile(ModContent.TileType<StoneBlastFurnaceTile>())
                 .Register();
         }
         

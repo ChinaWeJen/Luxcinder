@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework.Graphics;
+using Luxcinder.Assets.Register;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Menu
@@ -28,7 +29,7 @@ namespace Luxcinder.Content.Menu
             }
         }
 
-        private static readonly string TexPath = $"{AssetExtensions.GetModRelativePath<NullSurfaceBackground>()}/Backgrounds/EmptyPixel";
+        private static readonly string TexPath = LuxTexture.InvisAsset.Path;
 
         public override int ChooseCloseTexture(ref float scale, ref double parallax, ref float a, ref float b)
         {

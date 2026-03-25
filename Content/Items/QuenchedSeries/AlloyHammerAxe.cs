@@ -11,7 +11,6 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 	{
 		public override void SetDefaults()
 		{
-			Item.ResearchUnlockCount = 1;
 			Item.damage = 15;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 40;
@@ -26,21 +25,16 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 			Item.useTurn = true;
 			Item.axe = 10;
 			Item.hammer = 50;
-			Item.rare = 3;//橙色
+            Item.rare = ItemRarityID.Orange;
 
-            // ItemRarityID.White`（白色）：适合基础材料，如矿石、木材等。
-            // ItemRarityID.Blue/Green`（蓝/绿）：适合早期游戏装备或普通魔法物品。
-            // ItemRarityID.Orange/LightRed`（橙/浅红）：适合Boss掉落或困难模式初期装备。
-            // ItemRarityID.Pink/LightPurple`（粉/浅紫）：适合后期高级装备。
-            // ItemRarityID.Yellow/Red`（黄/红）：适合终极装备或大师模式专属物品。
 		}
 		public override void AddRecipes()
 		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<QuenchedIngot>(10);
-			recipe.AddIngredient(ItemID.Wood, 13);
-			recipe.AddTile(TileID.Anvils)
-				.Register();
+            CreateRecipe().
+                AddIngredient<QuenchedIngot>(10).
+                AddRecipeGroup(RecipeGroupID.Wood, 10).
+                AddTile(TileID.Anvils).
+                Register();
 		}
 	}
 }

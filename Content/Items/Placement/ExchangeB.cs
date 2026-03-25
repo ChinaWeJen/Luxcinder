@@ -32,11 +32,11 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ItemID.Wood, 50); // 需要50个木材制作
-            recipe.AddIngredient(ItemID.StoneBlock, 20); // 需要20个石块
-            recipe.AddTile(TileID.WorkBenches); // 在工作台上制作
-            recipe.Register();
+            CreateRecipe().
+                AddIngredient(ItemID.StoneBlock, 20).
+                AddRecipeGroup(RecipeGroupID.Wood, 50).
+                AddTile(TileID.WorkBenches).
+                Register();
         }
     }
 }

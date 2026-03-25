@@ -1,9 +1,10 @@
-﻿
+
 using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
 using Terraria.ModLoader;
 using Luxcinder.Content.Tiles.Building;
+using System.ComponentModel;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
@@ -35,12 +36,11 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 		}
 		public override void AddRecipes()
 		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<MeatminCeshell>(12)
-			.AddIngredient(ItemID.Wood, 8)// 添加木材作为辅助材料
-			.AddTile<StoneBlastFurnace>()
-			.AddTile(TileID.Anvils)
-			.Register();
+            CreateRecipe().
+                AddIngredient<MeatminCeshell>(12).
+                AddRecipeGroup(RecipeGroupID.Wood, 8).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
 		}
 	}
 }

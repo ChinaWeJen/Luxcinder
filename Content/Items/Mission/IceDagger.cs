@@ -10,10 +10,6 @@ namespace Luxcinder.Content.Items.Mission
 {
     public class IceDagger : ModItem
     {
-        public override void SetStaticDefaults()
-        {
-        }
-
         public override void SetDefaults()
         {
             Item.width = 40;
@@ -77,8 +73,6 @@ namespace Luxcinder.Content.Items.Mission
 
         public override void AddRecipes()
         {
-            // 这里可以添加合成配方
-            // 示例：使用10个木材合成
             CreateRecipe()
                 .AddIngredient(ItemID.SoulofSight, 12)
                 .AddIngredient(ItemID.IceBlade, 1)

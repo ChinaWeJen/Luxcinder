@@ -41,7 +41,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 		{
 			CreateRecipe()
 				.AddIngredient<QuenchedIngot>(10)
-				.AddIngredient(ItemID.Wood, 5)
+                .AddRecipeGroup(RecipeGroupID.Wood, 5)
 				.AddTile(TileID.Anvils)
 				.Register();
 		}

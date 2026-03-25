@@ -6,35 +6,31 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
-	public class ForgedSteelAxe
-	 : ModItem
+	public class ForgedSteelAxe: ModItem
 	{
 		public override void SetDefaults()
 		{
-			Item.damage = 8;  // 调整至金矿(7)和陨石矿(9)之间
+			Item.width = 50;
+			Item.height = 48;
+			Item.damage = 8; 
 			Item.DamageType = DamageClass.Melee;
-			Item.width = 50; // 贴图宽度
-			Item.height = 48; // 贴图高度
-			Item.useTime = 20;
-			Item.useAnimation = 20;
+			Item.useTime = Item.useAnimation = 20;
 			Item.useStyle = ItemUseStyleID.Swing;
-			Item.knockBack = 3.5f;  // 中等击退
+			Item.knockBack = 3.5f;
             Item.value = Item.sellPrice(0, 0, 5, 0);
-			Item.rare = 2;; // 匹配陨石阶段
+            Item.rare = ItemRarityID.Green;
 			Item.UseSound = SoundID.Item1;
 			Item.autoReuse = true;
-			Item.useTurn = true;
-			Item.axe = 11; // 保持陨石阶段斧力
+			Item.axe = 11;
 		}
 
-		public override void AddRecipes()
-		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
-			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
-			recipe.AddTile<StoneBlastFurnace>()
-			.AddTile(TileID.Anvils)
-			.Register();
-		}
+        public override void AddRecipes()
+        {
+            CreateRecipe().
+                AddIngredient<ForgedSteelIngot>(10).
+                AddRecipeGroup(RecipeGroupID.Wood, 8).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
+        }
 	}
 }

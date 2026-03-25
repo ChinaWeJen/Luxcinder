@@ -37,12 +37,11 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 
 		public override void AddRecipes()
 		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<ForgedSteelIngot>(12); 
-			recipe.AddIngredient(ItemID.Wood, 8); 
-			recipe.AddTile<StoneBlastFurnace>()
-				.AddTile(TileID.Anvils)
-				.Register();
+            CreateRecipe().
+                AddIngredient<ForgedSteelIngot>(12).
+                AddRecipeGroup(RecipeGroupID.Wood, 8).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
 		}
 
 		public override bool? UseItem(Player player)

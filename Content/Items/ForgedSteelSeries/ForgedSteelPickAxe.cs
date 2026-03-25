@@ -1,4 +1,4 @@
-﻿
+
 using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
@@ -34,12 +34,11 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 		}
 		public override void AddRecipes()
 		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<ForgedSteelIngot>(10); // 与原版铂金斧材料数量一致
-			recipe.AddIngredient(ItemID.Wood, 8); // 添加木材作为辅助材料
-			recipe.AddTile<StoneBlastFurnace>()
-			.AddTile(TileID.Anvils)
-			.Register();
+            CreateRecipe().
+                AddIngredient<ForgedSteelIngot>(10).
+                AddRecipeGroup(RecipeGroupID.Wood, 8).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
 		}
 	}
 }

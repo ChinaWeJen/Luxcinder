@@ -31,12 +31,11 @@ namespace Luxcinder.Content.Items.Placement
 
         public override void AddRecipes()
         {
-            // 基础合成配方
-            Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ItemID.Glass, 50);
-            recipe.AddIngredient(ItemID.FallenStar, 5);
-            recipe.AddTile(TileID.Anvils);
-            recipe.Register();
+            CreateRecipe().
+                AddIngredient(ItemID.Glass, 50).
+                AddIngredient(ItemID.FallenStar, 5).
+                AddTile(TileID.Anvils).
+                Register();
         }
     }
 }

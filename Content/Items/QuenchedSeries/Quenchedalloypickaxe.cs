@@ -43,11 +43,11 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
 		public override void AddRecipes()
 		{
-			Recipe recipe = CreateRecipe();
-			recipe.AddIngredient<QuenchedIngot>(12); // 与原版铂金镐材料数量一致
-			recipe.AddIngredient(ItemID.Wood, 15); // 添加木材作为辅助材料
-			recipe.AddTile(TileID.Anvils)
-				.Register();
+            CreateRecipe().
+                AddIngredient<QuenchedIngot>(12).
+                AddRecipeGroup(RecipeGroupID.Wood, 15).
+                AddTile(TileID.Anvils).
+                Register();
 		}
 
 		public override bool? UseItem(Player player)

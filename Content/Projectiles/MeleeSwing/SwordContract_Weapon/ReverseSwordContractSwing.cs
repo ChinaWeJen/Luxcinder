@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Assets.Register;
 using Luxcinder.Content.Items.BOSS_Booty.NightmareCore;
 using Luxcinder.Content.Projectiles;
 using Luxcinder.Content.Projectiles.BasicMeleeSwing;
@@ -70,7 +71,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
         private Color baseTrailColor = Color.Black;
         #endregion 拖尾参数
 
-        public override string Texture => "Luxcinder/Content/Projectiles/MeleeSwing/SwordContract_Weapon/ReverseSwordContractSwing";
+        public override string Texture => LuxTexture.InvisAsset.Path;
 
         public override void SetDefaults()
         {

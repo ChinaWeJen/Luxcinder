@@ -25,10 +25,9 @@ namespace Luxcinder.Content.Items.Mission.One
 
         public override void AddRecipes()
         {
-            // 生存指南：8x橡果 + 20x木材 + 5x蘑菇
             CreateRecipe()
                 .AddIngredient(ItemID.Acorn, 8)
-                .AddIngredient(ItemID.Wood, 20)
+                .AddRecipeGroup(RecipeGroupID.Wood, 20)
                 .AddIngredient(ItemID.Mushroom, 5)
                 .AddTile(TileID.WorkBenches)
                 .Register();

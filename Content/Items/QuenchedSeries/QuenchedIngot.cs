@@ -1,4 +1,5 @@
 
+using Luxcinder.Common.GlobalInstance.Items;
 using Luxcinder.Content.Items.ForgedSteelSeries;
 using Luxcinder.Content.Tiles.Building;
 using Terraria;
@@ -22,7 +23,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
         {
             Item.width = 30;
             Item.height = 24;
-            Item.maxStack = 999;
+            Item.maxStack = 9999;
 			Item.value = Item.buyPrice(0, 0, 7, 0); //售卖价值
             Item.useStyle = ItemUseStyleID.Swing; // 或者 ItemUseStyleID.Throwing
             Item.useTime = 15;
@@ -30,26 +31,17 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             Item.useTurn = true;
             Item.autoReuse = true;
             Item.placeStyle = 0;
-			Item.rare = 2;
+			Item.rare = ItemRarityID.Green;
         }
 
         public override void AddRecipes()
         {
-            CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<Quenched>(), 1)
-                .AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 2)
-                .AddIngredient(ItemID.DemoniteBar, 1) // 暗影锭
-                .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<StoneBlastFurnace>()
-                .Register();
-
-            CreateRecipe(1) // 产出2个
-                .AddIngredient(ModContent.ItemType<Quenched>(), 1)
-                .AddIngredient(ModContent.ItemType<ForgedSteelIngot>(), 2)
-                .AddIngredient(ItemID.CrimtaneBar, 1) // 血腥锭
-                .AddTile(TileID.Hellforge) // 地狱熔炉
-                .AddTile<StoneBlastFurnace>()
-                .Register();
+            CreateRecipe().
+                AddIngredient<Quenched>().
+                AddIngredient<ForgedSteelIngot>(2).
+                AddRecipeGroup(LuxRecipeGroup.AnyEvilBar).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
         }
 
         public override void PostUpdate()
