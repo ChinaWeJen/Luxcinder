@@ -5,6 +5,7 @@ using Terraria.ModLoader;
 using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent;
+using Luxcinder.Content.Projectiles.Mission;
 
 namespace Luxcinder.Content.Items.Mission
 {
@@ -29,7 +30,7 @@ namespace Luxcinder.Content.Items.Mission
 
 
             // 寒冰特效
-            Item.shoot = ProjectileID.IceBolt;
+            Item.shoot = ProjectileType<IceDaggerBolt>();
             Item.shootSpeed = 8f;
         }
 
@@ -73,6 +74,7 @@ namespace Luxcinder.Content.Items.Mission
 
         public override void AddRecipes()
         {
+            //为什么这个东西需要视域之魂？
             CreateRecipe()
                 .AddIngredient(ItemID.SoulofSight, 12)
                 .AddIngredient(ItemID.IceBlade, 1)

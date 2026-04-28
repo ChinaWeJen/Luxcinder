@@ -61,6 +61,7 @@ Mods: {
 			// DecayedProjectileExplosionEffect.DisplayName: Decayed Projectile Explosion Effect
 			// BitterProjectile.DisplayName: Bitter Projectile
 			// BitterEcho.DisplayName: Bitter Echo
+			// IceDaggerBolt.DisplayName: Ice Dagger Bolt
 		}
 
 		MissionSystem: {
@@ -860,7 +861,7 @@ Mods: {
 				DisplayName: 巨石高炉
 				Tooltip:
 					'''
-                    以石为炉，以火为誓。
+					               以石为炉，以火为誓。
 					古老锻造仍在延续。
 					'''
 			}

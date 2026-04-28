@@ -5,6 +5,7 @@ global using Microsoft.Xna.Framework;
 global using Microsoft.Xna.Framework.Graphics;
 global using Terraria;
 global using Terraria.ID;
+global using static Terraria.ModLoader.ModContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Functions.Net;

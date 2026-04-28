@@ -2,6 +2,13 @@ using System;
 
 namespace Luxcinder.Core.Animation
 {
+    /// <summary>
+    /// ???为什么要抄灾厄的东西
+    /// </summary>
+    /// <param name="start"></param>
+    /// <param name="end"></param>
+    /// <param name="progress"></param>
+    /// <returns></returns>
     public delegate float AnimationCurve(float start, float end, float progress);
 
     public static class AnimationCurves

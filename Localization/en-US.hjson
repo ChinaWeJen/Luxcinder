@@ -61,6 +61,7 @@ Mods: {
 			DecayedProjectileExplosionEffect.DisplayName: Decayed Projectile Explosion Effect
 			BitterProjectile.DisplayName: Bitter Projectile
 			BitterEcho.DisplayName: Bitter Echo
+			IceDaggerBolt.DisplayName: Ice Dagger Bolt
 		}
 
 		MissionSystem: {
