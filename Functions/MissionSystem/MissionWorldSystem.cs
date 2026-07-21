@@ -218,6 +218,17 @@ public sealed class MissionWorldSystem : ModSystem
         return snapshot;
     }
 
+    public void ImportMission(Mission mission)
+    {
+        if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
+            return;
+
+        if (_missions.ContainsKey(mission.Id))
+            return;
+
+        _missions[mission.Id] = mission;
+    }
+
     public bool IsAccepted(string id) => !string.IsNullOrWhiteSpace(id) && _missions.ContainsKey(id);
 
     public bool IsCompleted(string id)
@@ -322,6 +333,14 @@ public sealed class MissionWorldSystem : ModSystem
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
             if (requestClient >= 0)
                 LuxNet.SendUiOpenMissionAcceptance(Mod, requestClient);
+        }
+        else if (Main.netMode == NetmodeID.SinglePlayer &&
+                 requestClient >= 0 &&
+                 requestClient < Main.maxPlayers)
+        {
+            var triggeringPlayer = Main.player[requestClient];
+            if (triggeringPlayer != null && triggeringPlayer.active)
+                MissionAnnouncementSystem.AnnounceAccepted(triggeringPlayer, mission);
         }
     }
 

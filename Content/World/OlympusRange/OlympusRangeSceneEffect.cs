@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
-using Luxcinder.Content.Menu;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -18,7 +17,7 @@ namespace Luxcinder.Content.World.OlympusRange
         public override int Music => OlympusRangeMusicSystem.GetCurrentMusicSlot();
 
         public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle
-            => BackgroundBlend > 0.001f ? ModContent.GetInstance<NullSurfaceBackground>() : null;
+            => BackgroundBlend > 0.001f ? ModContent.GetInstance<OlympusRangeSurfaceBackgroundStyle>() : null;
 
         public override bool IsSceneEffectActive(Player player)
         {

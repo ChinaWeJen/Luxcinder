@@ -14,6 +14,9 @@ public static class MissionAPI
 
     private static MissionWorldSystem WorldSystem => ModContent.GetInstance<MissionWorldSystem>();
 
+    private static bool UsesWorldAuthority =>
+        Main.netMode == NetmodeID.Server || Main.netMode == NetmodeID.SinglePlayer;
+
     /// <summary>
     /// 接受任务（通过已注册的任务 ID）
     /// </summary>
@@ -29,17 +32,11 @@ public static class MissionAPI
             return;
         }
 
-        // 服务器（世界共享任务）
-        if (Main.netMode == NetmodeID.Server)
-        {
-            WorldSystem.Accept(missionId);
-            return;
-        }
+        int requestClient = Main.netMode == NetmodeID.SinglePlayer ? Main.myPlayer : -1;
+        WorldSystem.Accept(missionId, requestClient);
 
-        // 单机：沿用本地 MissionPlayer（只有一个玩家，等价于世界共享）
-        var mission = MissionRegistry.CreateMission(missionId);
-        if (mission != null)
-            LocalPlayerCache?.AcceptMission(mission);
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            LocalPlayerCache?.SyncFromWorldSystem(missionId);
     }
 
     /// <summary>
@@ -67,13 +64,11 @@ public static class MissionAPI
             return;
         }
 
-        if (Main.netMode == NetmodeID.Server)
-        {
-            WorldSystem.TryComplete(id);
-            return;
-        }
+        int completingPlayer = Main.netMode == NetmodeID.SinglePlayer ? Main.myPlayer : -1;
+        WorldSystem.TryComplete(id, completingPlayer);
 
-        LocalPlayerCache?.CompleteMission(id);
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            LocalPlayerCache?.SyncFromWorldSystem();
     }
 
     /// <summary>
@@ -81,7 +76,7 @@ public static class MissionAPI
     /// </summary>
     public static bool IsAccepted(string id)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (UsesWorldAuthority)
             return WorldSystem.IsAccepted(id);
 
         return LocalPlayerCache?.IsMissionAccepted(id) ?? false;
@@ -92,7 +87,7 @@ public static class MissionAPI
     /// </summary>
     public static bool IsCompleted(string id)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (UsesWorldAuthority)
             return WorldSystem.IsCompleted(id);
 
         return LocalPlayerCache?.IsMissionCompleted(id) ?? false;
@@ -103,7 +98,7 @@ public static class MissionAPI
     /// </summary>
     public static bool CanComplete(string id)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (UsesWorldAuthority)
             return WorldSystem.IsCanComplete(id);
 
         return LocalPlayerCache?.IsMissionCanComplete(id) ?? false;
@@ -114,7 +109,7 @@ public static class MissionAPI
     /// </summary>
     public static Mission Get(string id)
     {
-        if (Main.netMode == NetmodeID.Server)
+        if (UsesWorldAuthority)
             return WorldSystem.Get(id);
 
         return LocalPlayerCache?.GetMission(id);

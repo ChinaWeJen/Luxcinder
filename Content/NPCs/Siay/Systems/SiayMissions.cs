@@ -26,7 +26,6 @@ public sealed class SiayMissionsSystem : ModSystem
             return;
 
         const string npcInternalName = nameof(Siay);
-
         MissionRegistry.RegisterMission(SiayMissions.Help, () => new MissionBuilder()
                 .Id(SiayMissions.Help)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))

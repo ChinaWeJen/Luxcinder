@@ -44,7 +44,11 @@ public class MissionPlayer : ModPlayer
     {
         try
         {
-            return Main.ActiveWorldFileData?.UniqueId.ToString() ?? "unknown";
+            var id = Main.ActiveWorldFileData?.UniqueId;
+            if (id == null || id == Guid.Empty)
+                return "unknown";
+
+            return id.Value.ToString();
         }
         catch
         {
@@ -52,9 +56,17 @@ public class MissionPlayer : ModPlayer
         }
     }
 
+    private static bool IsValidWorldKey(string worldKey)
+    {
+        if (string.IsNullOrWhiteSpace(worldKey) || worldKey == "unknown")
+            return false;
+
+        return !string.Equals(worldKey, Guid.Empty.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
     private void PersistActiveWorldMissions()
     {
-        if (string.IsNullOrWhiteSpace(_activeWorldKey) || _activeWorldKey == "unknown")
+        if (!IsValidWorldKey(_activeWorldKey))
             return;
 
         _missionsByWorld[_activeWorldKey] = SerializeMissions();
@@ -64,7 +76,7 @@ public class MissionPlayer : ModPlayer
     {
         Missions.Clear();
 
-        if (string.IsNullOrWhiteSpace(worldKey) || worldKey == "unknown")
+        if (!IsValidWorldKey(worldKey))
             return;
 
         if (!_missionsByWorld.TryGetValue(worldKey, out var missionsTag) || missionsTag == null)
@@ -108,28 +120,65 @@ public class MissionPlayer : ModPlayer
             return;
         }
 
-        PersistActiveWorldMissions();
         _activeWorldKey = GetCurrentWorldKey();
+        MigrateLegacyPlayerMissionsToWorld();
+        SyncFromWorldSystem();
+    }
+
+    internal void SyncFromWorldSystem(string? announceAcceptedMissionId = null)
+    {
+        var world = ModContent.GetInstance<MissionWorldSystem>();
+        var entries = world.GetAllMissionSyncEntries();
+        var previousStatuses = new Dictionary<string, MissionStatus>(Missions.Count, StringComparer.Ordinal);
+        foreach (var kv in Missions)
+            previousStatuses[kv.Key] = kv.Value.Status;
+
+        bool suppress = _suppressNetSyncAllPrompts;
+        _suppressNetSyncAllPrompts = true;
+        Missions.Clear();
+        foreach (var (id, status, completedByWho, completedByName, completedTick) in entries)
+            ApplyNetStatus(id, status, completedByWho, completedByName, completedTick);
+        _suppressNetSyncAllPrompts = suppress;
+
+        if (string.IsNullOrWhiteSpace(announceAcceptedMissionId) ||
+            !Missions.TryGetValue(announceAcceptedMissionId, out var acceptedMission))
+        {
+            return;
+        }
+
+        if (previousStatuses.TryGetValue(announceAcceptedMissionId, out var oldStatus) &&
+            oldStatus != MissionStatus.NotAccepted)
+        {
+            return;
+        }
+
+        ShowMissionAcceptedUi(acceptedMission);
+    }
+
+    private void MigrateLegacyPlayerMissionsToWorld()
+    {
+        var world = ModContent.GetInstance<MissionWorldSystem>();
+        if (world.GetAllMissionSyncEntries().Count > 0)
+            return;
+
+        if (!IsValidWorldKey(_activeWorldKey))
+            return;
+
         LoadWorldMissions(_activeWorldKey);
-    }
-
-    public override void UpdateEquips()
-    {
-        //Missions.Clear();
-    }
-
-    public void AcceptMission(Mission mission)
-    {
-        if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
+        if (Missions.Count == 0)
             return;
 
-        if (Missions.ContainsKey(mission.Id))
+        foreach (var mission in Missions.Values)
+            world.ImportMission(mission);
+
+        Missions.Clear();
+    }
+
+    private void ShowMissionAcceptedUi(Mission mission)
+    {
+        if (mission == null)
             return;
 
-        Missions[mission.Id] = mission;
-        mission.Status = MissionStatus.InProgress; // 默认状态为进行中
-
-        // 弹出任务接受界面
         MissionAnnouncementSystem.AnnounceAccepted(Player, mission);
         MissionPromptToastSystem.ShowAccepted(mission);
 
@@ -154,6 +203,26 @@ public class MissionPlayer : ModPlayer
                 Main.NewText(msg, Color.Red);
             }
         }
+    }
+
+    public override void UpdateEquips()
+    {
+        //Missions.Clear();
+    }
+
+    public void AcceptMission(Mission mission)
+    {
+        if (mission == null || string.IsNullOrWhiteSpace(mission.Id))
+            return;
+
+        if (Missions.ContainsKey(mission.Id))
+            return;
+
+        Missions[mission.Id] = mission;
+        mission.Status = MissionStatus.InProgress; // 默认状态为进行中
+
+        // 弹出任务接受界面
+        ShowMissionAcceptedUi(mission);
     }
     public bool HasIncompletedMission()
     {
@@ -401,54 +470,9 @@ public class MissionPlayer : ModPlayer
     // --- 存档与读取 ---
     public override void SaveData(TagCompound tag)
     {
-        // 多人游戏：任务由世界存档（服务器）保存；玩家存档不保存，避免同一世界出现“每人一份进度”打架。
-        if (Main.netMode != NetmodeID.SinglePlayer)
-            return;
-
-        var missionsTag = new List<TagCompound>();
-        foreach (var mission in Missions.Values)
-        {
-            var missionTag = new TagCompound
-            {
-                ["id"] = mission.Id,
-                ["status"] = (int)mission.Status,
-                // 使用Key来保存本地化文本的Key
-                ["name"] = mission.Name.Key,
-                ["description"] = mission.Description.Key
-            };
-            // 保存每个条件的进度（如击杀数等）
-            var condProgress = new List<TagCompound>();
-            foreach (var cond in mission.Conditions)
-            {
-                TagCompound tagCond = new TagCompound();
-                // 使用条件的类型名来标识条件类型
-                tagCond["type"] = cond.GetType().FullName;
-                TagCompound conditionContent = new TagCompound();
-                cond.Save(conditionContent);
-                tagCond["content"] = conditionContent;
-                condProgress.Add(tagCond);
-            }
-            missionTag["condProgress"] = condProgress;
-            missionsTag.Add(missionTag);
-        }
-        var worldKey = string.IsNullOrWhiteSpace(_activeWorldKey) ? GetCurrentWorldKey() : _activeWorldKey;
-        if (!string.IsNullOrWhiteSpace(worldKey) && worldKey != "unknown")
-            _missionsByWorld[worldKey] = missionsTag;
-
-        var worldsTag = new List<TagCompound>();
-        foreach (var kv in _missionsByWorld)
-        {
-            if (string.IsNullOrWhiteSpace(kv.Key) || kv.Key == "unknown")
-                continue;
-
-            worldsTag.Add(new TagCompound
-            {
-                ["world"] = kv.Key,
-                ["missions"] = kv.Value ?? new List<TagCompound>()
-            });
-        }
-
-        tag[SaveKey_WorldMissions] = worldsTag;
+        // 任务进度由 MissionWorldSystem 写入世界存档。玩家存档在退出到主菜单时可能带着
+        // 空的 Missions 再次触发 SaveData，会把旧版玩家分片覆盖成空列表。
+        return;
     }
 
     public override void LoadData(TagCompound tag)
@@ -478,7 +502,7 @@ public class MissionPlayer : ModPlayer
                 var world = worldTag.GetString("world");
                 var missions = worldTag.GetList<TagCompound>("missions")?.ToList() ?? new List<TagCompound>();
 
-                if (string.IsNullOrWhiteSpace(world) || world == "unknown")
+                if (!IsValidWorldKey(world))
                     continue;
 
                 _missionsByWorld[world] = missions;

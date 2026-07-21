@@ -38,7 +38,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 
 		public override void ModifyShootStats(Player player, ref Vector2 position, ref Vector2 velocity, ref int type, ref int damage, ref float knockback)
 		{
-			// 将普通箭矢替换为黑铁剑刃的箭矢
+		
 			if (type == ProjectileID.WoodenArrowFriendly)
 			{
 				type = ModContent.ProjectileType<ForgedSteelSwordArrow>();

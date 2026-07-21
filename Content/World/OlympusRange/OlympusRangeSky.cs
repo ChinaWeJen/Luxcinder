@@ -93,7 +93,8 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             if (Main.gameMenu || Main.dedServ)
                 return;
-            if (maxDepth < 0f || minDepth > 1f)
+            // 仅在背景层绘制一次，避免与 SurfaceBackgroundStyle 重复叠加
+            if (maxDepth < 0f || minDepth >= 0f)
                 return;
 
             Texture2D layer5 = GetLayerTexture(5);

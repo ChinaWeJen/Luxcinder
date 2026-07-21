@@ -18,17 +18,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         public override void PostUpdateEverything()
         {
-            if (Main.dedServ || Main.gameMenu)
-                return;
-
-            if (!TryRegisterSky())
-                return;
-
-            float blend = MathHelper.Clamp(OlympusRangeSceneEffect.BackgroundBlend, 0f, 1f);
-            if (blend > 0.001f)
-                SkyManager.Instance.Activate(SkyKey);
-            else
-                SkyManager.Instance.Deactivate(SkyKey);
+            // 背景由 OlympusRangeSurfaceBackgroundStyle 负责绘制，避免与 CustomSky 重复叠加。
         }
 
         public override void Unload()

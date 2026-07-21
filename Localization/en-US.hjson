@@ -1397,5 +1397,35 @@ Mods: {
 				DisplayName: Luxcinder World Gen Config
 			}
 		}
+
+		Siay: {
+			Missions: {
+				First_Books: {
+					Title: Help the Stranger
+					Description:
+						'''
+						Gather three books for Siay:
+						Encyclopedia, Science, Technology & Innovation, and Survival Guide.
+						'''
+				}
+
+				Tower: {
+					Title: Dim Light Sanctuary
+					Description: Build a dwelling for Siay so she can settle and study this land.
+					Condition: Place the Dim Light Sanctuary
+				}
+
+				Chase: {
+					Title: Chase the Flash
+					Description: Investigate the corrupt land and defeat the threat lurking there.
+					Condition: Defeat the Nightmare Core (Corruption) or Flesh Sacrificed Fang (Crimson)
+				}
+
+				Shimmer: {
+					Title: Shimmer Lake
+					Description: Take the Lost Ancient Pendant to the Shimmer Lake and seek purification.
+				}
+			}
+		}
 	}
 }

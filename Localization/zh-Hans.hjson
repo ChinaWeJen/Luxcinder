@@ -1397,5 +1397,35 @@ Mods: {
 				// DisplayName: Luxcinder World Gen Config
 			}
 		}
+
+		Siay: {
+			Missions: {
+				First_Books: {
+					Title: 帮助异乡人
+					Description:
+						'''
+						为希娅收集三本藏书：
+						百科全书、科技与创新、生存指南。
+						'''
+				}
+
+				Tower: {
+					Title: 幽光庇护所
+					Description: 为希娅建造一处外域客人的住所，让她能在此落脚与研究。
+					Condition: 放置深光庇护所
+				}
+
+				Chase: {
+					Title: 追逐闪光
+					Description: 调查邪恶之地的异物，并击败潜伏其中的威胁。
+					Condition: 击败梦魇核心（腐化）或血肉祭牙（猩红）
+				}
+
+				Shimmer: {
+					Title: 微光之湖
+					Description: 带着失落古坠前往微光湖，探寻净化之道。
+				}
+			}
+		}
 	}
 }
