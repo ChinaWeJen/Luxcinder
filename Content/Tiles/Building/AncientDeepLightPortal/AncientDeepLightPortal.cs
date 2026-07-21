@@ -10,6 +10,7 @@ using Luxcinder.Core;
 using Luxcinder.Functions.Net;
 using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Content.Items.Mission;
+using Luxcinder.Functions.UISystem.BuildHints;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {
@@ -152,6 +153,17 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             TileObjectData.addTile(Type);
             AddMapEntry(new Color(150, 150, 150), CreateMapEntryName());
             LuxUnbreakableBuilding.Mark(this);
+
+            LuxBuildHintRegistry.RegisterTile(Type, new LuxBuildHintDefinition
+            {
+                TryGetTopLeft = (int x, int y, out Point topLeft) =>
+                    AncientDeepLightPortalShared.TryGetTopLeft(x, y, Type, out topLeft),
+                WidthTiles = AncientDeepLightPortalShared.Width,
+                HeightTiles = AncientDeepLightPortalShared.Height,
+                InteractionRangePixels = AncientDeepLightPortalShared.InteractionRangePixels,
+                IsUnlocked = _ => false,
+                Requirements = System.Array.Empty<LuxBuildHintRequirement>(),
+            });
         }
 
         public override bool RightClick(int i, int j)
@@ -166,29 +178,16 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
                 return true;
 
-            int keyType = ModContent.ItemType<StrangeStone>();
-            if (player.HeldItem != null && player.HeldItem.type == keyType && player.HeldItem.stack > 0)
-            {
-                if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
-                    return true;
-
-                if (Main.netMode == NetmodeID.MultiplayerClient)
-                {
-                    LuxNet.RequestPortalActivate(Mod, i, j);
-                    return true;
-                }
-
-                AncientDeepLightPortalActivationActions.TryActivate(player, topLeft);
+            if (!AncientDeepLightPortalBossBattle.CanStart())
                 return true;
-            }
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
-                LuxNet.RequestPortalSummonSiayDebug(Mod, i, j);
+                LuxNet.RequestPortalSummonBoss(Mod, i, j);
                 return true;
             }
 
-            return TrySummonSiayDebugFromAnyTile(player, i, j);
+            return AncientDeepLightPortalBossBattle.TrySummonFromPortal(player, topLeft);
         }
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)

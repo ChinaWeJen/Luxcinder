@@ -162,7 +162,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             }
 
             // 在玩家周围召唤（避免直接刷在脚下造成不公平伤害）。
-            AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(player, ruinsTopLeft);
+            AncientDeepLightPortalBossBattle.TrySummonFromPortal(player, ruinsTopLeft);
 
             SoundEngine.PlaySound(SoundID.Roar, player.Center);
             return true;

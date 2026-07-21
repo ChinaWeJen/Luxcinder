@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.Content.Players;
 
 namespace Luxcinder.Content.Items.Mission
 {
@@ -15,7 +16,7 @@ namespace Luxcinder.Content.Items.Mission
         {
             Item.width = 40;
             Item.height = 40;
-            Item.damage = 39;
+            Item.damage = 19;
             Item.knockBack = 4.5f;
             Item.crit = 25;
             Item.DamageType = DamageClass.Melee;
@@ -49,19 +50,17 @@ namespace Luxcinder.Content.Items.Mission
             }
         }
 
-        public override void ModifyWeaponDamage(Player player, ref StatModifier damage)
+        public override float UseSpeedMultiplier(Player player)
         {
-            // 低血量时增加攻速
-            if (player.statLife <= player.statLifeMax2 / 2)
-            {
-                player.GetAttackSpeed(DamageClass.Melee) += 0.25f;
-                // 血量低时武器发光
-                Lighting.AddLight(player.Center, 0.5f, 0.7f, 1f);
-            }
-
-
+            float progress = player.GetModPlayer<IceDaggerPlayer>().SpeedProgress;
+            return MathHelper.Lerp(0.3f, 2f, progress);
         }
 
+        public override void HoldItem(Player player)
+        {
+            if (player.statLife <= player.statLifeMax2 / 2)
+                Lighting.AddLight(player.Center, 0.5f, 0.7f, 1f);
+        }
 
         public override void MeleeEffects(Player player, Rectangle hitbox)
         {

@@ -29,6 +29,8 @@ namespace Luxcinder.Content.Projectiles.Mission
         public override void SetDefaults()
         {
             Projectile.width = Projectile.height = 16;
+            Projectile.friendly = true;
+            Projectile.hostile = false;
             Projectile.extraUpdates = 1;
             Projectile.usesLocalNPCImmunity = true;
             Projectile.localNPCHitCooldown = 60;
@@ -73,7 +75,7 @@ namespace Luxcinder.Content.Projectiles.Mission
         }
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-
+            Projectile.Kill();
         }
         public override void OnKill(int timeLeft)
         {

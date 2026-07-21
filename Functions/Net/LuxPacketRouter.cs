@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Luxcinder.Content.Players;
 using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
@@ -44,6 +45,15 @@ public static class LuxPacketRouter
             case LuxPacketId.Ui_OpenMissionAcceptance:
                 if (Main.netMode != NetmodeID.Server)
                     LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+                return;
+
+            case LuxPacketId.MysticScroll_ReturnCompleted:
+                if (Main.netMode != NetmodeID.Server)
+                {
+                    Main.LocalPlayer
+                        .GetModPlayer<LuxMysticScrollPlayer>()
+                        .CompleteCinematicReturn();
+                }
                 return;
 
             case LuxPacketId.Dialogue_Start:
@@ -478,8 +488,11 @@ public static class LuxPacketRouter
                         return;
 
                     int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
+                    int repairedType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.RepairedTileType;
                     if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
-                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
+                            summonTileX, summonTileY, brokenType, out var summonTopLeft) &&
+                        !Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
+                            summonTileX, summonTileY, repairedType, out summonTopLeft))
                     {
                         return;
                     }
@@ -487,12 +500,12 @@ public static class LuxPacketRouter
                     if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
                         return;
 
-                    Vector2 ruinsCenter = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(summonTopLeft);
-                    if (Vector2.Distance(ruinsCenter, summonPlayer.Center) > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
+                    if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.DistanceToBounds(summonTopLeft, summonPlayer.Center)
+                        > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
                         return;
 
                     // 召唤位置放在玩家周围，避免直接刷在脚下。
-                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromBrokenPortal(summonPlayer, summonTopLeft);
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromPortal(summonPlayer, summonTopLeft);
                 }
                 return;
 

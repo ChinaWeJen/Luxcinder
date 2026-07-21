@@ -62,8 +62,15 @@ Mods: {
 			BitterProjectile.DisplayName: Bitter Projectile
 			BitterEcho.DisplayName: Bitter Echo
 			IceDaggerBolt.DisplayName: Ice Dagger Bolt
+			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
 		}
-
+		PlotSectionUI: {
+			FragmentText1: "111111"
+			FragmentText2: "2222222222"
+			FragmentText3: "333333333333"
+			FragmentText4: "444444444444444444"
+			FragmentText5: "555555555555555555555555"
+		}
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
 			StatusLabel: Status: {0}
@@ -880,6 +887,11 @@ Mods: {
 					'''
 			}
 
+			LuxMysticScroll: {
+				DisplayName: Eclipsed Light Elegy
+				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
+				Viewed: Viewed
+			}
 			Lostancientpendant: {
 				DisplayName: Lostancientpendant
 				Tooltip:

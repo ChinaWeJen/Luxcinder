@@ -17,6 +17,7 @@ public enum LuxPacketId : byte
     Mission_SyncAll = 31,
     Mission_SyncTeamProgress = 32,
     Mission_SyncTeamProgressBatch = 33,
+    MysticScroll_ReturnCompleted = 34,
 
     // Client -> Server
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
@@ -96,6 +97,19 @@ public static class LuxNet
         p.Write(completedByWho);
         p.Write(completedByName ?? string.Empty);
         p.Write(completedTick);
+        p.Send(toClient);
+    }
+
+    public static void SendMysticScrollReturnCompleted(Mod mod, int toClient)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.MysticScroll_ReturnCompleted);
         p.Send(toClient);
     }
 

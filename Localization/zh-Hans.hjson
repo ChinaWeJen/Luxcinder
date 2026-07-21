@@ -62,8 +62,15 @@ Mods: {
 			// BitterProjectile.DisplayName: Bitter Projectile
 			// BitterEcho.DisplayName: Bitter Echo
 			// IceDaggerBolt.DisplayName: Ice Dagger Bolt
+			LuxMysticScrollAscensionProjectile.DisplayName: 蚀光挽歌
 		}
-
+		PlotSectionUI: {
+			FragmentText1: "【在此填写剧情文本 1】"
+			FragmentText2: "【在此填写剧情文本 2】"
+			FragmentText3: "【在此填写剧情文本 3】"
+			FragmentText4: "【在此填写剧情文本 4】"
+			FragmentText5: "【在此填写剧情文本 5】"
+		}
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
 			StatusLabel: 状态：{0}
@@ -880,6 +887,11 @@ Mods: {
 					'''
 			}
 
+			LuxMysticScroll: {
+				DisplayName: 蚀光挽歌
+				Tooltip: 一封神秘且充满无限力量的上古卷轴
+				Viewed: 已翻阅
+			}
 			Lostancientpendant: {
 				DisplayName: 失落古坠
 				Tooltip:

@@ -17,7 +17,7 @@ internal static class AncientDeepLightPortalBossBattle
 
     public static bool CanStart() => !NPC.AnyNPCs(BossType);
 
-    public static bool TrySummonFromBrokenPortal(Player player, Point topLeft)
+    public static bool TrySummonFromPortal(Player player, Point topLeft)
     {
         if (player == null || !player.active)
             return false;
