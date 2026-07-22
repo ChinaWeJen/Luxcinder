@@ -66,11 +66,11 @@ Mods: {
 		}
 
 		PlotSectionUI: {
-			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你回到了这片大陆。
+			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
 			FragmentText2: 即使那些不该出现的无穷力量与至高权利依然被人握在手心
-			FragmentText3: 神器愿意协助你抵达未来，重新寻找他们
+			FragmentText3: 神器愿意协助你抵达未来，重新寻找他们！
 			FragmentText4: 即使是那些未知的，远在宇宙的另一侧的...
-			FragmentText5: 那颗古老的，遥远的，却依然与你和大家都息息相关的.
+			FragmentText5: 那颗古老的，遥远的，却依然与你和大家都息息相关的。
 		}
 
 		BossSkills.GoddessDimLight.FrostMoonSlash: 霜月断空
@@ -900,6 +900,11 @@ Mods: {
 			LuxMysticScroll2: {
 				DisplayName: 蚀光挽歌
 				Tooltip: 一封神秘且充满无限力量的上古卷轴
+				StoryLine1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
+				StoryLine2: 即使那些不该出现的无穷力量与至高权利依然被人握在手心。
+				StoryLine3: 神器愿意协助你抵达未来，重新寻找他们！
+				StoryLine4: 即使是那些未知的，远在宇宙的另一侧的...
+				StoryLine5: 那颗古老的，遥远的，却依然与你和大家都息息相关的。
 				Viewed: 已翻阅
 			}
 

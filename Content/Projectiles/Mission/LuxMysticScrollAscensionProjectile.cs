@@ -74,9 +74,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 
         float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
         float largeGlow = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
-        Lighting.AddLight(
-            Projectile.Center,
-            new Vector3(1f, 0.88f, 0.62f) * (0.14f + charge * (0.18f + largeGlow * 0.16f)));
+        Lighting.AddLight(Projectile.Center, new Vector3(1f, 0.70f, 0.20f) * (0.20f + charge * (0.20f + largeGlow * 0.65f)));
     }
 
     private bool HasActiveOwner()
@@ -94,7 +92,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         float appearance = EaseSmoother(MathHelper.Clamp(elapsed / 32f, 0f, 1f));
         float opacity = appearance;
         float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
-        float largeGlow = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
+        float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         Vector2 screenPosition = Projectile.Center - Main.screenPosition;
 
@@ -102,21 +100,28 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         Texture2D scroll = showReadState
             ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/LuxMysticScroll2").Value
             : TextureAssets.Projectile[Type].Value;
-        Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
-        Texture2D crossGlow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
+        Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
         Vector2 scrollOrigin = scroll.Size() * 0.5f;
         Vector2 glowOrigin = glow.Size() * 0.5f;
-        Vector2 crossOrigin = crossGlow.Size() * 0.5f;
-        Color paleGold = new(255, 242, 205, 0);
-        Color warmGold = new(255, 226, 156, 0);
-        float breathe = 1f + (float)Math.Sin(elapsed * 0.022f) * 0.025f;
+        Color gold = new(255, 198, 72, 0);
+        float breathe = 1f + (float)Math.Sin(elapsed * 0.061f) * 0.08f;
 
-        Main.EntitySpriteDraw(glow, screenPosition, null, paleGold * (charge * opacity * 0.17f), 0f, glowOrigin, new Vector2(1.85f, 1.25f) * breathe, SpriteEffects.None);
-        Main.EntitySpriteDraw(glow, screenPosition, null, warmGold * (charge * opacity * 0.09f), 0f, glowOrigin, new Vector2(3.35f, 2.25f) * breathe, SpriteEffects.None);
-        Main.EntitySpriteDraw(glow, screenPosition, null, paleGold * (charge * largeGlow * opacity * 0.045f), 0f, glowOrigin, new Vector2(5.20f, 3.45f) * breathe, SpriteEffects.None);
-        Main.EntitySpriteDraw(crossGlow, screenPosition, null, warmGold * (charge * opacity * 0.060f), 0f, crossOrigin, 0.21f * breathe, SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, screenPosition, null, gold * (charge * structuredGlowOpacity * opacity * 0.34f), -elapsed * 0.005f, glowOrigin, 0.62f * breathe, SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, screenPosition, null, gold * (charge * structuredGlowOpacity * opacity * 0.62f), elapsed * 0.0033f, glowOrigin, 1.9f * breathe, SpriteEffects.None);
+
+        for (int i = 0; i < 28; i++)
+        {
+            float seed = i * 2.399963f;
+            float orbit = 46f + (i % 7) * 9f + charge * 34f;
+            float angle = seed + elapsed * (0.008f + (i % 4) * 0.002f);
+            Vector2 particlePosition = screenPosition + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * orbit;
+            float twinkle = 0.5f + 0.5f * (float)Math.Sin(elapsed * 0.13f + seed * 3f);
+            float particleScale = 0.10f + twinkle * 0.13f;
+            Main.EntitySpriteDraw(glow, particlePosition, null, gold * (charge * opacity * (0.25f + twinkle * 0.45f)), angle, glowOrigin, particleScale, SpriteEffects.None);
+        }
+
         Main.EntitySpriteDraw(scroll, screenPosition, null, Color.White * opacity, Projectile.rotation, scrollOrigin, scale, SpriteEffects.None);
-        Main.EntitySpriteDraw(scroll, screenPosition, null, new Color(255, 234, 178, 0) * (charge * opacity * 0.20f), -Projectile.rotation, scrollOrigin, scale * 1.015f, SpriteEffects.None);
+        Main.EntitySpriteDraw(scroll, screenPosition, null, new Color(255, 220, 112, 0) * (charge * opacity * 0.55f), -Projectile.rotation, scrollOrigin, scale * 1.07f, SpriteEffects.None);
         return false;
     }
 

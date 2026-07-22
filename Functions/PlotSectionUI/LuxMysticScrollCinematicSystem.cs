@@ -48,7 +48,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     private const float CinematicMusicGain = 1.35f;
     private const float FragmentCompositionScale = 1f;
     private const float ScrollStoryLiftScreenRatio = 0.15f;
+    private const float CinematicPlayerShadow = 0.15f;
     private const int FloatingFragmentCount = 6;
+    private const float FragmentFloatSpeedMultiplier = 1.25f;
     private const float ExitPromptScale = 1f;
 
     private const string ScrollTexturePath = "Luxcinder/Content/Items/Mission/LuxMysticScroll";
@@ -58,7 +60,6 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
     private static Asset<Texture2D> _scrollTexture;
     private static Asset<Texture2D> _readScrollTexture;
-    private static Asset<Texture2D> _softGlowTexture;
     private static Asset<Texture2D> _crossGlowTexture;
     private static Asset<Texture2D>[] _fragmentTextures;
     private static Asset<Texture2D> _exitPromptTexture;
@@ -94,7 +95,6 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     {
         _scrollTexture = ModContent.Request<Texture2D>(ScrollTexturePath);
         _readScrollTexture = ModContent.Request<Texture2D>(ReadScrollTexturePath);
-        _softGlowTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb");
         _crossGlowTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow");
         _fragmentTextures = new Asset<Texture2D>[5];
 
@@ -109,7 +109,6 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         Reset();
         _scrollTexture = null;
         _readScrollTexture = null;
-        _softGlowTexture = null;
         _crossGlowTexture = null;
         _fragmentTextures = null;
         _exitPromptTexture = null;
@@ -225,6 +224,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         }
 
         DrawDarkening(spriteBatch, visualTime, skyAlpha, groundAlpha);
+        DrawCinematicPlayer(visualTime, Math.Max(skyAlpha, groundAlpha));
         DrawScrollAscension(spriteBatch, visualTime, skipOpacity);
         DrawFragments(spriteBatch, visualTime, skipOpacity);
         DrawExitPrompt(spriteBatch, visualTime, skipOpacity);
@@ -309,6 +309,26 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         }
     }
 
+    private static void DrawCinematicPlayer(int visualTime, float darknessOpacity)
+    {
+        if (visualTime < FragmentStart || darknessOpacity <= 0.001f)
+            return;
+
+        Player player = Main.LocalPlayer;
+        if (player == null || !player.active || player.dead)
+            return;
+
+        float shadow = 1f - (1f - CinematicPlayerShadow) * darknessOpacity;
+        Main.PlayerRenderer.DrawPlayer(
+            Main.Camera,
+            player,
+            player.position,
+            player.fullRotation,
+            player.fullRotationOrigin,
+            shadow,
+            1f);
+    }
+
     private static void DrawScrollAscension(SpriteBatch spriteBatch, int visualTime, float skipOpacity)
     {
         if (_scrollTexture == null)
@@ -333,12 +353,12 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         float appearance = EaseSmoother(MathHelper.Clamp(visualTime / 32f, 0f, 1f));
         float opacity = appearance * skipOpacity;
         float charge = EaseSmoother(MathHelper.Clamp((visualTime - 50f) / 212f, 0f, 1f));
-        float largeGlow = 1f - EaseSmoother(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
+        float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         float rotation = (float)Math.Sin(loopTime * 0.045f) * 0.055f;
         float glowOpacity = opacity * (1f - exitProgress);
 
-        DrawScrollGlow(spriteBatch, position, loopTime, charge, largeGlow, glowOpacity);
+        DrawScrollGlow(spriteBatch, position, loopTime, charge, structuredGlowOpacity, glowOpacity);
         Texture2D normalTexture = _scrollTexture.Value;
         Texture2D readTexture = _readScrollTexture.Value;
         Vector2 normalOrigin = normalTexture.Size() * 0.5f;
@@ -348,74 +368,33 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
         spriteBatch.Draw(normalTexture, position, null, Color.White * normalOpacity, rotation, normalOrigin, scale, SpriteEffects.None, 0f);
         spriteBatch.Draw(readTexture, position, null, Color.White * readOpacity, rotation, readOrigin, scale, SpriteEffects.None, 0f);
-        Color sanctifiedTint = new Color(255, 234, 178, 0) * (charge * glowOpacity * 0.24f);
-        spriteBatch.Draw(normalTexture, position, null, sanctifiedTint * (1f - exitProgress), -rotation, normalOrigin, scale * 1.015f, SpriteEffects.None, 0f);
-        spriteBatch.Draw(readTexture, position, null, sanctifiedTint * exitProgress, -rotation, readOrigin, scale * 1.015f, SpriteEffects.None, 0f);
+        Color sanctifiedTint = new Color(255, 220, 112, 0) * (charge * glowOpacity * 0.55f);
+        spriteBatch.Draw(normalTexture, position, null, sanctifiedTint * (1f - exitProgress), -rotation, normalOrigin, scale * 1.07f, SpriteEffects.None, 0f);
+        spriteBatch.Draw(readTexture, position, null, sanctifiedTint * exitProgress, -rotation, readOrigin, scale * 1.07f, SpriteEffects.None, 0f);
     }
 
-    private static void DrawScrollGlow(SpriteBatch spriteBatch, Vector2 center, float motionTime, float charge, float largeGlow, float opacity)
+    private static void DrawScrollGlow(SpriteBatch spriteBatch, Vector2 center, float motionTime, float charge, float structuredGlowOpacity, float opacity)
     {
         if (charge <= 0f || opacity <= 0f)
             return;
 
-        Texture2D glow = _softGlowTexture.Value;
-        Texture2D crossGlow = _crossGlowTexture.Value;
+        Texture2D glow = _crossGlowTexture.Value;
         Vector2 glowOrigin = glow.Size() * 0.5f;
-        Vector2 crossOrigin = crossGlow.Size() * 0.5f;
-        float breathe = 1f + (float)Math.Sin(motionTime * 0.035f) * 0.025f;
-        Color warmGold = new(255, 226, 156, 0);
-        Color paleGold = new(255, 242, 205, 0);
+        float breathe = 1f + (float)Math.Sin(motionTime * 0.11f) * 0.08f;
+        Color gold = new(255, 198, 72, 0);
 
-        spriteBatch.Draw(
-            glow,
-            center,
-            null,
-            paleGold * (charge * opacity * 0.19f),
-            0f,
-            glowOrigin,
-            new Vector2(1.85f, 1.25f) * breathe,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            glow,
-            center,
-            null,
-            warmGold * (charge * opacity * 0.105f),
-            0f,
-            glowOrigin,
-            new Vector2(3.35f, 2.25f) * breathe,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            glow,
-            center,
-            null,
-            paleGold * (charge * largeGlow * opacity * 0.052f),
-            0f,
-            glowOrigin,
-            new Vector2(5.20f, 3.45f) * breathe,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            crossGlow,
-            center,
-            null,
-            warmGold * (charge * opacity * 0.070f),
-            0f,
-            crossOrigin,
-            0.21f * breathe,
-            SpriteEffects.None,
-            0f);
+        spriteBatch.Draw(glow, center, null, gold * (charge * structuredGlowOpacity * opacity * 0.34f), -motionTime * 0.009f, glowOrigin, 0.62f * breathe, SpriteEffects.None, 0f);
+        spriteBatch.Draw(glow, center, null, gold * (charge * structuredGlowOpacity * opacity * 0.62f), motionTime * 0.006f, glowOrigin, 1.9f * breathe, SpriteEffects.None, 0f);
 
-        for (int i = 0; i < 7; i++)
+        for (int i = 0; i < 28; i++)
         {
-            float phase = (motionTime * 0.0024f + i / 7f) % 1f;
-            float horizontalDrift = (float)Math.Sin(motionTime * 0.012f + i * 1.73f) * (10f + i % 3 * 3f);
-            Vector2 motePosition = center + new Vector2(horizontalDrift, 48f - phase * 106f);
-            float moteOpacity = (float)Math.Sin(phase * MathHelper.Pi);
-            moteOpacity *= moteOpacity * charge * opacity * 0.11f;
-            float moteScale = 0.16f + (i % 3) * 0.025f;
-            spriteBatch.Draw(glow, motePosition, null, paleGold * moteOpacity, 0f, glowOrigin, moteScale, SpriteEffects.None, 0f);
+            float seed = i * 2.399963f;
+            float orbit = 46f + (i % 7) * 9f + charge * 34f;
+            float angle = seed + motionTime * (0.008f + (i % 4) * 0.002f);
+            Vector2 particlePosition = center + new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * orbit;
+            float twinkle = 0.5f + 0.5f * (float)Math.Sin(motionTime * 0.13f + seed * 3f);
+            float particleScale = 0.10f + twinkle * 0.13f;
+            spriteBatch.Draw(glow, particlePosition, null, gold * (charge * opacity * (0.25f + twinkle * 0.45f)), angle, glowOrigin, particleScale, SpriteEffects.None, 0f);
         }
     }
 
@@ -480,8 +459,8 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     {
         float time = (float)(Main.GameUpdateCount % 1000000UL);
         return new Vector2(
-            (float)Math.Sin(time * FragmentFloatSpeedX[index] + FragmentFloatPhase[index]) * FragmentFloatAmplitudeX[index] * amplitudeMultiplier,
-            (float)Math.Sin(time * FragmentFloatSpeedY[index] + FragmentFloatPhase[index] * 1.37f) * FragmentFloatAmplitudeY[index] * amplitudeMultiplier);
+            (float)Math.Sin(time * FragmentFloatSpeedX[index] * FragmentFloatSpeedMultiplier + FragmentFloatPhase[index]) * FragmentFloatAmplitudeX[index] * amplitudeMultiplier,
+            (float)Math.Sin(time * FragmentFloatSpeedY[index] * FragmentFloatSpeedMultiplier + FragmentFloatPhase[index] * 1.37f) * FragmentFloatAmplitudeY[index] * amplitudeMultiplier);
     }
 
     private static void RandomizeFragmentFloatMotion()

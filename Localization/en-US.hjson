@@ -900,6 +900,11 @@ Mods: {
 			LuxMysticScroll2: {
 				DisplayName: Eclipsed Light Elegy
 				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
+				StoryLine1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
+				StoryLine2: Even powers that should never have existed, and supreme authority itself, are still held in mortal hands.
+				StoryLine3: The artifact is willing to help you reach the future and seek them once more!
+				StoryLine4: Even those unknown things, far beyond the other side of the universe...
+				StoryLine5: That ancient, distant presence remains entwined with you—and with everyone.
 				Viewed: Viewed
 			}
 
