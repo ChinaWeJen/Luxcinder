@@ -84,7 +84,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
                 Vector2 dir = GetImpactDirection(impactVelocity);
-                Vector2 contact = GetImpactContactPoint(dir);
+                Vector2 contact = GetImpactContactPoint();
                 var proj = Projectile.NewProjectileDirect(
                     Projectile.GetSource_FromThis(),
                     contact,
@@ -112,7 +112,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return new Vector2(0f, Math.Sign(velocity.Y));
         }
 
-        private Vector2 GetImpactContactPoint(Vector2 dir)
+        private Vector2 GetImpactContactPoint()
         {
             Vector2 start = Projectile.oldPosition;
             Vector2 end = Projectile.position;

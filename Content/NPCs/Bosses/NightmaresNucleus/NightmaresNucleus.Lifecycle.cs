@@ -14,6 +14,9 @@ public partial class NightmaresNucleus
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        ClearAllLaserProjectiles();
+        ClearSummonedDevourers();
+
         int crystalType = ModContent.NPCType<DecayedCrystal>();
         if (!NPC.AnyNPCs(crystalType))
         {

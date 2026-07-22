@@ -47,6 +47,8 @@ public sealed class EyeballBat : ModNPC
         set => NPC.ai[1] = value;
     }
 
+    private int ParentLairId => (int)NPC.ai[3];
+
     public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/EyeballBat";
 
     public override void SetStaticDefaults()
@@ -71,6 +73,12 @@ public sealed class EyeballBat : ModNPC
 
     public override void AI()
     {
+        if (!HasAliveParentLair())
+        {
+            NPC.active = false;
+            return;
+        }
+
         if (State == StateFlying)
         {
             EnsureFlyingForm();
@@ -81,6 +89,15 @@ public sealed class EyeballBat : ModNPC
             EnsureGroundForm();
             DoGroundAI();
         }
+    }
+
+    private bool HasAliveParentLair()
+    {
+        if (ParentLairId < 0 || ParentLairId >= Main.maxNPCs)
+            return false;
+
+        NPC parent = Main.npc[ParentLairId];
+        return parent.active && parent.type == ModContent.NPCType<RottenLair>();
     }
 
     private void EnsureFlyingForm()

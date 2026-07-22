@@ -10,7 +10,7 @@ public partial class NightmaresNucleus
 {
     private bool IntersectsHitCircle(Rectangle other)
     {
-        Vector2 center = NPC.Center + new Vector2(DrawOffsetX, DrawOffsetY) + new Vector2(HitCircleOffsetX, HitCircleOffsetY);
+        Vector2 center = NPC.Center + new Vector2(BossDrawOffsetX, BossDrawOffsetY) + new Vector2(HitCircleOffsetX, HitCircleOffsetY);
         float closestX = MathHelper.Clamp(center.X, other.Left, other.Right);
         float closestY = MathHelper.Clamp(center.Y, other.Top, other.Bottom);
         float dx = center.X - closestX;

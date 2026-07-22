@@ -14,14 +14,17 @@ namespace Luxcinder.Content.Projectiles.Mission;
 
 public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 {
-    private const int Lifetime = LuxMysticScrollCinematicSystem.CinematicDuration;
+    private const int MaximumLifetime = int.MaxValue;
+    private const int CinematicStartGraceTime = 120;
     private const int RiseTime = 238;
     private const int LargeGlowFadeStart = 356;
     private const int LargeGlowFadeTime = 150;
 
-    private Vector2 _startPosition;
-    private bool _initialized;
     private bool _ownerCinematicObserved;
+    private int _cinematicStartTimer;
+
+    private ref float ElapsedTime => ref Projectile.ai[0];
+    private Vector2 StartPosition => new(Projectile.ai[1], Projectile.ai[2]);
 
     public override string Texture => "Luxcinder/Content/Items/Mission/LuxMysticScroll";
 
@@ -32,7 +35,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         Projectile.friendly = false;
         Projectile.hostile = false;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = Lifetime;
+        Projectile.timeLeft = MaximumLifetime;
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
         Projectile.netImportant = true;
@@ -40,42 +43,46 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 
     public override void AI()
     {
+        if (Main.netMode != NetmodeID.MultiplayerClient && !HasActiveOwner())
+        {
+            Projectile.Kill();
+            return;
+        }
+
         if (Projectile.owner == Main.myPlayer)
         {
             if (LuxMysticScrollCinematicSystem.IsActive)
+            {
                 _ownerCinematicObserved = true;
-            else if (_ownerCinematicObserved)
+                _cinematicStartTimer = 0;
+            }
+            else if (_ownerCinematicObserved || ++_cinematicStartTimer >= CinematicStartGraceTime)
             {
                 Projectile.Kill();
                 return;
             }
         }
 
-        if (!_initialized)
-        {
-            _initialized = true;
-            _startPosition = Projectile.Center;
-        }
+        float elapsed = ElapsedTime++;
 
-        float elapsed = Lifetime - Projectile.timeLeft;
         float rise = EaseSmoother(MathHelper.Clamp(elapsed / RiseTime, 0f, 1f));
-        Vector2 target = _startPosition - Vector2.UnitY * 220f;
-        Projectile.Center = Vector2.Lerp(_startPosition, target, rise);
+        Vector2 target = StartPosition - Vector2.UnitY * 220f;
+        Projectile.Center = Vector2.Lerp(StartPosition, target, rise);
         Projectile.Center += Vector2.UnitY * ((float)Math.Sin(elapsed * 0.042f) * 5f * rise);
         Projectile.velocity = Vector2.Zero;
         Projectile.rotation = (float)Math.Sin(elapsed * 0.025f) * 0.055f;
 
         float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
         float largeGlow = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
-        Lighting.AddLight(Projectile.Center, new Vector3(1f, 0.70f, 0.20f) * (0.20f + charge * (0.20f + largeGlow * 0.65f)));
+        Lighting.AddLight(
+            Projectile.Center,
+            new Vector3(1f, 0.88f, 0.62f) * (0.14f + charge * (0.18f + largeGlow * 0.16f)));
+    }
 
-        if (Main.netMode != NetmodeID.Server && largeGlow > 0.02f && charge > 0.08f && Main.rand.NextBool(3))
-        {
-            Vector2 dustPosition = Projectile.Center + Main.rand.NextVector2Circular(68f, 48f);
-            Vector2 dustVelocity = (Projectile.Center - dustPosition).SafeNormalize(Vector2.UnitY) * Main.rand.NextFloat(0.15f, 0.65f);
-            Dust dust = Dust.NewDustPerfect(dustPosition, DustID.GoldFlame, dustVelocity, 80, new Color(255, 196, 72), Main.rand.NextFloat(0.75f, 1.25f));
-            dust.noGravity = true;
-        }
+    private bool HasActiveOwner()
+    {
+        int owner = Projectile.owner;
+        return owner >= 0 && owner < Main.maxPlayers && Main.player[owner] != null && Main.player[owner].active;
     }
 
     public override bool PreDraw(ref Color lightColor)
@@ -83,7 +90,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         if (Projectile.owner == Main.myPlayer && LuxMysticScrollCinematicSystem.IsActive)
             return false;
 
-        float elapsed = Lifetime - Projectile.timeLeft;
+        float elapsed = ElapsedTime;
         float appearance = EaseSmoother(MathHelper.Clamp(elapsed / 32f, 0f, 1f));
         float opacity = appearance;
         float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
@@ -91,20 +98,25 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         Vector2 screenPosition = Projectile.Center - Main.screenPosition;
 
-        Texture2D scroll = TextureAssets.Projectile[Type].Value;
-        Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
-        Texture2D ring = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_Ring").Value;
+        bool showReadState = Projectile.owner == Main.myPlayer && _ownerCinematicObserved;
+        Texture2D scroll = showReadState
+            ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/LuxMysticScroll2").Value
+            : TextureAssets.Projectile[Type].Value;
+        Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
+        Texture2D crossGlow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
         Vector2 scrollOrigin = scroll.Size() * 0.5f;
         Vector2 glowOrigin = glow.Size() * 0.5f;
-        Vector2 ringOrigin = ring.Size() * 0.5f;
-        Color gold = new(255, 198, 72, 0);
-        float breathe = 1f + (float)Math.Sin(elapsed * 0.061f) * 0.08f;
+        Vector2 crossOrigin = crossGlow.Size() * 0.5f;
+        Color paleGold = new(255, 242, 205, 0);
+        Color warmGold = new(255, 226, 156, 0);
+        float breathe = 1f + (float)Math.Sin(elapsed * 0.022f) * 0.025f;
 
-        Main.EntitySpriteDraw(glow, screenPosition, null, gold * (charge * opacity * 0.34f), -elapsed * 0.005f, glowOrigin, 0.62f * breathe, SpriteEffects.None);
-        Main.EntitySpriteDraw(glow, screenPosition, null, gold * (charge * largeGlow * opacity * 0.62f), elapsed * 0.0033f, glowOrigin, 1.9f * breathe, SpriteEffects.None);
-        Main.EntitySpriteDraw(ring, screenPosition, null, gold * (charge * largeGlow * opacity * 0.42f), elapsed * 0.0067f, ringOrigin, 1.35f + charge * 0.55f, SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, screenPosition, null, paleGold * (charge * opacity * 0.17f), 0f, glowOrigin, new Vector2(1.85f, 1.25f) * breathe, SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, screenPosition, null, warmGold * (charge * opacity * 0.09f), 0f, glowOrigin, new Vector2(3.35f, 2.25f) * breathe, SpriteEffects.None);
+        Main.EntitySpriteDraw(glow, screenPosition, null, paleGold * (charge * largeGlow * opacity * 0.045f), 0f, glowOrigin, new Vector2(5.20f, 3.45f) * breathe, SpriteEffects.None);
+        Main.EntitySpriteDraw(crossGlow, screenPosition, null, warmGold * (charge * opacity * 0.060f), 0f, crossOrigin, 0.21f * breathe, SpriteEffects.None);
         Main.EntitySpriteDraw(scroll, screenPosition, null, Color.White * opacity, Projectile.rotation, scrollOrigin, scale, SpriteEffects.None);
-        Main.EntitySpriteDraw(scroll, screenPosition, null, new Color(255, 220, 112, 0) * (charge * opacity * 0.55f), -Projectile.rotation, scrollOrigin, scale * 1.07f, SpriteEffects.None);
+        Main.EntitySpriteDraw(scroll, screenPosition, null, new Color(255, 234, 178, 0) * (charge * opacity * 0.20f), -Projectile.rotation, scrollOrigin, scale * 1.015f, SpriteEffects.None);
         return false;
     }
 
@@ -120,14 +132,12 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         int itemIndex = Item.NewItem(
             Projectile.GetSource_Death(),
             Projectile.getRect(),
-            ModContent.ItemType<LuxMysticScroll>());
+            ModContent.ItemType<LuxMysticScroll2>());
         if (itemIndex < 0 || itemIndex >= Main.maxItems)
             return;
 
         Item returnedScroll = Main.item[itemIndex];
         returnedScroll.velocity = new Vector2(0f, 2.8f);
-        if (returnedScroll.ModItem is LuxMysticScroll scroll)
-            scroll.MarkAsRead();
 
         if (Main.netMode == NetmodeID.Server)
         {

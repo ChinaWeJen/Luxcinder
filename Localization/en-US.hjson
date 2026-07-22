@@ -64,13 +64,17 @@ Mods: {
 			IceDaggerBolt.DisplayName: Ice Dagger Bolt
 			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
 		}
+
 		PlotSectionUI: {
-			FragmentText1: "111111"
+			FragmentText1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
 			FragmentText2: "2222222222"
 			FragmentText3: "333333333333"
 			FragmentText4: "444444444444444444"
 			FragmentText5: "555555555555555555555555"
 		}
+
+		BossSkills.GoddessDimLight.FrostMoonSlash: Frostmoon Severance
+
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
 			StatusLabel: Status: {0}
@@ -892,6 +896,13 @@ Mods: {
 				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
 				Viewed: Viewed
 			}
+
+			LuxMysticScroll2: {
+				DisplayName: Eclipsed Light Elegy
+				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
+				Viewed: Viewed
+			}
+
 			Lostancientpendant: {
 				DisplayName: Lostancientpendant
 				Tooltip:

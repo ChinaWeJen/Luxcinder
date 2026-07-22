@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -9,18 +8,16 @@ using Terraria.GameContent;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
 {
-    // 旧版 DazedGrasp 的新版本：围绕梦魇核心做方形轨道运动
+    // 沿梦魇核心周围的圆角方形轨道移动。
     public class NightmaresNucleusGrasp : ModNPC
     {
-        private static int _manualDrawFrame = -1;
-
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCore/DazedGrasp";
         private const int SegmentCountNormal = 12;
         private const int SegmentCountExpert = 16;
         private const int SegmentCountMaster = 20;
         private const float SquareSideTiles = 60f;
-        private const float SquareCornerRadius = 80f; // 圆角半径（像素）
-        private const float SquareSpeed = 6f; // 方形轨道移动速度（像素/帧）
+        private const float SquareCornerRadius = 80f;
+        private const float SquareSpeed = 6f;
 
         private bool _segmentsSpawned;
 
@@ -47,7 +44,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             NPC.knockBackResist = 0;
             NPC.damage = 120;
             NPC.lifeMax = 500;
-            NPC.hide = true;
+            NPC.hide = false;
             NPC.HitSound = SoundID.NPCHit3;
             NPC.DeathSound = SoundID.NPCDeath1;
         }
@@ -81,7 +78,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             }
 
             NPC boss = Main.npc[BossId];
-            if (!boss.active)
+            if (!boss.active || boss.type != ModContent.NPCType<NightmaresNucleus>())
             {
                 NPC.active = false;
                 return;
@@ -116,31 +113,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             }
         }
 
-        public static void DrawManualGrasps()
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {
-            int frame = (int)Main.GameUpdateCount;
-            if (_manualDrawFrame == frame)
-                return;
-
-            _manualDrawFrame = frame;
-            int headType = ModContent.NPCType<NightmaresNucleusGrasp>();
-            int bodyType = ModContent.NPCType<NightmaresNucleusGraspBody>();
-            int tailType = ModContent.NPCType<NightmaresNucleusGraspTail>();
-
-            for (int i = 0; i < Main.maxNPCs; i++)
-            {
-                NPC npc = Main.npc[i];
-                if (!npc.active)
-                    continue;
-
-                if (npc.type != headType && npc.type != bodyType && npc.type != tailType)
-                    continue;
-
-                DrawSingle(npc, headType);
-            }
+            DrawSingle(NPC, Type);
+            return false;
         }
 
-        private static void DrawSingle(NPC npc, int headType)
+        internal static void DrawSingle(NPC npc, int headType)
         {
             Texture2D texture = TextureAssets.Npc[npc.type].Value;
             Rectangle frame = npc.frame.Width > 0 && npc.frame.Height > 0
@@ -247,8 +226,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
     public class NightmaresNucleusGraspBody : ModNPC
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmareCore/DazedGraspBody";
-        protected NPC Head => Main.npc[NPC.realLife];
-        protected NPC Following => Main.npc[(int)NPC.ai[0]];
+        protected NPC Head => NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
+            ? Main.npc[NPC.realLife]
+            : null;
+        protected NPC Following => (int)NPC.ai[0] >= 0 && (int)NPC.ai[0] < Main.maxNPCs
+            ? Main.npc[(int)NPC.ai[0]]
+            : null;
 
         public override void SetDefaults()
         {
@@ -257,7 +240,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             NPC.height = 70;
             NPC.aiStyle = -1;
             NPC.damage = 70;
-            NPC.hide = true;
+            NPC.hide = false;
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -274,21 +257,26 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
 
         public override void AI()
         {
-            if (Head is null || !Head.active)
+            NPC head = Head;
+            if (head is null || !head.active || head.type != ModContent.NPCType<NightmaresNucleusGrasp>())
             {
                 NPC.active = false;
                 return;
             }
 
-            if (Following is not null && Following.active)
+            NPC following = Following;
+            bool followsSameGrasp = following is not null
+                && following.active
+                && (following.whoAmI == NPC.realLife || following.realLife == NPC.realLife);
+            if (followsSameGrasp)
             {
                 NPC.velocity = Vector2.Zero;
 
-                Vector2 toFollowing = Following.Center - NPC.Center;
+                Vector2 toFollowing = following.Center - NPC.Center;
                 float dist = toFollowing.Length();
                 Vector2 direction = toFollowing.SafeNormalize(Vector2.Zero);
 
-                float spacing = (Following.width + NPC.width) / 2f;
+                float spacing = (following.width + NPC.width) / 2f;
                 NPC.Center += direction * Math.Max(0f, dist - spacing);
 
                 if (direction.X < -0.01f)
@@ -312,6 +300,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         {
             return false;
         }
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            NightmaresNucleusGrasp.DrawSingle(NPC, ModContent.NPCType<NightmaresNucleusGrasp>());
+            return false;
+        }
     }
 
     public class NightmaresNucleusGraspTail : NightmaresNucleusGraspBody
@@ -322,7 +316,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
             base.SetDefaults();
             NPC.width = 108;
             NPC.height = 70;
-            NPC.hide = true;
+            NPC.hide = false;
         }
     }
 }

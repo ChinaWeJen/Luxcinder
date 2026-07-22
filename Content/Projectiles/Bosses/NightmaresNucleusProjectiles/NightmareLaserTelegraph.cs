@@ -1,15 +1,17 @@
+using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     public class NightmareLaserTelegraph : ModProjectile
     {
-        private static int _manualDrawFrame = -1;
         private const int TelegraphTicks = 60; // 1 second
         private const float LaserMaxLength = 3600f;
         private const float TileScanWidth = 4f;
@@ -17,7 +19,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const int TailFrameTicks = 6;
         private const float FadeStartLength = 1200f;
         private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
+        private int _sourceBossId = -1;
+
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
+
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
+        }
+
+        public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
+
+        public void BindToBoss(int bossId)
+        {
+            _sourceBossId = bossId;
+            Projectile.netUpdate = true;
+        }
 
         public override void SetDefaults()
         {
@@ -33,24 +50,27 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.hide = true;
         }
 
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            writer.Write((short)_sourceBossId);
+        }
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            _sourceBossId = reader.ReadInt16();
+        }
+
         public override bool ShouldUpdatePosition() => false;
 
         public override void AI()
         {
-            float rotation = Projectile.ai[0];
-            if (Math.Abs(Projectile.ai[1]) > 0.01f)
+            if (Main.netMode != NetmodeID.MultiplayerClient && !HasActiveSourceBoss())
             {
-                float ageTicks = Projectile.localAI[0];
-                Projectile.localAI[0] = ageTicks + 1f;
-                float totalRad = MathHelper.ToRadians(Math.Abs(Projectile.ai[1]));
-                float dir = Math.Sign(Projectile.ai[1]);
-                if (dir == 0f)
-                    dir = 1f;
-                float speedMultiplier = Math.Max(0.1f, Projectile.ai[2]);
-                float rotated = Math.Min(totalRad, ageTicks * NightmareLaserBeam.RotationSpeedRadiansPerTick * speedMultiplier);
-                rotation = Projectile.ai[0] + dir * rotated;
+                Projectile.Kill();
+                return;
             }
 
+            float rotation = Projectile.ai[0];
             Projectile.rotation = rotation;
             Vector2 unit = rotation.ToRotationVector2();
             Projectile.localAI[1] = GetTileHitLength(unit);
@@ -66,6 +86,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             float alpha = GetTelegraphAlpha();
             float visibleLength = GetTelegraphVisibleLength(length);
             EmitTelegraphDust(unit, length, visibleLength, alpha);
+        }
+
+        private bool HasActiveSourceBoss()
+        {
+            if (_sourceBossId < 0 || _sourceBossId >= Main.maxNPCs)
+                return false;
+
+            NPC boss = Main.npc[_sourceBossId];
+            return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
         private float GetTileHitLength(Vector2 unit)
@@ -114,23 +143,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return false;
         }
 
-        public static void DrawManualTelegraphs()
+        public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles, System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles, System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
         {
-            int frame = (int)Main.GameUpdateCount;
-            if (_manualDrawFrame == frame)
-                return;
-
-            _manualDrawFrame = frame;
-            int type = ModContent.ProjectileType<NightmareLaserTelegraph>();
-            for (int i = 0; i < Main.maxProjectiles; i++)
-            {
-                Projectile proj = Main.projectile[i];
-                if (!proj.active || proj.type != type)
-                    continue;
-
-                Color lightColor = Lighting.GetColor((int)(proj.Center.X / 16f), (int)(proj.Center.Y / 16f));
-                DrawBeam(proj, lightColor);
-            }
+            behindNPCsAndTiles.Add(index);
         }
 
         private static void DrawBeam(Projectile projectile, Color lightColor)

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -11,7 +12,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     public class NightmareLaserBeam : ModProjectile, IRottingFearLaser
     {
-        private static int _manualDrawFrame = -1;
         private const int LaserDurationTicks = 250; // 4.17 seconds
         private const int LaserGrowTicks = 45;
         private const float LaserMaxLength = 3600f;
@@ -29,15 +29,47 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public const float ConvergeGapDegrees = 30f;
         private const float FadeStartLength = 1200f;
         private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
-        public const int StaticBeamType = 3;
+        public const int FixedThreeCutMode = -2;
+        public const int FixedStaticMode = -1;
         private static readonly float ThreeCutDeltaRadians = MathHelper.ToRadians(90f - ConvergeGapDegrees * 0.5f);
-        public static readonly float RotationSpeedRadiansPerTick = ThreeCutDeltaRadians / (LaserDurationTicks / ConvergeSpeedMultiplier);
+        private static readonly float RotationSpeedRadiansPerTick = ThreeCutDeltaRadians / (LaserDurationTicks / ConvergeSpeedMultiplier);
+
+        private int _sourceBossId = -1;
+        private bool _emitOriginRing;
+        private int _rotationStartTimeLeft;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
-        private int BeamType => (int)Projectile.ai[1]; // 0=up, 1=middle, 2=down
-        private bool IsRotateMode => Math.Abs(Projectile.ai[1]) >= 10f;
-        private bool IsStaticMode => (int)Projectile.ai[1] == StaticBeamType;
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
+        }
+
+        private int BeamIndex => (int)Projectile.ai[1];
+        private bool IsRotatingMode => Projectile.ai[2] > 0f;
+        private bool IsStaticMode => (int)Projectile.ai[2] == FixedStaticMode;
+
+        public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
+
+        public bool IsStaticBeam => IsStaticMode;
+
+        public void BindToBoss(int bossId, bool emitOriginRing)
+        {
+            _sourceBossId = bossId;
+            _emitOriginRing = emitOriginRing;
+            _rotationStartTimeLeft = Projectile.timeLeft;
+            Projectile.netUpdate = true;
+        }
+
+        public void ReconfigureRotation(float startAngle, float rotateDegrees, float speedMultiplier, int timeLeft)
+        {
+            Projectile.ai[0] = startAngle;
+            Projectile.ai[1] = rotateDegrees;
+            Projectile.ai[2] = speedMultiplier;
+            Projectile.timeLeft = Math.Max(Projectile.timeLeft, timeLeft);
+            _rotationStartTimeLeft = Projectile.timeLeft;
+            Projectile.netUpdate = true;
+        }
 
         public static int GetRotationTicks(float degrees)
         {
@@ -66,18 +98,37 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.hide = true;
         }
 
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            writer.Write((short)_sourceBossId);
+            writer.Write(_emitOriginRing);
+            writer.Write(_rotationStartTimeLeft);
+        }
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            _sourceBossId = reader.ReadInt16();
+            _emitOriginRing = reader.ReadBoolean();
+            _rotationStartTimeLeft = reader.ReadInt32();
+        }
+
         public override bool ShouldUpdatePosition() => false;
 
         public override void AI()
         {
-            bool rotateMode = IsRotateMode;
+            if (Main.netMode != NetmodeID.MultiplayerClient && !HasActiveSourceBoss())
+            {
+                Projectile.Kill();
+                return;
+            }
+
+            bool rotateMode = IsRotatingMode;
             int age;
             float rotation;
 
             if (rotateMode)
             {
-                float ageTicks = Projectile.localAI[0];
-                Projectile.localAI[0] = ageTicks + 1f;
+                float ageTicks = Math.Max(0, _rotationStartTimeLeft - Projectile.timeLeft);
                 float totalDeg = Math.Abs(Projectile.ai[1]);
                 float totalRad = MathHelper.ToRadians(totalDeg);
                 float direction = Math.Sign(Projectile.ai[1]);
@@ -103,13 +154,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 else
                 {
                     float gapHalf = MathHelper.ToRadians(ConvergeGapDegrees * 0.5f);
-                    float targetAngle = BeamType switch
+                    float targetAngle = BeamIndex switch
                     {
                         0 => middleAngle - gapHalf,
                         2 => middleAngle + gapHalf,
                         _ => middleAngle
                     };
-                    float startAngle = BeamType switch
+                    float startAngle = BeamIndex switch
                     {
                         0 => middleAngle - MathHelper.PiOver2,
                         2 => middleAngle + MathHelper.PiOver2,
@@ -117,9 +168,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                     };
 
                     float moveSpeed = ConvergeSpeedMultiplier * 0.45f * BaseConvergeSpeedMultiplier;
-                    float convergeProgress = BeamType == 1 ? progress : MathHelper.Clamp(progress * moveSpeed, 0f, 1f);
-                    float easedProgress = BeamType == 1 ? convergeProgress : ApplyEaseOutWindow(convergeProgress, LaserEaseOutWindow);
-                    rotation = BeamType == 1 ? targetAngle : Utils.AngleLerp(startAngle, targetAngle, easedProgress);
+                    float convergeProgress = BeamIndex == 1 ? progress : MathHelper.Clamp(progress * moveSpeed, 0f, 1f);
+                    float easedProgress = BeamIndex == 1 ? convergeProgress : ApplyEaseOutWindow(convergeProgress, LaserEaseOutWindow);
+                    rotation = BeamIndex == 1 ? targetAngle : Utils.AngleLerp(startAngle, targetAngle, easedProgress);
                 }
             }
 
@@ -208,7 +259,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (Main.netMode == NetmodeID.Server)
                 return;
 
-            if (!ShouldEmitOriginRing())
+            if (!_emitOriginRing)
                 return;
 
             float fade = GetOriginRingFade();
@@ -233,15 +284,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
         }
 
-        private bool ShouldEmitOriginRing()
-        {
-            if (IsRotateMode)
-                return Projectile.ai[1] > 0f;
-            if (IsStaticMode)
-                return true;
-            return BeamType == 1;
-        }
-
         private float GetOriginRingFade()
         {
             if (Projectile.timeLeft <= OriginRingFadeOutTicks)
@@ -250,17 +292,25 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return 1f;
         }
 
-        private static float GetOriginRingRadius()
+        private float GetOriginRingRadius()
         {
-            int bossId = NPC.FindFirstNPC(ModContent.NPCType<NightmaresNucleus>());
-            if (bossId >= 0)
+            if (_sourceBossId >= 0 && _sourceBossId < Main.maxNPCs)
             {
-                NPC boss = Main.npc[bossId];
-                if (boss.active)
+                NPC boss = Main.npc[_sourceBossId];
+                if (boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>())
                     return boss.width * 0.5f * boss.scale;
             }
 
             return OriginRingRadiusFallback;
+        }
+
+        private bool HasActiveSourceBoss()
+        {
+            if (_sourceBossId < 0 || _sourceBossId >= Main.maxNPCs)
+                return false;
+
+            NPC boss = Main.npc[_sourceBossId];
+            return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
         public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
@@ -282,25 +332,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         {
             DrawBeam(Projectile, lightColor);
             return false;
-        }
-
-        public static void DrawManualLasers()
-        {
-            int frame = (int)Main.GameUpdateCount;
-            if (_manualDrawFrame == frame)
-                return;
-
-            _manualDrawFrame = frame;
-            int type = ModContent.ProjectileType<NightmareLaserBeam>();
-            for (int i = 0; i < Main.maxProjectiles; i++)
-            {
-                Projectile proj = Main.projectile[i];
-                if (!proj.active || proj.type != type)
-                    continue;
-
-                Color lightColor = Lighting.GetColor((int)(proj.Center.X / 16f), (int)(proj.Center.Y / 16f));
-                DrawBeam(proj, lightColor);
-            }
         }
 
         private static void DrawBeam(Projectile projectile, Color lightColor)

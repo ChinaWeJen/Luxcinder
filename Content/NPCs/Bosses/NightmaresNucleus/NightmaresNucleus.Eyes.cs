@@ -169,7 +169,7 @@ public partial class NightmaresNucleus
         bool tracking = !IsLaserVisualActive && target != null && target.active && !target.dead;
         if (tracking)
         {
-            Vector2 eyeBaseWorld = NPC.Center + new Vector2(DrawOffsetX + EyeBallBaseOffsetX, DrawOffsetY + EyeBallBaseOffsetY);
+            Vector2 eyeBaseWorld = NPC.Center + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY);
             Vector2 dir = (target.Center - eyeBaseWorld).SafeNormalize(Vector2.Zero);
             desiredEyeOffset = dir * EyeBallTrackRadius;
             desiredPupilOffset = dir * PupilTrackRadius;

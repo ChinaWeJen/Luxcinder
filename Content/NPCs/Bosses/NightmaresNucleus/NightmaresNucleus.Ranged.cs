@@ -17,7 +17,7 @@ public partial class NightmaresNucleus
 
     private void TryShootRangedAttack()
     {
-        if ((NucleusPhase)_combatPhase < NucleusPhase.StaticMulti)
+        if ((NucleusPhase)_combatPhase < NucleusPhase.Health80To60)
             return;
 
         if (_devourerLockTicks > 0)
@@ -43,7 +43,7 @@ public partial class NightmaresNucleus
         if (target == null)
             return;
 
-        bool useDecayed = (NucleusPhase)_combatPhase >= NucleusPhase.Coordination;
+        bool useDecayed = (NucleusPhase)_combatPhase >= NucleusPhase.Health40To20;
         _rangedAttackSyncId++;
         _rangedAttackWasDecayed = useDecayed;
         NPC.netUpdate = true;
@@ -75,7 +75,7 @@ public partial class NightmaresNucleus
     private void TrySpawnDevourers()
     {
         NucleusPhase phase = (NucleusPhase)_combatPhase;
-        if (phase != NucleusPhase.Adaptive && phase != NucleusPhase.StaticMulti)
+        if (phase != NucleusPhase.Health60To40 && phase != NucleusPhase.Health80To60)
             return;
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -91,7 +91,7 @@ public partial class NightmaresNucleus
         _devourerTimer = 0;
 
         int type = NPCID.EaterofSouls;
-        int alive = NPC.CountNPCS(type);
+        int alive = CountSummonedDevourers();
         if (alive >= DevourerMaxAlive)
             return;
 
@@ -111,9 +111,41 @@ public partial class NightmaresNucleus
         {
             Vector2 offset = Main.rand.NextVector2Circular(48f, 24f);
             var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)(spawnPos.X + offset.X), (int)(spawnPos.Y + offset.Y), type);
-            npc.scale = 0.3f;
-            npc.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>().MarkSpawnedByNucleus(_devourerLockTicks > 0);
+            npc.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>().BeginSpawnAnimation(npc, NPC.whoAmI);
             npc.netUpdate = true;
+        }
+    }
+
+    private int CountSummonedDevourers()
+    {
+        int count = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (!candidate.active || candidate.type != NPCID.EaterofSouls)
+                continue;
+
+            if (candidate.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>().IsSummonedBy(NPC.whoAmI))
+                count++;
+        }
+
+        return count;
+    }
+
+    private void ClearSummonedDevourers()
+    {
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (!candidate.active || candidate.type != NPCID.EaterofSouls)
+                continue;
+
+            if (!candidate.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>().IsSummonedBy(NPC.whoAmI))
+                continue;
+
+            candidate.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
         }
     }
 

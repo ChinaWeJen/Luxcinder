@@ -232,7 +232,7 @@ public sealed class LuxMysticScrollPlayer : ModPlayer
         if (!_recoverPendingAfterLoad || !_cinematicReturnPending || Player.dead || LuxMysticScrollCinematicSystem.IsActive)
             return;
 
-        if (TryInsertIntoInventory(CreateScroll(hasBeenRead: true)))
+        if (TryInsertIntoInventory(CreateCompletedScroll()))
             CompleteCinematicReturn();
     }
 
@@ -241,16 +241,16 @@ public sealed class LuxMysticScrollPlayer : ModPlayer
         return item?.ModItem is LuxMysticScroll scroll && !scroll.HasBeenRead;
     }
 
-    private static Item CreateScroll(bool hasBeenRead = false)
+    private static Item CreateScroll()
     {
-        var item = new Item(ScrollType)
+        return new Item(ScrollType)
         {
-            favorited = !hasBeenRead,
+            favorited = true,
         };
+    }
 
-        if (hasBeenRead && item.ModItem is LuxMysticScroll scroll)
-            scroll.MarkAsRead();
-
-        return item;
+    private static Item CreateCompletedScroll()
+    {
+        return new Item(ModContent.ItemType<LuxMysticScroll2>());
     }
 }

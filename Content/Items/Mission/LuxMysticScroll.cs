@@ -64,7 +64,17 @@ public sealed class LuxMysticScroll : ModItem
         int damage,
         float knockback)
     {
-        Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, 0, 0f, player.whoAmI);
+        Vector2 startPosition = player.MountedCenter;
+        Projectile.NewProjectile(
+            source,
+            startPosition,
+            Vector2.Zero,
+            type,
+            0,
+            0f,
+            player.whoAmI,
+            ai1: startPosition.X,
+            ai2: startPosition.Y);
         return false;
     }
 

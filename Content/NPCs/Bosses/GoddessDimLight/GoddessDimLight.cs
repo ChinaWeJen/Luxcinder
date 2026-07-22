@@ -1,227 +1,284 @@
+using System;
+using Luxcinder.Content.Projectiles.Bosses;
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight
+namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight;
+
+public sealed class GoddessDimLight : ModNPC
 {
-    public class GoddessDimLight : ModNPC
+    private const string FrostMoonSlashNameKey = "Mods.Luxcinder.BossSkills.GoddessDimLight.FrostMoonSlash";
+
+    private const float HoverDistanceX = 380f;
+    private const float HoverDistanceY = 250f;
+    private const float WindupDistanceX = 285f;
+    private const float WindupDistanceY = 155f;
+    private const int SpawnDuration = 75;
+    internal const int FrostMoonSlashWindupDuration = 54;
+    internal const int FrostMoonSlashDashDuration = 18;
+    private const int RecoverDuration = 72;
+
+    private enum AttackState : byte
     {
-        public override void SetStaticDefaults()
-        {
+        Spawn,
+        Hover,
+        FrostMoonSlashWindup,
+        FrostMoonSlashDash,
+        FrostMoonSlashRecover,
+    }
 
-            Main.npcFrameCount[NPC.type] = 1;
+    private AttackState State => (AttackState)(byte)NPC.ai[0];
+    private ref float StateTimer => ref NPC.ai[1];
+    private ref float HoverSide => ref NPC.ai[2];
+    private ref float LockedSlashAngle => ref NPC.ai[3];
+    private bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
+
+    internal bool IsFrostMoonSlashWindup => State == AttackState.FrostMoonSlashWindup;
+    internal bool IsFrostMoonSlashDash => State == AttackState.FrostMoonSlashDash;
+    internal float CurrentStateTimer => StateTimer;
+
+    public override void SetStaticDefaults()
+    {
+        Main.npcFrameCount[NPC.type] = 1;
+    }
+
+    public override void SetDefaults()
+    {
+        NPC.width = 80;
+        NPC.height = 80;
+        NPC.damage = 50;
+        NPC.defense = 20;
+        NPC.lifeMax = 5000;
+        NPC.HitSound = SoundID.NPCHit1;
+        NPC.DeathSound = SoundID.NPCDeath1;
+        NPC.value = 10000f;
+        NPC.knockBackResist = 0f;
+        NPC.aiStyle = -1;
+        NPC.boss = true;
+        NPC.noGravity = true;
+        NPC.noTileCollide = true;
+    }
+
+    public override void AI()
+    {
+        if (!TryGetTarget(out Player target))
+        {
+            NPC.velocity.Y -= 0.08f;
+            NPC.EncourageDespawn(10);
+            return;
         }
 
-        public override void SetDefaults()
+        FaceTarget(target);
+        PlayStateTransitionEffects();
+
+        switch (State)
         {
-            NPC.width = 80;
-            NPC.height = 80;
-            NPC.damage = 50;
-            NPC.defense = 20;
-            NPC.lifeMax = 5000;
-            NPC.HitSound = SoundID.NPCHit1;
-            NPC.DeathSound = SoundID.NPCDeath1;
-            NPC.value = 10000f;
-            NPC.knockBackResist = 0f;
-            NPC.aiStyle = -1;
-            NPC.boss = true;
-            NPC.noGravity = true;
-            NPC.noTileCollide = true;
+            case AttackState.Spawn:
+                RunSpawn(target);
+                break;
+
+            case AttackState.Hover:
+                RunHover(target);
+                break;
+
+            case AttackState.FrostMoonSlashWindup:
+                RunFrostMoonSlashWindup(target);
+                break;
+
+            case AttackState.FrostMoonSlashDash:
+                RunFrostMoonSlashDash();
+                break;
+
+            case AttackState.FrostMoonSlashRecover:
+                RunFrostMoonSlashRecover(target);
+                break;
+        }
+    }
+
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+    {
+        return State == AttackState.FrostMoonSlashDash;
+    }
+
+    private void RunSpawn(Player target)
+    {
+        if (HoverSide == 0f && IsAuthority)
+        {
+            HoverSide = Main.rand.NextBool() ? -1f : 1f;
+            NPC.netUpdate = true;
         }
 
-        private enum AIState
+        MoveTowards(GetHoverPosition(target), 0.08f, 16f);
+        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.10f);
+
+        if (AdvanceTimer() >= SpawnDuration)
+            SetState(AttackState.Hover);
+    }
+
+    private void RunHover(Player target)
+    {
+        MoveTowards(GetHoverPosition(target), 0.075f, 14f);
+        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.12f);
+
+        if (AdvanceTimer() >= GetHoverDuration())
+            BeginFrostMoonSlash(target);
+    }
+
+    private void RunFrostMoonSlashWindup(Player target)
+    {
+        Vector2 windupPosition = target.Center + new Vector2(HoverSide * WindupDistanceX, -WindupDistanceY);
+        MoveTowards(windupPosition, 0.11f, 18f);
+
+        float tilt = -HoverSide * 0.25f;
+        NPC.rotation = MathHelper.Lerp(NPC.rotation, tilt, 0.15f);
+
+        if (AdvanceTimer() >= FrostMoonSlashWindupDuration)
+            SetState(AttackState.FrostMoonSlashDash);
+    }
+
+    private void RunFrostMoonSlashDash()
+    {
+        Vector2 dashDirection = LockedSlashAngle.ToRotationVector2();
+        float dashSpeed = GetDashSpeed();
+        NPC.velocity = Vector2.Lerp(NPC.velocity, dashDirection * dashSpeed, 0.52f);
+        NPC.rotation = MathHelper.Lerp(NPC.rotation, -HoverSide * 0.16f, 0.24f);
+
+        if (AdvanceTimer() >= FrostMoonSlashDashDuration)
+            SetState(AttackState.FrostMoonSlashRecover);
+    }
+
+    private void RunFrostMoonSlashRecover(Player target)
+    {
+        MoveTowards(GetHoverPosition(target), 0.055f, 12f);
+        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.075f);
+
+        if (AdvanceTimer() < RecoverDuration)
+            return;
+
+        if (IsAuthority)
+            HoverSide = Main.rand.NextBool() ? -1f : 1f;
+
+        SetState(AttackState.Hover);
+    }
+
+    private void BeginFrostMoonSlash(Player target)
+    {
+        if (IsAuthority)
         {
-            Spawn,
-            Phase1,
-            Phase2,
-            Phase3,
-            Enraged
+            Vector2 slashDirection = target.Center - NPC.Center;
+            if (slashDirection.LengthSquared() < 0.001f)
+                slashDirection = new Vector2(-HoverSide, 0f);
+
+            LockedSlashAngle = slashDirection.ToRotation();
         }
 
-        public override void AI()
+        SetState(AttackState.FrostMoonSlashWindup);
+    }
+
+    private void SetState(AttackState nextState)
+    {
+        if (!IsAuthority)
+            return;
+
+        NPC.ai[0] = (float)nextState;
+        StateTimer = 0f;
+
+        if (nextState == AttackState.FrostMoonSlashWindup)
         {
-            Player player = Main.player[NPC.target];
-            if (NPC.target < 0 || NPC.target == 255 || player.dead || !player.active)
-            {
-                NPC.TargetClosest();
-                player = Main.player[NPC.target];
-            }
-
-            // 根据玩家位置翻转贴图，使Boss始终面向玩家
-            if (player.Center.X > NPC.Center.X)
-            {
-                NPC.spriteDirection = -1;
-            }
-            else
-            {
-                NPC.spriteDirection = 1;
-            }
-
-            // 状态机控制
-            AIState currentState = (AIState)NPC.ai[0];
-            float lifeRatio = (float)NPC.life / NPC.lifeMax;
-
-            switch (currentState)
-            {
-                case AIState.Spawn:
-                    // 震撼出场效果
-                    NPC.position.X = player.Center.X - Main.screenWidth / 2;
-                    NPC.position.Y = player.Center.Y - Main.screenHeight / 2;
-
-                    for (int i = 0; i < 50; i++)
-                    {
-                        Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.IceTorch, 0f, 0f, 100, default, 2f);
-                        dust.velocity *= 3f;
-                        dust.noGravity = true;
-                    }
-
-                    NPC.ai[0] = (float)AIState.Phase1;
-                    break;
-
-                case AIState.Phase1:
-                    ExecutePhase1Behavior(player);
-                    if (lifeRatio < 0.75f) NPC.ai[0] = (float)AIState.Phase2;
-                    break;
-
-                case AIState.Phase2:
-                    ExecutePhase2Behavior(player);
-                    if (lifeRatio < 0.5f) NPC.ai[0] = (float)AIState.Phase3;
-                    break;
-
-                case AIState.Phase3:
-                    ExecutePhase3Behavior(player);
-                    if (lifeRatio < 0.25f) NPC.ai[0] = (float)AIState.Enraged;
-                    break;
-
-                case AIState.Enraged:
-                    ExecuteEnragedBehavior(player);
-                    break;
-            }
+            Projectile.NewProjectile(
+                NPC.GetSource_FromAI(),
+                NPC.Center,
+                Vector2.Zero,
+                ModContent.ProjectileType<GoddessDimLightAttack>(),
+                NPC.damage,
+                0f,
+                Main.myPlayer,
+                NPC.whoAmI,
+                LockedSlashAngle);
         }
 
-        private void ExecutePhase1Behavior(Player player)
-        {
-            // 基础移动模式
-            if (NPC.ai[1] == 0)
-            {
-                // 增加随机偏移和惯性效果
-                Vector2 targetPos = new Vector2(
-                    player.Center.X + Main.screenWidth / 6 - 30 + Main.rand.Next(-20, 20),
-                    player.Center.Y - Main.screenHeight / 6 * 1.15f + 30 + Main.rand.Next(-10, 10)
-                );
-                NPC.position += (targetPos - NPC.position) * 0.08f;
-                NPC.velocity = (targetPos - NPC.position) * 0.03f;
-            }
-            else
-            {
-                // 增加随机偏移和惯性效果
-                Vector2 targetPos = new Vector2(
-                    player.Center.X + Main.screenWidth / 6 - 30 + Main.rand.Next(-20, 20),
-                    player.Center.Y - Main.screenHeight / 6 * 1.15f + 30 + Main.rand.Next(-10, 10)
-                );
-                NPC.position += (targetPos - NPC.position) * 0.08f;
-                NPC.velocity = (targetPos - NPC.position) * 0.03f;
-            }
+        NPC.netUpdate = true;
+    }
 
-            // 简单攻击模式
-            if (Main.rand.NextBool(120))
-            {
-                LaunchProjectile(player, ProjectileID.DemonScythe, 10f, NPC.damage / 2);
-            }
+    private bool TryGetTarget(out Player target)
+    {
+        if (IsAuthority && (!NPC.HasValidTarget || Main.player[NPC.target].dead))
+        {
+            int previousTarget = NPC.target;
+            NPC.TargetClosest(false);
+            if (NPC.target != previousTarget)
+                NPC.netUpdate = true;
         }
 
-        private void ExecutePhase2Behavior(Player player)
+        target = NPC.HasValidTarget ? Main.player[NPC.target] : null;
+        return target != null && target.active && !target.dead;
+    }
+
+    private void FaceTarget(Player target)
+    {
+        NPC.spriteDirection = target.Center.X > NPC.Center.X ? -1 : 1;
+    }
+
+    private Vector2 GetHoverPosition(Player target)
+    {
+        float bob = (float)Math.Sin((Main.GameUpdateCount + NPC.whoAmI * 23) * 0.045f) * 20f;
+        return target.Center + new Vector2(HoverSide * HoverDistanceX, -HoverDistanceY + bob);
+    }
+
+    private void MoveTowards(Vector2 destination, float acceleration, float maxSpeed)
+    {
+        Vector2 desiredVelocity = (destination - NPC.Center) * acceleration;
+        if (desiredVelocity.LengthSquared() > maxSpeed * maxSpeed)
+            desiredVelocity = desiredVelocity.SafeNormalize(Vector2.Zero) * maxSpeed;
+
+        NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, 0.18f);
+    }
+
+    private float AdvanceTimer()
+    {
+        StateTimer++;
+        return StateTimer;
+    }
+
+    private int GetHoverDuration()
+    {
+        float lifeRatio = NPC.life / (float)NPC.lifeMax;
+        if (lifeRatio <= 0.25f)
+            return 84;
+        if (lifeRatio <= 0.50f)
+            return 108;
+        if (lifeRatio <= 0.75f)
+            return 132;
+        return 156;
+    }
+
+    private float GetDashSpeed()
+    {
+        float lifeRatio = NPC.life / (float)NPC.lifeMax;
+        return lifeRatio <= 0.25f ? 42f : lifeRatio <= 0.50f ? 38f : lifeRatio <= 0.75f ? 34f : 30f;
+    }
+
+    private void PlayStateTransitionEffects()
+    {
+        int currentState = (int)State;
+        if ((int)NPC.localAI[0] == currentState)
+            return;
+
+        NPC.localAI[0] = currentState;
+        if (Main.dedServ || State != AttackState.FrostMoonSlashWindup)
+            return;
+
+        CombatText.NewText(NPC.Hitbox, new Color(149, 221, 255), Language.GetTextValue(FrostMoonSlashNameKey), true);
+        SoundEngine.PlaySound(SoundID.Item30 with { Pitch = -0.20f, Volume = 0.90f }, NPC.Center);
+        for (int i = 0; i < 18; i++)
         {
-            // 更复杂的移动模式
-            float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.05f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 10 * sinValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + 45);
-            NPC.position += (targetPos - NPC.position) * 0.1f;
-            NPC.velocity = (targetPos - NPC.position) * 0.05f;
-
-            // 组合攻击
-            if (Main.rand.NextBool(80))
-            {
-                LaunchProjectile(player, ProjectileID.DemonScythe, 12f, NPC.damage / 2);
-            }
-            if (Main.rand.NextBool(150))
-            {
-                LaunchHomingProjectile(player, ProjectileID.DeathSickle, 8f, NPC.damage / 3);
-            }
-        }
-
-        private void ExecutePhase3Behavior(Player player)
-        {
-            // 快速移动模式
-            float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.08f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8f * cosValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + 30);
-            NPC.position += (targetPos - NPC.position) * 0.1f;
-            NPC.velocity = (targetPos - NPC.position) * 0.05f;
-
-            // 高强度攻击
-            if (Main.rand.NextBool(60))
-            {
-                LaunchProjectile(player, ProjectileID.DemonScythe, 15f, NPC.damage / 2);
-            }
-            if (Main.rand.NextBool(100))
-            {
-                LaunchHomingProjectile(player, ProjectileID.DeathSickle, 10f, NPC.damage / 3);
-            }
-            if (Main.rand.NextBool(200))
-            {
-                LaunchCircularProjectiles(8, ProjectileID.DemonScythe, 8f, NPC.damage / 4);
-            }
-        }
-
-        private void ExecuteEnragedBehavior(Player player)
-        {
-            // 狂暴模式 - 不可预测的移动
-            float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.1f);
-            float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.07f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8 * sinValue), player.Center.Y - Main.screenHeight / 10 * 1.15f + (60 * cosValue));
-            NPC.position += (targetPos - NPC.position) * 0.1f;
-            NPC.velocity = (targetPos - NPC.position) * 0.05f;
-
-            // 狂暴攻击模式
-            if (Main.rand.NextBool(40))
-            {
-                LaunchProjectile(player, ProjectileID.DemonScythe, 18f, NPC.damage / 2);
-            }
-            if (Main.rand.NextBool(80))
-            {
-                LaunchHomingProjectile(player, ProjectileID.DeathSickle, 12f, NPC.damage / 3);
-            }
-            if (Main.rand.NextBool(150))
-            {
-                LaunchCircularProjectiles(12, ProjectileID.DemonScythe, 10f, NPC.damage / 4);
-            }
-        }
-
-        private void LaunchProjectile(Player target, int type, float speed, int damage)
-        {
-            Vector2 velocity = target.Center - NPC.Center;
-            velocity.Normalize();
-            velocity *= speed;
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 5f, Main.myPlayer);
-        }
-
-        private void LaunchHomingProjectile(Player target, int type, float speed, int damage)
-        {
-            Vector2 velocity = target.Center - NPC.Center;
-            velocity.Normalize();
-            velocity *= speed;
-            int p = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 3f, Main.myPlayer);
-            Main.projectile[p].tileCollide = false;
-            Main.projectile[p].hostile = true;
-            Main.projectile[p].friendly = false;
-        }
-
-        private void LaunchCircularProjectiles(int count, int type, float speed, int damage)
-        {
-            for (int i = 0; i < count; i++)
-            {
-                Vector2 velocity = new Vector2(0, speed).RotatedBy(MathHelper.TwoPi / count * i);
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 4f, Main.myPlayer);
-            }
+            Vector2 velocity = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 18f) * Main.rand.NextFloat(1.5f, 4.5f);
+            Dust dust = Dust.NewDustPerfect(NPC.Center, DustID.IceTorch, velocity, 80, new Color(155, 226, 255), 1.45f);
+            dust.noGravity = true;
         }
     }
 }

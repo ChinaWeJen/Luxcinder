@@ -14,8 +14,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int FrameWidth = 206;
         private const int FrameHeight = 474;
         private const int FrameTicks = 10;
-        private const float DrawOffsetX = 0f;
-        private const float DrawOffsetY = 0f;
+        private const float BossDrawOffsetX = 0f;
+        private const float BossDrawOffsetY = 0f;
         private const float UnderLayerOffsetX = 0f;
         private const float UnderLayerOffsetY = 0f;
         private const float UnderLayerScale = 1f;
@@ -27,7 +27,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const string BlinkEyeTexturePath = "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/NightmareCoreBlink";
         private const int WormholePupilFrameCount = 16;
         private const int WormholePupilFrameTicks = 4;
-        private const bool UseWormholePupil = false;
         private const int WormholePupilSnipeFrameCount = WormholePupilFrameCount;
         private const int WormholePupilSnipeFrameTicks = 4;
         private static readonly int[] WormholePupilSnipeSequence = { 0, 1, 2, 1, 0 };
@@ -118,15 +117,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _summonedGrasp;
         private int _devourerTimer;
         private int _devourerLockTicks;
-        private bool _devourerCastActive;
-
-        public bool IsDevourerCastActive()
-        {
-            return _devourerCastActive;
-        }
         private bool _threeCutSpawned;
         private float _threeCutAngle;
-        private float _twoFrontsBaseAngle;
         private float _twoFrontsFirstStartAngle;
         private float _twoFrontsSecondStartAngle;
         private float _twoFrontsFirstJointStartAngle;
@@ -147,8 +139,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _staticLaserInitialized;
         private int _staticLaserMode;
         private StaticLaserState _staticLaserState;
-        private readonly int[] _staticTelegraphIds = new int[4];
-        private readonly int[] _staticBeamIds = new int[4];
+        private readonly int[] _staticTelegraphIds = { -1, -1, -1, -1 };
+        private readonly int[] _staticBeamIds = { -1, -1, -1, -1 };
 
         private int LaserTimer
         {
@@ -176,13 +168,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
 
         private enum NucleusPhase
         {
-            FullHealth,
-            StaticMulti,
-            Adaptive,
-            Coordination,
-            Cataclysm
+            Health100To80,
+            Health80To60,
+            Health60To40,
+            Health40To20,
+            HealthBelow20
         }
-private Vector2 AnchorPosition
+        private Vector2 AnchorPosition
         {
             get => new Vector2(NPC.ai[0], NPC.ai[1]);
             set

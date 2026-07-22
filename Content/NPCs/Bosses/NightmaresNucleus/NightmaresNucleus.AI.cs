@@ -22,7 +22,6 @@ public partial class NightmaresNucleus
         UpdatePhaseAttacks();
         if (_devourerLockTicks > 0)
             _devourerLockTicks--;
-        _devourerCastActive = _devourerLockTicks > 0;
         if (Main.netMode == NetmodeID.MultiplayerClient && !IsLaserActive && _laserOutroTicks > 0)
             _laserOutroTicks--;
 
@@ -49,16 +48,16 @@ public partial class NightmaresNucleus
     {
         float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
         int nextPhase;
-        if (ratio < Phase5HealthRatio)
-            nextPhase = (int)NucleusPhase.Cataclysm;
-        else if (ratio < Phase4HealthRatio)
-            nextPhase = (int)NucleusPhase.Coordination;
-        else if (ratio < Phase3HealthRatio)
-            nextPhase = (int)NucleusPhase.Adaptive;
-        else if (ratio < Phase2HealthRatio)
-            nextPhase = (int)NucleusPhase.StaticMulti;
+        if (ratio <= Phase5HealthRatio)
+            nextPhase = (int)NucleusPhase.HealthBelow20;
+        else if (ratio <= Phase4HealthRatio)
+            nextPhase = (int)NucleusPhase.Health40To20;
+        else if (ratio <= Phase3HealthRatio)
+            nextPhase = (int)NucleusPhase.Health60To40;
+        else if (ratio <= Phase2HealthRatio)
+            nextPhase = (int)NucleusPhase.Health80To60;
         else
-            nextPhase = (int)NucleusPhase.FullHealth;
+            nextPhase = (int)NucleusPhase.Health100To80;
 
         if (nextPhase > _combatPhase)
         {
@@ -69,35 +68,35 @@ public partial class NightmaresNucleus
 
     private void UpdatePhaseAttacks()
     {
-            switch ((NucleusPhase)_combatPhase)
-            {
-                case NucleusPhase.FullHealth:
-                    // 100%~80%: 甯歌闈欐€佹敾鍑伙紙鍣╂ⅵ鐙欏嚮鐢卞熀纭€閫昏緫澶勭悊锛?
-                    StopStaticLaserAttack();
-                    break;
-                case NucleusPhase.StaticMulti:
-                    // <80%: 澶氭柟浣嶃€佸瑙嗚闈欐€佹敾鍑伙紙寰呭啓锛?
-                    UpdateStaticLaserAttack();
-                    TrySpawnDevourers();
-                    break;
-                case NucleusPhase.Adaptive:
-                    // <60%: 鍔ㄦ€佹敾鍑伙紙鍖呭惈涓夋妯垏銆佷袱闈㈠彈鏁岋級
-                    StopStaticLaserAttack();
-                    UpdateLaserAttack();
-                    TrySpawnDevourers();
-                    break;
-                case NucleusPhase.Coordination:
-                    // <40%: 鍗忓悓鍘嬪埗鏀诲嚮锛堝緟鍐欙級
-                    StopStaticLaserAttack();
-                    StopLaserAttack();
-                    break;
-                case NucleusPhase.Cataclysm:
-                    // <20%: 鍏ㄥ睆/澶ц寖鍥村姩鎬佷激瀹筹紙寰呭啓锛?
-                    StopStaticLaserAttack();
-                    StopLaserAttack();
-                    break;
-            }
+        switch ((NucleusPhase)_combatPhase)
+        {
+            case NucleusPhase.Health100To80:
+                // 100%~80%：仅保留腐巢共生，远程攻击尚未启用。
+                StopStaticLaserAttack();
+                break;
+            case NucleusPhase.Health80To60:
+                // 80%~60%：四相狱光、噬魂孵化与梦魇吐息。
+                UpdateStaticLaserAttack();
+                TrySpawnDevourers();
+                break;
+            case NucleusPhase.Health60To40:
+                // 60%~40%：三重断界、双界合围、噬魂孵化与梦魇吐息。
+                StopStaticLaserAttack();
+                UpdateLaserAttack();
+                TrySpawnDevourers();
+                break;
+            case NucleusPhase.Health40To20:
+                // 40%~20%：预留阶段；当前仅使用腐星散华。
+                StopStaticLaserAttack();
+                StopLaserAttack();
+                break;
+            case NucleusPhase.HealthBelow20:
+                // 20%~0%：预留阶段；当前仅使用腐星散华。
+                StopStaticLaserAttack();
+                StopLaserAttack();
+                break;
         }
+    }
 
     private void TrySpawnRottenLair()
     {
@@ -105,15 +104,10 @@ public partial class NightmaresNucleus
             return;
 
         int type = ModContent.NPCType<RottenLair>();
-        if (NPC.AnyNPCs(type))
-        {
-            _spawnedRottenLair = true;
-            return;
-        }
-
         Vector2 groundPos = FindGroundBelow(NPC.Center, 500);
         var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)groundPos.X, (int)groundPos.Y, type);
         npc.Center = new Vector2(groundPos.X, groundPos.Y - npc.height * 0.5f);
+        npc.ai[1] = NPC.whoAmI;
         npc.netUpdate = true;
         _spawnedRottenLair = true;
     }
@@ -125,8 +119,16 @@ public partial class NightmaresNucleus
             : start + new Vector2(0f, 240f);
     }
 
-    private static bool HasAliveRottenLair()
+    private bool HasAliveRottenLair()
     {
-        return NPC.AnyNPCs(ModContent.NPCType<RottenLair>());
+        int lairType = ModContent.NPCType<RottenLair>();
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (candidate.active && candidate.type == lairType && (int)candidate.ai[1] == NPC.whoAmI)
+                return true;
+        }
+
+        return false;
     }
 }

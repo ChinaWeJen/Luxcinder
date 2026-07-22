@@ -19,7 +19,6 @@ public sealed class RottenLair : ModNPC
     private int _spawnTimer;
     private int _frameCounter;
     private int _frame;
-    private bool _sporesSpawned;
     private bool _grounded;
 
     private int Stage
@@ -27,6 +26,8 @@ public sealed class RottenLair : ModNPC
         get => (int)NPC.ai[0];
         set => NPC.ai[0] = value;
     }
+
+    private int BossId => (int)NPC.ai[1];
 
     public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/RottenLair";
 
@@ -59,8 +60,8 @@ public sealed class RottenLair : ModNPC
             return;
         }
 
-        if (!_sporesSpawned && Main.netMode != NetmodeID.MultiplayerClient)
-            SpawnSpores(force: false);
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            EnsureSporeSet();
 
         bool allEmpty = AreAllSporesEmpty();
         NPC.dontTakeDamage = !allEmpty;
@@ -76,12 +77,13 @@ public sealed class RottenLair : ModNPC
             return;
 
         _spawnTimer = 0;
-        int count = NPC.CountNPCS(ModContent.NPCType<EyeballBat>());
+        int count = CountOwnedMinions();
         if (count >= MaxMinions)
             return;
 
         var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)NPC.Center.X, (int)NPC.Center.Y,
             ModContent.NPCType<EyeballBat>());
+        npc.ai[3] = NPC.whoAmI;
         npc.netUpdate = true;
     }
 
@@ -143,10 +145,13 @@ public sealed class RottenLair : ModNPC
         return false;
     }
 
-    private static bool HasAliveBoss()
+    private bool HasAliveBoss()
     {
-        int bossId = NPC.FindFirstNPC(ModContent.NPCType<NightmaresNucleus>());
-        return bossId >= 0 && Main.npc[bossId].active;
+        if (BossId < 0 || BossId >= Main.maxNPCs)
+            return false;
+
+        NPC boss = Main.npc[BossId];
+        return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
     }
 
     public override void OnKill()
@@ -154,21 +159,32 @@ public sealed class RottenLair : ModNPC
         ClearSpores();
     }
 
-    private void SpawnSpores(bool force)
+    private void SpawnSpores()
     {
         int type = ModContent.NPCType<RottenSpore>();
-        if (!force && NPC.AnyNPCs(type))
-        {
-            _sporesSpawned = true;
-            return;
-        }
-
         Vector2 center = NPC.Center;
         SpawnSpore(type, center + new Vector2(-SporeOffsetFar, 0f));
         SpawnSpore(type, center + new Vector2(-SporeOffsetNear, 0f));
         SpawnSpore(type, center + new Vector2(SporeOffsetNear, 0f));
         SpawnSpore(type, center + new Vector2(SporeOffsetFar, 0f));
-        _sporesSpawned = true;
+    }
+
+    private void EnsureSporeSet()
+    {
+        int type = ModContent.NPCType<RottenSpore>();
+        int count = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (candidate.active && candidate.type == type && (int)candidate.ai[1] == NPC.whoAmI)
+                count++;
+        }
+
+        if (count == 4)
+            return;
+
+        ClearSpores();
+        SpawnSpores();
     }
 
     private void SpawnSpore(int type, Vector2 pos)
@@ -244,12 +260,22 @@ public sealed class RottenLair : ModNPC
             }
         }
 
-        if (count < 4 && Main.netMode != NetmodeID.MultiplayerClient)
+        if (count != 4 && Main.netMode != NetmodeID.MultiplayerClient)
+            EnsureSporeSet();
+    }
+
+    private int CountOwnedMinions()
+    {
+        int type = ModContent.NPCType<EyeballBat>();
+        int count = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
         {
-            ClearSpores();
-            _sporesSpawned = false;
-            SpawnSpores(force: true);
+            NPC candidate = Main.npc[i];
+            if (candidate.active && candidate.type == type && (int)candidate.ai[3] == NPC.whoAmI)
+                count++;
         }
+
+        return count;
     }
 
     private void ClearSpores()
@@ -263,8 +289,10 @@ public sealed class RottenLair : ModNPC
             if ((int)npc.ai[1] != NPC.whoAmI)
                 continue;
             npc.active = false;
-            npc.netUpdate = true;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
         }
+
     }
 
     private void SyncHitboxToFrame(Texture2D texture, int frameWidth)

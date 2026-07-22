@@ -11,6 +11,10 @@ public partial class NightmaresNucleus
         writer.Write(_rangedAttackSyncId);
         writer.Write(_rangedAttackWasDecayed);
         writer.Write(_laserOutroTicks);
+        writer.Write(_staticLaserInitialized);
+        writer.Write((byte)_staticLaserState);
+        writer.Write(_staticLaserTimer);
+        writer.Write((byte)_staticLaserMode);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -18,6 +22,10 @@ public partial class NightmaresNucleus
         int syncId = reader.ReadInt32();
         bool wasDecayed = reader.ReadBoolean();
         _laserOutroTicks = reader.ReadInt32();
+        _staticLaserInitialized = reader.ReadBoolean();
+        _staticLaserState = (StaticLaserState)reader.ReadByte();
+        _staticLaserTimer = reader.ReadInt32();
+        _staticLaserMode = reader.ReadByte();
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
 
