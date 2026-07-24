@@ -1,5 +1,6 @@
 using System;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameContent.ItemDropRules;
@@ -30,8 +31,8 @@ public partial class NightmaresNucleus
         NPC.damage = 28;
         NPC.lifeMax = 11000;
 
-        NPC.HitSound = global::Luxcinder.Content.NPCs.Bosses.NightmareCore.NightmareCore.HitSound;
-        NPC.DeathSound = global::Luxcinder.Content.NPCs.Bosses.NightmareCore.NightmareCore.DeathSound;
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreHurt");
+        NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDie");
         Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
     }
 
@@ -39,13 +40,13 @@ public partial class NightmaresNucleus
     {
         if (Main.masterMode)
         {
-            NPC.damage = 180;
-            NPC.lifeMax = 20000 * (int)(1 + balance * Math.Log2(numPlayers));
+            NPC.damage = 56;
+            NPC.lifeMax = (int)(20000f * (1f + balance * MathF.Log2(Math.Max(1, numPlayers))));
         }
         else if (Main.expertMode)
         {
-            NPC.damage = 120;
-            NPC.lifeMax = 17500 * (int)(1 + balance * Math.Log2(numPlayers));
+            NPC.damage = 42;
+            NPC.lifeMax = (int)(17500f * (1f + balance * MathF.Log2(Math.Max(1, numPlayers))));
         }
     }
 

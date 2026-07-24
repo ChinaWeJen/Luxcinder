@@ -21,6 +21,11 @@ internal static class AncientDeepLightPortalShared
     // CoordinateWidth(16) + CoordinatePadding(2)
     public const int FrameStep = 18;
 
+    public const int InteriorOffsetX = 438;
+    public const int InteriorOffsetY = 55;
+    public const int InteriorWidth = 198;
+    public const int InteriorHeight = 282;
+
     public const string SpaceMaskTexturePath =
         "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceBasicGreenScreen";
 
@@ -87,6 +92,13 @@ internal static class AncientDeepLightPortalShared
         );
     }
 
+    public static Vector2 GetApertureWorldCenter(Point topLeft)
+    {
+        return new Vector2(
+            topLeft.X * 16f + InteriorOffsetX + InteriorWidth * 0.5f,
+            topLeft.Y * 16f + InteriorOffsetY + InteriorHeight * 0.5f);
+    }
+
     public static float DistanceToBounds(Point topLeft, Vector2 worldPos)
     {
         float left = topLeft.X * 16f;
@@ -108,13 +120,13 @@ internal static class AncientDeepLightPortalShared
         int tileType,
         Texture2D tileTexture,
         SpriteBatch spriteBatch,
-        bool worldSpace,
+        Vector2 tileDrawOffset,
         int frameOffsetX,
-        int frameOffsetY)
+        int frameOffsetY,
+        Color? drawColor = null)
     {
         int w = Width;
         int h = Height;
-        Vector2 zero = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
         for (int dx = 0; dx < w; dx++)
         {
             int x = topLeftI + dx;
@@ -131,14 +143,14 @@ internal static class AncientDeepLightPortalShared
                 if (t == null || !t.HasTile || t.TileType != tileType)
                     continue;
 
-                Vector2 drawPos = worldSpace
-                    ? new Vector2(x * 16f, y * 16f)
-                    : new Vector2(x * 16f - Main.screenPosition.X, y * 16f - Main.screenPosition.Y) + zero;
+                Vector2 drawPos = new Vector2(x * 16f, y * 16f)
+                    - Main.screenPosition
+                    + tileDrawOffset;
                 int localFrameX = dx * FrameStep;
                 int localFrameY = dy * FrameStep;
                 Rectangle sourceRect = new Rectangle(localFrameX + frameOffsetX, localFrameY + frameOffsetY, 16, 16);
-                Color lightColor = Lighting.GetColor(x, y);
-                spriteBatch.Draw(tileTexture, drawPos, sourceRect, lightColor);
+                Color color = drawColor ?? Lighting.GetColor(x, y);
+                spriteBatch.Draw(tileTexture, drawPos, sourceRect, color);
             }
         }
     }

@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Content.NPCs.Core.BossPhysics;
 using Terraria.Audio;
 using Terraria.ModLoader;
 
@@ -62,6 +63,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float JumpOvershootChance = 0.35f;
         private const float JumpOvershootMinTiles = 2.5f;
         private const float JumpOvershootMaxTiles = 7.5f;
+        private const float JumpAscentHorizontalDrag = 0.992f;
+        private const float JumpDiveMinimumHorizontalAim = 72f;
+        private const float JumpDiveMinimumVerticalAim = 144f;
+        private const int JumpAbortRecoveryTicks = 30;
+        private const int JumpAbortPhaseWallTicks = 18;
 
         // -------- 回血后（post-heal）固定循环：重击 -> 1~3 小跳 -> 1 次天降石碎 -> 歇息 3 秒 --------
         private const int PostHealHopChainMinCount = 1;
@@ -93,37 +99,66 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int SkyShatterAnimSpeed = 8; // 天降碎石贴图播放速度 -50%
         private const int SkyShatterProjectileFireGlobalFrame = 30; // 播放到第 30 帧时发射碎片（全局帧索引）
 
-        // 行为时长（与贴图帧率解耦，避免改了贴图速度就影响攻击节奏）
-        private const int AttackBehaviorDurationTicks = 50; // 原逻辑：AttackFrameCount * 5 * 2 = 50
-
         // 移动参数（整体移速/飞行速度 -40%）
         private const float MaxSpeed = 2.4f;            // 最大速度（待机移动）
-        private const float AttackSpeed = 4.8f;         // 攻击俯冲速度（若仍使用原 Attacking）
-        private const float AttackRange = 200f;         // 进入攻击状态的距离（保留：兼容旧逻辑/调参）
         private const float VerticalOscillation = 0.5f; // 垂直振荡幅度（仅用于“柔和飞行”）
 
         // 基础节奏：有规律地拉开 -> 靠近 -> 普通冲刺
         private const float IdleSpacingMinRange = 270f;
         private const float IdleSpacingMaxRange = 430f;
         private const float ChargeStartRange = 320f;
-        private const int ChargeCooldownTicks = 90;
+        private const float ChargeApproachRange = 280f;
+        private const int ChargeCooldownTicks = 34;
+        private const int AttackRecoveryMinTicks = 24;
+        private const int AttackRecoveryMaxTicks = 42;
         private const float ChargeOvershootDistance = 96f; // 贯穿：越过玩家的距离（像“身位”）
         private const int ChargeMaxTicks = 140;
         private const int ChargeWindupTicks = 16;
         private const int ChargeAccelTicks = 18;
         private const int RetreatSteerInTicks = 18;
 
-        // （旧）组合节奏：连续攻击若干次后后撤，再来一次较慢的远程冲刺（当前基础AI不再依赖它，但保留字段避免大改）
-        private const int ComboAttacksBeforeCharge = 3;
+        // 技能结束后的短后撤与基础冲刺。
         private const int RetreatDurationTicks = 36;
         private const float RetreatSpeed = 1.92f;
-        private const int ChargeDurationTicks = 45;
         private const float ChargeSpeed = 3.0f; // 普通冲刺（慢速贯穿）
 
-        // 追踪“柔和度”参数
-        private const float IdleVelocityLerp = 0.08f;
-        private const float RetreatVelocityLerp = 0.14f;
-        private const float ChargeHomingLerp = 0.03f;
+        // 通用运动求解器参数：保留 Terraria 的碰撞与网络插值，只统一加速度、刹车和转向惯性。
+        private static readonly BossFlightProfile IdleMotion = new(
+            maxSpeed: 3.6f,
+            acceleration: 0.16f,
+            braking: 0.22f,
+            turningAcceleration: 0.28f,
+            arrivalRadius: 120f,
+            targetLeadTicks: 5f,
+            lateralGrip: 0.08f);
+
+        private static readonly BossFlightProfile RetreatMotion = new(
+            maxSpeed: 3.8f,
+            acceleration: 0.20f,
+            braking: 0.28f,
+            turningAcceleration: 0.34f,
+            arrivalRadius: 72f,
+            targetLeadTicks: 4f,
+            lateralGrip: 0.10f);
+
+        private static readonly BossFlightProfile ChargeMotion = new(
+            maxSpeed: ChargeSpeed,
+            acceleration: 0.24f,
+            braking: 0.18f,
+            turningAcceleration: 0.34f,
+            arrivalRadius: 72f,
+            targetLeadTicks: 2f,
+            lateralGrip: 0.04f);
+
+        private static readonly BossFlightProfile HighApproachMotion = new(
+            maxSpeed: HighApproachBaseSpeed,
+            acceleration: 0.82f,
+            braking: 1.05f,
+            turningAcceleration: 1.25f,
+            arrivalRadius: 190f,
+            targetLeadTicks: 5f,
+            lateralGrip: 0.08f);
+
         private const float GeneralDamping = 0.985f;
 
         // 防卡墙：当 Boss 长时间“在动但动不了”，强制用一次钻地袭击脱困
@@ -145,7 +180,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HighApproachStopDistance = 190f;
         private const int HighApproachMaxTicks = 90;
         private const float HighApproachBaseSpeed = 18.0f;
-        private const float HighApproachVelLerp = 0.14f;
         private const float HighApproachOffsetX = 160f;
         private const float HighApproachOffsetY = -60f;
 
@@ -157,17 +191,18 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int TooFarDespawnDelayTicks = 180; // 3s，避免短暂拉远就消失
 
         // 冲刺跳跃：钻地伏击的“空中简化版”，直接抛物线跳到玩家头顶附近并砸地
-        private const int DashLeapCooldownMinTicks = 6 * 60;
-        private const int DashLeapCooldownMaxTicks = 10 * 60;
+        private const int DashLeapCooldownMinTicks = 4 * 60;
+        private const int DashLeapCooldownMaxTicks = 6 * 60;
         private const int DashLeapWindupTicks = 14;
-        private const int DashLeapMinFlightTicks = 34;
         private const int DashLeapMaxFlightTicks = 52;
-        // 小跳整体速度 -30%（更给玩家容错）
-        private const float DashLeapGravity = 0.36f * 0.70f;
-        private const float DashLeapMaxFallSpeed = 16.5f * 0.70f;
-        private const float DashLeapMaxHorizSpeed = 7.2f * 0.70f;
-        private const float DashLeapMinUpSpeed = 8.5f * 0.70f;
-        private const float DashLeapMaxUpSpeed = 18.5f * 0.70f;
+        // 先侧上减速，再锁定一次带误差的落点进行加速俯冲。
+        private const float DashLeapGravity = 0.42f;
+        private const float DashLeapMaxFallSpeed = 20.0f;
+        private const float DashLeapMaxHorizSpeed = 10.0f;
+        private const float DashLeapMinUpSpeed = 12.0f;
+        private const float DashLeapMaxUpSpeed = 21.0f;
+        private const float DashLeapDiveSpeed = 18.0f;
+        private const float DashLeapDiveAcceleration = 0.92f;
         private const float DashLeapTriggerMinRange = 240f;
         private const float DashLeapTriggerMaxRange = 720f;
 
@@ -221,25 +256,23 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         // 摔落速度：整体 +30%（通过弹幕重力/落速倍率实现）
         private const float SkyShatterDebrisFallSpeedMul = 0.78f;
 
-        // 技能收尾：大跳砸地（降低运动速度，提高容错）
+        // 技能收尾：大跳砸地。比普通跳更重、更快，但落点仍保留随机误差。
         private const int SkyShatterSlamWindupTicks = 10;
-        private const int SkyShatterSlamMinFlightTicks = 72;
         private const int SkyShatterSlamMaxFlightTicks = 120;
-        private const float SkyShatterSlamGravity = 0.30f * 0.85f;
-        private const float SkyShatterSlamMaxFallSpeed = 22.0f * 0.80f;
-        private const float SkyShatterSlamMaxHorizSpeed = 12.0f * 0.75f;
-        // 大跳高度 -30%：降低上抛初速度范围（保持整体运动速度不变）
-        private const float SkyShatterSlamMinUpSpeed = 18.0f * 0.85f * 0.70f;
-        private const float SkyShatterSlamMaxUpSpeed = 30.0f * 0.85f * 0.70f;
-        private const int DashLeapTriggerChanceDenom = 3; // 1/3 概率触发
-
+        private const float SkyShatterSlamGravity = 0.42f;
+        private const float SkyShatterSlamMaxFallSpeed = 26.0f;
+        private const float SkyShatterSlamMaxHorizSpeed = 14.0f;
+        private const float SkyShatterSlamMinUpSpeed = 16.0f;
+        private const float SkyShatterSlamMaxUpSpeed = 25.0f;
+        private const float SkyShatterSlamDiveSpeed = 24.0f;
+        private const float SkyShatterSlamDiveAcceleration = 1.10f;
         // 死亡尾杀（重做）：
         // 1) 缓升：从当前高度，缓慢上升到“自身上方半个屏幕”的高度（不飞出视野）
         // 2) 蓄力颤抖：从轻微到剧烈，持续较长时间
         // 3) 原地自爆：自爆效果 + 音效，然后触发慢速、少量碎石弹幕雨
         private const int DyingAscendTicks = 240;
         private const int DyingTrembleChargeTicks = 120; // 自爆前颤抖时间 再 -30%
-        private const int DyingPostExplodeRainTicks = 180; // 自爆后保留一段时间：用于“多波次落石雨”与柔和收尾
+        private const int DyingPostExplodeRainTicks = 360; // 等最后一组落石基本落地后再结束演出
         private const int DyingDurationTicks = DyingAscendTicks + DyingTrembleChargeTicks + DyingPostExplodeRainTicks;
         private const int DyingEnterBlendTicks = 18; // 战斗 -> 尾杀接管的柔和过渡
         private const float DyingRiseHeightScreenHalfMul = 0.42f; // 飞升高度 再 -30%（上移半屏 * 0.42）
@@ -250,28 +283,58 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int DyingPreExplodeDebrisMinPerBurst = 6;
         private const int DyingPreExplodeDebrisMaxPerBurst = 10;
         // 尾杀“落石雨”：随时间越久越多，最后可达到更高密度（通过“分波 + 分散生成 + 漂移安全走廊”控制可躲性）。
-        private const int DyingDebrisRainWavesMin = 8;
-        private const int DyingDebrisRainWavesMax = 14;
-        private const int DyingDebrisRainWaveIntervalMinTicks = 8;
-        private const int DyingDebrisRainWaveIntervalMaxTicks = 14;
+        private const int DyingDebrisRainWavesMin = 12;
+        private const int DyingDebrisRainWavesMax = 12;
         private const int DyingDebrisRainBaseTotalMin = 110;
         private const int DyingDebrisRainBaseTotalMax = 160;
         private const float DyingDebrisRainIntensityStart = 1.35f;
         private const float DyingDebrisRainIntensityEnd = 2.05f; // 再降尾段密集度：最后几波不要“无解堆满”
         private const float DyingDebrisRainTotalRampMul = 2.0f;   // 尾杀碎石雨：总量最高约 2 倍（原 3 倍）
-        private const int DyingDebrisRainMinPerWave = 22;
+        private const int DyingDebrisRainMinPerWave = 12;
         private const int DyingDebrisRainMaxPerWave = 96;
         private const float DyingDebrisRainFallSpeedMul = 0.364f; // 越小越慢；这里已整体 +30%
 
         // 尾杀：自爆前的“多次小爆炸”（分布在 Boss 身上），让大自爆更有压迫感
-        private const int DyingMicroExplosionLeadTicks = 78; // 自爆前 ~1.3s
-        private const int DyingMicroExplosionMin = 6;
-        private const int DyingMicroExplosionMax = 12;
+        private const int DyingMicroExplosionLeadTicks = 108;
+        private const int DyingMicroExplosionMin = 12;
+        private const int DyingMicroExplosionMax = 18;
+        private const float DyingMicroExplosionShardDamageFactor = 0.14f;
 
         // 技能触发血量门槛
         private const float BurrowStrikeTriggerLifeRatio = 0.90f;
         private const float SkyShatterTriggerLifeRatio = 0.40f;
         private const float HeavySmashTriggerLifeRatio = 0.20f;
+
+        // 翻山铲击：斜插地面后，分四批将脚下碎石铲向玩家头顶。
+        private const float MountainScoopTriggerLifeRatio = 0.60f;
+        private const int MountainScoopCooldownMinTicks = 9 * 60;
+        private const int MountainScoopCooldownMaxTicks = 13 * 60;
+        private const int MountainScoopWindupTicks = 42;
+        private const int MountainScoopWaveIntervalTicks = 10;
+        private const int MountainScoopWaveCount = 4;
+        private const int MountainScoopRecoverTicks = 34;
+        private const float MountainScoopRetreatMinTiles = 8f;
+        private const float MountainScoopRetreatMaxTiles = 10f;
+        private const int MountainScoopRetreatMaxFlightTicks = 105;
+        private const float MountainScoopRetreatGravity = 0.42f;
+        private const float MountainScoopRetreatMaxFallSpeed = 18f;
+        private const float MountainScoopTiltRadians = 0.52f;
+        private const float MountainScoopTargetHeight = 90f;
+        private const float MountainScoopDamageFactor = 0.20f;
+
+        // 巨石冲击：石块聚合成圆形巨石，短暂蓄力后按预判方向发射。
+        private const float GiantBoulderTriggerLifeRatio = 0.70f;
+        private const int GiantBoulderCooldownMinTicks = 9 * 60;
+        private const int GiantBoulderCooldownMaxTicks = 13 * 60;
+        private const int GiantBoulderLaunchTick = 72;
+        private const int GiantBoulderRecoveryTick = 104;
+        private const int GiantBoulderRetryIntervalTicks = 12;
+        private const int GiantBoulderMaxSpawnAttempts = 3;
+        private const float GiantBoulderLaunchSpeed = 11.5f;
+        private const float GiantBoulderTargetLeadTicks = 14f;
+        private const float GiantBoulderDamageFactor = 0.78f;
+        private const float GiantBoulderMinRange = 220f;
+        private const float GiantBoulderMaxRange = 1200f;
         private const float DyingTremblePixelsStart = 0.8f;  // 开始：轻微颤抖
         private const float DyingTremblePixelsEnd = 14.0f;   // 临近自爆：非常剧烈
         private const float DyingTremblePosMul = 1.00f;
@@ -279,7 +342,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         // 20% 以下新技能：【重击】—— 瞄准玩家位置上方蓄力，然后砸地爆散碎石
         private const int HeavySmashCooldownMinTicks = 5 * 60;
         private const int HeavySmashCooldownMaxTicks = 10 * 60;
-        private const int HeavySmashPreHealTriggerChanceDenom = 2; // 回血前：降低重击“占比”（1=总是触发；2=约50%）
         private const int HeavySmashJumpTicks = 48;
         private const float HeavySmashGravity = 0.34f;
         private const float HeavySmashMaxFallSpeed = 22.0f;
@@ -347,16 +409,17 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float RageHopFrenzyTriggerLifeRatio = 0.10f;
         private const int RageHopBaseCount = 3;
         private const int RageHopFrenzyCount = 5;
-        private const int RageHopWindupTicks = 10;
-        private const int RageHopMinFlightTicks = 28;
+        private const int RageHopInitialWindupTicks = 12;
+        private const int RageHopChainWindupTicks = 20;
         private const int RageHopMaxFlightTicks = 46;
-        private const float RageHopGravity = DashLeapGravity; // 复用小跳重力，手感一致
+        private const float RageHopGravity = DashLeapGravity;
         private const float RageHopMaxFallSpeed = DashLeapMaxFallSpeed;
-        private const float RageHopMaxHorizSpeed = DashLeapMaxHorizSpeed * 1.10f; // 三连更连贯
+        private const float RageHopMaxHorizSpeed = DashLeapMaxHorizSpeed * 1.10f;
         private const float RageHopMinUpSpeed = DashLeapMinUpSpeed * 1.05f;
         private const float RageHopMaxUpSpeed = DashLeapMaxUpSpeed * 1.05f;
+        private const float RageHopDiveSpeed = 20.0f;
+        private const float RageHopDiveAcceleration = 1.00f;
         private const float RageHopTargetOffsetMaxTiles = 10.5f;
-        private const float RageHopMinOffsetFromPlayerTiles = 3.0f;
         private const float RageHopAvoidSameTargetXTiles = 8.5f;
 
         // 二阶段：伏地突击（基础 8~15 秒一次；30% 以下每掉 5% 更频繁一点，但有下限避免过快）

@@ -12,7 +12,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
     // 通用：地表探测、物理/碰撞、粒子与环绕弹幕。
     public partial class GolemScorpion : ModNPC
     {
-        private bool TryFindSurfaceTopY(float worldX, float hintWorldY, out float surfaceWorldX, out float surfaceTopY, out float emergeTargetY)
+        private bool TryFindSurfaceTopY(
+            float worldX,
+            float hintWorldY,
+            out float surfaceWorldX,
+            out float surfaceTopY,
+            out float emergeTargetY,
+            int maxScanTiles = 420)
         {
             surfaceWorldX = 0f;
             surfaceTopY = 0f;
@@ -23,7 +29,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             int foundSolidY = -1;
             float foundTopY = 0f;
-            int scanEnd = System.Math.Min(tileY + 420, Main.maxTilesY - 11);
+            int scanEnd = System.Math.Min(tileY + System.Math.Max(1, maxScanTiles), Main.maxTilesY - 11);
             for (int yy = tileY; yy <= scanEnd; yy++)
             {
                 Tile tile = Framing.GetTileSafely(tileX, yy);
@@ -83,7 +89,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 旋转：只在“常规飞行/走位”状态里缓慢回正，避免打断跳跃技能里用于表现物理感的倾斜。
             if (CurrentState == AIState.Idle ||
-                CurrentState == AIState.Attacking ||
                 CurrentState == AIState.Retreating ||
                 CurrentState == AIState.ChargeWindup ||
                 CurrentState == AIState.Charging ||
@@ -395,29 +400,27 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private void TryStandOnPlatforms()
         {
-            if (Main.dedServ)
-                return;
-
             if (NPC.noTileCollide)
                 return;
 
             if (CurrentState != AIState.Idle &&
-                CurrentState != AIState.Attacking &&
                 CurrentState != AIState.Retreating &&
                 CurrentState != AIState.Charging &&
                 CurrentState != AIState.ChargeWindup &&
                 CurrentState != AIState.DashLeapWindup &&
+                CurrentState != AIState.RageHopWindup &&
                 CurrentState != AIState.HeavySmashWindup &&
                 CurrentState != AIState.SkyShatterSlamWindup &&
+                CurrentState != AIState.GiantBoulderImpact &&
                 CurrentState != AIState.FrenzyRest)
             {
                 return;
             }
 
             // 仅在“很接近地表/平台顶面”时才吸附，避免空中飞行被强行拉到地面
-            if (TryFindSurfaceTopY(NPC.Center.X, NPC.Bottom.Y - 8f, out _, out float surfaceTopY, out _))
+            if (TryFindSurfaceTopY(NPC.Center.X, NPC.Bottom.Y - 8f, out _, out _, out float landingTopY, maxScanTiles: 4))
             {
-                float diff = surfaceTopY - NPC.Bottom.Y; // >0 需要下落；<0 已穿进地面需要抬起
+                float diff = landingTopY - NPC.position.Y;
                 if (diff < -16f || diff > 22f)
                     return;
 

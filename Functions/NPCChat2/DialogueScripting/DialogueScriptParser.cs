@@ -110,6 +110,11 @@ public class DialogueScriptParser
                     Advance();
                     break;
 
+                case TokenType.Emote:
+                    paragraph.EmoteId = token.Value;
+                    Advance();
+                    break;
+
                 case TokenType.Say:
                     Advance();
                     ParseLocalizedText(paragraph.SayText);

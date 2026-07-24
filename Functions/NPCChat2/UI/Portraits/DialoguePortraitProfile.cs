@@ -21,7 +21,7 @@ public sealed class DialoguePortraitProfile
 
     /// <summary>
     /// 表情根目录（用于把脚本里的 avatar Key 映射到资源路径）。
-    /// 例如：Luxcinder/Content/NPCs/Siay/Expression
+    /// 例如：Luxcinder/Content/NPCs/TownNPCs/Siay/Expression
     /// </summary>
     public string? ExpressionRoot { get; }
 

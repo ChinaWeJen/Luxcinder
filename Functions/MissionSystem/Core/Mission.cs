@@ -39,6 +39,7 @@ public class Mission
 
 	public List<MissionCondition> Conditions = new();
 	public MissionStatus Status = MissionStatus.NotAccepted;
+	public bool AllowDistributedTurnIn { get; set; } = true;
 	
 	// 奖励 ID 已移除，直接通过 MissionRegistry.GiveReward(Id) 使用任务 ID 获取
 	

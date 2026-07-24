@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
-using Luxcinder.Content.NPCs.Bosses.DecayedCrysta;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
@@ -16,6 +16,7 @@ public partial class NightmaresNucleus
 
         ClearAllLaserProjectiles();
         ClearSummonedDevourers();
+        ClearDazedGrasps();
 
         int crystalType = ModContent.NPCType<DecayedCrystal>();
         if (!NPC.AnyNPCs(crystalType))
@@ -30,5 +31,20 @@ public partial class NightmaresNucleus
 
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
+    }
+
+    private void ClearDazedGrasps()
+    {
+        int type = ModContent.NPCType<NucleusDazedGrasp>();
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (!candidate.active || candidate.type != type || (int)candidate.ai[1] != NPC.whoAmI)
+                continue;
+
+            candidate.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
+        }
     }
 }

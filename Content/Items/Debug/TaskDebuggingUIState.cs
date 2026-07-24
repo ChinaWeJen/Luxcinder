@@ -1,10 +1,12 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using Luxcinder.Content.NPCs.TownNPCs.Siay;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
 using Luxcinder.Functions.Net;
+using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
@@ -43,6 +45,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     private LuxUIText _infoText;
     private LuxUIText _selectedText;
+    private LuxUIText _feedbackText;
     private LuxUIVertialAlign _missionList;
 
     private string _selectedMissionId;
@@ -50,7 +53,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     public override void OnInitialize()
     {
-        _panelTexture = ModContent.Request<Texture2D>("Luxcinder/Functions/MissionSystem/Assets/UI/MissionBorder", AssetRequestMode.ImmediateLoad);
+        _panelTexture = ModContent.Request<Texture2D>(MissionAssetPaths.MissionBorder, AssetRequestMode.ImmediateLoad);
 
         _panel = new LuxUIPanel(_panelTexture, 32, 32, 32, 32);
         _panel.Width.Set(720, 0f);
@@ -90,11 +93,11 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions.MarginTop = 10f;
         root.AddChild(actions);
 
-        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsOnly", "重置任务（仅任务列表）", "Reset missions (list only)"), ResetMissionsOnly));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsOnly", "重置任务", "Reset missions"), ResetMissionsOnly));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsAndSiayFlags", "重置任务 + 希娅 Flag", "Reset missions + Siay flags"), ResetMissionsAndSiayFlags));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetSiayDialogue", "重置 Siay 对话", "Reset Siay dialogue"), ResetSiayDialogueProgress));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetAllSiay", "全部重置", "Reset all"), ResetAllSiayProgress, hover: Color.Orange));
 
         var actions2 = new LuxUIHorizontalAlign(autoHeight: true);
         actions2.Width.Set(0, 1f);
@@ -109,6 +112,25 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetCanComplete", "设为可交付", "Set to ready to turn in"), () => SetSelectedStatus(MissionStatus.CanComplete)));
         actions2.AddChild(MakeSpacer(18f));
         actions2.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.SetCompleted", "设为已完成（不发奖励）", "Set to completed (no rewards)"), () => SetSelectedStatus(MissionStatus.Completed)));
+
+        var actions3 = new LuxUIHorizontalAlign(autoHeight: true);
+        actions3.Width.Set(0, 1f);
+        actions3.Height.SetAuto(true);
+        actions3.MarginTop = 10f;
+        root.AddChild(actions3);
+
+        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetSiayFlags", "仅重置 Siay 世界 Flag", "Reset Siay world flags only"), ResetSiayFlags));
+        actions3.AddChild(MakeSpacer(18f));
+        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ToggleStoryIndicator", "切换世界剧情提示", "Toggle world story indicator"), ToggleStoryIndicator));
+        actions3.AddChild(MakeSpacer(18f));
+        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+
+        _feedbackText = new LuxUIText("");
+        _feedbackText.Width.Set(0, 1f);
+        _feedbackText.TextLayout = TextLayout.AutoWrap;
+        _feedbackText.MarginTop = 8f;
+        _feedbackText.TextColor = Color.LightGreen;
+        root.AddChild(_feedbackText);
 
         var listTitle = new LuxUIText(GetText("Mods.Luxcinder.Debug.TaskDebugger.ListTitle", "任务列表（点选）", "Mission list (click to select)"));
         listTitle.Width.Set(0, 1f);
@@ -208,11 +230,20 @@ public sealed class TaskDebuggingUIState : LuxUIState
             _ => Main.netMode.ToString(),
         };
 
+        string dialogueProgress = Main.netMode == NetmodeID.MultiplayerClient
+            ? GetText("Mods.Luxcinder.Debug.TaskDebugger.DialogueProgress.Server", "Siay 对话断点：存储于服务器", "Siay dialogue checkpoints: stored on server")
+            : GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.DialogueProgress.Count",
+                "Siay 对话断点：{0} 条",
+                "Siay dialogue checkpoints: {0}",
+                ModContent.GetInstance<DialogueProgressWorldSystem>().CountForNpc(ModContent.NPCType<Siay>()));
+
         _infoText.SetText(GetText(
             "Mods.Luxcinder.Debug.TaskDebugger.Info",
-            "模式：{0}\n提示：多人模式下，“重置/强制状态”需要主机权限；若无效请用主机执行。",
-            "Mode: {0}\nHint: In multiplayer, reset/force actions require host authority; if it does nothing, run it on the host.",
-            mode));
+            "模式：{0}\n{1}\n提示：多人模式下，“重置/强制状态”需要主机权限；若无效请用主机执行。",
+            "Mode: {0}\n{1}\nHint: In multiplayer, reset/force actions require host authority; if it does nothing, run it on the host.",
+            mode,
+            dialogueProgress));
 
         if (string.IsNullOrWhiteSpace(_selectedMissionId))
         {
@@ -297,22 +328,33 @@ public sealed class TaskDebuggingUIState : LuxUIState
         {
             LuxNet.RequestDebugMissionResetAll(ModContent.GetInstance<Luxcinder>());
             LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionsRequested",
+                "已请求服务器重置任务。",
+                "Requested the server to reset missions."));
             return;
         }
 
-        if (Main.netMode == NetmodeID.Server)
-        {
-            ModContent.GetInstance<MissionWorldSystem>().DebugResetAllMissions();
-            return;
-        }
-
-        Main.LocalPlayer?.GetModPlayer<MissionPlayer>()?.DebugResetAllMissionsForCurrentWorld();
+        ModContent.GetInstance<MissionWorldSystem>().DebugResetAllMissions();
+        SetFeedback(GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionsReset", "任务重置已执行。", "Mission reset executed."));
     }
 
-    private void ResetMissionsAndSiayFlags()
+    private void ResetAllSiayProgress()
     {
+        // 必须先关闭旧对话。否则后续状态清理期间，当前段落仍可能继续推进并重新写入任务或断点。
+        CloseCurrentSiayDialogue();
         ResetMissionsOnly();
         ResetSiayFlags();
+        ResetSiayDialogueProgress();
+        SetFeedback(Main.netMode == NetmodeID.MultiplayerClient
+            ? GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.AllRequested",
+                "已请求服务器重置任务、Siay 世界 Flag 与全部 Siay 对话断点。",
+                "Requested the server to reset missions, Siay world flags, and all Siay dialogue checkpoints.")
+            : GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.AllReset",
+                "已重置任务、Siay 世界 Flag 与全部 Siay 对话断点。",
+                "Missions, Siay world flags, and all Siay dialogue checkpoints were reset."));
     }
 
     private void ResetSiayFlags()
@@ -321,21 +363,78 @@ public sealed class TaskDebuggingUIState : LuxUIState
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             LuxNet.RequestDebugResetSiayFlags(ModContent.GetInstance<Luxcinder>());
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayFlagsRequested",
+                "已请求服务器重置 Siay 世界 Flag。",
+                "Requested the server to reset Siay world flags."));
             return;
         }
 
-        LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;
-        LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
-        LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
-        LuxcinderWorld.deepLightTowerPlaced = false;
-        LuxcinderWorld.dimLightSanctuaryPlaced = false;
-        LuxcinderWorld.downedNightmaresNucleus = false;
+        TaskDebugActions.ResetSiayWorldFlags();
+        SetFeedback(GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayFlagsReset", "Siay 世界 Flag 已重置。", "Siay world flags were reset."));
 
         if (Main.netMode == NetmodeID.Server)
         {
             // 主动推送世界数据，避免客户端仍显示旧 Flag（调试用，性能无所谓）
             NetMessage.SendData(MessageID.WorldData);
         }
+    }
+
+    private void ResetSiayDialogueProgress()
+    {
+        int siayType = ModContent.NPCType<Siay>();
+        CloseCurrentSiayDialogue();
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugResetSiayDialogue(ModContent.GetInstance<Luxcinder>());
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayDialogueRequested",
+                "已请求服务器清除全部 Siay 对话断点，并关闭当前 Siay 对话。",
+                "Requested the server to clear all Siay dialogue checkpoints and closed the current Siay dialogue."));
+            return;
+        }
+
+        int removed = ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(siayType);
+        if (Main.netMode == NetmodeID.Server)
+            LuxNet.BroadcastDebugSiayDialogueReset(ModContent.GetInstance<Luxcinder>());
+
+        SetFeedback(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayDialogueReset",
+            "已清除 {0} 条 Siay 对话断点，并关闭当前 Siay 对话。",
+            "Cleared {0} Siay dialogue checkpoints and closed the current Siay dialogue.",
+            removed));
+    }
+
+    private static void CloseCurrentSiayDialogue()
+    {
+        DialogueProgressSystem.ResetClientStateForNpc(ModContent.NPCType<Siay>());
+    }
+
+    private void ToggleStoryIndicator()
+    {
+        var world = ModContent.GetInstance<MissionWorldSystem>();
+        bool enabled = !world.HasStartedStory;
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            LuxNet.RequestDebugSetStoryIndicator(ModContent.GetInstance<Luxcinder>(), enabled);
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.StoryIndicatorRequested",
+                "已请求服务器切换世界剧情提示。",
+                "Requested the server to toggle the world story indicator."));
+            return;
+        }
+
+        world.DebugSetStoryIndicator(enabled);
+        SetFeedback(enabled
+            ? GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.StoryIndicatorEnabled", "世界剧情提示已开启。", "World story indicator enabled.")
+            : GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.StoryIndicatorDisabled", "世界剧情提示已关闭。", "World story indicator disabled."));
+    }
+
+    private void SetFeedback(string text)
+    {
+        _feedbackText?.SetText(text ?? string.Empty);
     }
 
     private void SetSelectedAsJustAccepted()
@@ -375,12 +474,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
             return;
         }
 
-        if (Main.netMode == NetmodeID.Server)
-        {
-            ModContent.GetInstance<MissionWorldSystem>().DebugSetMissionStatus(missionId, status, requestClient: -1);
-            return;
-        }
-
-        Main.LocalPlayer?.GetModPlayer<MissionPlayer>()?.DebugSetMissionStatusForCurrentWorld(missionId, status);
+        ModContent.GetInstance<MissionWorldSystem>()
+            .DebugSetMissionStatus(missionId, status, requestClient: -1);
     }
 }

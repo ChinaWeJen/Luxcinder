@@ -1,0 +1,94 @@
+# 希娅 - 第一章：相遇
+# 触发条件：未接取 Siay_Help
+
+avatar Default
+begin 相遇
+
+=== 相遇 ===
+avatar Stranger
+emote Exclamation
+say
+  zh: 别碰我。先让我确认手脚还能动。
+  en: Don't touch me. Let me make sure I can still move first.
+
+=== 这是哪里 ===
+avatar Stranger
+say
+  zh: ……都能动。好。现在告诉我，这个世界叫什么？
+  en: ...Everything works. Good. Now tell me: what is this world called?
+option -> 你怎么在我旁边
+  zh: 泰拉瑞亚。你刚从那座传送门里摔出来。
+  en: Terraria. You just fell out of that portal.
+
+=== 你怎么在我旁边 ===
+avatar Stranger
+say
+  zh: 泰拉瑞亚……不在我记得的任何一张星图上。先当作我走得太远。
+  en: Terraria... isn't on any star chart I remember. For now, I'll assume I traveled too far.
+
+=== 友敌 ===
+avatar Stranger
+say
+  zh: 我只记得传送门、警报，还有人喊“别让门关上”。再往后就是你。
+  en: I remember a portal, an alarm, and someone shouting, "Don't let the door close." After that, there was you.
+
+=== 失忆 ===
+avatar Stranger
+say
+  zh: 其余记忆是断的。我不会拿猜测填空，再把它当成事实。
+  en: The rest is broken. I won't fill the gaps with guesses and call them facts.
+
+=== 关切 ===
+say
+  zh: 没有明显外伤。头疼，但能思考。你一直没有动手，所以我暂时把你算作安全。
+  en: No obvious injuries. A headache, but I can think. You haven't attacked me, so for now, I'll consider you safe.
+
+=== 三问 ===
+say
+  zh: 我猜你有很多问题。先问最重要的三件。不知道的事，我会直接说不知道。
+  en: I assume you have questions. Ask the three most important ones. If I don't know, I'll say so.
+option => 问传送门
+  zh: 那座传送门通向哪里？
+  en: Where does that portal lead?
+option => 问穿着
+  zh: 你来自哪里？
+  en: Where are you from?
+option => 问风险
+  zh: 你为什么要穿过传送门？
+  en: Why did you go through the portal?
+exhaust
+jump -> 继续
+
+=== 问传送门 ===
+say
+  zh: 不知道。能确定的只有一件事：它不是正常开启的。正常传送不会拉响警报。
+  en: I don't know. I can confirm one thing: it didn't open normally. A normal transit doesn't trigger an alarm.
+return
+
+=== 问穿着 ===
+say
+  zh: 不知道。衣服和星图只能证明一件事：我确实不是这里的人。
+  en: I don't know. My clothes and star chart prove only one thing: I'm not from here.
+return
+
+=== 问风险 ===
+say
+  zh: 我在追踪一样东西。名称、外形、用途，全都想不起来。只剩下“不能空手回去”这个念头。
+  en: I was tracking something. Its name, shape, and purpose are all gone. All I have left is the certainty that I can't return empty-handed.
+return
+
+=== 继续 ===
+say
+  zh: 在想起目标以前，我得先活下去。最先要补的是这里的常识。
+  en: Until I remember the target, I need to stay alive. First, I need to learn how this place works.
+
+=== 求助 ===
+say
+  zh: 请帮我找《百科全书》《科技与创新》和《生存指南》。我需要一份世界概览、工程常识和活命规则。
+  en: Please find the Encyclopedia, Science, Technology & Innovation, and the Survival Guide. I need an overview of this world, its engineering, and its rules for staying alive.
+
+=== 资料 ===
+say
+  zh: 你带资料，我整理传送门的记忆和读数。我们交换情报，这样比较公平。
+  en: You bring the books. I'll organize what I remember about the portal and its readings. We trade information. That's fair.
+add_mission Siay_Help

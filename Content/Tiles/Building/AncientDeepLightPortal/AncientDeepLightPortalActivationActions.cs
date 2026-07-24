@@ -16,8 +16,21 @@ internal static class AncientDeepLightPortalActivationActions
         if (player == null || !player.active)
             return false;
 
-        // 权威：消耗物品 / 生成弹幕必须由单人或服务器执行。
+        // The server is authoritative for item consumption and projectile creation.
         if (Main.netMode == NetmodeID.MultiplayerClient)
+            return false;
+
+        if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.siayArrived)
+            return false;
+
+        if (!AncientDeepLightPortalShared.TryGetTopLeft(
+                topLeft.X,
+                topLeft.Y,
+                AncientDeepLightPortalShared.RepairedTileType,
+                out Point actualTopLeft) || actualTopLeft != topLeft)
+            return false;
+
+        if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
             return false;
 
         int keyType = ModContent.ItemType<StrangeStone>();
@@ -27,8 +40,6 @@ internal static class AncientDeepLightPortalActivationActions
 
         if (!AncientDeepLightPortalActivationSystem.TryBeginActivation(topLeft))
             return false;
-
-        ConsumeHeldKey(player);
 
         Vector2 spawnPos = player.RotatedRelativePoint(player.MountedCenter, true) + new Vector2(player.direction * 10f, -8f);
         Vector2 velocity = new Vector2(player.direction * 0.9f, -2.2f);
@@ -51,10 +62,20 @@ internal static class AncientDeepLightPortalActivationActions
             proj.direction = player.direction >= 0 ? 1 : -1;
             proj.netUpdate = true;
         }
+        else
+        {
+            // Projectile creation is part of the activation transaction. Do not leave
+            // the portal busy or consume the key if the authoritative spawn failed.
+            AncientDeepLightPortalActivationSystem.Reset(topLeft);
+            return false;
+        }
+
+        LuxcinderWorld.portalRepaired = true;
+        ConsumeHeldKey(player);
 
         if (Main.netMode == NetmodeID.Server)
         {
-            NetMessage.SendData(MessageID.SyncPlayer, -1, -1, null, player.whoAmI);
+            NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, player.selectedItem);
             if (projId >= 0)
                 NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, projId);
         }

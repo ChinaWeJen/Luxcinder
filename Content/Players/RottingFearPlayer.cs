@@ -1,5 +1,6 @@
 using Luxcinder.Content.Buffs;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;

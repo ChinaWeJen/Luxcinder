@@ -49,6 +49,8 @@ namespace Luxcinder
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
         public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool ancientDeepLightPortalActivated = false;
+        public static bool siayArrived = false;
+        public static bool ancientDeepLightPortalFirstContactSeen = false;
         public static bool ancientDeepLightPortalHasTopLeft = false;
         public static int ancientDeepLightPortalTopLeftX = 0;
         public static int ancientDeepLightPortalTopLeftY = 0;
@@ -74,11 +76,13 @@ namespace Luxcinder
             dimLightSanctuaryAnchorTileY = 0;
             portalRepaired = false;
             strangeStoneDefeated = false;
+            ancientDeepLightPortalFirstContactSeen = false;
             siayHelpBookEncyclopediaTurnedIn = false;
             siayHelpBookScienceTechTurnedIn = false;
             siayHelpBookSurvivalGuideTurnedIn = false;
             siaySummonDebugActivated = false;
             ancientDeepLightPortalActivated = false;
+            siayArrived = false;
             ancientDeepLightPortalHasTopLeft = false;
             ancientDeepLightPortalTopLeftX = 0;
             ancientDeepLightPortalTopLeftY = 0;
@@ -156,10 +160,14 @@ namespace Luxcinder
                 tag["portalRepaired"] = true;
             if (strangeStoneDefeated)
                 tag["strangeStoneDefeated"] = true;
+            if (ancientDeepLightPortalFirstContactSeen)
+                tag["ancientDeepLightPortalFirstContactSeen"] = true;
             if (siaySummonDebugActivated)
                 tag["siaySummonDebugActivated"] = true;
             if (ancientDeepLightPortalActivated)
                 tag["ancientDeepLightPortalActivated"] = true;
+            if (siayArrived)
+                tag["siayArrived"] = true;
             if (ancientDeepLightPortalHasTopLeft)
             {
                 tag["ancientDeepLightPortalTopLeftX"] = ancientDeepLightPortalTopLeftX;
@@ -196,6 +204,8 @@ namespace Luxcinder
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
             siaySummonDebugActivated = tag.ContainsKey("siaySummonDebugActivated");
             ancientDeepLightPortalActivated = tag.ContainsKey("ancientDeepLightPortalActivated");
+            siayArrived = tag.ContainsKey("siayArrived") || siaySummonDebugActivated || ancientDeepLightPortalActivated;
+            ancientDeepLightPortalFirstContactSeen = tag.ContainsKey("ancientDeepLightPortalFirstContactSeen") || strangeStoneDefeated;
             ancientDeepLightPortalHasTopLeft =
                 tag.ContainsKey("ancientDeepLightPortalTopLeftX") &&
                 tag.ContainsKey("ancientDeepLightPortalTopLeftY");
@@ -204,6 +214,7 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
+            NormalizeAncientPortalStoryState();
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -245,6 +256,8 @@ namespace Luxcinder
 
             BitsByte flags3 = new BitsByte();
             flags3[0] = downedNightmaresNucleus;
+            flags3[1] = siayArrived;
+            flags3[2] = ancientDeepLightPortalFirstContactSeen;
             writer.Write(flags3);
         }
 
@@ -310,10 +323,33 @@ namespace Luxcinder
             {
                 BitsByte flags3 = reader.ReadByte();
                 downedNightmaresNucleus = flags3[0];
+                siayArrived = flags3[1];
+                ancientDeepLightPortalFirstContactSeen = flags3[2];
             }
             else
             {
                 downedNightmaresNucleus = false;
+                siayArrived = siaySummonDebugActivated;
+                ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
+            }
+
+            NormalizeAncientPortalStoryState();
+        }
+
+        private static void NormalizeAncientPortalStoryState()
+        {
+            // Later milestones imply every earlier irreversible milestone. Keeping
+            // this invariant in one place prevents old saves and network snapshots
+            // from producing contradictory portal visuals or dialogue branches.
+            if (strangeStoneDefeated || portalRepaired)
+                ancientDeepLightPortalFirstContactSeen = true;
+
+            if (siaySummonDebugActivated || ancientDeepLightPortalActivated || siayArrived)
+            {
+                ancientDeepLightPortalFirstContactSeen = true;
+                portalRepaired = true;
+                ancientDeepLightPortalActivated = true;
+                siayArrived = true;
             }
         }
 
@@ -472,12 +508,19 @@ namespace Luxcinder
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
             int riftIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
-            if (riftIndex != -1)
-            {
-                OlympusRangeWorldGen.InsertTasks(tasks, riftIndex + 1);
-            }
+            // A few tModLoader versions rename the terrain pass. Keep the
+            // preparation pass alive by falling back to the final-cleanup
+            // boundary (or the end of the list) instead of silently disabling
+            // the entire Olympus generation chain.
+            int prepareIndex = riftIndex >= 0
+                ? riftIndex + 1
+                : FindWorldGenIndex(tasks, "Final Cleanup", "Final Cleanup 2", "Final Cleanup 3");
+            if (prepareIndex < 0)
+                prepareIndex = tasks.Count;
 
-            OlympusRangeWorldGen.InsertFinalCleanupTask(tasks);
+            OlympusRangeWorldGen.InsertTasks(tasks, prepareIndex);
+
+            OlympusRangeWorldGen.InsertBuildTasks(tasks);
         }
 
         private static int FindWorldGenIndex(List<GenPass> tasks, params string[] names)

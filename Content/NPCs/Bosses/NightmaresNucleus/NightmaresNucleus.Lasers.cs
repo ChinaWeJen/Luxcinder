@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
@@ -118,7 +119,6 @@ public partial class NightmaresNucleus
     {
         LaserPhase = (int)LaserPhaseState.ThreeCut;
         LaserTimer = 0;
-        _breathTimer = 0;
         _threeCutSpawned = false;
         NPC.netUpdate = true;
 
@@ -152,8 +152,6 @@ public partial class NightmaresNucleus
         SpawnLaserBeam(origin, _threeCutAngle, 1);
         SpawnLaserBeam(origin, _threeCutAngle, 2);
         _threeCutSpawned = true;
-        _usedThreeCut = true;
-        TrySummonGrasp();
     }
 
     private void EndThreeCut()
@@ -192,7 +190,6 @@ public partial class NightmaresNucleus
     {
         LaserPhase = (int)LaserPhaseState.TwoFronts;
         LaserTimer = 0;
-        _breathTimer = 0;
         NPC.netUpdate = true;
 
         Vector2 origin = GetLaserOrigin();
@@ -223,8 +220,6 @@ public partial class NightmaresNucleus
         _twoFrontsJointTelegraphSpawned = false;
         _twoFrontsJointSpawned = false;
         SpawnTwoFrontsTelegraph(origin, _twoFrontsFirstStartAngle, _twoFrontsSecondStartAngle);
-        _usedTwoFronts = true;
-        TrySummonGrasp();
     }
 
     private void SetupTwoFrontsApproach()
@@ -414,21 +409,6 @@ public partial class NightmaresNucleus
             return IsAngleWithinArcCCW(secondAngle, firstAngle, playerAngle);
 
         return IsAngleWithinArcCCW(firstAngle, secondAngle, playerAngle);
-    }
-
-    private void TrySummonGrasp()
-    {
-        if (_summonedGrasp || !_usedBreath || !_usedThreeCut || !_usedTwoFronts)
-            return;
-
-        if (Main.netMode == NetmodeID.MultiplayerClient)
-            return;
-
-        var grasp = NPC.NewNPCDirect(NPC.GetSource_FromAI(), GetLaserOrigin(),
-            ModContent.NPCType<NightmaresNucleusGrasp>());
-        grasp.ai[0] = NPC.whoAmI;
-        grasp.netUpdate = true;
-        _summonedGrasp = true;
     }
 
     private static float QuantizeToCardinal(float angle)

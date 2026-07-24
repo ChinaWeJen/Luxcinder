@@ -1,5 +1,7 @@
 Mods: {
 	Luxcinder: {
+		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
+
 		Projectiles: {
 			SeaWave.DisplayName: Sea Wave
 			NightmareBolt.DisplayName: Nightmare Bolt
@@ -42,6 +44,8 @@ Mods: {
 			StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
 			StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
 			StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
+			GiantBoulderImpact.DisplayName: Giant Boulder Impact
+			GiantBoulderExplosion.DisplayName: Giant Boulder Explosion
 			Base.DisplayName: Base
 			ReverseBase.DisplayName: Reverse Base
 			TransparentBase.DisplayName: Transparent Base
@@ -63,6 +67,8 @@ Mods: {
 			BitterEcho.DisplayName: Bitter Echo
 			IceDaggerBolt.DisplayName: Ice Dagger Bolt
 			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
+			AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
+			SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
 		}
 
 		PlotSectionUI: {
@@ -155,14 +161,21 @@ Mods: {
 			}
 
 			CharacterCreation.NameAffectsStory: Your character name will affect the story. Please choose carefully.
+			WorldSelect.StoryInProgress: Story in Progress
 		}
 
-		Menu.TeamTips:
-			'''
-			Tips from the Luxcinder team
-			This mod is in testing. Please use it with HEROsMod or other debugging mods.
-			It's currently unstable and not recommended for normal play.
-			'''
+		Menu: {
+			TeamTips:
+				'''
+				Tips from the Luxcinder team
+				This mod is in testing. Please use it with HEROsMod or other debugging mods.
+				It's currently unstable and not recommended for normal play.
+				'''
+			ChangeBackground: Change Background
+			QQGroup: QQ Group 646872537
+			QQGroupHint: Left-click to copy the group number
+		}
+
 		RecipeGroups.CopperOrTinBars: Copper or Tin Bar
 
 		GameTips: {
@@ -178,7 +191,7 @@ Mods: {
 				Name: Olympus Range
 				ProgressMountains: Olympus Range is rising.
 				ProgressPit: An endless force alien to this world pierces heaven and hell.
-				ProgressXia: A massive island awakens from the abyss.
+				ProgressValley: A sacred cherry valley takes root between the rising peaks.
 				ProgressTemple: A structure unseen descends from the cosmos onto Terraria.
 				Intro: A sight never seen before...
 			}
@@ -189,6 +202,10 @@ Mods: {
 				RepairMissingMaterials: Not enough materials to repair: Stone {0}, Wood {1}
 				Responding: The ruins are responding to a presence...
 				TouchRuins: You touch the broken portal ruins; a strange presence begins to gather.
+				HoldStrangeStone: Hold the Strange Stone to activate the portal.
+				TouchColdStone: You touch the cold stone surface.
+				RecognizingPresence: A structure dormant for ages is trying to recognize your presence.
+				DeepFriction: A heavy grinding sound rises from deep within the ruins.
 			}
 		}
 
@@ -199,12 +216,12 @@ Mods: {
 				IntroLine: You cannot do that... krrk... you must leave this place.
 
 				Lines: {
-					Opportunity: I am giving you a chance... krrk... and you still refuse to yield?
-					Escalate: Every move you make... only makes things more tangled.
-					Stubborn: Stubbornness is not wrong, but you have chosen the wrong path...
-					Future: You have no idea what awaits you!
-					Ignorant: You... are ignorant. Krrk... and foolish!
-					Death: ...krrk... this is not... your... fate.... krrk... krrk... *thud*
+					Opportunity: The first time, you said you only wanted to open it and take a look.
+					Escalate: Stone can mend the gate... krrk... but it is powerless against fate.
+					Stubborn: That child should not have returned. You even less so.
+					Future: Too late... krrk...
+					Ignorant: If she remembers her true name, this world will remember that war.
+					Death: Gatekeeping record terminated... Error permitted to occur again.
 					Abyss: This step... leads only to the endless abyss!!!
 				}
 			}
@@ -331,6 +348,7 @@ Mods: {
 				}
 
 				ThoughtPopup: What should I do now?
+				ChatFallback: Siay does not respond.
 				DisplayName: Siay
 			}
 
@@ -359,7 +377,7 @@ Mods: {
 			NightmarePhantom.DisplayName: Nightmare Phantom
 			NightmareSpit.DisplayName: Nightmare Spit
 			StrangeStoneNPC.DisplayName: Strange Stone N P C
-			GolemScorpion.DisplayName: Golem Scorpion
+			GolemScorpion.DisplayName: Stone Scorpion Idol
 			StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
 			FleshIchorBubble.DisplayName: Flesh Ichor Bubble
 			FleshGutTether.DisplayName: Flesh Gut Tether
@@ -831,7 +849,7 @@ Mods: {
 			}
 
 			ScienceTechnologyANDInnovation: {
-				DisplayName: Science Technology A N D Innovation
+				DisplayName: Science, Technology & Innovation
 				Tooltip:
 					'''
 					An engineering book for Siay.
@@ -909,7 +927,7 @@ Mods: {
 			}
 
 			Lostancientpendant: {
-				DisplayName: Lostancientpendant
+				DisplayName: Lost Ancient Pendant
 				Tooltip:
 					'''
 					A relic once guided by prophecy.
@@ -1426,32 +1444,42 @@ Mods: {
 			}
 		}
 
+		NightmaresNucleus: {
+			Phases: {
+				LairSeparation: Lair Separation
+				NightmareAwakening: Nightmare Awakening
+				BoundaryDisorder: Boundary Disorder
+				CorruptedMemoryProliferation: Corrupted Memory Proliferation
+				BeforeAwakening: Before Awakening
+			}
+		}
+
 		Siay: {
 			Missions: {
 				First_Books: {
-					Title: Help the Stranger
+					Title: Three Books for a Stranger
 					Description:
 						'''
-						Gather three books for Siay:
+						Collect and deliver three books to Siay:
 						Encyclopedia, Science, Technology & Innovation, and Survival Guide.
 						'''
 				}
 
 				Tower: {
 					Title: Dim Light Sanctuary
-					Description: Build a dwelling for Siay so she can settle and study this land.
+					Description: Build and place the Dim Light Sanctuary to give Siay a safe home and research space.
 					Condition: Place the Dim Light Sanctuary
 				}
 
 				Chase: {
-					Title: Chase the Flash
-					Description: Investigate the corrupt land and defeat the threat lurking there.
-					Condition: Defeat the Nightmare Core (Corruption) or Flesh Sacrificed Fang (Crimson)
+					Title: Anomalous Reading
+					Description: Investigate the anomalous signal in the world's evil biome and eliminate its source.
+					Condition: Defeat the Nightmares Nucleus in Corruption, or the Flesh Sacrificed Fang in Crimson
 				}
 
 				Shimmer: {
-					Title: Shimmer Lake
-					Description: Take the Lost Ancient Pendant to the Shimmer Lake and seek purification.
+					Title: Shimmer Cleansing
+					Description: Carry the Lost Ancient Pendant into the Shimmer, then return the cleansed pendant to Siay.
 				}
 			}
 		}

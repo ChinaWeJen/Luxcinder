@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.Players;
 using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.MissionSystem;
@@ -53,6 +54,14 @@ public static class LuxPacketRouter
                     Main.LocalPlayer
                         .GetModPlayer<LuxMysticScrollPlayer>()
                         .CompleteCinematicReturn();
+                }
+                return;
+
+            case LuxPacketId.Debug_SiayDialogueReset:
+                if (Main.netMode != NetmodeID.Server)
+                {
+                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
+                    DialogueProgressSystem.ResetClientStateForNpc(siayType);
                 }
                 return;
 
@@ -278,16 +287,7 @@ public static class LuxPacketRouter
                 if (!CanUseDebugTools(whoAmI))
                     return;
                 {
-                    LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;
-                    LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
-                    LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
-                    LuxcinderWorld.deepLightTowerPlaced = false;
-                    LuxcinderWorld.dimLightSanctuaryPlaced = false;
-                    LuxcinderWorld.dimLightSanctuaryHasAnchor = false;
-                    LuxcinderWorld.dimLightSanctuaryAnchorTileX = 0;
-                    LuxcinderWorld.dimLightSanctuaryAnchorTileY = 0;
-                    LuxcinderWorld.downedFleshSacrificedFang = false;
-                    LuxcinderWorld.downedNightmareCore = false;
+                    TaskDebugActions.ResetSiayWorldFlags();
 
                     // 推送世界数据，避免客户端 UI 仍显示旧 Flag（调试用途，性能无所谓）
                     NetMessage.SendData(MessageID.WorldData);
@@ -319,6 +319,29 @@ public static class LuxPacketRouter
                 }
                 return;
 
+            case LuxPacketId.Debug_ResetSiayDialogue:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(siayType);
+                    LuxNet.BroadcastDebugSiayDialogueReset(mod);
+                }
+                return;
+
+            case LuxPacketId.Debug_SetStoryIndicator:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
+                    return;
+                {
+                    bool enabled = reader.ReadBoolean();
+                    ModContent.GetInstance<MissionWorldSystem>().DebugSetStoryIndicator(enabled);
+                }
+                return;
+
             case LuxPacketId.RottenSpore_Toggle:
                 if (Main.netMode != NetmodeID.Server)
                     return;
@@ -335,7 +358,7 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    if (npc.ModNPC is global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.RottenSpore spore)
+                    if (npc.ModNPC is global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities.RottenSpore spore)
                         spore.TryInteract(player);
                 }
                 return;
@@ -356,16 +379,16 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
                     if (npc.type != siayType)
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    Content.NPCs.Siay.SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
+                    Content.NPCs.TownNPCs.Siay.SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
 
-                    string scriptPath = Content.NPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath();
+                    string scriptPath = Content.NPCs.TownNPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath(player);
                     string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
                     worldProgress.TryGet(npc.type, scriptKey, out var progressSnapshot);
@@ -393,7 +416,7 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
                     if (npc.type != siayType)
                         return;
 
@@ -406,7 +429,7 @@ public static class LuxPacketRouter
                     string safeKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey).Replace('\\', '/');
                     if (safeKey.Length > LuxNet.MaxDialogueScriptKeyLength)
                         return;
-                    if (!safeKey.Contains("Content/NPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!safeKey.Contains("Content/NPCs/TownNPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
                         return;
 
                     snap.ScriptKey = safeKey;
@@ -435,14 +458,14 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.Siay.Siay>();
+                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
                     if (npc.type != siayType)
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    if (!scriptKey.Contains("Content/NPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!scriptKey.Contains("Content/NPCs/TownNPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
                         return;
 
                     ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(npc.type, scriptKey);
@@ -488,24 +511,19 @@ public static class LuxPacketRouter
                         return;
 
                     int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
-                    int repairedType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.RepairedTileType;
                     if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
-                            summonTileX, summonTileY, brokenType, out var summonTopLeft) &&
-                        !Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
-                            summonTileX, summonTileY, repairedType, out summonTopLeft))
-                    {
+                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
                         return;
-                    }
 
-                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
+                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()) ||
+                        Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.IsActive)
                         return;
 
                     if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.DistanceToBounds(summonTopLeft, summonPlayer.Center)
                         > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
                         return;
 
-                    // 召唤位置放在玩家周围，避免直接刷在脚下。
-                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalBossBattle.TrySummonFromPortal(summonPlayer, summonTopLeft);
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.TryBegin(summonPlayer, summonTopLeft);
                 }
                 return;
 

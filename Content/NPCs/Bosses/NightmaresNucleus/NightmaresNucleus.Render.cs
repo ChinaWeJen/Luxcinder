@@ -48,7 +48,7 @@ public partial class NightmaresNucleus
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        bool laserVisualActive = IsLaserVisualActive;
+        bool laserVisualActive = IsEyeAwake && IsLaserVisualActive;
         bool useReviveBase = !laserVisualActive && !_reviveEyeOpened;
         Texture2D texture = laserVisualActive
             ? ModContent.Request<Texture2D>(LaserAttackTexturePath).Value

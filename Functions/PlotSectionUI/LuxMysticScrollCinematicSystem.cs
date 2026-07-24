@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Luxcinder.Content.Projectiles.Mission;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -41,7 +42,10 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     private const int ExitPromptReadyTime = ExitPromptStart + FragmentFadeTime;
     private const int FadeStart = 2320;
     private const int RestoreStart = 2500;
-    internal const int CinematicTimelineDuration = 2716;
+    internal const int ScrollReturnDropDuration = 108;
+    private const int ScrollReturnFadeStart = 42;
+    private const int ScrollReturnFadeDuration = 66;
+    internal const int CinematicTimelineDuration = RestoreStart + ScrollReturnDropDuration;
     private const int EndTime = CinematicTimelineDuration;
     private const int SkipDuration = 162;
     private const int AudioFadeTime = 180;
@@ -77,6 +81,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     private static float _skyAlphaAtSkip;
     private static float _groundAlphaAtSkip;
     private static Vector2 _scrollStartWorldPosition;
+    private static Vector2 _scrollReturnStartWorldPosition;
+    private static Vector2 _scrollReturnTargetWorldPosition;
+    private static bool _scrollReturnInitialized;
     private static bool _audioCaptured;
     private static float _originalMusicVolume;
     private static float _originalSoundVolume;
@@ -131,6 +138,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         _skipTimer = 0;
         _visualTimeAtSkip = 0;
         _scrollStartWorldPosition = player.MountedCenter;
+        _scrollReturnStartWorldPosition = default;
+        _scrollReturnTargetWorldPosition = default;
+        _scrollReturnInitialized = false;
         RandomizeFragmentFloatMotion();
         Main.playerInventory = false;
         player.immune = true;
@@ -175,6 +185,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         }
 
         _timer++;
+        if (_state == CinematicState.Exiting && _timer >= RestoreStart && !_scrollReturnInitialized)
+            InitializeScrollReturn(_timer);
+
         UpdateCinematicAudio();
         if (_state == CinematicState.Playing && _timer >= ExitPromptReadyTime)
         {
@@ -335,7 +348,56 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
             return;
 
         float loopTime = (float)(Main.GameUpdateCount % 1000000UL) / 1.8f;
-        float rise = EaseOutCubic(MathHelper.Clamp(visualTime / 238f, 0f, 1f));
+        Vector2 position = GetScrollHoverScreenPosition(visualTime, loopTime);
+        float returnProgress = GetScrollReturnProgress();
+        float morphProgress = GetScrollMorphProgress();
+        if (_scrollReturnInitialized && returnProgress > 0f)
+        {
+            Vector2 worldPosition = Vector2.Lerp(
+                _scrollReturnStartWorldPosition,
+                _scrollReturnTargetWorldPosition,
+                returnProgress);
+            position = worldPosition - Main.screenPosition;
+        }
+
+        float appearance = EaseSmoother(MathHelper.Clamp(visualTime / 32f, 0f, 1f));
+        float opacity = appearance * (_state == CinematicState.Skipping ? 1f : skipOpacity);
+        float charge = EaseSmoother(MathHelper.Clamp((visualTime - 50f) / 212f, 0f, 1f));
+        float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
+        float scale = MathHelper.Lerp(1f, 1.58f, charge);
+        float rotation = (float)Math.Sin(loopTime * 0.045f) * 0.055f;
+        rotation = MathHelper.Lerp(
+            rotation,
+            LuxMysticScrollAscensionProjectile.GetRotation(visualTime),
+            returnProgress);
+        float glowOpacity = opacity * (1f - returnProgress);
+
+        DrawScrollGlow(spriteBatch, position, loopTime, charge, structuredGlowOpacity, glowOpacity);
+        Texture2D normalTexture = _scrollTexture.Value;
+        Texture2D readTexture = _readScrollTexture.Value;
+        float droppedItemScale = Math.Min(
+            1f,
+            LuxMysticScrollAscensionProjectile.DroppedItemVisualMaxPixels /
+            Math.Max(1f, Math.Max(readTexture.Width, readTexture.Height)));
+        scale = MathHelper.Lerp(scale, droppedItemScale, morphProgress);
+        Vector2 normalOrigin = normalTexture.Size() * 0.5f;
+        Vector2 readOrigin = readTexture.Size() * 0.5f;
+        float normalOpacity = opacity * (1f - morphProgress);
+        float readOpacity = opacity * morphProgress;
+
+        spriteBatch.Draw(normalTexture, position, null, Color.White * normalOpacity, rotation, normalOrigin, scale, SpriteEffects.None, 0f);
+        spriteBatch.Draw(readTexture, position, null, Color.White * readOpacity, rotation, readOrigin, scale, SpriteEffects.None, 0f);
+        Color sanctifiedTint = new Color(255, 220, 112, 0) * (charge * glowOpacity * 0.55f);
+        spriteBatch.Draw(normalTexture, position, null, sanctifiedTint * (1f - morphProgress), -rotation, normalOrigin, scale * 1.07f, SpriteEffects.None, 0f);
+        spriteBatch.Draw(readTexture, position, null, sanctifiedTint * morphProgress, -rotation, readOrigin, scale * 1.07f, SpriteEffects.None, 0f);
+    }
+
+    private static Vector2 GetScrollHoverScreenPosition(int visualTime, float loopTime)
+    {
+        float rise = EaseOutCubic(MathHelper.Clamp(
+            visualTime / (float)LuxMysticScrollAscensionProjectile.RiseTime,
+            0f,
+            1f));
         Vector2 start = _scrollStartWorldPosition - Main.screenPosition;
         Vector2 target = new(Main.screenWidth * 0.5f, Main.screenHeight * 0.27f);
         Vector2 position = Vector2.Lerp(start, target, rise);
@@ -343,34 +405,70 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
             (visualTime - FragmentStart) / (float)FragmentFadeTime,
             0f,
             1f));
-        float exitProgress = EaseSmoother(MathHelper.Clamp(
-            (visualTime - FadeStart) / (float)(EndTime - FadeStart),
-            0f,
-            1f));
-        position.Y -= Main.screenHeight * ScrollStoryLiftScreenRatio * storyLift * (1f - exitProgress);
+        position.Y -= Main.screenHeight * ScrollStoryLiftScreenRatio * storyLift;
         position.Y += (float)Math.Sin(loopTime * 0.075f) * 6f * rise;
+        return position;
+    }
 
-        float appearance = EaseSmoother(MathHelper.Clamp(visualTime / 32f, 0f, 1f));
-        float opacity = appearance * skipOpacity;
-        float charge = EaseSmoother(MathHelper.Clamp((visualTime - 50f) / 212f, 0f, 1f));
-        float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
-        float scale = MathHelper.Lerp(1f, 1.58f, charge);
-        float rotation = (float)Math.Sin(loopTime * 0.045f) * 0.055f;
-        float glowOpacity = opacity * (1f - exitProgress);
+    private static void InitializeScrollReturn(int visualTime)
+    {
+        float loopTime = (float)(Main.GameUpdateCount % 1000000UL) / 1.8f;
+        _scrollReturnStartWorldPosition =
+            GetScrollHoverScreenPosition(visualTime, loopTime) + Main.screenPosition;
 
-        DrawScrollGlow(spriteBatch, position, loopTime, charge, structuredGlowOpacity, glowOpacity);
-        Texture2D normalTexture = _scrollTexture.Value;
-        Texture2D readTexture = _readScrollTexture.Value;
-        Vector2 normalOrigin = normalTexture.Size() * 0.5f;
-        Vector2 readOrigin = readTexture.Size() * 0.5f;
-        float normalOpacity = opacity * (1f - exitProgress);
-        float readOpacity = opacity * exitProgress;
+        Player player = Main.LocalPlayer;
+        Vector2 target = player != null && player.active
+            ? player.MountedCenter - Vector2.UnitY * 180f
+            : _scrollStartWorldPosition;
+        target.Y = Math.Max(target.Y, _scrollReturnStartWorldPosition.Y + 160f);
+        _scrollReturnTargetWorldPosition = target;
+        _scrollReturnInitialized = true;
+    }
 
-        spriteBatch.Draw(normalTexture, position, null, Color.White * normalOpacity, rotation, normalOrigin, scale, SpriteEffects.None, 0f);
-        spriteBatch.Draw(readTexture, position, null, Color.White * readOpacity, rotation, readOrigin, scale, SpriteEffects.None, 0f);
-        Color sanctifiedTint = new Color(255, 220, 112, 0) * (charge * glowOpacity * 0.55f);
-        spriteBatch.Draw(normalTexture, position, null, sanctifiedTint * (1f - exitProgress), -rotation, normalOrigin, scale * 1.07f, SpriteEffects.None, 0f);
-        spriteBatch.Draw(readTexture, position, null, sanctifiedTint * exitProgress, -rotation, readOrigin, scale * 1.07f, SpriteEffects.None, 0f);
+    private static float GetScrollReturnProgress()
+    {
+        if (!_scrollReturnInitialized)
+            return 0f;
+
+        float raw = _state == CinematicState.Skipping
+            ? _skipTimer / (float)SkipDuration
+            : (_timer - RestoreStart) / (float)ScrollReturnDropDuration;
+        return EaseSmoother(raw);
+    }
+
+    private static float GetScrollMorphProgress()
+    {
+        if (!_scrollReturnInitialized)
+            return 0f;
+
+        float raw = _state == CinematicState.Skipping
+            ? (_skipTimer - ScrollReturnFadeStart) /
+              (float)Math.Max(1, SkipDuration - ScrollReturnFadeStart)
+            : (_timer - RestoreStart - ScrollReturnFadeStart) /
+              (float)ScrollReturnFadeDuration;
+        return EaseSmoother(raw);
+    }
+
+    internal static bool TryGetScrollReturnWorldPose(out Vector2 center, out float rotation, out float progress)
+    {
+        center = default;
+        rotation = 0f;
+        progress = GetScrollReturnProgress();
+        if (!_scrollReturnInitialized || progress <= 0f)
+            return false;
+
+        center = Vector2.Lerp(_scrollReturnStartWorldPosition, _scrollReturnTargetWorldPosition, progress);
+        rotation = MathHelper.Lerp(
+            GetScrollHoverRotation(),
+            LuxMysticScrollAscensionProjectile.GetRotation(_timer),
+            progress);
+        return true;
+    }
+
+    private static float GetScrollHoverRotation()
+    {
+        float loopTime = (float)(Main.GameUpdateCount % 1000000UL) / 1.8f;
+        return (float)Math.Sin(loopTime * 0.045f) * 0.055f;
     }
 
     private static void DrawScrollGlow(SpriteBatch spriteBatch, Vector2 center, float motionTime, float charge, float structuredGlowOpacity, float opacity)
@@ -587,6 +685,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         _skipTimer = 0;
         _visualTimeAtSkip = _timer;
         GetDarkness(_visualTimeAtSkip, out _skyAlphaAtSkip, out _groundAlphaAtSkip);
+        InitializeScrollReturn(_visualTimeAtSkip);
     }
 
     private static void Reset()
@@ -601,6 +700,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         _skyAlphaAtSkip = 0f;
         _groundAlphaAtSkip = 0f;
         _scrollStartWorldPosition = default;
+        _scrollReturnStartWorldPosition = default;
+        _scrollReturnTargetWorldPosition = default;
+        _scrollReturnInitialized = false;
     }
 
     internal static void CaptureInputForCurrentTick()

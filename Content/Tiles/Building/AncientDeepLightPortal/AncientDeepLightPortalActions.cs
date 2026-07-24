@@ -27,12 +27,16 @@ internal static class AncientDeepLightPortalActions
             return false;
 
         // 与 UI 的交互距离保持一致，避免出现“提示显示了但点不到 / 提示没显示却能修复”的割裂体验。
-        Vector2 portalCenter = AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(topLeft);
-        if (Vector2.Distance(portalCenter, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
+        if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
             return false;
 
         // 修复钥匙：必须持有 StrangeStone（不消耗）。
         if (!player.HasItem(ModContent.ItemType<StrangeStone>()))
+            return false;
+
+        // Never clear a footprint unless every tile belongs to the same ruins object.
+        // This prevents a damaged or partially synced structure from deleting player blocks.
+        if (!HasCompleteFootprint(topLeft, brokenType))
             return false;
 
         // 材料不足直接失败；缺口展示由 UI 或 RightClick 文案负责。
@@ -58,6 +62,7 @@ internal static class AncientDeepLightPortalActions
         TryConsumeRepairMaterials(player);
         LuxcinderWorld.portalRepaired = true;
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
+        LuxcinderWorld.siayArrived = false;
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
         LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
         LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
@@ -97,14 +102,17 @@ internal static class AncientDeepLightPortalActions
             if (item == null || item.type != itemType || item.stack <= 0)
                 continue;
 
-            int take = remaining < item.stack ? remaining : item.stack;
-            item.stack -= take;
-            remaining -= take;
+                int take = remaining < item.stack ? remaining : item.stack;
+                item.stack -= take;
+                remaining -= take;
 
-            if (item.stack <= 0)
-                item.TurnToAir();
+                if (item.stack <= 0)
+                    item.TurnToAir();
+
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, i);
+            }
         }
-    }
 
     private static void ClearArea(Point topLeft)
     {
@@ -116,8 +124,28 @@ internal static class AncientDeepLightPortalActions
                 if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
                     continue;
 
-                Main.tile[x, y].ClearTile();
+                Tile tile = Main.tile[x, y];
+                if (tile != null && tile.HasTile && tile.TileType == AncientDeepLightPortalShared.BrokenTileType)
+                    tile.ClearTile();
             }
         }
+    }
+
+    private static bool HasCompleteFootprint(Point topLeft, int tileType)
+    {
+        for (int x = topLeft.X; x < topLeft.X + AncientDeepLightPortalShared.Width; x++)
+        {
+            for (int y = topLeft.Y; y < topLeft.Y + AncientDeepLightPortalShared.Height; y++)
+            {
+                if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
+                    return false;
+
+                Tile tile = Main.tile[x, y];
+                if (tile == null || !tile.HasTile || tile.TileType != tileType)
+                    return false;
+            }
+        }
+
+        return true;
     }
 }

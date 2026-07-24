@@ -54,13 +54,12 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
     private const int FadeInTicks = 14;
     private const int FadeOutTicks = 28;
 
-    // 位置（UI 坐标：已经除过 Main.UIScale）。
-    // 调这几个参数即可微调对话框落点。
-    private const float FrameAnchorX01 = 0.3f; // 屏幕宽度比例（0=最左，1=最右）
-    private const float FrameAnchorY01 = 0.62f; // 屏幕高度比例（0=最上，1=最下）
-    private const int FrameOffsetX = 0; // 像素微调：左(-)右(+)
-    private const int FrameOffsetY = 0; // 像素微调：上(-)下(+)
+    // UI-space controls for the complete dialogue group.
+    private const float LeftMarginPixels = 24f;
+    private const float BottomMarginPixels = 72f;
+    private const float DialogueScale = 0.75f;
 
+    // 位置使用 UI 坐标；修改 LeftMarginPixels 和 BottomMarginPixels 即可调整落点。
     // 头像位置微调（相对头像默认锚点）。
     private const int AvatarOffsetX = -14; // 左(-)右(+)
     private const int AvatarOffsetY = -100; // 上(-)下(+)
@@ -223,27 +222,35 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         float uiScale = Math.Max(0.5f, Main.UIScale);
         Vector2 uiScreen = new Vector2(Main.screenWidth, Main.screenHeight) / uiScale;
 
-        int w = 520;
-        int h = 112;
-        int x = (int)(uiScreen.X * FrameAnchorX01) + FrameOffsetX;
-        int y = (int)(uiScreen.Y * FrameAnchorY01) + FrameOffsetY;
+        int w = (int)MathF.Round(520f * DialogueScale);
+        int h = (int)MathF.Round(112f * DialogueScale);
+        int x = (int)MathF.Round(LeftMarginPixels);
+        int y = (int)MathF.Round(uiScreen.Y - BottomMarginPixels - h);
         x = (int)MathHelper.Clamp(x, 12, uiScreen.X - w - 12);
         y = (int)MathHelper.Clamp(y, 12, uiScreen.Y - h - 12);
         Rectangle dest = new(x, y, w, h);
 
-        DrawNineSlice(spriteBatch, frame, dest, CornerPixels, new Color(255, 255, 255, (byte)(255 * alpha)));
+        DrawNineSlice(
+            spriteBatch,
+            frame,
+            dest,
+            CornerPixels,
+            Math.Max(1, (int)MathF.Round(CornerPixels * DialogueScale)),
+            new Color(255, 255, 255, (byte)(255 * alpha)));
 
-        Vector2 avatarPos = new(dest.X + 14 + AvatarOffsetX, dest.Y + 12 + AvatarOffsetY);
-        spriteBatch.Draw(avatar, avatarPos, Color.White * alpha);
+        Vector2 avatarPos = new(
+            dest.X + (14 + AvatarOffsetX) * DialogueScale,
+            dest.Y + (12 + AvatarOffsetY) * DialogueScale);
+        spriteBatch.Draw(avatar, avatarPos, null, Color.White * alpha, 0f, Vector2.Zero, DialogueScale, SpriteEffects.None, 0f);
 
         DynamicSpriteFont font = FontAssets.MouseText.Value;
         string drawText = _active.FullText;
         if (_active.DisplayedChars >= 0 && _active.DisplayedChars < drawText.Length)
             drawText = drawText.Substring(0, _active.DisplayedChars);
 
-        Vector2 textPos = new(dest.X + 76, dest.Y + 26);
-        float textScale = MathHelper.Clamp(_active.TextScale, 0.85f, 1.6f);
-        float maxWidth = (dest.Width - 92) / textScale;
+        Vector2 textPos = new(dest.X + 76 * DialogueScale, dest.Y + 26 * DialogueScale);
+        float textScale = MathHelper.Clamp(_active.TextScale, 0.85f, 1.6f) * DialogueScale;
+        float maxWidth = (dest.Width - 92 * DialogueScale) / textScale;
 
         Vector2 tremble = Vector2.Zero;
         if (_active.TremblePixels > 0.01f)
@@ -329,7 +336,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         return null;
     }
 
-    private static void DrawNineSlice(SpriteBatch sb, Texture2D tex, Rectangle dest, int corner, Color color)
+    private static void DrawNineSlice(SpriteBatch sb, Texture2D tex, Rectangle dest, int sourceCorner, int destinationCorner, Color color)
     {
         if (tex == null || dest.Width <= 0 || dest.Height <= 0)
             return;
@@ -345,7 +352,8 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
             return;
         }
 
-        int c = Math.Clamp(corner, 1, maxCorner);
+        int c = Math.Clamp(sourceCorner, 1, maxCorner);
+        int dc = Math.Clamp(destinationCorner, 1, Math.Min(dest.Width, dest.Height) / 2);
         int midW = w - c * 2;
         int midH = h - c * 2;
 
@@ -364,16 +372,16 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
         Rectangle srcR = new(w - c, c, c, midH);
         Rectangle srcC = new(c, c, midW, midH);
 
-        Rectangle dstTL = new(d.X, d.Y, c, c);
-        Rectangle dstTR = new(d.Right - c, d.Y, c, c);
-        Rectangle dstBL = new(d.X, d.Bottom - c, c, c);
-        Rectangle dstBR = new(d.Right - c, d.Bottom - c, c, c);
+        Rectangle dstTL = new(d.X, d.Y, dc, dc);
+        Rectangle dstTR = new(d.Right - dc, d.Y, dc, dc);
+        Rectangle dstBL = new(d.X, d.Bottom - dc, dc, dc);
+        Rectangle dstBR = new(d.Right - dc, d.Bottom - dc, dc, dc);
 
-        Rectangle dstT = new(d.X + c, d.Y, d.Width - 2 * c, c);
-        Rectangle dstB = new(d.X + c, d.Bottom - c, d.Width - 2 * c, c);
-        Rectangle dstL = new(d.X, d.Y + c, c, d.Height - 2 * c);
-        Rectangle dstR = new(d.Right - c, d.Y + c, c, d.Height - 2 * c);
-        Rectangle dstC = new(d.X + c, d.Y + c, d.Width - 2 * c, d.Height - 2 * c);
+        Rectangle dstT = new(d.X + dc, d.Y, d.Width - 2 * dc, dc);
+        Rectangle dstB = new(d.X + dc, d.Bottom - dc, d.Width - 2 * dc, dc);
+        Rectangle dstL = new(d.X, d.Y + dc, dc, d.Height - 2 * dc);
+        Rectangle dstR = new(d.Right - dc, d.Y + dc, dc, d.Height - 2 * dc);
+        Rectangle dstC = new(d.X + dc, d.Y + dc, d.Width - 2 * dc, d.Height - 2 * dc);
 
         sb.Draw(tex, dstTL, srcTL, color);
         sb.Draw(tex, dstTR, srcTR, color);

@@ -19,7 +19,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         {
             Spawning = 0,   // 出生动画
             Idle = 1,       // 待机/飞行
-            Attacking = 2,  // 近距离俯冲（原攻击逻辑）
             Retreating = 3, // 后撤（给玩家喘息，避免动作生硬）
             Charging = 4,   // 远程冲刺（不太快的大前期压迫）
             Dying = 5,      // 死亡演出
@@ -51,6 +50,23 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             RageHeal = 25,                // 3% 以下：一次性“吼叫回血”演出（释放环绕弹幕 -> 回血 -> 进入只重击循环）
             HighApproach = 26,            // 玩家在极高处：快速飞行贴近玩家（替代“几倍高度跳跃”）
             HeavySmashWindup = 27,        // 重击前摇：50% 概率先后撤跳（面朝玩家），再接重击
+            GiantBoulderImpact = 28,      // 巨石冲击：聚石、锁定、发射
+            MountainScoopWindup = 29,     // 翻山铲击：斜插地面的蓄力
+            MountainScoopDig = 30,        // 翻山铲击：分批铲起石块
+            MountainScoopRecover = 31,    // 翻山铲击：拔出并回正
+            MountainScoopRetreatJump = 32, // 翻山铲击：远离玩家的准备跳
+        }
+
+        private enum ScheduledAttack
+        {
+            Charge,
+            DashLeap,
+            BurrowStrike,
+            GiantBoulder,
+            SkyShatter,
+            LongArcDash,
+            HeavySmash,
+            MountainScoop
         }
 
         // 当前状态（存储在 ai[0]）
@@ -74,7 +90,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             set => NPC.ai[2] = value;
         }
 
-        // 组合计数（存储在 ai[3]，用于联机同步节奏）
+        // 兼容旧存档/旧网络包的 ai[3] 占位；当前连招由攻击导演维护。
         private int ComboCounter
         {
             get => (int)NPC.ai[3];
@@ -125,7 +141,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private bool _rage10WasAbove = true;
         private int _rageHopRemaining;
         private int _rageHopFlightTotalTicks;
-        private float _rageHopTargetSurfaceTopY;
+        private float _rageHopLandingTopY;
         private float _rageHopTargetCenterX;
         private float _rageHopTargetCenterY;
         private float _rageHopStartVelX;
@@ -154,7 +170,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _dashLeapFlightTotalTicks;
         private float _dashLeapTargetCenterX;
         private float _dashLeapTargetCenterY;
-        private float _dashLeapTargetSurfaceTopY;
+        private float _dashLeapLandingTopY;
         private float _dashLeapStartVelX;
         private float _dashLeapStartVelY;
 
@@ -168,11 +184,22 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _skyShatterCooldown;
         private bool _skyShatterFired;
         private int _skySlamFlightTotalTicks;
-        private float _skySlamTargetSurfaceTopY;
+        private float _skySlamLandingTopY;
         private float _skySlamStartVelX;
         private float _skySlamStartVelY;
 
         private int _heavySmashCooldown;
+        private int _giantBoulderCooldown;
+        private int _mountainScoopCooldown;
+        private int _mountainScoopDirection;
+        private int _mountainScoopWaveIndex;
+        private float _mountainScoopAnchorX;
+        private float _mountainScoopSurfaceY;
+        private float _mountainScoopTargetHeadX;
+        private float _mountainScoopTargetHeadY;
+        private bool _giantBoulderLaunched;
+        private int _attackPatternPhase = -1;
+        private int _attackPatternIndex;
         private int _heavySmashJumpTotalTicks;
         private float _heavySmashTargetSurfaceX;
         private float _heavySmashTargetSurfaceTopY;
@@ -189,6 +216,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int HeavySmashWindupMode_BackHop = 1;
         private const int HeavySmashWindupMode_BackHopLandingPause = 2;
         private const int HeavySmashWindupMode_LinkHopPause = 3;
+
+        private int _jumpMotionPhase;
+        private int _jumpMotionTicks;
+        private float _jumpMotionTargetX;
+        private float _jumpMotionTargetY;
+        private float _jumpMotionLandingTopY;
+        private float _jumpMotionDiveDirectionX;
+        private float _jumpMotionDiveDirectionY;
+
+        private int _giantBoulderSpawnAttempts;
  
         private int _frenzyRestTotalTicks;
 
@@ -245,8 +282,14 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private bool IsLongArcDashEnabled()
             => NPC.active && NPC.life > 0 && GetLifeRatio() <= LongArcDashTriggerLifeRatio;
 
+        private bool IsGiantBoulderImpactEnabled()
+            => NPC.active && NPC.life > 0 && GetLifeRatio() <= GiantBoulderTriggerLifeRatio;
+
         private bool IsSkyShatterEnabled()
             => NPC.active && NPC.life > 0 && GetLifeRatio() <= SkyShatterTriggerLifeRatio;
+
+        private bool IsMountainScoopEnabled()
+            => NPC.active && NPC.life > 0 && !_postHealMode && GetLifeRatio() <= MountainScoopTriggerLifeRatio;
 
         private bool IsHeavySmashEnabled()
             => NPC.active && NPC.life > 0 && (_postHealMode || _heavySmashPhaseUnlocked || GetLifeRatio() <= HeavySmashTriggerLifeRatio);

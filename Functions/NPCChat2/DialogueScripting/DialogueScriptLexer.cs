@@ -89,6 +89,12 @@ public class DialogueScriptLexer
             return new Token(TokenType.Avatar, trimmed[7..].Trim(), lineNum);
         }
 
+        // emote 命令（例如：emote Exclamation）
+        if (trimmed.StartsWith("emote "))
+        {
+            return new Token(TokenType.Emote, trimmed[6..].Trim(), lineNum);
+        }
+
         // begin 命令
         if (trimmed.StartsWith("begin "))
         {

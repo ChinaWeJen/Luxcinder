@@ -46,6 +46,12 @@ public class MissionBuilder
         return this;
     }
 
+    public MissionBuilder DistributedTurnIn(bool enabled)
+    {
+        _mission.AllowDistributedTurnIn = enabled;
+        return this;
+    }
+
     /// <summary>
     /// 构建并返回任务实例
     /// </summary>

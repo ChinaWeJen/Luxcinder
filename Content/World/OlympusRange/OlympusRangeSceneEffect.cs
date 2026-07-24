@@ -1,46 +1,56 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Graphics.Effects;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
     internal sealed class OlympusRangeSceneEffect : ModSceneEffect
     {
-        internal static float BackgroundBlend { get; private set; }
-        private const float HorizontalFadeRatio = 0.10f;
-        private const float BottomHeightCutRatio = 0.00f;
-        private const float VerticalFadeRatio = 0.06f;
-        private const float BlendSnapOut = 0.05f;
-        private const float BlendSnapIn = 0.95f;
+        private const float HorizontalFadeRatio = 0.18f;
+        private const float VerticalFadeRatio = 0.12f;
+        private const float ActivationThreshold = 0.01f;
 
         public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
         public override int Music => OlympusRangeMusicSystem.GetCurrentMusicSlot();
 
-        public override ModSurfaceBackgroundStyle SurfaceBackgroundStyle
-            => BackgroundBlend > 0.001f ? ModContent.GetInstance<OlympusRangeSurfaceBackgroundStyle>() : null;
-
         public override bool IsSceneEffectActive(Player player)
         {
-            BackgroundBlend = 0f;
+            return CalculateTargetBlend(player) >= ActivationThreshold;
+        }
 
-            if (player == null || Main.gameMenu)
-                return false;
-            if (IsPlayerInTempleRange(player))
+        public override float GetWeight(Player player) => CalculateTargetBlend(player);
+
+        public override void SpecialVisuals(Player player, bool isActive)
+        {
+            if (Main.dedServ || player == null || player.whoAmI != Main.myPlayer)
+                return;
+
+            if (SkyManager.Instance[OlympusRangeSky.SkyKey] is not OlympusRangeSky sky ||
+                sky.IsRequested == isActive)
             {
-                BackgroundBlend = 1f;
-                return true;
+                return;
             }
+
+            if (isActive)
+                SkyManager.Instance.Activate(OlympusRangeSky.SkyKey, player.Center);
+            else
+                SkyManager.Instance.Deactivate(OlympusRangeSky.SkyKey);
+        }
+
+        internal static float CalculateTargetBlend(Player player)
+        {
+            if (player == null || Main.gameMenu)
+                return 0f;
+            if (OlympusRangeCaveEcology.IsPlayerInCave(player))
+                return 1f;
+            if (IsPlayerInTempleRange(player))
+                return 1f;
             if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
-                return false;
+                return 0f;
 
             int leftBound = startX;
             int rightBound = endX;
-            if (OlympusRangeWorldSystem.TryGetPeakSpan(out int peakLeft, out int peakRight))
-            {
-                leftBound = peakLeft;
-                rightBound = peakRight;
-            }
-
             int regionWidth = Math.Max(1, rightBound - leftBound + 1);
             float outerLeft = leftBound;
             float outerRight = rightBound;
@@ -56,7 +66,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
             float playerX = player.Center.X / 16f;
             if (playerX < outerLeft || playerX > outerRight)
-                return false;
+                return 0f;
 
             float horizontalBlend;
             if (playerX < innerLeft)
@@ -76,16 +86,16 @@ namespace Luxcinder.Content.World.OlympusRange
 
             float playerY = player.Center.Y / 16f;
             int peakY;
-            int pitMouthTopY;
-            if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out peakY, out pitMouthTopY))
+            int rangeBaseY;
+            if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out peakY, out rangeBaseY))
             {
                 peakY = ClampInt((int)(Main.worldSurface * 0.35f), 20, (int)Main.worldSurface);
-                pitMouthTopY = ClampInt((int)Main.worldSurface, peakY + 10, Main.maxTilesY - 10);
+                rangeBaseY = ClampInt((int)Main.worldSurface, peakY + 10, Main.maxTilesY - 10);
             }
 
-            int mountainHeight = Math.Max(10, pitMouthTopY - peakY);
+            int mountainHeight = Math.Max(10, rangeBaseY - peakY);
             float extraDown = mountainHeight * 0.70f;
-            float bottomLimitY = pitMouthTopY + extraDown;
+            float bottomLimitY = rangeBaseY + extraDown;
             if (bottomLimitY > Main.maxTilesY - 10)
                 bottomLimitY = Main.maxTilesY - 10;
             if (bottomLimitY < peakY + 8)
@@ -111,13 +121,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 verticalBlend = 1f;
             }
 
-            BackgroundBlend = MathHelper.Clamp(horizontalBlend * verticalBlend, 0f, 1f);
-            if (BackgroundBlend <= BlendSnapOut)
-                BackgroundBlend = 0f;
-            else if (BackgroundBlend >= BlendSnapIn)
-                BackgroundBlend = 1f;
-
-            return BackgroundBlend > 0.001f;
+            return MathHelper.Clamp(horizontalBlend * verticalBlend, 0f, 1f);
         }
 
         private static bool IsPlayerInTempleRange(Player player)

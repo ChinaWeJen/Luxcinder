@@ -1,5 +1,7 @@
 Mods: {
 	Luxcinder: {
+		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+
 		Projectiles: {
 			SeaWave.DisplayName: 海浪
 			NightmareBolt.DisplayName: 噩梦之箭
@@ -25,44 +27,48 @@ Mods: {
 			LamentStormHoldProjectile.DisplayName: 哀叹风暴持有弹
 			ArsonistArrow.DisplayName: 纵火者之箭
 			SourceSpiritArrow.DisplayName: 源灵之箭
-			// PA.DisplayName: P A
-			// PB.DisplayName: P BAfterimage
-			// NightmareAfterimage.DisplayName: Nightmare Afterimage
-			// NightmarePhantomAfterimage.DisplayName: Nightmare Phantom Afterimage
-			// NightmareSpit.DisplayName: Nightmare Spit
-			// FleshIchorBlob.DisplayName: Flesh Ichor Blob
-			// FleshIchorBubbleExplosion.DisplayName: Flesh Ichor Bubble Explosion
-			// FleshGutFang.DisplayName: Flesh Gut Fang
-			// FleshShatterShard.DisplayName: Flesh Shatter Shard
-			// FleshBoneOrbitShard.DisplayName: Flesh Bone Orbit Shard
-			// NightmareContractWave.DisplayName: Nightmare Contract Wave
-			// NightmareSecondBlade.DisplayName: Nightmare Second Blade
-			// CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
-			// EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
-			// StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
-			// StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
-			// StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
-			// Base.DisplayName: Base
-			// ReverseBase.DisplayName: Reverse Base
-			// TransparentBase.DisplayName: Transparent Base
-			// NightmareContractSwing.DisplayName: Nightmare Contract Swing
-			// ReverseNightmareContractSwing.DisplayName: Reverse Nightmare Contract Swing
-			// SwordSecondBlade.DisplayName: Sword Second Blade
-			// ReverseSwordContractSwing.DisplayName: Reverse Sword Contract Swing
-			// SwordContractSwing.DisplayName: Sword Contract Swing
-			// SwordContractWave.DisplayName: Sword Contract Wave
-			// OrbitingStoneShard.DisplayName: Orbiting Stone Shard
-			// AncientDeepLightPortalActivationStoneProjectile.DisplayName: Ancient Deep Light Portal Activation Stone Projectile
-			// NightmareLaserBeam.DisplayName: Nightmare Laser Beam
-			// NightmareLaserTelegraph.DisplayName: Nightmare Laser Telegraph
-			// NightmaresBreath.DisplayName: Nightmares Breath
-			// DecayedProjectile1.DisplayName: Decayed Projectile1
-			// DecayedProjectile2.DisplayName: Decayed Projectile2
-			// DecayedProjectileExplosionEffect.DisplayName: Decayed Projectile Explosion Effect
-			// BitterProjectile.DisplayName: Bitter Projectile
-			// BitterEcho.DisplayName: Bitter Echo
-			// IceDaggerBolt.DisplayName: Ice Dagger Bolt
+			PA.DisplayName: 日耀弹幕
+			PB.DisplayName: 日耀残影
+			NightmareAfterimage.DisplayName: 梦魇残影
+			NightmarePhantomAfterimage.DisplayName: 梦魇幻影残像
+			NightmareSpit.DisplayName: 梦魇唾液
+			FleshIchorBlob.DisplayName: 血肉脓液
+			FleshIchorBubbleExplosion.DisplayName: 血肉脓泡爆裂
+			FleshGutFang.DisplayName: 血肠尖牙
+			FleshShatterShard.DisplayName: 血肉崩裂碎片
+			FleshBoneOrbitShard.DisplayName: 环绕血骨碎片
+			NightmareContractWave.DisplayName: 梦魇契约波
+			NightmareSecondBlade.DisplayName: 梦魇副刃
+			CorruptedFilthArrowProjectile.DisplayName: 污魇箭
+			EnhancedCorruptedFilthArrow.DisplayName: 强化污魇箭
+			StoneDebisBarrage1.DisplayName: 碎石弹幕·一
+			StoneDebisBarrage2.DisplayName: 碎石弹幕·二
+			StoneDebisBarrage3.DisplayName: 碎石弹幕·三
+			GiantBoulderImpact.DisplayName: 巨石冲击
+			GiantBoulderExplosion.DisplayName: 巨石冲击爆炸
+			Base.DisplayName: 基础挥砍
+			ReverseBase.DisplayName: 逆向基础挥砍
+			TransparentBase.DisplayName: 透明基础挥砍
+			NightmareContractSwing.DisplayName: 梦魇契约挥斩
+			ReverseNightmareContractSwing.DisplayName: 逆向梦魇契约挥斩
+			SwordSecondBlade.DisplayName: 剑契副刃
+			ReverseSwordContractSwing.DisplayName: 逆向剑契挥斩
+			SwordContractSwing.DisplayName: 剑契挥斩
+			SwordContractWave.DisplayName: 剑契冲击波
+			OrbitingStoneShard.DisplayName: 环绕石片
+			AncientDeepLightPortalActivationStoneProjectile.DisplayName: 远古深光传送门激活石
+			NightmareLaserBeam.DisplayName: 梦魇激光
+			NightmareLaserTelegraph.DisplayName: 梦魇激光预兆
+			NightmaresBreath.DisplayName: 梦魇吐息
+			DecayedProjectile1.DisplayName: 腐朽弹·一
+			DecayedProjectile2.DisplayName: 腐朽弹·二
+			DecayedProjectileExplosionEffect.DisplayName: 腐朽爆裂
+			BitterProjectile.DisplayName: 苦恨鞭影
+			BitterEcho.DisplayName: 苦恨回响
+			IceDaggerBolt.DisplayName: 冰吻飞刃
 			LuxMysticScrollAscensionProjectile.DisplayName: 蚀光挽歌
+			// AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
+			// SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
 		}
 
 		PlotSectionUI: {
@@ -145,7 +151,7 @@ Mods: {
 				}
 			}
 
-			Biomes.Shimmer: 微光
+			Biomes.Shimmer: 微光湖
 		}
 
 		UI: {
@@ -155,14 +161,21 @@ Mods: {
 			}
 
 			CharacterCreation.NameAffectsStory: 您的取名会影响到剧情发展，请认真填写
+			WorldSelect.StoryInProgress: 正在经历故事发展
 		}
 
-		Menu.TeamTips:
-			'''
-			Luxcinder团队的小提示
-			目前模组为测试版本，请携带Hero或者其他调试MOD使用。
-			此模组目前不稳定，不建议带入正常游玩。
-			'''
+		Menu: {
+			TeamTips:
+				'''
+				Luxcinder团队的小提示
+				目前模组为测试版本，请携带Hero或者其他调试MOD使用。
+				此模组目前不稳定，不建议带入正常游玩。
+				'''
+			ChangeBackground: 更换背景
+			QQGroup: QQ群646872537
+			QQGroupHint: 左键复制群号，在QQ中搜索加入
+		}
+
 		RecipeGroups.CopperOrTinBars: 铜锭或锡锭
 
 		GameTips: {
@@ -178,7 +191,7 @@ Mods: {
 				Name: 奥林匹斯山脉
 				ProgressMountains: 奥林匹斯山脉正在拔地而起。
 				ProgressPit: 不属于这里的无穷的力量贯穿了人间和地狱
-				ProgressXia: 有巨大岛屿从深坑中苏醒了
+				ProgressValley: 群峰之间，圣洁的樱花山谷正扎根苏醒。
 				ProgressTemple: 从未见过建筑从宇宙中降落在了泰拉大陆
 				Intro: 从未见过的景象...
 			}
@@ -189,6 +202,10 @@ Mods: {
 				RepairMissingMaterials: 修复所需材料不足：石块 {0}，木材 {1}
 				Responding: 遗迹正在回应某种存在……
 				TouchRuins: 你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。
+				HoldStrangeStone: 需要手持奇异石才能激活传送门。
+				TouchColdStone: 你触碰了冰冷的石面。
+				RecognizingPresence: 某种沉睡已久的结构，正在辨认你的存在。
+				DeepFriction: 遗迹深处传来沉重的摩擦声。
 			}
 		}
 
@@ -199,12 +216,12 @@ Mods: {
 				IntroLine: 你不能这么做……咔咔……你得离开这里。
 
 				Lines: {
-					Opportunity: 我正在给你机会....咔咔...你还不愿放弃吗?
-					Escalate: 你的任何举动....只会让事情变的....更复杂
-					Stubborn: 执着本不是一件坏事，但你却选择了这条错误的路...
-					Future: 你根本不明白你将来会面对什么..!
-					Ignorant: 你...很无知..咔咔....很愚昧 !
-					Death: ...咔咔...这不属于..你的..命运....咔咔...咔...噗
+					Opportunity: 第一次，你们也说只是为了打开看看。
+					Escalate: 石头会修好门...咔咔...却对命运无可奈何。
+					Stubborn: 那个孩子不该回来，你更不该。
+					Future: 太迟了...咔咔...
+					Ignorant: 若她想起自己的真正名字，这个世界就会想起那场战争。
+					Death: 守门记录终止……错误，再次被允许发生。
 					Abyss: 这一步...只有无尽的深渊！！！
 				}
 			}
@@ -255,7 +272,7 @@ Mods: {
 		}
 
 		NPCs: {
-			DisplayName: Siay
+			DisplayName: 希娅
 
 			EndDemon: {
 				DisplayName: 终末恶魔
@@ -331,20 +348,21 @@ Mods: {
 				}
 
 				ThoughtPopup: 我现在该做什么好呢？
-				DisplayName: Siay
+				ChatFallback: 希娅暂时没有回应。
+				DisplayName: 希娅
 			}
 
-			// MechanicalFly.DisplayName: Mechanical Fly
-			// SolarChariotA.DisplayName: Solar Chariot A
-			// RadiantSunFrigateA.DisplayName: Radiant Sun Frigate A
-			// RadiantSunFrigateB.DisplayName: Radiant Sun Frigate B
-			// RadiantSunFrigateC.DisplayName: Radiant Sun Frigate C
+			MechanicalFly.DisplayName: 机械飞虫
+			SolarChariotA.DisplayName: 太阳战车·先驱
+			RadiantSunFrigateA.DisplayName: 光辉太阳护卫舰·甲
+			RadiantSunFrigateB.DisplayName: 光辉太阳护卫舰·乙
+			RadiantSunFrigateC.DisplayName: 光辉太阳护卫舰·丙
 			DazedGrasp.DisplayName: 恍惚之握
 			DazedGraspBody.DisplayName: 恍惚之握
 			DazedGraspTail.DisplayName: 恍惚之握
-			// NucleusDazedGrasp.DisplayName: Dazed Grasp
-			// NucleusDazedGraspBody.DisplayName: Dazed Grasp Body
-			// NucleusDazedGraspTail.DisplayName: Dazed Grasp Tail
+			NucleusDazedGrasp.DisplayName: 核心恍惚之握
+			NucleusDazedGraspBody.DisplayName: 核心恍惚之握躯干
+			NucleusDazedGraspTail.DisplayName: 核心恍惚之握尾部
 
 			NightmareCore: {
 				DisplayName: 梦魇核心
@@ -358,19 +376,19 @@ Mods: {
 
 			NightmarePhantom.DisplayName: 梦魇
 			NightmareSpit.DisplayName: 梦魇唾液
-			// StrangeStoneNPC.DisplayName: Strange Stone N P C
-			// GolemScorpion.DisplayName: Golem Scorpion
-			// StiltSpiderPrototype.DisplayName: Stilt Spider Prototype
-			// FleshIchorBubble.DisplayName: Flesh Ichor Bubble
-			// FleshGutTether.DisplayName: Flesh Gut Tether
-			// NightmaresNucleus.DisplayName: Nightmares Nucleus
-			// NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
-			// NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
-			// NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
-			// RottenLair.DisplayName: Rotten Lair
-			// EyeballBat.DisplayName: Eyeball Bat
-			// RottenSpore.DisplayName: Rotten Spore
-			// DecayedCrystal.DisplayName: Decayed Crystal
+			StrangeStoneNPC.DisplayName: 奇异石灵
+			GolemScorpion.DisplayName: 石蝎神像
+			StiltSpiderPrototype.DisplayName: 高脚蜘蛛原型
+			FleshIchorBubble.DisplayName: 血肉脓泡
+			FleshGutTether.DisplayName: 血肠缚索
+			NightmaresNucleus.DisplayName: 梦魇之核
+			NightmaresNucleusGrasp.DisplayName: 梦魇核触手
+			NightmaresNucleusGraspBody.DisplayName: 梦魇核触手躯干
+			NightmaresNucleusGraspTail.DisplayName: 梦魇核触手尾部
+			RottenLair.DisplayName: 腐朽巢穴
+			EyeballBat.DisplayName: 眼球蝠
+			RottenSpore.DisplayName: 腐败孢子
+			DecayedCrystal.DisplayName: 腐朽水晶
 		}
 
 		Spy.DisplayName: 间谍
@@ -878,7 +896,7 @@ Mods: {
 			}
 
 			BlueprintFoundationItem: {
-				// DisplayName: Strange Foundation Brick
+				DisplayName: 奇异基座砖
 				// Tooltip: ""
 			}
 
@@ -1118,17 +1136,17 @@ Mods: {
 			}
 
 			NightmarePickAxe: {
-				// DisplayName: Nightmare Pick Axe
+				DisplayName: 梦魇镐
 				// Tooltip: ""
 			}
 
 			DialogueDebugger: {
-				// DisplayName: Dialogue Debugger
+				DisplayName: 对话调试器
 				// Tooltip: ""
 			}
 
 			DamageDebugger: {
-				// DisplayName: Damage Debugger
+				DisplayName: 伤害调试器
 				// Tooltip: ""
 			}
 
@@ -1143,22 +1161,22 @@ Mods: {
 			}
 
 			StrangeStone: {
-				// DisplayName: Strange Stone
+				DisplayName: 奇异之石
 				// Tooltip: ""
 			}
 
 			ExchangeB: {
 				// Tooltip: ""
-				// DisplayName: Exchange B
+				DisplayName: 交换台
 			}
 
 			StiltSpiderPrototypeSummon: {
-				// DisplayName: Stilt Spider Prototype Summon
+				DisplayName: 高脚蜘蛛原型召唤器
 				// Tooltip: ""
 			}
 
 			FleshSacrificedFangSummon: {
-				// DisplayName: Flesh Sacrificed Fang Summon
+				DisplayName: 血肉献祭之牙召唤器
 				// Tooltip: ""
 			}
 
@@ -1172,18 +1190,18 @@ Mods: {
 			}
 
 			DimLightSanctuaryItem: {
-				// DisplayName: Dim Light Sanctuary Item
+				DisplayName: 幽光庇护所
 				// Tooltip: ""
 			}
 
 			DimLightStoneTabletItem: {
-				// DisplayName: Dim Light Stone Tablet Item
+				DisplayName: 暗光石碑
 				// Tooltip: ""
 			}
 
 			AncientDeepLightPortalItem: {
 				// Tooltip: ""
-				// DisplayName: Ancient Deep Light Portal Item
+				DisplayName: 远古深光传送门
 			}
 
 			NightmareContract: {
@@ -1200,7 +1218,7 @@ Mods: {
 			}
 
 			CorruptedFilthArrow: {
-				// DisplayName: Corrupted Filth Arrow
+				DisplayName: 污魇箭
 				// Tooltip: ""
 			}
 
@@ -1221,59 +1239,59 @@ Mods: {
 
 			TaskDebuggingTool: {
 				// Tooltip: ""
-				// DisplayName: Task Debugging Tool
+				DisplayName: 任务调试工具
 			}
 
 			GolemScorpionTreasureBag: {
-				// DisplayName: Golem Scorpion Treasure Bag
+				DisplayName: 魔像石蝎宝藏袋
 				// Tooltip: ""
 			}
 
 			NightmareCoreSummon: {
-				// DisplayName: Nightmare Core Summon
+				DisplayName: 梦魇核心召唤器
 				// Tooltip: ""
 			}
 
 			Bitter: {
-				// DisplayName: Bitter
+				DisplayName: 苦恨
 				// Tooltip: ""
 			}
 		}
 
 		Buffs: {
 			Alloy_Ripper_Buff: {
-				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				Description: 防御低于35点时，生命上限提高100点
 				DisplayName: 合金撕裂者增益
 			}
 
 			Frostbite: {
-				Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				Description: 刺骨寒意抑制生命再生，并持续侵蚀生命
 				DisplayName: 冻伤
 			}
 
 			FleshGutTethered: {
-				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
+				Description: 血肉缚索限制了你的行动范围，并持续造成伤害
 				DisplayName: 肠线束缚
 			}
 
 			RottingFearHigh: {
-				// DisplayName: Rotting Fear High
-				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+				DisplayName: 溃烂恐惧·高
+				Description: 恐惧已逼近爆发边缘
 			}
 
 			RottingFearLow: {
-				// DisplayName: Rotting Fear Low
-				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+				DisplayName: 溃烂恐惧·低
+				Description: 腐败的恐惧正在减缓你的脚步
 			}
 
 			RottingFearMid: {
-				// DisplayName: Rotting Fear Mid
-				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+				DisplayName: 溃烂恐惧·中
+				Description: 恐惧正在侵蚀你的战斗能力
 			}
 
 			EchoTag: {
-				// DisplayName: Echo Tag
-				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
+				DisplayName: 回响印记
+				Description: 攻击会在印记中激起额外回响
 			}
 		}
 
@@ -1283,22 +1301,22 @@ Mods: {
 			QuenchedTile.MapEntry: 熔炼石
 			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
-			// BlueprintFoundation1.MapEntry: Strange Foundation Brick
+			BlueprintFoundation1.MapEntry: 奇异基座砖
 			ForgedSteelAnvil.MapEntry: 泽铁砧
 			DimLightStoneTablet.MapEntry: 暗光石碑
 			DimLightSanctuary.MapEntry: 幽光庇护所
-			// AshPortalRuins.MapEntry: Ash Portal Ruins
-			// AshPortalInactive.MapEntry: Ash Portal Inactive
-			// DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
-			// DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
-			// DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
-			// DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
-			// ExchangeA04.MapEntry: Exchange A04
-			// ExchangeA03.MapEntry: Exchange A03
-			// ExchangeA02.MapEntry: Exchange A02
-			// ExchangeA01.MapEntry: Exchange A01
-			// AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
-			// AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
+			AshPortalRuins.MapEntry: 灰烬之门遗迹
+			AshPortalInactive.MapEntry: 沉寂的灰烬之门
+			DeepLightTowerPhase01.MapEntry: 深光之塔·基座
+			DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
+			DeepLightTowerPhase03.MapEntry: 深光之塔·成形
+			DeepLightTowerPhase04.MapEntry: 深光之塔·完整
+			ExchangeA04.MapEntry: 交换台·四阶
+			ExchangeA03.MapEntry: 交换台·三阶
+			ExchangeA02.MapEntry: 交换台·二阶
+			ExchangeA01.MapEntry: 交换台·一阶
+			AncientDeepLightPortal.MapEntry: 远古深光传送门
+			AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
 		}
 
 		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
@@ -1413,45 +1431,55 @@ Mods: {
 			LuxcinderWorldGenConfig: {
 				OlympusRangeScale: {
 					// Tooltip: ""
-					// Label: Olympus Range Scale
+					Label: 奥林匹斯山脉规模
 				}
 
 				EnableOlympusRange: {
 					// Tooltip: ""
-					// Label: Enable Olympus Range
+					Label: 生成奥林匹斯山脉
 				}
 
-				// Headers.WorldGen: World Gen Header
-				// DisplayName: Luxcinder World Gen Config
+				Headers.WorldGen: 世界生成
+				DisplayName: Luxcinder 世界生成配置
+			}
+		}
+
+		NightmaresNucleus: {
+			Phases: {
+				LairSeparation: 腐巢剥离
+				NightmareAwakening: 梦魇苏醒
+				BoundaryDisorder: 边界错乱
+				CorruptedMemoryProliferation: 腐忆增殖
+				BeforeAwakening: 梦醒之前
 			}
 		}
 
 		Siay: {
 			Missions: {
 				First_Books: {
-					Title: 帮助异乡人
+					Title: 异乡人的三本书
 					Description:
 						'''
-						为希娅收集三本藏书：
-						百科全书、科技与创新、生存指南。
+						收集并交给希娅三本资料：
+						百科全书、《科技与创新》和《生存指南》。
 						'''
 				}
 
 				Tower: {
 					Title: 幽光庇护所
-					Description: 为希娅建造一处外域客人的住所，让她能在此落脚与研究。
-					Condition: 放置深光庇护所
+					Description: 建造并放置幽光庇护所，为希娅提供安全的住所和研究空间。
+					Condition: 放置幽光庇护所
 				}
 
 				Chase: {
-					Title: 追逐闪光
-					Description: 调查邪恶之地的异物，并击败潜伏其中的威胁。
-					Condition: 击败梦魇核心（腐化）或血肉祭牙（猩红）
+					Title: 异常读数
+					Description: 调查邪恶之地的异常信号，并消灭信号源。
+					Condition: 腐化世界击败梦魇之核；猩红世界击败血肉祭牙
 				}
 
 				Shimmer: {
-					Title: 微光之湖
-					Description: 带着失落古坠前往微光湖，探寻净化之道。
+					Title: 微光净化
+					Description: 携带失落古坠进入微光区域完成净化，再把吊坠交给希娅。
 				}
 			}
 		}

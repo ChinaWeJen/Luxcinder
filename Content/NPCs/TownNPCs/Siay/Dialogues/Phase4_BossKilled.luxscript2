@@ -1,0 +1,60 @@
+# 希娅 - 第四章：战利品
+# 触发条件：Siay_ChaseFlash 可完成
+
+avatar Default
+begin 开场
+
+=== 开场 ===
+say
+  zh: 先坐下，我检查一下。战斗经过晚点再说。
+  en: Sit down. Let me check you over. The battle report can wait.
+
+=== 药水 ===
+say
+  zh: 我准备了两瓶强效治疗药水。等会儿带上；有伤先处理，没有就留到下次。
+  en: I prepared two Greater Healing Potions. Take them with you. Use them if you're hurt; save them if you aren't.
+
+=== 战利品 ===
+say
+  zh: 好，现在说吧。信号源是什么？死后留下了什么？
+  en: Alright. What was the source, and what did it leave behind?
+option -> 希娅查看
+  zh: 一枚沾着污迹的古老吊坠。
+  en: An ancient pendant stained with something I cannot identify.
+
+=== 希娅查看 ===
+say
+  zh: 放桌上。先别碰表面的污迹。
+  en: Put it on the table. Don't touch the residue.
+
+=== 纹路 ===
+say
+  zh: 边缘能擦开一点。下面不是花纹，是一道向内扣合的封印。
+  en: I can clear a little around the edge. That isn't decoration underneath. It's a seal that locks inward.
+
+=== 封印 ===
+say
+  zh: 不知道里面封了什么。《生存指南》说，不要拆不认识的封印。它难得说得很对。
+  en: I don't know what's sealed inside. The Survival Guide says not to open seals you don't recognize. For once, it is completely right.
+
+=== 建议净化 ===
+say
+  zh: 《百科全书》说微光会重组物质。先用它清掉污迹，我们才能看清完整结构。
+  en: The Encyclopedia says Shimmer restructures matter. Use it to remove the residue so we can see the whole seal.
+
+=== 归还 ===
+say
+  zh: 把吊坠带到微光湖，再原样带回来。别戴，别砸，也别让别人试。
+  en: Take the pendant to the Shimmer and bring it back intact. Don't wear it, don't break it, and don't let anyone else try.
+
+=== 额外信息 ===
+say
+  zh: 它和传送门用了相似的纹路。净化可能触发反应。如果传送门发光，先回来告诉我。
+  en: It uses markings similar to the portal's. Cleansing it may trigger a reaction. If the portal lights up, come back and tell me first.
+
+=== 目送 ===
+say
+  zh: 路上小心。遇到异常就回来，吊坠不值得你再打一场。
+  en: Be careful. If anything goes wrong, come back. The pendant isn't worth another fight.
+complete Siay_ChaseFlash
+add_mission Siay_Shimmer

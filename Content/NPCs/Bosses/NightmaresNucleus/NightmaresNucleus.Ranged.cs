@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.Systems;
 using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
@@ -15,26 +16,11 @@ public partial class NightmaresNucleus
     private const int DevourerMaxAlive = 7;
     private const int DevourerCastLockTicks = WormholePupilFrameCount * WormholePupilFrameTicks;
 
-    private void TryShootRangedAttack()
+    private void CastBreath(bool useDecayed)
     {
-        if ((NucleusPhase)_combatPhase < NucleusPhase.Health80To60)
-            return;
-
-        if (_devourerLockTicks > 0)
-            return;
-
-        if (IsLaserVisualActive)
-            return;
-
         NPCUtils.TargetIfRequired(this);
         if (!NPC.HasValidTarget)
             return;
-
-        _breathTimer++;
-        if (_breathTimer < BreathIntervalTicks)
-            return;
-
-        _breathTimer = 0;
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
@@ -43,7 +29,6 @@ public partial class NightmaresNucleus
         if (target == null)
             return;
 
-        bool useDecayed = (NucleusPhase)_combatPhase >= NucleusPhase.Health40To20;
         _rangedAttackSyncId++;
         _rangedAttackWasDecayed = useDecayed;
         NPC.netUpdate = true;
@@ -67,28 +52,13 @@ public partial class NightmaresNucleus
                 BreathDamage,
                 0f);
             proj.netUpdate = true;
-            _usedBreath = true;
         }
-        TrySummonGrasp();
     }
 
-    private void TrySpawnDevourers()
+    private void CastDevourers()
     {
-        NucleusPhase phase = (NucleusPhase)_combatPhase;
-        if (phase != NucleusPhase.Health60To40 && phase != NucleusPhase.Health80To60)
-            return;
-
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
-
-        if (_devourerLockTicks > 0)
-            return;
-
-        _devourerTimer++;
-        if (_devourerTimer < DevourerSpawnIntervalTicks)
-            return;
-
-        _devourerTimer = 0;
 
         int type = NPCID.EaterofSouls;
         int alive = CountSummonedDevourers();

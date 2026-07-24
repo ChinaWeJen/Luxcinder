@@ -1,65 +1,58 @@
-﻿using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
-using Terraria.ModLoader.IO;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
     public sealed class OlympusRangePlayer : ModPlayer
     {
-        private const string IntroTextKey = "Mods.Luxcinder.WorldGen.OlympusRange.Intro";
-        private bool _seenOlympusIntro;
+        public const int TitleDurationTicks = 240;
 
-        public override void SaveData(TagCompound tag)
-        {
-            if (_seenOlympusIntro)
-                tag["OlympusRangeIntroSeen"] = true;
-        }
+        // Re-entry display tuning. Keep separate enter/exit thresholds to prevent edge flicker.
+        private const int TitleCooldownTicks = 20 * 60;
+        private const float EnterThreshold = 0.55f;
+        private const float ExitThreshold = 0.12f;
 
-        public override void LoadData(TagCompound tag)
-        {
-            _seenOlympusIntro = tag.GetBool("OlympusRangeIntroSeen");
-        }
+        private int _titleTicksRemaining;
+        private int _titleCooldownRemaining;
+        private bool _insideRange;
 
-        public override void OnRespawn()
+        internal int TitleTicksRemaining => _titleTicksRemaining;
+
+        public override void Initialize()
         {
-            TryTriggerIntro();
+            _titleTicksRemaining = 0;
+            _titleCooldownRemaining = 0;
+            _insideRange = false;
         }
 
         public override void PostUpdate()
         {
-            TryTriggerIntro();
-        }
-
-        private void TryTriggerIntro()
-        {
-            if (_seenOlympusIntro)
-                return;
-            if (Main.netMode == NetmodeID.Server)
-                return;
-            if (Player.whoAmI != Main.myPlayer)
-                return;
-            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
+            if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer)
                 return;
 
-            const int MarginTiles = 40;
-            int playerX = (int)(Player.Center.X / 16f);
-            if (playerX < startX - MarginTiles || playerX > endX + MarginTiles)
+            if (_titleTicksRemaining > 0)
+                _titleTicksRemaining--;
+            if (_titleCooldownRemaining > 0)
+                _titleCooldownRemaining--;
+
+            float presence = OlympusRangeSceneEffect.CalculateTargetBlend(Player);
+            if (_insideRange)
+            {
+                if (presence <= ExitThreshold)
+                    _insideRange = false;
+                return;
+            }
+
+            if (presence < EnterThreshold)
                 return;
 
-            _seenOlympusIntro = true;
-            CombatText.NewText(Player.Hitbox, new Color(230, 230, 230), GetIntroText(), dramatic: true);
-        }
+            _insideRange = true;
+            if (_titleCooldownRemaining > 0)
+                return;
 
-        private static string GetIntroText()
-        {
-            string value = Language.GetTextValue(IntroTextKey);
-            if (string.IsNullOrWhiteSpace(value) || string.Equals(value, IntroTextKey, StringComparison.Ordinal))
-                return "A sight never seen before...";
-            return value;
+            _titleTicksRemaining = TitleDurationTicks;
+            _titleCooldownRemaining = TitleCooldownTicks;
         }
     }
 }
-

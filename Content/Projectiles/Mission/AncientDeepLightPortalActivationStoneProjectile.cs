@@ -1,4 +1,5 @@
 #nullable enable
+using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -11,6 +12,9 @@ namespace Luxcinder.Content.Projectiles.Mission;
 
 public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProjectile
 {
+    private bool _flightInitialized;
+    private Vector2 _flightStart;
+
     public override string Texture => "Luxcinder/Content/Items/Mission/StrangeStone";
 
     public override void SetDefaults()
@@ -27,57 +31,108 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
         Projectile.alpha = 0;
     }
 
+    public override bool ShouldUpdatePosition() => false;
+
     public override void AI()
     {
         Point topLeft = new Point((int)Projectile.ai[0], (int)Projectile.ai[1]);
-        Vector2 portalCenter = AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(topLeft);
+        Vector2 apertureCenter = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
 
-        float t = 1f - Projectile.timeLeft / (float)AncientDeepLightPortalActivationSystem.ActivationFlightTicks;
-        t = MathHelper.Clamp(t, 0f, 1f);
-
-        Projectile.velocity = Vector2.Lerp(
-            Projectile.velocity,
-            new Vector2(Projectile.direction * 0.55f, -1.35f),
-            0.035f);
-
-        float damp = MathHelper.Lerp(0.975f, 0.90f, t);
-        Projectile.velocity *= damp;
-
-        Projectile.rotation += 0.08f * Projectile.direction;
-
-        if (Main.rand.NextBool(2))
-            SpawnTrailDust();
-
-        if (Projectile.timeLeft % 18 == 0)
+        if (!_flightInitialized)
         {
-            float r = MathHelper.Lerp(12f, 72f, t);
-            SpawnDustRing(portalCenter, r, points: 24, outwardSpeed: 1.6f, smokeFirst: true);
+            _flightInitialized = true;
+            _flightStart = Projectile.Center;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                Projectile.netUpdate = true;
         }
 
-        Lighting.AddLight(Projectile.Center, 0.18f, 0.16f, 0.30f);
+        float linearProgress = (AncientDeepLightPortalActivationSystem.ActivationFlightTicks - Projectile.timeLeft) /
+            (float)System.Math.Max(1, AncientDeepLightPortalActivationSystem.ActivationFlightTicks - 1);
+        linearProgress = MathHelper.Clamp(linearProgress, 0f, 1f);
+        float progress = SmoothStep(linearProgress);
+
+        Vector2 previousCenter = Projectile.Center;
+        Vector2 controlPoint = Vector2.Lerp(_flightStart, apertureCenter, 0.5f) - Vector2.UnitY * 132f;
+        Projectile.Center = QuadraticBezier(_flightStart, controlPoint, apertureCenter, progress);
+        Projectile.velocity = Projectile.Center - previousCenter;
+
+        if (Projectile.velocity.LengthSquared() > 0.001f)
+            Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
+        Projectile.scale = MathHelper.Lerp(1f, 0.88f, progress);
+
+        if (Main.netMode != NetmodeID.Server)
+        {
+            if (Main.rand.NextBool(2))
+                SpawnTrailDust();
+
+            if (Projectile.timeLeft % 18 == 0)
+            {
+                float radius = MathHelper.Lerp(72f, 14f, progress);
+                SpawnDustRing(apertureCenter, radius, points: 24, outwardSpeed: 1.6f, smokeFirst: true);
+            }
+
+            Lighting.AddLight(Projectile.Center, 0.18f, 0.16f, 0.30f);
+        }
     }
 
     public override void OnKill(int timeLeft)
     {
         Point topLeft = new Point((int)Projectile.ai[0], (int)Projectile.ai[1]);
-        Vector2 portalCenter = AncientDeepLightPortalShared.GetWorldCenterFromTopLeft(topLeft);
-
-        for (int k = 0; k < 3; k++)
+        bool completedFlight = timeLeft <= 0 &&
+            AncientDeepLightPortalShared.TryGetTopLeft(
+                topLeft.X,
+                topLeft.Y,
+                AncientDeepLightPortalShared.RepairedTileType,
+                out Point actualTopLeft) &&
+            actualTopLeft == topLeft;
+        if (!completedFlight)
         {
-            float r = 26f + k * 26f;
-            SpawnDustRing(portalCenter, r, points: 32, outwardSpeed: 2.35f + k * 0.25f, smokeFirst: k % 2 == 0);
+            AncientDeepLightPortalActivationSystem.Reset(topLeft);
+            return;
         }
+
+        Vector2 apertureCenter = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
 
         if (Main.netMode != NetmodeID.Server)
         {
-            ScreenShakeSystem.ShakeAt(portalCenter, strength: 14f, radius: 980f);
+            for (int k = 0; k < 3; k++)
+            {
+                float radius = 26f + k * 26f;
+                SpawnDustRing(
+                    apertureCenter,
+                    radius,
+                    points: 32,
+                    outwardSpeed: 2.35f + k * 0.25f,
+                    smokeFirst: k % 2 == 0);
+            }
+
+            ScreenShakeSystem.ShakeAt(apertureCenter, strength: 14f, radius: 980f);
 
             SoundStyle s = SoundID.DD2_EtherianPortalOpen;
             s = s with { Volume = 0.95f, Pitch = -0.10f };
-            SoundEngine.PlaySound(s, portalCenter);
+            SoundEngine.PlaySound(s, apertureCenter);
         }
 
         AncientDeepLightPortalActivationSystem.StartAnimation(topLeft);
+    }
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write(_flightInitialized);
+        if (!_flightInitialized)
+            return;
+
+        writer.Write(_flightStart.X);
+        writer.Write(_flightStart.Y);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        _flightInitialized = reader.ReadBoolean();
+        if (!_flightInitialized)
+            return;
+
+        _flightStart = new Vector2(reader.ReadSingle(), reader.ReadSingle());
     }
 
     private void SpawnTrailDust()
@@ -97,6 +152,18 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
     {
         float t = 1f - Projectile.timeLeft / (float)AncientDeepLightPortalActivationSystem.ActivationFlightTicks;
         return (int)MathHelper.Lerp(70f, 130f, t);
+    }
+
+    private static Vector2 QuadraticBezier(Vector2 start, Vector2 control, Vector2 end, float progress)
+    {
+        float inverse = 1f - progress;
+        return inverse * inverse * start + 2f * inverse * progress * control + progress * progress * end;
+    }
+
+    private static float SmoothStep(float value)
+    {
+        value = MathHelper.Clamp(value, 0f, 1f);
+        return value * value * (3f - 2f * value);
     }
 
     private static void SpawnDustRing(Vector2 center, float radius, int points, float outwardSpeed, bool smokeFirst)

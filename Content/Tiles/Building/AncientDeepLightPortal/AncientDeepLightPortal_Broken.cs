@@ -132,7 +132,8 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             }
 
             // 没钥匙时：允许反复召唤小 Boss（避免调试卡进度）。
-			if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()))
+			if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()) ||
+                AncientDeepLightPortalAwakeningSequence.IsActive)
 			{
 				if (Main.netMode != NetmodeID.Server)
 				{
@@ -145,15 +146,6 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 				return true;
 			}
 
-			if (Main.netMode != NetmodeID.Server)
-			{
-				const string key = "Mods.Luxcinder.World.AncientDeepLightPortal.TouchRuins";
-				string msg = Language.GetTextValue(key);
-				if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
-					msg = isZh ? "你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。" : "You touch the broken portal ruins; a strange presence begins to gather.";
-				Main.NewText(msg, Color.LightGray);
-			}
-
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 // 客户端发请求，服务器生成 NPC 并广播 SyncNPC，避免联机“各自刷各自的怪”。
@@ -161,10 +153,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
             }
 
-            // 在玩家周围召唤（避免直接刷在脚下造成不公平伤害）。
-            AncientDeepLightPortalBossBattle.TrySummonFromPortal(player, ruinsTopLeft);
-
-            SoundEngine.PlaySound(SoundID.Roar, player.Center);
+            AncientDeepLightPortalAwakeningSequence.TryBegin(player, ruinsTopLeft);
             return true;
         }
     }

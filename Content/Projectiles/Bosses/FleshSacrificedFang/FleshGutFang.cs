@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
+using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.LinkedEntities;
 
 namespace Luxcinder.Content.Projectiles.Bosses.FleshSacrificedFang;
 

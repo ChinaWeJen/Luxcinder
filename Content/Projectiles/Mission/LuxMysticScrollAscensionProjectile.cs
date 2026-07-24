@@ -16,11 +16,15 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 {
     private const int MaximumLifetime = int.MaxValue;
     private const int CinematicStartGraceTime = 120;
-    private const int RiseTime = 238;
+    internal const int RiseTime = 238;
+    internal const float DroppedItemVisualMaxPixels = 64f;
+    internal const float ReturnFallSpeed = 2.8f;
+    private const float RiseHeight = 220f;
     private const int LargeGlowFadeStart = 356;
     private const int LargeGlowFadeTime = 150;
 
     private bool _ownerCinematicObserved;
+    private bool _returnCompletedVisual;
     private int _cinematicStartTimer;
 
     private ref float ElapsedTime => ref Projectile.ai[0];
@@ -65,12 +69,29 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 
         float elapsed = ElapsedTime++;
 
-        float rise = EaseSmoother(MathHelper.Clamp(elapsed / RiseTime, 0f, 1f));
-        Vector2 target = StartPosition - Vector2.UnitY * 220f;
-        Projectile.Center = Vector2.Lerp(StartPosition, target, rise);
-        Projectile.Center += Vector2.UnitY * ((float)Math.Sin(elapsed * 0.042f) * 5f * rise);
+        if (Projectile.owner == Main.myPlayer &&
+            LuxMysticScrollCinematicSystem.TryGetScrollReturnWorldPose(
+                out Vector2 returnCenter,
+                out float returnRotation,
+                out float returnProgress))
+        {
+            Projectile.Center = returnCenter;
+            Projectile.velocity = Vector2.Zero;
+            Projectile.rotation = returnRotation;
+            _returnCompletedVisual = returnProgress >= 0.995f;
+            if ((Main.GameUpdateCount % 4UL) == 0UL || returnProgress >= 0.995f)
+                Projectile.netUpdate = true;
+
+            float returnLight = 1f - returnProgress;
+            Lighting.AddLight(
+                Projectile.Center,
+                new Vector3(1f, 0.70f, 0.20f) * (0.18f + returnLight * 0.42f));
+            return;
+        }
+
+        Projectile.Center = GetWorldCenter(StartPosition, elapsed);
         Projectile.velocity = Vector2.Zero;
-        Projectile.rotation = (float)Math.Sin(elapsed * 0.025f) * 0.055f;
+        Projectile.rotation = GetRotation(elapsed);
 
         float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
         float largeGlow = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
@@ -86,12 +107,16 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
     public override bool PreDraw(ref Color lightColor)
     {
         if (Projectile.owner == Main.myPlayer && LuxMysticScrollCinematicSystem.IsActive)
+        {
             return false;
+        }
 
         float elapsed = ElapsedTime;
         float appearance = EaseSmoother(MathHelper.Clamp(elapsed / 32f, 0f, 1f));
         float opacity = appearance;
-        float charge = EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
+        float charge = _returnCompletedVisual
+            ? 0f
+            : EaseSmoother(MathHelper.Clamp((elapsed - 50f) / 212f, 0f, 1f));
         float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((elapsed - LargeGlowFadeStart) / LargeGlowFadeTime, 0f, 1f));
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         Vector2 screenPosition = Projectile.Center - Main.screenPosition;
@@ -100,6 +125,12 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         Texture2D scroll = showReadState
             ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/LuxMysticScroll2").Value
             : TextureAssets.Projectile[Type].Value;
+        if (_returnCompletedVisual)
+        {
+            scale = Math.Min(
+                1f,
+                DroppedItemVisualMaxPixels / Math.Max(1f, Math.Max(scroll.Width, scroll.Height)));
+        }
         Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
         Vector2 scrollOrigin = scroll.Size() * 0.5f;
         Vector2 glowOrigin = glow.Size() * 0.5f;
@@ -142,7 +173,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
             return;
 
         Item returnedScroll = Main.item[itemIndex];
-        returnedScroll.velocity = new Vector2(0f, 2.8f);
+        returnedScroll.velocity = new Vector2(0f, ReturnFallSpeed);
 
         if (Main.netMode == NetmodeID.Server)
         {
@@ -154,6 +185,18 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
             Main.player[owner].GetModPlayer<LuxMysticScrollPlayer>().CompleteCinematicReturn();
         }
     }
+
+    internal static Vector2 GetWorldCenter(Vector2 startPosition, float elapsed)
+    {
+        float rise = EaseSmoother(MathHelper.Clamp(elapsed / RiseTime, 0f, 1f));
+        Vector2 target = startPosition - Vector2.UnitY * RiseHeight;
+        Vector2 center = Vector2.Lerp(startPosition, target, rise);
+        center.Y += (float)Math.Sin(elapsed * 0.042f) * 5f * rise;
+        return center;
+    }
+
+    internal static float GetRotation(float elapsed)
+        => (float)Math.Sin(elapsed * 0.025f) * 0.055f;
 
     private static float EaseSmoother(float value)
     {

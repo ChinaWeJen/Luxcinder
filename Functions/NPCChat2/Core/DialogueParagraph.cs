@@ -38,6 +38,11 @@ public class DialogueParagraph
     public bool Exhaust { get; set; }
 
     /// <summary>
+    /// 进入本段时触发的表情标识，例如 Exclamation。
+    /// </summary>
+    public string EmoteId { get; set; }
+
+    /// <summary>
     /// 完成后执行的动作列表
     /// </summary>
     public List<DialogueAction> Actions { get; } = new();

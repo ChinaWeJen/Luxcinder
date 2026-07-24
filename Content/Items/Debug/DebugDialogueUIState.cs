@@ -214,7 +214,7 @@ public class DebugDialogueUIState : LuxUIState
     private List<string> GetDialogueScriptPaths(Mod mod)
     {
         var result = new List<string>();
-        const string prefix = "Content/NPCs/Siay/Dialogues/";
+        const string prefix = "Content/NPCs/TownNPCs/Siay/Dialogues/";
 
         foreach (var fileName in mod.GetFileNames())
         {

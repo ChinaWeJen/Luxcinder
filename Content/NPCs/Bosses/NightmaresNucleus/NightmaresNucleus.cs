@@ -71,10 +71,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float HitCircleOffsetX = 0f;
         private const float HitCircleOffsetY = -73f;
         private const float HitCircleRadius = 92.7f;
-        private const float Phase2HealthRatio = 0.8f;
-        private const float Phase3HealthRatio = 0.6f;
-        private const float Phase4HealthRatio = 0.4f;
-        private const float Phase5HealthRatio = 0.2f;
+        private const float BoundaryPhaseHealthRatio = 0.7f;
+        private const float ProliferationPhaseHealthRatio = 0.4f;
+        private const float FinalPhaseHealthRatio = 0.15f;
 
         private const int BreathIntervalTicks = 220;
         private const float BreathSpeed = 7.2f;
@@ -90,7 +89,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float DecayedStarfireLaunchSpeed = 3.6f;
         private static int DecayedStarfireDamage => BreathDamage;
 
-        private int _breathTimer;
         private int _laserAnimCounter;
         private bool _laserInitialized;
         private bool _isAnchored;
@@ -111,11 +109,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private int _rangedAttackSyncId;
         private int _lastRangedAttackSyncId;
         private bool _rangedAttackWasDecayed;
-        private bool _usedBreath;
-        private bool _usedThreeCut;
-        private bool _usedTwoFronts;
-        private bool _summonedGrasp;
-        private int _devourerTimer;
         private int _devourerLockTicks;
         private bool _threeCutSpawned;
         private float _threeCutAngle;
@@ -165,14 +158,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool IsLaserActive => LaserPhase == (int)LaserPhaseState.ThreeCut || LaserPhase == (int)LaserPhaseState.TwoFronts;
         private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
         private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _laserOutroTicks > 0;
+        private bool IsEyeAwake => _reviveEyeOpened && _blinkEyeOpened;
 
         private enum NucleusPhase
         {
-            Health100To80,
-            Health80To60,
-            Health60To40,
-            Health40To20,
-            HealthBelow20
+            LairSeparation,
+            NightmareAwakening,
+            BoundaryDisorder,
+            CorruptedMemoryProliferation,
+            BeforeAwakening
         }
         private Vector2 AnchorPosition
         {

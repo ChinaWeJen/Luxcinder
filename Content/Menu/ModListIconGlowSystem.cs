@@ -91,6 +91,7 @@ namespace Luxcinder.Content.Menu
         private static Texture2D _nebulaTexture;
         private static Texture2D _galaxyTexture;
         private static Texture2D[] _cornerMaskTextures;
+        private static GraphicsDevice _generatedTextureDevice;
         private static Asset<Texture2D> _helpIconAsset;
         private static Asset<Texture2D> _modEnabledToggleAsset;
         private static Asset<Texture2D> _modDisabledToggleAsset;
@@ -329,10 +330,7 @@ namespace Luxcinder.Content.Menu
             _uiTextIsLargeProperty = null;
             _uiTextIsLargeField = null;
 
-            TryDispose(ref _softParticleTexture);
-            TryDispose(ref _nebulaTexture);
-            TryDispose(ref _galaxyTexture);
-            DisposeCornerMasks();
+            DisposeGeneratedTextures();
 
             _trackedModNameTexts?.Clear();
             _trackedModNameTexts = null;
@@ -2587,34 +2585,62 @@ namespace Luxcinder.Content.Menu
 
         private static void EnsureTextures()
         {
-            if (_softParticleTexture != null && !_softParticleTexture.IsDisposed &&
-                _nebulaTexture != null && !_nebulaTexture.IsDisposed &&
-                _galaxyTexture != null && !_galaxyTexture.IsDisposed)
-                return;
-
             GraphicsDevice gd = Main.instance?.GraphicsDevice;
             if (gd == null)
                 return;
 
-            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
+            if (!ReferenceEquals(_generatedTextureDevice, gd))
             {
-                TryDispose(ref _softParticleTexture);
-                _softParticleTexture = CreateSoftParticleTexture(gd, 96);
+                DisposeGeneratedTextures();
+                _generatedTextureDevice = gd;
             }
 
-            if (_nebulaTexture == null || _nebulaTexture.IsDisposed)
-            {
-                TryDispose(ref _nebulaTexture);
-                _nebulaTexture = CreateNebulaNoiseTexture(gd, NebulaTextureWidth, NebulaTextureHeight);
-            }
+            if (IsTextureUsable(_softParticleTexture, gd) &&
+                IsTextureUsable(_nebulaTexture, gd) &&
+                IsTextureUsable(_galaxyTexture, gd))
+                return;
 
-            if (_galaxyTexture == null || _galaxyTexture.IsDisposed)
+            try
             {
-                TryDispose(ref _galaxyTexture);
-                _galaxyTexture = CreateGalaxyTexture(gd, 256);
+                if (!IsTextureUsable(_softParticleTexture, gd))
+                {
+                    TryDispose(ref _softParticleTexture);
+                    _softParticleTexture = CreateSoftParticleTexture(gd, 96);
+                }
+
+                if (!IsTextureUsable(_nebulaTexture, gd))
+                {
+                    TryDispose(ref _nebulaTexture);
+                    _nebulaTexture = CreateNebulaNoiseTexture(gd, NebulaTextureWidth, NebulaTextureHeight);
+                }
+
+                if (!IsTextureUsable(_galaxyTexture, gd))
+                {
+                    TryDispose(ref _galaxyTexture);
+                    _galaxyTexture = CreateGalaxyTexture(gd, 256);
+                }
+            }
+            catch
+            {
+                DisposeGeneratedTextures();
             }
 
             _cornerMaskTextures ??= new Texture2D[64];
+        }
+
+        private static bool IsTextureUsable(Texture2D texture, GraphicsDevice device)
+        {
+            if (texture == null || device == null)
+                return false;
+
+            try
+            {
+                return !texture.IsDisposed && ReferenceEquals(texture.GraphicsDevice, device);
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private static Texture2D CreateSoftParticleTexture(GraphicsDevice gd, int size)
@@ -2644,8 +2670,7 @@ namespace Luxcinder.Content.Menu
                 }
             }
 
-            texture.SetData(data);
-            return texture;
+            return UploadTexture(texture, data);
         }
 
         private static Texture2D CreateNebulaNoiseTexture(GraphicsDevice gd, int width, int height)
@@ -2679,8 +2704,7 @@ namespace Luxcinder.Content.Menu
                 }
             }
 
-            texture.SetData(data);
-            return texture;
+            return UploadTexture(texture, data);
         }
 
         private static Texture2D CreateGalaxyTexture(GraphicsDevice gd, int size)
@@ -2741,8 +2765,7 @@ namespace Luxcinder.Content.Menu
                 }
             }
 
-            texture.SetData(data);
-            return texture;
+            return UploadTexture(texture, data);
         }
 
         private static float Frac(float v)
@@ -3011,15 +3034,23 @@ namespace Luxcinder.Content.Menu
                 return null;
 
             Texture2D existing = _cornerMaskTextures[radius];
-            if (existing != null && !existing.IsDisposed)
-                return existing;
-
             GraphicsDevice gd = Main.instance?.GraphicsDevice;
             if (gd == null)
                 return null;
 
+            if (IsTextureUsable(existing, gd))
+                return existing;
+
             TryDispose(ref existing);
-            existing = CreateCornerMaskTexture(gd, radius);
+            try
+            {
+                existing = CreateCornerMaskTexture(gd, radius);
+            }
+            catch
+            {
+                existing = null;
+            }
+
             _cornerMaskTextures[radius] = existing;
             return existing;
         }
@@ -3049,20 +3080,88 @@ namespace Luxcinder.Content.Menu
                 }
             }
 
-            texture.SetData(data);
-            return texture;
+            return UploadTexture(texture, data);
         }
 
-        private static void DisposeCornerMasks()
+        private static Texture2D UploadTexture(Texture2D texture, Color[] data)
         {
-            if (_cornerMaskTextures == null)
+            try
+            {
+                texture.SetData(data);
+                return texture;
+            }
+            catch
+            {
+                TryDispose(ref texture);
+                throw;
+            }
+        }
+
+        private static void DisposeGeneratedTextures()
+        {
+            _generatedTextureDevice = null;
+            var textures = new List<Texture2D>();
+            CollectTexture(ref _softParticleTexture, textures);
+            CollectTexture(ref _nebulaTexture, textures);
+            CollectTexture(ref _galaxyTexture, textures);
+
+            if (_cornerMaskTextures != null)
+            {
+                for (int i = 0; i < _cornerMaskTextures.Length; i++)
+                    CollectTexture(ref _cornerMaskTextures[i], textures);
+            }
+
+            _cornerMaskTextures = null;
+            if (textures.Count == 0)
                 return;
 
-            for (int i = 0; i < _cornerMaskTextures.Length; i++)
+            try
             {
-                Texture2D t = _cornerMaskTextures[i];
-                TryDispose(ref t);
-                _cornerMaskTextures[i] = null;
+                Main.RunOnMainThread(() => DisposeTextures(textures)).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // 图形设备不可用时交由进程回收；禁止在工作线程强行释放 FNA 资源。
+            }
+        }
+
+        private static void CollectTexture(ref Texture2D texture, List<Texture2D> textures)
+        {
+            Texture2D value = texture;
+            texture = null;
+            if (value != null)
+                textures.Add(value);
+        }
+
+        private static void DisposeTextures(List<Texture2D> textures)
+        {
+            foreach (Texture2D texture in textures)
+            {
+                try
+                {
+                    if (!texture.IsDisposed)
+                        texture.Dispose();
+                }
+                catch
+                {
+                }
+            }
+        }
+
+        private static void TryDispose(ref Texture2D texture)
+        {
+            Texture2D value = texture;
+            texture = null;
+            if (value == null)
+                return;
+
+            try
+            {
+                if (!value.IsDisposed)
+                    value.Dispose();
+            }
+            catch
+            {
             }
         }
 
@@ -3219,41 +3318,6 @@ namespace Luxcinder.Content.Menu
             if (w < 0) w = 0;
             if (h < 0) h = 0;
             return new Rectangle(x, y, w, h);
-        }
-
-        private static void TryDispose(ref Texture2D texture)
-        {
-            Texture2D tex = texture;
-            texture = null;
-            if (tex == null)
-                return;
-
-            // FNA3D 图形资源释放必须在主线程；卸载/切换菜单时可能触发在非主线程。
-            try
-            {
-                Main.QueueMainThreadAction(() =>
-                {
-                    try
-                    {
-                        if (!tex.IsDisposed)
-                            tex.Dispose();
-                    }
-                    catch
-                    {
-                    }
-                });
-            }
-            catch
-            {
-                try
-                {
-                    if (!tex.IsDisposed)
-                        tex.Dispose();
-                }
-                catch
-                {
-                }
-            }
         }
 
         private sealed class ReferenceEqualityComparer<T> : IEqualityComparer<T>

@@ -187,10 +187,10 @@ Luxcinder/ (根目录)
 │   │   ├── Core/                          # 核心逻辑 
 │   │   │   └── BossBase/                  # 
 │   │   ├── GoldenGuards/                  #
-│   │   │   ├── GuardFolder/               #
+│   │   │   ├── Guard/               #
 │   │   │   │   └── NPC_Death_Fragments/   # 
-│   │   │   ├── HolyRelicDomeFolder/       # 
-│   │   │   └── MechanicalFlyFolder/       # 
+│   │   │   ├── HolyRelicDome/       # 
+│   │   │   └── MechanicalFly/       # 
 │   │   └── Siay/                        #
 │   │       └── Localization/              # 
 │   │

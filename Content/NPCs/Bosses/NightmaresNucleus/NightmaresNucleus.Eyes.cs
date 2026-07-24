@@ -10,8 +10,7 @@ public partial class NightmaresNucleus
 {
     private void UpdateReviveEyeAnimation()
     {
-        float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
-        if (ratio >= Phase2HealthRatio)
+        if ((NucleusPhase)_combatPhase == NucleusPhase.LairSeparation)
         {
             if (!_reviveEyeOpened)
             {
@@ -42,8 +41,7 @@ public partial class NightmaresNucleus
 
     private void UpdateBlinkEyeAnimation()
     {
-        float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
-        if (ratio >= Phase2HealthRatio)
+        if ((NucleusPhase)_combatPhase == NucleusPhase.LairSeparation)
         {
             _blinkEyeFrame = 0;
             _blinkEyeFrameCounter = 0;

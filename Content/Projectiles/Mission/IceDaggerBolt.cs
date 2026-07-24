@@ -17,6 +17,12 @@ namespace Luxcinder.Content.Projectiles.Mission
 {
     public class IceDaggerBolt : ModProjectile, IPixelatedRenderer
     {
+        private const int BaseHitboxSize = 16;
+        private const int FlightTicks = 72;
+        private const int FadeTicks = 30;
+        private const float GravityPerUpdate = 0.025f;
+        private const float MaxFallSpeed = 5f;
+
         public BlendState BlendState => BlendState.Additive;
         public DrawLayer LayerToRenderTo => DrawLayer.BeforeDusts;
         public override string Texture => LuxTexture.InvisAsset.Path;
@@ -38,11 +44,13 @@ namespace Luxcinder.Content.Projectiles.Mission
             Projectile.noEnchantmentVisuals = true;
             Projectile.stopsDealingDamageAfterPenetrateHits = true;
             Projectile.DamageType = DamageClass.Melee;
+            Projectile.timeLeft = FlightTicks;
         }
         public override void AI()
         {
             if (!Init)
             {
+                ApplyGrowthScale();
                 SoundEngine.PlaySound(SoundID.Item28 with { Pitch = 0.30f, PitchVariance = 0.20f }, Projectile.Center);
                 for (int i = 0; i < 6; i++)
                 {
@@ -59,6 +67,9 @@ namespace Luxcinder.Content.Projectiles.Mission
                 }
                 Init = true;
             }
+
+            Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + GravityPerUpdate, MaxFallSpeed);
+            UpdateLifetimeFade();
             Projectile.rotation = Projectile.velocity.ToRotation();
             if (Main.rand.NextBool(3))
             {
@@ -79,6 +90,9 @@ namespace Luxcinder.Content.Projectiles.Mission
         }
         public override void OnKill(int timeLeft)
         {
+            if (timeLeft <= 1)
+                return;
+
             new CrossGlow(Projectile.Center, Color.RoyalBlue, 40, 0.12f, 1f).Spawn();
             new CrossGlow(Projectile.Center, Color.SkyBlue, 40, 0.08f, 1f).Spawn();
             new CrossGlow(Projectile.Center, Color.White, 40, 0.06f, 1f).Spawn();
@@ -127,7 +141,7 @@ namespace Luxcinder.Content.Projectiles.Mission
         public void QuickDraw(SpriteBatch sb, Texture2D tex, Color color, Vector2 shape, float scaleMul, float posOffset = 0f, float rotFixer = 0f)
         {
             Vector2 projPos = Projectile.Center - Main.screenPosition;
-            sb.Draw(tex, projPos - Projectile.velocity.SafeNormalize(Vector2.UnitX) * posOffset, null, color, Projectile.rotation + rotFixer, tex.Size()/2f, Projectile.scale * shape * scaleMul, 0, 0);
+            sb.Draw(tex, projPos - Projectile.velocity.SafeNormalize(Vector2.UnitX) * posOffset, null, color * Projectile.Opacity, Projectile.rotation + rotFixer, tex.Size()/2f, Projectile.scale * shape * scaleMul, 0, 0);
         }
         public void DrawTrails(Asset<Texture2D> useTex, Color drawColor, float multipleSize = 1f, float alphaValue = 1f, float offsetHeight = 1f)
         {
@@ -135,7 +149,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             LuxShader.StandardFlowShader.Parameters["LaserTextureSize"].SetValue(useTex.Size());
             LuxShader.StandardFlowShader.Parameters["targetSize"].SetValue(new Vector2(laserLength, useTex.Height()));
             LuxShader.StandardFlowShader.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly * -55.2f);
-            LuxShader.StandardFlowShader.Parameters["uColor"].SetValue(drawColor.ToVector4() * alphaValue);
+            LuxShader.StandardFlowShader.Parameters["uColor"].SetValue(drawColor.ToVector4() * alphaValue * Projectile.Opacity);
             LuxShader.StandardFlowShader.Parameters["uFadeoutLength"].SetValue(0.8f);
             LuxShader.StandardFlowShader.Parameters["uFadeinLength"].SetValue(0.1f);
             LuxShader.StandardFlowShader.CurrentTechnique.Passes[0].Apply();
@@ -165,5 +179,32 @@ namespace Luxcinder.Content.Projectiles.Mission
             Vector2 beginScale = new(0.5f, 0.2f);
             return Vector2.Lerp(beginScale, starScale, t) * 0.921f;
         }
+
+        private void ApplyGrowthScale()
+        {
+            float progress = MathHelper.Clamp(Projectile.ai[0], 0f, 1f);
+            Projectile.scale = MathHelper.Lerp(1f, 0.5f, progress);
+
+            Vector2 center = Projectile.Center;
+            int hitboxSize = Math.Max(1, (int)MathF.Round(BaseHitboxSize * Projectile.scale));
+            Projectile.width = hitboxSize;
+            Projectile.height = hitboxSize;
+            Projectile.Center = center;
+        }
+
+        private void UpdateLifetimeFade()
+        {
+            if (Projectile.timeLeft > FadeTicks)
+            {
+                Projectile.Opacity = 1f;
+                return;
+            }
+
+            float fade = MathHelper.Clamp(Projectile.timeLeft / (float)FadeTicks, 0f, 1f);
+            Projectile.Opacity = fade * fade * (3f - 2f * fade);
+        }
+
+        public override bool? CanDamage()
+            => Projectile.timeLeft > 4 && Projectile.Opacity > 0.15f ? null : false;
     }
 }

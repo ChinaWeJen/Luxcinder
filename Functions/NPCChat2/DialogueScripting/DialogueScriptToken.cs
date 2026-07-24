@@ -26,6 +26,11 @@ public enum TokenType
     Avatar,
 
     /// <summary>
+    /// emote 命令（段落进入时触发表情图标）
+    /// </summary>
+    Emote,
+
+    /// <summary>
     /// begin 命令
     /// </summary>
     Begin,

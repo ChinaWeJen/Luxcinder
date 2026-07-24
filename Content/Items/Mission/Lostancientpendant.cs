@@ -14,7 +14,6 @@ namespace Luxcinder.Content.Items.Mission
             Item.maxStack = 1;
             Item.value = Item.sellPrice(0, 1, 0, 0);
             Item.rare = ItemRarityID.Green;
-            Item.accessory = true;
         }
     }
 }

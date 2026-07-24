@@ -93,6 +93,39 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
         _snapshots.Remove(BuildKey(npcType, scriptKey));
     }
 
+    public int CountForNpc(int npcType)
+    {
+        if (npcType <= 0)
+            return 0;
+
+        int count = 0;
+        foreach (DialogueProgressSnapshot snapshot in _snapshots.Values)
+        {
+            if (snapshot.NpcType == npcType)
+                count++;
+        }
+
+        return count;
+    }
+
+    public int ClearAllForNpc(int npcType)
+    {
+        if (npcType <= 0 || _snapshots.Count == 0)
+            return 0;
+
+        var keysToRemove = new List<string>();
+        foreach (var pair in _snapshots)
+        {
+            if (pair.Value.NpcType == npcType)
+                keysToRemove.Add(pair.Key);
+        }
+
+        foreach (string key in keysToRemove)
+            _snapshots.Remove(key);
+
+        return keysToRemove.Count;
+    }
+
     private static string BuildKey(int npcType, string scriptKey)
         => npcType.ToString() + "|" + (scriptKey ?? string.Empty);
 }

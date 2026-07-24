@@ -1,0 +1,55 @@
+# 希娅 - 第二章：正式认识
+# 触发条件：Siay_Help 可完成
+
+avatar Default
+begin 开场
+
+=== 开场 ===
+say
+  zh: 三本都齐了，书也没进水。谢谢。你办事比我预计得可靠。
+  en: All three, and none of them waterlogged. Thank you. You're more reliable than I expected.
+
+=== 看书 ===
+say
+  zh: 《生存指南》和《百科全书》有三处说法相反。很好，至少我知道哪些地方要亲自验证。
+  en: The Survival Guide contradicts the Encyclopedia in three places. Good. Now I know what needs to be verified firsthand.
+
+=== 自我介绍 ===
+say
+  zh: 还想起了一件能用的事。我的名字是希娅。姓氏没回来，不过这个已经够用了。
+  en: I remembered one useful thing. My name is Siay. The surname is still missing, but this will do.
+
+=== 问名字 ===
+say
+  zh: 你呢？我总不能一直叫你“带书来的那个人”。
+  en: And you? I can't keep calling you "the one who brought the books."
+option -> 道歉
+  zh: 【玩家名称】。
+  en: 【玩家名称】.
+
+=== 道歉 ===
+say
+  zh: 好，我记住了。还有，刚见面时一直防着你，抱歉。我只道一半歉；当时保持警惕没错。
+  en: Alright. I'll remember it. And I'm sorry I kept treating you with suspicion when we met. Half sorry, at least. The caution was justified.
+
+=== 定居 ===
+say
+  zh: 我得在这里停留一阵。露天看书很慢，下雨时更慢。
+  en: I'll need to stay here for a while. Reading outdoors is slow. Rain makes it slower.
+
+=== 建造请求 ===
+say
+  zh: 能按这张图纸建一处幽光庇护所吗？我需要工作台、储物箱，以及一扇关得上的门。
+  en: Can you build a Dim Light Sanctuary from these plans? I need a workbench, storage, and a door that actually closes.
+
+=== 提醒 ===
+say
+  zh: 中央区域要留空。不是为了好看；那里的光脉负责稳定整座结构。
+  en: Keep the center clear. It isn't decorative. The light channel there stabilizes the whole structure.
+
+=== 鼓励 ===
+say
+  zh: 材料和尺寸都标在图纸上。你负责施工，我负责检查。分工清楚，出错也好查。
+  en: The materials and dimensions are marked on the plans. You handle construction, I'll handle inspection. Clear roles make mistakes easier to trace.
+complete Siay_Help
+add_mission Siay_Tower

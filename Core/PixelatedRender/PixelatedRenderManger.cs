@@ -1,6 +1,5 @@
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Enums;
-using Luxcinder.Functions.Utilies;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System.Collections.Generic;
@@ -26,28 +25,42 @@ namespace HJScarletRework.Core.PixelatedRender
         {
             if (Main.dedServ)
                 return;
-            Main.QueueMainThreadAction(() =>
-            {
-                BeforePlayerTarget = LuxUtilies.NewRT2D();
-                BeforeDustTarget = LuxUtilies.NewRT2D();
-                BeforeProjTarget = LuxUtilies.NewRT2D();
-            });
             On_Main.CheckMonoliths += PrepareRenderTarget;
         }
         public override void Unload()
         {
             if (Main.dedServ)
                 return;
-            Main.QueueMainThreadAction(() =>
-            {
-                BeforePlayerTarget?.Dispose();
-                BeforePlayerTarget = null;
-                BeforeDustTarget?.Dispose();
-                BeforeDustTarget = null;
-                BeforeProjTarget?.Dispose();
-                BeforeProjTarget = null;
-            });
             On_Main.CheckMonoliths -= PrepareRenderTarget;
+
+            BeginDrawProj = false;
+            BeginDrawBeforePlayers = false;
+            BeginDrawBeforeDusts = false;
+            BeginDrawBeforeProjs = false;
+            BeforePlayers.Clear();
+            BeforeDusts.Clear();
+            BeforeProjs.Clear();
+
+            RenderTarget2D beforePlayerTarget = BeforePlayerTarget;
+            RenderTarget2D beforeDustTarget = BeforeDustTarget;
+            RenderTarget2D beforeProjTarget = BeforeProjTarget;
+            BeforePlayerTarget = null;
+            BeforeDustTarget = null;
+            BeforeProjTarget = null;
+
+            try
+            {
+                Main.RunOnMainThread(() =>
+                {
+                    DisposeRenderTarget(beforePlayerTarget);
+                    DisposeRenderTarget(beforeDustTarget);
+                    DisposeRenderTarget(beforeProjTarget);
+                }).GetAwaiter().GetResult();
+            }
+            catch
+            {
+                // Process shutdown can invalidate the graphics dispatcher before mod unload completes.
+            }
         }
         public static void PrepareRenderTarget(On_Main.orig_CheckMonoliths orig)
         {
@@ -66,6 +79,11 @@ namespace HJScarletRework.Core.PixelatedRender
             // Matrix shrinkMatrix = Matrix.CreateScale(1f / pixelScale, 1f / pixelScale, 1f);
             if (BeginDrawProj)
             {
+                BeginDrawProj = false;
+                BeginDrawBeforePlayers = false;
+                BeginDrawBeforeDusts = false;
+                BeginDrawBeforeProjs = false;
+                EnsureRenderTargets();
                 // 检查所有弹幕，如果弹幕继承了接口，那就会把这个添加到对应图层表单中
                 foreach (Projectile projectile in Main.ActiveProjectiles)
                 {
@@ -93,23 +111,47 @@ namespace HJScarletRework.Core.PixelatedRender
                 }
                 if(BeforeProjs.Count != 0)
                 {
-                    DrawToRenderTarget(BeforeProjTarget, BeforeDusts);
-                    BeginDrawBeforeDusts = true;// 打一个可以绘制出来弹幕层的标记
+                    DrawToRenderTarget(BeforeProjTarget, BeforeProjs);
+                    BeginDrawBeforeProjs = true;// 打一个可以绘制出来弹幕层的标记
 
                 }
-                Main.graphics.GraphicsDevice.SetRenderTarget(null);
                 BeginDrawProj = false;
             }
         }
         public static void DrawToRenderTarget(RenderTarget2D renderTarget, List<IPixelatedRenderer> pixelPrimitives)
         {
-            renderTarget.SwapToTarget();
-            if (pixelPrimitives.Count != 0)
+            GraphicsDevice device = Main.graphics?.GraphicsDevice;
+            if (!IsRenderTargetUsable(renderTarget, device) || Main.spriteBatch == null || pixelPrimitives == null || pixelPrimitives.Count == 0)
+                return;
+
+            RenderTargetBinding[] previousTargets = device.GetRenderTargets();
+            bool batchBegan = false;
+            try
             {
+                device.SetRenderTarget(renderTarget);
+                device.Clear(Color.Transparent);
                 Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null);
-                foreach (var pixelPrimitiveDrawer in pixelPrimitives)
+                batchBegan = true;
+                foreach (IPixelatedRenderer pixelPrimitiveDrawer in pixelPrimitives)
                     pixelPrimitiveDrawer.RenderPixelated(Main.spriteBatch);
-                Main.spriteBatch.End();
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (batchBegan)
+                {
+                    try
+                    {
+                        Main.spriteBatch.End();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                RestoreRenderTargets(device, previousTargets);
             }
         }
         public static void On_Main_DrawProjectiles(On_Main.orig_DrawProjectiles orig, Main self)
@@ -117,13 +159,8 @@ namespace HJScarletRework.Core.PixelatedRender
             // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforeProjs)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = LuxShader.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(LuxUtilies.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforePlayerTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
                 BeginDrawBeforeProjs = false;
+                DrawPreparedTarget(BeforeProjTarget);
             }
             orig(self);
         }
@@ -134,13 +171,8 @@ namespace HJScarletRework.Core.PixelatedRender
             // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforePlayers)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = LuxShader.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(LuxUtilies.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforePlayerTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
                 BeginDrawBeforePlayers = false;
+                DrawPreparedTarget(BeforePlayerTarget);
             }
             orig(self);
         }
@@ -148,15 +180,138 @@ namespace HJScarletRework.Core.PixelatedRender
         {            // 只有当前面标记启用时才会尝试画出
             if (BeginDrawBeforeDusts)
             {
-                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-                Effect effect = LuxShader.Pixelation;
-                effect.Parameters["uTargetResolution"].SetValue(LuxUtilies.GetScreenSize / 2);
-                effect.CurrentTechnique.Passes[0].Apply();
-                Main.spriteBatch.Draw(BeforeDustTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
-                Main.spriteBatch.End();
                 BeginDrawBeforeDusts = false;
+                DrawPreparedTarget(BeforeDustTarget);
             }
             orig(self);
+        }
+
+        private static void DrawPreparedTarget(RenderTarget2D renderTarget)
+        {
+            GraphicsDevice device = Main.graphics?.GraphicsDevice;
+            Effect effect = LuxShader.Pixelation;
+            if (!IsRenderTargetUsable(renderTarget, device) || effect == null || effect.IsDisposed || !ReferenceEquals(effect.GraphicsDevice, device) || Main.spriteBatch == null)
+                return;
+
+            bool batchBegan = false;
+            try
+            {
+                Main.spriteBatch.Begin(
+                    SpriteSortMode.Immediate,
+                    BlendState.AlphaBlend,
+                    Main.DefaultSamplerState,
+                    DepthStencilState.None,
+                    RasterizerState.CullCounterClockwise,
+                    null,
+                    Main.GameViewMatrix.TransformationMatrix);
+                batchBegan = true;
+                effect.Parameters["uTargetResolution"]?.SetValue(new Vector2(renderTarget.Width, renderTarget.Height) / 2f);
+                effect.CurrentTechnique.Passes[0].Apply();
+                Main.spriteBatch.Draw(renderTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (batchBegan)
+                {
+                    try
+                    {
+                        Main.spriteBatch.End();
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+        }
+
+        private static bool IsRenderTargetUsable(RenderTarget2D renderTarget, GraphicsDevice device)
+        {
+            if (renderTarget == null || device == null)
+                return false;
+
+            try
+            {
+                return !renderTarget.IsDisposed &&
+                    ReferenceEquals(renderTarget.GraphicsDevice, device) &&
+                    renderTarget.Width == Main.screenWidth &&
+                    renderTarget.Height == Main.screenHeight;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void EnsureRenderTargets()
+        {
+            GraphicsDevice device = Main.graphics?.GraphicsDevice;
+            if (device == null)
+                return;
+
+            EnsureRenderTarget(ref BeforePlayerTarget, device);
+            EnsureRenderTarget(ref BeforeDustTarget, device);
+            EnsureRenderTarget(ref BeforeProjTarget, device);
+        }
+
+        private static void EnsureRenderTarget(ref RenderTarget2D renderTarget, GraphicsDevice device)
+        {
+            if (IsRenderTargetUsable(renderTarget, device))
+                return;
+
+            RenderTarget2D oldTarget = renderTarget;
+            renderTarget = null;
+            DisposeRenderTarget(oldTarget);
+
+            try
+            {
+                renderTarget = new RenderTarget2D(
+                    device,
+                    Math.Max(1, Main.screenWidth),
+                    Math.Max(1, Main.screenHeight));
+            }
+            catch
+            {
+                renderTarget = null;
+            }
+        }
+
+        private static void DisposeRenderTarget(RenderTarget2D renderTarget)
+        {
+            if (renderTarget == null)
+                return;
+
+            try
+            {
+                if (!renderTarget.IsDisposed)
+                    renderTarget.Dispose();
+            }
+            catch
+            {
+            }
+        }
+
+        private static void RestoreRenderTargets(GraphicsDevice device, RenderTargetBinding[] previousTargets)
+        {
+            try
+            {
+                if (previousTargets == null || previousTargets.Length == 0)
+                    device.SetRenderTarget(null);
+                else
+                    device.SetRenderTargets(previousTargets);
+            }
+            catch
+            {
+                try
+                {
+                    device.SetRenderTarget(null);
+                }
+                catch
+                {
+                }
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Bosses.GolemScorpion.Systems;
 
 namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 {
@@ -172,9 +173,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     }
                 }
 
-                // 自爆前的“多次小爆炸”：只做视觉/音效（不影响弹幕与伤害），分布在 Boss 身上各处
-                if (Main.netMode != NetmodeID.Server)
-                    TrySpawnDyingMicroExplosions(ticks, explodeTick);
+                // 自爆前的多次小爆炸：客户端播放效果，权威端为每次爆炸散射远程碎石。
+                TrySpawnDyingMicroExplosions(ticks, explodeTick);
 
                 // 到点自爆（一次）
                 if (ticks >= explodeTick)
@@ -186,6 +186,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                     if (Main.netMode != NetmodeID.MultiplayerClient)
                     {
+                        SpawnDyingExplosionShards(anchorPos, 3, 1.20f);
                         BeginDyingDebrisRainWaves(ticks);
                         TrySpawnNextDyingDebrisRainWave(ticks, anchorPos, target, halfW, halfH);
                     }
@@ -267,8 +268,41 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 Vector2 pos = NPC.Center + offset;
 
                 float t = MathHelper.Clamp(localTick / (float)System.Math.Max(1, DyingMicroExplosionLeadTicks - 1), 0f, 1f);
-                SpawnDyingMicroExplosionEffects(pos, t);
+                if (Main.netMode != NetmodeID.Server)
+                    SpawnDyingMicroExplosionEffects(pos, t);
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                    SpawnDyingExplosionShards(pos, Main.rand.Next(1, 4), MathHelper.Lerp(0.90f, 1.12f, t));
                 return; // 本 tick 最多触发一次，避免声音/粒子叠到炸耳
+            }
+        }
+
+        private void SpawnDyingExplosionShards(Vector2 center, int count, float speedMultiplier)
+        {
+            int damage = System.Math.Max(1, (int)System.MathF.Round(
+                NPC.defDamage * DyingMicroExplosionShardDamageFactor * StoneDebrisDamageMul));
+            int[] projectileTypes =
+            {
+                ModContent.ProjectileType<StoneDebisBarrage1>(),
+                ModContent.ProjectileType<StoneDebisBarrage2>(),
+                ModContent.ProjectileType<StoneDebisBarrage3>(),
+            };
+
+            for (int i = 0; i < count; i++)
+            {
+                float side = Main.rand.NextBool() ? 1f : -1f;
+                Vector2 velocity = new(
+                    side * Main.rand.NextFloat(10.5f, 17.5f) * speedMultiplier,
+                    -Main.rand.NextFloat(8.5f, 14.5f) * speedMultiplier);
+                Projectile.NewProjectile(
+                    NPC.GetSource_FromAI(),
+                    center + Main.rand.NextVector2Circular(10f, 12f),
+                    velocity,
+                    projectileTypes[Main.rand.Next(projectileTypes.Length)],
+                    damage,
+                    1.4f,
+                    Main.myPlayer,
+                    0.48f);
             }
         }
 
@@ -332,10 +366,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (waveTotal <= 1)
                 return DyingDebrisRainIntensityEnd;
 
-            float t = waveIndex / System.Math.Max(1f, waveTotal - 1f);
-            float ease = t * t * (3f - 2f * t); // smoothstep
-            return MathHelper.Lerp(DyingDebrisRainIntensityStart, DyingDebrisRainIntensityEnd, ease);
+            int phraseIndex = waveIndex / 3;
+            int phraseCount = System.Math.Max(1, (waveTotal + 2) / 3);
+            float phraseProgress = phraseIndex / System.Math.Max(1f, phraseCount - 1f);
+            float phraseWeight = MathHelper.Lerp(DyingDebrisRainIntensityStart, DyingDebrisRainIntensityEnd, phraseProgress);
+            float beatWeight = waveIndex % 3 switch
+            {
+                0 => 0.78f,
+                1 => 0.92f,
+                _ => 1.30f,
+            };
+            return phraseWeight * beatWeight;
         }
+
+        private static int GetDyingDebrisRainWaveInterval(int completedWaveIndex)
+            => completedWaveIndex % 3 == 2 ? 30 : 11;
 
         private void TrySpawnNextDyingDebrisRainWave(int ticks, Vector2 center, Player target, float halfW, float halfH)
         {
@@ -371,7 +416,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             _dyingRainRemainingCount = remaining - count;
             _dyingRainWavesSpawned++;
-            _dyingRainNextWaveTick = ticks + Main.rand.Next(DyingDebrisRainWaveIntervalMinTicks, DyingDebrisRainWaveIntervalMaxTicks + 1);
+            _dyingRainNextWaveTick = ticks + GetDyingDebrisRainWaveInterval(waveIndex);
             NPC.netUpdate = true;
         }
 
@@ -551,16 +596,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.85f, Pitch = -0.10f }, center);
             SoundEngine.PlaySound(SoundID.DD2_ExplosiveTrapExplode with { Volume = 0.65f, Pitch = -0.05f }, center);
 
-            for (int i = 0; i < 130; i++)
+            for (int i = 0; i < 180; i++)
             {
                 Vector2 v = Main.rand.NextVector2Circular(13.5f, 13.5f);
                 int d = Dust.NewDust(center - new Vector2(16, 16), 32, 32, DustID.Smoke, v.X, v.Y, Alpha: 160, newColor: default, Scale: Main.rand.NextFloat(1.6f, 2.6f));
                 Main.dust[d].noGravity = true;
             }
 
-            for (int i = 0; i < 72; i++)
+            for (int i = 0; i < 100; i++)
             {
-                Vector2 v = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 72f) * Main.rand.NextFloat(8.0f, 16.0f);
+                Vector2 v = Vector2.UnitX.RotatedBy(MathHelper.TwoPi * i / 100f) * Main.rand.NextFloat(8.0f, 18.0f);
                 Dust.NewDustPerfect(center, DustID.Torch, v, 120, default, Main.rand.NextFloat(1.4f, 2.2f)).noGravity = true;
                 Dust.NewDustPerfect(center, DustID.Stone, v * 0.85f, 160, default, Main.rand.NextFloat(1.2f, 1.9f)).noGravity = true;
             }

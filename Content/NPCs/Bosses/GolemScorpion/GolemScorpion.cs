@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Content.NPCs.Core.BossPhysics;
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion.UI;
 using Terraria;
 using Terraria.ID;
@@ -97,6 +98,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _postHealMode = false;
             _baseDefense = NPC.defense;
 
+            _giantBoulderCooldown = 0;
+            _mountainScoopCooldown = 0;
+            _mountainScoopWaveIndex = 0;
+            _giantBoulderSpawnAttempts = 0;
+            _giantBoulderLaunched = false;
+            _attackPatternPhase = -1;
+            _attackPatternIndex = 0;
+            _jumpMotionPhase = 0;
+            _jumpMotionTicks = 0;
+
             _skyShatterFired = false;
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 _skyShatterCooldown = Main.rand.Next(3 * 60, 6 * 60 + 1);
@@ -121,8 +132,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.aiStyle = -1;
             NPC.noGravity = true;       // 蝙蝠飞行，无重力
             NPC.noTileCollide = false;  // 不穿墙
+            NPC.hide = true;
 
             NPC.boss = true;
+        }
+
+        // AncientDeepLightPortal 在激活后会通过 PostDrawTiles 重绘整座建筑。
+        // 将 Boss 延后到 NPC/弹幕层绘制，既压住建筑，又不会覆盖玩家层。
+        public override void DrawBehind(int index)
+        {
+            Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -197,6 +216,14 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             Player target = Main.player[NPC.target];
 
+            if (CurrentState != AIState.MountainScoopRetreatJump &&
+                CurrentState != AIState.MountainScoopWindup &&
+                CurrentState != AIState.MountainScoopDig &&
+                CurrentState != AIState.MountainScoopRecover)
+            {
+                _mountainScoopVisualWaveIndex = 0;
+            }
+
             TryTriggerLifeDialogueLines();
 
             if (Main.netMode != NetmodeID.Server)
@@ -230,7 +257,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 float above = NPC.Center.Y - target.Center.Y;
                 if (above >= HighApproachTriggerAbovePixels &&
                     (CurrentState == AIState.Idle ||
-                     CurrentState == AIState.Attacking ||
                      CurrentState == AIState.Retreating ||
                      CurrentState == AIState.Charging ||
                      CurrentState == AIState.ChargeWindup ||
@@ -262,8 +288,14 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (_skyShatterCooldown > 0 && CurrentState != AIState.Dying)
                 _skyShatterCooldown--;
 
+            if (_giantBoulderCooldown > 0 && CurrentState != AIState.Dying)
+                _giantBoulderCooldown--;
+
             if (_heavySmashCooldown > 0 && CurrentState != AIState.Dying)
                 _heavySmashCooldown--;
+
+            if (_mountainScoopCooldown > 0 && CurrentState != AIState.Dying)
+                _mountainScoopCooldown--;
 
             if (_offscreenRelocateCooldown > 0 && CurrentState != AIState.Dying)
                 _offscreenRelocateCooldown--;
@@ -340,9 +372,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.Idle:
                     AI_Idle(target);
                     break;
-                case AIState.Attacking:
-                    AI_Attacking(target);
-                    break;
                 case AIState.Retreating:
                     AI_Retreating(target);
                     break;
@@ -418,6 +447,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.HighApproach:
                     AI_HighApproach(target);
                     break;
+                case AIState.GiantBoulderImpact:
+                    AI_GiantBoulderImpact(target);
+                    break;
+                case AIState.MountainScoopWindup:
+                    AI_MountainScoopWindup(target);
+                    break;
+                case AIState.MountainScoopRetreatJump:
+                    AI_MountainScoopRetreatJump(target);
+                    break;
+                case AIState.MountainScoopDig:
+                    AI_MountainScoopDig(target);
+                    break;
+                case AIState.MountainScoopRecover:
+                    AI_MountainScoopRecover(target);
+                    break;
             }
 
             TryStandOnPlatforms();
@@ -436,11 +480,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 }
             }
             else if (CurrentState == AIState.Idle ||
-                     CurrentState == AIState.Attacking ||
                      CurrentState == AIState.Retreating ||
                      CurrentState == AIState.Charging ||
                      CurrentState == AIState.ChargeWindup ||
                      CurrentState == AIState.DashLeapWindup ||
+                     CurrentState == AIState.RageHopWindup ||
                      CurrentState == AIState.HeavySmashJump ||
                      CurrentState == AIState.HeavySmashCharge ||
                      CurrentState == AIState.HeavySmashSlam ||
@@ -450,7 +494,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                      CurrentState == AIState.HighApproach ||
                      CurrentState == AIState.LongArcDashWindup ||
                      CurrentState == AIState.SkyShatter ||
-                     CurrentState == AIState.SkyShatterSlamWindup)
+                     CurrentState == AIState.SkyShatterSlamWindup ||
+                     CurrentState == AIState.GiantBoulderImpact ||
+                     CurrentState == AIState.MountainScoopRetreatJump ||
+                     CurrentState == AIState.MountainScoopWindup ||
+                     CurrentState == AIState.MountainScoopDig ||
+                     CurrentState == AIState.MountainScoopRecover)
             {
                 // 常规行动：始终面朝玩家，不跟着移动方向“转头”
                 int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
@@ -518,6 +567,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             }
 
             if (_unstuckCooldown > 0)
+                return false;
+
+            if (CurrentState == AIState.GiantBoulderImpact)
                 return false;
 
             if (CurrentState == AIState.Spawning ||
@@ -626,6 +678,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private void TryStartShortPhaseWall()
         {
+            if (CurrentState == AIState.GiantBoulderImpact)
+                return;
+
             if (_phaseWallTicks > 0 || _phaseWallCooldown > 0)
                 return;
 
@@ -679,6 +734,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private bool TryHandleOffscreenRelocateOrDespawn()
         {
+            if (CurrentState == AIState.GiantBoulderImpact)
+            {
+                _tooFarTicks = 0;
+                return false;
+            }
+
             if (CurrentState == AIState.Spawning ||
                 CurrentState == AIState.Dying ||
                 CurrentState == AIState.BurrowStrikeEnter ||
@@ -870,9 +931,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             OscillationPhase += 0.05f; // 振荡相位递增
 
             float speedMul = GetSpeedMultiplier();
+            BossFlightProfile idleMotion = ScaleMotionProfile(IdleMotion, speedMul);
 
-            Vector2 toPlayer = target.Center - NPC.Center;
-            float distance = toPlayer.Length();
+            float distance = Vector2.Distance(target.Center, NPC.Center);
 
             // 回血后直到死亡：固定循环（重击 -> 1~3 小跳 -> 天降石碎 -> 歇息），不再触发其它技能/暴走连跳
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode)
@@ -888,125 +949,38 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
             }
 
-            // 40% 以下：天降石碎 +（落地后接连跳机制已启用）
-            if (IsRageTripleHopEnabled() &&
-                IsSkyShatterEnabled() &&
-                _skyShatterCooldown <= 0 &&
-                AttackCooldown <= 0 &&
-                Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                StartSkyShatter(target);
+            if (RunAttackDirector(target, distance, idleMotion))
                 return;
-            }
+        }
 
-            // 60% 以下：每 10 秒左右一次的超远弹射冲刺（给远程玩家压力，同时不追求必中）
-            if (IsLongArcDashEnabled() &&
-                _longArcDashCooldown <= 0 &&
-                AttackCooldown <= 0 &&
-                distance >= LongArcDashTriggerMinRange &&
-                distance <= LongArcDashTriggerMaxRange &&
-                Main.netMode != NetmodeID.MultiplayerClient)
-            {
-                StartLongArcDash(target);
-                return;
-            }
+        private Vector2 GetIdleMotionTarget(Player target, float distance, bool preferApproach)
+        {
+            Vector2 fallbackDirection = new Vector2(NPC.direction == 0 ? 1 : NPC.direction, 0f);
+            Vector2 away = (NPC.Center - target.Center).SafeNormalize(fallbackDirection);
+            float desiredRange = preferApproach
+                ? ChargeApproachRange
+                : distance > IdleSpacingMaxRange
+                    ? IdleSpacingMaxRange
+                : distance < IdleSpacingMinRange
+                    ? IdleSpacingMinRange
+                    : (IdleSpacingMinRange + IdleSpacingMaxRange) * 0.5f;
 
-            if (IsBurrowStrikeEnabled() && _burrowStrikeCooldown <= 0)
-            {
-                // 二阶段：距离较远时优先用“天降石碎”压制远程玩家，否则继续使用伏地突击。
-                if (IsSkyShatterEnabled() &&
-                    _skyShatterCooldown <= 0 &&
-                    AttackCooldown <= 0 &&
-                    distance >= SkyShatterTriggerMinRange &&
-                    distance <= SkyShatterTriggerMaxRange &&
-                    distance >= 520f &&
-                    Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    StartSkyShatter(target);
-                    return;
-                }
+            Vector2 targetPosition = target.Center + away * desiredRange;
+            targetPosition.Y += (float)System.Math.Sin(OscillationPhase) * VerticalOscillation * 18f;
+            return targetPosition;
+        }
 
-                StartBurrowStrike(target);
-                return;
-            }
-
-            Vector2 desiredVel = Vector2.Zero;
-            if (AttackCooldown <= 0)
-            {
-                if (IsSkyShatterEnabled() &&
-                    _skyShatterCooldown <= 0 &&
-                    distance >= SkyShatterTriggerMinRange &&
-                    distance <= SkyShatterTriggerMaxRange &&
-                    Main.netMode != NetmodeID.MultiplayerClient)
-                {
-                    StartSkyShatter(target);
-                    return;
-                }
-
-                // 冲刺跳跃：中距离时偶尔用一次“抛物线砸地”，作为钻地伏击的简化版
-                if (_dashLeapCooldown <= 0 &&
-                    distance >= DashLeapTriggerMinRange &&
-                    distance <= DashLeapTriggerMaxRange &&
-                    Main.netMode != NetmodeID.MultiplayerClient &&
-                    Main.rand.NextBool(DashLeapTriggerChanceDenom))
-                {
-                    StartDashLeap(target);
-                    return;
-                }
-
-                // 20% 以下：【重击】——回血前降低出手频率与优先级：更多让位给钻地/小跳/大跳
-                if (IsHeavySmashEnabled() &&
-                    _heavySmashCooldown <= 0 &&
-                    Main.netMode != NetmodeID.MultiplayerClient &&
-                    (_postHealMode || Main.rand.NextBool(HeavySmashPreHealTriggerChanceDenom)))
-                {
-                    StartHeavySmash(target);
-                    return;
-                }
-
-                // “靠近 -> 冲刺”：先靠近到一个合理距离，再触发普通冲刺
-                if (distance > ChargeStartRange)
-                {
-                    Vector2 dir = toPlayer.SafeNormalize(Vector2.Zero);
-                    float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
-                    dir.Y += verticalOffset;
-                    dir = dir.SafeNormalize(Vector2.Zero);
-                    desiredVel = dir * (MaxSpeed * speedMul);
-                }
-                else
-                {
-                    StartChargeWindup(target);
-                    return;
-                }
-            }
-            else
-            {
-                // 平时不“蹭”玩家：围绕一个“舒适环带”平滑调整，不要突然停/突然掉头
-                float center = (IdleSpacingMinRange + IdleSpacingMaxRange) * 0.5f;
-                float half = System.Math.Max(1f, (IdleSpacingMaxRange - IdleSpacingMinRange) * 0.5f);
-                float n = (distance - center) / half; // [-1,1] 附近
-                float strength = MathHelper.Clamp(System.Math.Abs(n), 0f, 1f);
-
-                if (strength > 0.02f)
-                {
-                    Vector2 dir = (n < 0f ? -toPlayer : toPlayer).SafeNormalize(Vector2.Zero);
-                    float verticalOffset = (float)System.Math.Sin(OscillationPhase) * VerticalOscillation;
-                    dir.Y += verticalOffset;
-                    dir = dir.SafeNormalize(Vector2.Zero);
-                    desiredVel = dir * (MaxSpeed * strength * speedMul);
-                }
-            }
-
-            if (desiredVel != Vector2.Zero)
-            {
-                NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, IdleVelocityLerp);
-            }
-            else
-            {
-                NPC.velocity *= 0.92f;
-            }
-
-            NPC.velocity *= GeneralDamping;
+        private static BossFlightProfile ScaleMotionProfile(in BossFlightProfile profile, float multiplier)
+        {
+            float scale = System.Math.Max(0.1f, multiplier);
+            return new BossFlightProfile(
+                profile.MaxSpeed * scale,
+                profile.Acceleration * scale,
+                profile.Braking * scale,
+                profile.TurningAcceleration * scale,
+                profile.ArrivalRadius,
+                profile.TargetLeadTicks,
+                profile.LateralGrip);
         }
 
         private void StartChargeWindup(Player target)
@@ -1032,7 +1006,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             dirCached = dirCached.SafeNormalize(Vector2.UnitX);
 
             // 轻微后坐 + 压低惯性，避免“瞬切开冲”
-            NPC.velocity = Vector2.Lerp(NPC.velocity, -dirCached * 1.1f, 0.35f);
+            BossMotion.Brake(NPC, 0.20f, 0.82f);
+            NPC.velocity += -dirCached * 0.10f;
             NPC.netUpdate = true;
         }
 
@@ -1073,39 +1048,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (chargeDir.LengthSquared() < 0.001f)
                 chargeDir = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
 
-            NPC.velocity = chargeDir.SafeNormalize(Vector2.UnitX) * (ChargeSpeed * 0.35f * GetSpeedMultiplier());
-            NPC.netUpdate = true;
-        }
-
-        /// <summary>
-        /// 攻击状态 AI - 俯冲攻击（保留原攻击逻辑），结束后根据连击数插入“后撤 -> 远程冲刺”。
-        /// </summary>
-        private void AI_Attacking(Player target)
-        {
-            EnsureNormalCombatPhysics();
-            StateTimer++;
-
-            // 攻击过程中逐渐减速（原行为）
-            NPC.velocity *= 0.98f;
-
-            // 攻击时长固定，避免贴图帧率变化导致攻击节奏跟着变
-            if (StateTimer < AttackBehaviorDurationTicks)
-                return;
-
-            // 原先这里直接回 Idle；现在：统计一次“攻击次数”，到阈值就后撤并远程冲刺
-            AttackCooldown = 120; // 保持原冷却
-            StateTimer = 0;
-
-            ComboCounter++;
-            if (ComboCounter >= ComboAttacksBeforeCharge)
-            {
-                CurrentState = AIState.Retreating;
-            }
-            else
-            {
-                CurrentState = AIState.Idle;
-            }
-
+            BossMotion.LaunchDash(
+                NPC,
+                chargeDir,
+                ChargeSpeed * 0.35f * GetSpeedMultiplier(),
+                inheritedVelocityRatio: 0.05f);
             NPC.netUpdate = true;
         }
 
@@ -1159,7 +1106,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     }
                     break;
 
-                case AIState.Attacking:
                 case AIState.ChargeWindup:
                 case AIState.Charging:
                 case AIState.BurrowStrikeEnter:
@@ -1179,6 +1125,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.HeavySmashWindup:
                 case AIState.LongArcDashWindup:
                 case AIState.LongArcDash:
+                case AIState.GiantBoulderImpact:
+                case AIState.MountainScoopRetreatJump:
+                case AIState.MountainScoopWindup:
+                case AIState.MountainScoopDig:
+                case AIState.MountainScoopRecover:
                     // 攻击类状态可能持续更久：攻击动画循环播放，避免卡在最后一帧
                     int attackFrame = (int)(StateTimer / AttackAnimSpeed) % AttackFrameCount;
                     frameIndex = AttackFrameStart + attackFrame;
@@ -1201,12 +1152,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (away.LengthSquared() < 0.001f)
                 away = new Vector2(NPC.Center.X >= target.Center.X ? 1f : -1f, 0f);
 
-            Vector2 desiredVel = away.SafeNormalize(Vector2.Zero) * (RetreatSpeed * GetSpeedMultiplier());
             float rampT = MathHelper.Clamp(StateTimer / RetreatSteerInTicks, 0f, 1f);
             float ease = rampT * rampT * (3f - 2f * rampT);
-            float steer = MathHelper.Lerp(0.03f, RetreatVelocityLerp, ease);
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, steer);
-            NPC.velocity *= GeneralDamping;
+            float retreatDistance = MathHelper.Lerp(72f, RetreatSpeed * RetreatDurationTicks, ease);
+            Vector2 retreatTarget = NPC.Center + away.SafeNormalize(Vector2.UnitX) * retreatDistance;
+            BossFlightProfile retreatMotion = ScaleMotionProfile(RetreatMotion, GetSpeedMultiplier());
+            BossMotion.Arrive(NPC, retreatTarget, target.velocity * 0.25f, retreatMotion);
+            BossMotion.UpdateBank(NPC, retreatMotion.MaxSpeed, 0.15f, 0.16f);
 
             if (StateTimer >= RetreatDurationTicks)
             {
@@ -1271,7 +1223,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float accelT = MathHelper.Clamp(StateTimer / ChargeAccelTicks, 0f, 1f);
             float accelEase = accelT * accelT * (3f - 2f * accelT);
             float speed = MathHelper.Lerp(ChargeSpeed * 0.35f, ChargeSpeed, accelEase) * GetSpeedMultiplier();
-            NPC.velocity = dir * speed;
+            BossMotion.MaintainDash(
+                NPC,
+                dir,
+                speed,
+                ChargeMotion.Acceleration * GetSpeedMultiplier(),
+                drag: 0.995f);
+            BossMotion.UpdateBank(NPC, System.Math.Max(ChargeMotion.MaxSpeed, speed), 0.18f, 0.20f);
 
             Vector2 aim = new Vector2(_chargeAimX, _chargeAimY);
             float remainingAlong = Vector2.Dot(aim - NPC.Center, dir);
@@ -1332,10 +1290,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             else if (dist < 260f)
                 speed *= 0.85f;
 
-            Vector2 desiredVel = to.SafeNormalize(Vector2.UnitX) * speed;
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVel, HighApproachVelLerp);
-            NPC.velocity *= 0.985f;
-            NPC.velocity *= GeneralDamping;
+            BossFlightProfile approachMotion = ScaleMotionProfile(HighApproachMotion, speedMul);
+            BossMotion.Arrive(NPC, desired, target.velocity, approachMotion);
+            if (speed > approachMotion.MaxSpeed)
+                BossMotion.MaintainDash(NPC, to, speed, approachMotion.TurningAcceleration, drag: 0.995f);
+            BossMotion.UpdateBank(NPC, speed, 0.16f, 0.12f);
 
             float above = NPC.Center.Y - target.Center.Y;
             bool reached = dist <= HighApproachStopDistance || above < HighApproachTriggerAbovePixels * 0.55f;

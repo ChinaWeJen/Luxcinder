@@ -15,11 +15,15 @@ namespace Luxcinder.Core.Primitives.Trail
 
         public static void DrawTrail(TrailDrawDate[] DrawDate, DrawSetting drawSetting)
         {
-            var Vertexlist = new List<LuxVertex>();
+            GraphicsDevice device = Main.graphics?.GraphicsDevice;
+            if (DrawDate == null || DrawDate.Length < 2 || !IsTextureUsable(drawSetting.texture, device))
+                return;
+
+            var Vertexlist = new List<LuxVertex>(DrawDate.Length * 2);
 
             for (int i = 0; i < DrawDate.Length; i++)
             {
-                float progress = (float)i / DrawDate.Length;
+                float progress = i / (float)(DrawDate.Length - 1);
                 // 绘制位置
                 Vector2 DrawPos = DrawDate[i].PosDate - (drawSetting.usePosTransformation ? Main.screenPosition : Vector2.Zero);
 
@@ -35,8 +39,31 @@ namespace Luxcinder.Core.Primitives.Trail
                 Vertexlist.Add(new LuxVertex(DrawPos + PrimitivesHeight.RotatedBy(PrimitivesHeightRot), DrawColor, new Vector3(progress, 1, 0)));
             }
 
-            Main.graphics.GraphicsDevice.Textures[0] = drawSetting.texture;
-            Main.graphics.GraphicsDevice.DrawUserPrimitives(PrimitiveType.TriangleStrip, Vertexlist.ToArray(), 0, Vertexlist.Count - 2);
+            Texture previousTexture = device.Textures[0];
+            try
+            {
+                device.Textures[0] = drawSetting.texture;
+                device.DrawUserPrimitives(PrimitiveType.TriangleStrip, Vertexlist.ToArray(), 0, Vertexlist.Count - 2);
+            }
+            finally
+            {
+                device.Textures[0] = IsTextureUsable(previousTexture, device) ? previousTexture : null;
+            }
+        }
+
+        private static bool IsTextureUsable(Texture texture, GraphicsDevice device)
+        {
+            if (texture == null || device == null)
+                return false;
+
+            try
+            {
+                return !texture.IsDisposed && ReferenceEquals(texture.GraphicsDevice, device);
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 }

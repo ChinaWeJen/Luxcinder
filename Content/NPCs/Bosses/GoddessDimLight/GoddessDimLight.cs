@@ -1,4 +1,6 @@
 using System;
+using Luxcinder.Content.NPCs.Core.BossPhysics;
+using Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 using Luxcinder.Content.Projectiles.Bosses;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -21,6 +23,49 @@ public sealed class GoddessDimLight : ModNPC
     internal const int FrostMoonSlashWindupDuration = 54;
     internal const int FrostMoonSlashDashDuration = 18;
     private const int RecoverDuration = 72;
+
+    private static readonly BossFlightProfile SpawnFlight = new(
+        maxSpeed: 16f,
+        acceleration: 0.75f,
+        braking: 0.95f,
+        turningAcceleration: 1.20f,
+        arrivalRadius: 190f,
+        targetLeadTicks: 6f,
+        lateralGrip: 0.06f);
+
+    private static readonly BossFlightProfile HoverFlight = new(
+        maxSpeed: 14f,
+        acceleration: 0.48f,
+        braking: 0.72f,
+        turningAcceleration: 0.90f,
+        arrivalRadius: 170f,
+        targetLeadTicks: 8f,
+        lateralGrip: 0.10f);
+
+    private static readonly BossFlightProfile SlashWindupFlight = new(
+        maxSpeed: 18f,
+        acceleration: 0.95f,
+        braking: 1.10f,
+        turningAcceleration: 1.45f,
+        arrivalRadius: 120f,
+        targetLeadTicks: 3f,
+        lateralGrip: 0.16f);
+
+    private static readonly BossFlightProfile SlashRecoveryFlight = new(
+        maxSpeed: 12f,
+        acceleration: 0.38f,
+        braking: 1.05f,
+        turningAcceleration: 0.75f,
+        arrivalRadius: 220f,
+        targetLeadTicks: 5f,
+        lateralGrip: 0.08f);
+
+    private static readonly BossHoverProfile SacredHover = new(
+        horizontalAmplitude: 22f,
+        verticalAmplitude: 26f,
+        horizontalFrequency: 0.035f,
+        verticalFrequency: 0.048f,
+        secondaryMotionStrength: 0.42f);
 
     private enum AttackState : byte
     {
@@ -112,8 +157,8 @@ public sealed class GoddessDimLight : ModNPC
             NPC.netUpdate = true;
         }
 
-        MoveTowards(GetHoverPosition(target), 0.08f, 16f);
-        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.10f);
+        HoverWithProfile(target, SpawnFlight);
+        BossMotion.UpdateBank(NPC, SpawnFlight.MaxSpeed, 0.14f, 0.10f);
 
         if (AdvanceTimer() >= SpawnDuration)
             SetState(AttackState.Hover);
@@ -121,8 +166,8 @@ public sealed class GoddessDimLight : ModNPC
 
     private void RunHover(Player target)
     {
-        MoveTowards(GetHoverPosition(target), 0.075f, 14f);
-        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.12f);
+        HoverWithProfile(target, HoverFlight);
+        BossMotion.UpdateBank(NPC, HoverFlight.MaxSpeed, 0.18f, 0.12f);
 
         if (AdvanceTimer() >= GetHoverDuration())
             BeginFrostMoonSlash(target);
@@ -131,10 +176,11 @@ public sealed class GoddessDimLight : ModNPC
     private void RunFrostMoonSlashWindup(Player target)
     {
         Vector2 windupPosition = target.Center + new Vector2(HoverSide * WindupDistanceX, -WindupDistanceY);
-        MoveTowards(windupPosition, 0.11f, 18f);
+        MoveWithProfile(windupPosition, target.velocity, SlashWindupFlight);
 
-        float tilt = -HoverSide * 0.25f;
-        NPC.rotation = MathHelper.Lerp(NPC.rotation, tilt, 0.15f);
+        float velocityBank = MathHelper.Clamp(NPC.velocity.X / SlashWindupFlight.MaxSpeed, -1f, 1f) * 0.08f;
+        float tilt = -HoverSide * 0.25f + velocityBank;
+        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, tilt, 0.15f);
 
         if (AdvanceTimer() >= FrostMoonSlashWindupDuration)
             SetState(AttackState.FrostMoonSlashDash);
@@ -144,8 +190,29 @@ public sealed class GoddessDimLight : ModNPC
     {
         Vector2 dashDirection = LockedSlashAngle.ToRotationVector2();
         float dashSpeed = GetDashSpeed();
-        NPC.velocity = Vector2.Lerp(NPC.velocity, dashDirection * dashSpeed, 0.52f);
-        NPC.rotation = MathHelper.Lerp(NPC.rotation, -HoverSide * 0.16f, 0.24f);
+        if (StateTimer == 0f)
+        {
+            BossMotion.LaunchDash(
+                NPC,
+                dashDirection,
+                dashSpeed,
+                inheritedVelocityRatio: 0.18f,
+                maximumSpeedRatio: 1.08f);
+
+            if (IsAuthority)
+                NPC.netUpdate = true;
+        }
+        else
+        {
+            BossMotion.MaintainDash(
+                NPC,
+                dashDirection,
+                dashSpeed,
+                steeringAcceleration: 1.65f,
+                drag: 0.998f);
+        }
+
+        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, -HoverSide * 0.16f, 0.24f);
 
         if (AdvanceTimer() >= FrostMoonSlashDashDuration)
             SetState(AttackState.FrostMoonSlashRecover);
@@ -153,8 +220,8 @@ public sealed class GoddessDimLight : ModNPC
 
     private void RunFrostMoonSlashRecover(Player target)
     {
-        MoveTowards(GetHoverPosition(target), 0.055f, 12f);
-        NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.075f);
+        HoverWithProfile(target, SlashRecoveryFlight);
+        BossMotion.UpdateBank(NPC, SlashRecoveryFlight.MaxSpeed, 0.12f, 0.075f);
 
         if (AdvanceTimer() < RecoverDuration)
             return;
@@ -169,10 +236,12 @@ public sealed class GoddessDimLight : ModNPC
     {
         if (IsAuthority)
         {
-            Vector2 slashDirection = target.Center - NPC.Center;
-            if (slashDirection.LengthSquared() < 0.001f)
-                slashDirection = new Vector2(-HoverSide, 0f);
-
+            Vector2 slashDirection = BossMotion.GetInterceptDirection(
+                NPC.Center,
+                target.Center,
+                target.velocity,
+                GetDashSpeed(),
+                maximumLeadTicks: 14f);
             LockedSlashAngle = slashDirection.ToRotation();
         }
 
@@ -223,19 +292,22 @@ public sealed class GoddessDimLight : ModNPC
         NPC.spriteDirection = target.Center.X > NPC.Center.X ? -1 : 1;
     }
 
-    private Vector2 GetHoverPosition(Player target)
+    private void HoverWithProfile(Player target, in BossFlightProfile profile)
     {
-        float bob = (float)Math.Sin((Main.GameUpdateCount + NPC.whoAmI * 23) * 0.045f) * 20f;
-        return target.Center + new Vector2(HoverSide * HoverDistanceX, -HoverDistanceY + bob);
+        Vector2 anchorPosition = target.Center + new Vector2(HoverSide * HoverDistanceX, -HoverDistanceY);
+        BossMotion.Hover(
+            NPC,
+            anchorPosition,
+            target.velocity,
+            StateTimer,
+            NPC.whoAmI,
+            profile,
+            SacredHover);
     }
 
-    private void MoveTowards(Vector2 destination, float acceleration, float maxSpeed)
+    private void MoveWithProfile(Vector2 destination, Vector2 targetVelocity, in BossFlightProfile profile)
     {
-        Vector2 desiredVelocity = (destination - NPC.Center) * acceleration;
-        if (desiredVelocity.LengthSquared() > maxSpeed * maxSpeed)
-            desiredVelocity = desiredVelocity.SafeNormalize(Vector2.Zero) * maxSpeed;
-
-        NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, 0.18f);
+        BossMotion.Arrive(NPC, destination, targetVelocity, profile);
     }
 
     private float AdvanceTimer()

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
+using ReLogic.OS;
 
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -32,32 +33,43 @@ namespace Luxcinder.Content.Menu
         };
         // 背景贴图数组
         private Asset<Texture2D>[] _backgroundTextures;
-        private int _currentBackgroundIndex = 0;
         // 标题贴图数组
         private Asset<Texture2D>[] _logoTextures;
-        private int _currentLogoIndex = 0;
 
-        private const string TeamTipsTextKey = "Mods.Luxcinder.Menu.TeamTips";
-        private const string TeamTipsFallbackZh = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
-        private const string TeamTipsFallbackEn = "This mod is in testing. Please use it with HEROsMod or other debugging mods.\nIt's currently unstable and not recommended for normal play.";
         private const string CreatorTextKey = "Mods.Luxcinder.Menu.CreatorTag";
         private const string CreatorTextFallbackZh = "Lux出品";
         private const string CreatorTextFallbackEn = "Luxcinder Presents";
         private const string TeamThanksTextKey = "Mods.Luxcinder.Menu.TeamThanks";
         private const string TeamThanksFallbackZh = "感谢支持Luxcinder模组\n感兴趣可以进QQ群了解更多实况和更新动态\n我们正在努力变得更好！\n---Luxcinder制作组";
         private const string TeamThanksFallbackEn = "Thanks for supporting Luxcinder.\nJoin our QQ group for updates and playthroughs.\nWe're working hard to get better!\n---Luxcinder Team";
-        private const string QQTextKey = "Mods.Luxcinder.Menu.QQGroup";
-        private const string QQTextFallbackZh = "Luxcinder开发交流QQ群号:646872537";
-        private const string QQTextFallbackEn = "Luxcinder QQ Group: 646872537";
-        private float _logoHoverTipAlpha;
-        
+        private const string QQGroupTextKey = "Mods.Luxcinder.Menu.QQGroup";
+        private const string QQGroupHintKey = "Mods.Luxcinder.Menu.QQGroupHint";
+        private const string QQGroupTextFallbackZh = "QQ群646872537";
+        private const string QQGroupTextFallbackEn = "QQ Group 646872537";
+        private const string QQGroupHintFallbackZh = "左键复制群号，在QQ中搜索加入";
+        private const string QQGroupHintFallbackEn = "Left-click to copy the group number";
+        private const string QQGroupNumber = "646872537";
+        private const float VersionOffsetX = 150f;
+        private const float VersionOffsetY = 72f;
+        private const float VersionTextScale = 0.72f;
+        private const float VersionMinimumRotationDegrees = -12f;
+        private const float VersionMaximumRotationDegrees = -24f;
+        private const float VersionMinimumPulseScale = 1f;
+        private const float VersionMaximumPulseScale = 2f;
+        private const float VersionMotionHalfCycleSeconds = 2.1f;
+        private const float VersionSpringStrength = 22f;
+        private const float VersionSpringDamping = 5.5f;
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
+        private bool _qqGroupLinkWasDown;
+        private bool _versionMotionInitialized;
+        private bool _versionMotionTowardMaximum = true;
+        private float _versionMotionProgress;
+        private float _versionMotionVelocity;
+        private float _versionMotionTimer;
+        private float _versionMotionLastUpdateTime;
         
-        // 独立背景切换系统
-        private BackgroundTransitionSystem _backgroundTransitionSystem;
-        // 标题切换系统
-        private LogoTransitionSystem _logoTransitionSystem;
+        private MenuThemeTransitionSystem _themeTransitionSystem;
         // 新增：粒子生成计数器
         private int particleCooldown = 0;
         private const int particleCooldownMax = 2; // 控制粒子生成速度
@@ -150,191 +162,126 @@ namespace Luxcinder.Content.Menu
 
         public override string DisplayName => "Luxcinder";
 
-        public override Asset<Texture2D> Logo => _logoTextures[_currentLogoIndex];
+        public override Asset<Texture2D> Logo => _themeTransitionSystem?.CurrentLogo ?? _logoTextures[0];
         public override Asset<Texture2D> SunTexture => LuxTexture.InvisAsset.Texture;
         public override Asset<Texture2D> MoonTexture => LuxTexture.InvisAsset.Texture;
 
         public override ModSurfaceBackgroundStyle MenuBackgroundStyle => ModContent.GetInstance<NullSurfaceBackground>();
         public override void OnSelected()
         {
-            // 初始化标题切换系统
-            if (_logoTransitionSystem == null)
-            {
-                // 参数说明：
-                // 1. 标题图片数组
-                // 2. 过渡持续时间(帧) - 120帧(约2秒)
-                _logoTransitionSystem = new LogoTransitionSystem(_logoTextures, 120);
-            }
-            
-            // 初始化背景切换系统
-            if (_backgroundTransitionSystem == null)
-            {
-                // 参数说明：
-                // 1. 背景图片数组
-                // 2. 切换间隔时间(秒) - 设为0(由内部逻辑控制)
-                // 3. 过渡持续时间(帧) - 120帧(约2秒)
-                _backgroundTransitionSystem = new BackgroundTransitionSystem(_backgroundTextures, 0f, 180);
-            }
+            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures, 180);
             
             Terraria.Audio.SoundEngine.PlaySound(new Terraria.Audio.SoundStyle("Luxcinder/Assets/MenuSounds/MainMenuSwitching"), new Microsoft.Xna.Framework.Vector2?(Main.screenPosition + new Microsoft.Xna.Framework.Vector2(Main.screenWidth / 2, Main.screenHeight / 2))); 
         }
-            
+
+        internal bool IsThemeTransitioning => _themeTransitionSystem?.IsTransitioning == true;
+
+        internal bool TrySwitchTheme()
+        {
+            if (_themeTransitionSystem == null || !_themeTransitionSystem.RequestNextTheme())
+                return false;
+
+            SoundEngine.PlaySound(SoundID.MenuTick);
+            return true;
+        }
+
 		public override int Music => MusicLoader.GetMusicSlot(ModContent.GetInstance<LuxcinderModMenu>().Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
         
 
         // 设置音乐音量 (1.0f是最大音量)
 
 
-        private Asset<Texture2D> _backgroundTexture;
         private Asset<Texture2D> _cinderDustTexture;
         private Asset<Texture2D> _smokeTexture;
         
-        private class BackgroundTransitionSystem
+        private sealed class MenuThemeTransitionSystem
         {
-            private readonly Asset<Texture2D>[] _textures;
-            private int _currentIndex;
-            private int _nextIndex;
-            private float _transitionProgress;
-            private readonly float _switchInterval;
-            private readonly float _transitionDuration;
-
-            public BackgroundTransitionSystem(Asset<Texture2D>[] textures, float switchInterval, float transitionDuration)
-            {
-                _textures = textures;
-                _switchInterval = switchInterval;
-                _transitionDuration = transitionDuration;
-                _currentIndex = 0;
-                _nextIndex = 1;
-                _transitionProgress = 0f;
-            }
-
-            private float _staticTimer = 0f;
-            
-            public void Update()
-            {
-                // 如果处于静止状态
-                if (_staticTimer > 0f)
-                {
-                    _staticTimer -= 1f / 60f; // 60FPS下每帧减少1/60秒
-                    return;
-                }
-                
-                // 执行过渡动画
-                _transitionProgress += 1f / _transitionDuration;
-                if (_transitionProgress >= 1f)
-                {
-                    _currentIndex = _nextIndex;
-                    _nextIndex = (_nextIndex + 1) % _textures.Length;
-                    _transitionProgress = 0f;
-                    _staticTimer = 13f; // 设置8秒静止时间
-                }
-            }
-
-            public void Draw(SpriteBatch spriteBatch)
-            {
-                Texture2D currentTexture = _textures[_currentIndex].Value;
-                Texture2D nextTexture = _textures[_nextIndex].Value;
-
-                Vector2 drawOffset = Vector2.Zero;
-                float xScale = (float)Main.screenWidth / currentTexture.Width;
-                float yScale = (float)Main.screenHeight / currentTexture.Height;
-                float scale = Math.Max(xScale, yScale);
-
-                spriteBatch.Draw(
-                    currentTexture,
-                    drawOffset,
-                    null,
-                    Color.White * (1f - _transitionProgress),
-                    0f,
-                    Vector2.Zero,
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-
-                spriteBatch.Draw(
-                    nextTexture,
-                    drawOffset,
-                    null,
-                    Color.White * _transitionProgress,
-                    0f,
-                    Vector2.Zero,
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-            }
-        }
-        
-        private class LogoTransitionSystem
-        {
-            private readonly Asset<Texture2D>[] _textures;
+            private readonly Asset<Texture2D>[] _backgrounds;
+            private readonly Asset<Texture2D>[] _logos;
             private int _currentIndex;
             private int _nextIndex;
             private float _transitionProgress;
             private readonly float _transitionDuration;
-            private float _staticTimer = 0f;
+            private bool _isTransitioning;
 
-            public LogoTransitionSystem(Asset<Texture2D>[] textures, float transitionDuration)
+            public MenuThemeTransitionSystem(
+                Asset<Texture2D>[] backgrounds,
+                Asset<Texture2D>[] logos,
+                float transitionDuration)
             {
-                _textures = textures;
-                _transitionDuration = transitionDuration;
+                _backgrounds = backgrounds;
+                _logos = logos;
+                _transitionDuration = Math.Max(1f, transitionDuration);
                 _currentIndex = 0;
-                _nextIndex = 1;
+                _nextIndex = 0;
                 _transitionProgress = 0f;
+            }
+
+            public bool IsTransitioning => _isTransitioning;
+            public Asset<Texture2D> CurrentLogo => _logos[_currentIndex];
+
+            public bool RequestNextTheme()
+            {
+                int themeCount = Math.Min(_backgrounds.Length, _logos.Length);
+                if (_isTransitioning || themeCount <= 1)
+                    return false;
+
+                _nextIndex = (_currentIndex + 1) % themeCount;
+                _transitionProgress = 0f;
+                _isTransitioning = true;
+                return true;
             }
 
             public void Update()
             {
-                // 如果处于静止状态
-                if (_staticTimer > 0f)
-                {
-                    _staticTimer -= 1f / 60f;
+                if (!_isTransitioning)
                     return;
-                }
-                
-                // 执行过渡动画
+
                 _transitionProgress += 1f / _transitionDuration;
                 if (_transitionProgress >= 1f)
                 {
                     _currentIndex = _nextIndex;
-                    _nextIndex = (_nextIndex + 1) % _textures.Length;
                     _transitionProgress = 0f;
-                    _staticTimer = 8f; // 8秒静止时间
+                    _isTransitioning = false;
                 }
             }
 
-            public void Draw(SpriteBatch spriteBatch, Vector2 center, float rotation, float scale, Color color)
+            public void DrawBackground(SpriteBatch spriteBatch)
             {
-                Texture2D currentTexture = _textures[_currentIndex].Value;
-                Texture2D nextTexture = _textures[_nextIndex].Value;
-
-                spriteBatch.Draw(
-                    currentTexture,
-                    center,
-                    null,
-                    color * (1f - _transitionProgress),
-                    rotation,
-                    new Vector2(currentTexture.Width / 2f, currentTexture.Height / 2f),
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
-
-                spriteBatch.Draw(
-                    nextTexture,
-                    center,
-                    null,
-                    color * _transitionProgress,
-                    rotation,
-                    new Vector2(nextTexture.Width / 2f, nextTexture.Height / 2f),
-                    scale,
-                    SpriteEffects.None,
-                    0f
-                );
+                float progress = SmoothStep(_transitionProgress);
+                DrawFullscreen(spriteBatch, _backgrounds[_currentIndex].Value, 1f - progress);
+                if (_isTransitioning)
+                    DrawFullscreen(spriteBatch, _backgrounds[_nextIndex].Value, progress);
             }
 
-            public Asset<Texture2D> CurrentLogo => _textures[_currentIndex];
+            public void DrawLogo(SpriteBatch spriteBatch, Vector2 center, float rotation, float scale, Color color)
+            {
+                float progress = SmoothStep(_transitionProgress);
+                DrawCentered(spriteBatch, _logos[_currentIndex].Value, center, rotation, scale, color * (1f - progress));
+                if (_isTransitioning)
+                    DrawCentered(spriteBatch, _logos[_nextIndex].Value, center, rotation, scale, color * progress);
+            }
+
+            private static float SmoothStep(float value)
+            {
+                value = MathHelper.Clamp(value, 0f, 1f);
+                return value * value * (3f - 2f * value);
+            }
+
+            private static void DrawFullscreen(SpriteBatch spriteBatch, Texture2D texture, float opacity)
+            {
+                float scale = Math.Max(
+                    (float)Main.screenWidth / texture.Width,
+                    (float)Main.screenHeight / texture.Height);
+                Vector2 size = texture.Size() * scale;
+                Vector2 position = new((Main.screenWidth - size.X) * 0.5f, (Main.screenHeight - size.Y) * 0.5f);
+                spriteBatch.Draw(texture, position, null, Color.White * opacity, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
+            }
+
+            private static void DrawCentered(SpriteBatch spriteBatch, Texture2D texture, Vector2 center, float rotation, float scale, Color color)
+            {
+                spriteBatch.Draw(texture, center, null, color, rotation, texture.Size() * 0.5f, scale, SpriteEffects.None, 0f);
+            }
         }
 
         public override void Load()
@@ -352,8 +299,6 @@ namespace Luxcinder.Content.Menu
                 this.RequestModRelativeTexture("MenuTitle"),
                 this.RequestModRelativeTexture("MenuTitle2")
             };
-            _currentBackgroundIndex = 0;
-            _backgroundTexture = _backgroundTextures[_currentBackgroundIndex];
             _cinderDustTexture = this.RequestModRelativeTexture("MenuParticle1");
             _smokeTexture = this.RequestModRelativeTexture("MenuSmoke");
             MusicLoader.AddMusic(this.Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
@@ -361,11 +306,11 @@ namespace Luxcinder.Content.Menu
 
         public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor)
         {
-            // 更新背景切换系统
-            _backgroundTransitionSystem.Update();
+            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures, 180);
+            _themeTransitionSystem.Update();
 
             // 绘制背景
-            _backgroundTransitionSystem.Draw(spriteBatch);
+            _themeTransitionSystem.DrawBackground(spriteBatch);
 
             // 在鼠标位置生成红色粒子 (优化性能)
             if (Main.MouseScreen != lastMousePosition) // 检测鼠标是否移动
@@ -541,40 +486,11 @@ namespace Luxcinder.Content.Menu
             Main.time = 27000;
             Main.dayTime = true;
 
-            // 更新标题切换系统
-            _logoTransitionSystem.Update();
-            
             // 计算标题绘制位置
             float verticalOffset = (float)Math.Sin(Main.GlobalTimeWrappedHourly * 0.5f) * 15f;
             float horizontalOffset = (float)Math.Cos(Main.GlobalTimeWrappedHourly * 0.3f) * 3.9f;
             Vector2 drawPos = new Vector2(Main.screenWidth / 2f + horizontalOffset, 120f + verticalOffset);
 
-            Texture2D logoTex = null;
-            try { logoTex = _logoTransitionSystem.CurrentLogo.Value; } catch { }
-
-            if (logoTex != null)
-            {
-                const float baseScale = 1.6f;
-
-                Vector2 mouseScreen = Main.MouseScreen;
-                Vector2 logoCenterScreen;
-                try { logoCenterScreen = Vector2.Transform(drawPos, Main.UIScaleMatrix); }
-                catch { logoCenterScreen = drawPos; }
-
-                float sx = MathF.Abs(Main.UIScaleMatrix.M11);
-                float sy = MathF.Abs(Main.UIScaleMatrix.M22);
-                if (sx <= 0.0001f) sx = 1f;
-                if (sy <= 0.0001f) sy = 1f;
-
-                Rectangle logoRect = GetCenteredRect(logoCenterScreen, logoTex.Width * baseScale * sx, logoTex.Height * baseScale * sy, pad: 10f);
-                bool hoveringLogo = logoRect.Contains(mouseScreen.ToPoint());
-                _logoHoverTipAlpha = MathHelper.Lerp(_logoHoverTipAlpha, hoveringLogo ? 1f : 0f, 0.12f);
-            }
-            else
-            {
-                _logoHoverTipAlpha = MathHelper.Lerp(_logoHoverTipAlpha, 0f, 0.12f);
-            }
-            
             // 准备光晕效果绘制
             spriteBatch.End();
             spriteBatch.Begin(
@@ -599,9 +515,9 @@ namespace Luxcinder.Content.Menu
                 Color innerGlow = new Color(180, 60, 255, (int)(100 * intensity)) * intensity;
                 
                 // 外光晕
-                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, glowScale * 1.2f, outerGlow);
+                _themeTransitionSystem.DrawLogo(spriteBatch, drawPos, 0f, glowScale * 1.2f, outerGlow);
                 // 内光晕
-                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, glowScale, innerGlow);
+                _themeTransitionSystem.DrawLogo(spriteBatch, drawPos, 0f, glowScale, innerGlow);
             }
             
             // 第二通道: 边缘发光效果
@@ -610,7 +526,7 @@ namespace Luxcinder.Content.Menu
             for (int k = 0; k < 3; k++) {
                 float edgeScale = 1.6f + 0.05f * k;
                 Color edgeColor = new Color(200, 100, 255, 120) * (0.7f - 0.2f * k);
-                _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, edgeScale, edgeColor);
+                _themeTransitionSystem.DrawLogo(spriteBatch, drawPos, 0f, edgeScale, edgeColor);
             }
             
             // 切换回正常绘制模式
@@ -626,10 +542,10 @@ namespace Luxcinder.Content.Menu
             );
 
             // 添加轻微阴影效果
-            _logoTransitionSystem.Draw(spriteBatch, drawPos + new Vector2(2f, 2f), 0f, 1.6f, Color.Black * 0.5f);
+            _themeTransitionSystem.DrawLogo(spriteBatch, drawPos + new Vector2(2f, 2f), 0f, 1.6f, Color.Black * 0.5f);
             
             // 绘制主标题
-            _logoTransitionSystem.Draw(spriteBatch, drawPos, 0f, 1.6f, Color.White);
+            _themeTransitionSystem.DrawLogo(spriteBatch, drawPos, 0f, 1.6f, Color.White);
             
             spriteBatch.End();
             spriteBatch.Begin(
@@ -642,11 +558,10 @@ namespace Luxcinder.Content.Menu
                 Main.UIScaleMatrix
             );
 
+            DrawErodedVersionText(spriteBatch, drawPos + new Vector2(VersionOffsetX, VersionOffsetY));
+
             // 在左上角添加自定义文本
             // 多行文本内容
-            if (_logoHoverTipAlpha > 0.02f && logoTex != null)
-                DrawHoverTooltip(spriteBatch, drawPos, logoTex, 1.6f, _logoHoverTipAlpha);
-
             string linesText = GetMenuText(TeamThanksTextKey, TeamThanksFallbackZh, TeamThanksFallbackEn);
             linesText = linesText.Replace("\r\n", "\n");
             string[] lines = linesText.Split('\n');
@@ -694,114 +609,9 @@ namespace Luxcinder.Content.Menu
                 spriteBatch.DrawString(FontAssets.MouseText.Value, lines[i], position, textColor);
             }
 
-            // 在右上角绘制QQ群号
-            string qqText = GetMenuText(QQTextKey, QQTextFallbackZh, QQTextFallbackEn);
-            Vector2 qqSize = FontAssets.MouseText.Value.MeasureString(qqText);
-            Vector2 qqPos = new Vector2(Main.screenWidth - qqSize.X - 20, 20);
-            Color qqColor = Color.HotPink;
-            
-            // 绘制文本
-            spriteBatch.DrawString(FontAssets.MouseText.Value, qqText, qqPos, qqColor);
-            
-            // 生成粉色粒子效果
-            if (Main.rand.NextBool(3)) {
-                Vector2 particlePos = qqPos + new Vector2(
-                    Main.rand.NextFloat(0, qqSize.X * 2),  // 向右移动一整个效果图距离
-                    Main.rand.NextFloat(0, qqSize.Y));
-                
-                int lifetime = Main.rand.Next(30, 60);
-                float depth = Main.rand.NextFloat(1f, 2f);
-                Vector2 velocity = new Vector2(
-                    Main.rand.NextFloat(-1f, 1f), 
-                    Main.rand.NextFloat(-1f, 1f));
-                
-                // 使用粉色粒子，带透明度变化
-                Color particleColor = Color.Lerp(Color.White, new Color(200, 180, 255), Main.rand.NextFloat(0.3f));
-                particleColor *= 0.8f;
-                
-                Cinders.Add(new Cinder(lifetime, Cinders.Count, depth, particleColor, particlePos, velocity));
-            }
+            DrawQQGroupLink(spriteBatch, basePosition + new Vector2(0f, lineHeight * lines.Length));
 
             return false;
-        }
-
-        private static Rectangle GetCenteredRect(Vector2 center, float width, float height, float pad)
-        {
-            width = MathF.Max(1f, width + pad * 2f);
-            height = MathF.Max(1f, height + pad * 2f);
-
-            int w = (int)MathF.Round(width);
-            int h = (int)MathF.Round(height);
-
-            int x = (int)MathF.Round(center.X - w * 0.5f);
-            int y = (int)MathF.Round(center.Y - h * 0.5f);
-
-            return new Rectangle(x, y, w, h);
-        }
-
-        private static void DrawHoverTooltip(SpriteBatch spriteBatch, Vector2 logoCenter, Texture2D logoTex, float logoScale, float alpha01)
-        {
-            alpha01 = MathHelper.Clamp(alpha01, 0f, 1f);
-            if (alpha01 <= 0.001f)
-                return;
-
-            string text = GetMenuText(TeamTipsTextKey, TeamTipsFallbackZh, TeamTipsFallbackEn);
-
-            DynamicSpriteFont font = FontAssets.MouseText.Value;
-            const float textScale = 0.9f;
-            const float pad = 12f;
-            const float lineGap = 2f;
-
-            Vector2 uiMax = GetUIScreenSizeUI();
-            float maxTextWidth = MathF.Min(520f, MathF.Max(240f, uiMax.X - 80f));
-
-            List<string> lines = WrapTextByChars(font, text, maxTextWidth, textScale);
-            if (lines.Count == 0)
-                return;
-
-            float maxLineW = 0f;
-            for (int i = 0; i < lines.Count; i++)
-            {
-                float w = font.MeasureString(lines[i]).X * textScale;
-                if (w > maxLineW)
-                    maxLineW = w;
-            }
-
-            float panelW = MathF.Min(maxTextWidth, maxLineW) + pad * 2f;
-            float panelH = lines.Count * (font.LineSpacing * textScale) + (lines.Count - 1) * lineGap + pad * 2f;
-
-            float logoH = logoTex.Height * logoScale;
-            Vector2 panelPos = logoCenter + new Vector2(-panelW * 0.5f, logoH * 0.5f + 18f);
-
-            panelPos.X = MathHelper.Clamp(panelPos.X, 12f, uiMax.X - panelW - 12f);
-            panelPos.Y = MathHelper.Clamp(panelPos.Y, 12f, uiMax.Y - panelH - 12f);
-
-            Rectangle panel = new Rectangle(
-                (int)MathF.Round(panelPos.X),
-                (int)MathF.Round(panelPos.Y),
-                (int)MathF.Round(panelW),
-                (int)MathF.Round(panelH));
-
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            Color bg = new Color(18, 14, 20) * (0.86f * alpha01);
-            Color border = new Color(255, 214, 90) * (0.95f * alpha01);
-            Color textColor = Color.White * alpha01;
-            Color shadow = Color.Black * (0.65f * alpha01);
-
-            spriteBatch.Draw(pixel, panel, bg);
-            DrawRectBorder(spriteBatch, pixel, panel, border, thickness: 2);
-
-            Vector2 cursor = new Vector2(panel.X + pad, panel.Y + pad);
-            for (int i = 0; i < lines.Count; i++)
-            {
-                string line = lines[i];
-                if (line.Length > 0)
-                {
-                    spriteBatch.DrawString(font, line, cursor + new Vector2(1f, 1f), shadow, 0f, Vector2.Zero, textScale, SpriteEffects.None, 0f);
-                    spriteBatch.DrawString(font, line, cursor, textColor, 0f, Vector2.Zero, textScale, SpriteEffects.None, 0f);
-                }
-                cursor.Y += font.LineSpacing * textScale + lineGap;
-            }
         }
 
         private static string GetMenuText(string key, string zhFallback, string enFallback)
@@ -813,82 +623,129 @@ namespace Luxcinder.Content.Menu
             return value;
         }
 
-        private static Vector2 GetUIScreenSizeUI()
+        private void DrawQQGroupLink(SpriteBatch spriteBatch, Vector2 position)
         {
-            Vector2 screen = new Vector2(Main.screenWidth, Main.screenHeight);
-            try
-            {
-                Matrix inv = Matrix.Invert(Main.UIScaleMatrix);
-                return Vector2.Transform(screen, inv);
-            }
-            catch
-            {
-                float uiScale = Main.UIScale;
-                if (uiScale <= 0f)
-                    uiScale = 1f;
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            string text = GetMenuText(QQGroupTextKey, QQGroupTextFallbackZh, QQGroupTextFallbackEn);
+            Vector2 size = font.MeasureString(text);
+            Rectangle hitBounds = new(
+                (int)MathF.Floor(position.X),
+                (int)MathF.Floor(position.Y),
+                Math.Max(1, (int)MathF.Ceiling(size.X)),
+                Math.Max(1, (int)MathF.Ceiling(size.Y)));
 
-                return screen / uiScale;
+            bool hovering = hitBounds.Contains(Main.mouseX, Main.mouseY);
+            bool mouseDown = Main.hasFocus && Main.mouseLeft;
+            if (hovering && mouseDown && !_qqGroupLinkWasDown)
+            {
+                SoundEngine.PlaySound(SoundID.MenuOpen);
+                Platform.Get<IClipboard>().Value = QQGroupNumber;
+            }
+            _qqGroupLinkWasDown = mouseDown;
+
+            Color linkColor = hovering ? new Color(255, 222, 135) : new Color(220, 220, 225);
+            spriteBatch.DrawString(font, text, position, linkColor);
+
+            if (!hovering)
+                return;
+
+            const float HintScale = 0.7f;
+            string hint = GetMenuText(QQGroupHintKey, QQGroupHintFallbackZh, QQGroupHintFallbackEn);
+            Vector2 hintPosition = position + new Vector2(0f, size.Y + 2f);
+            spriteBatch.DrawString(font, hint, hintPosition + Vector2.One, Color.Black * 0.8f,
+                0f, Vector2.Zero, HintScale, SpriteEffects.None, 0f);
+            spriteBatch.DrawString(font, hint, hintPosition, Color.White,
+                0f, Vector2.Zero, HintScale, SpriteEffects.None, 0f);
+        }
+
+        private void DrawErodedVersionText(SpriteBatch spriteBatch, Vector2 position)
+        {
+            DynamicSpriteFont font = FontAssets.MouseText.Value;
+            string text = $"v{Mod.Version}";
+            float time = Main.GlobalTimeWrappedHourly;
+            Color gold = new(246, 198, 91);
+            Color silver = new(218, 226, 235);
+            Color outline = new(38, 34, 32);
+            float motionProgress = UpdateVersionMotion(time);
+            float pulseScale = MathHelper.Lerp(VersionMinimumPulseScale, VersionMaximumPulseScale, motionProgress);
+            float drawScale = VersionTextScale * pulseScale;
+            float rotationDegrees = MathHelper.Lerp(
+                VersionMinimumRotationDegrees,
+                VersionMaximumRotationDegrees,
+                motionProgress);
+            float rotation = MathHelper.ToRadians(rotationDegrees);
+            Vector2 textSize = font.MeasureString(text);
+            Vector2 origin = textSize * 0.5f;
+
+            Vector2 shadowOffset = new(2f, 2f);
+            spriteBatch.DrawString(font, text, position + shadowOffset, outline * 0.88f,
+                rotation, origin, drawScale, SpriteEffects.None, 0f);
+
+            float cursorX = 0f;
+            for (int i = 0; i < text.Length; i++)
+            {
+                string glyph = text[i].ToString();
+                Vector2 glyphPosition = position + new Vector2(cursorX - origin.X, -origin.Y)
+                    .RotatedBy(rotation) * drawScale;
+                float waveA = MathF.Sin(time * 1.35f + i * 1.73f);
+                float waveB = MathF.Sin(time * 0.57f - i * 2.19f) * 0.35f;
+                float erosion = MathHelper.Clamp((waveA + waveB) * 0.5f + 0.5f, 0f, 1f);
+                erosion = erosion * erosion * (3f - 2f * erosion);
+
+                Color bodyColor = Color.Lerp(silver, gold, erosion);
+                Color invadingColor = Color.Lerp(gold, silver, erosion) * (0.22f + MathF.Abs(waveB) * 0.32f);
+                Vector2 erosionOffset = new Vector2(
+                    MathF.Sin(time * 1.9f + i) * 0.9f,
+                    MathF.Cos(time * 1.55f - i * 0.8f) * 0.7f)
+                    .RotatedBy(rotation);
+
+                spriteBatch.DrawString(font, glyph, glyphPosition + erosionOffset, invadingColor,
+                    rotation, Vector2.Zero, drawScale, SpriteEffects.None, 0f);
+                spriteBatch.DrawString(font, glyph, glyphPosition, bodyColor,
+                    rotation, Vector2.Zero, drawScale, SpriteEffects.None, 0f);
+
+                cursorX += font.MeasureString(glyph).X;
             }
         }
 
-        private static List<string> WrapTextByChars(DynamicSpriteFont font, string text, float maxWidth, float scale)
+        private float UpdateVersionMotion(float time)
         {
-            var result = new List<string>();
-            if (string.IsNullOrEmpty(text))
-                return result;
-
-            text = text.Replace("\r\n", "\n");
-            string[] paragraphs = text.Split('\n');
-            for (int p = 0; p < paragraphs.Length; p++)
+            if (!_versionMotionInitialized)
             {
-                string para = paragraphs[p] ?? string.Empty;
-                if (para.Length == 0)
-                {
-                    result.Add(string.Empty);
-                    continue;
-                }
-
-                string line = string.Empty;
-                for (int i = 0; i < para.Length; i++)
-                {
-                    char ch = para[i];
-                    string next = line.Length == 0 ? ch.ToString() : (line + ch);
-                    float w = font.MeasureString(next).X * scale;
-                    if (w > maxWidth && line.Length > 0)
-                    {
-                        result.Add(line);
-                        line = ch.ToString();
-                    }
-                    else
-                    {
-                        line = next;
-                    }
-                }
-
-                if (line.Length > 0)
-                    result.Add(line);
+                _versionMotionInitialized = true;
+                _versionMotionLastUpdateTime = time;
+                return 0f;
             }
 
-            // Trim trailing empty lines.
-            for (int i = result.Count - 1; i >= 0; i--)
+            float deltaTime = time - _versionMotionLastUpdateTime;
+            _versionMotionLastUpdateTime = time;
+            if (deltaTime <= 0f || deltaTime > 0.25f)
+                deltaTime = 1f / 60f;
+
+            _versionMotionTimer += deltaTime;
+            while (_versionMotionTimer >= VersionMotionHalfCycleSeconds)
             {
-                if (result[i].Length != 0)
-                    break;
-                result.RemoveAt(i);
+                _versionMotionTimer -= VersionMotionHalfCycleSeconds;
+                _versionMotionTowardMaximum = !_versionMotionTowardMaximum;
             }
 
-            return result;
+            float target = _versionMotionTowardMaximum ? 1f : 0f;
+            int stepCount = Math.Max(1, (int)MathF.Ceiling(deltaTime * 120f));
+            float stepTime = deltaTime / stepCount;
+            float damping = MathF.Exp(-VersionSpringDamping * stepTime);
+
+            for (int i = 0; i < stepCount; i++)
+            {
+                _versionMotionVelocity +=
+                    (target - _versionMotionProgress) * VersionSpringStrength * stepTime;
+                _versionMotionVelocity *= damping;
+                _versionMotionProgress += _versionMotionVelocity * stepTime;
+            }
+
+            _versionMotionProgress = MathHelper.Clamp(_versionMotionProgress, -0.2f, 1.2f);
+            return _versionMotionProgress;
         }
 
-        private static void DrawRectBorder(SpriteBatch sb, Texture2D pixel, Rectangle rect, Color color, int thickness)
-        {
-            thickness = Math.Max(1, thickness);
-
-            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, rect.Width, thickness), color);
-            sb.Draw(pixel, new Rectangle(rect.X, rect.Bottom - thickness, rect.Width, thickness), color);
-            sb.Draw(pixel, new Rectangle(rect.X, rect.Y, thickness, rect.Height), color);
-            sb.Draw(pixel, new Rectangle(rect.Right - thickness, rect.Y, thickness, rect.Height), color);
-        }
     }
 
 

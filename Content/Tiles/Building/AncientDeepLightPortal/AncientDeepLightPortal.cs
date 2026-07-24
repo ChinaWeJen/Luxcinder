@@ -4,12 +4,14 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Luxcinder.Core;
 using Luxcinder.Functions.Net;
-using Luxcinder.Content.NPCs.Siay;
 using Luxcinder.Content.Items.Mission;
+using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Functions.UISystem.BuildHints;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
@@ -17,7 +19,10 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
     public class AncientDeepLightPortal : ModTile
     {
         internal const string PortalTexturePath = "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal";
-        internal const string Portal2TexturePath = "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortal2";
+        internal const string LightEffectTexturePath =
+            "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortalLightEffect";
+        internal const string LightEffect2TexturePath =
+            "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortalLightEffect2";
 
         #region 希娅召唤调试
 
@@ -178,16 +183,34 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
                 return true;
 
-            if (!AncientDeepLightPortalBossBattle.CanStart())
+            if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.siayArrived)
                 return true;
 
-            if (Main.netMode == NetmodeID.MultiplayerClient)
+            if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
+                return true;
+
+            if (player.HeldItem == null || player.HeldItem.type != ModContent.ItemType<StrangeStone>() || player.HeldItem.stack <= 0)
             {
-                LuxNet.RequestPortalSummonBoss(Mod, i, j);
+                string key = "Mods.Luxcinder.World.AncientDeepLightPortal.HoldStrangeStone";
+                string message = Language.GetTextValue(key);
+                if (string.IsNullOrWhiteSpace(message) || string.Equals(message, key, System.StringComparison.Ordinal))
+                    message = Language.ActiveCulture.Name.StartsWith("zh")
+                        ? "需要手持奇异石才能激活传送门。"
+                        : "Hold the Strange Stone to activate the portal.";
+                Main.NewText(message, Color.LightGoldenrodYellow);
                 return true;
             }
 
-            return AncientDeepLightPortalBossBattle.TrySummonFromPortal(player, topLeft);
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                LuxNet.RequestPortalActivate(Mod, i, j);
+                return true;
+            }
+
+            if (AncientDeepLightPortalActivationActions.TryActivate(player, topLeft))
+                return true;
+
+            return true;
         }
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
@@ -199,8 +222,8 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out Point topLeft))
                 return true;
 
-            bool isAnimating = AncientDeepLightPortalActivationSystem.IsAnimating(topLeft);
-            bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated;
+            bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
+                SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
 
             if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft ||
                 LuxcinderWorld.ancientDeepLightPortalTopLeftX != topLeft.X ||
@@ -211,10 +234,105 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
             }
 
-            if (!usePortal2 && !isAnimating)
+            if (AncientDeepLightPortalActivationSystem.TryGetAnimationFrame(
+                    topLeft,
+                    out Texture2D animationTexture,
+                    out int frameOffsetX,
+                    out int frameOffsetY))
+            {
+                DrawActivationTile(
+                    i,
+                    j,
+                    topLeft,
+                    spriteBatch,
+                    animationTexture,
+                    frameOffsetX,
+                    frameOffsetY);
+                DrawActivationLightEffects(i, j, topLeft, spriteBatch);
+                return false;
+            }
+
+            if (!usePortal2)
+                return true;
+
+            if (IsActivePortalDrawAnchor(i, j, topLeft) &&
+                !AncientDeepLightPortalMaskSystem.TryDrawPortalAtTileLayer(spriteBatch, topLeft))
                 return true;
 
             return false;
+        }
+
+        private static bool IsActivePortalDrawAnchor(int tileX, int tileY, Point topLeft)
+        {
+            int viewCenterTileX = (int)MathF.Floor(
+                (Main.screenPosition.X + Main.screenWidth * 0.5f) / 16f);
+            int viewCenterTileY = (int)MathF.Floor(
+                (Main.screenPosition.Y + Main.screenHeight * 0.5f) / 16f);
+            int anchorX = Utils.Clamp(
+                viewCenterTileX,
+                topLeft.X,
+                topLeft.X + AncientDeepLightPortalShared.Width - 1);
+            int anchorY = Utils.Clamp(
+                viewCenterTileY,
+                topLeft.Y,
+                topLeft.Y + AncientDeepLightPortalShared.Height - 1);
+
+            return tileX == anchorX && tileY == anchorY;
+        }
+
+        private static void DrawActivationTile(
+            int tileX,
+            int tileY,
+            Point topLeft,
+            SpriteBatch spriteBatch,
+            Texture2D texture,
+            int frameOffsetX,
+            int frameOffsetY)
+        {
+            int localX = tileX - topLeft.X;
+            int localY = tileY - topLeft.Y;
+            Rectangle source = new(
+                localX * AncientDeepLightPortalShared.FrameStep + frameOffsetX,
+                localY * AncientDeepLightPortalShared.FrameStep + frameOffsetY,
+                16,
+                16);
+            Vector2 drawOffset = Main.drawToScreen
+                ? Vector2.Zero
+                : new Vector2(Main.offScreenRange);
+            Vector2 drawPosition = new Vector2(tileX * 16f, tileY * 16f)
+                - Main.screenPosition
+                + drawOffset;
+            spriteBatch.Draw(texture, drawPosition, source, Lighting.GetColor(tileX, tileY));
+        }
+
+        private static void DrawActivationLightEffects(
+            int tileX,
+            int tileY,
+            Point topLeft,
+            SpriteBatch spriteBatch)
+        {
+            float opacity = AncientDeepLightPortalActivationSystem.GetLightEffectOpacity(topLeft);
+            if (opacity <= 0.001f)
+                return;
+
+            int localX = tileX - topLeft.X;
+            int localY = tileY - topLeft.Y;
+            Rectangle source = new(
+                localX * AncientDeepLightPortalShared.FrameStep,
+                localY * AncientDeepLightPortalShared.FrameStep,
+                16,
+                16);
+            Vector2 drawOffset = Main.drawToScreen
+                ? Vector2.Zero
+                : new Vector2(Main.offScreenRange);
+            Vector2 drawPosition = new Vector2(tileX * 16f, tileY * 16f)
+                - Main.screenPosition
+                + drawOffset;
+            Texture2D lightEffect = ModContent.Request<Texture2D>(LightEffectTexturePath).Value;
+            Texture2D lightEffect2 = ModContent.Request<Texture2D>(LightEffect2TexturePath).Value;
+
+            spriteBatch.Draw(lightEffect, drawPosition, source, Color.White * (opacity * 0.46f));
+            spriteBatch.Draw(lightEffect2, drawPosition, source, Color.White * (opacity * 0.43f));
         }
 
         public override void NumDust(int i, int j, bool fail, ref int num) => num = fail ? 1 : 3;

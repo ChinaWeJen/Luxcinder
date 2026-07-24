@@ -42,6 +42,24 @@ internal sealed class DialogueProgressSystem : ModSystem
         _pendingSnapshot = snapshot;
     }
 
+    internal static void ResetClientStateForNpc(int npcType)
+    {
+        bool pendingMatches = _pendingNpcWho >= 0 &&
+                              _pendingNpcWho < Main.maxNPCs &&
+                              Main.npc[_pendingNpcWho].active &&
+                              Main.npc[_pendingNpcWho].type == npcType;
+        if (pendingMatches)
+        {
+            _pendingNpcWho = -1;
+            _pendingScriptKey = string.Empty;
+            _pendingSnapshot = null;
+        }
+
+        NPC? target = DialogueAPI.TargetNPC;
+        if (target != null && target.type == npcType)
+            DialogueAPI.Close();
+    }
+
     private static bool TryRestoreState(DialogueState state, NPC npc)
     {
         if (state == null || npc == null)

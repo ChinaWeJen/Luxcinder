@@ -15,6 +15,8 @@ public partial class NightmaresNucleus
         writer.Write((byte)_staticLaserState);
         writer.Write(_staticLaserTimer);
         writer.Write((byte)_staticLaserMode);
+        writer.Write(_directorPhaseSerial);
+        writer.Write((byte)_combatPhase);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -26,6 +28,8 @@ public partial class NightmaresNucleus
         _staticLaserState = (StaticLaserState)reader.ReadByte();
         _staticLaserTimer = reader.ReadInt32();
         _staticLaserMode = reader.ReadByte();
+        _directorPhaseSerial = reader.ReadInt32();
+        _combatPhase = reader.ReadByte();
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
 
@@ -36,6 +40,12 @@ public partial class NightmaresNucleus
                 StartPupilFullAnimation();
             else
                 StartPupilSnipeAnimation();
+        }
+
+        if (Main.netMode == NetmodeID.MultiplayerClient && _directorPhaseSerial != _lastDirectorPhaseSerial)
+        {
+            _lastDirectorPhaseSerial = _directorPhaseSerial;
+            ShowDirectorPhaseName((NucleusPhase)_combatPhase);
         }
     }
 }

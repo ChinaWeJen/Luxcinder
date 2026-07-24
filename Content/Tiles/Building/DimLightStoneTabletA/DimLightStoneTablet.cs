@@ -34,6 +34,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
         private const int BeamSliceCount = 28;
 
         private static Texture2D? _beamTexture;
+        private static GraphicsDevice? _beamTextureDevice;
 
         public override void SetStaticDefaults()
         {
@@ -79,13 +80,14 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
         {
             Texture2D? tex = _beamTexture;
             _beamTexture = null;
+            _beamTextureDevice = null;
             if (tex == null)
                 return;
 
             // tModLoader 卸载可能不在主线程执行；FNA3D 资源释放必须在主线程，否则会抛 ThreadStateException。
             try
             {
-                Main.QueueMainThreadAction(() =>
+                Main.RunOnMainThread(() =>
                 {
                     try
                     {
@@ -95,7 +97,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
                     catch
                     {
                     }
-                });
+                }).GetAwaiter().GetResult();
             }
             catch
             {
@@ -264,14 +266,28 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             if (Main.dedServ)
                 return TextureAssets.MagicPixel.Value;
 
-            if (_beamTexture != null)
-                return _beamTexture;
-
             GraphicsDevice? gd = Main.instance?.GraphicsDevice ?? Main.graphics?.GraphicsDevice;
             if (gd == null)
                 return TextureAssets.MagicPixel.Value;
 
-            Texture2D tex = new Texture2D(gd, BeamTextureWidth, BeamTextureHeight, false, SurfaceFormat.Color);
+            if (IsTextureUsable(_beamTexture, gd) && ReferenceEquals(_beamTextureDevice, gd))
+                return _beamTexture!;
+
+            Texture2D? oldTexture = _beamTexture;
+            _beamTexture = null;
+            _beamTextureDevice = null;
+            DisposeTexture(oldTexture);
+
+            Texture2D tex;
+            try
+            {
+                tex = new Texture2D(gd, BeamTextureWidth, BeamTextureHeight, false, SurfaceFormat.Color);
+            }
+            catch
+            {
+                return TextureAssets.MagicPixel.Value;
+            }
+
             Color[] data = new Color[BeamTextureWidth * BeamTextureHeight];
 
             float phaseA = 1.2345f;
@@ -304,9 +320,49 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
                 }
             }
 
-            tex.SetData(data);
+            try
+            {
+                tex.SetData(data);
+            }
+            catch
+            {
+                DisposeTexture(tex);
+                return TextureAssets.MagicPixel.Value;
+            }
+
             _beamTexture = tex;
+            _beamTextureDevice = gd;
             return tex;
+        }
+
+        private static bool IsTextureUsable(Texture2D? texture, GraphicsDevice device)
+        {
+            if (texture == null)
+                return false;
+
+            try
+            {
+                return !texture.IsDisposed && ReferenceEquals(texture.GraphicsDevice, device);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void DisposeTexture(Texture2D? texture)
+        {
+            if (texture == null)
+                return;
+
+            try
+            {
+                if (!texture.IsDisposed)
+                    texture.Dispose();
+            }
+            catch
+            {
+            }
         }
 
         private static int PositiveMod(int value, int modulo)

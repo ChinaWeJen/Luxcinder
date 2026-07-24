@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
@@ -19,7 +20,8 @@ public partial class NightmaresNucleus
 
         TrySpawnRottenLair();
         UpdateCombatPhase();
-        UpdatePhaseAttacks();
+        UpdateAttackDirector();
+
         if (_devourerLockTicks > 0)
             _devourerLockTicks--;
         if (Main.netMode == NetmodeID.MultiplayerClient && !IsLaserActive && _laserOutroTicks > 0)
@@ -41,61 +43,30 @@ public partial class NightmaresNucleus
         UpdatePupilFullAnimation();
         UpdatePupilSnipeAnimation();
         UpdateEyeTracking();
-        TryShootRangedAttack();
     }
 
     private void UpdateCombatPhase()
     {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
         float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
-        int nextPhase;
-        if (ratio <= Phase5HealthRatio)
-            nextPhase = (int)NucleusPhase.HealthBelow20;
-        else if (ratio <= Phase4HealthRatio)
-            nextPhase = (int)NucleusPhase.Health40To20;
-        else if (ratio <= Phase3HealthRatio)
-            nextPhase = (int)NucleusPhase.Health60To40;
-        else if (ratio <= Phase2HealthRatio)
-            nextPhase = (int)NucleusPhase.Health80To60;
-        else
-            nextPhase = (int)NucleusPhase.Health100To80;
+        int nextPhase = HasAliveRottenLair()
+            ? (int)NucleusPhase.LairSeparation
+            : ratio <= FinalPhaseHealthRatio
+                ? (int)NucleusPhase.BeforeAwakening
+                : ratio <= ProliferationPhaseHealthRatio
+                    ? (int)NucleusPhase.CorruptedMemoryProliferation
+                    : ratio <= BoundaryPhaseHealthRatio
+                        ? (int)NucleusPhase.BoundaryDisorder
+                        : (int)NucleusPhase.NightmareAwakening;
 
-        if (nextPhase > _combatPhase)
-        {
-            _combatPhase = nextPhase;
-            NPC.netUpdate = true;
-        }
-    }
+        if (nextPhase == _combatPhase)
+            return;
 
-    private void UpdatePhaseAttacks()
-    {
-        switch ((NucleusPhase)_combatPhase)
-        {
-            case NucleusPhase.Health100To80:
-                // 100%~80%：仅保留腐巢共生，远程攻击尚未启用。
-                StopStaticLaserAttack();
-                break;
-            case NucleusPhase.Health80To60:
-                // 80%~60%：四相狱光、噬魂孵化与梦魇吐息。
-                UpdateStaticLaserAttack();
-                TrySpawnDevourers();
-                break;
-            case NucleusPhase.Health60To40:
-                // 60%~40%：三重断界、双界合围、噬魂孵化与梦魇吐息。
-                StopStaticLaserAttack();
-                UpdateLaserAttack();
-                TrySpawnDevourers();
-                break;
-            case NucleusPhase.Health40To20:
-                // 40%~20%：预留阶段；当前仅使用腐星散华。
-                StopStaticLaserAttack();
-                StopLaserAttack();
-                break;
-            case NucleusPhase.HealthBelow20:
-                // 20%~0%：预留阶段；当前仅使用腐星散华。
-                StopStaticLaserAttack();
-                StopLaserAttack();
-                break;
-        }
+        _combatPhase = nextPhase;
+        OnDirectorPhaseChanged();
+        NPC.netUpdate = true;
     }
 
     private void TrySpawnRottenLair()

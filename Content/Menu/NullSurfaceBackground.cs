@@ -1,4 +1,3 @@
-using Luxcinder.Assets.Register;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.ModLoader;
 
@@ -29,21 +28,21 @@ namespace Luxcinder.Content.Menu
             }
         }
 
-        private static readonly string TexPath = LuxTexture.InvisAsset.Path;
+        private const string TexturePath = "Content/Menu/Backgrounds/TransparentPixel";
 
         public override int ChooseCloseTexture(ref float scale, ref double parallax, ref float a, ref float b)
         {
-            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexPath);
+            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexturePath);
         }
 
         public override int ChooseFarTexture()
         {
-            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexPath);
+            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexturePath);
         }
 
         public override int ChooseMiddleTexture()
         {
-            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexPath);
+            return BackgroundTextureLoader.GetBackgroundSlot(Mod, TexturePath);
         }
 
         public override bool PreDrawCloseBackground(SpriteBatch spriteBatch)

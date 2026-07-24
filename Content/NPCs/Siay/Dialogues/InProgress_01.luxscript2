@@ -1,9 +1,0 @@
-﻿# 希娅 - 第一章任务进行中
-# 触发条件：Siay_Help 已接取但未完成
-
-avatar Stranger
-
-===
-say
-  zh: 这世界充满生机，难怪你选择在此生活。
-  en: This world is full of life. No wonder you chose to live here.

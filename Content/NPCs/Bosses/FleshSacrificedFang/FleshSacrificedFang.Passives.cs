@@ -1,6 +1,7 @@
 #nullable enable
 using Luxcinder.Functions.Defs;
 using Microsoft.Xna.Framework;
+using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.LinkedEntities;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;

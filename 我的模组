@@ -63,8 +63,8 @@
 
 关键文件索引：
 
-- `Functions/MissionSystem/MissionWorldSystem.cs`：**权威端（单机/服务器）任务状态存档 + 可交付评估 + 完成交付**
-- `Functions/MissionSystem/MissionPlayer.cs`：客户端镜像（多人客户端不直接算任务，只显示服务器下发的数据）
+- `Functions/MissionSystem/Runtime/MissionWorldSystem.cs`：**权威端（单机/服务器）任务状态存档 + 可交付评估 + 完成交付**
+- `Functions/MissionSystem/Runtime/MissionPlayer.cs`：客户端镜像（多人客户端不直接算任务，只显示服务器下发的数据）
 - `Functions/MissionSystem/Core/`：
   - `Mission.cs`：任务实体（含 `LastCompletedBy...` 等元数据）
   - `MissionCondition.cs`：条件类型（例如 `ItemCollectCondition`）
@@ -81,7 +81,7 @@
 
 实现开关（可调策略）：
 
-- `Functions/MissionSystem/MissionWorldSystem.cs:49`  
+- `Functions/MissionSystem/Runtime/MissionWorldSystem.cs:49`
   - `DistributedTurnInAcrossOnlinePlayers = true`：开启分散交付
   - `BroadcastTurnInConsumptionDetails = true`：交付时广播扣除明细
 
@@ -107,13 +107,13 @@
   - `Runtime/`：运行时执行
   - `UI/`：对话 UI（打字机、头像、交互等）
 - 剧情脚本（示例：Siay）
-  - `Content/NPCs/Siay/Dialogues/*.luxscript2`
-- 例如 `Content/NPCs/Siay/Dialogues/Phase1_Meet.luxscript2` 会在结尾 `add_mission Siay_Help`
+  - `Content/NPCs/TownNPCs/Siay/Dialogues/*.luxscript2`
+- 例如 `Content/NPCs/TownNPCs/Siay/Dialogues/Phase1_Meet.luxscript2` 会在结尾 `add_mission Siay_Help`
 
 建议的结构约定（便于后续大量改旧对话）：
 
 - **Selector（选择器）**只负责：根据任务状态/阶段返回脚本路径  
-  - `Content/NPCs/Siay/SiayDialogueSelector.cs`
+  - `Content/NPCs/TownNPCs/Siay/Systems/SiayDialogueSelector.cs`
 - **脚本文件**只负责：文本 + 少量状态推进指令（如 `add_mission` / `complete`）  
   - 保持“文案”和“系统逻辑”分离，避免脚本里堆 C# 逻辑。
 
@@ -158,20 +158,20 @@
 
 任务按钮：
 
-- `Functions/MissionSystem/MissionButtonUI.cs`
-- 使用 `LuxUIFramedImage` 显示帧动画贴图：`Assets/UI/Mission.png`、`Assets/UI/Mission_Hover.png`、`Assets/UI/Mission_Active.png`
+- `Functions/MissionSystem/UI/HUD/MissionButtonUI.cs`
+- 使用 `LuxUIFramedImage` 显示帧动画贴图：`Assets/UI/HUD/Mission.png`、`Assets/UI/HUD/Mission_Hover.png`、`Assets/UI/HUD/Mission_Active.png`
 
 任务日志与接取界面边框：
 
-- `Functions/MissionSystem/UI/MissionJournalUI.cs`
-- `Functions/MissionSystem/UI/MissionAcceptanceUI.cs`
-- 资源：`Functions/MissionSystem/Assets/UI/MissionBorder.png`（边框九宫格）、`MissionBorder_Code.png`（顶部徽记装饰，竖向 8 帧）
+- `Functions/MissionSystem/UI/Journal/MissionJournalUI.cs`
+- `Functions/MissionSystem/UI/Acceptance/MissionAcceptanceUI.cs`
+- 资源：`Functions/MissionSystem/Assets/UI/Common/MissionBorder.png`（边框九宫格）、`MissionBorder_Code.png`（顶部徽记装饰，竖向 8 帧）
 
 多人队伍进度 UI（人性化目标：告诉玩家“谁能交/队伍总进度/谁做了多少”）：
 
-- `Functions/MissionSystem/UI/MissionTeamProgressUI.cs`
-- `Functions/MissionSystem/MissionTeamProgressCache.cs`
-- `Functions/MissionSystem/UI/MissionListUI.cs`：任务日志左侧“任务栏”，每条任务右侧显示队伍摘要
+- `Functions/MissionSystem/UI/HUD/MissionTeamProgressUI.cs`
+- `Functions/MissionSystem/Multiplayer/MissionTeamProgressCache.cs`
+- `Functions/MissionSystem/UI/Common/MissionListUI.cs`：任务日志左侧“任务栏”，每条任务右侧显示队伍摘要
 
 ### 4.8 骨骼/Spine 渲染（Skeleton2D）
 
@@ -218,13 +218,13 @@
 
 ### 5.3 任务与剧情 NPC：Siay（希娅）
 
-- NPC 本体：`Content/NPCs/Siay/Siay.cs`
-- 对话选择器：`Content/NPCs/Siay/SiayDialogueSelector.cs`
-- 任务注册：`Content/NPCs/Siay/SiayMissions.cs`
-- 脚本：`Content/NPCs/Siay/Dialogues/*.luxscript2`
+- NPC 本体：`Content/NPCs/TownNPCs/Siay/Siay.cs`
+- 对话选择器：`Content/NPCs/TownNPCs/Siay/Systems/SiayDialogueSelector.cs`
+- 任务注册：`Content/NPCs/TownNPCs/Siay/Systems/SiayMissions.cs`
+- 脚本：`Content/NPCs/TownNPCs/Siay/Dialogues/*.luxscript2`
 - 本地化（独立文件）：  
-  - `Content/NPCs/Siay/Localization/zh-Hans_Mods.Luxcinder.Siay.hjson`  
-  - `Content/NPCs/Siay/Localization/en-US_Mods.Luxcinder.Siay.hjson`
+  - `Localization/zh-Hans.hjson`
+  - `Localization/en-US.hjson`
 
 任务 1（第一章 / 三本书）：
 
@@ -264,22 +264,22 @@
 
 ### 8.1 世界共享任务：队伍进度与“谁能交”
 
-- 增强任务日志左侧任务列表：每条右侧显示队伍总进度、可交者/完成者（含头像与名字）：`Functions/MissionSystem/UI/MissionListUI.cs`
+- 增强任务日志左侧任务列表：每条右侧显示队伍总进度、可交者/完成者（含头像与名字）：`Functions/MissionSystem/UI/Common/MissionListUI.cs`
 - 新增“队伍进度快照”缓存与批量同步，降低刷包：  
-  - `Functions/MissionSystem/MissionTeamProgressCache.cs`  
+  - `Functions/MissionSystem/Multiplayer/MissionTeamProgressCache.cs`
   - `Luxcinder.cs` / `Functions/Net/LuxNet.cs`（批量请求/同步包）
 - 记录“最后完成者”元数据并随世界任务存档/同步，UI 可展示：  
   - `Functions/MissionSystem/Core/Mission.cs`  
-  - `Functions/MissionSystem/MissionWorldSystem.cs`  
-  - `Functions/MissionSystem/MissionPlayer.cs`
+  - `Functions/MissionSystem/Runtime/MissionWorldSystem.cs`
+  - `Functions/MissionSystem/Runtime/MissionPlayer.cs`
 
 ### 8.2 交付语义升级：允许多人分散持有并跨玩家扣除
 
-- `CanComplete` 改为队伍总量语义：`Functions/MissionSystem/MissionWorldSystem.cs`（`AreAllConditionsSatisfiedByOnlinePlayersCombined`）
-- `TryComplete` 改为“先扣材料再发奖励”，并跨玩家扣除 + 同步背包 + 广播扣除明细：`Functions/MissionSystem/MissionWorldSystem.cs`
+- `CanComplete` 改为队伍总量语义：`Functions/MissionSystem/Runtime/MissionWorldSystem.cs`（`AreAllConditionsSatisfiedByOnlinePlayersCombined`）
+- `TryComplete` 改为“先扣材料再发奖励”，并跨玩家扣除 + 同步背包 + 广播扣除明细：`Functions/MissionSystem/Runtime/MissionWorldSystem.cs`
 - UI 同步改为“队伍可交付时显示任意玩家可交，并建议一个交付者”：  
-  - `Functions/MissionSystem/UI/MissionListUI.cs`  
-  - `Functions/MissionSystem/UI/MissionTeamProgressUI.cs`
+  - `Functions/MissionSystem/UI/Common/MissionListUI.cs`
+  - `Functions/MissionSystem/UI/HUD/MissionTeamProgressUI.cs`
 
 ---
 

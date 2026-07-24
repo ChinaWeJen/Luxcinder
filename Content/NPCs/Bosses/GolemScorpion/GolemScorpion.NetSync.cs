@@ -17,7 +17,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_dashLeapFlightTotalTicks);
             writer.Write(_dashLeapTargetCenterX);
             writer.Write(_dashLeapTargetCenterY);
-            writer.Write(_dashLeapTargetSurfaceTopY);
+            writer.Write(_dashLeapLandingTopY);
             writer.Write(_dashLeapStartVelX);
             writer.Write(_dashLeapStartVelY);
             writer.Write(_burrowRelocateMode);
@@ -40,7 +40,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_chargeAimY);
             writer.Write(_skyShatterCooldown);
             writer.Write(_skySlamFlightTotalTicks);
-            writer.Write(_skySlamTargetSurfaceTopY);
+            writer.Write(_skySlamLandingTopY);
             writer.Write(_skySlamStartVelX);
             writer.Write(_skySlamStartVelY);
             writer.Write(_dyingInitialized);
@@ -59,7 +59,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_rage10Triggered);
             writer.Write(_rageHopRemaining);
             writer.Write(_rageHopFlightTotalTicks);
-            writer.Write(_rageHopTargetSurfaceTopY);
+            writer.Write(_rageHopLandingTopY);
             writer.Write(_rageHopTargetCenterX);
             writer.Write(_rageHopTargetCenterY);
             writer.Write(_rageHopStartVelX);
@@ -74,6 +74,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_phaseWallTicks);
             writer.Write(_phaseWallCooldown);
             writer.Write(_heavySmashCooldown);
+            writer.Write(_giantBoulderCooldown);
+            writer.Write(_giantBoulderLaunched);
+            writer.Write(_attackPatternPhase);
+            writer.Write(_attackPatternIndex);
             writer.Write(_heavySmashJumpTotalTicks);
             writer.Write(_heavySmashTargetSurfaceX);
             writer.Write(_heavySmashTargetSurfaceTopY);
@@ -95,6 +99,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_postHealComboState);
             writer.Write(_postHealFinalSmashTriggered);
             writer.Write(_postHealFinalSmashRemaining);
+            writer.Write(_jumpMotionPhase);
+            writer.Write(_jumpMotionTicks);
+            writer.Write(_jumpMotionTargetX);
+            writer.Write(_jumpMotionTargetY);
+            writer.Write(_jumpMotionLandingTopY);
+            writer.Write(_jumpMotionDiveDirectionX);
+            writer.Write(_jumpMotionDiveDirectionY);
+            writer.Write(_giantBoulderSpawnAttempts);
+            writer.Write(_mountainScoopCooldown);
+            writer.Write(_mountainScoopDirection);
+            writer.Write(_mountainScoopWaveIndex);
+            writer.Write(_mountainScoopAnchorX);
+            writer.Write(_mountainScoopSurfaceY);
+            writer.Write(_mountainScoopTargetHeadX);
+            writer.Write(_mountainScoopTargetHeadY);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -108,7 +127,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _dashLeapFlightTotalTicks = reader.ReadInt32();
             _dashLeapTargetCenterX = reader.ReadSingle();
             _dashLeapTargetCenterY = reader.ReadSingle();
-            _dashLeapTargetSurfaceTopY = reader.ReadSingle();
+            _dashLeapLandingTopY = reader.ReadSingle();
             _dashLeapStartVelX = reader.ReadSingle();
             _dashLeapStartVelY = reader.ReadSingle();
             _burrowRelocateMode = reader.ReadBoolean();
@@ -131,7 +150,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _chargeAimY = reader.ReadSingle();
             _skyShatterCooldown = reader.ReadInt32();
             _skySlamFlightTotalTicks = reader.ReadInt32();
-            _skySlamTargetSurfaceTopY = reader.ReadSingle();
+            _skySlamLandingTopY = reader.ReadSingle();
             _skySlamStartVelX = reader.ReadSingle();
             _skySlamStartVelY = reader.ReadSingle();
             _dyingInitialized = reader.ReadBoolean();
@@ -150,7 +169,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _rage10Triggered = reader.ReadBoolean();
             _rageHopRemaining = reader.ReadInt32();
             _rageHopFlightTotalTicks = reader.ReadInt32();
-            _rageHopTargetSurfaceTopY = reader.ReadSingle();
+            _rageHopLandingTopY = reader.ReadSingle();
             _rageHopTargetCenterX = reader.ReadSingle();
             _rageHopTargetCenterY = reader.ReadSingle();
             _rageHopStartVelX = reader.ReadSingle();
@@ -165,6 +184,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _phaseWallTicks = reader.ReadInt32();
             _phaseWallCooldown = reader.ReadInt32();
             _heavySmashCooldown = reader.ReadInt32();
+            _giantBoulderCooldown = reader.ReadInt32();
+            _giantBoulderLaunched = reader.ReadBoolean();
+            _attackPatternPhase = reader.ReadInt32();
+            _attackPatternIndex = reader.ReadInt32();
             _heavySmashJumpTotalTicks = reader.ReadInt32();
             _heavySmashTargetSurfaceX = reader.ReadSingle();
             _heavySmashTargetSurfaceTopY = reader.ReadSingle();
@@ -186,6 +209,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _postHealComboState = reader.ReadInt32();
             _postHealFinalSmashTriggered = reader.ReadBoolean();
             _postHealFinalSmashRemaining = reader.ReadInt32();
+            _jumpMotionPhase = reader.ReadInt32();
+            _jumpMotionTicks = reader.ReadInt32();
+            _jumpMotionTargetX = reader.ReadSingle();
+            _jumpMotionTargetY = reader.ReadSingle();
+            _jumpMotionLandingTopY = reader.ReadSingle();
+            _jumpMotionDiveDirectionX = reader.ReadSingle();
+            _jumpMotionDiveDirectionY = reader.ReadSingle();
+            _giantBoulderSpawnAttempts = reader.ReadInt32();
+            _mountainScoopCooldown = reader.ReadInt32();
+            _mountainScoopDirection = reader.ReadInt32();
+            _mountainScoopWaveIndex = reader.ReadInt32();
+            _mountainScoopAnchorX = reader.ReadSingle();
+            _mountainScoopSurfaceY = reader.ReadSingle();
+            _mountainScoopTargetHeadX = reader.ReadSingle();
+            _mountainScoopTargetHeadY = reader.ReadSingle();
         }
 
     }

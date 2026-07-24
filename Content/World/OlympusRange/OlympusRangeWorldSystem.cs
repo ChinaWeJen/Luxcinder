@@ -1,4 +1,5 @@
 using System.IO;
+using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -10,9 +11,9 @@ namespace Luxcinder.Content.World.OlympusRange
         private static int _regionStartX;
         private static int _regionEndX;
         private static bool _hasPeakY;
-        private static bool _hasPitMouthTopY;
+        private static bool _hasRangeBaseY;
         private static int _peakY;
-        private static int _pitMouthTopY;
+        private static int _rangeBaseY;
         private static bool _hasPeakSpan;
         private static int _leftPeakX;
         private static int _rightPeakX;
@@ -28,9 +29,9 @@ namespace Luxcinder.Content.World.OlympusRange
             _regionStartX = 0;
             _regionEndX = 0;
             _hasPeakY = false;
-            _hasPitMouthTopY = false;
+            _hasRangeBaseY = false;
             _peakY = 0;
-            _pitMouthTopY = 0;
+            _rangeBaseY = 0;
             _hasPeakSpan = false;
             _leftPeakX = 0;
             _rightPeakX = 0;
@@ -49,8 +50,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 tag["OlympusRangeEndX"] = _regionEndX;
                 if (_hasPeakY)
                     tag["OlympusRangePeakY"] = _peakY;
-                if (_hasPitMouthTopY)
-                    tag["OlympusRangePitMouthTopY"] = _pitMouthTopY;
+                if (_hasRangeBaseY)
+                    tag["OlympusRangeBaseY"] = _rangeBaseY;
                 if (_hasPeakSpan)
                 {
                     tag["OlympusRangeLeftPeakX"] = _leftPeakX;
@@ -72,7 +73,7 @@ namespace Luxcinder.Content.World.OlympusRange
             {
                 _regionStartX = tag.GetInt("OlympusRangeStartX");
                 _regionEndX = tag.GetInt("OlympusRangeEndX");
-                _hasRegion = _regionEndX > _regionStartX;
+                _hasRegion = IsValidX(_regionStartX) && IsValidX(_regionEndX) && _regionEndX > _regionStartX;
             }
             else
             {
@@ -82,9 +83,9 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             _hasPeakY = false;
-            _hasPitMouthTopY = false;
+            _hasRangeBaseY = false;
             _peakY = 0;
-            _pitMouthTopY = 0;
+            _rangeBaseY = 0;
             _hasPeakSpan = false;
             _leftPeakX = 0;
             _rightPeakX = 0;
@@ -97,18 +98,23 @@ namespace Luxcinder.Content.World.OlympusRange
             if (tag.ContainsKey("OlympusRangePeakY"))
             {
                 _peakY = tag.GetInt("OlympusRangePeakY");
-                _hasPeakY = _peakY > 0;
+                _hasPeakY = IsValidY(_peakY);
             }
-            if (tag.ContainsKey("OlympusRangePitMouthTopY"))
+            if (tag.ContainsKey("OlympusRangeBaseY"))
             {
-                _pitMouthTopY = tag.GetInt("OlympusRangePitMouthTopY");
-                _hasPitMouthTopY = _pitMouthTopY > 0;
+                _rangeBaseY = tag.GetInt("OlympusRangeBaseY");
+                _hasRangeBaseY = IsValidY(_rangeBaseY);
+            }
+            else if (tag.ContainsKey("OlympusRangePitMouthTopY"))
+            {
+                _rangeBaseY = tag.GetInt("OlympusRangePitMouthTopY");
+                _hasRangeBaseY = IsValidY(_rangeBaseY);
             }
             if (tag.ContainsKey("OlympusRangeLeftPeakX") && tag.ContainsKey("OlympusRangeRightPeakX"))
             {
                 _leftPeakX = tag.GetInt("OlympusRangeLeftPeakX");
                 _rightPeakX = tag.GetInt("OlympusRangeRightPeakX");
-                _hasPeakSpan = _rightPeakX > _leftPeakX;
+                _hasPeakSpan = IsValidX(_leftPeakX) && IsValidX(_rightPeakX) && _rightPeakX > _leftPeakX;
             }
             if (tag.ContainsKey("OlympusRangeTempleLeft") && tag.ContainsKey("OlympusRangeTempleRight") &&
                 tag.ContainsKey("OlympusRangeTempleTop") && tag.ContainsKey("OlympusRangeTempleBottom"))
@@ -117,7 +123,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 _templeRight = tag.GetInt("OlympusRangeTempleRight");
                 _templeTop = tag.GetInt("OlympusRangeTempleTop");
                 _templeBottom = tag.GetInt("OlympusRangeTempleBottom");
-                _hasTempleBounds = _templeRight > _templeLeft && _templeBottom > _templeTop;
+                _hasTempleBounds = AreValidBounds(_templeLeft, _templeRight, _templeTop, _templeBottom);
             }
         }
 
@@ -133,9 +139,9 @@ namespace Luxcinder.Content.World.OlympusRange
             writer.Write(_hasPeakY);
             if (_hasPeakY)
                 writer.Write(_peakY);
-            writer.Write(_hasPitMouthTopY);
-            if (_hasPitMouthTopY)
-                writer.Write(_pitMouthTopY);
+            writer.Write(_hasRangeBaseY);
+            if (_hasRangeBaseY)
+                writer.Write(_rangeBaseY);
             writer.Write(_hasPeakSpan);
             if (_hasPeakSpan)
             {
@@ -165,11 +171,13 @@ namespace Luxcinder.Content.World.OlympusRange
                 _regionStartX = 0;
                 _regionEndX = 0;
             }
+            _hasRegion &= IsValidX(_regionStartX) && IsValidX(_regionEndX) && _regionEndX > _regionStartX;
 
             _hasPeakY = reader.ReadBoolean();
             _peakY = _hasPeakY ? reader.ReadInt32() : 0;
-            _hasPitMouthTopY = reader.ReadBoolean();
-            _pitMouthTopY = _hasPitMouthTopY ? reader.ReadInt32() : 0;
+            _hasRangeBaseY = reader.ReadBoolean();
+            _rangeBaseY = _hasRangeBaseY ? reader.ReadInt32() : 0;
+            _hasRangeBaseY &= IsValidY(_rangeBaseY);
             _hasPeakSpan = reader.ReadBoolean();
             if (_hasPeakSpan)
             {
@@ -181,6 +189,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 _leftPeakX = 0;
                 _rightPeakX = 0;
             }
+            _hasPeakY &= IsValidY(_peakY);
+            _hasPeakSpan &= IsValidX(_leftPeakX) && IsValidX(_rightPeakX) && _rightPeakX > _leftPeakX;
             _hasTempleBounds = reader.ReadBoolean();
             if (_hasTempleBounds)
             {
@@ -196,11 +206,12 @@ namespace Luxcinder.Content.World.OlympusRange
                 _templeTop = 0;
                 _templeBottom = 0;
             }
+            _hasTempleBounds &= AreValidBounds(_templeLeft, _templeRight, _templeTop, _templeBottom);
         }
 
         internal static void SetRegion(int startX, int endX)
         {
-            if (endX <= startX)
+            if (!IsValidX(startX) || !IsValidX(endX) || endX <= startX)
                 return;
 
             _hasRegion = true;
@@ -210,25 +221,25 @@ namespace Luxcinder.Content.World.OlympusRange
 
         internal static void SetPeakY(int peakY)
         {
-            if (peakY <= 0)
+            if (!IsValidY(peakY))
                 return;
 
             _hasPeakY = true;
             _peakY = peakY;
         }
 
-        internal static void SetPitMouthTopY(int pitMouthTopY)
+        internal static void SetRangeBaseY(int rangeBaseY)
         {
-            if (pitMouthTopY <= 0)
+            if (!IsValidY(rangeBaseY))
                 return;
 
-            _hasPitMouthTopY = true;
-            _pitMouthTopY = pitMouthTopY;
+            _hasRangeBaseY = true;
+            _rangeBaseY = rangeBaseY;
         }
 
         internal static void SetPeakSpan(int leftPeakX, int rightPeakX)
         {
-            if (rightPeakX <= leftPeakX)
+            if (!IsValidX(leftPeakX) || !IsValidX(rightPeakX) || rightPeakX <= leftPeakX)
                 return;
 
             _hasPeakSpan = true;
@@ -238,7 +249,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         internal static void SetTempleBounds(int left, int right, int top, int bottom)
         {
-            if (right <= left || bottom <= top)
+            if (!AreValidBounds(left, right, top, bottom))
                 return;
 
             _hasTempleBounds = true;
@@ -255,11 +266,20 @@ namespace Luxcinder.Content.World.OlympusRange
             return _hasRegion && endX > startX;
         }
 
-        internal static bool TryGetVerticalBounds(out int peakY, out int pitMouthTopY)
+        internal static bool TryGetVerticalBounds(out int peakY, out int rangeBaseY)
         {
             peakY = _peakY;
-            pitMouthTopY = _pitMouthTopY;
-            return _hasPeakY && _hasPitMouthTopY && pitMouthTopY > 0 && peakY > 0;
+            rangeBaseY = _rangeBaseY;
+            return _hasPeakY && _hasRangeBaseY && rangeBaseY > peakY;
+        }
+
+        private static bool IsValidX(int x) => x > 10 && x < Main.maxTilesX - 10;
+
+        private static bool IsValidY(int y) => y > 10 && y < Main.maxTilesY - 10;
+
+        private static bool AreValidBounds(int left, int right, int top, int bottom)
+        {
+            return IsValidX(left) && IsValidX(right) && IsValidY(top) && IsValidY(bottom) && right > left && bottom > top;
         }
 
         internal static bool TryGetPeakSpan(out int leftPeakX, out int rightPeakX)

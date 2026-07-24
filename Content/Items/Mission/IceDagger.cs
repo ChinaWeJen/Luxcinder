@@ -5,6 +5,7 @@ using Terraria.ModLoader;
 using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Terraria.GameContent;
+using Terraria.DataStructures;
 using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Content.Players;
 
@@ -54,6 +55,31 @@ namespace Luxcinder.Content.Items.Mission
         {
             float progress = player.GetModPlayer<IceDaggerPlayer>().SpeedProgress;
             return MathHelper.Lerp(0.3f, 2f, progress);
+        }
+
+        public override bool Shoot(
+            Player player,
+            EntitySource_ItemUse_WithAmmo source,
+            Vector2 position,
+            Vector2 velocity,
+            int type,
+            int damage,
+            float knockback)
+        {
+            float progress = player.GetModPlayer<IceDaggerPlayer>().SpeedProgress;
+            float damageMultiplier = MathHelper.Lerp(1f, 0.6f, progress);
+            int scaledDamage = System.Math.Max(1, (int)System.MathF.Round(damage * damageMultiplier));
+
+            Projectile.NewProjectile(
+                source,
+                position,
+                velocity,
+                type,
+                scaledDamage,
+                knockback,
+                player.whoAmI,
+                progress);
+            return false;
         }
 
         public override void HoldItem(Player player)

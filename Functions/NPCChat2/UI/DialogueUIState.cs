@@ -433,7 +433,10 @@ public class DialogueUIState : LuxUIState
             _legacyAvatar.AvatarOffset = PortraitResolver.GetLegacyAvatarOffsetPixels(avatarNpc, scriptSourcePath);
         }
 
-        if (ShouldTriggerExclamationMark(paragraph, newText))
+        if (paragraphChanged)
+            _avatarEmoteIcon?.Stop();
+
+        if (ShouldTriggerExclamationMark(paragraph))
         {
             // 触发只做一次：防止某些情况下段落引用不稳定导致每帧 Trigger，把 elapsed 永远刷回 0 而“看不见”。
             int pIndex = paragraph.Index;
@@ -450,15 +453,10 @@ public class DialogueUIState : LuxUIState
         UpdateOptions(paragraph, language);
     }
 
-    private static bool ShouldTriggerExclamationMark(Core.DialogueParagraph paragraph, string displayedText)
+    private static bool ShouldTriggerExclamationMark(Core.DialogueParagraph paragraph)
     {
-        if (paragraph == null)
-            return false;
-
-        if (string.Equals(paragraph.Name, "你怎么在我旁边", StringComparison.Ordinal))
-            return true;
-
-        return !string.IsNullOrEmpty(displayedText) && displayedText.Contains("你怎么在我旁边", StringComparison.Ordinal);
+        return paragraph != null &&
+            string.Equals(paragraph.EmoteId, "Exclamation", StringComparison.OrdinalIgnoreCase);
     }
 
     private void UpdateOptions(Core.DialogueParagraph paragraph, string language)

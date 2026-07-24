@@ -148,7 +148,6 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 .Register();
         }
 
-        internal void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone) => throw new NotImplementedException();
     }
     #endregion
 
