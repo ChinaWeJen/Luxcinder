@@ -1,6 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
 using Terraria.DataStructures;
 using Terraria.Enums;
 using Terraria.ID;
@@ -119,7 +118,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
                 if (AncientDeepLightPortalActions.TryRepairFromAnyTile(player, i, j, out var topLeft))
                 {
-                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Building/WoodenStructureConstruction"), player.Center);
+                    AncientDeepLightPortalSounds.PlayRepair(topLeft);
 
                     if (Main.netMode != NetmodeID.SinglePlayer)
                     {

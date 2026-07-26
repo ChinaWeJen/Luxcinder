@@ -2,11 +2,13 @@ using System;
 using Luxcinder.Content.NPCs.Core.BossPhysics;
 using Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 using Luxcinder.Content.Projectiles.Bosses;
+using Luxcinder.Content.Items.Mission;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.Localization;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight;
@@ -106,6 +108,16 @@ public sealed class GoddessDimLight : ModNPC
         NPC.boss = true;
         NPC.noGravity = true;
         NPC.noTileCollide = true;
+    }
+
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<FrozenTear>()));
+    }
+
+    public override void OnKill()
+    {
+        global::Luxcinder.LuxcinderWorld.downedGoddessDimLight = true;
     }
 
     public override void AI()

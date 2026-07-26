@@ -20,6 +20,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     internal const int ActivationFrameHeight = 450;
     internal const int ActivationStripWidth = ActivationFrameWidth * ActivationFramesPerStrip;
     internal const int ActivationFlightTicks = 120;
+    internal const int ActivationSoundLeadTicks = 18;
+    private const int MaskSoundLeadTicks = 6;
     internal const int ActivationTicksPerFrame = 8;
     internal const int LightEffectStartFrame = 18;
     internal const int LightEffectFadeFrames = 4;
@@ -33,6 +35,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     private struct AnimState
     {
         public int Tick;
+        public bool MaskStartSoundPlayed;
     }
 
     private struct BusyState
@@ -170,6 +173,12 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
             }
 
             state.Tick++;
+            if (!state.MaskStartSoundPlayed && state.Tick >= totalTicks - MaskSoundLeadTicks)
+            {
+                state.MaskStartSoundPlayed = true;
+                AncientDeepLightPortalSounds.PlayMaskStart(key);
+            }
+
             if (state.Tick < totalTicks)
             {
                 Animations[key] = state;
@@ -182,14 +191,20 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
                     SiayPortalArrivalProjectile.IsActiveForPortal(key))
                     Animations.Remove(key);
                 else
-                    Animations[key] = new AnimState { Tick = totalTicks - 1 };
+                {
+                    state.Tick = totalTicks - 1;
+                    Animations[key] = state;
+                }
                 continue;
             }
 
             if (SiayArrivalService.BeginPortalArrival(key))
                 Animations.Remove(key);
             else
-                Animations[key] = new AnimState { Tick = totalTicks - 1 };
+            {
+                state.Tick = totalTicks - 1;
+                Animations[key] = state;
+            }
         }
     }
 

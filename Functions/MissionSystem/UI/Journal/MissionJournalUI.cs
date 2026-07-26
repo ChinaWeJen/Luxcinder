@@ -7,10 +7,9 @@ using System.Threading.Tasks;
 using Luxcinder.Configs;
 using Luxcinder.Core.Animation;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Content.Tiles.Block;
-using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
-using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
+using Luxcinder.Functions.BlueprintSystem;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Net;
 using Luxcinder.Functions.UISystem;
 using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.UINodes;
@@ -23,7 +22,6 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using Terraria.ObjectData;
 using Terraria.UI.Chat;
 using Terraria.UI;
 
@@ -32,6 +30,30 @@ namespace Luxcinder.Functions.MissionSystem.UI;
 // 浠诲姟鏃ュ織鐣岄潰
 public class MissionJournalUIState : LuxUIState
 {
+	private enum FadeTargetKind : byte
+	{
+		Text,
+		Image,
+		FramedImage,
+		Panel,
+		ManualImage,
+		BlueprintPreview,
+	}
+
+	private sealed class FadeTarget
+	{
+		public LuxUIContainer Element { get; }
+		public FadeTargetKind Kind { get; }
+		public Color BaseColor { get; }
+
+		public FadeTarget(LuxUIContainer element, FadeTargetKind kind, Color baseColor)
+		{
+			Element = element;
+			Kind = kind;
+			BaseColor = baseColor;
+		}
+	}
+
 private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/Sounds/UISound/ShellHitPromptTone");
 
@@ -64,15 +86,14 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private LuxUIImage _blueprintBuildButton;
 	private LuxUIText _blueprintBuildBlockedHint;
 	private LuxUIText _blueprintInfoText;
-	private readonly List<BlueprintEntry> _blueprintEntries = new();
+	private readonly List<BlueprintDefinition> _blueprintEntries = new();
 	private readonly List<BlueprintSelectionItem> _blueprintSelectionItems = new();
-	private BlueprintEntry _selectedBlueprint;
+	private BlueprintDefinition _selectedBlueprint;
 	private string _selectedBlueprintId;
+	private int _blueprintUnlockRevision = -1;
 	private bool _hasBlueprintSelection;
 	private bool _blueprintBuildHasPlacement;
 	private bool _blueprintBuildBlocked;
-	private Point _blueprintBuildTopLeft;
-	private Point _blueprintBuildPlaceOrigin;
 	private bool _blueprintOpenTarget;
 	private float _blueprintOpenProgress;
 	private float _blueprintEased;
@@ -97,14 +118,15 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintPanelGapPixels = 10f;
 	private const float BlueprintPanelMinWidthPixels = 240f;
 	private const float BlueprintShiftFactor = 0.5f;
-	private const float BlueprintButtonScreenAnchorXPercent = 0.25f;
-	private const float BlueprintButtonScreenAnchorYPercent = 0.75f;
-	private const bool ClampBlueprintButtonToScreen = true;
-	private const float BlueprintButtonScreenMarginPixels = 8f;
-	private const float ReturnButtonGapPixels = 8f;
-	private const float ReturnButtonOffsetXPixels = 0f;
-	private const float ReturnButtonOffsetYPixels = 0f;
-	private const float ReturnButtonScreenMarginPixels = 8f;
+	private const float BottomButtonGroupGapPixels = 8f;
+	private const float BottomButtonGroupMarginPixels = 120f;
+	private const float BottomButtonGroupScreenMarginPixels = 8f;
+	private const float ReturnButtonOffsetXPixels = 8f;
+	private const float ReturnButtonOffsetYPixels = -6f;
+	private const float OpenTransitionDuration = 0.20f;
+	private const float CloseTransitionDuration = 0.16f;
+	private const float OpenOffsetYPixels = 8f;
+	private const float CloseOffsetYPixels = 6f;
 	private const float BlueprintOverlayOffsetXPixels = 0f;
 	private const float BlueprintOverlayOffsetYPixels = 0f;
 	private const float BlueprintOverlayScreenOffsetXPercent = -0.01f;
@@ -120,7 +142,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintSelectionTextMaxWidthFactor = 0.90f;
 	private const float BlueprintSelectionTextOffsetXPixels = 0f;
 	private const float BlueprintSelectionTextOffsetYPixels = 0f;
-	private const int BlueprintBuildSearchRangeTiles = 50;
 	private const float BlueprintBuildButtonScale = 1.0f;
 	private const float BlueprintBuildButtonMarginPixels = 12f;
 	private const float BlueprintBuildBlockedHintScale = 0.85f;
@@ -136,66 +157,15 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintPreviewOffsetYPixels = 0f;
 	private const float BlueprintPreviewMaxScale = 1.0f;
 
-	private sealed class BlueprintEntry
-	{
-		public string Id;
-		public int TileType;
-		public int WidthTiles;
-		public int HeightTiles;
-		public int TileFrameStridePixels = 18;
-		public int AnimationFrameHeightPixels;
-		public int FrameStartXPixels = 0;
-		public int FrameStartYPixels = 0;
-		public int PreviewFrameIndex;
-		public string DisplayNameKey;
-		public string DescriptionKey;
-
-		public string GetDisplayName()
-		{
-			if (!string.IsNullOrWhiteSpace(DisplayNameKey))
-			{
-				string value = Language.GetTextValue(DisplayNameKey);
-				if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, DisplayNameKey, StringComparison.Ordinal))
-					return value;
-			}
-
-			if (TileType > 0)
-			{
-				ModTile modTile = ModContent.GetModTile(TileType);
-				if (modTile != null)
-				{
-					string key = $"Mods.{modTile.Mod.Name}.Tiles.{modTile.Name}.MapEntry";
-					string mapName = Language.GetTextValue(key);
-					if (!string.IsNullOrWhiteSpace(mapName) && !string.Equals(mapName, key, StringComparison.Ordinal))
-						return mapName;
-					if (!string.IsNullOrWhiteSpace(modTile.Name))
-						return modTile.Name;
-				}
-			}
-			return Id ?? string.Empty;
-		}
-
-		public int GetFrameStridePixels()
-		{
-			return TileFrameStridePixels > 0 ? TileFrameStridePixels : 16;
-		}
-
-		public int GetFrameHeightPixels()
-		{
-			int stride = GetFrameStridePixels();
-			return AnimationFrameHeightPixels > 0 ? AnimationFrameHeightPixels : HeightTiles * stride;
-		}
-	}
-
 	private sealed class BlueprintSelectionItem
 	{
-		public BlueprintEntry Entry;
+		public BlueprintDefinition Entry;
 		public BlueprintSelectionButton Button;
 	}
 
 	private sealed class BlueprintPreviewImage : LuxUIContainer
 	{
-		public BlueprintEntry Entry;
+		public BlueprintDefinition Entry;
 		public float PreviewScale = 1f;
 		public Color Color = Color.White;
 
@@ -403,6 +373,14 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private Vector2 _panelInitialPos;
 	private bool _panelPosInitialized;
 	private bool _panelPosUserAdjusted;
+	private readonly List<FadeTarget> _fadeTargets = new();
+	private readonly List<LuxUIContainer> _disabledInteractionTargets = new();
+	private float _transitionTimer;
+	private float _transitionOffsetY;
+	private float _transitionAlpha = 1f;
+	private bool _isOpening;
+	private bool _isClosing;
+	private bool _closeCompleted;
 
 	// 闈㈡澘瀹氫綅锛氫笉瑕佹瘡甯х敤 AutoHeight 鍘烩€滈噸鏂板眳涓€濓紝鍚﹀垯鍐呭鍔ㄦ€佸埛鏂版椂浼氬鑷存暣涓潰鏉夸笂涓嬭烦鍔ㄣ€?
 	// 鍙湪锛氶娆℃墦寮€ / 鍒嗚鲸鐜囧彉鍖?/ 鏄惧紡鍒锋柊鏃堕噸鏂板眳涓竴娆″嵆鍙€?
@@ -616,6 +594,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			SamplerStateOverride = SamplerState.PointClamp,
 			RemoveFloatingPointsFromDrawPosition = true,
 			ImageScale = blueprintButtonScale,
+			Visible = BlueprintWorldSystem.HasAnyUnlocked,
 		};
 		_blueprintButton.Width.Set(blueprintDrawW, 0f);
 		_blueprintButton.Height.Set(blueprintDrawH, 0f);
@@ -768,7 +747,44 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		// 锛堟嫋杩囦竴娆″氨灏婇噸鐢ㄦ埛浣嶇疆锛屼笉瑕佹瘡娆℃墦寮€閮借烦鍥炲幓銆傦級
 		if (!_panelPosUserAdjusted)
 			_panelPosInitialized = false;
+		_isOpening = false;
+		_isClosing = false;
+		_closeCompleted = false;
+		_transitionTimer = 0f;
+		_transitionOffsetY = 0f;
+		_transitionAlpha = 1f;
+		CaptureFadeTargets();
+		ApplyFade(1f);
+		RestoreInteraction();
 		base.OnActivate();
+	}
+
+	public override void OnDeactivate()
+	{
+		ApplyFade(1f);
+		RestoreInteraction();
+		_isOpening = false;
+		_isClosing = false;
+		_transitionTimer = 0f;
+		_transitionOffsetY = 0f;
+		_transitionAlpha = 1f;
+		_isDragging = false;
+		base.OnDeactivate();
+	}
+
+	public bool BeginClose()
+	{
+		LuxUISystem.SetActive<MissionJournalLayer>(false);
+		return true;
+	}
+
+	public bool ConsumeCloseCompleted()
+	{
+		if (!_closeCompleted)
+			return false;
+
+		_closeCompleted = false;
+		return true;
 	}
 
 	public bool WantsMouseInterface()
@@ -797,42 +813,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private void InitializeBlueprintEntries()
 	{
 		_blueprintEntries.Clear();
-
-		AddBlueprint(new BlueprintEntry
-		{
-			Id = nameof(DimLightSanctuary),
-			TileType = ModContent.TileType<DimLightSanctuary>(),
-			WidthTiles = 34,
-			HeightTiles = 26,
-			TileFrameStridePixels = 18,
-			AnimationFrameHeightPixels = 26 * 18,
-			PreviewFrameIndex = 0,
-			DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightSanctuary.MapEntry",
-			DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightSanctuary",
-		});
-
-		AddBlueprint(new BlueprintEntry
-		{
-			Id = nameof(DimLightStoneTablet),
-			TileType = ModContent.TileType<DimLightStoneTablet>(),
-			WidthTiles = 15,
-			HeightTiles = 26,
-			TileFrameStridePixels = 18,
-			AnimationFrameHeightPixels = 26 * 18,
-			PreviewFrameIndex = 0,
-			DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightStoneTablet.MapEntry",
-			DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightStoneTablet",
-		});
-	}
-
-	private void AddBlueprint(BlueprintEntry entry)
-	{
-		if (entry == null)
-			return;
-		if (entry.TileType <= 0 || entry.WidthTiles <= 0 || entry.HeightTiles <= 0)
-			return;
-
-		_blueprintEntries.Add(entry);
+		_blueprintEntries.AddRange(BlueprintRegistry.All.OrderBy(static definition => definition.Id, StringComparer.Ordinal));
 	}
 
 	private void CreateBlueprintSelectionItems()
@@ -843,7 +824,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		for (int i = 0; i < _blueprintEntries.Count; i++)
 		{
-			BlueprintEntry entry = _blueprintEntries[i];
+			BlueprintDefinition entry = _blueprintEntries[i];
 			var button = new BlueprintSelectionButton(
 				_blueprintSelectionButtonTexture,
 				_blueprintSelectionButtonSelectedTexture)
@@ -885,9 +866,9 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		UpdateBlueprintSelectionVisuals();
 	}
 
-	private void SelectBlueprint(BlueprintEntry entry, bool refreshLayout = true)
+	private void SelectBlueprint(BlueprintDefinition entry, bool refreshLayout = true)
 	{
-		if (entry == null)
+		if (entry == null || !BlueprintAPI.IsUnlocked(entry.Id))
 			return;
 
 		bool changed = !ReferenceEquals(entry, _selectedBlueprint);
@@ -924,7 +905,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		}
 	}
 
-	private bool IsEntrySelected(BlueprintEntry entry)
+	private bool IsEntrySelected(BlueprintDefinition entry)
 	{
 		if (!_hasBlueprintSelection || entry == null)
 			return false;
@@ -940,12 +921,17 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	{
 		if (!_hasBlueprintSelection)
 			return;
+		if (!BlueprintAPI.IsUnlocked(_selectedBlueprintId))
+		{
+			ClearBlueprintSelection();
+			return;
+		}
 		if (_selectedBlueprint != null || string.IsNullOrEmpty(_selectedBlueprintId))
 			return;
 
 		for (int i = 0; i < _blueprintEntries.Count; i++)
 		{
-			BlueprintEntry entry = _blueprintEntries[i];
+			BlueprintDefinition entry = _blueprintEntries[i];
 			if (entry != null && string.Equals(entry.Id, _selectedBlueprintId, StringComparison.Ordinal))
 			{
 				_selectedBlueprint = entry;
@@ -962,7 +948,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		{
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
 			if (item.Button != null)
-				item.Button.Visible = visible;
+				item.Button.Visible = visible && BlueprintAPI.IsUnlocked(item.Entry?.Id);
 		}
 	}
 
@@ -983,20 +969,37 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		startX += panelOffsetX;
 		startY += panelOffsetY;
 
-		float totalHeight = _blueprintSelectionItems.Count * _blueprintSelectionButtonDrawH;
-		if (_blueprintSelectionItems.Count > 1)
-			totalHeight += (_blueprintSelectionItems.Count - 1) * spacing;
+		int unlockedCount = _blueprintSelectionItems.Count(item => BlueprintAPI.IsUnlocked(item.Entry?.Id));
+		if (unlockedCount == 0)
+		{
+			SetBlueprintSelectionVisible(false);
+			return;
+		}
+
+		float totalHeight = unlockedCount * _blueprintSelectionButtonDrawH;
+		if (unlockedCount > 1)
+			totalHeight += (unlockedCount - 1) * spacing;
 
 		float maxX = Math.Max(0f, interfaceWidth - _blueprintSelectionButtonDrawW);
 		float maxY = Math.Max(0f, interfaceHeight - totalHeight);
 		startX = MathHelper.Clamp(startX, 0f, maxX);
 		startY = MathHelper.Clamp(startY, 0f, maxY);
 
+		int visibleIndex = 0;
 		for (int i = 0; i < _blueprintSelectionItems.Count; i++)
 		{
 			BlueprintSelectionItem item = _blueprintSelectionItems[i];
+			bool unlocked = BlueprintAPI.IsUnlocked(item.Entry?.Id);
+			if (!unlocked)
+			{
+				if (item.Button != null)
+					item.Button.Visible = false;
+				continue;
+			}
+
 			float x = startX;
-			float y = startY + i * (_blueprintSelectionButtonDrawH + spacing);
+			float y = startY + visibleIndex * (_blueprintSelectionButtonDrawH + spacing);
+			visibleIndex++;
 
 			if (item.Button != null)
 			{
@@ -1098,7 +1101,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		return value;
 	}
 
-	private string BuildBlueprintInfoText(BlueprintEntry entry)
+	private string BuildBlueprintInfoText(BlueprintDefinition entry)
 	{
 		if (entry == null)
 			return string.Empty;
@@ -1157,6 +1160,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 	public override void Update(GameTime gameTime)
 	{
+		bool blueprintUnlockDirty = RefreshBlueprintUnlockState();
+
 		// 鎷栨嫿鏃跺疄鏃剁Щ鍔ㄩ潰鏉匡紱涓嶄緷璧?Recalculate 鐨勫悓甯у懡涓紙1 甯у欢杩熷彲鎺ュ彈锛?
 		if (_isDragging)
 		{
@@ -1204,12 +1209,11 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		ApplyPanelPos();
 		ApplyBlueprintPanelPlacement();
-		bool blueprintButtonDirty = UpdateBlueprintButtonPlacement();
-		bool returnButtonDirty = UpdateReturnButtonPlacement();
+		bool bottomButtonGroupDirty = UpdateBottomButtonGroupPlacement();
 
 		// Blueprint/甯冨眬鍦?State.Update 鎵嶆敼 StyleDimension锛屾兂瑕佹湰甯у氨鐢熸晥鍙兘鎵嬪姩 Recalculate 涓€娆°€?
 		// 锛堣緭鍏ュ懡涓凡缁忓湪涓婁竴杞?Recalculate 鍚庡畬鎴愶紝鎵€浠ヨ繖閲屽彧鏄负浜嗙敾闈㈣窡涓婏級
-		if (blueprintLayoutDirty || blueprintButtonDirty || returnButtonDirty || _isDragging)
+		if (blueprintUnlockDirty || blueprintLayoutDirty || bottomButtonGroupDirty || _isDragging)
 			Recalculate();
 
 		float codeLeft = _backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f;
@@ -1219,10 +1223,194 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		base.Update(gameTime);
 	}
 
+	private void UpdateTransition(float dt)
+	{
+		if (_isOpening)
+		{
+			_transitionTimer = Math.Min(OpenTransitionDuration, _transitionTimer + dt);
+			float t = OpenTransitionDuration <= 0f ? 1f : _transitionTimer / OpenTransitionDuration;
+			float eased = EaseOutCubic(t);
+			_transitionOffsetY = MathHelper.Lerp(OpenOffsetYPixels, 0f, eased);
+			_transitionAlpha = eased;
+
+			if (t >= 1f)
+			{
+				_isOpening = false;
+				_transitionOffsetY = 0f;
+				_transitionAlpha = 1f;
+				ApplyFade(1f);
+				RestoreInteraction();
+			}
+			return;
+		}
+
+		if (!_isClosing)
+			return;
+
+		_transitionTimer = Math.Min(CloseTransitionDuration, _transitionTimer + dt);
+		float closeT = CloseTransitionDuration <= 0f ? 1f : _transitionTimer / CloseTransitionDuration;
+		float closeEased = EaseInCubic(closeT);
+		_transitionOffsetY = MathHelper.Lerp(0f, CloseOffsetYPixels, closeEased);
+		_transitionAlpha = 1f - SmootherStep01(closeT);
+		if (closeT >= 1f)
+			_closeCompleted = true;
+	}
+
+	private void ApplyTransitionFade()
+	{
+		if (_isOpening || _isClosing)
+			ApplyFade(_transitionAlpha);
+	}
+
+	private void CaptureFadeTargets()
+	{
+		_fadeTargets.Clear();
+		CollectFadeTargets(this, _fadeTargets);
+	}
+
+	private static void CollectFadeTargets(LuxUIContainer root, List<FadeTarget> targets)
+	{
+		if (root == null)
+			return;
+
+		switch (root)
+		{
+			case LuxUIText text:
+				targets.Add(new FadeTarget(text, FadeTargetKind.Text, text.TextColor));
+				break;
+			case LuxUIImage image:
+				targets.Add(new FadeTarget(image, FadeTargetKind.Image, image.Color));
+				break;
+			case LuxUIFramedImage framedImage:
+				targets.Add(new FadeTarget(framedImage, FadeTargetKind.FramedImage, framedImage.Color));
+				break;
+			case LuxUIPanel panel:
+				targets.Add(new FadeTarget(panel, FadeTargetKind.Panel, panel.Color));
+				break;
+			case ManualImageButton manualImage:
+				targets.Add(new FadeTarget(manualImage, FadeTargetKind.ManualImage, manualImage.Color));
+				break;
+			case BlueprintPreviewImage preview:
+				targets.Add(new FadeTarget(preview, FadeTargetKind.BlueprintPreview, preview.Color));
+				break;
+		}
+
+		foreach (LuxUIContainer child in root.Children)
+			CollectFadeTargets(child, targets);
+	}
+
+	private void ApplyFade(float alpha)
+	{
+		alpha = MathHelper.Clamp(alpha, 0f, 1f);
+		foreach (FadeTarget target in _fadeTargets)
+		{
+			Color color = target.BaseColor * alpha;
+			switch (target.Kind)
+			{
+				case FadeTargetKind.Text:
+					((LuxUIText)target.Element).TextColor = color;
+					break;
+				case FadeTargetKind.Image:
+					((LuxUIImage)target.Element).Color = color;
+					break;
+				case FadeTargetKind.FramedImage:
+					((LuxUIFramedImage)target.Element).Color = color;
+					break;
+				case FadeTargetKind.Panel:
+					((LuxUIPanel)target.Element).Color = color;
+					break;
+				case FadeTargetKind.ManualImage:
+					((ManualImageButton)target.Element).Color = color;
+					break;
+				case FadeTargetKind.BlueprintPreview:
+					((BlueprintPreviewImage)target.Element).Color = color;
+					break;
+			}
+		}
+	}
+
+	private void DisableInteraction()
+	{
+		if (_disabledInteractionTargets.Count > 0)
+			return;
+
+		CollectInteractiveTargets(this, _disabledInteractionTargets);
+		foreach (LuxUIContainer target in _disabledInteractionTargets)
+			target.IgnoresMouseInteraction = true;
+	}
+
+	private static void CollectInteractiveTargets(LuxUIContainer root, List<LuxUIContainer> targets)
+	{
+		foreach (LuxUIContainer child in root.Children)
+		{
+			if (!child.IgnoresMouseInteraction)
+				targets.Add(child);
+			CollectInteractiveTargets(child, targets);
+		}
+	}
+
+	private void RestoreInteraction()
+	{
+		foreach (LuxUIContainer target in _disabledInteractionTargets)
+			target.IgnoresMouseInteraction = false;
+		_disabledInteractionTargets.Clear();
+	}
+
+	private static float SmootherStep01(float t)
+	{
+		t = MathHelper.Clamp(t, 0f, 1f);
+		return t * t * t * (t * (t * 6f - 15f) + 10f);
+	}
+
+	private static float EaseOutCubic(float t)
+	{
+		t = MathHelper.Clamp(t, 0f, 1f);
+		float p = 1f - t;
+		return 1f - p * p * p;
+	}
+
+	private static float EaseInCubic(float t)
+	{
+		t = MathHelper.Clamp(t, 0f, 1f);
+		return t * t * t;
+	}
+
 	private void ToggleBlueprintPanel()
 	{
+		if (!BlueprintWorldSystem.HasAnyUnlocked)
+			return;
+
 		_blueprintOpenTarget = !_blueprintOpenTarget;
 		SoundEngine.PlaySound(_blueprintOpenTarget ? SoundID.MenuOpen : SoundID.MenuClose);
+	}
+
+	private bool RefreshBlueprintUnlockState()
+	{
+		if (_blueprintUnlockRevision == BlueprintWorldSystem.Revision)
+			return false;
+
+		_blueprintUnlockRevision = BlueprintWorldSystem.Revision;
+		bool hasUnlockedBlueprints = BlueprintWorldSystem.HasAnyUnlocked;
+		if (_blueprintButton != null)
+			_blueprintButton.Visible = hasUnlockedBlueprints;
+
+		if (!hasUnlockedBlueprints)
+			_blueprintOpenTarget = false;
+
+		if (_hasBlueprintSelection && !BlueprintAPI.IsUnlocked(_selectedBlueprintId))
+			ClearBlueprintSelection();
+
+		UpdateBlueprintSelectionVisuals();
+		return true;
+	}
+
+	private void ClearBlueprintSelection()
+	{
+		_selectedBlueprint = null;
+		_selectedBlueprintId = null;
+		_hasBlueprintSelection = false;
+		if (_blueprintPreview != null)
+			_blueprintPreview.Entry = null;
 	}
 
 	private bool UpdateBlueprintState(GameTime gameTime)
@@ -1307,7 +1495,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		float missionW = _backgroundPanel.ResolvedOuterWidth;
 		float missionH = _backgroundPanel.ResolvedOuterHeight;
 		float missionLeft = _panelPos.X - _blueprintShiftAppliedPixels;
-		float missionTop = _panelPos.Y;
+		float missionTop = _panelPos.Y + _transitionOffsetY;
 
 		_blueprintHost.Visible = true;
 		_blueprintHost.Left.Set(MathF.Round(missionLeft + missionW + gap), 0f);
@@ -1372,64 +1560,46 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		UpdateBlueprintInfoTextLayout(overlayLeft, overlayTop, overlayW, overlayH, drawW, drawH);
 	}
 
-	private bool UpdateBlueprintButtonPlacement()
+	private bool UpdateBottomButtonGroupPlacement()
 	{
-		if (_blueprintButton == null)
+		if (_blueprintButton == null || _returnButton == null)
 			return false;
 
 		var screen = LuxUI.ActiveInstance?.GetDimensions();
 		float screenW = screen?.Width ?? Main.screenWidth;
 		float screenH = screen?.Height ?? Main.screenHeight;
-		float desiredX = MathF.Round(
-			screenW * BlueprintButtonScreenAnchorXPercent - _blueprintButtonDrawW * 0.5f);
-		float desiredY = MathF.Round(
-			screenH * BlueprintButtonScreenAnchorYPercent - _blueprintButtonDrawH * 0.5f);
+		bool showBlueprintButton = _blueprintButton.Visible;
+		float groupHeight = _returnButtonDrawH;
+		if (showBlueprintButton)
+			groupHeight += BottomButtonGroupGapPixels + _blueprintButtonDrawH;
+		float screenMargin = BottomButtonGroupScreenMarginPixels;
+		float groupTop = MathF.Round(screenH - BottomButtonGroupMarginPixels - groupHeight);
+		groupTop = MathHelper.Clamp(
+			groupTop,
+			screenMargin,
+			MathF.Max(screenMargin, screenH - screenMargin - groupHeight));
 
-		// 可选：限制按钮始终在屏幕内。
-		if (ClampBlueprintButtonToScreen)
-		{
-			float screenMargin = BlueprintButtonScreenMarginPixels;
-			desiredX = MathHelper.Clamp(desiredX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _blueprintButtonDrawW));
-			desiredY = MathHelper.Clamp(desiredY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _blueprintButtonDrawH));
-		}
+		float returnX = MathF.Round((screenW - _returnButtonDrawW) * 0.5f + ReturnButtonOffsetXPixels);
+		float blueprintX = MathF.Round((screenW - _blueprintButtonDrawW) * 0.5f);
+		returnX = MathHelper.Clamp(returnX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _returnButtonDrawW));
+		blueprintX = MathHelper.Clamp(blueprintX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _blueprintButtonDrawW));
 
-		float beforeX = _blueprintButton.Left.Pixels;
-		float beforeY = _blueprintButton.Top.Pixels;
+		float returnY = MathF.Round(groupTop + ReturnButtonOffsetYPixels + _transitionOffsetY);
+		returnY = MathHelper.Clamp(returnY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _returnButtonDrawH));
+		float blueprintY = showBlueprintButton
+			? MathF.Round(groupTop + _returnButtonDrawH + BottomButtonGroupGapPixels + _transitionOffsetY)
+			: _blueprintButton.Top.Pixels;
+		bool changed = Math.Abs(_returnButton.Left.Pixels - returnX) > 0.01f
+			|| Math.Abs(_returnButton.Top.Pixels - returnY) > 0.01f
+			|| Math.Abs(_blueprintButton.Left.Pixels - blueprintX) > 0.01f
+			|| Math.Abs(_blueprintButton.Top.Pixels - blueprintY) > 0.01f;
 
-		_blueprintButton.Left.Set(desiredX, 0f);
-		_blueprintButton.Top.Set(desiredY, 0f);
+		_returnButton.Left.Set(returnX, 0f);
+		_returnButton.Top.Set(returnY, 0f);
+		_blueprintButton.Left.Set(blueprintX, 0f);
+		_blueprintButton.Top.Set(blueprintY, 0f);
 
-		return Math.Abs(beforeX - desiredX) > 0.01f || Math.Abs(beforeY - desiredY) > 0.01f;
-	}
-
-	private bool UpdateReturnButtonPlacement()
-	{
-		if (_returnButton == null || _blueprintButton == null)
-			return false;
-
-		float desiredX = MathF.Round(
-			_blueprintButton.Left.Pixels + (_blueprintButtonDrawW - _returnButtonDrawW) * 0.5f + ReturnButtonOffsetXPixels);
-		float desiredY = MathF.Round(
-			_blueprintButton.Top.Pixels - _returnButtonDrawH - ReturnButtonGapPixels + ReturnButtonOffsetYPixels);
-
-		var screen = LuxUI.ActiveInstance?.GetDimensions();
-		float screenW = screen?.Width ?? Main.screenWidth;
-		float screenH = screen?.Height ?? Main.screenHeight;
-		desiredX = MathHelper.Clamp(
-			desiredX,
-			ReturnButtonScreenMarginPixels,
-			MathF.Max(ReturnButtonScreenMarginPixels, screenW - ReturnButtonScreenMarginPixels - _returnButtonDrawW));
-		desiredY = MathHelper.Clamp(
-			desiredY,
-			ReturnButtonScreenMarginPixels,
-			MathF.Max(ReturnButtonScreenMarginPixels, screenH - ReturnButtonScreenMarginPixels - _returnButtonDrawH));
-
-		float beforeX = _returnButton.Left.Pixels;
-		float beforeY = _returnButton.Top.Pixels;
-		_returnButton.Left.Set(desiredX, 0f);
-		_returnButton.Top.Set(desiredY, 0f);
-
-		return Math.Abs(beforeX - desiredX) > 0.01f || Math.Abs(beforeY - desiredY) > 0.01f;
+		return changed;
 	}
 
 	private static float ApproachExp(float current, float target, float speed, float dt)
@@ -1448,19 +1618,22 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		EnsureSelectedBlueprintResolved();
 
-		bool hasSelection = _hasBlueprintSelection && _selectedBlueprint != null;
+		bool hasSelection = _hasBlueprintSelection &&
+			_selectedBlueprint != null &&
+			BlueprintAPI.IsUnlocked(_selectedBlueprint.Id);
 		bool hasPlacement = false;
 		bool blocked = false;
-		Point topLeft = default;
-		Point placeOrigin = default;
 
 		if (hasSelection)
-			hasPlacement = TryFindBlueprintFoundationPlacement(_selectedBlueprint, Main.LocalPlayer, out topLeft, out placeOrigin, out blocked);
+			hasPlacement = BlueprintPlacementService.TryFindFoundationPlacement(
+				_selectedBlueprint,
+				Main.LocalPlayer,
+				out _,
+				out _,
+				out blocked);
 
 		_blueprintBuildHasPlacement = hasPlacement;
 		_blueprintBuildBlocked = hasPlacement && blocked;
-		_blueprintBuildTopLeft = topLeft;
-		_blueprintBuildPlaceOrigin = placeOrigin;
 
 		Asset<Texture2D> texture = (_blueprintBuildHasPlacement && !_blueprintBuildBlocked)
 			? _blueprintBuildReadyTexture
@@ -1506,138 +1679,21 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		}
 	}
 
-	private bool TryFindBlueprintFoundationPlacement(
-		BlueprintEntry entry,
-		Player player,
-		out Point topLeft,
-		out Point placeOrigin,
-		out bool blocked)
-	{
-		topLeft = default;
-		placeOrigin = default;
-		blocked = true;
-
-		if (entry == null || player == null)
-			return false;
-
-		int width = entry.WidthTiles;
-		int height = entry.HeightTiles;
-		if (width <= 0 || height <= 0)
-			return false;
-
-		int playerTileX = (int)(player.Center.X / 16f);
-		int playerTileY = (int)(player.Center.Y / 16f);
-		int range = BlueprintBuildSearchRangeTiles;
-		int foundationType = ModContent.TileType<BlueprintFoundation1>();
-
-		int minX = Math.Max(0, playerTileX - range);
-		int maxX = Math.Min(Main.maxTilesX - width, playerTileX + range);
-		int minY = Math.Max(0, playerTileY - range);
-		int maxY = Math.Min(Main.maxTilesY - 1, playerTileY + range);
-
-		bool found = false;
-		float bestDistSq = float.MaxValue;
-		int bestStartX = 0;
-		int bestY = 0;
-		float maxDistSq = range * range;
-
-		for (int y = minY; y <= maxY; y++)
-		{
-			for (int x = minX; x <= maxX; x++)
-			{
-				if (!IsFoundationRow(foundationType, x, y, width))
-					continue;
-
-				float centerX = x + (width - 1) * 0.5f;
-				float dx = centerX - playerTileX;
-				float dy = y - playerTileY;
-				float distSq = dx * dx + dy * dy;
-				if (distSq > maxDistSq)
-					continue;
-				if (distSq >= bestDistSq)
-					continue;
-
-				bestDistSq = distSq;
-				bestStartX = x;
-				bestY = y;
-				found = true;
-			}
-		}
-
-		if (!found)
-			return false;
-
-		int topY = bestY - height;
-		if (topY < 0 || bestStartX < 0 || bestStartX + width > Main.maxTilesX || topY + height > Main.maxTilesY)
-			return false;
-
-		topLeft = new Point(bestStartX, topY);
-		blocked = IsAreaBlocked(topLeft.X, topLeft.Y, width, height);
-		placeOrigin = GetPlaceOrigin(entry, topLeft);
-		return true;
-	}
-
-	private static bool IsFoundationRow(int tileType, int startX, int y, int width)
-	{
-		for (int i = 0; i < width; i++)
-		{
-			Tile tile = Main.tile[startX + i, y];
-			if (tile == null || !tile.HasTile || tile.TileType != tileType)
-				return false;
-		}
-
-		return true;
-	}
-
-	private static bool IsAreaBlocked(int left, int top, int width, int height)
-	{
-		for (int x = left; x < left + width; x++)
-		{
-			for (int y = top; y < top + height; y++)
-			{
-				if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
-					return true;
-				Tile tile = Main.tile[x, y];
-				if (tile != null && tile.HasTile)
-					return true;
-			}
-		}
-
-		return false;
-	}
-
-	private static Point GetPlaceOrigin(BlueprintEntry entry, Point topLeft)
-	{
-		int originX = entry.WidthTiles / 2;
-		int originY = entry.HeightTiles - 1;
-		TileObjectData data = TileObjectData.GetTileData(entry.TileType, 0);
-		if (data != null)
-		{
-			originX = data.Origin.X;
-			originY = data.Origin.Y;
-		}
-
-		return new Point(topLeft.X + originX, topLeft.Y + originY);
-	}
-
 	private void TryBuildSelectedBlueprint()
 	{
 		if (!_hasBlueprintSelection || _selectedBlueprint == null)
 			return;
+		if (!BlueprintAPI.IsUnlocked(_selectedBlueprint.Id))
+			return;
 		if (!_blueprintBuildHasPlacement || _blueprintBuildBlocked)
 			return;
 		if (Main.netMode == NetmodeID.MultiplayerClient)
+		{
+			LuxNet.RequestBlueprintBuild(ModContent.GetInstance<Luxcinder>(), _selectedBlueprint.Id);
 			return;
+		}
 
-		Point origin = _blueprintBuildPlaceOrigin;
-		bool placed = WorldGen.PlaceObject(origin.X, origin.Y, _selectedBlueprint.TileType);
-		if (!placed)
-			return;
-
-		int size = Math.Max(_selectedBlueprint.WidthTiles, _selectedBlueprint.HeightTiles);
-		WorldGen.SquareTileFrame(origin.X, origin.Y, true);
-		if (Main.netMode == NetmodeID.Server)
-			NetMessage.SendTileSquare(-1, origin.X, origin.Y, size);
+		BlueprintPlacementService.TryBuild(Main.LocalPlayer, _selectedBlueprint.Id);
 	}
 
 	private void BeginDrag(LuxUIMouseEvent evt)
@@ -1777,7 +1833,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		// 鎷栨嫿鏈熶笉瑕佸己琛?Round锛氫細璁╅潰鏉库€滆拷榧犳爣涓嶈窡鎵嬧€濓紝杈圭晫鍥炴媺鏃舵洿鏄庢樉銆?
 		bool snapToPixel = !_isDragging;
 		float x = snapToPixel ? MathF.Round(_panelPos.X - _blueprintShiftAppliedPixels) : (_panelPos.X - _blueprintShiftAppliedPixels);
-		float y = snapToPixel ? MathF.Round(_panelPos.Y) : _panelPos.Y;
+		float panelY = _panelPos.Y + _transitionOffsetY;
+		float y = snapToPixel ? MathF.Round(panelY) : panelY;
 		_backgroundPanel.Left.Set(x, 0f);
 		_backgroundPanel.Top.Set(y, 0f);
 	}
@@ -1836,7 +1893,6 @@ public class MissionJournalLayer : LuxcinderUILayer
 		{
 			_userInterface.FixedScale = LuxcinderClientConfig.Instance.LuxUiScale;
 			_userInterface.Update(gameTime);
-
 			// 鍙湪榧犳爣鐪熸钀藉湪闈㈡澘/鎷栨嫿鎶婃墜涓婃椂锛屾墠鏍囪涓衡€滄鍦ㄦ搷浣?UI鈥濄€?
 			// 鍚﹀垯浼氬鑷村師鐗堟寜閽紙渚嬪鍙充笅瑙掕缃級鐐逛笉浜嗐€?
 			if (_uiState?.WantsMouseInterface() == true)
@@ -1846,7 +1902,7 @@ public class MissionJournalLayer : LuxcinderUILayer
 			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) &&
 				!Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
 			{
-				IsActive = false;
+				LuxUISystem.SetActive<MissionJournalLayer>(false);
 				SoundEngine.PlaySound(SoundID.MenuClose);
 			}
 		}

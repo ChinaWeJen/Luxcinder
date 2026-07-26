@@ -11,6 +11,8 @@ public partial class NightmaresNucleus
 {
     public override void OnKill()
     {
+        StopBossAudio();
+
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 

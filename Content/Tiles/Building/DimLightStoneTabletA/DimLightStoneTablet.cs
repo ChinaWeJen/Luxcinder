@@ -1,6 +1,8 @@
 #nullable enable
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
+using Luxcinder.Functions.UISystem;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -8,6 +10,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
+using Luxcinder.Functions.UISystem.WorldInteraction;
 
 namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 {
@@ -17,8 +20,9 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
     /// </summary>
     public sealed class DimLightStoneTablet : ModTile
     {
-        private const int TileWidth = 15;
-        private const int TileHeight = 26;
+        internal const int TileWidth = 15;
+        internal const int TileHeight = 26;
+        internal const float InteractionRangePixels = 720f;
 
         // CoordinateWidth(16) + CoordinatePadding(2)
         private const int FrameStep = 18;
@@ -65,6 +69,47 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 
             TileObjectData.addTile(Type);
             AddMapEntry(new Color(120, 120, 130), CreateMapEntryName());
+
+            WorldBuildingInteractionRegistry.Register(new WorldBuildingInteractionDefinition
+            {
+                TileType = Type,
+                WidthTiles = TileWidth,
+                HeightTiles = TileHeight,
+                ResolveTopLeft = (x, y) => TryGetTopLeft(x, y, out Point topLeft) ? topLeft : null,
+                HoverDelaySeconds = 2f,
+                InteractionRangePixels = InteractionRangePixels,
+                HighlightStrength = 0.20f,
+            });
+        }
+
+        public override bool RightClick(int i, int j)
+        {
+            Player player = Main.LocalPlayer;
+            if (player == null || !player.active)
+                return false;
+
+            if (!TryGetTopLeft(i, j, out Point topLeft))
+                return true;
+
+            if (DistanceToBounds(topLeft, player.Center) > InteractionRangePixels)
+                return true;
+
+            LuxUISystem.GetUI<StoneTabletMemoryLayer>().OpenAt(topLeft);
+            return true;
+        }
+
+        public override void MouseOver(int i, int j)
+        {
+            Player player = Main.LocalPlayer;
+            if (player == null || !player.active || !TryGetTopLeft(i, j, out Point topLeft))
+                return;
+
+            if (DistanceToBounds(topLeft, player.Center) > InteractionRangePixels)
+                return;
+
+            player.noThrow = 2;
+            player.cursorItemIconEnabled = true;
+            player.cursorItemIconID = ModContent.ItemType<global::Luxcinder.Content.Items.Placement.DimLightStoneTabletItem>();
         }
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
@@ -116,6 +161,48 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             int frameWidthPixels = TileWidth * FrameStep;
             int frameHeightPixels = TileHeight * FrameStep;
             return tile.TileFrameX % frameWidthPixels == 0 && tile.TileFrameY % frameHeightPixels == 0;
+        }
+
+        internal static bool TryGetTopLeft(int i, int j, out Point topLeft)
+        {
+            topLeft = default;
+            if (!WorldGen.InWorld(i, j, 1))
+                return false;
+
+            Tile tile = Main.tile[i, j];
+            int tileType = ModContent.TileType<DimLightStoneTablet>();
+            if (tile == null || !tile.HasTile || tile.TileType != tileType)
+                return false;
+
+            int frameWidthPixels = TileWidth * FrameStep;
+            int frameHeightPixels = TileHeight * FrameStep;
+            int localX = tile.TileFrameX % frameWidthPixels / FrameStep;
+            int localY = tile.TileFrameY % frameHeightPixels / FrameStep;
+            topLeft = new Point(i - localX, j - localY);
+            return IsValidTopLeft(topLeft);
+        }
+
+        internal static bool IsValidTopLeft(Point topLeft)
+        {
+            if (!WorldGen.InWorld(topLeft.X, topLeft.Y, 1) ||
+                !WorldGen.InWorld(topLeft.X + TileWidth - 1, topLeft.Y + TileHeight - 1, 1))
+                return false;
+
+            Tile tile = Main.tile[topLeft.X, topLeft.Y];
+            return tile is { HasTile: true } &&
+                   tile.TileType == ModContent.TileType<DimLightStoneTablet>() &&
+                   IsTopLeft(topLeft.X, topLeft.Y);
+        }
+
+        internal static Rectangle GetWorldBounds(Point topLeft)
+            => new(topLeft.X * 16, topLeft.Y * 16, TileWidth * 16, TileHeight * 16);
+
+        internal static float DistanceToBounds(Point topLeft, Vector2 point)
+        {
+            Rectangle bounds = GetWorldBounds(topLeft);
+            float x = MathHelper.Clamp(point.X, bounds.Left, bounds.Right);
+            float y = MathHelper.Clamp(point.Y, bounds.Top, bounds.Bottom);
+            return Vector2.Distance(point, new Vector2(x, y));
         }
 
         private static void DrawHolyBeam(SpriteBatch spriteBatch, Point topLeft)

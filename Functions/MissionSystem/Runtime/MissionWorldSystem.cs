@@ -386,6 +386,14 @@ public sealed class MissionWorldSystem : ModSystem
         _missions[id] = mission;
         SetStoryProgressStarted(true);
 
+        Player acceptingPlayer = null;
+        if (requestClient >= 0 && requestClient < Main.maxPlayers)
+        {
+            Player candidate = Main.player[requestClient];
+            if (candidate != null && candidate.active)
+                acceptingPlayer = candidate;
+        }
+
         // 接取后立刻评估一次（避免“已满足条件但要等下一次 tick 才变可提交”）
         UpdateSingleMissionCanComplete(mission);
 
@@ -402,6 +410,9 @@ public sealed class MissionWorldSystem : ModSystem
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
             if (requestClient >= 0)
                 LuxNet.SendUiOpenMissionAcceptance(Mod, requestClient);
+
+            // 先同步任务接取，让客户端按“任务提示 -> 解锁奖励提示”的顺序入队。
+            MissionRegistry.NotifyAccepted(id, acceptingPlayer);
         }
         else if (Main.netMode == NetmodeID.SinglePlayer &&
                  requestClient >= 0 &&

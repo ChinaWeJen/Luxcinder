@@ -36,7 +36,11 @@ public static class MissionAPI
         WorldSystem.Accept(missionId, requestClient);
 
         if (Main.netMode == NetmodeID.SinglePlayer)
+        {
             LocalPlayerCache?.SyncFromWorldSystem(missionId);
+            // 单机同样先显示任务接取，再把任务附带的解锁奖励加入提示队列。
+            MissionRegistry.NotifyAccepted(missionId, Main.LocalPlayer);
+        }
     }
 
     /// <summary>

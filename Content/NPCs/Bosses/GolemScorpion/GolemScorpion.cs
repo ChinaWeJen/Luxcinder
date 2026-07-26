@@ -107,6 +107,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _attackPatternIndex = 0;
             _jumpMotionPhase = 0;
             _jumpMotionTicks = 0;
+            _overheadPressureTicks = 0;
+            _overheadBarrageCooldown = 0;
+            _overheadBarrageShotIndex = 0;
+            _heavySmashBackHopDebrisFired = false;
 
             _skyShatterFired = false;
             if (Main.netMode != NetmodeID.MultiplayerClient)
@@ -246,7 +250,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.Server)
                 SpawnHeavySmashAuraDust();
 
-            // 玩家过高：快速贴近（替代“几倍高度跳跃”）
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                if (_overheadBarrageCooldown > 0 && CurrentState != AIState.Dying)
+                    _overheadBarrageCooldown--;
+
+                if (UpdateOverheadPressureAndTryStart(target))
+                    return;
+            }
+
+            // 玩家处于极端高度时快速贴近，作为反高空弹幕之外的脱屏兜底。
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 CurrentState != AIState.Spawning &&
                 CurrentState != AIState.Dying &&
@@ -349,18 +362,20 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 CurrentState != AIState.RageHeal &&
                 CurrentState != AIState.HighApproach &&
+                !IsOverheadBarrageState() &&
                 TryHandleOffscreenRelocateOrDespawn())
                 return;
 
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 CurrentState != AIState.RageHeal &&
                 CurrentState != AIState.HighApproach &&
+                !IsOverheadBarrageState() &&
                 TryStartUnstuckBurrowStrike(target))
                 return;
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                if (CurrentState != AIState.RageHeal && CurrentState != AIState.HighApproach)
+                if (CurrentState != AIState.RageHeal && CurrentState != AIState.HighApproach && !IsOverheadBarrageState())
                     TryStartShortPhaseWall();
             }
 
@@ -462,6 +477,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.MountainScoopRecover:
                     AI_MountainScoopRecover(target);
                     break;
+                case AIState.OverheadBarrageWindup:
+                    AI_OverheadBarrageWindup(target);
+                    break;
+                case AIState.OverheadBarrageFire:
+                    AI_OverheadBarrageFire(target);
+                    break;
+                case AIState.OverheadBarrageRecover:
+                    AI_OverheadBarrageRecover(target);
+                    break;
             }
 
             TryStandOnPlatforms();
@@ -499,7 +523,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                      CurrentState == AIState.MountainScoopRetreatJump ||
                      CurrentState == AIState.MountainScoopWindup ||
                      CurrentState == AIState.MountainScoopDig ||
-                     CurrentState == AIState.MountainScoopRecover)
+                     CurrentState == AIState.MountainScoopRecover ||
+                     CurrentState == AIState.OverheadBarrageWindup ||
+                     CurrentState == AIState.OverheadBarrageFire ||
+                     CurrentState == AIState.OverheadBarrageRecover)
             {
                 // 常规行动：始终面朝玩家，不跟着移动方向“转头”
                 int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
@@ -1130,6 +1157,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 case AIState.MountainScoopWindup:
                 case AIState.MountainScoopDig:
                 case AIState.MountainScoopRecover:
+                case AIState.OverheadBarrageWindup:
+                case AIState.OverheadBarrageFire:
+                case AIState.OverheadBarrageRecover:
                     // 攻击类状态可能持续更久：攻击动画循环播放，避免卡在最后一帧
                     int attackFrame = (int)(StateTimer / AttackAnimSpeed) % AttackFrameCount;
                     frameIndex = AttackFrameStart + attackFrame;

@@ -2,7 +2,6 @@
 using System.IO;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Effects;
@@ -13,6 +12,7 @@ namespace Luxcinder.Content.Projectiles.Mission;
 public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProjectile
 {
     private bool _flightInitialized;
+    private bool _activationSoundPlayed;
     private Vector2 _flightStart;
 
     public override string Texture => "Luxcinder/Content/Items/Mission/StrangeStone";
@@ -59,6 +59,13 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
         if (Projectile.velocity.LengthSquared() > 0.001f)
             Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
         Projectile.scale = MathHelper.Lerp(1f, 0.88f, progress);
+
+        if (!_activationSoundPlayed &&
+            Projectile.timeLeft <= AncientDeepLightPortalActivationSystem.ActivationSoundLeadTicks)
+        {
+            _activationSoundPlayed = true;
+            AncientDeepLightPortalSounds.PlayActivation(topLeft);
+        }
 
         if (Main.netMode != NetmodeID.Server)
         {
@@ -108,9 +115,6 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
 
             ScreenShakeSystem.ShakeAt(apertureCenter, strength: 14f, radius: 980f);
 
-            SoundStyle s = SoundID.DD2_EtherianPortalOpen;
-            s = s with { Volume = 0.95f, Pitch = -0.10f };
-            SoundEngine.PlaySound(s, apertureCenter);
         }
 
         AncientDeepLightPortalActivationSystem.StartAnimation(topLeft);

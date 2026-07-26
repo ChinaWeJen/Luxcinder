@@ -89,6 +89,7 @@ Mods: {
 			Prompt: {
 				AcceptedPrefix: 接取：
 				CompletedPrefix: 完成：
+				BlueprintFormat: 获得「{0}」蓝图
 			}
 
 			MissionCompletedToast: 任务 [{0}] 已完成！
@@ -172,6 +173,7 @@ Mods: {
 				此模组目前不稳定，不建议带入正常游玩。
 				'''
 			ChangeBackground: 更换背景
+			ChangeMusic: 更换音乐
 			QQGroup: QQ群646872537
 			QQGroupHint: 左键复制群号，在QQ中搜索加入
 		}
@@ -216,13 +218,13 @@ Mods: {
 				IntroLine: 你不能这么做……咔咔……你得离开这里。
 
 				Lines: {
-					Opportunity: 第一次，你们也说只是为了打开看看。
-					Escalate: 石头会修好门...咔咔...却对命运无可奈何。
-					Stubborn: 那个孩子不该回来，你更不该。
-					Future: 太迟了...咔咔...
-					Ignorant: 若她想起自己的真正名字，这个世界就会想起那场战争。
-					Death: 守门记录终止……错误，再次被允许发生。
-					Abyss: 这一步...只有无尽的深渊！！！
+					Opportunity: 识别完成……归来者
+					Escalate: 这扇门不再允许开启。离开这里。
+					Stubborn: 为什么不用神器击败我...
+					Future: 记录里..咔..没有第二次归来的结局……
+					Ignorant: 我被托付的使命..咔咔..不能不完成
+					Death: ...咔咔咔..（模糊）
+					Abyss: 守门记录终止……错误，再次被允许发生。
 				}
 			}
 		}
@@ -945,12 +947,17 @@ Mods: {
 			}
 
 			Storyfragments: {
-				DisplayName: 故事碎片
+				DisplayName: 希娅的记忆碎片
 				Tooltip:
 					'''
-					破碎的叙事仍在低语。
-					集齐它们，真相才会成形。
+					从希娅遗失的记忆中剥离出的残片。
+					其中仍残留着石碑的幽光。
 					'''
+			}
+
+			FrozenTear: {
+				DisplayName: 冰冻的眼泪
+				Tooltip: 被不融寒霜封存的泪滴，其中沉睡着微弱的愿望
 			}
 
 			Vowrose: {
@@ -1451,6 +1458,41 @@ Mods: {
 				BoundaryDisorder: 边界错乱
 				CorruptedMemoryProliferation: 腐忆增殖
 				BeforeAwakening: 梦醒之前
+			}
+		}
+
+		MemoryTablet: {
+			Title: 暗光石碑 · 记忆重构
+			Subtitle: 献上承载往昔回声的线索，石碑会将寄宿其中的记忆剥离出来。
+			ProjectionInstruction: 从背包拖出三件线索，依次点击三角形槽位留下投影；原物不会被消耗。
+			NoClues: 目前没有能与石碑产生共鸣的记忆线索。
+			EmptyTitle: 沉默的石碑
+			Requirement: 所需线索：{0}  （{1}/{2}）
+			StatusReady: 线索已与碑文共鸣，可以尝试找回这段记忆。
+			StatusMissing: 找到对应线索后，才能解读这段记忆。
+			StatusRedeemed: 你已经重构过这段记忆。
+			StatusAwaitingClues: 三个投影尚未完整，碑文仍保持沉默。
+			StatusInvalidCombination: 这三件物品无法构成同一段记忆。
+			StatusReconstructing: 石碑正在核验线索并重构记忆……
+			ButtonRedeem: 找回记忆
+			ButtonRedeemed: 已找回
+			ButtonReconstruct: 重构记忆
+			ButtonClose: 关闭
+
+			Results: {
+				Success: 记忆已被唤回，并凝聚成了一枚碎片。
+				UnknownExchange: 石碑无法辨认这段记忆。
+				Unavailable: 这段记忆尚未显露。
+				AlreadyRedeemed: 这段记忆已经被找回。
+				MissingClue: 缺少对应的记忆线索。
+				InvalidTablet: 你离石碑太远了。
+			}
+
+			Exchanges: {
+				HopeOfThePeople: {
+					Title: 族人的希望
+					Description: 奇异之石、失落古坠与誓约玫瑰共同指向一段被切断的誓言。三道回声重合时，希娅的记忆将凝为碎片。
+				}
 			}
 		}
 

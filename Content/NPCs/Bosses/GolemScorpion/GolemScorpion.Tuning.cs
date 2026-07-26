@@ -175,13 +175,35 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float PhaseWallAheadCheckWidth = 14f;
         private const float PhaseWallAheadCheckHeightMul = 0.55f;
 
-        // 高处追击：玩家在极高处（平台塔/建筑内层）时，不再“几倍高度跳跃”，改为快速飞行贴近玩家，保证战斗不断档
-        private const float HighApproachTriggerAbovePixels = 320f;
+        // 反高空：持续占据 Boss 头顶会触发连续碎石；极端高度仍由快速贴近兜底。
+        private const float OverheadPressureHeightPixels = 320f;
+        private const float OverheadPressureMaxHorizontalPixels = 480f;
+        private const int OverheadPressureTriggerTicks = 6 * 60;
+        private const int OverheadPressureDecayPerTick = 3;
+        private const int OverheadBarrageCooldownTicks = 10 * 60;
+        private const int OverheadBarrageWindupTicks = 40;
+        private const int OverheadBarrageShotIntervalTicks = 5;
+        private const int OverheadBarrageVolleyCount = 15;
+        private const int OverheadBarrageProjectilesPerVolley = 2;
+        private const int OverheadBarrageRecoverTicks = 30;
+        private const float OverheadBarrageProjectileSpeed = 15.5f;
+        private const float OverheadBarrageSpreadRadians = 0.14f;
+        private const float OverheadBarrageGravityMultiplier = 0.45f;
+        private const float OverheadBarrageDamageFactor = 0.14f;
+
+        private const float HighApproachTriggerAbovePixels = 720f;
         private const float HighApproachStopDistance = 190f;
         private const int HighApproachMaxTicks = 90;
         private const float HighApproachBaseSpeed = 18.0f;
         private const float HighApproachOffsetX = 160f;
         private const float HighApproachOffsetY = -60f;
+
+        private const int HeavySmashBackHopDebrisCount = 5;
+        private const float HeavySmashBackHopDebrisBaseHorizontalSpeed = 9.5f;
+        private const float HeavySmashBackHopDebrisBaseUpSpeed = 10.5f;
+        private const float HeavySmashBackHopDebrisRangeMultiplier = 1.40f;
+        private const float HeavySmashBackHopDebrisHeightMultiplier = 1.30f;
+        private const float HeavySmashBackHopDebrisSpreadRadians = 0.16f;
 
         // 脱战/追击：玩家跑出一屏时 Boss 直接钻地跟进；太远则消失（不掉落，只是撤退）
         private const float DedicatedServerOneScreenRadiusPixels = 1400f;

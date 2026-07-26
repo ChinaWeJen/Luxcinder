@@ -19,8 +19,13 @@ internal static class OlympusRangeCaveEcology
 
     internal static bool IsCaveLocation(int centerX, int centerY)
     {
-        if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX) ||
-            centerX < startX || centerX > endX ||
+        if (!OlympusRangeWorldSystem.TryGetRootCaveBounds(
+                out int caveLeft,
+                out int caveRight,
+                out int caveTop,
+                out int caveBottom) ||
+            centerX < caveLeft || centerX > caveRight ||
+            centerY < caveTop || centerY > caveBottom ||
             centerY <= 10 || centerY >= Main.maxTilesY - 10)
         {
             return false;
@@ -36,15 +41,19 @@ internal static class OlympusRangeCaveEcology
             for (int y = top; y <= bottom; y++)
             {
                 ushort wallType = Framing.GetTileSafely(x, y).WallType;
-                if (wallType == WallID.GrassUnsafe ||
-                    wallType == WallID.DirtUnsafe ||
-                    wallType == WallID.Stone)
-                {
+                if (IsRootCaveWall(wallType))
                     return true;
-                }
             }
         }
 
         return false;
+    }
+
+    internal static bool IsRootCaveWall(ushort wallType)
+    {
+        return wallType == WallID.GrassUnsafe ||
+            wallType == WallID.DirtUnsafe ||
+            wallType == WallID.CaveUnsafe ||
+            wallType == WallID.Cave2Unsafe;
     }
 }

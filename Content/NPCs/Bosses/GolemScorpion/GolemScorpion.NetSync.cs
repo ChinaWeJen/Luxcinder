@@ -89,6 +89,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_heavySmashWindupHopTargetSurfaceTopY);
             writer.Write(_heavySmashWindupHopStartVelX);
             writer.Write(_heavySmashWindupHopStartVelY);
+            writer.Write(_heavySmashBackHopDebrisFired);
             writer.Write(_frenzyRestTotalTicks);
             writer.Write(_heavySmashPhaseUnlocked);
             writer.Write(_orbitShardTargetCount);
@@ -114,6 +115,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_mountainScoopSurfaceY);
             writer.Write(_mountainScoopTargetHeadX);
             writer.Write(_mountainScoopTargetHeadY);
+            writer.Write(_overheadPressureTicks);
+            writer.Write(_overheadBarrageCooldown);
+            writer.Write(_overheadBarrageShotIndex);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -199,6 +203,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashWindupHopTargetSurfaceTopY = reader.ReadSingle();
             _heavySmashWindupHopStartVelX = reader.ReadSingle();
             _heavySmashWindupHopStartVelY = reader.ReadSingle();
+            _heavySmashBackHopDebrisFired = reader.ReadBoolean();
             _frenzyRestTotalTicks = reader.ReadInt32();
             _heavySmashPhaseUnlocked = reader.ReadBoolean();
             _orbitShardTargetCount = reader.ReadInt32();
@@ -224,6 +229,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _mountainScoopSurfaceY = reader.ReadSingle();
             _mountainScoopTargetHeadX = reader.ReadSingle();
             _mountainScoopTargetHeadY = reader.ReadSingle();
+            _overheadPressureTicks = reader.ReadInt32();
+            _overheadBarrageCooldown = reader.ReadInt32();
+            _overheadBarrageShotIndex = reader.ReadInt32();
         }
 
     }

@@ -25,6 +25,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 	{
 		Accepted = 0,
 		Completed = 1,
+		Blueprint = 2,
 	}
 
 	private enum PromptState : byte
@@ -41,6 +42,8 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		public float StateTime;
 		public float HoldTime;
 		public PromptState State;
+		public float HoverProgress;
+		public float PressProgress;
 	}
 
 	// --- 可调参数（你说“最好可调”就把关键位全拎出来） ---
@@ -56,7 +59,12 @@ internal sealed class MissionPromptToastSystem : ModSystem
 	private const float ExitSeconds = 0.35f;
 	private const float AutoCloseSeconds = 5f; // 5 秒
 
+	private const float MinimumHoldSeconds = 0.8f;
 	private const float SlideOffscreenPaddingUiPixels = 24f;
+	private const float HoverScaleMultiplier = 1.03f;
+	private const float PressScaleMultiplier = 0.97f;
+	private const float HoverResponse = 18f;
+	private const float PressResponse = 28f;
 
 	// 文本锚点：贴图“中间偏右一点点”
 	private const float TextAnchorXFraction = 0.60f;
@@ -71,11 +79,13 @@ internal sealed class MissionPromptToastSystem : ModSystem
 	private const string HoverHintKey = "Mods.Luxcinder.MissionSystem.Acknowledge";
 	private const string AcceptedPrefixKey = "Mods.Luxcinder.MissionSystem.Prompt.AcceptedPrefix";
 	private const string CompletedPrefixKey = "Mods.Luxcinder.MissionSystem.Prompt.CompletedPrefix";
+	private const string BlueprintFormatKey = "Mods.Luxcinder.MissionSystem.Prompt.BlueprintFormat";
 	private const float HoverHintScale = 0.82f; // 会再乘 PromptScale
 	private const float HoverHintYOffsetUiPixels = -10f;
 
 	private static readonly Color AcceptedColor = new(201, 184, 232);
 	private static readonly Color CompletedColor = new(180, 255, 190);
+	private static readonly Color BlueprintColor = new(255, 215, 90);
 
 	private static readonly Queue<Prompt> Queue = new();
 	private static Prompt _active;
@@ -103,20 +113,30 @@ internal sealed class MissionPromptToastSystem : ModSystem
 
 	public static void ShowCompleted(Mission mission) => Enqueue(PromptKind.Completed, mission);
 
+	public static void ShowBlueprint(string blueprintName) => Enqueue(PromptKind.Blueprint, blueprintName);
+
 	private static void Enqueue(PromptKind kind, Mission mission)
 	{
 		if (Main.dedServ || mission == null)
 			return;
 
 		string missionName = mission.Name?.Value ?? mission.Id ?? "";
-		missionName = missionName?.Trim() ?? "";
-		if (missionName.Length == 0)
+		Enqueue(kind, missionName);
+	}
+
+	private static void Enqueue(PromptKind kind, string subjectName)
+	{
+		if (Main.dedServ)
+			return;
+
+		subjectName = subjectName?.Trim() ?? "";
+		if (subjectName.Length == 0)
 			return;
 
 		Queue.Enqueue(new Prompt
 		{
 			Kind = kind,
-			MissionName = missionName,
+			MissionName = subjectName,
 			State = PromptState.Entering,
 			StateTime = 0f,
 			HoldTime = 0f,
@@ -124,8 +144,6 @@ internal sealed class MissionPromptToastSystem : ModSystem
 
 		// 关键体验：新的提示到来时，不要被“上一条 5 分钟”卡死。
 		// 这里让当前提示进入淡出，下一条会很快接上。
-		if (_active != null && _active.State != PromptState.Exiting)
-			BeginExit();
 	}
 
 	public override void UpdateUI(GameTime gameTime)
@@ -153,6 +171,8 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		if (_active == null)
 			return;
 
+		UpdateInteraction(dt);
+
 		_active.StateTime += dt;
 
 		switch (_active.State)
@@ -164,7 +184,8 @@ internal sealed class MissionPromptToastSystem : ModSystem
 
 			case PromptState.Holding:
 				_active.HoldTime += dt;
-				if (_active.HoldTime >= AutoCloseSeconds)
+				if (_active.HoldTime >= AutoCloseSeconds ||
+					(Queue.Count > 0 && _active.HoldTime >= MinimumHoldSeconds))
 					BeginExit();
 				break;
 
@@ -173,6 +194,28 @@ internal sealed class MissionPromptToastSystem : ModSystem
 					_active = null;
 				break;
 		}
+	}
+
+	private static void UpdateInteraction(float dt)
+	{
+		if (_active == null || _bgAsset?.Value == null)
+			return;
+
+		GetBaseLayout(_active, _bgAsset.Value, out Vector2 position, out _, out Vector2 size);
+		Rectangle hitbox = new((int)position.X, (int)position.Y, (int)size.X, (int)size.Y);
+		Vector2 mouseUi = Main.MouseScreen / Math.Max(0.01f, Main.UIScale);
+		bool hovered = _active.State != PromptState.Exiting && hitbox.Contains(mouseUi.ToPoint());
+		bool pressed = hovered && Main.mouseLeft;
+
+		_active.HoverProgress = ApproachExp(_active.HoverProgress, hovered ? 1f : 0f, HoverResponse, dt);
+		_active.PressProgress = ApproachExp(_active.PressProgress, pressed ? 1f : 0f, PressResponse, dt);
+
+		if (!hovered)
+			return;
+
+		Main.LocalPlayer.mouseInterface = true;
+		if (_active.State == PromptState.Holding && Main.mouseLeft && Main.mouseLeftRelease)
+			BeginExit();
 	}
 
 	private static void TryPlayPromptSound(PromptKind kind)
@@ -239,36 +282,12 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		if (bg == null)
 			return;
 
-		float screenHUi = Main.screenHeight / Math.Max(0.01f, Main.UIScale);
-
-		float scaledW = bg.Width * PromptScale;
-		float scaledH = bg.Height * PromptScale;
-
-		float targetX = TargetXUiPixels;
-		float yFromBottom = TargetYFromBottomUiPixels * UpFromBottomMultiplier;
-		float targetY = MathHelper.Clamp(screenHUi - yFromBottom, 20f, screenHUi - scaledH - 20f);
-
-		float offscreenX = -scaledW - SlideOffscreenPaddingUiPixels;
-
-		float x = targetX;
-		float alpha = 1f;
-
-		if (_active.State == PromptState.Entering)
-		{
-			float t = EnterSeconds <= 0f ? 1f : MathHelper.Clamp(_active.StateTime / EnterSeconds, 0f, 1f);
-			float ease = EaseOutCubic(t);
-			x = MathHelper.Lerp(offscreenX, targetX, ease);
-			alpha = MathHelper.Clamp(t * 1.05f, 0f, 1f);
-		}
-		else if (_active.State == PromptState.Exiting)
-		{
-			float t = ExitSeconds <= 0f ? 1f : MathHelper.Clamp(_active.StateTime / ExitSeconds, 0f, 1f);
-			float ease = EaseInCubic(t);
-			x = MathHelper.Lerp(targetX, offscreenX, ease);
-			alpha = 1f - EaseOutQuad(t);
-		}
-
-		Vector2 pos = new Vector2(x, targetY);
+		GetBaseLayout(_active, bg, out Vector2 basePos, out float alpha, out Vector2 baseSize);
+		float hoverScale = MathHelper.Lerp(1f, HoverScaleMultiplier, _active.HoverProgress);
+		float interactionScale = MathHelper.Lerp(hoverScale, PressScaleMultiplier, _active.PressProgress);
+		Vector2 scaledSize = baseSize * interactionScale;
+		Vector2 pos = basePos + (baseSize - scaledSize) * 0.5f;
+		float drawScale = PromptScale * interactionScale;
 
 		// 强制 PointClamp：像素风 UI 不要被线性滤镜糊掉。
 		SpriteBatchX sbx = new SpriteBatchX(spriteBatch);
@@ -276,40 +295,41 @@ internal sealed class MissionPromptToastSystem : ModSystem
 
 		try
 		{
-			sbx.Draw(bg, pos, null, Color.White * alpha, 0f, Vector2.Zero, PromptScale, SpriteEffects.None, 0f);
+			sbx.Draw(bg, pos, null, Color.White * alpha, 0f, Vector2.Zero, drawScale, SpriteEffects.None, 0f);
 
-			string prefixKey = _active.Kind == PromptKind.Completed ? CompletedPrefixKey : AcceptedPrefixKey;
 			bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
-			string prefix = GetLocalizedOrFallback(prefixKey, _active.Kind == PromptKind.Completed
-				? (isZh ? "完成：" : "Completed: ")
-				: (isZh ? "接取：" : "Accepted: "));
-			string text = prefix + _active.MissionName;
+			string text = BuildPromptText(_active, isZh);
 
 			DynamicSpriteFont font = FontAssets.MouseText.Value;
-			float textScale = TextScale * PromptScale;
-			float maxTextW = scaledW * TextMaxWidthFraction;
+			float textScale = TextScale * drawScale;
+			float maxTextW = scaledSize.X * TextMaxWidthFraction;
 			text = EllipsisToFit(font, text, maxTextW, textScale);
 
 			Vector2 anchor = pos +
-				new Vector2(scaledW * TextAnchorXFraction, scaledH * TextAnchorYFraction) +
-				(TextNudgeUiPixels * PromptScale);
+				new Vector2(scaledSize.X * TextAnchorXFraction, scaledSize.Y * TextAnchorYFraction) +
+				(TextNudgeUiPixels * drawScale);
 			Vector2 origin = font.MeasureString(text) * 0.5f;
 
-			Color main = (_active.Kind == PromptKind.Completed ? CompletedColor : AcceptedColor) * alpha;
+			Color promptColor = GetPromptColor(_active.Kind);
+			if (_active.Kind == PromptKind.Blueprint && _active.State == PromptState.Holding)
+			{
+				float pulse = 0.5f + 0.5f * MathF.Sin(_active.HoldTime * 4.2f);
+				promptColor = Color.Lerp(promptColor, Color.White, pulse * 0.08f);
+			}
+			Color main = promptColor * alpha;
 			Color shadow = Color.Black * (0.55f * alpha);
 			Utils.DrawBorderStringFourWay(spriteBatch, font, text, anchor.X, anchor.Y, main, shadow, origin, textScale);
 
 			// hover 时显示“已知晓”
-			Vector2 mouseUi = Main.MouseScreen / Math.Max(0.01f, Main.UIScale);
-			var rectUi = new Rectangle((int)pos.X, (int)pos.Y, (int)scaledW, (int)scaledH);
-			if (rectUi.Contains(mouseUi.ToPoint()))
+			if (_active.HoverProgress > 0.01f && _active.State != PromptState.Exiting)
 			{
 				string hint = GetLocalizedOrFallback(HoverHintKey, isZh ? "已知晓" : "Got it");
-				float hintScale = HoverHintScale * PromptScale;
-				Vector2 hintPos = pos + new Vector2(scaledW * 0.5f, scaledH * 0.5f + (HoverHintYOffsetUiPixels * PromptScale));
+				float hintScale = HoverHintScale * drawScale;
+				Vector2 hintPos = pos + new Vector2(scaledSize.X * 0.5f, scaledSize.Y * 0.5f + (HoverHintYOffsetUiPixels * drawScale));
 				Vector2 hintOrigin = font.MeasureString(hint) * 0.5f;
-				Color hintColor = new Color(210, 205, 255) * (0.95f * alpha);
-				Color hintShadow = Color.Black * (0.60f * alpha);
+				float hintAlpha = alpha * _active.HoverProgress;
+				Color hintColor = new Color(210, 205, 255) * (0.95f * hintAlpha);
+				Color hintShadow = Color.Black * (0.60f * hintAlpha);
 				Utils.DrawBorderStringFourWay(spriteBatch, font, hint, hintPos.X, hintPos.Y, hintColor, hintShadow, hintOrigin, hintScale);
 			}
 		}
@@ -317,6 +337,65 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		{
 			sbx.Pop();
 		}
+	}
+
+	private static void GetBaseLayout(Prompt prompt, Texture2D background, out Vector2 position, out float alpha, out Vector2 size)
+	{
+		float screenHUi = Main.screenHeight / Math.Max(0.01f, Main.UIScale);
+		size = background.Size() * PromptScale;
+		float targetX = TargetXUiPixels;
+		float yFromBottom = TargetYFromBottomUiPixels * UpFromBottomMultiplier;
+		float targetY = MathHelper.Clamp(screenHUi - yFromBottom, 20f, screenHUi - size.Y - 20f);
+		float offscreenX = -size.X - SlideOffscreenPaddingUiPixels;
+		float x = targetX;
+		alpha = 1f;
+
+		if (prompt.State == PromptState.Entering)
+		{
+			float t = EnterSeconds <= 0f ? 1f : MathHelper.Clamp(prompt.StateTime / EnterSeconds, 0f, 1f);
+			x = MathHelper.Lerp(offscreenX, targetX, EaseOutCubic(t));
+			alpha = MathHelper.Clamp(t * 1.05f, 0f, 1f);
+		}
+		else if (prompt.State == PromptState.Exiting)
+		{
+			float t = ExitSeconds <= 0f ? 1f : MathHelper.Clamp(prompt.StateTime / ExitSeconds, 0f, 1f);
+			x = MathHelper.Lerp(targetX, offscreenX, EaseInCubic(t));
+			alpha = 1f - EaseOutQuad(t);
+		}
+
+		position = new Vector2(x, targetY);
+	}
+
+	private static float ApproachExp(float current, float target, float response, float dt)
+	{
+		return MathHelper.Lerp(current, target, 1f - MathF.Exp(-response * dt));
+	}
+
+	private static string BuildPromptText(Prompt prompt, bool isZh)
+	{
+		if (prompt.Kind == PromptKind.Blueprint)
+		{
+			string format = GetLocalizedOrFallback(
+				BlueprintFormatKey,
+				isZh ? "获得「{0}」蓝图" : "Blueprint acquired: {0}");
+			return string.Format(format, prompt.MissionName);
+		}
+
+		string prefixKey = prompt.Kind == PromptKind.Completed ? CompletedPrefixKey : AcceptedPrefixKey;
+		string prefix = GetLocalizedOrFallback(prefixKey, prompt.Kind == PromptKind.Completed
+			? (isZh ? "完成：" : "Completed: ")
+			: (isZh ? "接取：" : "Accepted: "));
+		return prefix + prompt.MissionName;
+	}
+
+	private static Color GetPromptColor(PromptKind kind)
+	{
+		return kind switch
+		{
+			PromptKind.Completed => CompletedColor,
+			PromptKind.Blueprint => BlueprintColor,
+			_ => AcceptedColor,
+		};
 	}
 
 	private static string GetLocalizedOrFallback(string key, string fallback)

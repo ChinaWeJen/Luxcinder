@@ -16,6 +16,16 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     // Portal-space presentation. Increasing zoom reveals a smaller, more enlarged part of Space.png.
     private const float SpaceTextureZoom = 1.35f;
     private const float ParallaxResponse = 0.085f;
+    private const int StarAnimationFrameCount = 3;
+    private const int BackgroundStarCount = 24;
+    private const int IdleBackgroundParticleCount = 18;
+    private const int IdleForegroundParticleCount = 12;
+    private const string SiayStarTexturePath =
+        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star00";
+    private const string PortalStarTexturePath =
+        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star01";
+    private const string IdleParticleTexturePath =
+        "Luxcinder/Assets/Textures/Particles/Particle_FusableBall";
     private static readonly Vector2 CameraParallaxRange = new(22f, 15f);
     private static readonly Vector2 PlayerParallaxRange = new(16f, 11f);
     private static readonly Vector2 MaxParallaxOffset = new(32f, 23f);
@@ -103,14 +113,19 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         Vector2 center = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
         float verticalOffset = AncientDeepLightPortalShared.InteriorHeight * 0.30f;
-        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength;
-        Lighting.AddLight(center, new Vector3(0.22f, 0.72f, 0.78f) * strength);
+        float pulse = 0.92f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.8f) * 0.08f;
+        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse;
+        Lighting.AddLight(center, new Vector3(0.20f, 0.82f, 0.76f) * (strength * 1.18f));
         Lighting.AddLight(
             center - Vector2.UnitY * verticalOffset,
-            new Vector3(0.14f, 0.48f, 0.56f) * strength);
+            new Vector3(0.12f, 0.56f, 0.53f) * strength);
         Lighting.AddLight(
             center + Vector2.UnitY * verticalOffset,
-            new Vector3(0.14f, 0.48f, 0.56f) * strength);
+            new Vector3(0.12f, 0.56f, 0.53f) * strength);
+        float horizontalOffset = AncientDeepLightPortalShared.InteriorWidth * 0.34f;
+        Vector3 sideLight = new Vector3(0.08f, 0.38f, 0.36f) * strength;
+        Lighting.AddLight(center - Vector2.UnitX * horizontalOffset, sideLight);
+        Lighting.AddLight(center + Vector2.UnitX * horizontalOffset, sideLight);
     }
 
     public override void PostDrawTiles()
@@ -345,11 +360,10 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         float cinematicTick = SiayPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
             ? activeTick
             : -1f;
-        SiayPortalArrivalProjectile.DrawSurfaceVolumeBeams(
-            spriteBatch,
-            destination,
-            cinematicTick,
-            spaceReveal);
+        bool drawIdleParticles = IsIdleParticleState(topLeft);
+        if (drawIdleParticles)
+            DrawIdleParticleLayer(spriteBatch, destination, foreground: false);
+
         SiayPortalArrivalProjectile.DrawPortalOpeningFoundation(
             spriteBatch,
             destination,
@@ -363,6 +377,12 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             spriteBatch.Draw(_interiorTarget, destination, Color.White);
         }
+
+        SiayPortalArrivalProjectile.DrawCounterClockwiseGatheringParticles(
+            spriteBatch,
+            destination,
+            cinematicTick,
+            spaceReveal);
 
         SiayPortalArrivalProjectile.DrawPortalOpeningRim(
             spriteBatch,
@@ -389,11 +409,90 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             tileDrawOffset,
             cinematicTick);
 
+        if (drawIdleParticles)
+            DrawIdleParticleLayer(spriteBatch, destination, foreground: true);
+
         SiayPortalArrivalProjectile.DrawPortalEffects(
             spriteBatch,
             destination,
             cinematicTick,
             spaceReveal);
+    }
+
+    private static bool IsIdleParticleState(Point topLeft)
+    {
+        return LuxcinderWorld.ancientDeepLightPortalActivated &&
+            !AncientDeepLightPortalActivationSystem.IsAnimating(topLeft) &&
+            !SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
+    }
+
+    private static void DrawIdleParticleLayer(
+        SpriteBatch spriteBatch,
+        Rectangle apertureBounds,
+        bool foreground)
+    {
+        Texture2D particleTexture = ModContent.Request<Texture2D>(IdleParticleTexturePath).Value;
+        Vector2 origin = particleTexture.Size() * 0.5f;
+        Vector2 center = apertureBounds.Center.ToVector2();
+        float halfWidth = apertureBounds.Width * (foreground ? 0.67f : 0.73f);
+        float halfHeight = apertureBounds.Height * (foreground ? 0.48f : 0.54f);
+        float travelWidth = halfWidth * 2f;
+        float elapsedTicks = Main.GlobalTimeWrappedHourly * 60f;
+        float direction = foreground ? -1f : 1f;
+        float speed = foreground ? 0.30f : 0.22f;
+        int particleCount = foreground ? IdleForegroundParticleCount : IdleBackgroundParticleCount;
+        int layerSeed = foreground ? 1709 : 409;
+
+        for (int particleIndex = 0; particleIndex < particleCount; particleIndex++)
+        {
+            int seed = layerSeed + particleIndex * 67;
+            float startingOffset = DeterministicUnit(seed) * travelWidth;
+            float travelled = PositiveModulo(startingOffset + elapsedTicks * speed * direction, travelWidth);
+            float horizontalProgress = travelled / travelWidth;
+            float distanceToEdge = Math.Min(horizontalProgress, 1f - horizontalProgress);
+            float edgeFade = MathHelper.Clamp(distanceToEdge / 0.12f, 0f, 1f);
+            edgeFade = edgeFade * edgeFade * (3f - 2f * edgeFade);
+
+            float verticalPosition = MathHelper.Lerp(
+                -halfHeight,
+                halfHeight,
+                DeterministicUnit(seed + 1));
+            float wave = MathF.Sin(elapsedTicks * 0.018f + DeterministicUnit(seed + 2) * MathHelper.TwoPi) *
+                (foreground ? 3.5f : 5f);
+            Vector2 position = center + new Vector2(
+                MathHelper.Lerp(-halfWidth, halfWidth, horizontalProgress),
+                verticalPosition + wave);
+
+            float flicker = 0.76f + MathF.Sin(
+                elapsedTicks * 0.032f + DeterministicUnit(seed + 3) * MathHelper.TwoPi) * 0.24f;
+            float diameter = MathHelper.Lerp(
+                foreground ? 3.5f : 3f,
+                foreground ? 7f : 6f,
+                DeterministicUnit(seed + 4));
+            float scale = diameter / Math.Max(1f, particleTexture.Width);
+            float opacity = (foreground ? 0.20f : 0.12f) * edgeFade * flicker;
+            Color color = Color.Lerp(
+                new Color(53, 178, 190),
+                new Color(190, 255, 247),
+                DeterministicUnit(seed + 5));
+
+            spriteBatch.Draw(
+                particleTexture,
+                position,
+                null,
+                color * opacity,
+                0f,
+                origin,
+                scale,
+                SpriteEffects.None,
+                0f);
+        }
+    }
+
+    private static float PositiveModulo(float value, float modulus)
+    {
+        float result = value % modulus;
+        return result < 0f ? result + modulus : result;
     }
 
     private static void DrawPortalLightEffects(
@@ -516,6 +615,13 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 coverScale,
                 spaceReveal);
 
+            DrawBackgroundStars(
+                spriteBatch,
+                maskTexture.Width,
+                maskTexture.Height,
+                spaceReveal,
+                cinematicTick);
+
             DrawSiayInsidePortal(
                 spriteBatch,
                 maskTexture.Width,
@@ -562,7 +668,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         Vector2 center = new(targetWidth * 0.5f, targetHeight * 0.5f);
         Vector2 start = center + new Vector2(targetWidth * 0.24f, targetHeight * 0.20f);
-        DrawSiayArrivalCross(spriteBatch, start, targetWidth, targetHeight, tick);
+        DrawSiayArrivalStar(spriteBatch, start, tick);
         if (tick < SiayPortalArrivalProjectile.SiaySilhouetteStartTick)
             return;
 
@@ -619,6 +725,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             rotationProgress);
         float colorProgress = SmootherStep(MathHelper.Clamp((appearance - 0.22f) / 0.78f, 0f, 1f));
 
+        DrawSiayFollowStar(spriteBatch, position, appearance, tick);
+
         spriteBatch.Draw(
             texture,
             position,
@@ -631,11 +739,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             0f);
     }
 
-    private static void DrawSiayArrivalCross(
+    private static void DrawSiayArrivalStar(
         SpriteBatch spriteBatch,
         Vector2 position,
-        int targetWidth,
-        int targetHeight,
         float tick)
     {
         float progress = MathHelper.Clamp(
@@ -649,34 +755,141 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (opacity <= 0.001f)
             return;
 
-        Texture2D cross = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
-        Vector2 origin = cross.Size() * 0.5f;
-        float pulse = 1f + MathF.Sin(tick * 0.16f) * 0.035f;
-        Vector2 outerScale = new(
-            targetWidth * 0.82f * pulse / cross.Width,
-            targetHeight * 0.48f * pulse / cross.Height);
+        Texture2D star = ModContent.Request<Texture2D>(SiayStarTexturePath).Value;
+        Rectangle frame = GetAnimationFrame(star, progress, loop: false);
+        Vector2 origin = frame.Size() * 0.5f;
+        float pulse = 1f + MathF.Sin(tick * 0.16f) * 0.05f;
+        float scale = MathHelper.Lerp(1.55f, 0.95f, SmootherStep(progress)) * pulse;
 
         spriteBatch.Draw(
-            cross,
+            star,
             position,
-            null,
-            new Color(55, 224, 235, 255) * (opacity * 0.52f),
+            frame,
+            new Color(70, 234, 223, 255) * (opacity * 0.46f),
             0f,
             origin,
-            outerScale,
+            scale * 1.45f,
             SpriteEffects.None,
             0f);
         spriteBatch.Draw(
-            cross,
+            star,
             position,
-            null,
-            new Color(225, 255, 251, 255) * (opacity * 0.74f),
+            frame,
+            new Color(232, 255, 250, 255) * (opacity * 0.92f),
             0f,
             origin,
-            outerScale * 0.54f,
+            scale,
             SpriteEffects.None,
             0f);
+    }
+
+    private static void DrawSiayFollowStar(
+        SpriteBatch spriteBatch,
+        Vector2 position,
+        float appearance,
+        float tick)
+    {
+        Texture2D star = ModContent.Request<Texture2D>(SiayStarTexturePath).Value;
+        Rectangle frame = GetAnimationFrame(star, tick / 18f, loop: true);
+        float opacity = SmootherStep(MathHelper.Clamp(appearance / 0.18f, 0f, 1f));
+        float pulse = 0.96f + MathF.Sin(tick * 0.11f) * 0.06f;
+        float scale = MathHelper.Lerp(0.35f, 1.15f, SmootherStep(appearance)) * pulse;
+
+        spriteBatch.Draw(
+            star,
+            position,
+            frame,
+            new Color(60, 221, 211, 255) * (opacity * 0.42f),
+            0f,
+            frame.Size() * 0.5f,
+            scale * 1.35f,
+            SpriteEffects.None,
+            0f);
+        spriteBatch.Draw(
+            star,
+            position,
+            frame,
+            new Color(224, 255, 249, 255) * (opacity * 0.82f),
+            0f,
+            frame.Size() * 0.5f,
+            scale,
+            SpriteEffects.None,
+            0f);
+    }
+
+    private static Rectangle GetAnimationFrame(Texture2D texture, float progress, bool loop)
+    {
+        int frameWidth = texture.Width / StarAnimationFrameCount;
+        float normalized = loop
+            ? progress - MathF.Floor(progress)
+            : MathHelper.Clamp(progress, 0f, 0.9999f);
+        int frameIndex = Math.Min(StarAnimationFrameCount - 1, (int)(normalized * StarAnimationFrameCount));
+        return new Rectangle(frameIndex * frameWidth, 0, frameWidth, texture.Height);
+    }
+
+    private static void DrawBackgroundStars(
+        SpriteBatch spriteBatch,
+        int targetWidth,
+        int targetHeight,
+        float reveal,
+        float cinematicTick)
+    {
+        reveal = SmootherStep(MathHelper.Clamp(reveal, 0f, 1f));
+        if (reveal <= 0.001f)
+            return;
+
+        Texture2D star = ModContent.Request<Texture2D>(PortalStarTexturePath).Value;
+        float time = cinematicTick >= 0f
+            ? cinematicTick
+            : Main.GlobalTimeWrappedHourly * 60f;
+
+        for (int index = 0; index < BackgroundStarCount; index++)
+        {
+            float x = MathHelper.Lerp(8f, targetWidth - 8f, DeterministicUnit(index * 17 + 3));
+            float y = MathHelper.Lerp(10f, targetHeight - 10f, DeterministicUnit(index * 29 + 7));
+            float cycleTicks = MathHelper.Lerp(78f, 176f, DeterministicUnit(index * 43 + 11));
+            float visibleTicks = MathHelper.Lerp(24f, 52f, DeterministicUnit(index * 59 + 13));
+            float phaseTicks = DeterministicUnit(index * 71 + 17) * cycleTicks;
+            float localTick = PositiveModulo(time + phaseTicks, cycleTicks);
+            if (localTick >= visibleTicks)
+                continue;
+
+            float progress = localTick / visibleTicks;
+            float animationProgress = progress <= 0.5f
+                ? progress * 2f
+                : (1f - progress) * 2f;
+            Rectangle frame = GetAnimationFrame(star, animationProgress, loop: false);
+            float opacity = reveal * MathF.Sin(progress * MathHelper.Pi);
+            float scale = MathHelper.Lerp(0.42f, 1.05f, DeterministicUnit(index * 83 + 19));
+            float pulse = 0.94f + MathF.Sin(localTick * 0.24f + index) * 0.06f;
+            Vector2 position = new(x, y);
+            Color color = Color.Lerp(
+                new Color(94, 224, 216, 255),
+                new Color(238, 255, 251, 255),
+                DeterministicUnit(index * 97 + 23));
+
+            spriteBatch.Draw(
+                star,
+                position,
+                frame,
+                color * opacity,
+                0f,
+                frame.Size() * 0.5f,
+                scale * pulse,
+                SpriteEffects.None,
+                0f);
+        }
+    }
+
+    private static float DeterministicUnit(int seed)
+    {
+        uint value = unchecked((uint)seed);
+        value ^= value >> 16;
+        value *= 0x7FEB352Du;
+        value ^= value >> 15;
+        value *= 0x846CA68Bu;
+        value ^= value >> 16;
+        return (value & 0x00FFFFFFu) / 16777215f;
     }
 
     private static Vector2 CubicBezier(

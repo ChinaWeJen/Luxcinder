@@ -1,7 +1,9 @@
 #nullable enable
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
+using Luxcinder.Functions.BlueprintSystem;
 using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.MissionSystem;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -19,6 +21,25 @@ public static class SiayMissions
 public sealed class SiayMissionsSystem : ModSystem
 {
     public override void OnModLoad() => Register(Mod);
+
+    public override void PostUpdateWorld()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        // 为已经接取任务的旧世界补齐蓝图；新任务由注册表奖励立即解锁。
+        if (MissionAPI.IsAccepted(SiayMissions.Tower) &&
+            !BlueprintAPI.IsUnlocked(BlueprintIds.DimLightSanctuary))
+        {
+            BlueprintAPI.Unlock(BlueprintIds.DimLightSanctuary, announce: false);
+        }
+
+        if (MissionAPI.IsAccepted(SiayMissions.Shimmer) &&
+            !BlueprintAPI.IsUnlocked(BlueprintIds.DimLightStoneTablet))
+        {
+            BlueprintAPI.Unlock(BlueprintIds.DimLightStoneTablet, announce: false);
+        }
+    }
 
     private static void Register(Mod mod)
     {
@@ -52,7 +73,8 @@ public sealed class SiayMissionsSystem : ModSystem
 
                 // 阶段 3：发放冰匕首（多人模式由服务器发放）
                 player.QuickSpawnItem(player.GetSource_GiftOrReward(), ModContent.ItemType<IceDagger>(), 1);
-            }
+            },
+            blueprintsOnAccepted: new[] { BlueprintIds.DimLightSanctuary }
         );
 
         MissionRegistry.RegisterMission(SiayMissions.Chase, () => new MissionBuilder()
@@ -83,7 +105,8 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Condition(new SiayShimmerPurificationCondition(ModContent.ItemType<Lostancientpendant>()))
                 .DistributedTurnIn(false)
                 .Build(),
-            null
+            null,
+            blueprintsOnAccepted: new[] { BlueprintIds.DimLightStoneTablet }
         );
     }
 }

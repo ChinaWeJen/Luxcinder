@@ -5,4 +5,4 @@ buildVersion = 1.5000
 buildNum = 2
 build = 170056
 buildDate = 2020-10-13T06:28:20+08:00
-buildIgnore = Tools/**, Documents/**, 设计方案/**, plans/**, **/obj/**, **/bin/**, **/*.bak, Assets/Music/M54.ogg, Assets/Music/Beach.ogg, Assets/Music/Boss/MainMenuBackgroundMusic.ogg, Assets/MenuSounds/MenuMusic/Homesick.ogg, Assets/MenuSounds/MenuMusic/Sadness.ogg, Assets/MenuSounds/WindSound.ogg, Assets/Textures/Tiles/AncientPortalWorld.png, README.md, debug-*.log, .editorconfig, .gitattributes, .gitignore, .vscode/**, .vs/**, Luxcinder.sln, tmodproject.json
+buildIgnore = Tools/**, Documents/**, 设计方案/**, plans/**, **/obj/**, **/bin/**, **/*.bak, Assets/Music/M54.ogg, Assets/Music/Beach.ogg, Assets/Music/Boss/MainMenuBackgroundMusic.ogg, Assets/MenuSounds/WindSound.ogg, Assets/Textures/Tiles/AncientPortalWorld.png, README.md, debug-*.log, .editorconfig, .gitattributes, .gitignore, .vscode/**, .vs/**, Luxcinder.sln, tmodproject.json

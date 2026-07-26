@@ -37,14 +37,18 @@ public sealed class MainMenuTeamTipSystem : ModSystem
     private const string ThemeButtonTextKey = "Mods.Luxcinder.Menu.ChangeBackground";
     private const string ThemeButtonFallbackZh = "更换背景";
     private const string ThemeButtonFallbackEn = "Change Background";
-    private const float ThemeButtonRightPadding = 28f;
-    private const float ThemeButtonBottomPadding = 28f;
-    private const float ThemeButtonUpwardScreenRatio = 0.15f;
-    private const float ThemeButtonVisualScale = 2f;
-    private const float ThemeButtonTextScale = 0.9f * ThemeButtonVisualScale;
-    private const float ThemeButtonHitPadding = 10f;
-    private const float ThemeButtonHorizontalPadding = 14f;
-    private const float ThemeButtonVerticalPadding = 8f;
+    private const string MusicButtonTextKey = "Mods.Luxcinder.Menu.ChangeMusic";
+    private const string MusicButtonFallbackZh = "更换音乐";
+    private const string MusicButtonFallbackEn = "Change Music";
+    private const float MenuButtonRightPadding = 28f;
+    private const float MenuButtonBottomPadding = 28f;
+    private const float MenuButtonUpwardScreenRatio = 0.15f;
+    private const float MenuButtonVisualScale = 2f;
+    private const float MenuButtonTextScale = 0.9f * MenuButtonVisualScale;
+    private const float MenuButtonHitPadding = 4f;
+    private const float MenuButtonHorizontalPadding = 14f;
+    private const float MenuButtonVerticalPadding = 8f;
+    private const float MenuButtonGapPixels = 10f;
 
     private const string TextKey = "Mods.Luxcinder.Menu.TeamTips";
     private const string FallbackZh = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
@@ -52,7 +56,8 @@ public sealed class MainMenuTeamTipSystem : ModSystem
 
     private float _alpha;
     private float _themeButtonHoverAlpha;
-    private bool _themeButtonWasDown;
+    private float _musicButtonHoverAlpha;
+    private bool _menuButtonWasDown;
 
     public override void OnModLoad()
     {
@@ -81,14 +86,15 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         {
             _alpha = 0f;
             _themeButtonHoverAlpha = 0f;
+            _musicButtonHoverAlpha = 0f;
             // Preserve the physical button edge while entering/leaving the menu;
             // holding the mouse during a menu transition must not click the theme button.
-            _themeButtonWasDown = Main.mouseLeft;
+            _menuButtonWasDown = Main.mouseLeft;
             return;
         }
 
         LuxcinderModMenu menu = ModContent.GetInstance<LuxcinderModMenu>();
-        TryDrawThemeButton(Main.spriteBatch, menu);
+        TryDrawMenuButtons(Main.spriteBatch, menu);
 
         int focusedMenuIndex = GetFocusedMenuIndex();
         bool hoveringTargetButton = !PlayerInput.UsingGamepad &&
@@ -102,45 +108,65 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         TryDrawTooltip(Main.spriteBatch, _alpha);
     }
 
-    private void TryDrawThemeButton(SpriteBatch spriteBatch, LuxcinderModMenu menu)
+    private readonly struct MenuButtonLayout
+    {
+        public readonly string Text;
+        public readonly Vector2 Position;
+        public readonly Rectangle Panel;
+        public readonly Rectangle HitBounds;
+
+        public MenuButtonLayout(string text, Vector2 position, Rectangle panel, Rectangle hitBounds)
+        {
+            Text = text;
+            Position = position;
+            Panel = panel;
+            HitBounds = hitBounds;
+        }
+    }
+
+    private void TryDrawMenuButtons(SpriteBatch spriteBatch, LuxcinderModMenu menu)
     {
         if (spriteBatch == null || menu == null)
             return;
 
         DynamicSpriteFont font = FontAssets.MouseText.Value;
-        string text = GetThemeButtonText();
         Rectangle viewport = GetViewportBounds();
-        Vector2 textSize = font.MeasureString(text) * ThemeButtonTextScale;
-        float horizontalPadding = ThemeButtonHorizontalPadding * ThemeButtonVisualScale;
-        float verticalPadding = ThemeButtonVerticalPadding * ThemeButtonVisualScale;
-        float hitPadding = ThemeButtonHitPadding * ThemeButtonVisualScale;
-        Vector2 buttonSize = textSize + new Vector2(horizontalPadding * 2f, verticalPadding * 2f);
-        Vector2 buttonPosition = new(
-            viewport.Right - ThemeButtonRightPadding - buttonSize.X,
-            viewport.Bottom - ThemeButtonBottomPadding - viewport.Height * ThemeButtonUpwardScreenRatio - buttonSize.Y);
-        Rectangle panel = new(
-            (int)MathF.Round(buttonPosition.X),
-            (int)MathF.Round(buttonPosition.Y),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.X)),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.Y)));
-        Rectangle hitBounds = panel;
-        int hitExpansion = Math.Max(0, (int)MathF.Ceiling(hitPadding));
-        hitBounds.Inflate(hitExpansion, hitExpansion);
+        string themeText = GetLocalizedButtonText(
+            ThemeButtonTextKey,
+            ThemeButtonFallbackZh,
+            ThemeButtonFallbackEn);
+        string musicText = GetLocalizedButtonText(
+            MusicButtonTextKey,
+            MusicButtonFallbackZh,
+            MusicButtonFallbackEn);
+        float bottomAnchor = viewport.Bottom - MenuButtonBottomPadding - viewport.Height * MenuButtonUpwardScreenRatio;
+        MenuButtonLayout musicButton = CreateButtonLayout(font, musicText, viewport, bottomAnchor);
+        float buttonGap = MenuButtonGapPixels * MenuButtonVisualScale;
+        MenuButtonLayout themeButton = CreateButtonLayout(font, themeText, viewport, musicButton.Position.Y - buttonGap);
 
         Point mousePixels = MapMouseToViewport(viewport);
-        bool hovering = hitBounds.Contains(mousePixels);
-        _themeButtonHoverAlpha = MathHelper.Lerp(_themeButtonHoverAlpha, hovering ? 1f : 0f, FadeLerp);
-        bool mouseDown = Main.hasFocus && Main.mouseLeft;
-        if (mouseDown && !_themeButtonWasDown && hovering && !menu.IsThemeTransitioning)
-            menu.TrySwitchTheme();
-        _themeButtonWasDown = mouseDown;
+        bool hoveringThemeButton = themeButton.HitBounds.Contains(mousePixels);
+        bool hoveringMusicButton = musicButton.HitBounds.Contains(mousePixels);
+        _themeButtonHoverAlpha = MathHelper.Lerp(
+            _themeButtonHoverAlpha,
+            hoveringThemeButton ? 1f : 0f,
+            FadeLerp);
+        _musicButtonHoverAlpha = MathHelper.Lerp(
+            _musicButtonHoverAlpha,
+            hoveringMusicButton ? 1f : 0f,
+            FadeLerp);
 
-        float alpha = (menu.IsThemeTransitioning ? 0.62f : 1f) *
-                      (0.72f + _themeButtonHoverAlpha * 0.28f);
+        bool mouseDown = Main.hasFocus && Main.mouseLeft;
+        if (mouseDown && !_menuButtonWasDown)
+        {
+            if (hoveringThemeButton && !menu.IsThemeTransitioning)
+                menu.TrySwitchTheme();
+            else if (hoveringMusicButton)
+                menu.SwitchMusic();
+        }
+        _menuButtonWasDown = mouseDown;
+
         Texture2D pixel = TextureAssets.MagicPixel.Value;
-        Color panelColor = Color.Black * (0.55f * alpha);
-        Color borderColor = Color.Lerp(new Color(170, 150, 210), new Color(255, 222, 135), _themeButtonHoverAlpha) * alpha;
-        Color textColor = Color.Lerp(Color.White * 0.82f, Color.White, _themeButtonHoverAlpha) * alpha;
 
         bool restoreMenuBatch = false;
         bool overlayBatchStarted = false;
@@ -156,17 +182,20 @@ public sealed class MainMenuTeamTipSystem : ModSystem
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
                 DepthStencilState.None, RasterizerState.CullNone, effect: null, Matrix.Identity);
             overlayBatchStarted = true;
-            spriteBatch.Draw(pixel, panel, panelColor);
-            DrawBorder(spriteBatch, pixel, panel, borderColor,
-                Math.Max(1, (int)MathF.Round(ThemeButtonVisualScale)));
-            Vector2 textPosition = buttonPosition + new Vector2(horizontalPadding, verticalPadding);
-            Vector2 shadowOffset = Vector2.One * ThemeButtonVisualScale;
-            spriteBatch.DrawString(
-                font, text, textPosition + shadowOffset, Color.Black * (0.8f * alpha),
-                0f, Vector2.Zero, ThemeButtonTextScale, SpriteEffects.None, 0f);
-            spriteBatch.DrawString(
-                font, text, textPosition, textColor,
-                0f, Vector2.Zero, ThemeButtonTextScale, SpriteEffects.None, 0f);
+            DrawMenuButton(
+                spriteBatch,
+                pixel,
+                font,
+                themeButton,
+                _themeButtonHoverAlpha,
+                menu.IsThemeTransitioning ? 0.62f : 1f);
+            DrawMenuButton(
+                spriteBatch,
+                pixel,
+                font,
+                musicButton,
+                _musicButtonHoverAlpha,
+                1f);
         }
         finally
         {
@@ -188,15 +217,90 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         }
     }
 
-    private static string GetThemeButtonText()
+    private static MenuButtonLayout CreateButtonLayout(
+        DynamicSpriteFont font,
+        string text,
+        Rectangle viewport,
+        float bottom)
     {
-        string value = Language.GetTextValue(ThemeButtonTextKey);
-        if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, ThemeButtonTextKey, StringComparison.Ordinal))
+        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
+        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
+        Vector2 textSize = font.MeasureString(text) * MenuButtonTextScale;
+        Vector2 buttonSize = textSize + new Vector2(horizontalPadding * 2f, verticalPadding * 2f);
+        Vector2 position = new(
+            viewport.Right - MenuButtonRightPadding - buttonSize.X,
+            bottom - buttonSize.Y);
+        Rectangle panel = new(
+            (int)MathF.Round(position.X),
+            (int)MathF.Round(position.Y),
+            Math.Max(1, (int)MathF.Ceiling(buttonSize.X)),
+            Math.Max(1, (int)MathF.Ceiling(buttonSize.Y)));
+        Rectangle hitBounds = panel;
+        int hitExpansion = Math.Max(
+            0,
+            (int)MathF.Ceiling(MenuButtonHitPadding * MenuButtonVisualScale));
+        hitBounds.Inflate(hitExpansion, hitExpansion);
+        return new MenuButtonLayout(text, position, panel, hitBounds);
+    }
+
+    private static void DrawMenuButton(
+        SpriteBatch spriteBatch,
+        Texture2D pixel,
+        DynamicSpriteFont font,
+        MenuButtonLayout button,
+        float hoverAlpha,
+        float availabilityAlpha)
+    {
+        float alpha = availabilityAlpha * (0.72f + hoverAlpha * 0.28f);
+        Color panelColor = Color.Black * (0.55f * alpha);
+        Color borderColor = Color.Lerp(
+            new Color(170, 150, 210),
+            new Color(255, 222, 135),
+            hoverAlpha) * alpha;
+        Color textColor = Color.Lerp(Color.White * 0.82f, Color.White, hoverAlpha) * alpha;
+        spriteBatch.Draw(pixel, button.Panel, panelColor);
+        DrawBorder(
+            spriteBatch,
+            pixel,
+            button.Panel,
+            borderColor,
+            Math.Max(1, (int)MathF.Round(MenuButtonVisualScale)));
+
+        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
+        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
+        Vector2 textPosition = button.Position + new Vector2(horizontalPadding, verticalPadding);
+        Vector2 shadowOffset = Vector2.One * MenuButtonVisualScale;
+        spriteBatch.DrawString(
+            font,
+            button.Text,
+            textPosition + shadowOffset,
+            Color.Black * (0.8f * alpha),
+            0f,
+            Vector2.Zero,
+            MenuButtonTextScale,
+            SpriteEffects.None,
+            0f);
+        spriteBatch.DrawString(
+            font,
+            button.Text,
+            textPosition,
+            textColor,
+            0f,
+            Vector2.Zero,
+            MenuButtonTextScale,
+            SpriteEffects.None,
+            0f);
+    }
+
+    private static string GetLocalizedButtonText(string key, string fallbackZh, string fallbackEn)
+    {
+        string value = Language.GetTextValue(key);
+        if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, key, StringComparison.Ordinal))
             return value;
 
         return Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
-            ? ThemeButtonFallbackZh
-            : ThemeButtonFallbackEn;
+            ? fallbackZh
+            : fallbackEn;
     }
 
     private static void TryDrawTooltip(SpriteBatch spriteBatch, float alpha)

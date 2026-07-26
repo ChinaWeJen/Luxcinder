@@ -89,6 +89,7 @@ Mods: {
 			Prompt: {
 				AcceptedPrefix: "Accepted: "
 				CompletedPrefix: "Completed: "
+				BlueprintFormat: Blueprint acquired: {0}
 			}
 
 			MissionCompletedToast: Mission [{0}] completed!
@@ -172,6 +173,7 @@ Mods: {
 				It's currently unstable and not recommended for normal play.
 				'''
 			ChangeBackground: Change Background
+			ChangeMusic: Change Music
 			QQGroup: QQ Group 646872537
 			QQGroupHint: Left-click to copy the group number
 		}
@@ -945,12 +947,17 @@ Mods: {
 			}
 
 			Storyfragments: {
-				DisplayName: Storyfragments
+				DisplayName: Siay's Memory Fragment
 				Tooltip:
 					'''
-					Broken narratives still whisper.
-					Gather them, and truth takes shape.
+					A recovered piece of Siay's memory.
+					The monument's dim light still lingers within.
 					'''
+			}
+
+			FrozenTear: {
+				DisplayName: Frozen Tear
+				Tooltip: A tear sealed in unmelting frost; a faint wish sleeps inside
 			}
 
 			Vowrose: {
@@ -1451,6 +1458,41 @@ Mods: {
 				BoundaryDisorder: Boundary Disorder
 				CorruptedMemoryProliferation: Corrupted Memory Proliferation
 				BeforeAwakening: Before Awakening
+			}
+		}
+
+		MemoryTablet: {
+			Title: Dim Light Tablet · Memory Reconstruction
+			Subtitle: Offer a clue carrying an echo of the past. The monument will separate the memory bound within it.
+			ProjectionInstruction: Drag out three clues and click the triangular sockets to leave projections. The original items are not consumed.
+			NoClues: No memory clues currently resonate with the monument.
+			EmptyTitle: Silent Monument
+			Requirement: Required clue: {0}  ({1}/{2})
+			StatusReady: The clue resonates with the inscription. This memory can be recovered.
+			StatusMissing: Find the matching clue before attempting to interpret this memory.
+			StatusRedeemed: You have already reconstructed this memory.
+			StatusAwaitingClues: The three projections are incomplete. The inscription remains silent.
+			StatusInvalidCombination: These three items do not belong to the same memory.
+			StatusReconstructing: The tablet is verifying the clues and reconstructing the memory...
+			ButtonRedeem: Recover Memory
+			ButtonRedeemed: Recovered
+			ButtonReconstruct: Reconstruct
+			ButtonClose: Close
+
+			Results: {
+				Success: Memory recovered. A fragment has taken shape.
+				UnknownExchange: The monument cannot identify this memory.
+				Unavailable: This memory has not yet revealed itself.
+				AlreadyRedeemed: This memory has already been recovered.
+				MissingClue: The required clue is missing.
+				InvalidTablet: You are too far from the monument.
+			}
+
+			Exchanges: {
+				HopeOfThePeople: {
+					Title: Hope of the People
+					Description: The Strange Stone, Lost Ancient Pendant, and Vowrose point to a severed vow. When their echoes overlap, Siay's memory condenses into a fragment.
+				}
 			}
 		}
 

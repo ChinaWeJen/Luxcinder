@@ -11,7 +11,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float VerticalFadeRatio = 0.12f;
         private const float ActivationThreshold = 0.01f;
 
-        public override SceneEffectPriority Priority => SceneEffectPriority.BiomeHigh;
+        public override SceneEffectPriority Priority => SceneEffectPriority.Environment;
         public override int Music => OlympusRangeMusicSystem.GetCurrentMusicSlot();
 
         public override bool IsSceneEffectActive(Player player)

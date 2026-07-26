@@ -1,3 +1,5 @@
+using Luxcinder.Functions.BlueprintSystem;
+
 namespace Luxcinder.Content.Items.Debug;
 
 internal static class TaskDebugActions
@@ -17,5 +19,7 @@ internal static class TaskDebugActions
         LuxcinderWorld.downedNightmaresNucleus = false;
         LuxcinderWorld.downedFleshSacrificedFang = false;
         LuxcinderWorld.downedNightmareCore = false;
+
+        BlueprintWorldSystem.DebugClearUnlocked();
     }
 }

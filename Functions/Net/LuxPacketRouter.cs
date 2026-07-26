@@ -4,10 +4,14 @@ using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.Players;
+using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
+using Luxcinder.Functions.BlueprintSystem;
 using Luxcinder.Functions.NPCChat2.Runtime;
 using Luxcinder.Functions.MissionSystem;
 using Luxcinder.Functions.MissionSystem.Core;
 using Luxcinder.Functions.MissionSystem.UI;
+using Luxcinder.Functions.MemorySystem;
+using Luxcinder.Functions.MemorySystem.UI;
 using Luxcinder.Functions.UISystem;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -62,6 +66,41 @@ public static class LuxPacketRouter
                 {
                     int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
                     DialogueProgressSystem.ResetClientStateForNpc(siayType);
+                }
+                return;
+
+            case LuxPacketId.Portal_RepairSucceeded:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    short topLeftX = reader.ReadInt16();
+                    short topLeftY = reader.ReadInt16();
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalSounds.PlayRepair(
+                        new Point(topLeftX, topLeftY));
+                }
+                return;
+
+            case LuxPacketId.Blueprint_Unlocked:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    string blueprintId = reader.ReadString();
+                    if (string.IsNullOrWhiteSpace(blueprintId) || blueprintId.Length > LuxNet.MaxBlueprintIdLength)
+                        return;
+
+                    BlueprintWorldSystem.ShowUnlockAnnouncement(blueprintId);
+                }
+                return;
+
+            case LuxPacketId.Memory_RedeemResult:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    string exchangeId = reader.ReadString();
+                    var result = (MemoryRedeemResult)reader.ReadByte();
+                    if (result is MemoryRedeemResult.Success or MemoryRedeemResult.AlreadyRedeemed)
+                        Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().MarkReconstructed(exchangeId);
+                    LuxUISystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
                 }
                 return;
 
@@ -149,6 +188,42 @@ public static class LuxPacketRouter
                 {
                     var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
                     LuxNet.SendMissionSyncAll(mod, whoAmI, worldSystem.GetAllMissionSyncEntries());
+                }
+                return;
+
+            case LuxPacketId.Blueprint_RequestBuild:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    string blueprintId = reader.ReadString();
+                    if (string.IsNullOrWhiteSpace(blueprintId) || blueprintId.Length > LuxNet.MaxBlueprintIdLength)
+                        return;
+                    if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    BlueprintPlacementService.TryBuild(player, blueprintId);
+                }
+                return;
+
+            case LuxPacketId.Memory_RequestRedeem:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    string exchangeId = reader.ReadString();
+                    short tileX = reader.ReadInt16();
+                    short tileY = reader.ReadInt16();
+                    if (string.IsNullOrWhiteSpace(exchangeId) || exchangeId.Length > LuxNet.MaxMemoryExchangeIdLength)
+                        return;
+                    if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    MemoryRedeemResult result = MemoryExchangeService.TryRedeem(player, exchangeId, tileX, tileY);
+                    LuxNet.SendMemoryRedeemResult(mod, whoAmI, exchangeId, (byte)result);
                 }
                 return;
 
@@ -492,6 +567,7 @@ public static class LuxPacketRouter
                                 Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Width,
                                 Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.Height);
                             NetMessage.SendData(MessageID.WorldData);
+                            LuxNet.BroadcastPortalRepairSucceeded(mod, topLeft.X, topLeft.Y);
 
                             // 修复包只负责修复；Boss 召唤走 Portal_SummonBoss。
                         }

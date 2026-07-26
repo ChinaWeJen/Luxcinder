@@ -43,6 +43,7 @@ public partial class NightmaresNucleus
         UpdatePupilFullAnimation();
         UpdatePupilSnipeAnimation();
         UpdateEyeTracking();
+        UpdateBossAudio();
     }
 
     private void UpdateCombatPhase()

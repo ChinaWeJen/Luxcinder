@@ -1,4 +1,4 @@
-# 希娅 - 第三章：异常读数
+# 希娅 - 第三章：邪恶之地的异常
 # 触发条件：Siay_Tower 可完成
 
 avatar Default
@@ -6,43 +6,43 @@ begin 开场
 
 === 开场 ===
 say
-  zh: 我检查过了。尺寸、朝向、光脉，全都正确。你确实会照图纸办事。
-  en: I checked everything. Dimensions, orientation, light channel: all correct. You really can follow a set of plans.
+  zh: 哇，真的建好了！比图纸上看起来宽敞多了。
+  en: Wow, it's really finished! It feels much roomier than it looked on the plans.
 
-=== 圣塔发光 ===
+=== 安心 ===
 say
-  zh: 这里能工作，也能睡觉。屋顶不漏，门也关得上，已经超过我的基本要求。谢谢。
-  en: I can work here and sleep here. The roof does not leak, and the door actually closes. That already exceeds my basic requirements. Thank you.
+  zh: 这下我终于有个安稳的落脚处了。谢谢你，【玩家名称】。
+  en: Now I finally have a safe place to stay. Thank you, 【玩家名称】.
 
-=== 检查 ===
-emote Exclamation
+=== 光脉 ===
 say
-  zh: 等等，有件事不对。我刚才去屋外检查感应花时，走到了邪恶之地边缘。朝向那里的花突然一齐闭合了。
-  en: Wait. Something is wrong. I reached the edge of the blighted land while checking the sensor blooms just now. Every bloom facing it suddenly closed at once.
+  zh: 你看，中央的光脉也亮起来了。一闪一闪的……像是在呼吸一样。
+  en: Look, the light channel in the center is glowing too. It's pulsing... almost as if it's breathing.
 
 === 邪恶之地 ===
+emote Exclamation
 say
-  zh: 那里没有风，我却听见了不属于当地生物的摩擦声。更糟的是，我一直觉得有什么东西在看我。
-  en: There was no wind, but I heard a scraping sound that did not belong to any local creature. Worse, I could not shake the feeling that something was watching me.
+  zh: 对了，你去找书时，我曾路过一片邪恶之地。那里让我很不舒服，总觉得有什么东西藏在深处。
+  en: Oh, while you were looking for the books, I passed by a blighted land. Something about it felt wrong, as if something was hiding deep inside.
 
 === 异常 ===
 say
-  zh: 读数按固定间隔起伏，还带着传送门的能量特征。它可能和我有关，不能当成普通的生态变化。
-  en: The readings rise and fall at fixed intervals, and they carry the portal's energy signature. It may be connected to me. We cannot dismiss it as ordinary ecological change.
+  zh: 那股气息和这里格格不入，还带着一点传送门的感觉。我担心它和我的到来有关。
+  en: Its presence didn't belong there, and it felt faintly like the portal. I'm worried it may be connected to my arrival.
 
 === 委托 ===
 say
-  zh: 我需要你去找信号源。先观察，能不交战就别交战。情况不对，立刻回来。
-  en: I need you to find the source. Observe first. Don't fight unless you have to. If it turns bad, come back immediately.
+  zh: 如果你准备好了，可以替我去看看吗？不用勉强，遇到危险就回来。
+  en: If you're ready, could you investigate it for me? Don't push yourself. Come back if it gets dangerous.
 
 === 赠礼 ===
 say
-  zh: 带上这把冰匕首。那边可能会近身交战，把它当备用武器。
-  en: Take this ice dagger. You may have to fight at close range, so keep it as a backup.
+  zh: 这把冰匕首给你。虽然不知道能帮上多少，但多一件防身的东西总是好的。
+  en: Take this ice dagger. I don't know how much it will help, but an extra weapon is always better than none.
 
 === 出发 ===
 say
-  zh: 记住：情报比战利品重要。回来告诉我你看见了什么，别让我只靠一串中断的读数猜结果。
-  en: Remember: information matters more than loot. Come back and tell me what you saw. Don't leave me guessing from a trail of broken readings.
+  zh: 一定要保护好自己。比起那里的秘密，我更希望你平安回来。
+  en: Please take care of yourself. Whatever secret is hiding there matters less than seeing you return safely.
 complete Siay_Tower
 add_mission Siay_ChaseFlash

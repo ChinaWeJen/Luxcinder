@@ -19,6 +19,9 @@ public enum LuxPacketId : byte
     Mission_SyncTeamProgressBatch = 33,
     MysticScroll_ReturnCompleted = 34,
     Debug_SiayDialogueReset = 35,
+    Portal_RepairSucceeded = 36,
+    Blueprint_Unlocked = 37,
+    Memory_RedeemResult = 38,
 
     // Client -> Server
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
@@ -26,6 +29,8 @@ public enum LuxPacketId : byte
     Portal_SummonBoss = 41,
     Portal_SummonSiayDebug = 42,
     Portal_Activate = 43,
+    Blueprint_RequestBuild = 44,
+    Memory_RequestRedeem = 45,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -66,6 +71,8 @@ public static class LuxNet
     public const ushort MaxDialogueStackEntryLength = 128;
     public const byte MaxDialogueReturnStackCount = 16;
     public const byte MaxDialogueExhaustedOptionsCount = 128;
+    public const int MaxBlueprintIdLength = 128;
+    public const int MaxMemoryExchangeIdLength = 128;
 
     public static void SendUiOpenMissionAcceptance(Mod mod, int toClient)
     {
@@ -127,6 +134,71 @@ public static class LuxNet
 
         p.Write((byte)LuxPacketId.Debug_SiayDialogueReset);
         p.Send();
+    }
+
+    public static void BroadcastBlueprintUnlocked(Mod mod, string blueprintId)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null || string.IsNullOrWhiteSpace(blueprintId))
+            return;
+        if (blueprintId.Length > MaxBlueprintIdLength)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Blueprint_Unlocked);
+        p.Write(blueprintId);
+        p.Send();
+    }
+
+    public static void RequestBlueprintBuild(Mod mod, string blueprintId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || string.IsNullOrWhiteSpace(blueprintId))
+            return;
+        if (blueprintId.Length > MaxBlueprintIdLength)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Blueprint_RequestBuild);
+        p.Write(blueprintId);
+        p.Send();
+    }
+
+    public static void RequestMemoryRedeem(Mod mod, string exchangeId, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || string.IsNullOrWhiteSpace(exchangeId))
+            return;
+        if (exchangeId.Length > MaxMemoryExchangeIdLength || tileX < short.MinValue || tileX > short.MaxValue || tileY < short.MinValue || tileY > short.MaxValue)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_RequestRedeem);
+        packet.Write(exchangeId);
+        packet.Write((short)tileX);
+        packet.Write((short)tileY);
+        packet.Send();
+    }
+
+    public static void SendMemoryRedeemResult(Mod mod, int toClient, string exchangeId, byte result)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_RedeemResult);
+        packet.Write(exchangeId ?? string.Empty);
+        packet.Write(result);
+        packet.Send(toClient);
     }
 
     public static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath)
@@ -281,6 +353,20 @@ public static class LuxNet
         p.Write((byte)LuxPacketId.Portal_TryRepair);
         p.Write((short)tileX);
         p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void BroadcastPortalRepairSucceeded(Mod mod, int topLeftX, int topLeftY)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_RepairSucceeded);
+        p.Write((short)topLeftX);
+        p.Write((short)topLeftY);
         p.Send();
     }
 

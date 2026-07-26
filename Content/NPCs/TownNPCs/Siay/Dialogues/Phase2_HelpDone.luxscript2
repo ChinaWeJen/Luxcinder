@@ -6,50 +6,55 @@ begin 开场
 
 === 开场 ===
 say
-  zh: 三本都齐了，书也没进水。谢谢。你办事比我预计得可靠。
-  en: All three, and none of them waterlogged. Thank you. You're more reliable than I expected.
+  zh: 这么快就找齐了？我还以为要等上好一阵子呢。谢谢你。
+  en: You found all three already? I thought I'd be waiting much longer. Thank you.
 
 === 看书 ===
 say
-  zh: 《生存指南》和《百科全书》有三处说法相反。很好，至少我知道哪些地方要亲自验证。
-  en: The Survival Guide contradicts the Encyclopedia in three places. Good. Now I know what needs to be verified firsthand.
+  zh: 让我看看……嗯，《生存指南》比我想象中有趣。至少它很认真地教人怎么活过第一个晚上。
+  en: Let's see... The Survival Guide is more interesting than I expected. At least it takes surviving the first night very seriously.
 
 === 自我介绍 ===
 say
-  zh: 还想起了一件能用的事。我的名字是希娅。姓氏没回来，不过这个已经够用了。
-  en: I remembered one useful thing. My name is Siay. The surname is still missing, but this will do.
+  zh: 对了，我想起自己的名字了。你可以叫我希娅。
+  en: Oh, I remembered my name. You can call me Siay.
 
 === 问名字 ===
 say
-  zh: 你呢？我总不能一直叫你“带书来的那个人”。
-  en: And you? I can't keep calling you "the one who brought the books."
-option -> 道歉
+  zh: 这个名字还不错吧？那你呢？我该怎么称呼你？
+  en: It's a nice name, isn't it? What about you? What should I call you?
+option -> 记住名字
   zh: 【玩家名称】。
   en: 【玩家名称】.
 
+=== 记住名字 ===
+say
+  zh: 【玩家名称】……好，我记住了。
+  en: 【玩家名称】... Alright, I'll remember that.
+
 === 道歉 ===
 say
-  zh: 好，我记住了。还有，刚见面时一直防着你，抱歉。我只道一半歉；当时保持警惕没错。
-  en: Alright. I'll remember it. And I'm sorry I kept treating you with suspicion when we met. Half sorry, at least. The caution was justified.
+  zh: 还有，真的很抱歉突然闯进你的生活。刚见面时我又慌又乱，说话可能也不太客气。
+  en: And I'm truly sorry for suddenly falling into your life. I was frightened and confused when we met, so I may have sounded unfriendly.
 
 === 定居 ===
 say
-  zh: 我得在这里停留一阵。露天看书很慢，下雨时更慢。
-  en: I'll need to stay here for a while. Reading outdoors is slow. Rain makes it slower.
+  zh: 在弄清来这里的原因以前，我可能要住上一阵子了。
+  en: I may need to stay for a while, at least until I understand why I came here.
 
 === 建造请求 ===
 say
-  zh: 能按这张图纸建一处幽光庇护所吗？我需要工作台、储物箱，以及一扇关得上的门。
-  en: Can you build a Dim Light Sanctuary from these plans? I need a workbench, storage, and a door that actually closes.
+  zh: 可以帮我建一座幽光庇护所吗？有个能安心看书、整理东西的地方就够了。
+  en: Could you help me build a Dim Light Sanctuary? I only need somewhere safe to read and organize my things.
 
 === 提醒 ===
 say
-  zh: 中央区域要留空。不是为了好看；那里的光脉负责稳定整座结构。
-  en: Keep the center clear. It isn't decorative. The light channel there stabilizes the whole structure.
+  zh: 图纸在这里。中央要多留一点空间，之后也许还会用来安置别的东西。
+  en: Here are the plans. Please leave some extra room in the center. We may need it for something later.
 
 === 鼓励 ===
 say
-  zh: 材料和尺寸都标在图纸上。你负责施工，我负责检查。分工清楚，出错也好查。
-  en: The materials and dimensions are marked on the plans. You handle construction, I'll handle inspection. Clear roles make mistakes easier to trace.
+  zh: 这会是个不小的工程，不过别担心，我会在旁边帮你的。
+  en: It will be quite a project, but don't worry. I'll be here to help.
 complete Siay_Help
 add_mission Siay_Tower

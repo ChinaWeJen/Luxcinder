@@ -93,13 +93,7 @@ namespace Luxcinder.Content.World.OlympusRange
             if (layer5 == null || layer4 == null || layer3 == null || layer2 == null || layer1 == null)
                 return;
 
-            Color skyTint = Main.ColorOfTheSkies;
-            float timeFactor = GetTimeOfDayFactor();
-            Color tint = ApplyAlpha(new Color(
-                (byte)(skyTint.R * timeFactor),
-                (byte)(skyTint.G * timeFactor),
-                (byte)(skyTint.B * timeFactor),
-                255), _opacity);
+            Color sceneTint = GetSceneTint();
 
             float heightT = GetMountainHeightRatio();
             float layer1Fade = 1f - SmoothStep01((heightT - 0.50f) / 0.15f);
@@ -118,13 +112,57 @@ namespace Luxcinder.Content.World.OlympusRange
             _layer2Downshift = MathHelper.Lerp(_layer2Downshift, targetLayer2Shift, LayerDownshiftLerp);
             _layer1Downshift = MathHelper.Lerp(_layer1Downshift, targetLayer1Shift, LayerDownshiftLerp);
 
-            DrawLayer(spriteBatch, layer5, tint, 0.03f, 0f, SkyScrollSpeed, 0f, 0f);
-            DrawLayer(spriteBatch, layer4, tint, 0.06f, 0f, 0f, 0f, 0f);
-            DrawLayer(spriteBatch, layer3, tint, 0.10f, _cloudDownshift, CloudScrollSpeed, CloudJitterAmplitude, CloudJitterSpeed);
+            DrawLayer(
+                spriteBatch,
+                layer5,
+                GetLayerTint(sceneTint, 5, _opacity),
+                0.03f,
+                0f,
+                SkyScrollSpeed,
+                0f,
+                0f);
+            DrawLayer(
+                spriteBatch,
+                layer4,
+                GetLayerTint(sceneTint, 4, _opacity),
+                0.06f,
+                0f,
+                0f,
+                0f,
+                0f);
+            DrawLayer(
+                spriteBatch,
+                layer3,
+                GetLayerTint(sceneTint, 3, _opacity),
+                0.10f,
+                _cloudDownshift,
+                CloudScrollSpeed,
+                CloudJitterAmplitude,
+                CloudJitterSpeed);
             if (layer2Fade > 0.001f)
-                DrawLayer(spriteBatch, layer2, ApplyAlpha(tint, layer2Fade), 0.16f, _layer2Downshift, 0f, 0f, 0f);
+            {
+                DrawLayer(
+                    spriteBatch,
+                    layer2,
+                    GetLayerTint(sceneTint, 2, _opacity * layer2Fade),
+                    0.16f,
+                    _layer2Downshift,
+                    0f,
+                    0f,
+                    0f);
+            }
             if (layer1Fade > 0.001f)
-                DrawLayer(spriteBatch, layer1, ApplyAlpha(tint, layer1Fade), 0.22f, _layer1Downshift, 0f, 0f, 0f);
+            {
+                DrawLayer(
+                    spriteBatch,
+                    layer1,
+                    GetLayerTint(sceneTint, 1, _opacity * layer1Fade),
+                    0.22f,
+                    _layer1Downshift,
+                    0f,
+                    0f,
+                    0f);
+            }
         }
 
         private static void DrawLayer(
@@ -228,26 +266,71 @@ namespace Luxcinder.Content.World.OlympusRange
                 1f);
         }
 
-        private static float GetTimeOfDayFactor()
+        private static Color GetSceneTint()
         {
-            const float DayMin = 0.72f;
-            const float DayMax = 0.90f;
-            const float NightMin = 0.08f;
-            const float NightMax = 0.18f;
-            const float TwilightFraction = 0.08f;
+            Color timeTint = GetTimePaletteTint();
+            Color vanillaTint = Main.ColorOfTheSkies;
+            float vanillaInfluence = Main.dayTime ? 0.28f : 0.18f;
+            return Color.Lerp(timeTint, vanillaTint, vanillaInfluence);
+        }
+
+        private static Color GetTimePaletteTint()
+        {
+            const float TwilightFraction = 0.12f;
+            Color dawnTint = new(132, 135, 167);
+            Color duskTint = new(145, 119, 151);
+            Color daylightTint = new(242, 249, 255);
+            Color deepNightTint = new(58, 72, 108);
+            Color moonlitTint = new(82, 103, 148);
 
             if (Main.dayTime)
             {
                 float t = MathHelper.Clamp((float)(Main.time / 54000.0), 0f, 1f);
-                float value = MathHelper.Lerp(DayMin, DayMax, (float)Math.Sin(MathHelper.Pi * t));
-                float dusk = MathHelper.Clamp((t - (1f - TwilightFraction)) / TwilightFraction, 0f, 1f);
-                return MathHelper.Lerp(value, NightMin, SmoothStep01(dusk));
+                float sunHeight = MathF.Pow(Math.Max(0f, MathF.Sin(MathHelper.Pi * t)), 0.65f);
+                Color twilight = Color.Lerp(dawnTint, duskTint, SmoothStep01(t));
+                return Color.Lerp(twilight, daylightTint, sunHeight);
             }
 
             float nightT = MathHelper.Clamp((float)(Main.time / 32400.0), 0f, 1f);
-            float nightValue = MathHelper.Lerp(NightMin, NightMax, (float)Math.Sin(MathHelper.Pi * nightT));
-            float dawn = MathHelper.Clamp((nightT - (1f - TwilightFraction)) / TwilightFraction, 0f, 1f);
-            return MathHelper.Lerp(nightValue, DayMin, SmoothStep01(dawn));
+            float moonHeight = MathF.Pow(Math.Max(0f, MathF.Sin(MathHelper.Pi * nightT)), 0.75f);
+            Color nightTint = Color.Lerp(deepNightTint, moonlitTint, moonHeight);
+
+            if (nightT < TwilightFraction)
+            {
+                float leaveDusk = SmoothStep01(nightT / TwilightFraction);
+                return Color.Lerp(duskTint, nightTint, leaveDusk);
+            }
+
+            if (nightT > 1f - TwilightFraction)
+            {
+                float enterDawn = SmoothStep01((nightT - (1f - TwilightFraction)) / TwilightFraction);
+                return Color.Lerp(nightTint, dawnTint, enterDawn);
+            }
+
+            return nightTint;
+        }
+
+        private static Color GetLayerTint(Color sceneTint, int layerIndex, float opacity)
+        {
+            Color layerTint = layerIndex switch
+            {
+                5 => Color.Lerp(sceneTint, Color.White, Main.dayTime ? 0.10f : 0.18f),
+                4 => ScaleRgb(sceneTint, 0.96f),
+                3 => Color.Lerp(sceneTint, new Color(220, 235, 249), Main.dayTime ? 0.12f : 0.30f),
+                2 => ScaleRgb(sceneTint, Main.dayTime ? 0.86f : 0.82f),
+                1 => ScaleRgb(sceneTint, Main.dayTime ? 0.74f : 0.68f),
+                _ => sceneTint
+            };
+            return ApplyAlpha(layerTint, opacity);
+        }
+
+        private static Color ScaleRgb(Color color, float factor)
+        {
+            return new Color(
+                (byte)MathHelper.Clamp(color.R * factor, 0f, 255f),
+                (byte)MathHelper.Clamp(color.G * factor, 0f, 255f),
+                (byte)MathHelper.Clamp(color.B * factor, 0f, 255f),
+                255);
         }
 
         private static Color ApplyAlpha(Color color, float factor)

@@ -31,7 +31,7 @@ public partial class NightmaresNucleus
         NPC.damage = 28;
         NPC.lifeMax = 11000;
 
-        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreHurt");
+        NPC.HitSound = NightmaresNucleusSounds.Hit;
         NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDie");
         Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
     }

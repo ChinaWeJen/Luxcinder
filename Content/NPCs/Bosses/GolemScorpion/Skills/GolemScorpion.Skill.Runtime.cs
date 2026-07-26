@@ -320,6 +320,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashWindupHopTargetSurfaceTopY = 0f;
             _heavySmashWindupHopStartVelX = 0f;
             _heavySmashWindupHopStartVelY = 0f;
+            _heavySmashBackHopDebrisFired = false;
 
             // 50%：先后撤跳（像躲避），但仍面朝玩家
             if (Main.rand.NextBool(2))
@@ -389,6 +390,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashWindupHopTargetSurfaceTopY = topY;
             _heavySmashWindupHopStartVelX = vx;
             _heavySmashWindupHopStartVelY = vy;
+            _heavySmashBackHopDebrisFired = false;
             return true;
         }
 

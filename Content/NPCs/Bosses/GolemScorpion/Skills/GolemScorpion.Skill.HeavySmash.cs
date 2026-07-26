@@ -107,8 +107,16 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             bool enableCollide = closeToGround && NPC.velocity.Y > 0f;
             NPC.noTileCollide = _phaseWallTicks > 0 || !enableCollide;
 
+            float previousVelocityY = NPC.velocity.Y;
             NPC.velocity.Y = System.Math.Min(HeavySmashBackHopMaxFallSpeed * speedMul, NPC.velocity.Y + g);
             NPC.velocity.X *= 0.996f;
+
+            if (!_heavySmashBackHopDebrisFired && previousVelocityY < 0f && NPC.velocity.Y >= 0f)
+            {
+                _heavySmashBackHopDebrisFired = true;
+                SpawnHeavySmashBackHopDebris(target);
+                NPC.netUpdate = true;
+            }
 
             bool landed =
                 (!NPC.noTileCollide && NPC.collideY) ||
@@ -145,6 +153,48 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _heavySmashWindupMode = HeavySmashWindupMode_BackHopLandingPause;
                 StateTimer = 0f;
                 NPC.netUpdate = true;
+            }
+        }
+
+        private void SpawnHeavySmashBackHopDebris(Player target)
+        {
+            int faceDir = target != null && target.active && target.Center.X < NPC.Center.X ? -1 : 1;
+            float horizontalSpeed = HeavySmashBackHopDebrisBaseHorizontalSpeed * HeavySmashBackHopDebrisRangeMultiplier;
+            float upwardSpeed = HeavySmashBackHopDebrisBaseUpSpeed * System.MathF.Sqrt(HeavySmashBackHopDebrisHeightMultiplier);
+            Vector2 muzzle = NPC.Center + new Vector2(faceDir * NPC.width * 0.38f, -NPC.height * 0.18f);
+
+            if (Main.netMode != NetmodeID.Server)
+            {
+                SoundEngine.PlaySound(SoundID.Item69 with { Volume = 0.42f, Pitch = -0.18f }, muzzle);
+                ScreenShakeSystem.ShakeAt(muzzle, strength: 0.65f, radius: 620f);
+                SpawnDigDustAt(muzzle, strength01: 0.55f);
+            }
+
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * RageHopLandingDebrisDamageFactor * StoneDebrisDamageMul));
+            int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
+            int p2 = ModContent.ProjectileType<StoneDebisBarrage2>();
+            int p3 = ModContent.ProjectileType<StoneDebisBarrage3>();
+
+            for (int i = 0; i < HeavySmashBackHopDebrisCount; i++)
+            {
+                float spread01 = HeavySmashBackHopDebrisCount <= 1
+                    ? 0f
+                    : i / (float)(HeavySmashBackHopDebrisCount - 1) - 0.5f;
+                Vector2 velocity = new Vector2(faceDir * horizontalSpeed, -upwardSpeed)
+                    .RotatedBy(spread01 * HeavySmashBackHopDebrisSpreadRadians * 2f);
+                velocity *= Main.rand.NextFloat(0.94f, 1.06f);
+
+                int type = i % 3 switch
+                {
+                    0 => p1,
+                    1 => p2,
+                    _ => p3,
+                };
+                Vector2 spawn = muzzle + Main.rand.NextVector2Circular(4f, 4f);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), spawn, velocity, type, damage, 1.2f, Main.myPlayer, 0.95f);
             }
         }
 

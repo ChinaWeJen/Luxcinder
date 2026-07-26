@@ -1,0 +1,50 @@
+using System;
+using Terraria.Localization;
+using Terraria.ModLoader;
+
+namespace Luxcinder.Functions.BlueprintSystem;
+
+public sealed class BlueprintDefinition
+{
+    public required string Id { get; init; }
+    public required int TileType { get; init; }
+    public required int WidthTiles { get; init; }
+    public required int HeightTiles { get; init; }
+    public int TileFrameStridePixels { get; init; } = 18;
+    public int AnimationFrameHeightPixels { get; init; }
+    public int FrameStartXPixels { get; init; }
+    public int FrameStartYPixels { get; init; }
+    public int PreviewFrameIndex { get; init; }
+    public string DisplayNameKey { get; init; } = string.Empty;
+    public string DescriptionKey { get; init; } = string.Empty;
+
+    public string GetDisplayName()
+    {
+        if (!string.IsNullOrWhiteSpace(DisplayNameKey))
+        {
+            string value = Language.GetTextValue(DisplayNameKey);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                !string.Equals(value, DisplayNameKey, StringComparison.Ordinal))
+            {
+                return value;
+            }
+        }
+
+        if (TileType > 0)
+        {
+            ModTile tile = ModContent.GetModTile(TileType);
+            if (tile != null && !string.IsNullOrWhiteSpace(tile.Name))
+                return tile.Name;
+        }
+
+        return Id;
+    }
+
+    public int GetFrameStridePixels() => TileFrameStridePixels > 0 ? TileFrameStridePixels : 16;
+
+    public int GetFrameHeightPixels()
+    {
+        int stride = GetFrameStridePixels();
+        return AnimationFrameHeightPixels > 0 ? AnimationFrameHeightPixels : HeightTiles * stride;
+    }
+}

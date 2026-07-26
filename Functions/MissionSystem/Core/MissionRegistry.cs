@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Luxcinder.Functions.BlueprintSystem;
 using Terraria;
 
 namespace Luxcinder.Functions.MissionSystem.Core;
@@ -15,19 +17,39 @@ public static class MissionRegistry
     // 奖励回调（直接与任务 ID 关联）
     private static readonly Dictionary<string, Action<Player>> _rewards = new();
 
+    // 接取回调（用于解锁蓝图等一次性世界进度）
+    private static readonly Dictionary<string, Action<Player>> _acceptedCallbacks = new();
+
+    private static readonly Dictionary<string, string[]> _blueprintsOnAccepted = new();
+    private static readonly Dictionary<string, string[]> _blueprintsOnCompleted = new();
+
     /// <summary>
     /// 注册任务和奖励
     /// </summary>
     /// <param name="id">任务 ID</param>
     /// <param name="factory">创建任务实例的工厂函数</param>
     /// <param name="reward">可选：任务完成奖励</param>
-    public static void RegisterMission(string id, Func<Mission> factory, Action<Player> reward = null)
+    /// <param name="onAccepted">可选：任务首次接取后的回调</param>
+    public static void RegisterMission(
+        string id,
+        Func<Mission> factory,
+        Action<Player> reward = null,
+        Action<Player> onAccepted = null,
+        IEnumerable<string> blueprintsOnAccepted = null,
+        IEnumerable<string> blueprintsOnCompleted = null)
     {
         _missionFactories[id] = factory;
         if (reward != null)
-        {
             _rewards[id] = reward;
-        }
+        else
+            _rewards.Remove(id);
+        if (onAccepted != null)
+            _acceptedCallbacks[id] = onAccepted;
+        else
+            _acceptedCallbacks.Remove(id);
+
+        RegisterBlueprintRewards(_blueprintsOnAccepted, id, blueprintsOnAccepted);
+        RegisterBlueprintRewards(_blueprintsOnCompleted, id, blueprintsOnCompleted);
     }
 
     /// <summary>
@@ -47,6 +69,16 @@ public static class MissionRegistry
         {
             reward(player);
         }
+
+        UnlockBlueprintRewards(_blueprintsOnCompleted, id);
+    }
+
+    public static void NotifyAccepted(string id, Player player)
+    {
+        if (_acceptedCallbacks.TryGetValue(id, out var callback))
+            callback(player);
+
+        UnlockBlueprintRewards(_blueprintsOnAccepted, id);
     }
 
     /// <summary>
@@ -66,5 +98,33 @@ public static class MissionRegistry
     {
         _missionFactories.Clear();
         _rewards.Clear();
+        _acceptedCallbacks.Clear();
+        _blueprintsOnAccepted.Clear();
+        _blueprintsOnCompleted.Clear();
+    }
+
+    private static void RegisterBlueprintRewards(
+        Dictionary<string, string[]> destination,
+        string missionId,
+        IEnumerable<string> blueprintIds)
+    {
+        string[] ids = blueprintIds?
+            .Where(static blueprintId => !string.IsNullOrWhiteSpace(blueprintId))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray() ?? Array.Empty<string>();
+
+        if (ids.Length == 0)
+            destination.Remove(missionId);
+        else
+            destination[missionId] = ids;
+    }
+
+    private static void UnlockBlueprintRewards(Dictionary<string, string[]> source, string missionId)
+    {
+        if (!source.TryGetValue(missionId, out string[] blueprintIds))
+            return;
+
+        foreach (string blueprintId in blueprintIds)
+            BlueprintAPI.Unlock(blueprintId);
     }
 }

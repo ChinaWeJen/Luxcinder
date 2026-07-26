@@ -23,7 +23,6 @@ public class MissionAcceptanceUIState : LuxUIState
 {
 private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 
-	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
 	private Asset<Texture2D> _missionBorderCodeTexture;
 	private Asset<Texture2D> _taskButtonNormalTexture;
@@ -56,9 +55,10 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	private bool _panelPosUserAdjusted;
 
 	// 鍏抽棴鍔ㄧ敾锛氳交寰€滃脊璺充笂娴?+ 娓愰殣鈥濓紝璁╃‘璁ゆ洿鑸掓湇
-	private const float CloseAnimDuration = 0.22f;
-	private const float CloseAnimFloatPixels = 22f;
-	private const float CloseAnimBackOvershoot = 1.35f;
+	private const float OpenAnimDuration = 0.24f;
+	private const float OpenAnimFloatPixels = 12f;
+	private const float CloseAnimDuration = 0.18f;
+	private const float CloseAnimFloatPixels = 10f;
 
 	// 鍏滃簳閫€鍑猴細鍙屽嚮 ESC锛圛nventory 閿級鍏抽棴锛岄槻姝?UI 鍗′綇鏃犳硶鎿嶄綔
 	private const float EscDoublePressWindowSeconds = 0.45f;
@@ -66,6 +66,8 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	private float _escDoublePressTimer;
 
 	private bool _isClosing;
+	private bool _isOpening;
+	private float _openAnimTimer;
 	private float _closeAnimTimer;
 	private Mission _missionToConfirm;
 	private readonly List<FadeTarget> _fadeTargets = new();
@@ -105,11 +107,6 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		// 鍏抽敭锛氫笉瑕佽 UIState锛堝叏灞忓鍣級鍚炴帀鏁村睆榧犳爣鍛戒腑銆?
 		// 鍙厑璁哥湡姝ｅ彲浜や簰鐨勫瓙鑺傜偣锛堥潰鏉?鎷栨嫿鎶婃墜锛夊悆鍒伴紶鏍囥€?
 		IgnoresMouseInteraction = true;
-
-		Main.QueueMainThreadAction(() =>
-		{
-			_debugDrawer = new BasicDebugDrawer(Main.graphics.GraphicsDevice);
-		});
 
 		_missionBorderTexture = ModContent.Request<Texture2D>(MissionAssetPaths.MissionBorder);
 		_missionBorderCodeTexture = ModContent.Request<Texture2D>(MissionAssetPaths.MissionBorderCode);
@@ -184,7 +181,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		_footer.AddChild(confirmButtonAnchor);
 			_confirmButtonBackground.OnMouseOver += (evt, listeningElement) =>
 			{
-				if (_isClosing)
+				if (_isClosing || _isOpening)
 					return;
 
 				SoundEngine.PlaySound(UIButtonHoverSound with
@@ -196,28 +193,28 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			};
 		_confirmButtonBackground.OnMouseOut += (evt, listeningElement) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			SetConfirmButtonVisual(ConfirmButtonVisual.Normal);
 		};
 		_confirmButtonBackground.OnLeftMouseDown += (evt, listeningElement) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			SetConfirmButtonVisual(ConfirmButtonVisual.Click);
 		};
 		_confirmButtonBackground.OnLeftMouseUp += (evt, listeningElement) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			SetConfirmButtonVisual(_confirmButtonBackground.IsMouseHovering ? ConfirmButtonVisual.Selected : ConfirmButtonVisual.Normal);
 		};
 		_confirmButtonBackground.OnLeftClick += (evt, listeningElement) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			BeginCloseAndConfirm();
@@ -231,7 +228,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 		_borderCode.OnLeftMouseDown += (evt, _) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			BeginDrag(evt);
@@ -243,7 +240,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 		_dragHandle.OnLeftMouseDown += (evt, _) =>
 		{
-			if (_isClosing)
+			if (_isClosing || _isOpening)
 				return;
 
 			BeginDrag(evt);
@@ -256,7 +253,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		// 鍏滃簳锛氬厑璁稿湪闈㈡澘鍐呭鍖猴紙闄や氦浜掓帶浠跺锛夋寜涓嬫嫋鍔紝閬垮厤鈥滄壘涓嶅埌鎷栨嫿鍖哄煙鈥濈殑鎸触鎰?
 		_backgroundPanel.OnLeftMouseDown += (evt, _) =>
 		{
-			if (_isClosing || _isDragging || evt?.Target == null)
+			if (_isClosing || _isOpening || _isDragging || evt?.Target == null)
 				return;
 
 			if (_confirmButtonBackground != null && IsDescendantOf(evt.Target, _confirmButtonBackground))
@@ -285,7 +282,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			return;
 
 		// 拖拽/关闭动效期不要改高度，避免“拖着拖着面板变形”的违和感。
-		if (_isDragging || _isClosing)
+		if (_isDragging || _isClosing || _isOpening)
 			return;
 
 		float desired = ComputeAdaptivePanelHeightPixels(out float maxHeight);
@@ -345,16 +342,21 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 	public override void OnActivate()
 	{
+		ApplyFade(1f);
 		// 姣忔鎵撳紑閮介噸缃叧闂姩鐢讳笌鎸夐挳鐘舵€侊紙閬垮厤涓婃娓愰殣娈嬬暀锛?
 		_isClosing = false;
+		_isOpening = true;
+		_openAnimTimer = 0f;
 		_closeAnimTimer = 0f;
 		_missionToConfirm = null;
 		_escPressedOnce = false;
 		_escDoublePressTimer = 0f;
 		_fadeTargets.Clear();
-		_backgroundPanel.IgnoresMouseInteraction = false;
+		CollectFadeTargets(this, _fadeTargets);
+		ApplyFade(0f);
+		_backgroundPanel.IgnoresMouseInteraction = true;
 		if (_confirmButtonBackground != null)
-			_confirmButtonBackground.IgnoresMouseInteraction = false;
+			_confirmButtonBackground.IgnoresMouseInteraction = true;
 		SetConfirmButtonVisual(ConfirmButtonVisual.Normal);
 		_scrollView?.ScrollToTop();
 
@@ -366,6 +368,20 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		if (!_panelPosUserAdjusted)
 			_panelPosInitialized = false;
 		base.OnActivate();
+	}
+
+	public override void OnDeactivate()
+	{
+		ApplyFade(1f);
+		_fadeTargets.Clear();
+		_isOpening = false;
+		_isClosing = false;
+		_openAnimTimer = 0f;
+		_closeAnimTimer = 0f;
+		_backgroundPanel.IgnoresMouseInteraction = false;
+		if (_confirmButtonBackground != null)
+			_confirmButtonBackground.IgnoresMouseInteraction = false;
+		base.OnDeactivate();
 	}
 
 	public void SetMission(Mission mission)
@@ -387,7 +403,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
 		// 鍙屽嚮 ESC 鍏滃簳閫€鍑猴紙閬垮厤鎸夐挳鐐逛笉鍒板鑷粹€滃崱姝烩€濓級
-		if (!_isClosing)
+		if (!_isClosing && !_isOpening)
 			UpdateEscDoublePressExit(dt);
 
 		float currentScale = LuxUI.ActiveInstance?.ScaleFactor ?? Main.UIScale;
@@ -419,7 +435,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		}
 
 		// 拖拽移动（关闭动效期间不允许拖拽）
-		if (_isDragging && !_isClosing)
+		if (_isDragging && !_isClosing && !_isOpening)
 		{
 			EnsurePanelPosInitialized();
 			UpdateDragPosition();
@@ -439,6 +455,23 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		_borderCode.Left.Set(MathF.Round(codeLeft), 0f);
 		_borderCode.Top.Set(MathF.Round(codeTop), 0f);
 		base.Update(gameTime);
+
+		if (_isOpening)
+		{
+			_openAnimTimer = Math.Min(OpenAnimDuration, _openAnimTimer + dt);
+			float openT = OpenAnimDuration <= 0f ? 1f : Math.Min(1f, _openAnimTimer / OpenAnimDuration);
+			ApplyFade(EaseOutCubic(openT));
+
+			if (openT >= 1f)
+			{
+				_isOpening = false;
+				ApplyFade(1f);
+				_backgroundPanel.IgnoresMouseInteraction = false;
+				if (_confirmButtonBackground != null)
+					_confirmButtonBackground.IgnoresMouseInteraction = false;
+				_fadeTargets.Clear();
+			}
+		}
 
 		if (_isClosing)
 		{
@@ -466,7 +499,8 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	public Mission Mission => _missionContentUI?.Mission;
 
 	public bool WantsMouseInterface()
-		=> _isDragging || (_backgroundPanel?.IsMouseHovering == true) || (_borderCode?.IsMouseHovering == true) || (_confirmButtonBackground?.IsMouseHovering == true);
+		=> !_isOpening && !_isClosing &&
+			(_isDragging || (_backgroundPanel?.IsMouseHovering == true) || (_borderCode?.IsMouseHovering == true) || (_confirmButtonBackground?.IsMouseHovering == true));
 
 	private void BeginDrag(LuxUIMouseEvent evt)
 	{
@@ -593,13 +627,18 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		if (!_panelPosInitialized)
 			return;
 
+		float openT = _isOpening
+			? (OpenAnimDuration <= 0f ? 1f : Math.Min(1f, (_openAnimTimer + dt) / OpenAnimDuration))
+			: 1f;
 		float closeT = _isClosing
 			? (CloseAnimDuration <= 0f ? 1f : Math.Min(1f, (_closeAnimTimer + dt) / CloseAnimDuration))
 			: 0f;
-		float yOffset = _isClosing ? -CloseAnimFloatPixels * EaseOutBack(closeT, CloseAnimBackOvershoot) : 0f;
+		float yOffset = _isOpening
+			? MathHelper.Lerp(OpenAnimFloatPixels, 0f, EaseOutCubic(openT))
+			: (_isClosing ? -CloseAnimFloatPixels * EaseInCubic(closeT) : 0f);
 
 		// 鎷栨嫿/鍔ㄦ晥鏈熶笉瑕佸己琛?Round锛氫細璁╅潰鏉库€滆拷榧犳爣涓嶈窡鎵嬧€濓紝杈圭晫鍥炴媺鏃舵洿鏄庢樉銆?
-		bool snapToPixel = !_isDragging && !_isClosing;
+		bool snapToPixel = !_isDragging && !_isClosing && !_isOpening;
 		float x = snapToPixel ? MathF.Round(_panelPos.X) : _panelPos.X;
 		float y = snapToPixel ? MathF.Round(_panelPos.Y + yOffset) : (_panelPos.Y + yOffset);
 		_backgroundPanel.Left.Set(x, 0f);
@@ -752,27 +791,19 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		return t * t * t * (t * (t * 6f - 15f) + 10f);
 	}
 
-	private static float EaseOutBack(float t, float overshoot)
+	private static float EaseOutCubic(float t)
 	{
 		t = MathHelper.Clamp(t, 0f, 1f);
-		float u = t - 1f;
-		return 1f + (overshoot + 1f) * (u * u * u) + overshoot * (u * u);
+		float p = 1f - t;
+		return 1f - p * p * p;
 	}
 
-	public override void Draw(SpriteBatchX spriteBatch)
+	private static float EaseInCubic(float t)
 	{
-		base.Draw(spriteBatch);
-
-		//if (_debugDrawer != null)
-		//{
-		//
-		_debugDrawer.Begin(Main.UIScaleMatrix);
-		//
-		DrawDebugHitbox(_debugDrawer, true);
-		//
-		_debugDrawer.End();
-		//}
+		t = MathHelper.Clamp(t, 0f, 1f);
+		return t * t * t;
 	}
+
 }
 
 public class MissionAcceptanceLayer : LuxcinderUILayer

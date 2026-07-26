@@ -507,14 +507,17 @@ namespace Luxcinder
 
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
-            int riftIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
-            // A few tModLoader versions rename the terrain pass. Keep the
-            // preparation pass alive by falling back to the final-cleanup
-            // boundary (or the end of the list) instead of silently disabling
-            // the entire Olympus generation chain.
-            int prepareIndex = riftIndex >= 0
-                ? riftIndex + 1
-                : FindWorldGenIndex(tasks, "Final Cleanup", "Final Cleanup 2", "Final Cleanup 3");
+            int skyIslandIndex = FindLastWorldGenIndex(
+                tasks,
+                "Floating Islands",
+                "Floating Island Houses",
+                "Floating Islands Houses");
+            int terrainIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
+            int prepareIndex = skyIslandIndex >= 0
+                ? skyIslandIndex + 1
+                : terrainIndex >= 0
+                    ? terrainIndex + 1
+                    : FindWorldGenIndex(tasks, "Final Cleanup", "Final Cleanup 2", "Final Cleanup 3");
             if (prepareIndex < 0)
                 prepareIndex = tasks.Count;
 
@@ -533,6 +536,19 @@ namespace Luxcinder
             }
 
             return -1;
+        }
+
+        private static int FindLastWorldGenIndex(List<GenPass> tasks, params string[] names)
+        {
+            int lastIndex = -1;
+            for (int i = 0; i < names.Length; i++)
+            {
+                int index = tasks.FindLastIndex(genpass => genpass.Name.Equals(names[i]));
+                if (index > lastIndex)
+                    lastIndex = index;
+            }
+
+            return lastIndex;
         }
 
         private void GenerateAshPortalRuins(GenerationProgress progress, GameConfiguration configuration)

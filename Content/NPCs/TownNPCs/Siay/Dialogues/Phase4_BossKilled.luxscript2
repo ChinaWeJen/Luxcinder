@@ -1,4 +1,4 @@
-# 希娅 - 第四章：战利品
+# 希娅 - 第四章：古老吊坠
 # 触发条件：Siay_ChaseFlash 可完成
 
 avatar Default
@@ -6,55 +6,60 @@ begin 开场
 
 === 开场 ===
 say
-  zh: 先坐下，我检查一下。战斗经过晚点再说。
-  en: Sit down. Let me check you over. The battle report can wait.
+  zh: 你回来了！看上去这么累……那边的战斗一定很辛苦吧？
+  en: You're back! You look exhausted... That battle must have been difficult.
+
+=== 关心 ===
+say
+  zh: 谢谢你清除了那个危险。不过现在先别说这些，好好喘口气。
+  en: Thank you for putting an end to that danger. But never mind that for now. Take a moment to breathe.
 
 === 药水 ===
 say
-  zh: 我准备了两瓶强效治疗药水。等会儿带上；有伤先处理，没有就留到下次。
-  en: I prepared two Greater Healing Potions. Take them with you. Use them if you're hurt; save them if you aren't.
+  zh: 这两瓶恢复药剂给你。现在用不上就收好，别总等受伤以后才想起休息。
+  en: Take these two healing potions. Save them if you don't need them now, and don't always wait until you're hurt to rest.
 
 === 战利品 ===
 say
-  zh: 好，现在说吧。信号源是什么？死后留下了什么？
-  en: Alright. What was the source, and what did it leave behind?
-option -> 希娅查看
-  zh: 一枚沾着污迹的古老吊坠。
-  en: An ancient pendant stained with something I cannot identify.
+  zh: 那个生物有没有留下什么奇怪的东西？
+  en: Did that creature leave behind anything unusual?
+option -> 查看吊坠
+  zh: 有一条不知道用途的古老吊坠。
+  en: An ancient pendant. I don't know what it's for.
 
-=== 希娅查看 ===
+=== 查看吊坠 ===
 say
-  zh: 放桌上。先别碰表面的污迹。
-  en: Put it on the table. Don't touch the residue.
+  zh: 嗯……让我看看。上面的纹路很古老，而且让人莫名有些难过。
+  en: Hmm... Let me see. These markings are ancient, and somehow they make me feel sad.
 
-=== 纹路 ===
+=== 污迹 ===
 say
-  zh: 边缘能擦开一点。下面不是花纹，是一道向内扣合的封印。
-  en: I can clear a little around the edge. That isn't decoration underneath. It's a seal that locks inward.
-
-=== 封印 ===
-say
-  zh: 不知道里面封了什么。《生存指南》说，不要拆不认识的封印。它难得说得很对。
-  en: I don't know what's sealed inside. The Survival Guide says not to open seals you don't recognize. For once, it is completely right.
+  zh: 表面的污迹遮住了大半纹路，现在看不出它原本的样子。最好先别强行打开。
+  en: The residue is hiding most of the markings, so I can't tell what it originally looked like. We shouldn't force it open.
 
 === 建议净化 ===
 say
-  zh: 《百科全书》说微光会重组物质。先用它清掉污迹，我们才能看清完整结构。
-  en: The Encyclopedia says Shimmer restructures matter. Use it to remove the residue so we can see the whole seal.
+  zh: 书上说，微光湖能够改变一些东西的形态。也许它能洗去这些污迹。
+  en: The books say Shimmer can change the form of certain things. Perhaps it can cleanse this residue.
 
 === 归还 ===
 say
-  zh: 把吊坠带到微光湖，再原样带回来。别戴，别砸，也别让别人试。
-  en: Take the pendant to the Shimmer and bring it back intact. Don't wear it, don't break it, and don't let anyone else try.
+  zh: 可以请你把吊坠带到微光湖吗？净化以后，再把它带回来给我看看。
+  en: Could you take the pendant to the Shimmer? Bring it back after it's been cleansed, and we'll examine it again.
 
-=== 额外信息 ===
+=== 传送门 ===
 say
-  zh: 它和传送门用了相似的纹路。净化可能触发反应。如果传送门发光，先回来告诉我。
-  en: It uses markings similar to the portal's. Cleansing it may trigger a reaction. If the portal lights up, come back and tell me first.
+  zh: 它的纹路和传送门有些相似。说不定净化时，传送门也会产生反应。
+  en: Some of its markings resemble the portal. The portal may react when the pendant is cleansed.
+
+=== 推测 ===
+say
+  zh: 别这样看着我，我也只是猜的。书上可没写答案。
+  en: Don't look at me like that. It's only a guess. The books don't have every answer.
 
 === 目送 ===
 say
-  zh: 路上小心。遇到异常就回来，吊坠不值得你再打一场。
-  en: Be careful. If anything goes wrong, come back. The pendant isn't worth another fight.
+  zh: 路上小心。如果发生奇怪的事就先回来，别为了一个吊坠冒险。
+  en: Be careful. If anything strange happens, come back first. Don't risk yourself for a pendant.
 complete Siay_ChaseFlash
 add_mission Siay_Shimmer

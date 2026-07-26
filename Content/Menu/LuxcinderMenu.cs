@@ -59,6 +59,13 @@ namespace Luxcinder.Content.Menu
         private const float VersionMotionHalfCycleSeconds = 2.1f;
         private const float VersionSpringStrength = 22f;
         private const float VersionSpringDamping = 5.5f;
+        private static readonly string[] MenuMusicPaths =
+        {
+            "Assets/MenuSounds/MenuMusic/TheDeepSea",
+            "Assets/MenuSounds/MenuMusic/ElysianLament",
+            "Assets/MenuSounds/MenuMusic/Homesick",
+            "Assets/MenuSounds/MenuMusic/Sadness"
+        };
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
         private bool _qqGroupLinkWasDown;
@@ -68,6 +75,7 @@ namespace Luxcinder.Content.Menu
         private float _versionMotionVelocity;
         private float _versionMotionTimer;
         private float _versionMotionLastUpdateTime;
+        private int _currentMusicIndex;
         
         private MenuThemeTransitionSystem _themeTransitionSystem;
         // 新增：粒子生成计数器
@@ -185,7 +193,16 @@ namespace Luxcinder.Content.Menu
             return true;
         }
 
-		public override int Music => MusicLoader.GetMusicSlot(ModContent.GetInstance<LuxcinderModMenu>().Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
+        internal void SwitchMusic()
+        {
+            _currentMusicIndex = (_currentMusicIndex + 1) % MenuMusicPaths.Length;
+            Main.newMusic = Music;
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+
+        public override int Music => MusicLoader.GetMusicSlot(
+            Mod,
+            MenuMusicPaths[_currentMusicIndex]);
         
 
         // 设置音乐音量 (1.0f是最大音量)
@@ -286,6 +303,9 @@ namespace Luxcinder.Content.Menu
 
         public override void Load()
         {
+            foreach (string musicPath in MenuMusicPaths)
+                MusicLoader.AddMusic(Mod, musicPath);
+
             // 预加载纹理
             // 支持切换的背景贴图数组
             _backgroundTextures = new Asset<Texture2D>[]
@@ -301,7 +321,6 @@ namespace Luxcinder.Content.Menu
             };
             _cinderDustTexture = this.RequestModRelativeTexture("MenuParticle1");
             _smokeTexture = this.RequestModRelativeTexture("MenuSmoke");
-            MusicLoader.AddMusic(this.Mod, "Assets/MenuSounds/MenuMusic/TheDeepSea");
       }
 
         public override bool PreDrawLogo(SpriteBatch spriteBatch, ref Vector2 logoDrawCenter, ref float logoRotation, ref float logoScale, ref Color drawColor)

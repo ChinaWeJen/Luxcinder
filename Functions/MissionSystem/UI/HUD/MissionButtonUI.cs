@@ -25,6 +25,10 @@ public class MissionButtonUIState : LuxUIState
 	private const float ScreenMarginLeft = 40f;
 	private const float ScreenMarginBottom = 40f;
 	private const float IdleAlpha = 0.5f;
+	private const float HoverScale = 1.06f;
+	private const float PressScale = 0.94f;
+	private const float HoverResponse = 18f;
+	private const float PressResponse = 30f;
 
 private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 
@@ -34,6 +38,8 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 	private LuxUIFramedImage _missionButtonUI;
 	private LuxUIFramedImage _missionButtonBackground;
+	private float _hoverProgress;
+	private float _pressProgress;
 
 	public override void OnInitialize()
 	{
@@ -55,7 +61,6 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		_missionButtonBackground.Left.Set(0, 0);
 		_missionButtonBackground.NormalizedOrigin = Vector2.One * 0.5f;
 		_missionButtonBackground.IgnoresMouseInteraction = false;
-		_missionButtonBackground.OnMouseOut += _missionButtonUI_OnMouseOut;
 		_missionButtonBackground.OnMouseOver += _missionButtonUI_OnMouseOver;
 		_missionButtonBackground.OnLeftClick += _missionButtonUI_OnLeftClick;
 
@@ -79,20 +84,22 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		});
 	}
 
-	private void _missionButtonUI_OnMouseOut(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
-	{
-		_missionButtonUI.ResetAnimation();
-	}
-
 	public override void Update(GameTime gameTime)
 	{
 		var missionPlayer = Main.LocalPlayer.GetModPlayer<MissionPlayer>();
 		bool hasMission = missionPlayer.HasIncompletedMission();
 		bool isHovering = _missionButtonBackground.IsMouseHovering;
+		float dt = MathHelper.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 0.25f);
+		_hoverProgress = ApproachExp(_hoverProgress, isHovering ? 1f : 0f, HoverResponse, dt);
+		_pressProgress = ApproachExp(_pressProgress, isHovering && Main.mouseLeft ? 1f : 0f, PressResponse, dt);
 
-		float alpha = (hasMission || isHovering) ? 1f : IdleAlpha;
-		_missionButtonUI.Color = Color.White * (isHovering ? 0f : alpha);
-		_missionButtonBackground.Color = Color.White * (isHovering ? alpha : 0f);
+		float alpha = hasMission ? 1f : MathHelper.Lerp(IdleAlpha, 1f, _hoverProgress);
+		_missionButtonUI.Color = Color.White * (alpha * (1f - _hoverProgress));
+		_missionButtonBackground.Color = Color.White * (alpha * _hoverProgress);
+		float hoverScale = MathHelper.Lerp(1f, HoverScale, _hoverProgress);
+		float scale = MathHelper.Lerp(hoverScale, PressScale, _pressProgress);
+		_missionButtonUI.ImageScale = scale;
+		_missionButtonBackground.ImageScale = scale;
 
 		float screenHeight = LuxUI.ActiveInstance?.GetDimensions().Height ?? (Main.screenHeight / Math.Max(0.01f, Main.UIScale));
 		_missionButtonBackground.Left.Set(ScreenMarginLeft, 0f);
@@ -114,6 +121,11 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			Main.LocalPlayer.mouseInterface = true;
 		}
 		base.Update(gameTime);
+	}
+
+	private static float ApproachExp(float current, float target, float response, float dt)
+	{
+		return MathHelper.Lerp(current, target, 1f - MathF.Exp(-response * dt));
 	}
 }
 

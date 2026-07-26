@@ -5,7 +5,6 @@ using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -31,7 +30,6 @@ public sealed class SiayPortalArrivalProjectile : ModProjectile
     internal const float CinematicParticipationRadius = 2400f;
     private const int SpawnRetryEndTick = CameraRestoreStartTick;
 
-    private bool _initialSoundPlayed;
     private bool _launchBurstPlayed;
     private bool _spawnResolved;
     private bool _clientTimelineInitialized;
@@ -197,33 +195,18 @@ public sealed class SiayPortalArrivalProjectile : ModProjectile
 
     private void UpdateClientEffects(Vector2 center, int tick, int effectTick)
     {
-        if (effectTick < 0)
-            return;
-
         if (!_clientTimelineInitialized)
         {
             _clientTimelineInitialized = true;
-            _initialSoundPlayed = tick > EffectStartTick + 6;
             _launchBurstPlayed = tick > LaunchTick + 6;
         }
 
-        if (!_initialSoundPlayed)
-        {
-            _initialSoundPlayed = true;
-            SoundEngine.PlaySound(
-                SoundID.DD2_EtherianPortalOpen with { Volume = 0.82f, Pitch = -0.42f },
-                center);
-        }
+        if (effectTick < 0)
+            return;
 
         if (!_launchBurstPlayed && tick >= LaunchTick)
         {
             _launchBurstPlayed = true;
-            SoundEngine.PlaySound(
-                SoundID.Item74 with { Volume = 1f, Pitch = -0.38f },
-                center);
-            SoundEngine.PlaySound(
-                SoundID.DD2_ExplosiveTrapExplode with { Volume = 0.72f, Pitch = 0.18f },
-                center);
             SpawnLaunchBurst(center);
         }
     }
@@ -393,7 +376,7 @@ public sealed class SiayPortalArrivalProjectile : ModProjectile
         return MathHelper.Lerp(minimum, maximum, amount);
     }
 
-    internal static void DrawSurfaceVolumeBeams(
+    internal static void DrawCounterClockwiseGatheringParticles(
         SpriteBatch spriteBatch,
         Rectangle apertureBounds,
         float tick,
@@ -408,65 +391,89 @@ public sealed class SiayPortalArrivalProjectile : ModProjectile
                 out float nightBoost))
             return;
 
-        const int MaximumBeamCount = 16;
-        const float BeamBirthInterval = 30f;
-        float elapsed = tick - SpaceRevealStartTick;
-        float apertureX = Math.Max(4f, apertureBounds.Width * 0.5f * spaceReveal);
-        float apertureY = Math.Max(6f, apertureBounds.Height * 0.5f * spaceReveal);
-        Texture2D pixel = TextureAssets.MagicPixel.Value;
         Texture2D softOrb = ModContent.Request<Texture2D>(
             "Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
         Texture2D hardOrb = ModContent.Request<Texture2D>(
             "Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard").Value;
 
-        for (int beamIndex = 0; beamIndex < MaximumBeamCount; beamIndex++)
-        {
-            float beamAge = elapsed - beamIndex * BeamBirthInterval;
-            float lifetime = DeterministicRange(beamIndex * 83 + 17, 210f, 340f);
-            if (beamAge < 0f || beamAge >= lifetime)
-                continue;
+        float elapsed = Math.Max(0f, tick - SpaceRevealStartTick);
+        float revealScale = SmootherStep(MathHelper.Clamp(spaceReveal, 0f, 1f));
+        Vector2 outerRadius = new(
+            Math.Max(12f, apertureBounds.Width * 0.47f * revealScale),
+            Math.Max(14f, apertureBounds.Height * 0.45f * revealScale));
 
-            float enter = SmootherStep(MathHelper.Clamp(beamAge / 20f, 0f, 1f));
-            float leave = 1f - SmootherStep(MathHelper.Clamp(
-                (beamAge - (lifetime - 36f)) / 36f,
+        // Each layer has its own period and angular velocity. The phase is
+        // deterministic so multiplayer clients render the same constellation.
+        const int LayerCount = 3;
+        const int ParticlesPerLayer = 18;
+        for (int layer = 0; layer < LayerCount; layer++)
+        {
+            float layerFade = 1f - SmootherStep(MathHelper.Clamp(
+                (spaceReveal - 0.83f + layer * 0.025f) / 0.17f,
                 0f,
                 1f));
-            float intensity = enter * leave * surfaceOpacity;
-            if (intensity <= 0.001f)
+            float layerOpacity = surfaceOpacity * layerFade;
+            if (layerOpacity <= 0.001f)
                 continue;
 
-            float angle = 0.41f + MathHelper.TwoPi * beamIndex / MaximumBeamCount;
-            angle += MathHelper.ToRadians(DeterministicRange(beamIndex * 47 + 29, -5f, 5f));
-            Vector2 direction = angle.ToRotationVector2();
-            float ellipseDenominator = MathF.Sqrt(
-                direction.X * direction.X / (apertureX * apertureX) +
-                direction.Y * direction.Y / (apertureY * apertureY));
-            float edgeRadius = ellipseDenominator > 0.0001f ? 1f / ellipseDenominator : 0f;
-            float growth = SmootherStep(MathHelper.Clamp(beamAge / 34f, 0f, 1f));
-            float lengthMultiplier = DeterministicRange(beamIndex * 61 + 43, 3f, 5f);
-            float length = DeterministicRange(beamIndex * 71 + 53, 88f, 142f) *
-                growth *
-                lengthMultiplier;
-            float bodyWidth = DeterministicRange(beamIndex * 89 + 67, 18f, 30f);
-            float shimmer = 0.94f + MathF.Sin(tick * 0.034f + beamIndex * 1.91f) * 0.06f;
-            Color color = Color.Lerp(
-                new Color(42, 196, 207, 255),
-                new Color(166, 255, 246, 255),
-                DeterministicRange(beamIndex * 97 + 79, 0.18f, 0.82f));
+            float orbitScale = 1f - layer * 0.16f;
+            float period = 190f + layer * 34f;
+            float angularVelocity = 0.0105f + layer * 0.0024f;
+            for (int particleIndex = 0; particleIndex < ParticlesPerLayer; particleIndex++)
+            {
+                int seed = layer * 211 + particleIndex * 37 + 701;
+                float phase = DeterministicRange(seed, 0f, period);
+                float cycle = (elapsed + phase) % period;
+                float travel = SmootherStep(cycle / period);
+                float fadeIn = SmootherStep(MathHelper.Clamp(cycle / 24f, 0f, 1f));
+                float fadeOut = 1f - SmootherStep(MathHelper.Clamp(
+                    (cycle - (period - 34f)) / 34f,
+                    0f,
+                    1f));
+                float amount = layerOpacity * fadeIn * fadeOut;
+                if (amount <= 0.001f)
+                    continue;
 
-            DrawEntityLightBeam(
-                spriteBatch,
-                pixel,
-                softOrb,
-                hardOrb,
-                center + direction * Math.Max(2f, edgeRadius * 0.78f),
-                direction,
-                length,
-                bodyWidth,
-                beamIndex,
-                tick,
-                color,
-                intensity * shimmer * nightBoost * 0.28f);
+                float baseAngle = MathHelper.TwoPi * particleIndex / ParticlesPerLayer +
+                    DeterministicRange(seed + 1, -0.16f, 0.16f);
+                // Decreasing angle is counter-clockwise in the screen-space
+                // coordinate system used by Terraria's SpriteBatch.
+                float angle = baseAngle - elapsed * angularVelocity;
+                float radialEase = MathHelper.Lerp(1f, 0.08f, travel);
+                float wobble = MathF.Sin(elapsed * 0.025f + seed * 0.31f) *
+                    MathHelper.Lerp(3f, 0.8f, travel);
+                Vector2 radius = outerRadius * orbitScale * radialEase;
+                Vector2 position = center + new Vector2(
+                    MathF.Cos(angle) * radius.X,
+                    MathF.Sin(angle) * radius.Y + wobble);
+                float flicker = 0.84f + 0.16f * MathF.Sin(elapsed * 0.055f + seed * 0.17f);
+                float size = MathHelper.Lerp(0.075f, 0.17f, DeterministicRange(seed + 2, 0f, 1f));
+                Color color = Color.Lerp(
+                    new Color(46, 193, 207, 255),
+                    new Color(183, 255, 247, 255),
+                    DeterministicRange(seed + 3, 0.2f, 0.9f));
+
+                spriteBatch.Draw(
+                    softOrb,
+                    position,
+                    null,
+                    color * (amount * flicker * nightBoost * 0.42f),
+                    angle,
+                    softOrb.Size() * 0.5f,
+                    new Vector2(size),
+                    SpriteEffects.None,
+                    0f);
+                spriteBatch.Draw(
+                    hardOrb,
+                    position,
+                    null,
+                    new Color(222, 255, 251, 255) * (amount * flicker * nightBoost * 0.72f),
+                    0f,
+                    hardOrb.Size() * 0.5f,
+                    size * 0.52f,
+                    SpriteEffects.None,
+                    0f);
+            }
         }
     }
 
@@ -630,91 +637,6 @@ public sealed class SiayPortalArrivalProjectile : ModProjectile
             1f));
         opacity = enter * revealFade;
         return opacity > 0.001f;
-    }
-
-    private static void DrawEntityLightBeam(
-        SpriteBatch spriteBatch,
-        Texture2D pixel,
-        Texture2D softOrb,
-        Texture2D hardOrb,
-        Vector2 start,
-        Vector2 direction,
-        float length,
-        float bodyWidth,
-        int beamIndex,
-        float tick,
-        Color color,
-        float opacity)
-    {
-        float phase = beamIndex * 1.73f + tick * 0.006f;
-        float pulse = 0.96f + MathF.Sin(tick * 0.035f + phase) * 0.04f;
-        float angle = direction.ToRotation();
-        Vector2 center = start + direction * (length * 0.5f);
-        Vector2 end = start + direction * length;
-        float auraWidth = bodyWidth * 2.8f * pulse;
-        float coreWidth = bodyWidth * 0.42f * pulse;
-        float auraOpacity = opacity * 0.16f;
-        float bodyOpacity = opacity * 0.42f;
-        float coreOpacity = opacity * 0.92f;
-
-        // A single stretched soft texture gives the beam a continuous body and
-        // rounded energy falloff, instead of visibly stitched pixel segments.
-        spriteBatch.Draw(
-            softOrb,
-            center,
-            null,
-            new Color(30, 205, 216, 255) * auraOpacity,
-            angle,
-            softOrb.Size() * 0.5f,
-            new Vector2(
-                length / Math.Max(1f, softOrb.Width),
-                auraWidth / Math.Max(1f, softOrb.Height)),
-            SpriteEffects.None,
-            0f);
-
-        spriteBatch.Draw(
-            pixel,
-            center,
-            null,
-            color * bodyOpacity,
-            angle,
-            pixel.Size() * 0.5f,
-            new Vector2(length / Math.Max(1f, pixel.Width), coreWidth / Math.Max(1f, pixel.Height)),
-            SpriteEffects.None,
-            0f);
-
-        spriteBatch.Draw(
-            pixel,
-            center,
-            null,
-            new Color(218, 255, 250, 255) * coreOpacity,
-            angle,
-            pixel.Size() * 0.5f,
-            new Vector2(length / Math.Max(1f, pixel.Width), Math.Max(2f, coreWidth * 0.26f)),
-            SpriteEffects.None,
-            0f);
-
-        float capScale = bodyWidth * 0.92f / Math.Max(1f, hardOrb.Width);
-        spriteBatch.Draw(
-            hardOrb,
-            start,
-            null,
-            new Color(172, 255, 247, 255) * (opacity * 0.72f),
-            0f,
-            hardOrb.Size() * 0.5f,
-            capScale,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            hardOrb,
-            end,
-            null,
-            new Color(160, 248, 241, 255) * (opacity * 0.42f),
-            0f,
-            hardOrb.Size() * 0.5f,
-            capScale * 0.78f,
-            SpriteEffects.None,
-            0f);
     }
 
     private static void DrawLaunchRipple(

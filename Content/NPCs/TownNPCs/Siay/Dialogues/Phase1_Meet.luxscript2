@@ -8,87 +8,88 @@ begin 相遇
 avatar Stranger
 emote Exclamation
 say
-  zh: 别碰我。先让我确认手脚还能动。
-  en: Don't touch me. Let me make sure I can still move first.
+  zh: ……好痛。这里是哪里？
+  en: ...That hurt. Where am I?
 
-=== 这是哪里 ===
+=== 注意到玩家 ===
 avatar Stranger
 say
-  zh: ……都能动。好。现在告诉我，这个世界叫什么？
-  en: ...Everything works. Good. Now tell me: what is this world called?
-option -> 你怎么在我旁边
-  zh: 泰拉瑞亚。你刚从那座传送门里摔出来。
-  en: Terraria. You just fell out of that portal.
+  zh: 等等，你怎么会在我旁边？
+  en: Wait. Why are you standing next to me?
+option -> 传送门
+  zh: 应该是我启动了传送门。没想到门后还有人。
+  en: I think I activated the portal. I didn't know someone was on the other side.
 
-=== 你怎么在我旁边 ===
+=== 传送门 ===
 avatar Stranger
 say
-  zh: 泰拉瑞亚……不在我记得的任何一张星图上。先当作我走得太远。
-  en: Terraria... isn't on any star chart I remember. For now, I'll assume I traveled too far.
+  zh: 原来是你……抱歉，我只是被吓了一跳。那座门刚才还在拉扯我，现在却像什么都没发生过。
+  en: So it was you... Sorry. You startled me. That portal was pulling me in a moment ago, and now it looks as if nothing happened.
 
-=== 友敌 ===
-avatar Stranger
+=== 身份 ===
 say
-  zh: 我只记得传送门、警报，还有人喊“别让门关上”。再往后就是你。
-  en: I remember a portal, an alarm, and someone shouting, "Don't let the door close." After that, there was you.
+  zh: 至于我是谁……我……
+  en: As for who I am... I...
 
 === 失忆 ===
-avatar Stranger
 say
-  zh: 其余记忆是断的。我不会拿猜测填空，再把它当成事实。
-  en: The rest is broken. I won't fill the gaps with guesses and call them facts.
+  zh: 想不起来。我记得传送门，也记得自己在寻找什么，可再往前就是一片空白。
+  en: I can't remember. I remember the portal, and that I was searching for something, but everything before that is blank.
 
-=== 关切 ===
+=== 安抚 ===
 say
-  zh: 没有明显外伤。头疼，但能思考。你一直没有动手，所以我暂时把你算作安全。
-  en: No obvious injuries. A headache, but I can think. You haven't attacked me, so for now, I'll consider you safe.
-
-=== 三问 ===
-say
-  zh: 我猜你有很多问题。先问最重要的三件。不知道的事，我会直接说不知道。
-  en: I assume you have questions. Ask the three most important ones. If I don't know, I'll say so.
+  zh: 别担心，我没有受伤，只是脑子里乱得厉害。你有什么想问的吗？我会尽量回答。
+  en: Don't worry, I'm not hurt. My thoughts are just a mess. Is there anything you want to ask? I'll answer if I can.
 option => 问传送门
-  zh: 那座传送门通向哪里？
-  en: Where does that portal lead?
+  zh: 那座古老传送门通向哪里？
+  en: Where does that ancient portal lead?
 option => 问穿着
-  zh: 你来自哪里？
-  en: Where are you from?
-option => 问风险
-  zh: 你为什么要穿过传送门？
-  en: Why did you go through the portal?
+  zh: 你的穿着不像这里的人。
+  en: You don't look like you're from around here.
+option => 问目的
+  zh: 你为什么要冒险穿过传送门？
+  en: Why did you risk coming through the portal?
 exhaust
-jump -> 继续
+jump -> 了解世界
 
 === 问传送门 ===
 say
-  zh: 不知道。能确定的只有一件事：它不是正常开启的。正常传送不会拉响警报。
-  en: I don't know. I can confirm one thing: it didn't open normally. A normal transit doesn't trigger an alarm.
+  zh: 我不知道。只记得一股很强的力量把我扯了进去，连手指都动不了。
+  en: I don't know. I only remember a powerful force dragging me in. I couldn't even move my fingers.
 return
 
 === 问穿着 ===
 say
-  zh: 不知道。衣服和星图只能证明一件事：我确实不是这里的人。
-  en: I don't know. My clothes and star chart prove only one thing: I'm not from here.
+  zh: 嗯，我对这里的一切都很陌生。至少可以确定，这里不是我的故乡。
+  en: You're right. Everything here feels unfamiliar. At least I know this isn't my homeland.
 return
 
-=== 问风险 ===
+=== 问目的 ===
 say
-  zh: 我在追踪一样东西。名称、外形、用途，全都想不起来。只剩下“不能空手回去”这个念头。
-  en: I was tracking something. Its name, shape, and purpose are all gone. All I have left is the certainty that I can't return empty-handed.
+  zh: 记不清了……好像是为了寻找一件很重要的东西。重要到我不愿意空手回去。
+  en: I can't quite remember... I think I came looking for something important. Important enough that I couldn't return empty-handed.
 return
 
-=== 继续 ===
+=== 了解世界 ===
 say
-  zh: 在想起目标以前，我得先活下去。最先要补的是这里的常识。
-  en: Until I remember the target, I need to stay alive. First, I need to learn how this place works.
+  zh: 太糟糕了……对了，这里究竟是怎样的地方？
+  en: This is awful... But tell me, what kind of place is this?
+option -> 请求帮助
+  zh: 这里很美，也很危险。想活得自在，得先学会照顾自己。
+  en: It's beautiful, but dangerous. If you want to live freely here, you first have to learn how to protect yourself.
 
-=== 求助 ===
+=== 请求帮助 ===
 say
-  zh: 请帮我找《百科全书》《科技与创新》和《生存指南》。我需要一份世界概览、工程常识和活命规则。
-  en: Please find the Encyclopedia, Science, Technology & Innovation, and the Survival Guide. I need an overview of this world, its engineering, and its rules for staying alive.
+  zh: 听起来，我要学的东西不少。
+  en: It sounds like I have a lot to learn.
 
 === 资料 ===
 say
-  zh: 你带资料，我整理传送门的记忆和读数。我们交换情报，这样比较公平。
-  en: You bring the books. I'll organize what I remember about the portal and its readings. We trade information. That's fair.
+  zh: 能请你帮我找《百科全书》《科技与创新》和《生存指南》吗？我想先弄清这里的常识。
+  en: Could you help me find the Encyclopedia, Science, Technology & Innovation, and the Survival Guide? I'd like to learn the basics of this world first.
+
+=== 道谢 ===
+say
+  zh: 谢谢。我也会试着整理自己的记忆，不会把事情全丢给你的。
+  en: Thank you. I'll try to sort through my memories too. I won't leave everything to you.
 add_mission Siay_Help

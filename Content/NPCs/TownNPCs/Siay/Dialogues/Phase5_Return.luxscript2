@@ -1,4 +1,4 @@
-# 希娅 - 第五章：微光之下
+# 希娅 - 第五章：归还吊坠
 # 触发条件：Siay_Shimmer 可完成
 
 avatar Default
@@ -6,61 +6,66 @@ begin 开场
 
 === 开场 ===
 say
-  zh: 先停在那里。我手指发麻，注意力也很难集中。你一进门，症状就开始了。
-  en: Stop there. My fingers are numb, and I can't focus. It started the moment you walked in.
+  zh: 你回来了……抱歉，我今天好像有些不对劲。
+  en: You're back... Sorry, I don't feel quite right today.
 
-=== 希娅状态 ===
+=== 寒意 ===
 say
-  zh: 没有发烧，呼吸正常。距离越近，麻木越明显。问题应该在你带回来的东西上。
-  en: No fever. Breathing is normal. The numbness gets worse as you come closer. Whatever you brought back is causing it.
+  zh: 明明不觉得冷，手脚却一直发麻，身体里还有一股散不去的寒意。
+  en: I don't feel cold, but my hands and feet keep going numb. There's a chill inside me that won't go away.
+option -> 给予吊坠
+  zh: 我把净化后的吊坠带回来了。
+  en: I brought back the cleansed pendant.
 
 === 给予吊坠 ===
-say
-  zh: 把吊坠放在桌上。慢一点，别直接递给我。
-  en: Set the pendant on the table. Slowly. Don't hand it to me.
-option -> 交付吊坠
-  zh: 把吊坠放到桌上。
-  en: Set the pendant on the table.
-
-=== 交付吊坠 ===
 emote Exclamation
 say
-  zh: ……等一下。这条折线，我知道该从哪边解。可我不知道自己为什么知道。
-  en: ...Wait. I know where this line releases. I don't know how I know.
+  zh: 这个……等等，让我看看。
+  en: This... Wait. Let me see it.
+
+=== 熟悉感 ===
+say
+  zh: 这道纹路……我好像知道该从哪里解开。可我明明不记得见过它。
+  en: This marking... I think I know where to open it. But I don't remember ever seeing it before.
+option -> 掩饰
+  zh: 你是不是想起了什么？
+  en: Did you remember something?
+
+=== 掩饰 ===
+say
+  zh: 没有……至少现在还没有。吊坠先放在我这里吧，我想安静地研究一下。
+  en: No... at least, not yet. Leave the pendant with me for now. I'd like some time to examine it quietly.
 
 === 追问 ===
 say
-  zh: 别急。我得先分清这是记忆，还是身体反应。
-  en: Give me a moment. I need to separate memory from reflex.
-option -> 希娅掩饰
-  zh: 你以前见过它？
-  en: You've seen it before?
+  zh: 对了，你靠近微光湖时，有没有感觉到奇怪的寒意？
+  en: By the way, did you feel a strange chill when you approached the Shimmer?
+option -> 回答困意
+  zh: 寒意没有，只觉得很困。这算吗？
+  en: No chill. I only felt sleepy. Does that count?
 
-=== 希娅掩饰 ===
+=== 回答困意 ===
 say
-  zh: 不能这么说。我知道怎么拿、从哪里打开，却不记得是谁教的。这和认出它不是一回事。
-  en: I can't say that. I know how to handle it and where it opens, but I don't remember learning. That isn't the same as recognizing it.
+  zh: ……大概不算。看来这股寒意只在影响我。
+  en: ...Probably not. It seems this chill is only affecting me.
 
-=== 希娅追问 ===
+=== 关心玩家 ===
 say
-  zh: 轮到你了。进入微光时，有没有发冷、耳鸣，或者突然犯困？
-  en: Your turn. When you entered the Shimmer, did you feel cold, hear ringing, or suddenly become tired?
-option -> 希娅结语
-  zh: 只有犯困。离开湖边后就缓过来了。
-  en: Just tired. It passed after I left the lake.
+  zh: 不过你也要记得休息，别总把疲惫当成小事。
+  en: Still, remember to rest. Don't always treat exhaustion as something unimportant.
 
-=== 希娅结语 ===
+=== 告别 ===
 say
-  zh: 那反应主要落在我身上。好，至少范围缩小了。你先去休息，今天别再靠近传送门。
-  en: Then the reaction is centered on me. Good. That narrows it down. Get some rest, and stay away from the portal today.
+  zh: 我先不陪你聊天了。等我弄清吊坠的来历，再把结果告诉你。
+  en: I won't keep you here. Once I learn where this pendant came from, I'll tell you what I find.
 
 === 寓言 ===
 say
-  zh: 还有一句话刚才冒了出来：“当黑暗开始害怕你，别急着相信光。”我不知道这是记忆，还是梦里的声音。
-  en: One sentence surfaced just now: "When the dark begins to fear you, do not trust the light too quickly." I don't know whether it is a memory or a voice from a dream.
+  zh: 刚才还有一句奇怪的话闪过脑海：“当黑暗开始畏惧一个人，光明也未必会欢迎他。”
+  en: One strange sentence just flashed through my mind: "When darkness begins to fear someone, even the light may not welcome them."
 
-=== 余烬 ===
+=== 余音 ===
 say
-  zh: 但它后面断得太整齐。不像受伤，也不像传送留下的后遗症。我的记忆可能被动过，但现在还不能确定是谁，也不能确定目的。
-  en: But the gap is too clean. It does not feel like an injury or a side effect of the crossing. My memory may have been altered, but I cannot tell by whom or why.
+  zh: 我不知道是谁说的……但这段记忆，像是被人故意藏起来了。
+  en: I don't know who said it... but this memory feels as if someone hid it on purpose.
 complete Siay_Shimmer

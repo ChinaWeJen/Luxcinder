@@ -55,6 +55,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             MountainScoopDig = 30,        // 翻山铲击：分批铲起石块
             MountainScoopRecover = 31,    // 翻山铲击：拔出并回正
             MountainScoopRetreatJump = 32, // 翻山铲击：远离玩家的准备跳
+            OverheadBarrageWindup = 33,   // 反高空：锁定与预警
+            OverheadBarrageFire = 34,     // 反高空：连续散射碎石
+            OverheadBarrageRecover = 35,  // 反高空：短暂恢复
         }
 
         private enum ScheduledAttack
@@ -166,6 +169,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _tooFarTicks;
         private bool _burrowRelocateMode;
 
+        private int _overheadPressureTicks;
+        private int _overheadBarrageCooldown;
+        private int _overheadBarrageShotIndex;
+
         private int _dashLeapCooldown;
         private int _dashLeapFlightTotalTicks;
         private float _dashLeapTargetCenterX;
@@ -212,6 +219,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float _heavySmashWindupHopTargetSurfaceTopY;
         private float _heavySmashWindupHopStartVelX;
         private float _heavySmashWindupHopStartVelY;
+        private bool _heavySmashBackHopDebrisFired;
         private const int HeavySmashWindupMode_Normal = 0;
         private const int HeavySmashWindupMode_BackHop = 1;
         private const int HeavySmashWindupMode_BackHopLandingPause = 2;
