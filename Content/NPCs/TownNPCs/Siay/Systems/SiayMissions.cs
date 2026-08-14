@@ -84,7 +84,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 // 世界邪恶二选一：腐化世界击败梦魇之核，猩红世界击败血肉祭牙。
                 .Condition(new WorldEvilWorldFlagCondition(
                     corruptionFlagName: nameof(LuxcinderWorld.downedNightmaresNucleus),
-                    crimsonFlagName: nameof(LuxcinderWorld.downedFleshSacrificedFang),
+                    crimsonFlagName: nameof(LuxcinderWorld.downedNightmaresNucleus),
                     descriptionKey: mod.GetLocalization($"{npcInternalName}.Missions.Chase.Condition").Key))
                 .Build(),
             player =>

@@ -29,6 +29,9 @@ public static class LuxPacketRouter
         if (Main.netMode != NetmodeID.Server)
             return false;
 
+        if (Main.dedServ)
+            return false;
+
         if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
             return false;
 
@@ -227,11 +230,50 @@ public static class LuxPacketRouter
                 }
                 return;
 
+            case LuxPacketId.Memory_SyncPlayer:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
+                        return;
+
+                    Player player = Main.player[whoAmI];
+                    if (player == null || !player.active)
+                        return;
+
+                    int count = reader.ReadByte();
+                    if (count > LuxNet.MaxMemoryPlayerSyncCount)
+                        return;
+
+                    var reconstructedIds = new List<string>(count);
+                    for (int i = 0; i < count; i++)
+                    {
+                        string exchangeId = reader.ReadString();
+                        if (string.IsNullOrWhiteSpace(exchangeId) || exchangeId.Length > LuxNet.MaxMemoryExchangeIdLength)
+                            return;
+
+                        reconstructedIds.Add(exchangeId);
+                    }
+
+                    player.GetModPlayer<SiayMemoryPlayer>().ReplaceReconstructed(reconstructedIds);
+                }
+                return;
+
             case LuxPacketId.Mission_RequestAccept:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 {
                     string idStr = reader.ReadString();
+                    if (string.IsNullOrWhiteSpace(idStr) || idStr.Length > LuxNet.MaxMissionIdLength ||
+                        whoAmI < 0 || whoAmI >= Main.maxPlayers)
+                    {
+                        return;
+                    }
+
+                    Player player = Main.player[whoAmI];
+                    if (!Content.NPCs.TownNPCs.Siay.SiayDialogueSelector.CanAcceptMissionFromCurrentDialogue(player, idStr))
+                        return;
+
                     ModContent.GetInstance<MissionWorldSystem>().Accept(idStr, whoAmI);
                 }
                 return;
@@ -466,7 +508,7 @@ public static class LuxPacketRouter
                     string scriptPath = Content.NPCs.TownNPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath(player);
                     string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
-                    worldProgress.TryGet(npc.type, scriptKey, out var progressSnapshot);
+                    worldProgress.TryGet(player.name, npc.type, scriptKey, out var progressSnapshot);
                     LuxNet.SendDialogueStart(mod, whoAmI, npcWho, scriptPath, progressSnapshot);
                 }
                 return;
@@ -508,7 +550,7 @@ public static class LuxPacketRouter
                         return;
 
                     snap.ScriptKey = safeKey;
-                    ModContent.GetInstance<DialogueProgressWorldSystem>().Set(snap);
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().Set(player.name, snap);
                 }
                 return;
 
@@ -543,7 +585,7 @@ public static class LuxPacketRouter
                     if (!scriptKey.Contains("Content/NPCs/TownNPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
                         return;
 
-                    ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(npc.type, scriptKey);
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(player.name, npc.type, scriptKey);
                 }
                 return;
 
@@ -605,6 +647,8 @@ public static class LuxPacketRouter
 
             case LuxPacketId.Portal_SummonSiayDebug:
                 if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (!CanUseDebugTools(whoAmI))
                     return;
                 {
                     short tileX = reader.ReadInt16();

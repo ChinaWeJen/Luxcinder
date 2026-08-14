@@ -29,6 +29,10 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
     [AutoloadBossHead]
     public partial class FleshSacrificedFang : ModNPC, IBossScriptHost
     {
+        internal static readonly bool TemporarilyDisabled = true;
+
+        public override bool IsLoadingEnabled(Mod mod) => !TemporarilyDisabled;
+
         // Debug：显示/切换盾击扫掠扇形（仅影响绘制与调试，不影响实际判定）。
         private static bool DebugShieldSweepEnabled;
 
@@ -554,6 +558,14 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         /// </summary>
         public override void AI()
         {
+            if (TemporarilyDisabled)
+            {
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+                return;
+            }
+
             // AI 总流程（高层概览）：
             // 1) 目标获取与撤退处理（无有效玩家时逐渐上浮并缩短 timeLeft）
             // 2) 易伤/脚本系统/技能刷新（部分逻辑位于其他 partial）

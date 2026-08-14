@@ -1,200 +1,188 @@
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Microsoft.Xna.Framework;
-using Terraria.Audio;
-using Terraria.GameContent.ItemDropRules;
 
-namespace Luxcinder.Content.NPCs.Enemies.GoldenGuards
+namespace Luxcinder.Content.NPCs.Enemies.GoldenGuards;
+
+public sealed class MechanicalFly : ModNPC
 {
-    public class MechanicalFly : ModNPC
+    private const int AttackCooldownTicks = 300;
+    private const int RisingDurationTicks = 36;
+    private const int DiveDurationTicks = 90;
+    private const float OrbitRadius = 92f;
+    private const float MaximumOrbitSpeed = 4.2f;
+    private const float MaximumRiseSpeed = 8.5f;
+    private const float DiveSpeed = 11.5f;
+
+    private ref float StateTimer => ref NPC.ai[0];
+    private ref float AttackState => ref NPC.ai[1];
+    private ref float AttackCooldown => ref NPC.ai[2];
+    private ref float DiveOffsetX => ref NPC.ai[3];
+
+    public override void SetStaticDefaults()
     {
-        private int soundTimer = 0;
-        private const int AttackCooldown = 360; // 6秒冷却(60帧/秒)
-        
-        public override void SetStaticDefaults()
+        Main.npcFrameCount[Type] = 1;
+    }
+
+    public override void SetDefaults()
+    {
+        NPC.width = 24;
+        NPC.height = 24;
+        NPC.damage = 15;
+        NPC.defense = 5;
+        NPC.lifeMax = 50;
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
+        NPC.DeathSound = SoundID.Item14 with { Volume = 0.4f };
+        NPC.value = 750f;
+        NPC.knockBackResist = 0.3f;
+        NPC.aiStyle = -1;
+        NPC.noGravity = true;
+        NPC.noTileCollide = false;
+        NPC.buffImmune[BuffID.Confused] = true;
+    }
+
+    public override void OnSpawn(IEntitySource source)
+    {
+        AttackCooldown = Main.rand.Next(180, 301);
+    }
+
+    public override void AI()
+    {
+        NPC.TargetClosest(faceTarget: false);
+        if (!TryGetTarget(out Player player))
         {
-            Main.npcFrameCount[NPC.type] = 1; // 单帧动画
+            NPC.EncourageDespawn(60);
+            NPC.velocity.Y -= 0.08f;
+            return;
         }
 
-        public override void SetDefaults()
+        NPC.spriteDirection = player.Center.X > NPC.Center.X ? -1 : 1;
+        NPC.rotation = MathHelper.Clamp(NPC.velocity.X * 0.035f, -0.24f, 0.24f);
+
+        if (AttackCooldown > 0f)
+            AttackCooldown--;
+
+        switch ((int)AttackState)
         {
-            NPC.width = 24;
-            NPC.height = 24;
-            NPC.damage = 15;
-            NPC.defense = 5;
-            NPC.lifeMax = 50;
-            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact"); // 金属撞击声
-            NPC.DeathSound = SoundID.Item14 with { Volume = 0.4f }; // 小型爆炸声
-            NPC.value = 750f;
-            NPC.knockBackResist = 0.3f;
-            NPC.aiStyle = -1; // 自定义AI
-            NPC.noGravity = true;
-            NPC.noTileCollide = false;
-            NPC.buffImmune[BuffID.Confused] = true;
+            case 0:
+                UpdateOrbit(player);
+                if (AttackCooldown <= 0f && Main.netMode != NetmodeID.MultiplayerClient)
+                    BeginRising();
+                break;
+
+            case 1:
+                UpdateRising(player);
+                break;
+
+            case 2:
+                UpdateDive(player);
+                break;
         }
 
-        public override void AI()
+        if (Main.rand.NextBool(8))
         {
-            // 状态说明:
-            // ai[0] - 通用计时器
-            // ai[1] - 攻击状态 (0=正常,1=上升,2=俯冲)
-            // ai[2] - 攻击冷却计时器
-
-            Player player = Main.player[NPC.target];
-            NPC.TargetClosest(true);
-            
-            // 全局左右翻转贴图锁定玩家
-            NPC.spriteDirection = player.Center.X > NPC.Center.X ? -1 : 1;
-            NPC.rotation = 0f; // 重置旋转角度
-
-            // 攻击冷却计时
-            if (NPC.ai[2] > 0)
-            {
-                NPC.ai[2]--;
-            }
-
-            // 随机触发特殊攻击(冷却结束后有1%几率触发)
-            if (NPC.ai[1] == 0 && NPC.ai[2] <= 0 && Main.rand.NextBool(100))
-            {
-                NPC.ai[1] = 1; // 进入上升阶段
-                NPC.ai[0] = 0; // 重置阶段计时器
-                SoundEngine.PlaySound(SoundID.Item56 with { Pitch = 0.3f }, NPC.Center); // 机械加速声
-            }
-
-            // 状态机
-            switch (NPC.ai[1])
-            {
-                case 0: // 正常状态 - 围绕玩家转圈
-                    NormalBehavior(player);
-                    break;
-                    
-                case 1: // 上升阶段
-                    RisingPhase(player);
-                    break;
-                    
-                case 2: // 俯冲阶段
-                    DivePhase(player);
-                    break;
-            }
-
-            // 通用音效逻辑
-            soundTimer++;
-            if (soundTimer % 40 == 0 && NPC.velocity.Length() > 0.5f && NPC.ai[1] == 0)
-            {
-                SoundEngine.PlaySound(SoundID.Item24 with { 
-                    Pitch = -0.3f,
-                    Volume = 0.6f 
-                }, NPC.Center);
-            }
-        }
-
-        private void NormalBehavior(Player player)
-        {
-
-                int moveDirection = NPC.velocity.X > 0 ? -1 : 1;
-            // 柔和移动和转圈逻辑
-            NPC.velocity.X *= 0.95f;
-            NPC.velocity.Y *= 0.95f;
-            
-            Vector2 targetPos = player.Center + new Vector2(0, -120);
-            Vector2 direction = targetPos - NPC.Center;
-            float distance = direction.Length();
-            
-            if (distance > 100f)
-            {
-                direction.Normalize();
-                NPC.velocity = (NPC.velocity * 10f + direction * 2f) / 11f;
-            }
-            else
-            {
-                float circleSpeed = 0.05f;
-                Vector2 circleOffset = new Vector2(0, -80).RotatedBy(NPC.ai[0] * circleSpeed);
-                Vector2 desiredPosition = player.Center + circleOffset;
-                Vector2 desiredVelocity = (desiredPosition - NPC.Center) * 0.1f;
-                
-                NPC.velocity = (NPC.velocity * 15f + desiredVelocity) / 16f;
-                NPC.ai[0]++;
-            }
-            
-            if (NPC.velocity.Length() > 4f)
-            {
-                NPC.velocity = Vector2.Normalize(NPC.velocity) * 4f;
-            }
-        }
-
-        private void RisingPhase(Player player)
-        {
-
-                int moveDirection = NPC.velocity.X > 0 ? -1 : 1;
-            // 快速垂直上升
-            NPC.velocity = new Vector2(0, -15f);
-            NPC.ai[0]++;
-
-            // 上升到足够高度后转为俯冲
-            if (NPC.ai[0] > 60 || NPC.position.Y < player.position.Y - 800)
-            {
-                NPC.ai[1] = 2; // 进入俯冲阶段
-                NPC.ai[0] = 0; // 重置计时器
-                SoundEngine.PlaySound(SoundID.Item45 with { Volume = 0.8f }, NPC.Center); // 俯冲呼啸声
-            }
-        }
-
-        private void DivePhase(Player player)
-        {
-            // 设置贴图方向(面向玩家)
-
-                int moveDirection = NPC.velocity.X > 0 ? -1 : 1;
-
-            // 随机落点范围(玩家周围200像素)
-            Vector2 targetPos = player.Center + new Vector2(
-                Main.rand.Next(-200, 200), 
-                Main.rand.Next(100, 200));
-            
-            Vector2 direction = targetPos - NPC.Center;
-            direction.Normalize();
-            NPC.velocity = direction * 20f;
-            NPC.ai[0]++;
-
-            // 检查是否撞击地面或飞过头
-            bool missedPlayer = NPC.ai[0] > 60 && Vector2.Distance(NPC.Center, player.Center) > 150;
-            
-            if (NPC.collideY || NPC.ai[0] > 120 || missedPlayer)
-            {
-                NPC.ai[1] = 0; // 返回正常状态
-                NPC.ai[2] = AttackCooldown; // 设置冷却
-                
-                // 只在撞击地面时播放爆炸声
-                if (NPC.collideY)
-                {
-                    SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.5f }, NPC.Center);
-                    
-                    // 金色粒子效果(数量减少，颜色变浅)
-                    for (int i = 0; i < 6; i++)
-                    {
-                        Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame);
-                        dust.velocity = Main.rand.NextVector2Circular(3f, 3f);
-                        dust.scale = 0.9f;
-                        dust.noGravity = true;
-                        dust.color = new Color(255, 215, 100); // 浅金色
-                    }
-                }
-            }
-        }
-
-
-
-        public override float SpawnChance(NPCSpawnInfo spawnInfo)
-        {
-            // 返回0因为我们使用GoldenGuardsSpawnSystem控制生成
-            return 0f;
-        }
-
-			// 掉落3个NonferrousMetals，100%几率
-        public override void ModifyNPCLoot(NPCLoot npcLoot)
-        {
-            // 掉落3个NonferrousMetals，100%几率
-
-        }
+            Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame);
+            dust.noGravity = true;
+            dust.velocity = -NPC.velocity * 0.15f;
+            dust.scale = 0.75f;
         }
     }
+
+    private void UpdateOrbit(Player player)
+    {
+        StateTimer++;
+        float angle = StateTimer * 0.025f + NPC.whoAmI * 0.73f;
+        Vector2 desiredPosition = player.Center + new Vector2(0f, -96f) +
+            new Vector2(OrbitRadius, 34f).RotatedBy(angle);
+        MoveToward(desiredPosition, MaximumOrbitSpeed, 0.11f);
+
+        if (NPC.collideX)
+            NPC.velocity.X *= -0.65f;
+        if (NPC.collideY)
+            NPC.velocity.Y *= -0.65f;
+    }
+
+    private void BeginRising()
+    {
+        AttackState = 1f;
+        StateTimer = 0f;
+        DiveOffsetX = Main.rand.NextFloat(-140f, 140f);
+        NPC.netUpdate = true;
+        SoundEngine.PlaySound(SoundID.Item56 with { Pitch = 0.3f }, NPC.Center);
+    }
+
+    private void UpdateRising(Player player)
+    {
+        StateTimer++;
+        Vector2 desiredPosition = player.Center + new Vector2(DiveOffsetX, -330f);
+        MoveToward(desiredPosition, MaximumRiseSpeed, 0.18f);
+
+        if (StateTimer >= RisingDurationTicks || NPC.Center.Y <= player.Center.Y - 300f || NPC.collideY)
+        {
+            AttackState = 2f;
+            StateTimer = 0f;
+            NPC.netUpdate = true;
+            SoundEngine.PlaySound(SoundID.Item45 with { Volume = 0.8f }, NPC.Center);
+        }
+    }
+
+    private void UpdateDive(Player player)
+    {
+        StateTimer++;
+        Vector2 target = player.Center + new Vector2(DiveOffsetX * 0.35f, 72f);
+        if (StateTimer <= 18f)
+        {
+            Vector2 desiredVelocity = (target - NPC.Center).SafeNormalize(Vector2.UnitY) * DiveSpeed;
+            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, 0.24f);
+        }
+
+        bool passedTarget = NPC.velocity.Y > 0f && NPC.Center.Y > target.Y + 72f;
+        if (NPC.collideX || NPC.collideY || StateTimer >= DiveDurationTicks || passedTarget)
+            EndDive();
+    }
+
+    private void EndDive()
+    {
+        if (NPC.collideX || NPC.collideY)
+        {
+            SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.45f }, NPC.Center);
+            for (int i = 0; i < 6; i++)
+            {
+                Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.GoldFlame);
+                dust.velocity = Main.rand.NextVector2Circular(3f, 3f);
+                dust.scale = 0.9f;
+                dust.noGravity = true;
+            }
+        }
+
+        AttackState = 0f;
+        StateTimer = 0f;
+        AttackCooldown = AttackCooldownTicks;
+        NPC.velocity *= 0.45f;
+        NPC.netUpdate = true;
+    }
+
+    private void MoveToward(Vector2 target, float maximumSpeed, float inertia)
+    {
+        Vector2 desiredVelocity = (target - NPC.Center).SafeNormalize(Vector2.Zero) * maximumSpeed;
+        NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, inertia);
+        if (NPC.velocity.LengthSquared() > maximumSpeed * maximumSpeed)
+            NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * maximumSpeed;
+    }
+
+    private bool TryGetTarget(out Player player)
+    {
+        if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
+        {
+            player = Main.player[NPC.target];
+            if (player.active && !player.dead)
+                return true;
+        }
+
+        player = null;
+        return false;
+    }
+}

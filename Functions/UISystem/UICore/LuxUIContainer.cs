@@ -192,11 +192,50 @@ public class LuxUIContainer
 	// 子元素
 	public List<LuxUIContainer> Children { get; } = new();
 
-	private static readonly RasterizerState OverflowHiddenRasterizerState = new RasterizerState
+	private static RasterizerState _overflowHiddenRasterizerState;
+
+	private static RasterizerState OverflowHiddenRasterizerState
 	{
-		CullMode = CullMode.None,
-		ScissorTestEnable = true
-	};
+		get
+		{
+			if (_overflowHiddenRasterizerState == null || _overflowHiddenRasterizerState.IsDisposed)
+			{
+				_overflowHiddenRasterizerState = new RasterizerState
+				{
+					CullMode = CullMode.None,
+					ScissorTestEnable = true
+				};
+			}
+
+			return _overflowHiddenRasterizerState;
+		}
+	}
+
+	internal static void UnloadRuntimeResources()
+	{
+		RasterizerState state = _overflowHiddenRasterizerState;
+		_overflowHiddenRasterizerState = null;
+		if (state == null)
+			return;
+
+		try
+		{
+			Main.RunOnMainThread(() =>
+			{
+				try
+				{
+					if (!state.IsDisposed)
+						state.Dispose();
+				}
+				catch
+				{
+				}
+			}).GetAwaiter().GetResult();
+		}
+		catch
+		{
+		}
+	}
 
 	// 父节点
 	public LuxUIContainer Parent
@@ -391,6 +430,17 @@ public class LuxUIContainer
 		// 否则子节点可能在下一帧 Update() 先运行，导致 OnInitialize() 还没执行就使用到未初始化字段（典型 NRE）。
 		if (_isActive && !child.IsActive)
 			child.Activate();
+	}
+
+	public bool RemoveChild(LuxUIContainer child)
+	{
+		if (child == null || !Children.Remove(child))
+			return false;
+
+		if (child.IsActive)
+			child.Deactivate();
+		child.Parent = null;
+		return true;
 	}
 
 	[Conditional("DEBUG")]

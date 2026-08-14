@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.UISystem;
+[Autoload(Side = ModSide.Client)]
 public abstract class LuxcinderUILayer : ILoadable
 {
     public Mod Mod { get; private set; }
@@ -19,6 +21,8 @@ public abstract class LuxcinderUILayer : ILoadable
     }
 
 	public bool IsActive { get; set; } = false;
+
+	public virtual bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
 	public void Load(Mod mod)
     {

@@ -20,6 +20,8 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float TitleScale = 0.78f;
         private const float ScreenYRatio = 0.17f;
 
+        public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
             int insertionIndex = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");

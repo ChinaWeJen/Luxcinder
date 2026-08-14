@@ -20,6 +20,8 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private const float FadeInStep = 0.022f;
         private const float FadeOutStep = 0.016f;
+        private const float TwilightFraction = 0.12f;
+        private const float DeepNightBrightness = 0.72f;
         private const float SkyScrollSpeed = 7.2f;
         private const float CloudScrollSpeed = 2.875f;
         private const float CloudJitterAmplitude = 3f;
@@ -33,6 +35,8 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float Layer2DownshiftMaxRatio = 0.28f;
         private const float Layer1DownshiftMaxRatio = 0.32f;
         private const float LayerDownshiftLerp = 0.28f;
+        private const float Layer2Parallax = 0.12f;
+        private const float Layer1Parallax = 0.16f;
 
         private Asset<Texture2D> _layer1Asset;
         private Asset<Texture2D> _layer2Asset;
@@ -145,7 +149,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     spriteBatch,
                     layer2,
                     GetLayerTint(sceneTint, 2, _opacity * layer2Fade),
-                    0.16f,
+                    Layer2Parallax,
                     _layer2Downshift,
                     0f,
                     0f,
@@ -157,7 +161,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     spriteBatch,
                     layer1,
                     GetLayerTint(sceneTint, 1, _opacity * layer1Fade),
-                    0.22f,
+                    Layer1Parallax,
                     _layer1Downshift,
                     0f,
                     0f,
@@ -276,7 +280,6 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static Color GetTimePaletteTint()
         {
-            const float TwilightFraction = 0.12f;
             Color dawnTint = new(132, 135, 167);
             Color duskTint = new(145, 119, 151);
             Color daylightTint = new(242, 249, 255);
@@ -321,7 +324,34 @@ namespace Luxcinder.Content.World.OlympusRange
                 1 => ScaleRgb(sceneTint, Main.dayTime ? 0.74f : 0.68f),
                 _ => sceneTint
             };
+
+            if (!Main.dayTime)
+                layerTint = ScaleRgb(layerTint, GetNightBrightness());
+
             return ApplyAlpha(layerTint, opacity);
+        }
+
+        private static float GetNightBrightness()
+        {
+            if (Main.dayTime)
+                return 1f;
+
+            float nightT = MathHelper.Clamp((float)(Main.time / 32400.0), 0f, 1f);
+            float darknessProgress;
+            if (nightT < TwilightFraction)
+            {
+                darknessProgress = SmoothStep01(nightT / TwilightFraction);
+            }
+            else if (nightT > 1f - TwilightFraction)
+            {
+                darknessProgress = 1f - SmoothStep01((nightT - (1f - TwilightFraction)) / TwilightFraction);
+            }
+            else
+            {
+                darknessProgress = 1f;
+            }
+
+            return MathHelper.Lerp(1f, DeepNightBrightness, darknessProgress);
         }
 
         private static Color ScaleRgb(Color color, float factor)

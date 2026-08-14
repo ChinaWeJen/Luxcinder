@@ -269,8 +269,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGraspBody";
 
-        protected NPC Head => Main.npc[NPC.realLife];
-        protected NPC Following => Main.npc[(int)NPC.ai[0]]; // 跟随的前一个体节
+        protected NPC Head => NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
+            ? Main.npc[NPC.realLife]
+            : null;
+        protected NPC Following => (int)NPC.ai[0] >= 0 && (int)NPC.ai[0] < Main.maxNPCs
+            ? Main.npc[(int)NPC.ai[0]]
+            : null; // 跟随的前一个体节
 
         // 身体偏移常量
         private readonly Vector2 BodyOffset = new Vector2(16, 40);
@@ -298,7 +302,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
         public override void AI()
         {
-            if (Head is null || !Head.active)
+            NPC head = Head;
+            if (head is null || !head.active || head.type != ModContent.NPCType<NucleusDazedGrasp>())
             {
                 NPC.active = false;
                 return;
@@ -308,17 +313,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             // 身体的朝向应该由自身的移动方向决定，否则在转弯时会导致翻转 + 旋转 = 上下颠倒
 
-            if (Following is not null && Following.active)
+            NPC following = Following;
+            bool followsSameGrasp = following is not null &&
+                                    following.active &&
+                                    (following.whoAmI == NPC.realLife || following.realLife == NPC.realLife);
+            if (followsSameGrasp)
             {
                 NPC.velocity = Vector2.Zero;
 
                 // 普通体节跟随
-                Vector2 toFollowing = Following.Center - NPC.Center;
+                Vector2 toFollowing = following.Center - NPC.Center;
                 var dist = toFollowing.Length();
                 var direction = toFollowing.SafeNormalize(Vector2.Zero);
 
                 // 保持距离
-                float spacing = (Following.width + NPC.width) / 2;
+                float spacing = (following.width + NPC.width) / 2;
                 NPC.Center += direction * Math.Max(0.0f, dist - spacing);
 
                 // 自身朝向根据移动方向（朝向 Head 的方向）决定

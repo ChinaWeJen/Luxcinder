@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Luxcinder.Functions.UISystem.UICore;
 using Luxcinder.Functions.UISystem.Utils;
 using Microsoft.Xna.Framework;
 using Terraria.ModLoader;
@@ -13,6 +14,8 @@ internal class LuxUISystem : ModSystem
 {
     private static Dictionary<string, LuxcinderUILayer> LoadedUIs = new Dictionary<string, LuxcinderUILayer>();
 	private static readonly Dictionary<string, ulong> UiExceptionLastLogTick = new();
+
+	public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
     public static void RegisterUI(LuxcinderUILayer ui)
     {
@@ -127,6 +130,13 @@ internal class LuxUISystem : ModSystem
             }
         }
     }
+
+	public override void Unload()
+	{
+		LuxUIContainer.UnloadRuntimeResources();
+		LoadedUIs.Clear();
+		UiExceptionLastLogTick.Clear();
+	}
 
 	private static void LogUiExceptionThrottled(string layerName, Exception ex)
 	{

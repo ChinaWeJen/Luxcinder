@@ -39,7 +39,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             CreateRecipe().
                 AddIngredient<MeatminCeshell>(12).
                 AddRecipeGroup(RecipeGroupID.Wood, 8).
-                AddTile<StoneBlastFurnaceTile>().
+                AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>().
                 Register();
 		}
 	}

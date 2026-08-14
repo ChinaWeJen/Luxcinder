@@ -70,7 +70,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private void SpawnSkyShatterDebris()
         {
             int count = Main.rand.Next(SkyShatterDebrisMinCount, SkyShatterDebrisMaxCount + 1);
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * SkyShatterDebrisDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(SkyShatterDebrisDamageFactor);
             float kb = 1.4f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
@@ -397,13 +397,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 TrySpawnOrbitShardsOnActionImpact();
 
             // 10% 暴走：10% 以下每次“大跳砸地”后都接三连小跳（技能期间不做其他攻击）
-            if (Main.netMode != NetmodeID.MultiplayerClient && !_postHealMode && IsRageTripleHopEnabled())
+            if (Main.netMode != NetmodeID.MultiplayerClient && !_postHealMode && IsRageHopChainEnabled())
             {
-                StartRageTripleHop(target);
+                StartRageHopChain(target);
                 return;
             }
 
-            // 回血后固定循环：天降石碎收尾后进入固定歇息 3 秒，再开始下一轮重击
+            // 回血后固定循环：天降石碎收尾后进入固定歇息 4 秒，再开始下一轮重击
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode)
             {
                 if (IsPostHealFinalSmashReady())

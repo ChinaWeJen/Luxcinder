@@ -8,7 +8,7 @@ namespace Luxcinder.Content.World.OlympusRange
 {
     public sealed class OlympusRangeWorldSystem : ModSystem
     {
-        private const int CurrentRootCaveCleanupVersion = 1;
+        private const int CurrentRootCaveCleanupVersion = 2;
 
         private static bool _hasRegion;
         private static int _regionStartX;
@@ -181,11 +181,11 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
 
             _rootCaveCleanupPending = false;
-            int removed = RemoveRootCaveSmallPiles();
+            int removed = RemoveRootCaveObstructions();
             _rootCaveCleanupVersion = CurrentRootCaveCleanupVersion;
 
             if (removed > 0)
-                Mod.Logger.Info($"[OlympusRange] Removed {removed} obstructive small-pile tiles from root caves.");
+                Mod.Logger.Info($"[OlympusRange] Removed {removed} obstructive tiles from root caves.");
         }
 
         public override void NetSend(BinaryWriter writer)
@@ -358,7 +358,7 @@ namespace Luxcinder.Content.World.OlympusRange
             _rootCaveCleanupPending = false;
         }
 
-        private static int RemoveRootCaveSmallPiles()
+        private static int RemoveRootCaveObstructions()
         {
             if (!_hasRootCaveBounds)
                 return 0;
@@ -374,12 +374,17 @@ namespace Luxcinder.Content.World.OlympusRange
                 for (int y = top; y <= bottom; y++)
                 {
                     Tile tile = Framing.GetTileSafely(x, y);
-                    if (!tile.HasTile ||
-                        tile.TileType != TileID.SmallPiles ||
-                        !OlympusRangeCaveEcology.IsRootCaveWall(tile.WallType))
+                    if (!tile.HasTile || !OlympusRangeCaveEcology.IsRootCaveWall(tile.WallType))
                     {
                         continue;
                     }
+
+                    bool removableSmallPile = tile.TileType == TileID.SmallPiles;
+                    bool removableFailedChestFloor =
+                        tile.TileType == TileID.Stone &&
+                        !IsPartOfRootCaveChestFoundation(x, y);
+                    if (!removableSmallPile && !removableFailedChestFloor)
+                        continue;
 
                     WorldGen.KillTile(x, y, fail: false, effectOnly: false, noItem: true);
                     if (!Framing.GetTileSafely(x, y).HasTile)
@@ -391,6 +396,21 @@ namespace Luxcinder.Content.World.OlympusRange
                 WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
 
             return removed;
+        }
+
+        private static bool IsPartOfRootCaveChestFoundation(int x, int floorY)
+        {
+            for (int offsetX = -1; offsetX <= 1; offsetX++)
+            {
+                Tile tileAbove = Framing.GetTileSafely(x + offsetX, floorY - 1);
+                if (tileAbove.HasTile &&
+                    (tileAbove.TileType == TileID.Containers || tileAbove.TileType == TileID.Containers2))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal static bool TryGetRegion(out int startX, out int endX)

@@ -366,31 +366,46 @@ namespace Luxcinder.Content.World.OlympusRange
             public readonly int MountainFillDepth;
             public readonly float SaddleHeightFactor;
             public readonly float RightPeakHeightFactor;
+            public readonly float PeakSharpnessExponent;
 
             public OlympusRangeSettings(float scale)
             {
+                const float HorizontalScale = 0.70f;
+                const float VerticalVolumeScale = 0.86f;
                 const float PeakHeightBoost = 0.10f;
-                const float SacredSaddleHeight = 0.42f;
+                const float SacredSaddleHeight = 0.34f;
                 const float RightPeakHeight = 0.84f;
+                const float PeakSharpness = 1.35f;
 
                 int worldWidth = Main.maxTilesX;
-                int maxRegionWidth = Math.Min(1700, (int)(worldWidth * 0.18f));
-                int minRegionWidth = Math.Min(720, maxRegionWidth);
-                RegionWidth = ClampInt((int)(worldWidth * 0.16f * scale), minRegionWidth, maxRegionWidth);
+                int maxRegionWidth = Math.Min(
+                    (int)Math.Round(1700 * HorizontalScale),
+                    (int)Math.Round(worldWidth * 0.18f * HorizontalScale));
+                int minRegionWidth = Math.Min(
+                    (int)Math.Round(720 * HorizontalScale),
+                    maxRegionWidth);
+                RegionWidth = ClampInt(
+                    (int)Math.Round(worldWidth * 0.16f * scale * HorizontalScale),
+                    minRegionWidth,
+                    maxRegionWidth);
 
-                CentralGapHalfWidth = ClampInt((int)Math.Round(RegionWidth * 0.11f), 72, RegionWidth / 4);
-                CentralGapExtraWidth = ClampInt((int)Math.Round(RegionWidth * 0.025f), 6, 40);
-                MountainEdgeBuffer = ClampInt((int)Math.Round(RegionWidth * 0.01f), 6, 18);
+                CentralGapHalfWidth = ClampInt((int)Math.Round(RegionWidth * 0.11f), 50, RegionWidth / 4);
+                CentralGapExtraWidth = ClampInt((int)Math.Round(RegionWidth * 0.025f), 4, 28);
+                MountainEdgeBuffer = ClampInt((int)Math.Round(RegionWidth * 0.01f), 4, 13);
 
                 PeakTargetY = Math.Max(40, (int)(Main.worldSurface * 0.35f * (1f - PeakHeightBoost) * 0.8f));
                 SnowLineY = Math.Max(80, (int)(Main.worldSurface * 0.45f));
 
                 DirtDepth = 8;
                 SnowDepth = 10;
-                MountainFillDepth = ClampInt((int)(140 * scale), 100, 220);
+                MountainFillDepth = ClampInt(
+                    (int)Math.Round(140 * scale * VerticalVolumeScale),
+                    86,
+                    189);
 
                 SaddleHeightFactor = SacredSaddleHeight;
                 RightPeakHeightFactor = RightPeakHeight;
+                PeakSharpnessExponent = PeakSharpness;
             }
         }
 
@@ -410,11 +425,29 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
+        private readonly struct SkyIslandSpan
+        {
+            public readonly int Left;
+            public readonly int Right;
+
+            public SkyIslandSpan(int left, int right)
+            {
+                Left = left;
+                Right = right;
+            }
+
+            public bool Intersects(int left, int right, int padding)
+            {
+                return right + padding >= Left && left - padding <= Right;
+            }
+        }
+
         private static bool TryPickOlympusRangeRegion(OlympusRangeSettings settings, out OlympusRangeRegion region)
         {
             int worldWidth = Main.maxTilesX;
             int regionWidth = settings.RegionWidth;
             int halfWidth = regionWidth / 2;
+            List<SkyIslandSpan> skyIslandSpans = CollectVanillaSkyIslandSpans();
             double bestScore = double.MaxValue;
             int bestStartX = 0;
             int bestEndX = 0;
@@ -423,6 +456,10 @@ namespace Luxcinder.Content.World.OlympusRange
             int fallbackStartX = 0;
             int fallbackEndX = 0;
             bool hasFallback = false;
+            double bestEmergencyScore = double.MaxValue;
+            int emergencyStartX = 0;
+            int emergencyEndX = 0;
+            bool hasEmergency = false;
 
             int firstBand = WorldGen.genRand.NextBool() ? 0 : 1;
             for (int bandOffset = 0; bandOffset < 2; bandOffset++)
@@ -443,12 +480,30 @@ namespace Luxcinder.Content.World.OlympusRange
                 int scanOffset = WorldGen.genRand.Next(CandidateStep);
                 for (int centerX = centerMin + scanOffset; centerX <= centerMax; centerX += CandidateStep)
                 {
-                    if (HasTempleSkyConflict(centerX, settings))
-                        continue;
-
                     int startX = ClampInt(centerX - halfWidth, 20, worldWidth - regionWidth - 20);
                     int endX = startX + regionWidth - 1;
                     double score = ScoreOlympusRangeRegion(startX, endX, settings, out bool biomeSafe);
+                    if (!double.IsFinite(score))
+                        continue;
+
+                    bool templeSkyConflict = HasTempleSkyConflict(centerX, settings);
+                    bool skyIslandConflict = IntersectsSkyIsland(startX, endX, skyIslandSpans, padding: 40);
+                    double emergencyScore = score + CalculateSkyConflictPenalty(
+                        startX,
+                        endX,
+                        skyIslandSpans,
+                        templeSkyConflict);
+                    if (emergencyScore < bestEmergencyScore)
+                    {
+                        bestEmergencyScore = emergencyScore;
+                        emergencyStartX = startX;
+                        emergencyEndX = endX;
+                        hasEmergency = true;
+                    }
+
+                    if (templeSkyConflict || skyIslandConflict)
+                        continue;
+
                     if (score < bestFallbackScore)
                     {
                         bestFallbackScore = score;
@@ -482,9 +537,122 @@ namespace Luxcinder.Content.World.OlympusRange
                 return true;
             }
 
-            region = default;
+            if (hasEmergency)
+            {
+                region = new OlympusRangeRegion(emergencyStartX, emergencyEndX);
+                ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn(
+                    "[OlympusRange] No sky-conflict-free region was available; using the least conflicting candidate instead of skipping generation.");
+                return true;
+            }
+
+            int emergencyBand = firstBand;
+            int emergencyBandMin = emergencyBand == 0
+                ? (int)(worldWidth * 0.10f)
+                : (int)(worldWidth * 0.64f);
+            int emergencyBandMax = emergencyBand == 0
+                ? (int)(worldWidth * 0.36f)
+                : (int)(worldWidth * 0.90f);
+            int emergencyCenterX = (emergencyBandMin + emergencyBandMax) / 2;
+            int guaranteedStartX = ClampInt(
+                emergencyCenterX - halfWidth,
+                20,
+                worldWidth - regionWidth - 20);
+            region = new OlympusRangeRegion(guaranteedStartX, guaranteedStartX + regionWidth - 1);
             ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn(
-                "[OlympusRange] Generation skipped because every temple candidate overlaps an existing sky structure.");
+                "[OlympusRange] Candidate scoring produced no usable result; using the deterministic emergency region.");
+            return true;
+        }
+
+        private static double CalculateSkyConflictPenalty(
+            int left,
+            int right,
+            List<SkyIslandSpan> spans,
+            bool templeSkyConflict)
+        {
+            double penalty = templeSkyConflict ? 250000.0 : 0.0;
+            const int padding = 40;
+
+            for (int i = 0; i < spans.Count; i++)
+            {
+                int overlapLeft = Math.Max(left - padding, spans[i].Left);
+                int overlapRight = Math.Min(right + padding, spans[i].Right);
+                if (overlapRight < overlapLeft)
+                    continue;
+
+                int overlapWidth = overlapRight - overlapLeft + 1;
+                penalty += 50000.0 + overlapWidth * 500.0;
+            }
+
+            return penalty;
+        }
+
+        private static List<SkyIslandSpan> CollectVanillaSkyIslandSpans()
+        {
+            const int MaximumMarkerGap = 12;
+            int top = 40;
+            int bottom = ClampInt((int)Main.worldSurface - 20, top + 1, Main.maxTilesY - 20);
+            var spans = new List<SkyIslandSpan>();
+            int spanStart = -1;
+            int lastMarkerX = -1;
+
+            for (int x = 10; x < Main.maxTilesX - 10; x++)
+            {
+                bool hasMarker = ColumnContainsSkyIslandMarker(x, top, bottom);
+                if (hasMarker)
+                {
+                    if (spanStart < 0)
+                        spanStart = x;
+
+                    lastMarkerX = x;
+                    continue;
+                }
+
+                if (spanStart >= 0 && x - lastMarkerX > MaximumMarkerGap)
+                {
+                    spans.Add(new SkyIslandSpan(spanStart, lastMarkerX));
+                    spanStart = -1;
+                    lastMarkerX = -1;
+                }
+            }
+
+            if (spanStart >= 0)
+                spans.Add(new SkyIslandSpan(spanStart, lastMarkerX));
+
+            return spans;
+        }
+
+        private static bool ColumnContainsSkyIslandMarker(int x, int top, int bottom)
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                Tile tile = Framing.GetTileSafely(x, y);
+                if (tile.HasTile && IsVanillaSkyIslandMarker(tile.TileType))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static bool IsVanillaSkyIslandMarker(ushort tileType)
+        {
+            return tileType == TileID.Cloud ||
+                tileType == TileID.RainCloud ||
+                tileType == TileID.SnowCloud ||
+                tileType == TileID.Sunplate;
+        }
+
+        private static bool IntersectsSkyIsland(
+            int left,
+            int right,
+            List<SkyIslandSpan> spans,
+            int padding)
+        {
+            for (int i = 0; i < spans.Count; i++)
+            {
+                if (spans[i].Intersects(left, right, padding))
+                    return true;
+            }
+
             return false;
         }
 
@@ -724,9 +892,15 @@ namespace Luxcinder.Content.World.OlympusRange
             int saddleY = ComputeSacredSaddleY(baseSurfaceY, settings);
             int fullPeakY = Math.Min(settings.PeakTargetY, baseSurfaceY - 30);
             int mountainHeight = Math.Max(30, baseSurfaceY - fullPeakY);
+            int cleanupTop = ClampInt(settings.PeakTargetY - 16, 10, Main.maxTilesY - 10);
+            int cleanupBottom = ClampInt(
+                baseSurfaceY + settings.MountainFillDepth + 36,
+                cleanupTop + 1,
+                Main.maxTilesY - 10);
 
             if (leftEnd > leftStart)
             {
+                ClearBuriedMountainEcology(leftStart, leftEnd, cleanupTop, cleanupBottom);
                 int leftPeakX = LerpInt(leftStart, leftEnd, 0.58f);
                 RaiseAsymmetricMountain(
                     region,
@@ -744,6 +918,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
             if (rightEnd > rightStart)
             {
+                ClearBuriedMountainEcology(rightStart, rightEnd, cleanupTop, cleanupBottom);
                 int rightPeakX = LerpInt(rightStart, rightEnd, 0.42f);
                 int rightPeakY = fullPeakY + (int)Math.Round(mountainHeight * (1f - settings.RightPeakHeightFactor));
                 RaiseAsymmetricMountain(
@@ -759,6 +934,55 @@ namespace Luxcinder.Content.World.OlympusRange
                     settings: settings,
                     mountainSurfaceTargets: mountainSurfaceTargets);
             }
+        }
+
+        private static void ClearBuriedMountainEcology(int left, int right, int top, int bottom)
+        {
+            for (int x = left; x <= right; x++)
+            {
+                for (int y = top; y <= bottom; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(x, y);
+                    if (!tile.HasTile || !IsVanillaEcologyDecoration(tile.TileType))
+                        continue;
+
+                    ClearTile(x, y);
+                }
+            }
+
+            WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
+        }
+
+        private static bool IsVanillaEcologyDecoration(ushort tileType)
+        {
+            return tileType == TileID.Trees ||
+                tileType == TileID.PalmTree ||
+                tileType == TileID.VanityTreeSakura ||
+                tileType == TileID.VanityTreeYellowWillow ||
+                tileType == TileID.Saplings ||
+                tileType == TileID.VanityTreeSakuraSaplings ||
+                tileType == TileID.Plants ||
+                tileType == TileID.Plants2 ||
+                tileType == TileID.JunglePlants ||
+                tileType == TileID.JunglePlants2 ||
+                tileType == TileID.Vines ||
+                tileType == TileID.JungleVines ||
+                tileType == TileID.HallowedVines ||
+                tileType == TileID.CrimsonVines ||
+                tileType == TileID.CorruptPlants ||
+                tileType == TileID.CrimsonPlants ||
+                tileType == TileID.HallowedPlants ||
+                tileType == TileID.HallowedPlants2 ||
+                tileType == TileID.SmallPiles ||
+                tileType == TileID.LargePiles ||
+                tileType == TileID.LargePiles2 ||
+                tileType == TileID.Stalactite ||
+                tileType == TileID.Pots ||
+                tileType == TileID.Cobweb ||
+                tileType == TileID.MushroomPlants ||
+                tileType == TileID.MushroomVines ||
+                tileType == TileID.Cactus ||
+                tileType == TileID.DyePlants;
         }
 
         private static void ComputePeakSpan(OlympusRangeRegion region, OlympusRangeSettings settings, out int leftPeakX, out int rightPeakX)
@@ -818,12 +1042,16 @@ namespace Luxcinder.Content.World.OlympusRange
                 {
                     if (x <= peakX)
                     {
-                        float t = SmoothStep((x - startX) / (float)Math.Max(1, peakX - startX));
+                        float t = EaseTowardPeak(
+                            (x - startX) / (float)Math.Max(1, peakX - startX),
+                            settings.PeakSharpnessExponent);
                         targetYFloat = MathHelper.Lerp(columnBaseY, peakY, t);
                     }
                     else
                     {
-                        float t = SmoothStep((x - peakX) / (float)Math.Max(1, endX - peakX));
+                        float t = EaseAwayFromPeak(
+                            (x - peakX) / (float)Math.Max(1, endX - peakX),
+                            settings.PeakSharpnessExponent);
                         targetYFloat = MathHelper.Lerp(peakY, saddleY, t);
                     }
                 }
@@ -831,12 +1059,16 @@ namespace Luxcinder.Content.World.OlympusRange
                 {
                     if (x <= peakX)
                     {
-                        float t = SmoothStep((x - startX) / (float)Math.Max(1, peakX - startX));
+                        float t = EaseTowardPeak(
+                            (x - startX) / (float)Math.Max(1, peakX - startX),
+                            settings.PeakSharpnessExponent);
                         targetYFloat = MathHelper.Lerp(saddleY, peakY, t);
                     }
                     else
                     {
-                        float t = SmoothStep((x - peakX) / (float)Math.Max(1, endX - peakX));
+                        float t = EaseAwayFromPeak(
+                            (x - peakX) / (float)Math.Max(1, endX - peakX),
+                            settings.PeakSharpnessExponent);
                         targetYFloat = MathHelper.Lerp(peakY, columnBaseY, t);
                     }
                 }
@@ -866,6 +1098,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     hasLast = true;
                 }
 
+                targetSurfaceY = ApplySubtlePeakCap(targetSurfaceY, x, peakX, peakY);
                 lastTargetY = targetSurfaceY;
                 int targetIndex = x - region.StartX;
                 if (targetIndex >= 0 && targetIndex < mountainSurfaceTargets.Length)
@@ -879,16 +1112,67 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
+        private static int ApplySubtlePeakCap(int targetSurfaceY, int x, int peakX, int peakY)
+        {
+            const int PeakCapHalfWidth = 3;
+            const float MaximumRoundingDepth = 2f;
+            int distanceFromPeak = Math.Abs(x - peakX);
+            if (distanceFromPeak > PeakCapHalfWidth)
+                return targetSurfaceY;
+
+            float t = distanceFromPeak / (float)PeakCapHalfWidth;
+            float roundedCapY = peakY + t * t * MaximumRoundingDepth;
+            float irregularity = distanceFromPeak == 0
+                ? 0f
+                : MathF.Sin(x * 1.73f + peakX * 0.19f) * 0.28f;
+            int capSurfaceY = (int)MathF.Round(roundedCapY + irregularity);
+            return Math.Max(targetSurfaceY, capSurfaceY);
+        }
+
+        private static float EaseTowardPeak(float value, float exponent)
+        {
+            value = MathHelper.Clamp(value, 0f, 1f);
+            return MathF.Pow(value, exponent);
+        }
+
+        private static float EaseAwayFromPeak(float value, float exponent)
+        {
+            value = MathHelper.Clamp(value, 0f, 1f);
+            return 1f - MathF.Pow(1f - value, exponent);
+        }
+
         private static void RaiseTerrainColumn(int x, int targetSurfaceY, int baseSurfaceY, int fillDepth, OlympusRangeSettings settings)
         {
             int bottomY = Math.Min(baseSurfaceY + fillDepth, Main.maxTilesY - 10);
+            int wallBottomY = Math.Min(bottomY + 24, Main.maxTilesY - 10);
             bool useSnow = targetSurfaceY <= settings.SnowLineY;
+
+            for (int y = targetSurfaceY; y <= wallBottomY; y++)
+            {
+                Tile tile = Framing.GetTileSafely(x, y);
+                if (tile.WallType == WallID.None)
+                {
+                    tile.WallType = SelectMountainBodyWall(x, y, targetSurfaceY);
+                    tile.WallColor = 0;
+                }
+            }
 
             for (int y = targetSurfaceY; y <= bottomY; y++)
             {
                 ushort tileType = SelectMountainBodyTile(x, y, targetSurfaceY, useSnow, settings);
                 SetTile(x, y, tileType);
             }
+        }
+
+        private static ushort SelectMountainBodyWall(int x, int y, int surfaceY)
+        {
+            int depth = y - surfaceY;
+            if (depth <= 10)
+                return WallID.DirtUnsafe;
+
+            float variation = MathF.Sin(x * 0.071f + y * 0.043f) +
+                MathF.Sin(x * 0.019f - y * 0.067f) * 0.55f;
+            return variation > 0.18f ? WallID.Cave2Unsafe : WallID.CaveUnsafe;
         }
 
         private static ushort SelectMountainBodyTile(
@@ -1640,8 +1924,40 @@ namespace Luxcinder.Content.World.OlympusRange
                 }
             }
 
+            OpenRootCaveEntrance(leftEntranceX, leftSurfaceY);
+            OpenRootCaveEntrance(rightEntranceX, rightSurfaceY);
             UpdateRootCaveBounds();
             DecorateRootCaves(profile, deepY);
+        }
+
+        private static void OpenRootCaveEntrance(int centerX, int surfaceY)
+        {
+            const int HalfWidth = 9;
+            const int ClearHeight = 12;
+            const int MaximumClearDepth = 4;
+            int left = ClampInt(centerX - HalfWidth, 10, Main.maxTilesX - 10);
+            int right = ClampInt(centerX + HalfWidth, 10, Main.maxTilesX - 10);
+            int top = ClampInt(surfaceY - ClearHeight, 10, Main.maxTilesY - 10);
+
+            for (int x = left; x <= right; x++)
+            {
+                float horizontalT = Math.Abs(x - centerX) / (float)HalfWidth;
+                float arch = 1f - MathF.Pow(horizontalT, 1.55f);
+                float irregularity = MathF.Sin(x * 1.37f + surfaceY * 0.19f) * 0.42f;
+                int clearDepth = Math.Max(
+                    0,
+                    (int)MathF.Round(arch * MaximumClearDepth + irregularity));
+                int bottom = ClampInt(surfaceY + clearDepth, top, Main.maxTilesY - 10);
+
+                for (int y = top; y <= bottom; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(x, y);
+                    tile.WallType = WallID.None;
+                    tile.WallColor = 0;
+                }
+            }
+
+            WorldGen.RangeFrame(left - 1, top - 1, right + 1, surfaceY + MaximumClearDepth + 1);
         }
 
         private static int GetRootCaveDeepY(SacredValleyProfile profile)
@@ -1797,10 +2113,22 @@ namespace Luxcinder.Content.World.OlympusRange
                     if (tile.HasTile || tile.WallType == WallID.None)
                         continue;
 
+                    OlympusRootCaveDepthBand depthBand =
+                        OlympusRangeCaveEcology.ClassifyDepth(y, top, bottom);
+
+                    if (TryPlaceRootCaveAmbientLight(x, y, depthBand))
+                        continue;
+
                     Tile floor = Framing.GetTileSafely(x, y + 1);
                     bool jungleFloor = floor.HasTile && floor.TileType == TileID.JungleGrass;
                     bool grassFloor = jungleFloor || (floor.HasTile && floor.TileType == TileID.Grass);
-                    if (grassFloor && WorldGen.genRand.NextFloat() < 0.22f)
+                    float plantChance = depthBand switch
+                    {
+                        OlympusRootCaveDepthBand.Upper => 0.18f,
+                        OlympusRootCaveDepthBand.Middle => 0.11f,
+                        _ => 0.025f
+                    };
+                    if (grassFloor && WorldGen.genRand.NextFloat() < plantChance)
                     {
                         ushort plantType = jungleFloor
                             ? (WorldGen.genRand.NextFloat() < 0.45f ? TileID.JunglePlants2 : TileID.JunglePlants)
@@ -1809,9 +2137,15 @@ namespace Luxcinder.Content.World.OlympusRange
                         continue;
                     }
 
+                    float vineChance = depthBand switch
+                    {
+                        OlympusRootCaveDepthBand.Upper => 0.10f,
+                        OlympusRootCaveDepthBand.Middle => 0.055f,
+                        _ => 0f
+                    };
                     Tile ceiling = Framing.GetTileSafely(x, y - 1);
                     if (!ceiling.HasTile || !IsNaturalTerrainTile(ceiling.TileType) ||
-                        WorldGen.genRand.NextFloat() >= 0.18f)
+                        WorldGen.genRand.NextFloat() >= vineChance)
                     {
                         continue;
                     }
@@ -1823,7 +2157,9 @@ namespace Luxcinder.Content.World.OlympusRange
                             : TileID.Grass;
                     ceiling.IsHalfBlock = false;
                     ceiling.Slope = SlopeType.Solid;
-                    int vineLength = WorldGen.genRand.Next(10, 37);
+                    int vineLength = depthBand == OlympusRootCaveDepthBand.Upper
+                        ? WorldGen.genRand.Next(4, 13)
+                        : WorldGen.genRand.Next(3, 9);
                     ushort vineType = jungleCeiling || ceiling.TileType == TileID.JungleGrass
                         ? TileID.JungleVines
                         : TileID.Vines;
@@ -1842,6 +2178,57 @@ namespace Luxcinder.Content.World.OlympusRange
             WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
         }
 
+        private static bool TryPlaceRootCaveAmbientLight(
+            int x,
+            int y,
+            OlympusRootCaveDepthBand depthBand)
+        {
+            float chance = depthBand switch
+            {
+                OlympusRootCaveDepthBand.Upper => 0.0015f,
+                OlympusRootCaveDepthBand.Middle => 0.0035f,
+                _ => 0.0055f
+            };
+            Tile tile = Framing.GetTileSafely(x, y);
+            if (tile.LiquidAmount > 0 ||
+                WorldGen.genRand.NextFloat() >= chance ||
+                HasNearbyRootCaveTile(x, y, TileID.Torches, 8))
+            {
+                return false;
+            }
+
+            const int PurpleTorchStyle = 4;
+            WorldGen.PlaceTile(
+                x,
+                y,
+                TileID.Torches,
+                mute: true,
+                forced: true,
+                plr: -1,
+                style: PurpleTorchStyle);
+            Tile placed = Framing.GetTileSafely(x, y);
+            return placed.HasTile && placed.TileType == TileID.Torches;
+        }
+
+        private static bool HasNearbyRootCaveTile(int centerX, int centerY, ushort tileType, int radius)
+        {
+            int left = ClampInt(centerX - radius, 10, Main.maxTilesX - 10);
+            int right = ClampInt(centerX + radius, 10, Main.maxTilesX - 10);
+            int top = ClampInt(centerY - radius, 10, Main.maxTilesY - 10);
+            int bottom = ClampInt(centerY + radius, 10, Main.maxTilesY - 10);
+            for (int x = left; x <= right; x++)
+            {
+                for (int y = top; y <= bottom; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(x, y);
+                    if (tile.HasTile && tile.TileType == tileType)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
         private static void NaturalizeRootCaveSurfaces(int left, int right, int top, int bottom)
         {
             for (int x = left; x <= right; x++)
@@ -1852,15 +2239,20 @@ namespace Luxcinder.Content.World.OlympusRange
                     if (caveSpace.HasTile || caveSpace.WallType == WallID.None)
                         continue;
 
-                    NaturalizeExposedRootCaveTile(x - 1, y);
-                    NaturalizeExposedRootCaveTile(x + 1, y);
-                    NaturalizeExposedRootCaveTile(x, y - 1);
-                    NaturalizeExposedRootCaveTile(x, y + 1);
+                    OlympusRootCaveDepthBand depthBand =
+                        OlympusRangeCaveEcology.ClassifyDepth(y, top, bottom);
+                    NaturalizeExposedRootCaveTile(x - 1, y, depthBand);
+                    NaturalizeExposedRootCaveTile(x + 1, y, depthBand);
+                    NaturalizeExposedRootCaveTile(x, y - 1, depthBand);
+                    NaturalizeExposedRootCaveTile(x, y + 1, depthBand);
                 }
             }
         }
 
-        private static void NaturalizeExposedRootCaveTile(int x, int y)
+        private static void NaturalizeExposedRootCaveTile(
+            int x,
+            int y,
+            OlympusRootCaveDepthBand depthBand)
         {
             Tile tile = Framing.GetTileSafely(x, y);
             if (!tile.HasTile || !IsRootCaveConvertibleTerrain(tile.TileType))
@@ -1868,9 +2260,8 @@ namespace Luxcinder.Content.World.OlympusRange
 
             float patchNoise = MathF.Sin(x * 0.083f + y * 0.027f) +
                 MathF.Sin(x * 0.022f - y * 0.071f) * 0.74f;
-            bool upperCave = y < Main.worldSurface + 105f;
             ushort replacement;
-            if (upperCave)
+            if (depthBand == OlympusRootCaveDepthBand.Upper)
             {
                 if (patchNoise > 0.68f)
                     replacement = TileID.JungleGrass;
@@ -1881,16 +2272,29 @@ namespace Luxcinder.Content.World.OlympusRange
                 else
                     replacement = TileID.ClayBlock;
             }
-            else
+            else if (depthBand == OlympusRootCaveDepthBand.Middle)
             {
-                if (patchNoise > 0.82f)
+                if (patchNoise > 0.88f)
                     replacement = TileID.JungleGrass;
-                else if (patchNoise > 0.24f)
+                else if (patchNoise > 0.36f)
                     replacement = TileID.Grass;
-                else if (patchNoise > -0.08f)
+                else if (patchNoise > -0.02f)
+                    replacement = TileID.Mud;
+                else if (patchNoise > -0.52f)
                     replacement = TileID.Dirt;
                 else
                     replacement = TileID.ClayBlock;
+            }
+            else
+            {
+                if (patchNoise > 1.08f)
+                    replacement = TileID.JungleGrass;
+                else if (patchNoise > 0.46f)
+                    replacement = TileID.Mud;
+                else if (patchNoise > -0.12f)
+                    replacement = TileID.ClayBlock;
+                else
+                    replacement = TileID.Stone;
             }
 
             tile.TileType = replacement;
@@ -1905,68 +2309,18 @@ namespace Luxcinder.Content.World.OlympusRange
                 tileType == TileID.Grass ||
                 tileType == TileID.JungleGrass ||
                 tileType == TileID.ClayBlock ||
+                tileType == TileID.Mud ||
                 tileType == TileID.SnowBlock ||
                 tileType == TileID.IceBlock;
         }
 
-        private static bool TryFindRootCaveFloor(int x, int startY, int endY, out int floorY)
-        {
-            floorY = -1;
-            int top = ClampInt(startY, 12, Main.maxTilesY - 12);
-            int bottom = ClampInt(endY, top, Main.maxTilesY - 12);
-            for (int y = top; y <= bottom; y++)
-            {
-                Tile space = Framing.GetTileSafely(x, y - 1);
-                Tile floor = Framing.GetTileSafely(x, y);
-                if (!space.HasTile && space.WallType != WallID.None &&
-                    floor.HasTile && Main.tileSolid[floor.TileType] && !Main.tileSolidTop[floor.TileType])
-                {
-                    floorY = y;
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         private static void PlaceRootCaveChests(SacredValleyProfile profile, int deepY)
         {
-            int horizontalReach = profile.PlainHalfWidth * 3;
-            int left = ClampInt(profile.CenterX - horizontalReach, 16, Main.maxTilesX - 16);
-            int right = ClampInt(profile.CenterX + horizontalReach, 16, Main.maxTilesX - 16);
             int top = ClampInt(profile.TopY + 36, 16, Main.maxTilesY - 16);
             int bottom = ClampInt(deepY + 70, top + 1, Main.maxTilesY - 16);
             int targetCount = ClampInt(profile.PlainHalfWidth / 40, 3, 5);
-            List<Point> candidates = new();
-            for (int x = left; x < right; x++)
-            {
-                for (int floorY = top + 2; floorY <= bottom; floorY++)
-                {
-                    if (CanPlaceRootCaveChestAt(x, floorY))
-                        candidates.Add(new Point(x, floorY));
-                }
-            }
-
-            Shuffle(candidates);
-            int placed = 0;
             var placedPositions = new List<Point>(targetCount);
-            placed += PlaceRootCaveChestCandidates(
-                candidates,
-                targetCount - placed,
-                notNearOtherChests: true,
-                minimumSeparation: 28,
-                placedPositions: placedPositions);
-            if (placed < targetCount)
-            {
-                placed += PlaceRootCaveChestCandidates(
-                    candidates,
-                    targetCount - placed,
-                    notNearOtherChests: false,
-                    minimumSeparation: 18,
-                    placedPositions: placedPositions);
-            }
-            if (placed < targetCount)
-                placed += PlacePreparedRootCaveChestSites(top, bottom, targetCount - placed, placedPositions);
+            int placed = PlacePreparedRootCaveChestSites(top, bottom, targetCount, placedPositions);
 
             UpdateRootCaveBounds();
 
@@ -1981,13 +2335,15 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static bool CanPlaceRootCaveChestAt(int leftX, int floorY)
         {
-            for (int x = leftX; x <= leftX + 1; x++)
+            int foundationLeft = leftX - 1;
+            int foundationRight = leftX + 2;
+            for (int x = foundationLeft; x <= foundationRight; x++)
             {
                 Tile floor = Framing.GetTileSafely(x, floorY);
                 if (!floor.HasTile || !Main.tileSolid[floor.TileType] || Main.tileSolidTop[floor.TileType])
                     return false;
 
-                for (int y = floorY - 2; y <= floorY - 1; y++)
+                for (int y = floorY - 4; y <= floorY - 1; y++)
                 {
                     Tile space = Framing.GetTileSafely(x, y);
                     if (!RootCaveCells.Contains(new Point(x, y)) ||
@@ -2003,33 +2359,6 @@ namespace Luxcinder.Content.World.OlympusRange
             return true;
         }
 
-        private static int PlaceRootCaveChestCandidates(
-            List<Point> candidates,
-            int requestedCount,
-            bool notNearOtherChests,
-            int minimumSeparation,
-            List<Point> placedPositions)
-        {
-            int placed = 0;
-            for (int i = 0; i < candidates.Count && placed < requestedCount; i++)
-            {
-                Point candidate = candidates[i];
-                if (!CanPlaceRootCaveChestAt(candidate.X, candidate.Y) ||
-                    !IsFarEnoughFromPoints(candidate, placedPositions, minimumSeparation))
-                {
-                    continue;
-                }
-
-                if (!TryPlaceRootCaveChest(candidate, notNearOtherChests))
-                    continue;
-
-                placedPositions.Add(candidate);
-                placed++;
-            }
-
-            return placed;
-        }
-
         private static int PlacePreparedRootCaveChestSites(
             int top,
             int bottom,
@@ -2039,19 +2368,26 @@ namespace Luxcinder.Content.World.OlympusRange
             var anchors = new List<Point>();
             foreach (Point cell in RootCaveCells)
             {
-                if (cell.Y >= top && cell.Y <= bottom - 3)
+                if (cell.Y >= top && cell.Y <= bottom - 5)
                     anchors.Add(cell);
             }
             Shuffle(anchors);
 
             int placed = 0;
-            for (int i = 0; i < anchors.Count && placed < requestedCount; i++)
+            int maximumAttempts = Math.Min(anchors.Count, Math.Max(48, requestedCount * 64));
+            for (int i = 0; i < maximumAttempts && placed < requestedCount; i++)
             {
-                Point candidate = new(anchors[i].X, anchors[i].Y + 2);
-                if (!IsFarEnoughFromPoints(candidate, placedPositions, 18) ||
-                    !PrepareRootCaveChestSite(candidate.X, candidate.Y) ||
-                    !TryPlaceRootCaveChest(candidate, notNearOtherChests: false))
+                Point candidate = new(anchors[i].X + 1, anchors[i].Y + 4);
+                if (!IsFarEnoughFromPoints(candidate, placedPositions, 28))
+                    continue;
+
+                Tile[,] snapshot = CaptureRootCaveChestSite(candidate.X, candidate.Y);
+                if (!PrepareRootCaveChestSite(candidate.X, candidate.Y))
+                    continue;
+
+                if (!TryPlaceRootCaveChest(candidate, notNearOtherChests: false))
                 {
+                    RestoreRootCaveChestSite(candidate.X, candidate.Y, snapshot);
                     continue;
                 }
 
@@ -2064,19 +2400,21 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static bool PrepareRootCaveChestSite(int leftX, int floorY)
         {
-            if (leftX < 12 || leftX + 1 >= Main.maxTilesX - 12 ||
-                floorY < 14 || floorY >= Main.maxTilesY - 12)
+            int foundationLeft = leftX - 1;
+            int foundationRight = leftX + 2;
+            if (foundationLeft < 12 || foundationRight >= Main.maxTilesX - 12 ||
+                floorY < 16 || floorY >= Main.maxTilesY - 12)
             {
                 return false;
             }
 
-            for (int x = leftX; x <= leftX + 1; x++)
+            for (int x = foundationLeft; x <= foundationRight; x++)
             {
                 Tile floor = Framing.GetTileSafely(x, floorY);
                 if (floor.HasTile && IsProtectedRootCaveTile(floor.TileType))
                     return false;
 
-                for (int y = floorY - 2; y <= floorY - 1; y++)
+                for (int y = floorY - 4; y <= floorY - 1; y++)
                 {
                     Tile space = Framing.GetTileSafely(x, y);
                     if (space.HasTile && IsProtectedRootCaveTile(space.TileType))
@@ -2084,9 +2422,9 @@ namespace Luxcinder.Content.World.OlympusRange
                 }
             }
 
-            for (int x = leftX; x <= leftX + 1; x++)
+            for (int x = foundationLeft; x <= foundationRight; x++)
             {
-                for (int y = floorY - 2; y <= floorY - 1; y++)
+                for (int y = floorY - 4; y <= floorY - 1; y++)
                 {
                     ClearTile(x, y);
                     Tile space = Framing.GetTileSafely(x, y);
@@ -2098,15 +2436,45 @@ namespace Luxcinder.Content.World.OlympusRange
                 SetTile(x, floorY, TileID.Stone);
             }
 
-            WorldGen.RangeFrame(leftX - 1, floorY - 3, leftX + 2, floorY + 1);
+            WorldGen.RangeFrame(foundationLeft - 1, floorY - 5, foundationRight + 1, floorY + 1);
             return CanPlaceRootCaveChestAt(leftX, floorY);
+        }
+
+        private static Tile[,] CaptureRootCaveChestSite(int leftX, int floorY)
+        {
+            var snapshot = new Tile[4, 5];
+            for (int offsetX = 0; offsetX < 4; offsetX++)
+            {
+                for (int offsetY = 0; offsetY < 5; offsetY++)
+                {
+                    snapshot[offsetX, offsetY] = new Tile();
+                    snapshot[offsetX, offsetY].CopyFrom(
+                        Framing.GetTileSafely(leftX - 1 + offsetX, floorY - 4 + offsetY));
+                }
+            }
+
+            return snapshot;
+        }
+
+        private static void RestoreRootCaveChestSite(int leftX, int floorY, Tile[,] snapshot)
+        {
+            for (int offsetX = 0; offsetX < 4; offsetX++)
+            {
+                for (int offsetY = 0; offsetY < 5; offsetY++)
+                {
+                    Framing.GetTileSafely(leftX - 1 + offsetX, floorY - 4 + offsetY)
+                        .CopyFrom(snapshot[offsetX, offsetY]);
+                }
+            }
+
+            WorldGen.RangeFrame(leftX - 2, floorY - 5, leftX + 3, floorY + 1);
         }
 
         private static bool TryPlaceRootCaveChest(Point candidate, bool notNearOtherChests)
         {
             int chestIndex = WorldGen.PlaceChest(
                 candidate.X,
-                candidate.Y - 2,
+                candidate.Y - 1,
                 TileID.Containers,
                 notNearOtherChests,
                 style: 0);
@@ -2142,16 +2510,34 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static void FillRootCaveChest(Chest chest)
         {
+            OlympusRootCaveDepthBand depthBand = OlympusRootCaveDepthBand.Upper;
+            OlympusRangeCaveEcology.TryGetDepthBand(chest.x, chest.y, out depthBand);
+
             int slot = 0;
             AddChestItem(chest, ref slot, ItemID.Rope, WorldGen.genRand.Next(28, 61));
             AddChestItem(chest, ref slot, ItemID.Torch, WorldGen.genRand.Next(14, 33));
             AddChestItem(chest, ref slot, ItemID.LesserHealingPotion, WorldGen.genRand.Next(2, 6));
 
+            if (depthBand != OlympusRootCaveDepthBand.Upper)
+                AddChestItem(chest, ref slot, ItemID.Glowstick, WorldGen.genRand.Next(12, 29));
+
             if (WorldGen.genRand.NextFloat() < 0.78f)
                 AddChestItem(chest, ref slot, ItemID.RecallPotion, WorldGen.genRand.Next(1, 4));
-            if (WorldGen.genRand.NextFloat() < 0.58f)
+            float utilityPotionChance = depthBand switch
             {
-                int[] utilityPotions = { ItemID.ShinePotion, ItemID.MiningPotion, ItemID.SpelunkerPotion };
+                OlympusRootCaveDepthBand.Upper => 0.52f,
+                OlympusRootCaveDepthBand.Middle => 0.68f,
+                _ => 0.82f
+            };
+            if (WorldGen.genRand.NextFloat() < utilityPotionChance)
+            {
+                int[] utilityPotions =
+                {
+                    ItemID.ShinePotion,
+                    ItemID.MiningPotion,
+                    ItemID.SpelunkerPotion,
+                    ItemID.HunterPotion
+                };
                 AddChestItem(
                     chest,
                     ref slot,
@@ -2161,9 +2547,28 @@ namespace Luxcinder.Content.World.OlympusRange
             if (WorldGen.genRand.NextFloat() < 0.42f)
                 AddChestItem(chest, ref slot, ItemID.Bomb, WorldGen.genRand.Next(2, 6));
 
-            AddChestItem(chest, ref slot, ItemID.SilverCoin, WorldGen.genRand.Next(9, 31));
+            int silverCoins = depthBand switch
+            {
+                OlympusRootCaveDepthBand.Upper => WorldGen.genRand.Next(9, 31),
+                OlympusRootCaveDepthBand.Middle => WorldGen.genRand.Next(18, 46),
+                _ => WorldGen.genRand.Next(28, 61)
+            };
+            AddChestItem(chest, ref slot, ItemID.SilverCoin, silverCoins);
 
-            if (WorldGen.genRand.NextFloat() < 0.30f)
+            if (depthBand == OlympusRootCaveDepthBand.Deep)
+            {
+                AddChestItem(chest, ref slot, ItemID.GoldCoin, WorldGen.genRand.Next(1, 3));
+                if (WorldGen.genRand.NextFloat() < 0.28f)
+                    AddChestItem(chest, ref slot, ItemID.Dynamite, 1);
+            }
+
+            float accessoryChance = depthBand switch
+            {
+                OlympusRootCaveDepthBand.Upper => 0.24f,
+                OlympusRootCaveDepthBand.Middle => 0.34f,
+                _ => 0.44f
+            };
+            if (WorldGen.genRand.NextFloat() < accessoryChance)
             {
                 int[] accessories =
                 {
@@ -2689,22 +3094,22 @@ namespace Luxcinder.Content.World.OlympusRange
 
                 if (band == MountainEcologyBand.Foothill)
                 {
-                    density = MathHelper.Lerp(0.62f, 0.50f, heightT / 0.38f);
-                    minSpacing = 3;
+                    density = MathHelper.Lerp(0.34f, 0.26f, heightT / 0.38f);
+                    minSpacing = 5;
                     minClearance = 20;
                 }
                 else if (band == MountainEcologyBand.Montane)
                 {
                     float bandProgress = MathHelper.Clamp((heightT - 0.38f) / 0.34f, 0f, 1f);
-                    density = MathHelper.Lerp(0.46f, 0.25f, bandProgress);
-                    minSpacing = (int)MathF.Round(MathHelper.Lerp(4f, 8f, bandProgress));
+                    density = MathHelper.Lerp(0.27f, 0.16f, bandProgress);
+                    minSpacing = (int)MathF.Round(MathHelper.Lerp(7f, 11f, bandProgress));
                     minClearance = (int)MathF.Round(MathHelper.Lerp(18f, 15f, bandProgress));
                 }
                 else
                 {
                     float bandProgress = MathHelper.Clamp((heightT - 0.72f) / 0.28f, 0f, 1f);
-                    density = MathHelper.Lerp(0.10f, 0.04f, bandProgress);
-                    minSpacing = (int)MathF.Round(MathHelper.Lerp(14f, 20f, bandProgress));
+                    density = MathHelper.Lerp(0.06f, 0.02f, bandProgress);
+                    minSpacing = (int)MathF.Round(MathHelper.Lerp(17f, 24f, bandProgress));
                     minClearance = 14;
                 }
 
@@ -2778,21 +3183,18 @@ namespace Luxcinder.Content.World.OlympusRange
                 return false;
 
             int top = Math.Max(5, surfaceY - Math.Max(6, clearance));
-            for (int y = surfaceY - 1; y >= top; y--)
+            const int TrunkClearanceHalfWidth = 2;
+            for (int clearX = x - TrunkClearanceHalfWidth; clearX <= x + TrunkClearanceHalfWidth; clearX++)
             {
-                ClearTile(x, y);
+                for (int y = surfaceY - 1; y >= top; y--)
+                    ClearTile(clearX, y);
             }
 
-            WorldGen.RangeFrame(x - 1, top - 1, x + 1, surfaceY);
-
-            int saplingY = surfaceY - 1;
-            if (saplingY <= 5)
-                return false;
-
-            WorldGen.PlaceObject(x, saplingY, TileID.Saplings, true);
-            Tile saplingTile = Framing.GetTileSafely(x, saplingY);
-            if (!saplingTile.HasTile || saplingTile.TileType != TileID.Saplings)
-                return false;
+            WorldGen.RangeFrame(
+                x - TrunkClearanceHalfWidth - 1,
+                top - 1,
+                x + TrunkClearanceHalfWidth + 1,
+                surfaceY);
 
             WorldGen.GrowTree(x, surfaceY);
             Tile trunk = Main.tile[x, surfaceY - 1];
@@ -2804,8 +3206,6 @@ namespace Luxcinder.Content.World.OlympusRange
             if (trunk != null && trunk.HasTile && trunk.TileType == TileID.Trees)
                 return true;
 
-            if (saplingTile.HasTile && saplingTile.TileType == TileID.Saplings)
-                WorldGen.KillTile(x, saplingY, false, false, true);
             return false;
         }
 
@@ -3183,13 +3583,13 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             surfaceY = -1;
 
-            const int StartScanY = 50;
+            int startScanY = Math.Max(50, (int)(Main.worldSurface * 0.55f));
             int endY = (int)Main.worldSurface;
 
-            if (endY <= StartScanY + 5)
-                endY = StartScanY + 5;
+            if (endY <= startScanY + 5)
+                endY = startScanY + 5;
 
-            for (int y = StartScanY; y < endY; y++)
+            for (int y = startScanY; y < endY; y++)
             {
                 Tile tile = Main.tile[x, y];
                 if (tile != null && tile.HasTile && Main.tileSolid[tile.TileType])

@@ -27,7 +27,7 @@ public partial class GolemScorpion : ModNPC
         NPC.velocity *= 0.20f;
         NPC.damage = 0;
 
-        int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * GiantBoulderDamageFactor * StoneDebrisDamageMul));
+        int damage = GetStoneDebrisDamage(GiantBoulderDamageFactor);
         TrySpawnGiantBoulder(damage);
 
         NPC.netUpdate = true;
@@ -67,7 +67,7 @@ public partial class GolemScorpion : ModNPC
                 StateTimer >= GiantBoulderRetryIntervalTicks * _giantBoulderSpawnAttempts)
             {
                 _giantBoulderSpawnAttempts++;
-                TrySpawnGiantBoulder(System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * GiantBoulderDamageFactor * StoneDebrisDamageMul)));
+                TrySpawnGiantBoulder(GetStoneDebrisDamage(GiantBoulderDamageFactor));
             }
         }
 

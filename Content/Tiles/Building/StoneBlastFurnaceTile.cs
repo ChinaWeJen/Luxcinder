@@ -17,6 +17,7 @@ namespace Luxcinder.Content.Tiles.Building
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
             Main.tileLavaDeath[Type] = true;
+            AdjTiles = new[] { (int)TileID.Furnaces };
 
             // 7宽9高的建筑
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);
@@ -30,6 +31,7 @@ namespace Luxcinder.Content.Tiles.Building
             TileObjectData.addTile(Type);
 
             AnimationFrameHeight = 160; // 每帧高度160像素
+            AddMapEntry(new Color(118, 86, 66), CreateMapEntryName());
         }
 
         public override void AnimateTile(ref int frame, ref int frameCounter)

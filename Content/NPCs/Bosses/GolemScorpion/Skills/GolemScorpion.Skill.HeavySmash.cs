@@ -173,7 +173,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * RageHopLandingDebrisDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(RageHopLandingDebrisDamageFactor);
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
             int p2 = ModContent.ProjectileType<StoneDebisBarrage2>();
             int p3 = ModContent.ProjectileType<StoneDebisBarrage3>();
@@ -395,18 +395,18 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 TrySpawnOrbitShardsOnActionImpact();
 
-            // ≤10%：重击落地后立刻进入下一轮五连跳（循环）
+            // ≤10%：重击落地后立刻进入下一轮三连跳（循环）
             if (Main.netMode != NetmodeID.MultiplayerClient && IsFrenzy10Active())
             {
                 AttackCooldown = 0;
                 ComboCounter = 0;
                 _frenzyRestTotalTicks = 0;
-                StartRageTripleHop(target);
+                StartRageHopChain(target);
                 NPC.netUpdate = true;
                 return;
             }
 
-            // 回血后最后 5%：一次性“快速 3 连重击”（不接小跳/天降石碎/歇息）
+            // 回血后最后 5%：一次性快速二连重击（不接小跳/天降石碎/歇息）
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode && _postHealFinalSmashRemaining > 0)
             {
                 _postHealFinalSmashRemaining = System.Math.Max(0, _postHealFinalSmashRemaining - 1);
@@ -432,7 +432,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                  }
              }
 
-            // 回血后固定循环：重击落地后接 1~3 次小跳，再接 1 次天降石碎，最后固定歇息 3 秒
+            // 回血后固定循环：重击落地后接 1~2 次小跳，可选天降石碎，最后固定歇息 4 秒
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode)
             {
                 AttackCooldown = 0;
@@ -501,7 +501,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (count <= 0)
                 return;
 
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * HeavySmashShardDamageFactor * StoneDebrisDamageMul)); // “跟尾杀一样”
+            int damage = GetStoneDebrisDamage(HeavySmashShardDamageFactor);
             float kb = 1.2f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
@@ -575,7 +575,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 }
 
                 if (_frenzyRestTotalTicks <= 0)
-                    _frenzyRestTotalTicks = _postHealMode ? PostHealRestTicks : Main.rand.Next(60, 180 + 1); // 回血后固定 3 秒
+                    _frenzyRestTotalTicks = _postHealMode ? PostHealRestTicks : Main.rand.Next(60, 180 + 1); // 回血后固定 4 秒
 
                 if (StateTimer >= _frenzyRestTotalTicks)
                 {

@@ -16,6 +16,8 @@ internal class NPCChatSystem2 : ModSystem
     // 距离检测
     private const float MaxChatDistance = 500f;
 
+    public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
     public override void Load()
     {
         On_Main.GUIChatDraw += On_Main_GUIChatDraw;
@@ -47,6 +49,9 @@ internal class NPCChatSystem2 : ModSystem
 
     public override void PostUpdateNPCs()
     {
+        if (_uiLayer == null)
+            return;
+
         bool isInGameChat = !string.IsNullOrEmpty(Main.npcChatText) && Main.LocalPlayer.sign == -1 && !Main.editChest;
 
         if (Runtime.DialogueAPI.IsActive && isInGameChat)
@@ -109,7 +114,7 @@ internal class NPCChatSystem2 : ModSystem
 
     private void On_Main_GUIChatDraw(On_Main.orig_GUIChatDraw orig, Main self)
     {
-        if (Runtime.DialogueAPI.IsActive && Runtime.DialogueAPI.TargetNPC != null)
+        if (_uiLayer != null && Runtime.DialogueAPI.IsActive && Runtime.DialogueAPI.TargetNPC != null)
         {
             _uiLayer.Draw(Main.spriteBatch);
         }

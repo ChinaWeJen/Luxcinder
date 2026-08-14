@@ -58,14 +58,11 @@ namespace Luxcinder.Content.NPCs
         /// <returns>玩家实例，如果无效则返回 null</returns>
         public static Player GetTargetPlayer(int target)
         {
-            if (target >= 0)
-            {
-                return Main.player[target];
-            }
-            else
-            {
+            if ((uint)target >= Main.maxPlayers)
                 return null;
-            }
+
+            Player player = Main.player[target];
+            return player != null && player.active && !player.dead ? player : null;
         }
 
         /// <summary>

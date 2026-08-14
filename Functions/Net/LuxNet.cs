@@ -31,6 +31,7 @@ public enum LuxPacketId : byte
     Portal_Activate = 43,
     Blueprint_RequestBuild = 44,
     Memory_RequestRedeem = 45,
+    Memory_SyncPlayer = 46,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -73,6 +74,8 @@ public static class LuxNet
     public const byte MaxDialogueExhaustedOptionsCount = 128;
     public const int MaxBlueprintIdLength = 128;
     public const int MaxMemoryExchangeIdLength = 128;
+    public const byte MaxMemoryPlayerSyncCount = 128;
+    public const int MaxMissionIdLength = 128;
 
     public static void SendUiOpenMissionAcceptance(Mod mod, int toClient)
     {
@@ -183,6 +186,36 @@ public static class LuxNet
         packet.Write(exchangeId);
         packet.Write((short)tileX);
         packet.Write((short)tileY);
+        packet.Send();
+    }
+
+    internal static void SyncMemoryPlayerToServer(Mod mod, IReadOnlyCollection<string> reconstructedIds)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        var validIds = new List<string>(Math.Min(reconstructedIds?.Count ?? 0, MaxMemoryPlayerSyncCount));
+        if (reconstructedIds != null)
+        {
+            foreach (string id in reconstructedIds)
+            {
+                if (validIds.Count >= MaxMemoryPlayerSyncCount)
+                    break;
+                if (string.IsNullOrWhiteSpace(id) || id.Length > MaxMemoryExchangeIdLength)
+                    continue;
+
+                validIds.Add(id);
+            }
+        }
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_SyncPlayer);
+        packet.Write((byte)validIds.Count);
+        foreach (string id in validIds)
+            packet.Write(id);
         packet.Send();
     }
 

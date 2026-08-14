@@ -279,8 +279,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private void SpawnDyingExplosionShards(Vector2 center, int count, float speedMultiplier)
         {
-            int damage = System.Math.Max(1, (int)System.MathF.Round(
-                NPC.defDamage * DyingMicroExplosionShardDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(DyingMicroExplosionShardDamageFactor);
             int[] projectileTypes =
             {
                 ModContent.ProjectileType<StoneDebisBarrage1>(),
@@ -348,11 +347,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             int total = System.Math.Max(1, (int)System.MathF.Round(baseTotal * DyingDebrisRainTotalRampMul * diffMul));
 
             int waves = Main.rand.Next(DyingDebrisRainWavesMin, DyingDebrisRainWavesMax + 1);
-            int minWByMax = (int)System.MathF.Ceiling(1.5f * total / System.Math.Max(1f, DyingDebrisRainMaxPerWave));
-            int maxWByMin = (int)System.MathF.Floor(total / System.Math.Max(1f, DyingDebrisRainMinPerWave));
-            int minW = System.Math.Max(DyingDebrisRainWavesMin, minWByMax);
-            int maxW = System.Math.Min(DyingDebrisRainWavesMax, System.Math.Max(minW, maxWByMin));
-            waves = System.Math.Clamp(waves, minW, maxW);
 
             _dyingRainWavesTotal = waves;
             _dyingRainWavesSpawned = 0;
@@ -425,7 +419,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (count <= 0 || target == null || !target.active || target.dead)
                 return;
 
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * DyingPreExplodeDebrisDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(DyingPreExplodeDebrisDamageFactor);
             float kb = 1.1f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
@@ -512,7 +506,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (count <= 0)
                 return;
 
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * DyingDebrisRainDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(DyingDebrisRainDamageFactor);
             float kb = 1.2f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
@@ -658,16 +652,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 // 0%：尾杀台词（强制打断并清空队列）
                 if (Main.netMode != NetmodeID.Server && !Main.dedServ)
                 {
-                    const int deathBit = 1 << 6;
-                    if ((_dialogueLineMask & deathBit) == 0)
+                    if ((_dialogueLineMask & DialogueEndingBit) == 0)
                     {
-                        _dialogueLineMask |= deathBit;
+                        _dialogueLineMask |= DialogueEndingBit;
                         GolemScorpionIntroDialogueSystem.RequestLine(
                             NPC,
                             GetLocalizedLine(
-                                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Death",
-                                "...咔咔...这不属于..你的..命运....咔咔...咔...噗",
-                                "...krrk... this is not... your... fate.... krrk... krrk... *thud*"),
+                                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Ending",
+                                "守门记录终止……错误，再次被允许发生。",
+                                "Gatekeeping record terminated... Error permitted to occur again."),
                             interrupt: true);
                     }
                 }

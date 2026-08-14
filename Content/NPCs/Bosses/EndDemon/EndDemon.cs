@@ -5,6 +5,13 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 {
     public class EndDemon : ModNPC
     {
+        private const float Phase1HorizontalOffset = 300f;
+        private const float Phase1VerticalOffset = -180f;
+        private const float Phase2HorizontalOffset = 190f;
+        private const float Phase2VerticalOffset = -105f;
+        private const float Phase3HorizontalOffset = 240f;
+        private const float Phase3VerticalOffset = -80f;
+
         public override void SetStaticDefaults()
         {
             Main.npcFrameCount[NPC.type] = Main.npcFrameCount[NPCID.SkeletronHead];
@@ -39,12 +46,19 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 
         public override void AI()
         {
-            Player player = Main.player[NPC.target];
-            if (NPC.target < 0 || NPC.target == 255 || player.dead || !player.active)
-            {
+            if (!NPC.HasValidTarget)
                 NPC.TargetClosest();
-                player = Main.player[NPC.target];
+
+            if (!NPC.HasValidTarget || (uint)NPC.target >= Main.maxPlayers)
+            {
+                NPC.velocity *= 0.98f;
+                NPC.velocity.Y -= 0.1f;
+                if (NPC.timeLeft > 30)
+                    NPC.timeLeft = 30;
+                return;
             }
+
+            Player player = Main.player[NPC.target];
 
             // 状态机控制
             AIState currentState = (AIState)NPC.ai[0];
@@ -54,8 +68,7 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
             {
                 case AIState.Spawn:
                     // 震撼出场效果
-                    NPC.position.X = player.Center.X - Main.screenWidth / 2;
-                    NPC.position.Y = player.Center.Y - Main.screenHeight / 2;
+                    NPC.Center = player.Center + new Vector2(-480f, -270f);
 
                     for (int i = 0; i < 50; i++)
                     {
@@ -65,6 +78,7 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
                     }
 
                     NPC.ai[0] = (float)AIState.Phase1;
+                    NPC.netUpdate = true;
                     break;
 
                 case AIState.Phase1:
@@ -93,19 +107,19 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
             // 基础移动模式
             if (NPC.ai[1] == 0)
             {
-                Vector2 targetPos = new Vector2(player.Center.X - Main.screenWidth / 6 + 30, player.Center.Y - Main.screenHeight / 6 + 30);
+                Vector2 targetPos = new Vector2(player.Center.X - Phase1HorizontalOffset, player.Center.Y + Phase1VerticalOffset);
                 NPC.position += (targetPos - NPC.position) * 0.1f;
                 NPC.velocity = (targetPos - NPC.position) * 0.05f;
             }
             else
             {
-                Vector2 targetPos = new Vector2(player.Center.X + Main.screenWidth / 6 - 30, player.Center.Y - Main.screenHeight / 6 + 30);
+                Vector2 targetPos = new Vector2(player.Center.X + Phase1HorizontalOffset, player.Center.Y + Phase1VerticalOffset);
                 NPC.position += (targetPos - NPC.position) * 0.1f;
                 NPC.velocity = (targetPos - NPC.position) * 0.05f;
             }
 
             // 简单攻击模式
-            if (Main.rand.NextBool(120))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(120))
             {
                 LaunchProjectile(player, ProjectileID.DemonScythe, 10f, NPC.damage / 2);
             }
@@ -115,16 +129,16 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
         {
             // 更复杂的移动模式
             float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.05f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 10 * sinValue), player.Center.Y - Main.screenHeight / 10 + 45);
+            Vector2 targetPos = new Vector2(player.Center.X + Phase2HorizontalOffset * sinValue, player.Center.Y + Phase2VerticalOffset);
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 
             // 组合攻击
-            if (Main.rand.NextBool(80))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(80))
             {
                 LaunchProjectile(player, ProjectileID.DemonScythe, 12f, NPC.damage / 2);
             }
-            if (Main.rand.NextBool(150))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(150))
             {
                 LaunchHomingProjectile(player, ProjectileID.DeathSickle, 8f, NPC.damage / 3);
             }
@@ -134,20 +148,20 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
         {
             // 快速移动模式
             float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.08f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8f * cosValue), player.Center.Y - Main.screenHeight / 10 + 30);
+            Vector2 targetPos = new Vector2(player.Center.X + Phase3HorizontalOffset * cosValue, player.Center.Y + Phase3VerticalOffset);
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 
             // 高强度攻击
-            if (Main.rand.NextBool(60))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(60))
             {
                 LaunchProjectile(player, ProjectileID.DemonScythe, 15f, NPC.damage / 2);
             }
-            if (Main.rand.NextBool(100))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(100))
             {
                 LaunchHomingProjectile(player, ProjectileID.DeathSickle, 10f, NPC.damage / 3);
             }
-            if (Main.rand.NextBool(200))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(200))
             {
                 LaunchCircularProjectiles(8, ProjectileID.DemonScythe, 8f, NPC.damage / 4);
             }
@@ -158,20 +172,20 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
             // 狂暴模式 - 不可预测的移动
             float sinValue = (float)Math.Sin(Main.GameUpdateCount * 0.1f);
             float cosValue = (float)Math.Cos(Main.GameUpdateCount * 0.07f);
-            Vector2 targetPos = new Vector2(player.Center.X + (Main.screenWidth / 8 * sinValue), player.Center.Y - Main.screenHeight / 10 + (60 * cosValue));
+            Vector2 targetPos = new Vector2(player.Center.X + Phase3HorizontalOffset * sinValue, player.Center.Y + Phase3VerticalOffset + 60f * cosValue);
             NPC.position += (targetPos - NPC.position) * 0.1f;
             NPC.velocity = (targetPos - NPC.position) * 0.05f;
 
             // 狂暴攻击模式
-            if (Main.rand.NextBool(40))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(40))
             {
                 LaunchProjectile(player, ProjectileID.DemonScythe, 18f, NPC.damage / 2);
             }
-            if (Main.rand.NextBool(80))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(80))
             {
                 LaunchHomingProjectile(player, ProjectileID.DeathSickle, 12f, NPC.damage / 3);
             }
-            if (Main.rand.NextBool(150))
+            if (Main.netMode != NetmodeID.MultiplayerClient && Main.rand.NextBool(150))
             {
                 LaunchCircularProjectiles(12, ProjectileID.DemonScythe, 10f, NPC.damage / 4);
             }
@@ -179,18 +193,23 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 
         private void LaunchProjectile(Player target, int type, float speed, int damage)
         {
-            Vector2 velocity = target.Center - NPC.Center;
-            velocity.Normalize();
-            velocity *= speed;
-            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 5f, Main.myPlayer);
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            Vector2 velocity = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitY) * speed;
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 5f, Main.maxPlayers);
         }
 
         private void LaunchHomingProjectile(Player target, int type, float speed, int damage)
         {
-            Vector2 velocity = target.Center - NPC.Center;
-            velocity.Normalize();
-            velocity *= speed;
-            int p = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 3f, Main.myPlayer);
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            Vector2 velocity = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitY) * speed;
+            int p = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 3f, Main.maxPlayers);
+            if ((uint)p >= Main.maxProjectiles)
+                return;
+
             Main.projectile[p].tileCollide = false;
             Main.projectile[p].hostile = true;
             Main.projectile[p].friendly = false;
@@ -198,10 +217,13 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 
         private void LaunchCircularProjectiles(int count, int type, float speed, int damage)
         {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
             for (int i = 0; i < count; i++)
             {
                 Vector2 velocity = new Vector2(0, speed).RotatedBy(MathHelper.TwoPi / count * i);
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 4f, Main.myPlayer);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, velocity, type, damage, 4f, Main.maxPlayers);
             }
         }
     }

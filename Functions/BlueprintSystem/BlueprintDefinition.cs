@@ -1,4 +1,6 @@
 using System;
+using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
@@ -17,6 +19,12 @@ public sealed class BlueprintDefinition
     public int PreviewFrameIndex { get; init; }
     public string DisplayNameKey { get; init; } = string.Empty;
     public string DescriptionKey { get; init; } = string.Empty;
+    public Func<Player, bool> BuildCondition { get; init; }
+    public Action<Point> OnBuilt { get; init; }
+
+    public bool CanBuild(Player player) => BuildCondition?.Invoke(player) ?? true;
+
+    public void NotifyBuilt(Point origin) => OnBuilt?.Invoke(origin);
 
     public string GetDisplayName()
     {

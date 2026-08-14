@@ -14,6 +14,8 @@ namespace Luxcinder.Content.Menu;
 
 public sealed class CharacterCreationNameTipSystem : ModSystem
 {
+    public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
     private const string TipKey = "Mods.Luxcinder.UI.CharacterCreation.NameAffectsStory";
     private const string TipPrefixKey = "Mods.Luxcinder.UI.CharacterCreation.NameTipPrefix";
     private const string TipFallbackZh = "您的取名会影响到剧情发展，请认真填写";

@@ -545,11 +545,13 @@ public class DialogueUIState : LuxUIState
         if (npc != null)
             return npc;
 
-        if (Main.LocalPlayer == null || Main.LocalPlayer.talkNPC < 0)
+        if (Main.LocalPlayer == null ||
+            Main.LocalPlayer.talkNPC < 0 ||
+            Main.LocalPlayer.talkNPC >= Main.maxNPCs)
             return null;
 
         npc = Main.npc[Main.LocalPlayer.talkNPC];
-        return npc;
+        return npc != null && npc.active ? npc : null;
     }
 
     private string GetCurrentScriptSourcePath()

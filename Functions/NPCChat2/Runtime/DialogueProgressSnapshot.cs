@@ -7,6 +7,7 @@ namespace Luxcinder.Functions.NPCChat2.Runtime;
 
 internal sealed class DialogueProgressSnapshot
 {
+    public string PlayerKey = string.Empty;
     public string ScriptKey = string.Empty; // normalized, ends with .luxscript2
     public int NpcType;
     public int ParagraphIndex;
@@ -16,6 +17,7 @@ internal sealed class DialogueProgressSnapshot
 
     public TagCompound ToTag() => new()
     {
+        ["player"] = PlayerKey ?? string.Empty,
         ["script"] = ScriptKey ?? string.Empty,
         ["npcType"] = NpcType,
         ["pIndex"] = ParagraphIndex,
@@ -31,6 +33,7 @@ internal sealed class DialogueProgressSnapshot
 
         try
         {
+            string playerKey = tag.ContainsKey("player") ? tag.GetString("player") : string.Empty;
             string script = tag.ContainsKey("script") ? tag.GetString("script") : string.Empty;
             int npcType = tag.ContainsKey("npcType") ? tag.GetInt("npcType") : 0;
             int pIndex = tag.ContainsKey("pIndex") ? tag.GetInt("pIndex") : 0;
@@ -43,6 +46,7 @@ internal sealed class DialogueProgressSnapshot
 
             return new DialogueProgressSnapshot
             {
+                PlayerKey = NormalizePlayerKey(playerKey),
                 ScriptKey = script,
                 NpcType = npcType,
                 ParagraphIndex = pIndex,
@@ -65,5 +69,7 @@ internal sealed class DialogueProgressSnapshot
         string s = scriptPathOrSourcePath.Trim();
         return s.EndsWith(".luxscript2", StringComparison.OrdinalIgnoreCase) ? s : (s + ".luxscript2");
     }
-}
 
+    public static string NormalizePlayerKey(string playerName)
+        => string.IsNullOrWhiteSpace(playerName) ? string.Empty : playerName.Trim().ToUpperInvariant();
+}

@@ -1,5 +1,6 @@
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
+using Luxcinder.Content.Tiles.Building.ExchangeA;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.BlueprintSystem;
@@ -19,6 +20,8 @@ public sealed class BlueprintContentSystem : ModSystem
             PreviewFrameIndex = 0,
             DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightSanctuary.MapEntry",
             DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightSanctuary",
+            BuildCondition = static _ => !global::Luxcinder.LuxcinderWorld.dimLightSanctuaryPlaced,
+            OnBuilt = static origin => global::Luxcinder.LuxcinderWorld.NotifyDimLightSanctuaryPlacedAt(origin.X, origin.Y),
         });
 
         BlueprintRegistry.Register(new BlueprintDefinition
@@ -32,6 +35,19 @@ public sealed class BlueprintContentSystem : ModSystem
             PreviewFrameIndex = 0,
             DisplayNameKey = "Mods.Luxcinder.Tiles.DimLightStoneTablet.MapEntry",
             DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.DimLightStoneTablet",
+        });
+
+        BlueprintRegistry.Register(new BlueprintDefinition
+        {
+            Id = BlueprintIds.ExchangeA,
+            TileType = ModContent.TileType<ExchangeA01>(),
+            WidthTiles = ExchangeAShared.Width,
+            HeightTiles = ExchangeAShared.Height,
+            TileFrameStridePixels = ExchangeAShared.FrameStep,
+            AnimationFrameHeightPixels = ExchangeAShared.Height * ExchangeAShared.FrameStep,
+            PreviewFrameIndex = 0,
+            DisplayNameKey = "Mods.Luxcinder.Tiles.ExchangeA01.MapEntry",
+            DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.ExchangeA",
         });
     }
 

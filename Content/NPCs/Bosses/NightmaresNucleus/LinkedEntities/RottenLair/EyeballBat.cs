@@ -123,10 +123,8 @@ public sealed class EyeballBat : ModNPC
 
     private void DoFlyingAI()
     {
-        NPC.TargetClosest(false);
-        Player target = Main.player[NPC.target];
         Vector2 separation = GetSeparationVector();
-        if (target != null && target.active && !target.dead)
+        if (TryGetTarget(out Player target))
         {
             Vector2 toTarget = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitX);
             Vector2 desired = toTarget * FlyingSpeed + separation;
@@ -150,10 +148,8 @@ public sealed class EyeballBat : ModNPC
 
     private void DoGroundAI()
     {
-        NPC.TargetClosest(false);
-        Player target = Main.player[NPC.target];
         Vector2 separation = GetSeparationVector();
-        if (target != null && target.active && !target.dead)
+        if (TryGetTarget(out Player target))
         {
             float dir = Math.Sign(target.Center.X - NPC.Center.X);
             float desiredX = dir * GroundSpeed + separation.X;
@@ -172,6 +168,21 @@ public sealed class EyeballBat : ModNPC
             NPC.spriteDirection = 1;
 
         UpdateRotationAndScale();
+    }
+
+    private bool TryGetTarget(out Player target)
+    {
+        if (!NPC.HasValidTarget)
+            NPC.TargetClosest(false);
+
+        if (!NPC.HasValidTarget || (uint)NPC.target >= Main.maxPlayers)
+        {
+            target = null;
+            return false;
+        }
+
+        target = Main.player[NPC.target];
+        return target.active && !target.dead;
     }
 
     public override void FindFrame(int frameHeight)

@@ -9,11 +9,6 @@ namespace Luxcinder.Content.Items.Placement
 {
     public class ForgedSteelAnvil : ModItem
     {
-        public override void SetStaticDefaults()
-        {
-
-        }
-
         public override void SetDefaults()
         {
             Item.width = 28;
@@ -32,7 +27,7 @@ namespace Luxcinder.Content.Items.Placement
         {
             CreateRecipe().
                 AddRecipeGroup(LuxRecipeGroup.AnyIronAnvil).
-                AddIngredient<ForgedSteelIngot>(15).
+                AddIngredient<ForgedSteelIngot>(10).
                 AddTile<StoneBlastFurnaceTile>().
                 Register();
         }

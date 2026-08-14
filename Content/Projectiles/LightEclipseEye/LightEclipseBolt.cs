@@ -41,14 +41,15 @@ namespace Luxcinder.Content.Projectiles.LightEclipseEye
                 dust.velocity *= 0.3f;
             }
 
-            // 智能追踪(第三阶段)
+            // 兼容旧内容的追踪模式。
             if (Projectile.ai[0] == 1 && Projectile.timeLeft < 250)
             {
                 float maxSpeed = 12f;
                 float homingStrength = 0.1f;
-                
-                NPC target = Main.npc[Player.FindClosest(Projectile.position, Projectile.width, Projectile.height)];
-                if (target != null && target.active)
+
+                int targetIndex = Player.FindClosest(Projectile.position, Projectile.width, Projectile.height);
+                Player target = Main.player[targetIndex];
+                if (target.active && !target.dead)
                 {
                     Vector2 desiredVelocity = (target.Center - Projectile.Center).SafeNormalize(Vector2.Zero) * maxSpeed;
                     Projectile.velocity = (Projectile.velocity * (1f - homingStrength) + desiredVelocity * homingStrength).SafeNormalize(Vector2.Zero) * maxSpeed;

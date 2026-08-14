@@ -73,18 +73,18 @@ namespace Luxcinder.Content.Items.CompoundAccessories
         public override void AddRecipes()
         {
 
-            CreateRecipe(1) // 产出2个
+            CreateRecipe()
                 .AddIngredient<ForgedSteelIngot>(10)
                 .AddIngredient<QuenchedIngot>(4)
                 .AddIngredient<MeatminCeshell>(20)
-                .AddTile<StoneBlastFurnaceTile>()
+                .AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>()
                 .Register();
 
-            CreateRecipe(1) // 产出2个
+            CreateRecipe()
                 .AddIngredient<ForgedSteelIngot>(10)
                 .AddIngredient<QuenchedIngot>(4)
                 .AddIngredient<Bloodfang>(20)
-                .AddTile<StoneBlastFurnaceTile>()
+                .AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>()
                 .Register();
         }
     }

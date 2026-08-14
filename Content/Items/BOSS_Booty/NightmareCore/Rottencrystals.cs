@@ -53,11 +53,17 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override void AddRecipes()
         {
-            Recipe recipe = CreateRecipe();
-            recipe.AddIngredient(ItemID.CrystalShard, 10);
-            recipe.AddIngredient(ItemID.RottenChunk, 15);
-            recipe.AddTile(TileID.DemonAltar);
-            recipe.Register();
+            CreateRecipe()
+                .AddIngredient(ItemID.CrystalShard, 10)
+                .AddIngredient(ItemID.RottenChunk, 15)
+                .AddTile(TileID.DemonAltar)
+                .Register();
+
+            CreateRecipe()
+                .AddIngredient(ItemID.CrystalShard, 10)
+                .AddIngredient(ItemID.Vertebrae, 15)
+                .AddTile(TileID.DemonAltar)
+                .Register();
         }
     }
 }

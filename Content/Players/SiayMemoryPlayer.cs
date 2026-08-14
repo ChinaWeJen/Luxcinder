@@ -1,3 +1,6 @@
+using Luxcinder.Functions.Net;
+using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -24,9 +27,25 @@ public sealed class SiayMemoryPlayer : ModPlayer
         }
     }
 
+    public override void OnEnterWorld()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient && Player.whoAmI == Main.myPlayer)
+            LuxNet.SyncMemoryPlayerToServer(Mod, _reconstructedIds);
+    }
+
     public bool HasReconstructed(string id)
         => !string.IsNullOrWhiteSpace(id) && _reconstructedIds.Contains(id);
 
     public bool MarkReconstructed(string id)
         => !string.IsNullOrWhiteSpace(id) && id.Length <= 128 && _reconstructedIds.Add(id);
+
+    internal void ReplaceReconstructed(IEnumerable<string> ids)
+    {
+        _reconstructedIds.Clear();
+        foreach (string id in ids)
+        {
+            if (!string.IsNullOrWhiteSpace(id) && id.Length <= LuxNet.MaxMemoryExchangeIdLength)
+                _reconstructedIds.Add(id);
+        }
+    }
 }

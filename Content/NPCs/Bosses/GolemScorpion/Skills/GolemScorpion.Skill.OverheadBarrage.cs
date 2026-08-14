@@ -192,7 +192,7 @@ public partial class GolemScorpion : ModNPC
 
         Vector2 predictedTarget = target.Center + target.velocity * 10f;
         Vector2 baseDirection = (predictedTarget - muzzle).SafeNormalize(new Vector2(NPC.spriteDirection, -0.2f));
-        int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * OverheadBarrageDamageFactor * StoneDebrisDamageMul));
+        int damage = GetStoneDebrisDamage(OverheadBarrageDamageFactor);
         int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
         int p2 = ModContent.ProjectileType<StoneDebisBarrage2>();
         int p3 = ModContent.ProjectileType<StoneDebisBarrage3>();

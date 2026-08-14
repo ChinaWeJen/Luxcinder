@@ -124,6 +124,11 @@ public class DimLightSanctuary : ModTile
         num = fail ? 1 : 3;
     }
 
+    public override bool CanPlace(int i, int j)
+    {
+        return !LuxcinderWorld.dimLightSanctuaryPlaced;
+    }
+
     public override void PlaceInWorld(int i, int j, Item item)
     {
         // 任务2条件：世界中放置“幽光庇护所”

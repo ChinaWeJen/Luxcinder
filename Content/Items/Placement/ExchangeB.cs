@@ -1,7 +1,6 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Terraria.DataStructures;
 
 namespace Luxcinder.Content.Items.Placement
 {
@@ -28,15 +27,6 @@ namespace Luxcinder.Content.Items.Placement
             Item.noMelee = true;
             Item.value = Item.buyPrice(0, 5, 0, 0); // 5金币价格
             Item.createTile = ModContent.TileType<Content.Tiles.Building.ExchangeA.ExchangeA01>();
-        }
-
-        public override void AddRecipes()
-        {
-            CreateRecipe().
-                AddIngredient(ItemID.StoneBlock, 20).
-                AddRecipeGroup(RecipeGroupID.Wood, 50).
-                AddTile(TileID.WorkBenches).
-                Register();
         }
     }
 }

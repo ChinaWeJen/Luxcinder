@@ -29,20 +29,18 @@ public sealed class SiayPersistenceSystem : ModSystem
 
     private int _spawnDelay;
     private int _respawnCooldown;
+    private bool _currentWorldInitialized;
+    private bool _hasPersistedWorldRecord;
 
     public override void OnWorldLoad()
     {
-        ExistsInWorld = false;
-        LastTileX = 0;
-        LastTileY = 0;
-        _spawnDelay = 0;
-        _respawnCooldown = 0;
+        ResetRuntimeState();
+        _currentWorldInitialized = true;
     }
 
     public override void OnWorldUnload()
     {
-        _spawnDelay = 0;
-        _respawnCooldown = 0;
+        ResetRuntimeState();
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -60,25 +58,27 @@ public sealed class SiayPersistenceSystem : ModSystem
 
     public override void LoadWorldData(TagCompound tag)
     {
-        ExistsInWorld = false;
-        LastTileX = 0;
-        LastTileY = 0;
-
-        if (!tag.ContainsKey(SaveKey))
-            return;
+        ResetRuntimeState();
 
         try
         {
+            if (!tag.ContainsKey(SaveKey))
+                return;
+
             var data = tag.Get<TagCompound>(SaveKey);
             ExistsInWorld = data.ContainsKey(KeyExists) && data.GetBool(KeyExists);
             LastTileX = data.ContainsKey(KeyTileX) ? data.GetInt(KeyTileX) : 0;
             LastTileY = data.ContainsKey(KeyTileY) ? data.GetInt(KeyTileY) : 0;
+            _hasPersistedWorldRecord = ExistsInWorld;
         }
         catch
         {
-            ExistsInWorld = false;
-            LastTileX = 0;
-            LastTileY = 0;
+            ClearNpcState();
+            _hasPersistedWorldRecord = false;
+        }
+        finally
+        {
+            _currentWorldInitialized = true;
         }
     }
 
@@ -86,6 +86,18 @@ public sealed class SiayPersistenceSystem : ModSystem
     {
         if (Main.netMode == Terraria.ID.NetmodeID.MultiplayerClient)
             return;
+
+        // 静态字段会跨角色和世界切换存活；当前世界尚未初始化，或没有本世界的到达证据时，禁止恢复希娅。
+        if (!_currentWorldInitialized)
+            return;
+
+        if (!HasCurrentWorldArrivalEvidence())
+        {
+            ClearNpcState();
+            _spawnDelay = 0;
+            _respawnCooldown = 0;
+            return;
+        }
 
         _spawnDelay++;
 
@@ -100,15 +112,12 @@ public sealed class SiayPersistenceSystem : ModSystem
             return;
         }
 
-        // 兼容旧存档：世界进度已满足但未保存到 siay_persist 时，仍允许生成
+        // 兼容旧存档：明确的传送门/到达标记存在，但尚未保存 siay_persist。
         if (!ExistsInWorld)
         {
             if (global::Luxcinder.LuxcinderWorld.siayArrived ||
                 global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
-                global::Luxcinder.LuxcinderWorld.siaySummonDebugActivated ||
-                global::Luxcinder.LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn ||
-                global::Luxcinder.LuxcinderWorld.siayHelpBookScienceTechTurnedIn ||
-                global::Luxcinder.LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
+                global::Luxcinder.LuxcinderWorld.siaySummonDebugActivated)
             {
                 ExistsInWorld = true;
                 if (!IsTileCoordinateSane(LastTileX, LastTileY))
@@ -144,6 +153,30 @@ public sealed class SiayPersistenceSystem : ModSystem
 
         bool spawned = TrySpawnSiay(siayType);
         _respawnCooldown = spawned ? RespawnCooldownTicksSuccess : RespawnCooldownTicksFail;
+    }
+
+    private bool HasCurrentWorldArrivalEvidence()
+    {
+        return _hasPersistedWorldRecord ||
+            global::Luxcinder.LuxcinderWorld.siayArrived ||
+            global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
+            global::Luxcinder.LuxcinderWorld.siaySummonDebugActivated;
+    }
+
+    private void ResetRuntimeState()
+    {
+        ClearNpcState();
+        _spawnDelay = 0;
+        _respawnCooldown = 0;
+        _currentWorldInitialized = false;
+        _hasPersistedWorldRecord = false;
+    }
+
+    private static void ClearNpcState()
+    {
+        ExistsInWorld = false;
+        LastTileX = 0;
+        LastTileY = 0;
     }
 
     private static NPC? FindActiveNpc(int npcType)

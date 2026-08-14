@@ -5,12 +5,15 @@ using System.Text;
 using System.Threading.Tasks;
 using HJScarletRework.Core.PixelatedRender;
 using Luxcinder.Core.ParticleSystem;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Core
 {
     public class DrawLayerManager : ModSystem
     {
+        public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
         public override void Load()
         {
             On_Main.DrawDust += BaseParticleManager.DrawParticles;

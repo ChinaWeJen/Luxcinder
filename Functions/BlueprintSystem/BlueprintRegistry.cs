@@ -9,6 +9,7 @@ public static class BlueprintRegistry
         new(StringComparer.Ordinal);
 
     public static IEnumerable<BlueprintDefinition> All => Definitions.Values;
+    public static int Revision { get; private set; }
 
     public static void Register(BlueprintDefinition definition)
     {
@@ -23,6 +24,8 @@ public static class BlueprintRegistry
 
         if (!Definitions.TryAdd(definition.Id, definition))
             throw new InvalidOperationException($"Blueprint '{definition.Id}' is already registered.");
+
+        Revision++;
     }
 
     public static bool TryGet(string id, out BlueprintDefinition definition)
@@ -31,5 +34,9 @@ public static class BlueprintRegistry
         return !string.IsNullOrWhiteSpace(id) && Definitions.TryGetValue(id, out definition);
     }
 
-    internal static void Clear() => Definitions.Clear();
+    internal static void Clear()
+    {
+        Definitions.Clear();
+        Revision++;
+    }
 }

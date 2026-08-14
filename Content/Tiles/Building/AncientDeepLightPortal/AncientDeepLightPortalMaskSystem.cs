@@ -38,6 +38,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private Point _preparedTopLeft;
     private bool _hasPreparedFrame;
     private bool _loggedDrawFailure;
+    private bool _compositorDisabled;
 
     public override void OnWorldUnload()
     {
@@ -46,7 +47,10 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _preparedTopLeft = default;
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
-        ReleaseRenderResources();
+        _compositorDisabled = false;
+
+        // OnWorldUnload may run on a worker thread. GPU resources must stay alive
+        // until ModSystem.Unload can dispose them through the main thread.
     }
 
     public override void Unload()
@@ -62,6 +66,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _preparedTopLeft = default;
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
+        _compositorDisabled = false;
 
         if (batch == null && interiorTarget == null && maskMultiplyBlend == null)
             return;
@@ -130,12 +135,27 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.dedServ || Main.gameMenu)
+        if (Main.dedServ || Main.gameMenu || _compositorDisabled)
             return;
 
         var device = Main.graphics.GraphicsDevice;
         if (device == null)
             return;
+
+        // A failed restore from the previous frame must never leave the game's
+        // world drawing into the small portal render target.
+        if (IsRenderTargetBound(device, _interiorTarget))
+        {
+            _hasPreparedFrame = false;
+            _compositorDisabled = true;
+            RestoreSafeBackBuffer(device);
+            if (!_loggedDrawFailure)
+            {
+                _loggedDrawFailure = true;
+                Mod.Logger.Error("[AncientPortal] Portal render target was still bound at the start of a frame; compositor disabled.");
+            }
+            return;
+        }
 
         if (!TryResolveTopLeft(out Point topLeft))
             return;
@@ -163,15 +183,14 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         }
         catch (Exception ex)
         {
-            SpriteBatch? failedBatch = _maskBatch;
-            _maskBatch = null;
             _hasPreparedFrame = false;
-            TryDispose(failedBatch);
+            _compositorDisabled = true;
+            ReleaseRenderResources();
 
             if (!_loggedDrawFailure)
             {
                 _loggedDrawFailure = true;
-                Mod.Logger.Error($"[AncientPortal] Portal rendering failed; the compositor will retry next frame: {ex}");
+                Mod.Logger.Error($"[AncientPortal] Portal rendering failed; compositor disabled for this world: {ex}");
             }
         }
     }
@@ -302,6 +321,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
     private void LogDrawFailure(Exception exception)
     {
+        _hasPreparedFrame = false;
+        _compositorDisabled = true;
+
         if (_loggedDrawFailure)
             return;
 
@@ -582,8 +604,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (_interiorTarget == null || _maskMultiplyBlend == null)
             return;
 
-        RenderTargetBinding[] previousTargets = device.GetRenderTargets();
-        Viewport previousViewport = device.Viewport;
+        CompositorDeviceState previousState = CompositorDeviceState.Capture(device);
         bool batchBegun = false;
         try
         {
@@ -651,8 +672,59 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             if (batchBegun)
                 TryEnd(spriteBatch);
 
-            device.SetRenderTargets(previousTargets);
-            device.Viewport = previousViewport;
+            try
+            {
+                previousState.Restore(device);
+            }
+            catch
+            {
+                RestoreSafeBackBuffer(device);
+                throw;
+            }
+        }
+    }
+
+    private readonly struct CompositorDeviceState
+    {
+        private readonly RenderTargetBinding[] _renderTargets;
+        private readonly Viewport _viewport;
+        private readonly BlendState _blendState;
+        private readonly DepthStencilState _depthStencilState;
+        private readonly RasterizerState _rasterizerState;
+        private readonly Rectangle _scissorRectangle;
+        private readonly SamplerState _sampler0;
+        private readonly SamplerState _sampler1;
+        private readonly Texture? _texture0;
+        private readonly Texture? _texture1;
+
+        private CompositorDeviceState(GraphicsDevice device)
+        {
+            _renderTargets = device.GetRenderTargets();
+            _viewport = device.Viewport;
+            _blendState = device.BlendState;
+            _depthStencilState = device.DepthStencilState;
+            _rasterizerState = device.RasterizerState;
+            _scissorRectangle = device.ScissorRectangle;
+            _sampler0 = device.SamplerStates[0];
+            _sampler1 = device.SamplerStates[1];
+            _texture0 = device.Textures[0];
+            _texture1 = device.Textures[1];
+        }
+
+        public static CompositorDeviceState Capture(GraphicsDevice device) => new(device);
+
+        public void Restore(GraphicsDevice device)
+        {
+            device.SetRenderTargets(_renderTargets);
+            device.Viewport = _viewport;
+            device.BlendState = _blendState;
+            device.DepthStencilState = _depthStencilState;
+            device.RasterizerState = _rasterizerState;
+            device.ScissorRectangle = _scissorRectangle;
+            device.SamplerStates[0] = _sampler0;
+            device.SamplerStates[1] = _sampler1;
+            device.Textures[0] = _texture0;
+            device.Textures[1] = _texture1;
         }
     }
 
@@ -1130,6 +1202,70 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     {
         int expectedSize = screenSize + Main.offScreenRange * 2;
         return Math.Abs(surfaceSize - expectedSize) <= 2;
+    }
+
+    private static bool IsRenderTargetBound(GraphicsDevice device, RenderTarget2D? target)
+    {
+        if (target == null)
+            return false;
+
+        try
+        {
+            RenderTargetBinding[] bindings = device.GetRenderTargets();
+            foreach (RenderTargetBinding binding in bindings)
+            {
+                if (ReferenceEquals(binding.RenderTarget, target))
+                    return true;
+            }
+        }
+        catch
+        {
+        }
+
+        return false;
+    }
+
+    private static void RestoreSafeBackBuffer(GraphicsDevice device)
+    {
+        try
+        {
+            device.Textures[0] = null;
+            device.Textures[1] = null;
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            device.SetRenderTarget(null);
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            int width = Math.Max(1, device.PresentationParameters.BackBufferWidth);
+            int height = Math.Max(1, device.PresentationParameters.BackBufferHeight);
+            device.Viewport = new Viewport(0, 0, width, height);
+            device.ScissorRectangle = new Rectangle(0, 0, width, height);
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            device.BlendState = BlendState.AlphaBlend;
+            device.DepthStencilState = DepthStencilState.None;
+            device.RasterizerState = RasterizerState.CullNone;
+            device.SamplerStates[0] = SamplerState.LinearClamp;
+            device.SamplerStates[1] = SamplerState.LinearClamp;
+        }
+        catch
+        {
+        }
     }
 
     private static void TryEnd(SpriteBatch spriteBatch)

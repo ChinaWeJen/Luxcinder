@@ -11,7 +11,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
     // 机制：暴走连跳。
     public partial class GolemScorpion : ModNPC
     {
-        private void StartRageTripleHop(Player target)
+        private void StartRageHopChain(Player target)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
@@ -234,7 +234,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 }
             }
 
-            // ≤10%：五连跳结束后进入短歇息，然后接重击（循环）
+            // ≤10%：三连跳结束后进入短歇息，然后接重击（循环）
             if (Main.netMode != NetmodeID.MultiplayerClient && IsFrenzy10Active())
             {
                 AttackCooldown = 0;
@@ -257,7 +257,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private void SpawnRageHopLandingDebris(Vector2 impactPos)
         {
             int count = Main.rand.Next(3, 6);
-            int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * RageHopLandingDebrisDamageFactor * StoneDebrisDamageMul));
+            int damage = GetStoneDebrisDamage(RageHopLandingDebrisDamageFactor);
             float kb = 1.2f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();

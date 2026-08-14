@@ -1,193 +1,158 @@
-using Terraria;
-using Terraria.ModLoader;
-using Terraria.ID;
-using Microsoft.Xna.Framework;
 using System;
+using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.Audio;
-using Terraria.GameContent.ItemDropRules;
+using Terraria.ID;
+using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Enemies.GoldenGuards
+namespace Luxcinder.Content.NPCs.Enemies.GoldenGuards;
+
+public sealed class Guard : ModNPC
 {
-    public class Guard : ModNPC
+    private const float PreferredRange = 280f;
+    private const float RetreatRange = 180f;
+    private const float PursuitRange = 390f;
+    private const float MaximumAttackRange = 520f;
+    private const float MaximumForwardSpeed = 2.6f;
+    private const float MaximumRetreatSpeed = 2.1f;
+    private const int AttackWindupTicks = 78;
+
+    public override void SetStaticDefaults()
     {
-        public override void SetStaticDefaults()
+        Main.npcFrameCount[Type] = 5;
+    }
+
+    public override void SetDefaults()
+    {
+        NPC.width = 58;
+        NPC.height = 52;
+        NPC.lifeMax = 100;
+        NPC.damage = 25;
+        NPC.defense = 15;
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
+        NPC.DeathSound = SoundID.DD2_KoboldExplosion;
+        NPC.value = 500f;
+        NPC.knockBackResist = 0.5f;
+        NPC.aiStyle = -1;
+    }
+
+    public override void AI()
+    {
+        NPC.TargetClosest(faceTarget: false);
+        if (!TryGetTarget(out Player player))
         {
-            Main.npcFrameCount[Type] = 5; // 5帧动画
+            NPC.EncourageDespawn(60);
+            NPC.velocity.X *= 0.95f;
+            return;
         }
 
-        public override void SetDefaults()
+        Vector2 toPlayer = player.Center - NPC.Center;
+        float horizontalDistance = Math.Abs(toPlayer.X);
+        float distance = toPlayer.Length();
+        int playerDirection = toPlayer.X >= 0f ? 1 : -1;
+        bool canSeePlayer = Collision.CanHitLine(
+            NPC.position,
+            NPC.width,
+            NPC.height,
+            player.position,
+            player.width,
+            player.height);
+
+        NPC.direction = playerDirection;
+        NPC.spriteDirection = -playerDirection;
+
+        float desiredSpeed = 0f;
+        if (!canSeePlayer || horizontalDistance > PursuitRange)
+            desiredSpeed = playerDirection * MaximumForwardSpeed;
+        else if (horizontalDistance < RetreatRange)
+            desiredSpeed = -playerDirection * MaximumRetreatSpeed;
+        else if (horizontalDistance > PreferredRange)
+            desiredSpeed = playerDirection * MaximumForwardSpeed * 0.65f;
+
+        float acceleration = Math.Abs(desiredSpeed) > Math.Abs(NPC.velocity.X) ? 0.10f : 0.16f;
+        NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, desiredSpeed, acceleration);
+
+        if (NPC.collideX && NPC.velocity.Y == 0f)
         {
-            NPC.width = 58;
-            NPC.height = 52;
-            NPC.lifeMax = 100;
-            NPC.damage = 25;
-            NPC.defense = 15;
-            NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact"); // 金属撞击声
-            NPC.DeathSound = SoundID.DD2_KoboldExplosion;
-            NPC.value = 500f;
-            NPC.knockBackResist = 0.5f;
-            NPC.aiStyle = -1; // 自定义AI
+            NPC.velocity.Y = -6.4f;
+            NPC.netUpdate = true;
+        }
+        else if (player.Center.Y + 48f < NPC.Center.Y && horizontalDistance < 150f && NPC.velocity.Y == 0f)
+        {
+            NPC.velocity.Y = -5.6f;
         }
 
-        public override void AI()
+        UpdateAttack(player, distance, canSeePlayer);
+        UpdateMovementSound();
+    }
+
+    private void UpdateAttack(Player player, float distance, bool canSeePlayer)
+    {
+        if (distance <= MaximumAttackRange && canSeePlayer)
+            NPC.ai[1]++;
+        else
+            NPC.ai[1] = Math.Max(0f, NPC.ai[1] - 2f);
+
+        if (NPC.ai[1] < AttackWindupTicks)
+            return;
+
+        NPC.ai[1] = 0f;
+        if (Main.netMode != NetmodeID.MultiplayerClient)
         {
-            // 获取目标玩家
-            NPC.TargetClosest();
-            Player player = Main.player[NPC.target];
-            if (!player.active || player.dead)
-            {
-                NPC.TargetClosest(false);
-                NPC.velocity = new Vector2(0f, -10f);
-                return;
-            }
-
-            // 计算与玩家的距离和方向
-            Vector2 playerPos = player.Center;
-            float distanceToPlayer = NPC.Distance(playerPos);
-
-            // 随机移动控制 - 20%几率改变移动状态
-            if (Main.rand.NextBool(5))
-            {
-                NPC.ai[0] = Main.rand.Next(3); // 0=接近,1=远离,2=随机走动
-            }
-
-            // 平滑移动控制
-            float acceleration = 0.08f; // 更缓和的加速度
-            float deceleration = 0.12f; // 更快的减速
-            float maxSpeed = 2.2f; // 稍微降低最大速度
-            float idealDistance = 350f;
-            float distanceThreshold = 150f;
-            
-            // 计算目标速度
-            float targetSpeed = 0f;
-            if (distanceToPlayer > idealDistance + distanceThreshold)
-            {
-                targetSpeed = maxSpeed * NPC.direction;
-            }
-            else if (distanceToPlayer < idealDistance - distanceThreshold)
-            {
-                targetSpeed = -maxSpeed * NPC.direction;
-            }
-            
-            // 平滑速度过渡
-            if (Math.Abs(NPC.velocity.X) < Math.Abs(targetSpeed))
-            {
-                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, targetSpeed, acceleration);
-            }
-            else
-            {
-                NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, targetSpeed, deceleration);
-            }
-
-            // 播放移动音效
-            if (Math.Abs(NPC.velocity.X) > 0.5f && NPC.ai[2]++ > 20)
-            {
-                SoundEngine.PlaySound(SoundID.Item35 with { Pitch = -0.5f }, NPC.Center); // 低沉机械脚步声
-                NPC.ai[2] = 0;
-            }
-
-            // 随机停顿 - 15%几率进入短暂停顿
-            if (Main.rand.NextBool(7) && Math.Abs(targetSpeed) < 0.1f)
-            {
-                NPC.velocity.X *= 0.6f; // 更明显的减速效果
-                NPC.ai[0] = 20; // 缩短停顿时间
-            }
-
-            // 攻击逻辑 - 在理想距离附近时攻击
-            if (distanceToPlayer < (idealDistance + distanceThreshold + 100f) && 
-                distanceToPlayer > (idealDistance - distanceThreshold - 100f))
-            {
-                
-                // 攻击逻辑
-                if (NPC.ai[1]++ > 60) // 每60帧攻击一次
-                {
-                    Vector2 shootPos = NPC.Center;
-                    Vector2 shootVel = (playerPos - shootPos).SafeNormalize(Vector2.Zero) * 10f;
-                    Projectile.NewProjectile(NPC.GetSource_FromAI(), shootPos, shootVel, 
-                        ModContent.ProjectileType<Projectiles.GoldenLaser>(), 20, 3f, Main.myPlayer);
-                    SoundEngine.PlaySound(SoundID.Item12 with { Volume = 0.7f, Pitch = -0.5f }, NPC.Center); // 低沉激光发射声
-                    NPC.ai[1] = 0;
-                }
-            }
-
-            // 标准化方向控制 (1=右, -1=左)
-            float turnSpeed = 0.15f;
-            Vector2 toPlayer = playerPos - NPC.Center;
-
-            if (NPC.velocity.X != 0) 
-            {
-                // 移动方向定义(1=右, -1=左)
-                int moveDirection = NPC.velocity.X > 0 ? -1 : 1;
-                
-                // 远离玩家时反转方向
-                if ((NPC.velocity.X > 0 && toPlayer.X < 0) || 
-                    (NPC.velocity.X < 0 && toPlayer.X > 0)) 
-                {
-                    moveDirection *= -1;
-                }
-                
-                // 平滑转向
-                if (NPC.spriteDirection != moveDirection && Main.rand.NextFloat() < turnSpeed) 
-                {
-                    NPC.spriteDirection = moveDirection;
-                }
-            }
-            else 
-            {
-                // 静止时面向玩家
-                NPC.spriteDirection = toPlayer.X > 0 ? -1 : 1;
-            }
-
-            // 待机音效 - 当NPC静止时随机播放
-            if (Math.Abs(NPC.velocity.X) < 0.1f && Main.rand.NextBool(300))
-            {
-                SoundEngine.PlaySound(SoundID.Item24 with { Volume = 0.5f }, NPC.Center); // 机械运转声
-            }
-
-            // 动画控制
-            const int frameCount = 5;
-            const int standingFrame = 4;
-            float frameHeight = NPC.height;
-            
-            float animationBlend = MathHelper.Clamp(Math.Abs(NPC.velocity.X) / 2.2f, 0, 1);
-            
-            if (animationBlend > 0.2f) {
-                // 移动动画 - 确保帧索引在0-4范围内
-                NPC.frameCounter += 0.1f + animationBlend * 0.2f;
-                int currentFrame = (int)NPC.frameCounter % frameCount;
-                if (currentFrame < 0) currentFrame += frameCount;
-                
-                // 动画方向同步 (与新的方向定义一致)
-                if (NPC.velocity.X * NPC.spriteDirection > 0) {
-                    currentFrame = frameCount - 1 - currentFrame;
-                }
-                
-                // 精确帧定位
-                NPC.frame.Y = currentFrame * (int)frameHeight;
-            }
-            else {
-                // 直接切换到站立帧，确保精确对齐
-                NPC.frame.Y = standingFrame * (int)frameHeight;
-                NPC.frameCounter = standingFrame; // 重置帧计数器
-            }
+            Vector2 velocity = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * 5.4f;
+            Projectile.NewProjectile(
+                NPC.GetSource_FromAI(),
+                NPC.Center,
+                velocity,
+                ModContent.ProjectileType<Projectiles.GoldenLaser>(),
+                18,
+                3f,
+                Main.myPlayer);
         }
 
-        public override void FindFrame(int frameHeight)
+        SoundEngine.PlaySound(SoundID.Item12 with { Volume = 0.7f, Pitch = -0.5f }, NPC.Center);
+    }
+
+    private void UpdateMovementSound()
+    {
+        if (NPC.velocity.Y == 0f && Math.Abs(NPC.velocity.X) > 0.6f)
         {
-            NPC.frame.Width = NPC.width;
-            NPC.frame.Height = frameHeight;
+            NPC.ai[2]++;
+            if (NPC.ai[2] >= 24f)
+            {
+                NPC.ai[2] = 0f;
+                SoundEngine.PlaySound(SoundID.Item35 with { Pitch = -0.5f, Volume = 0.65f }, NPC.Center);
+            }
         }
-
-        public override float SpawnChance(NPCSpawnInfo spawnInfo)
+        else
         {
-            // 返回0因为我们使用GoldenGuardsSpawnSystem控制生成
-            return 0f;
-        }
-
-        public override void ModifyNPCLoot(NPCLoot npcLoot)
-        {
-
+            NPC.ai[2] = 0f;
         }
     }
+
+    private bool TryGetTarget(out Player player)
+    {
+        if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
+        {
+            player = Main.player[NPC.target];
+            if (player.active && !player.dead)
+                return true;
+        }
+
+        player = null;
+        return false;
+    }
+
+    public override void FindFrame(int frameHeight)
+    {
+        if (NPC.velocity.Y != 0f || Math.Abs(NPC.velocity.X) < 0.25f)
+        {
+            NPC.frameCounter = 0d;
+            NPC.frame.Y = frameHeight * 4;
+            return;
+        }
+
+        NPC.frameCounter += 0.16d + Math.Min(0.12d, Math.Abs(NPC.velocity.X) * 0.035d);
+        NPC.frame.Y = (int)(NPC.frameCounter % 4d) * frameHeight;
+    }
 }
-            

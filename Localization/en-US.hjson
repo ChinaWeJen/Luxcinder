@@ -69,6 +69,12 @@ Mods: {
 			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
 			AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
 			SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
+			EclipseCrownNode.DisplayName: Eclipse Crown Node
+			EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
+			EclipseLaserBeam.DisplayName: Eclipse Laser Beam
+			EclipseMark.DisplayName: Eclipse Mark
+			EclipsePrism.DisplayName: Eclipse Prism
+			EclipseRift.DisplayName: Eclipse Rift
 		}
 
 		PlotSectionUI: {
@@ -141,6 +147,7 @@ Mods: {
 			}
 
 			Blueprint: {
+				BuildLockedHint: Locked
 				FoundationName: Blueprint Foundation Block
 				FoundationRequirement: Foundation requirement: {0} × {1}
 				Usage: Usage: place {0} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build (foundations are not consumed)
@@ -149,6 +156,7 @@ Mods: {
 				Descriptions: {
 					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
 					DimLightStoneTablet: Dim Light Stone Tablet: A strange tablet filled with mysterious power. It seems to require an enchantment or a sacred ritual to activate.
+					ExchangeA: Exchange Station: An otherworldly trading facility from Troy. Once its initial structure is built, further materials can be invested to upgrade it into a stable hub for interstellar exchange.
 				}
 			}
 
@@ -174,6 +182,92 @@ Mods: {
 				'''
 			ChangeBackground: Change Background
 			ChangeMusic: Change Music
+
+			UpdateLog: {
+				Button: Updates
+				Title: Luxcinder Updates
+				Close: Close
+				Content:
+					'''
+					[Version 1.5001]
+
+					Stability and Multiplayer Compatibility
+					- Fixed the world turning black when players approached the Ancient Deep Light Portal.
+					- Fixed graphics resources being released from the wrong thread during world unloads or hot reloads.
+					- Fixed several bosses and enemies indexing invalid targets after players died or disconnected.
+					- Fixed some hostile projectiles being spawned by both multiplayer clients and the server.
+					- Hardened pixelated projectile rendering state restoration; failed effects now disable themselves for the current world without blanking the scene.
+					- Prevented client-only UI and draw systems from loading on dedicated servers.
+
+					────────────────────────
+					[Version 1.5000]
+
+					Building and Story Systems
+					- The building blueprint system is now available, with structures unlocked through story progression.
+					- The Dim Light Sanctuary, Stone Tablet, and Exchange Station support blueprint previews and automatic construction.
+					- The Stone Tablet now provides the interface for exchanging clues for Siay's memory fragments.
+
+					World and Ecology
+					- Adjusted Olympus Range size, peak shapes, valley depth, and generation placement.
+					- Removed erroneous cave rubble and fixed background walls overflowing from cave entrances.
+					- Golden Guard enemies now inhabit the mountain biome.
+
+					Interface and Main Menu
+					- Fixed mission-interface and blueprint-button layouts.
+					- Multiple menu music tracks and background themes can now be selected.
+
+					This is still a development build. Quests, balance, and world generation may continue to change.
+
+					────────────────────────
+					[Version 1.4500]
+
+					Olympus Range
+					- Added the large Olympus Range biome with peaks, valleys, underground spaces, and mountain structure zones.
+					- Added dedicated skies, distant backgrounds, ambient music, and scene transitions for the range.
+					- Established synchronized mountain world state as a foundation for future ecology and story content.
+
+					Bosses and Combat
+					- Heavily rebuilt the Nightmare Core with lasers, ranged attacks, growing Eaters of Souls, and improved rendering.
+					- Improved the Golem Scorpion's heavy attacks, combat phases, death sequence, and music fading.
+					- Introduced the Sword Contract's basic slashes and waves, alongside the Nightmare Contract corrosion and dual-blade systems.
+
+					Quests and Technical Improvements
+					- Expanded the mission journal and acceptance interface with configurable prompt sounds and stronger feedback.
+					- Cleaned up hook registration and resource disposal to reduce stale state after mod reloads.
+					- Expanded Chinese and English localization across interfaces, weapons, and story content.
+
+					────────────────────────
+					[Version 0.1200]
+
+					Quests and Characters
+					- Completed the foundation of the early mission UI flow, Siay's dialogue, and the three-book collection quest.
+					- Continued improving NPC dialogue layouts, portraits, and interaction logic for narrative quests.
+
+					Equipment and Enemies
+					- Added the Goddess of Dim Light boss, Frostbite, the Ice Dagger clue item, and the Lament Storm weapon family.
+					- Expanded accessories, boss loot, Forged Steel, and Quenched equipment with extensive recipe and balance work.
+					- Introduced Golden Guard enemies and early Flesh-Sacrificed Fang content.
+
+					Visuals and Main Menu
+					- Rebuilt menu particles and background transitions, adding theme switching, halo effects, and stronger feedback.
+					- Improved the mod icon, asset paths, rendering performance, deprecated APIs, and several placement issues.
+
+					────────────────────────
+					[Version 0.1001]
+
+					The Beginning of Luxcinder
+					- Renamed the project from ErosionCinder to Luxcinder and established Siay and Troy as the narrative core.
+					- Created the custom main menu, initial world-content structure, and the first localization entries.
+
+					Early Gameplay Prototypes
+					- Added Siay's initial animation, AI, dialogue, mission button, and first quest books.
+					- Created early Eclipsed Eye and Nightmare Core prototypes while establishing shared behavior-tree and boss foundations.
+					- Migrated the skeletal animation system and laid the technical groundwork for dynamic portraits, NPC dialogue UI, and buildings.
+
+					This release marked Luxcinder's first step from concept and prototype toward a playable mod.
+					'''
+			}
+
 			QQGroup: QQ Group 646872537
 			QQGroupHint: Left-click to copy the group number
 		}
@@ -218,13 +312,9 @@ Mods: {
 				IntroLine: You cannot do that... krrk... you must leave this place.
 
 				Lines: {
-					Opportunity: The first time, you said you only wanted to open it and take a look.
-					Escalate: Stone can mend the gate... krrk... but it is powerless against fate.
-					Stubborn: That child should not have returned. You even less so.
-					Future: Too late... krrk...
-					Ignorant: If she remembers her true name, this world will remember that war.
-					Death: Gatekeeping record terminated... Error permitted to occur again.
-					Abyss: This step... leads only to the endless abyss!!!
+					Midpoint: This gate will not be opened again. Leave this place.
+					Rage: The mission entrusted to me... krrk... cannot be allowed to fail!
+					Ending: Gatekeeping record terminated... Error permitted to occur again.
 				}
 			}
 		}
@@ -894,6 +984,7 @@ Mods: {
 					'''
 					Stone as furnace, fire as vow.
 					Old forging still endures.
+					Used to smelt forged steel, quenched alloys, and metal bricks.
 					'''
 			}
 
@@ -1139,6 +1230,7 @@ Mods: {
 					'''
 					A silent seat for divine craft.
 					Every blow sounds like a vow.
+					Used to forge forged-steel and quenched equipment.
 					'''
 			}
 
@@ -1300,6 +1392,11 @@ Mods: {
 				DisplayName: Echo Tag
 				Description: Mods.Luxcinder.Buffs.EchoTag.Description
 			}
+
+			GloomHaven: {
+				DisplayName: Gloom Haven
+				Description: The sanctuary's dim light accelerates life regeneration at night
+			}
 		}
 
 		Tiles: {
@@ -1310,6 +1407,7 @@ Mods: {
 			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
 			BlueprintFoundation1.MapEntry: Strange Foundation Brick
 			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+			StoneBlastFurnaceTile.MapEntry: Giant Stone Blast Furnace
 			DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
 			DimLightSanctuary.MapEntry: Dim Light Sanctuary
 			AshPortalRuins.MapEntry: Ash Portal Ruins

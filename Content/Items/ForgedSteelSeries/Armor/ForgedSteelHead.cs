@@ -26,7 +26,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries.Armor
             // 合成表
             CreateRecipe()
                 .AddIngredient<ForgedSteelIngot>(15)
-                .AddTile<StoneBlastFurnaceTile>()
+                .AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>()
                 .Register();
         }
     }

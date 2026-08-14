@@ -245,8 +245,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private int GetOrbitShardDamage()
         {
-            float dmg = NPC.defDamage * StoneDebrisDamageMul * OrbitShardDamageMul;
-            return System.Math.Max(1, (int)System.MathF.Round(dmg));
+            return GetStoneDebrisDamage(OrbitShardDamageMul);
         }
 
         private static float PickOrbitShardSpawnAngle(List<float> usedAngles)
