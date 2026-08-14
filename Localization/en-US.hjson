@@ -41,6 +41,10 @@ Mods: {
 			NightmareSecondBlade.DisplayName: Nightmare Second Blade
 			CorruptedFilthArrowProjectile.DisplayName: Corrupted Filth Arrow Projectile
 			EnhancedCorruptedFilthArrow.DisplayName: Enhanced Corrupted Filth Arrow
+			MaliceMotherBullet.DisplayName: Malice Mother Bullet
+			MaliceSplitBullet.DisplayName: Malice Split Bullet
+			MaliceBullet.DisplayName: Malice Bullet
+			MaliceMotherBulletRoll.DisplayName: Malice Bullet Debris
 			StoneDebisBarrage1.DisplayName: Stone Debis Barrage1
 			StoneDebisBarrage2.DisplayName: Stone Debis Barrage2
 			StoneDebisBarrage3.DisplayName: Stone Debis Barrage3
@@ -1334,6 +1338,16 @@ Mods: {
 				HealthCost: -{0} HP
 				DecayBurst: Decay Burst! {0}
 				DecayPurify: Decay Purify! {0}
+			}
+
+			Malice: {
+				DisplayName: Malice
+				Tooltip:
+					'''
+					Fires a gravity-defying mother bullet that splits a homing bullet every 20 frames (up to 10).
+					On hit, it clings to the foe and detonates after 1.5s for 125% damage.
+					Three mother-bullet hits load a Malice Bullet.
+					'''
 			}
 
 			TaskDebuggingTool: {
