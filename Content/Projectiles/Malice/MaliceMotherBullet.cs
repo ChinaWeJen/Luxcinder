@@ -2,9 +2,11 @@ using System;
 using Terraria;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.ID;
 using Terraria.Audio;
 using Luxcinder.Content.Items.Weapons;
+using Luxcinder.Assets.Register;
 
 namespace Luxcinder.Content.Projectiles.Malice
 {
@@ -27,6 +29,12 @@ namespace Luxcinder.Content.Projectiles.Malice
         public float Timer { get => Projectile.ai[2]; set => Projectile.ai[2] = value; }
         public int SplitCount { get => (int)Projectile.localAI[0]; set => Projectile.localAI[0] = value; }
         public float WeaponDamage { get => Projectile.localAI[1]; set => Projectile.localAI[1] = value; }
+
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.TrailCacheLength[Type] = 16;
+            ProjectileID.Sets.TrailingMode[Type] = 2;
+        }
 
         public override void SetDefaults()
         {
@@ -86,19 +94,11 @@ namespace Luxcinder.Content.Projectiles.Malice
 
             int splitDamage = Math.Max(1, (int)(WeaponDamage * SplitDamageRatio));
 
-            Vector2 aimDir = Projectile.velocity;
-            NPC nearest = FindClosestNPC(700f);
-            if (nearest != null)
-            {
-                aimDir = (nearest.Center - Projectile.Center).SafeNormalize(Vector2.UnitX);
-            }
-            else
-            {
-                aimDir = aimDir.RotatedBy(Main.rand.NextFloat(-0.5f, 0.5f));
-            }
+            Vector2 pathDir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
+            Vector2 spawnPos = Projectile.Center;
 
-            Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center,
-                aimDir * MaliceSplitBullet.Speed, ModContent.ProjectileType<MaliceSplitBullet>(),
+            Projectile.NewProjectile(Projectile.GetSource_FromThis(), spawnPos,
+                pathDir * MaliceSplitBullet.Speed, ModContent.ProjectileType<MaliceSplitBullet>(),
                 splitDamage, 0f, Projectile.owner);
         }
 
@@ -116,7 +116,7 @@ namespace Luxcinder.Content.Projectiles.Malice
 
             Projectile.Center = target.Center + new Vector2(0f, -target.height * 0.25f);
             Projectile.velocity = Vector2.Zero;
-            Projectile.rotation += 0.1f;
+            Projectile.damage = 0;
 
             Timer--;
             if (Timer <= 0f)
@@ -156,6 +156,25 @@ namespace Luxcinder.Content.Projectiles.Malice
             Projectile.Kill();
         }
 
+        public override void PostDraw(Color lightColor)
+        {
+            if (State != StateFlight)
+                return;
+
+            SpriteBatch spriteBatch = Main.spriteBatch;
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.PointWrap,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
+
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(89, 20, 178), 1f, 0.9f, 1f, 40f);
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(150, 60, 255), 0.6f, 0.9f, 1f, 40f);
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, Color.White, 0.35f, 0.9f, 1f, 40f);
+
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
+        }
+
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             if (State != StateFlight)
@@ -163,7 +182,9 @@ namespace Luxcinder.Content.Projectiles.Malice
 
             if (Main.myPlayer == Projectile.owner)
             {
-                Main.player[Projectile.owner].GetModPlayer<MalicePlayer>().maliceCount++;
+                MalicePlayer mp = Main.player[Projectile.owner].GetModPlayer<MalicePlayer>();
+                mp.maliceCount++;
+                mp.TryStartAutoReload(target.Center);
             }
 
             State = StateAttached;
@@ -199,25 +220,6 @@ namespace Luxcinder.Content.Projectiles.Malice
 
             Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, velocity,
                 ModContent.ProjectileType<MaliceMotherBulletRoll>(), 0, 0f, Projectile.owner);
-        }
-
-        private NPC FindClosestNPC(float maxDetectDistance)
-        {
-            NPC closest = null;
-            float sqrMax = maxDetectDistance * maxDetectDistance;
-            for (int i = 0; i < Main.maxNPCs; i++)
-            {
-                NPC npc = Main.npc[i];
-                if (!npc.active || npc.friendly || npc.dontTakeDamage || !npc.CanBeChasedBy())
-                    continue;
-                float sqrDist = Vector2.DistanceSquared(npc.Center, Projectile.Center);
-                if (sqrDist < sqrMax)
-                {
-                    sqrMax = sqrDist;
-                    closest = npc;
-                }
-            }
-            return closest;
         }
     }
 }

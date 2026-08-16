@@ -2,8 +2,10 @@ using System;
 using Terraria;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.ID;
 using Terraria.Audio;
+using Luxcinder.Assets.Register;
 
 namespace Luxcinder.Content.Projectiles.Malice
 {
@@ -15,6 +17,12 @@ namespace Luxcinder.Content.Projectiles.Malice
         public const int SpawnMotherCount = 3;
 
         public float WeaponDamage { get => Projectile.ai[0]; set => Projectile.ai[0] = value; }
+
+        public override void SetStaticDefaults()
+        {
+            ProjectileID.Sets.TrailCacheLength[Type] = 20;
+            ProjectileID.Sets.TrailingMode[Type] = 2;
+        }
 
         public override void SetDefaults()
         {
@@ -50,6 +58,22 @@ namespace Luxcinder.Content.Projectiles.Malice
                 dust.noGravity = true;
                 dust.velocity *= 0.2f;
             }
+        }
+
+        public override void PostDraw(Color lightColor)
+        {
+            SpriteBatch spriteBatch = Main.spriteBatch;
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.PointWrap,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
+
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(89, 20, 178), 1.15f, 0.9f, 1f, 60f);
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(150, 60, 255), 0.85f, 0.9f, 1f, 60f);
+            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, Color.White, 0.5f, 0.9f, 1f, 60f);
+
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -102,3 +126,4 @@ namespace Luxcinder.Content.Projectiles.Malice
         }
     }
 }
+//老大,我们的电脑真的会没事吗...
