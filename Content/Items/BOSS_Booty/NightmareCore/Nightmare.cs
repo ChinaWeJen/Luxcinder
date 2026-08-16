@@ -1,4 +1,5 @@
 using Terraria.ModLoader;
+using Luxcinder.Content.Items.Weapons;
 
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
@@ -32,6 +33,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
             // 必定掉落物品
             player.QuickSpawnItem(source, ModContent.ItemType<DecayedFragments>(), Main.rand.Next(1, 5));
+
+            // 武器必定掉落
+            player.QuickSpawnItem(source, ModContent.ItemType<Malice>());
 
             // 稀有掉落 (25%概率)
             if (Main.rand.NextFloat() < 0.25f)

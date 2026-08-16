@@ -47,7 +47,7 @@ namespace Luxcinder.Content.Projectiles.Malice
                     DustID.Smoke, -Projectile.velocity.X * 0.2f, 0f, 100, default, 0.5f);
             }
         }
-
+//fahhhhhhhhhhhhhhh
         public override bool OnTileCollide(Vector2 oldVelocity)
         {
             if (oldVelocity.Y != Projectile.velocity.Y)
