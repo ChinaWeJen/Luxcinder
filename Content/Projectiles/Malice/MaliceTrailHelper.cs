@@ -39,5 +39,3 @@ namespace Luxcinder.Content.Projectiles.Malice
         }
     }
 }
-// 对，顾名思义就是控制子弹尾迹，我一般都是懒得打注译
-// 写这东西真的好麻烦=（ 

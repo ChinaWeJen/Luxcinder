@@ -35,7 +35,7 @@ namespace Luxcinder.Content.Items.Weapons
             Item.knockBack = 2.5f;
             Item.crit = 4;
             Item.value = Item.buyPrice(gold: 5);
-            Item.rare = ItemRarityID.Blue;//我还以为开发者物品呢...
+            Item.rare = ItemRarityID.Blue;
             Item.UseSound = SoundID.Item11;
             Item.autoReuse = false;
             Item.noMelee = true;
@@ -123,7 +123,6 @@ namespace Luxcinder.Content.Items.Weapons
                 new ReloadFlyParticle(enemyPos, 7f * 16f, Malice.ReloadLingerFrames, Player.whoAmI, purple, Malice.ReloadParticleSpeed, scale).Spawn();
             }
         }
-//我懒得打注译...
         public override void PostUpdateEquips()
         {
             if (Player.whoAmI != Main.myPlayer)
@@ -170,4 +169,3 @@ namespace Luxcinder.Content.Items.Weapons
         }
     }
 }
-//肚子好饿...
