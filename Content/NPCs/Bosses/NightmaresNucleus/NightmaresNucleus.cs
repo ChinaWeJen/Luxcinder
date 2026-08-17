@@ -8,6 +8,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
     [AutoloadBossHead]
     public partial class NightmaresNucleus : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.NightmaresNucleus;
+
         public override string BossHeadTexture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/NightmaresNucleusHead";
 
         private const int FrameCount = 10;

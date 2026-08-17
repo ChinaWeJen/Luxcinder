@@ -29,7 +29,7 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
     [AutoloadBossHead]
     public partial class FleshSacrificedFang : ModNPC, IBossScriptHost
     {
-        internal static readonly bool TemporarilyDisabled = true;
+        internal static bool TemporarilyDisabled => !BossContentAvailability.FleshSacrificedFang;
 
         public override bool IsLoadingEnabled(Mod mod) => !TemporarilyDisabled;
 
