@@ -32,6 +32,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
     private SpriteBatch? _maskBatch;
     private RenderTarget2D? _interiorTarget;
+    private RenderTarget2D? _offscreenBackup;
     private BlendState? _maskMultiplyBlend;
     private Vector2 _spaceParallaxOffset;
     private bool _hasParallaxState;
@@ -39,6 +40,13 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private bool _hasPreparedFrame;
     private bool _loggedDrawFailure;
     private bool _compositorDisabled;
+    private int _diagnosticFrame;
+
+    /// <summary>
+    /// When true, the compositor is completely bypassed and vanilla tile
+    /// drawing is used for the portal.
+    /// </summary>
+    internal static bool DebugForceDisableCompositor;
 
     public override void OnWorldUnload()
     {
@@ -48,18 +56,33 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
         _compositorDisabled = false;
+        _diagnosticFrame = 0;
 
         // OnWorldUnload may run on a worker thread. GPU resources must stay alive
         // until ModSystem.Unload can dispose them through the main thread.
+    }
+
+    /// <summary>
+    /// Reset compositor flags so it re-initialises on the next frame.
+    /// Called by PortalResetDebugItem.
+    /// </summary>
+    internal void ResetCompositorState()
+    {
+        _hasPreparedFrame = false;
+        _loggedDrawFailure = false;
+        _compositorDisabled = false;
+        _diagnosticFrame = 0;
     }
 
     public override void Unload()
     {
         SpriteBatch? batch = _maskBatch;
         RenderTarget2D? interiorTarget = _interiorTarget;
+        RenderTarget2D? offscreenBackup = _offscreenBackup;
         BlendState? maskMultiplyBlend = _maskMultiplyBlend;
         _maskBatch = null;
         _interiorTarget = null;
+        _offscreenBackup = null;
         _maskMultiplyBlend = null;
         _spaceParallaxOffset = Vector2.Zero;
         _hasParallaxState = false;
@@ -67,8 +90,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
         _compositorDisabled = false;
+        _diagnosticFrame = 0;
 
-        if (batch == null && interiorTarget == null && maskMultiplyBlend == null)
+        if (batch == null && interiorTarget == null && offscreenBackup == null && maskMultiplyBlend == null)
             return;
 
         try
@@ -77,6 +101,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             {
                 TryDispose(batch);
                 TryDispose(interiorTarget);
+                TryDispose(offscreenBackup);
                 TryDispose(maskMultiplyBlend);
             }).GetAwaiter().GetResult();
         }
@@ -90,12 +115,19 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     {
         SpriteBatch? batch = _maskBatch;
         RenderTarget2D? interiorTarget = _interiorTarget;
+        RenderTarget2D? offscreenBackup = _offscreenBackup;
         BlendState? maskMultiplyBlend = _maskMultiplyBlend;
         _maskBatch = null;
         _interiorTarget = null;
+        _offscreenBackup = null;
         _maskMultiplyBlend = null;
         TryDispose(batch);
-        TryDispose(interiorTarget);
+        if (interiorTarget != null)
+        {
+            try { Main.graphics.GraphicsDevice?.SetRenderTarget(null); } catch { }
+            TryDispose(interiorTarget);
+        }
+        TryDispose(offscreenBackup);
         TryDispose(maskMultiplyBlend);
     }
 
@@ -135,12 +167,14 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
     public override void PostDrawTiles()
     {
-        if (Main.dedServ || Main.gameMenu || _compositorDisabled)
+        if (Main.dedServ || Main.gameMenu || _compositorDisabled || DebugForceDisableCompositor)
             return;
 
         var device = Main.graphics.GraphicsDevice;
         if (device == null)
             return;
+
+        _diagnosticFrame++;
 
         // A failed restore from the previous frame must never leave the game's
         // world drawing into the small portal render target.
@@ -605,9 +639,40 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             return;
 
         CompositorDeviceState previousState = CompositorDeviceState.Capture(device);
+
+        // The off-screen render target uses DiscardContents (the tModLoader default).
+        // When we switch away to _interiorTarget and then restore the original bindings,
+        // SetRenderTarget re-binds the off-screen RT and triggers DiscardContents, wiping
+        // all tile / liquid content.  Snapshot the off-screen RT into _offscreenBackup
+        // first so we can blit it back after the restore.
+        RenderTargetBinding[] originalBindings = previousState.RenderTargets;
+        RenderTarget2D? sourceRT = originalBindings.Length > 0
+            ? originalBindings[0].RenderTarget as RenderTarget2D
+            : null;
+        bool backedUp = false;
         bool batchBegun = false;
         try
         {
+            if (sourceRT != null && !ReferenceEquals(sourceRT, _interiorTarget))
+            {
+                EnsureBackupRenderTarget(device, sourceRT.Width, sourceRT.Height);
+                if (_offscreenBackup != null)
+                {
+                    device.SetRenderTarget(_offscreenBackup);
+                    spriteBatch.Begin(
+                        SpriteSortMode.Deferred,
+                        BlendState.Opaque,
+                        SamplerState.LinearClamp,
+                        DepthStencilState.None,
+                        RasterizerState.CullNone,
+                        null,
+                        Matrix.Identity);
+                    spriteBatch.Draw(sourceRT, Vector2.Zero, Color.White);
+                    spriteBatch.End();
+                    backedUp = true;
+                }
+            }
+
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
 
@@ -675,27 +740,65 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             try
             {
                 previousState.Restore(device);
+
+                if (backedUp && _offscreenBackup != null && sourceRT != null &&
+                    !ReferenceEquals(sourceRT, _interiorTarget))
+                {
+                    spriteBatch.Begin(
+                        SpriteSortMode.Deferred,
+                        BlendState.Opaque,
+                        SamplerState.LinearClamp,
+                        DepthStencilState.None,
+                        RasterizerState.CullNone,
+                        null,
+                        Matrix.Identity);
+                    spriteBatch.Draw(_offscreenBackup, Vector2.Zero, Color.White);
+                    spriteBatch.End();
+                }
+
+                if (!previousState.RenderTargetsMatch(device))
+                {
+                    _hasPreparedFrame = false;
+                    _compositorDisabled = true;
+                    RestoreSafeBackBuffer(device);
+                    if (!_loggedDrawFailure)
+                    {
+                        _loggedDrawFailure = true;
+                        Mod.Logger.Error(
+                            "[AncientPortal] Render-target mismatch after compositor restore; " +
+                            "compositor disabled to prevent full-screen corruption.");
+                    }
+                }
             }
-            catch
+            catch (Exception ex)
             {
                 RestoreSafeBackBuffer(device);
-                throw;
+                _hasPreparedFrame = false;
+                _compositorDisabled = true;
+                if (!_loggedDrawFailure)
+                {
+                    _loggedDrawFailure = true;
+                    Mod.Logger.Error(
+                        $"[AncientPortal] Compositor restore failed ({ex.GetType().Name}); " +
+                        $"compositor disabled. {ex.Message}");
+                }
             }
         }
     }
 
     private readonly struct CompositorDeviceState
     {
+        private const int MaxSamplers = 8;
+        private const int MaxTextures = 8;
+
         private readonly RenderTargetBinding[] _renderTargets;
         private readonly Viewport _viewport;
         private readonly BlendState _blendState;
         private readonly DepthStencilState _depthStencilState;
         private readonly RasterizerState _rasterizerState;
         private readonly Rectangle _scissorRectangle;
-        private readonly SamplerState _sampler0;
-        private readonly SamplerState _sampler1;
-        private readonly Texture? _texture0;
-        private readonly Texture? _texture1;
+        private readonly SamplerState[] _samplers;
+        private readonly Texture?[] _textures;
 
         private CompositorDeviceState(GraphicsDevice device)
         {
@@ -705,13 +808,19 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             _depthStencilState = device.DepthStencilState;
             _rasterizerState = device.RasterizerState;
             _scissorRectangle = device.ScissorRectangle;
-            _sampler0 = device.SamplerStates[0];
-            _sampler1 = device.SamplerStates[1];
-            _texture0 = device.Textures[0];
-            _texture1 = device.Textures[1];
+
+            _samplers = new SamplerState[MaxSamplers];
+            for (int i = 0; i < MaxSamplers; i++)
+                _samplers[i] = device.SamplerStates[i];
+
+            _textures = new Texture?[MaxTextures];
+            for (int i = 0; i < MaxTextures; i++)
+                _textures[i] = device.Textures[i];
         }
 
         public static CompositorDeviceState Capture(GraphicsDevice device) => new(device);
+
+        public RenderTargetBinding[] RenderTargets => _renderTargets;
 
         public void Restore(GraphicsDevice device)
         {
@@ -721,10 +830,34 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             device.DepthStencilState = _depthStencilState;
             device.RasterizerState = _rasterizerState;
             device.ScissorRectangle = _scissorRectangle;
-            device.SamplerStates[0] = _sampler0;
-            device.SamplerStates[1] = _sampler1;
-            device.Textures[0] = _texture0;
-            device.Textures[1] = _texture1;
+
+            for (int i = 0; i < MaxSamplers; i++)
+                device.SamplerStates[i] = _samplers[i];
+
+            for (int i = 0; i < MaxTextures; i++)
+                device.Textures[i] = _textures[i];
+        }
+
+        public bool RenderTargetsMatch(GraphicsDevice device)
+        {
+            try
+            {
+                RenderTargetBinding[] current = device.GetRenderTargets();
+                if (current.Length != _renderTargets.Length)
+                    return false;
+
+                for (int i = 0; i < current.Length; i++)
+                {
+                    if (!ReferenceEquals(current[i].RenderTarget, _renderTargets[i].RenderTarget))
+                        return false;
+                }
+
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
     }
 
@@ -1151,6 +1284,13 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 RenderTargetUsage.PreserveContents);
         }
 
+        if (_offscreenBackup == null || _offscreenBackup.IsDisposed ||
+            !ReferenceEquals(_offscreenBackup.GraphicsDevice, device))
+        {
+            TryDispose(_offscreenBackup);
+            _offscreenBackup = null;
+        }
+
         if (_maskMultiplyBlend == null || _maskMultiplyBlend.IsDisposed ||
             !ReferenceEquals(_maskMultiplyBlend.GraphicsDevice, device))
         {
@@ -1165,6 +1305,25 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 AlphaBlendFunction = BlendFunction.Add
             };
         }
+    }
+
+    private void EnsureBackupRenderTarget(GraphicsDevice device, int width, int height)
+    {
+        if (_offscreenBackup != null && !_offscreenBackup.IsDisposed &&
+            ReferenceEquals(_offscreenBackup.GraphicsDevice, device) &&
+            _offscreenBackup.Width == width && _offscreenBackup.Height == height)
+            return;
+
+        TryDispose(_offscreenBackup);
+        _offscreenBackup = new RenderTarget2D(
+            device,
+            width,
+            height,
+            false,
+            SurfaceFormat.Color,
+            DepthFormat.None,
+            0,
+            RenderTargetUsage.PreserveContents);
     }
 
     private static Vector2 ResolveTileDrawOffset(GraphicsDevice device)

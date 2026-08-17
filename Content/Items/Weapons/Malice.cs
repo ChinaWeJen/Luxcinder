@@ -27,7 +27,7 @@ namespace Luxcinder.Content.Items.Weapons
             Item.width = 50;
             Item.height = 30;
             Item.scale = 0.35f;
-            Item.damage = 21;
+            Item.damage = 27;
             Item.DamageType = DamageClass.Ranged;
             Item.useTime = 60;
             Item.useAnimation = 60;

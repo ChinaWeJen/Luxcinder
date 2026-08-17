@@ -64,33 +64,13 @@ namespace Luxcinder
 
         public override void OnWorldLoad()
         {
-            luxWorldTicks = 0;
             OlympusRangeWorldGen.Reset();
-            downedFrostBitingWorm = false;
-            downedEndDemon = false;
-            downedFleshSacrificedFang = false;
-            downedGoddessDimLight = false;
-            downedLightEclipseEye = false;
-            downedNightmareCore = false;
-            downedNightmaresNucleus = false;
-            downedSolarChariot = false;
-            deepLightTowerPlaced = false;
-            dimLightSanctuaryPlaced = false;
-            dimLightSanctuaryHasAnchor = false;
-            dimLightSanctuaryAnchorTileX = 0;
-            dimLightSanctuaryAnchorTileY = 0;
-            portalRepaired = false;
-            strangeStoneDefeated = false;
-            ancientDeepLightPortalFirstContactSeen = false;
-            siayHelpBookEncyclopediaTurnedIn = false;
-            siayHelpBookScienceTechTurnedIn = false;
-            siayHelpBookSurvivalGuideTurnedIn = false;
-            siaySummonDebugActivated = false;
-            ancientDeepLightPortalActivated = false;
-            siayArrived = false;
-            ancientDeepLightPortalHasTopLeft = false;
-            ancientDeepLightPortalTopLeftX = 0;
-            ancientDeepLightPortalTopLeftY = 0;
+
+            // Persistent world flags are restored by LoadWorldData (which runs
+            // before OnWorldLoad). Resetting them here would overwrite the
+            // loaded values and break features such as the portal compositor.
+            // Only reset transient / session-only flags below.
+
             _scannedAncientDeepLightPortal = false;
             _scannedDimLightSanctuary = false;
         }

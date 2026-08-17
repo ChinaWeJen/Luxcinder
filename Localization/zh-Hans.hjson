@@ -1369,6 +1369,11 @@ Mods: {
 				DisplayName: 苦恨
 				// Tooltip: ""
 			}
+
+			PortalResetDebugItem: {
+				// DisplayName: Portal Reset Debug Item
+				// Tooltip: ""
+			}
 		}
 
 		Buffs: {
