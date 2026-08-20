@@ -1,10 +1,12 @@
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
-    public class NightmaresBreath : ModProjectile
+    public class NightmaresBreath : ModProjectile, INightmaresNucleusOwnedProjectile
     {
         private const int FrameCount = 5;
         private const int FrameTicks = 8;
@@ -14,6 +16,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const float SpeedStartMultiplier = 0.5f;
         private const float SpeedEndMultiplier = 2f;
         private const int SpeedRampTicks = 60;
+        private bool _playedSpawnSound;
+
+        public int SourceBossId => (int)Projectile.ai[2] - 1;
+
+        public void BindToBoss(int bossId)
+        {
+            Projectile.ai[2] = bossId + 1;
+            Projectile.netUpdate = true;
+        }
 
         public override void SetStaticDefaults()
         {
@@ -35,6 +46,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         public override void AI()
         {
+            EmitNightmareEnergy();
             Animate();
             UpdateSpeedRamp();
 
@@ -42,6 +54,35 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Projectile.rotation = Projectile.velocity.ToRotation();
 
             FadeIfFarFromPlayer();
+        }
+
+        private void EmitNightmareEnergy()
+        {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+
+            float visibility = 1f - Projectile.alpha / 255f;
+            Lighting.AddLight(Projectile.Center, new Vector3(0.42f, 0.06f, 0.64f) * visibility);
+
+            if (!_playedSpawnSound)
+            {
+                _playedSpawnSound = true;
+                SoundEngine.PlaySound(
+                    SoundID.NPCDeath6 with { Volume = 0.58f, Pitch = -0.28f, PitchVariance = 0.1f },
+                    Projectile.Center);
+            }
+
+            if (Main.rand.NextBool(3))
+            {
+                Dust dust = Dust.NewDustPerfect(
+                    Projectile.Center + Main.rand.NextVector2Circular(20f, 8f),
+                    DustID.PurpleTorch,
+                    -Projectile.velocity * 0.08f + Main.rand.NextVector2Circular(0.45f, 0.45f),
+                    110,
+                    default,
+                    Main.rand.NextFloat(0.75f, 1.15f));
+                dust.noGravity = true;
+            }
         }
 
         private void Animate()

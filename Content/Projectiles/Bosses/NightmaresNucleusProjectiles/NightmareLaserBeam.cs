@@ -3,20 +3,21 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
+using Luxcinder.Content.Effects;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     public class NightmareLaserBeam : ModProjectile, IRottingFearLaser
     {
-        private const int LaserDurationTicks = 250; // 4.17 seconds
+        private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserGrowTicks = 45;
         private const float LaserMaxLength = 3600f;
         private const float BeamCollisionWidth = 18f;
-        private const float TileScanWidth = 4f;
         private const float ConvergeSpeedMultiplier = 5.2f;
         private const float BaseConvergeSpeedMultiplier = 0.7f;
         private const float BaseRotateSpeedMultiplier = BaseConvergeSpeedMultiplier * 0.9f;
@@ -36,6 +37,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         private int _sourceBossId = -1;
         private bool _emitOriginRing;
+        private bool _empowered;
+        private bool _staticPatternBeam;
+        private bool _playedEmpoweredEffects;
+        private int _growTicksOverride;
         private int _rotationStartTimeLeft;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
@@ -51,12 +56,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
 
-        public bool IsStaticBeam => IsStaticMode;
+        public bool IsStaticBeam => IsStaticMode || _staticPatternBeam;
+        public bool IsEmpowered => _empowered;
 
-        public void BindToBoss(int bossId, bool emitOriginRing)
+        public void BindToBoss(
+            int bossId,
+            bool emitOriginRing,
+            bool empowered = false,
+            int growTicksOverride = 0,
+            bool staticPatternBeam = false)
         {
             _sourceBossId = bossId;
             _emitOriginRing = emitOriginRing;
+            _empowered = empowered;
+            _growTicksOverride = growTicksOverride;
+            _staticPatternBeam = staticPatternBeam;
+            Projectile.scale = empowered ? 1.25f : 1f;
             _rotationStartTimeLeft = Projectile.timeLeft;
             Projectile.netUpdate = true;
         }
@@ -102,6 +117,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         {
             writer.Write((short)_sourceBossId);
             writer.Write(_emitOriginRing);
+            writer.Write(_empowered);
+            writer.Write(_staticPatternBeam);
+            writer.Write((byte)Math.Clamp(_growTicksOverride, 0, byte.MaxValue));
             writer.Write(_rotationStartTimeLeft);
         }
 
@@ -109,6 +127,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         {
             _sourceBossId = reader.ReadInt16();
             _emitOriginRing = reader.ReadBoolean();
+            _empowered = reader.ReadBoolean();
+            _staticPatternBeam = reader.ReadBoolean();
+            _growTicksOverride = reader.ReadByte();
+            Projectile.scale = _empowered ? 1.25f : 1f;
             _rotationStartTimeLeft = reader.ReadInt32();
         }
 
@@ -121,6 +143,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Projectile.Kill();
                 return;
             }
+
+            PlayEmpoweredOpeningEffects();
+            int visualAge = (int)Projectile.localAI[0]++;
 
             bool rotateMode = IsRotatingMode;
             int age;
@@ -143,7 +168,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
             else
             {
-                age = LaserDurationTicks - Projectile.timeLeft;
+                age = IsStaticMode
+                    ? Math.Max(0, _rotationStartTimeLeft - Projectile.timeLeft)
+                    : LaserDurationTicks - Projectile.timeLeft;
                 float progress = MathHelper.Clamp(age / (float)LaserDurationTicks, 0f, 1f);
                 float middleAngle = Projectile.ai[0];
 
@@ -177,11 +204,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.rotation = rotation;
 
             Vector2 unit = Projectile.rotation.ToRotationVector2();
-            float grow = MathHelper.Clamp(age / (float)LaserGrowTicks, 0f, 1f);
+            int growTicks = _growTicksOverride > 0
+                ? _growTicksOverride
+                : IsStaticMode ? 8 : LaserGrowTicks;
+            float grow = MathHelper.Clamp(visualAge / (float)growTicks, 0f, 1f);
             float desiredLength = LaserMaxLength * grow;
 
-            float tileLength = GetTileHitLength(unit);
-            float length = Math.Min(desiredLength, tileLength);
+            float length = desiredLength;
             Projectile.localAI[1] = length;
 
             Projectile.frameCounter++;
@@ -195,11 +224,16 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             EmitOriginRingVfx();
         }
 
-        private float GetTileHitLength(Vector2 unit)
+        private void PlayEmpoweredOpeningEffects()
         {
-            float[] samples = new float[3];
-            Collision.LaserScan(Projectile.Center, unit, TileScanWidth, LaserMaxLength, samples);
-            return (samples[0] + samples[1] + samples[2]) / 3f;
+            if (!_empowered || _playedEmpoweredEffects || Main.netMode == NetmodeID.Server)
+                return;
+
+            _playedEmpoweredEffects = true;
+            SoundEngine.PlaySound(
+                NightmaresNucleusSounds.LaserFire with { Volume = 1.25f, Pitch = -0.16f },
+                Projectile.Center);
+            ScreenShakeSystem.ShakeAt(Projectile.Center, 7f, 1800f);
         }
 
         private static float ApplyEaseOutWindow(float t, float window)
@@ -227,21 +261,24 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Vector2 mid = start + unit * Math.Min(240f, length * 0.5f);
             Vector2 end = start + unit * length;
 
-            Lighting.AddLight(start, 1.1f, 0.25f, 1.25f);
-            Lighting.AddLight(mid, 0.65f, 0.15f, 0.75f);
-            Lighting.AddLight(end, 0.35f, 0.08f, 0.4f);
+            float intensity = _empowered ? 1.55f : 1f;
+            Lighting.AddLight(start, 1.1f * intensity, 0.25f * intensity, 1.25f * intensity);
+            Lighting.AddLight(mid, 0.65f * intensity, 0.15f * intensity, 0.75f * intensity);
+            Lighting.AddLight(end, 0.35f * intensity, 0.08f * intensity, 0.4f * intensity);
 
-            if (Main.rand.NextBool(2))
+            if (_empowered || Main.rand.NextBool(2))
             {
                 Vector2 v = Main.rand.NextVector2Circular(2.5f, 2.5f);
-                Dust d = Dust.NewDustPerfect(start + Main.rand.NextVector2Circular(8f, 8f), DustID.PurpleTorch, v, 120, default, 1.2f);
+                float scale = _empowered ? 1.65f : 1.2f;
+                Dust d = Dust.NewDustPerfect(start + Main.rand.NextVector2Circular(8f, 8f), DustID.PurpleTorch, v, 120, default, scale);
                 d.noGravity = true;
             }
 
-            if (Main.rand.NextBool(3))
+            if ((_empowered && Main.rand.NextBool(2)) || Main.rand.NextBool(3))
             {
                 Vector2 v = Main.rand.NextVector2Circular(1.8f, 1.8f);
-                Dust d = Dust.NewDustPerfect(start + Main.rand.NextVector2Circular(10f, 10f), DustID.Shadowflame, v, 150, default, 1.1f);
+                float scale = _empowered ? 1.5f : 1.1f;
+                Dust d = Dust.NewDustPerfect(start + Main.rand.NextVector2Circular(10f, 10f), DustID.Shadowflame, v, 150, default, scale);
                 d.noGravity = true;
             }
 
@@ -320,7 +357,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Vector2 start = Projectile.Center;
             Vector2 end = start + unit * length;
             float collisionPoint = 0f;
-            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), start, end, BeamCollisionWidth, ref collisionPoint);
+            float collisionWidth = BeamCollisionWidth * (_empowered ? 1.25f : 1f);
+            return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(), start, end, collisionWidth, ref collisionPoint);
         }
 
         public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles, System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles, System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)

@@ -48,6 +48,8 @@ public partial class NightmaresNucleus
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
+        DrawInfiniteNightmareFog(spriteBatch, foreground: false);
+
         bool laserVisualActive = IsEyeAwake && IsLaserVisualActive;
         bool useReviveBase = !laserVisualActive && !_reviveEyeOpened;
         Texture2D texture = laserVisualActive
@@ -126,6 +128,8 @@ public partial class NightmaresNucleus
             Vector2 blinkOrigin = new Vector2(blinkFrameWidth, blinkTexture.Height) * 0.5f;
             spriteBatch.Draw(blinkTexture, drawPos, blinkRect, NPC.GetAlpha(drawColor), NPC.rotation, blinkOrigin, NPC.scale, effects, 0f);
         }
+
+        DrawInfiniteNightmareFog(spriteBatch, foreground: true);
         return false;
     }
 }

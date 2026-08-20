@@ -52,8 +52,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float HitKickMinScale = 0.5f;
         private const float HitKickMaxScale = 2.5f;
         private const int LaserCooldownTicks = 360; // 6 seconds
-        private const int LaserDurationTicks = 250; // 4.17 seconds
+        private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserTelegraphTicks = 60; // 1 second
+        private const int StaticLaserSwitchTicks = 24;
+        private const int StaticLaserSequenceTicks = 180;
         private const int TwoFrontsDelayTicks = 120; // 2 seconds
         private const float TwoFrontsRotateSpeedMultiplier = 0.45f;
         private const float TwoFrontsMinGapDegrees = 45f;
@@ -75,7 +77,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float HitCircleRadius = 92.7f;
         private const float BoundaryPhaseHealthRatio = 0.7f;
         private const float ProliferationPhaseHealthRatio = 0.4f;
-        private const float FinalPhaseHealthRatio = 0.15f;
+        private const float FinalPhaseHealthRatio = 0.2f;
 
         private const int BreathIntervalTicks = 220;
         private const float BreathSpeed = 7.2f;
@@ -128,13 +130,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private int _twoFrontsFirstBeamId = -1;
         private int _twoFrontsSecondBeamId = -1;
         private float _twoFrontsDirectionSign;
+        private int _twoFrontsDirectionPromptSerial;
+        private int _lastTwoFrontsDirectionPromptSerial;
+        private sbyte _twoFrontsDirectionPromptSign;
         private Vector2 _lastHitKickDir = Vector2.Zero;
         private int _laserOutroTicks;
         private int _staticLaserTimer;
         private bool _staticLaserInitialized;
         private int _staticLaserMode;
         private StaticLaserState _staticLaserState;
-        private readonly int[] _staticTelegraphIds = { -1, -1, -1, -1 };
+        private readonly int[] _staticTelegraphIds = { -1, -1, -1, -1, -1, -1, -1, -1 };
         private readonly int[] _staticBeamIds = { -1, -1, -1, -1 };
 
         private int LaserTimer
@@ -159,7 +164,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
 
         private bool IsLaserActive => LaserPhase == (int)LaserPhaseState.ThreeCut || LaserPhase == (int)LaserPhaseState.TwoFronts;
         private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
-        private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _laserOutroTicks > 0;
+        private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _specialLaserActive || _laserOutroTicks > 0;
         private bool IsEyeAwake => _reviveEyeOpened && _blinkEyeOpened;
 
         private enum NucleusPhase

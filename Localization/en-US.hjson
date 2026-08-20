@@ -1,6 +1,13 @@
 Mods: {
 	Luxcinder: {
-		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
+		VanillaGuide: {
+			Chat: {
+				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
+				SylviaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
+				SylviaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Sylvia.
+				SylviaReminder: Take the guide to Sylvia first. You may have to gather the more complicated knowledge yourself.
+			}
+		}
 
 		Projectiles: {
 			SeaWave.DisplayName: Sea Wave
@@ -441,7 +448,7 @@ Mods: {
 
 				ThoughtPopup: What should I do now?
 				ChatFallback: Siay does not respond.
-				DisplayName: Siay
+				DisplayName: Sylvia
 			}
 
 			MechanicalFly.DisplayName: Mechanical Fly
@@ -474,6 +481,7 @@ Mods: {
 			FleshIchorBubble.DisplayName: Flesh Ichor Bubble
 			FleshGutTether.DisplayName: Flesh Gut Tether
 			NightmaresNucleus.DisplayName: Nightmares Nucleus
+			NightmaresNucleusSummon.DisplayName: Corrupted Nightmare Core
 			NightmaresNucleusGrasp.DisplayName: Nightmares Nucleus Grasp
 			NightmaresNucleusGraspBody.DisplayName: Nightmares Nucleus Grasp Body
 			NightmaresNucleusGraspTail.DisplayName: Nightmares Nucleus Grasp Tail
@@ -1550,6 +1558,11 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			TwoFrontsDirection: {
+				Clockwise: Rotate clockwise →
+				CounterClockwise: ← Rotate counterclockwise
+			}
+
 			Phases: {
 				LairSeparation: Lair Separation
 				NightmareAwakening: Nightmare Awakening
@@ -1597,7 +1610,7 @@ Mods: {
 		Siay: {
 			Missions: {
 				First_Books: {
-					Title: Three Books for a Stranger
+					Title: A Stranger's Path
 					Description:
 						'''
 						Collect and deliver three books to Siay:

@@ -17,8 +17,10 @@ public partial class NightmaresNucleus
             return;
 
         ClearAllLaserProjectiles();
+        ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         ClearDazedGrasps();
+        ClearNightmareGrasps();
 
         int crystalType = ModContent.NPCType<DecayedCrystal>();
         if (!NPC.AnyNPCs(crystalType))
@@ -42,6 +44,21 @@ public partial class NightmaresNucleus
         {
             NPC candidate = Main.npc[i];
             if (!candidate.active || candidate.type != type || (int)candidate.ai[1] != NPC.whoAmI)
+                continue;
+
+            candidate.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
+        }
+    }
+
+    private void ClearNightmareGrasps()
+    {
+        int type = ModContent.NPCType<NightmaresNucleusGrasp>();
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (!candidate.active || candidate.type != type || (int)candidate.ai[0] != NPC.whoAmI)
                 continue;
 
             candidate.active = false;

@@ -11,6 +11,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
+    private const int ClassicLifeMax = 6200;
+    private const int ExpertLifeMax = 8200;
+    private const int MasterLifeMax = 10500;
+    private const int ClassicContactDamage = 30;
+    private const int ExpertContactDamage = 42;
+    private const int MasterContactDamage = 54;
+    private const int ClassicDefense = 8;
+    private const int ExpertDefense = 10;
+    private const int MasterDefense = 12;
+
     public override void SetStaticDefaults()
     {
         Main.npcFrameCount[Type] = FrameCount;
@@ -27,9 +37,9 @@ public partial class NightmaresNucleus
         NPC.noTileCollide = true;
         NPC.knockBackResist = 0f;
         NPC.netAlways = true;
+        NPC.dontTakeDamage = false;
 
-        NPC.damage = 28;
-        NPC.lifeMax = 11000;
+        ApplyStatsForCurrentDifficulty(numPlayers: 1);
 
         NPC.HitSound = NightmaresNucleusSounds.Hit;
         NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDie");
@@ -38,16 +48,40 @@ public partial class NightmaresNucleus
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
     {
+        ApplyStatsForCurrentDifficulty(numPlayers);
+    }
+
+    private void ApplyStatsForCurrentDifficulty(int numPlayers)
+    {
+        int lifeMax;
+        int damage;
+        int defense;
+
         if (Main.masterMode)
         {
-            NPC.damage = 56;
-            NPC.lifeMax = (int)(20000f * (1f + balance * MathF.Log2(Math.Max(1, numPlayers))));
+            lifeMax = MasterLifeMax;
+            damage = MasterContactDamage;
+            defense = MasterDefense;
         }
         else if (Main.expertMode)
         {
-            NPC.damage = 42;
-            NPC.lifeMax = (int)(17500f * (1f + balance * MathF.Log2(Math.Max(1, numPlayers))));
+            lifeMax = ExpertLifeMax;
+            damage = ExpertContactDamage;
+            defense = ExpertDefense;
         }
+        else
+        {
+            lifeMax = ClassicLifeMax;
+            damage = ClassicContactDamage;
+            defense = ClassicDefense;
+        }
+
+        float playerMultiplier = 1f + MathHelper.Clamp(numPlayers - 1, 0, 4) * 0.18f;
+        NPC.lifeMax = (int)MathF.Round(lifeMax * playerMultiplier);
+        NPC.defDamage = damage;
+        NPC.damage = damage;
+        NPC.defDefense = defense;
+        NPC.defense = defense;
     }
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo) => 0f;

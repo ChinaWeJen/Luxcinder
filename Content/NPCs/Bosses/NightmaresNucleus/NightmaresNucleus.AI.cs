@@ -43,6 +43,7 @@ public partial class NightmaresNucleus
         UpdatePupilFullAnimation();
         UpdatePupilSnipeAnimation();
         UpdateEyeTracking();
+        UpdateFinalTransitionVisual();
         UpdateBossAudio();
     }
 
@@ -63,6 +64,10 @@ public partial class NightmaresNucleus
                         : (int)NucleusPhase.NightmareAwakening;
 
         if (nextPhase == _combatPhase)
+            return;
+
+        if (_directorAttack != DirectorAttack.Rest
+            && (NucleusPhase)_combatPhase != NucleusPhase.LairSeparation)
             return;
 
         _combatPhase = nextPhase;

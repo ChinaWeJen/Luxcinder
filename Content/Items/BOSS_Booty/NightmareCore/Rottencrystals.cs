@@ -28,16 +28,15 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override bool CanUseItem(Player player)
         {
-            // 纭繚娌℃湁鍏朵粬Boss瀛樻椿
-            return !NPC.AnyNPCs(ModContent.NPCType<NPCs.Bosses.NightmaresNucleus.NightmaresNucleus>());
+            return !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleusSummon>())
+                && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleus>());
         }
 
         public override bool? UseItem(Player player)
         {
             if (player.whoAmI == Main.myPlayer)
             {
-                // 鐢熸垚BOSS
-                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NPCs.Bosses.NightmaresNucleus.NightmaresNucleus>());
+                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmaresNucleusSummon>());
 
                 // 瑙嗚鏁堟灉鍜岄煶鏁?
                 SoundEngine.PlaySound(SoundID.Roar, player.position);

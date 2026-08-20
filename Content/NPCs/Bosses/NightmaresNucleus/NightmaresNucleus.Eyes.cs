@@ -177,5 +177,13 @@ public partial class NightmaresNucleus
         float pupilLerp = tracking ? PupilFollowSpeed : PupilCenteringSpeed;
         EyeBallOffset = Vector2.Lerp(EyeBallOffset, desiredEyeOffset, eyeLerp);
         PupilOffset = Vector2.Lerp(PupilOffset, desiredPupilOffset, pupilLerp);
+
+        if (_finalTransitionVisualTicks > 0)
+        {
+            float time = (float)Main.GameUpdateCount * 0.72f + NPC.whoAmI;
+            Vector2 tremor = new Vector2(System.MathF.Sin(time), System.MathF.Cos(time * 1.37f)) * 3.5f;
+            EyeBallOffset += tremor;
+            PupilOffset -= tremor * 1.4f;
+        }
     }
 }

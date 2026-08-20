@@ -22,8 +22,16 @@ public class LuxUISmoothHeight : LuxUIContainer
     /// <summary>是否把不可见子元素也计入目标高度。</summary>
     public bool IncludeInvisibleChildren { get; set; } = true;
 
+    /// <summary>使用带轻微回弹的弹簧过渡，而不是普通指数阻尼。</summary>
+    public bool UseSpring { get; set; }
+
+    public float SpringStrength { get; set; } = 170f;
+
+    public float SpringDamping { get; set; } = 19f;
+
     private bool _initialized;
     private float _currentOuterHeight;
+    private float _velocity;
 
     public LuxUISmoothHeight()
     {
@@ -34,6 +42,7 @@ public class LuxUISmoothHeight : LuxUIContainer
     public void ResetSmoothing()
     {
         _initialized = false;
+        _velocity = 0f;
     }
 
     public override void Update(GameTime gameTime)
@@ -48,15 +57,25 @@ public class LuxUISmoothHeight : LuxUIContainer
         }
         else
         {
-            _currentOuterHeight = SmoothDurationSeconds <= 0f
-                ? target
-                : Damp(_currentOuterHeight, target, dt, SmoothDurationSeconds);
+            if (UseSpring)
+            {
+                StepSpring(ref _currentOuterHeight, ref _velocity, target, dt, SpringStrength, SpringDamping);
+                _currentOuterHeight = Math.Max(0f, _currentOuterHeight);
+            }
+            else
+            {
+                _currentOuterHeight = SmoothDurationSeconds <= 0f
+                    ? target
+                    : Damp(_currentOuterHeight, target, dt, SmoothDurationSeconds);
+            }
 
-            if (MathF.Abs(_currentOuterHeight - target) <= SnapPixels)
+            if (MathF.Abs(_currentOuterHeight - target) <= SnapPixels && MathF.Abs(_velocity) <= 1f)
+            {
                 _currentOuterHeight = target;
+                _velocity = 0f;
+            }
         }
 
-        _currentOuterHeight = MathF.Round(_currentOuterHeight);
         Height.Set(_currentOuterHeight, 0f);
         Height.SetAuto(false);
 
@@ -86,5 +105,22 @@ public class LuxUISmoothHeight : LuxUIContainer
         float lerp = 1f - MathF.Exp(-dt / Math.Max(0.0001f, smoothTime));
         return MathHelper.Lerp(current, target, lerp);
     }
-}
 
+    private static void StepSpring(
+        ref float current,
+        ref float velocity,
+        float target,
+        float dt,
+        float strength,
+        float damping)
+    {
+        int steps = Math.Max(1, (int)MathF.Ceiling(Math.Min(dt, 0.1f) / (1f / 120f)));
+        float step = Math.Min(dt, 0.1f) / steps;
+        for (int i = 0; i < steps; i++)
+        {
+            velocity += (target - current) * Math.Max(0f, strength) * step;
+            velocity *= MathF.Exp(-Math.Max(0f, damping) * step);
+            current += velocity * step;
+        }
+    }
+}

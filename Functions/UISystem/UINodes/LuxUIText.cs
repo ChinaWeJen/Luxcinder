@@ -331,7 +331,9 @@ public class LuxUIText : LuxUIContainer
 
     public override void Update(GameTime gameTime)
     {
-        if ((_fadeOutDuration > 0f || _fadeInDuration > 0f) && !string.IsNullOrEmpty(_fadePrevText))
+        if ((_fadeOutDuration > 0f || _fadeInDuration > 0f) &&
+            !string.IsNullOrEmpty(_fadePrevText) &&
+            !string.IsNullOrEmpty(GetDrawText()))
         {
             _fadeTimer += (float)gameTime.ElapsedGameTime.TotalSeconds;
         }
