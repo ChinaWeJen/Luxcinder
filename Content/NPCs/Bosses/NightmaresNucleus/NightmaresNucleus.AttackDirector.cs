@@ -11,10 +11,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public partial class NightmaresNucleus
 {
     private const string TextKeyRoot = "Mods.Luxcinder.NightmaresNucleus";
-    private const int DefaultRecoveryTicks = 75;
-    private const int FinalRecoveryTicks = 42;
+    private const int DefaultRecoveryTicks = 84;
+    private const int AcceleratedRecoveryTicks = 60;
+    private const int EnragedRecoveryTicks = 42;
+    private const int HeavyAttackRecoveryBonusTicks = 12;
+    private const float EnragedRecoveryHealthRatio = 0.3f;
 
     private DirectorAttack _directorAttack;
+    private DirectorAttack _lastCompletedDirectorAttack;
     private int _directorTimer;
     private int _directorPatternIndex;
     private int _directorPhaseSerial;
@@ -30,7 +34,10 @@ public partial class NightmaresNucleus
         TripleBoundaryCut,          // 三重断界
         TwinBoundaryConvergence,    // 双界合围
         CorruptedStarBloom,         // 腐星散华
-        DazedGrasp                   // 眩晕之握
+        DazedGrasp,                  // 眩晕之握
+        CorruptedStarJoke,
+        PainShroud,
+        InfiniteNightmare
     }
 
     private static readonly DirectorAttack[][] PhasePatterns =
@@ -40,8 +47,7 @@ public partial class NightmaresNucleus
         {
             DirectorAttack.NightmareBreath,
             DirectorAttack.FourfoldPrisonLight,
-            DirectorAttack.NightmareBreath,
-            DirectorAttack.SoulDevourerHatch
+            DirectorAttack.DazedGrasp
         },
         new[]
         {
@@ -52,17 +58,15 @@ public partial class NightmaresNucleus
         },
         new[]
         {
-            DirectorAttack.CorruptedStarBloom,
-            DirectorAttack.DazedGrasp,
+            DirectorAttack.CorruptedStarJoke,
             DirectorAttack.FourfoldPrisonLight,
-            DirectorAttack.NightmareBreath
+            DirectorAttack.TwinBoundaryConvergence
         },
         new[]
         {
+            DirectorAttack.PainShroud,
             DirectorAttack.TwinBoundaryConvergence,
-            DirectorAttack.CorruptedStarBloom,
-            DirectorAttack.DazedGrasp,
-            DirectorAttack.TripleBoundaryCut
+            DirectorAttack.CorruptedStarBloom
         }
     };
 
@@ -118,10 +122,10 @@ public partial class NightmaresNucleus
         switch (attack)
         {
             case DirectorAttack.NightmareBreath:
-                CastBreath(useDecayed: false);
+                BeginNightmareBreathVolley();
                 break;
             case DirectorAttack.CorruptedStarBloom:
-                CastBreath(useDecayed: true);
+                CastDecayedStarfire();
                 break;
             case DirectorAttack.SoulDevourerHatch:
                 CastDevourers();
@@ -138,6 +142,15 @@ public partial class NightmaresNucleus
             case DirectorAttack.DazedGrasp:
                 SpawnDazedGrasp();
                 break;
+            case DirectorAttack.CorruptedStarJoke:
+                BeginCorruptedStarJoke();
+                break;
+            case DirectorAttack.PainShroud:
+                BeginPainShroud();
+                break;
+            case DirectorAttack.InfiniteNightmare:
+                BeginInfiniteNightmare();
+                break;
         }
     }
 
@@ -146,6 +159,10 @@ public partial class NightmaresNucleus
         switch (_directorAttack)
         {
             case DirectorAttack.NightmareBreath:
+                UpdateNightmareBreathVolley();
+                if (_directorTimer >= 70)
+                    CompleteDirectorAttack();
+                break;
             case DirectorAttack.SoulDevourerHatch:
             case DirectorAttack.CorruptedStarBloom:
                 if (_directorTimer >= 70)
@@ -154,6 +171,15 @@ public partial class NightmaresNucleus
             case DirectorAttack.DazedGrasp:
                 if (_directorTimer >= 150)
                     CompleteDirectorAttack();
+                break;
+            case DirectorAttack.CorruptedStarJoke:
+                UpdateCorruptedStarJoke();
+                break;
+            case DirectorAttack.PainShroud:
+                UpdatePainShroud();
+                break;
+            case DirectorAttack.InfiniteNightmare:
+                UpdateInfiniteNightmare();
                 break;
             case DirectorAttack.FourfoldPrisonLight:
                 UpdateStaticLaserAttack();
@@ -193,7 +219,7 @@ public partial class NightmaresNucleus
         if (target == null)
             return;
 
-        Vector2 spawnPosition = target.Center + new Vector2(Main.rand.NextFloat(-260f, 260f), -520f);
+        Vector2 spawnPosition = target.Center + new Vector2(Main.rand.NextFloat(-110f, 110f), 760f);
         NPC grasp = NPC.NewNPCDirect(
             NPC.GetSource_FromAI(),
             spawnPosition,
@@ -204,15 +230,34 @@ public partial class NightmaresNucleus
 
     private int GetRecoveryTicks()
     {
-        if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
-            return FinalRecoveryTicks;
-        return DefaultRecoveryTicks;
+        float lifeRatio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
+        int recoveryTicks = lifeRatio <= EnragedRecoveryHealthRatio
+            ? EnragedRecoveryTicks
+            : lifeRatio <= BoundaryPhaseHealthRatio
+                ? AcceleratedRecoveryTicks
+                : DefaultRecoveryTicks;
+
+        if (IsHeavyDirectorAttack(_lastCompletedDirectorAttack))
+            recoveryTicks += HeavyAttackRecoveryBonusTicks;
+
+        return recoveryTicks;
+    }
+
+    private static bool IsHeavyDirectorAttack(DirectorAttack attack)
+    {
+        return attack is DirectorAttack.FourfoldPrisonLight
+            or DirectorAttack.TwinBoundaryConvergence
+            or DirectorAttack.CorruptedStarJoke
+            or DirectorAttack.PainShroud;
     }
 
     private void CompleteDirectorAttack()
     {
+        _lastCompletedDirectorAttack = _directorAttack;
         StopLaserAttack();
         StopStaticLaserAttack();
+        StopSpecialLaserAttack();
+        NPC.dontTakeDamage = false;
         _directorAttack = DirectorAttack.Rest;
         _directorTimer = 0;
         NPC.netUpdate = true;
@@ -228,8 +273,10 @@ public partial class NightmaresNucleus
     private void DespawnAfterPartyWipe()
     {
         ClearAllLaserProjectiles();
+        ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         ClearDazedGrasps();
+        ClearNightmareGrasps();
         NPC.active = false;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
@@ -241,10 +288,14 @@ public partial class NightmaresNucleus
             return;
 
         StopDirectorAttack();
+        ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         ClearDazedGrasps();
         _directorPatternIndex = 0;
-        _directorTimer = -45;
+        if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
+            BeginDirectorAttack(DirectorAttack.InfiniteNightmare);
+        else
+            _directorTimer = 0;
         _directorPhaseSerial++;
         NPC.netUpdate = true;
         ShowDirectorPhaseName((NucleusPhase)_combatPhase);

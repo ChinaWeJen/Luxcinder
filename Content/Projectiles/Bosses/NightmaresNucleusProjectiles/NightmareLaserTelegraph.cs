@@ -14,12 +14,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
     {
         private const int TelegraphTicks = 60; // 1 second
         private const float LaserMaxLength = 3600f;
-        private const float TileScanWidth = 4f;
         private const int TailFrameCount = 4;
         private const int TailFrameTicks = 6;
         private const float FadeStartLength = 1200f;
         private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
         private int _sourceBossId = -1;
+        private bool _isDecoy;
+        private int _initialTimeLeft;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -29,10 +30,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
+        public bool IsDecoy => _isDecoy;
 
-        public void BindToBoss(int bossId)
+        public void BindToBoss(int bossId, bool isDecoy = false)
         {
             _sourceBossId = bossId;
+            _isDecoy = isDecoy;
+            _initialTimeLeft = Projectile.timeLeft;
             Projectile.netUpdate = true;
         }
 
@@ -53,11 +57,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public override void SendExtraAI(BinaryWriter writer)
         {
             writer.Write((short)_sourceBossId);
+            writer.Write(_isDecoy);
+            writer.Write(_initialTimeLeft);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
         {
             _sourceBossId = reader.ReadInt16();
+            _isDecoy = reader.ReadBoolean();
+            _initialTimeLeft = reader.ReadInt32();
         }
 
         public override bool ShouldUpdatePosition() => false;
@@ -73,7 +81,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             float rotation = Projectile.ai[0];
             Projectile.rotation = rotation;
             Vector2 unit = rotation.ToRotationVector2();
-            Projectile.localAI[1] = GetTileHitLength(unit);
+            Projectile.localAI[1] = LaserMaxLength;
 
             Projectile.frameCounter++;
             if (Projectile.frameCounter >= TailFrameTicks)
@@ -97,13 +105,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
-        private float GetTileHitLength(Vector2 unit)
-        {
-            float[] samples = new float[3];
-            Collision.LaserScan(Projectile.Center, unit, TileScanWidth, LaserMaxLength, samples);
-            return (samples[0] + samples[1] + samples[2]) / 3f;
-        }
-
         private void EmitTelegraphDust(Vector2 unit, float length, float visibleLength, float alpha)
         {
             if (Main.netMode == NetmodeID.Server)
@@ -116,24 +117,38 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 float dist = Main.rand.NextFloat(0f, Math.Max(8f, visibleLength));
                 Vector2 pos = start + unit * dist + Main.rand.NextVector2Circular(6f, 6f);
                 Vector2 vel = unit * Main.rand.NextFloat(0.2f, 0.8f);
-                float scale = MathHelper.Lerp(0.35f, 1.1f, alpha);
-                Dust d = Dust.NewDustPerfect(pos, DustID.PurpleTorch, vel, 150, default, scale);
+                float scale = MathHelper.Lerp(0.35f, 1.1f, alpha) * (_isDecoy ? 0.82f : 1f);
+                Dust d = Dust.NewDustPerfect(pos, DustID.PurpleTorch, vel, _isDecoy ? 175 : 150, default, scale);
                 d.noGravity = true;
             }
         }
 
         private float GetTelegraphAlpha()
         {
-            float progress = 1f - (Projectile.timeLeft / (float)TelegraphTicks);
+            int initialTimeLeft = Math.Max(1, _initialTimeLeft);
+            float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);
+            if (_isDecoy)
+            {
+                float fadeIn = MathHelper.Clamp(age / 18f, 0f, 1f);
+                float pulse = 0.92f + MathF.Sin(age * 0.18f + Projectile.identity) * 0.08f;
+                return MathHelper.Lerp(0.08f, 0.7f, fadeIn) * pulse;
+            }
+
+            float progress = age / Math.Max(1f, Math.Min(TelegraphTicks, initialTimeLeft));
             progress = MathHelper.Clamp(progress, 0f, 1f);
             return MathHelper.Lerp(0.05f, 1f, progress);
         }
 
         private float GetTelegraphVisibleLength(float length)
         {
-            float progress = 1f - (Projectile.timeLeft / (float)TelegraphTicks);
+            int initialTimeLeft = Math.Max(1, _initialTimeLeft);
+            float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);
+            float duration = _isDecoy ? 18f : Math.Max(1f, Math.Min(TelegraphTicks, initialTimeLeft));
+            float progress = age / duration;
             progress = MathHelper.Clamp(progress, 0f, 1f);
-            float ratio = MathHelper.Lerp(0.33f, 0.5f, progress);
+            float ratio = _isDecoy
+                ? MathHelper.Lerp(0.4f, 0.52f, progress)
+                : MathHelper.Lerp(0.33f, 0.5f, progress);
             return length * ratio;
         }
 

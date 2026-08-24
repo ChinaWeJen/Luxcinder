@@ -1,6 +1,13 @@
 Mods: {
 	Luxcinder: {
-		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+		VanillaGuide: {
+			Chat: {
+				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+				SylviaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
+				SylviaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给西尔维娅吧。
+				SylviaReminder: 先把指南交给西尔维娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
+			}
+		}
 
 		Projectiles: {
 			SeaWave.DisplayName: 海浪
@@ -445,7 +452,7 @@ Mods: {
 
 				ThoughtPopup: 我现在该做什么好呢？
 				ChatFallback: 希娅暂时没有回应。
-				DisplayName: 希娅
+				DisplayName: 西尔维娅
 			}
 
 			MechanicalFly.DisplayName: 机械飞虫
@@ -478,6 +485,7 @@ Mods: {
 			FleshIchorBubble.DisplayName: 血肉脓泡
 			FleshGutTether.DisplayName: 血肠缚索
 			NightmaresNucleus.DisplayName: 梦魇之核
+			NightmaresNucleusSummon.DisplayName: 腐化梦魇核心
 			NightmaresNucleusGrasp.DisplayName: 梦魇核触手
 			NightmaresNucleusGraspBody.DisplayName: 梦魇核触手躯干
 			NightmaresNucleusGraspTail.DisplayName: 梦魇核触手尾部
@@ -1569,6 +1577,11 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			TwoFrontsDirection: {
+				Clockwise: 顺时针旋转 →
+				CounterClockwise: ← 逆时针旋转
+			}
+
 			Phases: {
 				LairSeparation: 腐巢剥离
 				NightmareAwakening: 梦魇苏醒
@@ -1616,7 +1629,7 @@ Mods: {
 		Siay: {
 			Missions: {
 				First_Books: {
-					Title: 异乡人的三本书
+					Title: 异乡异途
 					Description:
 						'''
 						收集并交给希娅三本资料：

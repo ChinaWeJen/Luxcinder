@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Content.Items.Debug;
+using Luxcinder.Content.NPCs.Vanilla;
 using Luxcinder.Content.Players;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
 using Luxcinder.Functions.BlueprintSystem;
@@ -104,6 +105,16 @@ public static class LuxPacketRouter
                     if (result is MemoryRedeemResult.Success or MemoryRedeemResult.AlreadyRedeemed)
                         Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().MarkReconstructed(exchangeId);
                     LuxUISystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
+                }
+                return;
+
+            case LuxPacketId.Guide_HandbookResult:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    short guideWho = reader.ReadInt16();
+                    var result = (GuideHandbookIssueResult)reader.ReadByte();
+                    GuideDialogueGlobalNPC.ApplyIssueResult(guideWho, result);
                 }
                 return;
 
@@ -510,6 +521,24 @@ public static class LuxPacketRouter
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
                     worldProgress.TryGet(player.name, npc.type, scriptKey, out var progressSnapshot);
                     LuxNet.SendDialogueStart(mod, whoAmI, npcWho, scriptPath, progressSnapshot);
+                }
+                return;
+
+            case LuxPacketId.Guide_RequestHandbook:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                {
+                    short guideWho = reader.ReadInt16();
+                    GuideHandbookIssueResult result = GuideHandbookIssueResult.Unavailable;
+
+                    if (guideWho >= 0 && guideWho < Main.maxNPCs && whoAmI >= 0 && whoAmI < Main.maxPlayers)
+                    {
+                        Player player = Main.player[whoAmI];
+                        NPC guide = Main.npc[guideWho];
+                        result = GuideDialogueGlobalNPC.TryIssueHandbook(player, guide);
+                    }
+
+                    LuxNet.SendGuideHandbookResult(mod, whoAmI, guideWho, (byte)result);
                 }
                 return;
 

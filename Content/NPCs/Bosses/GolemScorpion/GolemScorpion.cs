@@ -16,6 +16,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
     [AutoloadBossHead]
     public partial class GolemScorpion : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.GolemScorpion;
+
         // 用户更新的贴图为 41 帧（0~40），新增段落 25~40 对应“天降石碎”技能序列。
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/GolemScorpion/GolemScorpion";
 

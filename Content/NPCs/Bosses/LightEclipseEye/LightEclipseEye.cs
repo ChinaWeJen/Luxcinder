@@ -9,6 +9,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
 {
     public partial class LightEclipseEye : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.LightEclipseEye;
+
         private enum EncounterState : byte
         {
             Intro,

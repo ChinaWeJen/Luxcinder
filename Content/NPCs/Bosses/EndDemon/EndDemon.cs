@@ -5,6 +5,8 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 {
     public class EndDemon : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.EndDemon;
+
         private const float Phase1HorizontalOffset = 300f;
         private const float Phase1VerticalOffset = -180f;
         private const float Phase2HorizontalOffset = 190f;

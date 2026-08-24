@@ -66,7 +66,18 @@ public static class SiayDialogueSelector
 
         // 阶段 1 任务进行中：刻意不走闲置（开场前无闲置；阶段 1 只给“进行中”提示）
         if (!MissionAPI.IsCompleted(SiayMissions.Help))
+        {
+            if (!LuxcinderWorld.siayPhase1FollowupSeen)
+            {
+                LuxcinderWorld.siayPhase1FollowupSeen = true;
+                if (Main.netMode == Terraria.ID.NetmodeID.Server)
+                    NetMessage.SendData(Terraria.ID.MessageID.WorldData);
+
+                return DialoguePath + "Phase1_AfterAccepted";
+            }
+
             return DialoguePath + "InProgress_01";
+        }
 
         return GetRandomIdleScript();
     }

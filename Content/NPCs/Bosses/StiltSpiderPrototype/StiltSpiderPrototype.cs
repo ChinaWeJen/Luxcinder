@@ -20,6 +20,8 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
     // [AutoloadBossHead] // 临时禁用：头部贴图文件缺失
     public class StiltSpiderPrototype : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.StiltSpiderPrototype;
+
         #region 常量
 
         // 身体本体（不含腿）

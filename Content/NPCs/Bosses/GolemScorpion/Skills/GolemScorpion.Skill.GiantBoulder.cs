@@ -117,13 +117,15 @@ public partial class GolemScorpion : ModNPC
 
     private bool TrySpawnGiantBoulder(int damage)
     {
+        // 克眼时期玩家尚无抗击退：5.0 击退会把玩家甩出十几个身位，容易造成“被击飞+摔落”的双重惩罚。
+        // 下调到 3.0，保留“被大石撞开”的压迫感，但不至于变成位移失控。
         int projectileIndex = Projectile.NewProjectile(
             NPC.GetSource_FromAI(),
             NPC.Center,
             Vector2.Zero,
             ModContent.ProjectileType<GiantBoulderImpact>(),
             damage,
-            5f,
+            3f,
             Main.myPlayer,
             NPC.whoAmI + 1f,
             GiantBoulderImpact.GatheringPhase);

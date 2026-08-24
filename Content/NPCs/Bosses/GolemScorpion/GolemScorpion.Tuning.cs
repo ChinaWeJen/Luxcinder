@@ -25,27 +25,31 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int SkyShatterFrameCount = 16; // 天降石碎动画帧数（贴图帧 25~40）
         private const int TotalFrameCount = SpawnFrameCount + IdleFrameCount + AttackFrameCount + SkyShatterFrameCount; // 总帧数
 
-        // -------- 属性（克苏鲁之眼后；黄金/铂金套与基础机动饰品为推荐挑战门槛）--------
+// -------- 属性（克苏鲁之眼时期，略强一档）--------
+        // 参考原版克眼：经典 2800 血 / 12 防 / 接触 15~40。这里取其数值层级并“稍强”，
+        // 兼顾石蝎更复杂的技能循环：血量 ≈ 克眼 +7%，防御对齐克眼，伤害取克眼接触的中上段。
         // 说明：这里设定的是“单人基准值”，联机会在 ApplyDifficultyAndPlayerScaling 里再做温和的血量缩放。
-        private const int ClassicLifeMax = 3200;
-        private const int ClassicDamage = 24;
-        private const int ClassicDefense = 10;
+        private const int ClassicLifeMax = 3000;
+        private const int ClassicDamage = 26;
+        private const int ClassicDefense = 12;
 
-        private const int ExpertLifeMax = 4200;
-        private const int ExpertDamage = 32;
-        private const int ExpertDefense = 12;
+        private const int ExpertLifeMax = 3900;
+        private const int ExpertDamage = 34;
+        private const int ExpertDefense = 13;
 
-        private const int MasterLifeMax = 5400;
+        private const int MasterLifeMax = 5100;
         private const int MasterDamage = 44;
-        private const int MasterDefense = 14;
+        private const int MasterDefense = 15;
 
         // 传奇（通常是“受虐/天顶”等种子 + 大师）保留额外强度，但不改变前期 Boss 的数值层级。
-        private const int LegendaryLifeMax = 6200;
+        private const int LegendaryLifeMax = 5900;
         private const int LegendaryDamage = 52;
-        private const int LegendaryDefense = 16;
+        private const int LegendaryDefense = 17;
 
-        // -------- 全局战斗倍率（集中管理，避免基础值之外继续叠乘隐性强度）--------
-        private const float ContactDamageMul = 1.00f;
+// -------- 全局战斗倍率（集中管理，避免基础值之外继续叠乘隐性强度）--------
+        // 石蝎体型硕大（76×136），纯碰撞几乎难以规避；将接触伤害压到面板的 90%，
+        // 让威胁主要来自技能碎石（其伤害走 StoneDebrisDamageMul 与各技能系数，不受此项影响）。
+        private const float ContactDamageMul = 0.90f;
         private const float StoneDebrisDamageMul = 1.00f;
         private const float JumpAndSkillAccuracyMul = 1.05f;
         private const float JumpAndSkillErrorMul = 1f / JumpAndSkillAccuracyMul; // 误差缩放（越小越准）

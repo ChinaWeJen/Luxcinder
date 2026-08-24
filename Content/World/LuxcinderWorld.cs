@@ -52,6 +52,8 @@ namespace Luxcinder
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
         public static bool siayHelpBookScienceTechTurnedIn = false;
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
+        public static bool siayPhase1FollowupSeen = false;
+        public static bool sylviaGuideHandbookIssued = false;
         public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool ancientDeepLightPortalActivated = false;
         public static bool siayArrived = false;
@@ -164,6 +166,10 @@ namespace Luxcinder
                 tag["siayHelpBookScienceTechTurnedIn"] = true;
             if (siayHelpBookSurvivalGuideTurnedIn)
                 tag["siayHelpBookSurvivalGuideTurnedIn"] = true;
+            if (siayPhase1FollowupSeen)
+                tag["siayPhase1FollowupSeen"] = true;
+            if (sylviaGuideHandbookIssued)
+                tag["sylviaGuideHandbookIssued"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -199,6 +205,8 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
+            siayPhase1FollowupSeen = tag.ContainsKey("siayPhase1FollowupSeen");
+            sylviaGuideHandbookIssued = tag.ContainsKey("sylviaGuideHandbookIssued");
             NormalizeAncientPortalStoryState();
         }
 
@@ -243,6 +251,8 @@ namespace Luxcinder
             flags3[0] = downedNightmaresNucleus;
             flags3[1] = siayArrived;
             flags3[2] = ancientDeepLightPortalFirstContactSeen;
+            flags3[3] = siayPhase1FollowupSeen;
+            flags3[4] = sylviaGuideHandbookIssued;
             writer.Write(flags3);
 
             Mod.Logger.Debug(
@@ -315,12 +325,16 @@ namespace Luxcinder
                 downedNightmaresNucleus = flags3[0];
                 siayArrived = flags3[1];
                 ancientDeepLightPortalFirstContactSeen = flags3[2];
+                siayPhase1FollowupSeen = flags3[3];
+                sylviaGuideHandbookIssued = flags3[4];
             }
             else
             {
                 downedNightmaresNucleus = false;
                 siayArrived = siaySummonDebugActivated;
                 ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
+                siayPhase1FollowupSeen = false;
+                sylviaGuideHandbookIssued = false;
             }
 
             NormalizeAncientPortalStoryState();

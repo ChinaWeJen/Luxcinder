@@ -138,7 +138,7 @@ public sealed class GiantBoulderImpact : ModProjectile
             Vector2.Zero,
             ModContent.ProjectileType<GiantBoulderExplosion>(),
             explosionDamage,
-            6f,
+            4f,
             Main.myPlayer);
 
         int[] shardTypes =
