@@ -48,6 +48,10 @@ Mods: {
 			NightmareSecondBlade.DisplayName: 梦魇副刃
 			CorruptedFilthArrowProjectile.DisplayName: 污魇箭
 			EnhancedCorruptedFilthArrow.DisplayName: 强化污魇箭
+			MaliceMotherBullet.DisplayName: 恶念母弹
+			MaliceSplitBullet.DisplayName: 恶念子弹
+			MaliceBullet.DisplayName: 恶念弹
+			MaliceMotherBulletRoll.DisplayName: 恶念母弹残骸
 			StoneDebisBarrage1.DisplayName: 碎石弹幕·一
 			StoneDebisBarrage2.DisplayName: 碎石弹幕·二
 			StoneDebisBarrage3.DisplayName: 碎石弹幕·三
@@ -1344,6 +1348,16 @@ Mods: {
 				DecayPurify: 溃烂净化! {0}
 			}
 
+			Malice: {
+				DisplayName: 恶念
+				Tooltip:
+					'''
+					射击发射无视重力的母弹，飞行中每20帧分裂一颗追踪子弹（最多10颗）。
+					母弹命中敌人后附着，1.5秒后爆炸，造成125%面板伤害。
+					母弹命中累积恶念，达到三次后下一发装填恶念弹。
+					'''
+			}
+
 			TaskDebuggingTool: {
 				// Tooltip: ""
 				DisplayName: 任务调试工具
@@ -1361,6 +1375,11 @@ Mods: {
 
 			Bitter: {
 				DisplayName: 苦恨
+				// Tooltip: ""
+			}
+
+			PortalResetDebugItem: {
+				// DisplayName: Portal Reset Debug Item
 				// Tooltip: ""
 			}
 		}

@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>血肉祭牙 IK / 拼贴 调试器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a2e; color: #e0e0e0; font-family: 'Consolas', monospace; display: flex; height: 100vh; overflow: hidden; }
+#sidebar { width: 380px; padding: 10px; overflow-y: auto; background: #16213e; border-right: 2px solid #0f3460; flex-shrink: 0; }
+#sidebar h2 { color: #e94560; margin: 6px 0 4px; font-size: 14px; }
+#sidebar h3 { color: #53a8b6; margin: 4px 0 2px; font-size: 12px; }
+.row { display: flex; gap: 6px; align-items: center; margin: 2px 0; }
+.row label { width: 70px; font-size: 11px; color: #aaa; text-align: right; flex-shrink: 0; }
+.row input[type=number] { width: 60px; background: #0f3460; border: 1px solid #53a8b6; color: #fff; padding: 2px 4px; font-size: 11px; font-family: inherit; }
+.row input:focus { border-color: #e94560; outline: none; }
+#canvas { flex: 1; cursor: crosshair; }
+.section { background: #1a1a3e; border: 1px solid #0f3460; border-radius: 4px; padding: 6px; margin: 4px 0; }
+.hint { font-size: 10px; color: #666; margin-top: 2px; }
+button { background: #e94560; color: #fff; border: none; padding: 4px 10px; cursor: pointer; font-size: 11px; border-radius: 3px; margin: 2px; }
+button:hover { background: #c73550; }
+button.tab { background: #0f3460; }
+button.tab.active { background: #e94560; }
+#output { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.85); padding: 8px; border-radius: 4px; font-size: 11px; pointer-events: none; max-width: 400px; }
+.checkbox-row { display: flex; gap: 4px; align-items: center; margin: 2px 0; }
+.checkbox-row input[type=checkbox] { width: auto; }
+.checkbox-row label { width: auto; text-align: left; font-size: 11px; color: #aaa; }
+.puzzle-info { background: #0f3460; padding: 6px; border-radius: 4px; margin: 4px 0; font-size: 11px; line-height: 1.6; }
+.puzzle-info kbd { background: #1a1a3e; padding: 1px 4px; border-radius: 2px; border: 1px solid #53a8b6; }
+.layer-item { display: flex; align-items: center; gap: 4px; padding: 2px 4px; margin: 1px 0; border-radius: 2px; cursor: pointer; font-size: 11px; }
+.layer-item:hover { background: #0f3460; }
+.layer-item.selected { background: #e94560; }
+.layer-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h2>血肉祭牙 调试器</h2>
+
+  <div style="display:flex;gap:4px;margin:6px 0;">
+    <button class="tab active" id="tabIK" onclick="switchMode('ik')">IK 模式</button>
+    <button class="tab" id="tabPuzzle" onclick="switchMode('puzzle')">拼贴模式</button>
+  </div>
+
+  <!-- ===== IK 模式侧边栏 ===== -->
+  <div id="ikSidebar">
+    <div class="section">
+      <h3>BodyOrigin（身体锚点）</h3>
+      <div class="row"><label>X:</label><input id="boX" type="number" value="38" step="1"></div>
+      <div class="row"><label>Y:</label><input id="boY" type="number" value="131" step="1"></div>
+      <p class="hint">身体贴图上对齐 NPC.Center 的像素坐标</p>
+    </div>
+    <div class="section">
+      <h3>LegAttachLocal（腿根附着点，左半侧）</h3>
+      <div class="row"><label>第一对 X:</label><input id="la0X" type="number" value="-42.1" step="1"></div>
+      <div class="row"><label>第一对 Y:</label><input id="la0Y" type="number" value="-18.4" step="1"></div>
+      <div class="row"><label>第二对 X:</label><input id="la1X" type="number" value="-47.4" step="1"></div>
+      <div class="row"><label>第二对 Y:</label><input id="la1Y" type="number" value="-29.0" step="1"></div>
+      <div class="row"><label>第三对 X:</label><input id="la2X" type="number" value="-46.9" step="1"></div>
+      <div class="row"><label>第三对 Y:</label><input id="la2Y" type="number" value="-40.0" step="1"></div>
+      <p class="hint">相对于 BodyOrigin 的偏移，X 负=左 右侧自动镜像</p>
+    </div>
+    <div class="section">
+      <h3>骨骼模式</h3>
+      <div class="checkbox-row"><input type="checkbox" id="ikAngleMode" onchange="toggleAngleMode()"><label for="ikAngleMode">手动角度模式（关闭IK求解）</label></div>
+      <p class="hint">勾选后直接设定偏转角，不走IK求解</p>
+    </div>
+    <div class="section" id="angleInputsSection" style="display:none;">
+      <h3>大腿偏转角（°，左半侧，右自动镜像）</h3>
+      <div class="row"><label>第一对:</label><input id="ta0" type="number" value="80" step="1"><label>°</label></div>
+      <div class="row"><label>第二对:</label><input id="ta1" type="number" value="90" step="1"><label>°</label></div>
+      <div class="row"><label>第三对:</label><input id="ta2" type="number" value="100" step="1"><label>°</label></div>
+      <h3>小腿偏转角（°，左半侧，右自动镜像）</h3>
+      <div class="row"><label>第一对:</label><input id="sa0" type="number" value="90" step="1"><label>°</label></div>
+      <div class="row"><label>第二对:</label><input id="sa1" type="number" value="90" step="1"><label>°</label></div>
+      <div class="row"><label>第三对:</label><input id="sa2" type="number" value="80" step="1"><label>°</label></div>
+      <p class="hint">0°=右，90°=下，180°=左，270°=上。右侧自动Y轴镜像</p>
+    </div>
+    <div class="section" id="footTargetSection">
+      <h3>TestFootLocal（脚尖目标位置，左半侧）</h3>
+      <div class="row"><label>第一对 X:</label><input id="tf0X" type="number" value="-34.1" step="1"></div>
+      <div class="row"><label>第一对 Y:</label><input id="tf0Y" type="number" value="53.1" step="1"></div>
+      <div class="row"><label>第二对 X:</label><input id="tf1X" type="number" value="-38.6" step="1"></div>
+      <div class="row"><label>第二对 Y:</label><input id="tf1Y" type="number" value="-4.6" step="1"></div>
+      <div class="row"><label>第三对 X:</label><input id="tf2X" type="number" value="-39.2" step="1"></div>
+      <div class="row"><label>第三对 Y:</label><input id="tf2Y" type="number" value="-67.0" step="1"></div>
+      <p class="hint">IK 目标，脚尖要到达的位置</p>
+    </div>
+    <div class="section">
+      <h3>骨骼长度</h3>
+      <div class="row"><label>第一大腿:</label><input id="tl0" type="number" value="28" step="1" min="1"></div>
+      <div class="row"><label>第一小腿:</label><input id="sl0" type="number" value="147" step="1" min="1"></div>
+      <div class="row"><label>第二大腿:</label><input id="tl1" type="number" value="34" step="1" min="1"></div>
+      <div class="row"><label>第二小腿:</label><input id="sl1" type="number" value="103" step="1" min="1"></div>
+      <div class="row"><label>第三大腿:</label><input id="tl2" type="number" value="30" step="1" min="1"></div>
+      <div class="row"><label>第三小腿:</label><input id="sl2" type="number" value="81" step="1" min="1"></div>
+    </div>
+    <div class="section">
+      <h3>贴图缩放</h3>
+      <div class="row"><label>身体缩放:</label><input id="bodyS" type="number" value="3.36" step="0.05" min="0.01"></div>
+      <div class="row"><label>大腿缩放:</label><input id="thighS" type="number" value="3.21" step="0.05" min="0.01"></div>
+      <div class="row"><label>小腿缩放:</label><input id="shinS" type="number" value="3.36" step="0.05" min="0.01"></div>
+      <div class="row"><label>全局缩放:</label><input id="gScale" type="number" value="3" step="0.5" min="0.5"></div>
+    </div>
+    <div class="section">
+      <h3>图层顺序（从下到上）</h3>
+      <div class="row"><label>身体:</label><input id="layerBody" type="number" value="10" step="1"></div>
+      <div class="row"><label>大腿:</label><input id="layerThigh" type="number" value="20" step="1"></div>
+      <div class="row"><label>小腿:</label><input id="layerShin" type="number" value="30" step="1"></div>
+      <div class="row"><label>先画R腿:</label><input type="checkbox" id="rightFirst"></div>
+    </div>
+    <div class="section">
+      <h3>显示选项</h3>
+      <div class="checkbox-row"><input type="checkbox" id="showBody" checked><label for="showBody">显示身体</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="showIK" checked><label for="showIK">显示IK骨骼线</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="showTargets" checked><label for="showTargets">显示目标点</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="showLabels" checked><label for="showLabels">显示数值标签</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="showTexture" checked><label for="showTexture">显示贴图</label></div>
+    </div>
+  </div>
+
+  <!-- ===== 拼贴模式侧边栏 ===== -->
+  <div id="puzzleSidebar" style="display:none;">
+    <div class="section">
+      <h3>操作说明</h3>
+      <div class="puzzle-info">
+        <kbd>左键拖拽</kbd> 移动贴图<br>
+        <kbd>滚轮</kbd> 旋转选中贴图<br>
+        <kbd>Delete</kbd> 隐藏选中贴图<br>
+        <kbd>Shift+拖拽</kbd> 吸附网格<br>
+        <kbd>R</kbd> 重置旋转为0<br>
+        <kbd>L</kbd> 锁定/解锁贴图<br>
+        双击贴图 → 设为当前编辑<br>
+        <kbd>放置关节模式</kbd> 左键放置，右键删除
+      </div>
+    </div>
+    <div class="section">
+      <h3>全局设置</h3>
+      <div class="row"><label>全局缩放:</label><input id="pScale" type="number" value="3" step="0.5" min="0.5"></div>
+      <div class="row"><label>吸附网格:</label><input id="pSnap" type="number" value="1" step="1" min="0"></div>
+      <div class="checkbox-row"><input type="checkbox" id="pShowRef"><label for="pShowRef">显示参考图</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="pGamePreview" onchange="draw()"><label for="pGamePreview">渲染预览（游戏模式）</label></div>
+      <div class="checkbox-row"><input type="checkbox" id="pPlaceJoint" onchange="togglePlaceJointMode()"><label for="pPlaceJoint">放置关节模式</label></div>
+      <button onclick="importFromCSharp()" style="width:100%;margin-top:6px;">从 C# 代码导入</button>
+      <button onclick="mirrorLeftToRight()" style="width:100%;margin-top:4px;">镜像左侧 → 右侧</button>
+      <button onclick="clearJointPoints()" style="width:100%;margin-top:4px;">清除所有关节</button>
+      <button onclick="exportJointPoints()" style="width:100%;margin-top:4px;">导出关节坐标</button>
+    </div>
+    <div class="section">
+      <h3>选中贴图</h3>
+      <div id="puzzleProps">
+        <p class="hint">点击画布上的贴图选中</p>
+      </div>
+    </div>
+    <div class="section">
+      <h3>图层顺序</h3>
+      <div id="puzzleLayerList"></div>
+      <div style="display:flex;gap:4px;margin-top:4px;">
+        <button onclick="puzzleLayerUp()">上移</button>
+        <button onclick="puzzleLayerDown()">下移</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 通用 ===== -->
+  <div class="section">
+    <h3>操作</h3>
+    <button onclick="resetAll()">重置</button>
+    <button onclick="exportCode()">复制 C# 代码</button>
+    <button onclick="importFromCSharpIK()">从 C# 代码导入</button>
+    <button id="loadBtn">加载贴图文件...</button>
+    <input type="file" id="texFile" accept="image/*" style="display:none" multiple>
+    <p class="hint">或直接把 PNG 拖到画布上</p>
+  </div>
+</div>
+
+<canvas id="canvas"></canvas>
+<div id="output"></div>
+
+<script>
+// ============================================================
+//  COMMON
+// ============================================================
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const output = document.getElementById('output');
+
+const BODY_W = 77, BODY_H = 207;
+const TEX_DIMS = [
+  [28, 24, 72, 147],
+  [34, 18, 103, 58],
+  [30, 30, 81, 44],
+];
+const LEG_COLORS = ['#53a8b6', '#b653a8', '#a8b653'];
+const LEG_NAMES = ['第一对', '第二对', '第三对'];
+const PART_NAMES = ['大腿', '小腿'];
+
+let bodyTex = null;
+let legTexs = [[null,null],[null,null],[null,null]];
+let refTex = null; // 参考图 (complete.png)
+let mode = 'ik'; // 'ik' | 'puzzle'
+
+function getVal(id) { return parseFloat(document.getElementById(id).value) || 0; }
+function setVal(id, v) { document.getElementById(id).value = v; }
+
+function getIKParams() {
+  return {
+    bodyOrigin: { x: getVal('boX'), y: getVal('boY') },
+    legAttach: [
+      { x: getVal('la0X'), y: getVal('la0Y') },
+      { x: getVal('la1X'), y: getVal('la1Y') },
+      { x: getVal('la2X'), y: getVal('la2Y') },
+    ],
+    testFoot: [
+      { x: getVal('tf0X'), y: getVal('tf0Y') },
+      { x: getVal('tf1X'), y: getVal('tf1Y') },
+      { x: getVal('tf2X'), y: getVal('tf2Y') },
+    ],
+    thighLen: [getVal('tl0'), getVal('tl1'), getVal('tl2')],
+    shinLen:  [getVal('sl0'), getVal('sl1'), getVal('sl2')],
+    angleMode: document.getElementById('ikAngleMode').checked,
+    thighAngle: [getVal('ta0') * Math.PI / 180, getVal('ta1') * Math.PI / 180, getVal('ta2') * Math.PI / 180],
+    shinAngle:  [getVal('sa0') * Math.PI / 180, getVal('sa1') * Math.PI / 180, getVal('sa2') * Math.PI / 180],
+    bodyScale: getVal('bodyS'),
+    thighScale: getVal('thighS'),
+    shinScale: getVal('shinS'),
+    gScale: getVal('gScale'),
+    layerBody: getVal('layerBody'),
+    layerThigh: getVal('layerThigh'),
+    layerShin: getVal('layerShin'),
+    rightFirst: document.getElementById('rightFirst').checked,
+    showBody: document.getElementById('showBody').checked,
+    showIK: document.getElementById('showIK').checked,
+    showTargets: document.getElementById('showTargets').checked,
+    showLabels: document.getElementById('showLabels').checked,
+    showTexture: document.getElementById('showTexture').checked,
+  };
+}
+
+function solveIK(hipPos, footPos, thighLen, shinLen) {
+  const dx = footPos.x - hipPos.x;
+  const dy = footPos.y - hipPos.y;
+  const dist = Math.max(1, Math.sqrt(dx*dx + dy*dy));
+  const maxR = thighLen + shinLen;
+  const minR = Math.abs(thighLen - shinLen);
+  const clamped = Math.min(maxR, Math.max(minR, dist));
+  let cosA = (thighLen*thighLen + clamped*clamped - shinLen*shinLen) / (2*thighLen*clamped);
+  cosA = Math.min(1, Math.max(-1, cosA));
+  const angleA = Math.acos(cosA);
+  const baseAngle = Math.atan2(dy, dx);
+  function calc(side) {
+    const a = side === 0 ? baseAngle - angleA : baseAngle + angleA;
+    return { x: hipPos.x + Math.cos(a) * thighLen, y: hipPos.y + Math.sin(a) * thighLen };
+  }
+  return { left: calc(0), right: calc(1) };
+}
+
+function resize() {
+  const sb = document.getElementById('sidebar');
+  canvas.width = window.innerWidth - sb.offsetWidth - 4;
+  canvas.height = window.innerHeight;
+  draw();
+}
+
+// ============================================================
+//  MODE SWITCHING
+// ============================================================
+function switchMode(m) {
+  mode = m;
+  document.getElementById('tabIK').classList.toggle('active', m === 'ik');
+  document.getElementById('tabPuzzle').classList.toggle('active', m === 'puzzle');
+  document.getElementById('ikSidebar').style.display = m === 'ik' ? '' : 'none';
+  document.getElementById('puzzleSidebar').style.display = m === 'puzzle' ? '' : 'none';
+  if (m === 'puzzle') {
+    syncPuzzleFromIK();
+    updatePuzzleLayerList();
+  }
+  draw();
+}
+
+function toggleAngleMode() {
+  const on = document.getElementById('ikAngleMode').checked;
+  document.getElementById('angleInputsSection').style.display = on ? '' : 'none';
+  document.getElementById('footTargetSection').style.display = on ? 'none' : '';
+  draw();
+}
+
+// ============================================================
+//  IK MODE DRAW
+// ============================================================
+function drawIK() {
+  const p = getIKParams();
+  const g = p.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+
+  drawGrid(g, cx, cy);
+
+  const legData = [];
+  for (let leg = 0; leg < 3; leg++) {
+    for (let side = 0; side < 2; side++) {
+      const isRight = side === 1;
+      const sideName = isRight ? 'R' : 'L';
+      const hipLocal = isRight
+        ? { x: -p.legAttach[leg].x, y: p.legAttach[leg].y }
+        : { x: p.legAttach[leg].x, y: p.legAttach[leg].y };
+
+      let kneeLocal, footLocal;
+      let drawAngleThigh, drawAngleShin;
+
+      if (p.angleMode) {
+        // 手动角度模式：左半侧角=θ，右半侧角=-θ（Y轴镜像）
+        const thighA = p.thighAngle[leg];
+        const shinA = p.shinAngle[leg];
+        const effThighA = isRight ? -thighA : thighA;
+        const effShinA = isRight ? -shinA : shinA;
+
+        kneeLocal = {
+          x: hipLocal.x + p.thighLen[leg] * Math.cos(effThighA),
+          y: hipLocal.y + p.thighLen[leg] * Math.sin(effThighA),
+        };
+        footLocal = {
+          x: kneeLocal.x + p.shinLen[leg] * Math.cos(effShinA),
+          y: kneeLocal.y + p.shinLen[leg] * Math.sin(effShinA),
+        };
+        // 大腿纹理x=0=膝端，渲染锚点在膝，角度从膝指向髋；小腿同理
+        drawAngleThigh = isRight ? effThighA : effThighA + Math.PI;
+        drawAngleShin = isRight ? effShinA + Math.PI : effShinA;
+      } else {
+        // IK求解模式
+        const footTarget = isRight
+          ? { x: -p.testFoot[leg].x, y: p.testFoot[leg].y }
+          : { x: p.testFoot[leg].x, y: p.testFoot[leg].y };
+        footLocal = footTarget;
+
+        const ik = solveIK(hipLocal, footLocal, p.thighLen[leg], p.shinLen[leg]);
+        kneeLocal = isRight ? ik.right : ik.left;
+
+        // 大腿游戏渲染角度：从膝指向髋（x=0=膝端）
+        const dtx = hipLocal.x - kneeLocal.x, dty = hipLocal.y - kneeLocal.y;
+        drawAngleThigh = Math.atan2(dty, dtx);
+        if (isRight) drawAngleThigh += Math.PI;
+
+        const dsx = footLocal.x - kneeLocal.x, dsy = footLocal.y - kneeLocal.y;
+        drawAngleShin = Math.atan2(dsy, dsx);
+        if (isRight) drawAngleShin += Math.PI;
+      }
+
+      const hipPos = { x: cx + hipLocal.x * g, y: cy + hipLocal.y * g };
+      const kneePos = { x: cx + kneeLocal.x * g, y: cy + kneeLocal.y * g };
+      const footPos = { x: cx + footLocal.x * g, y: cy + footLocal.y * g };
+
+      legData.push({
+        leg, side, sideName, isRight, hipLocal, kneeLocal, footLocal,
+        hipPos, kneePos, footPos,
+        drawAngleThigh, drawAngleShin,
+        color: LEG_COLORS[leg],
+      });
+    }
+  }
+
+  const layers = [];
+
+  if (p.showBody) {
+    layers.push({ layer: p.layerBody, draw: () => {
+      const bx = cx - p.bodyOrigin.x * g;
+      const by = cy - p.bodyOrigin.y * g;
+      if (bodyTex) {
+        ctx.globalAlpha = 0.7;
+        ctx.drawImage(bodyTex, bx, by, BODY_W * p.bodyScale * g, BODY_H * p.bodyScale * g);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.strokeStyle = '#e94560'; ctx.lineWidth = 2;
+        ctx.strokeRect(bx, by, BODY_W * p.bodyScale * g, BODY_H * p.bodyScale * g);
+        ctx.fillStyle = '#e94560';
+        ctx.beginPath(); ctx.arc(cx, cy, 4, 0, Math.PI*2); ctx.fill();
+        if (p.showLabels) { ctx.font = '11px Consolas'; ctx.fillText(`BodyOrigin(${p.bodyOrigin.x}, ${p.bodyOrigin.y})`, cx + 6, cy - 6); }
+      }
+    }});
+  }
+
+  for (const d of legData) {
+    if (p.showTexture) {
+      const thighTex = legTexs[d.leg][0];
+      const so = p.rightFirst ? (d.side === 1 ? 0 : 0.1) : (d.side === 0 ? 0 : 0.1);
+      layers.push({ layer: p.layerThigh + so, draw: () => {
+        drawGameTexture(thighTex, TEX_DIMS[d.leg][0], TEX_DIMS[d.leg][1],
+          d.kneePos.x, d.kneePos.y, d.drawAngleThigh, p.thighScale * g, d.isRight);
+      }});
+      const shinTex = legTexs[d.leg][1];
+      layers.push({ layer: p.layerShin + so, draw: () => {
+        drawGameTexture(shinTex, TEX_DIMS[d.leg][2], TEX_DIMS[d.leg][3],
+          d.kneePos.x, d.kneePos.y, d.drawAngleShin, p.shinScale * g, d.isRight);
+      }});
+    }
+  }
+
+  if (p.showIK || p.showTargets) {
+    layers.push({ layer: 999, draw: () => {
+      for (const d of legData) {
+        if (p.showIK) {
+          ctx.strokeStyle = d.color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(d.hipPos.x, d.hipPos.y); ctx.lineTo(d.kneePos.x, d.kneePos.y); ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(d.kneePos.x, d.kneePos.y); ctx.lineTo(d.footPos.x, d.footPos.y); ctx.stroke();
+          ctx.fillStyle = d.color;
+          ctx.beginPath(); ctx.arc(d.kneePos.x, d.kneePos.y, 3, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(d.hipPos.x, d.hipPos.y, 4, 0, Math.PI*2); ctx.fill();
+          if (p.showLabels) { ctx.font = '10px Consolas'; ctx.fillStyle = d.color;
+            ctx.fillText(`${d.sideName}${d.leg+1} thigh=${p.thighLen[d.leg]}`, d.hipPos.x + 6, d.hipPos.y + 12);
+            ctx.fillText(`shin=${p.shinLen[d.leg]}`, d.kneePos.x + 6, d.kneePos.y + 12);
+            if (p.angleMode) {
+              const ta = (p.thighAngle[d.leg] * 180 / Math.PI).toFixed(1);
+              const sa = (p.shinAngle[d.leg] * 180 / Math.PI).toFixed(1);
+              ctx.fillText(`a=${ta}°`, d.hipPos.x + 6, d.hipPos.y + 24);
+              ctx.fillText(`a=${sa}°`, d.kneePos.x + 6, d.kneePos.y + 24);
+            }
+          }
+        }
+        if (p.showTargets) {
+          ctx.fillStyle = '#2ecc71';
+          ctx.beginPath(); ctx.arc(d.footPos.x, d.footPos.y, 5, 0, Math.PI*2); ctx.fill();
+          if (p.showLabels) { ctx.font = '10px Consolas';
+            ctx.fillText(`${d.sideName}${d.leg+1} foot(${d.footLocal.x.toFixed(1)},${d.footLocal.y.toFixed(1)})`, d.footPos.x + 8, d.footPos.y - 4);
+          }
+        }
+      }
+    }});
+  }
+
+  layers.sort((a, b) => a.layer - b.layer);
+  for (const l of layers) l.draw();
+
+  const modeLabel = p.angleMode ? '角度模式' : 'IK模式';
+  output.innerHTML = `${modeLabel} | bodyScale=${p.bodyScale} thighScale=${p.thighScale} shinScale=${p.shinScale}`;
+}
+
+// 游戏精确渲染：模拟 XNA sb.Draw(tex, pos, null, White, angle, origin, scale, FlipHorizontally, 0)
+// 左侧: origin=(0,h/2)，贴图向 +drawAngle 延伸
+// 右侧: origin=(w,h/2)+FlipH，贴图也向 +drawAngle 延伸（drawAngle已含+π补偿）
+function drawGameTexture(tex, fw, fh, fromX, fromY, drawAngle, scl, isRight) {
+  ctx.save();
+  ctx.translate(fromX, fromY);
+  ctx.rotate(drawAngle);
+  if (isRight) ctx.scale(-1, 1);
+  if (tex) {
+    ctx.drawImage(tex, 0, -fh * scl / 2, fw * scl, fh * scl);
+  } else {
+    ctx.strokeStyle = '#888'; ctx.lineWidth = 1; ctx.globalAlpha = 0.3;
+    ctx.strokeRect(0, -fh * scl / 2, fw * scl, fh * scl);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+}
+
+function drawGrid(g, cx, cy) {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#1a1a3e'; ctx.lineWidth = 1;
+  for (let x = cx % g; x < canvas.width; x += g) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+  for (let y = cy % g; y < canvas.height; y += g) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx-20, cy); ctx.lineTo(cx+20, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy-20); ctx.lineTo(cx, cy+20); ctx.stroke();
+}
+
+// ============================================================
+//  PUZZLE MODE
+// ============================================================
+let pieces = [];
+let selectedPieceIdx = -1;
+let dragPuzzle = null;
+let puzzleScrollAccum = 0;
+let panX = 0, panY = 0;
+let dragPan = null;
+let jointPoints = [];
+let jointCounter = 0;
+
+const PIECE_COLORS = {
+  body: '#e94560',
+  thigh: ['#53a8b6', '#b653a8', '#a8b653'],
+  shin:  ['#53a8b6', '#b653a8', '#a8b653'],
+};
+
+function createPiece(id, type, leg, side, tex, x, y, rotation, scale, layer, bodyOriginX, bodyOriginY) {
+  return { id, type, leg, side, tex, x, y, rotation, scale, layer, visible: true, locked: false, bodyOriginX, bodyOriginY };
+}
+
+function syncPuzzleFromIK() {
+  if (pieces.length > 0) return;
+  const p = getIKParams();
+  pieces = [];
+  let layer = 0;
+
+  pieces.push(createPiece('body', 'body', -1, -1, bodyTex, 0, 0, 0, p.bodyScale, layer++, 38, 131));
+
+  // 默认 LegAnchor / LegRotation（和 C# 一致）
+  const anchors = [
+    { x: -106.1, y: 53.1 },  { x: -106.1, y: 53.1 },   { x: 103.1, y: 54.5 },   { x: 103.1, y: 54.5 },
+    { x: -111.4, y: -40.6 }, { x: -111.4, y: -40.6 },  { x: 146.5, y: -7.0 },   { x: 146.5, y: -7.0 },
+    { x: -110.9, y: -73.6 }, { x: -110.9, y: -73.6 },  { x: 122.1, y: -70.1 },  { x: 122.1, y: -70.1 },
+  ];
+  const rots = [
+    -0.8419, -0.0838,  0.8419,  0.0838,
+    -0.3316, -0.2618,  0.3316,  0.2618,
+    -0.1745,  0.5236,  0.1745, -0.5236,
+  ];
+
+  const partNames = ['thigh', 'shin'];
+  const sideNames = ['L', 'R'];
+
+  let idx = 0;
+  for (let leg = 0; leg < 3; leg++) {
+    for (let side = 0; side < 2; side++) {
+      for (let part = 0; part < 2; part++) {
+        const a = anchors[idx], r = rots[idx];
+        const tex = legTexs[leg][part];
+        const scl = part === 0 ? p.thighScale : p.shinScale;
+        pieces.push(createPiece(`${partNames[part]}_${leg}_${sideNames[side]}`, partNames[part], leg, side, tex, a.x, a.y, r, scl, layer++));
+        idx++;
+      }
+    }
+  }
+}
+
+function togglePlaceJointMode() {
+  const on = document.getElementById('pPlaceJoint').checked;
+  if (on) selectedPieceIdx = -1;
+  draw();
+}
+
+function clearJointPoints() {
+  jointPoints = [];
+  jointCounter = 0;
+  draw();
+}
+
+function exportJointPoints() {
+  if (jointPoints.length === 0) { alert('没有关节可导出'); return; }
+  let txt = '关节坐标（body-local）:\n';
+  for (const jp of jointPoints) {
+    txt += `${jp.label}: (${jp.x.toFixed(1)}, ${jp.y.toFixed(1)})\n`;
+  }
+  navigator.clipboard.writeText(txt).then(() => alert('已复制到剪贴板'));
+}
+
+function jointHitTest(mx, my) {
+  const pp = getPuzzleParams();
+  const g = pp.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+  const hitR = 8;
+  for (let i = jointPoints.length - 1; i >= 0; i--) {
+    const jp = jointPoints[i];
+    const sx = cx + jp.x * g;
+    const sy = cy + jp.y * g;
+    const dx = mx - sx, dy = my - sy;
+    if (dx * dx + dy * dy <= hitR * hitR) return i;
+  }
+  return -1;
+}
+
+function drawJointPoints() {
+  const pp = getPuzzleParams();
+  const g = pp.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+  for (const jp of jointPoints) {
+    const sx = cx + jp.x * g;
+    const sy = cy + jp.y * g;
+    ctx.fillStyle = '#0f0';
+    ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0a0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(sx, sy, 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#0f0';
+    ctx.font = '10px Consolas';
+    ctx.fillText(`${jp.label} (${jp.x.toFixed(1)},${jp.y.toFixed(1)})`, sx + 9, sy - 5);
+  }
+}
+
+// 从 C# 代码导入现有数据
+function importFromCSharp() {
+  const BodyOrigin = { x: 38, y: 131 };
+  const BodyScale = 3.36;
+  const ThighScale = 3.21;
+  const ShinScale = 3.36;
+
+  // 部件索引: leg*4 + side*2 + part
+  // leg: 0=前, 1=中, 2=后; side: 0=左, 1=右; part: 0=大腿, 1=小腿
+  const LegAnchor = [
+    // leg 0 (前)
+    { x: -106.1, y: 53.1 },   // [0] L-thigh
+    { x: -106.1, y: 53.1 },   // [1] L-shin
+    { x: 103.1, y: 54.5 },    // [2] R-thigh
+    { x: 103.1, y: 54.5 },    // [3] R-shin
+    // leg 1 (中)
+    { x: -111.4, y: -40.6 },  // [4] L-thigh
+    { x: -111.4, y: -40.6 },  // [5] L-shin
+    { x: 146.5, y: -7.0 },    // [6] R-thigh
+    { x: 146.5, y: -7.0 },    // [7] R-shin
+    // leg 2 (后)
+    { x: -110.9, y: -73.6 },  // [8] L-thigh
+    { x: -110.9, y: -73.6 },  // [9] L-shin
+    { x: 122.1, y: -70.1 },   // [10] R-thigh
+    { x: 122.1, y: -70.1 },   // [11] R-shin
+  ];
+
+  const LegRotation = [
+    // leg 0 (前)
+    -0.8419,  // [0] L-thigh
+    -0.0838,  // [1] L-shin
+     0.8419,  // [2] R-thigh
+     0.0838,  // [3] R-shin
+    // leg 1 (中)
+    -0.3316,  // [4] L-thigh
+    -0.2618,  // [5] L-shin
+     0.3316,  // [6] R-thigh
+     0.2618,  // [7] R-shin
+    // leg 2 (后)
+    -0.1745,  // [8] L-thigh
+     0.5236,  // [9] L-shin
+     0.1745,  // [10] R-thigh
+    -0.5236,  // [11] R-shin
+  ];
+
+  const partNames = ['thigh', 'shin'];
+  const sideNames = ['L', 'R'];
+
+  pieces = [];
+  let layer = 0;
+
+  pieces.push(createPiece('body', 'body', -1, -1, bodyTex, 0, 0, 0, BodyScale, layer++, BodyOrigin.x, BodyOrigin.y));
+
+  for (let leg = 0; leg < 3; leg++) {
+    for (let side = 0; side < 2; side++) {
+      for (let part = 0; part < 2; part++) {
+        const idx = leg * 4 + side * 2 + part;
+        const a = LegAnchor[idx];
+        const r = LegRotation[idx];
+        const type = partNames[part];
+        const tex = legTexs[leg][part];
+        const scl = part === 0 ? ThighScale : ShinScale;
+        const name = `${type}_${leg}_${sideNames[side]}`;
+        pieces.push(createPiece(name, type, leg, side, tex, a.x, a.y, r, scl, layer++));
+      }
+    }
+  }
+
+  selectedPieceIdx = -1;
+  panX = 0; panY = 0;
+  document.getElementById('pScale').value = 3;
+  updatePuzzleLayerList();
+  updatePuzzleProps();
+  draw();
+}
+
+// IK模式：从 C# 代码导入（解析 LegAnchor + LegRotation 填入拼贴部件）
+function importFromCSharpIK() {
+  const code = prompt('粘贴 FleshSacrificedFang.cs 中的数据代码：');
+  if (!code) return;
+
+  function vec2arr12(name) {
+    const re = new RegExp(name + '\\s*=\\s*new\\s+Vector2\\[\\]\\s*\\{([^}]+)\\}', 's');
+    const m = code.match(re);
+    if (!m) return null;
+    const arr = [];
+    const vr = /new\s+Vector2\(\s*([-\d.]+)f\s*,\s*([-\d.]+)f\s*\)/g;
+    let v; while ((v = vr.exec(m[1]))) arr.push({ x: parseFloat(v[1]), y: parseFloat(v[2]) });
+    return arr.length === 12 ? arr : null;
+  }
+  function floatarr12(name) {
+    const re = new RegExp(name + '\\s*=\\s*new\\s+float\\[\\]\\s*\\{([^}]+)\\}', 's');
+    const m = code.match(re);
+    if (!m) return null;
+    const vals = m[1].match(/[-\d.]+/g)?.map(Number);
+    return vals && vals.length === 12 ? vals : null;
+  }
+  function constFloat(name) {
+    const m = code.match(new RegExp(name + '\\s*=\\s*([\\d.]+)f'));
+    return m ? parseFloat(m[1]) : null;
+  }
+
+  const boX = constFloat('BodyOrigin\\.X') ?? constFloat('BodyOrigin');
+  const boY = constFloat('BodyOrigin\\.Y');
+  if (boX != null) setVal('boX', boX);
+  if (boY != null) setVal('boY', boY);
+  const bs = constFloat('BodyScale'); if (bs != null) setVal('bodyS', bs);
+  const ts = constFloat('ThighScale'); if (ts != null) setVal('thighS', ts);
+  const ss = constFloat('ShinScale'); if (ss != null) setVal('shinS', ss);
+
+  const anchors = vec2arr12('LegAnchor');
+  const rotations = floatarr12('LegRotation');
+  if (!anchors || !rotations) { alert('未找到 LegAnchor/LegRotation（12个部件）'); return; }
+
+  const partNames = ['thigh', 'shin'];
+  const sideNames = ['L', 'R'];
+  const bs2 = constFloat('BodyScale') || 3.36;
+  const ts2 = constFloat('ThighScale') || 3.21;
+  const ss2 = constFloat('ShinScale') || 3.36;
+
+  pieces = [];
+  let layer = 0;
+  pieces.push(createPiece('body', 'body', -1, -1, bodyTex, 0, 0, 0, bs2, layer++, boX || 38, boY || 131));
+
+  let idx = 0;
+  for (let leg = 0; leg < 3; leg++) {
+    for (let side = 0; side < 2; side++) {
+      for (let part = 0; part < 2; part++) {
+        const a = anchors[idx];
+        const r = rotations[idx];
+        const type = partNames[part];
+        const tex = legTexs[leg][part];
+        const scl = part === 0 ? ts2 : ss2;
+        const name = `${type}_${leg}_${sideNames[side]}`;
+        pieces.push(createPiece(name, type, leg, side, tex, a.x, a.y, r, scl, layer++));
+        idx++;
+      }
+    }
+  }
+
+  panX = 0; panY = 0;
+  updatePuzzleLayerList();
+  updatePuzzleProps();
+  draw();
+}
+
+// 镜像左侧大腿/小腿到右侧（X取反，旋转取反）
+function mirrorLeftToRight() {
+  for (let leg = 0; leg < 3; leg++) {
+    // 大腿
+    const leftT = pieces.find(p => p.type === 'thigh' && p.leg === leg && p.side === 0);
+    const rightT = pieces.find(p => p.type === 'thigh' && p.leg === leg && p.side === 1);
+    if (leftT && rightT) {
+      rightT.x = -leftT.x;
+      rightT.y = leftT.y;
+      rightT.rotation = -leftT.rotation;
+      rightT.scale = leftT.scale;
+    }
+    // 小腿
+    const leftS = pieces.find(p => p.type === 'shin' && p.leg === leg && p.side === 0);
+    const rightS = pieces.find(p => p.type === 'shin' && p.leg === leg && p.side === 1);
+    if (leftS && rightS) {
+      rightS.x = -leftS.x;
+      rightS.y = leftS.y;
+      rightS.rotation = -leftS.rotation;
+      rightS.scale = leftS.scale;
+    }
+  }
+  updatePuzzleLayerList();
+  updatePuzzleProps();
+  draw();
+}
+
+function getPuzzleParams() {
+  return {
+    gScale: getVal('pScale'),
+    snap: getVal('pSnap'),
+    showRef: document.getElementById('pShowRef').checked,
+  };
+}
+
+function drawPuzzle() {
+  const pp = getPuzzleParams();
+  const g = pp.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+
+  drawGrid(g, cx, cy);
+
+  const sorted = pieces.map((p, i) => ({ p, i })).filter(x => x.p.visible).sort((a, b) => a.p.layer - b.p.layer);
+
+  // 参考图
+  if (pp.showRef && refTex) {
+    ctx.globalAlpha = 0.3;
+    const rw = refTex.width * g, rh = refTex.height * g;
+    ctx.drawImage(refTex, cx - rw / 2, cy - rh / 2, rw, rh);
+    ctx.globalAlpha = 1;
+  }
+
+  // 画所有贴图
+  for (const { p, i } of sorted) {
+    const sx = cx + p.x * g;
+    const sy = cy + p.y * g;
+    const isSelected = i === selectedPieceIdx;
+
+    if (p.type === 'body') {
+      const tex = p.tex || bodyTex;
+      if (tex) {
+        const bx = p.bodyOriginX !== undefined ? p.bodyOriginX : BODY_W / 2;
+        const by = p.bodyOriginY !== undefined ? p.bodyOriginY : BODY_H / 2;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(p.rotation);
+        ctx.globalAlpha = 0.8;
+        ctx.drawImage(tex, -bx * p.scale, -by * p.scale, BODY_W * p.scale, BODY_H * p.scale);
+        ctx.globalAlpha = 1;
+        ctx.restore();
+        // BodyOrigin 标记
+        ctx.fillStyle = '#e94560';
+        ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#e94560'; ctx.lineWidth = 2;
+        ctx.strokeRect(sx - BODY_W * p.scale * g / 2, sy - BODY_H * p.scale * g / 2, BODY_W * p.scale * g, BODY_H * p.scale * g);
+      }
+    } else {
+      const fw = TEX_DIMS[p.leg][p.type === 'thigh' ? 0 : 2];
+      const fh = TEX_DIMS[p.leg][p.type === 'thigh' ? 1 : 3];
+      const tex = p.tex || legTexs[p.leg][p.type === 'thigh' ? 0 : 1];
+      const drawW = fw * p.scale;
+      const drawH = fh * p.scale;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(p.rotation);
+      if (p.side === 1) ctx.scale(-1, 1);
+      if (tex) {
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(tex, 0, -drawH / 2, drawW, drawH);
+        ctx.globalAlpha = 1;
+      } else {
+        ctx.strokeStyle = PIECE_COLORS[p.type][p.leg]; ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.5;
+        ctx.strokeRect(0, -drawH / 2, drawW, drawH);
+        ctx.globalAlpha = 1;
+      }
+
+      // 锚点标记
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+
+      // 末端标记
+      ctx.fillStyle = '#ff0';
+      ctx.beginPath(); ctx.arc(drawW, 0, 3, 0, Math.PI * 2); ctx.fill();
+
+      ctx.restore();
+
+      // 标签
+      const sideName = p.side === 0 ? 'L' : 'R';
+      ctx.fillStyle = PIECE_COLORS[p.type][p.leg];
+      ctx.font = '10px Consolas';
+      ctx.fillText(`${LEG_NAMES[p.leg]}${PART_NAMES[p.type === 'thigh' ? 0 : 1]}${sideName}`, sx + 8, sy - drawH / 2 - 4);
+      ctx.fillText(`rot=${(p.rotation * 180 / Math.PI).toFixed(1)}°`, sx + 8, sy - drawH / 2 - 14);
+    }
+
+    // 选中高亮
+    if (isSelected) {
+      if (p.type === 'body') {
+        const bx = p.bodyOriginX !== undefined ? p.bodyOriginX : BODY_W / 2;
+        const by = p.bodyOriginY !== undefined ? p.bodyOriginY : BODY_H / 2;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(p.rotation);
+        ctx.strokeStyle = '#00bfff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.strokeRect(-bx * p.scale - 4, -by * p.scale - 4, BODY_W * p.scale + 8, BODY_H * p.scale + 8);
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else {
+        const fw = TEX_DIMS[p.leg][p.type === 'thigh' ? 0 : 2];
+        const fh = TEX_DIMS[p.leg][p.type === 'thigh' ? 1 : 3];
+        const drawW = fw * p.scale;
+        const drawH = fh * p.scale;
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(p.rotation);
+        if (p.side === 1) ctx.scale(-1, 1);
+        ctx.strokeStyle = '#00bfff'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.strokeRect(-4, -drawH / 2 - 4, drawW + 8, drawH + 8);
+        ctx.setLineDash([]);
+        // 旋转手柄线
+        ctx.strokeStyle = '#00bfff'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(drawW + 8, 0); ctx.lineTo(drawW + 30, 0); ctx.stroke();
+        ctx.fillStyle = '#00bfff';
+        ctx.beginPath(); ctx.arc(drawW + 30, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 锁定标记
+    if (p.locked) {
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(p.rotation);
+      if (p.side === 1) ctx.scale(-1, 1);
+      ctx.strokeStyle = '#ff4444'; ctx.lineWidth = 2;
+      if (p.type === 'body') {
+        const bx = p.bodyOriginX !== undefined ? p.bodyOriginX : BODY_W / 2;
+        const by = p.bodyOriginY !== undefined ? p.bodyOriginY : BODY_H / 2;
+        ctx.strokeRect(-bx * p.scale - 2, -by * p.scale - 2, BODY_W * p.scale + 4, BODY_H * p.scale + 4);
+      } else {
+        const fw = TEX_DIMS[p.leg][p.type === 'thigh' ? 0 : 2];
+        const fh = TEX_DIMS[p.leg][p.type === 'thigh' ? 1 : 3];
+        const dw = fw * p.scale, dh = fh * p.scale;
+        ctx.strokeRect(-2, -dh / 2 - 2, dw + 4, dh + 4);
+      }
+      ctx.restore();
+      // 小锁图标
+      ctx.fillStyle = '#ff4444'; ctx.font = '14px Consolas';
+      const lockOffY = p.type === 'body'
+        ? -(p.bodyOriginY !== undefined ? p.bodyOriginY : BODY_H / 2) * p.scale - 8
+        : TEX_DIMS[p.leg][p.type === 'thigh' ? 1 : 3] * p.scale / 2 + 8;
+      ctx.fillText('LOCK', sx - 12, sy + lockOffY);
+    }
+  }
+
+  drawJointPoints();
+  output.innerHTML = `拼贴模式 | ${pieces.filter(p=>p.visible).length} 贴图 | ${jointPoints.length} 关节 | 选中: ${selectedPieceIdx >= 0 ? pieces[selectedPieceIdx].id : '无'}`;
+}
+
+// 游戏渲染预览 — 完全复刻 C# PreDraw 逻辑
+function drawGamePreview(pp) {
+  const g = pp.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+
+  // 读取 piece 数据（和 C# 坐标系一致）
+  const bodyP = pieces.find(p => p.type === 'body' && p.visible);
+  const boX = bodyP && bodyP.bodyOriginX !== undefined ? bodyP.bodyOriginX : BODY_W / 2;
+  const boY = bodyP && bodyP.bodyOriginY !== undefined ? bodyP.bodyOriginY : BODY_H / 2;
+  const bs = bodyP ? bodyP.scale : 1;
+
+  // NPC.scale = 1（固定），bodyRot = 0（固定）
+  const npcScale = 1;
+  const bodyRot = 0;
+  const cosR = Math.cos(bodyRot), sinR = Math.sin(bodyRot);
+
+  // --- 画身体（和 C# sb.Draw 完全一致）---
+  const bodyTexDraw = bodyP ? (bodyP.tex || bodyTex) : bodyTex;
+  if (bodyTexDraw) {
+    const drawScale = npcScale * bs * g;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(bodyRot);
+    ctx.globalAlpha = 1;
+    ctx.drawImage(bodyTexDraw, -boX * drawScale, -boY * drawScale, BODY_W * drawScale, BODY_H * drawScale);
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  // --- 画腿（分层顺序和 C# PreDraw 一致）---
+  function drawLegPart(leg, side, drawThigh) {
+    const effect = side === 1;
+    const p = pieces.find(pp => pp.type === (drawThigh ? 'thigh' : 'shin') && pp.leg === leg && pp.side === side && pp.visible);
+    if (!p) return;
+
+    const fw = TEX_DIMS[leg][0], fh = TEX_DIMS[leg][1];
+    const sw = TEX_DIMS[leg][2], sh = TEX_DIMS[leg][3];
+    const tex = p.tex || legTexs[leg][drawThigh ? 0 : 1];
+    if (!tex) return;
+
+    const lx = p.x, ly = p.y;
+    const wx = lx * cosR - ly * sinR;
+    const wy = lx * sinR + ly * cosR;
+    const sx = cx + wx * npcScale * bs * g;
+    const sy = cy + wy * npcScale * bs * g;
+    const angle = bodyRot + p.rotation;
+    const ds = npcScale * p.scale * g;
+    const tw = drawThigh ? fw : sw;
+    const th = drawThigh ? fh : sh;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(angle);
+    if (effect) ctx.scale(-1, 1);
+    ctx.drawImage(tex, 0, -th * ds / 2, tw * ds, th * ds);
+    ctx.restore();
+  }
+
+  // 第三对（后）：小腿先画（下面），大腿后画（上面）
+  drawLegPart(2, 0, false); drawLegPart(2, 1, false);
+  drawLegPart(2, 0, true);  drawLegPart(2, 1, true);
+  // 第二对（中）：小腿先画（下面），大腿后画（上面）
+  drawLegPart(1, 0, false); drawLegPart(1, 1, false);
+  drawLegPart(1, 0, true);  drawLegPart(1, 1, true);
+  // 第一对（前）：大腿先画（下面），小腿后画（上面，例外）
+  drawLegPart(0, 0, true);  drawLegPart(0, 1, true);
+  drawLegPart(0, 0, false); drawLegPart(0, 1, false);
+
+  ctx.fillStyle = '#ff0';
+  ctx.font = 'bold 16px Consolas';
+  ctx.fillText('游戏渲染预览（1:1）', 20, 30);
+  drawJointPoints();
+}
+
+// PUZZLE: hit test
+function puzzleHitTest(mx, my) {
+  const pp = getPuzzleParams();
+  const g = pp.gScale;
+  const cx = canvas.width / 2 + panX;
+  const cy = canvas.height / 2 + panY;
+  const sorted = pieces.map((p, i) => ({ p, i })).filter(x => x.p.visible).sort((a, b) => b.p.layer - a.p.layer);
+
+  for (const { p, i } of sorted) {
+    const sx = cx + p.x * g;
+    const sy = cy + p.y * g;
+
+    if (p.type === 'body') {
+      const bx = p.bodyOriginX !== undefined ? p.bodyOriginX : BODY_W / 2;
+      const by = p.bodyOriginY !== undefined ? p.bodyOriginY : BODY_H / 2;
+      const lx = mx - sx, ly = my - sy;
+      const cos = Math.cos(-p.rotation), sin = Math.sin(-p.rotation);
+      const rx = lx * cos - ly * sin, ry = lx * sin + ly * cos;
+      if (rx >= -bx * p.scale - 4 && rx <= (BODY_W - bx) * p.scale + 4 && ry >= -by * p.scale - 4 && ry <= (BODY_H - by) * p.scale + 4) return i;
+    } else {
+      const fw = TEX_DIMS[p.leg][p.type === 'thigh' ? 0 : 2];
+      const fh = TEX_DIMS[p.leg][p.type === 'thigh' ? 1 : 3];
+      const dw = fw * p.scale + 4;
+      const dh = fh * p.scale / 2 + 4;
+      const lx = mx - sx, ly = my - sy;
+      const cos = Math.cos(-p.rotation), sin = Math.sin(-p.rotation);
+      const rx = lx * cos - ly * sin, ry = lx * sin + ly * cos;
+      if (p.side === 1) {
+        // 右侧翻转：hit test 对称
+        if (rx >= -dw && rx <= 4 && Math.abs(ry) <= dh) return i;
+      } else {
+        if (rx >= -4 && rx <= dw && Math.abs(ry) <= dh) return i;
+      }
+    }
+  }
+  return -1;
+}
+
+// PUZZLE: auto snap knee
+// PUZZLE: export reverse calculation
+function puzzleExport() {
+  const lines = [];
+  lines.push('// === 从拼贴模式导出 ===');
+  lines.push('');
+
+  const bodyP = pieces.find(p => p.type === 'body');
+  const boX = bodyP ? getVal('boX') : 38;
+  const boY = bodyP ? getVal('boY') : 131;
+  lines.push(`private static readonly Vector2 BodyOrigin = new Vector2(${boX}f, ${boY}f);`);
+  lines.push('');
+
+  const bs = bodyP ? bodyP.scale : 1;
+  lines.push(`private const float BodyScale = ${bs.toFixed(2)}f;`);
+  const thighP = pieces.find(p => p.type === 'thigh');
+  const shinP = pieces.find(p => p.type === 'shin');
+  lines.push(`private const float ThighScale = ${thighP ? thighP.scale.toFixed(2) : '1.00'}f;`);
+  lines.push(`private const float ShinScale = ${shinP ? shinP.scale.toFixed(2) : '1.00'}f;`);
+  lines.push('');
+
+  const sideNames = ['L', 'R'];
+  const partNames = ['thigh', 'shin'];
+  const partCN = ['大腿', '小腿'];
+  const legCN = ['前', '中', '后'];
+
+  // ── 锚点坐标 ──
+  lines.push('// ── 锚点坐标（body-local，纹理 x=0 端放置于此） ──');
+  lines.push('// 索引: leg*4 + side*2 + part');
+  lines.push('private static readonly Vector2[] LegAnchor = new Vector2[]');
+  lines.push('{');
+  for (let leg = 0; leg < 3; leg++) {
+    lines.push(`    // leg ${leg} (${legCN[leg]})`);
+    for (let side = 0; side < 2; side++) {
+      for (let part = 0; part < 2; part++) {
+        const type = part === 0 ? 'thigh' : 'shin';
+        const p = pieces.find(pp => pp.type === type && pp.leg === leg && pp.side === side && pp.visible);
+        const x = p ? p.x.toFixed(1) : '0';
+        const y = p ? p.y.toFixed(1) : '0';
+        const deg = p ? (p.rotation * 180 / Math.PI).toFixed(1) : '0';
+        lines.push(`    new Vector2(${x}f, ${y}f),   // [${leg*4+side*2+part}] ${sideNames[side]}-${partNames[part]} (${deg}°)`);
+      }
+    }
+  }
+  lines.push('};');
+  lines.push('');
+
+  // ── 旋转角度 ──
+  lines.push('// ── 旋转角度（body-local 弧度） ──');
+  lines.push('private static readonly float[] LegRotation = new float[]');
+  lines.push('{');
+  for (let leg = 0; leg < 3; leg++) {
+    lines.push(`    // leg ${leg} (${legCN[leg]})`);
+    for (let side = 0; side < 2; side++) {
+      for (let part = 0; part < 2; part++) {
+        const type = part === 0 ? 'thigh' : 'shin';
+        const p = pieces.find(pp => pp.type === type && pp.leg === leg && pp.side === side && pp.visible);
+        const rot = p ? p.rotation.toFixed(4) : '0';
+        const deg = p ? (p.rotation * 180 / Math.PI).toFixed(1) : '0';
+        lines.push(`    ${rot}f,  // [${leg*4+side*2+part}] ${sideNames[side]}-${partNames[part]} (${deg}°)`);
+      }
+    }
+  }
+  lines.push('};');
+
+  return lines.join('\n');
+}
+
+// PUZZLE: layer list
+function updatePuzzleLayerList() {
+  const list = document.getElementById('puzzleLayerList');
+  if (!list) return;
+  const sorted = pieces.map((p, i) => ({ p, i })).sort((a, b) => a.p.layer - b.p.layer);
+  list.innerHTML = sorted.map(({ p, i }) => {
+    const col = p.type === 'body' ? '#e94560' : PIECE_COLORS[p.type][p.leg];
+    const name = p.type === 'body' ? '身体' : `${LEG_NAMES[p.leg]}${PART_NAMES[p.type === 'thigh' ? 0 : 1]}`;
+    const lockIcon = p.locked ? ' <span style="color:#ff4444;">[锁]</span>' : '';
+    return `<div class="layer-item ${i === selectedPieceIdx ? 'selected' : ''}" onclick="selectPiece(${i})">
+      <div class="dot" style="background:${col}${p.locked ? ';opacity:0.5' : ''}"></div>
+      <span>${name} L${p.layer}${lockIcon}</span>
+    </div>`;
+  }).join('');
+}
+
+function selectPiece(idx) {
+  selectedPieceIdx = idx;
+  updatePuzzleLayerList();
+  updatePuzzleProps();
+  draw();
+}
+
+function updatePuzzleProps() {
+  const div = document.getElementById('puzzleProps');
+  if (selectedPieceIdx < 0 || selectedPieceIdx >= pieces.length) {
+    div.innerHTML = '<p class="hint">点击画布上的贴图选中</p>';
+    return;
+  }
+  const p = pieces[selectedPieceIdx];
+  const name = p.type === 'body' ? '身体' : `${LEG_NAMES[p.leg]}${PART_NAMES[p.type === 'thigh' ? 0 : 1]}`;
+  div.innerHTML = `
+    <div style="font-size:12px;color:#e94560;margin-bottom:4px;">${name}</div>
+    <div class="row"><label>X:</label><input type="number" value="${p.x.toFixed(1)}" step="1" onchange="setPieceProp(${selectedPieceIdx},'x',this.value)"></div>
+    <div class="row"><label>Y:</label><input type="number" value="${p.y.toFixed(1)}" step="1" onchange="setPieceProp(${selectedPieceIdx},'y',this.value)"></div>
+    <div class="row"><label>旋转°:</label><input type="number" value="${(p.rotation * 180 / Math.PI).toFixed(1)}" step="1" onchange="setPieceProp(${selectedPieceIdx},'rotation',this.value*Math.PI/180)"></div>
+    <div class="row"><label>缩放:</label><input type="number" value="${p.scale}" step="0.05" min="0.01" onchange="setPieceProp(${selectedPieceIdx},'scale',this.value)"></div>
+    <div class="row"><label>图层:</label><input type="number" value="${p.layer}" step="1" onchange="setPieceProp(${selectedPieceIdx},'layer',this.value)"></div>
+    <div style="margin-top:4px;">
+      <button onclick="pieces[${selectedPieceIdx}].rotation=0;draw();updatePuzzleProps();">R 重置旋转</button>
+      <button onclick="pieces[${selectedPieceIdx}].locked=!pieces[${selectedPieceIdx}].locked;draw();updatePuzzleLayerList();updatePuzzleProps();">${p.locked ? '解锁' : '锁定'}</button>
+      <button onclick="pieces[${selectedPieceIdx}].visible=!pieces[${selectedPieceIdx}].visible;draw();">显示/隐藏</button>
+    </div>
+    ${p.locked ? '<p class="hint" style="color:#ff4444;">已锁定：无法拖拽和滚轮旋转</p>' : ''}
+  `;
+}
+
+function setPieceProp(idx, prop, val) {
+  pieces[idx][prop] = parseFloat(val);
+  updatePuzzleLayerList();
+  draw();
+}
+
+function puzzleLayerUp() {
+  if (selectedPieceIdx < 0) return;
+  const p = pieces[selectedPieceIdx];
+  const maxL = Math.max(...pieces.map(x => x.layer));
+  if (p.layer < maxL) { p.layer++; updatePuzzleLayerList(); draw(); }
+}
+
+function puzzleLayerDown() {
+  if (selectedPieceIdx < 0) return;
+  const p = pieces[selectedPieceIdx];
+  const minL = Math.min(...pieces.map(x => x.layer));
+  if (p.layer > minL) { p.layer--; updatePuzzleLayerList(); draw(); }
+}
+
+// ============================================================
+//  MAIN DRAW
+// ============================================================
+function draw() {
+  if (mode === 'ik') drawIK();
+  else if (document.getElementById('pGamePreview').checked) drawGamePreview(getPuzzleParams());
+  else drawPuzzle();
+}
+
+// ============================================================
+//  EVENT: IK MODE DRAG
+// ============================================================
+let ikDrag = null;
+let ikPan = null;
+
+canvas.addEventListener('mousedown', (e) => {
+  if (mode !== 'ik') return;
+  // 右键或中键拖拽平移
+  if (e.button === 1 || e.button === 2) {
+    ikPan = { startMX: e.offsetX, startMY: e.offsetY, origPX: panX, origPY: panY };
+    e.preventDefault();
+    return;
+  }
+  if (e.button !== 0) return;
+  const p = getIKParams();
+  const g = p.gScale;
+  const cx = canvas.width / 2 + panX, cy = canvas.height / 2 + panY;
+  const mx = e.offsetX, my = e.offsetY;
+  const points = [];
+  for (let leg = 0; leg < 3; leg++) {
+    for (let side = 0; side < 2; side++) {
+      const isRight = side === 1;
+      const hx = cx + (isRight ? -p.legAttach[leg].x : p.legAttach[leg].x) * g;
+      const hy = cy + p.legAttach[leg].y * g;
+      points.push({ type: 'hip', leg, side, sx: hx, sy: hy, origX: p.legAttach[leg].x, origY: p.legAttach[leg].y });
+      if (!p.angleMode) {
+        const fx = cx + (isRight ? -p.testFoot[leg].x : p.testFoot[leg].x) * g;
+        const fy = cy + p.testFoot[leg].y * g;
+        points.push({ type: 'foot', leg, side, sx: fx, sy: fy, origX: p.testFoot[leg].x, origY: p.testFoot[leg].y });
+      }
+    }
+  }
+  let best = null, bestDist = 20;
+  for (const pt of points) {
+    const d = Math.sqrt((mx - pt.sx)**2 + (my - pt.sy)**2);
+    if (d < bestDist) { bestDist = d; best = pt; }
+  }
+  if (best) { ikDrag = { ...best, startMx: mx, startMy: my }; e.preventDefault(); }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (mode === 'ik' && ikDrag) {
+    const p = getIKParams();
+    const g = p.gScale;
+    const dx = (e.offsetX - ikDrag.startMx) / g;
+    const dy = (e.offsetY - ikDrag.startMy) / g;
+    const prefix = ikDrag.type === 'hip' ? 'la' : 'tf';
+    setVal(`${prefix}${ikDrag.leg}X`, Math.round(ikDrag.origX + dx));
+    setVal(`${prefix}${ikDrag.leg}Y`, Math.round(ikDrag.origY + dy));
+    draw();
+  }
+  if (mode === 'ik' && ikPan) {
+    panX = ikPan.origPX + (e.offsetX - ikPan.startMX);
+    panY = ikPan.origPY + (e.offsetY - ikPan.startMY);
+    draw();
+  }
+  if (mode === 'puzzle' && dragPuzzle) {
+    const pp = getPuzzleParams();
+    const g = pp.gScale;
+    let nx = dragPuzzle.origX + (e.offsetX - dragPuzzle.startMX) / g;
+    let ny = dragPuzzle.origY + (e.offsetY - dragPuzzle.startMY) / g;
+    if (e.shiftKey && pp.snap > 0) {
+      nx = Math.round(nx / pp.snap) * pp.snap;
+      ny = Math.round(ny / pp.snap) * pp.snap;
+    }
+    const p = pieces[dragPuzzle.idx];
+    p.x = nx;
+    p.y = ny;
+    draw();
+  }
+  if (dragPan) {
+    panX = dragPan.origPX + (e.offsetX - dragPan.startMX);
+    panY = dragPan.origPY + (e.offsetY - dragPan.startMY);
+    draw();
+  }
+});
+
+canvas.addEventListener('mouseup', () => { ikDrag = null; ikPan = null; dragPuzzle = null; dragPan = null; });
+canvas.addEventListener('mouseleave', () => { ikDrag = null; ikPan = null; dragPuzzle = null; });
+
+// IK模式：滚轮调整最近骨骼的角度（按住Ctrl=小腿，否则=大腿）
+canvas.addEventListener('wheel', (e) => {
+  if (mode !== 'ik') return;
+  const p = getIKParams();
+  if (!p.angleMode) return;
+  e.preventDefault();
+  const g = p.gScale;
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const mx = e.offsetX, my = e.offsetY;
+  let bestLeg = -1, bestDist = 40;
+  for (let leg = 0; leg < 3; leg++) {
+    const hx = cx + p.legAttach[leg].x * g;
+    const hy = cy + p.legAttach[leg].y * g;
+    const d = Math.sqrt((mx - hx)**2 + (my - hy)**2);
+    if (d < bestDist) { bestDist = d; bestLeg = leg; }
+  }
+  if (bestLeg < 0) return;
+  const delta = e.deltaY > 0 ? -1 : 1;
+  if (e.ctrlKey) {
+    const id = `sa${bestLeg}`;
+    setVal(id, getVal(id) + delta);
+  } else {
+    const id = `ta${bestLeg}`;
+    setVal(id, getVal(id) + delta);
+  }
+  draw();
+}, { passive: false });
+
+// ============================================================
+//  EVENT: PUZZLE MODE INTERACTION
+// ============================================================
+canvas.addEventListener('mousedown', (e) => {
+  if (mode !== 'puzzle') return;
+  const placeJoint = document.getElementById('pPlaceJoint') && document.getElementById('pPlaceJoint').checked;
+  // 右键
+  if (e.button === 2) {
+    // 放置关节模式下：右键删除最近关节
+    if (placeJoint) {
+      const ji = jointHitTest(e.offsetX, e.offsetY);
+      if (ji >= 0) { jointPoints.splice(ji, 1); draw(); e.preventDefault(); return; }
+    }
+    dragPan = { startMX: e.offsetX, startMY: e.offsetY, origPX: panX, origPY: panY };
+    e.preventDefault();
+    return;
+  }
+  // 中键拖拽平移
+  if (e.button === 1) {
+    dragPan = { startMX: e.offsetX, startMY: e.offsetY, origPX: panX, origPY: panY };
+    e.preventDefault();
+    return;
+  }
+  if (e.button !== 0) return;
+  // 放置关节模式下：左键放置关节
+  if (placeJoint) {
+    const pp = getPuzzleParams();
+    const g = pp.gScale;
+    const cx = canvas.width / 2 + panX;
+    const cy = canvas.height / 2 + panY;
+    let bx = (e.offsetX - cx) / g;
+    let by = (e.offsetY - cy) / g;
+    if (pp.snap > 0) { bx = Math.round(bx / pp.snap) * pp.snap; by = Math.round(by / pp.snap) * pp.snap; }
+    jointCounter++;
+    jointPoints.push({ x: bx, y: by, label: `点${jointCounter}` });
+    draw();
+    return;
+  }
+  const idx = puzzleHitTest(e.offsetX, e.offsetY);
+  if (idx >= 0) {
+    selectedPieceIdx = idx;
+    if (!pieces[idx].locked) {
+      dragPuzzle = {
+        idx, startMX: e.offsetX, startMY: e.offsetY,
+        origX: pieces[idx].x, origY: pieces[idx].y
+      };
+    }
+    updatePuzzleLayerList();
+    updatePuzzleProps();
+    draw();
+  } else {
+    selectedPieceIdx = -1;
+    updatePuzzleLayerList();
+    updatePuzzleProps();
+    draw();
+  }
+});
+
+canvas.addEventListener('dblclick', (e) => {
+  if (mode !== 'puzzle') return;
+  const idx = puzzleHitTest(e.offsetX, e.offsetY);
+  if (idx >= 0) selectPiece(idx);
+});
+
+canvas.addEventListener('contextmenu', (e) => { if (mode === 'puzzle' || mode === 'ik') e.preventDefault(); });
+
+canvas.addEventListener('wheel', (e) => {
+  if (mode !== 'puzzle') return;
+  e.preventDefault();
+  if (selectedPieceIdx >= 0 && !pieces[selectedPieceIdx].locked) {
+    // 选中贴图时：滚轮旋转
+    const delta = e.deltaY > 0 ? -5 : 5;
+    pieces[selectedPieceIdx].rotation += delta * Math.PI / 180;
+    updatePuzzleProps();
+    draw();
+  } else {
+    // 没选中或已锁定时：滚轮缩放全局缩放
+    const gsSlider = document.getElementById('puzzleGScale');
+    const gsVal = document.getElementById('puzzleGScaleVal');
+    let v = parseFloat(gsSlider.value) + (e.deltaY > 0 ? -0.2 : 0.2);
+    v = Math.max(0.5, Math.min(15, Math.round(v * 10) / 10));
+    gsSlider.value = v; gsVal.textContent = v;
+    draw();
+  }
+}, { passive: false });
+
+document.addEventListener('keydown', (e) => {
+  if (mode !== 'puzzle') return;
+  if (e.key === 'Delete' && selectedPieceIdx >= 0) {
+    pieces[selectedPieceIdx].visible = false;
+    selectedPieceIdx = -1;
+    updatePuzzleLayerList();
+    updatePuzzleProps();
+    draw();
+  }
+  if (e.key === 'r' && selectedPieceIdx >= 0 && !pieces[selectedPieceIdx].locked) {
+    pieces[selectedPieceIdx].rotation = 0;
+    updatePuzzleProps();
+    draw();
+  }
+  if (e.key === 'l' && selectedPieceIdx >= 0) {
+    pieces[selectedPieceIdx].locked = !pieces[selectedPieceIdx].locked;
+    updatePuzzleLayerList();
+    updatePuzzleProps();
+    draw();
+  }
+});
+
+// ============================================================
+//  COMMON: input listeners
+// ============================================================
+document.querySelectorAll('input[type=number]').forEach(el => {
+  el.addEventListener('input', draw);
+  el.addEventListener('change', draw);
+});
+document.querySelectorAll('input[type=checkbox]').forEach(el => {
+  el.addEventListener('change', draw);
+});
+
+// ============================================================
+//  RESET
+// ============================================================
+function resetAll() {
+  setVal('boX', 38); setVal('boY', 131);
+  setVal('la0X', -42.1); setVal('la0Y', -18.4);
+  setVal('la1X', -47.4); setVal('la1Y', -29.0);
+  setVal('la2X', -46.9); setVal('la2Y', -40.0);
+  setVal('tf0X', -34.1); setVal('tf0Y', 53.1);
+  setVal('tf1X', -37.9); setVal('tf1Y', -4.6);
+  setVal('tf2X', -39.2); setVal('tf2Y', -67.0);
+  setVal('ta0', 80); setVal('ta1', 90); setVal('ta2', 100);
+  setVal('sa0', 90); setVal('sa1', 90); setVal('sa2', 80);
+  setVal('tl0', 28); setVal('sl0', 147);
+  setVal('tl1', 34); setVal('sl1', 103);
+  setVal('tl2', 30); setVal('sl2', 81);
+  setVal('bodyS', 3.36); setVal('thighS', 3.21); setVal('shinS', 3.36); setVal('gScale', 3);
+  setVal('layerBody', 10); setVal('layerThigh', 20); setVal('layerShin', 30);
+  document.getElementById('rightFirst').checked = false;
+  document.getElementById('ikAngleMode').checked = false;
+  toggleAngleMode();
+  pieces = [];
+  selectedPieceIdx = -1;
+  jointPoints = [];
+  jointCounter = 0;
+  draw();
+  if (mode === 'puzzle') { syncPuzzleFromIK(); updatePuzzleLayerList(); draw(); }
+}
+
+// ============================================================
+//  EXPORT
+// ============================================================
+function exportCode() {
+  let code;
+  if (mode === 'puzzle') {
+    code = puzzleExport();
+  } else {
+    const p = getIKParams();
+    const sideNames = ['L', 'R'];
+    const partNames = ['thigh', 'shin'];
+    const legCN = ['前', '中', '后'];
+
+    // 从 IK 参数计算所有12个部件的锚点和旋转
+    const anchors = [];
+    const rotations = [];
+    for (let leg = 0; leg < 3; leg++) {
+      for (let side = 0; side < 2; side++) {
+        const isRight = side === 1;
+        const hipL = p.legAttach[leg];
+        const hip = isRight ? { x: -hipL.x, y: hipL.y } : hipL;
+
+        let knee, foot;
+        if (p.angleMode) {
+          const effThighA = isRight ? -p.thighAngle[leg] : p.thighAngle[leg];
+          const effShinA = isRight ? -p.shinAngle[leg] : p.shinAngle[leg];
+          knee = { x: hip.x + p.thighLen[leg] * Math.cos(effThighA), y: hip.y + p.thighLen[leg] * Math.sin(effThighA) };
+          foot = { x: knee.x + p.shinLen[leg] * Math.cos(effShinA), y: knee.y + p.shinLen[leg] * Math.sin(effShinA) };
+        } else {
+          const footTarget = isRight
+            ? { x: -p.testFoot[leg].x, y: p.testFoot[leg].y }
+            : { x: p.testFoot[leg].x, y: p.testFoot[leg].y };
+          foot = footTarget;
+          const ik = solveIK(hip, foot, p.thighLen[leg], p.shinLen[leg]);
+          knee = isRight ? ik.right : ik.left;
+        }
+
+        // 大腿: 锚点=knee(膝端x=0)，角度=从膝指向髋
+        const thighDx = hip.x - knee.x, thighDy = hip.y - knee.y;
+        const thighRot = Math.atan2(thighDy, thighDx);
+        anchors.push(knee);
+        rotations.push(thighRot);
+
+        // 小腿: 锚点=knee(膝端x=0)，角度=从膝指向脚
+        const shinDx = foot.x - knee.x, shinDy = foot.y - knee.y;
+        const shinRot = Math.atan2(shinDy, shinDx);
+        anchors.push(knee);
+        rotations.push(shinRot);
+      }
+    }
+
+    let anchorLines = [];
+    anchorLines.push('// ── 锚点坐标（body-local，纹理 x=0 端放置于此） ──');
+    anchorLines.push('// 索引: leg*4 + side*2 + part');
+    anchorLines.push('private static readonly Vector2[] LegAnchor = new Vector2[]');
+    anchorLines.push('{');
+    let rotLines = [];
+    rotLines.push('// ── 旋转角度（body-local 弧度） ──');
+    rotLines.push('private static readonly float[] LegRotation = new float[]');
+    rotLines.push('{');
+    let idx = 0;
+    for (let leg = 0; leg < 3; leg++) {
+      anchorLines.push(`    // leg ${leg} (${legCN[leg]})`);
+      rotLines.push(`    // leg ${leg} (${legCN[leg]})`);
+      for (let si = 0; si < 2; si++) {
+        for (let pi = 0; pi < 2; pi++) {
+          const a = anchors[idx], r = rotations[idx];
+          const deg = (r * 180 / Math.PI).toFixed(1);
+          anchorLines.push(`    new Vector2(${a.x.toFixed(1)}f, ${a.y.toFixed(1)}f),   // [${idx}] ${sideNames[si]}-${partNames[pi]} (${deg}°)`);
+          rotLines.push(`    ${r.toFixed(4)}f,  // [${idx}] ${sideNames[si]}-${partNames[pi]} (${deg}°)`);
+          idx++;
+        }
+      }
+    }
+    anchorLines.push('};');
+    rotLines.push('};');
+
+    code = `// ── 身体参数 ──
+private static readonly Vector2 BodyOrigin = new Vector2(${p.bodyOrigin.x}f, ${p.bodyOrigin.y}f);
+private const float BodyScale = ${p.bodyScale}f;
+private const float ThighScale = ${p.thighScale}f;
+private const float ShinScale = ${p.shinScale}f;
+
+${anchorLines.join('\n')}
+
+${rotLines.join('\n')}`;
+  }
+  navigator.clipboard.writeText(code).then(() => {
+    alert('已复制到剪贴板！');
+  }).catch(() => {
+    prompt('复制以下代码：', code);
+  });
+}
+
+// ============================================================
+//  LOAD TEXTURES  蜘蛛连线红温了，找ai做了渲染网站
+// ============================================================
+document.getElementById('loadBtn').addEventListener('click', () => {
+  document.getElementById('texFile').click();
+});
+
+function handleFiles(files) {
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const img = new Image();
+    img.onload = () => {
+      const name = file.name.toLowerCase().replace('.png', '');
+      if (name === 'fleshsacrificedfang' || name === 'body') {
+        bodyTex = img;
+        // 更新 body piece
+        const bp = pieces.find(p => p.type === 'body');
+        if (bp) bp.tex = img;
+      }
+      if (name === 'complete' || name === '完成' || name.includes('complete')) {
+        refTex = img;
+        document.getElementById('pShowRef').checked = true;
+        console.log('Loaded reference:', img.width, img.height);
+      }
+      const legMatch = name.match(/leg1_(base|hip)_jnt_(left|right)_(first|middle|last)/);
+      if (legMatch) {
+        const part = legMatch[1] === 'base' ? 0 : 1;
+        const legIdx = legMatch[3] === 'first' ? 0 : legMatch[3] === 'middle' ? 1 : 2;
+        const side = legMatch[2] === 'left' ? 0 : 1;
+        legTexs[legIdx][part] = img;
+        // 更新 puzzle piece
+        const pp = pieces.find(p => p.type === (part === 0 ? 'thigh' : 'shin') && p.leg === legIdx && p.side === side);
+        if (pp) pp.tex = img;
+        console.log(`Loaded leg[${legIdx}][${part}]: ${file.name} ${img.width}x${img.height}`);
+      }
+      draw();
+    };
+    img.onerror = () => console.error('Failed to load:', file.name);
+    img.src = URL.createObjectURL(file);
+  }
+}
+
+document.getElementById('texFile').addEventListener('change', (e) => {
+  handleFiles(e.target.files);
+});
+
+canvas.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+canvas.addEventListener('drop', (e) => {
+  e.preventDefault();
+  handleFiles(e.dataTransfer.files);
+});
+
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
