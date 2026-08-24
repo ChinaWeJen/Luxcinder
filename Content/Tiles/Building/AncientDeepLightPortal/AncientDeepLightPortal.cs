@@ -252,7 +252,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return false;
             }
 
-            if (!usePortal2)
+            if (!usePortal2 || AncientDeepLightPortalMaskSystem.DebugForceDisableCompositor)
                 return true;
 
             if (IsActivePortalDrawAnchor(i, j, topLeft) &&
