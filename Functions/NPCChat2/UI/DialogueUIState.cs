@@ -29,6 +29,7 @@ public class DialogueUIState : LuxUIState
 {
     // =============== 布局参数（百分比为主） ===============
     private const float PanelWidthPercent = 0.5f;      // 面板宽度：屏幕 50%
+    private const float PanelStableWidthPercent = 0.42f; // 短句也保持稳定的基础宽度
     private const float PanelMaxWidth = 600f;          // 最大宽度
     private const float PanelMinWidth = 220f;          // 最小宽度
     private const float PanelPadding = 24f;            // 内边距
@@ -64,6 +65,9 @@ public class DialogueUIState : LuxUIState
     // 标点停顿：只在启用该特性的 Profile 中开启（避免影响其他 NPC 的节奏）。
     private const float TypewriterCommaPauseSeconds = 0.14f;     // 逗号停顿（更明显）
     private const float TypewriterEllipsisPauseSeconds = 0.26f;  // 省略号停顿（更明显）
+    private const float SiayDialogueOverallSpeedScale = 0.8f;
+    private const int SiayCommaSlowChars = 4;
+    private const float SiayCommaSlowSpeedScale = 0.6f;
 
     private const float TypewriterSoundInterval = 0.04f;
     private const int TypewriterSoundMaxInstances = 32;
@@ -77,8 +81,9 @@ public class DialogueUIState : LuxUIState
     private const float ParagraphFadeInDuration = 0.22f;
     private const float ParagraphFloatInPixels = 2f;
     private const float ParagraphFloatInDuration = 0.24f;
-    private const float PanelSpringStrength = 165f;
-    private const float PanelSpringDamping = 18f;
+    // Keep the panel responsive while staying close to critical damping so width changes do not wobble.
+    private const float PanelSpringStrength = 120f;
+    private const float PanelSpringDamping = 24f;
 
     private const float OptionsFadeInDuration = 0.12f;
     private const float OptionsFadeOutDuration = 0.08f;
@@ -155,6 +160,7 @@ public class DialogueUIState : LuxUIState
     private float _typewriterRemainder = 0f;
     private float _typewriterSoundCooldown = 0f;
     private float _typewriterPauseRemaining = 0f;
+    private int _punctuationSlowCharsRemaining = 0;
     private Core.DialogueParagraph _currentParagraphRef;
     private bool _customActionsFiredForCurrentParagraph;
     private int _selectedOption = -1;
@@ -409,6 +415,7 @@ public class DialogueUIState : LuxUIState
             _typewriterRemainder = 0f;
             _typewriterSoundCooldown = 0f;
             _typewriterPauseRemaining = 0f;
+            _punctuationSlowCharsRemaining = 0;
             _nextStepPromptVisible = false;
             _nextStepPromptProgress = 0f;
             if (_nextStepButton != null)
@@ -677,9 +684,11 @@ public class DialogueUIState : LuxUIState
             }
             else
             {
-                _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond();
-
                 bool enablePause = PortraitResolver.ShouldEnablePunctuationPauses(GetCurrentDialogueNpc(), GetCurrentScriptSourcePath());
+                float speedScale = enablePause && _punctuationSlowCharsRemaining > 0
+                    ? SiayCommaSlowSpeedScale
+                    : 1f;
+                _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond() * speedScale;
                 int startIndex = _displayedChars;
                 while (_typewriterRemainder >= 1f && _displayedChars < _fullText.Length)
                 {
@@ -689,9 +698,15 @@ public class DialogueUIState : LuxUIState
                     if (enablePause && TryGetPunctuationPauseSeconds(_fullText, _displayedChars - 1, out float pauseSeconds))
                     {
                         _typewriterPauseRemaining = pauseSeconds;
+                        _punctuationSlowCharsRemaining = IsComma(_fullText[_displayedChars - 1])
+                            ? SiayCommaSlowChars
+                            : 0;
                         _typewriterRemainder = 0f; // 不“追帧”，停顿期间的时间不积累为字符数
                         break;
                     }
+
+                    if (_punctuationSlowCharsRemaining > 0)
+                        _punctuationSlowCharsRemaining--;
                 }
 
                 int added = _displayedChars - startIndex;
@@ -705,6 +720,7 @@ public class DialogueUIState : LuxUIState
                 _isTyping = false;
                 _typewriterRemainder = 0f;
                 _typewriterPauseRemaining = 0f;
+                _punctuationSlowCharsRemaining = 0;
             }
         }
 
@@ -1172,9 +1188,10 @@ public class DialogueUIState : LuxUIState
         foreach (OptionUIRefs option in _optionUIRefs)
             contentWidth = Math.Max(contentWidth, MeasureLineWidth(option.Text?.Text) + optionPrefixWidth);
 
-        float desiredWidth = contentWidth + (PanelPadding + contentInsetX) * 2f;
+        float contentDesiredWidth = contentWidth + (PanelPadding + contentInsetX) * 2f;
         float responsiveLimit = Math.Clamp(screenWidth * PanelWidthPercent, minWidth, maxWidth);
-        return MathF.Round(Math.Clamp(desiredWidth, minWidth, responsiveLimit));
+        float stableWidth = Math.Clamp(screenWidth * PanelStableWidthPercent, minWidth, responsiveLimit);
+        return MathF.Round(Math.Clamp(Math.Max(stableWidth, contentDesiredWidth), minWidth, responsiveLimit));
     }
 
     private float UpdatePanelWidth(float target, float dt)
@@ -1241,6 +1258,7 @@ public class DialogueUIState : LuxUIState
         _isTyping = false;
         _typewriterRemainder = 0f;
         _typewriterSoundCooldown = 0f;
+        _punctuationSlowCharsRemaining = 0;
         _dialogueText.SetText("");
         _dialogueText.DisableTypewriter();
         _selectedOption = -1;
@@ -1282,8 +1300,10 @@ public class DialogueUIState : LuxUIState
             mul = ProfileTypewriterSpeedMultiplierFallback;
 
         mul = Math.Clamp(mul, 0.05f, 10f);
-        return cps * mul;
+        return cps * mul * SiayDialogueOverallSpeedScale;
     }
+
+    private static bool IsComma(char c) => c == '，' || c == ',';
 
     private static bool TryGetPunctuationPauseSeconds(string text, int indexJustRevealed, out float pauseSeconds)
     {
