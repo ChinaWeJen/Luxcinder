@@ -80,6 +80,16 @@ Mods: {
 			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
 			AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
 			SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
+			NightmareSeedMinion.DisplayName: Nightmare Seed Minion
+			NightmareSeedMinionAttack.DisplayName: Nightmare Seed Minion Attack
+			NightmareSeedMinionLaser.DisplayName: Nightmare Seed Minion Laser
+			NightmareSeedMinionLaserer.DisplayName: Nightmare Seed Minion Laserer
+			NightmareFragmentProjectile.DisplayName: Nightmare Fragment Projectile
+			NightmareFragmentCrystal.DisplayName: Nightmare Fragment Crystal
+			NightmareFragmentSubProjectile.DisplayName: Nightmare Fragment Sub Projectile
+			RumourTrappedInDreamCrack.DisplayName: Rumour Trapped In Dream Crack
+			RumourTrappedInDreamProj.DisplayName: Rumour Trapped In Dream Proj
+			BadOmenHand.DisplayName: Bad Omen Hand
 			EclipseCrownNode.DisplayName: Eclipse Crown Node
 			EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
 			EclipseLaserBeam.DisplayName: Eclipse Laser Beam
@@ -1451,6 +1461,23 @@ Mods: {
 				Tooltip: ""
 			}
 
+			NightmareSeed: {
+				DisplayName: Nightmare Seed
+				Tooltip: ""
+			}
+
+			NightmareFragment: {
+				DisplayName: Nightmare Fragment
+				Tooltip: ""
+			}
+
+			RumourTrappedInDream: {
+				DisplayName: Rumour Trapped In Dream
+				Tooltip: ""
+			}
+
+			BadOmen: {
+				DisplayName: Bad Omen
 			PortalResetDebugItem: {
 				DisplayName: Portal Reset Debug Item
 				Tooltip: ""
@@ -1493,6 +1520,9 @@ Mods: {
 				Description: Mods.Luxcinder.Buffs.EchoTag.Description
 			}
 
+			NightmareSeedMinionBuff: {
+				DisplayName: Nightmare Seed Minion Buff
+				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
 			GloomHaven: {
 				DisplayName: Gloom Haven
 				Description: The sanctuary's dim light accelerates life regeneration at night

@@ -80,6 +80,16 @@ Mods: {
 			LuxMysticScrollAscensionProjectile.DisplayName: 蚀光挽歌
 			// AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
 			// SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
+			// NightmareSeedMinion.DisplayName: Nightmare Seed Minion
+			// NightmareSeedMinionAttack.DisplayName: Nightmare Seed Minion Attack
+			// NightmareSeedMinionLaser.DisplayName: Nightmare Seed Minion Laser
+			// NightmareSeedMinionLaserer.DisplayName: Nightmare Seed Minion Laserer
+			// NightmareFragmentProjectile.DisplayName: Nightmare Fragment Projectile
+			// NightmareFragmentCrystal.DisplayName: Nightmare Fragment Crystal
+			// NightmareFragmentSubProjectile.DisplayName: Nightmare Fragment Sub Projectile
+			// RumourTrappedInDreamCrack.DisplayName: Rumour Trapped In Dream Crack
+			// RumourTrappedInDreamProj.DisplayName: Rumour Trapped In Dream Proj
+			// BadOmenHand.DisplayName: Bad Omen Hand
 			// EclipseCrownNode.DisplayName: Eclipse Crown Node
 			// EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
 			// EclipseLaserBeam.DisplayName: Eclipse Laser Beam
@@ -1451,6 +1461,23 @@ Mods: {
 				// Tooltip: ""
 			}
 
+			NightmareSeed: {
+				// DisplayName: 梦魇之种
+				// Tooltip: ""
+			}
+
+			NightmareFragment: {
+				// DisplayName: 梦魇残篇
+				// Tooltip: ""
+			}
+
+			RumourTrappedInDream: {
+				// DisplayName: 困梦谣言
+				// Tooltip: ""
+			}
+
+			BadOmen: {
+				// DisplayName: Bad Omen
 			PortalResetDebugItem: {
 				// DisplayName: Portal Reset Debug Item
 				// Tooltip: ""
@@ -1493,6 +1520,9 @@ Mods: {
 				Description: 攻击会在印记中激起额外回响
 			}
 
+			NightmareSeedMinionBuff: {
+				// DisplayName: Nightmare Seed Minion Buff
+				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
 			GloomHaven: {
 				DisplayName: 幽光庇护
 				Description: 庇护所的幽光在夜晚加快生命恢复

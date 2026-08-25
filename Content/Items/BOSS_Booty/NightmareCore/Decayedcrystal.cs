@@ -6,7 +6,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
     public class Decayedcrystal : ModItem //腐朽水晶
     {
-
+        private int lifeDrainTimer = 0; // 用于控制生命值减少的计时器
 
         public override void SetDefaults()
         {
@@ -24,10 +24,20 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             player.GetDamage(DamageClass.Magic) += 0.12f;
             player.GetCritChance(DamageClass.Magic) += 8;
 
+            //计时器减少
+            if (lifeDrainTimer > 0)
+            {
+                lifeDrainTimer--;
+            }
+            else
+            {                
+                lifeDrainTimer = 15;
+            }
+
             // 腐化副作用
             if (player.statLife > 5)
             {
-                player.statLife -= 5;
+                if (lifeDrainTimer == 0) player.statLife -= 3;
                 player.lifeRegenTime = 0;
             }
 
