@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.NPCChat2.Core;
+namespace Luxcinder.Functions.Features.Dialogue.Core;
 
 /// <summary>
 /// 对话脚本（顶级数据结构）

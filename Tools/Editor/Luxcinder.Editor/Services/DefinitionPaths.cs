@@ -2,7 +2,7 @@ using System;
 
 namespace Luxcinder.Editor.Services;
 
-public static class DefsPaths
+public static class DefinitionPaths
 {
     public static string NormalizeDefsRelativePath(string path)
     {

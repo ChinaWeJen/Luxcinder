@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
 public static class MemoryExchangeIds
 {

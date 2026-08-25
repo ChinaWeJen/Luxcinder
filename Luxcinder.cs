@@ -8,7 +8,7 @@ global using Terraria.ID;
 global using static Terraria.ModLoader.ModContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.TownNPCs.Siay;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using ReLogic.Content;
 using System.IO;
 

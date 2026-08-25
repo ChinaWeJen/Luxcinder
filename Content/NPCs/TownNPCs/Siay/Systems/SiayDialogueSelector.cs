@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.Features.Missions.API;
 using Terraria;
 using Terraria.ModLoader;
 

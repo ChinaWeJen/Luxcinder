@@ -2,18 +2,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 /// <summary>
 /// 任务日志左侧“任务列表”：纯文字按钮 + 点击选中显示详情。
@@ -26,7 +26,7 @@ public sealed class MissionListUI : LuxUIContainer
 
     private LuxUIText _title = null!;
     private LuxUIContainer _viewport = null!;
-    private LuxUIVertialAlign _list = null!;
+    private LuxUIVerticalAlign _list = null!;
     private LuxUIText _emptyHint = null!;
 
     private string? _selectedMissionId;
@@ -62,7 +62,7 @@ public sealed class MissionListUI : LuxUIContainer
         _viewport.OnScrollWheel += HandleScrollWheel;
         AddChild(_viewport);
 
-        _list = new LuxUIVertialAlign();
+        _list = new LuxUIVerticalAlign();
         _list.Width.Set(0, 1f);
         _list.Height.SetAuto(true);
         _viewport.AddChild(_list);

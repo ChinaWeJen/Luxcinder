@@ -1,5 +1,5 @@
 #nullable enable
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ModLoader.IO;
 

@@ -5,12 +5,12 @@ using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Content.Items.Mission.One;
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Core;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace Luxcinder.Functions.MissionSystem;
-public class MissionSystem : ModSystem
+namespace Luxcinder.Functions.Features.Missions.Runtime;
+public class MissionLifecycleSystem : ModSystem
 {
 	public override void OnModLoad()
 	{

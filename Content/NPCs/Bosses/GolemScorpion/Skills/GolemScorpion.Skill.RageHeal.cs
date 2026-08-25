@@ -17,8 +17,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _orbitImpactSpawnEnabled = false;
 
             // 进入演出状态：短时间无敌，保证“回魂”能做完（仅一次）
-            CurrentState = AIState.RageHeal;
-            StateTimer = 0f;
             AttackCooldown = 0f;
             ComboCounter = 0;
 
@@ -33,7 +31,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             NPC.velocity *= 0.12f;
             NPC.noTileCollide = true;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.RageHeal);
         }
 
         private void AI_RageHeal(Player target)
@@ -116,7 +114,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     _postHealMode = true;
                     _heavySmashPhaseUnlocked = true;
                     _orbitShardTargetCount = 0;
-                    _postHealComboState = PostHealCombo_None;
+                    _postHealComboState = PostHealComboState.None;
                     _postHealHopsRemaining = 0;
                     _postHealFinalSmashTriggered = false;
                     _postHealFinalSmashRemaining = 0;

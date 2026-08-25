@@ -10,13 +10,18 @@ internal sealed class AncientDeepLightPortalMusicSystem : ModSystem
     internal const string MusicPath = "Assets/Music/MainStory/WishAgainReunion";
     internal const float EnterRangeTiles = 180f;
     internal const float ExitRangeTiles = 200f;
+    internal const int PlaybackDurationTicks = 25 * 60;
     internal const int FadeInTicks = 10 * 60;
     internal const int FadeOutTicks = 6 * 60;
 
     private static int _musicSlot = -1;
     private static float _volumeEnvelope;
+    private static int _playbackTicksRemaining;
+    private static bool _activationStateInitialized;
+    private static bool _wasPortalActivated;
 
     internal static int MusicSlot => _musicSlot;
+    internal static bool IsPlaybackWindowActive => _playbackTicksRemaining > 0;
 
     public override void OnModLoad()
     {
@@ -26,7 +31,12 @@ internal sealed class AncientDeepLightPortalMusicSystem : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (Main.dedServ || Main.gameMenu || _musicSlot <= 0 || _musicSlot >= Main.musicFade.Length)
+        if (Main.dedServ || Main.gameMenu)
+            return;
+
+        UpdatePlaybackWindow();
+
+        if (_musicSlot <= 0 || _musicSlot >= Main.musicFade.Length)
             return;
 
         bool selectedByMusicEngine = Main.newMusic == _musicSlot;
@@ -44,15 +54,42 @@ internal sealed class AncientDeepLightPortalMusicSystem : ModSystem
     }
 
     public override void OnWorldLoad()
-        => _volumeEnvelope = 0f;
+        => ResetPlaybackState();
 
     public override void OnWorldUnload()
-        => _volumeEnvelope = 0f;
+        => ResetPlaybackState();
 
     public override void OnModUnload()
     {
         _musicSlot = -1;
+        ResetPlaybackState();
+    }
+
+    private static void UpdatePlaybackWindow()
+    {
+        bool isActivated = LuxcinderWorld.ancientDeepLightPortalActivated;
+        if (!_activationStateInitialized)
+        {
+            _activationStateInitialized = true;
+            _wasPortalActivated = isActivated;
+            return;
+        }
+
+        if (_playbackTicksRemaining > 0)
+            _playbackTicksRemaining--;
+
+        if (isActivated && !_wasPortalActivated)
+            _playbackTicksRemaining = PlaybackDurationTicks;
+
+        _wasPortalActivated = isActivated;
+    }
+
+    private static void ResetPlaybackState()
+    {
         _volumeEnvelope = 0f;
+        _playbackTicksRemaining = 0;
+        _activationStateInitialized = false;
+        _wasPortalActivated = false;
     }
 
     private static float SmootherStep(float value)

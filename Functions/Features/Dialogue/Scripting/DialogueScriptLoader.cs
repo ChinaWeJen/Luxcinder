@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
+namespace Luxcinder.Functions.Features.Dialogue.Scripting;
 
 /// <summary>
 /// 脚本加载器（带缓存）

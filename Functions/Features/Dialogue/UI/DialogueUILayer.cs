@@ -1,9 +1,9 @@
-using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UI.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 /// <summary>
 /// 对话 UI 层管理器

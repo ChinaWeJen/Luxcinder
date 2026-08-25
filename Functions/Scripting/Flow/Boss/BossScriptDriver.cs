@@ -1,11 +1,11 @@
 #nullable enable
 using System;
-using Luxcinder.Functions.LuxScript;
+using Luxcinder.Functions.Scripting.LuxScript;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Flow.Boss;
+namespace Luxcinder.Functions.Scripting.Flow.Boss;
 
 public sealed class BossScriptDriver
 {

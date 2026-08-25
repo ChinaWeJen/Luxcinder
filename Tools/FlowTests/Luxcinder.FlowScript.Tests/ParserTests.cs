@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
-using Luxcinder.Functions.LuxScript;
+using Luxcinder.Functions.Scripting.LuxScript;
 using Xunit;
 
 namespace Luxcinder.FlowTests;
@@ -28,7 +28,13 @@ public sealed class ParserTests
     public void Parse_AndValidate_SiayDemo()
     {
         string repoRoot = FindRepoRoot();
-        string path = Path.Combine(repoRoot, "Content", "NPCs", "Siay", "Siay.luxscript");
+        string path = Path.Combine(
+            repoRoot,
+            "Tools",
+            "FlowTests",
+            "Luxcinder.FlowScript.Tests",
+            "Fixtures",
+            "Siay.luxscript");
         Assert.True(File.Exists(path), $"Missing test asset: {path}");
 
         string text = File.ReadAllText(path, Encoding.UTF8);

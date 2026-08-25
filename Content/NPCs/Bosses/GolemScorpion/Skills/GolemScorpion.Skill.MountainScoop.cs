@@ -32,7 +32,7 @@ public partial class GolemScorpion : ModNPC
         {
             if (!TryFindSurfaceTopY(NPC.Center.X, NPC.Bottom.Y, out landingX, out surfaceY, out landingTopY))
             {
-                _mountainScoopCooldown = 60;
+                _mountainScoopCooldown = MountainScoopTargetRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
@@ -49,28 +49,27 @@ public partial class GolemScorpion : ModNPC
 
         if (!hasRetreatTarget)
         {
-            CurrentState = AIState.MountainScoopWindup;
-            StateTimer = 0f;
             NPC.damage = 0;
             NPC.velocity *= 0.2f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.MountainScoopWindup);
             return;
         }
 
         float dx = landingX - NPC.Center.X;
-        float launchX = MathHelper.Clamp(dx / 34f, -10.5f, 10.5f);
-        if (System.MathF.Abs(launchX) < 5.5f)
-            launchX = awayDirection * 5.5f;
+        float launchX = MathHelper.Clamp(
+            dx / MountainScoopRetreatHorizontalTimeDivisor,
+            -MountainScoopRetreatMaxHorizontalSpeed,
+            MountainScoopRetreatMaxHorizontalSpeed);
+        if (System.MathF.Abs(launchX) < MountainScoopRetreatMinHorizontalSpeed)
+            launchX = awayDirection * MountainScoopRetreatMinHorizontalSpeed;
 
-        CurrentState = AIState.MountainScoopRetreatJump;
-        StateTimer = 0f;
         NPC.damage = 0;
         NPC.noTileCollide = true;
         BeginJumpMotion(
             new Vector2(landingX, landingTopY + NPC.height * 0.5f),
             landingTopY,
-            new Vector2(launchX, -12.5f));
-        NPC.netUpdate = true;
+            new Vector2(launchX, -MountainScoopRetreatInitialUpSpeed));
+        TransitionTo(AIState.MountainScoopRetreatJump);
     }
 
     private bool TryPickMountainScoopRetreatTarget(
@@ -86,13 +85,16 @@ public partial class GolemScorpion : ModNPC
 
         float distance = Main.rand.NextFloat(MountainScoopRetreatMinTiles, MountainScoopRetreatMaxTiles) * 16f;
         float preferredX = NPC.Center.X + awayDirection * distance;
-        for (int attempt = 0; attempt < 16; attempt++)
+        for (int attempt = 0; attempt < MountainScoopRetreatTargetAttempts; attempt++)
         {
-            float searchX = preferredX + Main.rand.NextFloat(-1.25f, 1.25f) * 16f;
+            float searchX = preferredX + Main.rand.NextFloat(
+                -MountainScoopRetreatTargetJitterTiles,
+                MountainScoopRetreatTargetJitterTiles) * 16f;
             if (!TryFindSurfaceTopY(searchX, target.Bottom.Y, out float foundX, out float foundSurfaceY, out float foundLandingTopY))
                 continue;
 
-            if ((foundX - NPC.Center.X) * awayDirection < MountainScoopRetreatMinTiles * 12f)
+            float minimumRetreatDistance = MountainScoopRetreatMinTiles * 16f * MountainScoopRetreatMinDistanceRatio;
+            if ((foundX - NPC.Center.X) * awayDirection < minimumRetreatDistance)
                 continue;
 
             landingX = foundX;
@@ -119,11 +121,11 @@ public partial class GolemScorpion : ModNPC
         JumpMotionResult result = UpdateJumpMotion(
             MountainScoopRetreatGravity,
             MountainScoopRetreatMaxFallSpeed,
-            diveSpeed: 13f,
-            diveAcceleration: 0.65f,
+            diveSpeed: MountainScoopRetreatDiveSpeed,
+            diveAcceleration: MountainScoopRetreatDiveAcceleration,
             speedMultiplier: 1f,
-            groundMargin: 68f,
-            minimumAscentTicks: 10,
+            groundMargin: MountainScoopRetreatGroundMargin,
+            minimumAscentTicks: MountainScoopRetreatMinimumAscentTicks,
             timeoutTicks: MountainScoopRetreatMaxFlightTicks);
 
         if (result == JumpMotionResult.InFlight)
@@ -153,9 +155,7 @@ public partial class GolemScorpion : ModNPC
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        CurrentState = AIState.MountainScoopWindup;
-        StateTimer = 0f;
-        NPC.netUpdate = true;
+        TransitionTo(AIState.MountainScoopWindup);
     }
 
     private void AI_MountainScoopWindup(Player target)
@@ -179,10 +179,8 @@ public partial class GolemScorpion : ModNPC
         if (StateTimer < MountainScoopWindupTicks || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        CurrentState = AIState.MountainScoopDig;
-        StateTimer = 0f;
         NPC.velocity = Vector2.Zero;
-        NPC.netUpdate = true;
+        TransitionTo(AIState.MountainScoopDig);
     }
 
     private void AI_MountainScoopDig(Player target)
@@ -225,10 +223,8 @@ public partial class GolemScorpion : ModNPC
         if (StateTimer < totalDigTicks || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        CurrentState = AIState.MountainScoopRecover;
-        StateTimer = 0f;
         NPC.velocity = new Vector2(-_mountainScoopDirection * 2.2f, -2.5f);
-        NPC.netUpdate = true;
+        TransitionTo(AIState.MountainScoopRecover);
     }
 
     private void AI_MountainScoopRecover(Player target)
@@ -249,10 +245,8 @@ public partial class GolemScorpion : ModNPC
         NPC.noTileCollide = false;
         NPC.rotation = 0f;
         _mountainScoopVisualWaveIndex = 0;
-        AttackCooldown = 36f;
-        CurrentState = AIState.Retreating;
-        StateTimer = 0f;
-        NPC.netUpdate = true;
+        AttackCooldown = MountainScoopAttackRecoveryTicks;
+        TransitionTo(AIState.Retreating);
     }
 
     private void SpawnMountainScoopWave(Player target, int waveIndex)

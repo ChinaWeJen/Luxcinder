@@ -1,13 +1,14 @@
 using System.Linq;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Graphics;
 using Terraria.GameContent;
 using Terraria.UI.Chat;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 public sealed class AvatarPopupText : LuxUIContainer
 {
@@ -70,15 +71,15 @@ public sealed class AvatarPopupText : LuxUIContainer
 
         float fadeIn = FadeInSeconds <= 0f ? 1f : MathHelper.Clamp(_age / FadeInSeconds, 0f, 1f);
         float fadeOut = FadeOutSeconds <= 0f ? 1f : MathHelper.Clamp((TotalDurationSeconds - _age) / FadeOutSeconds, 0f, 1f);
-        float alpha = SmootherStep01(Math.Min(fadeIn, fadeOut)) * MathHelper.Clamp(MasterAlpha, 0f, 1f);
+        float alpha = UIEasing.SmootherStep(Math.Min(fadeIn, fadeOut)) * MathHelper.Clamp(MasterAlpha, 0f, 1f);
         if (alpha <= 0.001f)
             return;
 
         float popT = PopSeconds <= 0f ? 1f : MathHelper.Clamp(_age / PopSeconds, 0f, 1f);
-        float scale = MathHelper.Lerp(0.86f, 1.02f, EaseOutBack(popT));
-        scale = MathHelper.Lerp(scale, 1.00f, SmootherStep01(MathHelper.Clamp((popT - 0.55f) / 0.45f, 0f, 1f)));
+        float scale = MathHelper.Lerp(0.86f, 1.02f, UIEasing.EaseOutBack(popT));
+        scale = MathHelper.Lerp(scale, 1.00f, UIEasing.SmootherStep(MathHelper.Clamp((popT - 0.55f) / 0.45f, 0f, 1f)));
 
-        float floatY = -MathHelper.Lerp(0f, FloatUpPixels, SmootherStep01(t));
+        float floatY = -MathHelper.Lerp(0f, FloatUpPixels, UIEasing.SmootherStep(t));
         float wiggleX = (MathF.Sin(_age * WiggleSpeed) * WigglePixels) * (1f - t);
 
         DynamicSpriteFont font = FontAssets.MouseText.Value;
@@ -111,18 +112,4 @@ public sealed class AvatarPopupText : LuxUIContainer
         }
     }
 
-    private static float SmootherStep01(float x)
-    {
-        x = MathHelper.Clamp(x, 0f, 1f);
-        return x * x * x * (x * (x * 6f - 15f) + 10f);
-    }
-
-    private static float EaseOutBack(float x)
-    {
-        x = MathHelper.Clamp(x, 0f, 1f);
-        const float c1 = 1.70158f;
-        const float c3 = c1 + 1f;
-        float t = x - 1f;
-        return 1f + c3 * t * t * t + c1 * t * t;
-    }
 }

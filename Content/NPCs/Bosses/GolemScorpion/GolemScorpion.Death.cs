@@ -637,8 +637,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 第一次“被打死”时，不立刻死亡，转入死亡演出
             if (CurrentState != AIState.Dying)
             {
-                CurrentState = AIState.Dying;
-                StateTimer = 0f;
+                TransitionTo(AIState.Dying);
 
                 NPC.life = 1;
                 NPC.dontTakeDamage = true;
@@ -688,7 +687,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _dyingExplodeCenterX = 0f;
                 _dyingExplodeCenterY = 0f;
 
-                NPC.netUpdate = true;
                 return false;
             }
 

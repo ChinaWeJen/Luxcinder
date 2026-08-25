@@ -5,18 +5,21 @@ using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
+using Luxcinder.VFXLibrary.UIsEffect.Composition;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria.Audio;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 // 鎺ュ彈浠诲姟鐣岄潰
 public class MissionAcceptanceUIState : LuxUIState
@@ -70,29 +73,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	private float _openAnimTimer;
 	private float _closeAnimTimer;
 	private Mission _missionToConfirm;
-	private readonly List<FadeTarget> _fadeTargets = new();
-
-	private enum FadeTargetKind
-	{
-		Text,
-		Image,
-		FramedImage,
-		Panel,
-	}
-
-	private readonly struct FadeTarget
-	{
-		public FadeTarget(LuxUIContainer element, FadeTargetKind kind, Color baseColor)
-		{
-			Element = element;
-			Kind = kind;
-			BaseColor = baseColor;
-		}
-
-		public LuxUIContainer Element { get; }
-		public FadeTargetKind Kind { get; }
-		public Color BaseColor { get; }
-	}
+	private readonly UIElementTreeFadeEffect _fadeEffect = new();
 
 	// 闈㈡澘瀹氫綅锛氫笉瑕佹瘡甯х敤 AutoHeight 鍘烩€滈噸鏂板眳涓€濓紝鍚﹀垯鍐呭鍔ㄦ€佸埛鏂版椂浼氬鑷存暣涓潰鏉夸笂涓嬭烦鍔ㄣ€?
 	// 鍙湪锛氶娆℃墦寮€ / 鍒嗚鲸鐜囧彉鍖?/ 鏄惧紡鍒锋柊鏃堕噸鏂板眳涓竴娆″嵆鍙€?
@@ -351,8 +332,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		_missionToConfirm = null;
 		_escPressedOnce = false;
 		_escDoublePressTimer = 0f;
-		_fadeTargets.Clear();
-		CollectFadeTargets(this, _fadeTargets);
+		_fadeEffect.Capture(this);
 		ApplyFade(0f);
 		_backgroundPanel.IgnoresMouseInteraction = true;
 		if (_confirmButtonBackground != null)
@@ -373,7 +353,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 	public override void OnDeactivate()
 	{
 		ApplyFade(1f);
-		_fadeTargets.Clear();
+		_fadeEffect.Clear();
 		_isOpening = false;
 		_isClosing = false;
 		_openAnimTimer = 0f;
@@ -460,7 +440,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		{
 			_openAnimTimer = Math.Min(OpenAnimDuration, _openAnimTimer + dt);
 			float openT = OpenAnimDuration <= 0f ? 1f : Math.Min(1f, _openAnimTimer / OpenAnimDuration);
-			ApplyFade(EaseOutCubic(openT));
+			ApplyFade(UIEasing.EaseOutCubic(openT));
 
 			if (openT >= 1f)
 			{
@@ -469,7 +449,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 				_backgroundPanel.IgnoresMouseInteraction = false;
 				if (_confirmButtonBackground != null)
 					_confirmButtonBackground.IgnoresMouseInteraction = false;
-				_fadeTargets.Clear();
+				_fadeEffect.Clear();
 			}
 		}
 
@@ -477,7 +457,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		{
 			_closeAnimTimer = Math.Min(CloseAnimDuration, _closeAnimTimer + dt);
 			float t = CloseAnimDuration <= 0f ? 1f : Math.Min(1f, _closeAnimTimer / CloseAnimDuration);
-			float alpha = 1f - SmootherStep01(t);
+			float alpha = 1f - UIEasing.SmootherStep(t);
 			ApplyFade(alpha);
 
 			if (t >= 1f)
@@ -485,12 +465,12 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 				// 鎭㈠涓轰笉閫忔槑锛岄伩鍏嶄笅娆℃墦寮€鏃朵繚鐣欌€滈€忔槑鈥濈姸鎬?
 				ApplyFade(1f);
 
-				LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
+				LuxUIManagerSystem.SetActive<MissionAcceptanceLayer>(false);
 				MissionAcceptanceEvents.RaiseConfirmed(_missionToConfirm);
 				_missionToConfirm = null;
 				_isClosing = false;
 				_closeAnimTimer = 0f;
-				_fadeTargets.Clear();
+				_fadeEffect.Clear();
 				return;
 			}
 		}
@@ -634,8 +614,8 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			? (CloseAnimDuration <= 0f ? 1f : Math.Min(1f, (_closeAnimTimer + dt) / CloseAnimDuration))
 			: 0f;
 		float yOffset = _isOpening
-			? MathHelper.Lerp(OpenAnimFloatPixels, 0f, EaseOutCubic(openT))
-			: (_isClosing ? -CloseAnimFloatPixels * EaseInCubic(closeT) : 0f);
+			? MathHelper.Lerp(OpenAnimFloatPixels, 0f, UIEasing.EaseOutCubic(openT))
+			: (_isClosing ? -CloseAnimFloatPixels * UIEasing.EaseInCubic(closeT) : 0f);
 
 		// 鎷栨嫿/鍔ㄦ晥鏈熶笉瑕佸己琛?Round锛氫細璁╅潰鏉库€滆拷榧犳爣涓嶈窡鎵嬧€濓紝杈圭晫鍥炴媺鏃舵洿鏄庢樉銆?
 		bool snapToPixel = !_isDragging && !_isClosing && !_isOpening;
@@ -670,7 +650,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			}
 			else
 			{
-				LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
+				LuxUIManagerSystem.SetActive<MissionAcceptanceLayer>(false);
 			}
 			return;
 		}
@@ -731,82 +711,17 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		_confirmButtonBackground.IgnoresMouseInteraction = true;
 
 		// 鎹曡幏褰撳墠 UI 鐨勫熀纭€棰滆壊锛屽叧闂姩鐢绘湡闂寸粺涓€鍋氣€滀箻 alpha鈥?
-		_fadeTargets.Clear();
-		CollectFadeTargets(this, _fadeTargets);
-	}
-
-	private static void CollectFadeTargets(LuxUIContainer root, List<FadeTarget> targets)
-	{
-		if (root == null)
-			return;
-
-		switch (root)
-		{
-			case LuxUIText t:
-				targets.Add(new FadeTarget(t, FadeTargetKind.Text, t.TextColor));
-				break;
-			case LuxUIImage img:
-				targets.Add(new FadeTarget(img, FadeTargetKind.Image, img.Color));
-				break;
-			case LuxUIFramedImage framed:
-				targets.Add(new FadeTarget(framed, FadeTargetKind.FramedImage, framed.Color));
-				break;
-			case LuxUIPanel panel:
-				targets.Add(new FadeTarget(panel, FadeTargetKind.Panel, panel.Color));
-				break;
-		}
-
-		foreach (var child in root.Children)
-			CollectFadeTargets(child, targets);
+		_fadeEffect.Capture(this);
 	}
 
 	private void ApplyFade(float alpha)
 	{
-		alpha = Math.Clamp(alpha, 0f, 1f);
-		for (int i = 0; i < _fadeTargets.Count; i++)
-		{
-			var t = _fadeTargets[i];
-			var c = t.BaseColor * alpha;
-			switch (t.Kind)
-			{
-				case FadeTargetKind.Text:
-					((LuxUIText)t.Element).TextColor = c;
-					break;
-				case FadeTargetKind.Image:
-					((LuxUIImage)t.Element).Color = c;
-					break;
-				case FadeTargetKind.FramedImage:
-					((LuxUIFramedImage)t.Element).Color = c;
-					break;
-				case FadeTargetKind.Panel:
-					((LuxUIPanel)t.Element).Color = c;
-					break;
-			}
-		}
-	}
-
-	private static float SmootherStep01(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return t * t * t * (t * (t * 6f - 15f) + 10f);
-	}
-
-	private static float EaseOutCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		float p = 1f - t;
-		return 1f - p * p * p;
-	}
-
-	private static float EaseInCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return t * t * t;
+		_fadeEffect.Apply(alpha);
 	}
 
 }
 
-public class MissionAcceptanceLayer : LuxcinderUILayer
+public class MissionAcceptanceLayer : LuxUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPage";
 	private LuxUI _userInterface;

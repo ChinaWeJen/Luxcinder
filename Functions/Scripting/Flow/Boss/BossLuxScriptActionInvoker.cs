@@ -1,9 +1,9 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Luxcinder.Functions.LuxScript;
+using Luxcinder.Functions.Scripting.LuxScript;
 
-namespace Luxcinder.Functions.Flow.Boss;
+namespace Luxcinder.Functions.Scripting.Flow.Boss;
 
 public sealed class BossLuxScriptActionInvoker : ILuxScriptActionInvoker
 {

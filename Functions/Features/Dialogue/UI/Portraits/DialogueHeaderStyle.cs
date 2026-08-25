@@ -1,5 +1,5 @@
 #nullable enable
-namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
 /// <summary>
 /// 对话“头像/抬头区”的布局与行为配置。

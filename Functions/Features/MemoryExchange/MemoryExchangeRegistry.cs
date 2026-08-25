@@ -2,7 +2,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
 public static class MemoryExchangeRegistry
 {

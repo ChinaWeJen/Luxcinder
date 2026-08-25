@@ -5,11 +5,12 @@ using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using ReLogic.Content;
 using Terraria.DataStructures;
@@ -17,7 +18,7 @@ using Terraria.GameInput;
 using Terraria.Audio;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MissionSystem;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 // 背包内任务按钮图标
 public class MissionButtonUIState : LuxUIState
@@ -38,8 +39,13 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 	private LuxUIFramedImage _missionButtonUI;
 	private LuxUIFramedImage _missionButtonBackground;
-	private float _hoverProgress;
-	private float _pressProgress;
+	private readonly UIHoverPressAnimation _interaction = new()
+	{
+		HoverScale = HoverScale,
+		PressScale = PressScale,
+		HoverResponse = HoverResponse,
+		PressResponse = PressResponse
+	};
 
 	public override void OnInitialize()
 	{
@@ -72,7 +78,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 	private void _missionButtonUI_OnLeftClick(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
 	{
-		LuxUISystem.Toggle<MissionJournalLayer>();
+		LuxUIManagerSystem.Toggle<MissionJournalLayer>();
 	}
 
 	private void _missionButtonUI_OnMouseOver(LuxUIMouseEvent evt, LuxUIContainer listeningElement)
@@ -90,14 +96,12 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		bool hasMission = missionPlayer.HasIncompletedMission();
 		bool isHovering = _missionButtonBackground.IsMouseHovering;
 		float dt = MathHelper.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 0.25f);
-		_hoverProgress = ApproachExp(_hoverProgress, isHovering ? 1f : 0f, HoverResponse, dt);
-		_pressProgress = ApproachExp(_pressProgress, isHovering && Main.mouseLeft ? 1f : 0f, PressResponse, dt);
+		_interaction.Update(isHovering, isHovering && Main.mouseLeft, dt);
 
-		float alpha = hasMission ? 1f : MathHelper.Lerp(IdleAlpha, 1f, _hoverProgress);
-		_missionButtonUI.Color = Color.White * (alpha * (1f - _hoverProgress));
-		_missionButtonBackground.Color = Color.White * (alpha * _hoverProgress);
-		float hoverScale = MathHelper.Lerp(1f, HoverScale, _hoverProgress);
-		float scale = MathHelper.Lerp(hoverScale, PressScale, _pressProgress);
+		float alpha = hasMission ? 1f : MathHelper.Lerp(IdleAlpha, 1f, _interaction.HoverProgress);
+		_missionButtonUI.Color = Color.White * (alpha * (1f - _interaction.HoverProgress));
+		_missionButtonBackground.Color = Color.White * (alpha * _interaction.HoverProgress);
+		float scale = _interaction.GetScale();
 		_missionButtonUI.ImageScale = scale;
 		_missionButtonBackground.ImageScale = scale;
 
@@ -123,13 +127,9 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 		base.Update(gameTime);
 	}
 
-	private static float ApproachExp(float current, float target, float response, float dt)
-	{
-		return MathHelper.Lerp(current, target, 1f - MathF.Exp(-response * dt));
-	}
 }
 
-public class MissionButtonLayer : LuxcinderUILayer
+public class MissionButtonLayer : LuxUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.InventoryButtonUI";
 	private LuxUI _userInterface;
@@ -145,6 +145,9 @@ public class MissionButtonLayer : LuxcinderUILayer
 
 	public override void Update(GameTime gameTime)
 	{
+		if (!IsActive)
+			return;
+
 		_userInterface.FixedScale = LuxcinderClientConfig.Instance.LuxUiScale;
 		if (Main.playerInventory)
 			_userInterface.Update(gameTime);
@@ -152,7 +155,7 @@ public class MissionButtonLayer : LuxcinderUILayer
 
 	public override void Draw(SpriteBatch spriteBatch)
 	{
-		if (Main.playerInventory)
+		if (IsActive && Main.playerInventory)
 			_userInterface.Draw(spriteBatch, Main._drawInterfaceGameTime);
 	}
 }

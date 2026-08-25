@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.NPCChat2.Core;
+namespace Luxcinder.Functions.Features.Dialogue.Core;
 
 /// <summary>
 /// 对话动作类型

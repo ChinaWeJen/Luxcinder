@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using Terraria;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
 /// <summary>
 /// 对话肖像 Profile 注册表：内容侧注册，UI 侧按 NPC/脚本来源路径解析。
@@ -47,4 +47,3 @@ public static class PortraitProfileRegistry
 
     public static void Clear() => _profiles.Clear();
 }
-

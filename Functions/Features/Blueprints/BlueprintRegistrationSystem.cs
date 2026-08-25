@@ -3,9 +3,9 @@ using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.Tiles.Building.ExchangeA;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
-public sealed class BlueprintContentSystem : ModSystem
+public sealed class BlueprintRegistrationSystem : ModSystem
 {
     public override void OnModLoad()
     {

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.NPCChat2.DialogueScripting;
+namespace Luxcinder.Functions.Features.Dialogue.Scripting;
 
 /// <summary>
 /// .luxscript2 语法解析器

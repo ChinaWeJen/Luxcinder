@@ -1,7 +1,7 @@
 #nullable enable
 using Terraria;
 
-namespace Luxcinder.Functions.Flow.Boss;
+namespace Luxcinder.Functions.Scripting.Flow.Boss;
 
 public interface IBossScriptHost
 {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -15,7 +16,7 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace Luxcinder.Functions.PlotSectionUI;
+namespace Luxcinder.Functions.Features.Cinematics.MysticScroll;
 
 public sealed class LuxMysticScrollCinematicSystem : ModSystem
 {
@@ -57,13 +58,13 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     private const float FragmentFloatSpeedMultiplier = 1.25f;
     private const float ExitPromptScale = 1f;
 
-    private const string ScrollTexturePath = "Luxcinder/Content/Items/Mission/LuxMysticScroll";
-    private const string ReadScrollTexturePath = "Luxcinder/Content/Items/Mission/LuxMysticScroll2";
-    private const string FragmentTexturePrefix = "Luxcinder/Functions/PlotSectionUI/PlotFragment";
+    private const string ScrollTexturePath = "Luxcinder/Content/Items/Mission/Zero/LuxMysticScroll";
+    private const string RewardTexturePath = "Luxcinder/Content/Items/Mission/Zero/WitheredStrangePlant";
+    private const string FragmentTexturePrefix = "Luxcinder/Assets/Textures/UI/PlotSection/PlotFragment";
     internal const string MusicPath = "Assets/Music/MainStory/LuxElegy";
 
     private static Asset<Texture2D> _scrollTexture;
-    private static Asset<Texture2D> _readScrollTexture;
+    private static Asset<Texture2D> _rewardTexture;
     private static Asset<Texture2D> _crossGlowTexture;
     private static Asset<Texture2D>[] _fragmentTextures;
     private static Asset<Texture2D> _exitPromptTexture;
@@ -101,7 +102,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     public override void Load()
     {
         _scrollTexture = ModContent.Request<Texture2D>(ScrollTexturePath);
-        _readScrollTexture = ModContent.Request<Texture2D>(ReadScrollTexturePath);
+        _rewardTexture = ModContent.Request<Texture2D>(RewardTexturePath);
         _crossGlowTexture = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow");
         _fragmentTextures = new Asset<Texture2D>[5];
 
@@ -115,7 +116,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     {
         Reset();
         _scrollTexture = null;
-        _readScrollTexture = null;
+        _rewardTexture = null;
         _crossGlowTexture = null;
         _fragmentTextures = null;
         _exitPromptTexture = null;
@@ -227,7 +228,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         SpriteBatch spriteBatch = Main.spriteBatch;
         bool skipping = _state == CinematicState.Skipping;
         int visualTime = skipping ? _visualTimeAtSkip : _timer;
-        float skipOpacity = skipping ? 1f - EaseSmooth(_skipTimer / (float)SkipDuration) : 1f;
+        float skipOpacity = skipping ? 1f - UIEasing.SmoothStep(_skipTimer / (float)SkipDuration) : 1f;
         GetDarkness(visualTime, out float skyAlpha, out float groundAlpha);
 
         if (skipping)
@@ -251,7 +252,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
         bool skipping = _state == CinematicState.Skipping;
         int visualTime = skipping ? _visualTimeAtSkip : _timer;
-        float skipOpacity = skipping ? 1f - EaseSmooth(_skipTimer / (float)SkipDuration) : 1f;
+        float skipOpacity = skipping ? 1f - UIEasing.SmoothStep(_skipTimer / (float)SkipDuration) : 1f;
         DrawFragmentText(Main.spriteBatch, visualTime, skipOpacity);
         return true;
     }
@@ -265,7 +266,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
         if (visualTime < GroundBlackEnd)
         {
-            float progress = EaseSmoother(MathHelper.Clamp(
+            float progress = UIEasing.SmootherStep(MathHelper.Clamp(
                 (visualTime - BlackoutStart) / (float)(GroundBlackEnd - BlackoutStart),
                 0f,
                 1f));
@@ -360,10 +361,10 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
             position = worldPosition - Main.screenPosition;
         }
 
-        float appearance = EaseSmoother(MathHelper.Clamp(visualTime / 32f, 0f, 1f));
+        float appearance = UIEasing.SmootherStep(MathHelper.Clamp(visualTime / 32f, 0f, 1f));
         float opacity = appearance * (_state == CinematicState.Skipping ? 1f : skipOpacity);
-        float charge = EaseSmoother(MathHelper.Clamp((visualTime - 50f) / 212f, 0f, 1f));
-        float structuredGlowOpacity = 1f - EaseSmoother(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
+        float charge = UIEasing.SmootherStep(MathHelper.Clamp((visualTime - 50f) / 212f, 0f, 1f));
+        float structuredGlowOpacity = 1f - UIEasing.SmootherStep(MathHelper.Clamp((visualTime - FragmentStart) / 150f, 0f, 1f));
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         float rotation = (float)Math.Sin(loopTime * 0.045f) * 0.055f;
         rotation = MathHelper.Lerp(
@@ -374,34 +375,34 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
         DrawScrollGlow(spriteBatch, position, loopTime, charge, structuredGlowOpacity, glowOpacity);
         Texture2D normalTexture = _scrollTexture.Value;
-        Texture2D readTexture = _readScrollTexture.Value;
+        Texture2D rewardTexture = _rewardTexture.Value;
         float droppedItemScale = Math.Min(
             1f,
             LuxMysticScrollAscensionProjectile.DroppedItemVisualMaxPixels /
-            Math.Max(1f, Math.Max(readTexture.Width, readTexture.Height)));
+            Math.Max(1f, Math.Max(rewardTexture.Width, rewardTexture.Height)));
         scale = MathHelper.Lerp(scale, droppedItemScale, morphProgress);
         Vector2 normalOrigin = normalTexture.Size() * 0.5f;
-        Vector2 readOrigin = readTexture.Size() * 0.5f;
+        Vector2 rewardOrigin = rewardTexture.Size() * 0.5f;
         float normalOpacity = opacity * (1f - morphProgress);
-        float readOpacity = opacity * morphProgress;
+        float rewardOpacity = opacity * morphProgress;
 
         spriteBatch.Draw(normalTexture, position, null, Color.White * normalOpacity, rotation, normalOrigin, scale, SpriteEffects.None, 0f);
-        spriteBatch.Draw(readTexture, position, null, Color.White * readOpacity, rotation, readOrigin, scale, SpriteEffects.None, 0f);
+        spriteBatch.Draw(rewardTexture, position, null, Color.White * rewardOpacity, rotation, rewardOrigin, scale, SpriteEffects.None, 0f);
         Color sanctifiedTint = new Color(255, 220, 112, 0) * (charge * glowOpacity * 0.55f);
         spriteBatch.Draw(normalTexture, position, null, sanctifiedTint * (1f - morphProgress), -rotation, normalOrigin, scale * 1.07f, SpriteEffects.None, 0f);
-        spriteBatch.Draw(readTexture, position, null, sanctifiedTint * morphProgress, -rotation, readOrigin, scale * 1.07f, SpriteEffects.None, 0f);
+        spriteBatch.Draw(rewardTexture, position, null, sanctifiedTint * morphProgress, -rotation, rewardOrigin, scale * 1.07f, SpriteEffects.None, 0f);
     }
 
     private static Vector2 GetScrollHoverScreenPosition(int visualTime, float loopTime)
     {
-        float rise = EaseOutCubic(MathHelper.Clamp(
+        float rise = UIEasing.EaseOutCubic(MathHelper.Clamp(
             visualTime / (float)LuxMysticScrollAscensionProjectile.RiseTime,
             0f,
             1f));
         Vector2 start = _scrollStartWorldPosition - Main.screenPosition;
         Vector2 target = new(Main.screenWidth * 0.5f, Main.screenHeight * 0.27f);
         Vector2 position = Vector2.Lerp(start, target, rise);
-        float storyLift = EaseSmoother(MathHelper.Clamp(
+        float storyLift = UIEasing.SmootherStep(MathHelper.Clamp(
             (visualTime - FragmentStart) / (float)FragmentFadeTime,
             0f,
             1f));
@@ -433,7 +434,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         float raw = _state == CinematicState.Skipping
             ? _skipTimer / (float)SkipDuration
             : (_timer - RestoreStart) / (float)ScrollReturnDropDuration;
-        return EaseSmoother(raw);
+        return UIEasing.SmootherStep(raw);
     }
 
     private static float GetScrollMorphProgress()
@@ -446,7 +447,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
               (float)Math.Max(1, SkipDuration - ScrollReturnFadeStart)
             : (_timer - RestoreStart - ScrollReturnFadeStart) /
               (float)ScrollReturnFadeDuration;
-        return EaseSmoother(raw);
+        return UIEasing.SmootherStep(raw);
     }
 
     internal static bool TryGetScrollReturnWorldPose(out Vector2 center, out float rotation, out float progress)
@@ -503,7 +504,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
         float scale = FragmentCompositionScale;
         Vector2 center = new(Main.screenWidth * 0.5f, Main.screenHeight * 0.5f);
-        float globalFade = 1f - EaseSmooth(MathHelper.Clamp((visualTime - FadeStart) / (float)(RestoreStart - FadeStart), 0f, 1f));
+        float globalFade = 1f - UIEasing.SmoothStep(MathHelper.Clamp((visualTime - FadeStart) / (float)(RestoreStart - FadeStart), 0f, 1f));
         float opacityMultiplier = globalFade * skipOpacity;
         for (int i = 0; i < _fragmentTextures.Length; i++)
         {
@@ -511,7 +512,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
             if (localTime <= 0f)
                 continue;
 
-            float entryOpacity = EaseSmoother(MathHelper.Clamp(localTime / FragmentFadeTime, 0f, 1f));
+            float entryOpacity = UIEasing.SmootherStep(MathHelper.Clamp(localTime / FragmentFadeTime, 0f, 1f));
             float opacity = entryOpacity * opacityMultiplier;
 
             Texture2D texture = _fragmentTextures[i].Value;
@@ -526,11 +527,11 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         if (visualTime < ExitPromptStart || _exitPromptTexture == null)
             return;
 
-        float appear = EaseSmoother(MathHelper.Clamp(
+        float appear = UIEasing.SmootherStep(MathHelper.Clamp(
             (visualTime - ExitPromptStart) / (float)FragmentFadeTime,
             0f,
             1f));
-        float exitFade = 1f - EaseSmooth(MathHelper.Clamp(
+        float exitFade = 1f - UIEasing.SmoothStep(MathHelper.Clamp(
             (visualTime - FadeStart) / (float)(RestoreStart - FadeStart),
             0f,
             1f));
@@ -595,8 +596,8 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
             if (visualTime >= fadeOutEnd)
                 continue;
 
-            float fadeIn = EaseSmoother((visualTime - start) / (float)TextFadeInTime);
-            float fadeOut = 1f - EaseSmoother((visualTime - fadeOutStart) / (float)TextFadeOutTime);
+            float fadeIn = UIEasing.SmootherStep((visualTime - start) / (float)TextFadeInTime);
+            float fadeOut = 1f - UIEasing.SmootherStep((visualTime - fadeOutStart) / (float)TextFadeOutTime);
             float opacity = MathHelper.Clamp(fadeIn * fadeOut * skipOpacity, 0f, 1f);
             if (opacity <= 0.001f)
                 continue;
@@ -667,12 +668,12 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
 
     private static void GetDarkness(int time, out float skyAlpha, out float groundAlpha)
     {
-        skyAlpha = EaseSmooth(MathHelper.Clamp((time - BlackoutStart) / (float)(SkyBlackEnd - BlackoutStart), 0f, 1f));
-        groundAlpha = EaseSmooth(MathHelper.Clamp((time - GroundBlackStart) / (float)(GroundBlackEnd - GroundBlackStart), 0f, 1f));
+        skyAlpha = UIEasing.SmoothStep(MathHelper.Clamp((time - BlackoutStart) / (float)(SkyBlackEnd - BlackoutStart), 0f, 1f));
+        groundAlpha = UIEasing.SmoothStep(MathHelper.Clamp((time - GroundBlackStart) / (float)(GroundBlackEnd - GroundBlackStart), 0f, 1f));
 
         if (time >= RestoreStart)
         {
-            float restore = EaseSmooth(MathHelper.Clamp((time - RestoreStart) / (float)(EndTime - RestoreStart), 0f, 1f));
+            float restore = UIEasing.SmoothStep(MathHelper.Clamp((time - RestoreStart) / (float)(EndTime - RestoreStart), 0f, 1f));
             skyAlpha *= 1f - restore;
             groundAlpha *= 1f - restore;
         }
@@ -735,7 +736,7 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         }
 
         float mix = skipping
-            ? _audioMixAtSkip * (1f - EaseSmoother(_skipTimer / (float)SkipDuration))
+            ? _audioMixAtSkip * (1f - UIEasing.SmootherStep(_skipTimer / (float)SkipDuration))
             : GetNormalAudioMix(_timer);
         mix = MathHelper.Clamp(mix, 0f, 1f);
 
@@ -763,9 +764,9 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
     private static float GetNormalAudioMix(int time)
     {
         if (time < RestoreStart)
-            return EaseSmoother((time - BlackoutStart) / (float)AudioFadeTime);
+            return UIEasing.SmootherStep((time - BlackoutStart) / (float)AudioFadeTime);
 
-        return 1f - EaseSmoother((time - RestoreStart) / (float)(EndTime - RestoreStart));
+        return 1f - UIEasing.SmootherStep((time - RestoreStart) / (float)(EndTime - RestoreStart));
     }
 
     private static void RestoreAudio()
@@ -786,22 +787,4 @@ public sealed class LuxMysticScrollCinematicSystem : ModSystem
         _audioMixAtSkip = 0f;
     }
 
-    private static float EaseSmooth(float value)
-    {
-        value = MathHelper.Clamp(value, 0f, 1f);
-        return value * value * (3f - 2f * value);
-    }
-
-    private static float EaseOutCubic(float value)
-    {
-        value = MathHelper.Clamp(value, 0f, 1f);
-        float inverse = 1f - value;
-        return 1f - inverse * inverse * inverse;
-    }
-
-    private static float EaseSmoother(float value)
-    {
-        value = MathHelper.Clamp(value, 0f, 1f);
-        return value * value * value * (value * (value * 6f - 15f) + 10f);
-    }
 }

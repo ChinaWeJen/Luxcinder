@@ -15,7 +15,7 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
     private bool _activationSoundPlayed;
     private Vector2 _flightStart;
 
-    public override string Texture => "Luxcinder/Content/Items/Mission/StrangeStone";
+    public override string Texture => "Luxcinder/Content/Items/Mission/Zero/StrangeStone";
 
     public override void SetDefaults()
     {

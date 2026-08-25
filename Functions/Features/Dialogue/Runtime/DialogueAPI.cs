@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Terraria;
-using Luxcinder.Functions.NPCChat2.DialogueScripting;
+using Luxcinder.Functions.Features.Dialogue.Scripting;
 
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 /// <summary>
 /// 对话 API（静态入口点）

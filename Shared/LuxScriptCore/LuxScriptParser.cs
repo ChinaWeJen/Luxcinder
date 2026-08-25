@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Scripting.LuxScript;
 
 public static class LuxScriptParser
 {

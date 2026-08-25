@@ -1,8 +1,8 @@
 #nullable enable
 using System;
-using Luxcinder.Functions.NPCChat2.UI;
-using Luxcinder.Functions.NPCChat2.UI.Avatars;
-using Luxcinder.Functions.NPCChat2.UI.Portraits;
+using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
+using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -35,7 +35,7 @@ public sealed class SiayPortraitProfileSystem : ModSystem
                 nameplateOffsetX: 20f,
                 nameplateGroupOffsetYPercentOfAvatar: NameplateGroupOffsetYPercentOfAvatar,
                 nameplateGroupOffsetYPixels: NameplateGroupOffsetYPixels,
-                nameplateDecorationTexturePath: NpcChat2AssetPaths.NameFrame,
+                nameplateDecorationTexturePath: DialogueAssetPaths.NameFrame,
                 decorationOffsetFromAvatarRightX: -20f,
                 nameTextOffsetFromDecorationX: 40f,
                 nameTextOffsetFromDecorationCenterY: -10f,
@@ -75,9 +75,9 @@ public sealed class SiayPortraitProfileSystem : ModSystem
         if (!string.IsNullOrWhiteSpace(avatarKey) && string.Equals(avatarKey, "Stranger", StringComparison.OrdinalIgnoreCase))
         {
             return new DialogueAvatarStyle(
-                idleSpriteSheetTexturePath: NpcChat2AssetPaths.SiayIdle_StrangerStateNormal,
-                speakingSpriteSheetTexturePath: NpcChat2AssetPaths.SiaySpeaking_StrangerStateSpeaking,
-                outerFrameTexturePath: NpcChat2AssetPaths.AvatarOuterFrame_Components1,
+                idleSpriteSheetTexturePath: DialogueAssetPaths.SiayStrangerIdle,
+                speakingSpriteSheetTexturePath: DialogueAssetPaths.SiayStrangerSpeaking,
+                outerFrameTexturePath: DialogueAssetPaths.AvatarOuterFrameComponents1,
                 frameWidth: 128,
                 frameHeight: 128,
                 idleFrameTime: 8,
@@ -91,9 +91,9 @@ public sealed class SiayPortraitProfileSystem : ModSystem
         if (string.IsNullOrWhiteSpace(avatarKey) || string.Equals(avatarKey, "Default", StringComparison.OrdinalIgnoreCase))
         {
             return new DialogueAvatarStyle(
-                idleSpriteSheetTexturePath: NpcChat2AssetPaths.SiayIdle_NormalAndCalmState,
-                speakingSpriteSheetTexturePath: NpcChat2AssetPaths.SiaySpeaking_SpeakingMoments,
-                outerFrameTexturePath: NpcChat2AssetPaths.AvatarOuterFrame_Components1,
+                idleSpriteSheetTexturePath: DialogueAssetPaths.SiayCalmIdle,
+                speakingSpriteSheetTexturePath: DialogueAssetPaths.SiayCalmSpeaking,
+                outerFrameTexturePath: DialogueAssetPaths.AvatarOuterFrameComponents1,
                 frameWidth: 128,
                 frameHeight: 128,
                 idleFrameTime: 8,

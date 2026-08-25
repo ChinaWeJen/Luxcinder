@@ -1,11 +1,11 @@
 #nullable enable
 using System;
-using Luxcinder.Functions.NPCChat2.UI.Avatars;
+using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
 public static class PortraitResolver
 {

@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Functions.BlueprintSystem;
+using Luxcinder.Functions.Features.Blueprints;
 using Terraria;
 
-namespace Luxcinder.Functions.MissionSystem.Core;
+namespace Luxcinder.Functions.Features.Missions.Core;
 
 /// <summary>
 /// 任务注册表 - 支持分布式注册任务和奖励

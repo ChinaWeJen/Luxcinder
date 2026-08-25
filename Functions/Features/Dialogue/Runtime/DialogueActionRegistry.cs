@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 using System;
 using System.Collections.Generic;

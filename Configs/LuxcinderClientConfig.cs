@@ -61,6 +61,13 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DrawTicks]
 	public float SiayDialogueSpeedMultiplier { get; set; } = 0.6f;
 
+	[Header("Guide")]
+	[DefaultValue(0f)]
+	[Range(-1000f, 1000f)]
+	[Increment(2f)]
+	[DrawTicks]
+	public float GuideOffsetUpPixels { get; set; }
+
 	[Header("MissionUI")]
 	[DefaultValue(MissionPanelInitialHorizontalAnchor.Center)]
 	public MissionPanelInitialHorizontalAnchor MissionPanelInitialAnchor { get; set; } = MissionPanelInitialHorizontalAnchor.Center;

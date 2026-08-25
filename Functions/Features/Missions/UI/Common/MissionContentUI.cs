@@ -3,14 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 using Terraria.Localization;
 using Terraria.UI;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 public class MissionContentUI : LuxUIContainer
 {
 	private LuxUIText _missionName;
@@ -19,7 +19,7 @@ public class MissionContentUI : LuxUIContainer
 	private LuxUIText _missionReturnText;
 	private LuxUIAnchor _missionReturnAnchor;
 
-	private LuxUIVertialAlign _missionConditionList;
+	private LuxUIVerticalAlign _missionConditionList;
 	private MissionTeamProgressUI _teamProgressUI;
 	private Mission _mission;
 	private MissionStatus _lastStatusSeen = MissionStatus.NotAccepted;
@@ -29,7 +29,7 @@ public class MissionContentUI : LuxUIContainer
 
 	public MissionContentUI()
 	{
-		LuxUIVertialAlign luxUIVertialAlign = new LuxUIVertialAlign();
+		LuxUIVerticalAlign luxUIVertialAlign = new LuxUIVerticalAlign();
 		luxUIVertialAlign.Width.Set(0, 1f);
 		luxUIVertialAlign.Height.SetAuto(true);
 		AddChild(luxUIVertialAlign);
@@ -43,7 +43,7 @@ public class MissionContentUI : LuxUIContainer
 		_missionDescription.TextLayout = TextLayout.AutoWrap;
 		luxUIVertialAlign.AddChild(_missionDescription);
 
-		_missionConditionList = new LuxUIVertialAlign();
+		_missionConditionList = new LuxUIVerticalAlign();
 		_missionConditionList.Width.Set(0, 1f);
 		luxUIVertialAlign.AddChild(_missionConditionList);
 
@@ -72,7 +72,7 @@ public class MissionContentUI : LuxUIContainer
 
 		bool showReturn = _mission.Status == MissionStatus.CanComplete;
 		_missionReturnText.Visible = showReturn;
-		// LuxUIVertialAlign 不会因为 Visible=false 自动回收高度，所以这里显式调整占位高度。
+		// LuxUIVerticalAlign 不会因为 Visible=false 自动回收高度，所以这里显式调整占位高度。
 		_missionReturnAnchor.Height.Set(showReturn ? 32f : 16f, 0f);
 
 		// 状态变化立即刷新；否则定期刷新一次进度（背包/世界 Flag 变化都能体现在 UI 上）

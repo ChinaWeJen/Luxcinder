@@ -174,7 +174,52 @@ Mods: {
 			Biomes.Shimmer: Shimmer
 		}
 
+		Guidance: {
+			Name: Guide
+
+			Story: {
+				Introduction: {
+					Opening: ......
+					OptionIdentity: What are you?
+					OptionInventory: Why are you in my inventory?
+					Reply: ......
+				}
+			}
+
+			Chat: {
+				UnknownGuide: ???
+				Player: Player
+				SpeakerSeparator: ": "
+			}
+
+			Records: {
+				ChatTitle: Chat Record
+				TasksTitle: Task Record
+				Count: "{0} entries"
+				ChatEmpty: No dialogue has been recorded yet.
+				TasksEmpty: No tasks have been recorded yet.
+
+				Status: {
+					InProgress: In progress
+					CanComplete: Ready
+					Completed: Completed
+				}
+			}
+
+			Continue: Follow the lead left by "{0}".
+			ProgressTitle: Echo
+			ProgressConfirmed: '''"{0}" has answered your efforts. Keep moving; I will speak when the path changes.'''
+			BuildTitle: Build: {0}
+			BuildBody:
+				'''
+				{0}
+				Find a suitable place and construct it when you are ready.
+				'''
+		}
+
 		UI: {
+			LuxLockedSlot: Lux Locked Slot
+
 			ModManagement: {
 				Active: Active
 				Inactive: Inactive
@@ -335,13 +380,30 @@ Mods: {
 
 			DialogueDebugger: {
 				Title: Dialogue Script Debugger
+				SelectNpc: Select a mod NPC. The trailing number is its active instance count.
+				NoModNpcs: No mod NPCs found.
 				PrevPage: ◀ Previous
 				NextPage: Next ▶
-				Close: "[ Close ]"
+				Close: Close
+				BackToNpcList: ← Back to NPC list
+				Refresh: Refresh instance status
+				Spawn: Spawn an instance near player
+				Reset: Clear all dialogue checkpoints for this NPC
 				Empty: (No scripts found)
-				NoTargetNpc: "[Debugger] No target NPC"
+				NoTargetNpc: "[Dialogue Debugger] The selected NPC has no active instance."
+				NearestTarget: Nearest instance #{0}, {1:0} pixels away
+				NotActive: No active instance
+				CheckpointCount: "{0} dialogue checkpoints"
+				ServerStored: Checkpoints stored by server
+				NpcScripts: NPC-specific scripts
+				SharedScripts: No NPC-specific scripts; showing all scripts
+				SpawnSinglePlayerOnly: "[Dialogue Debugger] NPC spawning is currently single-player only."
+				SpawnFailed: "[Dialogue Debugger] Failed to spawn NPC."
+				Spawned: "[Dialogue Debugger] Spawned {0} as instance #{1}."
+				ResetSinglePlayerOnly: "[Dialogue Debugger] Generic checkpoint reset is currently single-player only."
+				ResetDone: "[Dialogue Debugger] Cleared {0} dialogue checkpoints."
 				StartFailed: "[Debugger] Failed to start script: {0}"
-				Started: "[Debugger] Started: {0}"
+				Started: "[Dialogue Debugger] Started for {0}: {1}"
 			}
 
 			TaskDebugger: {
@@ -370,6 +432,18 @@ Mods: {
 					SetNotAccepted: Set to not accepted
 					SetCanComplete: Set to ready to turn in
 					SetCompleted: Set to completed (no rewards)
+					AddGuide: Add Guide (replay animation)
+					RemoveGuide: Remove Guide
+				}
+
+				Feedback: {
+					MissionRequested: Requested the server to set mission {0} as just accepted.
+					MissionAccepted: Mission {0} was set as just accepted.
+					NoMissionSelected: Select a mission first.
+					StatusRequested: Requested the server to set mission {0} to {1}.
+					StatusChanged: Mission {0} was set to {1}.
+					GuideAdded: Guide added; the growth animation restarted.
+					GuideRemoved: Guide removed; dialogue history and seen-message records were preserved.
 				}
 			}
 		}
@@ -1020,15 +1094,14 @@ Mods: {
 				Viewed: Viewed
 			}
 
-			LuxMysticScroll2: {
-				DisplayName: Eclipsed Light Elegy
-				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
-				StoryLine1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
-				StoryLine2: Even powers that should never have existed, and supreme authority itself, are still held in mortal hands.
-				StoryLine3: The artifact is willing to help you reach the future and seek them once more!
-				StoryLine4: Even those unknown things, far beyond the other side of the universe...
-				StoryLine5: That ancient, distant presence remains entwined with you—and with everyone.
-				Viewed: Viewed
+			WitheredStrangePlant: {
+				DisplayName: Withered Strange Plant
+				ReviveHint: Right-click to revive it
+				Tooltip:
+					'''
+					A flower not of this world, now withered, seemingly waiting for someone to save it.
+					A certain building must be activated before it can be restored.
+					'''
 			}
 
 			Lostancientpendant: {
@@ -1209,7 +1282,7 @@ Mods: {
 					'''
 			}
 
-			SkeletonSight: {
+			SkeletonDebugTool: {
 				DisplayName: Skeleton Sight
 				Tooltip:
 					'''
@@ -1472,6 +1545,7 @@ Mods: {
 				}
 
 				Headers: {
+					Guide: Guide
 					MissionUI: Mission UI
 					Dialogue: Dialogue
 					UIScale: UI Scale
@@ -1487,8 +1561,13 @@ Mods: {
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: Base typewriter speed for NPCChat2 dialogues (characters per second).
+					Tooltip: Base typewriter speed for dialogues (characters per second).
 					Label: Dialogue base typing speed
+				}
+
+				GuideOffsetUpPixels: {
+					Label: Guide vertical offset
+					Tooltip: Moves the guide icon up from its default position in UI pixels; negative values move it down.
 				}
 
 				MissionPanelScreenMarginPixels: {

@@ -8,9 +8,9 @@ using Luxcinder.Common;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Defs;
+namespace Luxcinder.Functions.Definitions;
 
-public static class NpcDefStore
+public static class NpcDefinitionStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -19,13 +19,13 @@ public static class NpcDefStore
         AllowTrailingCommas = true,
     };
 
-    private sealed record Cached(NpcDefFile File, DateTime? OverrideModifiedUtc);
+    private sealed record Cached(NpcDefinition File, DateTime? OverrideModifiedUtc);
 
     private static readonly Dictionary<string, Cached> Cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static bool TryGetTownNpcDef(Mod mod, NPC? hostNpc, string npcId, out NpcDefFile? def, out string? error)
+    public static bool TryGetTownNpcDefinition(Mod mod, NPC? hostNpc, string npcId, out NpcDefinition? definition, out string? error)
     {
-        def = null;
+        definition = null;
         error = null;
 
         if (mod == null || string.IsNullOrWhiteSpace(npcId))
@@ -49,14 +49,14 @@ public static class NpcDefStore
 
         foreach (string rel in relCandidates)
         {
-            string overridePath = DefsPaths.ToOverrideAbsolutePath(mod, rel);
-            string embeddedPath = DefsPaths.ToEmbeddedPath(rel);
+            string overridePath = DefinitionPaths.ToOverrideAbsolutePath(mod, rel);
+            string embeddedPath = DefinitionPaths.ToEmbeddedPath(rel);
 
             if (!File.Exists(overridePath) && !mod.FileExists(embeddedPath))
                 continue;
 
             string cacheKey = $"townnpc:{id}:{rel}";
-            return TryGetByPath(mod, cacheKey, rel, out def, out error);
+            return TryGetByPath(mod, cacheKey, rel, out definition, out error);
         }
 
         error = $"NpcDef not found: {id}";
@@ -67,14 +67,14 @@ public static class NpcDefStore
         Mod mod,
         string cacheKey,
         string defsRelativePath,
-        out NpcDefFile? def,
+        out NpcDefinition? definition,
         out string? error
     )
     {
-        def = null;
+        definition = null;
         error = null;
 
-        string overridePath = DefsPaths.ToOverrideAbsolutePath(mod, defsRelativePath);
+        string overridePath = DefinitionPaths.ToOverrideAbsolutePath(mod, defsRelativePath);
         try
         {
             if (File.Exists(overridePath))
@@ -82,12 +82,12 @@ public static class NpcDefStore
                 DateTime mtimeUtc = File.GetLastWriteTimeUtc(overridePath);
                 if (Cache.TryGetValue(cacheKey, out Cached? cached) && cached.OverrideModifiedUtc == mtimeUtc)
                 {
-                    def = cached.File;
+                    definition = cached.File;
                     return true;
                 }
 
                 string text = File.ReadAllText(overridePath, Encoding.UTF8);
-                NpcDefFile? decoded = JsonSerializer.Deserialize<NpcDefFile>(text, JsonOptions);
+                NpcDefinition? decoded = JsonSerializer.Deserialize<NpcDefinition>(text, JsonOptions);
                 if (decoded == null)
                 {
                     error = $"NpcDef decode failed: {overridePath}";
@@ -98,7 +98,7 @@ public static class NpcDefStore
                     return false;
 
                 Cache[cacheKey] = new Cached(decoded, mtimeUtc);
-                def = decoded;
+                definition = decoded;
                 return true;
             }
         }
@@ -110,16 +110,16 @@ public static class NpcDefStore
 
         if (Cache.TryGetValue(cacheKey, out Cached? embeddedCached) && embeddedCached.OverrideModifiedUtc == null)
         {
-            def = embeddedCached.File;
+            definition = embeddedCached.File;
             return true;
         }
 
         try
         {
-            string embeddedPath = DefsPaths.ToEmbeddedPath(defsRelativePath);
+            string embeddedPath = DefinitionPaths.ToEmbeddedPath(defsRelativePath);
             byte[] bytes = mod.GetFileBytes(embeddedPath);
             string text = Encoding.UTF8.GetString(bytes);
-            NpcDefFile? decoded = JsonSerializer.Deserialize<NpcDefFile>(text, JsonOptions);
+            NpcDefinition? decoded = JsonSerializer.Deserialize<NpcDefinition>(text, JsonOptions);
             if (decoded == null)
             {
                 error = $"NpcDef decode failed: {embeddedPath}";
@@ -130,7 +130,7 @@ public static class NpcDefStore
                 return false;
 
             Cache[cacheKey] = new Cached(decoded, null);
-            def = decoded;
+            definition = decoded;
             return true;
         }
         catch (Exception ex)
@@ -140,16 +140,16 @@ public static class NpcDefStore
         }
     }
 
-    private static bool TryValidate(NpcDefFile def, string defsRelativePath, out string? error)
+    private static bool TryValidate(NpcDefinition definition, string defsRelativePath, out string? error)
     {
         error = null;
-        if (def.Version != 1)
+        if (definition.Version != 1)
         {
-            error = $"Unsupported NpcDef version: {def.Version}";
+            error = $"Unsupported NpcDef version: {definition.Version}";
             return false;
         }
 
-        if (string.IsNullOrWhiteSpace(def.Id))
+        if (string.IsNullOrWhiteSpace(definition.Id))
         {
             error = "NpcDef id is empty.";
             return false;
@@ -157,9 +157,9 @@ public static class NpcDefStore
 
         string fileName = Path.GetFileNameWithoutExtension(defsRelativePath.Replace('\\', '/'));
         if (!string.IsNullOrWhiteSpace(fileName) &&
-            !string.Equals(fileName, def.Id, StringComparison.OrdinalIgnoreCase))
+            !string.Equals(fileName, definition.Id, StringComparison.OrdinalIgnoreCase))
         {
-            error = $"NpcDef id mismatch: file={fileName} json.id={def.Id}";
+            error = $"NpcDef id mismatch: file={fileName} json.id={definition.Id}";
             return false;
         }
 

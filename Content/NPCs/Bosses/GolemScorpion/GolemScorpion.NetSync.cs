@@ -39,6 +39,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_chargeAimX);
             writer.Write(_chargeAimY);
             writer.Write(_skyShatterCooldown);
+            writer.Write(_skyShatterFired);
             writer.Write(_skySlamFlightTotalTicks);
             writer.Write(_skySlamLandingTopY);
             writer.Write(_skySlamStartVelX);
@@ -84,7 +85,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_heavySmashHoverCenterY);
             writer.Write(_heavySmashStartVelX);
             writer.Write(_heavySmashStartVelY);
-            writer.Write(_heavySmashWindupMode);
+            writer.Write((int)_heavySmashWindupMode);
             writer.Write(_heavySmashWindupHopTotalTicks);
             writer.Write(_heavySmashWindupHopTargetSurfaceTopY);
             writer.Write(_heavySmashWindupHopStartVelX);
@@ -97,7 +98,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             writer.Write(_rageHealUsed);
             writer.Write(_postHealMode);
             writer.Write(_postHealHopsRemaining);
-            writer.Write(_postHealComboState);
+            writer.Write((int)_postHealComboState);
             writer.Write(_postHealFinalSmashTriggered);
             writer.Write(_postHealFinalSmashRemaining);
             writer.Write(_jumpMotionPhase);
@@ -153,6 +154,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _chargeAimX = reader.ReadSingle();
             _chargeAimY = reader.ReadSingle();
             _skyShatterCooldown = reader.ReadInt32();
+            _skyShatterFired = reader.ReadBoolean();
             _skySlamFlightTotalTicks = reader.ReadInt32();
             _skySlamLandingTopY = reader.ReadSingle();
             _skySlamStartVelX = reader.ReadSingle();
@@ -198,7 +200,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashHoverCenterY = reader.ReadSingle();
             _heavySmashStartVelX = reader.ReadSingle();
             _heavySmashStartVelY = reader.ReadSingle();
-            _heavySmashWindupMode = reader.ReadInt32();
+            _heavySmashWindupMode = (HeavySmashWindupMode)reader.ReadInt32();
             _heavySmashWindupHopTotalTicks = reader.ReadInt32();
             _heavySmashWindupHopTargetSurfaceTopY = reader.ReadSingle();
             _heavySmashWindupHopStartVelX = reader.ReadSingle();
@@ -211,7 +213,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _rageHealUsed = reader.ReadBoolean();
             _postHealMode = reader.ReadBoolean();
             _postHealHopsRemaining = reader.ReadInt32();
-            _postHealComboState = reader.ReadInt32();
+            _postHealComboState = (PostHealComboState)reader.ReadInt32();
             _postHealFinalSmashTriggered = reader.ReadBoolean();
             _postHealFinalSmashRemaining = reader.ReadInt32();
             _jumpMotionPhase = reader.ReadInt32();

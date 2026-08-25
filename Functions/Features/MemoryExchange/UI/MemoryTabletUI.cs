@@ -1,11 +1,11 @@
 #nullable enable
 using System.Linq;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.UI;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -17,7 +17,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MemorySystem.UI;
+namespace Luxcinder.Functions.Features.MemoryExchange.UI;
 
 public sealed class MemoryTabletUIState : LuxUIState
 {
@@ -26,7 +26,7 @@ public sealed class MemoryTabletUIState : LuxUIState
     private static readonly Color Disabled = new(145, 145, 160);
 
     private LuxUIPanel? _panel;
-    private LuxUIVertialAlign? _list;
+    private LuxUIVerticalAlign? _list;
     private LuxUIText? _title;
     private LuxUIText? _description;
     private LuxUIText? _requirement;
@@ -73,7 +73,7 @@ public sealed class MemoryTabletUIState : LuxUIState
         close.OnLeftClick += (_, _) => Close();
         _panel.AddChild(close);
 
-        _list = new LuxUIVertialAlign();
+        _list = new LuxUIVerticalAlign();
         _list.Top.Set(90f, 0f);
         _list.Width.Set(210f, 0f);
         _list.Height.SetAuto(true);
@@ -173,9 +173,9 @@ public sealed class MemoryTabletUIState : LuxUIState
         }
 
         int count = _selected == null ? -1 : Main.LocalPlayer.CountItem(_selected.ClueItemType);
-        if (_lastRevision != MemoryWorldSystem.Revision || count != _lastCount)
+        if (_lastRevision != MemoryExchangeWorldSystem.Revision || count != _lastCount)
         {
-            if (_lastRevision != MemoryWorldSystem.Revision)
+            if (_lastRevision != MemoryExchangeWorldSystem.Revision)
                 RebuildList();
             Refresh();
         }
@@ -216,7 +216,7 @@ public sealed class MemoryTabletUIState : LuxUIState
             row.Height.Set(50f, 0f);
             row.MarginBottom = 8f;
             row.OnLeftClick += (_, _) => { _selected = entry; SoundEngine.PlaySound(SoundID.MenuTick); RebuildList(); Refresh(); };
-            var label = new LuxUIText(entry.GetTitle(), 0.72f) { TextColor = MemoryWorldSystem.IsRedeemed(entry.Id) ? Disabled : Color.White, IgnoresMouseInteraction = true };
+            var label = new LuxUIText(entry.GetTitle(), 0.72f) { TextColor = MemoryExchangeWorldSystem.IsRedeemed(entry.Id) ? Disabled : Color.White, IgnoresMouseInteraction = true };
             row.AddChild(new LuxUIAnchor(label, Vector2.One * 0.5f, Vector2.One * 0.5f));
             _list.AddChild(row);
         }
@@ -226,7 +226,7 @@ public sealed class MemoryTabletUIState : LuxUIState
     {
         if (_title == null || _description == null || _requirement == null || _status == null || _button == null || _buttonText == null)
             return;
-        _lastRevision = MemoryWorldSystem.Revision;
+        _lastRevision = MemoryExchangeWorldSystem.Revision;
         if (_selected == null)
         {
             _clue.TurnToAir();
@@ -248,7 +248,7 @@ public sealed class MemoryTabletUIState : LuxUIState
         _description.SetText(_selected.GetDescription());
         int have = Main.LocalPlayer.CountItem(_selected.ClueItemType);
         _lastCount = have;
-        bool redeemed = MemoryWorldSystem.IsRedeemed(_selected.Id);
+        bool redeemed = MemoryExchangeWorldSystem.IsRedeemed(_selected.Id);
         bool ready = !redeemed && have >= _selected.ClueItemStack;
         _requirement.SetText(T("Mods.Luxcinder.MemoryTablet.Requirement", Lang.GetItemNameValue(_selected.ClueItemType), have, _selected.ClueItemStack));
         _requirement.TextColor = ready ? Ready : Disabled;
@@ -264,7 +264,7 @@ public sealed class MemoryTabletUIState : LuxUIState
 
     private void Redeem()
     {
-        if (_selected == null || MemoryWorldSystem.IsRedeemed(_selected.Id))
+        if (_selected == null || MemoryExchangeWorldSystem.IsRedeemed(_selected.Id))
             return;
         if (Main.LocalPlayer.CountItem(_selected.ClueItemType) < _selected.ClueItemStack)
         {
@@ -279,17 +279,17 @@ public sealed class MemoryTabletUIState : LuxUIState
     }
 
     private static string T(string key, params object[] args) => Language.GetTextValue(key, args);
-    private static void Close() => LuxUISystem.SetActive<MemoryTabletLayer>(false);
+    private static void Close() => LuxUIManagerSystem.SetActive<MemoryTabletLayer>(false);
 }
 
-public sealed class MemoryTabletLayer : LuxcinderUILayer
+public sealed class MemoryTabletLayer : LuxUILayer
 {
     public override string InterfaceLayerName => "Luxcinder.MemoryTablet";
     private readonly LuxUI _ui = new() { ScaleMode = LuxUIScaleMode.FixedPixels };
     private readonly MemoryTabletUIState _state = new();
 
     public MemoryTabletLayer() => _ui.SetState(_state);
-    public void OpenAt(int tileX, int tileY) { _state.OpenAt(tileX, tileY); LuxUISystem.SetActive<MemoryTabletLayer>(true); SoundEngine.PlaySound(SoundID.MenuOpen); }
+    public void OpenAt(int tileX, int tileY) { _state.OpenAt(tileX, tileY); LuxUIManagerSystem.SetActive<MemoryTabletLayer>(true); SoundEngine.PlaySound(SoundID.MenuOpen); }
     public void ShowResult(MemoryRedeemResult result) => _state.ShowResult(result);
     public override void OnActivate() { _state.Activate(); _ui.EscapeElements(); }
     public override void OnDeactivate() { _ui.EscapeElements(); _state.Deactivate(); }

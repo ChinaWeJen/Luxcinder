@@ -1,11 +1,11 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 internal sealed class DialogueProgressSystem : ModSystem
 {

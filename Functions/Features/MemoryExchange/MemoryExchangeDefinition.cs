@@ -3,7 +3,7 @@ using System;
 using Terraria;
 using Terraria.Localization;
 
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
 public sealed class MemoryExchangeDefinition
 {

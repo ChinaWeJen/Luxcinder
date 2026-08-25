@@ -1,4 +1,4 @@
-﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -6,10 +6,10 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using Luxcinder.Core;
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Functions.UISystem.BuildHints;
+using Luxcinder.Functions.Features.BuildingHints;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {

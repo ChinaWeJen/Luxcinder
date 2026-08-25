@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 /// <summary>
 /// 对话运行时状态

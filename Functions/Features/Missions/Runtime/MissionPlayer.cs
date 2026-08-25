@@ -4,17 +4,15 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Content.Items.Mission.One;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.Announcements;
+using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.Missions.Core;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 
-namespace Luxcinder.Functions.MissionSystem;
+namespace Luxcinder.Functions.Features.Missions.Runtime;
 public class MissionPlayer : ModPlayer
 {
     private static string GetLocalizedOrFallback(string key, string fallbackZh, string fallbackEn, params object[] args)
@@ -179,30 +177,7 @@ public class MissionPlayer : ModPlayer
         if (mission == null)
             return;
 
-        MissionAnnouncementSystem.AnnounceAccepted(Player, mission);
-        MissionPromptToastSystem.ShowAccepted(mission);
-
-        if (Main.netMode != NetmodeID.Server && Player.whoAmI == Main.myPlayer)
-        {
-            try
-            {
-                var ui = LuxUISystem.GetUI<MissionAcceptanceLayer>();
-                if (ui != null)
-                {
-                    ui.SetMission(mission);
-                    LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
-                }
-            }
-            catch (Exception e)
-            {
-                string msg = GetLocalizedOrFallback(
-                    "Mods.Luxcinder.MissionSystem.Errors.OpenMissionUIFailed",
-                    "打开任务界面失败：{0}",
-                    "Failed to open mission UI: {0}",
-                    e.Message);
-                Main.NewText(msg, Color.Red);
-            }
-        }
+        GuideAPI.ShowMissionStarted(mission);
     }
 
     public override void UpdateEquips()
@@ -276,14 +251,7 @@ public class MissionPlayer : ModPlayer
             }
         }
 
-        string missionDisplayName = mission.Name?.Value ?? mission.Id ?? "Unknown";
-        const string completedKey = "Mods.Luxcinder.MissionSystem.MissionCompletedToast";
-        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
-        string completedText = Language.GetTextValue(completedKey, missionDisplayName);
-        if (string.IsNullOrWhiteSpace(completedText) || string.Equals(completedText, completedKey, StringComparison.Ordinal))
-            completedText = isZh ? $"任务「{missionDisplayName}」已完成！" : $"Mission [{missionDisplayName}] completed!";
-        Main.NewText(completedText, Color.Lime);
-        MissionPromptToastSystem.ShowCompleted(mission);
+        GuideAPI.ShowMissionCompleted(mission);
     }
 
     // --- 任务状态检查辅助方法 ---
@@ -382,14 +350,13 @@ public class MissionPlayer : ModPlayer
             mission.LastCompletedAtServerTick = completedTick;
         }
 
-        // 多人客户端：当任务在运行中被“接取/完成”时，弹屏幕左侧提示条。
-        // 注意：SyncAll（进世界全量同步）不弹，避免刷屏。
+        // Full synchronization on world entry is silent; only live transitions reach the guide.
         if (Main.netMode == NetmodeID.MultiplayerClient && !_suppressNetSyncAllPrompts)
         {
             if (!existed && (status == MissionStatus.InProgress || status == MissionStatus.CanComplete))
-                MissionPromptToastSystem.ShowAccepted(mission);
+                GuideAPI.ShowMissionStarted(mission);
             else if (oldStatus != MissionStatus.Completed && status == MissionStatus.Completed)
-                MissionPromptToastSystem.ShowCompleted(mission);
+                GuideAPI.ShowMissionCompleted(mission);
         }
     }
 

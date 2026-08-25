@@ -2,7 +2,7 @@ using System;
 using Terraria;
 using Terraria.Localization;
 
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 internal static class DialogueTextFormatter
 {

@@ -1,6 +1,6 @@
 #nullable enable
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Scripting.LuxScript;
 
 public interface ILuxScriptConditionEvaluator
 {

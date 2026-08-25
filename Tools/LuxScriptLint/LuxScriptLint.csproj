@@ -7,7 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\Luxcinder.csproj" AdditionalProperties="BuildMod=false" />
+    <ProjectReference Include="..\..\Shared\LuxScriptCore\Luxcinder.LuxScript.Core.csproj" />
   </ItemGroup>
 </Project>
 

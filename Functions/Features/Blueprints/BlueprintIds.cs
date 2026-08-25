@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
 public static class BlueprintIds
 {

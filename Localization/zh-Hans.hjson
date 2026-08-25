@@ -174,7 +174,52 @@ Mods: {
 			Biomes.Shimmer: 微光湖
 		}
 
+		Guidance: {
+			Name: 引导者
+
+			Story: {
+				Introduction: {
+					Opening: ......
+					OptionIdentity: 你是什么东西
+					OptionInventory: 你为什么在我背包
+					Reply: ......
+				}
+			}
+
+			Chat: {
+				UnknownGuide: ？？？
+				Player: 玩家
+				SpeakerSeparator: ：
+			}
+
+			Records: {
+				ChatTitle: 聊天记录
+				TasksTitle: 任务记录
+				Count: 共 {0} 条
+				ChatEmpty: 尚未留下任何对话。
+				TasksEmpty: 尚未留下任何任务记录。
+
+				Status: {
+					InProgress: 进行中
+					CanComplete: 已达成
+					Completed: 已完成
+				}
+			}
+
+			Continue: 留意「{0}」留下的线索。
+			ProgressTitle: 回响
+			ProgressConfirmed: 「{0}」已经得到回应。继续前进，我会在必要时提醒你。
+			BuildTitle: 建造：{0}
+			BuildBody:
+				'''
+				{0}
+				寻找合适的位置，准备好后将它建造出来。
+				'''
+		}
+
 		UI: {
+			LuxLockedSlot: Lux锁定格
+
 			ModManagement: {
 				Active: 已激活
 				Inactive: 未激活
@@ -335,13 +380,30 @@ Mods: {
 
 			DialogueDebugger: {
 				Title: 对话脚本调试器
+				SelectNpc: 选择要调试的模组 NPC。末尾数字为当前存活实例数。
+				NoModNpcs: 未找到模组 NPC。
 				PrevPage: ◀ 上一页
 				NextPage: 下一页 ▶
-				Close: "[ 关闭 ]"
+				Close: 关闭
+				BackToNpcList: ← 返回 NPC 列表
+				Refresh: 刷新实例状态
+				Spawn: 在玩家附近生成一个实例
+				Reset: 清除该 NPC 的全部对话断点
 				Empty: （未找到脚本文件）
-				NoTargetNpc: "[调试器] 没有目标 NPC"
-				StartFailed: "[调试器] 脚本启动失败：{0}"
-				Started: "[调试器] 已启动：{0}"
+				NoTargetNpc: "[对话调试器] 所选 NPC 当前没有存活实例。"
+				NearestTarget: 最近实例 #{0}，距离 {1:0} 像素
+				NotActive: 当前没有存活实例
+				CheckpointCount: "{0} 个对话断点"
+				ServerStored: 断点由服务器保存
+				NpcScripts: 已筛选该 NPC 脚本
+				SharedScripts: 未找到专属脚本，当前显示全部脚本
+				SpawnSinglePlayerOnly: "[对话调试器] 生成 NPC 暂仅支持单机模式。"
+				SpawnFailed: "[对话调试器] NPC 生成失败。"
+				Spawned: "[对话调试器] 已生成 {0}，实例 #{1}。"
+				ResetSinglePlayerOnly: "[对话调试器] 通用断点重置暂仅支持单机模式。"
+				ResetDone: "[对话调试器] 已清除 {0} 个对话断点。"
+				StartFailed: "[对话调试器] 脚本启动失败：{0}"
+				Started: "[对话调试器] 已为 {0} 启动：{1}"
 			}
 
 			TaskDebugger: {
@@ -370,6 +432,18 @@ Mods: {
 					SetNotAccepted: 设为未接取
 					SetCanComplete: 设为可交付
 					SetCompleted: 设为已完成（不发奖励）
+					AddGuide: 添加引导者（重播动画）
+					RemoveGuide: 去除引导者
+				}
+
+				Feedback: {
+					MissionRequested: 已请求服务器将任务 {0} 设为刚接取。
+					MissionAccepted: 任务 {0} 已设为刚接取。
+					NoMissionSelected: 请先在列表中选中一个任务。
+					StatusRequested: 已请求服务器将任务 {0} 设为 {1}。
+					StatusChanged: 任务 {0} 已设为 {1}。
+					GuideAdded: 引导者已添加，生长动画已从头播放。
+					GuideRemoved: 引导者已去除；对话历史与已读记录已保留。
 				}
 			}
 		}
@@ -1020,15 +1094,14 @@ Mods: {
 				Viewed: 已翻阅
 			}
 
-			LuxMysticScroll2: {
-				DisplayName: 蚀光挽歌
-				Tooltip: 一封神秘且充满无限力量的上古卷轴
-				StoryLine1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
-				StoryLine2: 即使那些不该出现的无穷力量与至高权利依然被人握在手心。
-				StoryLine3: 神器愿意协助你抵达未来，重新寻找他们！
-				StoryLine4: 即使是那些未知的，远在宇宙的另一侧的...
-				StoryLine5: 那颗古老的，遥远的，却依然与你和大家都息息相关的。
-				Viewed: 已翻阅
+			WitheredStrangePlant: {
+				DisplayName: 凋零的陌生植物
+				ReviveHint: 右键以复苏它
+				Tooltip:
+					'''
+					一株不属于这个世界的花朵，但如今已经凋零，似乎等待着某一个人前来拯救。
+					需要开启某一个建筑才能让它恢复正常。
+					'''
 			}
 
 			Lostancientpendant: {
@@ -1209,7 +1282,7 @@ Mods: {
 					'''
 			}
 
-			SkeletonSight: {
+			SkeletonDebugTool: {
 				DisplayName: 骷髅视野
 				Tooltip:
 					'''
@@ -1472,6 +1545,7 @@ Mods: {
 				}
 
 				Headers: {
+					Guide: 引导者
 					MissionUI: 任务 UI
 					Dialogue: 对话
 					UIScale: UI 缩放
@@ -1487,8 +1561,13 @@ Mods: {
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: 所有 NPCChat2 对话的基础打字速度（字符/秒）。
+					Tooltip: 所有对话的基础打字速度（字符/秒）。
 					Label: 对话打字机基础速度
+				}
+
+				GuideOffsetUpPixels: {
+					Label: 引导者上移
+					Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
 				}
 
 				MissionPanelScreenMarginPixels: {

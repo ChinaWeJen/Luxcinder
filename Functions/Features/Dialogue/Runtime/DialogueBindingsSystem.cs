@@ -1,13 +1,13 @@
 using System;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.NPCChat2.UI;
+using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Functions.Features.Missions.API;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.Runtime;
+namespace Luxcinder.Functions.Features.Dialogue.Runtime;
 
 /// <summary>
-/// NPCChat2 与游戏逻辑的“动作绑定”统一入口。
+/// 对话系统与游戏逻辑的动作绑定入口。
 ///
 /// 目标：
 /// - 避免每次打开对话都重复注册回调（这会让结构越来越乱，也容易被别的 NPC 覆盖）。
@@ -53,10 +53,10 @@ public sealed class DialogueBindingsSystem : ModSystem
             }
             catch (Exception e)
             {
-                mod.Logger.Warn($"[NPCChat2] GiveItem 解析失败: {itemType}, {e.Message}");
+                mod.Logger.Warn($"[Dialogue] GiveItem 解析失败: {itemType}, {e.Message}");
             }
 
-            mod.Logger.Warn($"[NPCChat2] 无法找到物品: {itemType}");
+            mod.Logger.Warn($"[Dialogue] 无法找到物品: {itemType}");
         };
 
         // 自定义动作：在玩家头顶弹出一句话（复用“点击选项”蹦字效果）

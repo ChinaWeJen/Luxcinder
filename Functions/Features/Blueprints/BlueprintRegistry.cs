@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
 public static class BlueprintRegistry
 {

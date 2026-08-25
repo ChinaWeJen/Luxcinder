@@ -11,9 +11,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion;
 public partial class GolemScorpion : ModNPC
 {
     private bool IsOverheadBarrageState()
-        => CurrentState == AIState.OverheadBarrageWindup ||
-           CurrentState == AIState.OverheadBarrageFire ||
-           CurrentState == AIState.OverheadBarrageRecover;
+        => IsOverheadBarrageState(CurrentState);
 
     private bool UpdateOverheadPressureAndTryStart(Player target)
     {
@@ -60,24 +58,18 @@ public partial class GolemScorpion : ModNPC
             return false;
         }
 
-        return CurrentState == AIState.Idle ||
-               CurrentState == AIState.Retreating ||
-               CurrentState == AIState.Charging ||
-               CurrentState == AIState.ChargeWindup ||
-               CurrentState == AIState.FrenzyRest;
+        return AllowsCombatCountermeasure(CurrentState);
     }
 
     private void StartOverheadBarrage(Player target)
     {
         _overheadPressureTicks = 0;
         _overheadBarrageShotIndex = 0;
-        CurrentState = AIState.OverheadBarrageWindup;
-        StateTimer = 0f;
+        TransitionTo(AIState.OverheadBarrageWindup);
         AttackCooldown = System.Math.Max(AttackCooldown, OverheadBarrageWindupTicks);
         ComboCounter = 0;
         NPC.velocity *= 0.25f;
         NPC.damage = 0;
-        NPC.netUpdate = true;
     }
 
     private void AI_OverheadBarrageWindup(Player target)
@@ -111,10 +103,8 @@ public partial class GolemScorpion : ModNPC
         if (StateTimer < OverheadBarrageWindupTicks)
             return;
 
-        CurrentState = AIState.OverheadBarrageFire;
-        StateTimer = 0f;
+        TransitionTo(AIState.OverheadBarrageFire);
         NPC.velocity *= 0.15f;
-        NPC.netUpdate = true;
     }
 
     private void AI_OverheadBarrageFire(Player target)
@@ -137,10 +127,8 @@ public partial class GolemScorpion : ModNPC
         if (_overheadBarrageShotIndex < OverheadBarrageVolleyCount)
             return;
 
-        CurrentState = AIState.OverheadBarrageRecover;
-        StateTimer = 0f;
+        TransitionTo(AIState.OverheadBarrageRecover);
         NPC.velocity *= 0.35f;
-        NPC.netUpdate = true;
     }
 
     private void AI_OverheadBarrageRecover(Player target)
@@ -158,8 +146,7 @@ public partial class GolemScorpion : ModNPC
         _overheadBarrageCooldown = OverheadBarrageCooldownTicks;
         _overheadBarrageShotIndex = 0;
         AttackCooldown = System.Math.Max(AttackCooldown, 30f);
-        CurrentState = AIState.Idle;
-        StateTimer = 0f;
+        TransitionTo(AIState.Idle);
         NPC.netUpdate = true;
     }
 

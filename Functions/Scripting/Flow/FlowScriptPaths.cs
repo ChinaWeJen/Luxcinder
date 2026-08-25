@@ -5,9 +5,9 @@ using Luxcinder.Common;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Flow;
+namespace Luxcinder.Functions.Scripting.Flow;
 
-public static class FlowPaths
+public static class FlowScriptPaths
 {
     public const string EmbeddedFlowRoot = ContentPathConventions.EmbeddedContentRoot;
     public const string LegacyEmbeddedFlowRoot = "Assets/Flow/";

@@ -1,7 +1,7 @@
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Runtime;
 using Terraria.Localization;
 
-namespace Luxcinder.Functions.MissionSystem.Core;
+namespace Luxcinder.Functions.Features.Missions.Core;
 
 /// <summary>
 /// 任务构建器 - 链式 API 简化任务创建

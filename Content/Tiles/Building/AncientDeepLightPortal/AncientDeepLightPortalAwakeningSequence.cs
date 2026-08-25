@@ -1,7 +1,7 @@
 #nullable enable
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion;
 using Luxcinder.Content.Projectiles.Mission;
-using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.Features.Missions.Runtime;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;

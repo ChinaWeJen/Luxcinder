@@ -4,7 +4,7 @@ using System.IO;
 using System.Text;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Flow;
+namespace Luxcinder.Functions.Scripting.Flow;
 
 public static class FlowScriptLoader
 {
@@ -18,8 +18,8 @@ public static class FlowScriptLoader
             return false;
         }
 
-        string rel = FlowPaths.NormalizeFlowRelativePath(flowRelativePath);
-        string overridePath = FlowPaths.ToOverrideAbsolutePath(mod, rel);
+        string rel = FlowScriptPaths.NormalizeFlowRelativePath(flowRelativePath);
+        string overridePath = FlowScriptPaths.ToOverrideAbsolutePath(mod, rel);
 
         try
         {
@@ -37,7 +37,7 @@ public static class FlowScriptLoader
 
         try
         {
-            string embeddedPath = FlowPaths.ToEmbeddedPath(rel);
+            string embeddedPath = FlowScriptPaths.ToEmbeddedPath(rel);
             byte[] bytes = mod.GetFileBytes(embeddedPath);
             text = Encoding.UTF8.GetString(bytes);
             return true;
@@ -51,8 +51,8 @@ public static class FlowScriptLoader
 
     public static string ToSourceName(string flowRelativePath)
     {
-        string rel = FlowPaths.NormalizeFlowRelativePath(flowRelativePath);
-        return FlowPaths.ToEmbeddedPath(rel);
+        string rel = FlowScriptPaths.NormalizeFlowRelativePath(flowRelativePath);
+        return FlowScriptPaths.ToEmbeddedPath(rel);
     }
 }
 

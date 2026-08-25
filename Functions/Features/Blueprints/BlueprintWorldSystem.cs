@@ -3,14 +3,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Networking;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
 public sealed class BlueprintWorldSystem : ModSystem
 {
@@ -121,7 +121,7 @@ public sealed class BlueprintWorldSystem : ModSystem
         if (Main.dedServ)
             return;
 
-        MissionPromptToastSystem.ShowBlueprint(definition.GetDisplayName());
+        GuideAPI.ShowBlueprint(definition);
     }
 
     private static bool IsValidId(string? id)
@@ -132,12 +132,4 @@ public sealed class BlueprintWorldSystem : ModSystem
         UnlockedIds.Clear();
         Revision++;
     }
-}
-
-public static class BlueprintAPI
-{
-    public static bool IsUnlocked(string id) => BlueprintWorldSystem.IsUnlocked(id);
-
-    public static bool Unlock(string id, bool announce = true)
-        => BlueprintWorldSystem.Unlock(id, announce);
 }

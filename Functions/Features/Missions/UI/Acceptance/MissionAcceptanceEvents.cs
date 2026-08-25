@@ -1,7 +1,7 @@
 using System;
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Core;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 public static class MissionAcceptanceEvents
 {
@@ -12,4 +12,3 @@ public static class MissionAcceptanceEvents
         OnConfirmed?.Invoke(mission);
     }
 }
-

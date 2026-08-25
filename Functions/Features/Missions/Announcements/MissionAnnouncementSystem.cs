@@ -1,13 +1,13 @@
 using System;
 using Luxcinder;
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Core;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Chat;
 using Terraria.ID;
 using Terraria.Localization;
 
-namespace Luxcinder.Functions.MissionSystem.Announcements;
+namespace Luxcinder.Functions.Features.Missions.Announcements;
 
 public static class MissionAnnouncementSystem
 {

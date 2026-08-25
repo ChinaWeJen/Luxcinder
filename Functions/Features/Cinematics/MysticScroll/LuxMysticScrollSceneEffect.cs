@@ -2,7 +2,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.PlotSectionUI;
+namespace Luxcinder.Functions.Features.Cinematics.MysticScroll;
 
 public sealed class LuxMysticScrollSceneEffect : ModSceneEffect
 {

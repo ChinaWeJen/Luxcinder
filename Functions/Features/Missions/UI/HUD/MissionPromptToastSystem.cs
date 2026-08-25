@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MissionSystem.Core;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -14,14 +16,15 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 /// <summary>
 /// 任务提示条：接取/完成时在屏幕左下方弹出，左侧滑入，点击或超时后淡出关闭。
 /// </summary>
 internal sealed class MissionPromptToastSystem : ModSystem
 {
-	public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+	// Retained as a compatibility shell for old references. GuideSystem owns all visible prompts now.
+	public override bool IsLoadingEnabled(Mod mod) => false;
 
 	private enum PromptKind : byte
 	{
@@ -44,8 +47,13 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		public float StateTime;
 		public float HoldTime;
 		public PromptState State;
-		public float HoverProgress;
-		public float PressProgress;
+		public readonly UIHoverPressAnimation Interaction = new()
+		{
+			HoverScale = HoverScaleMultiplier,
+			PressScale = PressScaleMultiplier,
+			HoverResponse = HoverResponse,
+			PressResponse = PressResponse
+		};
 	}
 
 	// --- 可调参数（你说“最好可调”就把关键位全拎出来） ---
@@ -209,8 +217,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		bool hovered = _active.State != PromptState.Exiting && hitbox.Contains(mouseUi.ToPoint());
 		bool pressed = hovered && Main.mouseLeft;
 
-		_active.HoverProgress = ApproachExp(_active.HoverProgress, hovered ? 1f : 0f, HoverResponse, dt);
-		_active.PressProgress = ApproachExp(_active.PressProgress, pressed ? 1f : 0f, PressResponse, dt);
+		_active.Interaction.Update(hovered, pressed, dt);
 
 		if (!hovered)
 			return;
@@ -285,8 +292,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 			return;
 
 		GetBaseLayout(_active, bg, out Vector2 basePos, out float alpha, out Vector2 baseSize);
-		float hoverScale = MathHelper.Lerp(1f, HoverScaleMultiplier, _active.HoverProgress);
-		float interactionScale = MathHelper.Lerp(hoverScale, PressScaleMultiplier, _active.PressProgress);
+		float interactionScale = _active.Interaction.GetScale();
 		Vector2 scaledSize = baseSize * interactionScale;
 		Vector2 pos = basePos + (baseSize - scaledSize) * 0.5f;
 		float drawScale = PromptScale * interactionScale;
@@ -315,7 +321,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 			Color promptColor = GetPromptColor(_active.Kind);
 			if (_active.Kind == PromptKind.Blueprint && _active.State == PromptState.Holding)
 			{
-				float pulse = 0.5f + 0.5f * MathF.Sin(_active.HoldTime * 4.2f);
+				float pulse = UIPulseEffect.Sample(_active.HoldTime, 0f, 1f, MathHelper.TwoPi / 4.2f);
 				promptColor = Color.Lerp(promptColor, Color.White, pulse * 0.08f);
 			}
 			Color main = promptColor * alpha;
@@ -323,13 +329,13 @@ internal sealed class MissionPromptToastSystem : ModSystem
 			Utils.DrawBorderStringFourWay(spriteBatch, font, text, anchor.X, anchor.Y, main, shadow, origin, textScale);
 
 			// hover 时显示“已知晓”
-			if (_active.HoverProgress > 0.01f && _active.State != PromptState.Exiting)
+			if (_active.Interaction.HoverProgress > 0.01f && _active.State != PromptState.Exiting)
 			{
 				string hint = GetLocalizedOrFallback(HoverHintKey, isZh ? "已知晓" : "Got it");
 				float hintScale = HoverHintScale * drawScale;
 				Vector2 hintPos = pos + new Vector2(scaledSize.X * 0.5f, scaledSize.Y * 0.5f + (HoverHintYOffsetUiPixels * drawScale));
 				Vector2 hintOrigin = font.MeasureString(hint) * 0.5f;
-				float hintAlpha = alpha * _active.HoverProgress;
+				float hintAlpha = alpha * _active.Interaction.HoverProgress;
 				Color hintColor = new Color(210, 205, 255) * (0.95f * hintAlpha);
 				Color hintShadow = Color.Black * (0.60f * hintAlpha);
 				Utils.DrawBorderStringFourWay(spriteBatch, font, hint, hintPos.X, hintPos.Y, hintColor, hintShadow, hintOrigin, hintScale);
@@ -355,22 +361,19 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		if (prompt.State == PromptState.Entering)
 		{
 			float t = EnterSeconds <= 0f ? 1f : MathHelper.Clamp(prompt.StateTime / EnterSeconds, 0f, 1f);
-			x = MathHelper.Lerp(offscreenX, targetX, EaseOutCubic(t));
-			alpha = MathHelper.Clamp(t * 1.05f, 0f, 1f);
+			UISlideFadeSample sample = UISlideFadeTransition.Enter(offscreenX, targetX, t);
+			x = sample.Position;
+			alpha = sample.Opacity;
 		}
 		else if (prompt.State == PromptState.Exiting)
 		{
 			float t = ExitSeconds <= 0f ? 1f : MathHelper.Clamp(prompt.StateTime / ExitSeconds, 0f, 1f);
-			x = MathHelper.Lerp(targetX, offscreenX, EaseInCubic(t));
-			alpha = 1f - EaseOutQuad(t);
+			UISlideFadeSample sample = UISlideFadeTransition.Exit(targetX, offscreenX, t);
+			x = sample.Position;
+			alpha = sample.Opacity;
 		}
 
 		position = new Vector2(x, targetY);
-	}
-
-	private static float ApproachExp(float current, float target, float response, float dt)
-	{
-		return MathHelper.Lerp(current, target, 1f - MathF.Exp(-response * dt));
 	}
 
 	private static string BuildPromptText(Prompt prompt, bool isZh)
@@ -436,22 +439,4 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		return text.Substring(0, lo) + ellipsis;
 	}
 
-	private static float EaseOutCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		float p = 1f - t;
-		return 1f - p * p * p;
-	}
-
-	private static float EaseInCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return t * t * t;
-	}
-
-	private static float EaseOutQuad(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return 1f - (1f - t) * (1f - t);
-	}
 }

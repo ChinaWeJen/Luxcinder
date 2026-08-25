@@ -1,8 +1,8 @@
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 internal static class MissionAssetPaths
 {
-	private const string Root = "Luxcinder/Functions/MissionSystem/Assets/UI";
+	private const string Root = "Luxcinder/Assets/Textures/UI/Mission";
 
 	public const string MissionBorder = Root + "/Common/MissionBorder";
 	public const string MissionBorderCode = Root + "/Common/MissionBorder_Code";

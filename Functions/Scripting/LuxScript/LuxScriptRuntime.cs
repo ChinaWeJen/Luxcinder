@@ -4,12 +4,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
-using Luxcinder.Functions.Defs;
+using Luxcinder.Functions.Definitions;
 using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Scripting.LuxScript;
 
 public enum LuxScriptYieldKind
 {
@@ -93,11 +93,11 @@ public sealed class LuxScriptRuntimeContext
     {
         string p = (scriptSourceName ?? string.Empty).Trim().Replace('\\', '/').TrimStart('/');
 
-        if (p.StartsWith(DefsPaths.EmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
-            return p[DefsPaths.EmbeddedDefsRoot.Length..];
+        if (p.StartsWith(DefinitionPaths.EmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
+            return p[DefinitionPaths.EmbeddedDefsRoot.Length..];
 
-        if (p.StartsWith(DefsPaths.LegacyEmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
-            return p[DefsPaths.LegacyEmbeddedDefsRoot.Length..];
+        if (p.StartsWith(DefinitionPaths.LegacyEmbeddedDefsRoot, StringComparison.OrdinalIgnoreCase))
+            return p[DefinitionPaths.LegacyEmbeddedDefsRoot.Length..];
 
         const string legacyAssetsFlowPrefix = "Assets/Flow/";
         if (p.StartsWith(legacyAssetsFlowPrefix, StringComparison.OrdinalIgnoreCase))

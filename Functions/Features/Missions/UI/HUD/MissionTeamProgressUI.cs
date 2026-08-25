@@ -3,17 +3,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Multiplayer;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 /// <summary>
 /// 多人世界共享任务：显示“谁能交/队伍总进度/各玩家进度”的 UI。
@@ -28,7 +29,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
     private ulong _lastRequestTick;
 
     private LuxUIText? _title;
-    private LuxUIVertialAlign? _content;
+    private LuxUIVerticalAlign? _content;
 
 	private void UpdateVisibility()
 	{
@@ -52,7 +53,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         _title.Width.Set(0, 1f);
         AddChild(_title);
 
-        _content = new LuxUIVertialAlign();
+        _content = new LuxUIVerticalAlign();
         _content.Width.Set(0, 1f);
         _content.Height.SetAuto(true);
         _content.MarginTop = 6f;
@@ -137,7 +138,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
             totalsTitle.Width.Set(0, 1f);
             _content.AddChild(totalsTitle);
 
-            var totalsList = new LuxUIVertialAlign();
+            var totalsList = new LuxUIVerticalAlign();
             totalsList.Width.Set(0, 1f);
             totalsList.Height.SetAuto(true);
             totalsList.MarginTop = 4f;
@@ -196,7 +197,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         playersTitle.Width.Set(0, 1f);
         _content.AddChild(playersTitle);
 
-        var playersList = new LuxUIVertialAlign();
+        var playersList = new LuxUIVerticalAlign();
         playersList.Width.Set(0, 1f);
         playersList.Height.SetAuto(true);
         playersList.MarginTop = 4f;

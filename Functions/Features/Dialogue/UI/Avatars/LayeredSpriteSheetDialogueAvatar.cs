@@ -1,13 +1,13 @@
 #nullable enable
 using System;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UI.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Avatars;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 
 public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
 {

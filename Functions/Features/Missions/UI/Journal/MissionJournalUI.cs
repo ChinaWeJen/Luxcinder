@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,13 +7,16 @@ using System.Threading.Tasks;
 using Luxcinder.Configs;
 using Luxcinder.Core.Animation;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.BlueprintSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Blueprints;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
+using Luxcinder.VFXLibrary.UIsEffect.Composition;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
@@ -25,35 +28,11 @@ using Terraria.ModLoader;
 using Terraria.UI.Chat;
 using Terraria.UI;
 
-namespace Luxcinder.Functions.MissionSystem.UI;
+namespace Luxcinder.Functions.Features.Missions.UI;
 
 // 浠诲姟鏃ュ織鐣岄潰
 public class MissionJournalUIState : LuxUIState
 {
-	private enum FadeTargetKind : byte
-	{
-		Text,
-		Image,
-		FramedImage,
-		Panel,
-		ManualImage,
-		BlueprintPreview,
-	}
-
-	private sealed class FadeTarget
-	{
-		public LuxUIContainer Element { get; }
-		public FadeTargetKind Kind { get; }
-		public Color BaseColor { get; }
-
-		public FadeTarget(LuxUIContainer element, FadeTargetKind kind, Color baseColor)
-		{
-			Element = element;
-			Kind = kind;
-			BaseColor = baseColor;
-		}
-	}
-
 private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
 private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/Sounds/UISound/ShellHitPromptTone");
 
@@ -383,7 +362,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private Vector2 _panelInitialPos;
 	private bool _panelPosInitialized;
 	private bool _panelPosUserAdjusted;
-	private readonly List<FadeTarget> _fadeTargets = new();
+	private readonly UIElementTreeFadeEffect _fadeEffect = new();
 	private readonly List<LuxUIContainer> _disabledInteractionTargets = new();
 	private float _transitionTimer;
 	private float _transitionOffsetY;
@@ -677,7 +656,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		};
 		_returnButton.OnLeftClick += (evt, listeningElement) =>
 		{
-			LuxUISystem.SetActive<MissionJournalLayer>(false);
+			LuxUIManagerSystem.SetActive<MissionJournalLayer>(false);
 			SoundEngine.PlaySound(SoundID.MenuClose);
 		};
 
@@ -781,7 +760,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 	public bool BeginClose()
 	{
-		LuxUISystem.SetActive<MissionJournalLayer>(false);
+		LuxUIManagerSystem.SetActive<MissionJournalLayer>(false);
 		return true;
 	}
 
@@ -1266,7 +1245,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		{
 			_transitionTimer = Math.Min(OpenTransitionDuration, _transitionTimer + dt);
 			float t = OpenTransitionDuration <= 0f ? 1f : _transitionTimer / OpenTransitionDuration;
-			float eased = EaseOutCubic(t);
+			float eased = UIEasing.EaseOutCubic(t);
 			_transitionOffsetY = MathHelper.Lerp(OpenOffsetYPixels, 0f, eased);
 			_transitionAlpha = eased;
 
@@ -1286,9 +1265,9 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		_transitionTimer = Math.Min(CloseTransitionDuration, _transitionTimer + dt);
 		float closeT = CloseTransitionDuration <= 0f ? 1f : _transitionTimer / CloseTransitionDuration;
-		float closeEased = EaseInCubic(closeT);
+		float closeEased = UIEasing.EaseInCubic(closeT);
 		_transitionOffsetY = MathHelper.Lerp(0f, CloseOffsetYPixels, closeEased);
-		_transitionAlpha = 1f - SmootherStep01(closeT);
+		_transitionAlpha = 1f - UIEasing.SmootherStep(closeT);
 		if (closeT >= 1f)
 			_closeCompleted = true;
 	}
@@ -1301,69 +1280,25 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 	private void CaptureFadeTargets()
 	{
-		_fadeTargets.Clear();
-		CollectFadeTargets(this, _fadeTargets);
+		_fadeEffect.Capture(this, BindCustomFadeTarget);
 	}
 
-	private static void CollectFadeTargets(LuxUIContainer root, List<FadeTarget> targets)
+	private static UIElementFadeBinding? BindCustomFadeTarget(LuxUIContainer element)
 	{
-		if (root == null)
-			return;
-
-		switch (root)
+		switch (element)
 		{
-			case LuxUIText text:
-				targets.Add(new FadeTarget(text, FadeTargetKind.Text, text.TextColor));
-				break;
-			case LuxUIImage image:
-				targets.Add(new FadeTarget(image, FadeTargetKind.Image, image.Color));
-				break;
-			case LuxUIFramedImage framedImage:
-				targets.Add(new FadeTarget(framedImage, FadeTargetKind.FramedImage, framedImage.Color));
-				break;
-			case LuxUIPanel panel:
-				targets.Add(new FadeTarget(panel, FadeTargetKind.Panel, panel.Color));
-				break;
 			case ManualImageButton manualImage:
-				targets.Add(new FadeTarget(manualImage, FadeTargetKind.ManualImage, manualImage.Color));
-				break;
+				return new UIElementFadeBinding(() => manualImage.Color, color => manualImage.Color = color);
 			case BlueprintPreviewImage preview:
-				targets.Add(new FadeTarget(preview, FadeTargetKind.BlueprintPreview, preview.Color));
-				break;
+				return new UIElementFadeBinding(() => preview.Color, color => preview.Color = color);
+			default:
+				return null;
 		}
-
-		foreach (LuxUIContainer child in root.Children)
-			CollectFadeTargets(child, targets);
 	}
 
 	private void ApplyFade(float alpha)
 	{
-		alpha = MathHelper.Clamp(alpha, 0f, 1f);
-		foreach (FadeTarget target in _fadeTargets)
-		{
-			Color color = target.BaseColor * alpha;
-			switch (target.Kind)
-			{
-				case FadeTargetKind.Text:
-					((LuxUIText)target.Element).TextColor = color;
-					break;
-				case FadeTargetKind.Image:
-					((LuxUIImage)target.Element).Color = color;
-					break;
-				case FadeTargetKind.FramedImage:
-					((LuxUIFramedImage)target.Element).Color = color;
-					break;
-				case FadeTargetKind.Panel:
-					((LuxUIPanel)target.Element).Color = color;
-					break;
-				case FadeTargetKind.ManualImage:
-					((ManualImageButton)target.Element).Color = color;
-					break;
-				case FadeTargetKind.BlueprintPreview:
-					((BlueprintPreviewImage)target.Element).Color = color;
-					break;
-			}
-		}
+		_fadeEffect.Apply(alpha);
 	}
 
 	private void DisableInteraction()
@@ -1391,25 +1326,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		foreach (LuxUIContainer target in _disabledInteractionTargets)
 			target.IgnoresMouseInteraction = false;
 		_disabledInteractionTargets.Clear();
-	}
-
-	private static float SmootherStep01(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return t * t * t * (t * (t * 6f - 15f) + 10f);
-	}
-
-	private static float EaseOutCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		float p = 1f - t;
-		return 1f - p * p * p;
-	}
-
-	private static float EaseInCubic(float t)
-	{
-		t = MathHelper.Clamp(t, 0f, 1f);
-		return t * t * t;
 	}
 
 	private void ToggleBlueprintPanel()
@@ -1473,7 +1389,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		float beforeProgress = _blueprintOpenProgress;
 		float target = _blueprintOpenTarget ? 1f : 0f;
 		float speed = _blueprintOpenTarget ? 10.5f : 13.0f;
-		_blueprintOpenProgress = ApproachExp(_blueprintOpenProgress, target, speed, dt);
+		_blueprintOpenProgress = UIExponentialApproach.Update(_blueprintOpenProgress, target, speed, dt);
 		_blueprintEased = AnimationCurves.EaseInOutCubic(0f, 1f, _blueprintOpenProgress);
 
 		float missionW = _backgroundPanel.ResolvedOuterWidth;
@@ -1656,15 +1572,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintButton.Top.Set(blueprintY, 0f);
 
 		return changed;
-	}
-
-	private static float ApproachExp(float current, float target, float speed, float dt)
-	{
-		if (speed <= 0f)
-			return target;
-
-		float t = 1f - MathF.Exp(-speed * dt);
-		return MathHelper.Lerp(current, target, t);
 	}
 
 	private void UpdateBlueprintBuildButtonLayout(float interfaceWidth, float interfaceHeight)
@@ -1915,7 +1822,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	}
 }
 
-public class MissionJournalLayer : LuxcinderUILayer
+public class MissionJournalLayer : LuxUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPageFull";
 	private LuxUI _userInterface;
@@ -1965,7 +1872,7 @@ public class MissionJournalLayer : LuxcinderUILayer
 			if (Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape) &&
 				!Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape))
 			{
-				LuxUISystem.SetActive<MissionJournalLayer>(false);
+				LuxUIManagerSystem.SetActive<MissionJournalLayer>(false);
 				SoundEngine.PlaySound(SoundID.MenuClose);
 			}
 		}

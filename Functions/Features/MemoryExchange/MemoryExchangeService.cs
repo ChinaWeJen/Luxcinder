@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
 public enum MemoryRedeemResult : byte
 {

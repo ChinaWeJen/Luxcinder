@@ -88,8 +88,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 从地底开始
             NPC.position.Y = startY;
 
-            CurrentState = AIState.Spawning;
-            StateTimer = 0f;
+            TransitionTo(AIState.Spawning);
             AttackCooldown = 0f;
             ComboCounter = 0;
 
@@ -237,13 +236,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             Player target = Main.player[NPC.target];
 
-            if (CurrentState != AIState.MountainScoopRetreatJump &&
-                CurrentState != AIState.MountainScoopWindup &&
-                CurrentState != AIState.MountainScoopDig &&
-                CurrentState != AIState.MountainScoopRecover)
-            {
+            if (!IsMountainScoopState(CurrentState))
                 _mountainScoopVisualWaveIndex = 0;
-            }
 
             TryTriggerPhaseDialogueLines();
 
@@ -278,19 +272,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 玩家处于极端高度时快速贴近，作为反高空弹幕之外的脱屏兜底。
             if (Main.netMode != NetmodeID.MultiplayerClient &&
-                CurrentState != AIState.Spawning &&
-                CurrentState != AIState.Dying &&
-                CurrentState != AIState.RageHeal &&
-                CurrentState != AIState.HighApproach &&
                 target != null && target.active && !target.dead)
             {
                 float above = NPC.Center.Y - target.Center.Y;
                 if (above >= HighApproachTriggerAbovePixels &&
-                    (CurrentState == AIState.Idle ||
-                     CurrentState == AIState.Retreating ||
-                     CurrentState == AIState.Charging ||
-                     CurrentState == AIState.ChargeWindup ||
-                     CurrentState == AIState.FrenzyRest))
+                    AllowsCombatCountermeasure(CurrentState))
                 {
                     StartHighApproach(target);
                     return;
@@ -520,30 +506,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     NPC.spriteDirection = DyingLockedSpriteDirection;
                 }
             }
-            else if (CurrentState == AIState.Idle ||
-                     CurrentState == AIState.Retreating ||
-                     CurrentState == AIState.Charging ||
-                     CurrentState == AIState.ChargeWindup ||
-                     CurrentState == AIState.DashLeapWindup ||
-                     CurrentState == AIState.RageHopWindup ||
-                     CurrentState == AIState.HeavySmashJump ||
-                     CurrentState == AIState.HeavySmashCharge ||
-                     CurrentState == AIState.HeavySmashSlam ||
-                     CurrentState == AIState.HeavySmashWindup ||
-                     CurrentState == AIState.FrenzyRest ||
-                     CurrentState == AIState.RageHeal ||
-                     CurrentState == AIState.HighApproach ||
-                     CurrentState == AIState.LongArcDashWindup ||
-                     CurrentState == AIState.SkyShatter ||
-                     CurrentState == AIState.SkyShatterSlamWindup ||
-                     CurrentState == AIState.GiantBoulderImpact ||
-                     CurrentState == AIState.MountainScoopRetreatJump ||
-                     CurrentState == AIState.MountainScoopWindup ||
-                     CurrentState == AIState.MountainScoopDig ||
-                     CurrentState == AIState.MountainScoopRecover ||
-                     CurrentState == AIState.OverheadBarrageWindup ||
-                     CurrentState == AIState.OverheadBarrageFire ||
-                     CurrentState == AIState.OverheadBarrageRecover)
+            else if (ShouldFaceTarget(CurrentState))
             {
                 // 常规行动：始终面朝玩家，不跟着移动方向“转头”
                 int faceDir = target.Center.X >= NPC.Center.X ? 1 : -1;
@@ -613,30 +576,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (_unstuckCooldown > 0)
                 return false;
 
-            if (CurrentState == AIState.GiantBoulderImpact)
-                return false;
-
-            if (CurrentState == AIState.Spawning ||
-                CurrentState == AIState.Dying ||
-                CurrentState == AIState.BurrowStrikeEnter ||
-                CurrentState == AIState.BurrowStrikeWarning ||
-                CurrentState == AIState.BurrowStrikeEmerge ||
-                CurrentState == AIState.BurrowStrikeLeap ||
-                CurrentState == AIState.BurrowStrikeRecover ||
-                CurrentState == AIState.DashLeapWindup ||
-                CurrentState == AIState.DashLeap ||
-                CurrentState == AIState.HeavySmashJump ||
-                CurrentState == AIState.HeavySmashCharge ||
-                CurrentState == AIState.HeavySmashSlam ||
-                CurrentState == AIState.HeavySmashWindup ||
-                CurrentState == AIState.FrenzyRest ||
-                CurrentState == AIState.LongArcDashWindup ||
-                CurrentState == AIState.LongArcDash ||
-                CurrentState == AIState.SkyShatter ||
-                CurrentState == AIState.SkyShatterSlamWindup ||
-                CurrentState == AIState.SkyShatterSlam ||
-                CurrentState == AIState.RageHopWindup ||
-                CurrentState == AIState.RageHop)
+            if (SuspendsTerrainRecovery(CurrentState))
             {
                 _unstuckTicks = 0;
                 _unstuckSolidTicks = 0;
@@ -722,36 +662,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private void TryStartShortPhaseWall()
         {
-            if (CurrentState == AIState.GiantBoulderImpact)
-                return;
-
             if (_phaseWallTicks > 0 || _phaseWallCooldown > 0)
                 return;
 
-            if (CurrentState == AIState.Spawning ||
-                CurrentState == AIState.Dying ||
-                CurrentState == AIState.BurrowStrikeEnter ||
-                CurrentState == AIState.BurrowStrikeWarning ||
-                CurrentState == AIState.BurrowStrikeEmerge ||
-                CurrentState == AIState.BurrowStrikeLeap ||
-                CurrentState == AIState.BurrowStrikeRecover ||
-                CurrentState == AIState.DashLeapWindup ||
-                CurrentState == AIState.DashLeap ||
-                CurrentState == AIState.HeavySmashJump ||
-                CurrentState == AIState.HeavySmashCharge ||
-                CurrentState == AIState.HeavySmashSlam ||
-                CurrentState == AIState.HeavySmashWindup ||
-                CurrentState == AIState.FrenzyRest ||
-                CurrentState == AIState.LongArcDashWindup ||
-                CurrentState == AIState.LongArcDash ||
-                CurrentState == AIState.SkyShatter ||
-                CurrentState == AIState.SkyShatterSlamWindup ||
-                CurrentState == AIState.SkyShatterSlam ||
-                CurrentState == AIState.RageHopWindup ||
-                CurrentState == AIState.RageHop)
-            {
+            if (SuspendsTerrainRecovery(CurrentState))
                 return;
-            }
 
             // 必须是“想移动却被实心方块挡住”的语义：优先使用 collideX 作为信号，避免每 tick 扫 tiles。
             if (!NPC.collideX && System.Math.Abs(NPC.velocity.X) < PhaseWallMinSpeedToTrigger)
@@ -778,30 +693,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private bool TryHandleOffscreenRelocateOrDespawn()
         {
-            if (CurrentState == AIState.GiantBoulderImpact)
-            {
-                _tooFarTicks = 0;
-                return false;
-            }
-
-            if (CurrentState == AIState.Spawning ||
-                CurrentState == AIState.Dying ||
-                CurrentState == AIState.BurrowStrikeEnter ||
-                CurrentState == AIState.BurrowStrikeWarning ||
-                CurrentState == AIState.BurrowStrikeEmerge ||
-                CurrentState == AIState.BurrowStrikeLeap ||
-                CurrentState == AIState.BurrowStrikeRecover ||
-                CurrentState == AIState.DashLeapWindup ||
-                CurrentState == AIState.DashLeap ||
-                CurrentState == AIState.HeavySmashJump ||
-                CurrentState == AIState.HeavySmashCharge ||
-                CurrentState == AIState.HeavySmashSlam ||
-                CurrentState == AIState.HeavySmashWindup ||
-                CurrentState == AIState.SkyShatter ||
-                CurrentState == AIState.SkyShatterSlamWindup ||
-                CurrentState == AIState.SkyShatterSlam ||
-                CurrentState == AIState.RageHopWindup ||
-                CurrentState == AIState.RageHop)
+            if (SuspendsOffscreenRelocation(CurrentState))
             {
                 _tooFarTicks = 0;
                 return false;
@@ -821,23 +713,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     minDistSq = d2;
                     closest = p;
                 }
-            }
-
-            if (closest == null)
-            {
-                _tooFarTicks++;
-                if (_tooFarTicks >= 60)
-                {
-                    NPC.noTileCollide = true;
-                    NPC.dontTakeDamage = true;
-                    NPC.damage = 0;
-                    NPC.alpha = System.Math.Min(255, NPC.alpha + 18);
-                    NPC.timeLeft = System.Math.Min(NPC.timeLeft, 45);
-                    NPC.netUpdate = true;
-                    return true;
-                }
-
-                return false;
             }
 
             float oneScreen = GetOneScreenRadiusPixels();
@@ -957,10 +832,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 NPC.dontTakeDamage = false;
                 NPC.damage = GetContactDamage();
 
-                CurrentState = AIState.Idle;
-                StateTimer = 0f;
+                TransitionTo(AIState.Idle);
                 NPC.alpha = 0;
-                NPC.netUpdate = true;
             }
         }
 
@@ -1041,8 +914,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _chargeAimY = aim.Y;
             }
 
-            CurrentState = AIState.ChargeWindup;
-            StateTimer = 0f;
+            TransitionTo(AIState.ChargeWindup);
 
             Vector2 dirCached = new Vector2(_chargeDirX, _chargeDirY);
             if (dirCached.LengthSquared() < 0.001f)
@@ -1085,8 +957,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 }
             }
 
-            CurrentState = AIState.Charging;
-            StateTimer = 0f;
+            TransitionTo(AIState.Charging);
 
             Vector2 chargeDir = new Vector2(_chargeDirX, _chargeDirY);
             if (chargeDir.LengthSquared() < 0.001f)
@@ -1209,10 +1080,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (StateTimer >= RetreatDurationTicks)
             {
-                CurrentState = AIState.Idle;
-                StateTimer = 0;
-
-                NPC.netUpdate = true;
+                TransitionTo(AIState.Idle);
             }
         }
 
@@ -1283,18 +1151,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (remainingAlong <= 0f || StateTimer >= ChargeMaxTicks)
             {
-                CurrentState = AIState.Retreating;
-                StateTimer = 0;
+                TransitionTo(AIState.Retreating);
                 AttackCooldown = ChargeCooldownTicks;
                 ComboCounter = 0;
-                NPC.netUpdate = true;
             }
         }
 
         private void StartHighApproach(Player target)
         {
-            CurrentState = AIState.HighApproach;
-            StateTimer = 0f;
+            TransitionTo(AIState.HighApproach);
             AttackCooldown = System.Math.Max(AttackCooldown, 30f);
             ComboCounter = 0;
 
@@ -1309,9 +1174,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (target == null || !target.active || target.dead)
             {
-                CurrentState = AIState.Idle;
-                StateTimer = 0f;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.Idle);
                 return;
             }
 
@@ -1347,10 +1210,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             bool reached = dist <= HighApproachStopDistance || above < HighApproachTriggerAbovePixels * 0.55f;
             if (reached || StateTimer >= HighApproachMaxTicks)
             {
-                CurrentState = AIState.Idle;
-                StateTimer = 0f;
+                TransitionTo(AIState.Idle);
                 NPC.noTileCollide = _phaseWallTicks > 0;
-                NPC.netUpdate = true;
             }
         }
 

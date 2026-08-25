@@ -1,8 +1,8 @@
 #nullable enable
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.NPCs.TownNPCs.Siay;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Features.Missions.API;
+using Luxcinder.Functions.Networking;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;

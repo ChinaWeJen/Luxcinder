@@ -1,9 +1,9 @@
 using Luxcinder.Content.Items.Mission;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
-public sealed class MemoryExchangeContentSystem : ModSystem
+public sealed class MemoryExchangeRegistrationSystem : ModSystem
 {
     public override void PostSetupContent()
     {

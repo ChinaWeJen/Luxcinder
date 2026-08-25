@@ -1,13 +1,14 @@
 #nullable enable
 using System;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 public sealed class AvatarEmoteIcon : LuxUIContainer
 {
@@ -64,16 +65,16 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
         float t = MathHelper.Clamp(_elapsed / lifetime, 0f, 1f);
 
         float appear = MathHelper.Clamp(_elapsed / Math.Max(0.01f, AppearSeconds), 0f, 1f);
-        float appearEase = SmootherStep01(appear);
+        float appearEase = UIEasing.SmootherStep(appear);
 
         float fadeOut = MathHelper.Clamp((_elapsed - FadeOutStartSeconds) / Math.Max(0.01f, lifetime - FadeOutStartSeconds), 0f, 1f);
-        float fadeOutEase = SmootherStep01(fadeOut);
+        float fadeOutEase = UIEasing.SmootherStep(fadeOut);
 
         float alpha = appearEase * (1f - fadeOutEase) * MathHelper.Clamp(MasterAlpha, 0f, 1f);
         if (alpha <= 0.001f)
             return;
 
-        float driftT = SmootherStep01(t);
+        float driftT = UIEasing.SmootherStep(t);
         Vector2 drift = DriftPixels * driftT;
 
         Texture2D tex = _texture.Value;
@@ -103,10 +104,4 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
         }
     }
 
-    private static float SmootherStep01(float x)
-    {
-        x = MathHelper.Clamp(x, 0f, 1f);
-        return x * x * x * (x * (x * 6f - 15f) + 10f);
-    }
 }
-

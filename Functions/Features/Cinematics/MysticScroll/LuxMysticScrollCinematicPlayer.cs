@@ -3,7 +3,7 @@ using Terraria;
 using Terraria.GameInput;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.PlotSectionUI;
+namespace Luxcinder.Functions.Features.Cinematics.MysticScroll;
 
 public sealed class LuxMysticScrollCinematicPlayer : ModPlayer
 {

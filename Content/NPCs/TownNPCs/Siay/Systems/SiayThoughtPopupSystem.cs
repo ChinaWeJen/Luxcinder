@@ -1,10 +1,11 @@
 #nullable enable
 using System;
 using System.Linq;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.NPCChat2.Runtime;
-using Luxcinder.Functions.NPCChat2.UI.Portraits;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.UI;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Graphics;
@@ -60,6 +61,15 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 	private const float BaseScale = 1.0f;
 	private const float MaxWidthPixels = 360f;
 	private const float HeadOffsetWorldPixels = 32f;
+	private static readonly UIPopupAnimationSettings PopupAnimation = new()
+	{
+		PopDuration = 0.22f,
+		BouncePixels = 10f,
+		DriftPixels = 6f,
+		ScaleAmount = 0.08f,
+		WobblePixels = 2f,
+		WobbleSpeed = 3.2f
+	};
 
 	private static readonly Color ThoughtColor = new(201, 184, 232);
 	private const string ThoughtTextKey = "Mods.Luxcinder.NPCs.Siay.ThoughtPopup";
@@ -186,24 +196,17 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 			return;
 
 		float t = _active.AgeTicks / 60f;
-		float alpha = ComputeAlpha(t, FadeInSeconds, HoldSeconds, FadeOutSeconds);
+		float alpha = UIFadeTimeline.GetAlpha(t, FadeInSeconds, HoldSeconds, FadeOutSeconds);
 		if (alpha <= 0.001f)
 			return;
 
-		float totalSeconds = MathF.Max(0.001f, (FadeInSeconds + HoldSeconds + FadeOutSeconds));
-		float life01 = MathHelper.Clamp(t / totalSeconds, 0f, 1f);
-
-		float popT = MathF.Min(1f, t / 0.22f);
-		float pop01 = SmootherStep01(popT);
-
-		float bounceY = -MathF.Sin(pop01 * MathF.PI) * 10f;
-		float driftY = -6f * life01;
-		float wobbleX = MathF.Sin((t + 0.15f) * 3.2f) * (1f - life01) * 2.0f;
-		float scale = _active.BaseScale * (1f + 0.08f * MathF.Sin(pop01 * MathF.PI));
+		float totalSeconds = FadeInSeconds + HoldSeconds + FadeOutSeconds;
+		UIPopupAnimationSample popup = UIPopupAnimation.Sample(t, totalSeconds, PopupAnimation);
+		float scale = _active.BaseScale * popup.ScaleMultiplier;
 
 		Vector2 worldPos = npc.Top + new Vector2(0f, -HeadOffsetWorldPixels);
 		Vector2 uiPos = WorldToUi(worldPos);
-		uiPos += new Vector2(wobbleX, 2f + bounceY + driftY);
+		uiPos += new Vector2(0f, 2f) + popup.Offset;
 
 		DynamicSpriteFont font = FontAssets.MouseText.Value;
 		string drawText = _active.WrappedText;
@@ -277,31 +280,6 @@ internal sealed class SiayThoughtPopupSystem : ModSystem
 		Vector2 screen = worldPos - Main.screenPosition;
 		Vector2 zoomed = Vector2.Transform(screen, Main.GameViewMatrix.ZoomMatrix);
 		return Vector2.Transform(zoomed, Matrix.Invert(Main.UIScaleMatrix));
-	}
-
-	private static float ComputeAlpha(float t, float fadeIn, float hold, float fadeOut)
-	{
-		if (t < 0f)
-			return 0f;
-
-		if (fadeIn > 0f && t < fadeIn)
-			return SmootherStep01(t / fadeIn);
-
-		float endHold = fadeIn + hold;
-		if (t <= endHold)
-			return 1f;
-
-		float end = endHold + fadeOut;
-		if (fadeOut > 0f && t < end)
-			return 1f - SmootherStep01((t - endHold) / fadeOut);
-
-		return 0f;
-	}
-
-	private static float SmootherStep01(float x)
-	{
-		x = MathHelper.Clamp(x, 0f, 1f);
-		return x * x * x * (x * (x * 6f - 15f) + 10f);
 	}
 
 	private static int SecondsToTicks(float seconds)

@@ -6,9 +6,9 @@ using System.Linq;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
-namespace Luxcinder.Functions.MemorySystem;
+namespace Luxcinder.Functions.Features.MemoryExchange;
 
-public sealed class MemoryWorldSystem : ModSystem
+public sealed class MemoryExchangeWorldSystem : ModSystem
 {
     private const string SaveKey = "redeemedSiayMemories";
     private const int MaxSyncedEntries = 128;

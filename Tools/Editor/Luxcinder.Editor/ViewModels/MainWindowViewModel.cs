@@ -177,7 +177,7 @@ public partial class MainWindowViewModel : ViewModelBase
             RepoRoot,
             "Assets",
             "Defs",
-            DefsPaths.NormalizeDefsRelativePath(ActiveScriptPath)
+            DefinitionPaths.NormalizeDefsRelativePath(ActiveScriptPath)
         );
 
         Directory.CreateDirectory(Path.GetDirectoryName(scriptAbs)!);
@@ -445,7 +445,7 @@ public partial class MainWindowViewModel : ViewModelBase
         scriptRel = scriptRel.Replace('\\', '/').TrimStart('/');
         ActiveScriptPath = scriptRel.Contains('/') ? scriptRel : $"NPCs/TownNPCs/{scriptRel}";
 
-        string scriptAbs = Path.Combine(RepoRoot, "Assets", "Defs", DefsPaths.NormalizeDefsRelativePath(ActiveScriptPath));
+        string scriptAbs = Path.Combine(RepoRoot, "Assets", "Defs", DefinitionPaths.NormalizeDefsRelativePath(ActiveScriptPath));
         if (!File.Exists(scriptAbs))
         {
             StatusText = $"找不到脚本：{ActiveScriptPath}";

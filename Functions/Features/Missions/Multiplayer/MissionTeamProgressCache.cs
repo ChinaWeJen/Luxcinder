@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.MissionSystem;
+namespace Luxcinder.Functions.Features.Missions.Multiplayer;
 
 /// <summary>
 /// 客户端缓存：服务器下发的“队伍任务进度快照”。

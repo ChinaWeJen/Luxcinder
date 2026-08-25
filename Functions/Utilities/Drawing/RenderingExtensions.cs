@@ -4,9 +4,9 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace Luxcinder.Functions.Utilies
+namespace Luxcinder.Functions.Utilities.Drawing
 {
-    public static partial class LuxUtilies
+    public static class RenderingExtensions
     {
         public static void EndShaderAreaPixel()
         {
@@ -103,11 +103,11 @@ namespace Luxcinder.Functions.Utilies
         /// <param name="validRot"></param>
         /// <param name="rawPos"></param>
         /// <param name="rawRot"></param>
-        public static void ClearInvaidData(this Projectile proj, out List<Vector2> validPos, out List<float> validRot, Vector2[] rawPos = null, float[] rawRot = null)
+        public static void GetValidTrailHistory(this Projectile projectile, out List<Vector2> validPositions, out List<float> validRotations, Vector2[] rawPositions = null, float[] rawRotations = null)
         {
-            Vector2[] posList = rawPos ?? proj.oldPos;
-            float[] rotList = rawRot ?? proj.oldRot;
-            ClearInvaidData(out validPos, out validRot, posList, rotList);
+            Vector2[] positions = rawPositions ?? projectile.oldPos;
+            float[] rotations = rawRotations ?? projectile.oldRot;
+            GetValidTrailHistory(out validPositions, out validRotations, positions, rotations);
         }
         /// <summary>
         /// 为顶点数据清理一些可能存在的无效顶点（主要是零向量
@@ -116,16 +116,16 @@ namespace Luxcinder.Functions.Utilies
         /// <param name="validRot"></param>
         /// <param name="rawPos"></param>
         /// <param name="rawRot"></param>
-        public static void ClearInvaidData(out List<Vector2> validPos, out List<float> validRot, Vector2[] rawPos, float[] rawRot)
+        public static void GetValidTrailHistory(out List<Vector2> validPositions, out List<float> validRotations, Vector2[] rawPositions, float[] rawRotations)
         {
-            validPos = [];
-            validRot = [];
-            for (int i = 0; i < rawPos.Length; i++)
+            validPositions = [];
+            validRotations = [];
+            for (int i = 0; i < rawPositions.Length; i++)
             {
-                if (rawPos[i] == Vector2.Zero)
+                if (rawPositions[i] == Vector2.Zero)
                     continue;
-                validPos.Add(rawPos[i]);
-                validRot.Add(rawRot[i]);
+                validPositions.Add(rawPositions[i]);
+                validRotations.Add(rawRotations[i]);
             }
         }
 

@@ -1,6 +1,6 @@
 #nullable enable
 using System.Text;
-using Luxcinder.Functions.LuxScript;
+using Luxcinder.Functions.Scripting.LuxScript;
 
 namespace Luxcinder.Tools.LuxScriptLint;
 

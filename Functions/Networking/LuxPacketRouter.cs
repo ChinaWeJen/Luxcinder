@@ -6,20 +6,21 @@ using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.NPCs.Vanilla;
 using Luxcinder.Content.Players;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
-using Luxcinder.Functions.BlueprintSystem;
-using Luxcinder.Functions.NPCChat2.Runtime;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.MemorySystem;
-using Luxcinder.Functions.MemorySystem.UI;
-using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.Features.Blueprints;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Multiplayer;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.Features.Missions.UI;
+using Luxcinder.Functions.Features.MemoryExchange;
+using Luxcinder.Functions.Features.MemoryExchange.UI;
+using Luxcinder.Functions.UI.Runtime;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Net;
+namespace Luxcinder.Functions.Networking;
 
 public static class LuxPacketRouter
 {
@@ -28,9 +29,6 @@ public static class LuxPacketRouter
         // 这是纯调试能力：默认只允许“主机/第一位连接的玩家”执行，避免联机被随意重置进度。
         // 如果你以后需要更严格/更灵活的权限（白名单/Config/指令），这里是唯一入口。
         if (Main.netMode != NetmodeID.Server)
-            return false;
-
-        if (Main.dedServ)
             return false;
 
         if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
@@ -52,8 +50,7 @@ public static class LuxPacketRouter
         switch (id)
         {
             case LuxPacketId.Ui_OpenMissionAcceptance:
-                if (Main.netMode != NetmodeID.Server)
-                    LuxUISystem.SetActive<MissionAcceptanceLayer>(true);
+                // Kept for compatibility with older peers. Guidance replaces the acceptance window.
                 return;
 
             case LuxPacketId.MysticScroll_ReturnCompleted:
@@ -104,7 +101,7 @@ public static class LuxPacketRouter
                     var result = (MemoryRedeemResult)reader.ReadByte();
                     if (result is MemoryRedeemResult.Success or MemoryRedeemResult.AlreadyRedeemed)
                         Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().MarkReconstructed(exchangeId);
-                    LuxUISystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
+                    LuxUIManagerSystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
                 }
                 return;
 

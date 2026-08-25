@@ -1,9 +1,9 @@
 #nullable enable
 using System.Text.Json.Serialization;
 
-namespace Luxcinder.Functions.Defs;
+namespace Luxcinder.Functions.Definitions;
 
-public sealed class NpcDefFile
+public sealed class NpcDefinition
 {
     [JsonPropertyName("version")]
     public int Version { get; set; } = 1;

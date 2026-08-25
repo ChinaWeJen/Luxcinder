@@ -1,4 +1,4 @@
-using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.UI.Runtime;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -11,7 +11,7 @@ namespace Luxcinder.Content.Items.Debug;
 /// </summary>
 public sealed class TaskDebuggingTool : ModItem
 {
-    public override string Texture => "Luxcinder/Content/Items/Other/TaskDebugging";
+    public override string Texture => "Luxcinder/Content/Items/Debug/TaskDebugging";
 
     public override void SetDefaults()
     {
@@ -36,8 +36,7 @@ public sealed class TaskDebuggingTool : ModItem
         if (player == null || player.whoAmI != Main.myPlayer)
             return true;
 
-        LuxUISystem.Toggle<TaskDebuggingLayer>();
+        LuxUIManagerSystem.Toggle<TaskDebuggingLayer>();
         return true;
     }
 }
-

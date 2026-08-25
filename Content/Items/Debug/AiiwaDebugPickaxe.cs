@@ -8,7 +8,7 @@ namespace Luxcinder.Content.Items.Debug;
 public sealed class AiiwaDebugPickaxe : ModItem
 {
     // 调试物品：用来破坏被标记为“不可破坏建筑”的方块（需要对应 Tile 设置 MinPick）。
-    public override string Texture => "Luxcinder/Content/Items/Other/AIIWA";
+    public override string Texture => "Luxcinder/Content/Items/Debug/AIIWA";
 
     public override void SetDefaults()
     {

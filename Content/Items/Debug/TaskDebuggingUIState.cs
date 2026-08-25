@@ -2,15 +2,16 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Content.NPCs.TownNPCs.Siay;
-using Luxcinder.Functions.MissionSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.NPCChat2.Runtime;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.Features.Missions.API;
+using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.Functions.Features.Missions.UI;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -46,7 +47,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
     private LuxUIText _infoText;
     private LuxUIText _selectedText;
     private LuxUIText _feedbackText;
-    private LuxUIVertialAlign _missionList;
+    private LuxUIVerticalAlign _missionList;
 
     private string _selectedMissionId;
     private readonly List<(string Id, LuxUIText Text)> _missionEntries = new();
@@ -64,7 +65,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         var anchor = new LuxUIAnchor(_panel, Vector2.One * 0.5f, Vector2.One * 0.5f);
         AddChild(anchor);
 
-        var root = new LuxUIVertialAlign();
+        var root = new LuxUIVerticalAlign();
         root.Width.Set(0, 1f);
         root.Height.SetAuto(true);
         _panel.AddChild(root);
@@ -123,7 +124,17 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions3.AddChild(MakeSpacer(18f));
         actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ToggleStoryIndicator", "切换世界剧情提示", "Toggle world story indicator"), ToggleStoryIndicator));
         actions3.AddChild(MakeSpacer(18f));
-        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUISystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUIManagerSystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
+
+        var guideActions = new LuxUIHorizontalAlign(autoHeight: true);
+        guideActions.Width.Set(0, 1f);
+        guideActions.Height.SetAuto(true);
+        guideActions.MarginTop = 10f;
+        root.AddChild(guideActions);
+
+        guideActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.AddGuide", "添加引导者（重播动画）", "Add Guide (replay animation)"), AddGuide, hover: Color.LightGreen));
+        guideActions.AddChild(MakeSpacer(18f));
+        guideActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.RemoveGuide", "去除引导者", "Remove Guide"), RemoveGuide, hover: Color.OrangeRed));
 
         _feedbackText = new LuxUIText("");
         _feedbackText.Width.Set(0, 1f);
@@ -138,7 +149,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         listTitle.TextColor = Color.White;
         root.AddChild(listTitle);
 
-        _missionList = new LuxUIVertialAlign();
+        _missionList = new LuxUIVerticalAlign();
         _missionList.Width.Set(0, 1f);
         _missionList.Height.SetAuto(true);
         _missionList.MarginTop = 6f;
@@ -158,7 +169,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         // 单击 ESC 关闭调试面板（不干扰任务 UI 的“连按 ESC 退出”）
         if (PlayerInput.Triggers.JustPressed.Inventory)
         {
-            LuxUISystem.SetActive<TaskDebuggingLayer>(false);
+            LuxUIManagerSystem.SetActive<TaskDebuggingLayer>(false);
             return;
         }
 
@@ -316,8 +327,8 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     private void CloseMissionUIs()
     {
-        LuxUISystem.SetActive<MissionAcceptanceLayer>(false);
-        LuxUISystem.SetActive<MissionJournalLayer>(false);
+        LuxUIManagerSystem.SetActive<MissionAcceptanceLayer>(false);
+        LuxUIManagerSystem.SetActive<MissionJournalLayer>(false);
     }
 
     private void ResetMissionsOnly()
@@ -337,6 +348,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
         ModContent.GetInstance<MissionWorldSystem>().DebugResetAllMissions();
         SetFeedback(GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionsReset", "任务重置已执行。", "Mission reset executed."));
+        Refresh();
     }
 
     private void ResetAllSiayProgress()
@@ -411,6 +423,24 @@ public sealed class TaskDebuggingUIState : LuxUIState
         DialogueProgressSystem.ResetClientStateForNpc(ModContent.NPCType<Siay>());
     }
 
+    private void AddGuide()
+    {
+        TaskDebugActions.AddGuide(Main.LocalPlayer);
+        SetFeedback(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GuideAdded",
+            "引导者已添加，生长动画已从头播放。",
+            "Guide added; the growth animation restarted."));
+    }
+
+    private void RemoveGuide()
+    {
+        TaskDebugActions.RemoveGuide(Main.LocalPlayer);
+        SetFeedback(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GuideRemoved",
+            "引导者已去除；对话历史与已读记录已保留。",
+            "Guide removed; dialogue history and seen-message records were preserved."));
+    }
+
     private void ToggleStoryIndicator()
     {
         var world = ModContent.GetInstance<MissionWorldSystem>();
@@ -447,18 +477,35 @@ public sealed class TaskDebuggingUIState : LuxUIState
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
             LuxNet.RequestDebugMissionSetJustAccepted(ModContent.GetInstance<Luxcinder>(), _selectedMissionId);
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionRequested",
+                "已请求服务器将任务 {0} 设为刚接取。",
+                "Requested the server to set mission {0} as just accepted.",
+                _selectedMissionId));
             return;
         }
 
         // 先确保“未接取”，再接取，模拟“刚接收”的时刻
         SetSelectedStatus(MissionStatus.NotAccepted);
         MissionAPI.Accept(_selectedMissionId);
+        SetFeedback(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionAccepted",
+            "任务 {0} 已设为刚接取。",
+            "Mission {0} was set as just accepted.",
+            _selectedMissionId));
+        Refresh();
     }
 
     private void SetSelectedStatus(MissionStatus status)
     {
         if (string.IsNullOrWhiteSpace(_selectedMissionId))
+        {
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.NoMissionSelected",
+                "请先在列表中选中一个任务。",
+                "Select a mission first."));
             return;
+        }
 
         SetMissionStatus(_selectedMissionId, status);
     }
@@ -471,10 +518,23 @@ public sealed class TaskDebuggingUIState : LuxUIState
         {
             LuxNet.RequestDebugMissionSetStatus(ModContent.GetInstance<Luxcinder>(), missionId, status);
             LuxNet.RequestMissionSyncAll(ModContent.GetInstance<Luxcinder>());
+            SetFeedback(GetText(
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.StatusRequested",
+                "已请求服务器将任务 {0} 设为 {1}。",
+                "Requested the server to set mission {0} to {1}.",
+                missionId,
+                status));
             return;
         }
 
         ModContent.GetInstance<MissionWorldSystem>()
             .DebugSetMissionStatus(missionId, status, requestClient: -1);
+        SetFeedback(GetText(
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.StatusChanged",
+            "任务 {0} 已设为 {1}。",
+            "Mission {0} was set to {1}.",
+            missionId,
+            status));
+        Refresh();
     }
 }

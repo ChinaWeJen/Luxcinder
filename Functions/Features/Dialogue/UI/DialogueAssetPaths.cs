@@ -1,22 +1,25 @@
 #nullable enable
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
-public static class NpcChat2AssetPaths
+public static class DialogueAssetPaths
 {
-    public const string Root = "Luxcinder/Functions/NPCChat2/UI";
-    public const string AssetsRoot = Root + "/Assets";
+    public const string Root = "Luxcinder/Assets/Textures/UI/Dialogue";
 
-    public const string AvatarComponentsRoot = AssetsRoot + "/AvatarComponents";
-    public const string AvatarOuterFrameRoot = AssetsRoot + "/AvatarOuterFrame";
+    public const string AvatarComponentsRoot = Root + "/AvatarComponents";
+    public const string AvatarOuterFrameRoot = Root + "/AvatarOuterFrame";
 
-    public const string AvatarOuterFrame_Components1 = AvatarOuterFrameRoot + "/AvatarComponents1";
+    public const string AvatarOuterFrameComponents1 = AvatarOuterFrameRoot + "/AvatarComponents1";
 
-    public const string NameFrame = AssetsRoot + "/NameFrame";
+    public const string DialoguePanel = Root + "/DialoguePanel";
+    public const string NameFrame = Root + "/NameFrame";
+    public const string NextStepHover = Root + "/NextStep_Hover";
+    public const string TopicNotSelected = Root + "/TopicNotSelected";
+    public const string TopicSelected = Root + "/TopicSelected";
 
-    public const string SiayIdle_StrangerStateNormal = AvatarComponentsRoot + "/StrangerStateNormal";
-    public const string SiaySpeaking_StrangerStateSpeaking = AvatarComponentsRoot + "/StrangerStateSpeaking";
+    public const string SiayStrangerIdle = AvatarComponentsRoot + "/StrangerStateNormal";
+    public const string SiayStrangerSpeaking = AvatarComponentsRoot + "/StrangerStateSpeaking";
 
-    public const string SiayIdle_NormalAndCalmState = AvatarComponentsRoot + "/NormalAndCalmState";
-    public const string SiaySpeaking_SpeakingMoments = AvatarComponentsRoot + "/SpeakingMoments";
+    public const string SiayCalmIdle = AvatarComponentsRoot + "/NormalAndCalmState";
+    public const string SiayCalmSpeaking = AvatarComponentsRoot + "/SpeakingMoments";
 }

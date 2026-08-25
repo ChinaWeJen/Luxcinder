@@ -8,11 +8,11 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Luxcinder.Core;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.NPCs.TownNPCs.Siay;
 using Luxcinder.Content.Projectiles.Mission;
-using Luxcinder.Functions.UISystem.BuildHints;
+using Luxcinder.Functions.Features.BuildingHints;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 {

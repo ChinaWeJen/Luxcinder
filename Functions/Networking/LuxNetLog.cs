@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Net;
+namespace Luxcinder.Functions.Networking;
 
 public static class LuxNetLog
 {
@@ -23,4 +23,3 @@ public static class LuxNetLog
         mod.Logger.Warn(message);
     }
 }
-

@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.NPCChat2.UI.Avatars;
-using Luxcinder.Functions.NPCChat2.UI.Portraits;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
-using Luxcinder.Functions.UISystem.Utils;
+using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
+using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
+using Luxcinder.Functions.UI.Assets;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -20,10 +22,10 @@ using Terraria.GameInput;
 using Terraria.UI;
 using Terraria.UI.Chat;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 /// <summary>
-/// 对话 UI 状态（NPCChat2 弹性布局版本）
+/// 对话 UI 状态。
 /// </summary>
 public class DialogueUIState : LuxUIState
 {
@@ -55,6 +57,7 @@ public class DialogueUIState : LuxUIState
     private const float FadeInDuration = 0.4f;
     private const float FadeOutDuration = 0.3f;
     private const float DialogueTextOffsetY = 5f;
+    private const int DialogueStableMinLines = 3;
     private const float SlideDistance = 20f;
     private const float TypewriterCharsPerSecond = 25f;
 
@@ -101,11 +104,11 @@ public class DialogueUIState : LuxUIState
 
     // =============== UI 组件 ===============
     private LuxUIPanel _panel;
-    private LuxUIVertialAlign _contentContainer;
+    private LuxUIVerticalAlign _contentContainer;
     private LuxUISmoothHeight _dialogueTextSizer;
     private LuxUIText _dialogueText;
     private LuxUISmoothHeight _optionsSizer;
-    private LuxUIVertialAlign _optionsContainer;
+    private LuxUIVerticalAlign _optionsContainer;
     private BlinkingAvatar _legacyAvatar;
     private LayeredSpriteSheetDialogueAvatar _layeredAvatar;
     private bool _useLayeredAvatar;
@@ -226,7 +229,7 @@ public class DialogueUIState : LuxUIState
     {
         // 背景面板
         _panel = new LuxUIPanel(
-            this.RequestModRelativeTexture("Assets/DialoguePanel"),
+            ModContent.Request<Texture2D>(DialogueAssetPaths.DialoguePanel, AssetRequestMode.AsyncLoad),
             PanelCornerSize, PanelCornerSize, PanelCornerSize, PanelCornerSize);
         _panel.Width.Set(0, PanelWidthPercent);
         _panel.Height.SetAuto(true);
@@ -235,7 +238,7 @@ public class DialogueUIState : LuxUIState
         _panel.OnLeftClick += OnPanelClick;
 
         // 内容垂直布局
-        _contentContainer = new LuxUIVertialAlign();
+        _contentContainer = new LuxUIVerticalAlign();
         _contentContainer.Width.Set(0, 1f);
         _contentContainer.Height.SetAuto(true);
         _panel.AddChild(_contentContainer);
@@ -247,6 +250,7 @@ public class DialogueUIState : LuxUIState
             SpringStrength = PanelSpringStrength,
             SpringDamping = PanelSpringDamping,
             SnapPixels = 0.5f,
+            MinimumTargetOuterHeight = FontAssets.MouseText.Value.LineSpacing * DialogueStableMinLines,
             IncludeInvisibleChildren = true,
             OverflowHidden = true,
         };
@@ -275,7 +279,7 @@ public class DialogueUIState : LuxUIState
         _optionsSizer.MarginTop = 16f;
         _contentContainer.AddChild(_optionsSizer);
 
-        _optionsContainer = new LuxUIVertialAlign();
+        _optionsContainer = new LuxUIVerticalAlign();
         _optionsContainer.Width.Set(0, 1f);
         _optionsContainer.Height.SetAuto(true);
         _optionsSizer.AddChild(_optionsContainer);
@@ -310,7 +314,7 @@ public class DialogueUIState : LuxUIState
         // 头像右上角的提示图标（感叹号等）
         // 这里用 ImmediateLoad，避免 AsyncLoad 时序导致“触发了但没画出来”。
         _textureExclamationMark = ModContent.Request<Texture2D>(
-            NpcChat2AssetPaths.AvatarComponentsRoot + "/ExclamationMark1",
+            DialogueAssetPaths.AvatarComponentsRoot + "/ExclamationMark1",
             AssetRequestMode.ImmediateLoad);
         _avatarEmoteIcon = new AvatarEmoteIcon
         {
@@ -319,13 +323,13 @@ public class DialogueUIState : LuxUIState
         };
 
         // 下一步提示：只使用 NextStep_Hover 动画（NextStep.png 已弃用）
-        _textureNextStepHover = this.RequestModRelativeTexture("Assets/NextStep_Hover");
+        _textureNextStepHover = ModContent.Request<Texture2D>(DialogueAssetPaths.NextStepHover, AssetRequestMode.AsyncLoad);
 
         _nextStepButton = new LuxUIFramedImage(_textureNextStepHover, NextStepHoverFrames, NextStepFrameTime);
 
         // 对话选项指示图标（左侧）
-        _textureTopicNotSelected = this.RequestModRelativeTexture("Assets/TopicNotSelected");
-        _textureTopicSelected = this.RequestModRelativeTexture("Assets/TopicSelected");
+        _textureTopicNotSelected = ModContent.Request<Texture2D>(DialogueAssetPaths.TopicNotSelected, AssetRequestMode.AsyncLoad);
+        _textureTopicSelected = ModContent.Request<Texture2D>(DialogueAssetPaths.TopicSelected, AssetRequestMode.AsyncLoad);
         _nextStepButton.NormalizedOrigin = Vector2.One;
         _nextStepButton.Visible = false;
         _nextStepButton.OnLeftClick += OnNextStepClick;
@@ -352,6 +356,8 @@ public class DialogueUIState : LuxUIState
             _displayedChars = _fullText.Length;
             _isTyping = false;
             _typewriterRemainder = 0f;
+            _typewriterPauseRemaining = 0f;
+            _punctuationSlowCharsRemaining = 0;
         }
         else if (_currentOptions.Count == 0)
         {
@@ -705,7 +711,7 @@ public class DialogueUIState : LuxUIState
                         break;
                     }
 
-                    if (_punctuationSlowCharsRemaining > 0)
+                    if (_punctuationSlowCharsRemaining > 0 && IsDialogueWordCharacter(_fullText[_displayedChars - 1]))
                         _punctuationSlowCharsRemaining--;
                 }
 
@@ -773,7 +779,7 @@ public class DialogueUIState : LuxUIState
 
         float duration = _isFadingIn ? FadeInDuration : FadeOutDuration;
         float progress = duration <= 0f ? 1f : Math.Min(_animTimer / duration, 1f);
-        float eased = SmootherStep01(progress);
+        float eased = UIEasing.SmootherStep(progress);
 
         if (_isFadingIn)
         {
@@ -838,7 +844,7 @@ public class DialogueUIState : LuxUIState
 
         _paragraphFloatTimer = Math.Min(ParagraphFloatInDuration, _paragraphFloatTimer + dt);
         float t = _paragraphFloatTimer / ParagraphFloatInDuration;
-        float eased = SmootherStep01(t);
+        float eased = UIEasing.SmootherStep(t);
         float offsetY = MathHelper.Lerp(ParagraphFloatInPixels, 0f, eased);
         _dialogueText.GfxOffset = new Vector2(0f, offsetY);
     }
@@ -898,7 +904,7 @@ public class DialogueUIState : LuxUIState
             float target = option.Index == _hoveredOptionIndex ? 1f : 0f;
             option.HoverT = MoveTowards(option.HoverT, target, maxDelta);
 
-            float eased = SmootherStep01(option.HoverT);
+            float eased = UIEasing.SmootherStep(option.HoverT);
             option.Text.GfxOffset = new Vector2(MathF.Round(OptionHoverTextShiftPixels * eased), 0f);
             option.Icon.SelectedLerp = eased;
         }
@@ -922,16 +928,16 @@ public class DialogueUIState : LuxUIState
             _avatarEmoteIcon.MasterAlpha = a;
         if (_nextStepButton != null)
         {
-            float nextAlpha = SmootherStep01(_nextStepPromptProgress);
+            float nextAlpha = UIEasing.SmootherStep(_nextStepPromptProgress);
             _nextStepButton.Color = Color.White * (a * nextAlpha);
         }
 
-        float optionsAlpha = _optionsVisible ? SmootherStep01(_optionsFadeProgress) : 0f;
+        float optionsAlpha = _optionsVisible ? UIEasing.SmootherStep(_optionsFadeProgress) : 0f;
         float optionA = a * optionsAlpha;
         for (int i = 0; i < _optionUIRefs.Count; i++)
         {
             var option = _optionUIRefs[i];
-            float hover = SmootherStep01(option.HoverT);
+            float hover = UIEasing.SmootherStep(option.HoverT);
             var optionColor = Color.Lerp(Color.White, OptionHoverColor, hover) * optionA;
             option.Icon.Color = Color.White * optionA;
             option.Text.TextColor = optionColor;
@@ -979,20 +985,18 @@ public class DialogueUIState : LuxUIState
         // 呼吸：保持右下角对齐（Origin=BottomRight），轻微提示玩家“可以继续”
         if (_nextStepPromptProgress > 0f)
         {
-            float a = SmootherStep01(_nextStepPromptProgress);
-            float pulse = 1f + NextStepPulseScale * MathF.Sin(Main.GameUpdateCount / NextStepPulseSpeed);
+            float a = UIEasing.SmootherStep(_nextStepPromptProgress);
+            float pulse = UIPulseEffect.Sample(
+                Main.GameUpdateCount,
+                1f - NextStepPulseScale,
+                1f + NextStepPulseScale,
+                MathHelper.TwoPi * NextStepPulseSpeed);
             _nextStepButton.ImageScale = 1f + (pulse - 1f) * a;
         }
         else
         {
             _nextStepButton.ImageScale = 1f;
         }
-    }
-
-    private static float SmootherStep01(float t)
-    {
-        t = MathHelper.Clamp(t, 0f, 1f);
-        return t * t * t * (t * (t * 6f - 15f) + 10f);
     }
 
     private static float MoveTowards(float current, float target, float maxDelta)
@@ -1204,7 +1208,7 @@ public class DialogueUIState : LuxUIState
             return _panelWidth;
         }
 
-        StepSpring(ref _panelWidth, ref _panelWidthVelocity, target, dt, PanelSpringStrength, PanelSpringDamping);
+        UISpringAnimation.Update(ref _panelWidth, ref _panelWidthVelocity, target, dt, PanelSpringStrength, PanelSpringDamping);
         if (MathF.Abs(_panelWidth - target) <= 0.25f && MathF.Abs(_panelWidthVelocity) <= 1f)
         {
             _panelWidth = target;
@@ -1212,24 +1216,6 @@ public class DialogueUIState : LuxUIState
         }
 
         return Math.Max(64f, _panelWidth);
-    }
-
-    private static void StepSpring(
-        ref float current,
-        ref float velocity,
-        float target,
-        float dt,
-        float strength,
-        float damping)
-    {
-        int steps = Math.Max(1, (int)MathF.Ceiling(Math.Min(dt, 0.1f) / (1f / 120f)));
-        float step = Math.Min(dt, 0.1f) / steps;
-        for (int i = 0; i < steps; i++)
-        {
-            velocity += (target - current) * Math.Max(0f, strength) * step;
-            velocity *= MathF.Exp(-Math.Max(0f, damping) * step);
-            current += velocity * step;
-        }
     }
 
     private static float MeasureLineWidth(string text)
@@ -1258,6 +1244,7 @@ public class DialogueUIState : LuxUIState
         _isTyping = false;
         _typewriterRemainder = 0f;
         _typewriterSoundCooldown = 0f;
+        _typewriterPauseRemaining = 0f;
         _punctuationSlowCharsRemaining = 0;
         _dialogueText.SetText("");
         _dialogueText.DisableTypewriter();
@@ -1304,6 +1291,8 @@ public class DialogueUIState : LuxUIState
     }
 
     private static bool IsComma(char c) => c == '，' || c == ',';
+
+    private static bool IsDialogueWordCharacter(char c) => char.IsLetterOrDigit(c);
 
     private static bool TryGetPunctuationPauseSeconds(string text, int indexJustRevealed, out float pauseSeconds)
     {

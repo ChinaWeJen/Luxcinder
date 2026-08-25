@@ -6,7 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
 internal static class BlueprintPlacementService
 {

@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Graphics;
@@ -9,7 +10,7 @@ using Terraria.GameContent;
 using Terraria.ModLoader;
 using Terraria.UI.Chat;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 /// <summary>
 /// 玩家选项发言的“头顶字幕”：点击对话选项时，在玩家头顶弹出文本并柔和淡入淡出。
@@ -41,6 +42,13 @@ internal sealed class PlayerOptionSpeechPopupSystem : ModSystem
 
     // 文本位置：离玩家头顶更近一些（更“低”）
     private const float HeadOffsetWorldPixels = 28f;
+    private static readonly UIPopupAnimationSettings PopupAnimation = new()
+    {
+        PopDuration = 0.18f,
+        BouncePixels = 8f,
+        DriftPixels = 4f,
+        ScaleAmount = 0.06f
+    };
 
     public static void Show(Player player, string text)
     {
@@ -88,20 +96,17 @@ internal sealed class PlayerOptionSpeechPopupSystem : ModSystem
             return;
 
         float t = _active.AgeTicks / 60f;
-        float alpha = ComputeAlpha(t, FadeInSeconds, HoldSeconds, FadeOutSeconds);
+        float alpha = UIFadeTimeline.GetAlpha(t, FadeInSeconds, HoldSeconds, FadeOutSeconds);
         if (alpha <= 0.001f)
             return;
 
-        // “蹦一下”：前 0.18s 做一个轻微弹跳 + 轻微放大，之后缓慢上浮一点点。
-        float popT = MathF.Min(1f, t / 0.18f);
-        float pop01 = SmootherStep01(popT);
-        float bounceY = -MathF.Sin(pop01 * MathF.PI) * 8f;
-        float driftY = -4f * (t / MathF.Max(0.001f, FadeInSeconds + HoldSeconds + FadeOutSeconds));
-        float scale = _active.BaseScale * (1f + 0.06f * MathF.Sin(pop01 * MathF.PI));
+        float totalDuration = FadeInSeconds + HoldSeconds + FadeOutSeconds;
+        UIPopupAnimationSample popup = UIPopupAnimation.Sample(t, totalDuration, PopupAnimation);
+        float scale = _active.BaseScale * popup.ScaleMultiplier;
 
         Vector2 worldPos = player.Top + new Vector2(0f, -HeadOffsetWorldPixels);
         Vector2 uiPos = WorldToUi(worldPos);
-        uiPos += new Vector2(0f, 2f + bounceY + driftY);
+        uiPos += new Vector2(0f, 2f) + popup.Offset;
 
         DynamicSpriteFont font = FontAssets.MouseText.Value;
         string drawText = _active.WrappedText;
@@ -146,31 +151,6 @@ internal sealed class PlayerOptionSpeechPopupSystem : ModSystem
         Vector2 screen = worldPos - Main.screenPosition;
         Vector2 zoomed = Vector2.Transform(screen, Main.GameViewMatrix.ZoomMatrix);
         return Vector2.Transform(zoomed, Matrix.Invert(Main.UIScaleMatrix));
-    }
-
-    private static float ComputeAlpha(float t, float fadeIn, float hold, float fadeOut)
-    {
-        if (t < 0f)
-            return 0f;
-
-        if (fadeIn > 0f && t < fadeIn)
-            return SmootherStep01(t / fadeIn);
-
-        float endHold = fadeIn + hold;
-        if (t <= endHold)
-            return 1f;
-
-        float end = endHold + fadeOut;
-        if (fadeOut > 0f && t < end)
-            return 1f - SmootherStep01((t - endHold) / fadeOut);
-
-        return 0f;
-    }
-
-    private static float SmootherStep01(float x)
-    {
-        x = MathHelper.Clamp(x, 0f, 1f);
-        return x * x * x * (x * (x * 6f - 15f) + 10f);
     }
 
     private static int SecondsToTicks(float seconds)

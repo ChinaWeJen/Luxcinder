@@ -23,7 +23,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.direction = faceDir;
             NPC.spriteDirection = faceDir;
 
-            if (_heavySmashWindupMode == HeavySmashWindupMode_BackHopLandingPause)
+            if (_heavySmashWindupMode == HeavySmashWindupMode.BackHopLandingPause)
             {
                 NPC.noTileCollide = _phaseWallTicks > 0;
                 NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.16f);
@@ -37,7 +37,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
             }
 
-            if (_heavySmashWindupMode == HeavySmashWindupMode_LinkHopPause)
+            if (_heavySmashWindupMode == HeavySmashWindupMode.LinkHopPause)
             {
                 NPC.noTileCollide = _phaseWallTicks > 0;
                 NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.16f);
@@ -59,8 +59,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.30f, Pitch = -0.30f }, p);
             }
 
-            // 0=原地前摇；1=后撤跳前摇
-            if (_heavySmashWindupMode != HeavySmashWindupMode_BackHop)
+            if (_heavySmashWindupMode != HeavySmashWindupMode.BackHop)
             {
                 NPC.noTileCollide = _phaseWallTicks > 0;
                 NPC.rotation = MathHelper.Lerp(NPC.rotation, 0f, 0.18f);
@@ -79,7 +78,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 后撤跳（面对玩家不转身）
             float speedMul = GetSpeedMultiplier();
-            float g = DashLeapGravity * speedMul;
+            float g = HeavySmashBackHopGravity * speedMul;
 
             // 同步兜底：刚进入状态但还没收到 ExtraAI 时，先原地等待一帧
             if (_heavySmashWindupHopTotalTicks <= 0)
@@ -101,7 +100,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             }
 
             int tiltDir = NPC.velocity.X > 0.15f ? 1 : (NPC.velocity.X < -0.15f ? -1 : -faceDir);
-            NPC.rotation = MathHelper.Lerp(NPC.rotation, BurrowStrikeTiltRadians * tiltDir, 0.12f);
+            NPC.rotation = MathHelper.Lerp(NPC.rotation, HeavySmashTiltRadians * tiltDir, 0.12f);
 
             bool closeToGround = NPC.Bottom.Y >= surfaceTopY - 80f;
             bool enableCollide = closeToGround && NPC.velocity.Y > 0f;
@@ -124,7 +123,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (!landed)
             {
-                if (StateTimer < _heavySmashWindupHopTotalTicks + 120)
+                if (StateTimer < _heavySmashWindupHopTotalTicks + HeavySmashBackHopTimeoutBufferTicks)
                     return;
                 landed = true;
             }
@@ -150,7 +149,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
             {
-                _heavySmashWindupMode = HeavySmashWindupMode_BackHopLandingPause;
+                _heavySmashWindupMode = HeavySmashWindupMode.BackHopLandingPause;
                 StateTimer = 0f;
                 NPC.netUpdate = true;
             }
@@ -173,7 +172,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            int damage = GetStoneDebrisDamage(RageHopLandingDebrisDamageFactor);
+            int damage = GetStoneDebrisDamage(HeavySmashBackHopDebrisDamageFactor);
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
             int p2 = ModContent.ProjectileType<StoneDebisBarrage2>();
             int p3 = ModContent.ProjectileType<StoneDebisBarrage3>();
@@ -249,7 +248,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float total = System.Math.Max(1, _heavySmashJumpTotalTicks);
             float rotT = MathHelper.Clamp(StateTimer / total, 0f, 1f);
             float rotEase = rotT * rotT * (3f - 2f * rotT);
-            NPC.rotation = MathHelper.Lerp(BurrowStrikeTiltRadians * tiltDir, 0f, rotEase);
+            NPC.rotation = MathHelper.Lerp(HeavySmashTiltRadians * tiltDir, 0f, rotEase);
 
             // “跳”出来：手动重力 + 限速（noGravity=true 的体系）
             NPC.velocity.Y = System.Math.Min(HeavySmashMaxFallSpeed * speedMul, NPC.velocity.Y + g);
@@ -258,10 +257,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < total)
                 return;
 
-            CurrentState = AIState.HeavySmashCharge;
-            StateTimer = 0f;
             NPC.velocity *= 0.10f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.HeavySmashCharge);
         }
 
         private void AI_HeavySmashCharge(Player target)
@@ -302,10 +299,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < HeavySmashChargeTicks)
                 return;
 
-            CurrentState = AIState.HeavySmashSlam;
-            StateTimer = 0f;
             NPC.velocity = new Vector2(NPC.velocity.X * 0.15f, 0f);
-            NPC.netUpdate = true;
+            TransitionTo(AIState.HeavySmashSlam);
         }
 
         private void AI_HeavySmashSlam(Player target)
@@ -348,7 +343,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.spriteDirection = faceDir;
 
             int tiltDir = NPC.velocity.X > 0.15f ? 1 : (NPC.velocity.X < -0.15f ? -1 : faceDir);
-            NPC.rotation = MathHelper.Lerp(NPC.rotation, BurrowStrikeTiltRadians * tiltDir, 0.12f);
+            NPC.rotation = MathHelper.Lerp(NPC.rotation, HeavySmashTiltRadians * tiltDir, 0.12f);
 
             bool closeToGround = NPC.Bottom.Y >= surfaceTopY - 120f;
             NPC.noTileCollide = !(closeToGround && NPC.velocity.Y > 0f);
@@ -410,7 +405,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode && _postHealFinalSmashRemaining > 0)
             {
                 _postHealFinalSmashRemaining = System.Math.Max(0, _postHealFinalSmashRemaining - 1);
-                _postHealComboState = PostHealCombo_None;
+                _postHealComboState = PostHealComboState.None;
                 _postHealHopsRemaining = 0;
 
                 AttackCooldown = 0;
@@ -419,17 +414,17 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                 if (_postHealFinalSmashRemaining > 0)
                 {
-                    _postHealComboState = PostHealCombo_PostHealFinalSmash_LinkHop;
+                    _postHealComboState = PostHealComboState.FinalSmashLinkHop;
                     NPC.netUpdate = true;
 
                     // 先小跳过渡，再接下一次重击（更柔和，但保持节奏快）
-                     if (!TryStartPostHealFinalSmashLinkHop(target))
-                     {
-                         _postHealComboState = PostHealCombo_None;
+                    if (!TryStartPostHealFinalSmashLinkHop(target))
+                    {
+                        _postHealComboState = PostHealComboState.None;
                         StartHeavySmashFrenzyInstant(target);
-                     }
-                     return;
-                 }
+                    }
+                    return;
+                }
              }
 
             // 回血后固定循环：重击落地后接 1~2 次小跳，可选天降石碎，最后固定歇息 4 秒
@@ -438,7 +433,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 AttackCooldown = 0;
                 ComboCounter = 0;
 
-                _postHealComboState = PostHealCombo_AfterSmash_Hops;
+                _postHealComboState = PostHealComboState.AfterSmashHops;
                 _postHealHopsRemaining = Main.rand.Next(PostHealHopChainMinCount, PostHealHopChainMaxCount + 1);
                 if (_postHealHopsRemaining < 1)
                     _postHealHopsRemaining = 1;
@@ -450,7 +445,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 bool started = TryStartDashLeapForced(target);
                 if (!started)
                 {
-                    _postHealComboState = PostHealCombo_None;
+                    _postHealComboState = PostHealComboState.None;
                     _postHealHopsRemaining = 0;
                     if (Main.rand.NextFloat() < PostHealSkyShatterChance)
                         StartSkyShatter(target);
@@ -463,9 +458,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             AttackCooldown = ChargeCooldownTicks;
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
         private void SpawnHeavySmashWarnRingDust(Vector2 groundCenter, float strength01)
@@ -537,9 +530,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (!IsFrenzy10Active() && !_postHealMode)
             {
                 _frenzyRestTotalTicks = 0;
-                CurrentState = AIState.Idle;
-                StateTimer = 0f;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.Idle);
                 return;
             }
 

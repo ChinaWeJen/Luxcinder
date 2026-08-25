@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Luxcinder.Common.Hooking;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
@@ -2418,34 +2420,23 @@ namespace Luxcinder.Content.Menu
             Color nebulaB = Color.Lerp(new Color(110, 80, 190), new Color(255, 180, 90), 0.35f + 0.65f * hue);
 
             // 中心轻微发光，让“黑底”更有层次与宇宙深度
-            DrawSoftCenterGlow(sb, contentRect, time, intensityScale);
+            UISoftCenterGlowEffect.Draw(
+                sb,
+                _softParticleTexture,
+                contentRect,
+                time,
+                intensityScale,
+                new Color(90, 60, 165),
+                new Color(255, 190, 120));
 
             DrawNebula(sb, contentRect, time, nebulaA, nebulaB, intensityScale);
             DrawGalaxies(sb, contentRect, time, intensityScale);
             DrawStardust(sb, contentRect, time, gold, lavender, intensityScale);
             DrawStars(sb, contentRect, time, gold, lavender, intensityScale);
-            DrawHorizontalFade(sb, contentRect, intensityScale);
-            DrawVerticalFade(sb, contentRect, intensityScale);
-        }
-
-        private static void DrawSoftCenterGlow(SpriteBatch sb, Rectangle rect, float time, float intensityScale)
-        {
-            if (_softParticleTexture == null || _softParticleTexture.IsDisposed)
-                return;
-
-            Vector2 center = new Vector2(rect.Center.X, rect.Center.Y);
-            Vector2 origin = new Vector2(_softParticleTexture.Width * 0.5f, _softParticleTexture.Height * 0.5f);
-
-            float baseScale = rect.Height / Math.Max(1f, _softParticleTexture.Height);
-            float s1 = baseScale * 2.10f;
-            float s2 = baseScale * 1.35f;
-
-            float pulse = 0.92f + 0.08f * (0.5f + 0.5f * MathF.Sin(time * 1.15f));
-            Color glowA = new Color(90, 60, 165) * (0.18f * intensityScale * pulse);
-            Color glowB = new Color(255, 190, 120) * (0.08f * intensityScale * pulse);
-
-            sb.Draw(_softParticleTexture, center, null, glowA, 0f, origin, s1, SpriteEffects.None, 0f);
-            sb.Draw(_softParticleTexture, center + new Vector2(rect.Width * 0.18f, -rect.Height * 0.10f), null, glowB, 0f, origin, s2, SpriteEffects.None, 0f);
+            float horizontalFadeWidth = MathF.Min(MathHelper.Clamp(contentRect.Width * 0.18f, 12f, 72f), contentRect.Width * 0.3f);
+            UIEdgeFadeEffect.DrawHorizontal(sb, contentRect, Color.Black, horizontalFadeWidth, 0.72f * MathHelper.Clamp(intensityScale, 0f, 1.25f));
+            float verticalFadeWidth = MathF.Min(MathHelper.Clamp(contentRect.Height * 0.22f, 10f, 30f), contentRect.Height * 0.34f);
+            UIEdgeFadeEffect.DrawVertical(sb, contentRect, Color.Black, verticalFadeWidth, 0.62f * MathHelper.Clamp(intensityScale, 0f, 1.25f));
         }
 
         private static void DrawNebula(SpriteBatch sb, Rectangle rect, float time, Color colorA, Color colorB, float intensityScale)
@@ -2756,7 +2747,7 @@ namespace Luxcinder.Content.Menu
                     float brightness = core * 1.05f + bulge * 0.55f + armsBright;
                     brightness -= dust * 0.55f;
 
-                    float outer = SmoothStep01((1.05f - r) / 0.18f);
+                    float outer = UIEasing.SmoothStep((1.05f - r) / 0.18f);
                     brightness *= outer;
 
                     brightness = MathHelper.Clamp(brightness, 0f, 1f);
@@ -2794,8 +2785,8 @@ namespace Luxcinder.Content.Menu
             float v01 = Hash2To01(x0, y1, seed);
             float v11 = Hash2To01(x1, y1, seed);
 
-            float u = SmoothStep01(fx);
-            float v = SmoothStep01(fy);
+            float u = UIEasing.SmoothStep(fx);
+            float v = UIEasing.SmoothStep(fy);
 
             float a = MathHelper.Lerp(v00, v10, u);
             float b = MathHelper.Lerp(v01, v11, u);
@@ -2863,8 +2854,8 @@ namespace Luxcinder.Content.Menu
             float v01 = Hash2To01(x0, y1, seed);
             float v11 = Hash2To01(x1, y1, seed);
 
-            float u = SmoothStep01(fx);
-            float v = SmoothStep01(fy);
+            float u = UIEasing.SmoothStep(fx);
+            float v = UIEasing.SmoothStep(fy);
 
             float a = MathHelper.Lerp(v00, v10, u);
             float b = MathHelper.Lerp(v01, v11, u);
@@ -2904,12 +2895,6 @@ namespace Luxcinder.Content.Menu
             }
         }
 
-        private static float SmoothStep01(float t)
-        {
-            t = MathHelper.Clamp(t, 0f, 1f);
-            return t * t * (3f - 2f * t);
-        }
-
         private static int PositiveMod(int x, int m)
         {
             int r = x % m;
@@ -2930,7 +2915,7 @@ namespace Luxcinder.Content.Menu
 
             float n0 = Hash2To01(x0, 0, seed);
             float n1 = Hash2To01(x1, 0, seed);
-            return MathHelper.Lerp(n0, n1, SmoothStep01(f));
+            return MathHelper.Lerp(n0, n1, UIEasing.SmoothStep(f));
         }
 
         private static float StarFlicker01(float time, int i, float layer)
@@ -2941,7 +2926,7 @@ namespace Luxcinder.Content.Menu
             float baseWave = 0.5f + 0.5f * MathF.Sin(time * freq + phase);
             float noise = Noise1D01(time * (0.45f + 0.70f * layer) + i * 0.17f, 8000 + i * 13);
 
-            float burst = SmoothStep01(MathHelper.Clamp((noise - 0.55f) / 0.35f, 0f, 1f));
+            float burst = UIEasing.SmoothStep(MathHelper.Clamp((noise - 0.55f) / 0.35f, 0f, 1f));
             float flicker = MathHelper.Lerp(baseWave, 1f, burst * 0.65f);
             return MathHelper.Clamp(flicker, 0f, 1f);
         }
@@ -3162,56 +3147,6 @@ namespace Luxcinder.Content.Menu
             }
             catch
             {
-            }
-        }
-
-        private static void DrawHorizontalFade(SpriteBatch sb, Rectangle rect, float intensityScale)
-        {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            float fadeWidth = MathHelper.Clamp(rect.Width * 0.18f, 12f, 72f);
-            fadeWidth = MathF.Min(fadeWidth, rect.Width * 0.30f);
-            int steps = Math.Max(1, Math.Min(14, (int)MathF.Ceiling(fadeWidth)));
-
-            float maxA = 0.72f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
-            if (maxA <= 0f || fadeWidth <= 0f)
-                return;
-
-            int w = Math.Max(1, (int)MathF.Ceiling(fadeWidth / steps));
-            for (int s = 0; s < steps; s++)
-            {
-                float t = steps <= 1 ? 1f : s / (float)(steps - 1);
-                float a = maxA * MathF.Pow(1f - SmoothStep01(t), 1.55f);
-                if (a <= 0f)
-                    continue;
-
-                var c = new Color(0, 0, 0) * a;
-                sb.Draw(pixel, new Rectangle(rect.X + s * w, rect.Y, w, rect.Height), c);
-                sb.Draw(pixel, new Rectangle(rect.Right - (s + 1) * w, rect.Y, w, rect.Height), c);
-            }
-        }
-
-        private static void DrawVerticalFade(SpriteBatch sb, Rectangle rect, float intensityScale)
-        {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            float fadeHeight = MathHelper.Clamp(rect.Height * 0.22f, 10f, 30f);
-            fadeHeight = MathF.Min(fadeHeight, rect.Height * 0.34f);
-            int steps = Math.Max(1, Math.Min(12, (int)MathF.Ceiling(fadeHeight)));
-
-            float maxA = 0.62f * MathHelper.Clamp(intensityScale, 0f, 1.25f);
-            if (maxA <= 0f || fadeHeight <= 0f)
-                return;
-
-            int h = Math.Max(1, (int)MathF.Ceiling(fadeHeight / steps));
-            for (int s = 0; s < steps; s++)
-            {
-                float t = steps <= 1 ? 1f : s / (float)(steps - 1);
-                float a = maxA * MathF.Pow(1f - SmoothStep01(t), 1.55f);
-                if (a <= 0f)
-                    continue;
-
-                var c = new Color(0, 0, 0) * a;
-                sb.Draw(pixel, new Rectangle(rect.X, rect.Y + s * h, rect.Width, h), c);
-                sb.Draw(pixel, new Rectangle(rect.X, rect.Bottom - (s + 1) * h, rect.Width, h), c);
             }
         }
 

@@ -5,9 +5,9 @@ using Luxcinder.Common;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Defs;
+namespace Luxcinder.Functions.Definitions;
 
-public static class DefsPaths
+public static class DefinitionPaths
 {
     public const string EmbeddedDefsRoot = ContentPathConventions.EmbeddedContentRoot;
     public const string LegacyEmbeddedDefsRoot = "Assets/Defs/";

@@ -2,7 +2,7 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Avatars;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 
 public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
 {

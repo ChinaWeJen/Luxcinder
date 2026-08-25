@@ -4,7 +4,7 @@ using Terraria;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.BlueprintSystem;
+namespace Luxcinder.Functions.Features.Blueprints;
 
 public sealed class BlueprintDefinition
 {
@@ -46,6 +46,21 @@ public sealed class BlueprintDefinition
         }
 
         return Id;
+    }
+
+    public string GetDescription()
+    {
+        if (!string.IsNullOrWhiteSpace(DescriptionKey))
+        {
+            string value = Language.GetTextValue(DescriptionKey);
+            if (!string.IsNullOrWhiteSpace(value) &&
+                !string.Equals(value, DescriptionKey, StringComparison.Ordinal))
+            {
+                return value;
+            }
+        }
+
+        return GetDisplayName();
     }
 
     public int GetFrameStridePixels() => TileFrameStridePixels > 0 ? TileFrameStridePixels : 16;

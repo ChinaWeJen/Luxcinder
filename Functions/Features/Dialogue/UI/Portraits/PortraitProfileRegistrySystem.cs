@@ -1,7 +1,7 @@
 #nullable enable
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
 /// <summary>
 /// 确保热重载/卸载时清空静态注册表，避免残留 Profile 导致行为诡异。
@@ -13,4 +13,3 @@ public sealed class PortraitProfileRegistrySystem : ModSystem
         PortraitProfileRegistry.Clear();
     }
 }
-

@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.MissionSystem.Core;
+namespace Luxcinder.Functions.Features.Missions.Core;
 
 /// <summary>
 /// 任务 ID 常量示例

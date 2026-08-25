@@ -1,12 +1,12 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.NPCChat2.Runtime;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Net;
+namespace Luxcinder.Functions.Networking;
 
 public enum LuxPacketId : byte
 {

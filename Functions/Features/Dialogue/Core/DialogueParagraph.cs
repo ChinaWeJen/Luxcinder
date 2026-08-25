@@ -1,4 +1,4 @@
-namespace Luxcinder.Functions.NPCChat2.Core;
+namespace Luxcinder.Functions.Features.Dialogue.Core;
 
 using System.Collections.Generic;
 

@@ -1,10 +1,10 @@
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.UISystem.UINodes;
+using Luxcinder.Functions.UI.Components;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 
-namespace Luxcinder.Functions.NPCChat2.UI;
+namespace Luxcinder.Functions.Features.Dialogue.UI;
 
 /// <summary>
 /// 对话选项左侧“话题指示”图标：

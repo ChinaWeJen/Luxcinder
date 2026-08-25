@@ -1,10 +1,10 @@
 #nullable enable
 using System;
-using Luxcinder.Functions.NPCChat2.UI.Avatars;
+using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Microsoft.Xna.Framework;
 using Terraria;
 
-namespace Luxcinder.Functions.NPCChat2.UI.Portraits;
+namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
 /// <summary>
 /// “某类对话”的肖像配置（头像解析 + 抬头区布局/行为）。

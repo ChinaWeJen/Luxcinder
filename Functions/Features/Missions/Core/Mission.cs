@@ -5,7 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Terraria.Localization;
 
-namespace Luxcinder.Functions.MissionSystem.Core;
+namespace Luxcinder.Functions.Features.Missions.Core;
 public enum MissionStatus
 {
 	NotAccepted,
