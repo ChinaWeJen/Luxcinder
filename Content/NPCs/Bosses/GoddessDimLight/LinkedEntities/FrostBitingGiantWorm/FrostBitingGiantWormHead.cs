@@ -10,6 +10,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 [AutoloadBossHead]
 internal sealed class FrostBitingGiantWormHead : ModNPC
 {
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FrostBitingGiantWorm;
+
     public override string Texture =>
         "Luxcinder/Content/NPCs/Bosses/GoddessDimLight/LinkedEntities/FrostBitingGiantWorm/FrostBitingGiantWormHead";
 

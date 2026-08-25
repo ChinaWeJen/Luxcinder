@@ -20,6 +20,8 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
     // [AutoloadBossHead] // 临时禁用：头部贴图文件缺失
     public class StiltSpiderPrototype : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.StiltSpiderPrototype;
+
         #region 常量
 
         // 身体本体（不含腿）
@@ -164,11 +166,21 @@ namespace Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype
 
         public override void AI()
         {
-            if (Main.keyState.IsKeyDown(Keys.F9) && !Main.oldKeyState.IsKeyDown(Keys.F9))
+            if (Main.netMode == NetmodeID.SinglePlayer &&
+                Main.keyState.IsKeyDown(Keys.F9) && !Main.oldKeyState.IsKeyDown(Keys.F9))
                 _debugHopEnabled = !_debugHopEnabled;
 
             if (!NPC.HasValidTarget)
                 NPC.TargetClosest(false);
+
+            if (!NPC.HasValidTarget || (uint)NPC.target >= Main.maxPlayers)
+            {
+                NPC.velocity *= 0.98f;
+                NPC.velocity.Y -= 0.10f;
+                if (NPC.timeLeft > 30)
+                    NPC.timeLeft = 30;
+                return;
+            }
 
             Player target = Main.player[NPC.target];
             if (!target.active || target.dead)

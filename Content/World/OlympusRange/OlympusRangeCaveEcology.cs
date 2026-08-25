@@ -3,9 +3,18 @@ using Terraria.ID;
 
 namespace Luxcinder.Content.World.OlympusRange;
 
+internal enum OlympusRootCaveDepthBand
+{
+    Upper,
+    Middle,
+    Deep
+}
+
 internal static class OlympusRangeCaveEcology
 {
     private const int CaveWallSearchRadius = 3;
+    private const float MiddleDepthStart = 0.34f;
+    private const float DeepDepthStart = 0.68f;
 
     internal static bool IsPlayerInCave(Player player)
     {
@@ -55,5 +64,33 @@ internal static class OlympusRangeCaveEcology
             wallType == WallID.DirtUnsafe ||
             wallType == WallID.CaveUnsafe ||
             wallType == WallID.Cave2Unsafe;
+    }
+
+    internal static bool TryGetDepthBand(int centerX, int centerY, out OlympusRootCaveDepthBand band)
+    {
+        band = OlympusRootCaveDepthBand.Upper;
+        if (!IsCaveLocation(centerX, centerY) ||
+            !OlympusRangeWorldSystem.TryGetRootCaveBounds(
+                out _,
+                out _,
+                out int top,
+                out int bottom))
+        {
+            return false;
+        }
+
+        band = ClassifyDepth(centerY, top, bottom);
+        return true;
+    }
+
+    internal static OlympusRootCaveDepthBand ClassifyDepth(int tileY, int top, int bottom)
+    {
+        float depth = Utils.GetLerpValue(top, bottom, tileY, clamped: true);
+        if (depth >= DeepDepthStart)
+            return OlympusRootCaveDepthBand.Deep;
+        if (depth >= MiddleDepthStart)
+            return OlympusRootCaveDepthBand.Middle;
+
+        return OlympusRootCaveDepthBand.Upper;
     }
 }

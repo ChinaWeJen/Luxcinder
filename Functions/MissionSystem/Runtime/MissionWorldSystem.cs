@@ -27,10 +27,12 @@ public sealed class MissionWorldSystem : ModSystem
 {
     // 世界存档 Key：保存“已接取/可提交/已完成”的任务列表与条件进度
     private const string SaveKey_SharedMissions = "shared_missions";
+    private const string SaveKey_RewardClaims = "shared_mission_reward_claims";
     internal const string StoryHeaderKey = "story_progress_started";
 
     // 任务权威数据（只在服务器/单机有效；多人客户端会通过 Packet 镜像到 MissionPlayer）
     private readonly Dictionary<string, Mission> _missions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, HashSet<string>> _rewardClaims = new(StringComparer.Ordinal);
 
     // 服务器评估频率：越小越实时，但越耗；任务量很小，30 tick 足够了
     private const int CanCompleteRecalcIntervalTicks = 10;
@@ -61,6 +63,7 @@ public sealed class MissionWorldSystem : ModSystem
     public override void OnWorldLoad()
     {
         _missions.Clear();
+        _rewardClaims.Clear();
         _recalcTimer = 0;
         HasStartedStory = false;
     }
@@ -68,6 +71,7 @@ public sealed class MissionWorldSystem : ModSystem
     public override void OnWorldUnload()
     {
         _missions.Clear();
+        _rewardClaims.Clear();
         _recalcTimer = 0;
         HasStartedStory = false;
     }
@@ -76,6 +80,25 @@ public sealed class MissionWorldSystem : ModSystem
     {
         // 只保存已接取过的任务（未接取的任务无需落盘）
         tag[SaveKey_SharedMissions] = SerializeMissions();
+
+        if (_rewardClaims.Count > 0)
+        {
+            var claimTags = new List<TagCompound>(_rewardClaims.Count);
+            foreach ((string missionId, HashSet<string> players) in _rewardClaims)
+            {
+                if (string.IsNullOrWhiteSpace(missionId) || players.Count == 0)
+                    continue;
+
+                claimTags.Add(new TagCompound
+                {
+                    ["mission"] = missionId,
+                    ["players"] = players.OrderBy(static name => name, StringComparer.OrdinalIgnoreCase).ToList(),
+                });
+            }
+
+            if (claimTags.Count > 0)
+                tag[SaveKey_RewardClaims] = claimTags;
+        }
 
         if (IsWorldStoryStarted())
             tag[StoryHeaderKey] = true;
@@ -90,10 +113,34 @@ public sealed class MissionWorldSystem : ModSystem
     public override void LoadWorldData(TagCompound tag)
     {
         _missions.Clear();
+        _rewardClaims.Clear();
         HasStartedStory = tag.GetBool(StoryHeaderKey);
 
         if (tag.ContainsKey(SaveKey_SharedMissions))
             DeserializeMissions(tag.GetList<TagCompound>(SaveKey_SharedMissions)?.ToList());
+
+        if (tag.ContainsKey(SaveKey_RewardClaims))
+        {
+            foreach (TagCompound claimTag in tag.GetList<TagCompound>(SaveKey_RewardClaims))
+            {
+                string missionId = claimTag.GetString("mission");
+                if (string.IsNullOrWhiteSpace(missionId))
+                    continue;
+
+                var players = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string playerName in claimTag.GetList<string>("players"))
+                {
+                    string normalizedName = NormalizeRewardPlayerKey(playerName);
+                    if (!string.IsNullOrEmpty(normalizedName))
+                        players.Add(normalizedName);
+                }
+
+                if (players.Count > 0)
+                    _rewardClaims[missionId] = players;
+            }
+        }
+
+        MigrateLegacyRewardClaims();
 
         // 兼容已经接取过任务、但尚未保存剧情 Header 的旧世界。
         HasStartedStory |= _missions.Count > 0;
@@ -121,6 +168,7 @@ public sealed class MissionWorldSystem : ModSystem
 
         _recalcTimer = 0;
         RecalculateAndSyncCanComplete();
+        GrantPendingRewardsToOnlinePlayers();
     }
 
     public IReadOnlyList<(string Id, MissionStatus Status, byte CompletedByWho, string CompletedByName, ulong CompletedTick)> GetAllMissionSyncEntries()
@@ -290,6 +338,7 @@ public sealed class MissionWorldSystem : ModSystem
             return;
 
         _missions.Clear();
+        _rewardClaims.Clear();
         HasStartedStory = false;
 
         if (Main.netMode == NetmodeID.SinglePlayer)
@@ -324,6 +373,7 @@ public sealed class MissionWorldSystem : ModSystem
         if (status == MissionStatus.NotAccepted)
         {
             _missions.Remove(missionId);
+            _rewardClaims.Remove(missionId);
             if (Main.netMode == NetmodeID.SinglePlayer)
                 Main.LocalPlayer?.GetModPlayer<MissionPlayer>()?.SyncFromWorldSystem();
             else if (Main.netMode == NetmodeID.Server)
@@ -848,9 +898,12 @@ public sealed class MissionWorldSystem : ModSystem
         return count;
     }
 
-    private static void GiveRewardToPlayer(Mission mission, Player player)
+    private void GiveRewardToPlayer(Mission mission, Player player)
     {
         if (mission == null || player == null)
+            return;
+
+        if (MissionRegistry.HasPersonalReward(mission.Id) && !TryMarkRewardClaimed(mission.Id, player))
             return;
 
         // 优先使用注册表奖励（按任务 ID）
@@ -860,6 +913,67 @@ public sealed class MissionWorldSystem : ModSystem
 #pragma warning disable CS0618
         mission.RewardAction?.Invoke(player);
 #pragma warning restore CS0618
+    }
+
+    private void GrantPendingRewardsToOnlinePlayers()
+    {
+        if (!RewardAllOnlinePlayers)
+            return;
+
+        foreach (Mission mission in _missions.Values)
+        {
+            if (mission == null || mission.Status != MissionStatus.Completed || !MissionRegistry.HasPersonalReward(mission.Id))
+                continue;
+
+            for (int i = 0; i < Main.maxPlayers; i++)
+            {
+                Player player = Main.player[i];
+                if (player != null && player.active)
+                    GiveRewardToPlayer(mission, player);
+            }
+        }
+    }
+
+    private bool TryMarkRewardClaimed(string missionId, Player player)
+    {
+        string playerKey = NormalizeRewardPlayerKey(player?.name);
+        if (string.IsNullOrWhiteSpace(missionId) || string.IsNullOrEmpty(playerKey))
+            return false;
+
+        if (!_rewardClaims.TryGetValue(missionId, out HashSet<string> players))
+        {
+            players = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            _rewardClaims[missionId] = players;
+        }
+
+        return players.Add(playerKey);
+    }
+
+    private void MigrateLegacyRewardClaims()
+    {
+        foreach (Mission mission in _missions.Values)
+        {
+            if (mission == null || mission.Status != MissionStatus.Completed || string.IsNullOrWhiteSpace(mission.LastCompletedByName))
+                continue;
+
+            string playerKey = NormalizeRewardPlayerKey(mission.LastCompletedByName);
+            if (string.IsNullOrEmpty(playerKey))
+                continue;
+
+            if (!_rewardClaims.TryGetValue(mission.Id, out HashSet<string> players))
+            {
+                players = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                _rewardClaims[mission.Id] = players;
+            }
+
+            players.Add(playerKey);
+        }
+    }
+
+    private static string NormalizeRewardPlayerKey(string playerName)
+    {
+        string normalized = playerName?.Trim() ?? string.Empty;
+        return normalized.Length is > 0 and <= 64 ? normalized : string.Empty;
     }
 
     private void RecalculateAndSyncCanComplete()

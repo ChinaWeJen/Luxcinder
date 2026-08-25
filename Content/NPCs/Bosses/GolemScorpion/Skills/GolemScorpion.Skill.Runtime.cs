@@ -39,7 +39,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (maxTicks < minTicks)
                 maxTicks = minTicks;
 
-            // 30% 以下：额外 +50% 频率（冷却 /1.5），但要有更低的地板避免无限快。
+            // 30% 以下：适度缩短冷却，但保留明确下限，避免末段连续钻地。
             if (lifeRatio <= BurrowStrikeLowLifeExtraFrequencyLifeRatio)
             {
                 minTicks = (int)System.MathF.Floor(minTicks / BurrowStrikeLowLifeCooldownDivisor);
@@ -281,7 +281,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             StartHeavySmashWindup(target);
         }
 
-        // 用于“回血后最后 5% 三连重击”这类需要快速衔接的场景：跳过前摇，直接起跳进入重击
+        // 用于“回血后最后 5% 二连重击”这类需要快速衔接的场景：跳过前摇，直接起跳进入重击
         private void StartHeavySmashFrenzyInstant(Player target)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -557,7 +557,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.netUpdate = true;
         }
 
-        // 回血后最后 5%：三连重击之间的“短小跳过渡”（不走 DashLeapWindup，节奏更紧凑）
+        // 回血后最后 5%：二连重击之间的短小跳过渡（不走 DashLeapWindup，节奏更紧凑）
         private bool TryStartPostHealFinalSmashLinkHop(Player target)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient)

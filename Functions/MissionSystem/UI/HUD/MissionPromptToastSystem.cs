@@ -21,6 +21,8 @@ namespace Luxcinder.Functions.MissionSystem.UI;
 /// </summary>
 internal sealed class MissionPromptToastSystem : ModSystem
 {
+	public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
 	private enum PromptKind : byte
 	{
 		Accepted = 0,

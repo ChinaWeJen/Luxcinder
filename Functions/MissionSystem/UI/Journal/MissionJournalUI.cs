@@ -90,10 +90,12 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private readonly List<BlueprintSelectionItem> _blueprintSelectionItems = new();
 	private BlueprintDefinition _selectedBlueprint;
 	private string _selectedBlueprintId;
+	private int _blueprintRegistryRevision = -1;
 	private int _blueprintUnlockRevision = -1;
 	private bool _hasBlueprintSelection;
 	private bool _blueprintBuildHasPlacement;
 	private bool _blueprintBuildBlocked;
+	private bool _blueprintBuildLocked;
 	private bool _blueprintOpenTarget;
 	private float _blueprintOpenProgress;
 	private float _blueprintEased;
@@ -121,8 +123,15 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BottomButtonGroupGapPixels = 8f;
 	private const float BottomButtonGroupMarginPixels = 120f;
 	private const float BottomButtonGroupScreenMarginPixels = 8f;
+
+	#region Bottom Button Position Tuning
+	// X: positive moves right, negative moves left. Y: positive moves down, negative moves up.
+	private const float BlueprintButtonOffsetXPixels = 0f;
+	private const float BlueprintButtonOffsetYPixels = -430f;
 	private const float ReturnButtonOffsetXPixels = 8f;
-	private const float ReturnButtonOffsetYPixels = -6f;
+	private const float ReturnButtonOffsetYPixels = -520f;
+	#endregion
+
 	private const float OpenTransitionDuration = 0.20f;
 	private const float CloseTransitionDuration = 0.16f;
 	private const float OpenOffsetYPixels = 8f;
@@ -147,6 +156,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const float BlueprintBuildBlockedHintScale = 0.85f;
 	private const float BlueprintBuildBlockedHintOffsetYPixels = -6f;
 	private const string BlueprintBuildBlockedHintKey = "Mods.Luxcinder.MissionSystem.Blueprint.BuildBlockedHint";
+	private const string BlueprintBuildLockedHintKey = "Mods.Luxcinder.MissionSystem.Blueprint.BuildLockedHint";
 	private const float BlueprintInfoTextScale = 0.85f;
 	private const float BlueprintInfoMarginTopPixels = 10f;
 	private const string BlueprintInfoFoundationNameKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationName";
@@ -413,9 +423,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintBuildReadyTexture = ModContent.Request<Texture2D>(MissionAssetPaths.BlueprintBuildReady);
 		_blueprintBuildBlockedTexture = ModContent.Request<Texture2D>(MissionAssetPaths.BlueprintBuildBlocked);
 
-		InitializeBlueprintEntries();
-
-
 		_missionContentUI = new MissionContentUI();
 		_missionContentUI.Height.SetAuto(true);
 		_missionContentUI.Width.Set(0, 1);
@@ -601,7 +608,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintButton.Left.Set(0f, 0f);
 		_blueprintButton.Top.Set(0f, 0f);
 
-		CreateBlueprintSelectionItems();
+		RebuildBlueprintSelectionItems(preserveSelection: false);
 
 		_returnButton = new LuxUIImage(_returnTexture)
 		{
@@ -816,9 +823,44 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		_blueprintEntries.AddRange(BlueprintRegistry.All.OrderBy(static definition => definition.Id, StringComparer.Ordinal));
 	}
 
+	private void RebuildBlueprintSelectionItems(bool preserveSelection)
+	{
+		string selectedBlueprintId = preserveSelection && _hasBlueprintSelection
+			? _selectedBlueprintId
+			: null;
+
+		RemoveBlueprintSelectionItems();
+		InitializeBlueprintEntries();
+		CreateBlueprintSelectionItems();
+		ClearBlueprintSelection();
+
+		if (!string.IsNullOrEmpty(selectedBlueprintId))
+		{
+			BlueprintDefinition selectedEntry = _blueprintEntries.FirstOrDefault(entry =>
+				entry != null
+				&& string.Equals(entry.Id, selectedBlueprintId, StringComparison.Ordinal));
+			if (selectedEntry != null && BlueprintAPI.IsUnlocked(selectedEntry.Id))
+				SelectBlueprint(selectedEntry, refreshLayout: false);
+		}
+
+		UpdateBlueprintSelectionVisuals();
+		_blueprintRegistryRevision = BlueprintRegistry.Revision;
+	}
+
+	private void RemoveBlueprintSelectionItems()
+	{
+		for (int i = 0; i < _blueprintSelectionItems.Count; i++)
+		{
+			LuxUIContainer button = _blueprintSelectionItems[i]?.Button;
+			if (button != null)
+				_blueprintInterface?.RemoveChild(button);
+		}
+
+		_blueprintSelectionItems.Clear();
+	}
+
 	private void CreateBlueprintSelectionItems()
 	{
-		_blueprintSelectionItems.Clear();
 		if (_blueprintInterface == null || _blueprintSelectionButtonTexture == null || _blueprintSelectionButtonSelectedTexture == null)
 			return;
 
@@ -858,12 +900,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			_blueprintInterface.AddChild(button);
 		}
 
-		_selectedBlueprint = null;
-		_selectedBlueprintId = null;
-		_hasBlueprintSelection = false;
-		if (_blueprintPreview != null)
-			_blueprintPreview.Entry = null;
-		UpdateBlueprintSelectionVisuals();
 	}
 
 	private void SelectBlueprint(BlueprintDefinition entry, bool refreshLayout = true)
@@ -1160,6 +1196,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 	public override void Update(GameTime gameTime)
 	{
+		bool blueprintRegistryDirty = RefreshBlueprintRegistryState();
 		bool blueprintUnlockDirty = RefreshBlueprintUnlockState();
 
 		// 鎷栨嫿鏃跺疄鏃剁Щ鍔ㄩ潰鏉匡紱涓嶄緷璧?Recalculate 鐨勫悓甯у懡涓紙1 甯у欢杩熷彲鎺ュ彈锛?
@@ -1213,7 +1250,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		// Blueprint/甯冨眬鍦?State.Update 鎵嶆敼 StyleDimension锛屾兂瑕佹湰甯у氨鐢熸晥鍙兘鎵嬪姩 Recalculate 涓€娆°€?
 		// 锛堣緭鍏ュ懡涓凡缁忓湪涓婁竴杞?Recalculate 鍚庡畬鎴愶紝鎵€浠ヨ繖閲屽彧鏄负浜嗙敾闈㈣窡涓婏級
-		if (blueprintUnlockDirty || blueprintLayoutDirty || bottomButtonGroupDirty || _isDragging)
+		if (blueprintRegistryDirty || blueprintUnlockDirty || blueprintLayoutDirty || bottomButtonGroupDirty || _isDragging)
 			Recalculate();
 
 		float codeLeft = _backgroundPanel.ResolvedOuterLeft + (_backgroundPanel.ResolvedOuterWidth - _borderCode.ResolvedOuterWidth) / 2f;
@@ -1382,6 +1419,15 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		_blueprintOpenTarget = !_blueprintOpenTarget;
 		SoundEngine.PlaySound(_blueprintOpenTarget ? SoundID.MenuOpen : SoundID.MenuClose);
+	}
+
+	private bool RefreshBlueprintRegistryState()
+	{
+		if (_blueprintRegistryRevision == BlueprintRegistry.Revision)
+			return false;
+
+		RebuildBlueprintSelectionItems(preserveSelection: true);
+		return true;
 	}
 
 	private bool RefreshBlueprintUnlockState()
@@ -1580,15 +1626,25 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			MathF.Max(screenMargin, screenH - screenMargin - groupHeight));
 
 		float returnX = MathF.Round((screenW - _returnButtonDrawW) * 0.5f + ReturnButtonOffsetXPixels);
-		float blueprintX = MathF.Round((screenW - _blueprintButtonDrawW) * 0.5f);
+		float blueprintX = MathF.Round((screenW - _blueprintButtonDrawW) * 0.5f + BlueprintButtonOffsetXPixels);
 		returnX = MathHelper.Clamp(returnX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _returnButtonDrawW));
 		blueprintX = MathHelper.Clamp(blueprintX, screenMargin, MathF.Max(screenMargin, screenW - screenMargin - _blueprintButtonDrawW));
 
-		float returnY = MathF.Round(groupTop + ReturnButtonOffsetYPixels + _transitionOffsetY);
+		float returnY = MathF.Round(
+			groupTop
+			+ ReturnButtonOffsetYPixels
+			+ _transitionOffsetY);
 		returnY = MathHelper.Clamp(returnY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _returnButtonDrawH));
 		float blueprintY = showBlueprintButton
-			? MathF.Round(groupTop + _returnButtonDrawH + BottomButtonGroupGapPixels + _transitionOffsetY)
+			? MathF.Round(
+				groupTop
+				+ _returnButtonDrawH
+				+ BottomButtonGroupGapPixels
+				+ BlueprintButtonOffsetYPixels
+				+ _transitionOffsetY)
 			: _blueprintButton.Top.Pixels;
+		if (showBlueprintButton)
+			blueprintY = MathHelper.Clamp(blueprintY, screenMargin, MathF.Max(screenMargin, screenH - screenMargin - _blueprintButtonDrawH));
 		bool changed = Math.Abs(_returnButton.Left.Pixels - returnX) > 0.01f
 			|| Math.Abs(_returnButton.Top.Pixels - returnY) > 0.01f
 			|| Math.Abs(_blueprintButton.Left.Pixels - blueprintX) > 0.01f
@@ -1623,8 +1679,9 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			BlueprintAPI.IsUnlocked(_selectedBlueprint.Id);
 		bool hasPlacement = false;
 		bool blocked = false;
+		bool locked = hasSelection && !_selectedBlueprint.CanBuild(Main.LocalPlayer);
 
-		if (hasSelection)
+		if (hasSelection && !locked)
 			hasPlacement = BlueprintPlacementService.TryFindFoundationPlacement(
 				_selectedBlueprint,
 				Main.LocalPlayer,
@@ -1633,7 +1690,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 				out blocked);
 
 		_blueprintBuildHasPlacement = hasPlacement;
-		_blueprintBuildBlocked = hasPlacement && blocked;
+		_blueprintBuildLocked = locked;
+		_blueprintBuildBlocked = locked || (hasPlacement && blocked);
 
 		Asset<Texture2D> texture = (_blueprintBuildHasPlacement && !_blueprintBuildBlocked)
 			? _blueprintBuildReadyTexture
@@ -1658,14 +1716,19 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 
 		if (_blueprintBuildBlockedHint != null)
 		{
-			bool showHint = _blueprintBuildBlocked && _blueprintBuildButton.IsMouseHovering;
+			bool showHint = _blueprintBuildLocked || (_blueprintBuildBlocked && _blueprintBuildButton.IsMouseHovering);
 			_blueprintBuildBlockedHint.Visible = showHint;
 			if (showHint)
 			{
 				bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-				string text = GetLocalizedTextOrEmpty(BlueprintBuildBlockedHintKey);
+				string textKey = _blueprintBuildLocked
+					? BlueprintBuildLockedHintKey
+					: BlueprintBuildBlockedHintKey;
+				string text = GetLocalizedTextOrEmpty(textKey);
 				if (string.IsNullOrWhiteSpace(text))
-					text = isZh ? "建造处有方块阻碍" : "Build area is blocked";
+					text = _blueprintBuildLocked
+						? (isZh ? "已锁定" : "Locked")
+						: (isZh ? "建造处有方块阻碍" : "Build area is blocked");
 				Vector2 baseSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, text, Vector2.One);
 				float scale = BlueprintBuildBlockedHintScale;
 				Vector2 size = baseSize * scale;

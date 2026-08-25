@@ -121,7 +121,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             CreateRecipe().
                 AddIngredient<ForgedSteelIngot>(12).
                 AddRecipeGroup(LuxRecipeGroup.AnyGoldBar, 5).
-                AddTile<StoneBlastFurnaceTile>().
+                AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>().
                 Register();
         }
     }

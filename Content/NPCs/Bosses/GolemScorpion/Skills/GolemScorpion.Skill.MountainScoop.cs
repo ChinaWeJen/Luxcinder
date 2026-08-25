@@ -271,7 +271,7 @@ public partial class GolemScorpion : ModNPC
         };
 
         int count = Main.rand.Next(3, 6);
-        int damage = System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * MountainScoopDamageFactor * StoneDebrisDamageMul));
+        int damage = GetStoneDebrisDamage(MountainScoopDamageFactor);
         float forward = 24f + waveIndex * 34f;
 
         for (int i = 0; i < count; i++)

@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Bosses;
 using Luxcinder.Content.NPCs.Bosses.StiltSpiderPrototype;
 
 namespace Luxcinder.Content.Items.Debug
@@ -12,6 +13,8 @@ namespace Luxcinder.Content.Items.Debug
     /// </summary>
     public class StiltSpiderPrototypeSummon : ModItem
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.StiltSpiderPrototype;
+
         // 使用原版蜘蛛卵贴图
         public override string Texture => "Terraria/Images/Item_" + ItemID.SpiderEgg;
 

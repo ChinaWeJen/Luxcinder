@@ -8,7 +8,7 @@ using Terraria.GameContent;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
-    public class DecayedProjectile2 : ModProjectile
+    public class DecayedProjectile2 : ModProjectile, INightmaresNucleusOwnedProjectile
     {
         private const int FrameCount = 4;
         private const int FrameTicks = 6;
@@ -17,6 +17,14 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const float SpeedStartMultiplier = 1.2f;
         private const float SpeedEndMultiplier = 1.8f;
         private bool _exploded;
+
+        public int SourceBossId => (int)Projectile.ai[2] - 1;
+
+        public void BindToBoss(int bossId)
+        {
+            Projectile.ai[2] = bossId + 1;
+            Projectile.netUpdate = true;
+        }
 
     public override void SetStaticDefaults()
     {

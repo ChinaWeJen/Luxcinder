@@ -10,13 +10,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private const int DevourerSpawnIntervalTicks = BreathIntervalTicks;
-    private const int DevourerSpawnMinCount = 2;
-    private const int DevourerSpawnMaxCount = 4;
+    private const int BreathVolleyCount = 3;
+    private const int BreathVolleyIntervalTicks = 12;
+    private const float BreathVolleySpreadDegrees = 20f;
+    private const int DevourerSpawnMinCount = 1;
+    private const int DevourerSpawnMaxCount = 1;
     private const int DevourerMaxAlive = 7;
     private const int DevourerCastLockTicks = WormholePupilFrameCount * WormholePupilFrameTicks;
 
-    private void CastBreath(bool useDecayed)
+    private float _breathVolleyBaseAngle;
+    private int _breathVolleyShotsFired;
+
+    private void BeginNightmareBreathVolley()
     {
         NPCUtils.TargetIfRequired(this);
         if (!NPC.HasValidTarget)
@@ -29,30 +34,54 @@ public partial class NightmaresNucleus
         if (target == null)
             return;
 
-        _rangedAttackSyncId++;
-        _rangedAttackWasDecayed = useDecayed;
-        NPC.netUpdate = true;
-
         Vector2 spawnPos = NPC.Center + new Vector2(BreathSpawnOffsetX, BreathSpawnOffsetY);
-        if (useDecayed)
-        {
-            StartPupilFullAnimation();
-            SpawnDecayedStarfire(spawnPos);
-        }
-        else
-        {
-            StartPupilSnipeAnimation();
-            Vector2 dir = (target.Center - spawnPos).SafeNormalize(Vector2.UnitY);
-            Vector2 velocity = dir * BreathSpeed;
-            var proj = Projectile.NewProjectileDirect(
-                NPC.GetSource_FromAI(),
-                spawnPos,
-                velocity,
-                ModContent.ProjectileType<NightmaresBreath>(),
-                BreathDamage,
-                0f);
-            proj.netUpdate = true;
-        }
+        _breathVolleyBaseAngle = (target.Center - spawnPos).SafeNormalize(Vector2.UnitY).ToRotation();
+        _breathVolleyShotsFired = 0;
+        _rangedAttackSyncId++;
+        _rangedAttackWasDecayed = false;
+        NPC.netUpdate = true;
+        StartPupilSnipeAnimation();
+        FireNextNightmareBreath();
+    }
+
+    private void UpdateNightmareBreathVolley()
+    {
+        if (_breathVolleyShotsFired >= BreathVolleyCount)
+            return;
+
+        if (_directorTimer >= _breathVolleyShotsFired * BreathVolleyIntervalTicks)
+            FireNextNightmareBreath();
+    }
+
+    private void FireNextNightmareBreath()
+    {
+        float offsetDegrees = (_breathVolleyShotsFired - (BreathVolleyCount - 1) * 0.5f) * BreathVolleySpreadDegrees;
+        Vector2 velocity = (_breathVolleyBaseAngle + MathHelper.ToRadians(offsetDegrees)).ToRotationVector2() * BreathSpeed;
+        Vector2 spawnPos = NPC.Center + new Vector2(BreathSpawnOffsetX, BreathSpawnOffsetY);
+        Projectile proj = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            spawnPos,
+            velocity,
+            ModContent.ProjectileType<NightmaresBreath>(),
+            BreathDamage,
+            0f);
+        if (proj.ModProjectile is INightmaresNucleusOwnedProjectile owned)
+            owned.BindToBoss(NPC.whoAmI);
+        proj.netUpdate = true;
+        _breathVolleyShotsFired++;
+    }
+
+    private void CastDecayedStarfire(int decayedTravelTicks = 0)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        _rangedAttackSyncId++;
+        _rangedAttackWasDecayed = true;
+        NPC.netUpdate = true;
+        StartPupilFullAnimation();
+        Vector2 spawnPos = NPC.Center + new Vector2(BreathSpawnOffsetX, BreathSpawnOffsetY);
+        SpawnDecayedStarfire(spawnPos, decayedTravelTicks);
     }
 
     private void CastDevourers()
@@ -119,7 +148,7 @@ public partial class NightmaresNucleus
         }
     }
 
-    private void SpawnDecayedStarfire(Vector2 spawnPos)
+    private void SpawnDecayedStarfire(Vector2 spawnPos, int travelTicksOverride = 0)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
@@ -136,8 +165,12 @@ public partial class NightmaresNucleus
                 ModContent.ProjectileType<DecayedProjectile1>(),
                 DecayedStarfireDamage,
                 0f);
-            proj.ai[0] = Main.rand.Next(DecayedStarfireMinTravelTicks, DecayedStarfireMaxTravelTicks + 1);
+            proj.ai[0] = travelTicksOverride > 0
+                ? travelTicksOverride
+                : Main.rand.Next(DecayedStarfireMinTravelTicks, DecayedStarfireMaxTravelTicks + 1);
             proj.ai[1] = DecayedStarfirePauseTicks;
+            if (proj.ModProjectile is INightmaresNucleusOwnedProjectile owned)
+                owned.BindToBoss(NPC.whoAmI);
             proj.netUpdate = true;
         }
     }

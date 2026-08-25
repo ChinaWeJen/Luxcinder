@@ -16,6 +16,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
     [AutoloadBossHead]
     public partial class GolemScorpion : ModNPC
     {
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.GolemScorpion;
+
         // 用户更新的贴图为 41 帧（0~40），新增段落 25~40 对应“天降石碎”技能序列。
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/GolemScorpion/GolemScorpion";
 
@@ -35,8 +37,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             GolemScorpionIntroDialogueSystem.RequestIntro(NPC);
             _dialogueLineMask = 0;
-            _dialogueLastLifeRatio = GetLifeRatio();
-            _dialogueLifeRatioInitialized = true;
+            _phaseDialogueLastLifeRatio = GetLifeRatio();
+            _phaseDialogueInitialized = true;
 
             // 演出阶段穿墙，允许从地底穿出
             NPC.noTileCollide = true;
@@ -218,6 +220,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 NPC.TargetClosest(true);
             }
 
+            // TargetClosest cannot produce a valid target after a team wipe or disconnect.
+            // Never index Main.player until the target has been validated again.
+            if (!NPC.HasValidTarget)
+            {
+                if (CurrentState == AIState.Dying)
+                {
+                    AI_Dying();
+                    return;
+                }
+
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                    NPC.EncourageDespawn(30);
+                return;
+            }
+
             Player target = Main.player[NPC.target];
 
             if (CurrentState != AIState.MountainScoopRetreatJump &&
@@ -228,7 +245,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 _mountainScoopVisualWaveIndex = 0;
             }
 
-            TryTriggerLifeDialogueLines();
+            TryTriggerPhaseDialogueLines();
 
             if (Main.netMode != NetmodeID.Server)
                 UpdateBossMusicFade();
@@ -345,13 +362,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 {
                     _rage10Triggered = true;
 
-                    // ≤10%：进入“只剩两种攻击”的暴走循环（五连跳 -> 歇息 -> 重击 -> 循环）
+                    // ≤10%：进入“只剩两种攻击”的暴走循环（三连跳 -> 歇息 -> 重击 -> 循环）
                     AttackCooldown = 0;
                     ComboCounter = 0;
                     _heavySmashCooldown = 0;
                     _frenzyRestTotalTicks = 0;
 
-                    StartRageTripleHop(target);
+                    StartRageHopChain(target);
                     NPC.netUpdate = true;
                     return;
                 }
@@ -962,17 +979,17 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             float distance = Vector2.Distance(target.Center, NPC.Center);
 
-            // 回血后直到死亡：固定循环（重击 -> 1~3 小跳 -> 天降石碎 -> 歇息），不再触发其它技能/暴走连跳
+            // 回血后直到死亡：固定循环（重击 -> 1~2 小跳 -> 可选天降石碎 -> 歇息），不再触发其它技能/暴走连跳
             if (Main.netMode != NetmodeID.MultiplayerClient && _postHealMode)
             {
                 StartHeavySmashFrenzy(target);
                 return;
             }
 
-            // ≤10%：只剩两种攻击方式（五连跳 -> 歇息 -> 重击 -> 循环）
+            // ≤10%：只剩两种攻击方式（三连跳 -> 歇息 -> 重击 -> 循环）
             if (Main.netMode != NetmodeID.MultiplayerClient && IsFrenzy10Active())
             {
-                StartRageTripleHop(target);
+                StartRageHopChain(target);
                 return;
             }
 

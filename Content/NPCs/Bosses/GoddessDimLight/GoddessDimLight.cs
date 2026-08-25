@@ -15,6 +15,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight;
 
 public sealed class GoddessDimLight : ModNPC
 {
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.GoddessDimLight;
+
     private const string FrostMoonSlashNameKey = "Mods.Luxcinder.BossSkills.GoddessDimLight.FrostMoonSlash";
 
     private const float HoverDistanceX = 380f;

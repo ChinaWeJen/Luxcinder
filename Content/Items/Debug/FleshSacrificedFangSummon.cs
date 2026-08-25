@@ -12,6 +12,8 @@ namespace Luxcinder.Content.Items.Debug
     /// </summary>
     public class FleshSacrificedFangSummon : ModItem
     {
+        public override bool IsLoadingEnabled(Mod mod) => !FleshSacrificedFang.TemporarilyDisabled;
+
         public override string Texture => "Terraria/Images/Item_" + ItemID.SpiderEgg;
 
         public override void SetStaticDefaults()

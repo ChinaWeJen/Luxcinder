@@ -29,7 +29,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
             CreateRecipe().
                 AddIngredient<ForgedSteelIngot>(10).
                 AddRecipeGroup(RecipeGroupID.Wood, 8).
-                AddTile<StoneBlastFurnaceTile>().
+                AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>().
                 Register();
         }
 	}

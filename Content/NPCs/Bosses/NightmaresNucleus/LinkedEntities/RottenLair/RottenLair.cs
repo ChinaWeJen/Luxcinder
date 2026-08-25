@@ -14,6 +14,9 @@ public sealed class RottenLair : ModNPC
     private const int FrameTicks = 8;
     private const int SpawnIntervalTicks = 5 * 60;
     private const int MaxMinions = 6;
+    private const int ClassicLifeMax = 480;
+    private const int ExpertLifeMax = 650;
+    private const int MasterLifeMax = 820;
     private const float SporeOffsetNear = 288f;
     private const float SporeOffsetFar = 480f;
     private int _spawnTimer;
@@ -40,15 +43,42 @@ public sealed class RottenLair : ModNPC
     {
         NPC.width = 64;
         NPC.height = 64;
-        NPC.lifeMax = 120;
+        ApplyStatsForCurrentDifficulty(numPlayers: 1);
         NPC.damage = 0;
-        NPC.defense = 0;
         NPC.knockBackResist = 0f;
         NPC.noGravity = true;
         NPC.noTileCollide = true;
         NPC.aiStyle = -1;
         NPC.HitSound = SoundID.NPCHit3;
         NPC.DeathSound = SoundID.NPCDeath1;
+    }
+
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        ApplyStatsForCurrentDifficulty(numPlayers);
+    }
+
+    private void ApplyStatsForCurrentDifficulty(int numPlayers)
+    {
+        int lifeMax;
+        if (Main.masterMode)
+        {
+            lifeMax = MasterLifeMax;
+            NPC.defense = 8;
+        }
+        else if (Main.expertMode)
+        {
+            lifeMax = ExpertLifeMax;
+            NPC.defense = 6;
+        }
+        else
+        {
+            lifeMax = ClassicLifeMax;
+            NPC.defense = 4;
+        }
+
+        float playerMultiplier = 1f + MathHelper.Clamp(numPlayers - 1, 0, 4) * 0.15f;
+        NPC.lifeMax = (int)MathF.Round(lifeMax * playerMultiplier);
     }
 
     public override void AI()

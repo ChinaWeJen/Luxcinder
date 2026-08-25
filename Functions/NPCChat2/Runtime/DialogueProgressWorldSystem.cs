@@ -51,12 +51,12 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
             if (snap == null)
                 continue;
 
-            string key = BuildKey(snap.NpcType, snap.ScriptKey);
+            string key = BuildKey(snap.PlayerKey, snap.NpcType, snap.ScriptKey);
             _snapshots[key] = snap;
         }
     }
 
-    public bool TryGet(int npcType, string scriptKey, out DialogueProgressSnapshot? snapshot)
+    public bool TryGet(string playerKey, int npcType, string scriptKey, out DialogueProgressSnapshot? snapshot)
     {
         snapshot = null;
         if (npcType <= 0)
@@ -66,10 +66,18 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
         if (string.IsNullOrWhiteSpace(scriptKey))
             return false;
 
-        return _snapshots.TryGetValue(BuildKey(npcType, scriptKey), out snapshot);
+        playerKey = DialogueProgressSnapshot.NormalizePlayerKey(playerKey);
+        if (!string.IsNullOrWhiteSpace(playerKey) &&
+            _snapshots.TryGetValue(BuildKey(playerKey, npcType, scriptKey), out snapshot))
+        {
+            return true;
+        }
+
+        // Saves created before per-player progress used an empty player key.
+        return _snapshots.TryGetValue(BuildKey(string.Empty, npcType, scriptKey), out snapshot);
     }
 
-    public void Set(DialogueProgressSnapshot snapshot)
+    public void Set(string playerKey, DialogueProgressSnapshot snapshot)
     {
         if (snapshot == null || snapshot.NpcType <= 0)
             return;
@@ -78,10 +86,14 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
         if (string.IsNullOrWhiteSpace(snapshot.ScriptKey))
             return;
 
-        _snapshots[BuildKey(snapshot.NpcType, snapshot.ScriptKey)] = snapshot;
+        snapshot.PlayerKey = DialogueProgressSnapshot.NormalizePlayerKey(playerKey);
+        if (string.IsNullOrWhiteSpace(snapshot.PlayerKey))
+            return;
+
+        _snapshots[BuildKey(snapshot.PlayerKey, snapshot.NpcType, snapshot.ScriptKey)] = snapshot;
     }
 
-    public void Clear(int npcType, string scriptKey)
+    public void Clear(string playerKey, int npcType, string scriptKey)
     {
         if (npcType <= 0)
             return;
@@ -90,7 +102,11 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
         if (string.IsNullOrWhiteSpace(scriptKey))
             return;
 
-        _snapshots.Remove(BuildKey(npcType, scriptKey));
+        playerKey = DialogueProgressSnapshot.NormalizePlayerKey(playerKey);
+        if (!string.IsNullOrWhiteSpace(playerKey))
+            _snapshots.Remove(BuildKey(playerKey, npcType, scriptKey));
+
+        _snapshots.Remove(BuildKey(string.Empty, npcType, scriptKey));
     }
 
     public int CountForNpc(int npcType)
@@ -126,6 +142,6 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
         return keysToRemove.Count;
     }
 
-    private static string BuildKey(int npcType, string scriptKey)
-        => npcType.ToString() + "|" + (scriptKey ?? string.Empty);
+    private static string BuildKey(string playerKey, int npcType, string scriptKey)
+        => DialogueProgressSnapshot.NormalizePlayerKey(playerKey) + "|" + npcType + "|" + (scriptKey ?? string.Empty);
 }

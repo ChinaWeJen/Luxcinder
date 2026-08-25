@@ -31,15 +31,8 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 
         public override void AddRecipes()
         {
-            // 原版合成：1个铁锭 → 10个黑铁砖
             CreateRecipe(10)
-                .AddRecipeGroup(RecipeGroupID.IronBar, 1)
-                .AddTile(TileID.Furnaces)
-                .Register();
-
-            // 新合成：2个黑铁锭 → 5个黑铁砖（需在高炉附近合成）
-            CreateRecipe(5)
-                .AddIngredient<Quenched>(2)
+                .AddIngredient<QuenchedIngot>()
                 .AddTile<StoneBlastFurnaceTile>()
                 .Register();
         }

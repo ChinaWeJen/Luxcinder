@@ -17,6 +17,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameInput;
+using Terraria.UI;
 using Terraria.UI.Chat;
 
 namespace Luxcinder.Functions.NPCChat2.UI;
@@ -28,9 +29,11 @@ public class DialogueUIState : LuxUIState
 {
     // =============== 布局参数（百分比为主） ===============
     private const float PanelWidthPercent = 0.5f;      // 面板宽度：屏幕 50%
+    private const float PanelStableWidthPercent = 0.42f; // 短句也保持稳定的基础宽度
     private const float PanelMaxWidth = 600f;          // 最大宽度
-    private const float PanelMinWidth = 300f;          // 最小宽度
+    private const float PanelMinWidth = 220f;          // 最小宽度
     private const float PanelPadding = 24f;            // 内边距
+    private const int PanelCornerSize = 32;             // DialoguePanel.png 四角实际尺寸
     private const float OptionHeight = 36f;            // 选项高度
     private const float OptionSpacing = 8f;            // 选项间距
     private const float AvatarSize = 144f;             // 头像大小（+50%）
@@ -62,6 +65,9 @@ public class DialogueUIState : LuxUIState
     // 标点停顿：只在启用该特性的 Profile 中开启（避免影响其他 NPC 的节奏）。
     private const float TypewriterCommaPauseSeconds = 0.14f;     // 逗号停顿（更明显）
     private const float TypewriterEllipsisPauseSeconds = 0.26f;  // 省略号停顿（更明显）
+    private const float SiayDialogueOverallSpeedScale = 0.8f;
+    private const int SiayCommaSlowChars = 4;
+    private const float SiayCommaSlowSpeedScale = 0.6f;
 
     private const float TypewriterSoundInterval = 0.04f;
     private const int TypewriterSoundMaxInstances = 32;
@@ -71,10 +77,13 @@ public class DialogueUIState : LuxUIState
     private const float NextStepFadeOutDuration = 0.12f;
     private const float NextStepPulseScale = 0.03f;
     private const float NextStepPulseSpeed = 10f;
-    private const float ParagraphFadeOutDuration = 0.06f;
-    private const float ParagraphFadeInDuration = 0.10f;
-    private const float ParagraphFloatInPixels = 4f;
-    private const float ParagraphFloatInDuration = 0.12f;
+    private const float ParagraphFadeOutDuration = 0.22f;
+    private const float ParagraphFadeInDuration = 0.22f;
+    private const float ParagraphFloatInPixels = 2f;
+    private const float ParagraphFloatInDuration = 0.24f;
+    // Keep the panel responsive while staying close to critical damping so width changes do not wobble.
+    private const float PanelSpringStrength = 120f;
+    private const float PanelSpringDamping = 24f;
 
     private const float OptionsFadeInDuration = 0.12f;
     private const float OptionsFadeOutDuration = 0.08f;
@@ -126,6 +135,22 @@ public class DialogueUIState : LuxUIState
         public float HoverT;
     }
 
+    private sealed class DialogueOptionRow : LuxUIContainer
+    {
+        protected override float ResolveHeight(CalculatedStyle topMostDimensions)
+        {
+            float contentHeight = 0f;
+            foreach (LuxUIContainer child in Children)
+            {
+                if (child.Visible)
+                    contentHeight = Math.Max(contentHeight, child.ResolvedOuterHeight);
+            }
+
+            float height = Math.Max(OptionHeight, contentHeight + PaddingTop + PaddingBottom);
+            return height + MarginTop + MarginBottom;
+        }
+    }
+
     private readonly List<OptionUIRefs> _optionUIRefs = new();
 
     // =============== 状态变量 ===============
@@ -135,6 +160,7 @@ public class DialogueUIState : LuxUIState
     private float _typewriterRemainder = 0f;
     private float _typewriterSoundCooldown = 0f;
     private float _typewriterPauseRemaining = 0f;
+    private int _punctuationSlowCharsRemaining = 0;
     private Core.DialogueParagraph _currentParagraphRef;
     private bool _customActionsFiredForCurrentParagraph;
     private int _selectedOption = -1;
@@ -156,6 +182,9 @@ public class DialogueUIState : LuxUIState
     private float _layoutInsetXApplied;
     private float _layoutExtraTopApplied;
     private float _layoutExtraOptionsTopApplied;
+    private bool _panelWidthInitialized;
+    private float _panelWidth;
+    private float _panelWidthVelocity;
 
     private static readonly SoundStyle[] TypewriterSoundPool =
     [
@@ -198,8 +227,7 @@ public class DialogueUIState : LuxUIState
         // 背景面板
         _panel = new LuxUIPanel(
             this.RequestModRelativeTexture("Assets/DialoguePanel"),
-            (int)PanelPadding, (int)PanelPadding, (int)PanelPadding, (int)PanelPadding
-        );
+            PanelCornerSize, PanelCornerSize, PanelCornerSize, PanelCornerSize);
         _panel.Width.Set(0, PanelWidthPercent);
         _panel.Height.SetAuto(true);
         _panel.SetPadding(PanelPadding);
@@ -215,7 +243,9 @@ public class DialogueUIState : LuxUIState
         // 对话文本
         _dialogueTextSizer = new LuxUISmoothHeight
         {
-            SmoothDurationSeconds = 0.10f,
+            UseSpring = true,
+            SpringStrength = PanelSpringStrength,
+            SpringDamping = PanelSpringDamping,
             SnapPixels = 0.5f,
             IncludeInvisibleChildren = true,
             OverflowHidden = true,
@@ -233,7 +263,9 @@ public class DialogueUIState : LuxUIState
         // 选项容器
         _optionsSizer = new LuxUISmoothHeight
         {
-            SmoothDurationSeconds = 0.10f,
+            UseSpring = true,
+            SpringStrength = PanelSpringStrength,
+            SpringDamping = PanelSpringDamping,
             SnapPixels = 0.5f,
             // 选项淡出/隐藏时仍占位，避免面板高度在打字阶段上下抽动
             IncludeInvisibleChildren = true,
@@ -383,6 +415,7 @@ public class DialogueUIState : LuxUIState
             _typewriterRemainder = 0f;
             _typewriterSoundCooldown = 0f;
             _typewriterPauseRemaining = 0f;
+            _punctuationSlowCharsRemaining = 0;
             _nextStepPromptVisible = false;
             _nextStepPromptProgress = 0f;
             if (_nextStepButton != null)
@@ -399,6 +432,7 @@ public class DialogueUIState : LuxUIState
 
             // 布局始终按“完整文本”计算，避免打字/换行导致面板高度抖动。
             _dialogueText.SetText(_fullText);
+            _dialogueText.SetTypewriterVisibleCharacters(0);
             _customActionsFiredForCurrentParagraph = false;
         }
 
@@ -503,9 +537,9 @@ public class DialogueUIState : LuxUIState
 
     private LuxUIContainer CreateOptionUI(string text, int index)
     {
-        var container = new LuxUIHorizontalAlign();
+        var container = new DialogueOptionRow();
         container.Width.Set(0, 1f);
-        container.Height.Set(OptionHeight, 0);
+        container.Height.SetAuto(true);
         container.MarginTop = index > 0 ? OptionSpacing : 0;
 
         // 左侧图标：默认未选中，悬停时切换为选中图标
@@ -522,8 +556,11 @@ public class DialogueUIState : LuxUIState
 
         var textUI = new LuxUIText(text);
         textUI.IgnoresMouseInteraction = true;
-        textUI.TextLayout = TextLayout.Inline;
+        textUI.TextLayout = TextLayout.AutoWrap;
         textUI.TextColor = Color.White;
+        float textOffset = (_textureTopicNotSelected?.Value?.Width ?? 0f) + 8f;
+        textUI.Left.Set(textOffset, 0f);
+        textUI.Width.Set(-textOffset, 1f);
         container.AddChild(textUI);
 
         container.OnLeftClick += (evt, elem) => _selectedOption = index;
@@ -545,11 +582,13 @@ public class DialogueUIState : LuxUIState
         if (npc != null)
             return npc;
 
-        if (Main.LocalPlayer == null || Main.LocalPlayer.talkNPC < 0)
+        if (Main.LocalPlayer == null ||
+            Main.LocalPlayer.talkNPC < 0 ||
+            Main.LocalPlayer.talkNPC >= Main.maxNPCs)
             return null;
 
         npc = Main.npc[Main.LocalPlayer.talkNPC];
-        return npc;
+        return npc != null && npc.active ? npc : null;
     }
 
     private string GetCurrentScriptSourcePath()
@@ -645,9 +684,11 @@ public class DialogueUIState : LuxUIState
             }
             else
             {
-                _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond();
-
                 bool enablePause = PortraitResolver.ShouldEnablePunctuationPauses(GetCurrentDialogueNpc(), GetCurrentScriptSourcePath());
+                float speedScale = enablePause && _punctuationSlowCharsRemaining > 0
+                    ? SiayCommaSlowSpeedScale
+                    : 1f;
+                _typewriterRemainder += dt * GetEffectiveTypewriterCharsPerSecond() * speedScale;
                 int startIndex = _displayedChars;
                 while (_typewriterRemainder >= 1f && _displayedChars < _fullText.Length)
                 {
@@ -657,9 +698,15 @@ public class DialogueUIState : LuxUIState
                     if (enablePause && TryGetPunctuationPauseSeconds(_fullText, _displayedChars - 1, out float pauseSeconds))
                     {
                         _typewriterPauseRemaining = pauseSeconds;
+                        _punctuationSlowCharsRemaining = IsComma(_fullText[_displayedChars - 1])
+                            ? SiayCommaSlowChars
+                            : 0;
                         _typewriterRemainder = 0f; // 不“追帧”，停顿期间的时间不积累为字符数
                         break;
                     }
+
+                    if (_punctuationSlowCharsRemaining > 0)
+                        _punctuationSlowCharsRemaining--;
                 }
 
                 int added = _displayedChars - startIndex;
@@ -673,6 +720,7 @@ public class DialogueUIState : LuxUIState
                 _isTyping = false;
                 _typewriterRemainder = 0f;
                 _typewriterPauseRemaining = 0f;
+                _punctuationSlowCharsRemaining = 0;
             }
         }
 
@@ -697,7 +745,7 @@ public class DialogueUIState : LuxUIState
         UpdateNextStepPrompt(dt);
 
         // 更新布局位置
-        UpdateLayout();
+        UpdateLayout(dt);
 
         // 更新 NPC 名字
         if (_targetNPC != null)
@@ -791,7 +839,7 @@ public class DialogueUIState : LuxUIState
         _paragraphFloatTimer = Math.Min(ParagraphFloatInDuration, _paragraphFloatTimer + dt);
         float t = _paragraphFloatTimer / ParagraphFloatInDuration;
         float eased = SmootherStep01(t);
-        float offsetY = MathF.Round(MathHelper.Lerp(ParagraphFloatInPixels, 0f, eased));
+        float offsetY = MathHelper.Lerp(ParagraphFloatInPixels, 0f, eased);
         _dialogueText.GfxOffset = new Vector2(0f, offsetY);
     }
 
@@ -981,7 +1029,7 @@ public class DialogueUIState : LuxUIState
         }
     }
 
-    private void UpdateLayout()
+    private void UpdateLayout(float dt)
     {
         _targetNPC = GetCurrentDialogueNpc();
         if (_targetNPC == null)
@@ -992,9 +1040,13 @@ public class DialogueUIState : LuxUIState
         Vector2 npcUIPos = Vector2.Transform(npcScreenPos, Main.GameViewMatrix.ZoomMatrix);
         npcUIPos = Vector2.Transform(npcUIPos, Matrix.Invert(Main.UIScaleMatrix));
 
-        // 计算面板实际宽度
+        string scriptSourcePath = GetCurrentScriptSourcePath();
+        DialogueHeaderStyle headerStyle = PortraitResolver.GetHeaderStyle(_targetNPC, scriptSourcePath);
+
+        // 短句收窄，长句扩展到屏幕允许的上限；超过上限后由文本组件自动换行。
         float screenWidth = Main.screenWidth / Main.UIScale;
-        float panelWidth = Math.Clamp(screenWidth * PanelWidthPercent, PanelMinWidth, PanelMaxWidth);
+        float targetPanelWidth = CalculatePanelWidth(screenWidth, headerStyle.ContentInsetX);
+        float panelWidth = UpdatePanelWidth(targetPanelWidth, dt);
         _panel.Width.Set(panelWidth, 0);
 
         // 面板位置：NPC 下方居中（用“清晰的锚点 + 少量可控偏移”，避免依赖面板高度这种不稳定量）
@@ -1017,9 +1069,6 @@ public class DialogueUIState : LuxUIState
 
         _panel.Left.Set(panelX, 0);
         _panel.Top.Set(panelY, 0);
-
-        string scriptSourcePath = GetCurrentScriptSourcePath();
-        DialogueHeaderStyle headerStyle = PortraitResolver.GetHeaderStyle(_targetNPC, scriptSourcePath);
 
         ApplyDialogueInsets(headerStyle.ContentInsetX, headerStyle.DialogueExtraTop, headerStyle.OptionsExtraTop);
 
@@ -1129,6 +1178,68 @@ public class DialogueUIState : LuxUIState
         }
     }
 
+    private float CalculatePanelWidth(float screenWidth, float contentInsetX)
+    {
+        float maxWidth = Math.Min(PanelMaxWidth, Math.Max(1f, screenWidth - 20f));
+        float minWidth = Math.Min(PanelMinWidth, maxWidth);
+        float contentWidth = MeasureLineWidth(_fullText);
+
+        float optionPrefixWidth = (_textureTopicNotSelected?.Value?.Width ?? 0f) + 8f;
+        foreach (OptionUIRefs option in _optionUIRefs)
+            contentWidth = Math.Max(contentWidth, MeasureLineWidth(option.Text?.Text) + optionPrefixWidth);
+
+        float contentDesiredWidth = contentWidth + (PanelPadding + contentInsetX) * 2f;
+        float responsiveLimit = Math.Clamp(screenWidth * PanelWidthPercent, minWidth, maxWidth);
+        float stableWidth = Math.Clamp(screenWidth * PanelStableWidthPercent, minWidth, responsiveLimit);
+        return MathF.Round(Math.Clamp(Math.Max(stableWidth, contentDesiredWidth), minWidth, responsiveLimit));
+    }
+
+    private float UpdatePanelWidth(float target, float dt)
+    {
+        if (!_panelWidthInitialized)
+        {
+            _panelWidthInitialized = true;
+            _panelWidth = target;
+            _panelWidthVelocity = 0f;
+            return _panelWidth;
+        }
+
+        StepSpring(ref _panelWidth, ref _panelWidthVelocity, target, dt, PanelSpringStrength, PanelSpringDamping);
+        if (MathF.Abs(_panelWidth - target) <= 0.25f && MathF.Abs(_panelWidthVelocity) <= 1f)
+        {
+            _panelWidth = target;
+            _panelWidthVelocity = 0f;
+        }
+
+        return Math.Max(64f, _panelWidth);
+    }
+
+    private static void StepSpring(
+        ref float current,
+        ref float velocity,
+        float target,
+        float dt,
+        float strength,
+        float damping)
+    {
+        int steps = Math.Max(1, (int)MathF.Ceiling(Math.Min(dt, 0.1f) / (1f / 120f)));
+        float step = Math.Min(dt, 0.1f) / steps;
+        for (int i = 0; i < steps; i++)
+        {
+            velocity += (target - current) * Math.Max(0f, strength) * step;
+            velocity *= MathF.Exp(-Math.Max(0f, damping) * step);
+            current += velocity * step;
+        }
+    }
+
+    private static float MeasureLineWidth(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return 0f;
+
+        return ChatManager.GetStringSize(FontAssets.MouseText.Value, text, Vector2.One).X;
+    }
+
     public override void Draw(SpriteBatchX spriteBatch)
     {
         if (_alpha <= 0.01f)
@@ -1147,6 +1258,7 @@ public class DialogueUIState : LuxUIState
         _isTyping = false;
         _typewriterRemainder = 0f;
         _typewriterSoundCooldown = 0f;
+        _punctuationSlowCharsRemaining = 0;
         _dialogueText.SetText("");
         _dialogueText.DisableTypewriter();
         _selectedOption = -1;
@@ -1160,6 +1272,9 @@ public class DialogueUIState : LuxUIState
         _optionsFadeProgress = 0f;
         _optionsVisible = false;
         _paragraphFloatTimer = ParagraphFloatInDuration;
+        _panelWidthInitialized = false;
+        _panelWidth = 0f;
+        _panelWidthVelocity = 0f;
         _dialogueText.GfxOffset = Vector2.Zero;
         _avatarPopupText?.Clear();
         if (_nextStepButton != null)
@@ -1185,8 +1300,10 @@ public class DialogueUIState : LuxUIState
             mul = ProfileTypewriterSpeedMultiplierFallback;
 
         mul = Math.Clamp(mul, 0.05f, 10f);
-        return cps * mul;
+        return cps * mul * SiayDialogueOverallSpeedScale;
     }
+
+    private static bool IsComma(char c) => c == '，' || c == ',';
 
     private static bool TryGetPunctuationPauseSeconds(string text, int indexJustRevealed, out float pauseSeconds)
     {

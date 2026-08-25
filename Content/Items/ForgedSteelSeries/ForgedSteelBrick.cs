@@ -30,8 +30,8 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
 
         public override void AddRecipes()
         {
-            CreateRecipe().
-                AddIngredient<ForgedSteelIngot>(2).
+            CreateRecipe(10).
+                AddIngredient<ForgedSteelIngot>().
                 AddTile<StoneBlastFurnaceTile>().
                 Register();
         }

@@ -1,5 +1,4 @@
 using Luxcinder.Content.Effects;
-using Luxcinder.Content.NPCs.Bosses.GolemScorpion.UI;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -80,24 +79,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 {
                     ScreenShakeSystem.ShakeAt(NPC.Center, strength: 2.4f, radius: 1000f);
                     SoundEngine.PlaySound(SoundID.Roar with { Volume = RageHealRoarVolume, Pitch = -0.30f }, NPC.Center);
-                }
-
-                if (StateTimer == RageHealHealTick && !Main.dedServ)
-                {
-                    const int postHealDialogueBit = 1 << 5;
-                    if ((_dialogueLineMask & postHealDialogueBit) == 0)
-                    {
-                        _dialogueLineMask |= postHealDialogueBit;
-                        GolemScorpionIntroDialogueSystem.RequestLine(
-                            NPC,
-                            GetLocalizedLine(
-                                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Abyss",
-                                "这一步...只有无尽的深渊！！！",
-                                "This step... leads only to the endless abyss!!!"),
-                            interrupt: true,
-                            textScale: 1.18f,
-                            tremblePixels: 1.35f);
-                    }
                 }
 
                 float t = MathHelper.Clamp(StateTimer / (float)System.Math.Max(1, RageHealTotalTicks), 0f, 1f);

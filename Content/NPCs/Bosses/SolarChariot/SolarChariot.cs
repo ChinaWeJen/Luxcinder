@@ -21,6 +21,8 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot;
 /// </summary>
 public sealed partial class SolarChariot : ModNPC
 {
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.SolarChariot;
+
     private enum ChariotState : byte
     {
         Arrival,

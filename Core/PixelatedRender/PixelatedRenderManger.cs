@@ -20,6 +20,8 @@ namespace HJScarletRework.Core.PixelatedRender
         public static bool BeginDrawBeforeDusts = false;
         public static List<IPixelatedRenderer> BeforeProjs = [];
         public static bool BeginDrawBeforeProjs = false;
+        private static bool _disabledForWorld;
+        private static bool _failureLogged;
         // public static Matrix PixelRenderMatrix;
         public override void Load()
         {
@@ -27,19 +29,27 @@ namespace HJScarletRework.Core.PixelatedRender
                 return;
             On_Main.CheckMonoliths += PrepareRenderTarget;
         }
+
+        public override void OnWorldLoad()
+        {
+            _disabledForWorld = false;
+            _failureLogged = false;
+            ResetFrameState();
+        }
+
+        public override void OnWorldUnload()
+        {
+            ResetFrameState();
+        }
         public override void Unload()
         {
             if (Main.dedServ)
                 return;
             On_Main.CheckMonoliths -= PrepareRenderTarget;
 
-            BeginDrawProj = false;
-            BeginDrawBeforePlayers = false;
-            BeginDrawBeforeDusts = false;
-            BeginDrawBeforeProjs = false;
-            BeforePlayers.Clear();
-            BeforeDusts.Clear();
-            BeforeProjs.Clear();
+            ResetFrameState();
+            _disabledForWorld = false;
+            _failureLogged = false;
 
             RenderTarget2D beforePlayerTarget = BeforePlayerTarget;
             RenderTarget2D beforeDustTarget = BeforeDustTarget;
@@ -70,6 +80,12 @@ namespace HJScarletRework.Core.PixelatedRender
                 return;
             }
             orig();
+            if (_disabledForWorld)
+            {
+                ResetFrameState();
+                return;
+            }
+
             // 收集所有接口的信息
             BeforePlayers.Clear();
             BeforeDusts.Clear();
@@ -121,10 +137,20 @@ namespace HJScarletRework.Core.PixelatedRender
         public static void DrawToRenderTarget(RenderTarget2D renderTarget, List<IPixelatedRenderer> pixelPrimitives)
         {
             GraphicsDevice device = Main.graphics?.GraphicsDevice;
-            if (!IsRenderTargetUsable(renderTarget, device) || Main.spriteBatch == null || pixelPrimitives == null || pixelPrimitives.Count == 0)
+            if (_disabledForWorld || !IsRenderTargetUsable(renderTarget, device) || Main.spriteBatch == null || pixelPrimitives == null || pixelPrimitives.Count == 0)
                 return;
 
-            RenderTargetBinding[] previousTargets = device.GetRenderTargets();
+            DeviceState previousState;
+            try
+            {
+                previousState = DeviceState.Capture(device);
+            }
+            catch (System.Exception exception)
+            {
+                DisableForWorld(exception);
+                return;
+            }
+
             bool batchBegan = false;
             try
             {
@@ -135,8 +161,9 @@ namespace HJScarletRework.Core.PixelatedRender
                 foreach (IPixelatedRenderer pixelPrimitiveDrawer in pixelPrimitives)
                     pixelPrimitiveDrawer.RenderPixelated(Main.spriteBatch);
             }
-            catch
+            catch (System.Exception exception)
             {
+                DisableForWorld(exception);
             }
             finally
             {
@@ -151,7 +178,7 @@ namespace HJScarletRework.Core.PixelatedRender
                     }
                 }
 
-                RestoreRenderTargets(device, previousTargets);
+                RestoreDeviceState(device, previousState);
             }
         }
         public static void On_Main_DrawProjectiles(On_Main.orig_DrawProjectiles orig, Main self)
@@ -190,8 +217,19 @@ namespace HJScarletRework.Core.PixelatedRender
         {
             GraphicsDevice device = Main.graphics?.GraphicsDevice;
             Effect effect = LuxShader.Pixelation;
-            if (!IsRenderTargetUsable(renderTarget, device) || effect == null || effect.IsDisposed || !ReferenceEquals(effect.GraphicsDevice, device) || Main.spriteBatch == null)
+            if (_disabledForWorld || !IsRenderTargetUsable(renderTarget, device) || effect == null || effect.IsDisposed || !ReferenceEquals(effect.GraphicsDevice, device) || Main.spriteBatch == null)
                 return;
+
+            DeviceState previousState;
+            try
+            {
+                previousState = DeviceState.Capture(device);
+            }
+            catch (System.Exception exception)
+            {
+                DisableForWorld(exception);
+                return;
+            }
 
             bool batchBegan = false;
             try
@@ -209,8 +247,9 @@ namespace HJScarletRework.Core.PixelatedRender
                 effect.CurrentTechnique.Passes[0].Apply();
                 Main.spriteBatch.Draw(renderTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
             }
-            catch
+            catch (System.Exception exception)
             {
+                DisableForWorld(exception);
             }
             finally
             {
@@ -224,6 +263,8 @@ namespace HJScarletRework.Core.PixelatedRender
                     {
                     }
                 }
+
+                RestoreDeviceState(device, previousState);
             }
         }
 
@@ -293,17 +334,44 @@ namespace HJScarletRework.Core.PixelatedRender
             }
         }
 
-        private static void RestoreRenderTargets(GraphicsDevice device, RenderTargetBinding[] previousTargets)
+        private static void ResetFrameState()
         {
+            BeginDrawProj = false;
+            BeginDrawBeforePlayers = false;
+            BeginDrawBeforeDusts = false;
+            BeginDrawBeforeProjs = false;
+            BeforePlayers.Clear();
+            BeforeDusts.Clear();
+            BeforeProjs.Clear();
+        }
+
+        private static void DisableForWorld(System.Exception exception)
+        {
+            _disabledForWorld = true;
+            ResetFrameState();
+            if (_failureLogged)
+                return;
+
+            _failureLogged = true;
             try
             {
-                if (previousTargets == null || previousTargets.Length == 0)
-                    device.SetRenderTarget(null);
-                else
-                    device.SetRenderTargets(previousTargets);
+                ModContent.GetInstance<PixelatedRenderManager>().Mod.Logger.Warn(
+                    $"Pixelated projectile rendering failed and was disabled for this world: {exception}");
             }
             catch
             {
+            }
+        }
+
+        private static void RestoreDeviceState(GraphicsDevice device, DeviceState previousState)
+        {
+            try
+            {
+                previousState.Restore(device);
+            }
+            catch (System.Exception exception)
+            {
+                DisableForWorld(exception);
                 try
                 {
                     device.SetRenderTarget(null);
@@ -311,6 +379,54 @@ namespace HJScarletRework.Core.PixelatedRender
                 catch
                 {
                 }
+            }
+        }
+
+        private readonly struct DeviceState
+        {
+            private readonly RenderTargetBinding[] _renderTargets;
+            private readonly Viewport _viewport;
+            private readonly BlendState _blendState;
+            private readonly DepthStencilState _depthStencilState;
+            private readonly RasterizerState _rasterizerState;
+            private readonly Rectangle _scissorRectangle;
+            private readonly SamplerState _sampler0;
+            private readonly SamplerState _sampler1;
+            private readonly Texture _texture0;
+            private readonly Texture _texture1;
+
+            private DeviceState(GraphicsDevice device)
+            {
+                _renderTargets = device.GetRenderTargets();
+                _viewport = device.Viewport;
+                _blendState = device.BlendState;
+                _depthStencilState = device.DepthStencilState;
+                _rasterizerState = device.RasterizerState;
+                _scissorRectangle = device.ScissorRectangle;
+                _sampler0 = device.SamplerStates[0];
+                _sampler1 = device.SamplerStates[1];
+                _texture0 = device.Textures[0];
+                _texture1 = device.Textures[1];
+            }
+
+            public static DeviceState Capture(GraphicsDevice device) => new(device);
+
+            public void Restore(GraphicsDevice device)
+            {
+                if (_renderTargets == null || _renderTargets.Length == 0)
+                    device.SetRenderTarget(null);
+                else
+                    device.SetRenderTargets(_renderTargets);
+
+                device.Viewport = _viewport;
+                device.BlendState = _blendState;
+                device.DepthStencilState = _depthStencilState;
+                device.RasterizerState = _rasterizerState;
+                device.ScissorRectangle = _scissorRectangle;
+                device.SamplerStates[0] = _sampler0;
+                device.SamplerStates[1] = _sampler1;
+                device.Textures[0] = _texture0;
+                device.Textures[1] = _texture1;
             }
         }
     }

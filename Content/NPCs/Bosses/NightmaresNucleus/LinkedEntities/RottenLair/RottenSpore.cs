@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Functions.Net;
@@ -14,6 +15,8 @@ public sealed class RottenSpore : ModNPC
     private const int StateEmpty = 1;
     private const float InteractionRangePixels = 3f * 16f;
     private const int DefaultSize = 32;
+    private bool _rightMouseWasDown;
+    private int _observedState = -1;
 
     public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/RottenLair/RottenSpore1";
 
@@ -70,6 +73,11 @@ public sealed class RottenSpore : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return;
 
+        UpdateInteractionFeedback();
+
+        bool rightPressed = Main.mouseRight && !_rightMouseWasDown;
+        _rightMouseWasDown = Main.mouseRight;
+
         if (State != StateFruit)
             return;
 
@@ -84,7 +92,7 @@ public sealed class RottenSpore : ModNPC
         if (!NPC.Hitbox.Contains(mouse))
             return;
 
-        if (!Main.mouseRight || !Main.mouseRightRelease)
+        if (!rightPressed)
             return;
 
         if (Main.netMode == NetmodeID.SinglePlayer)
@@ -157,5 +165,23 @@ public sealed class RottenSpore : ModNPC
     private bool TrySnapToGround()
     {
         return GroundSnapper.TrySnapToGround(NPC, 800);
+    }
+
+    private void UpdateInteractionFeedback()
+    {
+        if (_observedState < 0)
+        {
+            _observedState = State;
+            return;
+        }
+
+        if (_observedState == StateFruit && State == StateEmpty)
+        {
+            SoundEngine.PlaySound(
+                SoundID.NPCHit1 with { Volume = 0.65f, Pitch = -0.35f, PitchVariance = 0.08f },
+                NPC.Center);
+        }
+
+        _observedState = State;
     }
 }

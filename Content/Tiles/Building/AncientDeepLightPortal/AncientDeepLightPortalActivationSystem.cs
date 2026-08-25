@@ -67,6 +67,10 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
             return false;
 
         Busy[topLeft] = new BusyState { RemainingTicks = ActivationFlightTicks + 30 };
+
+        if (!texturesTried)
+            _ = TryLoadStrips();
+
         return true;
     }
 

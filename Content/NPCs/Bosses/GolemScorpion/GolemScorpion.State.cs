@@ -46,7 +46,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             HeavySmashCharge = 22,        // 20% 以下：【重击】蓄力预警
             HeavySmashSlam = 23,          // 20% 以下：【重击】下砸
 
-            FrenzyRest = 24,              // 10% 以下：五连跳后歇息（1~3s），然后重击（循环）
+            FrenzyRest = 24,              // 10% 以下：连跳后歇息（1~3s），然后重击（循环）
             RageHeal = 25,                // 3% 以下：一次性“吼叫回血”演出（释放环绕弹幕 -> 回血 -> 进入只重击循环）
             HighApproach = 26,            // 玩家在极高处：快速飞行贴近玩家（替代“几倍高度跳跃”）
             HeavySmashWindup = 27,        // 重击前摇：50% 概率先后撤跳（面朝玩家），再接重击
@@ -252,11 +252,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int PostHealCombo_AfterSmash_Hops = 1;
         private const int PostHealCombo_PostHealFinalSmash_LinkHop = 2;
 
-        // 回血后最后 5%：一次性“快速 3 连重击”
+        // 回血后最后 5%：一次性快速二连重击，作为收尾而不是连续封锁走位。
         private bool _postHealFinalSmashTriggered;
         private int _postHealFinalSmashRemaining;
         private const float PostHealFinalSmashTriggerLifeRatio = 0.05f;
-        private const int PostHealFinalSmashCount = 3;
+        private const int PostHealFinalSmashCount = 2;
 
         private bool _dyingInitialized;
         private float _dyingAnchorCenterX;
@@ -272,8 +272,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _dyingRainNextWaveTick;
         private int _dyingRainRemainingCount;
 
-        private bool _dialogueLifeRatioInitialized;
-        private float _dialogueLastLifeRatio = 1f;
+        private const int DialogueMidpointBit = 1 << 0;
+        private const int DialogueRageBit = 1 << 1;
+        private const int DialogueEndingBit = 1 << 2;
+
+        private bool _phaseDialogueInitialized;
+        private float _phaseDialogueLastLifeRatio = 1f;
         private int _dialogueLineMask;
 
         #endregion
@@ -302,7 +306,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private bool IsHeavySmashEnabled()
             => NPC.active && NPC.life > 0 && (_postHealMode || _heavySmashPhaseUnlocked || GetLifeRatio() <= HeavySmashTriggerLifeRatio);
 
-        private bool IsRageTripleHopEnabled()
+        private bool IsRageHopChainEnabled()
             => NPC.active && NPC.life > 0 && GetLifeRatio() <= RageHopMechanicTriggerLifeRatio;
 
         private bool IsFrenzy10Active()
@@ -378,10 +382,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float GetSpeedMultiplier()
             => IsLowLifeBoostActive() ? LowLifeSpeedMultiplier : 1f;
 
-        private int GetContactDamage()
-            => System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * ContactDamageMul));
+        private int GetContactDamage(float attackMultiplier = 1f)
+            => System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * ContactDamageMul * attackMultiplier));
 
-        private void TryTriggerLifeDialogueLines()
+        private int GetStoneDebrisDamage(float damageFactor)
+            => System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * StoneDebrisDamageMul * damageFactor));
+
+        private void TryTriggerPhaseDialogueLines()
         {
             if (Main.dedServ || Main.netMode == NetmodeID.Server)
                 return;
@@ -391,43 +398,31 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             float now = GetLifeRatio();
 
-            if (!_dialogueLifeRatioInitialized)
+            if (!_phaseDialogueInitialized)
             {
-                _dialogueLifeRatioInitialized = true;
-                _dialogueLastLifeRatio = now;
+                _phaseDialogueInitialized = true;
+                _phaseDialogueLastLifeRatio = now;
                 return;
             }
 
             // 出场/死亡演出期间不刷阈值台词；但保持 lastRatio 更新，避免演出后突然补触发。
             if (CurrentState == AIState.Spawning || CurrentState == AIState.Dying)
             {
-                _dialogueLastLifeRatio = now;
+                _phaseDialogueLastLifeRatio = now;
                 return;
             }
 
-            float prev = _dialogueLastLifeRatio;
-            _dialogueLastLifeRatio = now;
+            float prev = _phaseDialogueLastLifeRatio;
+            _phaseDialogueLastLifeRatio = now;
 
-            TryCrossDialogue(prev, now, 0.90f, 1 << 0, GetLocalizedLine(
-                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Opportunity",
-                "我正在给你机会....咔咔...你还不愿放弃吗?",
-                "I am giving you a chance... krrk... and you still refuse to yield?"));
-            TryCrossDialogue(prev, now, 0.60f, 1 << 1, GetLocalizedLine(
-                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Escalate",
-                "你的任何举动....只会让事情变的....更复杂",
-                "Every move you make... only makes things more tangled."));
-            TryCrossDialogue(prev, now, 0.40f, 1 << 2, GetLocalizedLine(
-                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Stubborn",
-                "执着本不是一件坏事，但你却选择了这条错误的路...",
-                "Stubbornness is not wrong, but you have chosen the wrong path..."));
-            TryCrossDialogue(prev, now, 0.20f, 1 << 3, GetLocalizedLine(
-                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Future",
-                "你根本不明白你将来会面对什么..!",
-                "You have no idea what awaits you!"));
-            TryCrossDialogue(prev, now, 0.10f, 1 << 4, GetLocalizedLine(
-                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Ignorant",
-                "你...很无知..咔咔....很愚昧 !",
-                "You... are ignorant. Krrk... and foolish!"));
+            TryCrossDialogue(prev, now, 0.50f, DialogueMidpointBit, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Midpoint",
+                "这扇门不再允许开启。离开这里。",
+                "This gate will not be opened again. Leave this place."));
+            TryCrossDialogue(prev, now, RageHopFrenzyTriggerLifeRatio, DialogueRageBit, GetLocalizedLine(
+                "Mods.Luxcinder.Bosses.GolemScorpion.Lines.Rage",
+                "我被托付的使命……咔咔……不能失败！",
+                "The mission entrusted to me... krrk... cannot be allowed to fail!"));
         }
 
         private static string GetLocalizedLine(string key, string zhFallback, string enFallback)

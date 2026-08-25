@@ -73,6 +73,9 @@ public static class MissionRegistry
         UnlockBlueprintRewards(_blueprintsOnCompleted, id);
     }
 
+    public static bool HasPersonalReward(string id)
+        => !string.IsNullOrWhiteSpace(id) && _rewards.ContainsKey(id);
+
     public static void NotifyAccepted(string id, Player player)
     {
         if (_acceptedCallbacks.TryGetValue(id, out var callback))

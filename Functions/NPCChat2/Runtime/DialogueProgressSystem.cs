@@ -94,7 +94,7 @@ internal sealed class DialogueProgressSystem : ModSystem
         // Singleplayer: restore from world-shared save data
         var world = ModContent.GetInstance<DialogueProgressWorldSystem>();
         string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(state.Script?.SourcePath ?? string.Empty);
-        if (!world.TryGet(npc.type, scriptKey, out var snapshot) || snapshot == null)
+        if (!world.TryGet(Main.LocalPlayer.name, npc.type, scriptKey, out var snapshot) || snapshot == null)
             return false;
 
         bool restored = state.TryRestoreParagraph(snapshot.ParagraphName, snapshot.ParagraphIndex);
@@ -133,7 +133,7 @@ internal sealed class DialogueProgressSystem : ModSystem
             return;
         }
 
-        ModContent.GetInstance<DialogueProgressWorldSystem>().Set(snap);
+        ModContent.GetInstance<DialogueProgressWorldSystem>().Set(Main.LocalPlayer.name, snap);
     }
 
     private static void OnDialogueReachedEnd(Core.DialogueScript script, NPC npc)
@@ -154,7 +154,7 @@ internal sealed class DialogueProgressSystem : ModSystem
             return;
         }
 
-        ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(npc.type, scriptKey);
+        ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(Main.LocalPlayer.name, npc.type, scriptKey);
     }
 
     private static IEnumerable<string> ClampList(string[] values, int maxCount)

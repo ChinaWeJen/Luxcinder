@@ -1,6 +1,13 @@
 Mods: {
 	Luxcinder: {
-		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+		VanillaGuide: {
+			Chat: {
+				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+				SylviaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
+				SylviaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给西尔维娅吧。
+				SylviaReminder: 先把指南交给西尔维娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
+			}
+		}
 
 		Projectiles: {
 			SeaWave.DisplayName: 海浪
@@ -41,6 +48,10 @@ Mods: {
 			NightmareSecondBlade.DisplayName: 梦魇副刃
 			CorruptedFilthArrowProjectile.DisplayName: 污魇箭
 			EnhancedCorruptedFilthArrow.DisplayName: 强化污魇箭
+			MaliceMotherBullet.DisplayName: 恶念母弹
+			MaliceSplitBullet.DisplayName: 恶念子弹
+			MaliceBullet.DisplayName: 恶念弹
+			MaliceMotherBulletRoll.DisplayName: 恶念母弹残骸
 			StoneDebisBarrage1.DisplayName: 碎石弹幕·一
 			StoneDebisBarrage2.DisplayName: 碎石弹幕·二
 			StoneDebisBarrage3.DisplayName: 碎石弹幕·三
@@ -79,6 +90,12 @@ Mods: {
 			// RumourTrappedInDreamCrack.DisplayName: Rumour Trapped In Dream Crack
 			// RumourTrappedInDreamProj.DisplayName: Rumour Trapped In Dream Proj
 			// BadOmenHand.DisplayName: Bad Omen Hand
+			// EclipseCrownNode.DisplayName: Eclipse Crown Node
+			// EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
+			// EclipseLaserBeam.DisplayName: Eclipse Laser Beam
+			// EclipseMark.DisplayName: Eclipse Mark
+			// EclipsePrism.DisplayName: Eclipse Prism
+			// EclipseRift.DisplayName: Eclipse Rift
 		}
 
 		PlotSectionUI: {
@@ -151,6 +168,7 @@ Mods: {
 			}
 
 			Blueprint: {
+				BuildLockedHint: 已锁定
 				FoundationName: 蓝图底座方块
 				FoundationRequirement: 底座需求：{0} × {1}
 				Usage: 用法：在玩家附近铺设连续 {0} 格底座 → 点击右下角建造图标 → 自动建造（底座不会被消耗）
@@ -159,6 +177,7 @@ Mods: {
 				Descriptions: {
 					DimLightSanctuary: 幽光庇护所：来自其他星域种族的奇异庇护所，那里的族人需要这个东西来生存和研究，上面缠满了外形藤蔓和树茎，帐篷顶部还有一棵奇异且壮观的外星花树
 					DimLightStoneTablet: 暗光石碑：奇异的石碑，充满了神秘的力量，似乎需要什么东西来附魔或者神圣的仪式来激活使用他
+					ExchangeA: 交换台：来自特洛伊星的异界交易设施。建成初始结构后，可继续投入材料逐步升级，为跨星域物资交换提供稳定的落脚点
 				}
 			}
 
@@ -184,6 +203,92 @@ Mods: {
 				'''
 			ChangeBackground: 更换背景
 			ChangeMusic: 更换音乐
+
+			UpdateLog: {
+				Button: 更新情况
+				Title: Luxcinder 更新情况
+				Close: 关闭
+				Content:
+					'''
+					【版本 1.5001】
+
+					稳定性与多人兼容
+					· 修复玩家靠近远古幽光传送门后世界画面变黑的问题。
+					· 修复图形资源在世界卸载或热重载时从错误线程释放的问题。
+					· 修复部分 Boss 与敌人在玩家死亡、退出后访问无效目标的问题。
+					· 修复部分敌对弹幕在联机客户端与服务器重复生成的问题。
+					· 加强像素化弹幕渲染的图形状态恢复，异常时将自动关闭本世界特效而不影响正常画面。
+					· 收紧客户端 UI 与绘制系统的专用服务器加载边界。
+
+					────────────────────────
+					【版本 1.5000】
+
+					建筑与剧情系统
+					· 建筑蓝图系统已投入使用，玩家需要通过剧情逐步解锁建筑。
+					· 幽光庇护所、暗光石碑与交换台已接入蓝图预览和自动建造。
+					· 暗光石碑加入记忆线索兑换界面，为希娅找回记忆提供正式入口。
+
+					世界与生态
+					· 调整奥林匹斯山脉体积、山峰轮廓、山谷深度与生成位置。
+					· 清理山脉洞穴中的错误散石与入口背景墙溢出问题。
+					· 黄金守卫系列敌人开始在山脉生态中活动。
+
+					界面与主菜单
+					· 修复任务界面和蓝图按钮布局。
+					· 主菜单现可切换多首音乐与背景主题。
+
+					当前仍为开发测试版本，任务、数值和世界生成内容可能继续调整。
+
+					────────────────────────
+					【版本 1.4500】
+
+					奥林匹斯山脉
+					· 加入大型奥林匹斯山脉地形，生成山峰、山谷、地下空间与山中建筑区域。
+					· 为山脉加入专属天空、远景背景、环境音乐和场景渐变效果。
+					· 建立山脉世界状态与多人同步，为后续山脉生态和剧情内容提供基础。
+
+					Boss 与战斗
+					· 大幅重构梦魇核心，补充激光、远程攻击、噬魂怪成长与视觉渲染机制。
+					· 强化石蝎傀儡 Boss 的重击、战斗阶段、死亡流程与音乐淡出表现。
+					· 加入剑之契约基础挥砍和剑气，并完善噩梦契约的侵蚀值与双刀攻击体系。
+
+					任务与技术优化
+					· 扩充任务日志和任务接取界面，加入可配置的提示音效与交互反馈。
+					· 整理钩子注册和资源释放流程，减少重载模组时残留状态与重复事件。
+					· 推进中英文本地化，统一部分 UI、武器和剧情文本。
+
+					────────────────────────
+					【版本 0.1200】
+
+					任务与角色
+					· 打通早期任务 UI 基础流程，完善希娅对话以及三本任务书籍的收集内容。
+					· 持续调整 NPC 对话布局、头像表现和交互逻辑，为剧情任务系统奠定结构。
+
+					装备与敌人
+					· 加入幽光女神 Boss、冻伤效果、冰匕首线索物品与挽歌风暴系列攻击。
+					· 扩充饰品、Boss 战利品、锻钢与淬火装备，并多次调整配方、稀有度和数值。
+					· 加入黄金守卫敌人及血肉祭牙的早期内容，扩展模组敌人与 Boss 阵容。
+
+					视觉与主菜单
+					· 重构主菜单粒子和背景过渡，加入背景切换、光晕以及更完整的视觉反馈。
+					· 优化模组图标、贴图资源路径和渲染性能，处理多项旧 API 与放置问题。
+
+					────────────────────────
+					【版本 0.1001】
+
+					最初的 Luxcinder
+					· 项目正式由 ErosionCinder 更名为 Luxcinder，确立以希娅和特洛伊星为核心的剧情方向。
+					· 建立自定义主菜单、基础世界内容目录和第一批本地化文本。
+
+					早期玩法原型
+					· 加入希娅的基础动画、AI、对话以及最初的任务按钮和任务书籍。
+					· 制作蚀光之眼、梦魇核心等早期 Boss 原型，并开始搭建行为树与 Boss 通用框架。
+					· 迁移骨骼动画系统，建立动态头像、NPC 对话 UI 和早期建筑内容的技术基础。
+
+					这是 Luxcinder 从概念和原型走向可游玩模组的起点。
+					'''
+			}
+
 			QQGroup: QQ群646872537
 			QQGroupHint: 左键复制群号，在QQ中搜索加入
 		}
@@ -225,16 +330,12 @@ Mods: {
 			BossBase.PhaseChanged: 阶段切换：{0} → {1}
 
 			GolemScorpion: {
-				IntroLine: 你不能这么做……咔咔……你得离开这里。
+				IntroLine: 归来者...该离开这里
 
 				Lines: {
-					Opportunity: 识别完成……归来者
-					Escalate: 这扇门不再允许开启。离开这里。
-					Stubborn: 为什么不用神器击败我...
-					Future: 记录里..咔..没有第二次归来的结局……
-					Ignorant: 我被托付的使命..咔咔..不能不完成
-					Death: ...咔咔咔..（模糊）
-					Abyss: 守门记录终止……错误，再次被允许发生。
+					Midpoint: 第二次归来的结局不该存在
+					Rage: 停止...停止...！
+					Ending: 守门记录终止……错误，再次被允许发生
 				}
 			}
 		}
@@ -361,7 +462,7 @@ Mods: {
 
 				ThoughtPopup: 我现在该做什么好呢？
 				ChatFallback: 希娅暂时没有回应。
-				DisplayName: 希娅
+				DisplayName: 西尔维娅
 			}
 
 			MechanicalFly.DisplayName: 机械飞虫
@@ -394,6 +495,7 @@ Mods: {
 			FleshIchorBubble.DisplayName: 血肉脓泡
 			FleshGutTether.DisplayName: 血肠缚索
 			NightmaresNucleus.DisplayName: 梦魇之核
+			NightmaresNucleusSummon.DisplayName: 腐化梦魇核心
 			NightmaresNucleusGrasp.DisplayName: 梦魇核触手
 			NightmaresNucleusGraspBody.DisplayName: 梦魇核触手躯干
 			NightmaresNucleusGraspTail.DisplayName: 梦魇核触手尾部
@@ -904,6 +1006,7 @@ Mods: {
 					'''
 					               以石为炉，以火为誓。
 					古老锻造仍在延续。
+					用于冶炼泽铁、淬火合金与金属砖块。
 					'''
 			}
 
@@ -1149,6 +1252,7 @@ Mods: {
 					'''
 					承受神工的静默器座。
 					每一次敲击都像誓约。
+					用于锻造泽铁与淬火装备。
 					'''
 			}
 
@@ -1254,6 +1358,16 @@ Mods: {
 				DecayPurify: 溃烂净化! {0}
 			}
 
+			Malice: {
+				DisplayName: 恶念
+				Tooltip:
+					'''
+					射击发射无视重力的母弹，飞行中每20帧分裂一颗追踪子弹（最多10颗）。
+					母弹命中敌人后附着，1.5秒后爆炸，造成125%面板伤害。
+					母弹命中累积恶念，达到三次后下一发装填恶念弹。
+					'''
+			}
+
 			TaskDebuggingTool: {
 				// Tooltip: ""
 				DisplayName: 任务调试工具
@@ -1275,22 +1389,24 @@ Mods: {
 			}
 
 			NightmareSeed: {
-				// DisplayName: Nightmare Seed
+				// DisplayName: 梦魇之种
 				// Tooltip: ""
 			}
 
 			NightmareFragment: {
-				// DisplayName: Nightmare Fragment
+				// DisplayName: 梦魇残篇
 				// Tooltip: ""
 			}
 
 			RumourTrappedInDream: {
-				// DisplayName: Rumour Trapped In Dream
+				// DisplayName: 困梦谣言
 				// Tooltip: ""
 			}
 
 			BadOmen: {
 				// DisplayName: Bad Omen
+			PortalResetDebugItem: {
+				// DisplayName: Portal Reset Debug Item
 				// Tooltip: ""
 			}
 		}
@@ -1334,6 +1450,9 @@ Mods: {
 			NightmareSeedMinionBuff: {
 				// DisplayName: Nightmare Seed Minion Buff
 				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+			GloomHaven: {
+				DisplayName: 幽光庇护
+				Description: 庇护所的幽光在夜晚加快生命恢复
 			}
 		}
 
@@ -1345,6 +1464,7 @@ Mods: {
 			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
 			BlueprintFoundation1.MapEntry: 奇异基座砖
 			ForgedSteelAnvil.MapEntry: 泽铁砧
+			StoneBlastFurnaceTile.MapEntry: 巨石高炉
 			DimLightStoneTablet.MapEntry: 暗光石碑
 			DimLightSanctuary.MapEntry: 幽光庇护所
 			AshPortalRuins.MapEntry: 灰烬之门遗迹
@@ -1487,6 +1607,11 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			TwoFrontsDirection: {
+				Clockwise: 顺时针旋转 →
+				CounterClockwise: ← 逆时针旋转
+			}
+
 			Phases: {
 				LairSeparation: 腐巢剥离
 				NightmareAwakening: 梦魇苏醒
@@ -1534,7 +1659,7 @@ Mods: {
 		Siay: {
 			Missions: {
 				First_Books: {
-					Title: 异乡人的三本书
+					Title: 异乡异途
 					Description:
 						'''
 						收集并交给希娅三本资料：

@@ -2,8 +2,6 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using Terraria.ID;
 using Terraria.ObjectData;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -17,6 +15,7 @@ namespace Luxcinder.Content.Tiles.Building
             Main.tileFrameImportant[Type] = true;
             Main.tileNoAttach[Type] = true;
             Main.tileLavaDeath[Type] = true;
+            AdjTiles = new[] { (int)TileID.Anvils };
 
             // 从预定义样式复制数据
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x2);
@@ -35,6 +34,7 @@ namespace Luxcinder.Content.Tiles.Building
 
             // 添加瓦片到游戏中
             TileObjectData.addTile(Type);
+            AddMapEntry(new Color(112, 124, 138), CreateMapEntryName());
         }
     }
 }

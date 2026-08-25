@@ -95,7 +95,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 TrySpawnOrbitShardsOnActionImpact();
 
-            // 回血后最后 5%：“三连重击”之间的短小跳过渡（落地后立刻接下一次重击）
+            // 回血后最后 5%：二连重击之间的短小跳过渡（落地后立刻接下一次重击）
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 _postHealMode &&
                 _postHealComboState == PostHealCombo_PostHealFinalSmash_LinkHop)
@@ -131,7 +131,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
             }
 
-            // 回血后固定循环：重击落地后接 1~3 次小跳，然后天降石碎
+            // 回血后固定循环：重击落地后接 1~2 次小跳，然后按概率衔接天降石碎
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 _postHealMode &&
                 _postHealComboState == PostHealCombo_AfterSmash_Hops)

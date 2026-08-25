@@ -1,6 +1,5 @@
 ﻿#nullable enable
 using Luxcinder.Configs;
-using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -105,47 +104,29 @@ public sealed class LuxBuildHintSystem : ModSystem
 
             // 关键：这个提示系统“强制不吃原版 UI 缩放”。
             // 否则 4K + UI 130% 下会出现尺寸/鼠标命中/位置整体漂移，体验很糟。
+            float uiScale = Math.Max(0.01f, Main.UIScale);
             float luxUiScale = Math.Max(0.01f, LuxcinderClientConfig.Instance.LuxUiScale);
-            Matrix transform = Matrix.CreateScale(luxUiScale, luxUiScale, 1f);
-            Matrix invTransform = Matrix.Invert(transform);
+            float renderScale = luxUiScale / uiScale;
 
-            SpriteBatchX sbx = new SpriteBatchX(spriteBatch);
-            var cur = sbx.CurrentState;
-            sbx.Push(
-                cur.SpriteSortMode,
-                cur.BlendState,
-                cur.SamplerState,
-                cur.DepthStencilState,
-                cur.RasterizerState,
-                cur.Effect,
-                transform,
-                cur.ScissorRectangle);
+            // PostDrawInterface already receives an active UI SpriteBatch. Ending and
+            // restarting that shared batch can corrupt the entire frame when another
+            // render mod owns the surrounding layer, so keep its state untouched.
+            PlayerInput.SetZoom_UI();
+            Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
+            float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
+            float backgroundScale = LuxBuildHintTuning.BackgroundBaseScale * pulse *
+                (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha) * renderScale;
 
-            try
-            {
-                Texture2D bg = ModContent.Request<Texture2D>(backgroundAsset).Value;
-                // 呼吸缩放：用于让提示更“活”，但幅度过大容易显得廉价。
-                float pulse = 1f + LuxBuildHintTuning.PulseStrength * (float)System.Math.Sin(Main.GameUpdateCount / LuxBuildHintTuning.PulsePeriodTicks);
-                float backgroundScale = LuxBuildHintTuning.BackgroundBaseScale * pulse * (LuxBuildHintTuning.BackgroundScaleMin + LuxBuildHintTuning.BackgroundScaleMax * _alpha);
+            Vector2 uiMouse = new(Main.mouseX, Main.mouseY);
+            Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset / uiScale;
+            Color color = Color.White * _alpha;
+            Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
+            spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, backgroundScale, SpriteEffects.None, 0f);
 
-                // 跟随鼠标绘制，但保持一定偏移避免遮挡光标。
-                // 注意：这里的 spriteBatch 已经切换到 Luxcinder 的“固定像素”矩阵，命中/坐标也必须用对应的逆矩阵换算。
-                Vector2 mouseScreen = GetMouseScreenPixels();
-                Vector2 uiMouse = Vector2.Transform(mouseScreen, invTransform);
-                Vector2 drawPos = uiMouse + LuxBuildHintTuning.CursorOffset;
-                Color color = Color.White * _alpha;
-                Vector2 origin = new(bg.Width / 2f, bg.Height / 2f);
-                spriteBatch.Draw(bg, drawPos, null, color, 0f, origin, backgroundScale, SpriteEffects.None, 0f);
+            if (!unlocked)
+                return;
 
-                if (!unlocked)
-                    return;
-
-                DrawRequirements(spriteBatch, bg, drawPos, backgroundScale, _alpha, requirements, missingAmounts, ownedAmounts);
-            }
-            finally
-            {
-                sbx.Pop();
-            }
+            DrawRequirements(spriteBatch, bg, drawPos, backgroundScale, _alpha, requirements, missingAmounts, ownedAmounts);
         }
         finally
         {
@@ -313,15 +294,4 @@ public sealed class LuxBuildHintSystem : ModSystem
         return Vector2.Distance(worldPos, new Vector2(closestX, closestY));
     }
 
-    private static Vector2 GetMouseScreenPixels()
-    {
-        // Main.mouseX/Y 在 UI 缩放不为 1 时属于“UI 逻辑坐标系”（会被 UIScale 影响），
-        // 这里把它还原成“屏幕像素坐标”，保证提示跟随鼠标不出现“移动变慢/偏移”。
-        PlayerInput.SetZoom_UI();
-        Vector2 mouseUi = new Vector2(Main.mouseX, Main.mouseY);
-        float uiScale = System.Math.Max(0.01f, Main.UIScale);
-        Vector2 screen = mouseUi * uiScale;
-        PlayerInput.SetZoom_Context();
-        return screen;
-    }
 }

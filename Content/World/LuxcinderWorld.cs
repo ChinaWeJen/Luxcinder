@@ -19,6 +19,11 @@ namespace Luxcinder
 {
     public class LuxcinderWorld : ModSystem
     {
+        private const string JungleChestsPassName = "Jungle Chests";
+        private const int MinimumJungleChestBufferCapacity = 100;
+        private const int JungleChestBufferMargin = 32;
+        private const int VanillaLargeWorldWidth = 8_400;
+
         private static int AshPortalRuinsWidth => AncientDeepLightPortalShared.Width;
         private static int AshPortalRuinsHeight => AncientDeepLightPortalShared.Height;
 
@@ -47,6 +52,8 @@ namespace Luxcinder
         public static bool siayHelpBookEncyclopediaTurnedIn = false;
         public static bool siayHelpBookScienceTechTurnedIn = false;
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
+        public static bool siayPhase1FollowupSeen = false;
+        public static bool sylviaGuideHandbookIssued = false;
         public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool ancientDeepLightPortalActivated = false;
         public static bool siayArrived = false;
@@ -59,33 +66,13 @@ namespace Luxcinder
 
         public override void OnWorldLoad()
         {
-            luxWorldTicks = 0;
             OlympusRangeWorldGen.Reset();
-            downedFrostBitingWorm = false;
-            downedEndDemon = false;
-            downedFleshSacrificedFang = false;
-            downedGoddessDimLight = false;
-            downedLightEclipseEye = false;
-            downedNightmareCore = false;
-            downedNightmaresNucleus = false;
-            downedSolarChariot = false;
-            deepLightTowerPlaced = false;
-            dimLightSanctuaryPlaced = false;
-            dimLightSanctuaryHasAnchor = false;
-            dimLightSanctuaryAnchorTileX = 0;
-            dimLightSanctuaryAnchorTileY = 0;
-            portalRepaired = false;
-            strangeStoneDefeated = false;
-            ancientDeepLightPortalFirstContactSeen = false;
-            siayHelpBookEncyclopediaTurnedIn = false;
-            siayHelpBookScienceTechTurnedIn = false;
-            siayHelpBookSurvivalGuideTurnedIn = false;
-            siaySummonDebugActivated = false;
-            ancientDeepLightPortalActivated = false;
-            siayArrived = false;
-            ancientDeepLightPortalHasTopLeft = false;
-            ancientDeepLightPortalTopLeftX = 0;
-            ancientDeepLightPortalTopLeftY = 0;
+
+            // Persistent world flags are restored by LoadWorldData (which runs
+            // before OnWorldLoad). Resetting them here would overwrite the
+            // loaded values and break features such as the portal compositor.
+            // Only reset transient / session-only flags below.
+
             _scannedAncientDeepLightPortal = false;
             _scannedDimLightSanctuary = false;
         }
@@ -179,6 +166,10 @@ namespace Luxcinder
                 tag["siayHelpBookScienceTechTurnedIn"] = true;
             if (siayHelpBookSurvivalGuideTurnedIn)
                 tag["siayHelpBookSurvivalGuideTurnedIn"] = true;
+            if (siayPhase1FollowupSeen)
+                tag["siayPhase1FollowupSeen"] = true;
+            if (sylviaGuideHandbookIssued)
+                tag["sylviaGuideHandbookIssued"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -214,6 +205,8 @@ namespace Luxcinder
             siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
+            siayPhase1FollowupSeen = tag.ContainsKey("siayPhase1FollowupSeen");
+            sylviaGuideHandbookIssued = tag.ContainsKey("sylviaGuideHandbookIssued");
             NormalizeAncientPortalStoryState();
         }
 
@@ -258,7 +251,14 @@ namespace Luxcinder
             flags3[0] = downedNightmaresNucleus;
             flags3[1] = siayArrived;
             flags3[2] = ancientDeepLightPortalFirstContactSeen;
+            flags3[3] = siayPhase1FollowupSeen;
+            flags3[4] = sylviaGuideHandbookIssued;
             writer.Write(flags3);
+
+            Mod.Logger.Debug(
+                $"[WorldSync] Sent LuxcinderWorld snapshot " +
+                $"(portal={ancientDeepLightPortalActivated}, repaired={portalRepaired}, " +
+                $"scorpion={strangeStoneDefeated}, portalAnchor={ancientDeepLightPortalHasTopLeft}).");
         }
 
         public override void NetReceive(BinaryReader reader)
@@ -325,15 +325,24 @@ namespace Luxcinder
                 downedNightmaresNucleus = flags3[0];
                 siayArrived = flags3[1];
                 ancientDeepLightPortalFirstContactSeen = flags3[2];
+                siayPhase1FollowupSeen = flags3[3];
+                sylviaGuideHandbookIssued = flags3[4];
             }
             else
             {
                 downedNightmaresNucleus = false;
                 siayArrived = siaySummonDebugActivated;
                 ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
+                siayPhase1FollowupSeen = false;
+                sylviaGuideHandbookIssued = false;
             }
 
             NormalizeAncientPortalStoryState();
+
+            Mod.Logger.Debug(
+                $"[WorldSync] Received LuxcinderWorld snapshot " +
+                $"(portal={ancientDeepLightPortalActivated}, repaired={portalRepaired}, " +
+                $"scorpion={strangeStoneDefeated}, portalAnchor={ancientDeepLightPortalHasTopLeft}).");
         }
 
         private static void NormalizeAncientPortalStoryState()
@@ -387,6 +396,9 @@ namespace Luxcinder
 
             dimLightSanctuaryPlaced = true;
             ConsiderDimLightSanctuaryAnchorTopLeft(topLeftX, topLeftY);
+
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
         }
 
         internal static void RebuildDimLightSanctuaryAnchor()
@@ -507,6 +519,8 @@ namespace Luxcinder
 
         public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
         {
+            WrapVanillaJungleChestsPass(tasks);
+
             int skyIslandIndex = FindLastWorldGenIndex(
                 tasks,
                 "Floating Islands",
@@ -524,6 +538,99 @@ namespace Luxcinder
             OlympusRangeWorldGen.InsertTasks(tasks, prepareIndex);
 
             OlympusRangeWorldGen.InsertBuildTasks(tasks);
+        }
+
+        private void WrapVanillaJungleChestsPass(List<GenPass> tasks)
+        {
+            int passIndex = FindWorldGenIndex(tasks, JungleChestsPassName);
+            if (passIndex < 0)
+            {
+                Mod.Logger.Warn($"[WorldGenCompatibility] Vanilla pass '{JungleChestsPassName}' was not found; compatibility guard was not installed.");
+                return;
+            }
+
+            GenPass originalPass = tasks[passIndex];
+            if (!originalPass.Enabled)
+                return;
+
+            tasks[passIndex] = new PassLegacy(
+                originalPass.Name,
+                (progress, configuration) => RunVanillaJungleChestsPass(originalPass, progress, configuration),
+                originalPass.Weight);
+        }
+
+        private void RunVanillaJungleChestsPass(
+            GenPass originalPass,
+            GenerationProgress progress,
+            GameConfiguration configuration)
+        {
+            RepairVanillaJungleChestState();
+
+            try
+            {
+                originalPass.Apply(progress, configuration);
+            }
+            catch (IndexOutOfRangeException exception)
+            {
+                Mod.Logger.Error(
+                    $"[WorldGenCompatibility] Vanilla pass '{JungleChestsPassName}' exceeded an array boundary and was stopped so world generation can continue. " +
+                    $"Some jungle shrines may be missing. {DescribeVanillaJungleChestState()}",
+                    exception);
+            }
+        }
+
+        private void RepairVanillaJungleChestState()
+        {
+            if (GenVars.numJChests < 0 || GenVars.numJChests > 100_000)
+            {
+                Mod.Logger.Warn(
+                    $"[WorldGenCompatibility] Reset invalid GenVars.numJChests value {GenVars.numJChests} before '{JungleChestsPassName}'.");
+                GenVars.numJChests = 0;
+            }
+
+            int widthCapacity = Main.maxTilesX > VanillaLargeWorldWidth
+                ? Main.maxTilesX / 100 + JungleChestBufferMargin
+                : MinimumJungleChestBufferCapacity;
+            int requiredCapacity = Math.Max(
+                MinimumJungleChestBufferCapacity,
+                Math.Max(widthCapacity, GenVars.numJChests + JungleChestBufferMargin));
+
+            int oldXCapacity = GenVars.JChestX?.Length ?? 0;
+            int oldYCapacity = GenVars.JChestY?.Length ?? 0;
+            if (oldXCapacity < requiredCapacity)
+                Array.Resize(ref GenVars.JChestX, requiredCapacity);
+            if (oldYCapacity < requiredCapacity)
+                Array.Resize(ref GenVars.JChestY, requiredCapacity);
+
+            if (oldXCapacity < requiredCapacity || oldYCapacity < requiredCapacity)
+            {
+                Mod.Logger.Warn(
+                    $"[WorldGenCompatibility] Resized jungle chest buffers from X={oldXCapacity}, Y={oldYCapacity} " +
+                    $"to {requiredCapacity} before '{JungleChestsPassName}'.");
+            }
+
+            int tileCount = TileLoader.TileCount;
+            int oldTorchCapacity = TileID.Sets.Torch?.Length ?? 0;
+            if (oldTorchCapacity < tileCount)
+            {
+                Array.Resize(ref TileID.Sets.Torch, tileCount);
+                Mod.Logger.Warn(
+                    $"[WorldGenCompatibility] Resized TileID.Sets.Torch from {oldTorchCapacity} to {tileCount} " +
+                    $"before '{JungleChestsPassName}'.");
+            }
+
+            Mod.Logger.Debug($"[WorldGenCompatibility] Entering '{JungleChestsPassName}'. {DescribeVanillaJungleChestState()}");
+        }
+
+        private static string DescribeVanillaJungleChestState()
+        {
+            return
+                $"World={Main.maxTilesX}x{Main.maxTilesY}, " +
+                $"JChests={GenVars.numJChests}, " +
+                $"JChestX={GenVars.JChestX?.Length ?? 0}, " +
+                $"JChestY={GenVars.JChestY?.Length ?? 0}, " +
+                $"TorchSet={TileID.Sets.Torch?.Length ?? 0}, " +
+                $"TileCount={TileLoader.TileCount}.";
         }
 
         private static int FindWorldGenIndex(List<GenPass> tasks, params string[] names)

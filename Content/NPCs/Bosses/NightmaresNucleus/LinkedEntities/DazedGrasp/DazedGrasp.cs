@@ -1,65 +1,58 @@
+using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using System;
 using Terraria;
-using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs;
-using Spine;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 {
-    // 蠕虫类敌人：NucleusDazedGrasp (眩晕之握)
     public class NucleusDazedGrasp : ModNPC
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGrasp";
+
+        private const int SegmentCountNormal = 8;
+        private const int SegmentCountExpert = 10;
+        private const int SegmentCountMaster = 12;
+        private const int LifetimeTicks = 6 * 60;
+        private const int ContactEnableTick = 20;
+        private const float RiseAcceleration = 0.42f;
+        private const float MaximumRiseSpeed = 13.5f;
+        private const float DiveAcceleration = 0.34f;
+        private const float MaximumDiveSpeed = 15.5f;
+        private const float TurnRate = 0.075f;
+        private const float RiseOvershoot = 180f;
+        private const float ResetDepth = 900f;
+        private const float MaximumTrailLength = 820f;
+
+        private readonly List<Vector2> _trailPoints = new(160);
         private bool _segmentsSpawned;
+        private float _recordedTrailLength;
 
-        // 头部索引（虽然这是头部本身，但也存储这里作为参考或用于 Body）
-        private int CentralSegment
-        {
-            get => (int)NPC.ai[0];
-            set => NPC.ai[0] = value;
-        }
-
-        // 目标期望高度
-        private float ExpectedHeight
+        private int BossId => (int)NPC.ai[1];
+        private float TargetHeight
         {
             get => NPC.ai[2];
             set => NPC.ai[2] = value;
         }
 
-        // 行为状态枚举
-        private enum ActionState
+        private MovementState State
         {
-            Teleporting, // 传送
-            Marching,    // 行进
-            Diving,      // 俯冲
-        }
-
-        // 当前状态
-        private ActionState CurrentState
-        {
-            get => (ActionState)NPC.ai[3];
+            get => (MovementState)(int)NPC.ai[3];
             set => NPC.ai[3] = (float)value;
         }
 
-        // 常量定义
-        // private const int AlphaFadeSpeed = 10;
-        // private const int BaseAlpha = 255;
+        private int Age => (int)NPC.localAI[0];
+        internal bool ContactActive => Age >= ContactEnableTick;
 
-        // 移动与行为参数
-        private const float DefaultTeleportOffsetY = 1000f;
-        private const float DefaultMarchingHorizontalSpeed = 0.01f;
-        private const float MaxMarchingVerticalSpeed = 12.0f;
-        private const float MarchingVerticalAccel = 0.1f;
-
-        private const float DivingTriggerDistance = 160f; // 距离目标多高时开始俯冲
-        private const float DivingResetDistance = 1000f;  // 冲过目标多远后重置
-        private const float TurnSpeedOmega = 0.07f;       // 转向角速度
-
-        // 渲染偏移量 (基于贴图的具体偏移)
-        public static readonly Vector2 DrawOffset = new Vector2(18, 40);
+        private enum MovementState
+        {
+            Initialize,
+            Rising,
+            Diving
+        }
 
         public override void SetDefaults()
         {
@@ -69,9 +62,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.width = 92;
             NPC.height = 70;
             NPC.lavaImmune = true;
-            NPC.knockBackResist = 0;
-            NPC.damage = 32;
-            NPC.lifeMax = 500;
+            NPC.knockBackResist = 0f;
+            NPC.damage = 28;
+            NPC.lifeMax = 240;
             NPC.netAlways = true;
             NPC.dontTakeDamage = true;
             NPC.dontCountMe = true;
@@ -84,159 +77,236 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         {
             if (Main.masterMode)
             {
-                NPC.damage = 64;
-                NPC.lifeMax = 1000;
+                NPC.damage = 48;
+                NPC.lifeMax = 360;
             }
             else if (Main.expertMode)
             {
-                NPC.damage = 48;
-                NPC.lifeMax = 700;
+                NPC.damage = 38;
+                NPC.lifeMax = 300;
             }
         }
 
         public override void AI()
         {
-            if (Main.netMode != Terraria.ID.NetmodeID.MultiplayerClient)
+            NPC.localAI[0]++;
+            if (!TryGetBoss(out _))
             {
-                NPC.localAI[0]++;
-                int bossId = (int)NPC.ai[1];
-                bool ownerInvalid = bossId < 0
-                    || bossId >= Main.maxNPCs
-                    || !Main.npc[bossId].active
-                    || Main.npc[bossId].type != ModContent.NPCType<NightmaresNucleus>();
-                if (ownerInvalid || NPC.localAI[0] >= 6 * 60)
-                {
-                    NPC.active = false;
-                    NPC.netUpdate = true;
-                    if (Main.netMode == Terraria.ID.NetmodeID.Server)
-                        NetMessage.SendData(Terraria.ID.MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
-                    return;
-                }
+                NPC.active = false;
+                return;
             }
 
-            // 初始化生成体节
-            if (!_segmentsSpawned && Main.netMode != Terraria.ID.NetmodeID.MultiplayerClient)
+            if (Main.netMode != NetmodeID.MultiplayerClient && Age >= LifetimeTicks)
+            {
+                NPC.active = false;
+                NPC.netUpdate = true;
+                return;
+            }
+
+            NPC.timeLeft = 10;
+            NPC.dontTakeDamage = true;
+            NPC.Opacity = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(Age / 18f, 0f, 1f));
+
+            NPCUtils.TargetIfRequired(this);
+            Player target = NPCUtils.GetTargetPlayer(NPC.target);
+            if (target is null)
+                return;
+
+            if (_trailPoints.Count == 0)
+                _trailPoints.Add(NPC.Center);
+
+            UpdateMovement(target);
+            RecordTrailPoint(NPC.Center);
+
+            if (!_segmentsSpawned && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 SpawnSegments();
                 _segmentsSpawned = true;
             }
 
-            NPCUtils.TargetIfRequired(this);
-            var target = NPCUtils.GetTargetPlayer(NPC.target);
-            if (!NPC.HasValidTarget)
+            UpdateOrientation(NPC.velocity);
+            Lighting.AddLight(NPC.Center, new Vector3(0.26f, 0.04f, 0.38f) * NPC.Opacity);
+        }
+
+        private bool TryGetBoss(out NPC boss)
+        {
+            boss = null;
+            if (BossId < 0 || BossId >= Main.maxNPCs)
+                return false;
+
+            NPC candidate = Main.npc[BossId];
+            if (!candidate.active || candidate.type != ModContent.NPCType<NightmaresNucleus>())
+                return false;
+
+            boss = candidate;
+            return true;
+        }
+
+        private void UpdateMovement(Player target)
+        {
+            switch (State)
             {
+                case MovementState.Initialize:
+                    float horizontalDirection = Math.Sign(NPC.Center.X - target.Center.X);
+                    if (horizontalDirection == 0f)
+                        horizontalDirection = NPC.whoAmI % 2 == 0 ? 1f : -1f;
+                    NPC.velocity = new Vector2(horizontalDirection * 0.6f, -3f);
+                    TargetHeight = target.Center.Y;
+                    State = MovementState.Rising;
+                    NPC.netUpdate = true;
+                    break;
+
+                case MovementState.Rising:
+                    TargetHeight = MathHelper.Lerp(TargetHeight, target.Center.Y, 0.035f);
+                    NPC.velocity.Y = Math.Max(NPC.velocity.Y - RiseAcceleration, -MaximumRiseSpeed);
+                    NPC.velocity.X = MathHelper.Lerp(NPC.velocity.X, target.velocity.X * 0.3f, 0.025f);
+                    if (NPC.Center.Y < TargetHeight - RiseOvershoot)
+                    {
+                        State = MovementState.Diving;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+
+                case MovementState.Diving:
+                    Vector2 desiredDirection = (target.Center + target.velocity * 12f - NPC.Center)
+                        .SafeNormalize(Vector2.UnitY);
+                    float desiredAngle = desiredDirection.ToRotation();
+                    float currentAngle = NPC.velocity.SafeNormalize(Vector2.UnitY).ToRotation();
+                    float newAngle = currentAngle.AngleTowards(desiredAngle, TurnRate);
+                    float speed = Math.Min(MaximumDiveSpeed, NPC.velocity.Length() + DiveAcceleration);
+                    NPC.velocity = newAngle.ToRotationVector2() * speed;
+
+                    if (NPC.Center.Y > target.Center.Y + ResetDepth && NPC.velocity.Y > 0f)
+                    {
+                        State = MovementState.Initialize;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+            }
+        }
+
+        private void RecordTrailPoint(Vector2 point)
+        {
+            if (_trailPoints.Count == 0)
+            {
+                _trailPoints.Add(point);
                 return;
             }
 
-            switch (CurrentState)
+            float newDistance = Vector2.Distance(_trailPoints[0], point);
+            if (newDistance < 0.5f)
+                return;
+
+            _trailPoints.Insert(0, point);
+            _recordedTrailLength += newDistance;
+
+            float accumulatedDistance = 0f;
+            for (int i = 1; i < _trailPoints.Count; i++)
             {
-                case ActionState.Teleporting:
-                    //NPC.alpha += AlphaFadeSpeed;
-                    // if (NPC.alpha >= BaseAlpha)
-                    // {
-                    var toTarget = target.Center - NPC.Center;
-                    var pos = target.Center;
-                    pos.Y += DefaultTeleportOffsetY; // 传送到目标下方
-                    NPC.Center = pos;
-                    // NPC.alpha = BaseAlpha;
+                accumulatedDistance += Vector2.Distance(_trailPoints[i - 1], _trailPoints[i]);
+                if (accumulatedDistance <= MaximumTrailLength)
+                    continue;
 
-                    NPC.velocity.Y = -0.5f; // 初始向上速度
-                    NPC.velocity.X = Math.Sign(toTarget.X) * DefaultMarchingHorizontalSpeed; // 水平微调
-
-                    CurrentState = ActionState.Marching;
-                    ExpectedHeight = target.Center.Y;
-                    NPC.netUpdate = true;
-                    //}
-                    break;
-
-                case ActionState.Marching:
-                    {
-                        // NPC.alpha = Math.Max(0, NPC.alpha - AlphaFadeSpeed);
-                        // 当高度高于目标一定距离（NPC.Center.Y < TargetY - Distance）时，开始向下俯冲
-                        // 注意坐标系：Y越小越高
-                        if (NPC.Center.Y < ExpectedHeight - DivingTriggerDistance)
-                        {
-                            CurrentState = ActionState.Diving;
-                            NPC.netUpdate = true;
-                        }
-                        else
-                        {
-                            // 向上加速（减小 Y 值）。在 Terraria 坐标系中，Y 轴向下为正。
-                            NPC.velocity.Y = Math.Min(NPC.velocity.Y - MarchingVerticalAccel, MaxMarchingVerticalSpeed);
-                        }
-                    }
-                    break;
-
-                case ActionState.Diving:
-                    // 俯冲超过目标下方一定距离，且速度向下（>0）时，重置
-                    if (NPC.Center.Y > ExpectedHeight + DivingResetDistance && NPC.velocity.Y >= 0.0f)
-                    {
-                        CurrentState = ActionState.Teleporting;
-                        NPC.netUpdate = true;
-                    }
-                    else
-                    {
-                        // 追踪转向逻辑
-                        var angle = NPC.velocity.AngleTo(Vector2.UnitY); // 指向下方
-                        if (Math.Abs(angle) > TurnSpeedOmega)
-                        {
-                            angle = Math.Sign(angle) * TurnSpeedOmega;
-                            NPC.velocity = NPC.velocity.RotatedBy(angle);
-                        }
-                    }
-                    break;
-
-                default:
-                    CurrentState = ActionState.Teleporting;
-                    break;
+                for (int removedIndex = i + 1; removedIndex < _trailPoints.Count; removedIndex++)
+                    _recordedTrailLength -= Vector2.Distance(_trailPoints[removedIndex - 1], _trailPoints[removedIndex]);
+                _trailPoints.RemoveRange(i + 1, _trailPoints.Count - i - 1);
+                break;
             }
 
-            // 更新朝向和旋转
-            // 贴图朝上、左手样式，需要根据速度方向计算旋转
-            var direction = NPC.velocity.SafeNormalize(Vector2.Zero);
-            // 阈值判断朝向
-            if (NPC.velocity.X <= -0.005f)
+            _recordedTrailLength = Math.Max(0f, _recordedTrailLength);
+        }
+
+        internal bool TrySampleTrail(float distance, out Vector2 position, out Vector2 directionToHead)
+        {
+            position = NPC.Center;
+            directionToHead = NPC.velocity.SafeNormalize(-Vector2.UnitY);
+            if (_trailPoints.Count == 0 || distance > _recordedTrailLength + 0.5f)
+                return false;
+
+            float remaining = Math.Max(0f, distance);
+            for (int i = 1; i < _trailPoints.Count; i++)
             {
-                NPC.spriteDirection = -1; // 向左
-                NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
+                Vector2 newer = _trailPoints[i - 1];
+                Vector2 older = _trailPoints[i];
+                float segmentLength = Vector2.Distance(newer, older);
+                if (segmentLength <= 0.001f)
+                    continue;
+
+                if (remaining <= segmentLength)
+                {
+                    position = Vector2.Lerp(newer, older, remaining / segmentLength);
+                    directionToHead = (newer - older).SafeNormalize(directionToHead);
+                    return true;
+                }
+
+                remaining -= segmentLength;
             }
-            else
-            {
-                NPC.spriteDirection = 1; // 向右
-                NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
-            }
+
+            return false;
         }
 
         private void SpawnSegments()
         {
-            int last = NPC.whoAmI;
-            int num = Main.masterMode ? 20 : Main.expertMode ? 16 : 12;
-            for (int i = 1; i < num; ++i)
+            int bodyCount = Main.masterMode ? SegmentCountMaster : Main.expertMode ? SegmentCountExpert : SegmentCountNormal;
+            int previousId = NPC.whoAmI;
+            float trailDistance = NPC.width * 0.5f;
+
+            for (int i = 0; i < bodyCount; i++)
             {
-                var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center,
-                    ModContent.NPCType<NucleusDazedGraspBody>(), last, last);
-                npc.realLife = NPC.whoAmI;
-                npc.netUpdate = true;
-                npc.alpha = 255 * i / (num + 1);
-
-                last = npc.whoAmI;
-
-                if (i == num / 2)
-                {
-                    CentralSegment = npc.whoAmI;
-                }
+                NPC body = NPC.NewNPCDirect(
+                    NPC.GetSource_FromAI(),
+                    NPC.Center,
+                    ModContent.NPCType<NucleusDazedGraspBody>(),
+                    previousId,
+                    previousId);
+                trailDistance += body.width * 0.5f;
+                body.realLife = NPC.whoAmI;
+                body.ai[1] = trailDistance;
+                body.Opacity = 0f;
+                body.netUpdate = true;
+                previousId = body.whoAmI;
+                trailDistance += body.width * 0.5f;
             }
-            var tail = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center,
-                    ModContent.NPCType<NucleusDazedGraspTail>(), last, last);
-            tail.realLife = NPC.whoAmI; // 确保尾部也关联 realLife
+
+            NPC tail = NPC.NewNPCDirect(
+                NPC.GetSource_FromAI(),
+                NPC.Center,
+                ModContent.NPCType<NucleusDazedGraspTail>(),
+                previousId,
+                previousId);
+            trailDistance += tail.width * 0.5f;
+            tail.realLife = NPC.whoAmI;
+            tail.ai[1] = trailDistance;
+            tail.Opacity = 0f;
             tail.netUpdate = true;
-            tail.alpha = 255 * num / (num + 1);
             NPC.netUpdate = true;
         }
 
-        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position)
+        private void UpdateOrientation(Vector2 direction)
         {
-            // 血条显示在中间体节
+            direction = direction.SafeNormalize(-Vector2.UnitY);
+            if (direction.X <= -0.08f)
+                NPC.spriteDirection = -1;
+            else if (direction.X >= 0.08f)
+                NPC.spriteDirection = 1;
+
+            if (NPC.spriteDirection == -1)
+                NPC.rotation = direction.ToRotation();
+            else
+                NPC.rotation = (-direction).ToRotation();
+        }
+
+        public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+        {
+            cooldownSlot = 1;
+            return ContactActive;
+        }
+
+        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            NightmaresNucleusGrasp.DrawSingle(NPC, Type);
             return false;
         }
 
@@ -244,36 +314,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         {
             Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
-
-        // public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-        // {
-        //     var texture = TextureAssets.Npc[NPC.type].Value;
-        //     var offset = DrawOffset;
-        //     var spriteEffect = SpriteEffects.None;
-
-        //     // 处理水平翻转
-        //     if (NPC.spriteDirection == -1)
-        //     {
-        //         spriteEffect = SpriteEffects.FlipHorizontally;
-        //         offset.X = NPC.width - offset.X; // 翻转偏移
-        //     }
-
-        //     // 使用自定义偏移绘制
-        //     spriteBatch.Draw(texture, NPC.position - screenPos + offset, null, drawColor, NPC.rotation,
-        //         offset, NPC.scale, spriteEffect, 0.0f);
-        //     return false;
-        // }
     }
 
     public class NucleusDazedGraspBody : ModNPC
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGraspBody";
 
-        protected NPC Head => Main.npc[NPC.realLife];
-        protected NPC Following => Main.npc[(int)NPC.ai[0]]; // 跟随的前一个体节
-
-        // 身体偏移常量
-        private readonly Vector2 BodyOffset = new Vector2(16, 40);
+        protected NPC Head => NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
+            ? Main.npc[NPC.realLife]
+            : null;
 
         public override void SetDefaults()
         {
@@ -281,77 +330,72 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.width = 22;
             NPC.height = 70;
             NPC.aiStyle = -1;
-            NPC.damage = 70;
+            NPC.damage = 20;
+            NPC.netAlways = false;
         }
 
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
         {
             if (Main.masterMode)
-            {
-                NPC.damage = 48;
-            }
+                NPC.damage = 36;
             else if (Main.expertMode)
-            {
-                NPC.damage = 40;
-            }
+                NPC.damage = 28;
         }
 
         public override void AI()
         {
-            if (Head is null || !Head.active)
+            NPC head = Head;
+            if (head is null
+                || !head.active
+                || head.type != ModContent.NPCType<NucleusDazedGrasp>()
+                || head.ModNPC is not NucleusDazedGrasp grasp)
             {
                 NPC.active = false;
                 return;
             }
-            // 同步透明度
-            // NPC.alpha = Head.alpha;
 
-            // 身体的朝向应该由自身的移动方向决定，否则在转弯时会导致翻转 + 旋转 = 上下颠倒
-
-            if (Following is not null && Following.active)
+            NPC.timeLeft = 10;
+            NPC.dontTakeDamage = true;
+            NPC.scale = head.scale;
+            if (!grasp.TrySampleTrail(NPC.ai[1], out Vector2 position, out Vector2 directionToHead))
             {
-                NPC.velocity = Vector2.Zero;
-
-                // 普通体节跟随
-                Vector2 toFollowing = Following.Center - NPC.Center;
-                var dist = toFollowing.Length();
-                var direction = toFollowing.SafeNormalize(Vector2.Zero);
-
-                // 保持距离
-                float spacing = (Following.width + NPC.width) / 2;
-                NPC.Center += direction * Math.Max(0.0f, dist - spacing);
-
-                // 自身朝向根据移动方向（朝向 Head 的方向）决定
-                if (direction.X < -0.01f)
-                {
-                    NPC.spriteDirection = -1;
-                }
-                else if (direction.X > 0.01f)
-                {
-                    NPC.spriteDirection = 1;
-                }
-                // 否则保持原样 (direction.X 近似 0)
-
-                // 计算旋转，保持与 Head 相同的旋转逻辑以支持翻转
-                if (NPC.spriteDirection == -1)
-                {
-                    NPC.rotation = (float)Math.Atan2(direction.Y, direction.X);
-                }
-                else
-                {
-                    NPC.rotation = (float)Math.Atan2(-direction.Y, -direction.X);
-                }
+                NPC.localAI[0] = 0f;
+                NPC.Opacity = 0f;
+                return;
             }
-            else
-            {
-                // 如果失去跟随目标，则掉落消失
-                NPC.velocity = -10.0f * Vector2.UnitY;
-                NPC.active = false; // 也可以选择直接消失
-            }
+
+            NPC.localAI[0]++;
+            NPC.Opacity = head.Opacity * MathHelper.Clamp(NPC.localAI[0] / 8f, 0f, 1f);
+            NPC.Center = position;
+            NPC.velocity = Vector2.Zero;
+            UpdateOrientation(directionToHead);
+            Lighting.AddLight(NPC.Center, new Vector3(0.17f, 0.025f, 0.25f) * NPC.Opacity);
         }
 
-        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position)
+        private void UpdateOrientation(Vector2 directionToHead)
         {
+            if (directionToHead.X <= -0.08f)
+                NPC.spriteDirection = -1;
+            else if (directionToHead.X >= 0.08f)
+                NPC.spriteDirection = 1;
+
+            if (NPC.spriteDirection == -1)
+                NPC.rotation = directionToHead.ToRotation();
+            else
+                NPC.rotation = (-directionToHead).ToRotation();
+        }
+
+        public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+        {
+            cooldownSlot = 1;
+            return Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive && NPC.Opacity > 0.95f;
+        }
+
+        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
+
+        public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+        {
+            NightmaresNucleusGrasp.DrawSingle(NPC, ModContent.NPCType<NucleusDazedGrasp>());
             return false;
         }
 

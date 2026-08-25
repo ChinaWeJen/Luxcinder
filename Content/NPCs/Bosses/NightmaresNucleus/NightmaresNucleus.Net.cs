@@ -15,6 +15,9 @@ public partial class NightmaresNucleus
         writer.Write((byte)_staticLaserState);
         writer.Write(_staticLaserTimer);
         writer.Write((byte)_staticLaserMode);
+        writer.Write(_twoFrontsDirectionPromptSerial);
+        writer.Write(_twoFrontsDirectionPromptSign);
+        writer.Write(_specialLaserActive);
         writer.Write(_directorPhaseSerial);
         writer.Write((byte)_combatPhase);
     }
@@ -28,10 +31,20 @@ public partial class NightmaresNucleus
         _staticLaserState = (StaticLaserState)reader.ReadByte();
         _staticLaserTimer = reader.ReadInt32();
         _staticLaserMode = reader.ReadByte();
+        _twoFrontsDirectionPromptSerial = reader.ReadInt32();
+        _twoFrontsDirectionPromptSign = reader.ReadSByte();
+        _specialLaserActive = reader.ReadBoolean();
         _directorPhaseSerial = reader.ReadInt32();
         _combatPhase = reader.ReadByte();
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
+
+        if (Main.netMode == NetmodeID.MultiplayerClient
+            && _twoFrontsDirectionPromptSerial != _lastTwoFrontsDirectionPromptSerial)
+        {
+            _lastTwoFrontsDirectionPromptSerial = _twoFrontsDirectionPromptSerial;
+            ShowTwoFrontsDirectionPrompt();
+        }
 
         if (Main.netMode == NetmodeID.MultiplayerClient && _rangedAttackSyncId != _lastRangedAttackSyncId)
         {
@@ -46,6 +59,8 @@ public partial class NightmaresNucleus
         {
             _lastDirectorPhaseSerial = _directorPhaseSerial;
             ShowDirectorPhaseName((NucleusPhase)_combatPhase);
+            if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
+                StartFinalTransitionVisual();
         }
     }
 }

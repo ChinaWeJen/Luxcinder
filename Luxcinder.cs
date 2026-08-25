@@ -81,7 +81,20 @@ namespace Luxcinder
 
         public override void HandlePacket(BinaryReader reader, int whoAmI)
         {
-            LuxPacketRouter.Handle(this, reader, whoAmI);
+            long startPosition = reader.BaseStream.CanSeek ? reader.BaseStream.Position : -1L;
+            try
+            {
+                LuxPacketRouter.Handle(this, reader, whoAmI);
+            }
+            catch (Exception ex)
+            {
+                long endPosition = reader.BaseStream.CanSeek ? reader.BaseStream.Position : -1L;
+                long packetLength = reader.BaseStream.CanSeek ? reader.BaseStream.Length : -1L;
+                Logger.Error(
+                    $"[Network] Dropped malformed Luxcinder packet from peer {whoAmI} " +
+                    $"(start={startPosition}, end={endPosition}, length={packetLength}). The connection remains active.",
+                    ex);
+            }
         }
     }
 }

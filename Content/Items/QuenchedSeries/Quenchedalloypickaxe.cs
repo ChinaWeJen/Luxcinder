@@ -46,7 +46,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
             CreateRecipe().
                 AddIngredient<QuenchedIngot>(12).
                 AddRecipeGroup(RecipeGroupID.Wood, 15).
-                AddTile(TileID.Anvils).
+                AddTile<global::Luxcinder.Content.Tiles.Building.ForgedSteelAnvil>().
                 Register();
 		}
 

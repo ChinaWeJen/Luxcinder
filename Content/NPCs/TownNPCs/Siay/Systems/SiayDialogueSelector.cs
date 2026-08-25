@@ -17,6 +17,7 @@ public static class SiayDialogueSelector
 {
     private const string DialoguePath = "Content/NPCs/TownNPCs/Siay/Dialogues/";
     private const string Script_Phase1 = DialoguePath + "Phase1_Meet";
+    private const float DialogueInteractionRange = 500f;
 
     private static readonly string[] Idle_Building =
     {
@@ -65,9 +66,55 @@ public static class SiayDialogueSelector
 
         // 阶段 1 任务进行中：刻意不走闲置（开场前无闲置；阶段 1 只给“进行中”提示）
         if (!MissionAPI.IsCompleted(SiayMissions.Help))
+        {
+            if (!LuxcinderWorld.siayPhase1FollowupSeen)
+            {
+                LuxcinderWorld.siayPhase1FollowupSeen = true;
+                if (Main.netMode == Terraria.ID.NetmodeID.Server)
+                    NetMessage.SendData(Terraria.ID.MessageID.WorldData);
+
+                return DialoguePath + "Phase1_AfterAccepted";
+            }
+
             return DialoguePath + "InProgress_01";
+        }
 
         return GetRandomIdleScript();
+    }
+
+    internal static bool CanAcceptMissionFromCurrentDialogue(Player player, string missionId)
+    {
+        if (player == null || !player.active || string.IsNullOrWhiteSpace(missionId) || !IsNearSiay(player))
+            return false;
+
+        string requiredScript = missionId switch
+        {
+            SiayMissions.Help => Script_Phase1,
+            SiayMissions.Tower => DialoguePath + "Phase2_HelpDone",
+            SiayMissions.Chase => DialoguePath + "Phase3_TowerDone",
+            SiayMissions.Shimmer => DialoguePath + "Phase4_BossKilled",
+            _ => string.Empty,
+        };
+
+        return requiredScript.Length > 0 &&
+               string.Equals(GetDialogueScriptPath(player), requiredScript, StringComparison.Ordinal);
+    }
+
+    private static bool IsNearSiay(Player player)
+    {
+        int siayType = ModContent.NPCType<Siay>();
+        float maxDistanceSquared = DialogueInteractionRange * DialogueInteractionRange;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC npc = Main.npc[i];
+            if (npc != null && npc.active && npc.type == siayType &&
+                Vector2.DistanceSquared(player.Center, npc.Center) <= maxDistanceSquared)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static bool PlayerCarriesPendant(Player player)

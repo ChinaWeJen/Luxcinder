@@ -40,6 +40,11 @@ namespace Luxcinder.Content.Items.Placement
             Item.rare = ItemRarityID.Blue;  // 蓝色稀有度
         }
 
+        public override bool CanUseItem(Player player)
+        {
+            return !global::Luxcinder.LuxcinderWorld.dimLightSanctuaryPlaced;
+        }
+
         public override void AddRecipes()
         {
             CreateRecipe().

@@ -15,6 +15,8 @@ namespace Luxcinder.Content.Menu;
 
 public sealed class MainMenuTeamTipSystem : ModSystem
 {
+    public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
     private static readonly FieldInfo? FocusedMenuField = typeof(Main).GetField(
         "focusMenu",
         BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -40,7 +42,11 @@ public sealed class MainMenuTeamTipSystem : ModSystem
     private const string MusicButtonTextKey = "Mods.Luxcinder.Menu.ChangeMusic";
     private const string MusicButtonFallbackZh = "更换音乐";
     private const string MusicButtonFallbackEn = "Change Music";
+    private const string UpdateLogButtonTextKey = "Mods.Luxcinder.Menu.UpdateLog.Button";
+    private const string UpdateLogButtonFallbackZh = "更新情况";
+    private const string UpdateLogButtonFallbackEn = "Updates";
     private const float MenuButtonRightPadding = 28f;
+    private const float MenuButtonTopPadding = 28f;
     private const float MenuButtonBottomPadding = 28f;
     private const float MenuButtonUpwardScreenRatio = 0.15f;
     private const float MenuButtonVisualScale = 2f;
@@ -57,6 +63,7 @@ public sealed class MainMenuTeamTipSystem : ModSystem
     private float _alpha;
     private float _themeButtonHoverAlpha;
     private float _musicButtonHoverAlpha;
+    private float _updateLogButtonHoverAlpha;
     private bool _menuButtonWasDown;
 
     public override void OnModLoad()
@@ -72,23 +79,60 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         if (Main.dedServ)
             return;
 
+        MainMenuUpdateLogOverlay.CloseSilently();
         On_Main.DrawMenu -= DrawMainMenuTeamTip;
+    }
+
+    public override void UpdateUI(GameTime gameTime)
+    {
+        if (!MainMenuUpdateLogOverlay.IsOpen)
+            return;
+
+        Main.blockMouse = true;
+        Main.mouseLeftRelease = false;
     }
 
     private void DrawMainMenuTeamTip(On_Main.orig_DrawMenu original, Main main, GameTime gameTime)
     {
-        original(main, gameTime);
+        bool updateLogOpenBeforeDraw = MainMenuUpdateLogOverlay.IsOpen;
+        int realMouseX = Main.mouseX;
+        int realMouseY = Main.mouseY;
+        if (updateLogOpenBeforeDraw)
+        {
+            Main.mouseX = -10000;
+            Main.mouseY = -10000;
+        }
+
+        try
+        {
+            original(main, gameTime);
+        }
+        finally
+        {
+            if (updateLogOpenBeforeDraw)
+            {
+                Main.mouseX = realMouseX;
+                Main.mouseY = realMouseY;
+            }
+        }
 
         bool inTargetMenu = Main.gameMenu &&
                             Main.menuMode == 0 &&
                             ModContent.GetInstance<LuxcinderModMenu>().IsSelected;
         if (!inTargetMenu)
         {
-            _alpha = 0f;
-            _themeButtonHoverAlpha = 0f;
-            _musicButtonHoverAlpha = 0f;
+            MainMenuUpdateLogOverlay.CloseSilently();
+            ResetMenuButtonState();
             // Preserve the physical button edge while entering/leaving the menu;
             // holding the mouse during a menu transition must not click the theme button.
+            _menuButtonWasDown = Main.mouseLeft;
+            return;
+        }
+
+        if (MainMenuUpdateLogOverlay.IsOpen)
+        {
+            ResetMenuButtonState();
+            MainMenuUpdateLogOverlay.Draw(Main.spriteBatch);
             _menuButtonWasDown = Main.mouseLeft;
             return;
         }
@@ -139,14 +183,20 @@ public sealed class MainMenuTeamTipSystem : ModSystem
             MusicButtonTextKey,
             MusicButtonFallbackZh,
             MusicButtonFallbackEn);
+        string updateLogText = GetLocalizedButtonText(
+            UpdateLogButtonTextKey,
+            UpdateLogButtonFallbackZh,
+            UpdateLogButtonFallbackEn);
         float bottomAnchor = viewport.Bottom - MenuButtonBottomPadding - viewport.Height * MenuButtonUpwardScreenRatio;
         MenuButtonLayout musicButton = CreateButtonLayout(font, musicText, viewport, bottomAnchor);
         float buttonGap = MenuButtonGapPixels * MenuButtonVisualScale;
         MenuButtonLayout themeButton = CreateButtonLayout(font, themeText, viewport, musicButton.Position.Y - buttonGap);
+        MenuButtonLayout updateLogButton = CreateTopButtonLayout(font, updateLogText, viewport);
 
         Point mousePixels = MapMouseToViewport(viewport);
         bool hoveringThemeButton = themeButton.HitBounds.Contains(mousePixels);
         bool hoveringMusicButton = musicButton.HitBounds.Contains(mousePixels);
+        bool hoveringUpdateLogButton = updateLogButton.HitBounds.Contains(mousePixels);
         _themeButtonHoverAlpha = MathHelper.Lerp(
             _themeButtonHoverAlpha,
             hoveringThemeButton ? 1f : 0f,
@@ -154,6 +204,10 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         _musicButtonHoverAlpha = MathHelper.Lerp(
             _musicButtonHoverAlpha,
             hoveringMusicButton ? 1f : 0f,
+            FadeLerp);
+        _updateLogButtonHoverAlpha = MathHelper.Lerp(
+            _updateLogButtonHoverAlpha,
+            hoveringUpdateLogButton ? 1f : 0f,
             FadeLerp);
 
         bool mouseDown = Main.hasFocus && Main.mouseLeft;
@@ -163,6 +217,8 @@ public sealed class MainMenuTeamTipSystem : ModSystem
                 menu.TrySwitchTheme();
             else if (hoveringMusicButton)
                 menu.SwitchMusic();
+            else if (hoveringUpdateLogButton)
+                MainMenuUpdateLogOverlay.Open();
         }
         _menuButtonWasDown = mouseDown;
 
@@ -196,6 +252,13 @@ public sealed class MainMenuTeamTipSystem : ModSystem
                 musicButton,
                 _musicButtonHoverAlpha,
                 1f);
+            DrawMenuButton(
+                spriteBatch,
+                pixel,
+                font,
+                updateLogButton,
+                _updateLogButtonHoverAlpha,
+                1f);
         }
         finally
         {
@@ -217,6 +280,14 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         }
     }
 
+    private void ResetMenuButtonState()
+    {
+        _alpha = 0f;
+        _themeButtonHoverAlpha = 0f;
+        _musicButtonHoverAlpha = 0f;
+        _updateLogButtonHoverAlpha = 0f;
+    }
+
     private static MenuButtonLayout CreateButtonLayout(
         DynamicSpriteFont font,
         string text,
@@ -230,6 +301,31 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         Vector2 position = new(
             viewport.Right - MenuButtonRightPadding - buttonSize.X,
             bottom - buttonSize.Y);
+        Rectangle panel = new(
+            (int)MathF.Round(position.X),
+            (int)MathF.Round(position.Y),
+            Math.Max(1, (int)MathF.Ceiling(buttonSize.X)),
+            Math.Max(1, (int)MathF.Ceiling(buttonSize.Y)));
+        Rectangle hitBounds = panel;
+        int hitExpansion = Math.Max(
+            0,
+            (int)MathF.Ceiling(MenuButtonHitPadding * MenuButtonVisualScale));
+        hitBounds.Inflate(hitExpansion, hitExpansion);
+        return new MenuButtonLayout(text, position, panel, hitBounds);
+    }
+
+    private static MenuButtonLayout CreateTopButtonLayout(
+        DynamicSpriteFont font,
+        string text,
+        Rectangle viewport)
+    {
+        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
+        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
+        Vector2 textSize = font.MeasureString(text) * MenuButtonTextScale;
+        Vector2 buttonSize = textSize + new Vector2(horizontalPadding * 2f, verticalPadding * 2f);
+        Vector2 position = new(
+            viewport.Right - MenuButtonRightPadding - buttonSize.X,
+            viewport.Top + MenuButtonTopPadding);
         Rectangle panel = new(
             (int)MathF.Round(position.X),
             (int)MathF.Round(position.Y),
