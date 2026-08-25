@@ -37,6 +37,22 @@ internal static class NightmaresNucleusSounds
         SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
     };
 
+    internal static readonly SoundStyle Shriek = new(Root + "NucleusRoar")
+    {
+        Volume = 0.9f,
+        Pitch = 0.45f,
+        MaxInstances = 1,
+        SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+    };
+
+    internal static readonly SoundStyle LidStrain = new("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/Rumble")
+    {
+        Volume = 0.45f,
+        PitchVariance = 0.1f,
+        MaxInstances = 2,
+        SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
+    };
+
     internal static readonly SoundStyle Hit = new(Root + "NucleusHit")
     {
         Volume = 0.72f,

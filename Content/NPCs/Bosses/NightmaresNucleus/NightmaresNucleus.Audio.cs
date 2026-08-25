@@ -93,7 +93,9 @@ public partial class NightmaresNucleus
 
         _lastAudioPhase = currentPhase;
         NucleusPhase phase = (NucleusPhase)currentPhase;
-        if (phase == NucleusPhase.NightmareAwakening || phase == NucleusPhase.BeforeAwakening)
+        if (phase == NucleusPhase.NightmareAwakening)
+            SoundEngine.PlaySound(NightmaresNucleusSounds.Shriek, NPC.Center);
+        else if (phase == NucleusPhase.BeforeAwakening)
             SoundEngine.PlaySound(NightmaresNucleusSounds.Roar, NPC.Center);
     }
 

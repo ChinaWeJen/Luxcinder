@@ -19,9 +19,13 @@ namespace Luxcinder.Assets.Register
 
         private static Asset<Effect> _pixelationAsset;
         private static Asset<Effect> _standardFlowShaderAsset;
+        private static Asset<Effect> _dazedGraspPortalAsset;
+        private static Asset<Effect> _portalTestAsset;
 
         public static Effect Pixelation;
         public static Effect StandardFlowShader;
+        public static Effect DazedGraspPortal;
+        public static Effect PortalTest;
 
         public override void Load()
         {
@@ -30,9 +34,13 @@ namespace Luxcinder.Assets.Register
 
             _pixelationAsset = Request<Effect>($"{ShaderPath}{nameof(Pixelation)}", AssetRequestMode.ImmediateLoad);
             _standardFlowShaderAsset = Request<Effect>($"{ShaderPath}{nameof(StandardFlowShader)}", AssetRequestMode.ImmediateLoad);
+            _dazedGraspPortalAsset = Request<Effect>($"{ShaderPath}{nameof(DazedGraspPortal)}", AssetRequestMode.ImmediateLoad);
+            _portalTestAsset = Request<Effect>($"{ShaderPath}{nameof(PortalTest)}", AssetRequestMode.ImmediateLoad);
 
             Pixelation = _pixelationAsset.Value;
             StandardFlowShader = _standardFlowShaderAsset.Value;
+            DazedGraspPortal = _dazedGraspPortalAsset.Value;
+            PortalTest = _portalTestAsset.Value;
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -45,8 +53,12 @@ namespace Luxcinder.Assets.Register
 
             Pixelation = null;
             StandardFlowShader = null;
+            DazedGraspPortal = null;
+            PortalTest = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
+            _dazedGraspPortalAsset = null;
+            _portalTestAsset = null;
         }
 
         public static string ToPassName(string oriShadername) => ShaderPrefix + oriShadername + "Pass";

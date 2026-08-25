@@ -86,6 +86,7 @@ Mods: {
 			// EclipseMark.DisplayName: Eclipse Mark
 			// EclipsePrism.DisplayName: Eclipse Prism
 			// EclipseRift.DisplayName: Eclipse Rift
+			// DazedGraspPortal.DisplayName: Dazed Grasp Portal
 		}
 
 		PlotSectionUI: {
@@ -1588,6 +1589,14 @@ Mods: {
 				BoundaryDisorder: 边界错乱
 				CorruptedMemoryProliferation: 腐忆增殖
 				BeforeAwakening: 梦醒之前
+			}
+
+			LairHints: {
+				SporeHover: 右键摘取
+				SporeEmptied: 腐化孢子已摘空（{0}/{1}）
+				LairExposed: 腐化巢穴暴露了！
+				SporesRegrown: 孢子重新结果了！
+				BossExposed: 梦魇之核暴露了！
 			}
 		}
 

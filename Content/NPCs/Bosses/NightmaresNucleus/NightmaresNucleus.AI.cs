@@ -21,6 +21,7 @@ public partial class NightmaresNucleus
         TrySpawnRottenLair();
         UpdateCombatPhase();
         UpdateAttackDirector();
+        UpdateDazedGraspCompanions();
 
         if (_devourerLockTicks > 0)
             _devourerLockTicks--;
@@ -38,8 +39,7 @@ public partial class NightmaresNucleus
         NPC.direction = 1;
         NPC.spriteDirection = 1;
 
-        UpdateReviveEyeAnimation();
-        UpdateBlinkEyeAnimation();
+        UpdateAwakeningSequence();
         UpdatePupilFullAnimation();
         UpdatePupilSnipeAnimation();
         UpdateEyeTracking();

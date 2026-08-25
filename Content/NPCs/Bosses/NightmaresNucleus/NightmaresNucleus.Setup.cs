@@ -1,4 +1,6 @@
 using System;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -20,6 +22,29 @@ public partial class NightmaresNucleus
     private const int ClassicDefense = 8;
     private const int ExpertDefense = 10;
     private const int MasterDefense = 12;
+
+    public override void Load()
+    {
+        if (Main.dedServ)
+            return;
+
+        WarmUpTexture(BlinkEyeTexturePath);
+        WarmUpTexture(PupilTexturePath);
+        WarmUpTexture(WormholePupilTexturePath);
+        WarmUpTexture(UnderLayerTexturePath);
+        WarmUpTexture(EyeBallTexturePath);
+        WarmUpTexture(ReviveEyeTexturePath);
+        WarmUpTexture(LaserAttackTexturePath);
+        WarmUpTexture("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGrasp");
+        WarmUpTexture("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGraspBody");
+        WarmUpTexture("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGraspTail");
+        WarmUpTexture("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DecayedCrystal/DecayedCrystalAppears");
+    }
+
+    private static void WarmUpTexture(string path)
+    {
+        ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad);
+    }
 
     public override void SetStaticDefaults()
     {

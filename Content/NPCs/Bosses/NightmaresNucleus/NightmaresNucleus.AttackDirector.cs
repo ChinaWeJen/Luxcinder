@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Luxcinder.Common;
 using Luxcinder.Content.NPCs;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -16,6 +17,7 @@ public partial class NightmaresNucleus
     private const int EnragedRecoveryTicks = 42;
     private const int HeavyAttackRecoveryBonusTicks = 12;
     private const float EnragedRecoveryHealthRatio = 0.3f;
+    private const int DazedGraspPhaseThreeCount = 2;
 
     private DirectorAttack _directorAttack;
     private DirectorAttack _lastCompletedDirectorAttack;
@@ -46,8 +48,7 @@ public partial class NightmaresNucleus
         new[]
         {
             DirectorAttack.NightmareBreath,
-            DirectorAttack.FourfoldPrisonLight,
-            DirectorAttack.DazedGrasp
+            DirectorAttack.FourfoldPrisonLight
         },
         new[]
         {
@@ -140,7 +141,7 @@ public partial class NightmaresNucleus
                 StartTwoFronts();
                 break;
             case DirectorAttack.DazedGrasp:
-                SpawnDazedGrasp();
+                SpawnDazedGrasp(0);
                 break;
             case DirectorAttack.CorruptedStarJoke:
                 BeginCorruptedStarJoke();
@@ -209,23 +210,76 @@ public partial class NightmaresNucleus
         NPC.netUpdate = true;
     }
 
-    private void SpawnDazedGrasp()
+    private void SpawnDazedGrasp(int slotIndex)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        NPCUtils.TargetIfRequired(this);
-        Player target = NPCUtils.GetTargetPlayer(NPC.target);
-        if (target == null)
+        Vector2 spawnPos;
+        if (GroundSnapper.TryFindGroundBelow(NPC.Center, 60, out Vector2 groundPos))
+            spawnPos = groundPos;
+        else
+            spawnPos = NPC.Center + new Vector2(0f, 160f);
+
+        Projectile portal = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            spawnPos,
+            Vector2.Zero,
+            ModContent.ProjectileType<DazedGraspPortal>(),
+            0, 0, Main.myPlayer, slotIndex, NPC.whoAmI);
+        portal.netUpdate = true;
+    }
+
+    private void UpdateDazedGraspCompanions()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || !IsEyeAwake)
             return;
 
-        Vector2 spawnPosition = target.Center + new Vector2(Main.rand.NextFloat(-110f, 110f), 760f);
-        NPC grasp = NPC.NewNPCDirect(
-            NPC.GetSource_FromAI(),
-            spawnPosition,
-            ModContent.NPCType<NucleusDazedGrasp>());
-        grasp.ai[1] = NPC.whoAmI;
-        grasp.netUpdate = true;
+        if ((NucleusPhase)_combatPhase != NucleusPhase.NightmareAwakening)
+            return;
+
+        if (HasAliveDazedGrasp())
+            return;
+
+        SpawnDazedGrasp(0);
+    }
+
+    private bool HasAliveDazedGrasp()
+    {
+        int graspType = ModContent.NPCType<NucleusDazedGrasp>();
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (candidate.active && candidate.type == graspType && (int)candidate.ai[1] == NPC.whoAmI)
+                return true;
+        }
+
+        int portalType = ModContent.ProjectileType<DazedGraspPortal>();
+        for (int i = 0; i < Main.maxProjectiles; i++)
+        {
+            Projectile candidate = Main.projectile[i];
+            if (candidate.active && candidate.type == portalType && (int)candidate.ai[1] == NPC.whoAmI)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void FillDazedGraspsTo(int targetCount)
+    {
+        int graspType = ModContent.NPCType<NucleusDazedGrasp>();
+        int count = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC candidate = Main.npc[i];
+            if (!candidate.active || candidate.type != graspType || (int)candidate.ai[1] != NPC.whoAmI)
+                continue;
+
+            count++;
+        }
+
+        for (int i = count; i < targetCount; i++)
+            SpawnDazedGrasp(i);
     }
 
     private int GetRecoveryTicks()
@@ -290,7 +344,11 @@ public partial class NightmaresNucleus
         StopDirectorAttack();
         ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
-        ClearDazedGrasps();
+        NucleusPhase newPhase = (NucleusPhase)_combatPhase;
+        if (newPhase == NucleusPhase.BoundaryDisorder)
+            FillDazedGraspsTo(DazedGraspPhaseThreeCount);
+        else if (newPhase != NucleusPhase.CorruptedMemoryProliferation)
+            ClearDazedGrasps();
         _directorPatternIndex = 0;
         if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
             BeginDirectorAttack(DirectorAttack.InfiniteNightmare);

@@ -37,6 +37,8 @@ namespace Luxcinder.Content.Effects
             if (Main.dedServ)
                 return;
 
+            NightmareAwakeningCinematicSystem.ApplyScreenLock();
+
             if (_shakeStrength <= 0.01f)
             {
                 _shakeStrength = 0f;

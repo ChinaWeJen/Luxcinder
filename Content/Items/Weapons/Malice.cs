@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.DataStructures;
 using Terraria.Audio;
 using Luxcinder.Content.Projectiles.Malice;
@@ -47,6 +48,12 @@ namespace Luxcinder.Content.Items.Weapons
         public override Vector2? HoldoutOffset()
         {
             return new Vector2(-35f, 0f);
+        }
+
+        public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
+        {
+            scale = Item.scale;
+            return true;
         }
 
         public override bool CanUseItem(Player player)

@@ -1,8 +1,11 @@
+using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Functions.Net;
 using Luxcinder.Common;
@@ -13,9 +16,12 @@ public sealed class RottenSpore : ModNPC
 {
     private const int StateFruit = 0;
     private const int StateEmpty = 1;
-    private const float InteractionRangePixels = 3f * 16f;
+    private const float InteractionRangePixels = 6f * 16f;
     private const int DefaultSize = 32;
+    private const int HoverHitboxInflate = 8;
     private bool _rightMouseWasDown;
+    private bool _showHoverHint;
+    private float _visualTimer;
     private int _observedState = -1;
 
     public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/RottenLair/RottenSpore1";
@@ -73,10 +79,12 @@ public sealed class RottenSpore : ModNPC
         if (Main.netMode == NetmodeID.Server)
             return;
 
+        UpdateFruitVisuals();
         UpdateInteractionFeedback();
 
         bool rightPressed = Main.mouseRight && !_rightMouseWasDown;
         _rightMouseWasDown = Main.mouseRight;
+        _showHoverHint = false;
 
         if (State != StateFruit)
             return;
@@ -85,14 +93,13 @@ public sealed class RottenSpore : ModNPC
         if (player == null || !player.active || player.dead)
             return;
 
-        if (Vector2.Distance(player.Center, NPC.Center) > InteractionRangePixels)
-            return;
+        Rectangle hoverBox = NPC.Hitbox;
+        hoverBox.Inflate(HoverHitboxInflate, HoverHitboxInflate);
+        bool hovering = Vector2.Distance(player.Center, NPC.Center) <= InteractionRangePixels
+            && hoverBox.Contains(Main.MouseWorld.ToPoint());
+        _showHoverHint = hovering;
 
-        Point mouse = Main.MouseWorld.ToPoint();
-        if (!NPC.Hitbox.Contains(mouse))
-            return;
-
-        if (!rightPressed)
+        if (!hovering || !rightPressed)
             return;
 
         if (Main.netMode == NetmodeID.SinglePlayer)
@@ -120,6 +127,14 @@ public sealed class RottenSpore : ModNPC
         Vector2 origin = new Vector2(texture.Width, texture.Height) * 0.5f;
         Vector2 pos = NPC.Center - screenPos;
         spriteBatch.Draw(texture, pos, null, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, SpriteEffects.None, 0f);
+
+        if (_showHoverHint)
+        {
+            string hint = Language.GetTextValue("Mods.Luxcinder.NightmaresNucleus.LairHints.SporeHover");
+            float bob = MathF.Sin(Main.GlobalTimeWrappedHourly * 5f) * 3f;
+            Vector2 hintPos = pos + new Vector2(0f, -texture.Height * 0.5f * NPC.scale - 22f + bob);
+            Utils.DrawBorderString(spriteBatch, hint, hintPos, new Color(215, 175, 255), 0.85f);
+        }
         return false;
     }
 
@@ -180,8 +195,52 @@ public sealed class RottenSpore : ModNPC
             SoundEngine.PlaySound(
                 SoundID.NPCHit1 with { Volume = 0.65f, Pitch = -0.35f, PitchVariance = 0.08f },
                 NPC.Center);
+            ShowEmptiedCountText();
         }
 
         _observedState = State;
+    }
+
+    private void UpdateFruitVisuals()
+    {
+        if (State != StateFruit)
+            return;
+
+        _visualTimer += 1f;
+        float pulse = 0.6f + 0.25f * MathF.Sin(_visualTimer * 0.09f);
+        Lighting.AddLight(NPC.Center, new Vector3(0.5f * pulse, 0.14f * pulse, 0.78f * pulse));
+
+        if (!Main.rand.NextBool(18))
+            return;
+
+        Dust dust = Dust.NewDustDirect(NPC.position, NPC.width, NPC.height, DustID.Corruption);
+        dust.velocity *= 0.3f;
+        dust.velocity.Y -= 0.55f;
+        dust.noGravity = true;
+        dust.fadeIn = 1.15f;
+        dust.alpha = 100;
+    }
+
+    private void ShowEmptiedCountText()
+    {
+        int sporeType = ModContent.NPCType<RottenSpore>();
+        int total = 0;
+        int emptied = 0;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC npc = Main.npc[i];
+            if (!npc.active || npc.type != sporeType || (int)npc.ai[1] != ParentId)
+                continue;
+
+            total++;
+            if ((int)npc.ai[0] == StateEmpty)
+                emptied++;
+        }
+
+        string text = Language.GetTextValue(
+            "Mods.Luxcinder.NightmaresNucleus.LairHints.SporeEmptied",
+            emptied,
+            Math.Max(total, 4));
+        CombatText.NewText(NPC.Hitbox, new Color(190, 140, 255), text);
     }
 }

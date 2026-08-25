@@ -35,7 +35,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int ReviveEyeFrameCount = 3;
         private const int ReviveEyeFrameTicks = 12;
         private const int BlinkEyeFrameCount = 3;
-        private const int BlinkEyeFrameTicks = 12;
+        private const int BlinkEyeFrameTicks = 50;
+        private const int AwakeningShriekTicks = 30;
+        private const int AwakeningTextureSwapEnd = 180;
+        private const int AwakeningPupilStart = 300;
+        private const int AwakeningTotalTicks = 420;
         private const float EyeBallBaseOffsetX = 0f;
         private const float EyeBallBaseOffsetY = 0f;
         private const float PupilBaseOffsetX = 0f;
@@ -46,6 +50,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float PupilFollowSpeed = 0.12f;
         private const float EyeBallCenteringSpeed = 0.025f;
         private const float PupilCenteringSpeed = 0.04f;
+        private const float PupilSlideInDistance = 60f;
         private const float EyeBallHitKick = 3f;
         private const float PupilHitKick = 5f;
         private const float HitKickDamageScale = 60f;
@@ -98,11 +103,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _isAnchored;
         private int _combatPhase;
         private int _reviveEyeFrame;
-        private int _reviveEyeFrameCounter;
         private bool _reviveEyeOpened;
         private int _blinkEyeFrame;
         private int _blinkEyeFrameCounter;
         private bool _blinkEyeOpened;
+        private bool _awakeningInitialized;
+        private bool _awakeningStarted;
+        private bool _awakeningComplete;
+        private int _awakeningTicks;
+        private int _awakeningJoltIndex;
+        private float _pupilEmergence;
         private bool _spawnedRottenLair;
         private int _pupilSnipeFrameIndex;
         private int _pupilSnipeFrameCounter;
@@ -165,7 +175,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool IsLaserActive => LaserPhase == (int)LaserPhaseState.ThreeCut || LaserPhase == (int)LaserPhaseState.TwoFronts;
         private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
         private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _specialLaserActive || _laserOutroTicks > 0;
-        private bool IsEyeAwake => _reviveEyeOpened && _blinkEyeOpened;
+        private bool IsEyeAwake => _awakeningComplete;
+        public bool IsAwakeningCinematicActive => NPC.active && _awakeningStarted && !_awakeningComplete;
+
+        internal int CombatPhase => _combatPhase;
+        internal bool IsPastFirstCombatPhase => _combatPhase >= (int)NucleusPhase.BoundaryDisorder;
 
         private enum NucleusPhase
         {
