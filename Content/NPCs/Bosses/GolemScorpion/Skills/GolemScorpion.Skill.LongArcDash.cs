@@ -79,14 +79,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 NPC.spriteDirection = dir;
             }
 
-            CurrentState = AIState.LongArcDash;
-            StateTimer = 0f;
-
             // 起手：倾斜 45° 用贴图底部冲出去
             NPC.noTileCollide = true;
-            NPC.rotation = BurrowStrikeTiltRadians * NPC.spriteDirection;
+            NPC.rotation = LongArcDashTiltRadians * NPC.spriteDirection;
             NPC.velocity = new Vector2(_longArcDashStartVelX, _longArcDashStartVelY);
-            NPC.netUpdate = true;
+            TransitionTo(AIState.LongArcDash);
         }
 
         private void SpawnLongArcChargeRingDust(Vector2 center, float strength01)
@@ -136,7 +133,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 // 飞行期间不再“面朝玩家”翻转：锁定冲刺方向，避免穿过玩家后突然转身
                 NPC.direction = dashDir;
                 NPC.spriteDirection = dashDir;
-                NPC.rotation = BurrowStrikeTiltRadians * dashDir;
+                NPC.rotation = LongArcDashTiltRadians * dashDir;
             }
 
             float surfaceTopY = _longArcDashTargetSurfaceTopY;
@@ -171,13 +168,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             int total = System.Math.Max(1, _longArcDashFlightTotalTicks);
             float rotT = MathHelper.Clamp(StateTimer / total, 0f, 1f);
-            NPC.rotation = MathHelper.Lerp(BurrowStrikeTiltRadians * dashDir, 0f, rotT);
+            NPC.rotation = MathHelper.Lerp(LongArcDashTiltRadians * dashDir, 0f, rotT);
             bool landed =
                 (NPC.velocity.Y >= 0f && NPC.Bottom.Y >= surfaceTopY - 2f);
 
             if (!landed)
             {
-                if (StateTimer < total + 150)
+                if (StateTimer < total + LongArcDashFlightTimeoutBufferTicks)
                     return;
 
                 landed = true;
@@ -186,7 +183,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.noTileCollide = false;
             NPC.rotation = 0f;
             float desiredTopY = _longArcDashTargetSurfaceTopY - NPC.height;
-            if (NPC.position.Y > desiredTopY || StateTimer >= total + 150)
+            if (NPC.position.Y > desiredTopY || StateTimer >= total + LongArcDashFlightTimeoutBufferTicks)
                 NPC.position.Y = desiredTopY;
             NPC.velocity = new Vector2(NPC.velocity.X * 0.25f, 0f);
 
@@ -200,9 +197,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             AttackCooldown = ChargeCooldownTicks;
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
     }

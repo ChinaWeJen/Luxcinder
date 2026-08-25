@@ -1,7 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Scripting.LuxScript;
 
 public static class LuxScriptRichTextScanner
 {

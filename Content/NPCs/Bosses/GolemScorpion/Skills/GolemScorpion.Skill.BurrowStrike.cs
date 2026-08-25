@@ -53,7 +53,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode != NetmodeID.Server && StateTimer % 3f == 0f)
                 SpawnDigDustAt(NPC.Bottom, strength01: 0.35f + 0.35f * digT);
 
-            if (digT < 1f)
+            if (StateTimer < BurrowStrikeEnterTicks)
                 return;
 
             NPC.velocity = Vector2.Zero;
@@ -61,9 +61,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.position.Y = _burrowStrikeEmergeStartY;
             NPC.alpha = 255;
 
-            CurrentState = _burrowRelocateMode ? AIState.BurrowStrikeEmerge : AIState.BurrowStrikeWarning;
-            StateTimer = 0;
-            NPC.netUpdate = true;
+            TransitionTo(_burrowRelocateMode ? AIState.BurrowStrikeEmerge : AIState.BurrowStrikeWarning);
         }
 
         private void AI_BurrowStrikeWarning(Player target)
@@ -79,9 +77,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (_burrowRelocateMode)
             {
                 // 追击钻地：不做预警，直接破土回到战场
-                CurrentState = AIState.BurrowStrikeEmerge;
-                StateTimer = 0;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.BurrowStrikeEmerge);
                 return;
             }
 
@@ -145,14 +141,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < total)
                 return;
 
-            CurrentState = AIState.BurrowStrikeEmerge;
-            StateTimer = 0;
+            TransitionTo(AIState.BurrowStrikeEmerge);
             NPC.position.X = _burrowStrikeSurfaceX - NPC.width * 0.5f;
             NPC.position.Y = _burrowStrikeEmergeStartY;
             NPC.velocity = Vector2.Zero;
             NPC.alpha = 255;
             NPC.rotation = BurrowStrikeTiltRadians * NPC.spriteDirection;
-            NPC.netUpdate = true;
         }
 
         private void AI_BurrowStrikeEmerge(Player target)
@@ -216,9 +210,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                 AttackCooldown = ChargeCooldownTicks;
                 ComboCounter = 0;
-                CurrentState = AIState.Retreating;
-                StateTimer = 0;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.Retreating);
                 return;
             }
 
@@ -233,9 +225,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             vx = MathHelper.Clamp(vx, -vxClamp, vxClamp);
             NPC.velocity = new Vector2(vx, -leapUp);
 
-            CurrentState = AIState.BurrowStrikeLeap;
-            StateTimer = 0;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.BurrowStrikeLeap);
         }
 
         private void AI_BurrowStrikeLeap(Player target)
@@ -288,8 +278,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.velocity = new Vector2(NPC.velocity.X * 0.35f, 0f);
             NPC.rotation = 0f;
 
-            CurrentState = AIState.BurrowStrikeRecover;
-            StateTimer = 0;
+            TransitionTo(AIState.BurrowStrikeRecover);
         }
 
         private void AI_BurrowStrikeRecover(Player target)
@@ -306,9 +295,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             AttackCooldown = Main.rand.Next(AttackRecoveryMinTicks, AttackRecoveryMaxTicks + 1);
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
     }

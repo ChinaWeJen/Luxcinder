@@ -33,16 +33,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < DashLeapWindupTicks)
                 return;
 
-            CurrentState = AIState.DashLeap;
-            StateTimer = 0f;
-
             // 飞行阶段允许穿墙，避免“跳跃技能也被卡墙”
             NPC.noTileCollide = true;
             BeginJumpMotion(
                 new Vector2(_dashLeapTargetCenterX, _dashLeapTargetCenterY),
                 _dashLeapLandingTopY,
                 new Vector2(_dashLeapStartVelX, _dashLeapStartVelY));
-            NPC.netUpdate = true;
+            TransitionTo(AIState.DashLeap);
         }
 
         private void AI_DashLeap(Player target)
@@ -98,11 +95,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 回血后最后 5%：二连重击之间的短小跳过渡（落地后立刻接下一次重击）
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 _postHealMode &&
-                _postHealComboState == PostHealCombo_PostHealFinalSmash_LinkHop)
+                _postHealComboState == PostHealComboState.FinalSmashLinkHop)
             {
                 AttackCooldown = 0;
                 ComboCounter = 0;
-                _postHealComboState = PostHealCombo_None;
+                _postHealComboState = PostHealComboState.None;
                 NPC.netUpdate = true;
 
                 if (target != null && target.active && !target.dead &&
@@ -119,11 +116,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     float worldMinCenterY = 160f;
                     _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
 
-                    _heavySmashWindupMode = HeavySmashWindupMode_LinkHopPause;
-                    CurrentState = AIState.HeavySmashWindup;
-                    StateTimer = 0f;
+                    _heavySmashWindupMode = HeavySmashWindupMode.LinkHopPause;
                     NPC.velocity *= 0.25f;
-                    NPC.netUpdate = true;
+                    TransitionTo(AIState.HeavySmashWindup);
                     return;
                 }
 
@@ -134,7 +129,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 回血后固定循环：重击落地后接 1~2 次小跳，然后按概率衔接天降石碎
             if (Main.netMode != NetmodeID.MultiplayerClient &&
                 _postHealMode &&
-                _postHealComboState == PostHealCombo_AfterSmash_Hops)
+                _postHealComboState == PostHealComboState.AfterSmashHops)
             {
                 AttackCooldown = 0;
                 ComboCounter = 0;
@@ -148,13 +143,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     if (!TryStartDashLeapForced(target))
                     {
                         _postHealHopsRemaining = 0;
-                        _postHealComboState = PostHealCombo_None;
+                        _postHealComboState = PostHealComboState.None;
                         StartSkyShatter(target);
                     }
                     return;
                 }
 
-                _postHealComboState = PostHealCombo_None;
+                _postHealComboState = PostHealComboState.None;
                 if (Main.rand.NextFloat() < PostHealSkyShatterChance)
                     StartSkyShatter(target);
                 else
@@ -164,9 +159,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             AttackCooldown = ChargeCooldownTicks;
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
     }

@@ -17,8 +17,7 @@ public partial class GolemScorpion : ModNPC
         if (Main.netMode == NetmodeID.MultiplayerClient || target == null || !target.active || target.dead)
             return;
 
-        CurrentState = AIState.GiantBoulderImpact;
-        StateTimer = 0f;
+        TransitionTo(AIState.GiantBoulderImpact);
         _giantBoulderCooldown = Main.rand.Next(GiantBoulderCooldownMinTicks, GiantBoulderCooldownMaxTicks + 1);
         _giantBoulderSpawnAttempts = 1;
         _giantBoulderLaunched = false;
@@ -43,9 +42,7 @@ public partial class GolemScorpion : ModNPC
 
         if (target == null || !target.active || target.dead)
         {
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
             return;
         }
 
@@ -86,10 +83,8 @@ public partial class GolemScorpion : ModNPC
         if (Main.netMode != NetmodeID.MultiplayerClient && !_giantBoulderLaunched && StateTimer >= GiantBoulderLaunchTick && boulder == null)
         {
             // 没有可发射的核心就安全收招，避免 Boss 永久停在聚石状态。
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
+            TransitionTo(AIState.Retreating);
             AttackCooldown = Main.rand.Next(AttackRecoveryMinTicks, AttackRecoveryMaxTicks + 1);
-            NPC.netUpdate = true;
             return;
         }
 
@@ -109,10 +104,8 @@ public partial class GolemScorpion : ModNPC
         if (StateTimer < GiantBoulderRecoveryTick)
             return;
 
-        CurrentState = AIState.Retreating;
-        StateTimer = 0f;
+        TransitionTo(AIState.Retreating);
         AttackCooldown = Main.rand.Next(AttackRecoveryMinTicks, AttackRecoveryMaxTicks + 1);
-        NPC.netUpdate = true;
     }
 
     private bool TrySpawnGiantBoulder(int damage)

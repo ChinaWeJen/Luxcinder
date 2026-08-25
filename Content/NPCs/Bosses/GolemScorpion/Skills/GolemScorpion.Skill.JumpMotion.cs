@@ -133,9 +133,7 @@ public partial class GolemScorpion : ModNPC
         NPC.velocity *= 0.25f;
         AttackCooldown = System.Math.Max(AttackCooldown, JumpAbortRecoveryTicks);
         ComboCounter = 0;
-        CurrentState = AIState.Retreating;
-        StateTimer = 0f;
-        NPC.netUpdate = true;
+        TransitionTo(AIState.Retreating);
     }
 
     private static Vector2 ClampMotionSpeed(Vector2 value, float maximum)

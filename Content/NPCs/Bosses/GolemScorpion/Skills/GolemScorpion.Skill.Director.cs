@@ -197,11 +197,11 @@ public partial class GolemScorpion : ModNPC
             ScheduledAttack.HeavySmash =>
                 IsHeavySmashEnabled() &&
                 _heavySmashCooldown <= 0 &&
-                distance <= GiantBoulderMaxRange,
+                distance <= HeavySmashMaxRange,
             ScheduledAttack.MountainScoop =>
                 IsMountainScoopEnabled() &&
                 _mountainScoopCooldown <= 0 &&
-                distance <= GiantBoulderMaxRange,
+                distance <= MountainScoopMaxRange,
             _ => false,
         };
     }

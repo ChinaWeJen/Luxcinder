@@ -68,7 +68,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _burrowStrikeWarningSpreadY = BurrowStrikeWarningSpreadY * Main.rand.NextFloat(0.80f, 1.45f);
             if (!TryPickBurrowStrikeWarningRings(target))
             {
-                _burrowStrikeCooldown = 60;
+                _burrowStrikeCooldown = BurrowStrikeTargetRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
@@ -79,9 +79,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.direction = faceDir;
             NPC.spriteDirection = faceDir;
 
-            CurrentState = AIState.BurrowStrikeEnter;
-            StateTimer = 0;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.BurrowStrikeEnter);
         }
 
         private int ScaleBurrowWarningTicksByLife(int baseTicks)
@@ -117,7 +115,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 选点失败就别硬钻：先给一点短冷却，避免疯狂尝试
             if (!TryPickBurrowRelocateTarget(target))
             {
-                _offscreenRelocateCooldown = 45;
+                _offscreenRelocateCooldown = OffscreenRelocateRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
@@ -130,9 +128,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.direction = faceDir;
             NPC.spriteDirection = faceDir;
 
-            CurrentState = AIState.BurrowStrikeEnter;
-            StateTimer = 0;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.BurrowStrikeEnter);
         }
 
         private bool TryPickBurrowRelocateTarget(Player target)
@@ -182,7 +178,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 起跳前一次性锁点。降低速度预判并扩大偏差，给持续横移的玩家留出明确躲避窗口。
             float baseX = target.Center.X + target.velocity.X * Main.rand.NextFloat(2f, 6f);
-            float maxDelta = 52f * 16f;
+            float maxDelta = HeavySmashTargetMaxOffsetTiles * 16f;
             float tightTiles = frenzy ? 2.15f : 3.0f;
             float looseTiles = frenzy ? 4.5f : 7.0f;
             int attempts = frenzy ? 24 : 20;
@@ -221,27 +217,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (!TryPickHeavySmashTarget(target, frenzy: false, out float sx, out float topY))
             {
-                _heavySmashCooldown = 60;
+                _heavySmashCooldown = HeavySmashTargetRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
 
             _heavySmashCooldown = RollHeavySmashCooldownTicks();
-            _heavySmashTargetSurfaceX = sx;
-            _heavySmashTargetSurfaceTopY = topY;
-            _heavySmashHoverCenterY = topY - HeavySmashHoverHeight;
+            QueueHeavySmashTarget(target, sx, topY);
 
             // 兜底：别飞出玩家屏幕上沿（之前“尾杀飞出屏幕”已经吃过这个亏）
-            GetApproxViewHalfExtentsPixels(out _, out float halfH);
-            float viewTop = target.Center.Y - halfH;
-            float minHoverCenterY = viewTop + 96f;
-            float worldMinCenterY = 160f;
-            _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
-
-            _heavySmashJumpTotalTicks = 0;
-            _heavySmashStartVelX = 0f;
-            _heavySmashStartVelY = 0f;
-
             StartHeavySmashWindup(target);
         }
 
@@ -255,29 +239,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (!TryPickHeavySmashTarget(target, frenzy: true, out float sx, out float topY))
             {
-                _frenzyRestTotalTicks = 30;
-                CurrentState = AIState.FrenzyRest;
-                StateTimer = 0f;
-                NPC.netUpdate = true;
+                _frenzyRestTotalTicks = HeavySmashFrenzyTargetFailureRestTicks;
+                TransitionTo(AIState.FrenzyRest);
                 return;
             }
 
             _heavySmashCooldown = 0; // 暴走循环中允许重复释放
-            _heavySmashTargetSurfaceX = sx;
-            _heavySmashTargetSurfaceTopY = topY;
-            _heavySmashHoverCenterY = topY - HeavySmashHoverHeight;
+            QueueHeavySmashTarget(target, sx, topY);
 
             // 兜底：别飞出玩家屏幕上沿
-            GetApproxViewHalfExtentsPixels(out _, out float halfH);
-            float viewTop = target.Center.Y - halfH;
-            float minHoverCenterY = viewTop + 96f;
-            float worldMinCenterY = 160f;
-            _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
-
-            _heavySmashJumpTotalTicks = 0;
-            _heavySmashStartVelX = 0f;
-            _heavySmashStartVelY = 0f;
-
             StartHeavySmashWindup(target);
         }
 
@@ -294,20 +264,25 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
 
             _heavySmashCooldown = 0;
-            _heavySmashTargetSurfaceX = sx;
-            _heavySmashTargetSurfaceTopY = topY;
-            _heavySmashHoverCenterY = topY - HeavySmashHoverHeight;
+            QueueHeavySmashTarget(target, sx, topY);
+            BeginHeavySmashJumpToQueuedTarget();
+        }
 
-            GetApproxViewHalfExtentsPixels(out _, out float halfH);
-            float viewTop = target.Center.Y - halfH;
-            float minHoverCenterY = viewTop + 96f;
-            float worldMinCenterY = 160f;
-            _heavySmashHoverCenterY = System.MathF.Max(_heavySmashHoverCenterY, System.MathF.Max(minHoverCenterY, worldMinCenterY));
+        private void QueueHeavySmashTarget(Player target, float surfaceX, float surfaceTopY)
+        {
+            _heavySmashTargetSurfaceX = surfaceX;
+            _heavySmashTargetSurfaceTopY = surfaceTopY;
+            _heavySmashHoverCenterY = surfaceTopY - HeavySmashHoverHeight;
+
+            GetApproxViewHalfExtentsPixels(out _, out float halfHeight);
+            float minimumScreenHoverY = target.Center.Y - halfHeight + HeavySmashMinimumScreenHoverOffset;
+            _heavySmashHoverCenterY = System.MathF.Max(
+                _heavySmashHoverCenterY,
+                System.MathF.Max(minimumScreenHoverY, HeavySmashMinimumWorldHoverY));
 
             _heavySmashJumpTotalTicks = 0;
             _heavySmashStartVelX = 0f;
             _heavySmashStartVelY = 0f;
-            BeginHeavySmashJumpToQueuedTarget();
         }
 
         private void StartHeavySmashWindup(Player target)
@@ -315,7 +290,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            _heavySmashWindupMode = 0;
+            _heavySmashWindupMode = HeavySmashWindupMode.Normal;
             _heavySmashWindupHopTotalTicks = 0;
             _heavySmashWindupHopTargetSurfaceTopY = 0f;
             _heavySmashWindupHopStartVelX = 0f;
@@ -326,15 +301,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.rand.NextBool(2))
             {
                 if (TrySetupHeavySmashBackHop(target))
-                    _heavySmashWindupMode = HeavySmashWindupMode_BackHop;
+                    _heavySmashWindupMode = HeavySmashWindupMode.BackHop;
             }
 
-            CurrentState = AIState.HeavySmashWindup;
-            StateTimer = 0f;
             NPC.damage = 0;
             NPC.noTileCollide = _phaseWallTicks > 0;
             NPC.velocity *= 0.35f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.HeavySmashWindup);
         }
 
         private bool TrySetupHeavySmashBackHop(Player target)
@@ -365,7 +338,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float dy = end.Y - start.Y;
 
             float speedMul = GetSpeedMultiplier();
-            float g = DashLeapGravity * speedMul;
+            float g = HeavySmashBackHopGravity * speedMul;
 
             float distX = System.MathF.Abs(dx);
             float desiredTicks = 22f + distX / 26f;
@@ -380,8 +353,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float vy = (dy - 0.5f * g * totalTicks * totalTicks) / System.Math.Max(1f, totalTicks);
 
             // 后撤跳比常规小跳更“短促”，避免抢走重击的主节奏
-            float minUp = -DashLeapMinUpSpeed * speedMul * 0.75f;
-            float maxUp = -DashLeapMaxUpSpeed * speedMul * 0.75f;
+            float minUp = -HeavySmashBackHopMinUpSpeed * speedMul;
+            float maxUp = -HeavySmashBackHopMaxUpSpeed * speedMul;
             if (vy > minUp)
                 vy = minUp;
             vy = System.Math.Max(vy, maxUp);
@@ -399,7 +372,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (Main.netMode == NetmodeID.MultiplayerClient)
                 return;
 
-            _heavySmashWindupMode = 0;
+            _heavySmashWindupMode = HeavySmashWindupMode.Normal;
             _heavySmashWindupHopTotalTicks = 0;
 
             float speedMul = GetSpeedMultiplier();
@@ -428,12 +401,10 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             _heavySmashStartVelX = vx;
             _heavySmashStartVelY = vy;
 
-            CurrentState = AIState.HeavySmashJump;
-            StateTimer = 0f;
             NPC.velocity *= 0.20f;
             NPC.noTileCollide = true;
             NPC.velocity = new Vector2(_heavySmashStartVelX, _heavySmashStartVelY);
-            NPC.netUpdate = true;
+            TransitionTo(AIState.HeavySmashJump);
         }
 
         private void StartLongArcDash(Player target)
@@ -449,7 +420,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (!TryPickLongArcDashTarget(target, out float aimX, out float aimSurfaceTopY))
             {
-                _longArcDashCooldown = 60;
+                _longArcDashCooldown = LongArcDashTargetRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
@@ -468,10 +439,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.direction = faceDir;
             NPC.spriteDirection = faceDir;
 
-            CurrentState = AIState.LongArcDashWindup;
-            StateTimer = 0f;
             NPC.velocity *= 0.25f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.LongArcDashWindup);
         }
 
         private bool TryPickLongArcDashTarget(Player target, out float aimSurfaceWorldX, out float aimSurfaceTopY)
@@ -488,7 +457,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float errMul = JumpAndSkillErrorMul;
 
             int dir = target.Center.X >= NPC.Center.X ? 1 : -1;
-            float maxDelta = 52f * 16f; // 超远但仍以“玩家附近”落点为主，避免飞到天边看不到
+            float maxDelta = LongArcDashTargetMaxOffsetTiles * 16f; // 超远但仍以“玩家附近”落点为主，避免飞到天边看不到
 
             for (int attempt = 0; attempt < 28; attempt++)
             {
@@ -529,7 +498,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             if (!TryPickDashLeapTarget(target))
             {
-                _dashLeapCooldown = 60;
+                _dashLeapCooldown = DashLeapTargetRetryCooldownTicks;
                 NPC.netUpdate = true;
                 return;
             }
@@ -542,19 +511,17 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (System.MathF.Abs(launchX) < 4.2f)
                 launchX = direction * 4.2f;
 
-            _dashLeapFlightTotalTicks = DashLeapMaxFlightTicks + 120;
+            _dashLeapFlightTotalTicks = DashLeapMaxFlightTicks + DashLeapFlightTimeoutBufferTicks;
             _dashLeapStartVelX = launchX * speedMul;
             _dashLeapStartVelY = -MathHelper.Lerp(DashLeapMinUpSpeed, DashLeapMaxUpSpeed, distanceFactor) * speedMul;
 
             if (!forced)
                 _dashLeapCooldown = RollDashLeapCooldownTicks();
 
-            CurrentState = AIState.DashLeapWindup;
-            StateTimer = 0f;
 
             // 防止“前一状态的惯性”让起跳显得飘
             NPC.velocity *= 0.35f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.DashLeapWindup);
         }
 
         // 回血后最后 5%：二连重击之间的短小跳过渡（不走 DashLeapWindup，节奏更紧凑）
@@ -573,8 +540,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             // 不要跳出玩家屏幕边缘：否则观感和压迫感都很差
             GetApproxViewHalfExtentsPixels(out float halfW, out _);
-            float viewMinX = target.Center.X - halfW + 120f;
-            float viewMaxX = target.Center.X + halfW - 120f;
+            float viewMinX = target.Center.X - halfW + DashLeapForcedScreenMarginPixels;
+            float viewMaxX = target.Center.X + halfW - DashLeapForcedScreenMarginPixels;
             if (viewMinX < viewMaxX)
                 x = MathHelper.Clamp(x, viewMinX, viewMaxX);
 
@@ -593,23 +560,21 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             float speedMul = GetSpeedMultiplier();
             float dx = _dashLeapTargetCenterX - NPC.Center.X;
-            float launchX = MathHelper.Clamp(dx / 22f, -DashLeapMaxHorizSpeed, DashLeapMaxHorizSpeed);
-            if (System.MathF.Abs(launchX) < 3.5f)
-                launchX = dir * 3.5f;
+            float launchX = MathHelper.Clamp(dx / DashLeapForcedLaunchTimeDivisor, -DashLeapMaxHorizSpeed, DashLeapMaxHorizSpeed);
+            if (System.MathF.Abs(launchX) < DashLeapForcedMinHorizontalSpeed)
+                launchX = dir * DashLeapForcedMinHorizontalSpeed;
 
-            _dashLeapFlightTotalTicks = 120;
+            _dashLeapFlightTotalTicks = DashLeapForcedFlightTicks;
             _dashLeapStartVelX = launchX * speedMul;
-            _dashLeapStartVelY = -DashLeapMinUpSpeed * 0.82f * speedMul;
+            _dashLeapStartVelY = -DashLeapMinUpSpeed * DashLeapForcedUpSpeedMultiplier * speedMul;
 
-            CurrentState = AIState.DashLeap;
-            StateTimer = 0f;
             NPC.noTileCollide = true;
-            NPC.rotation = BurrowStrikeTiltRadians * dir;
+            NPC.rotation = DashLeapTiltRadians * dir;
             BeginJumpMotion(
                 new Vector2(_dashLeapTargetCenterX, _dashLeapTargetCenterY),
                 _dashLeapLandingTopY,
                 new Vector2(_dashLeapStartVelX, _dashLeapStartVelY));
-            NPC.netUpdate = true;
+            TransitionTo(AIState.DashLeap);
             return true;
         }
 
@@ -655,7 +620,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 }
 
                 float x = predictedX + offTiles * 16f;
-                float maxDelta = (BurrowStrikeTargetOffsetMaxTiles + 6.0f) * 16f;
+                float maxDelta = DashLeapTargetMaxOffsetTiles * 16f;
                 x = MathHelper.Clamp(x, target.Center.X - maxDelta, target.Center.X + maxDelta);
 
                 // 允许“跳过玩家/落在玩家身后”：少量概率强制把落点放到玩家另一侧

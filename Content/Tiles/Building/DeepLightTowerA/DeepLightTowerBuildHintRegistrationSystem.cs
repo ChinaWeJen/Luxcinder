@@ -1,6 +1,6 @@
 #nullable enable
 using Microsoft.Xna.Framework;
-using Luxcinder.Functions.UISystem.BuildHints;
+using Luxcinder.Functions.Features.BuildingHints;
 using Terraria.ID;
 using Terraria.ModLoader;
 

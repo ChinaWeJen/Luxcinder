@@ -1,8 +1,9 @@
 using System;
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Players;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.PlotSectionUI;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.Features.Cinematics.MysticScroll;
+using Luxcinder.Functions.Features.LockedItems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -30,7 +31,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
     private ref float ElapsedTime => ref Projectile.ai[0];
     private Vector2 StartPosition => new(Projectile.ai[1], Projectile.ai[2]);
 
-    public override string Texture => "Luxcinder/Content/Items/Mission/LuxMysticScroll";
+    public override string Texture => "Luxcinder/Content/Items/Mission/Zero/LuxMysticScroll";
 
     public override void SetDefaults()
     {
@@ -121,18 +122,18 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         float scale = MathHelper.Lerp(1f, 1.58f, charge);
         Vector2 screenPosition = Projectile.Center - Main.screenPosition;
 
-        bool showReadState = Projectile.owner == Main.myPlayer && _ownerCinematicObserved;
-        Texture2D scroll = showReadState
-            ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/LuxMysticScroll2").Value
+        bool showReward = Projectile.owner == Main.myPlayer && _ownerCinematicObserved;
+        Texture2D displayedItem = showReward
+            ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/Zero/WitheredStrangePlant").Value
             : TextureAssets.Projectile[Type].Value;
         if (_returnCompletedVisual)
         {
             scale = Math.Min(
                 1f,
-                DroppedItemVisualMaxPixels / Math.Max(1f, Math.Max(scroll.Width, scroll.Height)));
+                DroppedItemVisualMaxPixels / Math.Max(1f, Math.Max(displayedItem.Width, displayedItem.Height)));
         }
         Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
-        Vector2 scrollOrigin = scroll.Size() * 0.5f;
+        Vector2 displayedItemOrigin = displayedItem.Size() * 0.5f;
         Vector2 glowOrigin = glow.Size() * 0.5f;
         Color gold = new(255, 198, 72, 0);
         float breathe = 1f + (float)Math.Sin(elapsed * 0.061f) * 0.08f;
@@ -151,8 +152,8 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
             Main.EntitySpriteDraw(glow, particlePosition, null, gold * (charge * opacity * (0.25f + twinkle * 0.45f)), angle, glowOrigin, particleScale, SpriteEffects.None);
         }
 
-        Main.EntitySpriteDraw(scroll, screenPosition, null, Color.White * opacity, Projectile.rotation, scrollOrigin, scale, SpriteEffects.None);
-        Main.EntitySpriteDraw(scroll, screenPosition, null, new Color(255, 220, 112, 0) * (charge * opacity * 0.55f), -Projectile.rotation, scrollOrigin, scale * 1.07f, SpriteEffects.None);
+        Main.EntitySpriteDraw(displayedItem, screenPosition, null, Color.White * opacity, Projectile.rotation, displayedItemOrigin, scale, SpriteEffects.None);
+        Main.EntitySpriteDraw(displayedItem, screenPosition, null, new Color(255, 220, 112, 0) * (charge * opacity * 0.55f), -Projectile.rotation, displayedItemOrigin, scale * 1.07f, SpriteEffects.None);
         return false;
     }
 
@@ -165,15 +166,32 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         if (owner < 0 || owner >= Main.maxPlayers || Main.player[owner] == null || !Main.player[owner].active)
             return;
 
+        Player ownerPlayer = Main.player[owner];
+        LuxLockedItemPlayer lockedItemPlayer = ownerPlayer.GetModPlayer<LuxLockedItemPlayer>();
+        if (lockedItemPlayer.TryGiveToMainInventory(
+                new Item(ModContent.ItemType<WitheredStrangePlant>())))
+        {
+            if (Main.netMode == NetmodeID.Server)
+            {
+                LuxNet.SendMysticScrollReturnCompleted(Mod, owner);
+            }
+            else
+            {
+                ownerPlayer.GetModPlayer<LuxMysticScrollPlayer>().CompleteCinematicReturn();
+            }
+
+            return;
+        }
+
         int itemIndex = Item.NewItem(
             Projectile.GetSource_Death(),
             Projectile.getRect(),
-            ModContent.ItemType<LuxMysticScroll2>());
+            ModContent.ItemType<WitheredStrangePlant>());
         if (itemIndex < 0 || itemIndex >= Main.maxItems)
             return;
 
-        Item returnedScroll = Main.item[itemIndex];
-        returnedScroll.velocity = new Vector2(0f, ReturnFallSpeed);
+        Item reward = Main.item[itemIndex];
+        reward.velocity = new Vector2(0f, ReturnFallSpeed);
 
         if (Main.netMode == NetmodeID.Server)
         {
@@ -182,7 +200,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
         }
         else
         {
-            Main.player[owner].GetModPlayer<LuxMysticScrollPlayer>().CompleteCinematicReturn();
+            ownerPlayer.GetModPlayer<LuxMysticScrollPlayer>().CompleteCinematicReturn();
         }
     }
 

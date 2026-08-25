@@ -1,5 +1,5 @@
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -7,9 +7,9 @@ using Terraria;
 namespace Luxcinder.Content.Items.Debug;
 
 /// <summary>
-/// 调试任务 UI 层（注册到 LuxUISystem）
+/// 调试任务 UI 层（注册到 LuxUIManagerSystem）
 /// </summary>
-public sealed class TaskDebuggingLayer : LuxcinderUILayer
+public sealed class TaskDebuggingLayer : LuxUILayer
 {
     public override string InterfaceLayerName => "Luxcinder.Debug.TaskDebugging";
 

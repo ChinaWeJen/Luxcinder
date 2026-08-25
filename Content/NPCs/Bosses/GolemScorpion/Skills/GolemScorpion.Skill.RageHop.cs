@@ -33,11 +33,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (!TryPickRageHopTarget(target, out float landingX, out float landingTopY))
             {
                 // 选点失败就别硬跳：回到后撤，避免 AI 卡死
-                AttackCooldown = 30;
+                AttackCooldown = RageHopTargetFailureCooldownTicks;
                 ComboCounter = 0;
-                CurrentState = AIState.Retreating;
-                StateTimer = 0f;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.Retreating);
                 return;
             }
 
@@ -54,14 +52,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (System.MathF.Abs(launchX) < 4.8f)
                 launchX = direction * 4.8f;
 
-            _rageHopFlightTotalTicks = RageHopMaxFlightTicks + 100;
+            _rageHopFlightTotalTicks = RageHopMaxFlightTicks + RageHopFlightTimeoutBufferTicks;
             _rageHopStartVelX = launchX * speedMul;
             _rageHopStartVelY = -MathHelper.Lerp(RageHopMinUpSpeed, RageHopMaxUpSpeed, distanceFactor) * speedMul;
 
-            CurrentState = AIState.RageHopWindup;
-            StateTimer = 0f;
             NPC.velocity *= 0.35f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.RageHopWindup);
         }
 
         private bool TryPickRageHopTarget(Player target, out float landingX, out float landingTopY)
@@ -164,15 +160,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < windupTicks)
                 return;
 
-            CurrentState = AIState.RageHop;
-            StateTimer = 0f;
-
             NPC.noTileCollide = true;
             BeginJumpMotion(
                 new Vector2(_rageHopTargetCenterX, _rageHopTargetCenterY),
                 _rageHopLandingTopY,
                 new Vector2(_rageHopStartVelX, _rageHopStartVelY));
-            NPC.netUpdate = true;
+            TransitionTo(AIState.RageHop);
         }
 
         private void AI_RageHop(Player target)
@@ -239,19 +232,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             {
                 AttackCooldown = 0;
                 ComboCounter = 0;
-                CurrentState = AIState.FrenzyRest;
-                StateTimer = 0f;
                 _frenzyRestTotalTicks = Main.rand.Next(60, 180 + 1);
                 NPC.velocity *= 0.25f;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.FrenzyRest);
                 return;
             }
 
             AttackCooldown = ChargeCooldownTicks;
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
         private void SpawnRageHopLandingDebris(Vector2 impactPos)

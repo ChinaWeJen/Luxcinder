@@ -2,7 +2,8 @@
 using System;
 using System.Reflection;
 using Luxcinder.Common.Hooking;
-using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.Features.Missions.Runtime;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -81,7 +82,7 @@ public sealed class WorldStoryProgressIndicatorSystem : ModSystem
         var position = new Vector2(
             dimensions.X + dimensions.Width - RightPadding,
             dimensions.Y + TopPadding);
-        float pulse = 0.5f + 0.5f * MathF.Sin(Main.GlobalTimeWrappedHourly * 1.35f);
+        float pulse = UIPulseEffect.Sample(Main.GlobalTimeWrappedHourly, 0f, 1f, MathHelper.TwoPi / 1.35f);
         Color color = Color.Lerp(new Color(218, 187, 125), new Color(255, 238, 190), pulse * 0.35f);
 
         Utils.DrawBorderString(

@@ -7,7 +7,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using Luxcinder.Common;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;

@@ -8,7 +8,7 @@ using Luxcinder.Assets.Register;
 using Luxcinder.Common.Enums;
 using Luxcinder.Common.Graphics.Particles;
 using Luxcinder.Core.Primitives.Trail;
-using Luxcinder.Functions.Utilies;
+using Luxcinder.Functions.Utilities.Drawing;
 using ReLogic.Content;
 using Terraria.Audio;
 using Terraria.ModLoader;
@@ -112,13 +112,13 @@ namespace Luxcinder.Content.Projectiles.Mission
 
         public void RenderPixelated(SpriteBatch sb)
         {
-            LuxUtilies.EnterShaderAreaPixel(BlendState.Additive);
+            RenderingExtensions.EnterShaderAreaPixel(BlendState.Additive);
             DrawCoreStar(sb);
             DrawTrails(LuxTexture.Trail_ManaStreak.Texture, Color.RoyalBlue, 1.28f);
             DrawTrails(LuxTexture.Trail_ManaStreak.Texture, Color.DeepSkyBlue, 1.06f);
             DrawTrails(LuxTexture.Trail_ManaStreak.Texture, Color.SkyBlue,0.68f);
             DrawTrails(LuxTexture.Trail_ManaStreak.Texture, Color.AliceBlue, 0.34f);
-            LuxUtilies.EndShaderAreaPixel();
+            RenderingExtensions.EndShaderAreaPixel();
         }
 
         public void DrawCoreStar(SpriteBatch sb)
@@ -156,7 +156,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             if (Projectile.oldPos.Length < 3)
                 return;
             //做掉可能存在的零向量
-            Projectile.ClearInvaidData(out List<Vector2> validPosition, out List<float> validRot, Projectile.oldPos, Projectile.oldRot);
+            Projectile.GetValidTrailHistory(out List<Vector2> validPosition, out List<float> validRot, Projectile.oldPos, Projectile.oldRot);
             DrawSetting drawSetting = new DrawSetting(useTex.Value, true, false);
             List<TrailDrawDate> trailDrawDates = [];
             int posCount = validPosition.Count;

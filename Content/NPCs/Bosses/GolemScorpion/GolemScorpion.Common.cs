@@ -390,11 +390,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         {
             AttackCooldown = 0;
             ComboCounter = 0;
-            CurrentState = AIState.FrenzyRest;
-            StateTimer = 0f;
+            TransitionTo(AIState.FrenzyRest);
             _frenzyRestTotalTicks = PostHealRestTicks;
             NPC.velocity *= 0.25f;
-            NPC.netUpdate = true;
         }
 
         private void TryStandOnPlatforms()

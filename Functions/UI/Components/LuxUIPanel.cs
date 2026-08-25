@@ -1,0 +1,121 @@
+using Luxcinder.Core.Renderer;
+using Luxcinder.Functions.UI.Core;
+using ReLogic.Content;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria.UI;
+
+namespace Luxcinder.Functions.UI.Components;
+
+/// <summary>
+/// 九宫格面板组件，支持任意尺寸的自适应缩放
+/// </summary>
+public class LuxUIPanel : LuxUIContainer
+{
+    #region 字段
+
+    private readonly int _cornerTop;
+    private readonly int _cornerLeft;
+    private readonly int _cornerRight;
+    private readonly int _cornerBottom;
+    private readonly Asset<Texture2D> _panel9GridTexture;
+
+    #endregion
+
+    #region 属性
+
+    /// <summary>
+    /// 面板颜色
+    /// </summary>
+    public Color Color { get; set; }
+
+    /// <summary>
+    /// 透明度（0-1）
+    /// </summary>
+    public float Alpha
+    {
+        get => Color.A / 255f;
+        set => Color = Color.White * Math.Clamp(value, 0f, 1f);
+    }
+
+    #endregion
+
+    /// <summary>
+    /// 初始化九宫格面板
+    /// </summary>
+    /// <param name="panel9GridTexture">九宫格纹理资源</param>
+    /// <param name="cornerSizeTop">顶部圆角大小</param>
+    /// <param name="cornerSizeLeft">左侧圆角大小</param>
+    /// <param name="cornerSizeRight">右侧圆角大小</param>
+    /// <param name="cornerSizeBottom">底部圆角大小</param>
+    public LuxUIPanel(
+        Asset<Texture2D> panel9GridTexture,
+        int cornerSizeTop = 12,
+        int cornerSizeLeft = 12,
+        int cornerSizeRight = 12,
+        int cornerSizeBottom = 12)
+    {
+        Color = Color.White;
+        _panel9GridTexture = panel9GridTexture;
+        _cornerTop = cornerSizeTop;
+        _cornerLeft = cornerSizeLeft;
+        _cornerRight = cornerSizeRight;
+        _cornerBottom = cornerSizeBottom;
+    }
+
+    #region 绘制
+
+    protected override void DrawSelf(SpriteBatchX spriteBatch)
+    {
+        if (_panel9GridTexture == null) return;
+
+        DrawPanel(spriteBatch, _panel9GridTexture.Value, Color);
+    }
+
+    /// <summary>
+    /// 九宫格绘制
+    /// </summary>
+    private void DrawPanel(SpriteBatchX spriteBatch, Texture2D texture, Color color)
+    {
+        var dimensions = GetDimensions();
+        var pos = new Point((int)dimensions.X, (int)dimensions.Y);
+        var bottomRight = new Point(
+            pos.X + (int)dimensions.Width - _cornerRight,
+            pos.Y + (int)dimensions.Height - _cornerBottom
+        );
+
+        var width = bottomRight.X - pos.X - _cornerLeft;
+        var height = bottomRight.Y - pos.Y - _cornerTop;
+
+        var texWidth = texture.Width;
+        var texHeight = texture.Height;
+        var centerWidth = texWidth - _cornerLeft - _cornerRight;
+        var centerHeight = texHeight - _cornerTop - _cornerBottom;
+
+        // 四角
+        spriteBatch.Draw(texture, new Rectangle(pos.X, pos.Y, _cornerLeft, _cornerTop),
+            new Rectangle(0, 0, _cornerLeft, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, pos.Y, _cornerRight, _cornerTop),
+            new Rectangle(texWidth - _cornerRight, 0, _cornerRight, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X, bottomRight.Y, _cornerLeft, _cornerBottom),
+            new Rectangle(0, texHeight - _cornerBottom, _cornerLeft, _cornerBottom), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, bottomRight.Y, _cornerRight, _cornerBottom),
+            new Rectangle(texWidth - _cornerRight, texHeight - _cornerBottom, _cornerRight, _cornerBottom), color);
+
+        // 四边
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, pos.Y, width, _cornerTop),
+            new Rectangle(_cornerLeft, 0, centerWidth, _cornerTop), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, bottomRight.Y, width, _cornerBottom),
+            new Rectangle(_cornerLeft, texHeight - _cornerBottom, centerWidth, _cornerBottom), color);
+        spriteBatch.Draw(texture, new Rectangle(pos.X, pos.Y + _cornerTop, _cornerLeft, height),
+            new Rectangle(0, _cornerTop, _cornerLeft, centerHeight), color);
+        spriteBatch.Draw(texture, new Rectangle(bottomRight.X, pos.Y + _cornerTop, _cornerRight, height),
+            new Rectangle(texWidth - _cornerRight, _cornerTop, _cornerRight, centerHeight), color);
+
+        // 中心
+        spriteBatch.Draw(texture, new Rectangle(pos.X + _cornerLeft, pos.Y + _cornerTop, width, height),
+            new Rectangle(_cornerLeft, _cornerTop, centerWidth, centerHeight), color);
+    }
+
+    #endregion
+}

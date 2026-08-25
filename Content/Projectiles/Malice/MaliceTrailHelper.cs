@@ -1,6 +1,6 @@
 using Luxcinder.Assets.Register;
 using Luxcinder.Core.Primitives.Trail;
-using Luxcinder.Functions.Utilies;
+using Luxcinder.Functions.Utilities.Drawing;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -24,7 +24,7 @@ namespace Luxcinder.Content.Projectiles.Malice
             LuxShader.StandardFlowShader.Parameters["uFadeinLength"].SetValue(0.1f);
             LuxShader.StandardFlowShader.CurrentTechnique.Passes[0].Apply();
 
-            proj.ClearInvaidData(out List<Vector2> validPosition, out List<float> validRot, proj.oldPos, proj.oldRot);
+            proj.GetValidTrailHistory(out List<Vector2> validPosition, out List<float> validRot, proj.oldPos, proj.oldRot);
             DrawSetting drawSetting = new DrawSetting(useTex.Value, true, false);
             List<TrailDrawDate> trailDrawDates = [];
             int posCount = validPosition.Count;

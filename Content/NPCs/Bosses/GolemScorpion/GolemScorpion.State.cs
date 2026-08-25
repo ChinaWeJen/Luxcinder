@@ -72,11 +72,33 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             MountainScoop
         }
 
+        private enum HeavySmashWindupMode
+        {
+            Normal,
+            BackHop,
+            BackHopLandingPause,
+            LinkHopPause
+        }
+
+        private enum PostHealComboState
+        {
+            None,
+            AfterSmashHops,
+            FinalSmashLinkHop
+        }
+
         // 当前状态（存储在 ai[0]）
         private AIState CurrentState
         {
             get => (AIState)NPC.ai[0];
             set => NPC.ai[0] = (float)value;
+        }
+
+        private void TransitionTo(AIState nextState)
+        {
+            CurrentState = nextState;
+            StateTimer = 0f;
+            NPC.netUpdate = true;
         }
 
         // 状态计时器（存储在 ai[1]）
@@ -214,16 +236,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float _heavySmashStartVelX;
         private float _heavySmashStartVelY;
 
-        private int _heavySmashWindupMode; // 0=原地前摇；1=后撤跳前摇
+        private HeavySmashWindupMode _heavySmashWindupMode;
         private int _heavySmashWindupHopTotalTicks;
         private float _heavySmashWindupHopTargetSurfaceTopY;
         private float _heavySmashWindupHopStartVelX;
         private float _heavySmashWindupHopStartVelY;
         private bool _heavySmashBackHopDebrisFired;
-        private const int HeavySmashWindupMode_Normal = 0;
-        private const int HeavySmashWindupMode_BackHop = 1;
-        private const int HeavySmashWindupMode_BackHopLandingPause = 2;
-        private const int HeavySmashWindupMode_LinkHopPause = 3;
 
         private int _jumpMotionPhase;
         private int _jumpMotionTicks;
@@ -247,10 +265,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         // 回血后固定循环（服务器权威，联机同步）：重击 -> 小跳链 -> 天降石碎 -> 歇息
         private int _postHealHopsRemaining;
-        private int _postHealComboState;
-        private const int PostHealCombo_None = 0;
-        private const int PostHealCombo_AfterSmash_Hops = 1;
-        private const int PostHealCombo_PostHealFinalSmash_LinkHop = 2;
+        private PostHealComboState _postHealComboState;
 
         // 回血后最后 5%：一次性快速二连重击，作为收尾而不是连续封锁走位。
         private bool _postHealFinalSmashTriggered;
@@ -281,6 +296,78 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _dialogueLineMask;
 
         #endregion
+
+        private static bool AllowsCombatCountermeasure(AIState state)
+            => state is AIState.Idle or
+                AIState.Retreating or
+                AIState.Charging or
+                AIState.ChargeWindup or
+                AIState.FrenzyRest;
+
+        private static bool IsMountainScoopState(AIState state)
+            => state is AIState.MountainScoopRetreatJump or
+                AIState.MountainScoopWindup or
+                AIState.MountainScoopDig or
+                AIState.MountainScoopRecover;
+
+        private static bool IsOverheadBarrageState(AIState state)
+            => state is AIState.OverheadBarrageWindup or
+                AIState.OverheadBarrageFire or
+                AIState.OverheadBarrageRecover;
+
+        private static bool ShouldFaceTarget(AIState state)
+            => state is AIState.Idle or
+                AIState.Retreating or
+                AIState.Charging or
+                AIState.ChargeWindup or
+                AIState.DashLeapWindup or
+                AIState.RageHopWindup or
+                AIState.HeavySmashWindup or
+                AIState.HeavySmashJump or
+                AIState.HeavySmashCharge or
+                AIState.HeavySmashSlam or
+                AIState.FrenzyRest or
+                AIState.RageHeal or
+                AIState.HighApproach or
+                AIState.LongArcDashWindup or
+                AIState.SkyShatter or
+                AIState.SkyShatterSlamWindup or
+                AIState.GiantBoulderImpact ||
+                IsMountainScoopState(state) ||
+                IsOverheadBarrageState(state);
+
+        private static bool IsExclusiveActionState(AIState state)
+            => state is AIState.Spawning or
+                AIState.Dying or
+                AIState.BurrowStrikeEnter or
+                AIState.BurrowStrikeWarning or
+                AIState.BurrowStrikeEmerge or
+                AIState.BurrowStrikeLeap or
+                AIState.BurrowStrikeRecover or
+                AIState.DashLeapWindup or
+                AIState.DashLeap or
+                AIState.HeavySmashWindup or
+                AIState.HeavySmashJump or
+                AIState.HeavySmashCharge or
+                AIState.HeavySmashSlam or
+                AIState.LongArcDashWindup or
+                AIState.LongArcDash or
+                AIState.SkyShatter or
+                AIState.SkyShatterSlamWindup or
+                AIState.SkyShatterSlam or
+                AIState.RageHopWindup or
+                AIState.RageHop or
+                AIState.RageHeal or
+                AIState.HighApproach or
+                AIState.GiantBoulderImpact ||
+                IsMountainScoopState(state) ||
+                IsOverheadBarrageState(state);
+
+        private static bool SuspendsTerrainRecovery(AIState state)
+            => state == AIState.FrenzyRest || IsExclusiveActionState(state);
+
+        private static bool SuspendsOffscreenRelocation(AIState state)
+            => IsExclusiveActionState(state);
 
         private float GetLifeRatio()
             => NPC.lifeMax <= 0 ? 1f : NPC.life / (float)NPC.lifeMax;
@@ -353,7 +440,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         {
             _postHealFinalSmashTriggered = true;
             _postHealFinalSmashRemaining = PostHealFinalSmashCount;
-            _postHealComboState = PostHealCombo_None;
+            _postHealComboState = PostHealComboState.None;
             _postHealHopsRemaining = 0;
             _frenzyRestTotalTicks = 0;
             AttackCooldown = 0;

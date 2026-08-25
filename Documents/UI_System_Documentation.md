@@ -8,24 +8,24 @@
 
 UI 系统主要由以下几个核心部分组成：
 
-*   **LuxUISystem**: UI 系统的核心管理器（`ModSystem`），负责管理所有注册的 UI 层（`LuxcinderUILayer`），并将它们插入到游戏的界面层（Interface Layers）中。
-*   **LuxcinderUILayer**: 所有自定义 UI 层的基类。每个 UI 层代表游戏中的一个独立界面层级（如 HUD、弹窗等）。
+*   **LuxUIManagerSystem**: UI 系统的核心管理器（`ModSystem`），负责管理所有注册的 UI 层（`LuxUILayer`），并将它们插入到游戏的界面层（Interface Layers）中。
+*   **LuxUILayer**: 所有自定义 UI 层的基类。每个 UI 层代表游戏中的一个独立界面层级（如 HUD、弹窗等）。
 *   **LuxUI**: 类似于 Terraria 原生的 `UserInterface` 类，负责管理当前的 UI 状态（`LuxUIState`）以及输入事件的分发（点击、悬停等）。
 *   **LuxUIContainer**: UI 元素的基础容器，支持嵌套、相对布局和事件处理。所有具体的 UI 组件都继承自此类。
 *   **LuxUIState**: 继承自 `LuxUIContainer`，代表一个完整的 UI 界面状态。
 
 ## 2. 核心类详解
 
-### 2.1 LuxUISystem
-*   **位置**: `Functions/UISystem/LuxUISystem.cs`
+### 2.1 LuxUIManagerSystem
+*   **位置**: `Functions/UI/Runtime/LuxUIManagerSystem.cs`
 *   **功能**:
     *   维护一个 `LoadedUIs` 字典，存储所有注册的 UI 层。
-    *   `RegisterUI(LuxcinderUILayer ui)`: 注册一个新的 UI 层。
+    *   `RegisterUI(LuxUILayer ui)`: 注册一个新的 UI 层。
     *   `Toggle<T>()` / `SetActive<T>(bool active)`: 方便地通过泛型开启或关闭指定的 UI 层。
     *   `ModifyInterfaceLayers`: 在 `Vanilla: Inventory` 层之前插入自定义 UI 的绘制逻辑。
 
-### 2.2 LuxcinderUILayer
-*   **位置**: `Functions/UISystem/LuxcinderUILayer.cs`
+### 2.2 LuxUILayer
+*   **位置**: `Functions/UI/Runtime/LuxUILayer.cs`
 *   **UI层基类**，用于定义一个独立的 UI 层级。
 *   **主要成员**:
     *   `InterfaceLayerName`: 指定在游戏 Interface Layers 中的名称。
@@ -35,7 +35,7 @@ UI 系统主要由以下几个核心部分组成：
     *   `Draw(SpriteBatch)`: 绘制逻辑。
 
 ### 2.3 LuxUIContainer (UI 元素基类)
-*   **位置**: `Functions/UISystem/UICore/LuxUIContainer.cs`
+*   **位置**: `Functions/UI/Core/LuxUIContainer.cs`
 *   **功能**:
     *   **布局属性**: 使用 `StyleDimension` 结构体定义位置和大小。
         *   `Top`, `Left`: 定位。
@@ -65,7 +65,7 @@ element.Height.Set(200f, 0f);
 ```
 
 ### 自动布局
-通过使用布局组件（如 `LuxUIVertialAlign`）可以实现自动排列子元素，无需手动计算每个子元素的坐标。
+通过使用布局组件（如 `LuxUIVerticalAlign`）可以实现自动排列子元素，无需手动计算每个子元素的坐标。
 
 ## 4. 组件参考 (Component Reference)
 
@@ -133,7 +133,7 @@ element.Height.Set(200f, 0f);
     *   自动计算子元素的 `Left` 属性。
     *   `isAutoHeight`: 构造函数参数。如果为 true，容器高度会自动适应最高的子元素。
 
-#### LuxUIVertialAlign (UINodes/Layout)
+#### LuxUIVerticalAlign (UINodes/Layout)
 *   **功能**: 将子元素垂直排列。
 *   **特性**:
     *   自动计算子元素的 `Top` 属性。
@@ -162,9 +162,9 @@ element.Height.Set(200f, 0f);
 
 ### 步骤 1: 创建 UIState
 ```csharp
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.UINodes.Layout;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.UI.Layout;
 
 public class MyCustomUIState : LuxUIState
 {
@@ -179,7 +179,7 @@ public class MyCustomUIState : LuxUIState
         Append(panel);
 
         // 2. 使用垂直布局容器
-        LuxUIVertialAlign list = new LuxUIVertialAlign();
+        LuxUIVerticalAlign list = new LuxUIVerticalAlign();
         list.Width.Set(0, 1f); // 占满面板宽度
         list.PaddingLeft = 10;
         panel.AddChild(list);
@@ -198,10 +198,10 @@ public class MyCustomUIState : LuxUIState
 ```
 
 ### 步骤 2: 创建 Layer 并注册
-创建一个继承自 `LuxcinderUILayer` 的类，它会自动被系统加载。
+创建一个继承自 `LuxUILayer` 的类，它会自动被系统加载。
 
 ```csharp
-public class MyCustomUILayer : LuxcinderUILayer
+public class MyCustomUILayer : LuxUILayer
 {
     private LuxUI _ui;
     public override string InterfaceLayerName => "Luxcinder: MyUI";
@@ -226,5 +226,5 @@ public class MyCustomUILayer : LuxcinderUILayer
 
 ### 步骤 3: 调用
 ```csharp
-LuxUISystem.Toggle<MyCustomUILayer>();
+LuxUIManagerSystem.Toggle<MyCustomUILayer>();
 ```

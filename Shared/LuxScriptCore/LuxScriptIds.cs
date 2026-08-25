@@ -3,7 +3,7 @@ using System;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Luxcinder.Functions.LuxScript;
+namespace Luxcinder.Functions.Scripting.LuxScript;
 
 public static class LuxScriptIds
 {

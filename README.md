@@ -213,10 +213,11 @@ Luxcinder/ (根目录)
 │
 ├── Extensions/                            # 功能扩展
 ├── Functions/                             # 工具函数
-│   ├── MissionSystem/                     # 任务系统
-│   ├── NPCChat/                           # NPC对话
-│   ├── Skeleton2D/                        # 2D骨架
-│   └── UISystem/                          # UI系统
+│   ├── Features/                          # 游戏功能
+│   │   ├── Missions/                      # 任务系统
+│   │   └── Dialogue/                      # NPC 对话
+│   ├── Animation/Skeletal/                # Spine 骨骼动画适配层
+│   └── UI/                                # UI 框架
 │
 ├── Localization/                          # 本地化文件
 ├── Properties/                            # 项目属性

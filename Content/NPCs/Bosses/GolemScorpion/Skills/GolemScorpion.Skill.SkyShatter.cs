@@ -16,15 +16,13 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private void StartSkyShatter(Player target)
         {
-            CurrentState = AIState.SkyShatter;
-            StateTimer = 0f;
             _skyShatterFired = false;
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 _skyShatterCooldown = RollSkyShatterCooldownTicks();
 
             NPC.velocity *= 0.35f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.SkyShatter);
         }
 
         private void AI_SkyShatter(Player target)
@@ -172,10 +170,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             {
                 if (!TryPickSkyShatterSlamTarget(target, out float landingX, out float landingTopY))
                 {
-                    CurrentState = AIState.Retreating;
-                    StateTimer = 0f;
                     AttackCooldown = ChargeCooldownTicks;
-                    NPC.netUpdate = true;
+                    TransitionTo(AIState.Retreating);
                     return;
                 }
 
@@ -188,17 +184,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 if (System.MathF.Abs(launchX) < 5.2f)
                     launchX = direction * 5.2f;
 
-                _skySlamFlightTotalTicks = SkyShatterSlamMaxFlightTicks + 120;
+                _skySlamFlightTotalTicks = SkyShatterSlamMaxFlightTicks + SkyShatterSlamFlightTimeoutBufferTicks;
                 _skySlamStartVelX = launchX * speedMul;
                 _skySlamStartVelY = -MathHelper.Lerp(SkyShatterSlamMinUpSpeed, SkyShatterSlamMaxUpSpeed, distanceFactor) * speedMul;
                 _jumpMotionTargetX = landingX;
                 _jumpMotionTargetY = landingTopY + NPC.height * 0.5f;
             }
 
-            CurrentState = AIState.SkyShatterSlamWindup;
-            StateTimer = 0f;
             NPC.velocity *= 0.35f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.SkyShatterSlamWindup);
         }
 
         private bool TryPickSkyShatterSlamTarget(Player target, out float landingX, out float landingTopY)
@@ -211,7 +205,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 大跳落点不追求“砸头顶必中”：玩家附近随机落脚点为主，容错更高
             float predictedX = target.Center.X + target.velocity.X * Main.rand.NextFloat(6f, 12f);
             float baseY = target.Bottom.Y;
-            float maxDelta = (BurrowStrikeTargetOffsetMaxTiles + 10f) * 16f;
+            float maxDelta = SkyShatterSlamTargetMaxOffsetTiles * 16f;
             float preciseChance = GetDualPeakPreciseChance();
             float errMul = JumpAndSkillErrorMul;
             float forgivingMinOffsetTiles = DualPeakForgivingMinOffsetTiles * errMul;
@@ -304,15 +298,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             if (StateTimer < SkyShatterSlamWindupTicks)
                 return;
 
-            CurrentState = AIState.SkyShatterSlam;
-            StateTimer = 0f;
-
             NPC.noTileCollide = true;
             BeginJumpMotion(
                 new Vector2(_jumpMotionTargetX, _jumpMotionTargetY),
                 _skySlamLandingTopY,
                 new Vector2(_skySlamStartVelX, _skySlamStartVelY));
-            NPC.netUpdate = true;
+            TransitionTo(AIState.SkyShatterSlam);
         }
 
         private void AI_SkyShatterSlam(Player target)
@@ -415,19 +406,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
                 AttackCooldown = 0;
                 ComboCounter = 0;
-                CurrentState = AIState.FrenzyRest;
-                StateTimer = 0f;
                 _frenzyRestTotalTicks = PostHealRestTicks;
                 NPC.velocity *= 0.25f;
-                NPC.netUpdate = true;
+                TransitionTo(AIState.FrenzyRest);
                 return;
             }
 
             AttackCooldown = ChargeCooldownTicks;
             ComboCounter = 0;
-            CurrentState = AIState.Retreating;
-            StateTimer = 0f;
-            NPC.netUpdate = true;
+            TransitionTo(AIState.Retreating);
         }
 
     }

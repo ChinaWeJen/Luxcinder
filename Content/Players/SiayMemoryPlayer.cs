@@ -1,4 +1,4 @@
-using Luxcinder.Functions.Net;
+using Luxcinder.Functions.Networking;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;

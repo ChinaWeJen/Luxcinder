@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.GameContent.UI.States;
@@ -128,8 +129,8 @@ public sealed class CharacterCreationNameTipSystem : ModSystem
         var font = FontAssets.MouseText.Value;
 
         float t = Main.GlobalTimeWrappedHourly;
-        float floatY = (float)Math.Sin(t * 2.6f) * 2.5f; // 轻微上下浮动
-        float shimmer = 0.50f + 0.50f * (float)Math.Sin(t * 2.2f); // 紫色幻影强度
+        float floatY = UIPulseEffect.Sample(t, -2.5f, 2.5f, MathHelper.TwoPi / 2.6f);
+        float shimmer = UIPulseEffect.Sample(t, 0f, 1f, MathHelper.TwoPi / 2.2f);
 
         Color main = TipMainColor * 0.95f;
         Color shadow = Color.Black * 0.55f;

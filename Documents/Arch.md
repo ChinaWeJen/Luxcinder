@@ -62,10 +62,11 @@ Luxcinder/
 ├── Extensions/             # 扩展方法
 │   └── AssetExtensions.cs # 资源扩展工具
 ├── Functions/              # 功能模块
-│   ├── MissionSystem/     # 任务系统
-│   ├── NPCChat/           # NPC对话系统
-│   ├── Skeleton2D/        # 2D骨骼动画系统
-│   └── UISystem/          # UI系统
+│   ├── Features/          # 游戏功能
+│   │   ├── Missions/      # 任务系统
+│   │   └── Dialogue/      # NPC 对话系统
+│   ├── Animation/Skeletal/ # Spine 骨骼动画适配层
+│   └── UI/                 # UI 框架
 ├── Localization/           # 本地化文件
 │   ├── en-US.hjson        # 英文本地化
 │   └── zh-Hans.hjson      # 简体中文本地化
@@ -125,24 +126,24 @@ Luxcinder/
 
 ## 5. 功能模块
 
-### 5.1 任务系统 (Functions/MissionSystem/)
+### 5.1 任务系统 (Functions/Features/Missions/)
 实现游戏内的任务和目标系统，为玩家提供额外的游戏内容和奖励。
 
 **详细文档**:
 - [Mission_System_Documentation.md](Documents/Mission_System_Documentation.md) - 任务系统 API 和技术实现
 - [Mission_List.md](Documents/Mission_List.md) - 游戏内任务列表和内容描述
 
-### 5.2 NPC对话系统 (Functions/NPCChat/)
+### 5.2 NPC 对话系统 (Functions/Features/Dialogue/)
 实现与NPC的对话功能，支持分支对话和任务触发。
 
 **详细文档**:
 - [NPCChat_API.md](Documents/NPCChat_API.md) - NPC 对话系统 API 文档
 - [Siay_System_Documentation.md](Documents/Siay_System_Documentation.md) - Siay NPC 完整系统文档（对话+任务）
 
-### 5.3 2D骨骼动画系统 (Functions/Skeleton2D/)
-提供高级的2D骨骼动画功能，用于角色和生物的流畅动画。
+### 5.3 Spine 骨骼动画适配层 (Functions/Animation/Skeletal/)
+封装 Spine 2D 骨骼动画的加载、运行时对象和渲染命令。`ThirdParty/SpineRuntime/` 保存原始第三方运行时代码，其余目录只包含 Luxcinder 的适配层。
 
-### 5.4 UI系统 (Functions/UISystem/)
+### 5.4 UI 框架 (Functions/UI/)
 提供UI组件和管理功能，用于创建自定义界面。
 
 **详细文档**:

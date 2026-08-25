@@ -1,9 +1,9 @@
 #nullable enable
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Items.Mission.One;
-using Luxcinder.Functions.BlueprintSystem;
-using Luxcinder.Functions.MissionSystem.Core;
-using Luxcinder.Functions.MissionSystem;
+using Luxcinder.Functions.Features.Blueprints;
+using Luxcinder.Functions.Features.Missions.API;
+using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;

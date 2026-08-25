@@ -213,6 +213,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float DedicatedServerOneScreenRadiusPixels = 1400f;
         private const float OffscreenRelocateTriggerScreens = 1.05f;
         private const int OffscreenRelocateCooldownTicks = 90; // 1.5s，避免连续钻地刷屏
+        private const int OffscreenRelocateRetryCooldownTicks = 45;
         private const float TooFarDespawnScreens = 4.0f;
         private const int TooFarDespawnDelayTicks = 180; // 3s，避免短暂拉远就消失
 
@@ -231,6 +232,14 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float DashLeapDiveAcceleration = 0.82f;
         private const float DashLeapTriggerMinRange = 240f;
         private const float DashLeapTriggerMaxRange = 720f;
+        private const float DashLeapTargetMaxOffsetTiles = 18f;
+        private const int DashLeapTargetRetryCooldownTicks = 60;
+        private const int DashLeapFlightTimeoutBufferTicks = 120;
+        private const int DashLeapForcedFlightTicks = 120;
+        private const float DashLeapForcedLaunchTimeDivisor = 22f;
+        private const float DashLeapForcedMinHorizontalSpeed = 3.5f;
+        private const float DashLeapForcedUpSpeedMultiplier = 0.82f;
+        private const float DashLeapForcedScreenMarginPixels = 120f;
 
         // “双峰随机”落点：偶尔偏精准，其余为“身位范围”的容错落点
         private const float DualPeakPreciseChanceClassic = 0.18f;
@@ -241,6 +250,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float DualPeakPreciseRadiusTiles = 1.25f;
         private const float DualPeakForgivingRadiusTiles = 4.0f;
         private const float DualPeakForgivingMinOffsetTiles = 1.5f;
+        private const float LongArcDashTargetMaxOffsetTiles = 52f;
+        private const int LongArcDashTargetRetryCooldownTicks = 60;
+        private const int LongArcDashFlightTimeoutBufferTicks = 150;
 
         // 超远“浮空撞击”：50% 以下每 10 秒左右一次
         // 1) 蓄力期：轻轻慢慢浮空，身边一圈石粒子环绕
@@ -256,7 +268,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float LongArcDashMaxFallSpeed = 20.0f;
         private const float LongArcDashMaxHorizSpeed = 12.0f;
         private const float LongArcDashMaxDownSpeed = 7.0f;
-        private const float LongArcDashMinUpSpeed = 12.0f;
         private const float LongArcDashMaxUpSpeed = 23.0f;
         private const float LongArcDashTriggerMinRange = 620f;
         private const float LongArcDashTriggerMaxRange = 2600f;
@@ -338,9 +349,22 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int MountainScoopRecoverTicks = 34;
         private const float MountainScoopRetreatMinTiles = 8f;
         private const float MountainScoopRetreatMaxTiles = 10f;
+        private const int MountainScoopTargetRetryCooldownTicks = 60;
+        private const int MountainScoopRetreatTargetAttempts = 16;
+        private const float MountainScoopRetreatTargetJitterTiles = 1.25f;
+        private const float MountainScoopRetreatMinDistanceRatio = 0.75f;
         private const int MountainScoopRetreatMaxFlightTicks = 105;
         private const float MountainScoopRetreatGravity = 0.42f;
         private const float MountainScoopRetreatMaxFallSpeed = 18f;
+        private const float MountainScoopRetreatHorizontalTimeDivisor = 34f;
+        private const float MountainScoopRetreatMaxHorizontalSpeed = 10.5f;
+        private const float MountainScoopRetreatMinHorizontalSpeed = 5.5f;
+        private const float MountainScoopRetreatInitialUpSpeed = 12.5f;
+        private const float MountainScoopRetreatDiveSpeed = 13f;
+        private const float MountainScoopRetreatDiveAcceleration = 0.65f;
+        private const float MountainScoopRetreatGroundMargin = 68f;
+        private const int MountainScoopRetreatMinimumAscentTicks = 10;
+        private const int MountainScoopAttackRecoveryTicks = 36;
         private const float MountainScoopTiltRadians = 0.52f;
         private const float MountainScoopTargetHeight = 90f;
         private const float MountainScoopDamageFactor = 0.20f;
@@ -358,6 +382,9 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float GiantBoulderDamageFactor = 0.78f;
         private const float GiantBoulderMinRange = 220f;
         private const float GiantBoulderMaxRange = 1200f;
+        private const float HeavySmashMaxRange = 1200f;
+        private const float MountainScoopMaxRange = 1200f;
+        private const float HeavySmashTargetMaxOffsetTiles = 52f;
         private const float DyingTremblePixelsStart = 0.8f;  // 开始：轻微颤抖
         private const float DyingTremblePixelsEnd = 14.0f;   // 临近自爆：非常剧烈
         private const float DyingTremblePosMul = 1.00f;
@@ -365,6 +392,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         // 20% 以下新技能：【重击】—— 瞄准玩家位置上方蓄力，然后砸地爆散碎石
         private const int HeavySmashCooldownMinTicks = 7 * 60;
         private const int HeavySmashCooldownMaxTicks = 11 * 60;
+        private const int HeavySmashTargetRetryCooldownTicks = 60;
         private const int HeavySmashJumpTicks = 48;
         private const float HeavySmashGravity = 0.34f;
         private const float HeavySmashMaxFallSpeed = 22.0f;
@@ -373,6 +401,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HeavySmashMaxUpSpeed = 58.0f;
         private const int HeavySmashChargeTicks = 34;
         private const float HeavySmashHoverHeight = 520f;
+        private const float HeavySmashMinimumScreenHoverOffset = 96f;
+        private const float HeavySmashMinimumWorldHoverY = 160f;
         private const float HeavySmashWarnRingRadius = 220f;
         private const float HeavySmashWarnRingThickness = 40f;
         private const int HeavySmashWindupTicks = 14;
@@ -380,9 +410,15 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HeavySmashBackHopMaxTiles = 10.0f;
         private const int HeavySmashBackHopMinTicks = 18;
         private const int HeavySmashBackHopMaxTicks = 28;
+        private const float HeavySmashBackHopGravity = 0.42f;
+        private const float HeavySmashBackHopMinUpSpeed = 9.0f;
+        private const float HeavySmashBackHopMaxUpSpeed = 14.25f;
         private const float HeavySmashBackHopMaxFallSpeed = 18.0f;
         private const int HeavySmashBackHopLandingPauseTicks = 8;
         private const int HeavySmashLinkHopBufferTicks = 6;
+        private const float HeavySmashBackHopDebrisDamageFactor = 0.15f;
+        private const int HeavySmashFrenzyTargetFailureRestTicks = 30;
+        private const int HeavySmashBackHopTimeoutBufferTicks = 120;
         private const int HeavySmashSlamMaxTicks = 120;
         private const float HeavySmashSlamGravity = 0.72f;
         private const float HeavySmashSlamMaxFallSpeed = 24.0f;
@@ -408,7 +444,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float RageHealRestoreLifeRatio = 0.10f;
         private const int RageHealTotalTicks = 120;
         private const int RageHealHealTick = 26;
-        private const int RageHealReleaseTick = 1;
         private const int RageHealRoarTick = 1;
         private const float RageHealRoarVolume = 0.825f; // 吼叫音量 +50%（原 0.55）
 
@@ -435,6 +470,8 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int RageHopInitialWindupTicks = 12;
         private const int RageHopChainWindupTicks = 20;
         private const int RageHopMaxFlightTicks = 46;
+        private const int RageHopFlightTimeoutBufferTicks = 100;
+        private const int RageHopTargetFailureCooldownTicks = 30;
         private const float RageHopGravity = DashLeapGravity;
         private const float RageHopMaxFallSpeed = DashLeapMaxFallSpeed;
         private const float RageHopMaxHorizSpeed = DashLeapMaxHorizSpeed * 1.10f;
@@ -447,11 +484,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         // 二阶段：伏地突击（基础 8~15 秒一次；30% 以下每掉 5% 更频繁一点，但有下限避免过快）
         private const float Phase2LifeRatio = 0.50f;
-        private const float Phase2PanicLifeRatio = 0.20f;
         private const float BurrowStrikeRageStartLifeRatio = 0.30f;
         private const float BurrowStrikeRageStepLifeRatio = 0.05f;
         private const int BurrowStrikeCooldownMinTicks = 8 * 60;
         private const int BurrowStrikeCooldownMaxTicks = 15 * 60;
+        private const int BurrowStrikeTargetRetryCooldownTicks = 60;
         private const int BurrowStrikeCooldownRageMinFloorTicks = 6 * 60;
         private const int BurrowStrikeCooldownRageMaxFloorTicks = 9 * 60;
         // 30% 以下：伏地突击适度加快，并设置明确冷却下限。
@@ -488,6 +525,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float BurrowStrikeWarningRingMinSeparationTiles = 18f;      // 预警圈之间尽量分散（更远一点，避免聚一坨）
         private const float BurrowStrikeWarningRingMinChangeFromLastTiles = 12f;  // 破土点尽量避免与上一次过近
         private const float BurrowStrikeWarningRingScreenMarginPixels = 90f;      // 不要贴着屏幕边缘，视觉更自然
+        private const float SkyShatterSlamTargetMaxOffsetTiles = 22f;
+        private const int SkyShatterSlamFlightTimeoutBufferTicks = 120;
+        private const float HeavySmashTiltRadians = MathHelper.PiOver4;
+        private const float LongArcDashTiltRadians = MathHelper.PiOver4;
+        private const float DashLeapTiltRadians = MathHelper.PiOver4;
         #endregion
     }
 }

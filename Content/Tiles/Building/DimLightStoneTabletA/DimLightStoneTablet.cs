@@ -2,7 +2,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
-using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.UI.Runtime;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -10,7 +10,7 @@ using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
-using Luxcinder.Functions.UISystem.WorldInteraction;
+using Luxcinder.Functions.Features.WorldInteraction;
 
 namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 {
@@ -94,7 +94,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             if (DistanceToBounds(topLeft, player.Center) > InteractionRangePixels)
                 return true;
 
-            LuxUISystem.GetUI<StoneTabletMemoryLayer>().OpenAt(topLeft);
+            LuxUIManagerSystem.GetUI<StoneTabletMemoryLayer>().OpenAt(topLeft);
             return true;
         }
 

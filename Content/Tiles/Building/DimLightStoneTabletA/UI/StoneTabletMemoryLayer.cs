@@ -1,13 +1,13 @@
 #nullable enable
 using Luxcinder.Content.Players;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.MemorySystem;
-using Luxcinder.Functions.MissionSystem.UI;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.UISystem;
-using Luxcinder.Functions.UISystem.UICore;
-using Luxcinder.Functions.UISystem.UINodes;
-using Luxcinder.Functions.UISystem.WorldInteraction;
+using Luxcinder.Functions.Features.MemoryExchange;
+using Luxcinder.Functions.Features.Missions.UI;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Components;
+using Luxcinder.Functions.Features.WorldInteraction;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -21,7 +21,7 @@ using Terraria.UI;
 
 namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
 
-public sealed class StoneTabletMemoryLayer : LuxcinderUILayer
+public sealed class StoneTabletMemoryLayer : LuxUILayer
 {
     private readonly LuxUI _ui = new() { ScaleMode = LuxUIScaleMode.FixedPixels };
     private readonly StoneTabletMemoryState _state = new();
@@ -33,7 +33,7 @@ public sealed class StoneTabletMemoryLayer : LuxcinderUILayer
     public void OpenAt(Point topLeft)
     {
         _state.OpenAt(topLeft);
-        LuxUISystem.SetActive<StoneTabletMemoryLayer>(true);
+        LuxUIManagerSystem.SetActive<StoneTabletMemoryLayer>(true);
         SoundEngine.PlaySound(SoundID.MenuOpen);
     }
 
@@ -59,7 +59,7 @@ public sealed class StoneTabletMemoryLayer : LuxcinderUILayer
 
         _ui.Update(gameTime);
         if (_state.ShouldDeactivate)
-            LuxUISystem.SetActive<StoneTabletMemoryLayer>(false);
+            LuxUIManagerSystem.SetActive<StoneTabletMemoryLayer>(false);
     }
 
     public override void Draw(SpriteBatch spriteBatch)

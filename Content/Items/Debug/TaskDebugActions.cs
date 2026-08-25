@@ -1,9 +1,17 @@
-using Luxcinder.Functions.BlueprintSystem;
+using Luxcinder.Functions.Features.Blueprints;
+using Luxcinder.Functions.Features.Guidance;
+using Terraria;
 
 namespace Luxcinder.Content.Items.Debug;
 
 internal static class TaskDebugActions
 {
+    public static void AddGuide(Player player) =>
+        player?.GetModPlayer<GuidePlayer>().DebugAddGuide();
+
+    public static void RemoveGuide(Player player) =>
+        player?.GetModPlayer<GuidePlayer>().DebugRemoveGuide();
+
     public static void ResetSiayWorldFlags()
     {
         LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;

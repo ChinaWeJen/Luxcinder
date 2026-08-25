@@ -1,4 +1,6 @@
+using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Functions.Features.Guidance;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -47,10 +49,20 @@ public sealed class PortalResetDebugItem : ModItem
         LuxcinderWorld.siaySummonDebugActivated = false;
         LuxcinderWorld.ancientDeepLightPortalFirstContactSeen = false;
 
+        player.GetModPlayer<GuidePlayer>().DebugResetGuide();
+        GiveDebugItemIfMissing(player, ModContent.ItemType<StrangeStone>());
+        GiveDebugItemIfMissing(player, ModContent.ItemType<WitheredStrangePlant>());
+
         AncientDeepLightPortalMaskSystem.DebugForceDisableCompositor = false;
         ModContent.GetInstance<AncientDeepLightPortalMaskSystem>()?.ResetCompositorState();
 
         Main.NewText("[Debug] 传送门已重置到激活前状态。", Color.Cyan);
         return true;
+    }
+
+    private void GiveDebugItemIfMissing(Player player, int itemType)
+    {
+        if (!player.HasItem(itemType))
+            player.QuickSpawnItem(player.GetSource_ItemUse(Item), itemType);
     }
 }

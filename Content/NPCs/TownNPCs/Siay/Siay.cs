@@ -2,10 +2,8 @@ using System;
 #nullable enable
 using System.IO;
 using Luxcinder.Content.Effects;
-using Luxcinder.Content.Items.Debug;
-using Luxcinder.Functions.Net;
-using Luxcinder.Functions.NPCChat2.Runtime;
-using Luxcinder.Functions.UISystem;
+using Luxcinder.Functions.Networking;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -97,16 +95,6 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Siay
 
         public override string GetChat()
         {
-            // 调试器：手持调试道具时打开脚本选择 UI
-            if (Main.LocalPlayer.HeldItem?.type == ModContent.ItemType<DialogueScriptDebugger>())
-            {
-                var layer = LuxUISystem.GetUI<DebugDialogueLayer>();
-                layer.SetNPC(NPC);
-                LuxUISystem.SetActive<DebugDialogueLayer>(true);
-                Main.CloseNPCChatOrSign();
-                return " ";
-            }
-
             // Multiplayer: server decides (turn-in + stage), client only requests.
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {

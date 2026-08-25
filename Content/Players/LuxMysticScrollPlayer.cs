@@ -1,5 +1,6 @@
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Functions.PlotSectionUI;
+using Luxcinder.Functions.Features.Cinematics.MysticScroll;
+using Luxcinder.Functions.Features.LockedItems;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -232,7 +233,7 @@ public sealed class LuxMysticScrollPlayer : ModPlayer
         if (!_recoverPendingAfterLoad || !_cinematicReturnPending || Player.dead || LuxMysticScrollCinematicSystem.IsActive)
             return;
 
-        if (TryInsertIntoInventory(CreateCompletedScroll()))
+        if (Player.GetModPlayer<LuxLockedItemPlayer>().TryGiveToMainInventory(CreateCinematicReward()))
             CompleteCinematicReturn();
     }
 
@@ -249,8 +250,8 @@ public sealed class LuxMysticScrollPlayer : ModPlayer
         };
     }
 
-    private static Item CreateCompletedScroll()
+    private static Item CreateCinematicReward()
     {
-        return new Item(ModContent.ItemType<LuxMysticScroll2>());
+        return new Item(ModContent.ItemType<WitheredStrangePlant>());
     }
 }

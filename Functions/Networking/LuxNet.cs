@@ -1,0 +1,657 @@
+#nullable enable
+using System.Collections.Generic;
+using System.IO;
+using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Functions.Features.Missions.Core;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace Luxcinder.Functions.Networking;
+
+public enum LuxPacketId : byte
+{
+    // Server -> Client (side effects)
+    Ui_OpenMissionAcceptance = 20,
+    Dialogue_Start = 21,
+    Mission_SyncStatus = 30,
+    Mission_SyncAll = 31,
+    Mission_SyncTeamProgress = 32,
+    Mission_SyncTeamProgressBatch = 33,
+    MysticScroll_ReturnCompleted = 34,
+    Debug_SiayDialogueReset = 35,
+    Portal_RepairSucceeded = 36,
+    Blueprint_Unlocked = 37,
+    Memory_RedeemResult = 38,
+    Guide_HandbookResult = 39,
+
+    // Client -> Server
+    // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
+    Portal_TryRepair = 40,
+    Portal_SummonBoss = 41,
+    Portal_SummonSiayDebug = 42,
+    Portal_Activate = 43,
+    Blueprint_RequestBuild = 44,
+    Memory_RequestRedeem = 45,
+    Memory_SyncPlayer = 46,
+
+    // Mission (Client -> Server)
+    Mission_RequestSyncAll = 50,
+    Mission_RequestAccept = 51,
+    Mission_RequestComplete = 52,
+    Mission_RequestTeamProgress = 53,
+    Mission_RequestTeamProgressBatch = 54,
+
+    // Siay (Client -> Server)
+    Siay_RequestDialogue = 60,
+
+    // Dialogue progress (Client -> Server)
+    Dialogue_ProgressUpdate = 61,
+    Dialogue_ProgressClear = 62,
+    Guide_RequestHandbook = 63,
+
+    // Debug (Client -> Server)
+    Debug_MissionResetAll = 70,
+    Debug_ResetSiayFlags = 71,
+    Debug_MissionSetStatus = 72,
+    Debug_MissionSetJustAccepted = 73,
+    Debug_ResetSiayDialogue = 74,
+    Debug_SetStoryIndicator = 75,
+
+    // Rotten spore interaction (Client -> Server)
+    RottenSpore_Toggle = 80,
+}
+
+public static class LuxNet
+{
+    public const ushort MaxMissionTeamProgressBatchCount = 64;
+    public const ushort MaxMissionTeamProgressSnapshotsInBatch = 64;
+    public const ushort MaxMissionSyncAllCount = 2048;
+    public const byte MaxMissionTeamProgressConditionCount = 64;
+    public const byte MaxMissionTeamProgressPlayerCount = 255;
+
+    public const ushort MaxDialogueScriptKeyLength = 256;
+    public const ushort MaxDialogueParagraphNameLength = 128;
+    public const ushort MaxDialogueStackEntryLength = 128;
+    public const byte MaxDialogueReturnStackCount = 16;
+    public const byte MaxDialogueExhaustedOptionsCount = 128;
+    public const int MaxBlueprintIdLength = 128;
+    public const int MaxMemoryExchangeIdLength = 128;
+    public const byte MaxMemoryPlayerSyncCount = 128;
+    public const int MaxMissionIdLength = 128;
+
+    public static void SendUiOpenMissionAcceptance(Mod mod, int toClient)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Ui_OpenMissionAcceptance);
+        p.Send(toClient);
+    }
+
+    public static void SendMissionStatus(
+        Mod mod,
+        int toClient,
+        string missionId,
+        MissionStatus status,
+        byte completedByWho = 255,
+        string completedByName = "",
+        ulong completedTick = 0)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_SyncStatus);
+        p.Write(missionId ?? string.Empty);
+        p.Write((byte)status);
+        p.Write(completedByWho);
+        p.Write(completedByName ?? string.Empty);
+        p.Write(completedTick);
+        p.Send(toClient);
+    }
+
+    public static void SendMysticScrollReturnCompleted(Mod mod, int toClient)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.MysticScroll_ReturnCompleted);
+        p.Send(toClient);
+    }
+
+    public static void BroadcastDebugSiayDialogueReset(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Debug_SiayDialogueReset);
+        p.Send();
+    }
+
+    public static void BroadcastBlueprintUnlocked(Mod mod, string blueprintId)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null || string.IsNullOrWhiteSpace(blueprintId))
+            return;
+        if (blueprintId.Length > MaxBlueprintIdLength)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Blueprint_Unlocked);
+        p.Write(blueprintId);
+        p.Send();
+    }
+
+    public static void RequestBlueprintBuild(Mod mod, string blueprintId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || string.IsNullOrWhiteSpace(blueprintId))
+            return;
+        if (blueprintId.Length > MaxBlueprintIdLength)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Blueprint_RequestBuild);
+        p.Write(blueprintId);
+        p.Send();
+    }
+
+    public static void RequestMemoryRedeem(Mod mod, string exchangeId, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || string.IsNullOrWhiteSpace(exchangeId))
+            return;
+        if (exchangeId.Length > MaxMemoryExchangeIdLength || tileX < short.MinValue || tileX > short.MaxValue || tileY < short.MinValue || tileY > short.MaxValue)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_RequestRedeem);
+        packet.Write(exchangeId);
+        packet.Write((short)tileX);
+        packet.Write((short)tileY);
+        packet.Send();
+    }
+
+    internal static void SyncMemoryPlayerToServer(Mod mod, IReadOnlyCollection<string> reconstructedIds)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        var validIds = new List<string>(Math.Min(reconstructedIds?.Count ?? 0, MaxMemoryPlayerSyncCount));
+        if (reconstructedIds != null)
+        {
+            foreach (string id in reconstructedIds)
+            {
+                if (validIds.Count >= MaxMemoryPlayerSyncCount)
+                    break;
+                if (string.IsNullOrWhiteSpace(id) || id.Length > MaxMemoryExchangeIdLength)
+                    continue;
+
+                validIds.Add(id);
+            }
+        }
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_SyncPlayer);
+        packet.Write((byte)validIds.Count);
+        foreach (string id in validIds)
+            packet.Write(id);
+        packet.Send();
+    }
+
+    public static void SendMemoryRedeemResult(Mod mod, int toClient, string exchangeId, byte result)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Memory_RedeemResult);
+        packet.Write(exchangeId ?? string.Empty);
+        packet.Write(result);
+        packet.Send(toClient);
+    }
+
+    public static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath)
+        => SendDialogueStart(mod, toClient, npcWhoAmI, scriptPath, null);
+
+    internal static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath, DialogueProgressSnapshot? snapshot)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Dialogue_Start);
+        p.Write((short)npcWhoAmI);
+        p.Write(scriptPath ?? string.Empty);
+        p.Write(snapshot != null);
+        if (snapshot != null)
+            WriteDialogueProgressSnapshot(p, snapshot);
+        p.Send(toClient);
+    }
+
+    internal static void SendDialogueProgressUpdate(Mod mod, int npcWhoAmI, DialogueProgressSnapshot snapshot)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || snapshot == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Dialogue_ProgressUpdate);
+        p.Write((short)npcWhoAmI);
+        WriteDialogueProgressSnapshot(p, snapshot);
+        p.Send();
+    }
+
+    public static void SendDialogueProgressClear(Mod mod, int npcWhoAmI, string scriptKey)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptKey);
+        if (string.IsNullOrWhiteSpace(scriptKey))
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Dialogue_ProgressClear);
+        p.Write((short)npcWhoAmI);
+        p.Write(scriptKey);
+        p.Send();
+    }
+
+    public static void BroadcastMissionStatus(
+        Mod mod,
+        string missionId,
+        MissionStatus status,
+        int ignoreClient = -1,
+        byte completedByWho = 255,
+        string completedByName = "",
+        ulong completedTick = 0)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_SyncStatus);
+        p.Write(missionId ?? string.Empty);
+        p.Write((byte)status);
+        p.Write(completedByWho);
+        p.Write(completedByName ?? string.Empty);
+        p.Write(completedTick);
+        p.Send(-1, ignoreClient);
+    }
+
+    public static void SendMissionSyncAll(
+        Mod mod,
+        int toClient,
+        IReadOnlyList<(string Id, MissionStatus Status, byte CompletedByWho, string CompletedByName, ulong CompletedTick)> missions)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_SyncAll);
+        p.Write((ushort)(missions?.Count ?? 0));
+        if (missions != null)
+        {
+            for (int i = 0; i < missions.Count; i++)
+            {
+                p.Write(missions[i].Id ?? string.Empty);
+                p.Write((byte)missions[i].Status);
+                p.Write(missions[i].CompletedByWho);
+                p.Write(missions[i].CompletedByName ?? string.Empty);
+                p.Write(missions[i].CompletedTick);
+            }
+        }
+        p.Send(toClient);
+    }
+
+    public static void RequestMissionSyncAll(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_RequestSyncAll);
+        p.Send();
+    }
+
+    public static void RequestAcceptMission(Mod mod, string missionId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_RequestAccept);
+        p.Write(missionId ?? string.Empty);
+        p.Send();
+    }
+
+    public static void RequestCompleteMission(Mod mod, string missionId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_RequestComplete);
+        p.Write(missionId ?? string.Empty);
+        p.Send();
+    }
+
+    public static void RequestPortalRepair(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_TryRepair);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void BroadcastPortalRepairSucceeded(Mod mod, int topLeftX, int topLeftY)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_RepairSucceeded);
+        p.Write((short)topLeftX);
+        p.Write((short)topLeftY);
+        p.Send();
+    }
+
+    public static void RequestPortalSummonBoss(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_SummonBoss);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void RequestPortalSummonSiayDebug(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_SummonSiayDebug);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void RequestPortalActivate(Mod mod, int tileX, int tileY)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Portal_Activate);
+        p.Write((short)tileX);
+        p.Write((short)tileY);
+        p.Send();
+    }
+
+    public static void RequestMissionTeamProgress(Mod mod, string missionId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_RequestTeamProgress);
+        p.Write(missionId ?? string.Empty);
+        p.Send();
+    }
+
+    public static void RequestMissionTeamProgressBatch(Mod mod, IReadOnlyList<string> missionIds)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (missionIds == null || missionIds.Count == 0)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Mission_RequestTeamProgressBatch);
+        ushort count = (ushort)System.Math.Min(missionIds.Count, MaxMissionTeamProgressBatchCount);
+        p.Write(count);
+        for (int i = 0; i < count; i++)
+            p.Write(missionIds[i] ?? string.Empty);
+        p.Send();
+    }
+
+    public static void RequestDebugMissionResetAll(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Debug_MissionResetAll);
+        p.Send();
+    }
+
+    public static void RequestDebugResetSiayFlags(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Debug_ResetSiayFlags);
+        p.Send();
+    }
+
+    public static void RequestDebugMissionSetStatus(Mod mod, string missionId, MissionStatus status)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Debug_MissionSetStatus);
+        p.Write(missionId);
+        p.Write((byte)status);
+        p.Send();
+    }
+
+    public static void RequestDebugMissionSetJustAccepted(Mod mod, string missionId)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (string.IsNullOrWhiteSpace(missionId))
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Debug_MissionSetJustAccepted);
+        p.Write(missionId);
+        p.Send();
+    }
+
+    public static void RequestDebugResetSiayDialogue(Mod mod)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Debug_ResetSiayDialogue);
+        p.Send();
+    }
+
+    public static void RequestDebugSetStoryIndicator(Mod mod, bool enabled)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+
+        p.Write((byte)LuxPacketId.Debug_SetStoryIndicator);
+        p.Write(enabled);
+        p.Send();
+    }
+
+    public static void RequestRottenSporeToggle(Mod mod, int npcWhoAmI)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (npcWhoAmI < 0 || npcWhoAmI >= Main.maxNPCs)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.RottenSpore_Toggle);
+        p.Write((short)npcWhoAmI);
+        p.Send();
+    }
+
+    public static void RequestSiayDialogue(Mod mod, int npcWhoAmI)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.Siay_RequestDialogue);
+        p.Write((short)npcWhoAmI);
+        p.Send();
+    }
+
+    public static void RequestGuideHandbook(Mod mod, int guideWhoAmI)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
+            return;
+
+        if (guideWhoAmI < 0 || guideWhoAmI >= Main.maxNPCs)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Guide_RequestHandbook);
+        packet.Write((short)guideWhoAmI);
+        packet.Send();
+    }
+
+    public static void SendGuideHandbookResult(Mod mod, int toClient, int guideWhoAmI, byte result)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null)
+            return;
+
+        ModPacket? packet = GetPacketSafe(mod);
+        if (packet == null)
+            return;
+
+        packet.Write((byte)LuxPacketId.Guide_HandbookResult);
+        packet.Write((short)guideWhoAmI);
+        packet.Write(result);
+        packet.Send(toClient);
+    }
+
+    private static void WriteDialogueProgressSnapshot(ModPacket p, DialogueProgressSnapshot snap)
+    {
+        string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey);
+        p.Write(scriptKey ?? string.Empty);
+        p.Write(snap.NpcType);
+        p.Write(snap.ParagraphIndex);
+        p.Write(snap.ParagraphName ?? string.Empty);
+
+        byte retCount = (byte)System.Math.Min(snap.ReturnStack?.Count ?? 0, MaxDialogueReturnStackCount);
+        p.Write(retCount);
+        for (int i = 0; i < retCount; i++)
+            p.Write(snap.ReturnStack![i] ?? string.Empty);
+
+        byte exhaustedCount = (byte)System.Math.Min(snap.ExhaustedOptions?.Count ?? 0, MaxDialogueExhaustedOptionsCount);
+        p.Write(exhaustedCount);
+        for (int i = 0; i < exhaustedCount; i++)
+            p.Write(snap.ExhaustedOptions![i] ?? string.Empty);
+    }
+
+    public static ModPacket? GetPacketSafe(Mod mod)
+    {
+        if (mod == null)
+            return null;
+        if (Main.netMode == NetmodeID.SinglePlayer)
+            return null;
+        return mod.GetPacket();
+    }
+}
+
+
+

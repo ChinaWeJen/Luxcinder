@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -298,20 +299,14 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
     private static float ComputeAlpha(Popup popup)
     {
         float aIn = MathHelper.Clamp(popup.AgeTicks / (float)Math.Max(1, FadeInTicks), 0f, 1f);
-        float fadeIn = SmootherStep01(aIn);
+        float fadeIn = UIEasing.SmootherStep(aIn);
 
         if (popup.FadeOutTicks <= 0)
             return fadeIn;
 
         float aOut = MathHelper.Clamp(popup.FadeOutTicks / (float)Math.Max(1, FadeOutTicks), 0f, 1f);
-        float fadeOut = 1f - SmootherStep01(aOut);
+        float fadeOut = 1f - UIEasing.SmootherStep(aOut);
         return fadeIn * fadeOut;
-    }
-
-    private static float SmootherStep01(float x)
-    {
-        x = MathHelper.Clamp(x, 0f, 1f);
-        return x * x * x * (x * (x * 6f - 15f) + 10f);
     }
 
     private static void PlayStoneTypewriterSound()
