@@ -203,16 +203,31 @@ Mods: {
 			}
 
 			Records: {
-				ChatTitle: 聊天记录
-				TasksTitle: 任务记录
+				MemoriesTitle: 回忆
+				FatePerceptionTitle: 命运感知
 				Count: 共 {0} 条
-				ChatEmpty: 尚未留下任何对话。
-				TasksEmpty: 尚未留下任何任务记录。
+				MemoriesEmpty: 尚未留下任何回忆。
+				FatePerceptionEmpty: 尚未感知到任何命运轨迹。
 
 				Status: {
 					InProgress: 进行中
 					CanComplete: 已达成
 					Completed: 已完成
+				}
+			}
+
+			Construction: {
+				Title: 奇异构造
+				Empty: 尚未感知到可构造的建筑。
+				Size: 规模：{0} × {1}
+				FoundationRequirement: 需要连续 {0} 格奇异基座砖
+				Build: 构造
+
+				Status: {
+					Locked: 当前命运不允许再次构造
+					MissingFoundation: 附近没有符合要求的基座
+					Blocked: 构造区域受到阻挡
+					Ready: 构造位置已确认
 				}
 			}
 
@@ -255,6 +270,32 @@ Mods: {
 				Close: 关闭
 				Content:
 					'''
+					【版本 1.5002】
+
+					引导者与剧情入口
+					· 重构早期引导体系：任务、蓝图与建造逻辑继续在后台运行，不再依赖旧式 RPG 任务面板向玩家推进剧情。
+					· 凋零的陌生植物会在远古幽光传送门激活后产生明显颤动，并提示玩家右键将其复苏。
+					· 复苏植物后才会唤醒“引导者”，并完整播放 26 帧花苞从屏幕外生长至背包界面的出场动画。
+					· 出场动画期间背包会保持开启；动画结束后恢复自由操作。引导者平时仅在背包界面中出现。
+					· 加入独立于任务系统的引导者剧情对话：初次相遇时，玩家可从两种回应中选择，并得到对应的剧情反馈。
+
+					回忆、命运感知与奇异构造
+					· 单击引导者可打开小说式“回忆”，按时间顺序显示“？？？”与玩家的逐句对话。
+					· 回忆支持滚轮浏览、细滚动条、自动定位最新内容，并会随角色存档持久保存。
+					· 旧版引导历史会自动迁移为新的逐句回忆，已有存档无需重新开始。
+					· 按住引导者 0.4 至 0.8 秒并松开可打开“命运感知”，集中查看任务名称、状态与剧情描述。
+					· 按住达到 0.8 秒会直接打开“奇异构造”，进入保留在后台的建筑与蓝图系统。
+					· 奇异构造已脱离旧任务日志并改用 GuideDialogue3：支持专用建筑图标、悬停反馈、实际建筑预览、基座检测与多人建造。
+					· 接取任务后，引导者会主动打开背包并弹出对应的剧情引导。
+
+					界面、动画与调试
+					· 剧情消息会在 GuideDialogue 与 GuideDialogue2 中逐条随机选择，回忆与命运感知固定使用功能框 GuideDialogue3。
+					· 三种边框只拉伸中央 2×2 像素，并加入滑入淡入、弹簧高度、边缘淡化、选项悬停和分档长按反馈。
+					· 引导者出场动画精确放慢 20%；图标固定在屏幕左下边缘，全部弹出界面向右避让原版合成栏，并保留客户端垂直偏移设置。
+					· TaskDebugging 现可添加、重播或去除引导者；普通去除会保留回忆，完整重置仍可清除全部状态。
+					· 修复引导者鼠标命中、点击无响应、面板越界、尺寸失真以及记录滚动时的文本排版问题。
+
+					────────────────────────
 					【版本 1.5001】
 
 					稳定性与多人兼容
@@ -1018,11 +1059,11 @@ Mods: {
 			}
 
 			NonferrousMetals: {
-				DisplayName: 有色金属
+				DisplayName: 黄金合金残片
 				Tooltip:
 					'''
-					不受凡火支配的金属群。
-					像星轨一样冷。
+					从奥林匹斯山脉守卫机械上回收的合金残片。
+					可在巨石高炉将四枚残片重铸为一枚锻钢锭。
 					'''
 			}
 
@@ -1462,22 +1503,25 @@ Mods: {
 			}
 
 			NightmareSeed: {
-				// DisplayName: 梦魇之种
+				// DisplayName: Nightmare Seed
 				// Tooltip: ""
 			}
 
 			NightmareFragment: {
-				// DisplayName: 梦魇残篇
+				// DisplayName: Nightmare Fragment
 				// Tooltip: ""
 			}
 
 			RumourTrappedInDream: {
-				// DisplayName: 困梦谣言
+				// DisplayName: Rumour Trapped In Dream
 				// Tooltip: ""
 			}
 
 			BadOmen: {
 				// DisplayName: Bad Omen
+				// Tooltip: ""
+			}
+
 			PortalResetDebugItem: {
 				// DisplayName: Portal Reset Debug Item
 				// Tooltip: ""
@@ -1523,6 +1567,8 @@ Mods: {
 			NightmareSeedMinionBuff: {
 				// DisplayName: Nightmare Seed Minion Buff
 				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+			}
+
 			GloomHaven: {
 				DisplayName: 幽光庇护
 				Description: 庇护所的幽光在夜晚加快生命恢复

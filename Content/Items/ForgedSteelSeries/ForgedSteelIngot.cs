@@ -1,11 +1,11 @@
-using Terraria.ID;
-using Terraria.GameContent.Creative;
-using Terraria.ModLoader;
-using Terraria;
-using Terraria.Audio;
+using Luxcinder.Common.GlobalInstance.Items;
+using Luxcinder.Content.Items.GoldenGuardsItems;
 using Luxcinder.Content.Tiles.Building;
+using Terraria.GameContent.Creative;
+using Terraria;
 using Terraria.DataStructures;
-using Luxcinder.Common.GlobalInstance.Items; // 引入音效命名空间
+using Terraria.ID;
+using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.ForgedSteelSeries
 {
@@ -23,20 +23,20 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         {
             Item.width = 32;
             Item.height = 26;
-            Item.value = Item.sellPrice(silver: 1);
-            Item.rare = 1;
-            ; // 蓝色
-            Item.maxStack = 999;
-            Item.value = Item.sellPrice(0, 0, 5, 0);
-            Item.useStyle = ItemUseStyleID.Swing;
-            Item.useTurn = true;
-            Item.useAnimation = 15;
+            Item.value = Item.sellPrice(silver: 5);
+            Item.rare = ItemRarityID.Blue;
+            Item.maxStack = 9999;
         }
         public override void AddRecipes()
         {
             CreateRecipe().
                 AddRecipeGroup(RecipeGroupID.IronBar, 2).
                 AddRecipeGroup(LuxRecipeGroup.AnyCopperBar).
+                AddTile<StoneBlastFurnaceTile>().
+                Register();
+
+            CreateRecipe().
+                AddIngredient<NonferrousMetals>(4).
                 AddTile<StoneBlastFurnaceTile>().
                 Register();
         }

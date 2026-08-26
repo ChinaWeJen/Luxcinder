@@ -2,6 +2,8 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
+using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -14,11 +16,16 @@ public sealed class HolyRelicDome : ModNPC
     private const float MaximumSpeed = 5.2f;
     private const float MaximumAttackRange = 560f;
     private const int AttackRateTicks = 110;
+    private const int AttackChargeTicks = 30;
+    private const int InitialAttackDelayMinTicks = 45;
+    private const int InitialAttackDelayMaxTicks = 90;
     private const int SoundIntervalTicks = 180;
+    private const int VolleyDamage = 16;
 
     private ref float HoverTimer => ref NPC.ai[0];
     private ref float AttackCooldown => ref NPC.ai[1];
     private ref float MovementSoundCooldown => ref NPC.ai[2];
+    private ref float AttackCharge => ref NPC.ai[3];
 
     public override void SetStaticDefaults()
     {
@@ -38,15 +45,33 @@ public sealed class HolyRelicDome : ModNPC
         NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
         NPC.DeathSound = SoundID.Item14 with { Volume = 0.8f };
         NPC.value = 1000f;
+        NPC.npcSlots = 3f;
         NPC.noGravity = true;
         NPC.noTileCollide = true;
         NPC.aiStyle = -1;
     }
 
+    public override void OnSpawn(IEntitySource source)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            AttackCooldown = Main.rand.Next(InitialAttackDelayMinTicks, InitialAttackDelayMaxTicks + 1);
+            NPC.netUpdate = true;
+        }
+    }
+
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        npcLoot.Add(ItemDropRule.Common(
+            ModContent.ItemType<Items.GoldenGuardsItems.NonferrousMetals>(),
+            chanceDenominator: 1,
+            minimumDropped: 3,
+            maximumDropped: 5));
+    }
+
     public override void AI()
     {
-        NPC.TargetClosest(faceTarget: false);
-        if (!TryGetTarget(out Player player))
+        if (!GoldenGuardTargeting.TryGetActivePlayer(NPC, out Player player))
         {
             NPC.EncourageDespawn(60);
             NPC.velocity.Y -= 0.06f;
@@ -73,15 +98,8 @@ public sealed class HolyRelicDome : ModNPC
             player.position,
             player.width,
             player.height);
-        if (AttackCooldown <= 0f && toPlayer.LengthSquared() <= MaximumAttackRange * MaximumAttackRange && canSeePlayer)
-        {
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                FireVolley(player);
-
-            SoundEngine.PlaySound(SoundID.Item75 with { Volume = 0.7f, Pitch = 0.3f }, NPC.Center);
-            AttackCooldown = AttackRateTicks;
-            NPC.netUpdate = true;
-        }
+        bool canAttack = toPlayer.LengthSquared() <= MaximumAttackRange * MaximumAttackRange && canSeePlayer;
+        UpdateAttack(player, canAttack);
 
         if (MovementSoundCooldown <= 0f && NPC.velocity.LengthSquared() > 1f)
         {
@@ -124,25 +142,45 @@ public sealed class HolyRelicDome : ModNPC
                 NPC.Center,
                 velocity,
                 ProjectileID.GoldenShowerHostile,
-                12,
+                VolleyDamage,
                 2f,
                 Main.myPlayer);
         }
-
     }
 
-    private bool TryGetTarget(out Player player)
+    private void UpdateAttack(Player player, bool canAttack)
     {
-        if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
+        if (AttackCooldown > 0f || !canAttack)
         {
-            player = Main.player[NPC.target];
-            if (player.active && !player.dead)
-                return true;
+            AttackCharge = Math.Max(0f, AttackCharge - 2f);
+            return;
         }
 
-        player = null;
-        return false;
+        AttackCharge++;
+        if (AttackCharge == 1f)
+            SoundEngine.PlaySound(SoundID.Item15 with { Volume = 0.6f, Pitch = 0.5f }, NPC.Center);
+
+        if ((int)AttackCharge % 3 == 0)
+        {
+            Dust dust = Dust.NewDustDirect(NPC.Center - new Vector2(8f), 16, 16, DustID.GoldFlame);
+            dust.noGravity = true;
+            dust.velocity = Main.rand.NextVector2Circular(2f, 2f);
+            dust.scale = 0.9f + AttackCharge / AttackChargeTicks * 0.5f;
+        }
+
+        if (AttackCharge < AttackChargeTicks)
+            return;
+
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            FireVolley(player);
+
+        SoundEngine.PlaySound(SoundID.Item75 with { Volume = 0.7f, Pitch = 0.3f }, NPC.Center);
+        AttackCharge = 0f;
+        AttackCooldown = AttackRateTicks;
+        NPC.netUpdate = true;
     }
+
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
 
     public override void FindFrame(int frameHeight)
     {

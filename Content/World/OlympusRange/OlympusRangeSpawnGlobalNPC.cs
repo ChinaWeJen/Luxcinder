@@ -63,7 +63,12 @@ public sealed class OlympusRangeSpawnGlobalNPC : GlobalNPC
     private static bool IsGoldenGuardSurfaceSpawn(NPCSpawnInfo spawnInfo)
     {
         Player player = spawnInfo.Player;
-        if (player == null || !player.active || player.dead || player.ZoneDungeon || !Main.dayTime)
+        if (player == null ||
+            !player.active ||
+            player.dead ||
+            player.ZoneDungeon ||
+            spawnInfo.PlayerSafe ||
+            !Main.dayTime)
             return false;
 
         int spawnX = spawnInfo.SpawnTileX;

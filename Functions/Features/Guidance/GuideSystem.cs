@@ -4,6 +4,7 @@ using System.Linq;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Functions.Features.Guidance.UI;
 using Luxcinder.Functions.Features.Guidance.Story;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -28,43 +29,57 @@ internal sealed class GuideSystem : ModSystem
     private enum RecordPanelMode
     {
         None,
-        Chat,
-        Tasks,
+        Memories,
+        FatePerception,
+        Construction,
+    }
+
+    private sealed class DialogueFrameStyle
+    {
+        public DialogueFrameStyle(Asset<Texture2D> texture, float assetScale,
+            float contentLeft, float contentRight, float contentTop, float contentBottom)
+        {
+            Texture = texture;
+            AssetScale = assetScale;
+            ContentLeft = contentLeft;
+            ContentRight = contentRight;
+            ContentTop = contentTop;
+            ContentBottom = contentBottom;
+        }
+
+        public Asset<Texture2D> Texture { get; }
+        public float AssetScale { get; }
+        public float ContentLeft { get; }
+        public float ContentRight { get; }
+        public float ContentTop { get; }
+        public float ContentBottom { get; }
     }
 
     private const string AssetRoot = "Luxcinder/Assets/Textures/UI/LuxGuide";
     private const string IconPath = AssetRoot + "/FruitlessFlower";
     private const string HoverIconPath = AssetRoot + "/FruitlessFlower2";
     private const string ActivationIconPath = AssetRoot + "/FruitlessFlower3";
-    private const string DialogueFramePath = AssetRoot + "/GuideDialogue";
+    private const string DialogueFrame1Path = AssetRoot + "/GuideDialogue";
+    private const string DialogueFrame2Path = AssetRoot + "/GuideDialogue2";
+    private const string FunctionFramePath = AssetRoot + "/GuideDialogue3";
     private const int ActivationFrameWidth = 86;
     private const int ActivationFrameHeight = 88;
     private const int ActivationFrameCount = 26;
-    private const int ActivationTicksPerFrame = 4;
+    private const float ActivationTicksPerFrame = 4.8f;
     private const int DialogueStretchPixels = 2;
-    private const float DialogueAssetScale = 0.5f;
     private const float IconScale = 1.2f;
-    private const float IconEdgeInset = 0f;
-    private const float ScreenMargin = 22f;
-    private const float BottomMargin = 112f;
-    private const float DefaultOffsetUp = 50f;
-    private const float PanelGap = 12f;
-    private const float PanelWidth = 420f;
-    private const float PanelHeight = 128f;
-    private const float StoryPanelHeight = 184f;
     private const float StoryReplyHoldSeconds = 2f;
     private const float StoryOptionTop = 88f;
     private const float StoryOptionHeight = 28f;
     private const float StoryOptionSpacing = 6f;
-    private const float RecordPanelWidth = 520f;
     private const float RecordPanelHeight = 340f;
     private const float RecordHeaderHeight = 58f;
-    private const float RecordBottomPadding = 26f;
     private const float ChatLineHeight = 19f;
     private const float ChatEntrySpacing = 8f;
     private const float TaskRowHeight = 72f;
     private const float RecordScrollStep = 48f;
-    private const float LongPressSeconds = 0.6f;
+    private const float FatePerceptionHoldSeconds = 0.4f;
+    private const float ConstructionHoldSeconds = 0.8f;
     private const float PanelSlidePixels = 18f;
     private const float PanelOpenResponse = 12f;
     private const float PanelCloseResponse = 20f;
@@ -77,6 +92,12 @@ internal sealed class GuideSystem : ModSystem
 
     private static readonly Queue<GuideMessage> Pending = new();
     private static readonly HashSet<string> PendingIds = new(StringComparer.Ordinal);
+    private static readonly SoundStyle FatePerceptionThresholdSound = new(
+        "Luxcinder/Assets/Sounds/UISound/GuideUI/QuestActivationSFX");
+    private static readonly SoundStyle ConstructionThresholdSound = new(
+        "Luxcinder/Assets/Sounds/UISound/GuideUI/BlueprintActivationSFX");
+    private static readonly SoundStyle GuideRevivalSound = new(
+        "Luxcinder/Assets/Sounds/UISound/GuideUI/FruitlessFlowerRevival");
     private static readonly UIHoverPressAnimation IconInteraction = new()
     {
         HoverScale = 1.015f,
@@ -94,7 +115,10 @@ internal sealed class GuideSystem : ModSystem
     private static Asset<Texture2D> _icon;
     private static Asset<Texture2D> _hoverIcon;
     private static Asset<Texture2D> _activationIcon;
-    private static Asset<Texture2D> _dialogueFrame;
+    private static DialogueFrameStyle _dialogueFrame1;
+    private static DialogueFrameStyle _dialogueFrame2;
+    private static DialogueFrameStyle _functionFrame;
+    private static DialogueFrameStyle _activeDialogueFrame;
     private static GuideMessage _active;
     private static GuideMessage _lastMessage;
     private static float _holdTime;
@@ -112,7 +136,8 @@ internal sealed class GuideSystem : ModSystem
     private static bool _wasMouseLeft;
     private static bool _recordHeightInitialized;
     private static bool _iconPressActive;
-    private static bool _longPressTriggered;
+    private static bool _constructionTriggered;
+    private static bool _fateThresholdReached;
     private static float _iconPressDuration;
     private static bool _scrollToRecordEnd;
     private static readonly List<IReadOnlyList<string>> ChatLayoutLines = new();
@@ -122,7 +147,7 @@ internal sealed class GuideSystem : ModSystem
     private static float _chatLayoutContentHeight;
     private static bool _activationPlaying;
     private static int _activationFrame;
-    private static int _activationFrameTick;
+    private static float _activationFrameTick;
     private static GuideStoryDialogueSession _storySession;
     private static float[] _storyOptionHoverProgress = Array.Empty<float>();
     private static float _storyOptionsProgress;
@@ -136,7 +161,13 @@ internal sealed class GuideSystem : ModSystem
         _icon = ModContent.Request<Texture2D>(IconPath, AssetRequestMode.AsyncLoad);
         _hoverIcon = ModContent.Request<Texture2D>(HoverIconPath, AssetRequestMode.AsyncLoad);
         _activationIcon = ModContent.Request<Texture2D>(ActivationIconPath, AssetRequestMode.AsyncLoad);
-        _dialogueFrame = ModContent.Request<Texture2D>(DialogueFramePath, AssetRequestMode.AsyncLoad);
+        Asset<Texture2D> dialogueFrame1 = ModContent.Request<Texture2D>(DialogueFrame1Path, AssetRequestMode.AsyncLoad);
+        Asset<Texture2D> dialogueFrame2 = ModContent.Request<Texture2D>(DialogueFrame2Path, AssetRequestMode.AsyncLoad);
+        Asset<Texture2D> functionFrame = ModContent.Request<Texture2D>(FunctionFramePath, AssetRequestMode.AsyncLoad);
+        _dialogueFrame1 = new DialogueFrameStyle(dialogueFrame1, 0.5f, 54f, 54f, 20f, 24f);
+        _dialogueFrame2 = new DialogueFrameStyle(dialogueFrame2, 1f, 28f, 28f, 14f, 18f);
+        _functionFrame = new DialogueFrameStyle(functionFrame, 1f, 54f, 54f, 21f, 26f);
+        GuideConstructionPanel.Load();
     }
 
     public override void OnWorldUnload() => Reset();
@@ -147,7 +178,11 @@ internal sealed class GuideSystem : ModSystem
         _icon = null;
         _hoverIcon = null;
         _activationIcon = null;
-        _dialogueFrame = null;
+        _dialogueFrame1 = null;
+        _dialogueFrame2 = null;
+        _functionFrame = null;
+        _activeDialogueFrame = null;
+        GuideConstructionPanel.Unload();
     }
 
     internal static void BeginActivation()
@@ -155,6 +190,7 @@ internal sealed class GuideSystem : ModSystem
         Reset();
         _activationPlaying = true;
         Main.playerInventory = true;
+        SoundEngine.PlaySound(GuideRevivalSound);
     }
 
     internal static void DebugReset() => Reset();
@@ -264,10 +300,12 @@ internal sealed class GuideSystem : ModSystem
         Texture2D iconTexture = _activationPlaying
             ? _activationIcon?.Value
             : _iconHovered ? _hoverIcon?.Value : stableIconTexture;
-        if (stableIconTexture == null || iconTexture == null || _dialogueFrame?.Value == null)
+        if (stableIconTexture == null || iconTexture == null || !AreDialogueFramesReady())
             return;
 
-        GetLayout(stableIconTexture, out Rectangle iconBounds, out Rectangle panelBounds);
+        GuideUILayout layout = CalculateLayout(stableIconTexture);
+        Rectangle iconBounds = layout.IconBounds;
+        Vector2 screenMouse = Main.MouseScreen;
         float pulse = _activationPlaying || _active == null && Pending.Count == 0
             ? 1f
             : UIPulseEffect.Sample((float)Main.GlobalTimeWrappedHourly, 0.96f, 1.04f, MathHelper.TwoPi / 5f);
@@ -278,7 +316,14 @@ internal sealed class GuideSystem : ModSystem
             ? new Rectangle(_activationFrame * ActivationFrameWidth, 0, ActivationFrameWidth, ActivationFrameHeight)
             : null;
         SpriteBatchX crispBatch = new(spriteBatch);
-        crispBatch.PushWithSamplerState(SamplerState.PointClamp);
+        crispBatch.Push(
+            SpriteSortMode.Deferred,
+            BlendState.AlphaBlend,
+            SamplerState.PointClamp,
+            DepthStencilState.None,
+            RasterizerState.CullCounterClockwise,
+            null,
+            Matrix.Identity);
         try
         {
             float interactionOffsetY = _activationPlaying ? 0f : IconInteraction.GetOffsetY();
@@ -288,18 +333,20 @@ internal sealed class GuideSystem : ModSystem
             float sourceHeight = iconSource?.Height ?? iconTexture.Height;
             spriteBatch.Draw(iconTexture, iconPosition, iconSource, iconColor, 0f,
                 new Vector2(0f, sourceHeight * 0.5f), iconScale, SpriteEffects.None, 0f);
-            DrawLongPressFeedback(spriteBatch, iconBounds);
+            DrawHoldFeedback(spriteBatch, iconBounds);
 
             if (_lastMessage != null && _openProgress > 0.01f)
             {
-                Rectangle visualPanelBounds = GetPanelVisualBounds(panelBounds, iconBounds, out float panelOpacity);
+                Rectangle visualPanelBounds = GetPanelVisualBounds(
+                    layout.DialogueBounds, iconBounds, out float panelOpacity);
                 DrawPanel(spriteBatch, visualPanelBounds, _lastMessage, panelOpacity);
             }
 
             if (_recordPanelProgress > 0.01f)
             {
-                Rectangle recordBounds = GetRecordPanelVisualBounds(iconBounds, out float recordOpacity);
-                DrawRecordPanel(spriteBatch, recordBounds, recordOpacity);
+                Rectangle recordBounds = GetRecordPanelVisualBounds(
+                    layout.FunctionBounds, out float recordOpacity);
+                DrawRecordPanel(spriteBatch, recordBounds, recordOpacity, screenMouse);
             }
         }
         finally
@@ -319,6 +366,7 @@ internal sealed class GuideSystem : ModSystem
         _holdTime = 0f;
         _revealCharacters = 0f;
         _expanded = true;
+        SelectRandomDialogueFrame();
         SoundEngine.PlaySound(SoundID.MenuOpen with { Volume = 0.55f, Pitch = -0.08f });
     }
 
@@ -327,11 +375,11 @@ internal sealed class GuideSystem : ModSystem
         if (!_activationPlaying)
             return false;
 
-        _activationFrameTick++;
+        _activationFrameTick += 1f;
         if (_activationFrameTick < ActivationTicksPerFrame)
             return false;
 
-        _activationFrameTick = 0;
+        _activationFrameTick -= ActivationTicksPerFrame;
         _activationFrame++;
         if (_activationFrame < ActivationFrameCount)
             return false;
@@ -359,18 +407,20 @@ internal sealed class GuideSystem : ModSystem
         if (iconTexture == null)
             return;
 
-        GetLayout(iconTexture, out Rectangle iconBounds, out Rectangle panelBounds);
-        Rectangle visualPanelBounds = GetPanelVisualBounds(panelBounds, iconBounds, out _);
-        Rectangle recordBounds = GetRecordPanelVisualBounds(iconBounds, out _);
-        Vector2 mouse = new(Main.mouseX, Main.mouseY);
+        GuideUILayout layout = CalculateLayout(iconTexture);
+        Rectangle iconBounds = layout.IconBounds;
+        Rectangle visualPanelBounds = GetPanelVisualBounds(layout.DialogueBounds, iconBounds, out _);
+        Rectangle recordBounds = GetRecordPanelVisualBounds(layout.FunctionBounds, out _);
+        Vector2 screenMouse = Main.MouseScreen;
         Rectangle iconInteractionBounds = iconBounds;
         iconInteractionBounds.Inflate(6, 4);
-        bool iconHovered = iconInteractionBounds.Contains(mouse.ToPoint());
+        bool iconHovered = iconInteractionBounds.Contains(screenMouse.ToPoint());
         _iconHovered = iconHovered;
-        bool panelHovered = _openProgress > 0.25f && visualPanelBounds.Contains(mouse.ToPoint());
+        bool panelHovered = _openProgress > 0.25f && visualPanelBounds.Contains(screenMouse.ToPoint());
         bool recordHovered = _recordPanelMode != RecordPanelMode.None &&
-            _recordPanelProgress > 0.25f && recordBounds.Contains(mouse.ToPoint());
-        _hoveredStoryOption = GetHoveredStoryOption(mouse, visualPanelBounds);
+            _recordPanelProgress > 0.25f && recordBounds.Contains(screenMouse.ToPoint());
+        _hoveredStoryOption = GetHoveredStoryOption(
+            screenMouse, visualPanelBounds, _activeDialogueFrame ?? _dialogueFrame1);
         if (iconHovered || panelHovered || recordHovered || _iconPressActive)
             Main.LocalPlayer.mouseInterface = true;
 
@@ -383,10 +433,23 @@ internal sealed class GuideSystem : ModSystem
         }
 
         if (recordHovered)
-            HandleRecordScroll(recordBounds);
+        {
+            PlayerInput.LockVanillaMouseScroll("Luxcinder: Guide function UI");
+            if (_recordPanelVisualMode == RecordPanelMode.Construction)
+            {
+                Rectangle constructionViewport = GetRecordViewport(recordBounds);
+                GuideConstructionPanel.HandleScroll(constructionViewport);
+                if (leftPressed && GuideConstructionPanel.HandleLeftClick(screenMouse, constructionViewport))
+                    return;
+            }
+            else
+            {
+                HandleRecordScroll(recordBounds);
+            }
+        }
 
         HandleIconGesture(iconHovered, leftDown, leftPressed, leftReleased, dt);
-        if (_iconPressActive || _longPressTriggered || leftReleased)
+        if (_iconPressActive || _constructionTriggered || leftReleased)
             return;
 
         if (!leftPressed)
@@ -402,7 +465,8 @@ internal sealed class GuideSystem : ModSystem
         if (leftPressed && iconHovered)
         {
             _iconPressActive = true;
-            _longPressTriggered = false;
+            _constructionTriggered = false;
+            _fateThresholdReached = false;
             _iconPressDuration = 0f;
         }
 
@@ -411,30 +475,41 @@ internal sealed class GuideSystem : ModSystem
 
         if (!leftDown || !iconHovered)
         {
-            bool shouldOpenChat = leftReleased && iconHovered && !_longPressTriggered;
+            float pressDuration = _iconPressDuration;
+            bool shouldResolveGesture = leftReleased && iconHovered && !_constructionTriggered;
             ResetIconPress();
-            if (shouldOpenChat)
-                ToggleRecordPanel(RecordPanelMode.Chat);
+            if (shouldResolveGesture)
+            {
+                RecordPanelMode mode = pressDuration >= FatePerceptionHoldSeconds
+                    ? RecordPanelMode.FatePerception
+                    : RecordPanelMode.Memories;
+                ToggleRecordPanel(mode, playFeedbackSound: mode == RecordPanelMode.Memories);
+            }
             return;
         }
 
-        _iconPressDuration = Math.Min(LongPressSeconds, _iconPressDuration + dt);
-        if (_longPressTriggered || _iconPressDuration < LongPressSeconds)
+        _iconPressDuration = Math.Min(ConstructionHoldSeconds, _iconPressDuration + dt);
+        if (!_fateThresholdReached && _iconPressDuration >= FatePerceptionHoldSeconds)
+        {
+            _fateThresholdReached = true;
+            SoundEngine.PlaySound(FatePerceptionThresholdSound);
+        }
+        if (_constructionTriggered || _iconPressDuration < ConstructionHoldSeconds)
             return;
 
-        _longPressTriggered = true;
-        ToggleRecordPanel(RecordPanelMode.Tasks);
-        SoundEngine.PlaySound(SoundID.MenuOpen with { Volume = 0.58f, Pitch = -0.12f });
+        _constructionTriggered = true;
+        SoundEngine.PlaySound(ConstructionThresholdSound);
+        OpenStrangeConstruction();
     }
 
-    private static void ToggleRecordPanel(RecordPanelMode mode)
+    private static void ToggleRecordPanel(RecordPanelMode mode, bool playFeedbackSound = true)
     {
         bool shouldClose = _recordPanelMode == mode;
         _recordPanelMode = shouldClose ? RecordPanelMode.None : mode;
         if (!shouldClose)
             _recordPanelVisualMode = mode;
         _recordScroll = 0f;
-        _scrollToRecordEnd = !shouldClose && mode == RecordPanelMode.Chat;
+        _scrollToRecordEnd = !shouldClose && mode == RecordPanelMode.Memories;
 
         if (!shouldClose)
         {
@@ -448,14 +523,30 @@ internal sealed class GuideSystem : ModSystem
             Collapse();
         }
 
-        if (!_longPressTriggered)
+        if (playFeedbackSound)
             SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.5f });
+    }
+
+    private static void OpenStrangeConstruction()
+    {
+        _recordPanelMode = RecordPanelMode.Construction;
+        _recordPanelVisualMode = RecordPanelMode.Construction;
+        if (!_recordHeightInitialized)
+        {
+            _recordPanelHeight = Math.Min(190f, RecordPanelHeight);
+            _recordPanelHeightVelocity = 0f;
+            _recordHeightInitialized = true;
+        }
+        Collapse();
+        Main.playerInventory = true;
+        GuideConstructionPanel.Open();
     }
 
     private static void ResetIconPress()
     {
         _iconPressActive = false;
-        _longPressTriggered = false;
+        _constructionTriggered = false;
+        _fateThresholdReached = false;
         _iconPressDuration = 0f;
     }
 
@@ -473,7 +564,18 @@ internal sealed class GuideSystem : ModSystem
         _expanded = true;
         _holdTime = 0f;
         _revealCharacters = 0f;
+        SelectRandomDialogueFrame();
         SoundEngine.PlaySound(SoundID.MenuOpen with { Volume = 0.55f, Pitch = -0.08f });
+    }
+
+    private static bool AreDialogueFramesReady() =>
+        _dialogueFrame1?.Texture?.Value != null &&
+        _dialogueFrame2?.Texture?.Value != null &&
+        _functionFrame?.Texture?.Value != null;
+
+    private static void SelectRandomDialogueFrame()
+    {
+        _activeDialogueFrame = Main.rand.NextBool() ? _dialogueFrame1 : _dialogueFrame2;
     }
 
     private static void BeginStoryDialogue(GuideStoryDialogue dialogue)
@@ -534,7 +636,7 @@ internal sealed class GuideSystem : ModSystem
         }
     }
 
-    private static int GetHoveredStoryOption(Vector2 mouse, Rectangle panelBounds)
+    private static int GetHoveredStoryOption(Vector2 mouse, Rectangle panelBounds, DialogueFrameStyle style)
     {
         if (_storySession?.IsAwaitingChoice != true || _storyOptionsProgress < 0.65f ||
             _active == null || _revealCharacters < _active.Body.Length)
@@ -542,7 +644,7 @@ internal sealed class GuideSystem : ModSystem
 
         for (int i = 0; i < _storySession.Dialogue.Options.Count; i++)
         {
-            if (GetStoryOptionBounds(panelBounds, i).Contains(mouse.ToPoint()))
+            if (GetStoryOptionBounds(panelBounds, style, i).Contains(mouse.ToPoint()))
                 return i;
         }
 
@@ -572,61 +674,22 @@ internal sealed class GuideSystem : ModSystem
         }
     }
 
-    private static void GetLayout(Texture2D iconTexture, out Rectangle iconBounds, out Rectangle panelBounds)
+    private static GuideUILayout CalculateLayout(Texture2D iconTexture)
     {
-        float uiScale = Math.Max(0.01f, Main.UIScale);
-        float screenWidth = Main.screenWidth / uiScale;
-        float screenHeight = Main.screenHeight / uiScale;
         Texture2D hoverTexture = _hoverIcon?.Value;
         Vector2 iconSize = new(
             Math.Max(iconTexture.Width, hoverTexture?.Width ?? 0) * IconScale,
             Math.Max(iconTexture.Height, hoverTexture?.Height ?? 0) * IconScale);
-        LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
-        float iconLeft = MathHelper.Clamp(IconEdgeInset, 0f, Math.Max(0f, screenWidth - iconSize.X));
-        float iconCenterY = screenHeight - BottomMargin - iconSize.Y * 0.5f -
-            DefaultOffsetUp - config.GuideOffsetUpPixels;
-
-        iconCenterY = MathHelper.Clamp(iconCenterY,
-            ScreenMargin + iconSize.Y * 0.5f,
-            screenHeight - ScreenMargin - iconSize.Y * 0.5f);
-        iconBounds = new Rectangle(
-            (int)iconLeft,
-            (int)(iconCenterY - iconSize.Y * 0.5f),
-            (int)iconSize.X,
-            (int)iconSize.Y);
-
-        float maxWidth = Math.Min(PanelWidth, screenWidth - ScreenMargin * 2f);
-        float spaceRight = screenWidth - ScreenMargin - iconBounds.Right - PanelGap;
-        float spaceLeft = iconBounds.Left - ScreenMargin - PanelGap;
-        bool placeRight = spaceRight >= Math.Min(240f, maxWidth) || spaceRight >= spaceLeft;
-        float availableWidth = Math.Max(1f, placeRight ? spaceRight : spaceLeft);
-        float width = Math.Min(maxWidth, availableWidth);
-        float panelX = placeRight
-            ? iconBounds.Right + PanelGap
-            : iconBounds.Left - PanelGap - width;
-        float panelHeight = _storyPanelActive ? StoryPanelHeight : PanelHeight;
-        float panelY = MathHelper.Clamp(iconBounds.Center.Y - panelHeight * 0.5f, ScreenMargin,
-            screenHeight - panelHeight - ScreenMargin);
-        panelBounds = new Rectangle((int)panelX, (int)panelY, (int)width, (int)panelHeight);
-    }
-
-    private static Rectangle GetRecordPanelBounds(Rectangle iconBounds)
-    {
-        float uiScale = Math.Max(0.01f, Main.UIScale);
-        float screenWidth = Main.screenWidth / uiScale;
-        float screenHeight = Main.screenHeight / uiScale;
-        int width = (int)Math.Min(RecordPanelWidth, screenWidth - ScreenMargin * 2f);
         float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
         desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
-        int height = (int)Math.Min(desiredHeight, screenHeight - ScreenMargin * 2f);
-        int x = (int)MathHelper.Clamp(iconBounds.Center.X - width * 0.5f, ScreenMargin, screenWidth - width - ScreenMargin);
-        float spaceAbove = iconBounds.Top - PanelGap - ScreenMargin;
-        float spaceBelow = screenHeight - ScreenMargin - iconBounds.Bottom - PanelGap;
-        float desiredY = spaceAbove >= height || spaceAbove >= spaceBelow
-            ? iconBounds.Top - PanelGap - height
-            : iconBounds.Bottom + PanelGap;
-        int y = (int)MathHelper.Clamp(desiredY, ScreenMargin, screenHeight - height - ScreenMargin);
-        return new Rectangle(x, y, width, height);
+        return GuideUILayoutCalculator.Calculate(
+            Main.screenWidth,
+            Main.screenHeight,
+            iconSize,
+            _storyPanelActive,
+            _recordPanelVisualMode == RecordPanelMode.Construction,
+            desiredHeight,
+            LuxcinderClientConfig.Instance.GuideOffsetUpPixels);
     }
 
     private static Rectangle GetPanelVisualBounds(Rectangle bounds, Rectangle iconBounds, out float opacity)
@@ -640,9 +703,8 @@ internal sealed class GuideSystem : ModSystem
         return new Rectangle((int)MathF.Round(sample.Position), bounds.Y, bounds.Width, bounds.Height);
     }
 
-    private static Rectangle GetRecordPanelVisualBounds(Rectangle iconBounds, out float opacity)
+    private static Rectangle GetRecordPanelVisualBounds(Rectangle bounds, out float opacity)
     {
-        Rectangle bounds = GetRecordPanelBounds(iconBounds);
         float hiddenX = bounds.X - PanelSlidePixels;
         UISlideFadeSample sample = _recordPanelMode != RecordPanelMode.None
             ? UISlideFadeTransition.Enter(hiddenX, bounds.X, _recordPanelProgress)
@@ -653,7 +715,8 @@ internal sealed class GuideSystem : ModSystem
 
     private static void DrawPanel(SpriteBatch spriteBatch, Rectangle bounds, GuideMessage message, float opacity)
     {
-        DrawDialogueFrame(spriteBatch, bounds, Color.White * opacity);
+        DialogueFrameStyle style = _activeDialogueFrame ?? _dialogueFrame1;
+        DrawDialogueFrame(spriteBatch, bounds, Color.White * opacity, style);
         if (message.RecordInChat && _holdTime < HighlightDuration)
         {
             Rectangle highlightBounds = new(bounds.X + 20, bounds.Y + 12, bounds.Width - 40, bounds.Height - 24);
@@ -666,9 +729,9 @@ internal sealed class GuideSystem : ModSystem
 
         float textAlpha = opacity * UIEasing.SmootherStep(MathHelper.Clamp((_openProgress - 0.16f) / 0.84f, 0f, 1f));
         DynamicSpriteFont font = FontAssets.MouseText.Value;
-        float left = bounds.X + 54f;
-        float top = bounds.Y + 20f;
-        float textWidth = bounds.Width - 108f;
+        float left = bounds.X + style.ContentLeft;
+        float top = bounds.Y + style.ContentTop;
+        float textWidth = bounds.Width - style.ContentLeft - style.ContentRight;
         string speaker = Language.GetTextValue("Mods.Luxcinder.Guidance.Name");
         Utils.DrawBorderStringFourWay(spriteBatch, font, speaker, left, top,
             new Color(180, 160, 245) * textAlpha, Color.Black * (0.7f * textAlpha), Vector2.Zero, 0.72f);
@@ -686,11 +749,11 @@ internal sealed class GuideSystem : ModSystem
                 new Color(218, 221, 232) * textAlpha, Color.Black * (0.65f * textAlpha), Vector2.Zero, 0.72f);
         }
 
-        DrawStoryOptions(spriteBatch, bounds, font, textAlpha);
+        DrawStoryOptions(spriteBatch, bounds, style, font, textAlpha);
     }
 
     private static void DrawStoryOptions(SpriteBatch spriteBatch, Rectangle panelBounds,
-        DynamicSpriteFont font, float opacity)
+        DialogueFrameStyle style, DynamicSpriteFont font, float opacity)
     {
         if (_storySession?.IsAwaitingChoice != true || _storyOptionsProgress <= 0.01f)
             return;
@@ -698,7 +761,7 @@ internal sealed class GuideSystem : ModSystem
         float optionsOpacity = opacity * UIEasing.SmootherStep(_storyOptionsProgress);
         for (int i = 0; i < _storySession.Dialogue.Options.Count; i++)
         {
-            Rectangle bounds = GetStoryOptionBounds(panelBounds, i);
+            Rectangle bounds = GetStoryOptionBounds(panelBounds, style, i);
             float hover = i < _storyOptionHoverProgress.Length
                 ? UIEasing.SmootherStep(_storyOptionHoverProgress[i])
                 : 0f;
@@ -717,19 +780,20 @@ internal sealed class GuideSystem : ModSystem
         }
     }
 
-    private static Rectangle GetStoryOptionBounds(Rectangle panelBounds, int index)
+    private static Rectangle GetStoryOptionBounds(Rectangle panelBounds, DialogueFrameStyle style, int index)
     {
-        int left = panelBounds.X + 54;
+        int left = panelBounds.X + (int)style.ContentLeft;
         int top = (int)(panelBounds.Y + StoryOptionTop + index * (StoryOptionHeight + StoryOptionSpacing));
-        return new Rectangle(left, top, panelBounds.Width - 108, (int)StoryOptionHeight);
+        int width = panelBounds.Width - (int)style.ContentLeft - (int)style.ContentRight;
+        return new Rectangle(left, top, width, (int)StoryOptionHeight);
     }
 
-    private static void DrawLongPressFeedback(SpriteBatch spriteBatch, Rectangle iconBounds)
+    private static void DrawHoldFeedback(SpriteBatch spriteBatch, Rectangle iconBounds)
     {
         if (!_iconPressActive)
             return;
 
-        float progress = MathHelper.Clamp(_iconPressDuration / LongPressSeconds, 0f, 1f);
+        float progress = MathHelper.Clamp(_iconPressDuration / ConstructionHoldSeconds, 0f, 1f);
         float eased = UIEasing.SmootherStep(progress);
         Rectangle track = new(iconBounds.X + 5, iconBounds.Bottom + 4,
             Math.Max(12, iconBounds.Width - 10), 2);
@@ -737,37 +801,57 @@ internal sealed class GuideSystem : ModSystem
         spriteBatch.Draw(TextureAssets.MagicPixel.Value,
             new Rectangle(track.X, track.Y, Math.Max(1, (int)(track.Width * eased)), track.Height),
             new Color(205, 184, 247) * 0.95f);
-        if (_longPressTriggered)
+        int fateMarkerX = track.X + (int)MathF.Round(track.Width *
+            FatePerceptionHoldSeconds / ConstructionHoldSeconds);
+        spriteBatch.Draw(TextureAssets.MagicPixel.Value,
+            new Rectangle(fateMarkerX, track.Y - 1, 1, track.Height + 2),
+            new Color(235, 222, 255) * 0.8f);
+        if (_constructionTriggered)
         {
             UIFocusRingEffect.Draw(spriteBatch, iconBounds, new Color(190, 164, 238),
                 (float)Main.GlobalTimeWrappedHourly);
         }
     }
 
-    private static void DrawRecordPanel(SpriteBatch spriteBatch, Rectangle bounds, float opacity)
+    private static void DrawRecordPanel(SpriteBatch spriteBatch, Rectangle bounds, float opacity, Vector2 mouse)
     {
-        DrawDialogueFrame(spriteBatch, bounds, Color.White * opacity);
+        DrawDialogueFrame(spriteBatch, bounds, Color.White * opacity, _functionFrame);
         DynamicSpriteFont font = FontAssets.MouseText.Value;
         Rectangle viewport = GetRecordViewport(bounds);
-        int count = _recordPanelVisualMode == RecordPanelMode.Tasks
-            ? GetRecordedMissions().Count
-            : Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory.Count;
-        string title = Language.GetTextValue(_recordPanelVisualMode == RecordPanelMode.Tasks
-            ? "Mods.Luxcinder.Guidance.Records.TasksTitle"
-            : "Mods.Luxcinder.Guidance.Records.ChatTitle");
+        int count = _recordPanelVisualMode switch
+        {
+            RecordPanelMode.Construction => GuideConstructionPanel.Count,
+            RecordPanelMode.FatePerception => GetRecordedMissions().Count,
+            _ => Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory.Count,
+        };
+        string titleKey = _recordPanelVisualMode switch
+        {
+            RecordPanelMode.Construction => "Mods.Luxcinder.Guidance.Construction.Title",
+            RecordPanelMode.FatePerception => "Mods.Luxcinder.Guidance.Records.FatePerceptionTitle",
+            _ => "Mods.Luxcinder.Guidance.Records.MemoriesTitle",
+        };
+        string title = Language.GetTextValue(titleKey);
         string countText = Language.GetTextValue("Mods.Luxcinder.Guidance.Records.Count", count);
 
-        Utils.DrawBorderStringFourWay(spriteBatch, font, title, bounds.X + 54f, bounds.Y + 21f,
+        Utils.DrawBorderStringFourWay(spriteBatch, font, title,
+            bounds.X + _functionFrame.ContentLeft, bounds.Y + _functionFrame.ContentTop,
             new Color(226, 217, 255) * opacity, Color.Black * (0.7f * opacity), Vector2.Zero, 0.9f);
         Vector2 countSize = font.MeasureString(countText) * 0.66f;
         Utils.DrawBorderStringFourWay(spriteBatch, font, countText,
-            bounds.Right - 54f - countSize.X, bounds.Y + 25f,
+            bounds.Right - _functionFrame.ContentRight - countSize.X,
+            bounds.Y + _functionFrame.ContentTop + 4f,
             new Color(164, 157, 184) * opacity, Color.Black * (0.65f * opacity), Vector2.Zero, 0.66f);
         spriteBatch.Draw(TextureAssets.MagicPixel.Value,
             new Rectangle(viewport.X, viewport.Y - 8, viewport.Width, 1),
             new Color(116, 101, 137) * (0.5f * opacity));
 
-        float maxScroll = _recordPanelVisualMode == RecordPanelMode.Tasks
+        if (_recordPanelVisualMode == RecordPanelMode.Construction)
+        {
+            GuideConstructionPanel.Draw(spriteBatch, viewport, font, opacity, mouse);
+            return;
+        }
+
+        float maxScroll = _recordPanelVisualMode == RecordPanelMode.FatePerception
             ? DrawTaskRecords(spriteBatch, viewport, font, opacity)
             : DrawChatRecords(spriteBatch, viewport, font, opacity);
         DrawRecordScrollbar(spriteBatch, viewport, maxScroll, opacity);
@@ -781,7 +865,7 @@ internal sealed class GuideSystem : ModSystem
         if (entries.Count == 0)
         {
             DrawRecordEmpty(spriteBatch, viewport, font, opacity,
-                "Mods.Luxcinder.Guidance.Records.ChatEmpty");
+                "Mods.Luxcinder.Guidance.Records.MemoriesEmpty");
             _recordScroll = 0f;
             return 0f;
         }
@@ -834,7 +918,7 @@ internal sealed class GuideSystem : ModSystem
         if (missions.Count == 0)
         {
             DrawRecordEmpty(spriteBatch, viewport, font, opacity,
-                "Mods.Luxcinder.Guidance.Records.TasksEmpty");
+                "Mods.Luxcinder.Guidance.Records.FatePerceptionEmpty");
             _recordScroll = 0f;
             return 0f;
         }
@@ -918,7 +1002,7 @@ internal sealed class GuideSystem : ModSystem
 
         Rectangle viewport = GetRecordViewport(bounds);
         DynamicSpriteFont font = FontAssets.MouseText.Value;
-        float contentHeight = _recordPanelVisualMode == RecordPanelMode.Tasks
+        float contentHeight = _recordPanelVisualMode == RecordPanelMode.FatePerception
             ? GetRecordedMissions().Count * TaskRowHeight
             : GetChatContentHeight(font,
                 Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory, viewport.Width);
@@ -930,10 +1014,10 @@ internal sealed class GuideSystem : ModSystem
     }
 
     private static Rectangle GetRecordViewport(Rectangle bounds) => new(
-        bounds.X + 54,
+        bounds.X + (int)_functionFrame.ContentLeft,
         bounds.Y + (int)RecordHeaderHeight,
-        bounds.Width - 120,
-        Math.Max(1, bounds.Height - (int)RecordHeaderHeight - (int)RecordBottomPadding));
+        bounds.Width - (int)_functionFrame.ContentLeft - (int)_functionFrame.ContentRight - 12,
+        Math.Max(1, bounds.Height - (int)RecordHeaderHeight - (int)_functionFrame.ContentBottom));
 
     private static float GetChatContentHeight(DynamicSpriteFont font,
         IReadOnlyList<GuideChatEntry> entries, float width)
@@ -1006,17 +1090,18 @@ internal sealed class GuideSystem : ModSystem
         _ => new Color(217, 205, 236),
     };
 
-    private static void DrawDialogueFrame(SpriteBatch spriteBatch, Rectangle bounds, Color color)
+    private static void DrawDialogueFrame(SpriteBatch spriteBatch, Rectangle bounds, Color color,
+        DialogueFrameStyle style)
     {
-        Texture2D texture = _dialogueFrame.Value;
+        Texture2D texture = style.Texture.Value;
         int sourceLeftWidth = (texture.Width - DialogueStretchPixels) / 2;
         int sourceRightWidth = texture.Width - sourceLeftWidth - DialogueStretchPixels;
         int sourceTopHeight = (texture.Height - DialogueStretchPixels) / 2;
         int sourceBottomHeight = texture.Height - sourceTopHeight - DialogueStretchPixels;
-        int naturalWidth = (int)MathF.Round(texture.Width * DialogueAssetScale);
-        int naturalHeight = (int)MathF.Round(texture.Height * DialogueAssetScale);
-        int naturalMiddleWidth = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * DialogueAssetScale));
-        int naturalMiddleHeight = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * DialogueAssetScale));
+        int naturalWidth = (int)MathF.Round(texture.Width * style.AssetScale);
+        int naturalHeight = (int)MathF.Round(texture.Height * style.AssetScale);
+        int naturalMiddleWidth = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * style.AssetScale));
+        int naturalMiddleHeight = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * style.AssetScale));
         int leftWidth = (naturalWidth - naturalMiddleWidth) / 2;
         int rightWidth = naturalWidth - naturalMiddleWidth - leftWidth;
         int topHeight = (naturalHeight - naturalMiddleHeight) / 2;
@@ -1112,6 +1197,7 @@ internal sealed class GuideSystem : ModSystem
         Pending.Clear();
         PendingIds.Clear();
         _active = null;
+        _activeDialogueFrame = null;
         _lastMessage = null;
         _holdTime = 0f;
         _revealCharacters = 0f;
@@ -1128,7 +1214,8 @@ internal sealed class GuideSystem : ModSystem
         _wasMouseLeft = false;
         _recordHeightInitialized = false;
         _iconPressActive = false;
-        _longPressTriggered = false;
+        _constructionTriggered = false;
+        _fateThresholdReached = false;
         _iconPressDuration = 0f;
         _scrollToRecordEnd = false;
         ChatLayoutLines.Clear();
@@ -1144,6 +1231,7 @@ internal sealed class GuideSystem : ModSystem
         _storyOptionsProgress = 0f;
         _hoveredStoryOption = -1;
         _storyPanelActive = false;
+        GuideConstructionPanel.Reset();
         IconInteraction.Reset();
     }
 }

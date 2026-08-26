@@ -7,12 +7,17 @@ namespace Luxcinder.Functions.Features.Guidance;
 
 public static class GuideAPI
 {
-    public static bool Show(string id, string title, string body, bool repeat = false)
+    public static bool Show(string id, string title, string body, bool repeat = false,
+        bool openInventory = false)
     {
         if (Main.dedServ || string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(body))
             return false;
 
-        return GuideSystem.Enqueue(new GuideMessage(id, title?.Trim() ?? string.Empty, body.Trim()), repeat);
+        bool queued = GuideSystem.Enqueue(
+            new GuideMessage(id, title?.Trim() ?? string.Empty, body.Trim()), repeat);
+        if (queued && openInventory)
+            Main.playerInventory = true;
+        return queued;
     }
 
     public static bool ReplayLast() => GuideSystem.ReplayLast();
@@ -27,7 +32,7 @@ public static class GuideAPI
         if (string.IsNullOrWhiteSpace(body))
             body = Language.GetTextValue("Mods.Luxcinder.Guidance.Continue", title);
 
-        return Show($"mission.started:{mission.Id}", title, body, repeat: true);
+        return Show($"mission.started:{mission.Id}", title, body, repeat: true, openInventory: true);
     }
 
     public static bool ShowMissionCompleted(Mission mission)

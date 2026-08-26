@@ -203,16 +203,31 @@ Mods: {
 			}
 
 			Records: {
-				ChatTitle: Chat Record
-				TasksTitle: Task Record
+				MemoriesTitle: Memories
+				FatePerceptionTitle: Fate Perception
 				Count: "{0} entries"
-				ChatEmpty: No dialogue has been recorded yet.
-				TasksEmpty: No tasks have been recorded yet.
+				MemoriesEmpty: No memories have been recorded yet.
+				FatePerceptionEmpty: No threads of fate can be perceived yet.
 
 				Status: {
 					InProgress: In progress
 					CanComplete: Ready
 					Completed: Completed
+				}
+			}
+
+			Construction: {
+				Title: Strange Construction
+				Empty: No constructible structures can be perceived yet.
+				Size: Scale: {0} × {1}
+				FoundationRequirement: Requires {0} consecutive Strange Foundation Bricks
+				Build: Construct
+
+				Status: {
+					Locked: Fate does not permit another construction
+					MissingFoundation: No suitable foundation is nearby
+					Blocked: The construction area is obstructed
+					Ready: Construction site confirmed
 				}
 			}
 
@@ -255,6 +270,32 @@ Mods: {
 				Close: Close
 				Content:
 					'''
+					[Version 1.5002]
+
+					Guide and Story Entry
+					- Reworked the early guidance flow. Mission, blueprint, and construction logic remain available in the background without relying on the old RPG-style mission panels to drive the story.
+					- The Withered Strange Plant now shakes visibly after the Ancient Deep Light Portal is activated and prompts the player to revive it with right-click.
+					- Reviving the plant awakens the Guide and plays the complete 26-frame animation of the bud growing into the inventory from beyond the screen edge.
+					- The inventory remains open during the entrance animation and returns to normal control afterward. The Guide is otherwise visible only while the inventory is open.
+					- Added a Guide story-dialogue flow independent from the mission system, including two player responses during the first encounter.
+
+					Memories, Fate Perception, and Strange Construction
+					- Clicking the Guide opens novel-style Memories showing each line spoken by “???” and the player in chronological order.
+					- Memories support wheel scrolling, a compact scrollbar, automatic positioning at the latest entry, and persistent character saves.
+					- Legacy guidance history is migrated automatically into the new line-by-line Memories format.
+					- Releasing the Guide after holding for 0.4 to 0.8 seconds opens Fate Perception with mission names, states, and story descriptions.
+					- Holding for 0.8 seconds opens Strange Construction directly, exposing the background building and blueprint systems.
+					- Strange Construction now uses GuideDialogue3 instead of the old mission journal, with dedicated icons, hover feedback, live previews, foundation checks, and multiplayer construction.
+					- Accepting a mission now opens the inventory and presents its guidance through the Guide.
+
+					Interface, Animation, and Debugging
+					- Story messages randomly select GuideDialogue or GuideDialogue2 per message, while Memories and Fate Perception always use the functional GuideDialogue3 frame.
+					- All three frames stretch only their central 2×2 pixels and use slide-fade, spring height, edge fade, option-hover, and tiered hold feedback effects.
+					- The entrance animation is exactly 20% slower. The Guide stays at the bottom-left edge, while all popups shift right of the vanilla crafting HUD and retain a client-side vertical offset.
+					- TaskDebugging can now add, replay, or remove the Guide. Normal removal preserves Memories, while a full reset clears all related state.
+					- Fixed Guide mouse hit testing, unresponsive clicks, off-screen panels, distorted sizing, and text layout while scrolling records.
+
+					────────────────────────
 					[Version 1.5001]
 
 					Stability and Multiplayer Compatibility
@@ -1018,11 +1059,11 @@ Mods: {
 			}
 
 			NonferrousMetals: {
-				DisplayName: Nonferrous Metals
+				DisplayName: Golden Alloy Scrap
 				Tooltip:
 					'''
-					Metals that refuse the rule of common fire.
-					Cold as star paths.
+					Salvaged alloy from the machines guarding Olympus Range.
+					Four scraps can be reforged into a forged steel ingot at a giant stone blast furnace.
 					'''
 			}
 
@@ -1478,6 +1519,9 @@ Mods: {
 
 			BadOmen: {
 				DisplayName: Bad Omen
+				Tooltip: ""
+			}
+
 			PortalResetDebugItem: {
 				DisplayName: Portal Reset Debug Item
 				Tooltip: ""
@@ -1523,6 +1567,8 @@ Mods: {
 			NightmareSeedMinionBuff: {
 				DisplayName: Nightmare Seed Minion Buff
 				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+			}
+
 			GloomHaven: {
 				DisplayName: Gloom Haven
 				Description: The sanctuary's dim light accelerates life regeneration at night

@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -16,6 +17,8 @@ public sealed class Guard : ModNPC
     private const float MaximumForwardSpeed = 2.6f;
     private const float MaximumRetreatSpeed = 2.1f;
     private const int AttackWindupTicks = 78;
+    private const int AttackTelegraphTicks = 24;
+    private const float LaserSpeed = 8.5f;
 
     public override void SetStaticDefaults()
     {
@@ -32,14 +35,23 @@ public sealed class Guard : ModNPC
         NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
         NPC.DeathSound = SoundID.DD2_KoboldExplosion;
         NPC.value = 500f;
+        NPC.npcSlots = 1f;
         NPC.knockBackResist = 0.5f;
         NPC.aiStyle = -1;
     }
 
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        npcLoot.Add(ItemDropRule.Common(
+            ModContent.ItemType<Items.GoldenGuardsItems.NonferrousMetals>(),
+            chanceDenominator: 1,
+            minimumDropped: 1,
+            maximumDropped: 2));
+    }
+
     public override void AI()
     {
-        NPC.TargetClosest(faceTarget: false);
-        if (!TryGetTarget(out Player player))
+        if (!GoldenGuardTargeting.TryGetActivePlayer(NPC, out Player player))
         {
             NPC.EncourageDespawn(60);
             NPC.velocity.X *= 0.95f;
@@ -94,12 +106,15 @@ public sealed class Guard : ModNPC
             NPC.ai[1] = Math.Max(0f, NPC.ai[1] - 2f);
 
         if (NPC.ai[1] < AttackWindupTicks)
+        {
+            UpdateAttackTelegraph();
             return;
+        }
 
         NPC.ai[1] = 0f;
         if (Main.netMode != NetmodeID.MultiplayerClient)
         {
-            Vector2 velocity = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * 5.4f;
+            Vector2 velocity = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitX) * LaserSpeed;
             Projectile.NewProjectile(
                 NPC.GetSource_FromAI(),
                 NPC.Center,
@@ -111,6 +126,24 @@ public sealed class Guard : ModNPC
         }
 
         SoundEngine.PlaySound(SoundID.Item12 with { Volume = 0.7f, Pitch = -0.5f }, NPC.Center);
+    }
+
+    private void UpdateAttackTelegraph()
+    {
+        float telegraphStart = AttackWindupTicks - AttackTelegraphTicks;
+        if (NPC.ai[1] < telegraphStart)
+            return;
+
+        if (NPC.ai[1] == telegraphStart)
+            SoundEngine.PlaySound(SoundID.Item15 with { Volume = 0.45f, Pitch = 0.35f }, NPC.Center);
+
+        if ((int)NPC.ai[1] % 4 == 0)
+        {
+            Dust dust = Dust.NewDustDirect(NPC.Center - new Vector2(4f), 8, 8, DustID.GoldFlame);
+            dust.noGravity = true;
+            dust.velocity = Main.rand.NextVector2Circular(1.2f, 1.2f);
+            dust.scale = 0.75f;
+        }
     }
 
     private void UpdateMovementSound()
@@ -130,17 +163,29 @@ public sealed class Guard : ModNPC
         }
     }
 
-    private bool TryGetTarget(out Player player)
+    public override void HitEffect(NPC.HitInfo hit)
     {
-        if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
-        {
-            player = Main.player[NPC.target];
-            if (player.active && !player.dead)
-                return true;
-        }
+        if (NPC.life > 0 || Main.netMode == NetmodeID.Server)
+            return;
 
-        player = null;
-        return false;
+        SpawnDeathFragment<GuardDeathFragment1>();
+        SpawnDeathFragment<GuardDeathFragment2>();
+        SpawnDeathFragment<GuardDeathFragment3>();
+        SpawnDeathFragment<GuardDeathFragment4>();
+        SpawnDeathFragment<GuardDeathFragment5>();
+    }
+
+    private void SpawnDeathFragment<T>() where T : ModGore
+    {
+        Vector2 velocity = Main.rand.NextVector2Circular(3.5f, 3.5f) + new Vector2(0f, Main.rand.NextFloat(-2.5f, -0.8f));
+        int goreIndex = Gore.NewGore(
+            NPC.GetSource_Death(),
+            NPC.position + new Vector2(Main.rand.NextFloat(NPC.width), Main.rand.NextFloat(NPC.height)),
+            velocity,
+            ModContent.GoreType<T>());
+
+        if (goreIndex >= 0 && goreIndex < Main.maxGore)
+            Main.gore[goreIndex].timeLeft = Main.rand.Next(120, 181);
     }
 
     public override void FindFrame(int frameHeight)

@@ -1,0 +1,108 @@
+using System;
+using Microsoft.Xna.Framework;
+
+namespace Luxcinder.Functions.Features.Guidance.UI;
+
+internal readonly struct GuideUILayout
+{
+    public GuideUILayout(Rectangle iconBounds, Rectangle dialogueBounds, Rectangle functionBounds)
+    {
+        IconBounds = iconBounds;
+        DialogueBounds = dialogueBounds;
+        FunctionBounds = functionBounds;
+    }
+
+    public Rectangle IconBounds { get; }
+    public Rectangle DialogueBounds { get; }
+    public Rectangle FunctionBounds { get; }
+}
+
+internal static class GuideUILayoutCalculator
+{
+    private const float ScreenMargin = 22f;
+    private const float IconLeftInset = 0f;
+    private const float IconBottomGap = 20f;
+    private const float DialogueMinimumLeft = 100f;
+    private const float FunctionMinimumLeft = 140f;
+    private const float FunctionTopRatio = 2f / 3f;
+    private const float PanelGap = 12f;
+    private const float DialogueWidth = 420f;
+    private const float DialogueHeight = 128f;
+    private const float StoryDialogueHeight = 184f;
+    private const float FunctionWidth = 520f;
+    private const float ConstructionWidth = 640f;
+
+    public static GuideUILayout Calculate(
+        int screenWidth,
+        int screenHeight,
+        Vector2 iconSize,
+        bool storyDialogue,
+        bool constructionPanel,
+        float functionHeight,
+        float iconOffsetUp)
+    {
+        screenWidth = Math.Max(1, screenWidth);
+        screenHeight = Math.Max(1, screenHeight);
+
+        Rectangle safeArea = CreateSafeArea(screenWidth, screenHeight);
+        Rectangle iconBounds = PlaceIcon(screenWidth, screenHeight, iconSize, iconOffsetUp);
+        Rectangle dialogueBounds = PlaceDialogue(safeArea, iconBounds, storyDialogue);
+        Rectangle functionBounds = PlaceFunction(
+            safeArea, screenHeight, constructionPanel, functionHeight);
+        return new GuideUILayout(iconBounds, dialogueBounds, functionBounds);
+    }
+
+    private static Rectangle CreateSafeArea(int screenWidth, int screenHeight)
+    {
+        int horizontalMargin = Math.Min((int)ScreenMargin, Math.Max(0, (screenWidth - 1) / 2));
+        int verticalMargin = Math.Min((int)ScreenMargin, Math.Max(0, (screenHeight - 1) / 2));
+        return new Rectangle(
+            horizontalMargin,
+            verticalMargin,
+            Math.Max(1, screenWidth - horizontalMargin * 2),
+            Math.Max(1, screenHeight - verticalMargin * 2));
+    }
+
+    private static Rectangle PlaceIcon(
+        int screenWidth, int screenHeight, Vector2 requestedSize, float offsetUp)
+    {
+        int width = Math.Min(screenWidth, Math.Max(1, (int)MathF.Ceiling(requestedSize.X)));
+        int height = Math.Min(screenHeight, Math.Max(1, (int)MathF.Ceiling(requestedSize.Y)));
+        float left = MathHelper.Clamp(IconLeftInset, 0f, Math.Max(0f, screenWidth - width));
+        float maximumTop = Math.Max(0f, screenHeight - IconBottomGap - height);
+        float minimumTop = Math.Min(ScreenMargin, maximumTop);
+        float desiredTop = screenHeight - IconBottomGap - height - offsetUp;
+        float top = MathHelper.Clamp(desiredTop, minimumTop, maximumTop);
+        return new Rectangle((int)MathF.Round(left), (int)MathF.Round(top), width, height);
+    }
+
+    private static Rectangle PlaceDialogue(
+        Rectangle safeArea, Rectangle iconBounds, bool storyDialogue)
+    {
+        int width = Math.Min((int)DialogueWidth, safeArea.Width);
+        int height = Math.Min(
+            (int)(storyDialogue ? StoryDialogueHeight : DialogueHeight), safeArea.Height);
+        float desiredLeft = Math.Max(iconBounds.Right + PanelGap, DialogueMinimumLeft);
+        float desiredTop = iconBounds.Center.Y - height * 0.5f;
+        return PlaceInside(safeArea, desiredLeft, desiredTop, width, height);
+    }
+
+    private static Rectangle PlaceFunction(
+        Rectangle safeArea, int screenHeight, bool constructionPanel, float requestedHeight)
+    {
+        int preferredWidth = (int)(constructionPanel ? ConstructionWidth : FunctionWidth);
+        int width = Math.Min(preferredWidth, safeArea.Width);
+        int height = Math.Min(
+            Math.Max(1, (int)MathF.Round(requestedHeight)), safeArea.Height);
+        float desiredTop = screenHeight * FunctionTopRatio;
+        return PlaceInside(safeArea, FunctionMinimumLeft, desiredTop, width, height);
+    }
+
+    private static Rectangle PlaceInside(
+        Rectangle area, float desiredLeft, float desiredTop, int width, int height)
+    {
+        float left = MathHelper.Clamp(desiredLeft, area.Left, area.Right - width);
+        float top = MathHelper.Clamp(desiredTop, area.Top, area.Bottom - height);
+        return new Rectangle((int)MathF.Round(left), (int)MathF.Round(top), width, height);
+    }
+}
