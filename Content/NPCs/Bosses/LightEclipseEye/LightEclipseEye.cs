@@ -65,7 +65,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
 
         public override void SetDefaults()
         {
-            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/SGZY/ZYKK");
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/LightEclipseEye/ZYKK");
             NPC.width = 120;
             NPC.height = 120;
             NPC.lifeMax = 50000;

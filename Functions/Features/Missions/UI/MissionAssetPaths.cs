@@ -25,6 +25,6 @@ internal static class MissionAssetPaths
 	public const string HudMissionButtonActive = Root + "/HUD/Mission_Active";
 	public const string HudMissionPrompt = Root + "/HUD/MissionPrompt";
 
-	public const string BlueprintBuildReady = "Luxcinder/Assets/Textures/UI/ClickToBuild";
-	public const string BlueprintBuildBlocked = "Luxcinder/Assets/Textures/UI/ClickToBuild02";
+	public const string BlueprintBuildReady = "Luxcinder/Assets/Textures/UI/BuildingHints/ClickToBuild";
+	public const string BlueprintBuildBlocked = "Luxcinder/Assets/Textures/UI/BuildingHints/ClickToBuild02";
 }

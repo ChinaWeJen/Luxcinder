@@ -1,12 +1,6 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using ReLogic.Content;
 using Terraria.GameContent;
 using Terraria.ModLoader;
-using Terraria.UI;
 
 namespace Luxcinder.Assets.Register
 {
@@ -17,15 +11,10 @@ namespace Luxcinder.Assets.Register
     {
         public Asset<Texture2D> Texture { get; }
         public string Path { get; }
-        public Tex2DWithPath(Asset<Texture2D> texture, string path)
-        {
-            Path = path;
-            Texture = texture;
-        }
         public Tex2DWithPath(string path)
         {
             Path = path;
-            Texture = ModContent.Request<Texture2D>($"{Path}");
+            Texture = ModContent.Request<Texture2D>(path);
         }
         public Texture2D Value => Texture.Value;
         public int Height => Texture.Height();
@@ -52,25 +41,25 @@ namespace Luxcinder.Assets.Register
     /// </summary>
     public partial class LuxTexture : ModSystem
     {
-        public string ParticlePath = "Luxcinder/Assets/Textures/Particles/";
-        public string GeneralPath = "Luxcinder/Assets/Textures/General/";
-        public static Tex2DWithPath InvisAsset { get; set; }
-        public static Tex2DWithPath Particle_CrossGlow {  get; set; }
-        public static Tex2DWithPath Particle_HRShinyOrb {  get; set; }
-        public static Tex2DWithPath Particle_FusableBall {  get; set; }
-        public static Tex2DWithPath Particle_Ring {  get; set; }
-        public static Tex2DWithPath Particle_RingHard {  get; set; }
-        public static Tex2DWithPath Particle_SharpTearClean {  get; set; }
-        public static Tex2DWithPath Particle_KiraStar {  get; set; }
-        public static Tex2DWithPath Particle_ShinyOrb {  get; set; }
-        public static Tex2DWithPath Particle_ShinyOrbHard {  get; set; }
-        public static Tex2DWithPath Particle_Smoke { get; set; }
-        public static Tex2DWithPath Particle_SmokeAlt { get; set; }
-        public static Tex2DWithPath Trail_ManaStreak { get; set; }
+        private const string ParticlePath = "Luxcinder/Assets/Textures/Particles/";
+        private const string GeneralPath = "Luxcinder/Assets/Textures/General/";
+        public static Tex2DWithPath InvisAsset { get; private set; }
+        public static Tex2DWithPath Particle_CrossGlow { get; private set; }
+        public static Tex2DWithPath Particle_HRShinyOrb { get; private set; }
+        public static Tex2DWithPath Particle_FusableBall { get; private set; }
+        public static Tex2DWithPath Particle_Ring { get; private set; }
+        public static Tex2DWithPath Particle_RingHard { get; private set; }
+        public static Tex2DWithPath Particle_SharpTearClean { get; private set; }
+        public static Tex2DWithPath Particle_KiraStar { get; private set; }
+        public static Tex2DWithPath Particle_ShinyOrb { get; private set; }
+        public static Tex2DWithPath Particle_ShinyOrbHard { get; private set; }
+        public static Tex2DWithPath Particle_Smoke { get; private set; }
+        public static Tex2DWithPath Particle_SmokeAlt { get; private set; }
+        public static Tex2DWithPath Trail_ManaStreak { get; private set; }
         public static Texture2D Particle_SharpTear => TextureAssets.Extra[ExtrasID.SharpTears].Value;
         public override void Load()
         {
-            InvisAsset = new Tex2DWithPath("Luxcinder/Assets/Textures/InvisProj");
+            InvisAsset = new Tex2DWithPath($"{GeneralPath}InvisProj");
             Particle_CrossGlow = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_CrossGlow)}");
             Particle_HRShinyOrb = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_HRShinyOrb)}");
             Particle_FusableBall = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_FusableBall)}");

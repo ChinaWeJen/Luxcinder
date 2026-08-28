@@ -1744,6 +1744,12 @@ Mods: {
 				CorruptedMemoryProliferation: 腐忆增殖
 				BeforeAwakening: 梦醒之前
 			}
+
+			CombatDialogue: {
+				Health70: 感染...腐烂...
+				Health40: 无尽的...憎恨...（怪物发出令人恶心的声音）
+				Death: ...αδελφή...
+			}
 		}
 
 		MemoryTablet: {

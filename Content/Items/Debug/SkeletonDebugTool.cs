@@ -6,8 +6,6 @@ namespace Luxcinder.Content.Items.Debug;
 [LegacyName("SkeletonSight")]
 public class SkeletonDebugTool : ModItem
 {
-	public override string Texture => "Luxcinder/Assets/Textures/Items/Debug/SkeletonDebugTool";
-
 	public override void SetDefaults()
 	{
 		Item.width = 10;

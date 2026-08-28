@@ -1,62 +1,34 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using ReLogic.Content;
-using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Assets.Register
 {
     public class LuxShader : ModSystem
     {
-        // 当未提供特定着色器时，用作基本绘图的默认值。此着色器仅渲染顶点颜色数据，无需修改。
         private const string ShaderPath = "Luxcinder/Assets/Shaders/";
-        internal const string ShaderPrefix = "Luxcinder";
-        private const string PixelationRegistrationName = nameof(Pixelation);
-        private const string StandardFlowRegistrationName = nameof(StandardFlowShader);
 
-        private static Asset<Effect> _pixelationAsset;
-        private static Asset<Effect> _standardFlowShaderAsset;
-
-        public static Effect Pixelation;
-        public static Effect StandardFlowShader;
+        public static Effect Pixelation { get; private set; }
+        public static Effect StandardFlowShader { get; private set; }
+        public static Effect BrightnessShader { get; private set; }
 
         public override void Load()
         {
             if (Main.dedServ)
                 return;
 
-            _pixelationAsset = Request<Effect>($"{ShaderPath}{nameof(Pixelation)}", AssetRequestMode.ImmediateLoad);
-            _standardFlowShaderAsset = Request<Effect>($"{ShaderPath}{nameof(StandardFlowShader)}", AssetRequestMode.ImmediateLoad);
-
-            Pixelation = _pixelationAsset.Value;
-            StandardFlowShader = _standardFlowShaderAsset.Value;
-
-            RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
-            RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
+            Pixelation = LoadShader(nameof(Pixelation));
+            StandardFlowShader = LoadShader(nameof(StandardFlowShader));
+            BrightnessShader = LoadShader(nameof(BrightnessShader));
         }
 
         public override void Unload()
         {
-            GameShaders.Misc.Remove(ToRegistrationKey(PixelationRegistrationName));
-            GameShaders.Misc.Remove(ToRegistrationKey(StandardFlowRegistrationName));
-
             Pixelation = null;
             StandardFlowShader = null;
-            _pixelationAsset = null;
-            _standardFlowShaderAsset = null;
+            BrightnessShader = null;
         }
 
-        public static string ToPassName(string oriShadername) => ShaderPrefix + oriShadername + "Pass";
-
-        private static string ToRegistrationKey(string registrationName) => $"{ShaderPrefix}:{registrationName}";
-
-        public static void RegisterMiscShader(Asset<Effect> shader, string passName, string registrationName)
-        {
-            MiscShaderData passParamRegistration = new(shader, passName);
-            GameShaders.Misc[ToRegistrationKey(registrationName)] = passParamRegistration;
-        }
+        private static Effect LoadShader(string name)
+            => Request<Effect>($"{ShaderPath}{name}", AssetRequestMode.ImmediateLoad).Value;
     }
 }

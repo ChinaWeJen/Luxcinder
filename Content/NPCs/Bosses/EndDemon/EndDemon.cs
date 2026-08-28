@@ -21,7 +21,7 @@ namespace Luxcinder.Content.NPCs.Bosses.EndDemon
 
         public override void SetDefaults()
         {
-             Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/EndDemon/DenonSing");
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/EndDemon/DemonSing");
             NPC.width = 100;
             NPC.height = 100;
             NPC.damage = 50;

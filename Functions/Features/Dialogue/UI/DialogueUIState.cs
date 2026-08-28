@@ -4,6 +4,7 @@ using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
+using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
 using Luxcinder.Functions.UI.Core;
 using Luxcinder.Functions.UI.Components;
 using Luxcinder.Functions.UI.Layout;
@@ -72,8 +73,6 @@ public class DialogueUIState : LuxUIState
     private const int SiayCommaSlowChars = 4;
     private const float SiayCommaSlowSpeedScale = 0.6f;
 
-    private const float TypewriterSoundInterval = 0.04f;
-    private const int TypewriterSoundMaxInstances = 32;
     private const int NextStepHoverFrames = 5;          // 下一步按钮动画帧数
     private const int NextStepFrameTime = 6;            // 下一步按钮每帧时间
     private const float NextStepFadeInDuration = 0.5f;
@@ -104,6 +103,7 @@ public class DialogueUIState : LuxUIState
 
     // =============== UI 组件 ===============
     private LuxUIPanel _panel;
+    private string _panelTexturePath = string.Empty;
     private LuxUIVerticalAlign _contentContainer;
     private LuxUISmoothHeight _dialogueTextSizer;
     private LuxUIText _dialogueText;
@@ -189,22 +189,7 @@ public class DialogueUIState : LuxUIState
     private float _panelWidth;
     private float _panelWidthVelocity;
 
-    private static readonly SoundStyle[] TypewriterSoundPool =
-    [
-        new SoundStyle("Luxcinder/Assets/Sounds/AboutNPC/SiayTalk")
-        {
-            MaxInstances = TypewriterSoundMaxInstances,
-            SoundLimitBehavior = SoundLimitBehavior.IgnoreNew,
-        },
-        new SoundStyle("Luxcinder/Assets/Sounds/AboutNPC/SiayTalk2")
-        {
-            MaxInstances = TypewriterSoundMaxInstances,
-            SoundLimitBehavior = SoundLimitBehavior.IgnoreNew,
-        },
-
-    ];
-
-    private static readonly SoundStyle OptionPromptSound = new("Luxcinder/Assets/Sounds/UISound/OptionPromptSound")
+    private static readonly SoundStyle OptionPromptSound = new("Luxcinder/Assets/Sounds/UI/OptionPromptSound")
     {
         MaxInstances = 6,
         SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest,
@@ -231,6 +216,7 @@ public class DialogueUIState : LuxUIState
         _panel = new LuxUIPanel(
             ModContent.Request<Texture2D>(DialogueAssetPaths.DialoguePanel, AssetRequestMode.AsyncLoad),
             PanelCornerSize, PanelCornerSize, PanelCornerSize, PanelCornerSize);
+        _panelTexturePath = DialogueAssetPaths.DialoguePanel;
         _panel.Width.Set(0, PanelWidthPercent);
         _panel.Height.SetAuto(true);
         _panel.SetPadding(PanelPadding);
@@ -1010,27 +996,12 @@ public class DialogueUIState : LuxUIState
 
     private void PlayTypewriterSound(int startIndex, int addedCount)
     {
-        if (_typewriterSoundCooldown > 0f)
-            return;
-
-        if (addedCount <= 0 || string.IsNullOrEmpty(_fullText))
-            return;
-
-        int end = Math.Min(_fullText.Length, startIndex + addedCount);
-        for (int i = Math.Max(0, startIndex); i < end; i++)
-        {
-            if (!char.IsWhiteSpace(_fullText[i]))
-            {
-                var baseSound = TypewriterSoundPool[Main.rand.Next(TypewriterSoundPool.Length)];
-                SoundEngine.PlaySound(baseSound with
-                {
-                    Volume = 0.45f,
-                    Pitch = Main.rand.NextFloat(-0.05f, 0.05f),
-                });
-                _typewriterSoundCooldown = TypewriterSoundInterval;
-                break;
-            }
-        }
+        DialogueTypewriterEngine.Play(
+            PortraitResolver.GetTypewriterKind(GetCurrentDialogueNpc(), GetCurrentScriptSourcePath()),
+            _fullText,
+            startIndex,
+            addedCount,
+            ref _typewriterSoundCooldown);
     }
 
     private void UpdateLayout(float dt)
@@ -1046,6 +1017,13 @@ public class DialogueUIState : LuxUIState
 
         string scriptSourcePath = GetCurrentScriptSourcePath();
         DialogueHeaderStyle headerStyle = PortraitResolver.GetHeaderStyle(_targetNPC, scriptSourcePath);
+        string panelTexturePath = PortraitResolver.GetDialoguePanelTexturePath(_targetNPC, scriptSourcePath);
+        if (!string.Equals(_panelTexturePath, panelTexturePath, StringComparison.Ordinal))
+        {
+            _panel.SetTexture(ModContent.Request<Texture2D>(panelTexturePath, AssetRequestMode.AsyncLoad));
+            _panelTexturePath = panelTexturePath;
+        }
+        _panel.UseCenterStretch = PortraitResolver.UseCenterStretchPanel(_targetNPC, scriptSourcePath);
 
         // 短句收窄，长句扩展到屏幕允许的上限；超过上限后由文本组件自动换行。
         float screenWidth = Main.screenWidth / Main.UIScale;

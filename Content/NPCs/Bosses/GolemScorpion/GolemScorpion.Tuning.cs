@@ -81,7 +81,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         // -------- 音效（受击）--------
         // 需求：更“石头感”，且与对话打字机(Tink) / Boss 已经频繁使用的 Dig 等音色不同。
-        private static readonly SoundStyle StoneHitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact")
+        private static readonly SoundStyle StoneHitSound = new SoundStyle("Luxcinder/Assets/Sounds/Enemies/GoldenGuards/MetalImpact")
             with
             {
                 Volume = 0.55f,

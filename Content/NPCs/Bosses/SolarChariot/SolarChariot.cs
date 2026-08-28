@@ -155,7 +155,7 @@ public sealed partial class SolarChariot : ModNPC
         NPC.aiStyle = -1;
         NPC.netAlways = true;
         NPC.alpha = 255;
-        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/TYSC/TheMelodyOfTheBlazingSun");
+        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/SolarChariot/TheMelodyOfTheBlazingSun");
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)

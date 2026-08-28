@@ -32,7 +32,7 @@ public sealed class Guard : ModNPC
         NPC.lifeMax = 100;
         NPC.damage = 25;
         NPC.defense = 15;
-        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Enemies/GoldenGuards/MetalImpact");
         NPC.DeathSound = SoundID.DD2_KoboldExplosion;
         NPC.value = 500f;
         NPC.npcSlots = 1f;

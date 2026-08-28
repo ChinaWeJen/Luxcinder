@@ -35,7 +35,7 @@ public sealed class MechanicalFly : ModNPC
         NPC.damage = 15;
         NPC.defense = 5;
         NPC.lifeMax = 50;
-        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Enemies/GoldenGuards/MetalImpact");
         NPC.DeathSound = SoundID.Item14 with { Volume = 0.4f };
         NPC.value = 750f;
         NPC.npcSlots = 0.5f;

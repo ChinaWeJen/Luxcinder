@@ -131,26 +131,22 @@ of this software and associated documentation files..., see LICENSE file.
 ```markdown
 Luxcinder/ (根目录)
 ├── Assets/                                # 静态资源库
-│   ├── MenuSounds/                        # 菜单界面音效
-│   │   ├── MenuMusic/                     # 菜单背景音乐
-│   │   ├── MainMenuSwitching.ogg          # 主菜单切换音乐
-│   │   └── WindSound.ogg                  # 风声背景
-│   ├── Music/                             # 游戏内音乐
-│   │   ├── Boss/                          # BOSS战音乐
-│   │   │   ├── Blood/                     # 血系BOSS音乐
-│   │   │   ├── EndDemon/                  # 终结恶魔音乐
-│   │   │   ├── SGZY/                      # 自定义分类音乐
-│   │   │   └── TYSC/                      # 自定义分类音乐
-│   │   ├── GoddessDimLightBossMusic.ogg   # 神明微光boss背景音乐
-│   │   └── MainMenuBackgroundMusic.ogg    # 主菜单背景音乐
+│   ├── Music/                             # 游戏内与菜单音乐
+│   │   ├── Boss/                          # 按 Boss 内容命名
+│   │   ├── Menu/                          # 主菜单曲目
+│   │   ├── MainStory/                     # 主线场景音乐
+│   │   └── MountOlympus/                  # 奥林匹斯山脉音乐
 │   ├── Sounds/                            # 游戏音效
-│   │   ├── Custom/                        # 自定义音效
-│   │   ├── GoldenGuardSounds/             # 黄金守卫音效
-│   │   ├── LightEclipseEyeSounds/         # 光蚀之眼音效
-│   │   └── WeaponSounds/                  # 武器音效
-│   │       └── BlackWeapons/              # 暗黑武器音效
-│   └── Textures/                          # 纹理资源
-│       └── Tiles/                         # 瓦片纹理
+│   │   ├── Boss/                          # Boss 音效
+│   │   ├── Building/                      # 建造音效
+│   │   ├── Enemies/                       # 敌人音效
+│   │   ├── Menu/                          # 菜单音效
+│   │   ├── NPC/                           # NPC 语音
+│   │   ├── UI/                            # 界面音效
+│   │   └── Weapons/                       # 武器音效
+│   ├── Shaders/                           # 着色器源文件
+│   ├── Textures/                          # 通用纹理（粒子、UI、通用贴图）
+│   └── Register/                          # 纹理/着色器运行时注册
 │
 ├── Common/                                # 通用基础模块
 ├── Content/                               # 游戏核心内容

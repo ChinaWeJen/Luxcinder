@@ -1,6 +1,5 @@
 using System;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameContent.ItemDropRules;
@@ -42,8 +41,8 @@ public partial class NightmaresNucleus
         ApplyStatsForCurrentDifficulty(numPlayers: 1);
 
         NPC.HitSound = NightmaresNucleusSounds.Hit;
-        NPC.DeathSound = new SoundStyle("Luxcinder/Assets/Sounds/Custom/NightmareCoreDie");
-        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/Blood/FoulAbyssEcho");
+        NPC.DeathSound = NightmaresNucleusSounds.Death;
+        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/NightmaresNucleus/FoulAbyssEcho");
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)

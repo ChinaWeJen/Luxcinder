@@ -61,10 +61,10 @@ namespace Luxcinder.Content.Menu
         private const float VersionSpringDamping = 5.5f;
         private static readonly string[] MenuMusicPaths =
         {
-            "Assets/MenuSounds/MenuMusic/TheDeepSea",
-            "Assets/MenuSounds/MenuMusic/ElysianLament",
-            "Assets/MenuSounds/MenuMusic/Homesick",
-            "Assets/MenuSounds/MenuMusic/Sadness"
+            "Assets/Music/Menu/TheDeepSea",
+            "Assets/Music/Menu/ElysianLament",
+            "Assets/Music/Menu/Homesick",
+            "Assets/Music/Menu/Sadness"
         };
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
@@ -179,7 +179,7 @@ namespace Luxcinder.Content.Menu
         {
             _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures, 180);
             
-            Terraria.Audio.SoundEngine.PlaySound(new Terraria.Audio.SoundStyle("Luxcinder/Assets/MenuSounds/MainMenuSwitching"), new Microsoft.Xna.Framework.Vector2?(Main.screenPosition + new Microsoft.Xna.Framework.Vector2(Main.screenWidth / 2, Main.screenHeight / 2))); 
+            SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Menu/MainMenuSwitching"), Main.screenPosition + new Vector2(Main.screenWidth / 2f, Main.screenHeight / 2f)); 
         }
 
         internal bool IsThemeTransitioning => _themeTransitionSystem?.IsTransitioning == true;
@@ -323,9 +323,6 @@ namespace Luxcinder.Content.Menu
 
         public override void Load()
         {
-            foreach (string musicPath in MenuMusicPaths)
-                MusicLoader.AddMusic(Mod, musicPath);
-
             // 预加载纹理
             // 支持切换的背景贴图数组
             _backgroundTextures = new Asset<Texture2D>[]

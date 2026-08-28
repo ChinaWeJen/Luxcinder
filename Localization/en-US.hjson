@@ -1744,6 +1744,12 @@ Mods: {
 				CorruptedMemoryProliferation: Corrupted Memory Proliferation
 				BeforeAwakening: Before Awakening
 			}
+
+			CombatDialogue: {
+				Health70: Infection... decay...
+				Health40: Endless... hatred... (the creature emits a nauseating sound)
+				Death: ...αδελφή...
+			}
 		}
 
 		MemoryTablet: {

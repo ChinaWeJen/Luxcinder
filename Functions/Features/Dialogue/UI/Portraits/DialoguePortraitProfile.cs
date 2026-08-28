@@ -3,6 +3,7 @@ using System;
 using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
 
 namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
@@ -33,6 +34,12 @@ public sealed class DialoguePortraitProfile
 
     public DialogueHeaderStyle HeaderStyle { get; }
 
+    public DialogueTypewriterKind TypewriterKind { get; }
+
+    public string? DialoguePanelTexturePath { get; }
+
+    public bool UseCenterStretchPanel { get; }
+
     /// <summary>
     /// 旧版（单贴图/序列帧）头像管线的缩放（允许非等比缩放）。
     /// </summary>
@@ -52,6 +59,9 @@ public sealed class DialoguePortraitProfile
         Func<string?, DialogueAvatarStyle?>? avatarStyleResolver = null,
         Vector2? legacyAvatarScale2D = null,
         Vector2? legacyAvatarOffsetPixels = null,
+        DialogueTypewriterKind typewriterKind = DialogueTypewriterKind.StoryNpc,
+        string? dialoguePanelTexturePath = null,
+        bool useCenterStretchPanel = false,
         int priority = 0)
     {
         Id = id ?? throw new ArgumentNullException(nameof(id));
@@ -62,6 +72,9 @@ public sealed class DialoguePortraitProfile
         AvatarStyleResolver = avatarStyleResolver;
         LegacyAvatarScale2D = legacyAvatarScale2D ?? Vector2.One;
         LegacyAvatarOffsetPixels = legacyAvatarOffsetPixels ?? Vector2.Zero;
+        TypewriterKind = typewriterKind;
+        DialoguePanelTexturePath = dialoguePanelTexturePath;
+        UseCenterStretchPanel = useCenterStretchPanel;
         Priority = priority;
     }
 }

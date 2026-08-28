@@ -66,7 +66,6 @@ internal sealed class GuideSystem : ModSystem
     private const int ActivationFrameHeight = 88;
     private const int ActivationFrameCount = 26;
     private const float ActivationTicksPerFrame = 4.8f;
-    private const int DialogueStretchPixels = 2;
     private const float IconScale = 1.2f;
     private const float StoryReplyHoldSeconds = 2f;
     private const float StoryOptionTop = 88f;
@@ -93,11 +92,11 @@ internal sealed class GuideSystem : ModSystem
     private static readonly Queue<GuideMessage> Pending = new();
     private static readonly HashSet<string> PendingIds = new(StringComparer.Ordinal);
     private static readonly SoundStyle FatePerceptionThresholdSound = new(
-        "Luxcinder/Assets/Sounds/UISound/GuideUI/QuestActivationSFX");
+        "Luxcinder/Assets/Sounds/UI/GuideUI/QuestActivationSFX");
     private static readonly SoundStyle ConstructionThresholdSound = new(
-        "Luxcinder/Assets/Sounds/UISound/GuideUI/BlueprintActivationSFX");
+        "Luxcinder/Assets/Sounds/UI/GuideUI/BlueprintActivationSFX");
     private static readonly SoundStyle GuideRevivalSound = new(
-        "Luxcinder/Assets/Sounds/UISound/GuideUI/FruitlessFlowerRevival");
+        "Luxcinder/Assets/Sounds/UI/GuideUI/FruitlessFlowerRevival");
     private static readonly UIHoverPressAnimation IconInteraction = new()
     {
         HoverScale = 1.015f,
@@ -189,7 +188,6 @@ internal sealed class GuideSystem : ModSystem
     {
         Reset();
         _activationPlaying = true;
-        Main.playerInventory = true;
         SoundEngine.PlaySound(GuideRevivalSound);
     }
 
@@ -242,16 +240,6 @@ internal sealed class GuideSystem : ModSystem
             return;
         }
 
-        if (_activationPlaying)
-            Main.playerInventory = true;
-
-        if (!Main.playerInventory)
-        {
-            _wasMouseLeft = Main.mouseLeft;
-            _iconHovered = false;
-            return;
-        }
-
         float dt = MathHelper.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 0.25f);
         if (UpdateActivationAnimation())
             BeginStoryDialogue(GuideStoryDialogueCatalog.CreateIntroduction());
@@ -290,7 +278,7 @@ internal sealed class GuideSystem : ModSystem
 
     public override void PostDrawInterface(SpriteBatch spriteBatch)
     {
-        if (Main.gameMenu || !Main.playerInventory || Main.LocalPlayer == null || spriteBatch == null)
+        if (Main.gameMenu || Main.LocalPlayer == null || spriteBatch == null)
             return;
 
         if (!Main.LocalPlayer.GetModPlayer<GuidePlayer>().IsGuideRevived)
@@ -305,13 +293,15 @@ internal sealed class GuideSystem : ModSystem
 
         GuideUILayout layout = CalculateLayout(stableIconTexture);
         Rectangle iconBounds = layout.IconBounds;
-        Vector2 screenMouse = Main.MouseScreen;
+        Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
         float pulse = _activationPlaying || _active == null && Pending.Count == 0
             ? 1f
             : UIPulseEffect.Sample((float)Main.GlobalTimeWrappedHourly, 0.96f, 1.04f, MathHelper.TwoPi / 5f);
-        Color iconColor = _activationPlaying || _active != null || Pending.Count > 0
+        bool dialogueActive = _activationPlaying || _active != null || Pending.Count > 0;
+        float idleOpacity = Main.playerInventory ? 1f : 0.34f;
+        Color iconColor = dialogueActive
             ? Color.White
-            : new Color(205, 198, 220);
+            : new Color(205, 198, 220) * idleOpacity;
         Rectangle? iconSource = _activationPlaying
             ? new Rectangle(_activationFrame * ActivationFrameWidth, 0, ActivationFrameWidth, ActivationFrameHeight)
             : null;
@@ -339,10 +329,11 @@ internal sealed class GuideSystem : ModSystem
             {
                 Rectangle visualPanelBounds = GetPanelVisualBounds(
                     layout.DialogueBounds, iconBounds, out float panelOpacity);
-                DrawPanel(spriteBatch, visualPanelBounds, _lastMessage, panelOpacity);
+                DrawPanel(spriteBatch, visualPanelBounds, _lastMessage,
+                    dialogueActive ? panelOpacity : panelOpacity * idleOpacity);
             }
 
-            if (_recordPanelProgress > 0.01f)
+            if (Main.playerInventory && _recordPanelProgress > 0.01f)
             {
                 Rectangle recordBounds = GetRecordPanelVisualBounds(
                     layout.FunctionBounds, out float recordOpacity);
@@ -411,7 +402,7 @@ internal sealed class GuideSystem : ModSystem
         Rectangle iconBounds = layout.IconBounds;
         Rectangle visualPanelBounds = GetPanelVisualBounds(layout.DialogueBounds, iconBounds, out _);
         Rectangle recordBounds = GetRecordPanelVisualBounds(layout.FunctionBounds, out _);
-        Vector2 screenMouse = Main.MouseScreen;
+        Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
         Rectangle iconInteractionBounds = iconBounds;
         iconInteractionBounds.Inflate(6, 4);
         bool iconHovered = iconInteractionBounds.Contains(screenMouse.ToPoint());
@@ -427,12 +418,12 @@ internal sealed class GuideSystem : ModSystem
         if (_storySession != null)
         {
             ResetIconPress();
-            if (leftPressed && _hoveredStoryOption >= 0)
+            if (Main.playerInventory && leftPressed && _hoveredStoryOption >= 0)
                 SelectStoryOption(_hoveredStoryOption);
             return;
         }
 
-        if (recordHovered)
+        if (Main.playerInventory && recordHovered)
         {
             PlayerInput.LockVanillaMouseScroll("Luxcinder: Guide function UI");
             if (_recordPanelVisualMode == RecordPanelMode.Construction)
@@ -448,14 +439,17 @@ internal sealed class GuideSystem : ModSystem
             }
         }
 
-        HandleIconGesture(iconHovered, leftDown, leftPressed, leftReleased, dt);
+        if (Main.playerInventory)
+            HandleIconGesture(iconHovered, leftDown, leftPressed, leftReleased, dt);
+        else
+            ResetIconPress();
         if (_iconPressActive || _constructionTriggered || leftReleased)
             return;
 
         if (!leftPressed)
             return;
 
-        if (panelHovered)
+        if (Main.playerInventory && panelHovered)
             Collapse();
     }
 
@@ -1093,47 +1087,7 @@ internal sealed class GuideSystem : ModSystem
     private static void DrawDialogueFrame(SpriteBatch spriteBatch, Rectangle bounds, Color color,
         DialogueFrameStyle style)
     {
-        Texture2D texture = style.Texture.Value;
-        int sourceLeftWidth = (texture.Width - DialogueStretchPixels) / 2;
-        int sourceRightWidth = texture.Width - sourceLeftWidth - DialogueStretchPixels;
-        int sourceTopHeight = (texture.Height - DialogueStretchPixels) / 2;
-        int sourceBottomHeight = texture.Height - sourceTopHeight - DialogueStretchPixels;
-        int naturalWidth = (int)MathF.Round(texture.Width * style.AssetScale);
-        int naturalHeight = (int)MathF.Round(texture.Height * style.AssetScale);
-        int naturalMiddleWidth = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * style.AssetScale));
-        int naturalMiddleHeight = Math.Max(1, (int)MathF.Round(DialogueStretchPixels * style.AssetScale));
-        int leftWidth = (naturalWidth - naturalMiddleWidth) / 2;
-        int rightWidth = naturalWidth - naturalMiddleWidth - leftWidth;
-        int topHeight = (naturalHeight - naturalMiddleHeight) / 2;
-        int bottomHeight = naturalHeight - naturalMiddleHeight - topHeight;
-        int middleWidth = Math.Max(naturalMiddleWidth, bounds.Width - leftWidth - rightWidth);
-        int middleHeight = Math.Max(naturalMiddleHeight, bounds.Height - topHeight - bottomHeight);
-
-        int sourceRightX = sourceLeftWidth + DialogueStretchPixels;
-        int sourceBottomY = sourceTopHeight + DialogueStretchPixels;
-        int destinationMiddleX = bounds.X + leftWidth;
-        int destinationRightX = bounds.Right - rightWidth;
-        int destinationMiddleY = bounds.Y + topHeight;
-        int destinationBottomY = bounds.Bottom - bottomHeight;
-
-        spriteBatch.Draw(texture, new Rectangle(bounds.X, bounds.Y, leftWidth, topHeight),
-            new Rectangle(0, 0, sourceLeftWidth, sourceTopHeight), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationMiddleX, bounds.Y, middleWidth, topHeight),
-            new Rectangle(sourceLeftWidth, 0, DialogueStretchPixels, sourceTopHeight), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationRightX, bounds.Y, rightWidth, topHeight),
-            new Rectangle(sourceRightX, 0, sourceRightWidth, sourceTopHeight), color);
-        spriteBatch.Draw(texture, new Rectangle(bounds.X, destinationMiddleY, leftWidth, middleHeight),
-            new Rectangle(0, sourceTopHeight, sourceLeftWidth, DialogueStretchPixels), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationMiddleX, destinationMiddleY, middleWidth, middleHeight),
-            new Rectangle(sourceLeftWidth, sourceTopHeight, DialogueStretchPixels, DialogueStretchPixels), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationRightX, destinationMiddleY, rightWidth, middleHeight),
-            new Rectangle(sourceRightX, sourceTopHeight, sourceRightWidth, DialogueStretchPixels), color);
-        spriteBatch.Draw(texture, new Rectangle(bounds.X, destinationBottomY, leftWidth, bottomHeight),
-            new Rectangle(0, sourceBottomY, sourceLeftWidth, sourceBottomHeight), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationMiddleX, destinationBottomY, middleWidth, bottomHeight),
-            new Rectangle(sourceLeftWidth, sourceBottomY, DialogueStretchPixels, sourceBottomHeight), color);
-        spriteBatch.Draw(texture, new Rectangle(destinationRightX, destinationBottomY, rightWidth, bottomHeight),
-            new Rectangle(sourceRightX, sourceBottomY, sourceRightWidth, sourceBottomHeight), color);
+        UIStretchBoxEffect.Draw(spriteBatch, style.Texture.Value, bounds, color, 2, style.AssetScale);
     }
 
     private static IReadOnlyList<string> WrapText(DynamicSpriteFont font, string text, float maxWidth, float scale, int maxLines)

@@ -32,7 +32,7 @@ public static class GuideAPI
         if (string.IsNullOrWhiteSpace(body))
             body = Language.GetTextValue("Mods.Luxcinder.Guidance.Continue", title);
 
-        return Show($"mission.started:{mission.Id}", title, body, repeat: true, openInventory: true);
+        return Show($"mission.started:{mission.Id}", title, body, repeat: true);
     }
 
     public static bool ShowMissionCompleted(Mission mission)

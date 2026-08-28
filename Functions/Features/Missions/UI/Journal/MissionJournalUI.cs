@@ -33,8 +33,8 @@ namespace Luxcinder.Functions.Features.Missions.UI;
 // 浠诲姟鏃ュ織鐣岄潰
 public class MissionJournalUIState : LuxUIState
 {
-private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UISound/UIButton");
-private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/Sounds/UISound/ShellHitPromptTone");
+private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/Sounds/UI/UIButton");
+private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/Sounds/UI/ShellHitPromptTone");
 
 	private BasicDebugDrawer _debugDrawer;
 	private Asset<Texture2D> _missionBorderTexture;
