@@ -537,7 +537,7 @@ Mods: {
 
 				ThoughtPopup: What should I do now?
 				ChatFallback: Siay does not respond.
-				DisplayName: Sylvia
+				DisplayName: Siay
 			}
 
 			MechanicalFly.DisplayName: Mechanical Fly
@@ -1479,26 +1479,261 @@ Mods: {
 
 			BadOmen: {
 				DisplayName: Bad Omen
+
+				PortalResetDebugItem: {
+					DisplayName: Portal Reset Debug Item
+					Tooltip: ""
+				}
+
+				Tooltip: ""
+			}
+
+			Buffs: {
+				Alloy_Ripper_Buff: {
+					Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+					DisplayName: Alloy_ Ripper_ Buff
+				}
+
+				Frostbite: {
+					Description: Mods.Luxcinder.Buffs.Frostbite.Description
+					DisplayName: Frostbite
+				}
+
+				FleshGutTethered: {
+					Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
+					DisplayName: Flesh Gut Tethered
+				}
+
+				RottingFearHigh: {
+					DisplayName: Rotting Fear High
+					Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+				}
+
+				RottingFearLow: {
+					DisplayName: Rotting Fear Low
+					Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+				}
+
+				RottingFearMid: {
+					DisplayName: Rotting Fear Mid
+					Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+				}
+
+				EchoTag: {
+					DisplayName: Echo Tag
+					Description: Mods.Luxcinder.Buffs.EchoTag.Description
+				}
+
+				NightmareSeedMinionBuff: {
+					DisplayName: Nightmare Seed Minion Buff
+					Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+
+					GloomHaven: {
+						DisplayName: Gloom Haven
+						Description: The sanctuary's dim light accelerates life regeneration at night
+					}
+				}
+
+				Tiles: {
+					DeepLightTower.MapEntry: Deep Light Tower
+					AshPortal.MapEntry: Ash Portal
+					QuenchedTile.MapEntry: Quenched Tile
+					QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+					ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
+					BlueprintFoundation1.MapEntry: Strange Foundation Brick
+					ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+					StoneBlastFurnaceTile.MapEntry: Giant Stone Blast Furnace
+					DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
+					DimLightSanctuary.MapEntry: Dim Light Sanctuary
+					AshPortalRuins.MapEntry: Ash Portal Ruins
+					AshPortalInactive.MapEntry: Ash Portal Inactive
+					DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
+					DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
+					DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
+					DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
+					ExchangeA04.MapEntry: Exchange A04
+					ExchangeA03.MapEntry: Exchange A03
+					ExchangeA02.MapEntry: Exchange A02
+					ExchangeA01.MapEntry: Exchange A01
+					AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+					AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
+				}
+
+				DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+
+				Configs: {
+					LuxcinderClientConfig: {
+						LuxUiScale: {
+							Tooltip: ""
+							Label: Lux Ui Scale
+						}
+
+						DisplayName: Luxcinder Client Config
+
+						MissionPanelInitialAnchor: {
+							Label: Mission panel initial horizontal anchor
+							Tooltip:
+								'''
+								When the mission panel opens for the first time, it appears at this horizontal position.
+								If you move it, your position will be remembered.
+								'''
+						}
+
+						Headers: {
+							Guide: Guide
+							MissionUI: Mission UI
+							Dialogue: Dialogue
+							UIScale: UI Scale
+						}
+
+						SiayDialogueSpeedMultiplier: {
+							Tooltip:
+								'''
+								Only affects Siay's dialogue: final speed = base speed × multiplier.
+								Higher is faster; lower is slower.
+								'''
+							Label: Siay dialogue speed multiplier
+						}
+
+						DialogueBaseCharsPerSecond: {
+							Tooltip: Base typewriter speed for dialogues (characters per second).
+							Label: Dialogue base typing speed
+						}
+
+						GuideOffsetUpPixels: {
+							Label: Guide vertical offset
+							Tooltip: Moves the guide icon up from its default position in UI pixels; negative values move it down.
+						}
+
+						MissionPanelScreenMarginPixels: {
+							Label: Mission panel screen margin
+							Tooltip: Margin from the screen edge (pixels) when initial position is left or right.
+						}
+
+						MissionPromptAcceptedSound: {
+							Label: Mission accepted prompt sound
+							Tooltip: Sound played for the mission prompt toast when a mission is accepted.
+						}
+
+						MissionPromptCompletedSound: {
+							Label: Mission completed prompt sound
+							Tooltip: Sound played for the mission prompt toast when a mission is completed.
+						}
+
+						MissionPromptSoundVolume: {
+							Label: Prompt sound volume
+							Tooltip: Volume multiplier for mission prompt sounds.
+						}
+					}
+
+					MissionPanelInitialHorizontalAnchor: {
+						Right: {
+							Tooltip: ""
+							Label: Right
+						}
+
+						Center: {
+							Tooltip: ""
+							Label: Center
+						}
+
+						Left: {
+							Tooltip: ""
+							Label: Left
+						}
+
+						Tooltip: ""
+					}
+
+					MissionPromptSoundPreset: {
+						Vanilla_MenuOpen: {
+							Tooltip: ""
+							Label: Vanilla_ Menu Open
+						}
+
+						None: {
+							Tooltip: ""
+							Label: None
+						}
+
+						Tooltip: ""
+
+						Vanilla_MenuTick: {
+							Label: Vanilla_ Menu Tick
+							Tooltip: ""
+						}
+
+						Vanilla_Tink: {
+							Label: Vanilla_ Tink
+							Tooltip: ""
+						}
+
+						Vanilla_Item4: {
+							Label: Vanilla_ Item4
+							Tooltip: ""
+						}
+					}
+
+					LuxcinderWorldGenConfig: {
+						OlympusRangeScale: {
+							Tooltip: ""
+							Label: Olympus Range Scale
+						}
+
+						EnableOlympusRange: {
+							Tooltip: ""
+							Label: Enable Olympus Range
+						}
+
+						Headers.WorldGen: World Gen Header
+						DisplayName: Luxcinder World Gen Config
+					}
+				}
+			}
+
 			PortalResetDebugItem: {
 				DisplayName: Portal Reset Debug Item
 				Tooltip: ""
 			}
 		}
 
+		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+
+		Tiles: {
+			BlueprintFoundation1.MapEntry: Blueprint Foundation1
+			ForgedSteelBrickFrameDiagram.MapEntry: Forged Steel Brick Frame Diagram
+			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+			QuenchedTile.MapEntry: Quenched Tile
+			AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+			AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal_ Broken
+			DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
+			DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
+			DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
+			DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
+			DimLightSanctuary.MapEntry: Dim Light Sanctuary
+			DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
+			ExchangeA01.MapEntry: Exchange A01
+			ExchangeA02.MapEntry: Exchange A02
+			ExchangeA03.MapEntry: Exchange A03
+			ExchangeA04.MapEntry: Exchange A04
+			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+			StoneBlastFurnaceTile.MapEntry: Stone Blast Furnace Tile
+		}
+
 		Buffs: {
-			Alloy_Ripper_Buff: {
-				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
-				DisplayName: Alloy_ Ripper_ Buff
+			EchoTag: {
+				DisplayName: Echo Tag
+				Description: Mods.Luxcinder.Buffs.EchoTag.Description
 			}
 
 			Frostbite: {
-				Description: Mods.Luxcinder.Buffs.Frostbite.Description
 				DisplayName: Frostbite
+				Description: Mods.Luxcinder.Buffs.Frostbite.Description
 			}
 
-			FleshGutTethered: {
-				Description: Mods.Luxcinder.Buffs.FleshGutTethered.Description
-				DisplayName: Flesh Gut Tethered
+			GloomHaven: {
+				DisplayName: Gloom Haven
+				Description: Mods.Luxcinder.Buffs.GloomHaven.Description
 			}
 
 			RottingFearHigh: {
@@ -1516,143 +1751,105 @@ Mods: {
 				Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
 			}
 
-			EchoTag: {
-				DisplayName: Echo Tag
-				Description: Mods.Luxcinder.Buffs.EchoTag.Description
-			}
-
 			NightmareSeedMinionBuff: {
 				DisplayName: Nightmare Seed Minion Buff
 				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
-			GloomHaven: {
-				DisplayName: Gloom Haven
-				Description: The sanctuary's dim light accelerates life regeneration at night
+			}
+
+			Alloy_Ripper_Buff: {
+				DisplayName: Alloy_ Ripper_ Buff
+				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
 			}
 		}
 
-		Tiles: {
-			DeepLightTower.MapEntry: Deep Light Tower
-			AshPortal.MapEntry: Ash Portal
-			QuenchedTile.MapEntry: Quenched Tile
-			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-			ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-			BlueprintFoundation1.MapEntry: Strange Foundation Brick
-			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
-			StoneBlastFurnaceTile.MapEntry: Giant Stone Blast Furnace
-			DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
-			DimLightSanctuary.MapEntry: Dim Light Sanctuary
-			AshPortalRuins.MapEntry: Ash Portal Ruins
-			AshPortalInactive.MapEntry: Ash Portal Inactive
-			DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
-			DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
-			DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
-			DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
-			ExchangeA04.MapEntry: Exchange A04
-			ExchangeA03.MapEntry: Exchange A03
-			ExchangeA02.MapEntry: Exchange A02
-			ExchangeA01.MapEntry: Exchange A01
-			AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
-			AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
-		}
-
-		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
-
 		Configs: {
 			LuxcinderClientConfig: {
-				LuxUiScale: {
-					Tooltip: ""
-					Label: Lux Ui Scale
-				}
-
 				DisplayName: Luxcinder Client Config
 
-				MissionPanelInitialAnchor: {
-					Label: Mission panel initial horizontal anchor
-					Tooltip:
-						'''
-						When the mission panel opens for the first time, it appears at this horizontal position.
-						If you move it, your position will be remembered.
-						'''
-				}
-
 				Headers: {
-					Guide: Guide
-					MissionUI: Mission UI
-					Dialogue: Dialogue
-					UIScale: UI Scale
+					UIScale: U I Scale Header
+					Dialogue: Dialogue Header
+					Guide: Guide Header
+					MissionUI: Mission U I Header
 				}
 
-				SiayDialogueSpeedMultiplier: {
-					Tooltip:
-						'''
-						Only affects Siay's dialogue: final speed = base speed × multiplier.
-						Higher is faster; lower is slower.
-						'''
-					Label: Siay dialogue speed multiplier
+				LuxUiScale: {
+					Label: Lux Ui Scale
+					Tooltip: ""
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: Base typewriter speed for dialogues (characters per second).
-					Label: Dialogue base typing speed
+					Label: Dialogue Base Chars Per Second
+					Tooltip: ""
+				}
+
+				SiayDialogueSpeedMultiplier: {
+					Label: Siay Dialogue Speed Multiplier
+					Tooltip: ""
 				}
 
 				GuideOffsetUpPixels: {
-					Label: Guide vertical offset
-					Tooltip: Moves the guide icon up from its default position in UI pixels; negative values move it down.
+					Label: Guide Offset Up Pixels
+					Tooltip: ""
+				}
+
+				MissionPanelInitialAnchor: {
+					Label: Mission Panel Initial Anchor
+					Tooltip: ""
 				}
 
 				MissionPanelScreenMarginPixels: {
-					Label: Mission panel screen margin
-					Tooltip: Margin from the screen edge (pixels) when initial position is left or right.
+					Label: Mission Panel Screen Margin Pixels
+					Tooltip: ""
 				}
 
 				MissionPromptAcceptedSound: {
-					Label: Mission accepted prompt sound
-					Tooltip: Sound played for the mission prompt toast when a mission is accepted.
+					Label: Mission Prompt Accepted Sound
+					Tooltip: ""
 				}
 
 				MissionPromptCompletedSound: {
-					Label: Mission completed prompt sound
-					Tooltip: Sound played for the mission prompt toast when a mission is completed.
+					Label: Mission Prompt Completed Sound
+					Tooltip: ""
 				}
 
 				MissionPromptSoundVolume: {
-					Label: Prompt sound volume
-					Tooltip: Volume multiplier for mission prompt sounds.
+					Label: Mission Prompt Sound Volume
+					Tooltip: ""
 				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
-				Right: {
+				Tooltip: ""
+
+				Left: {
+					Label: Left
 					Tooltip: ""
-					Label: Right
 				}
 
 				Center: {
-					Tooltip: ""
 					Label: Center
-				}
-
-				Left: {
 					Tooltip: ""
-					Label: Left
 				}
 
-				Tooltip: ""
+				Right: {
+					Label: Right
+					Tooltip: ""
+				}
 			}
 
 			MissionPromptSoundPreset: {
-				Vanilla_MenuOpen: {
-					Tooltip: ""
-					Label: Vanilla_ Menu Open
-				}
+				Tooltip: ""
 
 				None: {
-					Tooltip: ""
 					Label: None
+					Tooltip: ""
 				}
 
-				Tooltip: ""
+				Vanilla_MenuOpen: {
+					Label: Vanilla_ Menu Open
+					Tooltip: ""
+				}
 
 				Vanilla_MenuTick: {
 					Label: Vanilla_ Menu Tick
@@ -1671,18 +1868,18 @@ Mods: {
 			}
 
 			LuxcinderWorldGenConfig: {
-				OlympusRangeScale: {
-					Tooltip: ""
-					Label: Olympus Range Scale
-				}
+				DisplayName: Luxcinder World Gen Config
+				Headers.WorldGen: World Gen Header
 
 				EnableOlympusRange: {
-					Tooltip: ""
 					Label: Enable Olympus Range
+					Tooltip: ""
 				}
 
-				Headers.WorldGen: World Gen Header
-				DisplayName: Luxcinder World Gen Config
+				OlympusRangeScale: {
+					Label: Olympus Range Scale
+					Tooltip: ""
+				}
 			}
 		}
 

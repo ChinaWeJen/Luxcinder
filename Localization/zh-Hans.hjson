@@ -537,7 +537,7 @@ Mods: {
 
 				ThoughtPopup: 我现在该做什么好呢？
 				ChatFallback: 希娅暂时没有回应。
-				DisplayName: 西尔维娅
+				DisplayName: 希娅
 			}
 
 			MechanicalFly.DisplayName: 机械飞虫
@@ -1463,226 +1463,423 @@ Mods: {
 			}
 
 			NightmareSeed: {
-				// DisplayName: 梦魇之种
+				// DisplayName: Nightmare Seed
 				// Tooltip: ""
 			}
 
 			NightmareFragment: {
-				// DisplayName: 梦魇残篇
+				// DisplayName: Nightmare Fragment
 				// Tooltip: ""
 			}
 
 			RumourTrappedInDream: {
-				// DisplayName: 困梦谣言
+				// DisplayName: Rumour Trapped In Dream
 				// Tooltip: ""
 			}
 
 			BadOmen: {
 				// DisplayName: Bad Omen
+
+				PortalResetDebugItem: {
+					// DisplayName: Portal Reset Debug Item
+					// Tooltip: ""
+				}
+
+				// Tooltip: ""
+			}
+
+			Buffs: {
+				Alloy_Ripper_Buff: {
+					Description: 防御低于35点时，生命上限提高100点
+					DisplayName: 合金撕裂者增益
+				}
+
+				Frostbite: {
+					Description: 刺骨寒意抑制生命再生，并持续侵蚀生命
+					DisplayName: 冻伤
+				}
+
+				FleshGutTethered: {
+					Description: 血肉缚索限制了你的行动范围，并持续造成伤害
+					DisplayName: 肠线束缚
+				}
+
+				RottingFearHigh: {
+					DisplayName: 溃烂恐惧·高
+					Description: 恐惧已逼近爆发边缘
+				}
+
+				RottingFearLow: {
+					DisplayName: 溃烂恐惧·低
+					Description: 腐败的恐惧正在减缓你的脚步
+				}
+
+				RottingFearMid: {
+					DisplayName: 溃烂恐惧·中
+					Description: 恐惧正在侵蚀你的战斗能力
+				}
+
+				EchoTag: {
+					DisplayName: 回响印记
+					Description: 攻击会在印记中激起额外回响
+				}
+
+				NightmareSeedMinionBuff: {
+					// DisplayName: Nightmare Seed Minion Buff
+					// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+
+					GloomHaven: {
+						DisplayName: 幽光庇护
+						Description: 庇护所的幽光在夜晚加快生命恢复
+					}
+				}
+
+				Tiles: {
+					DeepLightTower.MapEntry: 深光之塔
+					AshPortal.MapEntry: 灰烬之门
+					QuenchedTile.MapEntry: 熔炼石
+					QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
+					ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
+					BlueprintFoundation1.MapEntry: 奇异基座砖
+					ForgedSteelAnvil.MapEntry: 泽铁砧
+					StoneBlastFurnaceTile.MapEntry: 巨石高炉
+					DimLightStoneTablet.MapEntry: 暗光石碑
+					DimLightSanctuary.MapEntry: 幽光庇护所
+					AshPortalRuins.MapEntry: 灰烬之门遗迹
+					AshPortalInactive.MapEntry: 沉寂的灰烬之门
+					DeepLightTowerPhase01.MapEntry: 深光之塔·基座
+					DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
+					DeepLightTowerPhase03.MapEntry: 深光之塔·成形
+					DeepLightTowerPhase04.MapEntry: 深光之塔·完整
+					ExchangeA04.MapEntry: 交换台·四阶
+					ExchangeA03.MapEntry: 交换台·三阶
+					ExchangeA02.MapEntry: 交换台·二阶
+					ExchangeA01.MapEntry: 交换台·一阶
+					AncientDeepLightPortal.MapEntry: 远古深光传送门
+					AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
+				}
+
+				DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
+
+				Configs: {
+					LuxcinderClientConfig: {
+						LuxUiScale: {
+							Tooltip: Luxcinder UI 的独立缩放（不受原版 UI 缩放影响）。
+							Label: Luxcinder UI 缩放
+						}
+
+						DisplayName: Luxcinder 客户端配置
+
+						MissionPanelInitialAnchor: {
+							Label: 任务面板初始水平位置
+							Tooltip:
+								'''
+								任务 UI 第一次打开时，面板默认出现的位置。
+								如果你拖动过面板，将以拖动位置为准。
+								'''
+						}
+
+						Headers: {
+							Guide: 引导者
+							MissionUI: 任务 UI
+							Dialogue: 对话
+							UIScale: UI 缩放
+						}
+
+						SiayDialogueSpeedMultiplier: {
+							Tooltip:
+								'''
+								只作用于希娅对话：最终速度 = 基础速度 × 倍率。
+								倍率越大越快，越小越慢。
+								'''
+							Label: 希娅对话速度倍率
+						}
+
+						DialogueBaseCharsPerSecond: {
+							Tooltip: 所有对话的基础打字速度（字符/秒）。
+							Label: 对话打字机基础速度
+						}
+
+						GuideOffsetUpPixels: {
+							Label: 引导者上移
+							Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
+						}
+
+						MissionPanelScreenMarginPixels: {
+							Label: 任务面板边距
+							Tooltip: 当初始位置为左/右时，距离屏幕边缘的留白（像素）。
+						}
+
+						MissionPromptAcceptedSound: {
+							Label: 接取任务提示音效
+							Tooltip: 任务提示条在接取任务时播放的音效。
+						}
+
+						MissionPromptCompletedSound: {
+							Label: 完成任务提示音效
+							Tooltip: 任务提示条在完成任务时播放的音效。
+						}
+
+						MissionPromptSoundVolume: {
+							Label: 提示音效音量
+							Tooltip: 任务提示音效的音量倍率。
+						}
+					}
+
+					MissionPanelInitialHorizontalAnchor: {
+						Right: {
+							Tooltip: ""
+							Label: 右侧
+						}
+
+						Center: {
+							Tooltip: ""
+							Label: 居中
+						}
+
+						Left: {
+							Tooltip: ""
+							Label: 左侧
+						}
+
+						Tooltip: ""
+					}
+
+					MissionPromptSoundPreset: {
+						Vanilla_MenuOpen: {
+							Tooltip: ""
+							Label: 原版：菜单打开
+						}
+
+						None: {
+							Tooltip: ""
+							Label: 无
+						}
+
+						Tooltip: ""
+
+						Vanilla_MenuTick: {
+							Label: 原版：菜单提示
+							Tooltip: ""
+						}
+
+						Vanilla_Tink: {
+							Label: 原版：金属叮
+							Tooltip: ""
+						}
+
+						Vanilla_Item4: {
+							Label: 原版：魔法音效(Item4)
+							Tooltip: ""
+						}
+					}
+
+					LuxcinderWorldGenConfig: {
+						OlympusRangeScale: {
+							// Tooltip: ""
+							Label: 奥林匹斯山脉规模
+						}
+
+						EnableOlympusRange: {
+							// Tooltip: ""
+							Label: 生成奥林匹斯山脉
+						}
+
+						Headers.WorldGen: 世界生成
+						DisplayName: Luxcinder 世界生成配置
+					}
+				}
+			}
+
 			PortalResetDebugItem: {
 				// DisplayName: Portal Reset Debug Item
 				// Tooltip: ""
 			}
 		}
 
+		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+
+		Tiles: {
+			// BlueprintFoundation1.MapEntry: Blueprint Foundation1
+			// ForgedSteelBrickFrameDiagram.MapEntry: Forged Steel Brick Frame Diagram
+			// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
+			// QuenchedTile.MapEntry: Quenched Tile
+			// AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
+			// AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal_ Broken
+			// DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
+			// DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
+			// DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
+			// DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
+			// DimLightSanctuary.MapEntry: Dim Light Sanctuary
+			// DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
+			// ExchangeA01.MapEntry: Exchange A01
+			// ExchangeA02.MapEntry: Exchange A02
+			// ExchangeA03.MapEntry: Exchange A03
+			// ExchangeA04.MapEntry: Exchange A04
+			// ForgedSteelAnvil.MapEntry: Forged Steel Anvil
+			// StoneBlastFurnaceTile.MapEntry: Stone Blast Furnace Tile
+		}
+
 		Buffs: {
-			Alloy_Ripper_Buff: {
-				Description: 防御低于35点时，生命上限提高100点
-				DisplayName: 合金撕裂者增益
+			EchoTag: {
+				// DisplayName: Echo Tag
+				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
 			}
 
 			Frostbite: {
-				Description: 刺骨寒意抑制生命再生，并持续侵蚀生命
-				DisplayName: 冻伤
+				// DisplayName: Frostbite
+				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
 			}
 
-			FleshGutTethered: {
-				Description: 血肉缚索限制了你的行动范围，并持续造成伤害
-				DisplayName: 肠线束缚
+			GloomHaven: {
+				// DisplayName: Gloom Haven
+				// Description: Mods.Luxcinder.Buffs.GloomHaven.Description
 			}
 
 			RottingFearHigh: {
-				DisplayName: 溃烂恐惧·高
-				Description: 恐惧已逼近爆发边缘
+				// DisplayName: Rotting Fear High
+				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
 			}
 
 			RottingFearLow: {
-				DisplayName: 溃烂恐惧·低
-				Description: 腐败的恐惧正在减缓你的脚步
+				// DisplayName: Rotting Fear Low
+				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
 			}
 
 			RottingFearMid: {
-				DisplayName: 溃烂恐惧·中
-				Description: 恐惧正在侵蚀你的战斗能力
-			}
-
-			EchoTag: {
-				DisplayName: 回响印记
-				Description: 攻击会在印记中激起额外回响
+				// DisplayName: Rotting Fear Mid
+				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
 			}
 
 			NightmareSeedMinionBuff: {
 				// DisplayName: Nightmare Seed Minion Buff
 				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
-			GloomHaven: {
-				DisplayName: 幽光庇护
-				Description: 庇护所的幽光在夜晚加快生命恢复
+			}
+
+			Alloy_Ripper_Buff: {
+				// DisplayName: Alloy_ Ripper_ Buff
+				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
 			}
 		}
 
-		Tiles: {
-			DeepLightTower.MapEntry: 深光之塔
-			AshPortal.MapEntry: 灰烬之门
-			QuenchedTile.MapEntry: 熔炼石
-			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
-			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
-			BlueprintFoundation1.MapEntry: 奇异基座砖
-			ForgedSteelAnvil.MapEntry: 泽铁砧
-			StoneBlastFurnaceTile.MapEntry: 巨石高炉
-			DimLightStoneTablet.MapEntry: 暗光石碑
-			DimLightSanctuary.MapEntry: 幽光庇护所
-			AshPortalRuins.MapEntry: 灰烬之门遗迹
-			AshPortalInactive.MapEntry: 沉寂的灰烬之门
-			DeepLightTowerPhase01.MapEntry: 深光之塔·基座
-			DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
-			DeepLightTowerPhase03.MapEntry: 深光之塔·成形
-			DeepLightTowerPhase04.MapEntry: 深光之塔·完整
-			ExchangeA04.MapEntry: 交换台·四阶
-			ExchangeA03.MapEntry: 交换台·三阶
-			ExchangeA02.MapEntry: 交换台·二阶
-			ExchangeA01.MapEntry: 交换台·一阶
-			AncientDeepLightPortal.MapEntry: 远古深光传送门
-			AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
-		}
-
-		DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
-
 		Configs: {
 			LuxcinderClientConfig: {
-				LuxUiScale: {
-					Tooltip: Luxcinder UI 的独立缩放（不受原版 UI 缩放影响）。
-					Label: Luxcinder UI 缩放
-				}
-
-				DisplayName: Luxcinder 客户端配置
-
-				MissionPanelInitialAnchor: {
-					Label: 任务面板初始水平位置
-					Tooltip:
-						'''
-						任务 UI 第一次打开时，面板默认出现的位置。
-						如果你拖动过面板，将以拖动位置为准。
-						'''
-				}
+				// DisplayName: Luxcinder Client Config
 
 				Headers: {
-					Guide: 引导者
-					MissionUI: 任务 UI
-					Dialogue: 对话
-					UIScale: UI 缩放
+					// UIScale: U I Scale Header
+					// Dialogue: Dialogue Header
+					// Guide: Guide Header
+					// MissionUI: Mission U I Header
 				}
 
-				SiayDialogueSpeedMultiplier: {
-					Tooltip:
-						'''
-						只作用于希娅对话：最终速度 = 基础速度 × 倍率。
-						倍率越大越快，越小越慢。
-						'''
-					Label: 希娅对话速度倍率
+				LuxUiScale: {
+					// Label: Lux Ui Scale
+					// Tooltip: ""
 				}
 
 				DialogueBaseCharsPerSecond: {
-					Tooltip: 所有对话的基础打字速度（字符/秒）。
-					Label: 对话打字机基础速度
+					// Label: Dialogue Base Chars Per Second
+					// Tooltip: ""
+				}
+
+				SiayDialogueSpeedMultiplier: {
+					// Label: Siay Dialogue Speed Multiplier
+					// Tooltip: ""
 				}
 
 				GuideOffsetUpPixels: {
-					Label: 引导者上移
-					Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
+					// Label: Guide Offset Up Pixels
+					// Tooltip: ""
+				}
+
+				MissionPanelInitialAnchor: {
+					// Label: Mission Panel Initial Anchor
+					// Tooltip: ""
 				}
 
 				MissionPanelScreenMarginPixels: {
-					Label: 任务面板边距
-					Tooltip: 当初始位置为左/右时，距离屏幕边缘的留白（像素）。
+					// Label: Mission Panel Screen Margin Pixels
+					// Tooltip: ""
 				}
 
 				MissionPromptAcceptedSound: {
-					Label: 接取任务提示音效
-					Tooltip: 任务提示条在接取任务时播放的音效。
+					// Label: Mission Prompt Accepted Sound
+					// Tooltip: ""
 				}
 
 				MissionPromptCompletedSound: {
-					Label: 完成任务提示音效
-					Tooltip: 任务提示条在完成任务时播放的音效。
+					// Label: Mission Prompt Completed Sound
+					// Tooltip: ""
 				}
 
 				MissionPromptSoundVolume: {
-					Label: 提示音效音量
-					Tooltip: 任务提示音效的音量倍率。
+					// Label: Mission Prompt Sound Volume
+					// Tooltip: ""
 				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
-				Right: {
-					Tooltip: ""
-					Label: 右侧
+				// Tooltip: ""
+
+				Left: {
+					// Label: Left
+					// Tooltip: ""
 				}
 
 				Center: {
-					Tooltip: ""
-					Label: 居中
+					// Label: Center
+					// Tooltip: ""
 				}
 
-				Left: {
-					Tooltip: ""
-					Label: 左侧
+				Right: {
+					// Label: Right
+					// Tooltip: ""
 				}
-
-				Tooltip: ""
 			}
 
 			MissionPromptSoundPreset: {
-				Vanilla_MenuOpen: {
-					Tooltip: ""
-					Label: 原版：菜单打开
-				}
+				// Tooltip: ""
 
 				None: {
-					Tooltip: ""
-					Label: 无
+					// Label: None
+					// Tooltip: ""
 				}
 
-				Tooltip: ""
+				Vanilla_MenuOpen: {
+					// Label: Vanilla_ Menu Open
+					// Tooltip: ""
+				}
 
 				Vanilla_MenuTick: {
-					Label: 原版：菜单提示
-					Tooltip: ""
+					// Label: Vanilla_ Menu Tick
+					// Tooltip: ""
 				}
 
 				Vanilla_Tink: {
-					Label: 原版：金属叮
-					Tooltip: ""
+					// Label: Vanilla_ Tink
+					// Tooltip: ""
 				}
 
 				Vanilla_Item4: {
-					Label: 原版：魔法音效(Item4)
-					Tooltip: ""
+					// Label: Vanilla_ Item4
+					// Tooltip: ""
 				}
 			}
 
 			LuxcinderWorldGenConfig: {
-				OlympusRangeScale: {
-					// Tooltip: ""
-					Label: 奥林匹斯山脉规模
-				}
+				// DisplayName: Luxcinder World Gen Config
+				// Headers.WorldGen: World Gen Header
 
 				EnableOlympusRange: {
+					// Label: Enable Olympus Range
 					// Tooltip: ""
-					Label: 生成奥林匹斯山脉
 				}
 
-				Headers.WorldGen: 世界生成
-				DisplayName: Luxcinder 世界生成配置
+				OlympusRangeScale: {
+					// Label: Olympus Range Scale
+					// Tooltip: ""
+				}
 			}
 		}
 

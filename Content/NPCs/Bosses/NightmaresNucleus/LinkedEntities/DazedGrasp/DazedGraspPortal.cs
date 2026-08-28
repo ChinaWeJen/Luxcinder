@@ -15,7 +15,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const int HoldTicks = 30;
         private const int FadeTicks = 30;
         private const int TotalTicks = OpenTicks + HoldTicks + FadeTicks;
-        private const string NoiseTexturePath = "Luxcinder/Assets/Textures/CracksNoise";
+        private const string NoiseTexturePath = "Luxcinder/Assets/Textures/SoftNoise";
 
         private int Timer => (int)Projectile.localAI[0];
         private static Texture2D _whitePixel;
@@ -63,6 +63,17 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             float glow = OpenProgress * FadeAlpha;
             Lighting.AddLight(Projectile.Center, new Vector3(0.42f, 0.14f, 0.62f) * glow);
 
+            if (Timer % 5 == 0 && Main.rand.NextFloat() < glow)
+            {
+                Dust dust = Dust.NewDustDirect(
+                    Projectile.Center + new Vector2(Main.rand.NextFloat(-100f, 100f), Main.rand.NextFloat(-26f, 16f)),
+                    4, 4, DustID.PurpleTorch);
+                dust.velocity = new Vector2(Main.rand.NextFloat(-0.35f, 0.35f), Main.rand.NextFloat(-1.7f, -0.5f));
+                dust.noGravity = true;
+                dust.fadeIn = 1f;
+                dust.alpha = 120;
+            }
+
             if (timer >= TotalTicks)
                 Projectile.active = false;
         }
@@ -83,7 +94,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             float progress = OpenProgress * FadeAlpha;
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
-            Vector2 scale = new Vector2(Projectile.width, Projectile.height);
+            Vector2 scale = new Vector2(Projectile.width * 2f, Projectile.height * 1.85f);
 
             Effect effect = LuxShader.DazedGraspPortal;
             bool shaderReady = effect is { IsDisposed: false };
@@ -92,7 +103,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
-            Main.EntitySpriteDraw(noise.Value, drawPos, null, new Color(0.4f, 0.15f, 0.8f) * (0.45f * FadeAlpha), 0f, noise.Size() * 0.5f, new Vector2(0.25f, 0.12f), SpriteEffects.None);
+            Main.EntitySpriteDraw(noise.Value, drawPos, null, new Color(0.4f, 0.15f, 0.8f) * (0.38f * FadeAlpha), 0f, noise.Size() * 0.5f, new Vector2(0.5f, 0.19f), SpriteEffects.None);
 
             if (shaderReady)
             {
@@ -104,15 +115,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     0f,
                     0f,
                     1f);
-
-                Effect test = LuxShader.PortalTest;
-                if (test is { IsDisposed: false })
-                {
-                    test.Parameters["MatrixTransform"]?.SetValue(view * projection);
-                    test.CurrentTechnique.Passes[0].Apply();
-                    Main.EntitySpriteDraw(pixel, drawPos + new Vector2(160f, 0f), null, Color.White, 0f, pixel.Size() * 0.5f, scale, SpriteEffects.None);
-                }
-
+                float swirlAngle = Timer * 0.035f;
                 effect.Parameters["MatrixTransform"]?.SetValue(view * projection);
                 effect.Parameters["uTime"].SetValue(Timer / 60f);
                 effect.Parameters["uProgress"].SetValue(progress);

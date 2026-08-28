@@ -6,6 +6,9 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria.ID;
 using Terraria.Audio;
 using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
+using ReLogic.Content;
+using Terraria.DataStructures;
 
 namespace Luxcinder.Content.Projectiles.Malice
 {
@@ -37,6 +40,12 @@ namespace Luxcinder.Content.Projectiles.Malice
             Projectile.tileCollide = true;
         }
 
+        public override void OnSpawn(IEntitySource source)
+        {
+            for (int i = 0; i < Projectile.oldPos.Length; i++)
+                Projectile.oldPos[i] = Vector2.Zero;
+        }
+
         public override void AI()
         {
             NPC closest = FindClosestNPC(MaxDetectRadius);
@@ -60,20 +69,24 @@ namespace Luxcinder.Content.Projectiles.Malice
             }
         }
 
-        public override void PostDraw(Color lightColor)
+        public override bool PreDraw(ref Color lightColor)
         {
+            Effect trailEffect = LuxShader.MaliceTrail;
+            if (trailEffect is null || trailEffect.IsDisposed)
+                return true;
+
+            Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            LuxPrimitiveTrail trail = new(
+                completionRatio => MathHelper.SmoothStep(16f, 2f, completionRatio),
+                completionRatio => Color.Lerp(new Color(190, 110, 255), new Color(60, 10, 120), MathHelper.Clamp(completionRatio * 1.2f, 0f, 1f)),
+                trailEffect);
+
             SpriteBatch spriteBatch = Main.spriteBatch;
             spriteBatch.End();
-            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.PointWrap,
-                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
-
-            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(89, 20, 178), 1.15f, 0.9f, 1f, 60f);
-            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, new Color(150, 60, 255), 0.85f, 0.9f, 1f, 60f);
-            MaliceTrailHelper.DrawTrails(Projectile, LuxTexture.Trail_ManaStreak.Texture, Color.White, 0.5f, 0.9f, 1f, 60f);
-
-            spriteBatch.End();
-            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
-                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.ZoomMatrix);
+            trail.Draw(Projectile.oldPos, Projectile.Size * 0.5f - Main.screenPosition, noise, (float)Main.time * 0.5f + Projectile.whoAmI * 0.37f);
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+            return true;
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)

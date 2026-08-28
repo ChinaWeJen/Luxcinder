@@ -30,44 +30,54 @@ float4 PS_Main(PS_INPUT input) : COLOR0
     float2 uv = input.texCoord0;
     float2 centered = uv - 0.5f;
 
-    float time = uTime;
+    float2 p = float2(centered.x / 0.44f, centered.y / 0.40f);
+    float r = length(p);
+
     float progress = saturate(uProgress);
+    float openR = r / max(progress, 0.001f);
 
-    float noiseA = tex2D(uNoise, float2(uv.x * 1.5f + time * 0.07f, time * 0.11f)).r;
-    float noiseB = tex2D(uNoise, float2(uv.x * 4.0f - time * 0.13f, 0.37f + time * 0.05f)).g;
+    float swirlRotation = r * 19.0f - uTime * 5.0f;
+    float sinA = sin(swirlRotation);
+    float cosA = sin(swirlRotation + 1.57f);
+    float2x2 rotMatrix = float2x2(cosA, -sinA, sinA, cosA);
+    float2 swirlUV = mul(p, rotMatrix) + 0.5f;
 
-    float halfWidth = 0.5f * progress;
-    float distX = abs(centered.x);
-    float edgeWobble = (noiseA - 0.5f) * 0.18f;
-    float edge = distX + edgeWobble;
+    float4 swirlNoise = lerp(tex2D(uNoise, swirlUV), tex2D(uNoise, swirlUV * 2.3f + 0.37f), 0.5f);
+    float noiseMask = saturate(pow(swirlNoise.r, 0.6f) * 1.2f);
 
-    float vertical = 1.0f - smoothstep(0.0f, 0.55f, abs(centered.y) * (2.2f - noiseB * 0.6f));
+    float3 mainColor = float3(0.55f, 0.20f, 0.95f);
+    float3 secondaryColor = float3(0.85f, 0.45f, 1.0f);
+    float swirlFade = clamp((openR - 0.5f) * 2.0f, 0.0f, 1.0f);
+    float3 swirlBase = lerp(mainColor, secondaryColor, pow(swirlFade, 0.63f));
 
-    float inside = smoothstep(halfWidth, halfWidth - 0.10f, edge);
+    float4 endColor = lerp(float4(swirlBase, 0.55f), float4(0.0f, 0.0f, 0.0f, 0.0f), swirlFade);
+    float4 portal = lerp(float4(0.0f, 0.0f, 0.0f, 0.0f), endColor * (1.0f + (1.0f - swirlFade) * 1.6f), noiseMask);
 
-    float core = saturate(1.0f - distX / max(halfWidth, 0.001f));
-    float3 deepPurple = float3(0.16f, 0.03f, 0.30f);
-    float3 brightMagenta = float3(0.80f, 0.30f, 1.0f);
-    float3 col = lerp(deepPurple, brightMagenta, core * core);
+    portal.rgb *= lerp(0.75f, 1.0f, saturate(openR * 1.4f));
 
-    float streak = tex2D(uNoise, float2(centered.x * 3.0f + 0.2f, uv.y * 1.2f - time * 0.45f)).b;
-    col += brightMagenta * streak * streak * 0.5f * inside;
+    float rim = 1.0f - saturate(abs(openR - 1.0f) * 9.0f);
+    portal.rgb += float3(0.70f, 0.50f, 1.0f) * rim * 1.5f;
+    portal.a += rim * 0.9f;
 
-    float rim = smoothstep(halfWidth - 0.07f, halfWidth - 0.01f, edge) * (1.0f - smoothstep(halfWidth - 0.01f, halfWidth + 0.05f, edge));
-    col += float3(0.55f, 0.35f, 1.0f) * rim * 1.6f;
+    float crackBand = saturate((openR - 1.0f) * 3.0f) * saturate(1.6f - openR);
+    float crack = tex2D(uNoise, float2(centered.x * 2.4f, centered.y * 6.0f)).b;
+    portal.rgb += float3(0.45f, 0.25f, 0.80f) * crack * crack * crackBand;
+    portal.a += crackBand * crack * 0.4f;
 
-    float alpha = saturate(inside + rim * 0.7f) * vertical;
-    float glow = (1.0f - smoothstep(0.0f, halfWidth + 0.15f, edge)) * 0.35f;
-    alpha = saturate(alpha + glow * vertical);
+    float halo = saturate(1.0f - (openR - 1.0f) * 1.4f) * saturate((openR - 1.0f) * 3.0f);
+    portal.rgb += float3(0.30f, 0.10f, 0.55f) * halo * 0.8f;
+    portal.a += halo * 0.4f;
 
-    return float4(col * input.color.rgb, alpha * input.color.a);
+    portal.a *= saturate(progress * 3.0f);
+
+    return portal * input.color;
 }
 
 technique Technique1
 {
     pass P0
     {
-        VertexShader = compile vs_2_0 VS_Main();
-        PixelShader = compile ps_2_0 PS_Main();
+        VertexShader = compile vs_3_0 VS_Main();
+        PixelShader = compile ps_3_0 PS_Main();
     }
 }

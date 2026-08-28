@@ -21,7 +21,7 @@ namespace Luxcinder.Content.Items.Weapons
         public const float RecoilShakeRadius = 2000f;
         public const float ReloadParticleSpeed = 19.556f;
         public const int ReloadLingerFrames = 60;
-        public const int PostReloadDisableFrames = 24;
+        public const int PostReloadDisableFrames = 8;
 
         public override void SetDefaults()
         {
@@ -144,8 +144,6 @@ namespace Luxcinder.Content.Items.Weapons
             int maliceSlot = FindMaliceSlot();
             if (maliceSlot >= 0)
                 Player.selectedItem = maliceSlot;
-
-            Player.itemAnimation = Player.itemAnimationMax = 2;
 
             if (!HasActiveReloadParticles())
             {
