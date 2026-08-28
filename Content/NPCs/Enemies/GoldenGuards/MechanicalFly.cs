@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -37,22 +38,33 @@ public sealed class MechanicalFly : ModNPC
         NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
         NPC.DeathSound = SoundID.Item14 with { Volume = 0.4f };
         NPC.value = 750f;
+        NPC.npcSlots = 0.5f;
         NPC.knockBackResist = 0.3f;
         NPC.aiStyle = -1;
         NPC.noGravity = true;
-        NPC.noTileCollide = false;
+        NPC.noTileCollide = true;
         NPC.buffImmune[BuffID.Confused] = true;
     }
 
     public override void OnSpawn(IEntitySource source)
     {
-        AttackCooldown = Main.rand.Next(180, 301);
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            AttackCooldown = Main.rand.Next(180, 301);
+            NPC.netUpdate = true;
+        }
+    }
+
+    public override void ModifyNPCLoot(NPCLoot npcLoot)
+    {
+        npcLoot.Add(ItemDropRule.Common(
+            ModContent.ItemType<Items.GoldenGuardsItems.NonferrousMetals>(),
+            chanceDenominator: 2));
     }
 
     public override void AI()
     {
-        NPC.TargetClosest(faceTarget: false);
-        if (!TryGetTarget(out Player player))
+        if (!GoldenGuardTargeting.TryGetActivePlayer(NPC, out Player player))
         {
             NPC.EncourageDespawn(60);
             NPC.velocity.Y -= 0.08f;
@@ -165,6 +177,13 @@ public sealed class MechanicalFly : ModNPC
         NPC.netUpdate = true;
     }
 
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+    {
+        return AttackState == 2f &&
+            StateTimer > 6f &&
+            Collision.CanHitLine(NPC.position, NPC.width, NPC.height, target.position, target.width, target.height);
+    }
+
     private void MoveToward(Vector2 target, float maximumSpeed, float inertia)
     {
         Vector2 desiredVelocity = (target - NPC.Center).SafeNormalize(Vector2.Zero) * maximumSpeed;
@@ -173,16 +192,4 @@ public sealed class MechanicalFly : ModNPC
             NPC.velocity = NPC.velocity.SafeNormalize(Vector2.Zero) * maximumSpeed;
     }
 
-    private bool TryGetTarget(out Player player)
-    {
-        if (NPC.target >= 0 && NPC.target < Main.maxPlayers)
-        {
-            player = Main.player[NPC.target];
-            if (player.active && !player.dead)
-                return true;
-        }
-
-        player = null;
-        return false;
-    }
 }

@@ -235,11 +235,11 @@ namespace Luxcinder.Content.Menu
             }
 
             public bool IsTransitioning => _isTransitioning;
-            public Asset<Texture2D> CurrentLogo => _logos[_currentIndex];
+            public Asset<Texture2D> CurrentLogo => _logos[_currentIndex % _logos.Length];
 
             public bool RequestNextTheme()
             {
-                int themeCount = Math.Min(_backgrounds.Length, _logos.Length);
+                int themeCount = Math.Max(_backgrounds.Length, _logos.Length);
                 if (_isTransitioning || themeCount <= 1)
                     return false;
 
@@ -266,17 +266,37 @@ namespace Luxcinder.Content.Menu
             public void DrawBackground(SpriteBatch spriteBatch)
             {
                 float progress = SmoothStep(_transitionProgress);
-                DrawFullscreen(spriteBatch, _backgrounds[_currentIndex].Value, 1f - progress);
+                DrawFullscreen(spriteBatch, _backgrounds[_currentIndex % _backgrounds.Length].Value, 1f - progress);
                 if (_isTransitioning)
-                    DrawFullscreen(spriteBatch, _backgrounds[_nextIndex].Value, progress);
+                    DrawFullscreen(spriteBatch, _backgrounds[_nextIndex % _backgrounds.Length].Value, progress);
             }
 
             public void DrawLogo(SpriteBatch spriteBatch, Vector2 center, float rotation, float scale, Color color)
             {
                 float progress = SmoothStep(_transitionProgress);
-                DrawCentered(spriteBatch, _logos[_currentIndex].Value, center, rotation, scale, color * (1f - progress));
+                DrawFittedLogo(spriteBatch, _logos[_currentIndex % _logos.Length].Value, center, rotation, scale, color * (1f - progress));
                 if (_isTransitioning)
-                    DrawCentered(spriteBatch, _logos[_nextIndex].Value, center, rotation, scale, color * progress);
+                    DrawFittedLogo(spriteBatch, _logos[_nextIndex % _logos.Length].Value, center, rotation, scale, color * progress);
+            }
+
+            private static void DrawFittedLogo(
+                SpriteBatch spriteBatch,
+                Texture2D texture,
+                Vector2 center,
+                float rotation,
+                float scale,
+                Color color)
+            {
+                const float baseLogoScale = 1.6f;
+                float maximumWidth = Math.Min(720f, Main.screenWidth * 0.70f);
+                float maximumHeight = Math.Min(320f, Main.screenHeight * 0.30f);
+                float fitMultiplier = Math.Min(
+                    1f,
+                    Math.Min(
+                        maximumWidth / (texture.Width * baseLogoScale),
+                        maximumHeight / (texture.Height * baseLogoScale)));
+                float fittedScale = scale * fitMultiplier;
+                DrawCentered(spriteBatch, texture, center, rotation, fittedScale, color);
             }
 
             private static float SmoothStep(float value)
@@ -317,7 +337,8 @@ namespace Luxcinder.Content.Menu
             _logoTextures = new Asset<Texture2D>[]
             {
                 this.RequestModRelativeTexture("MenuTitle"),
-                this.RequestModRelativeTexture("MenuTitle2")
+                this.RequestModRelativeTexture("MenuTitle2"),
+                this.RequestModRelativeTexture("MenuTitle3")
             };
             _cinderDustTexture = this.RequestModRelativeTexture("MenuParticle1");
             _smokeTexture = this.RequestModRelativeTexture("MenuSmoke");
