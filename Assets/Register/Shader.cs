@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria.Graphics.Shaders;
 using Terraria.ModLoader;
@@ -11,7 +7,6 @@ namespace Luxcinder.Assets.Register
 {
     public class LuxShader : ModSystem
     {
-        // 当未提供特定着色器时，用作基本绘图的默认值。此着色器仅渲染顶点颜色数据，无需修改。
         private const string ShaderPath = "Luxcinder/Assets/Shaders/";
         internal const string ShaderPrefix = "Luxcinder";
         private const string PixelationRegistrationName = nameof(Pixelation);
@@ -19,13 +14,12 @@ namespace Luxcinder.Assets.Register
 
         private static Asset<Effect> _pixelationAsset;
         private static Asset<Effect> _standardFlowShaderAsset;
-        private static Asset<Effect> _dazedGraspPortalAsset;
-        private static Asset<Effect> _maliceTrailAsset;
 
-        public static Effect Pixelation;
-        public static Effect StandardFlowShader;
-        public static Effect DazedGraspPortal;
-        public static Effect MaliceTrail;
+        public static Effect Pixelation { get; private set; }
+        public static Effect StandardFlowShader { get; private set; }
+        public static Effect BrightnessShader { get; private set; }
+        public static Effect DazedGraspPortal { get; private set; }
+        public static Effect MaliceTrail { get; private set; }
 
         public override void Load()
         {
@@ -34,13 +28,12 @@ namespace Luxcinder.Assets.Register
 
             _pixelationAsset = Request<Effect>($"{ShaderPath}{nameof(Pixelation)}", AssetRequestMode.ImmediateLoad);
             _standardFlowShaderAsset = Request<Effect>($"{ShaderPath}{nameof(StandardFlowShader)}", AssetRequestMode.ImmediateLoad);
-            _dazedGraspPortalAsset = Request<Effect>($"{ShaderPath}{nameof(DazedGraspPortal)}", AssetRequestMode.ImmediateLoad);
-            _maliceTrailAsset = Request<Effect>($"{ShaderPath}{nameof(MaliceTrail)}", AssetRequestMode.ImmediateLoad);
 
             Pixelation = _pixelationAsset.Value;
             StandardFlowShader = _standardFlowShaderAsset.Value;
-            DazedGraspPortal = _dazedGraspPortalAsset.Value;
-            MaliceTrail = _maliceTrailAsset.Value;
+            BrightnessShader = LoadShader(nameof(BrightnessShader));
+            DazedGraspPortal = LoadShader(nameof(DazedGraspPortal));
+            MaliceTrail = LoadShader(nameof(MaliceTrail));
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -53,12 +46,11 @@ namespace Luxcinder.Assets.Register
 
             Pixelation = null;
             StandardFlowShader = null;
+            BrightnessShader = null;
             DazedGraspPortal = null;
             MaliceTrail = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
-            _dazedGraspPortalAsset = null;
-            _maliceTrailAsset = null;
         }
 
         public static string ToPassName(string oriShadername) => ShaderPrefix + oriShadername + "Pass";
@@ -70,5 +62,8 @@ namespace Luxcinder.Assets.Register
             MiscShaderData passParamRegistration = new(shader, passName);
             GameShaders.Misc[ToRegistrationKey(registrationName)] = passParamRegistration;
         }
+
+        private static Effect LoadShader(string name)
+            => Request<Effect>($"{ShaderPath}{name}", AssetRequestMode.ImmediateLoad).Value;
     }
 }

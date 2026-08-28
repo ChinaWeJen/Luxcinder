@@ -26,12 +26,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
         private static readonly Rectangle MiddleSource = new(19, 40, 63, 52);
         private static readonly Rectangle EndSource = new(18, 4, 103, 126);
 
-        private static readonly SoundStyle FireSound = new("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/Rumble")
+        private static readonly SoundStyle FireSound = new("Luxcinder/Assets/Sounds/Boss/LightEclipseEye/Rumble")
         {
             Volume = 1.1f,
             Pitch = -0.15f
         };
-        private static readonly SoundStyle ChargeSound = new("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/BulletScreenLaunch")
+        private static readonly SoundStyle ChargeSound = new("Luxcinder/Assets/Sounds/Boss/LightEclipseEye/BulletScreenLaunch")
         {
             Volume = 0.8f,
             Pitch = -0.45f

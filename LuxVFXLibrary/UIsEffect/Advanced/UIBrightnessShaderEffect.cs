@@ -1,3 +1,4 @@
+using Luxcinder.Assets.Register;
 using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,7 +19,7 @@ public static class UIBrightnessShaderEffect
         if (spriteBatch == null || texture == null || texture.IsDisposed || destination.Width <= 0 || destination.Height <= 0)
             return;
 
-        Effect effect = global::Luxcinder.Luxcinder.BrightnessShader;
+        Effect effect = LuxShader.BrightnessShader;
         if (!UIShaderEffectUtility.IsUsable(spriteBatch, effect) || !CanConfigure(effect))
         {
             spriteBatch.Draw(texture, destination, source, color * MathHelper.Clamp(opacity, 0f, 1f));

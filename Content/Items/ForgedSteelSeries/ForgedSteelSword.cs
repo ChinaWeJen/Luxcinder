@@ -45,7 +45,7 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries
         public override void ModifyWeaponCrit(Player player, ref float crit) => crit += 3;
 
         // 音效路径
-        private const string SlashSoundPath = "Luxcinder/Assets/Sounds/WeaponSounds/BlackWeapons/SlashingSoundEffect01";
+        private const string SlashSoundPath = "Luxcinder/Assets/Sounds/Weapons/BlackWeapons/SlashingSoundEffect01";
 
         // 优化后的伤害计算逻辑
         public override void ModifyHitNPC(Player player, NPC target, ref NPC.HitModifiers modifiers)

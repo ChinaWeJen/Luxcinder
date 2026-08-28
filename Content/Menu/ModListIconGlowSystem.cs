@@ -2078,12 +2078,6 @@ namespace Luxcinder.Content.Menu
                 TryRequestTextureAsset(helpAssetPath, ref _helpIconAsset);
 
                 icon = _helpIconAsset?.Value;
-                if (icon == null || icon.IsDisposed)
-                {
-                    const string legacyHelpAssetPath = "Luxcinder/Functions/MissionSystem/Assets/UI/Help";
-                    TryRequestTextureAsset(legacyHelpAssetPath, ref _helpIconAsset);
-                    icon = _helpIconAsset?.Value;
-                }
             }
 
             if ((icon == null || icon.IsDisposed) && elementForFallback != null && TryGetElementTexture(elementForFallback, out Texture2D fallback))

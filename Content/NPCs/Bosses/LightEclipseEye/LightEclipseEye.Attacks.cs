@@ -9,7 +9,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
 {
     public partial class LightEclipseEye
     {
-        private static readonly SoundStyle VolleySound = new("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/BulletScreenLaunch") { Volume = 0.75f };
+        private static readonly SoundStyle VolleySound = new("Luxcinder/Assets/Sounds/Boss/LightEclipseEye/BulletScreenLaunch") { Volume = 0.75f };
 
         private bool UpdateCoronaVolley(Player player)
         {

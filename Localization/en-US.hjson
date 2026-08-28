@@ -1904,6 +1904,12 @@ Mods: {
 				SporesRegrown: The spores have regrown!
 				BossExposed: The Nightmares Nucleus is exposed!
 			}
+
+			CombatDialogue: {
+				Health70: Infection... decay...
+				Health40: Endless... hatred... (the creature emits a nauseating sound)
+				Death: ...αδελφή...
+			}
 		}
 
 		MemoryTablet: {

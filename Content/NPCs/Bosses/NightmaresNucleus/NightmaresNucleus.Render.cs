@@ -86,13 +86,15 @@ public partial class NightmaresNucleus
             origin = new Vector2(NPC.frame.Width, NPC.frame.Height) * 0.5f;
         }
         float heartbeatOffsetY = GetHeartbeatOffsetY();
-        Vector2 drawPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX, BossDrawOffsetY + heartbeatOffsetY);
+        Vector2 deathBodyOffset = GetDeathBodyDrawOffset();
+        Vector2 deathEyeOffset = GetDeathEyeDrawOffset();
+        Vector2 drawPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX, BossDrawOffsetY + heartbeatOffsetY) + deathBodyOffset;
         Texture2D underTexture = ModContent.Request<Texture2D>(UnderLayerTexturePath).Value;
         Vector2 underOrigin = new Vector2(underTexture.Width, underTexture.Height) * 0.5f;
-        Vector2 underPos = NPC.Center - screenPos + new Vector2(UnderLayerOffsetX, UnderLayerOffsetY + heartbeatOffsetY);
+        Vector2 underPos = NPC.Center - screenPos + new Vector2(UnderLayerOffsetX, UnderLayerOffsetY + heartbeatOffsetY) + deathBodyOffset;
         Texture2D eyeBallTexture = ModContent.Request<Texture2D>(EyeBallTexturePath).Value;
         Vector2 eyeBallOrigin = new Vector2(eyeBallTexture.Width, eyeBallTexture.Height) * 0.5f;
-        Vector2 eyeBallPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY + heartbeatOffsetY) + EyeBallOffset;
+        Vector2 eyeBallPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY + heartbeatOffsetY) + EyeBallOffset + deathEyeOffset;
         bool useFullPupil = _pupilFullActive;
         bool useSnipePupil = _pupilSnipeActive && !useFullPupil;
         bool useWormholePupil = useFullPupil || useSnipePupil;
@@ -119,22 +121,28 @@ public partial class NightmaresNucleus
         {
             pupilOrigin = new Vector2(pupilTexture.Width, pupilTexture.Height) * 0.5f;
         }
-        Vector2 pupilPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + PupilBaseOffsetX, BossDrawOffsetY + PupilBaseOffsetY + heartbeatOffsetY) + PupilOffset;
+        Vector2 pupilPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + PupilBaseOffsetX, BossDrawOffsetY + PupilBaseOffsetY + heartbeatOffsetY) + PupilOffset - deathEyeOffset * 1.35f;
         spriteBatch.Draw(underTexture, underPos, null, NPC.GetAlpha(drawColor), NPC.rotation, underOrigin, UnderLayerScale * NPC.scale, effects, 0f);
-        spriteBatch.Draw(eyeBallTexture, eyeBallPos, null, NPC.GetAlpha(drawColor), NPC.rotation, eyeBallOrigin, NPC.scale, effects, 0f);
-        if (_pupilEmergence > 0f)
+        if (!_deathEyesDetached)
         {
-            float pupilScale = NPC.scale;
-            Color pupilColor = NPC.GetAlpha(drawColor);
-            if (_pupilEmergence < 1f)
+            spriteBatch.Draw(eyeBallTexture, eyeBallPos, null, NPC.GetAlpha(drawColor), NPC.rotation, eyeBallOrigin, NPC.scale, effects, 0f);
+            if (_pupilEmergence > 0f)
             {
-                float eased = MathHelper.SmoothStep(0f, 1f, _pupilEmergence);
-                pupilColor *= MathHelper.Clamp(_pupilEmergence * 12f, 0f, 1f);
-                pupilPos += new Vector2(0f, (1f - eased) * -PupilSlideInDistance);
+                float pupilScale = NPC.scale;
+                Color pupilColor = NPC.GetAlpha(drawColor);
+                if (_pupilEmergence < 1f)
+                {
+                    float eased = MathHelper.SmoothStep(0f, 1f, _pupilEmergence);
+                    pupilColor *= MathHelper.Clamp(_pupilEmergence * 12f, 0f, 1f);
+                    pupilPos += new Vector2(0f, (1f - eased) * -PupilSlideInDistance);
+                }
+                spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, pupilColor, NPC.rotation, pupilOrigin, pupilScale, effects, 0f);
             }
-            spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, pupilColor, NPC.rotation, pupilOrigin, pupilScale, effects, 0f);
+            else
+            {
+                spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, NPC.GetAlpha(drawColor), NPC.rotation, pupilOrigin, NPC.scale, effects, 0f);
+            }
         }
-
         spriteBatch.Draw(texture, drawPos, sourceRect, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, effects, 0f);
 
         if (!_blinkEyeOpened)

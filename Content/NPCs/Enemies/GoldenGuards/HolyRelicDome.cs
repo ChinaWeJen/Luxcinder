@@ -42,7 +42,7 @@ public sealed class HolyRelicDome : ModNPC
         NPC.damage = 24;
         NPC.defense = 18;
         NPC.knockBackResist = 0.1f;
-        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/GoldenGuardSounds/MetalImpact");
+        NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Enemies/GoldenGuards/MetalImpact");
         NPC.DeathSound = SoundID.Item14 with { Volume = 0.8f };
         NPC.value = 1000f;
         NPC.npcSlots = 3f;

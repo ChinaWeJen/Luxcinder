@@ -4,6 +4,7 @@ using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
 
 namespace Luxcinder.Functions.Features.Dialogue.UI.Portraits;
 
@@ -23,6 +24,16 @@ public static class PortraitResolver
 
     public static bool ShouldEnablePunctuationPauses(NPC? npc, string? scriptSourcePath)
         => GetHeaderStyle(npc, scriptSourcePath).EnablePunctuationPauses;
+
+    public static DialogueTypewriterKind GetTypewriterKind(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.TypewriterKind ?? DialogueTypewriterKind.StoryNpc;
+
+    public static string GetDialoguePanelTexturePath(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.DialoguePanelTexturePath
+            ?? DialogueAssetPaths.DialoguePanel;
+
+    public static bool UseCenterStretchPanel(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.UseCenterStretchPanel == true;
 
     public static Vector2 GetLegacyAvatarScale2D(NPC? npc, string? scriptSourcePath)
         => ResolveProfile(npc, scriptSourcePath)?.LegacyAvatarScale2D ?? Vector2.One;

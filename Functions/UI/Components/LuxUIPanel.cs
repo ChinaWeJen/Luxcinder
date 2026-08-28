@@ -1,5 +1,6 @@
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.UI.Core;
+using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using ReLogic.Content;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -18,7 +19,7 @@ public class LuxUIPanel : LuxUIContainer
     private readonly int _cornerLeft;
     private readonly int _cornerRight;
     private readonly int _cornerBottom;
-    private readonly Asset<Texture2D> _panel9GridTexture;
+    private Asset<Texture2D> _panel9GridTexture;
 
     #endregion
 
@@ -63,11 +64,27 @@ public class LuxUIPanel : LuxUIContainer
         _cornerBottom = cornerSizeBottom;
     }
 
+    public bool UseCenterStretch { get; set; }
+
+    public int CenterStretchPixels { get; set; } = 2;
+
+    public void SetTexture(Asset<Texture2D> texture)
+    {
+        _panel9GridTexture = texture ?? throw new System.ArgumentNullException(nameof(texture));
+    }
+
     #region 绘制
 
     protected override void DrawSelf(SpriteBatchX spriteBatch)
     {
         if (_panel9GridTexture == null) return;
+
+        if (UseCenterStretch)
+        {
+            UIStretchBoxEffect.Draw(spriteBatch.WrappedSpriteBatch, _panel9GridTexture.Value,
+                GetDimensions().ToRectangle(), Color, CenterStretchPixels);
+            return;
+        }
 
         DrawPanel(spriteBatch, _panel9GridTexture.Value, Color);
     }

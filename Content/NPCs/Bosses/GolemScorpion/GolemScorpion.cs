@@ -129,7 +129,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             NPC.height = 136;
             DrawOffsetY = 34; // 为了适配贴图留白
             ApplyStatsForCurrentDifficulty(numPlayers: 1);
-            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/GolemScorpionMusic/MegalithGenesis");
+            Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/GolemScorpion/MegalithGenesis");
             NPC.HitSound = StoneHitSound;
             NPC.DeathSound = SoundID.NPCDeath7;
             NPC.value = 0f;

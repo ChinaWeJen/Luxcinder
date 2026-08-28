@@ -18,7 +18,14 @@ public partial class NightmaresNucleus
             NPC.netUpdate = true;
         }
 
+        if (_deathSequenceStarted)
+        {
+            UpdateDeathSequence();
+            return;
+        }
+
         TrySpawnRottenLair();
+        UpdateCombatDialogue();
         UpdateCombatPhase();
         UpdateAttackDirector();
         UpdateDazedGraspCompanions();

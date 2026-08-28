@@ -3,6 +3,7 @@ using System;
 using Luxcinder.Functions.Features.Dialogue.UI;
 using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
 using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
+using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -48,6 +49,7 @@ public sealed class SiayPortraitProfileSystem : ModSystem
             avatarStyleResolver: ResolveAvatarStyle,
             legacyAvatarScale2D: LegacyAvatarScale2D,
             legacyAvatarOffsetPixels: LegacyAvatarOffsetPixels,
+            typewriterKind: DialogueTypewriterKind.Protagonist,
             priority: 100
         ));
     }

@@ -9,28 +9,13 @@ global using static Terraria.ModLoader.ModContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.TownNPCs.Siay;
 using Luxcinder.Functions.Networking;
-using ReLogic.Content;
 using System.IO;
-
-
 
 namespace Luxcinder
 {
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
     public class Luxcinder : Mod
     {
-        public static Effect BrightnessShader;
-        public static Effect AncientPortalShader;
-
-        public override void PostSetupContent()
-        {
-            if (!Main.dedServ)
-            {
-                BrightnessShader = Assets.Request<Effect>("Assets/Shaders/BrightnessShader", AssetRequestMode.ImmediateLoad).Value;
-                AncientPortalShader = Assets.Request<Effect>("Assets/Shaders/AncientPortalShader", AssetRequestMode.ImmediateLoad).Value;
-            }
-        }
-
         public override void Load()
         {
             // tModLoader 会按需加载资源；不要在这里堆“看似加载、实际无引用”的代码。
@@ -54,9 +39,6 @@ namespace Luxcinder
 
         public override void Unload()
         {
-            BrightnessShader = null;
-            AncientPortalShader = null;
-
             // 防御性释放资源：卸载阶段即使出错也不应抛出，避免 tModLoader 因卸载失败要求重启。
             try
             {

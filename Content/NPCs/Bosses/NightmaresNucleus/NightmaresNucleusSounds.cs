@@ -4,7 +4,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 internal static class NightmaresNucleusSounds
 {
-    private const string Root = "Luxcinder/Assets/Sounds/BossSounds/NightmaresNucleus/";
+    private const string Root = "Luxcinder/Assets/Sounds/Boss/NightmaresNucleus/";
 
     internal static readonly SoundStyle Ambience = new(Root + "NightmareAmbience")
     {
@@ -60,4 +60,6 @@ internal static class NightmaresNucleusSounds
         MaxInstances = 4,
         SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
     };
+
+    internal static readonly SoundStyle Death = new(Root + "NightmareCoreDie");
 }

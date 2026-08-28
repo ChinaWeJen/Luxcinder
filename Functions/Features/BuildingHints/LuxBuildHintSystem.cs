@@ -16,10 +16,10 @@ public sealed class LuxBuildHintSystem : ModSystem
     // 外观与手感的可调数值全部集中在 LuxBuildHintTuning，
     // 这里保留“资源路径”和“绘制/交互逻辑”，减少到处改常量带来的维护成本。
 
-    private const string Asset_Tip = "Luxcinder/Assets/Textures/UI/Tip";
-    private const string Asset_ClickToBuild = "Luxcinder/Assets/Textures/UI/ClickToBuild";
-    private const string Asset_ClickToBuild02 = "Luxcinder/Assets/Textures/UI/ClickToBuild02";
-    private const string Asset_Tick = "Luxcinder/Assets/Textures/UI/Tick";
+    private const string Asset_Tip = "Luxcinder/Assets/Textures/UI/BuildingHints/Tip";
+    private const string Asset_ClickToBuild = "Luxcinder/Assets/Textures/UI/BuildingHints/ClickToBuild";
+    private const string Asset_ClickToBuild02 = "Luxcinder/Assets/Textures/UI/BuildingHints/ClickToBuild02";
+    private const string Asset_Tick = "Luxcinder/Assets/Textures/UI/BuildingHints/Tick";
 
     private float _alpha;
     private HoverContext? _active;
