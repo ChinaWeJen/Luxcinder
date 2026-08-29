@@ -43,7 +43,8 @@ namespace Luxcinder.Content.Projectiles.Malice
         public override void OnSpawn(IEntitySource source)
         {
             for (int i = 0; i < Projectile.oldPos.Length; i++)
-                Projectile.oldPos[i] = Vector2.Zero;
+                Projectile.oldPos[i] = Projectile.position;
+            base.OnSpawn(source);
         }
 
         public override void AI()

@@ -21,6 +21,7 @@ using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.UI;
 
 namespace Luxcinder.Functions.Features.Guidance;
 
@@ -276,22 +277,26 @@ internal sealed class GuideSystem : ModSystem
             Collapse();
     }
 
-    public override void PostDrawInterface(SpriteBatch spriteBatch)
+    public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+    {
+        layers.Add(new LegacyGameInterfaceLayer("Luxcinder: Guide Fixed Overlay", () =>
+        {
+            DrawFixedOverlay(Main.spriteBatch);
+            return true;
+        }, InterfaceScaleType.None));
+    }
+
+    private void DrawFixedOverlay(SpriteBatch spriteBatch)
     {
         if (Main.gameMenu || Main.LocalPlayer == null || spriteBatch == null)
             return;
-
         if (!Main.LocalPlayer.GetModPlayer<GuidePlayer>().IsGuideRevived)
             return;
-
         Texture2D stableIconTexture = _icon?.Value;
-        Texture2D iconTexture = _activationPlaying
-            ? _activationIcon?.Value
-            : _iconHovered ? _hoverIcon?.Value : stableIconTexture;
+        Texture2D iconTexture = _activationPlaying ? _activationIcon?.Value : _iconHovered ? _hoverIcon?.Value : stableIconTexture;
         if (stableIconTexture == null || iconTexture == null || !AreDialogueFramesReady())
             return;
-
-        GuideUILayout layout = CalculateLayout(stableIconTexture);
+        GuideUILayout layout = CalculateLayoutFixed(stableIconTexture);
         Rectangle iconBounds = layout.IconBounds;
         Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
         float pulse = _activationPlaying || _active == null && Pending.Count == 0
@@ -669,6 +674,24 @@ internal sealed class GuideSystem : ModSystem
     }
 
     private static GuideUILayout CalculateLayout(Texture2D iconTexture)
+    {
+        Texture2D hoverTexture = _hoverIcon?.Value;
+        Vector2 iconSize = new(
+            Math.Max(iconTexture.Width, hoverTexture?.Width ?? 0) * IconScale,
+            Math.Max(iconTexture.Height, hoverTexture?.Height ?? 0) * IconScale);
+        float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
+        desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
+        return GuideUILayoutCalculator.Calculate(
+            Main.screenWidth,
+            Main.screenHeight,
+            iconSize,
+            _storyPanelActive,
+            _recordPanelVisualMode == RecordPanelMode.Construction,
+            desiredHeight,
+            LuxcinderClientConfig.Instance.GuideOffsetUpPixels);
+    }
+
+    private static GuideUILayout CalculateLayoutFixed(Texture2D iconTexture)
     {
         Texture2D hoverTexture = _hoverIcon?.Value;
         Vector2 iconSize = new(

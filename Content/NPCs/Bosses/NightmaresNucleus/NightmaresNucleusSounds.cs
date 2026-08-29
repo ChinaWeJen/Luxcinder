@@ -45,7 +45,7 @@ internal static class NightmaresNucleusSounds
         SoundLimitBehavior = SoundLimitBehavior.ReplaceOldest
     };
 
-    internal static readonly SoundStyle LidStrain = new("Luxcinder/Assets/Sounds/LightEclipseEyeSounds/Rumble")
+    internal static readonly SoundStyle LidStrain = new("Luxcinder/Assets/Sounds/Boss/LightEclipseEye/Rumble")
     {
         Volume = 0.45f,
         PitchVariance = 0.1f,

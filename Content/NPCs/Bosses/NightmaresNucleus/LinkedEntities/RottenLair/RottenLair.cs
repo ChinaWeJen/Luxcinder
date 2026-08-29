@@ -176,7 +176,7 @@ public sealed class RottenLair : ModNPC
             ? NPC.frame
             : new Rectangle(0, 0, texture.Width, texture.Height);
         Vector2 origin = frame.Size() * 0.5f;
-        Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY + 16f);
+        Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY);
         spriteBatch.Draw(texture, pos, frame, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, SpriteEffects.None, 0f);
         return false;
     }

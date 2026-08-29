@@ -163,6 +163,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             writer.Write((byte)_currentMode);
             writer.Write((byte)_thrustIndex);
             writer.Write(_sweepSide);
+            writer.Write(_fadeTicks);
+            writer.Write(_dashTimer);
+            writer.Write(_heading);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -170,6 +173,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             _currentMode = (AttackMode)reader.ReadByte();
             _thrustIndex = reader.ReadByte();
             _sweepSide = reader.ReadSingle();
+            _fadeTicks = reader.ReadInt32();
+            _dashTimer = reader.ReadInt32();
+            _heading = reader.ReadSingle();
         }
 
         public override void AI()
@@ -190,7 +196,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             float baseOpacity = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(_fadeTicks / 18f, 0f, 1f));
             if (State == MovementState.Burrow)
-                baseOpacity *= MathHelper.Clamp(1f - _dashTimer / 12f, 0f, 1f);
+                baseOpacity *= 0.35f;
             NPC.Opacity = baseOpacity;
 
             NPCUtils.TargetIfRequired(this);
@@ -744,7 +750,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
                 NPC.timeLeft = 10;
                 NPC.dontTakeDamage = true;
-                NPC.Opacity = 0f;
+                NPC.Opacity = head.Opacity * 0.5f;
                 return;
             }
 

@@ -97,6 +97,7 @@ Mods: {
 			// EclipsePrism.DisplayName: Eclipse Prism
 			// EclipseRift.DisplayName: Eclipse Rift
 			// DazedGraspPortal.DisplayName: Dazed Grasp Portal
+			// DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
 		}
 
 		PlotSectionUI: {

@@ -138,9 +138,17 @@ public partial class NightmaresNucleus
                 }
                 spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, pupilColor, NPC.rotation, pupilOrigin, pupilScale, effects, 0f);
             }
-            else
+        }
+        else
+        {
+            int ticksAfter = _deathSequenceTimer - DeathEyesDetachTick;
+            if (ticksAfter >= 0 && ticksAfter < 15)
             {
-                spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, NPC.GetAlpha(drawColor), NPC.rotation, pupilOrigin, NPC.scale, effects, 0f);
+                float fade = 1f - ticksAfter / 15f;
+                Color eyeFade = NPC.GetAlpha(drawColor) * fade;
+                spriteBatch.Draw(eyeBallTexture, eyeBallPos, null, eyeFade, NPC.rotation, eyeBallOrigin, NPC.scale * (1f - ticksAfter * 0.02f), effects, 0f);
+                if (_pupilEmergence > 0f)
+                    spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, eyeFade, NPC.rotation, pupilOrigin, NPC.scale * (1f - ticksAfter * 0.02f), effects, 0f);
             }
         }
         spriteBatch.Draw(texture, drawPos, sourceRect, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, effects, 0f);

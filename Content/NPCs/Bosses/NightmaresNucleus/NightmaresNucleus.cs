@@ -113,6 +113,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private int _awakeningTicks;
         private int _awakeningJoltIndex;
         private float _pupilEmergence;
+        private Vector2 _detachedEyeVelocity;
+        private Vector2 _detachedEyeInitialPos;
+        private Vector2 _detachedPupilInitialPos;
         private bool _spawnedRottenLair;
         private int _pupilSnipeFrameIndex;
         private int _pupilSnipeFrameCounter;

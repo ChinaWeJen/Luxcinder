@@ -22,8 +22,21 @@ public static class GroundSnapper
     {
         int tileX = (int)(start.X / 16f);
         int tileY = (int)(start.Y / 16f);
-        int maxY = Math.Min(Main.maxTilesY - 10, tileY + Math.Max(1, maxTiles));
         tileX = Math.Clamp(tileX, 10, Main.maxTilesX - 10);
+        int maxY = Math.Min(Main.maxTilesY - 10, tileY + Math.Max(1, maxTiles));
+        int minY = Math.Max(10, tileY - maxTiles);
+
+        if (IsGroundTile(tileX, tileY))
+        {
+            for (int y = tileY; y >= minY; y--)
+            {
+                if (!IsGroundTile(tileX, y))
+                {
+                    tileY = y;
+                    break;
+                }
+            }
+        }
 
         for (int y = tileY; y <= maxY; y++)
         {

@@ -154,19 +154,21 @@ namespace Luxcinder.Common.Graphics
             return vertices;
         }
 
-        private static short[] GetIndicesFromTrailPoints(int pointCount)
+        private static short[] GetIndicesFromTrailPoints(int vertexCount)
         {
-            short[] indices = new short[(pointCount - 1) * 6];
-            for (int i = 0; i < pointCount - 2; i++)
+            int segmentCount = vertexCount / 2;
+            int quadCount = segmentCount - 1;
+            short[] indices = new short[quadCount * 6];
+            for (int i = 0; i < quadCount; i++)
             {
-                int startingTriangleIndex = i * 6;
-                int connectToIndex = i * 2;
-                indices[startingTriangleIndex] = (short)connectToIndex;
-                indices[startingTriangleIndex + 1] = (short)(connectToIndex + 1);
-                indices[startingTriangleIndex + 2] = (short)(connectToIndex + 2);
-                indices[startingTriangleIndex + 3] = (short)(connectToIndex + 2);
-                indices[startingTriangleIndex + 4] = (short)(connectToIndex + 1);
-                indices[startingTriangleIndex + 5] = (short)(connectToIndex + 3);
+                int baseIndex = i * 6;
+                int v0 = i * 2;
+                indices[baseIndex] = (short)v0;
+                indices[baseIndex + 1] = (short)(v0 + 1);
+                indices[baseIndex + 2] = (short)(v0 + 2);
+                indices[baseIndex + 3] = (short)(v0 + 2);
+                indices[baseIndex + 4] = (short)(v0 + 1);
+                indices[baseIndex + 5] = (short)(v0 + 3);
             }
 
             return indices;
