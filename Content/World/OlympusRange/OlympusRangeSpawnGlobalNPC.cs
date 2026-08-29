@@ -13,16 +13,50 @@ public sealed class OlympusRangeSpawnGlobalNPC : GlobalNPC
     private const float HolyRelicDomeSpawnWeight = 0.10f;
     private const float TempleSpawnWeightMultiplier = 1.5f;
 
+    private static int _spawnLogCooldown;
+
     public override void EditSpawnPool(IDictionary<int, float> pool, NPCSpawnInfo spawnInfo)
     {
+        bool logThisTime = _spawnLogCooldown <= 0;
+        if (logThisTime)
+            _spawnLogCooldown = 120;
+
         if (TryGetOlympusCaveDepthBand(spawnInfo, out OlympusRootCaveDepthBand band))
         {
+            if (logThisTime)
+                Mod.Logger.Info($"[OlympusSpawn] cave band={band}, poolCount={pool.Count}");
             AddCaveSpawnWeights(pool, band);
             return;
         }
 
-        if (!IsGoldenGuardSurfaceSpawn(spawnInfo))
+        if (!IsOlympusSurfaceRange(spawnInfo))
+        {
+            if (logThisTime)
+            {
+                bool hasRegion = OlympusRangeWorldSystem.TryGetRegion(out int l, out int r);
+                bool hasBounds = OlympusRangeWorldSystem.TryGetVerticalBounds(out int p, out int b);
+                Mod.Logger.Info($"[OlympusSpawn] outside range (region={hasRegion}[{l}-{r}], bounds={hasBounds}, spawnX={spawnInfo.SpawnTileX}, spawnY={spawnInfo.SpawnTileY}, day={Main.dayTime})");
+            }
             return;
+        }
+
+        if (IsEventActive())
+        {
+            if (logThisTime)
+                Mod.Logger.Info("[OlympusSpawn] in range but event active, pool untouched");
+            return;
+        }
+
+        pool.Clear();
+        if (logThisTime)
+            Mod.Logger.Info($"[OlympusSpawn] surface pool cleared, day={Main.dayTime}");
+
+        if (!Main.dayTime)
+        {
+            if (logThisTime)
+                Mod.Logger.Info("[OlympusSpawn] night, specials skipped");
+            return;
+        }
 
         float weightMultiplier = IsTempleSpawn(spawnInfo)
             ? TempleSpawnWeightMultiplier
@@ -32,6 +66,15 @@ public sealed class OlympusRangeSpawnGlobalNPC : GlobalNPC
         int holyRelicDomeType = ModContent.NPCType<HolyRelicDome>();
         if (NPC.CountNPCS(holyRelicDomeType) == 0)
             AddSpawnWeight(pool, holyRelicDomeType, HolyRelicDomeSpawnWeight * weightMultiplier);
+    }
+
+    private static bool IsEventActive()
+    {
+        return Main.bloodMoon ||
+            Main.eclipse ||
+            Main.pumpkinMoon ||
+            Main.snowMoon ||
+            (Main.invasionType != 0 && Main.invasionSize > 0);
     }
 
     private static void AddCaveSpawnWeights(IDictionary<int, float> pool, OlympusRootCaveDepthBand band)
@@ -60,15 +103,10 @@ public sealed class OlympusRangeSpawnGlobalNPC : GlobalNPC
         }
     }
 
-    private static bool IsGoldenGuardSurfaceSpawn(NPCSpawnInfo spawnInfo)
+    private static bool IsOlympusSurfaceRange(NPCSpawnInfo spawnInfo)
     {
         Player player = spawnInfo.Player;
-        if (player == null ||
-            !player.active ||
-            player.dead ||
-            player.ZoneDungeon ||
-            spawnInfo.PlayerSafe ||
-            !Main.dayTime)
+        if (player == null || !player.active || player.dead || player.ZoneDungeon)
             return false;
 
         int spawnX = spawnInfo.SpawnTileX;

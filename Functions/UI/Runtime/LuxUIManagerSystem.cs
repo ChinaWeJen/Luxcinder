@@ -103,31 +103,44 @@ internal class LuxUIManagerSystem : ModSystem
     {
     }
 
+    private static readonly string[] LayerAnchors =
+    {
+        "Vanilla: Mouse Text",
+        "Vanilla: Resource Bars",
+        "Vanilla: Hotbar",
+        "Vanilla: Inventory",
+    };
+
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        // 在Inventory界面层上添加任务按钮
-        int inventoryLayerIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Inventory"));
-
-        if (inventoryLayerIndex != -1)
+        int anchorIndex = layers.Count;
+        foreach (var anchor in LayerAnchors)
         {
-            foreach (var ui in LoadedUIs.Values)
+            int idx = layers.FindIndex(layer => layer.Name.Equals(anchor));
+            if (idx != -1)
             {
-                string name = ui.InterfaceLayerName;
-                layers.Insert(inventoryLayerIndex - 1, new LegacyGameInterfaceLayer(name, delegate ()
-                {
-					try
-					{
-						ui.Update(Main.gameTimeCache);
-						ui.Draw(Main.spriteBatch);
-					}
-					catch (Exception ex)
-					{
-						// 防止单个 UI 每帧抛异常导致整个 UI 层闪烁/鼠标交互失效；同时保留日志便于追踪根因。
-						LogUiExceptionThrottled(name, ex);
-					}
-                    return true;
-                }, InterfaceScaleType.UI));
+                anchorIndex = idx;
+                break;
             }
+        }
+
+        foreach (var ui in LoadedUIs.Values)
+        {
+            string name = ui.InterfaceLayerName;
+            layers.Insert(anchorIndex, new LegacyGameInterfaceLayer(name, delegate ()
+            {
+                try
+                {
+                    ui.Update(Main.gameTimeCache);
+                    ui.Draw(Main.spriteBatch);
+                }
+                catch (Exception ex)
+                {
+                    LogUiExceptionThrottled(name, ex);
+                }
+                return true;
+            }, InterfaceScaleType.UI));
+            anchorIndex++;
         }
     }
 

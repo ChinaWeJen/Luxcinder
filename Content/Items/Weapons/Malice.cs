@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria.DataStructures;
 using Terraria.Audio;
 using Luxcinder.Content.Projectiles.Malice;
@@ -20,7 +21,7 @@ namespace Luxcinder.Content.Items.Weapons
         public const float RecoilShakeRadius = 2000f;
         public const float ReloadParticleSpeed = 19.556f;
         public const int ReloadLingerFrames = 60;
-        public const int PostReloadDisableFrames = 24;
+        public const int PostReloadDisableFrames = 8;
 
         public override void SetDefaults()
         {
@@ -47,6 +48,12 @@ namespace Luxcinder.Content.Items.Weapons
         public override Vector2? HoldoutOffset()
         {
             return new Vector2(-35f, 0f);
+        }
+
+        public override bool PreDrawInWorld(SpriteBatch spriteBatch, Color lightColor, Color alphaColor, ref float rotation, ref float scale, int whoAmI)
+        {
+            scale = Item.scale;
+            return true;
         }
 
         public override bool CanUseItem(Player player)
@@ -137,8 +144,6 @@ namespace Luxcinder.Content.Items.Weapons
             int maliceSlot = FindMaliceSlot();
             if (maliceSlot >= 0)
                 Player.selectedItem = maliceSlot;
-
-            Player.itemAnimation = Player.itemAnimationMax = 2;
 
             if (!HasActiveReloadParticles())
             {

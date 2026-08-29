@@ -26,6 +26,12 @@ public partial class NightmaresNucleus
             offset += (float)Math.Sin(p * Math.PI) * HeartbeatSecondaryAmplitude;
         }
 
+        if (_awakeningStarted && !_awakeningComplete && _awakeningTicks <= AwakeningShriekTicks)
+        {
+            float decay = 1f - _awakeningTicks / (float)AwakeningShriekTicks;
+            offset += MathF.Sin(_awakeningTicks * 1.1f) * 5f * decay;
+        }
+
         return offset;
     }
 
@@ -120,7 +126,30 @@ public partial class NightmaresNucleus
         if (!_deathEyesDetached)
         {
             spriteBatch.Draw(eyeBallTexture, eyeBallPos, null, NPC.GetAlpha(drawColor), NPC.rotation, eyeBallOrigin, NPC.scale, effects, 0f);
-            spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, NPC.GetAlpha(drawColor), NPC.rotation, pupilOrigin, NPC.scale, effects, 0f);
+            if (_pupilEmergence > 0f)
+            {
+                float pupilScale = NPC.scale;
+                Color pupilColor = NPC.GetAlpha(drawColor);
+                if (_pupilEmergence < 1f)
+                {
+                    float eased = MathHelper.SmoothStep(0f, 1f, _pupilEmergence);
+                    pupilColor *= MathHelper.Clamp(_pupilEmergence * 12f, 0f, 1f);
+                    pupilPos += new Vector2(0f, (1f - eased) * -PupilSlideInDistance);
+                }
+                spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, pupilColor, NPC.rotation, pupilOrigin, pupilScale, effects, 0f);
+            }
+        }
+        else
+        {
+            int ticksAfter = _deathSequenceTimer - DeathEyesDetachTick;
+            if (ticksAfter >= 0 && ticksAfter < 15)
+            {
+                float fade = 1f - ticksAfter / 15f;
+                Color eyeFade = NPC.GetAlpha(drawColor) * fade;
+                spriteBatch.Draw(eyeBallTexture, eyeBallPos, null, eyeFade, NPC.rotation, eyeBallOrigin, NPC.scale * (1f - ticksAfter * 0.02f), effects, 0f);
+                if (_pupilEmergence > 0f)
+                    spriteBatch.Draw(pupilTexture, pupilPos, pupilSource, eyeFade, NPC.rotation, pupilOrigin, NPC.scale * (1f - ticksAfter * 0.02f), effects, 0f);
+            }
         }
         spriteBatch.Draw(texture, drawPos, sourceRect, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, effects, 0f);
 
@@ -129,9 +158,10 @@ public partial class NightmaresNucleus
             Texture2D blinkTexture = ModContent.Request<Texture2D>(BlinkEyeTexturePath).Value;
             int blinkFrameWidth = blinkTexture.Width / BlinkEyeFrameCount;
             int blinkFrame = Math.Clamp(_blinkEyeFrame, 0, BlinkEyeFrameCount - 1);
-            Rectangle blinkRect = new Rectangle(blinkFrameWidth * blinkFrame, 0, blinkFrameWidth, blinkTexture.Height);
+            Vector2 blinkPos = drawPos;
             Vector2 blinkOrigin = new Vector2(blinkFrameWidth, blinkTexture.Height) * 0.5f;
-            spriteBatch.Draw(blinkTexture, drawPos, blinkRect, NPC.GetAlpha(drawColor), NPC.rotation, blinkOrigin, NPC.scale, effects, 0f);
+            Rectangle blinkRect = new Rectangle(blinkFrame * blinkFrameWidth, 0, blinkFrameWidth, blinkTexture.Height);
+            spriteBatch.Draw(blinkTexture, blinkPos, blinkRect, NPC.GetAlpha(drawColor), NPC.rotation, blinkOrigin, NPC.scale, effects, 0f);
         }
 
         DrawInfiniteNightmareFog(spriteBatch, foreground: true);

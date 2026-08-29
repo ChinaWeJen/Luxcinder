@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Common;
 
@@ -23,6 +24,7 @@ public sealed class RottenLair : ModNPC
     private int _frameCounter;
     private int _frame;
     private bool _grounded;
+    private bool _wasAllSporesEmpty;
 
     private int Stage
     {
@@ -99,6 +101,10 @@ public sealed class RottenLair : ModNPC
         if (Main.netMode != NetmodeID.MultiplayerClient && allEmpty)
             TryLockStageDamage();
 
+        if (allEmpty && !_wasAllSporesEmpty)
+            ShowHint("LairExposed");
+        _wasAllSporesEmpty = allEmpty;
+
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
@@ -170,7 +176,7 @@ public sealed class RottenLair : ModNPC
             ? NPC.frame
             : new Rectangle(0, 0, texture.Width, texture.Height);
         Vector2 origin = frame.Size() * 0.5f;
-        Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY + 16f);
+        Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY);
         spriteBatch.Draw(texture, pos, frame, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, SpriteEffects.None, 0f);
         return false;
     }
@@ -186,6 +192,7 @@ public sealed class RottenLair : ModNPC
 
     public override void OnKill()
     {
+        ShowHint("BossExposed");
         ClearSpores();
     }
 
@@ -258,8 +265,19 @@ public sealed class RottenLair : ModNPC
             Stage++;
             ResetSporesToFruit();
             NPC.dontTakeDamage = true;
+            _wasAllSporesEmpty = false;
+            ShowHint("SporesRegrown");
             NPC.netUpdate = true;
         }
+    }
+
+    private void ShowHint(string key)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        string text = Language.GetTextValue($"Mods.Luxcinder.NightmaresNucleus.LairHints.{key}");
+        CombatText.NewText(NPC.Hitbox, new Color(235, 210, 255), text, dramatic: true);
     }
 
     private int GetStageThreshold(int stage)

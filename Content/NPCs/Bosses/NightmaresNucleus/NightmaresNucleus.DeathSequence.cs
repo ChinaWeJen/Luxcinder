@@ -16,7 +16,7 @@ public partial class NightmaresNucleus
 {
     private const int DeathSequenceDurationTicks = 480;
     private const int DeathExplosionStartTick = 72;
-    private const int DeathEyesDetachTick = 132;
+    private const int DeathEyesDetachTick = 480;
     private const int DeathFinaleStartTick = 390;
 
     private bool _deathSequenceStarted;
@@ -45,6 +45,8 @@ public partial class NightmaresNucleus
         NPC.damage = 0;
         NPC.velocity = Vector2.Zero;
         NPC.DeathSound = null;
+        EyeBallOffset = Vector2.Zero;
+        PupilOffset = Vector2.Zero;
         StopBossAudio();
         ShowDeathDialogue();
 
@@ -156,10 +158,21 @@ public partial class NightmaresNucleus
 
     private void DetachDeathEyes()
     {
-        Vector2 center = NPC.Center + new Vector2(BossDrawOffsetX, BossDrawOffsetY + GetHeartbeatOffsetY());
-        Vector2 baseVelocity = new(Main.rand.NextFloat(-2.5f, 2.5f), Main.rand.NextFloat(-5.8f, -3.8f));
-        SpawnDeathGore<NightmaresNucleusEyeGore>(center, baseVelocity, 0.92f);
-        SpawnDeathGore<NightmaresNucleusPupilGore>(center + PupilOffset, baseVelocity * 1.18f + new Vector2(1.4f, -0.8f), 0.82f);
+        Vector2 heartbeat = new(0f, GetHeartbeatOffsetY());
+        Vector2 eyeWorldPos = NPC.Center + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY) + heartbeat + EyeBallOffset;
+        eyeWorldPos += new Vector2(0f, -24f);
+        Vector2 baseVelocity = new(Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-8f, -6f));
+        _detachedEyeVelocity = baseVelocity;
+        _detachedEyeInitialPos = eyeWorldPos;
+        _detachedPupilInitialPos = eyeWorldPos;
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+        {
+            Projectile.NewProjectile(NPC.GetSource_Death(), eyeWorldPos, baseVelocity, ModContent.ProjectileType<Dead.DetachedEyeBallProjectile>(), 0, 0f, Main.myPlayer, 0f, 0f);
+        }
+        if (Main.netMode != NetmodeID.Server)
+        {
+            SpawnDeathGore<NightmaresNucleusEyeGore>(eyeWorldPos, baseVelocity * 0.6f, 0.9f);
+        }
         EmitDeathExplosion(0.48f, finalBurst: false);
     }
 
@@ -167,7 +180,7 @@ public partial class NightmaresNucleus
     {
         int goreId = Gore.NewGore(NPC.GetSource_Death(), position, velocity, ModContent.GoreType<T>(), scale);
         if ((uint)goreId < (uint)Main.maxGore)
-            Main.gore[goreId].timeLeft = 240;
+            Main.gore[goreId].timeLeft = 360;
     }
 
     private Vector2 GetDeathBodyDrawOffset()

@@ -140,9 +140,10 @@ public sealed class DecayedCrystal : ModNPC
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
         Texture2D texture = Terraria.GameContent.TextureAssets.Npc[Type].Value;
-        Rectangle frame = NPC.frame.Width > 0 && NPC.frame.Height > 0
-            ? NPC.frame
-            : new Rectangle(0, 0, texture.Width, texture.Height);
+        int frameWidth = texture.Width / FrameCount;
+        Rectangle frame = NPC.frame;
+        if (frame.Width <= 0 || frame.Width >= texture.Width)
+            frame = new Rectangle(0, 0, frameWidth, texture.Height);
         Vector2 origin = frame.Size() * 0.5f;
         Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY);
         spriteBatch.Draw(texture, pos, frame, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, SpriteEffects.None, 0f);

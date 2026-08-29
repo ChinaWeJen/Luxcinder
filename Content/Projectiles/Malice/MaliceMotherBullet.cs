@@ -7,6 +7,7 @@ using Terraria.ID;
 using Terraria.Audio;
 using Luxcinder.Content.Items.Weapons;
 using Luxcinder.Assets.Register;
+using Terraria.DataStructures;
 
 namespace Luxcinder.Content.Projectiles.Malice
 {
@@ -47,6 +48,12 @@ namespace Luxcinder.Content.Projectiles.Malice
             Projectile.timeLeft = 300;
             Projectile.ignoreWater = true;
             Projectile.tileCollide = true;
+        }
+
+        public override void OnSpawn(IEntitySource source)
+        {
+            for (int i = 0; i < Projectile.oldPos.Length; i++)
+                Projectile.oldPos[i] = Projectile.position;
         }
 
         public override void AI()

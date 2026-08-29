@@ -1,70 +1,152 @@
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Content.NPCs;
+using Luxcinder.Common;
+using Luxcinder.Content.Effects;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private void UpdateReviveEyeAnimation()
+    private static readonly (int Tick, float Strength)[] AwakeningJolts =
+    {
+        (30, 5.5f),
+        (80, 5.5f),
+        (130, 6f),
+        (180, 8f),
+    };
+
+    private void UpdateAwakeningSequence()
     {
         if ((NucleusPhase)_combatPhase == NucleusPhase.LairSeparation)
         {
-            if (!_reviveEyeOpened)
+            ResetAwakeningSequence();
+            return;
+        }
+
+        if (!_awakeningInitialized)
+        {
+            FastForwardAwakeningSequence();
+            return;
+        }
+
+        if (_awakeningComplete)
+        {
+            _pupilEmergence = 1f;
+            return;
+        }
+
+        if (!_awakeningStarted)
+        {
+            _awakeningStarted = true;
+            _awakeningTicks = 0;
+            _awakeningJoltIndex = 0;
+            if (Main.netMode != NetmodeID.Server)
+                ScreenShakeSystem.ShakeAt(NPC.Center, 9f, 1000f);
+        }
+
+        _awakeningTicks++;
+        int t = _awakeningTicks;
+
+        _reviveEyeOpened = t >= AwakeningTextureSwapEnd;
+        if (t > AwakeningShriekTicks && !_blinkEyeOpened)
+        {
+            _blinkEyeFrameCounter++;
+            if (_blinkEyeFrameCounter >= BlinkEyeFrameTicks)
             {
-                _reviveEyeFrame = 0;
-                _reviveEyeFrameCounter = 0;
+                _blinkEyeFrameCounter = 0;
+                if (_blinkEyeFrame >= BlinkEyeFrameCount - 1)
+                    _blinkEyeOpened = true;
+                else
+                    _blinkEyeFrame++;
             }
-            return;
         }
 
-        if (_reviveEyeOpened)
+        while (_awakeningJoltIndex < AwakeningJolts.Length && t >= AwakeningJolts[_awakeningJoltIndex].Tick)
         {
-            _reviveEyeFrame = ReviveEyeFrameCount - 1;
-            return;
+            (int joltTick, float strength) = AwakeningJolts[_awakeningJoltIndex];
+            _awakeningJoltIndex++;
+            TriggerLidJolt(joltTick >= AwakeningTextureSwapEnd, strength);
         }
 
-        _reviveEyeFrameCounter++;
-        if (_reviveEyeFrameCounter < ReviveEyeFrameTicks)
-            return;
+        if (t >= AwakeningPupilStart)
+            _pupilEmergence = MathHelper.Clamp(
+                (t - AwakeningPupilStart) / (float)(AwakeningTotalTicks - AwakeningPupilStart), 0f, 1f);
 
-        _reviveEyeFrameCounter = 0;
-        _reviveEyeFrame++;
-        if (_reviveEyeFrame >= ReviveEyeFrameCount - 1)
+        if (t == AwakeningTotalTicks)
+            TriggerPupilPop();
+
+        if (t >= AwakeningTotalTicks)
         {
-            _reviveEyeFrame = ReviveEyeFrameCount - 1;
+            _awakeningComplete = true;
+            _pupilEmergence = 1f;
             _reviveEyeOpened = true;
+            _blinkEyeOpened = true;
+            _blinkEyeFrame = BlinkEyeFrameCount - 1;
+            _reviveEyeFrame = ReviveEyeFrameCount - 1;
         }
     }
 
-    private void UpdateBlinkEyeAnimation()
+    private void ResetAwakeningSequence()
     {
-        if ((NucleusPhase)_combatPhase == NucleusPhase.LairSeparation)
-        {
-            _blinkEyeFrame = 0;
-            _blinkEyeFrameCounter = 0;
-            _blinkEyeOpened = false;
-            return;
-        }
-
-        if (_blinkEyeOpened)
-        {
-            _blinkEyeFrame = BlinkEyeFrameCount - 1;
-            return;
-        }
-
-        _blinkEyeFrameCounter++;
-        if (_blinkEyeFrameCounter < BlinkEyeFrameTicks)
-            return;
-
+        _awakeningInitialized = true;
+        _awakeningStarted = false;
+        _awakeningComplete = false;
+        _awakeningTicks = 0;
+        _awakeningJoltIndex = 0;
+        _blinkEyeFrame = 0;
         _blinkEyeFrameCounter = 0;
-        _blinkEyeFrame++;
-        if (_blinkEyeFrame >= BlinkEyeFrameCount - 1)
+        _pupilEmergence = 0f;
+        _reviveEyeFrame = 0;
+        _reviveEyeOpened = false;
+        _blinkEyeOpened = false;
+    }
+
+    private void FastForwardAwakeningSequence()
+    {
+        _awakeningComplete = true;
+        _awakeningStarted = true;
+        _awakeningTicks = AwakeningTotalTicks;
+        _awakeningJoltIndex = AwakeningJolts.Length;
+        _pupilEmergence = 1f;
+        _reviveEyeOpened = true;
+        _blinkEyeOpened = true;
+        _blinkEyeFrame = BlinkEyeFrameCount - 1;
+        _reviveEyeFrame = ReviveEyeFrameCount - 1;
+    }
+
+    private void TriggerLidJolt(bool isFinal, float strength)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        ScreenShakeSystem.ShakeAt(NPC.Center, strength, 900f);
+        SoundEngine.PlaySound(NightmaresNucleusSounds.LidStrain, NPC.Center);
+
+        int count = isFinal ? 12 : 6;
+        for (int i = 0; i < count; i++)
         {
-            _blinkEyeFrame = BlinkEyeFrameCount - 1;
-            _blinkEyeOpened = true;
+            Dust dust = Dust.NewDustDirect(NPC.Center + new Vector2(-40f, -60f), 80, 90, DustID.Corruption);
+            dust.velocity = new Vector2(Main.rand.NextFloat(-1.6f, 1.6f), Main.rand.NextFloat(-2.2f, -0.4f));
+            dust.noGravity = !isFinal;
+            dust.fadeIn = 1.1f;
+        }
+    }
+
+    private void TriggerPupilPop()
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+
+        ScreenShakeSystem.ShakeAt(NPC.Center, 4f, 800f);
+        for (int i = 0; i < 10; i++)
+        {
+            Dust dust = Dust.NewDustDirect(NPC.Center + new Vector2(-12f, -12f), 24, 24, DustID.PurpleTorch);
+            dust.velocity = Main.rand.NextVector2Circular(2.4f, 2.4f);
+            dust.noGravity = true;
+            dust.fadeIn = 1.2f;
         }
     }
 
@@ -164,7 +246,7 @@ public partial class NightmaresNucleus
         Vector2 desiredEyeOffset = Vector2.Zero;
         Vector2 desiredPupilOffset = Vector2.Zero;
 
-        bool tracking = !IsLaserVisualActive && target != null && target.active && !target.dead;
+        bool tracking = _awakeningComplete && !IsLaserVisualActive && target != null && target.active && !target.dead;
         if (tracking)
         {
             Vector2 eyeBaseWorld = NPC.Center + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY);

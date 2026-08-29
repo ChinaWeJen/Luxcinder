@@ -50,6 +50,18 @@ public partial class NightmaresNucleus
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
         }
+
+        int portalType = ModContent.ProjectileType<DazedGraspPortal>();
+        for (int i = 0; i < Main.maxProjectiles; i++)
+        {
+            Projectile candidate = Main.projectile[i];
+            if (!candidate.active || candidate.type != portalType || (int)candidate.ai[1] != NPC.whoAmI)
+                continue;
+
+            candidate.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, i);
+        }
     }
 
     private void ClearNightmareGrasps()

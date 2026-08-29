@@ -66,6 +66,8 @@ public partial class NightmaresNucleus
     {
         if (projectile == null || !projectile.active)
             return null;
+        if (IsAwakeningCinematicActive)
+            return false;
         if (HasAliveRottenLair())
             return false;
 
@@ -77,6 +79,8 @@ public partial class NightmaresNucleus
         Rectangle hitbox = player.Hitbox;
         if (TryGetPlayerMeleeHitbox(player, out Rectangle meleeHitbox))
             hitbox = meleeHitbox;
+        if (IsAwakeningCinematicActive)
+            return false;
         if (HasAliveRottenLair())
             return false;
 
