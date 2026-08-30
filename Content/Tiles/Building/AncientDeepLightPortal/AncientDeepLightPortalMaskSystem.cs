@@ -39,6 +39,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private Point _preparedTopLeft;
     private bool _hasPreparedFrame;
     private bool _loggedDrawFailure;
+    private bool _loggedBackupFailure;
     private bool _compositorDisabled;
     private int _diagnosticFrame;
 
@@ -55,6 +56,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _preparedTopLeft = default;
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
+        _loggedBackupFailure = false;
         _compositorDisabled = false;
         _diagnosticFrame = 0;
 
@@ -70,6 +72,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     {
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
+        _loggedBackupFailure = false;
         _compositorDisabled = false;
         _diagnosticFrame = 0;
     }
@@ -89,6 +92,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _preparedTopLeft = default;
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
+        _loggedBackupFailure = false;
         _compositorDisabled = false;
         _diagnosticFrame = 0;
 
@@ -649,30 +653,65 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         RenderTarget2D? sourceRT = originalBindings.Length > 0
             ? originalBindings[0].RenderTarget as RenderTarget2D
             : null;
-        bool backedUp = false;
+
+        bool madeBackup = false;
+
+        // Rebinding the world off-screen RT after switching to _interiorTarget
+        // triggers DiscardContents and wipes all tile / liquid content. We MUST
+        // have a complete snapshot of the world RT before we switch away, or we
+        // would leave the world render black for this frame. If the snapshot
+        // cannot be made (e.g. VRAM exhausted on low-end hardware) we abort this
+        // frame entirely without touching the world RT, so the world never goes
+        // black and we simply skip the portal interior this frame.
+        if (sourceRT != null && !ReferenceEquals(sourceRT, _interiorTarget))
+        {
+            EnsureBackupRenderTarget(device, sourceRT.Width, sourceRT.Height);
+            if (_offscreenBackup == null || _offscreenBackup.IsDisposed)
+            {
+                if (!_loggedBackupFailure)
+                {
+                    _loggedBackupFailure = true;
+                    Mod.Logger.Error(
+                        "[AncientPortal] Could not allocate the world render-target snapshot; " +
+                        "skipping portal composition this frame to keep the world visible.");
+                }
+                return;
+            }
+
+            try
+            {
+                device.SetRenderTarget(_offscreenBackup);
+                spriteBatch.Begin(
+                    SpriteSortMode.Deferred,
+                    BlendState.Opaque,
+                    SamplerState.LinearClamp,
+                    DepthStencilState.None,
+                    RasterizerState.CullNone,
+                    null,
+                    Matrix.Identity);
+                spriteBatch.Draw(sourceRT, Vector2.Zero, Color.White);
+                spriteBatch.End();
+                madeBackup = true;
+            }
+            catch
+            {
+                _compositorDisabled = true;
+                RestoreSafeBackBuffer(device);
+                ReleaseRenderResources();
+                if (!_loggedDrawFailure)
+                {
+                    _loggedDrawFailure = true;
+                    Mod.Logger.Error(
+                        "[AncientPortal] Portal composition aborted before switching render targets; " +
+                        "world render target left untouched.");
+                }
+                return;
+            }
+        }
+
         bool batchBegun = false;
         try
         {
-            if (sourceRT != null && !ReferenceEquals(sourceRT, _interiorTarget))
-            {
-                EnsureBackupRenderTarget(device, sourceRT.Width, sourceRT.Height);
-                if (_offscreenBackup != null)
-                {
-                    device.SetRenderTarget(_offscreenBackup);
-                    spriteBatch.Begin(
-                        SpriteSortMode.Deferred,
-                        BlendState.Opaque,
-                        SamplerState.LinearClamp,
-                        DepthStencilState.None,
-                        RasterizerState.CullNone,
-                        null,
-                        Matrix.Identity);
-                    spriteBatch.Draw(sourceRT, Vector2.Zero, Color.White);
-                    spriteBatch.End();
-                    backedUp = true;
-                }
-            }
-
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
 
@@ -741,7 +780,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             {
                 previousState.Restore(device);
 
-                if (backedUp && _offscreenBackup != null && sourceRT != null &&
+                if (madeBackup && _offscreenBackup != null && sourceRT != null &&
                     !ReferenceEquals(sourceRT, _interiorTarget))
                 {
                     spriteBatch.Begin(
