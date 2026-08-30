@@ -50,6 +50,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     private static Texture2D? stripA;
     private static Texture2D? stripB;
     private static bool loadFailureLogged;
+    private static ReLogic.Content.Asset<Texture2D>? pendingStripA;
+    private static ReLogic.Content.Asset<Texture2D>? pendingStripB;
 
     public static bool IsAnimating(Point topLeft) => Busy.ContainsKey(topLeft) || Animations.ContainsKey(topLeft);
 
@@ -220,6 +222,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         stripA = null;
         stripB = null;
         loadFailureLogged = false;
+        pendingStripA = null;
+        pendingStripB = null;
     }
 
     public override void Unload()
@@ -230,6 +234,28 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         stripA = null;
         stripB = null;
         loadFailureLogged = false;
+        pendingStripA = null;
+        pendingStripB = null;
+    }
+
+    // Preload the activation strips on the background asset-loading thread as soon
+    // as a world loads, so activating the portal does not stall the render thread
+    // with two huge ImmediateLoad calls that spike VRAM on low-end hardware.
+    public override void OnWorldLoad()
+    {
+        if (Main.dedServ || texturesTried)
+            return;
+
+        try
+        {
+            pendingStripA = ModContent.Request<Texture2D>("Luxcinder/" + ActivationTexturePathStrip1To13, AssetRequestMode.AsyncLoad);
+            pendingStripB = ModContent.Request<Texture2D>("Luxcinder/" + ActivationTexturePathStrip14To26, AssetRequestMode.AsyncLoad);
+        }
+        catch
+        {
+            pendingStripA = null;
+            pendingStripB = null;
+        }
     }
 
     private static bool TryLoadStrips()
@@ -240,19 +266,26 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         if (texturesTried)
             return stripA != null && stripB != null;
 
+        // Prefer the async-loaded assets if they finished; otherwise fall back to
+        // a synchronous load once (still avoids re-allocating on later frames).
+        if (pendingStripA != null && pendingStripA.IsLoaded)
+            stripA = pendingStripA.Value;
+        if (pendingStripB != null && pendingStripB.IsLoaded)
+            stripB = pendingStripB.Value;
+
         texturesTried = true;
         string fullA = "Luxcinder/" + ActivationTexturePathStrip1To13;
         string fullB = "Luxcinder/" + ActivationTexturePathStrip14To26;
 
-        try
+        if (stripA == null)
         {
-            stripA = ModContent.Request<Texture2D>(fullA, AssetRequestMode.ImmediateLoad).Value;
-            stripB = ModContent.Request<Texture2D>(fullB, AssetRequestMode.ImmediateLoad).Value;
+            try { stripA = ModContent.Request<Texture2D>(fullA, AssetRequestMode.ImmediateLoad).Value; }
+            catch { stripA = null; }
         }
-        catch
+        if (stripB == null)
         {
-            stripA = null;
-            stripB = null;
+            try { stripB = ModContent.Request<Texture2D>(fullB, AssetRequestMode.ImmediateLoad).Value; }
+            catch { stripB = null; }
         }
 
         if (!IsValidStrip(stripA) || !IsValidStrip(stripB))
