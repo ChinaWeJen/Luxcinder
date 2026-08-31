@@ -4,11 +4,12 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 
 [AutoloadBossHead]
-internal sealed class FrostBitingGiantWormHead : ModNPC
+internal sealed class FrostBitingGiantWormHead : BaseWormHead<FrostBitingGiantWormBody, FrostBitingGiantWormTail>
 {
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FrostBitingGiantWorm;
 
@@ -19,7 +20,7 @@ internal sealed class FrostBitingGiantWormHead : ModNPC
 
     private const int Damage = 36;
     private const int Defense = 5;
-    private const int BodySegmentCount = 24;
+    private const int BodySegmentCountValue = 24;
 
     private const int BurrowDuration = 180;
     private const float BurrowDepth = 360f;
@@ -68,7 +69,7 @@ internal sealed class FrostBitingGiantWormHead : ModNPC
     internal bool IsDying => _state == AttackState.Dying;
     internal bool CanSegmentsHitPlayer => _state == AttackState.SpikeCharging;
 
-    private bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
+    protected override bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
 
     public override void SetDefaults()
     {
@@ -375,14 +376,18 @@ internal sealed class FrostBitingGiantWormHead : ModNPC
         return inverse * inverse * start + 2f * inverse * progress * control + progress * progress * end;
     }
 
-    private static void WriteVector2(BinaryWriter writer, Vector2 value)
+    private new static void WriteVector2(BinaryWriter writer, Vector2 value)
     {
         writer.Write(value.X);
         writer.Write(value.Y);
     }
 
-    private static Vector2 ReadVector2(BinaryReader reader)
+    private new static Vector2 ReadVector2(BinaryReader reader)
     {
         return new Vector2(reader.ReadSingle(), reader.ReadSingle());
     }
+
+    protected override int BodySegmentCount => BodySegmentCountValue;
+    protected override int BodyType => ModContent.NPCType<FrostBitingGiantWormBody>();
+    protected override int TailType => ModContent.NPCType<FrostBitingGiantWormTail>();
 }

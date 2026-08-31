@@ -77,6 +77,21 @@ namespace Luxcinder
             _scannedDimLightSanctuary = false;
         }
 
+        public override void OnWorldUnload()
+        {
+            siayHelpBookEncyclopediaTurnedIn = false;
+            siayHelpBookScienceTechTurnedIn = false;
+            siayHelpBookSurvivalGuideTurnedIn = false;
+            siayPhase1FollowupSeen = false;
+            dimLightSanctuaryPlaced = false;
+            dimLightSanctuaryHasAnchor = false;
+            dimLightSanctuaryAnchorTileX = 0;
+            dimLightSanctuaryAnchorTileY = 0;
+            _scannedDimLightSanctuary = false;
+            _scannedAncientDeepLightPortal = false;
+            global::Luxcinder.Content.NPCs.TownNPCs.Siay.SiayShimmerPurificationCondition.ClearShimmerTicks();
+        }
+
         private static bool _scannedDimLightSanctuary;
         private static bool _scannedAncientDeepLightPortal;
 

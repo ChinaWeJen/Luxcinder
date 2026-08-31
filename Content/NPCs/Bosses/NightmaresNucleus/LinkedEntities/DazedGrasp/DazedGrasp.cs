@@ -7,10 +7,11 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Common;
 using Luxcinder.Content.NPCs;
+using Luxcinder.Content.NPCs.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 {
-    public class NucleusDazedGrasp : ModNPC
+    public class NucleusDazedGrasp : BaseWormHead<NucleusDazedGraspBody, NucleusDazedGraspTail>
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGrasp";
 
@@ -22,7 +23,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const float RiseAcceleration = 0.35f;
         private const float RiseOvershoot = 180f;
         private const float ResetDepth = 900f;
-        internal const float SegmentSpacingFactor = 0.38f;
+        internal new const float SegmentSpacingFactor = 0.38f;
         internal const float HeadWidth = 92f;
         internal const float BodyWidth = 22f;
         internal const float TailWidth = 108f;
@@ -57,9 +58,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const float BurrowTrackStrength = 0.06f;
         private const float BurstSpeed = 26f;
 
+        private const int PoisonFogWindUpTicks = 48;
+        private const int PoisonFogSpitTicks = 240;
+        private const int PoisonFogSpitInterval = 6;
+        public static float SporeShootSpeedHook = 2.2f;
+        public static int SporeShootTimeHook = 600;
+
         private const float RecoverDamping = 0.90f;
         private const float RecoverSpeedThreshold = 3f;
-        private const float LateUnlockLifeRatio = 0.40f;
+        private const float LateUnlockLifeRatio = 0.70f;
 
         private bool _segmentsSpawned;
         private int _verifyChainTimer;
@@ -72,6 +79,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private AttackMode _lastMode = (AttackMode)255;
         private Vector2 _dashDirection = Vector2.UnitY;
         private Vector2 _burrowTarget;
+        private Vector2 _bezierStart;
+        private Vector2 _bezierControl;
+        private Vector2 _bezierEnd;
         private float _turnAngle = -MathHelper.PiOver2;
         private float _heading = -MathHelper.PiOver2;
 
@@ -122,7 +132,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             StraightDash = 0,
             HorizontalSweep = 1,
             TripleThrust = 2,
-            BurrowAmbush = 3
+            BurrowAmbush = 3,
+            PoisonFogHands = 4
         }
 
         public override void SetDefaults()
@@ -163,7 +174,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             writer.Write((byte)_currentMode);
             writer.Write((byte)_thrustIndex);
             writer.Write(_sweepSide);
-            writer.Write(_fadeTicks);
             writer.Write(_dashTimer);
             writer.Write(_heading);
         }
@@ -173,7 +183,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             _currentMode = (AttackMode)reader.ReadByte();
             _thrustIndex = reader.ReadByte();
             _sweepSide = reader.ReadSingle();
-            _fadeTicks = reader.ReadInt32();
             _dashTimer = reader.ReadInt32();
             _heading = reader.ReadSingle();
         }
@@ -196,8 +205,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             float baseOpacity = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(_fadeTicks / 18f, 0f, 1f));
             if (State == MovementState.Burrow)
-                baseOpacity *= 0.35f;
+                baseOpacity *= 0.82f;
             NPC.Opacity = baseOpacity;
+
+            if (IsOtherGraspInPoisonFog() && _currentMode != AttackMode.PoisonFogHands)
+            {
+                _currentMode = AttackMode.PoisonFogHands;
+                _aimTimer = 0;
+                _dashTimer = 0;
+                if (State != MovementState.WindUp && State != MovementState.Strike)
+                    State = MovementState.WindUp;
+                NPC.netUpdate = true;
+            }
 
             NPCUtils.TargetIfRequired(this);
             Player target = NPCUtils.GetTargetPlayer(NPC.target);
@@ -254,6 +273,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             boss = candidate;
             return true;
+        }
+
+        private bool IsOtherGraspInPoisonFog()
+        {
+            for (int i = 0; i < Main.maxNPCs; i++)
+            {
+                NPC n = Main.npc[i];
+                if (!n.active || n.type != ModContent.NPCType<NucleusDazedGrasp>() || n.whoAmI == NPC.whoAmI)
+                    continue;
+                if ((int)n.ai[1] != BossId)
+                    continue;
+                if (n.ModNPC is NucleusDazedGrasp other && other._currentMode == AttackMode.PoisonFogHands && (other.State == MovementState.WindUp || other.State == MovementState.Strike))
+                    return true;
+            }
+            return false;
         }
 
         private void UpdateMovement(Player target, NPC boss)
@@ -327,8 +361,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             if (boss.ModNPC is NightmaresNucleus nucleus && !nucleus.IsPastFirstCombatPhase)
                 return AttackMode.StraightDash;
 
+            if (IsOtherGraspInPoisonFog())
+                return AttackMode.PoisonFogHands;
+
             float lifeRatio = boss.lifeMax > 0 ? boss.life / (float)boss.lifeMax : 1f;
-            int poolSize = lifeRatio <= LateUnlockLifeRatio ? 4 : 2;
+            int poolSize = lifeRatio <= LateUnlockLifeRatio ? 5 : 2;
 
             AttackMode choice = AttackMode.StraightDash;
             for (int guard = 0; guard < 10; guard++)
@@ -338,6 +375,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     1 => AttackMode.HorizontalSweep,
                     2 => AttackMode.TripleThrust,
                     3 => AttackMode.BurrowAmbush,
+                    4 => AttackMode.PoisonFogHands,
                     _ => AttackMode.StraightDash
                 };
 
@@ -406,6 +444,49 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     }
                     break;
                 }
+
+                case AttackMode.PoisonFogHands:
+                {
+                    if (TryGetBoss(out NPC boss))
+                    {
+                        float side = GraspSlot == 1 ? -1f : 1f;
+                        Vector2 palmAnchor = boss.Center + new Vector2(side * 48f, 165f);
+                        if (_aimTimer == 1)
+                        {
+                            _bezierStart = NPC.Center;
+                            _bezierEnd = palmAnchor;
+                            Vector2 mid = (_bezierStart + _bezierEnd) * 0.5f;
+                            _bezierControl = mid + new Vector2(side * 22f, -58f);
+                        }
+                        else
+                        {
+                            _bezierEnd = palmAnchor;
+                        }
+                        float prog = MathHelper.Clamp(_aimTimer / (float)PoisonFogWindUpTicks, 0f, 1f);
+                        float eased = prog * prog * (3f - 2f * prog);
+                        Vector2 next = QuadraticBezier(_bezierStart, _bezierControl, _bezierEnd, eased);
+                        NPC.velocity = next - NPC.Center;
+                        float windUpTarget = MathHelper.PiOver2 - side * MathHelper.ToRadians(9f);
+                        float along = (next - NPC.Center).SafeNormalize(Vector2.UnitY).ToRotation();
+                        float blended = MathHelper.WrapAngle(windUpTarget - along) * eased + along;
+                        _heading = _heading.AngleTowards(blended, 0.28f);
+                        Vector2 fromStart = NPC.Center - _bezierStart;
+                        if (fromStart.LengthSquared() < 1f) NPC.velocity *= 0.6f;
+                    }
+                    else
+                    {
+                        NPC.velocity *= AimDamping;
+                    }
+                    if (_aimTimer >= PoisonFogWindUpTicks)
+                    {
+                        _dashDirection = Vector2.UnitY;
+                        _turnAngle = MathHelper.PiOver2;
+                        _dashTimer = 0;
+                        State = MovementState.Strike;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+                }
             }
         }
 
@@ -461,6 +542,59 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     _turnAngle = _turnAngle.AngleTowards(_dashDirection.ToRotation(), StrikeTurnRate);
                     NPC.velocity = _turnAngle.ToRotationVector2() * speed;
                     if (_dashTimer >= DashStrikeTicks || NPC.Center.Y < target.Center.Y - RiseOvershoot)
+                    {
+                        State = MovementState.Recover;
+                        NPC.netUpdate = true;
+                    }
+                    break;
+                }
+
+                case AttackMode.PoisonFogHands:
+                {
+                    _dashTimer++;
+                    if (TryGetBoss(out NPC boss))
+                    {
+                        float side = GraspSlot == 1 ? -1f : 1f;
+                        Vector2 palmAnchor = boss.Center + new Vector2(side * 48f, 165f);
+                        Vector2 toAnchor = palmAnchor - NPC.Center;
+                        NPC.velocity = Vector2.Lerp(NPC.velocity, toAnchor * 0.35f, 0.5f);
+                        float strikeTarget = MathHelper.PiOver2 - side * MathHelper.ToRadians(9f);
+                        _heading = _heading.AngleTowards(strikeTarget, 0.3f);
+                        _turnAngle = _heading;
+                    }
+                    else
+                    {
+                        NPC.velocity *= 0.88f;
+                    }
+
+                    if (Main.netMode != NetmodeID.MultiplayerClient && _dashTimer % PoisonFogSpitInterval == 0)
+                    {
+                        Vector2 mouth = NPC.Center + _heading.ToRotationVector2() * 46f;
+                        float baseDir = _dashTimer % (PoisonFogSpitInterval * 2) == 0 ? 1f : -1f;
+                        if (Main.rand.NextBool(2)) baseDir = Main.rand.NextFloat(-1f, 1f) > 0 ? 1f : -1f;
+                        for (int k = 0; k < 2; k++)
+                        {
+                            Vector2 offset = new Vector2(k == 0 ? -24f : 24f, 0f);
+                            float dir = k == 0 ? -Math.Abs(baseDir) : Math.Abs(baseDir);
+                            int roll = Main.rand.Next(100);
+                            int sporeType = roll < 55 ? ProjectileID.SporeGas : roll < 85 ? ProjectileID.SporeGas2 : ProjectileID.SporeGas3;
+                            int dmg = Main.masterMode ? 8 : Main.expertMode ? 6 : 4;
+                            int who = Projectile.NewProjectile(NPC.GetSource_FromAI(), mouth + offset, new Vector2(dir * SporeShootSpeedHook, 0.15f), sporeType, dmg, 0f, Main.myPlayer);
+                            if (who >= 0 && who < Main.maxProjectiles)
+                            {
+                                Main.projectile[who].hostile = true;
+                                Main.projectile[who].friendly = false;
+                                Main.projectile[who].tileCollide = false;
+                                Main.projectile[who].ignoreWater = true;
+                                Main.projectile[who].timeLeft = SporeShootTimeHook;
+                                Main.projectile[who].scale *= Main.rand.NextFloat(0.92f, 1.18f);
+                                if (Main.projectile[who].TryGetGlobalProjectile(out Common.SporeGasPurpleTint g))
+                                    g.IsPurple = true;
+                            }
+                        }
+                    }
+
+                    if (_dashTimer >= PoisonFogSpitTicks)
                     {
                         State = MovementState.Recover;
                         NPC.netUpdate = true;
@@ -539,6 +673,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return current + MathHelper.WrapAngle(target - current) * amount;
         }
 
+        private static Vector2 QuadraticBezier(Vector2 a, Vector2 b, Vector2 c, float t)
+        {
+            float u = 1f - t;
+            return u * u * a + 2f * u * t * b + t * t * c;
+        }
+
         private void SpawnSegments()
         {
             int bodyCount = Main.masterMode ? SegmentCountMaster : Main.expertMode ? SegmentCountExpert : SegmentCountNormal;
@@ -556,8 +696,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     Mod.Logger.Warn($"[NucleusDazedGrasp] Body segment {i} failed to spawn (NPC slots exhausted?)");
                 body.realLife = NPC.whoAmI;
                 body.ai[2] = i;
+                body.localAI[0] = 8f;
                 body.localAI[1] = _heading;
-                body.Opacity = 0f;
+                body.Opacity = NPC.Opacity;
                 body.netUpdate = true;
                 previousId = body.whoAmI;
             }
@@ -572,8 +713,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 Mod.Logger.Warn("[NucleusDazedGrasp] Tail segment failed to spawn (NPC slots exhausted?)");
             tail.realLife = NPC.whoAmI;
             tail.ai[2] = bodyCount;
+            tail.localAI[0] = 8f;
             tail.localAI[1] = _heading;
-            tail.Opacity = 0f;
+            tail.Opacity = NPC.Opacity;
             tail.netUpdate = true;
             NPC.netUpdate = true;
         }
@@ -636,8 +778,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 NPC seg = NPC.NewNPCDirect(NPC.GetSource_FromAI(), previous.Center, type, previous.whoAmI, previous.whoAmI);
                 seg.realLife = NPC.whoAmI;
                 seg.ai[2] = i;
+                seg.localAI[0] = 8f;
                 seg.localAI[1] = _heading;
-                seg.Opacity = 0f;
+                seg.Opacity = NPC.Opacity;
                 seg.netUpdate = true;
                 previous = seg;
             }
@@ -688,9 +831,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         {
             Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
+
+        protected override int BodySegmentCount => Main.masterMode ? SegmentCountMaster : Main.expertMode ? SegmentCountExpert : SegmentCountNormal;
+        protected override int BodyType => ModContent.NPCType<NucleusDazedGraspBody>();
+        protected override int TailType => ModContent.NPCType<NucleusDazedGraspTail>();
+        protected override bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
     }
 
-    public class NucleusDazedGraspBody : ModNPC
+    public class NucleusDazedGraspBody : BaseWormSegment
     {
         public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/DazedGrasp/NucleusDazedGraspBody";
 
@@ -705,6 +853,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             : null;
 
         public virtual bool VerticalMirror => false;
+
+        protected override int HeadType => ModContent.NPCType<NucleusDazedGrasp>();
 
         private int _lostFollowingTicks;
 
@@ -750,7 +900,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
                 NPC.timeLeft = 10;
                 NPC.dontTakeDamage = true;
-                NPC.Opacity = head.Opacity * 0.5f;
+                NPC.Opacity = head.Opacity * 0.85f;
                 return;
             }
 

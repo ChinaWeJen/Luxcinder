@@ -3,10 +3,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 
-internal class FrostBitingGiantWormBody : ModNPC
+internal class FrostBitingGiantWormBody : BaseWormSegment
 {
     public override string Texture =>
         "Luxcinder/Content/NPCs/Bosses/GoddessDimLight/LinkedEntities/FrostBitingGiantWorm/FrostBitingGiantWormBody";
@@ -16,8 +17,7 @@ internal class FrostBitingGiantWormBody : ModNPC
     protected virtual int SegmentWidth => 16;
     protected virtual int SegmentHeight => 15;
 
-    private int HeadId => (int)NPC.ai[0];
-    private int ParentId => (int)NPC.ai[1];
+    protected override int HeadType => ModContent.NPCType<FrostBitingGiantWormHead>();
 
     public override void SetDefaults()
     {
@@ -74,7 +74,7 @@ internal class FrostBitingGiantWormBody : ModNPC
         return headBehavior != null;
     }
 
-    private void FollowParent(NPC parent)
+    protected override void FollowParent(NPC parent)
     {
         Vector2 toParent = parent.Center - NPC.Center;
         float distance = toParent.Length();

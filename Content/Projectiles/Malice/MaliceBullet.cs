@@ -92,18 +92,6 @@ namespace Luxcinder.Content.Projectiles.Malice
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (Main.myPlayer == Projectile.owner)
-            {
-                for (int i = 0; i < SpawnMotherCount; i++)
-                {
-                    Vector2 spawnPos = target.Center + Main.rand.NextVector2Circular(24f, 24f);
-                    Projectile mother = Projectile.NewProjectileDirect(Projectile.GetSource_FromThis(), spawnPos, Vector2.Zero,
-                        ModContent.ProjectileType<MaliceMotherBullet>(), 0, 0f, Projectile.owner,
-                        MaliceMotherBullet.StateAttached, target.whoAmI, MaliceMotherBullet.AttachDuration);
-                    mother.localAI[1] = WeaponDamage;
-                }
-            }
-
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.2f }, Projectile.Center);
 
             for (int i = 0; i < 12; i++)

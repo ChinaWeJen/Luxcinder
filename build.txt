@@ -1,5 +1,6 @@
 displayName = Luxcinder
 author = Luxcinder Team
+dllReferences = StructureHelper
 version = 1.5002
 buildVersion = 1.5002
 buildNum = 3
