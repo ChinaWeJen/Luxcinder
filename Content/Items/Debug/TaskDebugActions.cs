@@ -18,7 +18,7 @@ internal static class TaskDebugActions
         LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
         LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
         LuxcinderWorld.siayPhase1FollowupSeen = false;
-        LuxcinderWorld.sylviaGuideHandbookIssued = false;
+        LuxcinderWorld.raniyaGuideHandbookIssued = false;
 
         LuxcinderWorld.deepLightTowerPlaced = false;
         LuxcinderWorld.dimLightSanctuaryPlaced = false;

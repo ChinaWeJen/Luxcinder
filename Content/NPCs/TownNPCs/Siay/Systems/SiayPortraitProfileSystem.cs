@@ -24,6 +24,15 @@ public sealed class SiayPortraitProfileSystem : ModSystem
     private static readonly Vector2 LegacyAvatarScale2D = new(3f, 1f); // 需求：左右宽度 x3
     private static readonly Vector2 LegacyAvatarOffsetPixels = Vector2.Zero; // 如需居中可手调：(-贴图宽度*(x-1)/2, 0)
 
+    // 头像外框开关：false = 不绘制头像外框（AvatarOuterFrameComponents1）
+    private const bool UseAvatarOuterFrame = false;
+
+    // 女主全身立绘（RaniaCharacterImage1.png）：单帧静态全身图，尺寸不等于 128x128
+    private const int FullBodyAvatarFrameWidth = 108;
+    private const int FullBodyAvatarFrameHeight = 260;
+    private const float FullBodyAvatarScale = 2f; // 全身图在 144x144 头像框基础上再放大 2 倍
+    private static readonly Vector2 FullBodyAvatarExtraOffsetPixels = new(0f, 0f); // 全身图整体偏移微调
+
     public override void Load()
     {
         PortraitProfileRegistry.Register(new DialoguePortraitProfile(
@@ -79,7 +88,7 @@ public sealed class SiayPortraitProfileSystem : ModSystem
             return new DialogueAvatarStyle(
                 idleSpriteSheetTexturePath: DialogueAssetPaths.SiayStrangerIdle,
                 speakingSpriteSheetTexturePath: DialogueAssetPaths.SiayStrangerSpeaking,
-                outerFrameTexturePath: DialogueAssetPaths.AvatarOuterFrameComponents1,
+                outerFrameTexturePath: UseAvatarOuterFrame ? DialogueAssetPaths.AvatarOuterFrameComponents1 : null,
                 frameWidth: 128,
                 frameHeight: 128,
                 idleFrameTime: 8,
@@ -92,18 +101,19 @@ public sealed class SiayPortraitProfileSystem : ModSystem
 
         if (string.IsNullOrWhiteSpace(avatarKey) || string.Equals(avatarKey, "Default", StringComparison.OrdinalIgnoreCase))
         {
+            // 女主默认头像：改用冉妮娅的全身立绘（RaniaCharacterImage1.png，单帧静态）
             return new DialogueAvatarStyle(
-                idleSpriteSheetTexturePath: DialogueAssetPaths.SiayCalmIdle,
-                speakingSpriteSheetTexturePath: DialogueAssetPaths.SiayCalmSpeaking,
-                outerFrameTexturePath: DialogueAssetPaths.AvatarOuterFrameComponents1,
-                frameWidth: 128,
-                frameHeight: 128,
+                idleSpriteSheetTexturePath: DialogueAssetPaths.RaniyaFullBody,
+                speakingSpriteSheetTexturePath: null,
+                outerFrameTexturePath: UseAvatarOuterFrame ? DialogueAssetPaths.AvatarOuterFrameComponents1 : null,
+                frameWidth: FullBodyAvatarFrameWidth,
+                frameHeight: FullBodyAvatarFrameHeight,
                 idleFrameTime: 8,
                 speakingFrameTime: 7,
                 groupOffsetPixels: AvatarGroupOffsetPixels + new Vector2(-4f, 2f),
                 outerFrameOffsetPixels: OuterFrameOffsetPixels,
-                avatarScale: 1f,
-                avatarOffsetPixels: null);
+                avatarScale: FullBodyAvatarScale,
+                avatarOffsetPixels: FullBodyAvatarExtraOffsetPixels);
         }
 
         return null;

@@ -324,9 +324,10 @@ public class DialogueUIState : LuxUIState
         // - 放到 UIState 顶层绘制，避免被 Panel 的 scissor 裁剪
         // - 轻微“外扩”到边框外，让提示更自然
 
-        base.AddChild(_panel);
+        // 头像放在面板之前加入，使其绘制在对话框下层（被对话框遮挡下半身，头部露出）
         base.AddChild(_legacyAvatar);
         base.AddChild(_layeredAvatar);
+        base.AddChild(_panel);
         base.AddChild(_nameplateDecoration); // 名牌装饰在头像旁边（可选）
         base.AddChild(_npcNameText);
         base.AddChild(_avatarPopupText);

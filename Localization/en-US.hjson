@@ -3,9 +3,9 @@ Mods: {
 		VanillaGuide: {
 			Chat: {
 				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
-				SylviaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
-				SylviaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Sylvia.
-				SylviaReminder: Take the guide to Sylvia first. You may have to gather the more complicated knowledge yourself.
+				RaniyaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
+				RaniyaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Raniya.
+				RaniyaReminder: Take the guide to Raniya first. You may have to gather the more complicated knowledge yourself.
 			}
 		}
 
