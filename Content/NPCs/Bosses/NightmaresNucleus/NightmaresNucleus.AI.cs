@@ -96,6 +96,11 @@ public partial class NightmaresNucleus
         _spawnedRottenLair = true;
     }
 
+    internal void MarkRottenLairSpawned()
+    {
+        _spawnedRottenLair = true;
+    }
+
     private static Vector2 FindGroundBelow(Vector2 start, int maxTiles)
     {
         return GroundSnapper.TryFindGroundBelow(start, maxTiles, out Vector2 groundPos)

@@ -140,7 +140,7 @@ public class MissionButtonLayer : LuxUILayer
 		_userInterface = new LuxUI();
 		_userInterface.ScaleMode = LuxUIScaleMode.FixedPixels;
 		_uiState = new MissionButtonUIState();
-		_userInterface.SetState(_uiState);
+		try { _userInterface.SetState(_uiState); } catch { }
 	}
 
 	public override void Update(GameTime gameTime)

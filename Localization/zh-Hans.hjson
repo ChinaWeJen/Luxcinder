@@ -4,8 +4,8 @@ Mods: {
 			Chat: {
 				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
 				SylviaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
-				SylviaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给西尔维娅吧。
-				SylviaReminder: 先把指南交给西尔维娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
+				SylviaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给希娅吧。
+				SylviaReminder: 先把指南交给希娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
 			}
 		}
 
@@ -98,6 +98,8 @@ Mods: {
 			// EclipseRift.DisplayName: Eclipse Rift
 			// DazedGraspPortal.DisplayName: Dazed Grasp Portal
 			// DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
+			// PoisonFogCloud.DisplayName: Poison Fog Cloud
+			// StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
 		}
 
 		PlotSectionUI: {
@@ -210,11 +212,30 @@ Mods: {
 				Count: 共 {0} 条
 				ChatEmpty: 尚未留下任何对话。
 				TasksEmpty: 尚未留下任何任务记录。
+				MemoriesTitle: 回忆
+				FatePerceptionTitle: 命途感知
+				MemoriesEmpty: 尚未留下任何回忆。
+				FatePerceptionEmpty: 尚未记录任何命途。
 
 				Status: {
 					InProgress: 进行中
 					CanComplete: 已达成
 					Completed: 已完成
+				}
+			}
+
+			Construction: {
+				Title: 奇异构造
+				Empty: 暂无可用构造。
+				Size: 尺寸：{0}×{1}
+				FoundationRequirement: 基座需求：{0}
+				Build: 建造
+
+				Status: {
+					Locked: 已锁定
+					MissingFoundation: 缺少基座
+					Blocked: 区域受阻
+					Ready: 可建造
 				}
 			}
 
@@ -1479,14 +1500,8 @@ Mods: {
 			}
 
 			BadOmen: {
-				// DisplayName: Bad Omen
-
-				PortalResetDebugItem: {
-					// DisplayName: Portal Reset Debug Item
-					// Tooltip: ""
-				}
-
-				// Tooltip: ""
+				DisplayName: 不祥之兆
+				Tooltip: ""
 			}
 
 			Buffs: {
@@ -1677,12 +1692,12 @@ Mods: {
 
 					LuxcinderWorldGenConfig: {
 						OlympusRangeScale: {
-							// Tooltip: ""
+							Tooltip: 奥林匹斯山脉的整体规模系数（宽度与高度）。值越大山脉越宏伟，但过大可能使山脉与空岛、地牢等结构冲突。
 							Label: 奥林匹斯山脉规模
 						}
 
 						EnableOlympusRange: {
-							// Tooltip: ""
+							Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构将不会出现。
 							Label: 生成奥林匹斯山脉
 						}
 
@@ -1693,8 +1708,17 @@ Mods: {
 			}
 
 			PortalResetDebugItem: {
-				// DisplayName: Portal Reset Debug Item
-				// Tooltip: ""
+				DisplayName: 传送门重置调试器
+				Tooltip: 将幽光传送门重置到激活前状态
+			}
+
+			StinkyEye: {
+				DisplayName: 恶臭眼睛
+				Tooltip:
+					'''
+					左键丢出可踢，空手右键收回
+					梦魇之核 5% 掉落，不造成伤害
+					'''
 			}
 		}
 
@@ -1765,121 +1789,121 @@ Mods: {
 
 		Configs: {
 			LuxcinderClientConfig: {
-				// DisplayName: Luxcinder Client Config
+				DisplayName: Luxcinder 客户端配置
 
 				Headers: {
-					// UIScale: U I Scale Header
-					// Dialogue: Dialogue Header
-					// Guide: Guide Header
-					// MissionUI: Mission U I Header
+					UIScale: UI 缩放
+					Dialogue: 对话
+					Guide: 引导者
+					MissionUI: 任务 UI
 				}
 
 				LuxUiScale: {
-					// Label: Lux Ui Scale
-					// Tooltip: ""
+					Label: Luxcinder UI 缩放
+					Tooltip: Luxcinder UI 的独立缩放（不受原版 UI 缩放影响）。
 				}
 
 				DialogueBaseCharsPerSecond: {
-					// Label: Dialogue Base Chars Per Second
-					// Tooltip: ""
+					Label: 对话打字机基础速度
+					Tooltip: 所有对话的基础打字速度（字符/秒）。
 				}
 
 				SiayDialogueSpeedMultiplier: {
-					// Label: Siay Dialogue Speed Multiplier
-					// Tooltip: ""
+					Label: 希娅对话速度倍率
+					Tooltip: 只作用于希娅对话：最终速度 = 基础速度 × 倍率。倍率越大越快，越小越慢。
 				}
 
 				GuideOffsetUpPixels: {
-					// Label: Guide Offset Up Pixels
-					// Tooltip: ""
+					Label: 引导者上移
+					Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
 				}
 
 				MissionPanelInitialAnchor: {
-					// Label: Mission Panel Initial Anchor
-					// Tooltip: ""
+					Label: 任务面板初始水平位置
+					Tooltip: 任务 UI 第一次打开时，面板默认出现的位置。如果你拖动过面板，将以拖动位置为准。
 				}
 
 				MissionPanelScreenMarginPixels: {
-					// Label: Mission Panel Screen Margin Pixels
-					// Tooltip: ""
+					Label: 任务面板边距
+					Tooltip: 当初始位置为左/右时，距离屏幕边缘的留白（像素）。
 				}
 
 				MissionPromptAcceptedSound: {
-					// Label: Mission Prompt Accepted Sound
-					// Tooltip: ""
+					Label: 接取任务提示音效
+					Tooltip: 任务提示条在接取任务时播放的音效。
 				}
 
 				MissionPromptCompletedSound: {
-					// Label: Mission Prompt Completed Sound
-					// Tooltip: ""
+					Label: 完成任务提示音效
+					Tooltip: 任务提示条在完成任务时播放的音效。
 				}
 
 				MissionPromptSoundVolume: {
-					// Label: Mission Prompt Sound Volume
-					// Tooltip: ""
+					Label: 提示音效音量
+					Tooltip: 任务提示音效的音量倍率。
 				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
-				// Tooltip: ""
+				Tooltip: ""
 
 				Left: {
-					// Label: Left
-					// Tooltip: ""
+					Label: 左侧
+					Tooltip: ""
 				}
 
 				Center: {
-					// Label: Center
-					// Tooltip: ""
+					Label: 居中
+					Tooltip: ""
 				}
 
 				Right: {
-					// Label: Right
-					// Tooltip: ""
+					Label: 右侧
+					Tooltip: ""
 				}
 			}
 
 			MissionPromptSoundPreset: {
-				// Tooltip: ""
+				Tooltip: ""
 
 				None: {
-					// Label: None
-					// Tooltip: ""
+					Label: 无
+					Tooltip: ""
 				}
 
 				Vanilla_MenuOpen: {
-					// Label: Vanilla_ Menu Open
-					// Tooltip: ""
+					Label: 原版：菜单打开
+					Tooltip: ""
 				}
 
 				Vanilla_MenuTick: {
-					// Label: Vanilla_ Menu Tick
-					// Tooltip: ""
+					Label: 原版：菜单提示
+					Tooltip: ""
 				}
 
 				Vanilla_Tink: {
-					// Label: Vanilla_ Tink
-					// Tooltip: ""
+					Label: 原版：金属叮
+					Tooltip: ""
 				}
 
 				Vanilla_Item4: {
-					// Label: Vanilla_ Item4
-					// Tooltip: ""
+					Label: 原版：魔法音效(Item4)
+					Tooltip: ""
 				}
 			}
 
 			LuxcinderWorldGenConfig: {
-				// DisplayName: Luxcinder World Gen Config
-				// Headers.WorldGen: World Gen Header
+				DisplayName: Luxcinder 世界生成配置
+				Headers.WorldGen: 世界生成
 
 				EnableOlympusRange: {
-					// Label: Enable Olympus Range
-					// Tooltip: ""
+					Label: 生成奥林匹斯山脉
+					Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构将不会出现。
 				}
 
 				OlympusRangeScale: {
-					// Label: Olympus Range Scale
-					// Tooltip: ""
+					Label: 奥林匹斯山脉规模
+					Tooltip: 奥林匹斯山脉的整体规模系数（宽度与高度）。值越大山脉越宏伟，但过大可能使山脉与空岛、地牢等结构冲突。
 				}
 			}
 		}

@@ -72,14 +72,29 @@ public sealed class NightmaresNucleusSummon : ModNPC
         if (NPC.AnyNPCs(bossType))
             return;
 
-        Vector2 spawnPosition = NPC.Center - new Vector2(0f, BossSpawnOffsetY);
-        NPC boss = NPC.NewNPCDirect(
-            NPC.GetSource_Death(),
-            (int)spawnPosition.X,
-            (int)spawnPosition.Y,
-            bossType);
-        boss.Center = spawnPosition;
+        Vector2 corePos = NPC.Center;
+        int lairType = ModContent.NPCType<global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities.RottenLair>();
+        NPC lair = NPC.NewNPCDirect(NPC.GetSource_Death(), (int)corePos.X, (int)corePos.Y, lairType);
+        lair.Center = corePos;
+        lair.netUpdate = true;
+        if (lair.ModNPC is global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities.RottenLair rl)
+            rl.PlaceAtSpawn();
+
+        Vector2 bossPos = lair.Center - new Vector2(-1 * 16f, 17 * 16f + lair.height / 2f);
+        NPC boss = NPC.NewNPCDirect(NPC.GetSource_Death(), (int)bossPos.X, (int)bossPos.Y, bossType);
+        boss.Center = bossPos;
         boss.TargetClosest(faceTarget: false);
         boss.netUpdate = true;
+
+        lair.ai[1] = boss.whoAmI;
+        lair.netUpdate = true;
+        if (boss.ModNPC is NightmaresNucleus bossNucleus)
+            bossNucleus.MarkRottenLairSpawned();
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            NetMessage.SendData(MessageID.SyncNPC, number: lair.whoAmI);
+            NetMessage.SendData(MessageID.SyncNPC, number: boss.whoAmI);
+        }
     }
 }
