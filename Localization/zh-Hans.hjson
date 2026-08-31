@@ -200,6 +200,21 @@ Mods: {
 				}
 			}
 
+			Construction: {
+				Title: 建筑蓝图
+				Empty: 还没有可建造的蓝图。
+				Size: 尺寸：{0} × {1}
+				FoundationRequirement: 需要连续 {0} 格奇异基座砖
+				Build: 建造
+
+				Status: {
+					Locked: 尚未解锁
+					MissingFoundation: 附近没有可用的底座
+					Blocked: 建造位置有方块阻挡
+					Ready: 可以建造
+				}
+			}
+
 			Chat: {
 				UnknownGuide: ？？？
 				Player: 玩家
@@ -209,6 +224,8 @@ Mods: {
 			Records: {
 				ChatTitle: 聊天记录
 				TasksTitle: 任务记录
+				MemoriesTitle: 记忆
+				FatePerceptionTitle: 天命感知
 				Count: 共 {0} 条
 				ChatEmpty: 尚未留下任何对话。
 				TasksEmpty: 尚未留下任何任务记录。
@@ -218,9 +235,11 @@ Mods: {
 				FatePerceptionEmpty: 尚未记录任何命途。
 
 				Status: {
+					NotAccepted: 未接取
 					InProgress: 进行中
 					CanComplete: 已达成
 					Completed: 已完成
+					Rejected: 已拒绝
 				}
 			}
 
@@ -1550,31 +1569,6 @@ Mods: {
 					}
 				}
 
-				Tiles: {
-					DeepLightTower.MapEntry: 深光之塔
-					AshPortal.MapEntry: 灰烬之门
-					QuenchedTile.MapEntry: 熔炼石
-					QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
-					ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
-					BlueprintFoundation1.MapEntry: 奇异基座砖
-					ForgedSteelAnvil.MapEntry: 泽铁砧
-					StoneBlastFurnaceTile.MapEntry: 巨石高炉
-					DimLightStoneTablet.MapEntry: 暗光石碑
-					DimLightSanctuary.MapEntry: 幽光庇护所
-					AshPortalRuins.MapEntry: 灰烬之门遗迹
-					AshPortalInactive.MapEntry: 沉寂的灰烬之门
-					DeepLightTowerPhase01.MapEntry: 深光之塔·基座
-					DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
-					DeepLightTowerPhase03.MapEntry: 深光之塔·成形
-					DeepLightTowerPhase04.MapEntry: 深光之塔·完整
-					ExchangeA04.MapEntry: 交换台·四阶
-					ExchangeA03.MapEntry: 交换台·三阶
-					ExchangeA02.MapEntry: 交换台·二阶
-					ExchangeA01.MapEntry: 交换台·一阶
-					AncientDeepLightPortal.MapEntry: 远古深光传送门
-					AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
-				}
-
 				DamageClasses.UnknownDamageClass.DisplayName: 异世界创伤
 
 				Configs: {
@@ -1725,24 +1719,28 @@ Mods: {
 		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 
 		Tiles: {
-			// BlueprintFoundation1.MapEntry: Blueprint Foundation1
-			// ForgedSteelBrickFrameDiagram.MapEntry: Forged Steel Brick Frame Diagram
-			// QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-			// QuenchedTile.MapEntry: Quenched Tile
-			// AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
-			// AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal_ Broken
-			// DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
-			// DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
-			// DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
-			// DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
-			// DimLightSanctuary.MapEntry: Dim Light Sanctuary
-			// DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
-			// ExchangeA01.MapEntry: Exchange A01
-			// ExchangeA02.MapEntry: Exchange A02
-			// ExchangeA03.MapEntry: Exchange A03
-			// ExchangeA04.MapEntry: Exchange A04
-			// ForgedSteelAnvil.MapEntry: Forged Steel Anvil
-			// StoneBlastFurnaceTile.MapEntry: Stone Blast Furnace Tile
+			BlueprintFoundation1.MapEntry: 奇异基座砖
+			ForgedSteelBrickFrameDiagram.MapEntry: 泽铁块
+			QuencheBrickFrameDiagram.MapEntry: 熔炼砖块
+			QuenchedTile.MapEntry: 熔炼石
+			AncientDeepLightPortal.MapEntry: 远古深光传送门
+			AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
+			DeepLightTowerPhase01.MapEntry: 深光之塔·基座
+			DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
+			DeepLightTowerPhase03.MapEntry: 深光之塔·成形
+			DeepLightTowerPhase04.MapEntry: 深光之塔·完整
+			DimLightSanctuary.MapEntry: 幽光庇护所
+			DimLightStoneTablet.MapEntry: 暗光石碑
+			ExchangeA01.MapEntry: 交换台·一阶
+			ExchangeA02.MapEntry: 交换台·二阶
+			ExchangeA03.MapEntry: 交换台·三阶
+			ExchangeA04.MapEntry: 交换台·四阶
+			ForgedSteelAnvil.MapEntry: 泽铁砧
+			StoneBlastFurnaceTile.MapEntry: 巨石高炉
+			DeepLightTower.MapEntry: 深光之塔
+			AshPortal.MapEntry: 灰烬之门
+			AshPortalRuins.MapEntry: 灰烬之门遗迹
+			AshPortalInactive.MapEntry: 沉寂的灰烬之门
 		}
 
 		Buffs: {

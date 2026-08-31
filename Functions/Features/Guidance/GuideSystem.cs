@@ -277,6 +277,14 @@ internal sealed class GuideSystem : ModSystem
             Collapse();
     }
 
+    // 按优先级寻找鼠标相关图层：插在它之前，保证鼠标/光标绘制在 Guide UI 之上。
+    private static readonly string[] MouseLayerAnchors =
+    {
+        "Vanilla: Cursor",
+        "Vanilla: Mouse Text",
+        "Vanilla: Mouse Over",
+    };
+
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         int mouseTextIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Mouse Text"));
@@ -308,7 +316,9 @@ internal sealed class GuideSystem : ModSystem
             ? 1f
             : UIPulseEffect.Sample((float)Main.GlobalTimeWrappedHourly, 0.96f, 1.04f, MathHelper.TwoPi / 5f);
         bool dialogueActive = _activationPlaying || _active != null || Pending.Count > 0;
-        float idleOpacity = Main.playerInventory ? 1f : 0.34f;
+        bool guideEngaged = _iconHovered || _expanded || _recordPanelMode != RecordPanelMode.None ||
+            _iconPressActive || _storyPanelActive;
+        float idleOpacity = Main.playerInventory || guideEngaged ? 1f : 0.34f;
         Color iconColor = dialogueActive
             ? Color.White
             : new Color(205, 198, 220) * idleOpacity;
@@ -339,11 +349,10 @@ internal sealed class GuideSystem : ModSystem
             {
                 Rectangle visualPanelBounds = GetPanelVisualBounds(
                     layout.DialogueBounds, iconBounds, out float panelOpacity);
-                DrawPanel(spriteBatch, visualPanelBounds, _lastMessage,
-                    dialogueActive ? panelOpacity : panelOpacity * idleOpacity);
+                DrawPanel(spriteBatch, visualPanelBounds, _lastMessage, panelOpacity);
             }
 
-            if (Main.playerInventory && _recordPanelProgress > 0.01f)
+            if (_recordPanelProgress > 0.01f)
             {
                 Rectangle recordBounds = GetRecordPanelVisualBounds(
                     layout.FunctionBounds, out float recordOpacity);
@@ -428,12 +437,12 @@ internal sealed class GuideSystem : ModSystem
         if (_storySession != null)
         {
             ResetIconPress();
-            if (Main.playerInventory && leftPressed && _hoveredStoryOption >= 0)
+            if (leftPressed && _hoveredStoryOption >= 0)
                 SelectStoryOption(_hoveredStoryOption);
             return;
         }
 
-        if (Main.playerInventory && recordHovered)
+        if (recordHovered)
         {
             PlayerInput.LockVanillaMouseScroll("Luxcinder: Guide function UI");
             if (_recordPanelVisualMode == RecordPanelMode.Construction)
@@ -449,17 +458,14 @@ internal sealed class GuideSystem : ModSystem
             }
         }
 
-        if (Main.playerInventory)
-            HandleIconGesture(iconHovered, leftDown, leftPressed, leftReleased, dt);
-        else
-            ResetIconPress();
+        HandleIconGesture(iconHovered, leftDown, leftPressed, leftReleased, dt);
         if (_iconPressActive || _constructionTriggered || leftReleased)
             return;
 
         if (!leftPressed)
             return;
 
-        if (Main.playerInventory && panelHovered)
+        if (panelHovered)
             Collapse();
     }
 
@@ -559,7 +565,6 @@ internal sealed class GuideSystem : ModSystem
             _recordHeightInitialized = true;
         }
         Collapse();
-        Main.playerInventory = true;
         GuideConstructionPanel.Open();
     }
 
