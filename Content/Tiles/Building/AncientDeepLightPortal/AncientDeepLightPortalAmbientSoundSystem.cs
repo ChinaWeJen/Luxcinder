@@ -39,6 +39,13 @@ internal sealed class AncientDeepLightPortalAmbientSoundSystem : ModSystem
                 sound.Position = currentPosition;
                 return true;
             });
+        if (_ambientSoundSlot.HasValue)
+            AncientDeepLightPortalSounds.SetAmbientSlot(_ambientSoundSlot.Value);
+    }
+
+    public override void UpdateUI(GameTime gameTime)
+    {
+        AncientDeepLightPortalSounds.UpdateMaskPause();
     }
 
     public override void OnWorldUnload()
@@ -86,5 +93,6 @@ internal sealed class AncientDeepLightPortalAmbientSoundSystem : ModSystem
         }
 
         _ambientSoundSlot = null;
+        AncientDeepLightPortalSounds.ClearAmbientSlot();
     }
 }

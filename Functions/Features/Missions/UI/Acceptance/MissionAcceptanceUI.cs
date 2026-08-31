@@ -732,7 +732,7 @@ public class MissionAcceptanceLayer : LuxUILayer
 		_userInterface = new LuxUI();
 		_userInterface.ScaleMode = LuxUIScaleMode.FixedPixels;
 		_uiState = new MissionAcceptanceUIState();
-		_userInterface.SetState(_uiState);
+		try { _userInterface.SetState(_uiState); } catch { }
 	}
 
 	public void SetMission(Mission mission)

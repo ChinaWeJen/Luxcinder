@@ -35,6 +35,20 @@ internal sealed class DialogueProgressSystem : ModSystem
         DialogueAPI.OnDialogueReachedEnd -= OnDialogueReachedEnd;
     }
 
+    public override void OnWorldLoad()
+    {
+        _pendingNpcWho = -1;
+        _pendingScriptKey = string.Empty;
+        _pendingSnapshot = null;
+    }
+
+    public override void OnWorldUnload()
+    {
+        _pendingNpcWho = -1;
+        _pendingScriptKey = string.Empty;
+        _pendingSnapshot = null;
+    }
+
     internal static void SetPendingNetRestore(int npcWho, string scriptPath, DialogueProgressSnapshot? snapshot)
     {
         _pendingNpcWho = npcWho;

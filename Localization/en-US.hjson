@@ -98,6 +98,8 @@ Mods: {
 			EclipseRift.DisplayName: Eclipse Rift
 			DazedGraspPortal.DisplayName: Dazed Grasp Portal
 			DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
+			PoisonFogCloud.DisplayName: Poison Fog Cloud
+			StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
 		}
 
 		PlotSectionUI: {
@@ -199,17 +201,17 @@ Mods: {
 			}
 
 			Construction: {
-				Title: Blueprints
-				Empty: No blueprints are available yet.
-				Size: Size: {0} x {1}
-				FoundationRequirement: Requires a contiguous foundation of {0} tiles
+				Title: Strange Construction
+				Empty: No constructions available.
+				Size: Size: {0}x{1}
+				FoundationRequirement: Foundation: {0}
 				Build: Build
 
 				Status: {
 					Locked: Locked
-					MissingFoundation: No valid foundation nearby
-					Blocked: The build area is obstructed
-					Ready: Ready to build
+					MissingFoundation: Missing Foundation
+					Blocked: Blocked
+					Ready: Ready
 				}
 			}
 
@@ -227,8 +229,8 @@ Mods: {
 				Count: "{0} entries"
 				ChatEmpty: No dialogue has been recorded yet.
 				TasksEmpty: No tasks have been recorded yet.
-				MemoriesEmpty: No memories have been recorded yet.
-				FatePerceptionEmpty: No fate has been perceived yet.
+				MemoriesEmpty: No memories recorded yet.
+				FatePerceptionEmpty: No fate perception recorded yet.
 
 				Status: {
 					NotAccepted: Not accepted
@@ -1501,12 +1503,6 @@ Mods: {
 
 			BadOmen: {
 				DisplayName: Bad Omen
-
-				PortalResetDebugItem: {
-					DisplayName: Portal Reset Debug Item
-					Tooltip: ""
-				}
-
 				Tooltip: ""
 			}
 
@@ -1673,24 +1669,33 @@ Mods: {
 
 					LuxcinderWorldGenConfig: {
 						OlympusRangeScale: {
-							Tooltip: ""
+							Tooltip: Overall scale multiplier (width and height) for the Olympus Range. Larger values make the mountain grander, but overly large values may cause it to conflict with sky islands, the Dungeon, and other structures.
 							Label: Olympus Range Scale
 						}
 
 						EnableOlympusRange: {
-							Tooltip: ""
+							Tooltip: Whether to generate the Olympus Range when creating a new world. When disabled, the mountain and its related structures will not appear.
 							Label: Enable Olympus Range
 						}
 
-						Headers.WorldGen: World Gen Header
-						DisplayName: Luxcinder World Gen Config
+						Headers.WorldGen: World Generation
+						DisplayName: Luxcinder World Generation Config
 					}
 				}
 			}
 
 			PortalResetDebugItem: {
 				DisplayName: Portal Reset Debug Item
-				Tooltip: ""
+				Tooltip: Reset the Ancient Deep Light Portal to pre-activation state
+			}
+
+			StinkyEye: {
+				DisplayName: Stinky Eye
+				Tooltip:
+					'''
+					Left-click to throw and kick, empty-hand right-click to retrieve
+					5% drop from Nightmares Nucleus, deals no damage
+					'''
 			}
 		}
 
@@ -1869,17 +1874,17 @@ Mods: {
 			}
 
 			LuxcinderWorldGenConfig: {
-				DisplayName: Luxcinder World Gen Config
-				Headers.WorldGen: World Gen Header
+				DisplayName: Luxcinder World Generation Config
+				Headers.WorldGen: World Generation
 
 				EnableOlympusRange: {
 					Label: Enable Olympus Range
-					Tooltip: ""
+					Tooltip: Whether to generate the Olympus Range when creating a new world. When disabled, the mountain and its related structures will not appear.
 				}
 
 				OlympusRangeScale: {
 					Label: Olympus Range Scale
-					Tooltip: ""
+					Tooltip: Overall scale multiplier (width and height) for the Olympus Range. Larger values make the mountain grander, but overly large values may cause it to conflict with sky islands, the Dungeon, and other structures.
 				}
 			}
 		}

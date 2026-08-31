@@ -287,37 +287,16 @@ internal sealed class GuideSystem : ModSystem
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
-        int insertIndex = layers.Count;
-        foreach (string anchor in MouseLayerAnchors)
-        {
-            int index = layers.FindIndex(layer => layer.Name.Equals(anchor, StringComparison.Ordinal));
-            if (index < 0)
-                continue;
-
-            insertIndex = index;
-            break;
-        }
-
-        if (insertIndex == layers.Count)
-        {
-            // 兼容不同版本的层命名：退化为任何包含 Cursor / Mouse 的层之前。
-            for (int i = 0; i < layers.Count; i++)
-            {
-                string name = layers[i].Name;
-                if (name.Contains("Cursor", StringComparison.OrdinalIgnoreCase) ||
-                    name.Contains("Mouse", StringComparison.OrdinalIgnoreCase))
-                {
-                    insertIndex = i;
-                    break;
-                }
-            }
-        }
-
-        layers.Insert(insertIndex, new LegacyGameInterfaceLayer("Luxcinder: Guide Fixed Overlay", () =>
+        int mouseTextIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Mouse Text"));
+        var guideLayer = new LegacyGameInterfaceLayer("Luxcinder: Guide Fixed Overlay", () =>
         {
             DrawFixedOverlay(Main.spriteBatch);
             return true;
-        }, InterfaceScaleType.None));
+        }, InterfaceScaleType.None);
+        if (mouseTextIndex != -1)
+            layers.Insert(mouseTextIndex, guideLayer);
+        else
+            layers.Add(guideLayer);
     }
 
     private void DrawFixedOverlay(SpriteBatch spriteBatch)
@@ -511,6 +490,12 @@ internal sealed class GuideSystem : ModSystem
             ResetIconPress();
             if (shouldResolveGesture)
             {
+                if (_recordPanelMode != RecordPanelMode.None)
+                {
+                    _recordPanelMode = RecordPanelMode.None;
+                    SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.5f });
+                    return;
+                }
                 RecordPanelMode mode = pressDuration >= FatePerceptionHoldSeconds
                     ? RecordPanelMode.FatePerception
                     : RecordPanelMode.Memories;
@@ -535,22 +520,25 @@ internal sealed class GuideSystem : ModSystem
 
     private static void ToggleRecordPanel(RecordPanelMode mode, bool playFeedbackSound = true)
     {
-        bool shouldClose = _recordPanelMode == mode;
-        _recordPanelMode = shouldClose ? RecordPanelMode.None : mode;
-        if (!shouldClose)
-            _recordPanelVisualMode = mode;
-        _recordScroll = 0f;
-        _scrollToRecordEnd = !shouldClose && mode == RecordPanelMode.Memories;
-
-        if (!shouldClose)
+        bool shouldClose = _recordPanelMode != RecordPanelMode.None;
+        if (shouldClose)
         {
+            _recordPanelMode = RecordPanelMode.None;
+            _recordScroll = 0f;
+            _scrollToRecordEnd = false;
+        }
+        else
+        {
+            _recordPanelMode = mode;
+            _recordPanelVisualMode = mode;
+            _recordScroll = 0f;
+            _scrollToRecordEnd = mode == RecordPanelMode.Memories;
             if (!_recordHeightInitialized)
             {
                 _recordPanelHeight = Math.Min(190f, RecordPanelHeight);
                 _recordPanelHeightVelocity = 0f;
                 _recordHeightInitialized = true;
             }
-
             Collapse();
         }
 
@@ -560,6 +548,14 @@ internal sealed class GuideSystem : ModSystem
 
     private static void OpenStrangeConstruction()
     {
+        if (_recordPanelMode == RecordPanelMode.Construction)
+        {
+            _recordPanelMode = RecordPanelMode.None;
+            _recordScroll = 0f;
+            _scrollToRecordEnd = false;
+            SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.5f });
+            return;
+        }
         _recordPanelMode = RecordPanelMode.Construction;
         _recordPanelVisualMode = RecordPanelMode.Construction;
         if (!_recordHeightInitialized)

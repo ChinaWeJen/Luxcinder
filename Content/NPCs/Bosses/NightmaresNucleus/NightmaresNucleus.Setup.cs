@@ -114,5 +114,6 @@ public partial class NightmaresNucleus
     {
         npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<Lostancientpendant>(), chanceDenominator: 1, minimumDropped: 1, maximumDropped: 1));
         npcLoot.Add(ItemDropRule.ByCondition(new Conditions.IsExpert(), ModContent.ItemType<Nightmare>()));
+        npcLoot.Add(ItemDropRule.Common(ModContent.ItemType<StinkyEye>(), 20));
     }
 }

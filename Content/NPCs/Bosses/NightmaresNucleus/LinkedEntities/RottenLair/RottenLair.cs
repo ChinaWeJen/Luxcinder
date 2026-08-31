@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Common.Systems;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -200,10 +201,19 @@ public sealed class RottenLair : ModNPC
     {
         int type = ModContent.NPCType<RottenSpore>();
         Vector2 center = NPC.Center;
-        SpawnSpore(type, center + new Vector2(-SporeOffsetFar, 0f));
-        SpawnSpore(type, center + new Vector2(-SporeOffsetNear, 0f));
-        SpawnSpore(type, center + new Vector2(SporeOffsetNear, 0f));
-        SpawnSpore(type, center + new Vector2(SporeOffsetFar, 0f));
+        var markers = NightmarePlaceCorruptionGen.ScanSporePositions();
+        if (markers.Count >= 4)
+        {
+            foreach (var m in markers)
+                SpawnSpore(type, new Vector2(m.X * 16f + 8f, m.Y * 16f + 8f));
+        }
+        else
+        {
+            SpawnSpore(type, center + new Vector2(-SporeOffsetFar, 0f));
+            SpawnSpore(type, center + new Vector2(-SporeOffsetNear, 0f));
+            SpawnSpore(type, center + new Vector2(SporeOffsetNear, 0f));
+            SpawnSpore(type, center + new Vector2(SporeOffsetFar, 0f));
+        }
     }
 
     private void EnsureSporeSet()
@@ -354,5 +364,11 @@ public sealed class RottenLair : ModNPC
     private bool TrySnapToGround()
     {
         return GroundSnapper.TrySnapToGround(NPC, 800);
+    }
+
+    internal void PlaceAtSpawn()
+    {
+        _grounded = true;
+        NPC.netUpdate = true;
     }
 }

@@ -11,6 +11,7 @@ internal sealed class SiayShimmerPurificationCondition : BiomeCondition
 
     private bool _purified;
     private int _requiredItemType;
+    private static readonly System.Collections.Generic.Dictionary<int,int> _shimmerTicks = new();
 
     public SiayShimmerPurificationCondition()
         : base("Shimmer")
@@ -25,16 +26,53 @@ internal sealed class SiayShimmerPurificationCondition : BiomeCondition
 
     public override bool NeedUIRepresentation => false;
 
+    public static void ClearShimmerTicks()
+    {
+        _shimmerTicks.Clear();
+    }
+
     public override bool IsAccomplished(Player player)
     {
         if (_purified)
             return true;
 
-        if (player == null || !player.active || !player.ZoneShimmer || !HasRequiredItem(player))
+        if (player == null || !player.active)
             return false;
 
-        _purified = true;
-        return true;
+        bool anyInShimmer = false;
+        for (int i = 0; i < Main.maxItems; i++)
+        {
+            Item it = Main.item[i];
+            if (!it.active || it.type != _requiredItemType || it.stack <= 0)
+                continue;
+            if (it.shimmerWet)
+            {
+                anyInShimmer = true;
+                int t = 0;
+                _shimmerTicks.TryGetValue(i, out t);
+                t++;
+                _shimmerTicks[i] = t;
+                if (t >= 300)
+                {
+                    _purified = true;
+                    return true;
+                }
+            }
+            else
+            {
+                _shimmerTicks.Remove(i);
+            }
+        }
+        if (!anyInShimmer)
+        {
+            for (int k = _shimmerTicks.Count - 1; k >= 0; k--)
+            {
+                var key = new System.Collections.Generic.List<int>(_shimmerTicks.Keys)[k];
+                if (key < 0 || key >= Main.maxItems || !Main.item[key].active || Main.item[key].type != _requiredItemType)
+                    _shimmerTicks.Remove(key);
+            }
+        }
+        return false;
     }
 
     public override void Save(TagCompound tag)

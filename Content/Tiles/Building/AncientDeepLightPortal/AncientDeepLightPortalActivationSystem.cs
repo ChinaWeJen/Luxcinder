@@ -139,6 +139,11 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         return SmootherStep(progress);
     }
 
+    public override void UpdateUI(GameTime gameTime)
+    {
+        AncientDeepLightPortalSounds.UpdateMaskPause();
+    }
+
     public override void PostUpdateWorld()
     {
         if (Busy.Count > 0)
@@ -158,6 +163,9 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         }
 
         if (Animations.Count == 0)
+            return;
+
+        if (Main.gamePaused || !Main.hasFocus)
             return;
 
         int totalTicks = ActivationFrameCount * ActivationTicksPerFrame;
