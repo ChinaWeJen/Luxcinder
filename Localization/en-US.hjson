@@ -204,6 +204,21 @@ Mods: {
 				}
 			}
 
+			Construction: {
+				Title: Blueprints
+				Empty: No blueprints are available yet.
+				Size: Size: {0} x {1}
+				FoundationRequirement: Requires a contiguous foundation of {0} tiles
+				Build: Build
+
+				Status: {
+					Locked: Locked
+					MissingFoundation: No valid foundation nearby
+					Blocked: The build area is obstructed
+					Ready: Ready to build
+				}
+			}
+
 			Chat: {
 				UnknownGuide: ???
 				Player: Player
@@ -213,6 +228,8 @@ Mods: {
 			Records: {
 				ChatTitle: Chat Record
 				TasksTitle: Task Record
+				MemoriesTitle: Memories
+				FatePerceptionTitle: Fate Perception
 				Count: "{0} entries"
 				ChatEmpty: No dialogue has been recorded yet.
 				TasksEmpty: No tasks have been recorded yet.
@@ -222,9 +239,11 @@ Mods: {
 				FatePerceptionEmpty: No fate perception recorded yet.
 
 				Status: {
+					NotAccepted: Not accepted
 					InProgress: In progress
 					CanComplete: Ready
 					Completed: Completed
+					Rejected: Rejected
 				}
 			}
 
@@ -1554,31 +1573,6 @@ Mods: {
 					}
 				}
 
-				Tiles: {
-					DeepLightTower.MapEntry: Deep Light Tower
-					AshPortal.MapEntry: Ash Portal
-					QuenchedTile.MapEntry: Quenched Tile
-					QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
-					ForgedSteelBrickFrameDiagram.MapEntry: Black Iron Brick Frame Diagram
-					BlueprintFoundation1.MapEntry: Strange Foundation Brick
-					ForgedSteelAnvil.MapEntry: Forged Steel Anvil
-					StoneBlastFurnaceTile.MapEntry: Giant Stone Blast Furnace
-					DimLightStoneTablet.MapEntry: Dim Light Stone Tablet
-					DimLightSanctuary.MapEntry: Dim Light Sanctuary
-					AshPortalRuins.MapEntry: Ash Portal Ruins
-					AshPortalInactive.MapEntry: Ash Portal Inactive
-					DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
-					DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
-					DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
-					DeepLightTowerPhase04.MapEntry: Deep Light Tower Phase04
-					ExchangeA04.MapEntry: Exchange A04
-					ExchangeA03.MapEntry: Exchange A03
-					ExchangeA02.MapEntry: Exchange A02
-					ExchangeA01.MapEntry: Exchange A01
-					AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
-					AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal Broken
-				}
-
 				DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
 
 				Configs: {
@@ -1747,6 +1741,10 @@ Mods: {
 			ExchangeA04.MapEntry: Exchange A04
 			ForgedSteelAnvil.MapEntry: Forged Steel Anvil
 			StoneBlastFurnaceTile.MapEntry: Stone Blast Furnace Tile
+			DeepLightTower.MapEntry: Deep Light Tower
+			AshPortal.MapEntry: Ash Portal
+			AshPortalRuins.MapEntry: Ash Portal Ruins
+			AshPortalInactive.MapEntry: Ash Portal Inactive
 		}
 
 		Buffs: {
