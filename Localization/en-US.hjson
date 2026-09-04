@@ -3,9 +3,9 @@ Mods: {
 		VanillaGuide: {
 			Chat: {
 				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
-				SylviaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
-				SylviaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Siay.
-				SylviaReminder: Take the guide to Siay first. You may have to gather the more complicated knowledge yourself.
+				RaniyaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
+				RaniyaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Raniya.
+				RaniyaReminder: Take the guide to Raniya first. You may have to gather the more complicated knowledge yourself.
 			}
 		}
 
@@ -205,17 +205,17 @@ Mods: {
 			}
 
 			Construction: {
-				Title: Blueprints
-				Empty: No blueprints are available yet.
-				Size: Size: {0} x {1}
-				FoundationRequirement: Requires a contiguous foundation of {0} tiles
+				Title: Strange Construction
+				Empty: No constructions available.
+				Size: Size: {0}x{1}
+				FoundationRequirement: Foundation: {0}
 				Build: Build
 
 				Status: {
 					Locked: Locked
-					MissingFoundation: No valid foundation nearby
-					Blocked: The build area is obstructed
-					Ready: Ready to build
+					MissingFoundation: Missing Foundation
+					Blocked: Blocked
+					Ready: Ready
 				}
 			}
 
@@ -233,8 +233,6 @@ Mods: {
 				Count: "{0} entries"
 				ChatEmpty: No dialogue has been recorded yet.
 				TasksEmpty: No tasks have been recorded yet.
-				MemoriesTitle: Memories
-				FatePerceptionTitle: Fate Perception
 				MemoriesEmpty: No memories recorded yet.
 				FatePerceptionEmpty: No fate perception recorded yet.
 

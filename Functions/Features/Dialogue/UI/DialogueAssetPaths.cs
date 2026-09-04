@@ -22,4 +22,7 @@ public static class DialogueAssetPaths
 
     public const string SiayCalmIdle = AvatarComponentsRoot + "/NormalAndCalmState";
     public const string SiayCalmSpeaking = AvatarComponentsRoot + "/SpeakingMoments";
+
+    // 女主（冉妮娅）全身立绘：单帧静态图，不是 128x128 序列帧
+    public const string RaniyaFullBody = AvatarComponentsRoot + "/RaniaCharacterImage1";
 }

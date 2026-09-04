@@ -3,9 +3,9 @@ Mods: {
 		VanillaGuide: {
 			Chat: {
 				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
-				SylviaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
-				SylviaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给希娅吧。
-				SylviaReminder: 先把指南交给希娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
+				RaniyaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
+				RaniyaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给冉妮娅吧。
+				RaniyaReminder: 先把指南交给冉妮娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
 			}
 		}
 
@@ -205,17 +205,17 @@ Mods: {
 			}
 
 			Construction: {
-				Title: 建筑蓝图
-				Empty: 还没有可建造的蓝图。
-				Size: 尺寸：{0} × {1}
-				FoundationRequirement: 需要连续 {0} 格奇异基座砖
+				Title: 奇异构造
+				Empty: 暂无可用构造。
+				Size: 尺寸：{0}×{1}
+				FoundationRequirement: 基座需求：{0}
 				Build: 建造
 
 				Status: {
-					Locked: 尚未解锁
-					MissingFoundation: 附近没有可用的底座
-					Blocked: 建造位置有方块阻挡
-					Ready: 可以建造
+					Locked: 已锁定
+					MissingFoundation: 缺少基座
+					Blocked: 区域受阻
+					Ready: 可建造
 				}
 			}
 
@@ -228,13 +228,11 @@ Mods: {
 			Records: {
 				ChatTitle: 聊天记录
 				TasksTitle: 任务记录
-				MemoriesTitle: 记忆
-				FatePerceptionTitle: 天命感知
+				MemoriesTitle: 回忆
+				FatePerceptionTitle: 命途感知
 				Count: 共 {0} 条
 				ChatEmpty: 尚未留下任何对话。
 				TasksEmpty: 尚未留下任何任务记录。
-				MemoriesTitle: 回忆
-				FatePerceptionTitle: 命途感知
 				MemoriesEmpty: 尚未留下任何回忆。
 				FatePerceptionEmpty: 尚未记录任何命途。
 

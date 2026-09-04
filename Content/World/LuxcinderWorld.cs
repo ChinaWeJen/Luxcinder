@@ -53,7 +53,7 @@ namespace Luxcinder
         public static bool siayHelpBookScienceTechTurnedIn = false;
         public static bool siayHelpBookSurvivalGuideTurnedIn = false;
         public static bool siayPhase1FollowupSeen = false;
-        public static bool sylviaGuideHandbookIssued = false;
+        public static bool raniyaGuideHandbookIssued = false;
         public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool ancientDeepLightPortalActivated = false;
         public static bool siayArrived = false;
@@ -183,8 +183,8 @@ namespace Luxcinder
                 tag["siayHelpBookSurvivalGuideTurnedIn"] = true;
             if (siayPhase1FollowupSeen)
                 tag["siayPhase1FollowupSeen"] = true;
-            if (sylviaGuideHandbookIssued)
-                tag["sylviaGuideHandbookIssued"] = true;
+            if (raniyaGuideHandbookIssued)
+                tag["raniyaGuideHandbookIssued"] = true;
         }
 
         public override void LoadWorldData(TagCompound tag)
@@ -221,7 +221,7 @@ namespace Luxcinder
             siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
             siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
             siayPhase1FollowupSeen = tag.ContainsKey("siayPhase1FollowupSeen");
-            sylviaGuideHandbookIssued = tag.ContainsKey("sylviaGuideHandbookIssued");
+            raniyaGuideHandbookIssued = tag.ContainsKey("raniyaGuideHandbookIssued");
             NormalizeAncientPortalStoryState();
         }
 
@@ -267,7 +267,7 @@ namespace Luxcinder
             flags3[1] = siayArrived;
             flags3[2] = ancientDeepLightPortalFirstContactSeen;
             flags3[3] = siayPhase1FollowupSeen;
-            flags3[4] = sylviaGuideHandbookIssued;
+            flags3[4] = raniyaGuideHandbookIssued;
             writer.Write(flags3);
 
             Mod.Logger.Debug(
@@ -341,7 +341,7 @@ namespace Luxcinder
                 siayArrived = flags3[1];
                 ancientDeepLightPortalFirstContactSeen = flags3[2];
                 siayPhase1FollowupSeen = flags3[3];
-                sylviaGuideHandbookIssued = flags3[4];
+                raniyaGuideHandbookIssued = flags3[4];
             }
             else
             {
@@ -349,7 +349,7 @@ namespace Luxcinder
                 siayArrived = siaySummonDebugActivated;
                 ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
                 siayPhase1FollowupSeen = false;
-                sylviaGuideHandbookIssued = false;
+                raniyaGuideHandbookIssued = false;
             }
 
             NormalizeAncientPortalStoryState();

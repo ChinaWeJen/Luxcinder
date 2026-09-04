@@ -14,9 +14,9 @@ namespace Luxcinder.Content.NPCs.Vanilla;
 public sealed class GuideDialogueGlobalNPC : GlobalNPC
 {
     private const string LonelyCourageKey = "Mods.Luxcinder.VanillaGuide.Chat.LonelyCourage";
-    private const string SylviaWritingKey = "Mods.Luxcinder.VanillaGuide.Chat.SylviaWriting";
-    private const string SylviaGrantedKey = "Mods.Luxcinder.VanillaGuide.Chat.SylviaGranted";
-    private const string SylviaReminderKey = "Mods.Luxcinder.VanillaGuide.Chat.SylviaReminder";
+    private const string RaniyaWritingKey = "Mods.Luxcinder.VanillaGuide.Chat.RaniyaWriting";
+    private const string RaniyaGrantedKey = "Mods.Luxcinder.VanillaGuide.Chat.RaniyaGranted";
+    private const string RaniyaReminderKey = "Mods.Luxcinder.VanillaGuide.Chat.RaniyaReminder";
 
     private const float InteractionRange = 500f;
 
@@ -28,18 +28,18 @@ public sealed class GuideDialogueGlobalNPC : GlobalNPC
 
     public override bool PreChatButtonClicked(NPC npc, bool firstButton)
     {
-        if (!firstButton || !CanDiscussSylvia(npc))
+        if (!firstButton || !CanDiscussRaniya(npc))
             return true;
 
-        if (LuxcinderWorld.sylviaGuideHandbookIssued || LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
+        if (LuxcinderWorld.raniyaGuideHandbookIssued || LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
         {
-            Main.npcChatText = Language.GetTextValue(SylviaReminderKey);
+            Main.npcChatText = Language.GetTextValue(RaniyaReminderKey);
             return false;
         }
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
-            Main.npcChatText = Language.GetTextValue(SylviaWritingKey);
+            Main.npcChatText = Language.GetTextValue(RaniyaWritingKey);
             LuxNet.RequestGuideHandbook(ModContent.GetInstance<Luxcinder>(), npc.whoAmI);
             return false;
         }
@@ -60,7 +60,7 @@ public sealed class GuideDialogueGlobalNPC : GlobalNPC
         if (!MissionAPI.IsAccepted(SiayMissions.Help) || MissionAPI.IsCompleted(SiayMissions.Help))
             return GuideHandbookIssueResult.Unavailable;
 
-        if (LuxcinderWorld.sylviaGuideHandbookIssued || LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
+        if (LuxcinderWorld.raniyaGuideHandbookIssued || LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn)
             return GuideHandbookIssueResult.AlreadyIssued;
 
         int handbookType = ModContent.ItemType<SurvivalGuide>();
@@ -68,7 +68,7 @@ public sealed class GuideDialogueGlobalNPC : GlobalNPC
         if (!alreadyOwned)
             player.QuickSpawnItem(player.GetSource_GiftOrReward(), handbookType, 1);
 
-        LuxcinderWorld.sylviaGuideHandbookIssued = true;
+        LuxcinderWorld.raniyaGuideHandbookIssued = true;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
 
@@ -85,12 +85,12 @@ public sealed class GuideDialogueGlobalNPC : GlobalNPC
         Main.npcChatText = result switch
         {
             GuideHandbookIssueResult.Granted or GuideHandbookIssueResult.AlreadyOwned =>
-                Language.GetTextValue(SylviaGrantedKey),
-            _ => Language.GetTextValue(SylviaReminderKey),
+                Language.GetTextValue(RaniyaGrantedKey),
+            _ => Language.GetTextValue(RaniyaReminderKey),
         };
     }
 
-    private static bool CanDiscussSylvia(NPC npc)
+    private static bool CanDiscussRaniya(NPC npc)
     {
         return npc != null
             && npc.active
