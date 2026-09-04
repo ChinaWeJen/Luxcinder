@@ -42,7 +42,7 @@ namespace Luxcinder.Common.Graphics
             _useSmoothening = useSmoothening;
         }
 
-        public void Draw(IEnumerable<Vector2> originalPositions, Vector2 generalOffset, Texture2D noiseTexture, float time)
+        public void Draw(IEnumerable<Vector2> originalPositions, Vector2 generalOffset, Texture2D noiseTexture, float time, bool closed = false)
         {
             if (originalPositions == null)
                 return;
@@ -75,7 +75,7 @@ namespace Luxcinder.Common.Graphics
             if (vertices.Count <= 3)
                 return;
 
-            short[] indices = GetIndicesFromTrailPoints(vertices.Count);
+            short[] indices = GetIndicesFromTrailPoints(vertices.Count, closed);
 
             GraphicsDevice device = Main.instance.GraphicsDevice;
 
@@ -135,7 +135,7 @@ namespace Luxcinder.Common.Graphics
 
             for (int i = 0; i < trailPoints.Count - 1; i++)
             {
-                float completionRatio = i / (float)trailPoints.Count;
+                float completionRatio = i / (float)(trailPoints.Count - 1);
                 float widthAtVertex = _widthFunction(completionRatio);
                 Color vertexColor = _colorFunction(completionRatio);
 
@@ -154,21 +154,24 @@ namespace Luxcinder.Common.Graphics
             return vertices;
         }
 
-        private static short[] GetIndicesFromTrailPoints(int vertexCount)
+        private static short[] GetIndicesFromTrailPoints(int vertexCount, bool closed = false)
         {
             int segmentCount = vertexCount / 2;
-            int quadCount = segmentCount - 1;
+            int quadCount = closed ? segmentCount : segmentCount - 1;
+            if (quadCount <= 0) return [];
             short[] indices = new short[quadCount * 6];
             for (int i = 0; i < quadCount; i++)
             {
                 int baseIndex = i * 6;
                 int v0 = i * 2;
+                int v2 = (v0 + 2) % vertexCount;
+                int v3 = (v0 + 3) % vertexCount;
                 indices[baseIndex] = (short)v0;
                 indices[baseIndex + 1] = (short)(v0 + 1);
-                indices[baseIndex + 2] = (short)(v0 + 2);
-                indices[baseIndex + 3] = (short)(v0 + 2);
+                indices[baseIndex + 2] = (short)v2;
+                indices[baseIndex + 3] = (short)v2;
                 indices[baseIndex + 4] = (short)(v0 + 1);
-                indices[baseIndex + 5] = (short)(v0 + 3);
+                indices[baseIndex + 5] = (short)v3;
             }
 
             return indices;

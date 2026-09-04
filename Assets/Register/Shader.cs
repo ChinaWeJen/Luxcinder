@@ -20,6 +20,7 @@ namespace Luxcinder.Assets.Register
         public static Effect BrightnessShader { get; private set; }
         public static Effect DazedGraspPortal { get; private set; }
         public static Effect MaliceTrail { get; private set; }
+        public static Effect RingTrail { get; private set; }
 
         public override void Load()
         {
@@ -34,6 +35,7 @@ namespace Luxcinder.Assets.Register
             BrightnessShader = LoadShader(nameof(BrightnessShader));
             DazedGraspPortal = LoadShader(nameof(DazedGraspPortal));
             MaliceTrail = LoadShader(nameof(MaliceTrail));
+            RingTrail = LoadShader(nameof(RingTrail));
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -49,6 +51,7 @@ namespace Luxcinder.Assets.Register
             BrightnessShader = null;
             DazedGraspPortal = null;
             MaliceTrail = null;
+            RingTrail = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
         }

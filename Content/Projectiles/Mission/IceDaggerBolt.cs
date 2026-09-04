@@ -3,15 +3,20 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria;
+using Terraria.Audio;
+using Terraria.GameContent;
+using Terraria.ID;
+using Terraria.ModLoader;
 using HJScarletRework.Core.PixelatedRender;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Enums;
 using Luxcinder.Common.Graphics.Particles;
 using Luxcinder.Core.Primitives.Trail;
 using Luxcinder.Functions.Utilities.Drawing;
-using ReLogic.Content;
-using Terraria.Audio;
-using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Projectiles.Mission
 {

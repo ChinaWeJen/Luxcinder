@@ -100,6 +100,10 @@ Mods: {
 			// DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
 			// PoisonFogCloud.DisplayName: Poison Fog Cloud
 			// StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
+			// IceDaggerVerticalSwing.DisplayName: Ice Dagger Vertical Swing
+			// IceDaggerTear.DisplayName: Ice Dagger Tear
+			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
+			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 		}
 
 		PlotSectionUI: {
