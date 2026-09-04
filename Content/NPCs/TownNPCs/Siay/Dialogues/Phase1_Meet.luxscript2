@@ -1,4 +1,4 @@
-# 冉妮娅 - 第一阶段：异乡异途
+# 希娅 - 第一阶段：异乡异途
 # 触发条件：未接受 Siay_Help
 
 avatar Default
@@ -91,8 +91,8 @@ say
 === 尝试传送门 ===
 avatar Stranger
 say
-  zh: （冉妮娅尝试重新感应传送门，但无济于事；她看起来既焦急，也很委屈。）
-  en: (Raniya tries to sense the portal again, but nothing answers. She looks anxious and deeply frustrated.)
+  zh: （希娅尝试重新感应传送门，但无济于事；她看起来既焦急，也很委屈。）
+  en: (Siay tries to sense the portal again, but nothing answers. She looks anxious and deeply frustrated.)
 
 === 无法激活 ===
 avatar Stranger

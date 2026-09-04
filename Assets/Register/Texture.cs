@@ -50,11 +50,13 @@ namespace Luxcinder.Assets.Register
         public static Tex2DWithPath Particle_Ring { get; private set; }
         public static Tex2DWithPath Particle_RingHard { get; private set; }
         public static Tex2DWithPath Particle_SharpTearClean { get; private set; }
+        public static Tex2DWithPath Particle_DiamondBloom { get; private set; }
         public static Tex2DWithPath Particle_KiraStar { get; private set; }
         public static Tex2DWithPath Particle_ShinyOrb { get; private set; }
         public static Tex2DWithPath Particle_ShinyOrbHard { get; private set; }
         public static Tex2DWithPath Particle_Smoke { get; private set; }
         public static Tex2DWithPath Particle_SmokeAlt { get; private set; }
+        public static Tex2DWithPath Particle_DaggerArc { get; private set; }
         public static Tex2DWithPath Trail_ManaStreak { get; private set; }
         public static Texture2D Particle_SharpTear => TextureAssets.Extra[ExtrasID.SharpTears].Value;
         public override void Load()
@@ -66,11 +68,13 @@ namespace Luxcinder.Assets.Register
             Particle_ShinyOrb = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_ShinyOrb)}");
             Particle_ShinyOrbHard = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_ShinyOrbHard)}");
             Particle_SharpTearClean = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_SharpTearClean)}");
+            Particle_DiamondBloom = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_DiamondBloom)}");
             Particle_Ring = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_Ring)}");
             Particle_RingHard = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_RingHard)}");
             Particle_KiraStar = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_KiraStar)}");
             Particle_Smoke = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_Smoke)}");
             Particle_SmokeAlt = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_SmokeAlt)}");
+            Particle_DaggerArc = new Tex2DWithPath($"{ParticlePath}{nameof(Particle_DaggerArc)}");
 
             Trail_ManaStreak = new Tex2DWithPath($"{GeneralPath}{nameof(Trail_ManaStreak)}");
         }
@@ -88,6 +92,8 @@ namespace Luxcinder.Assets.Register
             Particle_ShinyOrb = null;
             Particle_ShinyOrbHard = null;
             Particle_SharpTearClean = null;
+            Particle_DiamondBloom = null;
+            Particle_DaggerArc = null;
 
             Trail_ManaStreak = null;
         }

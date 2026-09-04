@@ -100,6 +100,10 @@ Mods: {
 			// DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
 			// PoisonFogCloud.DisplayName: Poison Fog Cloud
 			// StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
+			// IceDaggerVerticalSwing.DisplayName: Ice Dagger Vertical Swing
+			// IceDaggerTear.DisplayName: Ice Dagger Tear
+			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
+			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 		}
 
 		PlotSectionUI: {
@@ -238,6 +242,21 @@ Mods: {
 					CanComplete: 已达成
 					Completed: 已完成
 					Rejected: 已拒绝
+				}
+			}
+
+			Construction: {
+				Title: 奇异构造
+				Empty: 暂无可用构造。
+				Size: 尺寸：{0}×{1}
+				FoundationRequirement: 基座需求：{0}
+				Build: 建造
+
+				Status: {
+					Locked: 已锁定
+					MissingFoundation: 缺少基座
+					Blocked: 区域受阻
+					Ready: 可建造
 				}
 			}
 

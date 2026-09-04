@@ -11,11 +11,78 @@ namespace Luxcinder.Content.Players
     {
         public int shieldCooldown = 0;
 
+        public int IceDaggerSwing = 0;
+
+        public int IceDaggerThrownWhoAmI = -1;
+        public int IceDaggerTeleportIFrame = 0;
+        public int IceDaggerDashTime = 0;
+        public Vector2 IceDaggerDashEnd = Vector2.Zero;
+        public readonly System.Collections.Generic.List<Vector2> IceDaggerDashAfterimages = new();
+
         private static readonly Color DebugNoDeathTextColor = new(120, 255, 140);
 
         public override void ResetEffects()
         {
             shieldCooldown = 0;
+        }
+
+        public override void PostUpdate()
+        {
+            bool dashing = IceDaggerDashTime > 0;
+            if (dashing)
+            {
+                Vector2 dir = (IceDaggerDashEnd - Player.Center).SafeNormalize(Vector2.UnitX);
+                float step = 48f;
+                float dist = Vector2.Distance(Player.Center, IceDaggerDashEnd);
+                if (dist <= step)
+                {
+                    Player.Center = IceDaggerDashEnd;
+                    Player.velocity = Vector2.Zero;
+                    IceDaggerDashTime = 0;
+                }
+                else
+                {
+                    Player.Center += dir * step;
+                    Player.velocity = dir * step;
+                    IceDaggerDashTime--;
+                }
+                Player.immune = true;
+                Player.immuneNoBlink = true;
+                Player.immuneTime = Math.Max(Player.immuneTime, 2);
+                Player.noFallDmg = true;
+            }
+            if (IceDaggerTeleportIFrame > 0)
+            {
+                IceDaggerTeleportIFrame--;
+                Player.immune = true;
+                Player.immuneNoBlink = true;
+                Player.immuneTime = Math.Max(Player.immuneTime, 2);
+                Player.noFallDmg = true;
+            }
+            if (dashing || IceDaggerTeleportIFrame > 0)
+            {
+                IceDaggerDashAfterimages.Add(Player.Center);
+                if (IceDaggerDashAfterimages.Count > 6)
+                    IceDaggerDashAfterimages.RemoveAt(0);
+            }
+            else
+            {
+                if (IceDaggerDashAfterimages.Count > 0)
+                    IceDaggerDashAfterimages.RemoveAt(0);
+            }
+            if (IceDaggerThrownWhoAmI >= 0)
+            {
+                if (IceDaggerThrownWhoAmI >= Main.maxProjectiles || !Main.projectile[IceDaggerThrownWhoAmI].active ||
+                    Main.projectile[IceDaggerThrownWhoAmI].type != ModContent.ProjectileType<Content.Projectiles.Mission.IceDaggerThrown>())
+                    IceDaggerThrownWhoAmI = -1;
+            }
+        }
+
+        public bool HasActiveIceDaggerThrown()
+        {
+            if (IceDaggerThrownWhoAmI < 0 || IceDaggerThrownWhoAmI >= Main.maxProjectiles) return false;
+            Projectile p = Main.projectile[IceDaggerThrownWhoAmI];
+            return p.active && p.type == ModContent.ProjectileType<Content.Projectiles.Mission.IceDaggerThrown>();
         }
 
         public override bool PreKill(double damage, int hitDirection, bool pvp, ref bool playSound, ref bool genGore, ref PlayerDeathReason damageSource)

@@ -100,6 +100,10 @@ Mods: {
 			DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
 			PoisonFogCloud.DisplayName: Poison Fog Cloud
 			StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
+			IceDaggerVerticalSwing.DisplayName: Ice Dagger Vertical Swing
+			IceDaggerTear.DisplayName: Ice Dagger Tear
+			IceDaggerThrown.DisplayName: Ice Dagger Thrown
+			IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 		}
 
 		PlotSectionUI: {
@@ -238,6 +242,21 @@ Mods: {
 					CanComplete: Ready
 					Completed: Completed
 					Rejected: Rejected
+				}
+			}
+
+			Construction: {
+				Title: Strange Construction
+				Empty: No constructions available.
+				Size: Size: {0}x{1}
+				FoundationRequirement: Foundation: {0}
+				Build: Build
+
+				Status: {
+					Locked: Locked
+					MissingFoundation: Missing Foundation
+					Blocked: Blocked
+					Ready: Ready
 				}
 			}
 
