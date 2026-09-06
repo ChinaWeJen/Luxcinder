@@ -229,6 +229,6 @@ say
 === 请求向导 ===
 avatar Stranger
 say
-  zh: 听说你们这里有位叫作向导的朋友。你可以让他为我写一本指南，然后带给我吗？就像……你们游戏中的教程那样？
-  en: I heard you have a friend called the Guide. Could you ask him to write me a handbook and bring it back—something like the tutorial in your game?
+  zh: 传送门散落的微光指向了奥林匹斯山脉。那里或许遗落着三本与我有关的书，请帮我把它们找回来。
+  en: The portal's scattered light points toward the Olympus Range. Three books tied to me may have been lost there. Please bring them back.
 add_mission Siay_Help

@@ -120,8 +120,17 @@ public sealed class MissionListUI : LuxUIContainer
             return;
         }
 
+        string? currentChapterId = null;
         foreach (var mission in missions)
         {
+            if (!string.Equals(currentChapterId, mission.ChapterId, StringComparison.Ordinal))
+            {
+                currentChapterId = mission.ChapterId;
+                _list.AddChild(new MissionChapterHeaderUI(
+                    MissionRegistry.GetChapter(currentChapterId),
+                    MissionRegistry.CalculateChapterProgress(currentChapterId, missions)));
+            }
+
             var entry = new MissionListTextEntryUI(mission);
             entry.SetSelected(IsSelected(mission));
             entry.OnClicked += () =>
@@ -187,22 +196,18 @@ public sealed class MissionListUI : LuxUIContainer
 
         missions.Sort((a, b) =>
         {
-            int wa = Weight(a.Status);
-            int wb = Weight(b.Status);
-            int cmp = wa.CompareTo(wb);
+            int chapterA = MissionRegistry.GetChapter(a.ChapterId)?.Order ?? int.MaxValue;
+            int chapterB = MissionRegistry.GetChapter(b.ChapterId)?.Order ?? int.MaxValue;
+            int cmp = chapterA.CompareTo(chapterB);
             if (cmp != 0) return cmp;
+
+            cmp = a.OrderInChapter.CompareTo(b.OrderInChapter);
+            if (cmp != 0) return cmp;
+
             return string.CompareOrdinal(a.Id, b.Id);
         });
 
         return missions;
-
-        static int Weight(MissionStatus st) => st switch
-        {
-            MissionStatus.CanComplete => 0,
-            MissionStatus.InProgress => 1,
-            MissionStatus.Completed => 2,
-            _ => 3,
-        };
     }
 
     private static int ComputeListHash(List<Mission> missions)
@@ -214,6 +219,8 @@ public sealed class MissionListUI : LuxUIContainer
             {
                 hash = hash * 31 + (missions[i].Id?.GetHashCode(StringComparison.Ordinal) ?? 0);
                 hash = hash * 31 + (int)missions[i].Status;
+                hash = hash * 31 + (missions[i].ChapterId?.GetHashCode(StringComparison.Ordinal) ?? 0);
+                hash = hash * 31 + missions[i].OrderInChapter;
             }
             return hash;
         }
@@ -245,6 +252,32 @@ public sealed class MissionListUI : LuxUIContainer
 
         text.Left.Set(left, 0.5f);
         text.Top.Set(top, 0.5f);
+    }
+}
+
+internal sealed class MissionChapterHeaderUI : LuxUIContainer
+{
+    private const float RowHeight = 30f;
+
+    public MissionChapterHeaderUI(MissionChapter? chapter, MissionChapterProgress progress)
+    {
+        Width.Set(0, 1f);
+        Height.Set(RowHeight, 0f);
+        MarginTop = 4f;
+
+        string? title = chapter?.Title?.Value;
+        if (string.IsNullOrWhiteSpace(title))
+            title = progress.ChapterId;
+
+        var text = new LuxUIText($"{title}  {progress.CompletedMissions}/{progress.TotalMissions}", 0.92f)
+        {
+            TextColor = progress.IsCompleted ? Color.LightGreen : Color.Gold,
+            TextLayout = TextLayout.Block,
+        };
+        text.Left.Set(4f, 0f);
+        text.Top.Set(6f, 0f);
+        text.Width.Set(-8f, 1f);
+        AddChild(text);
     }
 }
 

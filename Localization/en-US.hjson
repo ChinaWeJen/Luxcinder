@@ -3,9 +3,6 @@ Mods: {
 		VanillaGuide: {
 			Chat: {
 				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
-				RaniyaWriting: The girl who fell out of the portal? Give me a moment. I know just what to write.
-				RaniyaGranted: The girl who fell out of the portal? She needs more than adventuring advice. She needs a guide that can get her through her first night. Take this to Raniya.
-				RaniyaReminder: Take the guide to Raniya first. You may have to gather the more complicated knowledge yourself.
 			}
 		}
 
@@ -192,8 +189,8 @@ Mods: {
 			Biomes.Shimmer: Shimmer
 		}
 
-		Guidance: {
-			Name: Guide
+		GloomMessenger: {
+			Name: Gloom Messenger
 
 			Story: {
 				Introduction: {
@@ -220,7 +217,7 @@ Mods: {
 			}
 
 			Chat: {
-				UnknownGuide: ???
+				UnknownGloomMessenger: ???
 				Player: Player
 				SpeakerSeparator: ": "
 			}
@@ -242,21 +239,6 @@ Mods: {
 					CanComplete: Ready
 					Completed: Completed
 					Rejected: Rejected
-				}
-			}
-
-			Construction: {
-				Title: Strange Construction
-				Empty: No constructions available.
-				Size: Size: {0}x{1}
-				FoundationRequirement: Foundation: {0}
-				Build: Build
-
-				Status: {
-					Locked: Locked
-					MissingFoundation: Missing Foundation
-					Blocked: Blocked
-					Ready: Ready
 				}
 			}
 
@@ -386,7 +368,7 @@ Mods: {
 
 		GameTips: {
 			WorldGen01: Not sure where to start? Go find the town NPC Siay.
-			WorldGen02: Siay's first request needs three books: Encyclopedia, Science, Technology & Innovation, and Survival Guide.
+			WorldGen02: Siay's three lost books lie in the Olympus Range depths, the left mountainside, and the sky sanctuary island.
 			WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
 			WorldGen04: Before chasing that flash, prepare some basic gear and potions.
 			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
@@ -486,8 +468,8 @@ Mods: {
 					SetNotAccepted: Set to not accepted
 					SetCanComplete: Set to ready to turn in
 					SetCompleted: Set to completed (no rewards)
-					AddGuide: Add Guide (replay animation)
-					RemoveGuide: Remove Guide
+					AddGloomMessenger: Add Gloom Messenger (replay animation)
+					RemoveGloomMessenger: Remove Gloom Messenger
 				}
 
 				Feedback: {
@@ -496,8 +478,8 @@ Mods: {
 					NoMissionSelected: Select a mission first.
 					StatusRequested: Requested the server to set mission {0} to {1}.
 					StatusChanged: Mission {0} was set to {1}.
-					GuideAdded: Guide added; the growth animation restarted.
-					GuideRemoved: Guide removed; dialogue history and seen-message records were preserved.
+					GloomMessengerAdded: Gloom Messenger added; the growth animation restarted.
+					GloomMessengerRemoved: Gloom Messenger removed; dialogue history and seen-message records were preserved.
 				}
 			}
 		}
@@ -1076,7 +1058,6 @@ Mods: {
 					'''
 					A reference book for Siay.
 					Its pages seem lit by an oracle.
-					Recipe: 10x Stone Block + 30x Dirt Block + 1x Work Bench (Work Bench)
 					'''
 			}
 
@@ -1086,7 +1067,6 @@ Mods: {
 					'''
 					An engineering book for Siay.
 					Ancient craft and new art shake hands here.
-					Recipe: 5x Iron Bar + 5x Copper/Tin Bar + 20x Gel (Anvil)
 					'''
 			}
 
@@ -1096,8 +1076,22 @@ Mods: {
 					'''
 					An introductory book for Siay.
 					Every page reads like a prayer to survive.
-					Recipe: 8x Acorn + 20x Wood + 5x Mushroom (Work Bench)
 					'''
+			}
+
+			AuthorlessLogbook: {
+				DisplayName: Authorless Logbook
+				Tooltip: Its pages are damp from the lower mountain depths, and no name appears within.
+			}
+
+			ReversedPrayer: {
+				DisplayName: Reversed Prayer
+				Tooltip: Every line runs against the direction in which it should be read. It was hidden in the left mountainside.
+			}
+
+			UnfinishedFairyTale: {
+				DisplayName: Unfinished Fairy Tale
+				Tooltip: The story ends just before the sky sanctuary fell, and its pages remain on that island.
 			}
 
 			AshPortal: {
@@ -1592,7 +1586,7 @@ Mods: {
 						}
 
 						Headers: {
-							Guide: Guide
+							GloomMessenger: Gloom Messenger
 							MissionUI: Mission UI
 							Dialogue: Dialogue
 							UIScale: UI Scale
@@ -1612,9 +1606,9 @@ Mods: {
 							Label: Dialogue base typing speed
 						}
 
-						GuideOffsetUpPixels: {
-							Label: Guide vertical offset
-							Tooltip: Moves the guide icon up from its default position in UI pixels; negative values move it down.
+						GloomMessengerOffsetUpPixels: {
+							Label: Gloom Messenger vertical offset
+							Tooltip: Moves the Gloom Messenger icon up from its default position in UI pixels; negative values move it down.
 						}
 
 						MissionPanelScreenMarginPixels: {
@@ -1693,7 +1687,7 @@ Mods: {
 						}
 
 						EnableOlympusRange: {
-							Tooltip: Whether to generate the Olympus Range when creating a new world. When disabled, the mountain and its related structures will not appear.
+						Tooltip: Whether to generate the Olympus Range when creating a new world. Disabling it also makes main-story missions tied to the range impossible to complete.
 							Label: Enable Olympus Range
 						}
 
@@ -1794,7 +1788,7 @@ Mods: {
 				Headers: {
 					UIScale: U I Scale Header
 					Dialogue: Dialogue Header
-					Guide: Guide Header
+					GloomMessenger: Gloom Messenger Header
 					MissionUI: Mission U I Header
 				}
 
@@ -1813,8 +1807,8 @@ Mods: {
 					Tooltip: ""
 				}
 
-				GuideOffsetUpPixels: {
-					Label: Guide Offset Up Pixels
+				GloomMessengerOffsetUpPixels: {
+					Label: Gloom Messenger Offset Up Pixels
 					Tooltip: ""
 				}
 
@@ -1898,7 +1892,7 @@ Mods: {
 
 				EnableOlympusRange: {
 					Label: Enable Olympus Range
-					Tooltip: Whether to generate the Olympus Range when creating a new world. When disabled, the mountain and its related structures will not appear.
+					Tooltip: Whether to generate the Olympus Range when creating a new world. Disabling it also makes main-story missions tied to the range impossible to complete.
 				}
 
 				OlympusRangeScale: {
@@ -1974,12 +1968,17 @@ Mods: {
 
 		Siay: {
 			Missions: {
+				ChapterOne: {
+					Title: Chapter One
+				}
+
 				First_Books: {
 					Title: A Stranger's Path
 					Description:
 						'''
-						Collect and deliver three books to Siay:
-						Encyclopedia, Science, Technology & Innovation, and Survival Guide.
+						Explore the Olympus Range and recover three scattered books:
+						Find the Authorless Logbook in the lower mountain, the Reversed Prayer in the left mountainside,
+						and the Unfinished Fairy Tale on the sky sanctuary island.
 						'''
 				}
 

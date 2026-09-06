@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Luxcinder.Content.Items.Mission.One;
-using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.GloomMessenger;
 using Luxcinder.Functions.Features.Missions.Core;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -177,7 +177,7 @@ public class MissionPlayer : ModPlayer
         if (mission == null)
             return;
 
-        GuideAPI.ShowMissionStarted(mission);
+        GloomMessengerAPI.ShowMissionStarted(mission);
     }
 
     public override void UpdateEquips()
@@ -251,7 +251,7 @@ public class MissionPlayer : ModPlayer
             }
         }
 
-        GuideAPI.ShowMissionCompleted(mission);
+        GloomMessengerAPI.ShowMissionCompleted(mission);
     }
 
     // --- 任务状态检查辅助方法 ---
@@ -354,9 +354,9 @@ public class MissionPlayer : ModPlayer
         if (Main.netMode == NetmodeID.MultiplayerClient && !_suppressNetSyncAllPrompts)
         {
             if (!existed && (status == MissionStatus.InProgress || status == MissionStatus.CanComplete))
-                GuideAPI.ShowMissionStarted(mission);
+                GloomMessengerAPI.ShowMissionStarted(mission);
             else if (oldStatus != MissionStatus.Completed && status == MissionStatus.Completed)
-                GuideAPI.ShowMissionCompleted(mission);
+                GloomMessengerAPI.ShowMissionCompleted(mission);
         }
     }
 

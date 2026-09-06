@@ -1,11 +1,11 @@
 using System;
 using Microsoft.Xna.Framework;
 
-namespace Luxcinder.Functions.Features.Guidance.UI;
+namespace Luxcinder.Functions.Features.GloomMessenger.UI;
 
-internal readonly struct GuideUILayout
+internal readonly struct GloomMessengerUILayout
 {
-    public GuideUILayout(Rectangle iconBounds, Rectangle dialogueBounds, Rectangle functionBounds)
+    public GloomMessengerUILayout(Rectangle iconBounds, Rectangle dialogueBounds, Rectangle functionBounds)
     {
         IconBounds = iconBounds;
         DialogueBounds = dialogueBounds;
@@ -17,7 +17,7 @@ internal readonly struct GuideUILayout
     public Rectangle FunctionBounds { get; }
 }
 
-internal static class GuideUILayoutCalculator
+internal static class GloomMessengerUILayoutCalculator
 {
     private const float ScreenMargin = 22f;
     private const float IconLeftInset = 0f;
@@ -32,7 +32,7 @@ internal static class GuideUILayoutCalculator
     private const float FunctionWidth = 520f;
     private const float ConstructionWidth = 640f;
 
-    public static GuideUILayout Calculate(
+    public static GloomMessengerUILayout Calculate(
         int screenWidth,
         int screenHeight,
         Vector2 iconSize,
@@ -49,7 +49,7 @@ internal static class GuideUILayoutCalculator
         Rectangle dialogueBounds = PlaceDialogue(safeArea, iconBounds, storyDialogue);
         Rectangle functionBounds = PlaceFunction(
             safeArea, screenHeight, constructionPanel, functionHeight);
-        return new GuideUILayout(iconBounds, dialogueBounds, functionBounds);
+        return new GloomMessengerUILayout(iconBounds, dialogueBounds, functionBounds);
     }
 
     private static Rectangle CreateSafeArea(int screenWidth, int screenHeight)

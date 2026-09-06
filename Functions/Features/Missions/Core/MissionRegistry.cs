@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Functions.Features.Blueprints;
 using Terraria;
+using Terraria.Localization;
 
 namespace Luxcinder.Functions.Features.Missions.Core;
 
@@ -22,6 +23,55 @@ public static class MissionRegistry
 
     private static readonly Dictionary<string, string[]> _blueprintsOnAccepted = new();
     private static readonly Dictionary<string, string[]> _blueprintsOnCompleted = new();
+    private static readonly Dictionary<string, MissionChapter> _chapters = new(StringComparer.Ordinal);
+
+    public static IEnumerable<MissionChapter> AllChapters => _chapters.Values.OrderBy(chapter => chapter.Order);
+
+    public static void RegisterChapter(string id, LocalizedText title, int order)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+            throw new ArgumentException("Chapter ID cannot be empty.", nameof(id));
+
+        _chapters[id] = new MissionChapter(id, title, order);
+    }
+
+    public static MissionChapter GetChapter(string id)
+        => !string.IsNullOrWhiteSpace(id) && _chapters.TryGetValue(id, out MissionChapter chapter)
+            ? chapter
+            : null;
+
+    public static MissionChapterProgress CalculateChapterProgress(string chapterId, IEnumerable<Mission> missions)
+    {
+        var statuses = missions?
+            .Where(mission => mission != null && !string.IsNullOrWhiteSpace(mission.Id))
+            .ToDictionary(mission => mission.Id, mission => mission.Status, StringComparer.Ordinal)
+            ?? new Dictionary<string, MissionStatus>(StringComparer.Ordinal);
+
+        List<Mission> definitions = _missionFactories.Values
+            .Select(factory => factory?.Invoke())
+            .Where(mission => mission != null && string.Equals(mission.ChapterId, chapterId, StringComparison.Ordinal))
+            .ToList();
+
+        int completed = definitions.Count(definition =>
+            statuses.TryGetValue(definition.Id, out MissionStatus status) && status == MissionStatus.Completed);
+        int accepted = definitions.Count(definition =>
+            statuses.TryGetValue(definition.Id, out MissionStatus status) && status != MissionStatus.NotAccepted);
+
+        return new MissionChapterProgress(chapterId, definitions.Count, accepted, completed);
+    }
+
+    public static MissionChapter GetCurrentChapter(IEnumerable<Mission> missions)
+    {
+        List<Mission> missionList = missions?.Where(mission => mission != null).ToList() ?? new List<Mission>();
+        foreach (MissionChapter chapter in AllChapters)
+        {
+            MissionChapterProgress progress = CalculateChapterProgress(chapter.Id, missionList);
+            if (progress.TotalMissions > 0 && !progress.IsCompleted)
+                return chapter;
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// 注册任务和奖励
@@ -104,6 +154,7 @@ public static class MissionRegistry
         _acceptedCallbacks.Clear();
         _blueprintsOnAccepted.Clear();
         _blueprintsOnCompleted.Clear();
+        _chapters.Clear();
     }
 
     private static void RegisterBlueprintRewards(
