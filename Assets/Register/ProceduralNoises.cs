@@ -17,6 +17,7 @@ namespace Luxcinder.Assets.Register
         public static Texture2D WavyBlotchNoise { get; private set; }
         public static Texture2D ScreenShatterNoise { get; private set; }
         public static Texture2D SoftCloudNoise { get; private set; }
+        public static Texture2D SoftGasStrip { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
 
         public override void Load()
@@ -33,6 +34,7 @@ namespace Luxcinder.Assets.Register
                 WavyBlotchNoise = CreateWavyBlotchNoise(512);
                 ScreenShatterNoise = CreateVoronoiNoise(512, 77777);
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
+                SoftGasStrip = CreateSoftGasStrip(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
                 try
                 {
@@ -47,6 +49,7 @@ namespace Luxcinder.Assets.Register
                     SaveAsPng(WavyBlotchNoise, Path.Combine(dir, "WavyBlotchNoise.png"));
                     SaveAsPng(ScreenShatterNoise, Path.Combine(dir, "ScreenShatterNoise.png"));
                     SaveAsPng(SoftCloudNoise, Path.Combine(dir, "SoftCloudNoise.png"));
+                    SaveAsPng(SoftGasStrip, Path.Combine(dir, "SoftGasStrip.png"));
                     SaveAsPng(SoftBloomCircle, Path.Combine(dir, "SoftBloomCircle.png"));
                 }
                 catch { }
@@ -74,6 +77,7 @@ namespace Luxcinder.Assets.Register
             WavyBlotchNoise = null;
             ScreenShatterNoise = null;
             SoftCloudNoise = null;
+            SoftGasStrip = null;
             SoftBloomCircle = null;
         }
 
@@ -248,6 +252,77 @@ namespace Luxcinder.Assets.Register
                     a = MathHelper.Clamp(a, 0f, 1f);
                     byte alpha = (byte)(a * 255);
                     data[y * size + x] = new Color(255, 255, 255, alpha);
+                }
+            }
+            tex.SetData(data);
+            return tex;
+        }
+
+        private static Texture2D CreateSoftGasStrip(int width, int height)
+        {
+            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+            Color[] data = new Color[width * height];
+            Random rng = new Random(42424);
+            const int latW = 32, latH = 4;
+            float[,] lattice = new float[latW, latH];
+            for (int y = 0; y < latH; y++)
+                for (int x = 0; x < latW; x++)
+                    lattice[x, y] = (float)rng.NextDouble();
+
+            static float SmoothInterp(float a, float b, float t)
+            {
+                t = t * t * (3f - 2f * t);
+                return a + (b - a) * t;
+            }
+
+            float ValueAt(float fx, float fy)
+            {
+                fx -= MathF.Floor(fx);
+                fy -= MathF.Floor(fy);
+                float gx = fx * latW;
+                float gy = fy * latH;
+                int x0 = (int)gx % latW;
+                int y0 = (int)gy % latH;
+                int x1 = (x0 + 1) % latW;
+                int y1 = (y0 + 1) % latH;
+                float tx = gx - (int)gx;
+                float ty = gy - (int)gy;
+                float c00 = lattice[x0, y0];
+                float c10 = lattice[x1, y0];
+                float c01 = lattice[x0, y1];
+                float c11 = lattice[x1, y1];
+                float top = SmoothInterp(c00, c10, tx);
+                float bottom = SmoothInterp(c01, c11, tx);
+                return SmoothInterp(top, bottom, ty);
+            }
+
+            float Fbm(float px, float py)
+            {
+                float amp = 1f, freq = 1f, sum = 0f, norm = 0f;
+                for (int o = 0; o < 3; o++)
+                {
+                    sum += ValueAt(px * freq, py * freq) * amp;
+                    norm += amp;
+                    amp *= 0.5f;
+                    freq *= 2f;
+                }
+                return sum / norm;
+            }
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float u = x / (float)width;
+                    float v = y / (float)height;
+                    float edgeX = MathHelper.Clamp(u, 0f, 1f) * (1f - MathHelper.Clamp(u, 0f, 1f));
+                    float edgeY = MathHelper.Clamp(v, 0f, 1f) * (1f - MathHelper.Clamp(v, 0f, 1f));
+                    float fade = MathF.Pow(edgeX * 4f, 0.7f) * MathF.Pow(edgeY * 4f, 0.7f);
+                    float n = Fbm(u * 0.5f + 0.35f, v * 1.5f + 0.2f);
+                    n = MathHelper.SmoothStep(0.25f, 0.75f, n);
+                    float a = MathHelper.Clamp(fade * n, 0f, 1f);
+                    byte alpha = (byte)(a * 255);
+                    data[y * width + x] = new Color(255, 255, 255, alpha);
                 }
             }
             tex.SetData(data);

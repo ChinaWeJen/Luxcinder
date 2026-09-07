@@ -178,7 +178,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool IsLaserActive => LaserPhase == (int)LaserPhaseState.ThreeCut || LaserPhase == (int)LaserPhaseState.TwoFronts;
         private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
         private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _specialLaserActive || _laserOutroTicks > 0;
-        private bool IsEyeAwake => _awakeningComplete;
+        internal bool IsEyeAwake => _awakeningComplete;
         public bool IsAwakeningCinematicActive => NPC.active && _awakeningStarted && !_awakeningComplete;
 
         internal int CombatPhase => _combatPhase;
