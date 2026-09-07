@@ -242,6 +242,21 @@ Mods: {
 				}
 			}
 
+			Construction: {
+				Title: 奇异构造
+				Empty: 暂无可用构造。
+				Size: 尺寸：{0}×{1}
+				FoundationRequirement: 基座需求：{0}
+				Build: 建造
+
+				Status: {
+					Locked: 已锁定
+					MissingFoundation: 缺少基座
+					Blocked: 区域受阻
+					Ready: 可建造
+				}
+			}
+
 			Continue: 留意「{0}」留下的线索。
 			ProgressTitle: 回响
 			ProgressConfirmed: 「{0}」已经得到回应。继续前进，我会在必要时提醒你。

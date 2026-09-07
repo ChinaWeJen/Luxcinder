@@ -242,6 +242,21 @@ Mods: {
 				}
 			}
 
+			Construction: {
+				Title: Strange Construction
+				Empty: No constructions available.
+				Size: Size: {0}x{1}
+				FoundationRequirement: Foundation: {0}
+				Build: Build
+
+				Status: {
+					Locked: Locked
+					MissingFoundation: Missing Foundation
+					Blocked: Blocked
+					Ready: Ready
+				}
+			}
+
 			Continue: Follow the lead left by "{0}".
 			ProgressTitle: Echo
 			ProgressConfirmed: '''"{0}" has answered your efforts. Keep moving; I will speak when the path changes.'''

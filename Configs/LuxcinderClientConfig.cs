@@ -68,6 +68,27 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DrawTicks]
 	public float GloomMessengerOffsetUpPixels { get; set; }
 
+	[DefaultValue(0f)]
+	[Range(-1000f, 1000f)]
+	[Increment(2f)]
+	[DrawTicks]
+	public float GuideOffsetRightPixels { get; set; }
+
+	[DefaultValue(true)]
+	public bool GuideEnableDrag { get; set; } = true;
+
+	[DefaultValue(0f)]
+	[Range(-1000f, 1000f)]
+	[Increment(2f)]
+	[DrawTicks]
+	public float GuideFunctionOffsetX { get; set; }
+
+	[DefaultValue(0f)]
+	[Range(-1000f, 1000f)]
+	[Increment(2f)]
+	[DrawTicks]
+	public float GuideFunctionOffsetY { get; set; }
+
 	[Header("MissionUI")]
 	[DefaultValue(MissionPanelInitialHorizontalAnchor.Center)]
 	public MissionPanelInitialHorizontalAnchor MissionPanelInitialAnchor { get; set; } = MissionPanelInitialHorizontalAnchor.Center;

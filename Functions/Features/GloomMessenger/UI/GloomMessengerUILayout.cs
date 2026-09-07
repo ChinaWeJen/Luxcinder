@@ -39,16 +39,18 @@ internal static class GloomMessengerUILayoutCalculator
         bool storyDialogue,
         bool constructionPanel,
         float functionHeight,
-        float iconOffsetUp)
+        float iconOffsetUp,
+        float iconOffsetRight = 0f,
+        Vector2? functionOffset = null)
     {
         screenWidth = Math.Max(1, screenWidth);
         screenHeight = Math.Max(1, screenHeight);
 
         Rectangle safeArea = CreateSafeArea(screenWidth, screenHeight);
-        Rectangle iconBounds = PlaceIcon(screenWidth, screenHeight, iconSize, iconOffsetUp);
+        Rectangle iconBounds = PlaceIcon(screenWidth, screenHeight, iconSize, iconOffsetUp, iconOffsetRight);
         Rectangle dialogueBounds = PlaceDialogue(safeArea, iconBounds, storyDialogue);
         Rectangle functionBounds = PlaceFunction(
-            safeArea, screenHeight, constructionPanel, functionHeight);
+            safeArea, screenHeight, constructionPanel, functionHeight, functionOffset);
         return new GloomMessengerUILayout(iconBounds, dialogueBounds, functionBounds);
     }
 
@@ -64,11 +66,14 @@ internal static class GloomMessengerUILayoutCalculator
     }
 
     private static Rectangle PlaceIcon(
-        int screenWidth, int screenHeight, Vector2 requestedSize, float offsetUp)
+        int screenWidth, int screenHeight, Vector2 requestedSize, float offsetUp, float offsetRight = 0f)
     {
         int width = Math.Min(screenWidth, Math.Max(1, (int)MathF.Ceiling(requestedSize.X)));
         int height = Math.Min(screenHeight, Math.Max(1, (int)MathF.Ceiling(requestedSize.Y)));
-        float left = MathHelper.Clamp(IconLeftInset, 0f, Math.Max(0f, screenWidth - width));
+        float maximumLeft = Math.Max(0f, screenWidth - ScreenMargin - width);
+        float minimumLeft = Math.Min(ScreenMargin, maximumLeft);
+        float desiredLeft = IconLeftInset + offsetRight;
+        float left = MathHelper.Clamp(desiredLeft, minimumLeft, maximumLeft);
         float maximumTop = Math.Max(0f, screenHeight - IconBottomGap - height);
         float minimumTop = Math.Min(ScreenMargin, maximumTop);
         float desiredTop = screenHeight - IconBottomGap - height - offsetUp;
@@ -88,14 +93,20 @@ internal static class GloomMessengerUILayoutCalculator
     }
 
     private static Rectangle PlaceFunction(
-        Rectangle safeArea, int screenHeight, bool constructionPanel, float requestedHeight)
+        Rectangle safeArea, int screenHeight, bool constructionPanel, float requestedHeight, Vector2? functionOffset = null)
     {
         int preferredWidth = (int)(constructionPanel ? ConstructionWidth : FunctionWidth);
         int width = Math.Min(preferredWidth, safeArea.Width);
         int height = Math.Min(
             Math.Max(1, (int)MathF.Round(requestedHeight)), safeArea.Height);
         float desiredTop = screenHeight * FunctionTopRatio;
-        return PlaceInside(safeArea, FunctionMinimumLeft, desiredTop, width, height);
+        float desiredLeft = FunctionMinimumLeft;
+        if (functionOffset.HasValue)
+        {
+            desiredLeft += functionOffset.Value.X;
+            desiredTop += functionOffset.Value.Y;
+        }
+        return PlaceInside(safeArea, desiredLeft, desiredTop, width, height);
     }
 
     private static Rectangle PlaceInside(
