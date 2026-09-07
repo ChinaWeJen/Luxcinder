@@ -153,6 +153,15 @@ internal sealed class GuideSystem : ModSystem
     private static float _storyOptionsProgress;
     private static int _hoveredStoryOption = -1;
     private static bool _storyPanelActive;
+    private static bool _iconDragging;
+    private static Vector2 _dragStartMouse;
+    private static float _dragStartOffsetRight;
+    private static float _dragStartOffsetUp;
+    private static bool _dragMoved;
+    private static bool _functionPanelDragging;
+    private static Vector2 _functionDragStartMouse;
+    private static Vector2 _functionDragStartOffset;
+    private static bool _functionDragMoved;
 
     public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
@@ -344,6 +353,15 @@ internal sealed class GuideSystem : ModSystem
             spriteBatch.Draw(iconTexture, iconPosition, iconSource, iconColor, 0f,
                 new Vector2(0f, sourceHeight * 0.5f), iconScale, SpriteEffects.None, 0f);
             DrawHoldFeedback(spriteBatch, iconBounds);
+            if (_iconDragging)
+            {
+                Color dragColor = new Color(205, 184, 247) * 0.95f;
+                Texture2D pixel = TextureAssets.MagicPixel.Value;
+                spriteBatch.Draw(pixel, new Rectangle(iconBounds.X - 2, iconBounds.Y - 2, iconBounds.Width + 4, 1), dragColor);
+                spriteBatch.Draw(pixel, new Rectangle(iconBounds.X - 2, iconBounds.Bottom + 1, iconBounds.Width + 4, 1), dragColor);
+                spriteBatch.Draw(pixel, new Rectangle(iconBounds.X - 2, iconBounds.Y - 2, 1, iconBounds.Height + 4), dragColor);
+                spriteBatch.Draw(pixel, new Rectangle(iconBounds.Right + 1, iconBounds.Y - 2, 1, iconBounds.Height + 4), dragColor);
+            }
 
             if (_lastMessage != null && _openProgress > 0.01f)
             {
@@ -357,6 +375,15 @@ internal sealed class GuideSystem : ModSystem
                 Rectangle recordBounds = GetRecordPanelVisualBounds(
                     layout.FunctionBounds, out float recordOpacity);
                 DrawRecordPanel(spriteBatch, recordBounds, recordOpacity, screenMouse);
+                if (_functionPanelDragging)
+                {
+                    Color dragColor = new Color(205, 184, 247) * 0.95f;
+                    Texture2D pixel = TextureAssets.MagicPixel.Value;
+                    spriteBatch.Draw(pixel, new Rectangle(recordBounds.X - 1, recordBounds.Y - 1, recordBounds.Width + 2, 1), dragColor);
+                    spriteBatch.Draw(pixel, new Rectangle(recordBounds.X - 1, recordBounds.Bottom, recordBounds.Width + 2, 1), dragColor);
+                    spriteBatch.Draw(pixel, new Rectangle(recordBounds.X - 1, recordBounds.Y - 1, 1, recordBounds.Height + 2), dragColor);
+                    spriteBatch.Draw(pixel, new Rectangle(recordBounds.Right, recordBounds.Y - 1, 1, recordBounds.Height + 2), dragColor);
+                }
             }
         }
         finally
@@ -431,8 +458,15 @@ internal sealed class GuideSystem : ModSystem
             _recordPanelProgress > 0.25f && recordBounds.Contains(screenMouse.ToPoint());
         _hoveredStoryOption = GetHoveredStoryOption(
             screenMouse, visualPanelBounds, _activeDialogueFrame ?? _dialogueFrame1);
-        if (iconHovered || panelHovered || recordHovered || _iconPressActive)
+        bool functionHeaderHovered = recordHovered && GetRecordHeaderBounds(recordBounds).Contains(screenMouse.ToPoint());
+        if (iconHovered || panelHovered || recordHovered || _iconPressActive || _iconDragging || _functionPanelDragging || functionHeaderHovered)
             Main.LocalPlayer.mouseInterface = true;
+
+        if (HandleIconDrag(iconHovered, leftDown, leftPressed, leftReleased, screenMouse))
+            return;
+
+        if (HandleFunctionPanelDrag(recordHovered, recordBounds, leftDown, leftPressed, leftReleased, screenMouse))
+            return;
 
         if (_storySession != null)
         {
@@ -568,12 +602,133 @@ internal sealed class GuideSystem : ModSystem
         GuideConstructionPanel.Open();
     }
 
+    private static bool HandleIconDrag(bool iconHovered, bool leftDown, bool leftPressed, bool leftReleased, Vector2 screenMouse)
+    {
+        LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
+        if (config == null || !config.GuideEnableDrag)
+        {
+            if (_iconDragging)
+                _iconDragging = false;
+            return false;
+        }
+
+        if (leftPressed && iconHovered && !_iconPressActive && !_functionPanelDragging)
+        {
+            _iconDragging = true;
+            _dragStartMouse = screenMouse;
+            _dragStartOffsetRight = config.GuideOffsetRightPixels;
+            _dragStartOffsetUp = config.GuideOffsetUpPixels;
+            _dragMoved = false;
+        }
+
+        if (!_iconDragging)
+            return false;
+
+        if (leftDown)
+        {
+            Vector2 delta = screenMouse - _dragStartMouse;
+            if (Math.Abs(delta.X) > 4f || Math.Abs(delta.Y) > 4f)
+                _dragMoved = true;
+
+            if (_dragMoved)
+            {
+                config.GuideOffsetRightPixels = MathHelper.Clamp(_dragStartOffsetRight + delta.X, -1000f, 1000f);
+                config.GuideOffsetUpPixels = MathHelper.Clamp(_dragStartOffsetUp - delta.Y, -1000f, 1000f);
+            }
+            return true;
+        }
+
+        bool wasMoved = _dragMoved;
+        _iconDragging = false;
+        _dragMoved = false;
+        if (wasMoved)
+        {
+            try
+            {
+                System.Reflection.MethodInfo save = typeof(Terraria.ModLoader.Config.ConfigManager)
+                    .GetMethod("Save", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                save?.Invoke(null, new object[] { config });
+            }
+            catch { }
+            SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.5f });
+            ResetIconPress();
+            return true;
+        }
+        return false;
+    }
+
+    private static Rectangle GetRecordHeaderBounds(Rectangle recordBounds) => new(
+        recordBounds.X, recordBounds.Y, recordBounds.Width, (int)RecordHeaderHeight);
+
+    private static bool HandleFunctionPanelDrag(bool recordHovered, Rectangle recordBounds, bool leftDown, bool leftPressed, bool leftReleased, Vector2 screenMouse)
+    {
+        LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
+        if (config == null || !config.GuideEnableDrag || !recordHovered || _recordPanelMode == RecordPanelMode.None)
+        {
+            if (_functionPanelDragging && leftReleased)
+            {
+                _functionPanelDragging = false;
+                _functionDragMoved = false;
+            }
+            return false;
+        }
+
+        Rectangle headerBounds = GetRecordHeaderBounds(recordBounds);
+        bool headerHovered = headerBounds.Contains(screenMouse.ToPoint());
+
+        if (leftPressed && headerHovered && !_iconDragging)
+        {
+            _functionPanelDragging = true;
+            _functionDragStartMouse = screenMouse;
+            _functionDragStartOffset = new Vector2(config.GuideFunctionOffsetX, config.GuideFunctionOffsetY);
+            _functionDragMoved = false;
+        }
+
+        if (!_functionPanelDragging)
+            return false;
+
+        if (leftDown)
+        {
+            Vector2 delta = screenMouse - _functionDragStartMouse;
+            if (Math.Abs(delta.X) > 4f || Math.Abs(delta.Y) > 4f)
+                _functionDragMoved = true;
+
+            if (_functionDragMoved)
+            {
+                config.GuideFunctionOffsetX = MathHelper.Clamp(_functionDragStartOffset.X + delta.X, -1000f, 1000f);
+                config.GuideFunctionOffsetY = MathHelper.Clamp(_functionDragStartOffset.Y + delta.Y, -1000f, 1000f);
+            }
+            return true;
+        }
+
+        bool wasMoved = _functionDragMoved;
+        _functionPanelDragging = false;
+        _functionDragMoved = false;
+        if (wasMoved)
+        {
+            try
+            {
+                System.Reflection.MethodInfo save = typeof(Terraria.ModLoader.Config.ConfigManager)
+                    .GetMethod("Save", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic);
+                save?.Invoke(null, new object[] { config });
+            }
+            catch { }
+            SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.5f });
+            return true;
+        }
+        return false;
+    }
+
     private static void ResetIconPress()
     {
         _iconPressActive = false;
         _constructionTriggered = false;
         _fateThresholdReached = false;
         _iconPressDuration = 0f;
+        _iconDragging = false;
+        _dragMoved = false;
+        _functionPanelDragging = false;
+        _functionDragMoved = false;
     }
 
     private static void Collapse()
@@ -701,24 +856,12 @@ internal sealed class GuideSystem : ModSystem
     }
 
     private static GuideUILayout CalculateLayout(Texture2D iconTexture)
-    {
-        Texture2D hoverTexture = _hoverIcon?.Value;
-        Vector2 iconSize = new(
-            Math.Max(iconTexture.Width, hoverTexture?.Width ?? 0) * IconScale,
-            Math.Max(iconTexture.Height, hoverTexture?.Height ?? 0) * IconScale);
-        float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
-        desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
-        return GuideUILayoutCalculator.Calculate(
-            Main.screenWidth,
-            Main.screenHeight,
-            iconSize,
-            _storyPanelActive,
-            _recordPanelVisualMode == RecordPanelMode.Construction,
-            desiredHeight,
-            LuxcinderClientConfig.Instance.GuideOffsetUpPixels);
-    }
+        => CalculateLayoutInternal(iconTexture);
 
     private static GuideUILayout CalculateLayoutFixed(Texture2D iconTexture)
+        => CalculateLayoutInternal(iconTexture);
+
+    private static GuideUILayout CalculateLayoutInternal(Texture2D iconTexture)
     {
         Texture2D hoverTexture = _hoverIcon?.Value;
         Vector2 iconSize = new(
@@ -726,6 +869,8 @@ internal sealed class GuideSystem : ModSystem
             Math.Max(iconTexture.Height, hoverTexture?.Height ?? 0) * IconScale);
         float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
         desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
+        LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
+        Vector2 functionOffset = new(config?.GuideFunctionOffsetX ?? 0f, config?.GuideFunctionOffsetY ?? 0f);
         return GuideUILayoutCalculator.Calculate(
             Main.screenWidth,
             Main.screenHeight,
@@ -733,7 +878,9 @@ internal sealed class GuideSystem : ModSystem
             _storyPanelActive,
             _recordPanelVisualMode == RecordPanelMode.Construction,
             desiredHeight,
-            LuxcinderClientConfig.Instance.GuideOffsetUpPixels);
+            config?.GuideOffsetUpPixels ?? 0f,
+            config?.GuideOffsetRightPixels ?? 0f,
+            functionOffset);
     }
 
     private static Rectangle GetPanelVisualBounds(Rectangle bounds, Rectangle iconBounds, out float opacity)
@@ -1221,6 +1368,13 @@ internal sealed class GuideSystem : ModSystem
         _constructionTriggered = false;
         _fateThresholdReached = false;
         _iconPressDuration = 0f;
+        _iconDragging = false;
+        _dragMoved = false;
+        _dragStartMouse = default;
+        _functionPanelDragging = false;
+        _functionDragMoved = false;
+        _functionDragStartMouse = default;
+        _functionDragStartOffset = default;
         _scrollToRecordEnd = false;
         ChatLayoutLines.Clear();
         _chatLayoutSignature = 0;

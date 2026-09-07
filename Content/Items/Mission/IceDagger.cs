@@ -171,13 +171,16 @@ namespace Luxcinder.Content.Items.Mission
                 if (Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), start, end, 22f, ref c))
                 {
                     NPC.HitInfo hit = new NPC.HitInfo();
-                    hit.Damage = (int)(damage * 1.2f);
+                    hit.Damage = 60;
                     hit.Crit = true;
                     hit.Knockback = knockback * 1.2f;
                     hit.HitDirection = dir.X > 0 ? 1 : -1;
-                    npc.StrikeNPC(hit, false, false);
+                    npc.AddBuff(BuffID.Frostburn, 180);
+                    npc.StrikeNPC(hit, false, true);
                     if (Main.netMode != Terraria.ID.NetmodeID.SinglePlayer)
                         NetMessage.SendStrikeNPC(npc, hit);
+                    if (Main.netMode != Terraria.ID.NetmodeID.Server)
+                        CombatText.NewText(npc.getRect(), new Color(80, 200, 255), 60, true);
                     Projectile.NewProjectile(source, npc.Center, Vector2.Zero, ModContent.ProjectileType<IceDaggerHitStar>(), 0, 0f, player.whoAmI, dir.X, dir.Y);
                 }
             }
