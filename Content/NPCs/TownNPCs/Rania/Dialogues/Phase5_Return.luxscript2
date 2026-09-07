@@ -1,0 +1,71 @@
+# 冉妮娅 - 第五章：归还吊坠
+# 触发条件：Rania_Shimmer 可完成
+
+avatar FullBody
+begin 开场
+
+=== 开场 ===
+say
+  zh: 你回来了……抱歉，我今天好像有些不对劲。
+  en: You're back... Sorry, I don't feel quite right today.
+
+=== 寒意 ===
+say
+  zh: 明明不觉得冷，手脚却一直发麻，身体里还有一股散不去的寒意。
+  en: I don't feel cold, but my hands and feet keep going numb. There's a chill inside me that won't go away.
+option -> 给予吊坠
+  zh: 我把净化后的吊坠带回来了。
+  en: I brought back the cleansed pendant.
+
+=== 给予吊坠 ===
+emote Exclamation
+say
+  zh: 这个……等等，让我看看。
+  en: This... Wait. Let me see it.
+
+=== 熟悉感 ===
+say
+  zh: 这道纹路……我好像知道该从哪里解开。可我明明不记得见过它。
+  en: This marking... I think I know where to open it. But I don't remember ever seeing it before.
+option -> 掩饰
+  zh: 你是不是想起了什么？
+  en: Did you remember something?
+
+=== 掩饰 ===
+say
+  zh: 没有……至少现在还没有。吊坠先放在我这里吧，我想安静地研究一下。
+  en: No... at least, not yet. Leave the pendant with me for now. I'd like some time to examine it quietly.
+
+=== 追问 ===
+say
+  zh: 对了，你靠近微光湖时，有没有感觉到奇怪的寒意？
+  en: By the way, did you feel a strange chill when you approached the Shimmer?
+option -> 回答困意
+  zh: 寒意没有，只觉得很困。这算吗？
+  en: No chill. I only felt sleepy. Does that count?
+
+=== 回答困意 ===
+say
+  zh: ……大概不算。看来这股寒意只在影响我。
+  en: ...Probably not. It seems this chill is only affecting me.
+
+=== 关心玩家 ===
+say
+  zh: 不过你也要记得休息，别总把疲惫当成小事。
+  en: Still, remember to rest. Don't always treat exhaustion as something unimportant.
+
+=== 告别 ===
+say
+  zh: 我先不陪你聊天了。等我弄清吊坠的来历，再把结果告诉你。
+  en: I won't keep you here. Once I learn where this pendant came from, I'll tell you what I find.
+
+=== 寓言 ===
+say
+  zh: 刚才还有一句奇怪的话闪过脑海：“当黑暗开始畏惧一个人，光明也未必会欢迎他。”
+  en: One strange sentence just flashed through my mind: "When darkness begins to fear someone, even the light may not welcome them."
+
+=== 余音 ===
+say
+  zh: 我不知道是谁说的……但这段记忆，像是被人故意藏起来了。
+  en: I don't know who said it... but this memory feels as if someone hid it on purpose.
+complete Rania_Shimmer

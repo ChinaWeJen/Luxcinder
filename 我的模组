@@ -13,11 +13,11 @@
 
 ## 1. 一句话定位
 
-**Luxcinder 是一个偏“剧情 + 任务 + 专属 UI/脚本系统 + 大型 Boss/建筑”的 tModLoader 模组**：通过 Siay（希娅）主线任务链推进剧情，并配套更偏工程化/可扩展的 UI 与联机同步能力。
+**Luxcinder 是一个偏“剧情 + 任务 + 专属 UI/脚本系统 + 大型 Boss/建筑”的 tModLoader 模组**：通过 Rania（冉妮娅）主线任务链推进剧情，并配套更偏工程化/可扩展的 UI 与联机同步能力。
 
 ## 1.1 玩家视角亮点（偏宣传/概览）
 
-- 剧情向：以 Siay（希娅）为主线 NPC，通过阶段对话 + 任务链推进。
+- 剧情向：以 Rania（冉妮娅）为主线 NPC，通过阶段对话 + 任务链推进。
 - 建筑向：存在分阶段/可升级建筑（例如深光塔系列）、以及“破损→修复”的交互建筑（传送门）。
 - Boss 向：多套 Boss 与其子单位/投射物/特效生态，战斗密度高。
 - 视听向：自定义主菜单、Shader、粒子与音效资源（按 `Assets/` 与 `Content/Effects/` 组织）。
@@ -106,14 +106,14 @@
   - `Parser/`：脚本解析
   - `Runtime/`：运行时执行
   - `UI/`：对话 UI（打字机、头像、交互等）
-- 剧情脚本（示例：Siay）
-  - `Content/NPCs/TownNPCs/Siay/Dialogues/*.luxscript2`
-- 例如 `Content/NPCs/TownNPCs/Siay/Dialogues/Phase1_Meet.luxscript2` 会在结尾 `add_mission Siay_Help`
+- 剧情脚本（示例：Rania）
+  - `Content/NPCs/TownNPCs/Rania/Dialogues/*.luxscript2`
+- 例如 `Content/NPCs/TownNPCs/Rania/Dialogues/Phase1_Meet.luxscript2` 会在结尾 `add_mission Rania_Help`
 
 建议的结构约定（便于后续大量改旧对话）：
 
 - **Selector（选择器）**只负责：根据任务状态/阶段返回脚本路径  
-  - `Content/NPCs/TownNPCs/Siay/Systems/SiayDialogueSelector.cs`
+  - `Content/NPCs/TownNPCs/Rania/Systems/RaniaDialogueSelector.cs`
 - **脚本文件**只负责：文本 + 少量状态推进指令（如 `add_mission` / `complete`）  
   - 保持“文案”和“系统逻辑”分离，避免脚本里堆 C# 逻辑。
 
@@ -216,19 +216,19 @@
 - 石爆熔炉：`Content/Tiles/Building/StoneBlastFurnaceTile.cs`
 - 其他建筑：`DimLightSanctuary`、`DimLightStoneTablet` 等（按目录查看）
 
-### 5.3 任务与剧情 NPC：Siay（希娅）
+### 5.3 任务与剧情 NPC：Rania（冉妮娅）
 
-- NPC 本体：`Content/NPCs/TownNPCs/Siay/Siay.cs`
-- 对话选择器：`Content/NPCs/TownNPCs/Siay/Systems/SiayDialogueSelector.cs`
-- 任务注册：`Content/NPCs/TownNPCs/Siay/Systems/SiayMissions.cs`
-- 脚本：`Content/NPCs/TownNPCs/Siay/Dialogues/*.luxscript2`
+- NPC 本体：`Content/NPCs/TownNPCs/Rania/Rania.cs`
+- 对话选择器：`Content/NPCs/TownNPCs/Rania/Systems/RaniaDialogueSelector.cs`
+- 任务注册：`Content/NPCs/TownNPCs/Rania/Systems/RaniaMissions.cs`
+- 脚本：`Content/NPCs/TownNPCs/Rania/Dialogues/*.luxscript2`
 - 本地化（独立文件）：  
   - `Localization/zh-Hans.hjson`
   - `Localization/en-US.hjson`
 
 任务 1（第一章 / 三本书）：
 
-- 任务 ID：`Siay_Help`（见 `SiayMissions.Help`）
+- 任务 ID：`Rania_Help`（见 `RaniaMissions.Help`）
 - 目标：收集并交付三本书（每本 1 个，且都有配方）
 - 任务描述已写入本地化（含配方与工作站提示）
 
@@ -237,7 +237,7 @@
 调试物品统一放在：`Content/Items/Debug/`
 
 - 对话脚本调试器：`Content/Items/Debug/DialogueScriptDebugger.cs`  
-  - 在 `Siay.cs` 中检测到该物品会打开调试 UI（`DebugDialogueLayer`）
+  - 在 `Rania.cs` 中检测到该物品会打开调试 UI（`DebugDialogueLayer`）
 - 调试召唤物（示例）：`StiltSpiderPrototypeSummon.cs`、`FleshSacrificedFangSummon.cs`
 - 调试镐（可破坏“不可破坏建筑”用）：`Content/Items/Debug/AiiwaDebugPickaxe.cs`  
   - 贴图：`Content/Items/Other/AIIWA.png`
@@ -245,7 +245,7 @@
 ## 6. 本地化（Localization）约定
 
 - 全局：`Localization/zh-Hans.hjson`、`Localization/en-US.hjson`
-- NPC 专属：放在 NPC 目录下（例如 Siay 的两份 hjson）
+- NPC 专属：放在 NPC 目录下（例如 Rania 的两份 hjson）
 - 任务系统常用键（示例）：
   - `Mods.Luxcinder.MissionSystem.Statuses.*`
   - `Mods.Luxcinder.MissionSystem.Conditions.*`
@@ -287,6 +287,6 @@
 
 当你要让 AI 帮你继续开发，建议直接引用本文件，并把需求写成“可验证”的任务描述，例如：
 
-- “我要把 Siay 第一章任务 1 的交付改成不消耗物品，但仍然需要队伍总量满足；同时 UI 保留扣除明细但显示为‘未消耗’。”
+- “我要把 Rania 第一章任务 1 的交付改成不消耗物品，但仍然需要队伍总量满足；同时 UI 保留扣除明细但显示为‘未消耗’。”
 - “我要新增一个 MissionCondition：击杀某 Boss X 次（世界共享计数），并在队伍进度 UI 里显示每个玩家贡献。”
 - “我要把某段 `.luxscript2` 对话拆成多文件，并把选择器改成阶段机（明确输入/输出与阶段解锁条件）。”

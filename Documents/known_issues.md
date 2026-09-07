@@ -12,10 +12,10 @@ Verified by source inspection and a successful full mod build/package.
 
 ## bug2: Flow parser test references a missing script (fixed)
 
-The test used to expect `Content/NPCs/Siay/Siay.luxscript`, which does not exist and
+The test used to expect `Content/NPCs/Rania/Rania.luxscript`, which does not exist and
 belongs to neither the current `.luxscript2` dialogue format nor the Flow test
 fixtures. It now validates the dedicated
-`Tools/FlowTests/Luxcinder.FlowScript.Tests/Fixtures/Siay.luxscript` fixture.
+`Tools/FlowTests/Luxcinder.FlowScript.Tests/Fixtures/Rania.luxscript` fixture.
 
 ## bug3: LuxScriptLint cannot build its main-project reference (fixed)
 

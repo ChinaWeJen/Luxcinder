@@ -4,7 +4,7 @@
 
 > **相关文档**:
 > - [Mission_System_Documentation.md](Mission_System_Documentation.md) - 任务系统的技术 API 文档
-> - [Siay_System_Documentation.md](Siay_System_Documentation.md) - 主要任务线 NPC Siay 的详细文档
+> - [Rania_System_Documentation.md](Rania_System_Documentation.md) - 主要任务线 NPC Rania 的详细文档
 
 ## 第一章
 
@@ -12,23 +12,23 @@
 
 ### 1. 异乡异途
 
-*   **任务 ID**: `Siay_Help`（常量 `SiayMissions.Help`）
+*   **任务 ID**: `Rania_Help`（常量 `RaniaMissions.Help`）
 *   **标题**: 异乡异途
-*   **发布者**: NPC Siay (Phase 1)
-*   **简述**: 探索奥林匹斯山脉，找回三本从希娅故乡散落而来的书。
+*   **发布者**: NPC Rania (Phase 1)
+*   **简述**: 探索奥林匹斯山脉，找回三本从冉妮娅故乡散落而来的书。
 *   **完成条件**:
     1. **山脉深部石室**：[没有作者的航海日志](../Content/Items/Mission/One/AuthorlessLogbook.cs) x1
     2. **左侧山体石室**：[倒写的祷文](../Content/Items/Mission/One/ReversedPrayer.cs) x1
     3. **空中圣殿岛屿**：[没有结尾的童话](../Content/Items/Mission/One/UnfinishedFairyTale.cs) x1
-*   **交付方式**: 与希娅交谈时逐本自动交付，交付进度为世界共享。
+*   **交付方式**: 与冉妮娅交谈时逐本自动交付，交付进度为世界共享。
 *   **奖励**:
-    *   推进 Siay 对话至 Phase 2。
+    *   推进 Rania 对话至 Phase 2。
 
 ### 2. 建造供奉之台 (Build the Sanctuary Tower)
 
-*   **任务 ID**: `Siay_Tower` (常量 `M_TOWER`)
+*   **任务 ID**: `Rania_Tower` (常量 `M_TOWER`)
 *   **标题**: 建造供奉之台
-*   **发布者**: NPC Siay (Phase 2)
+*   **发布者**: NPC Rania (Phase 2)
 *   **简述**: 按照图纸建造一个供奉之台，作为临时居住和研究的地方。
 *   **描述**:
     > "按照图纸建造一个供奉之台，作为临时居住和研究的地方。"
@@ -37,13 +37,13 @@
 *   **完成条件**:
     1.  **世界标记**: `deepLightTowerPlaced` (需在世界中放置供奉之台)
 *   **奖励**:
-    *   推进 Siay 对话至 Phase 3。
+    *   推进 Rania 对话至 Phase 3。
 
 ### 3. 追逐闪光 (Chasing the Flash)
 
-*   **任务 ID**: `Siay_ChaseFlash` (常量 `M_CHASE`)
+*   **任务 ID**: `Rania_ChaseFlash` (常量 `M_CHASE`)
 *   **标题**: 追逐闪光
-*   **发布者**: NPC Siay (Phase 3)
+*   **发布者**: NPC Rania (Phase 3)
 *   **简述**: 在周围地形中寻找产生的共鸣，可能与某种强大的生物有关。
 *   **描述**:
     > "在周围地形中寻找产生的共鸣，可能与某种强大的生物有关。"
@@ -52,17 +52,17 @@
 *   **完成条件**:
     1.  **世界标记**: `downedNightmareCorruption` (击败梦魇核心 BOSS)
 *   **奖励**:
-    *   推进 Siay 对话至 Phase 4。
+    *   推进 Rania 对话至 Phase 4。
 
 ### 4. 前往寻找微光湖 (Search for Shimmer)
 
-*   **任务 ID**: `Siay_Shimmer` (常量 `M_SHIMMER`)
+*   **任务 ID**: `Rania_Shimmer` (常量 `M_SHIMMER`)
 *   **标题**: 前往寻找微光湖
-*   **发布者**: NPC Siay (Phase 4)
+*   **发布者**: NPC Rania (Phase 4)
 *   **简述**: 寻找传说中的微光湖，净化古老的吊坠。
 *   **描述**:
     > "寻找传说中的微光湖，净化古老的吊坠。"
 *   **完成条件**:
     1.  **生物群落**: 进入微光 (Shimmer) 生物群落。
 *   **奖励**:
-    *   推进 Siay 对话至 Phase 5 (解锁归还吊坠对话)。
+    *   推进 Rania 对话至 Phase 5 (解锁归还吊坠对话)。

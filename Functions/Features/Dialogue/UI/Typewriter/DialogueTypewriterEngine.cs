@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.Audio;
 
@@ -21,19 +22,36 @@ public static class DialogueTypewriterEngine
         CreateSound("Luxcinder/Assets/Sounds/Boss/NightmaresNucleus/3"),
     ];
 
-    private static readonly SoundStyle[] ProtagonistSounds =
-    [
-        CreateSound("Luxcinder/Assets/Sounds/NPC/Siay/SiayTalk"),
-        CreateSound("Luxcinder/Assets/Sounds/NPC/Siay/SiayTalk2"),
-    ];
-
     // 剧情 NPC 音效尚未制作，保留独立策略位，避免以后再改 UI。
     private static readonly SoundStyle[] StoryNpcSounds = Array.Empty<SoundStyle>();
+    private static readonly Dictionary<string, SoundStyle[]> RegisteredSounds = new(StringComparer.Ordinal);
 
     public static float Interval => SoundInterval;
 
+    public static void RegisterSounds(string soundSetId, params string[] paths)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(soundSetId);
+        if (paths == null || paths.Length == 0)
+        {
+            RegisteredSounds.Remove(soundSetId);
+            return;
+        }
+
+        SoundStyle[] sounds = new SoundStyle[paths.Length];
+        for (int i = 0; i < paths.Length; i++)
+            sounds[i] = CreateSound(paths[i]);
+        RegisteredSounds[soundSetId] = sounds;
+    }
+
+    public static void UnregisterSounds(string soundSetId)
+    {
+        if (!string.IsNullOrWhiteSpace(soundSetId))
+            RegisteredSounds.Remove(soundSetId);
+    }
+
     public static void Play(
         DialogueTypewriterKind kind,
+        string? soundSetId,
         string text,
         int startIndex,
         int addedCount,
@@ -42,7 +60,7 @@ public static class DialogueTypewriterEngine
         if (cooldown > 0f || addedCount <= 0 || string.IsNullOrEmpty(text))
             return;
 
-        SoundStyle[] sounds = GetSounds(kind);
+        SoundStyle[] sounds = GetSounds(kind, soundSetId);
         if (sounds.Length == 0)
             return;
 
@@ -62,12 +80,14 @@ public static class DialogueTypewriterEngine
         }
     }
 
-    private static SoundStyle[] GetSounds(DialogueTypewriterKind kind) => kind switch
+    private static SoundStyle[] GetSounds(DialogueTypewriterKind kind, string? soundSetId)
     {
-        DialogueTypewriterKind.Boss => BossSounds,
-        DialogueTypewriterKind.Protagonist => ProtagonistSounds,
-        _ => StoryNpcSounds,
-    };
+        if (!string.IsNullOrWhiteSpace(soundSetId) &&
+            RegisteredSounds.TryGetValue(soundSetId, out SoundStyle[]? sounds))
+            return sounds;
+
+        return kind == DialogueTypewriterKind.Boss ? BossSounds : StoryNpcSounds;
+    }
 
     private static SoundStyle CreateSound(string path) => new(path)
     {

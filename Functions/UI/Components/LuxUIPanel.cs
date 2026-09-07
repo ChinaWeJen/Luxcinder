@@ -68,6 +68,10 @@ public class LuxUIPanel : LuxUIContainer
 
     public int CenterStretchPixels { get; set; } = 2;
 
+    public float AssetScale { get; set; } = 1f;
+
+    public int HorizontalEndCapPixels { get; set; }
+
     public void SetTexture(Asset<Texture2D> texture)
     {
         _panel9GridTexture = texture ?? throw new System.ArgumentNullException(nameof(texture));
@@ -82,7 +86,7 @@ public class LuxUIPanel : LuxUIContainer
         if (UseCenterStretch)
         {
             UIStretchBoxEffect.Draw(spriteBatch.WrappedSpriteBatch, _panel9GridTexture.Value,
-                GetDimensions().ToRectangle(), Color, CenterStretchPixels);
+                GetDimensions().ToRectangle(), Color, CenterStretchPixels, AssetScale, HorizontalEndCapPixels);
             return;
         }
 

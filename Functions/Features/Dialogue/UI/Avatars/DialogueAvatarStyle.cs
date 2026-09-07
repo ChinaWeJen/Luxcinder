@@ -13,6 +13,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
 
     public readonly int FrameWidth;
     public readonly int FrameHeight;
+    public readonly int SpriteSheetColumns;
+    public readonly int FrameCount;
 
     public readonly int IdleFrameTime;
     public readonly int SpeakingFrameTime;
@@ -32,6 +34,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         string? outerFrameTexturePath = null,
         int frameWidth = 128,
         int frameHeight = 128,
+        int spriteSheetColumns = 0,
+        int frameCount = 0,
         int idleFrameTime = 8,
         int speakingFrameTime = 7,
         Vector2? groupOffsetPixels = null,
@@ -48,6 +52,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
 
         FrameWidth = Math.Max(1, frameWidth);
         FrameHeight = Math.Max(1, frameHeight);
+        SpriteSheetColumns = Math.Max(0, spriteSheetColumns);
+        FrameCount = Math.Max(0, frameCount);
 
         IdleFrameTime = Math.Max(1, idleFrameTime);
         SpeakingFrameTime = Math.Max(1, speakingFrameTime);
@@ -66,6 +72,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
                string.Equals(SpeakingSpriteSheetTexturePath, other.SpeakingSpriteSheetTexturePath, StringComparison.Ordinal) &&
                FrameWidth == other.FrameWidth &&
                FrameHeight == other.FrameHeight &&
+               SpriteSheetColumns == other.SpriteSheetColumns &&
+               FrameCount == other.FrameCount &&
                IdleFrameTime == other.IdleFrameTime &&
                SpeakingFrameTime == other.SpeakingFrameTime &&
                GroupOffsetPixels.Equals(other.GroupOffsetPixels) &&
@@ -84,6 +92,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         hc.Add(SpeakingSpriteSheetTexturePath, StringComparer.Ordinal);
         hc.Add(FrameWidth);
         hc.Add(FrameHeight);
+        hc.Add(SpriteSheetColumns);
+        hc.Add(FrameCount);
         hc.Add(IdleFrameTime);
         hc.Add(SpeakingFrameTime);
         hc.Add(GroupOffsetPixels);

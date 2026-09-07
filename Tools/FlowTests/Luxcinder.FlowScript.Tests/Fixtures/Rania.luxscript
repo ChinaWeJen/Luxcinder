@@ -1,0 +1,10 @@
+npcTalk {
+    say [Rania.demo.hello] "Hello, Rania.";
+    wait(1);
+    goto farewell;
+}
+
+farewell {
+    say [Rania.demo.farewell] "Until next time.";
+    return;
+}

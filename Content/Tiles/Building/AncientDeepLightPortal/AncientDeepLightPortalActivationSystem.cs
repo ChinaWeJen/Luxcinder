@@ -7,7 +7,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Projectiles.Mission;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
@@ -64,7 +64,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     public static bool TryBeginActivation(Point topLeft)
     {
         if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
-            global::Luxcinder.LuxcinderWorld.siayArrived ||
+            global::Luxcinder.LuxcinderWorld.raniaArrived ||
             IsAnimating(topLeft))
             return false;
 
@@ -79,7 +79,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     public static void StartAnimation(Point topLeft)
     {
         if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
-            global::Luxcinder.LuxcinderWorld.siayArrived ||
+            global::Luxcinder.LuxcinderWorld.raniaArrived ||
             !AncientDeepLightPortalShared.TryGetTopLeft(
                 topLeft.X,
                 topLeft.Y,
@@ -202,7 +202,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
-                    SiayPortalArrivalProjectile.IsActiveForPortal(key))
+                    RaniaPortalArrivalProjectile.IsActiveForPortal(key))
                     Animations.Remove(key);
                 else
                 {
@@ -212,7 +212,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
                 continue;
             }
 
-            if (SiayArrivalService.BeginPortalArrival(key))
+            if (RaniaArrivalService.BeginPortalArrival(key))
                 Animations.Remove(key);
             else
             {

@@ -114,7 +114,7 @@ public class AnimatedAvatar : LuxUIContainer
     /// </summary>
     protected virtual void LoadAvatarFrames(string avatarId)
     {
-        // avatarId 已经是完整的资源路径（如 Luxcinder/Content/NPCs/TownNPCs/Siay/Assets/UI/SiayPortrait_Still）
+        // avatarId 已经是完整的 Mod 资源路径。
         string basePath = avatarId;
 
         // 尝试加载单帧

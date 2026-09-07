@@ -1,10 +1,6 @@
 Mods: {
 	Luxcinder: {
-		VanillaGuide: {
-			Chat: {
-				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
-			}
-		}
+		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
 
 		Projectiles: {
 			SeaWave.DisplayName: Sea Wave
@@ -76,7 +72,7 @@ Mods: {
 			IceDaggerBolt.DisplayName: Ice Dagger Bolt
 			LuxMysticScrollAscensionProjectile.DisplayName: Eclipsed Light Elegy
 			AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
-			SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
+			RaniaPortalArrivalProjectile.DisplayName: Rania Portal Arrival Projectile
 			NightmareSeedMinion.DisplayName: Nightmare Seed Minion
 			NightmareSeedMinionAttack.DisplayName: Nightmare Seed Minion Attack
 			NightmareSeedMinionLaser.DisplayName: Nightmare Seed Minion Laser
@@ -297,7 +293,7 @@ Mods: {
 					Building and Story Systems
 					- The building blueprint system is now available, with structures unlocked through story progression.
 					- The Dim Light Sanctuary, Stone Tablet, and Exchange Station support blueprint previews and automatic construction.
-					- The Stone Tablet now provides the interface for exchanging clues for Siay's memory fragments.
+					- The Stone Tablet now provides the interface for exchanging clues for Rania's memory fragments.
 
 					World and Ecology
 					- Adjusted Olympus Range size, peak shapes, valley depth, and generation placement.
@@ -332,7 +328,7 @@ Mods: {
 					[Version 0.1200]
 
 					Quests and Characters
-					- Completed the foundation of the early mission UI flow, Siay's dialogue, and the three-book collection quest.
+					- Completed the foundation of the early mission UI flow, Rania's dialogue, and the three-book collection quest.
 					- Continued improving NPC dialogue layouts, portraits, and interaction logic for narrative quests.
 
 					Equipment and Enemies
@@ -348,11 +344,11 @@ Mods: {
 					[Version 0.1001]
 
 					The Beginning of Luxcinder
-					- Renamed the project from ErosionCinder to Luxcinder and established Siay and Troy as the narrative core.
+					- Renamed the project from ErosionCinder to Luxcinder and established Rania and Troy as the narrative core.
 					- Created the custom main menu, initial world-content structure, and the first localization entries.
 
 					Early Gameplay Prototypes
-					- Added Siay's initial animation, AI, dialogue, mission button, and first quest books.
+					- Added Rania's initial animation, AI, dialogue, mission button, and first quest books.
 					- Created early Eclipsed Eye and Nightmare Core prototypes while establishing shared behavior-tree and boss foundations.
 					- Migrated the skeletal animation system and laid the technical groundwork for dynamic portraits, NPC dialogue UI, and buildings.
 
@@ -367,8 +363,8 @@ Mods: {
 		RecipeGroups.CopperOrTinBars: Copper or Tin Bar
 
 		GameTips: {
-			WorldGen01: Not sure where to start? Go find the town NPC Siay.
-			WorldGen02: Siay's three lost books lie in the Olympus Range depths, the left mountainside, and the sky sanctuary island.
+			WorldGen01: Not sure where to start? Go find the town NPC Rania.
+			WorldGen02: Rania's three lost books lie in the Olympus Range depths, the left mountainside, and the sky sanctuary island.
 			WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
 			WorldGen04: Before chasing that flash, prepare some basic gear and potions.
 			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
@@ -462,7 +458,7 @@ Mods: {
 
 				Button: {
 					ResetMissionsOnly: Reset missions (list only)
-					ResetMissionsAndSiayFlags: Reset missions + Siay flags
+					ResetMissionsAndRaniaFlags: Reset missions + Rania flags
 					Close: Close
 					SetJustAccepted: Set as just accepted (show UI)
 					SetNotAccepted: Set to not accepted
@@ -485,7 +481,7 @@ Mods: {
 		}
 
 		NPCs: {
-			DisplayName: Siay
+			DisplayName: Rania
 
 			EndDemon: {
 				DisplayName: End Demon
@@ -548,7 +544,7 @@ Mods: {
 			HolyRelicDome.DisplayName: Holy Relic Dome
 			Spy.DisplayName: Spy
 
-			Siay: {
+			Rania: {
 				TownNPCMood: {
 					Princess_LovesNPC: I like {NPCName}.
 					LikeNPC_Princess: I like {NPCName}.
@@ -561,8 +557,8 @@ Mods: {
 				}
 
 				ThoughtPopup: What should I do now?
-				ChatFallback: Siay does not respond.
-				DisplayName: Siay
+				ChatFallback: Rania does not respond.
+				DisplayName: Rania
 			}
 
 			MechanicalFly.DisplayName: Mechanical Fly
@@ -1056,7 +1052,7 @@ Mods: {
 				DisplayName: Encyclopedia
 				Tooltip:
 					'''
-					A reference book for Siay.
+					A reference book for Rania.
 					Its pages seem lit by an oracle.
 					'''
 			}
@@ -1065,7 +1061,7 @@ Mods: {
 				DisplayName: Science, Technology & Innovation
 				Tooltip:
 					'''
-					An engineering book for Siay.
+					An engineering book for Rania.
 					Ancient craft and new art shake hands here.
 					'''
 			}
@@ -1074,7 +1070,7 @@ Mods: {
 				DisplayName: Survival Guide
 				Tooltip:
 					'''
-					An introductory book for Siay.
+					An introductory book for Rania.
 					Every page reads like a prayer to survive.
 					'''
 			}
@@ -1171,10 +1167,10 @@ Mods: {
 			}
 
 			Storyfragments: {
-				DisplayName: Siay's Memory Fragment
+				DisplayName: Rania's Memory Fragment
 				Tooltip:
 					'''
-					A recovered piece of Siay's memory.
+					A recovered piece of Rania's memory.
 					The monument's dim light still lingers within.
 					'''
 			}
@@ -1592,13 +1588,13 @@ Mods: {
 							UIScale: UI Scale
 						}
 
-						SiayDialogueSpeedMultiplier: {
+						RaniaDialogueSpeedMultiplier: {
 							Tooltip:
 								'''
-								Only affects Siay's dialogue: final speed = base speed × multiplier.
+								Only affects Rania's dialogue: final speed = base speed × multiplier.
 								Higher is faster; lower is slower.
 								'''
-							Label: Siay dialogue speed multiplier
+							Label: Rania dialogue speed multiplier
 						}
 
 						DialogueBaseCharsPerSecond: {
@@ -1687,7 +1683,7 @@ Mods: {
 						}
 
 						EnableOlympusRange: {
-						Tooltip: Whether to generate the Olympus Range when creating a new world. Disabling it also makes main-story missions tied to the range impossible to complete.
+							Tooltip: Whether to generate the Olympus Range when creating a new world. Disabling it also makes main-story missions tied to the range impossible to complete.
 							Label: Enable Olympus Range
 						}
 
@@ -1802,8 +1798,8 @@ Mods: {
 					Tooltip: ""
 				}
 
-				SiayDialogueSpeedMultiplier: {
-					Label: Siay Dialogue Speed Multiplier
+				RaniaDialogueSpeedMultiplier: {
+					Label: Rania Dialogue Speed Multiplier
 					Tooltip: ""
 				}
 
@@ -1961,16 +1957,14 @@ Mods: {
 			Exchanges: {
 				HopeOfThePeople: {
 					Title: Hope of the People
-					Description: The Strange Stone, Lost Ancient Pendant, and Vowrose point to a severed vow. When their echoes overlap, Siay's memory condenses into a fragment.
+					Description: The Strange Stone, Lost Ancient Pendant, and Vowrose point to a severed vow. When their echoes overlap, Rania's memory condenses into a fragment.
 				}
 			}
 		}
 
-		Siay: {
+		Rania: {
 			Missions: {
-				ChapterOne: {
-					Title: Chapter One
-				}
+				ChapterOne.Title: Chapter One
 
 				First_Books: {
 					Title: A Stranger's Path
@@ -1984,7 +1978,7 @@ Mods: {
 
 				Tower: {
 					Title: Dim Light Sanctuary
-					Description: Build and place the Dim Light Sanctuary to give Siay a safe home and research space.
+					Description: Build and place the Dim Light Sanctuary to give Rania a safe home and research space.
 					Condition: Place the Dim Light Sanctuary
 				}
 
@@ -1996,7 +1990,7 @@ Mods: {
 
 				Shimmer: {
 					Title: Shimmer Cleansing
-					Description: Carry the Lost Ancient Pendant into the Shimmer, then return the cleansed pendant to Siay.
+					Description: Carry the Lost Ancient Pendant into the Shimmer, then return the cleansed pendant to Rania.
 				}
 			}
 		}

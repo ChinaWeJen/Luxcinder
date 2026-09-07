@@ -2,12 +2,29 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <Nullable>annotations</Nullable>
     <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\LuxScriptCore\Luxcinder.LuxScript.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterSession.cs" Link="Typewriter\DialogueTypewriterSession.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterDocument.cs" Link="Typewriter\DialogueTypewriterDocument.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterSettings.cs" Link="Typewriter\DialogueTypewriterSettings.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Layout\DialogueLayoutMath.cs" Link="Layout\DialogueLayoutMath.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Avatars\DialogueSpriteSheetLayout.cs" Link="Layout\DialogueSpriteSheetLayout.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptToken.cs" Link="Dialogue2\DialogueScriptToken.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptLexer.cs" Link="Dialogue2\DialogueScriptLexer.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptParser.cs" Link="Dialogue2\DialogueScriptParser.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueAction.cs" Link="Dialogue2\DialogueAction.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueOption.cs" Link="Dialogue2\DialogueOption.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueParagraph.cs" Link="Dialogue2\DialogueParagraph.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueScript.cs" Link="Dialogue2\DialogueScript.cs" />
+    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\LocalizedText.cs" Link="Dialogue2\LocalizedText.cs" />
   </ItemGroup>
 
   <ItemGroup>

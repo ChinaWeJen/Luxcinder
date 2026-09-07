@@ -130,6 +130,7 @@ internal sealed class NightmaresNucleusCombatDialogueSystem : ModSystem
             int addedCount = _active.DisplayedCharacters - startIndex;
             DialogueTypewriterEngine.Play(
                 DialogueTypewriterKind.Boss,
+                null,
                 _active.Text,
                 startIndex,
                 addedCount,

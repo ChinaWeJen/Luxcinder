@@ -30,7 +30,12 @@ public class LuxUIText : LuxUIContainer
     private DynamicSpriteFont _customFont;
 
     private bool _typewriterEnabled;
-    private int _typewriterRawChars = -1;
+    private string _typewriterVisibleText = "";
+    private string _wrappedTypewriterVisibleText = "";
+    private string _wrappedTextSource;
+    private string _wrappedTypewriterSource;
+    private float _wrappedTextWidth = float.NaN;
+    private float _wrappedTypewriterWidth = float.NaN;
 
     private readonly UITextCrossFadeEffect _crossFade = new();
 
@@ -42,6 +47,8 @@ public class LuxUIText : LuxUIContainer
     /// 文本布局模式
     /// </summary>
     public TextLayout TextLayout { get; set; }
+
+    public bool SizeToTypewriterVisibleText { get; set; }
 
     /// <summary>
     /// 原始文本内容
@@ -96,24 +103,39 @@ public class LuxUIText : LuxUIContainer
     public DynamicSpriteFont CustomFont
     {
         get => _customFont;
-        set => _customFont = value;
+        set
+        {
+            if (ReferenceEquals(_customFont, value))
+                return;
+            _customFont = value;
+            InvalidateWrapCache();
+        }
     }
 
     #endregion
 
     /// <summary>
-    /// 启用“打字机”显示：布局仍以完整文本为准，但绘制时只显示前 N 个字符（按原始文本计数）。
+    /// 启用打字机显示。传入文本必须是可独立解析的完整 Terraria 富文本。
     /// </summary>
-    public void SetTypewriterVisibleCharacters(int rawCharCount)
+    public void SetTypewriterVisibleText(string visibleText)
     {
+        visibleText ??= "";
+        if (_typewriterEnabled && string.Equals(_typewriterVisibleText, visibleText, StringComparison.Ordinal))
+            return;
+
         _typewriterEnabled = true;
-        _typewriterRawChars = Math.Max(0, rawCharCount);
+        _typewriterVisibleText = visibleText;
+        _wrappedTypewriterSource = null;
+        _wrappedTypewriterWidth = float.NaN;
     }
 
     public void DisableTypewriter()
     {
         _typewriterEnabled = false;
-        _typewriterRawChars = -1;
+        _typewriterVisibleText = "";
+        _wrappedTypewriterVisibleText = "";
+        _wrappedTypewriterSource = null;
+        _wrappedTypewriterWidth = float.NaN;
     }
 
     /// <summary>
@@ -158,8 +180,7 @@ public class LuxUIText : LuxUIContainer
         // - 高度估算偏小 -> 后续组件（按钮/物品槽）“侵入”文本区域
         // - UIScale/分辨率变化时 UI 抖动、闪烁、点击区域错位
         //
-        // AutoWrap 的 _visibleText 统一在 ResolveHeight 里按“当前已解析的宽度”生成，保证布局与绘制一致。
-        _visibleText = _text;
+        // AutoWrap 统一在 ResolveHeight 中按当前宽度生成并缓存。
         base.ResolveDependencies();
     }
 
@@ -206,9 +227,36 @@ public class LuxUIText : LuxUIContainer
         {
             float scale = Math.Max(0.0001f, _textScale);
             float wrapWidth = Math.Max(1f, ResolvedInnerWidth / scale);
-            _visibleText = f.CreateWrappedText(_text, wrapWidth);
-            return ChatManager.GetStringSize(f, _visibleText, Vector2.One).Y * _textScale
+            if (!string.Equals(_wrappedTextSource, _text, StringComparison.Ordinal) || _wrappedTextWidth != wrapWidth)
+            {
+                _visibleText = f.CreateWrappedText(_text, wrapWidth);
+                _wrappedTextSource = _text;
+                _wrappedTextWidth = wrapWidth;
+            }
+
+            _wrappedTypewriterVisibleText = !_typewriterEnabled
+                ? ""
+                : string.Equals(_typewriterVisibleText, _text, StringComparison.Ordinal)
+                    ? _visibleText
+                    : GetWrappedTypewriterText(f, wrapWidth);
+            string measuredText = SizeToTypewriterVisibleText && _typewriterEnabled
+                ? _wrappedTypewriterVisibleText
+                : _visibleText;
+            return ChatManager.GetStringSize(f, measuredText, Vector2.One).Y * _textScale
                    + PaddingTop + PaddingBottom + MarginTop + MarginBottom;
+        }
+
+        string GetWrappedTypewriterText(DynamicSpriteFont f, float wrapWidth)
+        {
+            if (!string.Equals(_wrappedTypewriterSource, _typewriterVisibleText, StringComparison.Ordinal) ||
+                _wrappedTypewriterWidth != wrapWidth)
+            {
+                _wrappedTypewriterVisibleText = f.CreateWrappedText(_typewriterVisibleText, wrapWidth);
+                _wrappedTypewriterSource = _typewriterVisibleText;
+                _wrappedTypewriterWidth = wrapWidth;
+            }
+
+            return _wrappedTypewriterVisibleText;
         }
     }
 
@@ -250,10 +298,20 @@ public class LuxUIText : LuxUIContainer
 
     private void InternalSetText(string text, float textScale, bool large)
     {
-        _text = text;
+        _text = text ?? "";
         _isLarge = large;
         _textScale = textScale;
+        _visibleText = _text;
+        InvalidateWrapCache();
         OnInternalTextChange?.Invoke();
+    }
+
+    private void InvalidateWrapCache()
+    {
+        _wrappedTextSource = null;
+        _wrappedTypewriterSource = null;
+        _wrappedTextWidth = float.NaN;
+        _wrappedTypewriterWidth = float.NaN;
     }
 
     #endregion
@@ -334,64 +392,9 @@ public class LuxUIText : LuxUIContainer
     {
         if (!_typewriterEnabled)
             return _visibleText;
-
-        if (_typewriterRawChars < 0 || string.IsNullOrEmpty(_text))
-            return "";
-
-        if (_typewriterRawChars >= _text.Length)
-            return _visibleText;
-
-        return GetWrappedPrefixForRawCount(_typewriterRawChars);
-    }
-
-    private string GetWrappedPrefixForRawCount(int rawCount)
-    {
-        if (rawCount <= 0)
-            return "";
-
-        // 快路径：如果没有自动换行或 wrapped 与 raw 完全一致，直接 substring。
-        if (_visibleText == _text)
-            return _text[..Math.Min(rawCount, _text.Length)];
-
-        // 通过“扫描 wrapped + 对齐 raw”来得到稳定的前缀：
-        // - wrapped 里可能插入了 '\n'（换行），它不消耗 raw 字符计数。
-        // - 遇到无法对齐的情况，回退到对 raw 前缀再次 CreateWrappedText（可能会有轻微重排，但不会抖布局）。
-        int rawIndex = 0;
-        int endIndex = 0;
-
-        for (int i = 0; i < _visibleText.Length; i++)
-        {
-            char c = _visibleText[i];
-
-            if (rawIndex >= rawCount)
-                break;
-
-            if (c == '\n')
-            {
-                // raw 里如果也是 '\n'，则消耗一个 raw 字符；否则视为 wrapped 插入的换行。
-                if (rawIndex < _text.Length && _text[rawIndex] == '\n')
-                    rawIndex++;
-
-                endIndex = i + 1;
-                continue;
-            }
-
-            if (rawIndex < _text.Length && c == _text[rawIndex])
-            {
-                rawIndex++;
-                endIndex = i + 1;
-                continue;
-            }
-
-            // 对齐失败：回退。
-            var font = GetFont();
-            string rawPrefix = _text[..Math.Min(rawCount, _text.Length)];
-            return TextLayout == TextLayout.AutoWrap
-                ? font.CreateWrappedText(rawPrefix, ResolvedInnerWidth / _textScale)
-                : rawPrefix;
-        }
-
-        return _visibleText[..endIndex];
+        return TextLayout == TextLayout.AutoWrap
+            ? _wrappedTypewriterVisibleText
+            : _typewriterVisibleText;
     }
 
 }

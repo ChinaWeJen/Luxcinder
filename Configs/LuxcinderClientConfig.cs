@@ -59,7 +59,7 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[Range(0.2f, 3f)]
 	[Increment(0.05f)]
 	[DrawTicks]
-	public float SiayDialogueSpeedMultiplier { get; set; } = 0.6f;
+	public float RaniaDialogueSpeedMultiplier { get; set; } = 0.6f;
 
 	[Header("GloomMessenger")]
 	[DefaultValue(0f)]

@@ -28,7 +28,7 @@ public static class MemoryExchangeService
             return MemoryRedeemResult.InvalidTablet;
         if (!definition.CanAppearFor(player))
             return MemoryRedeemResult.Unavailable;
-        SiayMemoryPlayer memoryPlayer = player.GetModPlayer<SiayMemoryPlayer>();
+        RaniaMemoryPlayer memoryPlayer = player.GetModPlayer<RaniaMemoryPlayer>();
         if (memoryPlayer.HasReconstructed(exchangeId))
             return MemoryRedeemResult.AlreadyRedeemed;
         if (definition.ClueItemTypes.Any(type => !player.HasItem(type)))

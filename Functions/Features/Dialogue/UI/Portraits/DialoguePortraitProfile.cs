@@ -22,7 +22,7 @@ public sealed class DialoguePortraitProfile
 
     /// <summary>
     /// 表情根目录（用于把脚本里的 avatar Key 映射到资源路径）。
-    /// 例如：Luxcinder/Content/NPCs/TownNPCs/Siay/Expression
+    /// 例如：Luxcinder/Content/NPCs/TownNPCs/Example/Expression
     /// </summary>
     public string? ExpressionRoot { get; }
 
@@ -35,6 +35,12 @@ public sealed class DialoguePortraitProfile
     public DialogueHeaderStyle HeaderStyle { get; }
 
     public DialogueTypewriterKind TypewriterKind { get; }
+
+    public string? TypewriterSoundSetId { get; }
+
+    public DialogueTypewriterSettings TypewriterSettings { get; }
+
+    public DialogueLayoutStyle LayoutStyle { get; }
 
     public string? DialoguePanelTexturePath { get; }
 
@@ -60,6 +66,9 @@ public sealed class DialoguePortraitProfile
         Vector2? legacyAvatarScale2D = null,
         Vector2? legacyAvatarOffsetPixels = null,
         DialogueTypewriterKind typewriterKind = DialogueTypewriterKind.StoryNpc,
+        string? typewriterSoundSetId = null,
+        DialogueTypewriterSettings? typewriterSettings = null,
+        DialogueLayoutStyle? layoutStyle = null,
         string? dialoguePanelTexturePath = null,
         bool useCenterStretchPanel = false,
         int priority = 0)
@@ -73,6 +82,9 @@ public sealed class DialoguePortraitProfile
         LegacyAvatarScale2D = legacyAvatarScale2D ?? Vector2.One;
         LegacyAvatarOffsetPixels = legacyAvatarOffsetPixels ?? Vector2.Zero;
         TypewriterKind = typewriterKind;
+        TypewriterSoundSetId = typewriterSoundSetId;
+        TypewriterSettings = typewriterSettings ?? DialogueTypewriterSettings.Default;
+        LayoutStyle = layoutStyle ?? DialogueLayoutStyle.Default;
         DialoguePanelTexturePath = dialoguePanelTexturePath;
         UseCenterStretchPanel = useCenterStretchPanel;
         Priority = priority;

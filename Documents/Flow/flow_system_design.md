@@ -58,8 +58,8 @@ Windows 下建议使用 Junction 让 override 目录直接指向仓库 `Content/
   - `FleshSacrificedFang.cs`
   - `FleshSacrificedFang.luxscript`
   - `FleshSacrificedFang.json`
-- NPC 对话：`Content/NPCs/TownNPCs/Siay/`
-  - `Siay.cs`
-  - `Siay.luxscript`
-  - `Siay.json`
+- NPC 对话：`Content/NPCs/TownNPCs/Rania/`
+  - `Rania.cs`
+  - `Rania.luxscript`
+  - `Rania.json`
 

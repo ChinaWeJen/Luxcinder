@@ -3,7 +3,7 @@ using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Luxcinder;
-using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Projectiles.Mission;
 using Terraria;
 using Terraria.GameContent;
@@ -20,7 +20,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private const int BackgroundStarCount = 24;
     private const int IdleBackgroundParticleCount = 18;
     private const int IdleForegroundParticleCount = 12;
-    private const string SiayStarTexturePath =
+    private const string RaniaStarTexturePath =
         "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star00";
     private const string PortalStarTexturePath =
         "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star01";
@@ -142,7 +142,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         float opacity = AncientDeepLightPortalActivationSystem.GetLightEffectOpacity(topLeft);
         bool isOpen = LuxcinderWorld.ancientDeepLightPortalActivated ||
-            SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
+            RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
         if (isOpen)
         {
             float breathing = 0.90f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.35f) * 0.10f;
@@ -230,7 +230,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             return;
 
         bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
-            SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
+            RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
         if (!usePortal2)
             return;
 
@@ -410,8 +410,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Texture2D spaceTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceTexturePath).Value;
 
         UpdateParallax(topLeft);
-        float spaceReveal = SiayPortalArrivalProjectile.GetSpaceReveal(topLeft);
-        float cinematicTick = SiayPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
+        float spaceReveal = RaniaPortalArrivalProjectile.GetSpaceReveal(topLeft);
+        float cinematicTick = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
             ? activeTick
             : -1f;
         ComposePortalInterior(
@@ -447,15 +447,15 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             maskTexture.Width,
             maskTexture.Height);
 
-        float spaceReveal = SiayPortalArrivalProjectile.GetSpaceReveal(topLeft);
-        float cinematicTick = SiayPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
+        float spaceReveal = RaniaPortalArrivalProjectile.GetSpaceReveal(topLeft);
+        float cinematicTick = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
             ? activeTick
             : -1f;
         bool drawIdleParticles = IsIdleParticleState(topLeft);
         if (drawIdleParticles)
             DrawIdleParticleLayer(spriteBatch, destination, foreground: false);
 
-        SiayPortalArrivalProjectile.DrawPortalOpeningFoundation(
+        RaniaPortalArrivalProjectile.DrawPortalOpeningFoundation(
             spriteBatch,
             destination,
             cinematicTick,
@@ -469,13 +469,13 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             spriteBatch.Draw(_interiorTarget, destination, Color.White);
         }
 
-        SiayPortalArrivalProjectile.DrawCounterClockwiseGatheringParticles(
+        RaniaPortalArrivalProjectile.DrawCounterClockwiseGatheringParticles(
             spriteBatch,
             destination,
             cinematicTick,
             spaceReveal);
 
-        SiayPortalArrivalProjectile.DrawPortalOpeningRim(
+        RaniaPortalArrivalProjectile.DrawPortalOpeningRim(
             spriteBatch,
             destination,
             cinematicTick,
@@ -503,7 +503,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (drawIdleParticles)
             DrawIdleParticleLayer(spriteBatch, destination, foreground: true);
 
-        SiayPortalArrivalProjectile.DrawPortalEffects(
+        RaniaPortalArrivalProjectile.DrawPortalEffects(
             spriteBatch,
             destination,
             cinematicTick,
@@ -514,7 +514,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     {
         return LuxcinderWorld.ancientDeepLightPortalActivated &&
             !AncientDeepLightPortalActivationSystem.IsAnimating(topLeft) &&
-            !SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
+            !RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
     }
 
     private static void DrawIdleParticleLayer(
@@ -720,7 +720,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 spaceReveal,
                 cinematicTick);
 
-            DrawSiayInsidePortal(
+            DrawRaniaInsidePortal(
                 spriteBatch,
                 maskTexture.Width,
                 maskTexture.Height,
@@ -858,42 +858,42 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         }
     }
 
-    private static void DrawSiayInsidePortal(
+    private static void DrawRaniaInsidePortal(
         SpriteBatch spriteBatch,
         int targetWidth,
         int targetHeight,
         float tick)
     {
-        if (tick < SiayPortalArrivalProjectile.SiayPreviewStartTick ||
-            tick >= SiayPortalArrivalProjectile.LaunchTick)
+        if (tick < RaniaPortalArrivalProjectile.RaniaPreviewStartTick ||
+            tick >= RaniaPortalArrivalProjectile.LaunchTick)
             return;
 
         Vector2 center = new(targetWidth * 0.5f, targetHeight * 0.5f);
         Vector2 start = center + new Vector2(targetWidth * 0.24f, targetHeight * 0.20f);
-        DrawSiayArrivalStar(spriteBatch, start, tick);
-        if (tick < SiayPortalArrivalProjectile.SiaySilhouetteStartTick)
+        DrawRaniaArrivalStar(spriteBatch, start, tick);
+        if (tick < RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick)
             return;
 
         float appearance = MathHelper.Clamp(
-            (tick - SiayPortalArrivalProjectile.SiaySilhouetteStartTick) /
-            (SiayPortalArrivalProjectile.LaunchTick - SiayPortalArrivalProjectile.SiaySilhouetteStartTick - 1f),
+            (tick - RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick) /
+            (RaniaPortalArrivalProjectile.LaunchTick - RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick - 1f),
             0f,
             1f);
         if (appearance <= 0.001f)
             return;
 
-        int siayType = ModContent.NPCType<Siay>();
-        Texture2D texture = TextureAssets.Npc[siayType].Value;
-        int frameCount = Math.Max(1, Main.npcFrameCount[siayType]);
+        int raniaType = ModContent.NPCType<Rania>();
+        Texture2D texture = TextureAssets.Npc[raniaType].Value;
+        int frameCount = Math.Max(1, Main.npcFrameCount[raniaType]);
         Rectangle frame = new(0, 0, texture.Width, texture.Height / frameCount);
         Vector2 origin = frame.Size() * 0.5f;
         Vector2 end = center + new Vector2(-8f, 2f);
         const float EjectionHandoffTicks = 10f;
-        float elapsedTicks = tick - SiayPortalArrivalProjectile.SiaySilhouetteStartTick;
-        float totalTicks = SiayPortalArrivalProjectile.LaunchTick -
-            SiayPortalArrivalProjectile.SiaySilhouetteStartTick - 1f;
+        float elapsedTicks = tick - RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick;
+        float totalTicks = RaniaPortalArrivalProjectile.LaunchTick -
+            RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick - 1f;
         float approachTicks = totalTicks - EjectionHandoffTicks;
-        Vector2 ejectionVelocity = Siay.PortalEjectionVelocity;
+        Vector2 ejectionVelocity = Rania.PortalEjectionVelocity;
         Vector2 handoff = end - ejectionVelocity * 4.3f;
         Vector2 position;
         if (elapsedTicks < approachTicks)
@@ -918,16 +918,16 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 ejectionVelocity * EjectionHandoffTicks,
                 handoffProgress);
         }
-        float scale = MathHelper.Lerp(0.06f, Siay.PortalEjectionStartScale, SmootherStep(appearance));
+        float scale = MathHelper.Lerp(0.06f, Rania.PortalEjectionStartScale, SmootherStep(appearance));
         float opacity = SmootherStep(MathHelper.Clamp(appearance / 0.12f, 0f, 1f));
         float rotationProgress = SmootherStep(appearance);
         float rotation = MathHelper.Lerp(
-            Siay.PortalEjectionStartRotation - MathHelper.TwoPi * 0.85f,
-            Siay.PortalEjectionStartRotation,
+            Rania.PortalEjectionStartRotation - MathHelper.TwoPi * 0.85f,
+            Rania.PortalEjectionStartRotation,
             rotationProgress);
         float colorProgress = SmootherStep(MathHelper.Clamp((appearance - 0.22f) / 0.78f, 0f, 1f));
 
-        DrawSiayFollowStar(spriteBatch, position, appearance, tick);
+        DrawRaniaFollowStar(spriteBatch, position, appearance, tick);
 
         spriteBatch.Draw(
             texture,
@@ -941,14 +941,14 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             0f);
     }
 
-    private static void DrawSiayArrivalStar(
+    private static void DrawRaniaArrivalStar(
         SpriteBatch spriteBatch,
         Vector2 position,
         float tick)
     {
         float progress = MathHelper.Clamp(
-            (tick - SiayPortalArrivalProjectile.SiayPreviewStartTick) /
-            SiayPortalArrivalProjectile.SiayCrossDurationTicks,
+            (tick - RaniaPortalArrivalProjectile.RaniaPreviewStartTick) /
+            RaniaPortalArrivalProjectile.RaniaCrossDurationTicks,
             0f,
             1f);
         float enter = SmootherStep(MathHelper.Clamp(progress / 0.18f, 0f, 1f));
@@ -957,7 +957,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (opacity <= 0.001f)
             return;
 
-        Texture2D star = ModContent.Request<Texture2D>(SiayStarTexturePath).Value;
+        Texture2D star = ModContent.Request<Texture2D>(RaniaStarTexturePath).Value;
         Rectangle frame = GetAnimationFrame(star, progress, loop: false);
         Vector2 origin = frame.Size() * 0.5f;
         float pulse = 1f + MathF.Sin(tick * 0.16f) * 0.05f;
@@ -985,13 +985,13 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             0f);
     }
 
-    private static void DrawSiayFollowStar(
+    private static void DrawRaniaFollowStar(
         SpriteBatch spriteBatch,
         Vector2 position,
         float appearance,
         float tick)
     {
-        Texture2D star = ModContent.Request<Texture2D>(SiayStarTexturePath).Value;
+        Texture2D star = ModContent.Request<Texture2D>(RaniaStarTexturePath).Value;
         Rectangle frame = GetAnimationFrame(star, tick / 18f, loop: true);
         float opacity = SmootherStep(MathHelper.Clamp(appearance / 0.18f, 0f, 1f));
         float pulse = 0.96f + MathF.Sin(tick * 0.11f) * 0.06f;

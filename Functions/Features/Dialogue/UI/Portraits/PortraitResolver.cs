@@ -19,14 +19,17 @@ public static class PortraitResolver
     public static bool ShouldPlayOptionPromptSound(NPC? npc, string? scriptSourcePath)
         => GetHeaderStyle(npc, scriptSourcePath).EnableOptionPromptSound;
 
-    public static bool ShouldEnableTypewriterSpeedMultiplier(NPC? npc, string? scriptSourcePath)
-        => GetHeaderStyle(npc, scriptSourcePath).EnableTypewriterSpeedMultiplier;
-
-    public static bool ShouldEnablePunctuationPauses(NPC? npc, string? scriptSourcePath)
-        => GetHeaderStyle(npc, scriptSourcePath).EnablePunctuationPauses;
-
     public static DialogueTypewriterKind GetTypewriterKind(NPC? npc, string? scriptSourcePath)
         => ResolveProfile(npc, scriptSourcePath)?.TypewriterKind ?? DialogueTypewriterKind.StoryNpc;
+
+    public static string? GetTypewriterSoundSetId(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.TypewriterSoundSetId;
+
+    public static DialogueTypewriterSettings GetTypewriterSettings(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.TypewriterSettings ?? DialogueTypewriterSettings.Default;
+
+    public static DialogueLayoutStyle GetLayoutStyle(NPC? npc, string? scriptSourcePath)
+        => ResolveProfile(npc, scriptSourcePath)?.LayoutStyle ?? DialogueLayoutStyle.Default;
 
     public static string GetDialoguePanelTexturePath(NPC? npc, string? scriptSourcePath)
         => ResolveProfile(npc, scriptSourcePath)?.DialoguePanelTexturePath

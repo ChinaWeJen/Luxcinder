@@ -24,8 +24,6 @@ public readonly struct DialogueHeaderStyle
     public readonly float OptionsExtraTop;
 
     public readonly bool EnableOptionPromptSound;
-    public readonly bool EnableTypewriterSpeedMultiplier;
-    public readonly bool EnablePunctuationPauses;
 
     public bool HasNameplateDecoration => !string.IsNullOrWhiteSpace(NameplateDecorationTexturePath);
 
@@ -41,9 +39,7 @@ public readonly struct DialogueHeaderStyle
         float contentInsetX = 0f,
         float dialogueExtraTop = 0f,
         float optionsExtraTop = 0f,
-        bool enableOptionPromptSound = false,
-        bool enableTypewriterSpeedMultiplier = false,
-        bool enablePunctuationPauses = false)
+        bool enableOptionPromptSound = false)
     {
         HeaderOffsetY = headerOffsetY;
         NameplateOffsetX = nameplateOffsetX;
@@ -57,7 +53,5 @@ public readonly struct DialogueHeaderStyle
         DialogueExtraTop = dialogueExtraTop;
         OptionsExtraTop = optionsExtraTop;
         EnableOptionPromptSound = enableOptionPromptSound;
-        EnableTypewriterSpeedMultiplier = enableTypewriterSpeedMultiplier;
-        EnablePunctuationPauses = enablePunctuationPauses;
     }
 }

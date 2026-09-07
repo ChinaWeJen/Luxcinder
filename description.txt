@@ -1,4 +1,4 @@
-﻿Luxcinder includes a custom main menu theme.
+Luxcinder includes a custom main menu theme.
 Click " ?\ in the mod menu to view details.
 
 Status: early development. This is a story-driven mod inspired by Greek mythology. During testing, please use it with HEROsMod (or other debugging mods). (Stay tuned.)
@@ -10,9 +10,9 @@ When the purple-cyan nebula of the Deep Light Gate devours the last silver-green
 The embers of the Old Gods’ chaos have not yet died out. Three intertwined fates stir the galaxies:
 - Helios cloaks betrayal with the light of the \Ultimate Grail,\ unaware that the blood in his palm has long resonated with darkness;
 - Hector is twisted into a corrupted beast of Terraria’s evil lands, his remaining green still asking, \Why does protection end in betrayal?\;
-- Siay crosses the stars with shattered memories, rose seeds hidden in her sleeve, carrying an obsession to cleave the dark.
+- Rania crosses the stars with shattered memories, rose seeds hidden in her sleeve, carrying an obsession to cleave the dark.
 
-And you, the \Corrector\ brought by Siay from Troy, wield an extraordinary weapon that can erase existence itself. On the ruins of light and darkness, you will confront the ultimate question of \void and truth\ — not a choice of sides, but a rewriting of the cycle.
+And you, the \Corrector\ brought by Rania from Troy, wield an extraordinary weapon that can erase existence itself. On the ruins of light and darkness, you will confront the ultimate question of \void and truth\ — not a choice of sides, but a rewriting of the cycle.
 
 [Mod Highlights: The Rise of the Scarred-by-Ember]
 New Class Mechanic: the closed loop of \Ember Value\ between truth and void.
@@ -53,9 +53,9 @@ Luxcinder 模组内有精美的主菜单主题样式。
 旧神之乱的余烬未熄，三位命运交织的灵魂在星系间掀起暗涌：
 - 赫利俄斯以极致圣杯的光芒掩盖背叛，却不知掌心神血早已与黑暗共鸣；
 - 艾克托化为泰拉邪恶之地的腐化怪物，掌心残绿仍在追问为何守护终成背叛；
-- 希娅带着破碎的记忆穿越星宇，袖中蔷薇花种藏着劈开黑暗的执念。
+- 冉妮娅带着破碎的记忆穿越星宇，袖中蔷薇花种藏着劈开黑暗的执念。
 
-而你，作为希娅从特洛伊星带来的修正者，将手握能抹除存在痕迹的超凡武器，在光明与黑暗的废墟上揭开虚无与真实的终极命题——这不是选择立场，而是重新书写循环的规则。
+而你，作为冉妮娅从特洛伊星带来的修正者，将手握能抹除存在痕迹的超凡武器，在光明与黑暗的废墟上揭开虚无与真实的终极命题——这不是选择立场，而是重新书写循环的规则。
 
 【模组亮点：蚀痕之人的崛起】
 全新职业机制：关于余烬值的真实与虚无的闭环。

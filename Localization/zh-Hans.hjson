@@ -1,10 +1,6 @@
 Mods: {
 	Luxcinder: {
-		VanillaGuide: {
-			Chat: {
-				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
-			}
-		}
+		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
 
 		Projectiles: {
 			SeaWave.DisplayName: 海浪
@@ -76,7 +72,7 @@ Mods: {
 			IceDaggerBolt.DisplayName: 冰吻飞刃
 			LuxMysticScrollAscensionProjectile.DisplayName: 蚀光挽歌
 			// AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
-			// SiayPortalArrivalProjectile.DisplayName: Siay Portal Arrival Projectile
+			// RaniaPortalArrivalProjectile.DisplayName: Rania Portal Arrival Projectile
 			// NightmareSeedMinion.DisplayName: Nightmare Seed Minion
 			// NightmareSeedMinionAttack.DisplayName: Nightmare Seed Minion Attack
 			// NightmareSeedMinionLaser.DisplayName: Nightmare Seed Minion Laser
@@ -297,7 +293,7 @@ Mods: {
 					建筑与剧情系统
 					· 建筑蓝图系统已投入使用，玩家需要通过剧情逐步解锁建筑。
 					· 幽光庇护所、暗光石碑与交换台已接入蓝图预览和自动建造。
-					· 暗光石碑加入记忆线索兑换界面，为希娅找回记忆提供正式入口。
+					· 暗光石碑加入记忆线索兑换界面，为冉妮娅找回记忆提供正式入口。
 
 					世界与生态
 					· 调整奥林匹斯山脉体积、山峰轮廓、山谷深度与生成位置。
@@ -332,7 +328,7 @@ Mods: {
 					【版本 0.1200】
 
 					任务与角色
-					· 打通早期任务 UI 基础流程，完善希娅对话以及三本任务书籍的收集内容。
+					· 打通早期任务 UI 基础流程，完善冉妮娅对话以及三本任务书籍的收集内容。
 					· 持续调整 NPC 对话布局、头像表现和交互逻辑，为剧情任务系统奠定结构。
 
 					装备与敌人
@@ -348,11 +344,11 @@ Mods: {
 					【版本 0.1001】
 
 					最初的 Luxcinder
-					· 项目正式由 ErosionCinder 更名为 Luxcinder，确立以希娅和特洛伊星为核心的剧情方向。
+					· 项目正式由 ErosionCinder 更名为 Luxcinder，确立以冉妮娅和特洛伊星为核心的剧情方向。
 					· 建立自定义主菜单、基础世界内容目录和第一批本地化文本。
 
 					早期玩法原型
-					· 加入希娅的基础动画、AI、对话以及最初的任务按钮和任务书籍。
+					· 加入冉妮娅的基础动画、AI、对话以及最初的任务按钮和任务书籍。
 					· 制作蚀光之眼、梦魇核心等早期 Boss 原型，并开始搭建行为树与 Boss 通用框架。
 					· 迁移骨骼动画系统，建立动态头像、NPC 对话 UI 和早期建筑内容的技术基础。
 
@@ -367,8 +363,8 @@ Mods: {
 		RecipeGroups.CopperOrTinBars: 铜锭或锡锭
 
 		GameTips: {
-			WorldGen01: 不知道先做什么？先去找城镇 NPC「希娅 Siay」。
-			WorldGen02: 希娅遗失的三本书散落在奥林匹斯山脉深部、左侧山体与空中圣殿岛屿。
+			WorldGen01: 不知道先做什么？先去找城镇 NPC「冉妮娅 Rania」。
+			WorldGen02: 冉妮娅遗失的三本书散落在奥林匹斯山脉深部、左侧山体与空中圣殿岛屿。
 			WorldGen03: 放置「深光之塔」后，圣光之塔的升级之路才会真正开始。
 			WorldGen04: 追逐那道“闪光”之前，先准备好基础装备与药水。
 			WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
@@ -462,7 +458,7 @@ Mods: {
 
 				Button: {
 					ResetMissionsOnly: 重置任务（仅任务列表）
-					ResetMissionsAndSiayFlags: 重置任务 + 希娅 Flag
+					ResetMissionsAndRaniaFlags: 重置任务 + 冉妮娅 Flag
 					Close: 关闭
 					SetJustAccepted: 设为刚接取（弹出任务 UI）
 					SetNotAccepted: 设为未接取
@@ -485,7 +481,7 @@ Mods: {
 		}
 
 		NPCs: {
-			DisplayName: 希娅
+			DisplayName: 冉妮娅
 
 			EndDemon: {
 				DisplayName: 终末恶魔
@@ -548,7 +544,7 @@ Mods: {
 			HolyRelicDome.DisplayName: 圣物穹顶
 			Spy.DisplayName: 间谍
 
-			Siay: {
+			Rania: {
 				TownNPCMood: {
 					Princess_LovesNPC: 我喜欢 {NPCName}。
 					LikeNPC_Princess: 我喜欢 {NPCName}。
@@ -561,8 +557,8 @@ Mods: {
 				}
 
 				ThoughtPopup: 我现在该做什么好呢？
-				ChatFallback: 希娅暂时没有回应。
-				DisplayName: 希娅
+				ChatFallback: 冉妮娅暂时没有回应。
+				DisplayName: 冉妮娅
 			}
 
 			MechanicalFly.DisplayName: 机械飞虫
@@ -1056,7 +1052,7 @@ Mods: {
 				DisplayName: 百科全书
 				Tooltip:
 					'''
-					交给希娅的参考资料。
+					交给冉妮娅的参考资料。
 					纸页像被神谕照亮过。
 					'''
 			}
@@ -1065,7 +1061,7 @@ Mods: {
 				DisplayName: 科技与创新
 				Tooltip:
 					'''
-					交给希娅的工程书。
+					交给冉妮娅的工程书。
 					古老神工与新术在此握手。
 					'''
 			}
@@ -1074,7 +1070,7 @@ Mods: {
 				DisplayName: 生存指南
 				Tooltip:
 					'''
-					交给希娅的入门读物。
+					交给冉妮娅的入门读物。
 					每一页都是在异界存活的祷告。
 					'''
 			}
@@ -1171,10 +1167,10 @@ Mods: {
 			}
 
 			Storyfragments: {
-				DisplayName: 希娅的记忆碎片
+				DisplayName: 冉妮娅的记忆碎片
 				Tooltip:
 					'''
-					从希娅遗失的记忆中剥离出的残片。
+					从冉妮娅遗失的记忆中剥离出的残片。
 					其中仍残留着石碑的幽光。
 					'''
 			}
@@ -1592,13 +1588,13 @@ Mods: {
 							UIScale: UI 缩放
 						}
 
-						SiayDialogueSpeedMultiplier: {
+						RaniaDialogueSpeedMultiplier: {
 							Tooltip:
 								'''
-								只作用于希娅对话：最终速度 = 基础速度 × 倍率。
+								只作用于冉妮娅对话：最终速度 = 基础速度 × 倍率。
 								倍率越大越快，越小越慢。
 								'''
-							Label: 希娅对话速度倍率
+							Label: 冉妮娅对话速度倍率
 						}
 
 						DialogueBaseCharsPerSecond: {
@@ -1687,7 +1683,7 @@ Mods: {
 						}
 
 						EnableOlympusRange: {
-						Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构不会出现，依赖该地形的主线任务也将无法完成。
+							Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构不会出现，依赖该地形的主线任务也将无法完成。
 							Label: 生成奥林匹斯山脉
 						}
 
@@ -1802,9 +1798,9 @@ Mods: {
 					Tooltip: 所有对话的基础打字速度（字符/秒）。
 				}
 
-				SiayDialogueSpeedMultiplier: {
-					Label: 希娅对话速度倍率
-					Tooltip: 只作用于希娅对话：最终速度 = 基础速度 × 倍率。倍率越大越快，越小越慢。
+				RaniaDialogueSpeedMultiplier: {
+					Label: 冉妮娅对话速度倍率
+					Tooltip: 只作用于冉妮娅对话：最终速度 = 基础速度 × 倍率。倍率越大越快，越小越慢。
 				}
 
 				GloomMessengerOffsetUpPixels: {
@@ -1961,16 +1957,14 @@ Mods: {
 			Exchanges: {
 				HopeOfThePeople: {
 					Title: 族人的希望
-					Description: 奇异之石、失落古坠与誓约玫瑰共同指向一段被切断的誓言。三道回声重合时，希娅的记忆将凝为碎片。
+					Description: 奇异之石、失落古坠与誓约玫瑰共同指向一段被切断的誓言。三道回声重合时，冉妮娅的记忆将凝为碎片。
 				}
 			}
 		}
 
-		Siay: {
+		Rania: {
 			Missions: {
-				ChapterOne: {
-					Title: 第一章
-				}
+				ChapterOne.Title: 第一章
 
 				First_Books: {
 					Title: 异乡异途
@@ -1984,7 +1978,7 @@ Mods: {
 
 				Tower: {
 					Title: 幽光庇护所
-					Description: 建造并放置幽光庇护所，为希娅提供安全的住所和研究空间。
+					Description: 建造并放置幽光庇护所，为冉妮娅提供安全的住所和研究空间。
 					Condition: 放置幽光庇护所
 				}
 
@@ -1996,7 +1990,7 @@ Mods: {
 
 				Shimmer: {
 					Title: 微光净化
-					Description: 携带失落古坠进入微光区域完成净化，再把吊坠交给希娅。
+					Description: 携带失落古坠进入微光区域完成净化，再把吊坠交给冉妮娅。
 				}
 			}
 		}

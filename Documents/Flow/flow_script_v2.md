@@ -87,9 +87,9 @@ wait(60);
 
 ```luxscript
 npcTalk {
-  say [npc.siay.hello] "你好。";
+  say [npc.rania.hello] "你好。";
   choose {
-    option [npc.siay.opt1] "再见" { close; return; }
+    option [npc.rania.opt1] "再见" { close; return; }
   }
 }
 ```
@@ -103,7 +103,7 @@ npcTalk {
 - Key 形如：`Mods.<ModName>.LuxScript.<ScriptPathNoExt>.<kind>.<id>`
 - `ScriptPathNoExt` 来自脚本源路径（默认以 `Content/` 为根），去掉扩展名并把 `/` 替换为 `.`
 
-示例：脚本 `Content/NPCs/TownNPCs/Siay/Siay.luxscript` 的 `say [Siay.p1.1] ...` 对应：
+示例：脚本 `Content/NPCs/TownNPCs/Rania/Rania.luxscript` 的 `say [Rania.p1.1] ...` 对应：
 
-- `Mods.Luxcinder.LuxScript.NPCs.Siay.Siay.say.Siay.p1.1`
+- `Mods.Luxcinder.LuxScript.NPCs.Rania.Rania.say.Rania.p1.1`
 

@@ -20,7 +20,7 @@ internal static class AncientDeepLightPortalActivationActions
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return false;
 
-        if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.siayArrived)
+        if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.raniaArrived)
             return false;
 
         if (!AncientDeepLightPortalShared.TryGetTopLeft(

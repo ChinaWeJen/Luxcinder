@@ -1,0 +1,234 @@
+# 冉妮娅 - 第一阶段：异乡异途
+# 触发条件：未接受 Rania_Help
+
+avatar FullBody
+begin 坠落
+
+=== 坠落 ===
+avatar Stranger
+emote Exclamation
+say
+  zh: （裹挟着传送门的微光猛地冲出，重重摔在地面，裙摆扬起细碎尘土。）
+  en: (She bursts from the portal wrapped in its faint light and crashes hard onto the ground, her skirt scattering a veil of dust.)
+
+=== 惊醒 ===
+avatar Stranger
+say
+  zh: 什么……什么情况！？
+  en: Wh-what just happened!?
+
+=== 失误 ===
+avatar Stranger
+say
+  zh: 噢……天，我似乎搞砸了什么。
+  en: Oh... heavens. I think I may have ruined something.
+option -> 回答欢迎
+  zh: 欢迎！
+  en: Welcome!
+option -> 回答你好
+  zh: 你好。
+  en: Hello.
+option -> 回答沉默
+  zh: ……
+  en: ...
+
+=== 回答欢迎 ===
+avatar Stranger
+say
+  zh: 你好……你是这里的居民吗？或者说，这里是哪？
+  en: Hello... Are you from here? Or rather, where is this place?
+jump -> 介绍世界
+
+=== 回答你好 ===
+avatar Stranger
+say
+  zh: 请问这里是什么地方？
+  en: May I ask what this place is?
+jump -> 介绍世界
+
+=== 回答沉默 ===
+avatar Stranger
+say
+  zh: 请问这里是什么地方？
+  en: May I ask what this place is?
+jump -> 介绍世界
+
+=== 介绍世界 ===
+option -> 质疑游戏
+  zh: 这里可以冒险！还可以探索世界，不过也只是一款游戏。
+  en: You can go on adventures and explore the world here, though it is only a game.
+
+=== 质疑游戏 ===
+avatar Stranger
+say
+  zh: 什么？游戏？你没在开玩笑吧？
+  en: What? A game? You cannot be serious.
+
+=== 记忆残片 ===
+avatar Stranger
+say
+  zh: 我明明还记得我刚刚还在……还在……
+  en: I clearly remember that just now I was... I was...
+
+=== 迷失 ===
+avatar Stranger
+say
+  zh: 怎么回事，脑海中都是一些零碎的片段，可我完全记不清为什么要来这里了。
+  en: What is happening? My mind is full of broken fragments, but I cannot remember why I came here at all.
+
+=== 牵挂 ===
+avatar Stranger
+say
+  zh: 族人……！我的亲人，我的朋友，他们还在传送门的那边。
+  en: My people...! My family, my friends—they are still on the other side of the portal.
+
+=== 焦急 ===
+avatar Stranger
+say
+  zh: 我不能在这里浪费时间。
+  en: I cannot waste time here.
+
+=== 尝试传送门 ===
+avatar Stranger
+say
+  zh: （冉妮娅尝试重新感应传送门，但无济于事；她看起来既焦急，也很委屈。）
+  en: (Rania tries to sense the portal again, but nothing answers. She looks anxious and deeply frustrated.)
+
+=== 无法激活 ===
+avatar Stranger
+say
+  zh: 为什么，为什么，我为什么一点都激活不了这个传送门？
+  en: Why? Why can I not activate this portal at all?
+option -> 回应冷静
+  zh: 冷静点，我想还有其他方法。
+  en: Calm down. I am sure there are other ways.
+option -> 回应阴谋
+  zh: 既然到了这里，我想或许是有人背后在做些什么。
+  en: Since you ended up here, perhaps someone arranged this behind the scenes.
+option -> 回应安全
+  zh: 别担心，这里暂时很安全。
+  en: Do not worry. It is safe here for now.
+
+=== 回应冷静 ===
+avatar Stranger
+say
+  zh: 冷静？这让我怎么冷静，我甚至还不知道亲人是否还活着。
+  en: Calm? How am I supposed to be calm when I do not even know whether my family is still alive?
+jump -> 想念哥哥
+
+=== 回应阴谋 ===
+avatar Stranger
+say
+  zh: 一定是。我不知道他的目的是什么。
+  en: It must be so. I do not know what they want.
+jump -> 想念哥哥
+
+=== 回应安全 ===
+avatar Stranger
+say
+  zh: 比起自己，我更想知道族人是否安全。
+  en: More than my own safety, I need to know whether my people are safe.
+jump -> 想念哥哥
+
+=== 想念哥哥 ===
+avatar Stranger
+say
+  zh: 太糟糕了。
+  en: This is terrible.
+
+=== 哥哥 ===
+avatar Stranger
+say
+  zh: 如果哥哥现在在我身边就好了……
+  en: If only my brother were here with me...
+option -> 回应哥哥
+  zh: 你的哥哥一定也很着急想找到你。
+  en: Your brother must be just as anxious to find you.
+
+=== 回应哥哥 ===
+avatar Stranger
+say
+  zh: 嗯……
+  en: Mm...
+option -> 追问理由
+  zh: 我觉得你说错了。相反，我相信你的族人会安全的。
+  en: I think you are wrong. I believe your people will be safe.
+
+=== 追问理由 ===
+avatar Stranger
+say
+  zh: 为什么？
+  en: Why?
+option -> 沉默
+  zh: 既然你想要见到他们，你就要先保证自己的安全，不然谁来与他们团聚，谁又来拯救他们呢？
+  en: If you want to see them again, you must keep yourself safe first. Otherwise, who will reunite with them—and who will save them?
+
+=== 沉默 ===
+avatar Stranger
+say
+  zh: ……
+  en: ...
+
+=== 不解安慰 ===
+avatar Stranger
+say
+  zh: 你……为什么要安慰我？我们明明不认识。
+  en: Why... are you comforting me? We do not even know each other.
+
+=== 偶然相遇 ===
+avatar Stranger
+say
+  zh: 我们只是你所说的这款游戏中的一次相遇而已。
+  en: We are only a chance meeting in this game you spoke of.
+option -> 再次沉默
+  zh: 我知道你担心什么，担心我另有企图？我不是坏人，我只是想帮助你解开你自己的结，我也可以有所成长，不是吗？
+  en: I know what worries you—you think I may have another motive. I am not a bad person. I only want to help you untangle this knot, and perhaps I can grow along the way too. Is that so wrong?
+
+=== 再次沉默 ===
+avatar Stranger
+say
+  zh: ……
+  en: ...
+
+=== 道歉 ===
+avatar Stranger
+say
+  zh: 抱歉，刚刚太冲动了。我的确很想见到族人们，还有我的哥哥。
+  en: I am sorry. I was too impulsive just now. I truly do want to see my people again—and my brother.
+
+=== 重要之人 ===
+avatar Stranger
+say
+  zh: 他们都是我很重要的人。
+  en: They are all very important to me.
+
+=== 脚踏实地 ===
+avatar Stranger
+say
+  zh: 既然都来到了这里，我也还是脚踏实地一点吧。
+  en: Since I have come all this way, I should keep my feet on the ground and start from here.
+
+=== 道谢 ===
+avatar Stranger
+say
+  zh: 还有……嗯……谢谢你。我很少向人道谢，其实我也没什么机会向别人道谢。
+  en: And... um... thank you. I rarely thank anyone. Truthfully, I have not had many chances to.
+
+=== 开始 ===
+avatar Stranger
+say
+  zh: 那我们开始吧。
+  en: Then let us begin.
+
+=== 陌生世界 ===
+avatar Stranger
+say
+  zh: 既然这里是一个完全陌生的地方，我想我要重新了解这个新世界。
+  en: Since this place is completely unfamiliar, I need to learn about this new world from the beginning.
+
+=== 请求向导 ===
+avatar Stranger
+say
+  zh: 传送门散落的微光指向了奥林匹斯山脉。那里或许遗落着三本与我有关的书，请帮我把它们找回来。
+  en: The portal's scattered light points toward the Olympus Range. Three books tied to me may have been lost there. Please bring them back.
+add_mission Rania_Help

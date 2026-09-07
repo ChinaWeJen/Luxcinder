@@ -10,7 +10,7 @@ using Terraria.ObjectData;
 using Luxcinder.Core;
 using Luxcinder.Functions.Networking;
 using Luxcinder.Content.Items.Mission;
-using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Functions.Features.BuildingHints;
 
@@ -24,11 +24,11 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
         internal const string LightEffect2TexturePath =
             "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/AncientDeepLightPortalLightEffect2";
 
-        #region 希娅召唤调试
+        #region 冉妮娅召唤调试
 
-        private const int SiaySummonStoneCost = 20;
+        private const int RaniaSummonStoneCost = 20;
 
-        public static bool TrySummonSiayDebugFromAnyTile(Player player, int tileX, int tileY)
+        public static bool TrySummonRaniaDebugFromAnyTile(Player player, int tileX, int tileY)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient || player == null || !player.active)
                 return false;
@@ -41,29 +41,29 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (Vector2.Distance(portalCenter, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
                 return false;
 
-            int siayType = ModContent.NPCType<Siay>();
-            if (NPC.AnyNPCs(siayType))
+            int raniaType = ModContent.NPCType<Rania>();
+            if (NPC.AnyNPCs(raniaType))
                 return false;
 
-            if (LuxcinderWorld.siaySummonDebugActivated)
+            if (LuxcinderWorld.raniaSummonDebugActivated)
                 return false;
 
-            if (player.CountItem(ItemID.StoneBlock) < SiaySummonStoneCost)
+            if (player.CountItem(ItemID.StoneBlock) < RaniaSummonStoneCost)
                 return false;
 
-            ConsumeItemStack(player, ItemID.StoneBlock, SiaySummonStoneCost);
+            ConsumeItemStack(player, ItemID.StoneBlock, RaniaSummonStoneCost);
 
-            Vector2 spawnPos = FindReasonableSiaySpawnPos(player, portalCenter);
-            int npcIndex = NPC.NewNPC(new EntitySource_TileInteraction(player, topLeft.X, topLeft.Y), (int)spawnPos.X, (int)spawnPos.Y, siayType);
+            Vector2 spawnPos = FindReasonableRaniaSpawnPos(player, portalCenter);
+            int npcIndex = NPC.NewNPC(new EntitySource_TileInteraction(player, topLeft.X, topLeft.Y), (int)spawnPos.X, (int)spawnPos.Y, raniaType);
             if (npcIndex >= 0 && npcIndex < Main.maxNPCs)
             {
                 Main.npc[npcIndex].netUpdate = true;
-                SiayPersistenceSystem.ExistsInWorld = true;
-                SiayPersistenceSystem.LastTileX = (int)(spawnPos.X / 16f);
-                SiayPersistenceSystem.LastTileY = (int)(spawnPos.Y / 16f);
+                RaniaPersistenceSystem.ExistsInWorld = true;
+                RaniaPersistenceSystem.LastTileX = (int)(spawnPos.X / 16f);
+                RaniaPersistenceSystem.LastTileY = (int)(spawnPos.Y / 16f);
             }
 
-            LuxcinderWorld.siaySummonDebugActivated = true;
+            LuxcinderWorld.raniaSummonDebugActivated = true;
 
             if (Main.netMode == NetmodeID.Server)
                 NetMessage.SendData(MessageID.WorldData);
@@ -71,7 +71,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             return true;
         }
 
-        private static Vector2 FindReasonableSiaySpawnPos(Player player, Vector2 portalCenter)
+        private static Vector2 FindReasonableRaniaSpawnPos(Player player, Vector2 portalCenter)
         {
             Vector2 fallback = player.Center + new Vector2(player.direction * 64f, -16f);
             int attempts = 80;
@@ -183,7 +183,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels)
                 return true;
 
-            if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.siayArrived)
+            if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.raniaArrived)
                 return true;
 
             if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
@@ -223,7 +223,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
 
             bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
-                SiayPortalArrivalProjectile.IsActiveForPortal(topLeft);
+                RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
 
             if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft ||
                 LuxcinderWorld.ancientDeepLightPortalTopLeftX != topLeft.X ||

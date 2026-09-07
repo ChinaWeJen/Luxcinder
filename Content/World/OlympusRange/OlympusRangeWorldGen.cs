@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -2249,7 +2249,7 @@ namespace Luxcinder.Content.World.OlympusRange
             int topLeftX = centerX - AncientDeepLightPortalShared.OriginX;
             int topLeftY = placeY - AncientDeepLightPortalShared.OriginY;
             LuxcinderWorld.ancientDeepLightPortalActivated = false;
-            LuxcinderWorld.siayArrived = false;
+            LuxcinderWorld.raniaArrived = false;
             LuxcinderWorld.ancientDeepLightPortalFirstContactSeen = false;
             LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
             LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeftX;

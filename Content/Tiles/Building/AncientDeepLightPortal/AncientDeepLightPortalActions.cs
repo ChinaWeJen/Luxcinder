@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -62,7 +62,7 @@ internal static class AncientDeepLightPortalActions
         TryConsumeRepairMaterials(player);
         LuxcinderWorld.portalRepaired = true;
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
-        LuxcinderWorld.siayArrived = false;
+        LuxcinderWorld.raniaArrived = false;
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
         LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
         LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;

@@ -26,6 +26,12 @@ public class LuxUISmoothHeight : LuxUIContainer
     /// <summary>目标外部高度下限。用于让内容较少时的容器尺寸保持稳定。</summary>
     public float MinimumTargetOuterHeight { get; set; }
 
+    /// <summary>是否在 Update 中自动推进。关闭后由布局所有者调用 <see cref="Advance"/>。</summary>
+    public bool UpdateAutomatically { get; set; } = true;
+
+    /// <summary>提交给布局系统的高度是否取整到像素。</summary>
+    public bool UseWholePixels { get; set; }
+
     /// <summary>使用带轻微回弹的弹簧过渡，而不是普通指数阻尼。</summary>
     public bool UseSpring { get; set; }
 
@@ -51,7 +57,15 @@ public class LuxUISmoothHeight : LuxUIContainer
 
     public override void Update(GameTime gameTime)
     {
-        float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
+        if (UpdateAutomatically)
+            Advance((float)gameTime.ElapsedGameTime.TotalSeconds);
+
+        base.Update(gameTime);
+    }
+
+    public void Advance(float elapsedSeconds)
+    {
+        float dt = float.IsFinite(elapsedSeconds) && elapsedSeconds > 0f ? elapsedSeconds : 0f;
         float target = ComputeTargetOuterHeight();
 
         if (!_initialized)
@@ -80,10 +94,9 @@ public class LuxUISmoothHeight : LuxUIContainer
             }
         }
 
-        Height.Set(_currentOuterHeight, 0f);
+        float layoutHeight = UseWholePixels ? MathF.Round(_currentOuterHeight) : _currentOuterHeight;
+        Height.Set(layoutHeight, 0f);
         Height.SetAuto(false);
-
-        base.Update(gameTime);
     }
 
     private float ComputeTargetOuterHeight()

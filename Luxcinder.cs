@@ -7,7 +7,7 @@ global using Terraria;
 global using Terraria.ID;
 global using static Terraria.ModLoader.ModContent;
 using Terraria.ModLoader;
-using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Functions.Networking;
 using System.IO;
 
@@ -24,14 +24,14 @@ namespace Luxcinder
             {
                 try
                 {
-                    int siayType = ModContent.NPCType<Siay>();
-                    int flipIndex = AddNPCHeadTexture(siayType, SiayAssetPaths.HeadFlip);
-                    Siay.SetHeadFlipIndex(flipIndex);
+                    int raniaType = ModContent.NPCType<Rania>();
+                    int flipIndex = AddNPCHeadTexture(raniaType, RaniaAssetPaths.HeadFlip);
+                    Rania.SetHeadFlipIndex(flipIndex);
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error($"[SiayHead] Failed to register flip head texture: {ex.GetType().Name}: {ex.Message}");
-                    Siay.SetHeadFlipIndex(-1);
+                    Logger.Error($"[RaniaHead] Failed to register flip head texture: {ex.GetType().Name}: {ex.Message}");
+                    Rania.SetHeadFlipIndex(-1);
                 }
             }
 

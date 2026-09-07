@@ -78,7 +78,7 @@ public class DialogueScriptLoader
     /// <summary>
     /// 加载脚本（从 Mod 资源）
     /// </summary>
-    /// <param name="path">Mod 相对路径，如 "Content/NPCs/TownNPCs/Siay/dialogue"</param>
+    /// <param name="path">Mod 相对路径，如 "Content/NPCs/TownNPCs/Example/Dialogues/Intro"</param>
     public static Core.DialogueScript Load(string path)
     {
         if (_cache.TryGetValue(path, out var cached))

@@ -16,7 +16,7 @@
 - **太阳战车 (Solar Chariot)** (与 光辉太阳护卫舰 Radiant Sun Frigate 相关)
 
 ### 城镇 NPC
-- **Siay**: 一位以公主为主题的城镇 NPC，拥有关于拥挤程度和生物群落偏好的幸福度对话。
+- **Rania**: 一位以公主为主题的城镇 NPC，拥有关于拥挤程度和生物群落偏好的幸福度对话。
 
 ### 其他 NPC/随从
 - **黄金卫士**: 包含 守卫 (Guard), 圣物穹顶 (Holy Relic Dome), 间谍 (Spy)。

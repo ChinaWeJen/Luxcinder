@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Content.NPCs.TownNPCs.Siay;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -96,9 +96,9 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
         actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetMissionsOnly", "重置任务", "Reset missions"), ResetMissionsOnly));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetSiayDialogue", "重置 Siay 对话", "Reset Siay dialogue"), ResetSiayDialogueProgress));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetRaniaDialogue", "重置 Rania 对话", "Reset Rania dialogue"), ResetRaniaDialogueProgress));
         actions.AddChild(MakeSpacer(18f));
-        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetAllSiay", "全部重置", "Reset all"), ResetAllSiayProgress, hover: Color.Orange));
+        actions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetAllRania", "全部重置", "Reset all"), ResetAllRaniaProgress, hover: Color.Orange));
 
         var actions2 = new LuxUIHorizontalAlign(autoHeight: true);
         actions2.Width.Set(0, 1f);
@@ -120,7 +120,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions3.MarginTop = 10f;
         root.AddChild(actions3);
 
-        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetSiayFlags", "仅重置 Siay 世界 Flag", "Reset Siay world flags only"), ResetSiayFlags));
+        actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ResetRaniaFlags", "仅重置 Rania 世界 Flag", "Reset Rania world flags only"), ResetRaniaFlags));
         actions3.AddChild(MakeSpacer(18f));
         actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.ToggleStoryIndicator", "切换世界剧情提示", "Toggle world story indicator"), ToggleStoryIndicator));
         actions3.AddChild(MakeSpacer(18f));
@@ -242,12 +242,12 @@ public sealed class TaskDebuggingUIState : LuxUIState
         };
 
         string dialogueProgress = Main.netMode == NetmodeID.MultiplayerClient
-            ? GetText("Mods.Luxcinder.Debug.TaskDebugger.DialogueProgress.Server", "Siay 对话断点：存储于服务器", "Siay dialogue checkpoints: stored on server")
+            ? GetText("Mods.Luxcinder.Debug.TaskDebugger.DialogueProgress.Server", "Rania 对话断点：存储于服务器", "Rania dialogue checkpoints: stored on server")
             : GetText(
                 "Mods.Luxcinder.Debug.TaskDebugger.DialogueProgress.Count",
-                "Siay 对话断点：{0} 条",
-                "Siay dialogue checkpoints: {0}",
-                ModContent.GetInstance<DialogueProgressWorldSystem>().CountForNpc(ModContent.NPCType<Siay>()));
+                "Rania 对话断点：{0} 条",
+                "Rania dialogue checkpoints: {0}",
+                ModContent.GetInstance<DialogueProgressWorldSystem>().CountForNpc(ModContent.NPCType<Rania>()));
 
         _infoText.SetText(GetText(
             "Mods.Luxcinder.Debug.TaskDebugger.Info",
@@ -351,39 +351,39 @@ public sealed class TaskDebuggingUIState : LuxUIState
         Refresh();
     }
 
-    private void ResetAllSiayProgress()
+    private void ResetAllRaniaProgress()
     {
         // 必须先关闭旧对话。否则后续状态清理期间，当前段落仍可能继续推进并重新写入任务或断点。
-        CloseCurrentSiayDialogue();
+        CloseCurrentRaniaDialogue();
         ResetMissionsOnly();
-        ResetSiayFlags();
-        ResetSiayDialogueProgress();
+        ResetRaniaFlags();
+        ResetRaniaDialogueProgress();
         SetFeedback(Main.netMode == NetmodeID.MultiplayerClient
             ? GetText(
                 "Mods.Luxcinder.Debug.TaskDebugger.Feedback.AllRequested",
-                "已请求服务器重置任务、Siay 世界 Flag 与全部 Siay 对话断点。",
-                "Requested the server to reset missions, Siay world flags, and all Siay dialogue checkpoints.")
+                "已请求服务器重置任务、Rania 世界 Flag 与全部 Rania 对话断点。",
+                "Requested the server to reset missions, Rania world flags, and all Rania dialogue checkpoints.")
             : GetText(
                 "Mods.Luxcinder.Debug.TaskDebugger.Feedback.AllReset",
-                "已重置任务、Siay 世界 Flag 与全部 Siay 对话断点。",
-                "Missions, Siay world flags, and all Siay dialogue checkpoints were reset."));
+                "已重置任务、Rania 世界 Flag 与全部 Rania 对话断点。",
+                "Missions, Rania world flags, and all Rania dialogue checkpoints were reset."));
     }
 
-    private void ResetSiayFlags()
+    private void ResetRaniaFlags()
     {
         // 单机/服务器才能改世界 Flag，多人客户端需要请求服务器
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
-            LuxNet.RequestDebugResetSiayFlags(ModContent.GetInstance<Luxcinder>());
+            LuxNet.RequestDebugResetRaniaFlags(ModContent.GetInstance<Luxcinder>());
             SetFeedback(GetText(
-                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayFlagsRequested",
-                "已请求服务器重置 Siay 世界 Flag。",
-                "Requested the server to reset Siay world flags."));
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.RaniaFlagsRequested",
+                "已请求服务器重置 Rania 世界 Flag。",
+                "Requested the server to reset Rania world flags."));
             return;
         }
 
-        TaskDebugActions.ResetSiayWorldFlags();
-        SetFeedback(GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayFlagsReset", "Siay 世界 Flag 已重置。", "Siay world flags were reset."));
+        TaskDebugActions.ResetRaniaWorldFlags();
+        SetFeedback(GetText("Mods.Luxcinder.Debug.TaskDebugger.Feedback.RaniaFlagsReset", "Rania 世界 Flag 已重置。", "Rania world flags were reset."));
 
         if (Main.netMode == NetmodeID.Server)
         {
@@ -392,35 +392,35 @@ public sealed class TaskDebuggingUIState : LuxUIState
         }
     }
 
-    private void ResetSiayDialogueProgress()
+    private void ResetRaniaDialogueProgress()
     {
-        int siayType = ModContent.NPCType<Siay>();
-        CloseCurrentSiayDialogue();
+        int raniaType = ModContent.NPCType<Rania>();
+        CloseCurrentRaniaDialogue();
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
         {
-            LuxNet.RequestDebugResetSiayDialogue(ModContent.GetInstance<Luxcinder>());
+            LuxNet.RequestDebugResetRaniaDialogue(ModContent.GetInstance<Luxcinder>());
             SetFeedback(GetText(
-                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayDialogueRequested",
-                "已请求服务器清除全部 Siay 对话断点，并关闭当前 Siay 对话。",
-                "Requested the server to clear all Siay dialogue checkpoints and closed the current Siay dialogue."));
+                "Mods.Luxcinder.Debug.TaskDebugger.Feedback.RaniaDialogueRequested",
+                "已请求服务器清除全部 Rania 对话断点，并关闭当前 Rania 对话。",
+                "Requested the server to clear all Rania dialogue checkpoints and closed the current Rania dialogue."));
             return;
         }
 
-        int removed = ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(siayType);
+        int removed = ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(raniaType);
         if (Main.netMode == NetmodeID.Server)
-            LuxNet.BroadcastDebugSiayDialogueReset(ModContent.GetInstance<Luxcinder>());
+            LuxNet.BroadcastDebugRaniaDialogueReset(ModContent.GetInstance<Luxcinder>());
 
         SetFeedback(GetText(
-            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.SiayDialogueReset",
-            "已清除 {0} 条 Siay 对话断点，并关闭当前 Siay 对话。",
-            "Cleared {0} Siay dialogue checkpoints and closed the current Siay dialogue.",
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.RaniaDialogueReset",
+            "已清除 {0} 条 Rania 对话断点，并关闭当前 Rania 对话。",
+            "Cleared {0} Rania dialogue checkpoints and closed the current Rania dialogue.",
             removed));
     }
 
-    private static void CloseCurrentSiayDialogue()
+    private static void CloseCurrentRaniaDialogue()
     {
-        DialogueProgressSystem.ResetClientStateForNpc(ModContent.NPCType<Siay>());
+        DialogueProgressSystem.ResetClientStateForNpc(ModContent.NPCType<Rania>());
     }
 
     private void AddGloomMessenger()

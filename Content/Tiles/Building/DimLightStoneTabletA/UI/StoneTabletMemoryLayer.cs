@@ -260,7 +260,7 @@ internal sealed class StoneTabletMemoryState : LuxUIState
         _recipeValid = _recipe != null && types.Length == 3 && _recipe.Matches(types);
         _lines.Valid = _recipeValid;
 
-        bool done = _recipe != null && Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().HasReconstructed(_recipe.Id);
+        bool done = _recipe != null && Main.LocalPlayer.GetModPlayer<RaniaMemoryPlayer>().HasReconstructed(_recipe.Id);
         if (!preserveStatus)
         {
             string key = done ? "StatusRedeemed" : _recipeValid ? "StatusReady" : types.Length == 3 ? "StatusInvalidCombination" : "StatusAwaitingClues";
@@ -310,7 +310,7 @@ internal sealed class StoneTabletMemoryState : LuxUIState
         _subtitle.TextColor = Muted * opacity;
         _status.TextColor = _statusBaseColor * opacity;
 
-        bool done = _recipe != null && Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().HasReconstructed(_recipe.Id);
+        bool done = _recipe != null && Main.LocalPlayer.GetModPlayer<RaniaMemoryPlayer>().HasReconstructed(_recipe.Id);
         _reconstruct.Color = (_recipeValid && !done ? Color.White : new Color(125, 118, 135)) * opacity;
         _close.Color = Color.White * opacity;
         _reconstructLabel.TextColor = Color.White * opacity;

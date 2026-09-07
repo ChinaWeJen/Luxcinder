@@ -10,7 +10,7 @@ namespace Luxcinder.Functions.Features.MemoryExchange;
 
 public sealed class MemoryExchangeWorldSystem : ModSystem
 {
-    private const string SaveKey = "redeemedSiayMemories";
+    private const string SaveKey = "redeemedRaniaMemories";
     private const int MaxSyncedEntries = 128;
     private static readonly HashSet<string> RedeemedIds = new(StringComparer.Ordinal);
 

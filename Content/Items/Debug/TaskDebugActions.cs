@@ -12,12 +12,12 @@ internal static class TaskDebugActions
     public static void RemoveGloomMessenger(Player player) =>
         player?.GetModPlayer<GloomMessengerPlayer>().DebugRemoveGloomMessenger();
 
-    public static void ResetSiayWorldFlags()
+    public static void ResetRaniaWorldFlags()
     {
-        LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn = false;
-        LuxcinderWorld.siayHelpBookScienceTechTurnedIn = false;
-        LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn = false;
-        LuxcinderWorld.siayPhase1FollowupSeen = false;
+        LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn = false;
+        LuxcinderWorld.raniaHelpBookScienceTechTurnedIn = false;
+        LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn = false;
+        LuxcinderWorld.raniaPhase1FollowupSeen = false;
         LuxcinderWorld.raniyaGuideHandbookIssued = false;
 
         LuxcinderWorld.deepLightTowerPlaced = false;

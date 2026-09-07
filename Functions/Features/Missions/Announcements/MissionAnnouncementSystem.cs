@@ -41,8 +41,8 @@ public static class MissionAnnouncementSystem
         if (string.IsNullOrWhiteSpace(missionId))
             return false;
 
-        // 现在主线任务都挂在 Siay（希娅）名下；后续如果你引入其他主线 NPC，再加前缀即可。
-        return missionId.StartsWith("Siay_", StringComparison.Ordinal) || missionId.StartsWith("Main_", StringComparison.Ordinal);
+        // 现在主线任务都挂在 Rania（冉妮娅）名下；后续如果你引入其他主线 NPC，再加前缀即可。
+        return missionId.StartsWith("Rania_", StringComparison.Ordinal) || missionId.StartsWith("Main_", StringComparison.Ordinal);
     }
 
     private static void Broadcast(string msg, Color color)

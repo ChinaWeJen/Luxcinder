@@ -61,11 +61,11 @@ public static class LuxPacketRouter
                 }
                 return;
 
-            case LuxPacketId.Debug_SiayDialogueReset:
+            case LuxPacketId.Debug_RaniaDialogueReset:
                 if (Main.netMode != NetmodeID.Server)
                 {
-                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
-                    DialogueProgressSystem.ResetClientStateForNpc(siayType);
+                    int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
+                    DialogueProgressSystem.ResetClientStateForNpc(raniaType);
                 }
                 return;
 
@@ -99,7 +99,7 @@ public static class LuxPacketRouter
                     string exchangeId = reader.ReadString();
                     var result = (MemoryRedeemResult)reader.ReadByte();
                     if (result is MemoryRedeemResult.Success or MemoryRedeemResult.AlreadyRedeemed)
-                        Main.LocalPlayer.GetModPlayer<SiayMemoryPlayer>().MarkReconstructed(exchangeId);
+                        Main.LocalPlayer.GetModPlayer<RaniaMemoryPlayer>().MarkReconstructed(exchangeId);
                     LuxUIManagerSystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
                 }
                 return;
@@ -252,7 +252,7 @@ public static class LuxPacketRouter
                         reconstructedIds.Add(exchangeId);
                     }
 
-                    player.GetModPlayer<SiayMemoryPlayer>().ReplaceReconstructed(reconstructedIds);
+                    player.GetModPlayer<RaniaMemoryPlayer>().ReplaceReconstructed(reconstructedIds);
                 }
                 return;
 
@@ -268,7 +268,7 @@ public static class LuxPacketRouter
                     }
 
                     Player player = Main.player[whoAmI];
-                    if (!Content.NPCs.TownNPCs.Siay.SiayDialogueSelector.CanAcceptMissionFromCurrentDialogue(player, idStr))
+                    if (!Content.NPCs.TownNPCs.Rania.RaniaDialogueSelector.CanAcceptMissionFromCurrentDialogue(player, idStr))
                         return;
 
                     ModContent.GetInstance<MissionWorldSystem>().Accept(idStr, whoAmI);
@@ -395,13 +395,13 @@ public static class LuxPacketRouter
                 }
                 return;
 
-            case LuxPacketId.Debug_ResetSiayFlags:
+            case LuxPacketId.Debug_ResetRaniaFlags:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 if (!CanUseDebugTools(whoAmI))
                     return;
                 {
-                    TaskDebugActions.ResetSiayWorldFlags();
+                    TaskDebugActions.ResetRaniaWorldFlags();
 
                     // 推送世界数据，避免客户端 UI 仍显示旧 Flag（调试用途，性能无所谓）
                     NetMessage.SendData(MessageID.WorldData);
@@ -433,15 +433,15 @@ public static class LuxPacketRouter
                 }
                 return;
 
-            case LuxPacketId.Debug_ResetSiayDialogue:
+            case LuxPacketId.Debug_ResetRaniaDialogue:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 if (!CanUseDebugTools(whoAmI))
                     return;
                 {
-                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
-                    ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(siayType);
-                    LuxNet.BroadcastDebugSiayDialogueReset(mod);
+                    int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
+                    ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(raniaType);
+                    LuxNet.BroadcastDebugRaniaDialogueReset(mod);
                 }
                 return;
 
@@ -477,7 +477,7 @@ public static class LuxPacketRouter
                 }
                 return;
 
-            case LuxPacketId.Siay_RequestDialogue:
+            case LuxPacketId.Rania_RequestDialogue:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 {
@@ -493,16 +493,16 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
-                    if (npc.type != siayType)
+                    int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
+                    if (npc.type != raniaType)
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    Content.NPCs.TownNPCs.Siay.SiayHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
+                    Content.NPCs.TownNPCs.Rania.RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
 
-                    string scriptPath = Content.NPCs.TownNPCs.Siay.SiayDialogueSelector.GetDialogueScriptPath(player);
+                    string scriptPath = Content.NPCs.TownNPCs.Rania.RaniaDialogueSelector.GetDialogueScriptPath(player);
                     string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
                     worldProgress.TryGet(player.name, npc.type, scriptKey, out var progressSnapshot);
@@ -530,8 +530,8 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
-                    if (npc.type != siayType)
+                    int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
+                    if (npc.type != raniaType)
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
@@ -543,7 +543,7 @@ public static class LuxPacketRouter
                     string safeKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey).Replace('\\', '/');
                     if (safeKey.Length > LuxNet.MaxDialogueScriptKeyLength)
                         return;
-                    if (!safeKey.Contains("Content/NPCs/TownNPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!safeKey.Contains("Content/NPCs/TownNPCs/Rania/Dialogues/", StringComparison.OrdinalIgnoreCase))
                         return;
 
                     snap.ScriptKey = safeKey;
@@ -572,14 +572,14 @@ public static class LuxPacketRouter
                     if (npc == null || !npc.active)
                         return;
 
-                    int siayType = ModContent.NPCType<Content.NPCs.TownNPCs.Siay.Siay>();
-                    if (npc.type != siayType)
+                    int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
+                    if (npc.type != raniaType)
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    if (!scriptKey.Contains("Content/NPCs/TownNPCs/Siay/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!scriptKey.Contains("Content/NPCs/TownNPCs/Rania/Dialogues/", StringComparison.OrdinalIgnoreCase))
                         return;
 
                     ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(player.name, npc.type, scriptKey);
@@ -642,7 +642,7 @@ public static class LuxPacketRouter
                 }
                 return;
 
-            case LuxPacketId.Portal_SummonSiayDebug:
+            case LuxPacketId.Portal_SummonRaniaDebug:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 if (!CanUseDebugTools(whoAmI))
@@ -655,7 +655,7 @@ public static class LuxPacketRouter
                     if (player == null || !player.active)
                         return;
 
-                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal.TrySummonSiayDebugFromAnyTile(player, tileX, tileY);
+                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortal.TrySummonRaniaDebugFromAnyTile(player, tileX, tileY);
                 }
                 return;
 

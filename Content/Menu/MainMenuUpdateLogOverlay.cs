@@ -486,12 +486,12 @@ internal static class MainMenuUpdateLogOverlay
         "· 重构梦魇核心、石蝎傀儡及契约武器系统。\n" +
         "· 强化任务 UI、本地化与底层资源管理。\n\n" +
         "【版本 0.1200】\n" +
-        "· 打通早期任务流程并扩充希娅对话。\n" +
+        "· 打通早期任务流程并扩充冉妮娅对话。\n" +
         "· 加入幽光女神、黄金守卫和大量装备内容。\n" +
         "· 重构主菜单粒子、背景过渡和视觉表现。\n\n" +
         "【版本 0.1001】\n" +
         "· 项目正式更名为 Luxcinder。\n" +
-        "· 建立希娅、早期任务、Boss 原型和基础 UI 框架。";
+        "· 建立冉妮娅、早期任务、Boss 原型和基础 UI 框架。";
 
     private static string GetFallbackContentEn() =>
         "[Version 1.5002]\n\n" +
@@ -511,12 +511,12 @@ internal static class MainMenuUpdateLogOverlay
         "- Rebuilt the Nightmare Core, Golem Scorpion, and contract weapons.\n" +
         "- Improved mission UI, localization, and resource management.\n\n" +
         "[Version 0.1200]\n" +
-        "- Established the early mission flow and expanded Siay's dialogue.\n" +
+        "- Established the early mission flow and expanded Rania's dialogue.\n" +
         "- Added the Goddess of Dim Light, Golden Guards, and many equipment lines.\n" +
         "- Rebuilt menu particles, transitions, and visual presentation.\n\n" +
         "[Version 0.1001]\n" +
         "- Renamed the project to Luxcinder.\n" +
-        "- Established Siay, early quests, boss prototypes, and the foundational UI framework.";
+        "- Established Rania, early quests, boss prototypes, and the foundational UI framework.";
 
     private static void DrawBorder(SpriteBatch spriteBatch, Texture2D pixel, Rectangle rectangle, Color color, int thickness)
     {

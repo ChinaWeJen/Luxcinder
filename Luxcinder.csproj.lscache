@@ -99,7 +99,7 @@ Content/
   MenuHaloEffect.cs
   NightmareAwakeningCinematicSystem.cs
   ScreenShakeSystem.cs
-  SiayPortalArrivalCinematicSystem.cs
+  RaniaPortalArrivalCinematicSystem.cs
  Items/BOSS_Booty/FleshSacrificeFang/
   Bloodfang.cs
   BloodfangAxe.cs
@@ -329,20 +329,21 @@ Content/
   GuardDeathGore.cs
   HolyRelicDome.cs
   MechanicalFly.cs
- NPCs/TownNPCs/Siay/
-  Siay.cs
+ NPCs/TownNPCs/Rania/
+  Rania.cs
   Systems/
-   SiayArrivalService.cs
-   SiayAssetPaths.cs
-   SiayDialogueSelector.cs
-   SiayHelpBooksTurnIn.cs
-   SiayMissions.cs
-   SiayPersistenceSystem.cs
-   SiayPortraitProfileSystem.cs
-   SiaySanctuaryHomeGlobalNPC.cs
-   SiayShimmerPurificationCondition.cs
-   SiaySpawnUtil.cs
-   SiayThoughtPopupSystem.cs
+   RaniaArrivalService.cs
+   RaniaAssetPaths.cs
+   RaniaDialogueSelector.cs
+   RaniaHelpBooksTurnIn.cs
+   RaniaMissions.cs
+   RaniaPersistenceSystem.cs
+   RaniaSanctuaryHomeGlobalNPC.cs
+   RaniaShimmerPurificationCondition.cs
+   RaniaSpawnUtil.cs
+   RaniaThoughtPopupSystem.cs
+  UI/
+   RaniaDialogueUIProfileSystem.cs
  NPCs/Vanilla/GuideDialogueGlobalNPC.cs
  Players/
   GloomHavenPlayer.cs
@@ -350,8 +351,8 @@ Content/
   LuxcinderPlayer.cs
   LuxMysticScrollPlayer.cs
   RottingFearPlayer.cs
-  SiayMemoryPlayer.cs
-  SiayPortalArrivalCinematicPlayer.cs
+  RaniaMemoryPlayer.cs
+  RaniaPortalArrivalCinematicPlayer.cs
  Projectiles/
   AlloyBallProjectile.cs
   AlloyFire.cs
@@ -408,7 +409,7 @@ Content/
    AncientDeepLightPortalAwakeningProjectile.cs
    IceDaggerBolt.cs
    LuxMysticScrollAscensionProjectile.cs
-   SiayPortalArrivalProjectile.cs
+   RaniaPortalArrivalProjectile.cs
   NightmareBolt.cs
   NightmareCore/
    DecaySystem.cs
@@ -1384,11 +1385,11 @@ Content/
   Guard.png
   HolyRelicDome.png
   MechanicalFly.png
- NPCs/TownNPCs/Siay/
-  Assets/UI/SiayPortrait_Still.png
-  Siay.png
-  SiayHead.png
-  SiayHead_Flip.png
+ NPCs/TownNPCs/Rania/
+  Assets/UI/RaniaPortrait_Still.png
+  Rania.png
+  RaniaHead.png
+  RaniaHead_Flip.png
  Page/StorPage01.png
  Projectiles/
   AlloyBallProjectile.png

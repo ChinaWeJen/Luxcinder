@@ -47,7 +47,7 @@ Luxcinder/
 │   │   ├── Bosses/        # Boss角色
 │   │   ├── Core/          # 核心NPC功能
 │   │   ├── GoldenGuards/  # 金色守卫NPC
-│   │   └── Siay/        # Siay NPC
+│   │   └── Rania/        # Rania NPC
 │   ├── Projectiles/       # 投射物
 │   ├── Sounds/            # 音效
 │   ├── Tiles/             # 方块和物块
@@ -102,7 +102,7 @@ Luxcinder/
 模组添加的非玩家角色，包括：
 - Boss角色
 - 金色守卫系列NPC
-- Siay NPC系列
+- Rania NPC系列
 - 其他友好和敌对NPC
 
 ### 4.3 世界系统 (Content/World/)
@@ -131,7 +131,7 @@ Luxcinder/
 
 **详细文档**:
 - [NPCChat_API.md](Documents/NPCChat_API.md) - NPC 对话系统 API 文档
-- [Siay_System_Documentation.md](Documents/Siay_System_Documentation.md) - Siay NPC 完整系统文档（对话+任务）
+- [Rania_System_Documentation.md](Documents/Rania_System_Documentation.md) - Rania NPC 完整系统文档（对话+任务）
 
 ### 5.3 Spine 骨骼动画适配层 (Functions/Animation/Skeletal/)
 封装 Spine 2D 骨骼动画的加载、运行时对象和渲染命令。`ThirdParty/SpineRuntime/` 保存原始第三方运行时代码，其余目录只包含 Luxcinder 的适配层。

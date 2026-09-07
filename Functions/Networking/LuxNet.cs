@@ -18,7 +18,7 @@ public enum LuxPacketId : byte
     Mission_SyncTeamProgress = 32,
     Mission_SyncTeamProgressBatch = 33,
     MysticScroll_ReturnCompleted = 34,
-    Debug_SiayDialogueReset = 35,
+    Debug_RaniaDialogueReset = 35,
     Portal_RepairSucceeded = 36,
     Blueprint_Unlocked = 37,
     Memory_RedeemResult = 38,
@@ -27,7 +27,7 @@ public enum LuxPacketId : byte
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
     Portal_TryRepair = 40,
     Portal_SummonBoss = 41,
-    Portal_SummonSiayDebug = 42,
+    Portal_SummonRaniaDebug = 42,
     Portal_Activate = 43,
     Blueprint_RequestBuild = 44,
     Memory_RequestRedeem = 45,
@@ -40,8 +40,8 @@ public enum LuxPacketId : byte
     Mission_RequestTeamProgress = 53,
     Mission_RequestTeamProgressBatch = 54,
 
-    // Siay (Client -> Server)
-    Siay_RequestDialogue = 60,
+    // Rania (Client -> Server)
+    Rania_RequestDialogue = 60,
 
     // Dialogue progress (Client -> Server)
     Dialogue_ProgressUpdate = 61,
@@ -49,10 +49,10 @@ public enum LuxPacketId : byte
 
     // Debug (Client -> Server)
     Debug_MissionResetAll = 70,
-    Debug_ResetSiayFlags = 71,
+    Debug_ResetRaniaFlags = 71,
     Debug_MissionSetStatus = 72,
     Debug_MissionSetJustAccepted = 73,
-    Debug_ResetSiayDialogue = 74,
+    Debug_ResetRaniaDialogue = 74,
     Debug_SetStoryIndicator = 75,
 
     // Rotten spore interaction (Client -> Server)
@@ -126,7 +126,7 @@ public static class LuxNet
         p.Send(toClient);
     }
 
-    public static void BroadcastDebugSiayDialogueReset(Mod mod)
+    public static void BroadcastDebugRaniaDialogueReset(Mod mod)
     {
         if (Main.netMode != NetmodeID.Server || mod == null)
             return;
@@ -135,7 +135,7 @@ public static class LuxNet
         if (p == null)
             return;
 
-        p.Write((byte)LuxPacketId.Debug_SiayDialogueReset);
+        p.Write((byte)LuxPacketId.Debug_RaniaDialogueReset);
         p.Send();
     }
 
@@ -417,7 +417,7 @@ public static class LuxNet
         p.Send();
     }
 
-    public static void RequestPortalSummonSiayDebug(Mod mod, int tileX, int tileY)
+    public static void RequestPortalSummonRaniaDebug(Mod mod, int tileX, int tileY)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
@@ -425,7 +425,7 @@ public static class LuxNet
         ModPacket? p = GetPacketSafe(mod);
         if (p == null)
             return;
-        p.Write((byte)LuxPacketId.Portal_SummonSiayDebug);
+        p.Write((byte)LuxPacketId.Portal_SummonRaniaDebug);
         p.Write((short)tileX);
         p.Write((short)tileY);
         p.Send();
@@ -489,7 +489,7 @@ public static class LuxNet
         p.Send();
     }
 
-    public static void RequestDebugResetSiayFlags(Mod mod)
+    public static void RequestDebugResetRaniaFlags(Mod mod)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
@@ -497,7 +497,7 @@ public static class LuxNet
         ModPacket? p = GetPacketSafe(mod);
         if (p == null)
             return;
-        p.Write((byte)LuxPacketId.Debug_ResetSiayFlags);
+        p.Write((byte)LuxPacketId.Debug_ResetRaniaFlags);
         p.Send();
     }
 
@@ -534,7 +534,7 @@ public static class LuxNet
         p.Send();
     }
 
-    public static void RequestDebugResetSiayDialogue(Mod mod)
+    public static void RequestDebugResetRaniaDialogue(Mod mod)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
@@ -543,7 +543,7 @@ public static class LuxNet
         if (p == null)
             return;
 
-        p.Write((byte)LuxPacketId.Debug_ResetSiayDialogue);
+        p.Write((byte)LuxPacketId.Debug_ResetRaniaDialogue);
         p.Send();
     }
 
@@ -577,7 +577,7 @@ public static class LuxNet
         p.Send();
     }
 
-    public static void RequestSiayDialogue(Mod mod, int npcWhoAmI)
+    public static void RequestRaniaDialogue(Mod mod, int npcWhoAmI)
     {
         if (Main.netMode != NetmodeID.MultiplayerClient || mod == null)
             return;
@@ -585,7 +585,7 @@ public static class LuxNet
         ModPacket? p = GetPacketSafe(mod);
         if (p == null)
             return;
-        p.Write((byte)LuxPacketId.Siay_RequestDialogue);
+        p.Write((byte)LuxPacketId.Rania_RequestDialogue);
         p.Write((short)npcWhoAmI);
         p.Send();
     }

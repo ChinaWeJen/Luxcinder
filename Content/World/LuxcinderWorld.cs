@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
@@ -48,15 +48,15 @@ namespace Luxcinder
         public static int dimLightSanctuaryAnchorTileX = 0;
         public static int dimLightSanctuaryAnchorTileY = 0;
 
-        // Siay - Phase1: three books turn-in (world-shared)
-        public static bool siayHelpBookEncyclopediaTurnedIn = false;
-        public static bool siayHelpBookScienceTechTurnedIn = false;
-        public static bool siayHelpBookSurvivalGuideTurnedIn = false;
-        public static bool siayPhase1FollowupSeen = false;
+        // Rania - Phase1: three books turn-in (world-shared)
+        public static bool raniaHelpBookEncyclopediaTurnedIn = false;
+        public static bool raniaHelpBookScienceTechTurnedIn = false;
+        public static bool raniaHelpBookSurvivalGuideTurnedIn = false;
+        public static bool raniaPhase1FollowupSeen = false;
         public static bool raniyaGuideHandbookIssued = false;
-        public static bool siaySummonDebugActivated = false; // 希娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
+        public static bool raniaSummonDebugActivated = false; // 冉妮娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
         public static bool ancientDeepLightPortalActivated = false;
-        public static bool siayArrived = false;
+        public static bool raniaArrived = false;
         public static bool ancientDeepLightPortalFirstContactSeen = false;
         public static bool ancientDeepLightPortalHasTopLeft = false;
         public static int ancientDeepLightPortalTopLeftX = 0;
@@ -79,17 +79,17 @@ namespace Luxcinder
 
         public override void OnWorldUnload()
         {
-            siayHelpBookEncyclopediaTurnedIn = false;
-            siayHelpBookScienceTechTurnedIn = false;
-            siayHelpBookSurvivalGuideTurnedIn = false;
-            siayPhase1FollowupSeen = false;
+            raniaHelpBookEncyclopediaTurnedIn = false;
+            raniaHelpBookScienceTechTurnedIn = false;
+            raniaHelpBookSurvivalGuideTurnedIn = false;
+            raniaPhase1FollowupSeen = false;
             dimLightSanctuaryPlaced = false;
             dimLightSanctuaryHasAnchor = false;
             dimLightSanctuaryAnchorTileX = 0;
             dimLightSanctuaryAnchorTileY = 0;
             _scannedDimLightSanctuary = false;
             _scannedAncientDeepLightPortal = false;
-            global::Luxcinder.Content.NPCs.TownNPCs.Siay.SiayShimmerPurificationCondition.ClearShimmerTicks();
+            global::Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaShimmerPurificationCondition.ClearShimmerTicks();
         }
 
         private static bool _scannedDimLightSanctuary;
@@ -164,25 +164,25 @@ namespace Luxcinder
                 tag["strangeStoneDefeated"] = true;
             if (ancientDeepLightPortalFirstContactSeen)
                 tag["ancientDeepLightPortalFirstContactSeen"] = true;
-            if (siaySummonDebugActivated)
-                tag["siaySummonDebugActivated"] = true;
+            if (raniaSummonDebugActivated)
+                tag["raniaSummonDebugActivated"] = true;
             if (ancientDeepLightPortalActivated)
                 tag["ancientDeepLightPortalActivated"] = true;
-            if (siayArrived)
-                tag["siayArrived"] = true;
+            if (raniaArrived)
+                tag["raniaArrived"] = true;
             if (ancientDeepLightPortalHasTopLeft)
             {
                 tag["ancientDeepLightPortalTopLeftX"] = ancientDeepLightPortalTopLeftX;
                 tag["ancientDeepLightPortalTopLeftY"] = ancientDeepLightPortalTopLeftY;
             }
-            if (siayHelpBookEncyclopediaTurnedIn)
-                tag["siayHelpBookEncyclopediaTurnedIn"] = true;
-            if (siayHelpBookScienceTechTurnedIn)
-                tag["siayHelpBookScienceTechTurnedIn"] = true;
-            if (siayHelpBookSurvivalGuideTurnedIn)
-                tag["siayHelpBookSurvivalGuideTurnedIn"] = true;
-            if (siayPhase1FollowupSeen)
-                tag["siayPhase1FollowupSeen"] = true;
+            if (raniaHelpBookEncyclopediaTurnedIn)
+                tag["raniaHelpBookEncyclopediaTurnedIn"] = true;
+            if (raniaHelpBookScienceTechTurnedIn)
+                tag["raniaHelpBookScienceTechTurnedIn"] = true;
+            if (raniaHelpBookSurvivalGuideTurnedIn)
+                tag["raniaHelpBookSurvivalGuideTurnedIn"] = true;
+            if (raniaPhase1FollowupSeen)
+                tag["raniaPhase1FollowupSeen"] = true;
             if (raniyaGuideHandbookIssued)
                 tag["raniyaGuideHandbookIssued"] = true;
         }
@@ -208,19 +208,19 @@ namespace Luxcinder
             dimLightSanctuaryAnchorTileY = dimLightSanctuaryHasAnchor ? tag.GetInt("dimLightSanctuaryAnchorTileY") : 0;
             portalRepaired = tag.ContainsKey("portalRepaired");
             strangeStoneDefeated = tag.ContainsKey("strangeStoneDefeated");
-            siaySummonDebugActivated = tag.ContainsKey("siaySummonDebugActivated");
+            raniaSummonDebugActivated = tag.ContainsKey("raniaSummonDebugActivated");
             ancientDeepLightPortalActivated = tag.ContainsKey("ancientDeepLightPortalActivated");
-            siayArrived = tag.ContainsKey("siayArrived") || siaySummonDebugActivated || ancientDeepLightPortalActivated;
+            raniaArrived = tag.ContainsKey("raniaArrived") || raniaSummonDebugActivated || ancientDeepLightPortalActivated;
             ancientDeepLightPortalFirstContactSeen = tag.ContainsKey("ancientDeepLightPortalFirstContactSeen") || strangeStoneDefeated;
             ancientDeepLightPortalHasTopLeft =
                 tag.ContainsKey("ancientDeepLightPortalTopLeftX") &&
                 tag.ContainsKey("ancientDeepLightPortalTopLeftY");
             ancientDeepLightPortalTopLeftX = ancientDeepLightPortalHasTopLeft ? tag.GetInt("ancientDeepLightPortalTopLeftX") : 0;
             ancientDeepLightPortalTopLeftY = ancientDeepLightPortalHasTopLeft ? tag.GetInt("ancientDeepLightPortalTopLeftY") : 0;
-            siayHelpBookEncyclopediaTurnedIn = tag.ContainsKey("siayHelpBookEncyclopediaTurnedIn");
-            siayHelpBookScienceTechTurnedIn = tag.ContainsKey("siayHelpBookScienceTechTurnedIn");
-            siayHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("siayHelpBookSurvivalGuideTurnedIn");
-            siayPhase1FollowupSeen = tag.ContainsKey("siayPhase1FollowupSeen");
+            raniaHelpBookEncyclopediaTurnedIn = tag.ContainsKey("raniaHelpBookEncyclopediaTurnedIn");
+            raniaHelpBookScienceTechTurnedIn = tag.ContainsKey("raniaHelpBookScienceTechTurnedIn");
+            raniaHelpBookSurvivalGuideTurnedIn = tag.ContainsKey("raniaHelpBookSurvivalGuideTurnedIn");
+            raniaPhase1FollowupSeen = tag.ContainsKey("raniaPhase1FollowupSeen");
             raniyaGuideHandbookIssued = tag.ContainsKey("raniyaGuideHandbookIssued");
             NormalizeAncientPortalStoryState();
         }
@@ -241,11 +241,11 @@ namespace Luxcinder
             BitsByte flags2 = new BitsByte();
             flags2[0] = portalRepaired;
             flags2[1] = strangeStoneDefeated;
-            flags2[2] = siayHelpBookEncyclopediaTurnedIn;
-            flags2[3] = siayHelpBookScienceTechTurnedIn;
-            flags2[4] = siayHelpBookSurvivalGuideTurnedIn;
+            flags2[2] = raniaHelpBookEncyclopediaTurnedIn;
+            flags2[3] = raniaHelpBookScienceTechTurnedIn;
+            flags2[4] = raniaHelpBookSurvivalGuideTurnedIn;
             flags2[5] = dimLightSanctuaryPlaced;
-            flags2[6] = siaySummonDebugActivated;
+            flags2[6] = raniaSummonDebugActivated;
             flags2[7] = ancientDeepLightPortalActivated;
             writer.Write(flags2);
 
@@ -264,9 +264,9 @@ namespace Luxcinder
 
             BitsByte flags3 = new BitsByte();
             flags3[0] = downedNightmaresNucleus;
-            flags3[1] = siayArrived;
+            flags3[1] = raniaArrived;
             flags3[2] = ancientDeepLightPortalFirstContactSeen;
-            flags3[3] = siayPhase1FollowupSeen;
+            flags3[3] = raniaPhase1FollowupSeen;
             flags3[4] = raniyaGuideHandbookIssued;
             writer.Write(flags3);
 
@@ -291,11 +291,11 @@ namespace Luxcinder
             BitsByte flags2 = reader.ReadByte();
             portalRepaired = flags2[0];
             strangeStoneDefeated = flags2[1];
-            siayHelpBookEncyclopediaTurnedIn = flags2[2];
-            siayHelpBookScienceTechTurnedIn = flags2[3];
-            siayHelpBookSurvivalGuideTurnedIn = flags2[4];
+            raniaHelpBookEncyclopediaTurnedIn = flags2[2];
+            raniaHelpBookScienceTechTurnedIn = flags2[3];
+            raniaHelpBookSurvivalGuideTurnedIn = flags2[4];
             dimLightSanctuaryPlaced = flags2[5];
-            siaySummonDebugActivated = flags2[6];
+            raniaSummonDebugActivated = flags2[6];
             ancientDeepLightPortalActivated = flags2[7];
 
             luxWorldTicks = reader.ReadInt64();
@@ -338,17 +338,17 @@ namespace Luxcinder
             {
                 BitsByte flags3 = reader.ReadByte();
                 downedNightmaresNucleus = flags3[0];
-                siayArrived = flags3[1];
+                raniaArrived = flags3[1];
                 ancientDeepLightPortalFirstContactSeen = flags3[2];
-                siayPhase1FollowupSeen = flags3[3];
+                raniaPhase1FollowupSeen = flags3[3];
                 raniyaGuideHandbookIssued = flags3[4];
             }
             else
             {
                 downedNightmaresNucleus = false;
-                siayArrived = siaySummonDebugActivated;
+                raniaArrived = raniaSummonDebugActivated;
                 ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
-                siayPhase1FollowupSeen = false;
+                raniaPhase1FollowupSeen = false;
                 raniyaGuideHandbookIssued = false;
             }
 
@@ -368,12 +368,12 @@ namespace Luxcinder
             if (strangeStoneDefeated || portalRepaired)
                 ancientDeepLightPortalFirstContactSeen = true;
 
-            if (siaySummonDebugActivated || ancientDeepLightPortalActivated || siayArrived)
+            if (raniaSummonDebugActivated || ancientDeepLightPortalActivated || raniaArrived)
             {
                 ancientDeepLightPortalFirstContactSeen = true;
                 portalRepaired = true;
                 ancientDeepLightPortalActivated = true;
-                siayArrived = true;
+                raniaArrived = true;
             }
         }
 

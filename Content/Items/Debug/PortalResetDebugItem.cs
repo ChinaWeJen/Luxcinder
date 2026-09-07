@@ -45,8 +45,8 @@ public sealed class PortalResetDebugItem : ModItem
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = false;
         LuxcinderWorld.ancientDeepLightPortalTopLeftX = 0;
         LuxcinderWorld.ancientDeepLightPortalTopLeftY = 0;
-        LuxcinderWorld.siayArrived = false;
-        LuxcinderWorld.siaySummonDebugActivated = false;
+        LuxcinderWorld.raniaArrived = false;
+        LuxcinderWorld.raniaSummonDebugActivated = false;
         LuxcinderWorld.ancientDeepLightPortalFirstContactSeen = false;
 
         player.GetModPlayer<GloomMessengerPlayer>().DebugResetGloomMessenger();

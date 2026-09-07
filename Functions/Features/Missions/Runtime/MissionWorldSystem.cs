@@ -495,7 +495,7 @@ public sealed class MissionWorldSystem : ModSystem
            LuxcinderWorld.ancientDeepLightPortalFirstContactSeen ||
            LuxcinderWorld.strangeStoneDefeated ||
            LuxcinderWorld.portalRepaired ||
-           LuxcinderWorld.siayArrived ||
+           LuxcinderWorld.raniaArrived ||
            LuxcinderWorld.ancientDeepLightPortalActivated;
 
     public void TryComplete(string id, int completingPlayerIndex = -1)
