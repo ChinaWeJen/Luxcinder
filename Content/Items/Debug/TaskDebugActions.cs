@@ -1,16 +1,16 @@
 using Luxcinder.Functions.Features.Blueprints;
-using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.GloomMessenger;
 using Terraria;
 
 namespace Luxcinder.Content.Items.Debug;
 
 internal static class TaskDebugActions
 {
-    public static void AddGuide(Player player) =>
-        player?.GetModPlayer<GuidePlayer>().DebugAddGuide();
+    public static void AddGloomMessenger(Player player) =>
+        player?.GetModPlayer<GloomMessengerPlayer>().DebugAddGloomMessenger();
 
-    public static void RemoveGuide(Player player) =>
-        player?.GetModPlayer<GuidePlayer>().DebugRemoveGuide();
+    public static void RemoveGloomMessenger(Player player) =>
+        player?.GetModPlayer<GloomMessengerPlayer>().DebugRemoveGloomMessenger();
 
     public static void ResetSiayWorldFlags()
     {

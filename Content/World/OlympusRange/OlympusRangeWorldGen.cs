@@ -10,6 +10,7 @@ using Terraria.WorldBuilding;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Configs;
+using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder;
 namespace Luxcinder.Content.World.OlympusRange
@@ -174,6 +175,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 ClearPortalVegetation(context.ValleyProfile);
                 PlaceRootCaveChests(context.ValleyProfile, GetRootCaveDeepY(context.ValleyProfile));
             }
+
+            PlaceChapterOneBookCaches(context);
 
             ScanGreenLines(context, "phaseA");
         }
@@ -361,6 +364,8 @@ namespace Luxcinder.Content.World.OlympusRange
 
             if (!LuxcinderWorldGenConfig.Instance.EnableOlympusRange)
             {
+                ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn(
+                    "[OlympusRange] Generation is disabled. The main-story book collection mission cannot be completed in this world.");
                 context = null;
                 _context = null;
                 return false;
@@ -3301,6 +3306,145 @@ namespace Luxcinder.Content.World.OlympusRange
             chest.item[slot].SetDefaults(itemType);
             chest.item[slot].stack = stack;
             slot++;
+        }
+
+        private static void PlaceChapterOneBookCaches(OlympusRangeContext context)
+        {
+            int leftMountainX = context.Region.StartX + (int)Math.Round(context.Region.Width * 0.28f);
+            int leftSurfaceY = GetMountainSurfaceTarget(context, leftMountainX);
+            int mountainBottomY = context.BaseSurfaceY + context.Settings.MountainFillDepth;
+            int leftRoomY = ClampInt(
+                (int)Math.Round(MathHelper.Lerp(leftSurfaceY, mountainBottomY, 0.52f)),
+                leftSurfaceY + 18,
+                mountainBottomY - 12);
+
+            int rightMountainOffset = Math.Max(
+                context.Settings.CentralGapHalfWidth + context.Settings.MountainEdgeBuffer + 32,
+                (int)Math.Round(context.Region.Width * 0.20f));
+            int lowerRoomX = ClampInt(
+                context.Region.CenterX + rightMountainOffset,
+                context.Region.StartX + 20,
+                context.Region.EndX - 20);
+            int lowerRoomY = ClampInt(
+                context.BaseSurfaceY + (int)Math.Round(context.Settings.MountainFillDepth * 0.72f),
+                context.BaseSurfaceY + 28,
+                mountainBottomY - 12);
+
+            bool logbookPlaced = TryBuildStoryBookChamber(
+                lowerRoomX,
+                lowerRoomY,
+                ModContent.ItemType<AuthorlessLogbook>());
+            bool prayerPlaced = TryBuildStoryBookChamber(
+                leftMountainX,
+                leftRoomY,
+                ModContent.ItemType<ReversedPrayer>());
+            bool fairyTalePlaced = context.HasTempleProfile && TryPlaceTempleStoryChest(
+                context.TempleProfile,
+                ModContent.ItemType<UnfinishedFairyTale>());
+
+            global::Luxcinder.Luxcinder mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
+            if (!logbookPlaced || !prayerPlaced || !fairyTalePlaced)
+            {
+                mod.Logger.Warn(
+                    $"[OlympusRange] Chapter one book caches: logbook={logbookPlaced}, prayer={prayerPlaced}, fairyTale={fairyTalePlaced}.");
+            }
+        }
+
+        private static int GetMountainSurfaceTarget(OlympusRangeContext context, int worldX)
+        {
+            int index = worldX - context.Region.StartX;
+            if (index >= 0 && index < context.MountainSurfaceTargets.Length &&
+                context.MountainSurfaceTargets[index] > 0)
+            {
+                return context.MountainSurfaceTargets[index];
+            }
+
+            return context.BaseSurfaceY;
+        }
+
+        private static bool TryBuildStoryBookChamber(int centerX, int centerY, int itemType)
+        {
+            const int HalfWidth = 6;
+            const int HalfHeight = 4;
+            int left = centerX - HalfWidth;
+            int right = centerX + HalfWidth;
+            int top = centerY - HalfHeight;
+            int bottom = centerY + HalfHeight;
+            if (left < 12 || right >= Main.maxTilesX - 12 || top < 12 || bottom >= Main.maxTilesY - 12)
+                return false;
+
+            for (int x = left; x <= right; x++)
+            {
+                for (int y = top; y <= bottom; y++)
+                {
+                    bool shell = x == left || x == right || y == top || y == bottom;
+                    if (shell)
+                    {
+                        SetTile(x, y, TileID.StoneSlab);
+                        continue;
+                    }
+
+                    ClearTile(x, y);
+                    Tile interior = Framing.GetTileSafely(x, y);
+                    interior.WallType = WallID.StoneSlab;
+                    interior.WallColor = 0;
+                }
+            }
+
+            int chestIndex = WorldGen.PlaceChest(
+                centerX - 1,
+                bottom - 1,
+                TileID.Containers,
+                notNearOtherChests: false,
+                style: 1);
+            if (chestIndex < 0 || chestIndex >= Main.maxChests || Main.chest[chestIndex] == null)
+                return false;
+
+            int slot = 0;
+            AddChestItem(Main.chest[chestIndex], ref slot, itemType, 1);
+            AddChestItem(Main.chest[chestIndex], ref slot, ItemID.Torch, WorldGen.genRand.Next(8, 17));
+            WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
+            return true;
+        }
+
+        private static bool TryPlaceTempleStoryChest(TempleProfile profile, int itemType)
+        {
+            int preferredX = profile.CenterX + Math.Max(4, profile.IslandHalfWidth / 3);
+            for (int offset = 0; offset <= profile.IslandHalfWidth / 2; offset++)
+            {
+                int[] candidates = offset == 0
+                    ? new[] { preferredX }
+                    : new[] { preferredX - offset, preferredX + offset };
+                foreach (int centerX in candidates)
+                {
+                    int floorY = FindGrassSurfaceY(centerX, profile.Bounds.Top, profile.Bounds.Bottom);
+                    if (floorY <= 0)
+                        continue;
+
+                    for (int x = centerX - 2; x <= centerX + 1; x++)
+                    {
+                        SetTile(x, floorY, TileID.StoneSlab);
+                        for (int y = floorY - 4; y < floorY; y++)
+                            ClearTile(x, y);
+                    }
+
+                    int chestIndex = WorldGen.PlaceChest(
+                        centerX - 1,
+                        floorY - 1,
+                        TileID.Containers,
+                        notNearOtherChests: false,
+                        style: 1);
+                    if (chestIndex < 0 || chestIndex >= Main.maxChests || Main.chest[chestIndex] == null)
+                        continue;
+
+                    int slot = 0;
+                    AddChestItem(Main.chest[chestIndex], ref slot, itemType, 1);
+                    WorldGen.RangeFrame(centerX - 3, floorY - 5, centerX + 2, floorY + 1);
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsProtectedRootCaveTile(ushort tileType)

@@ -126,15 +126,15 @@ public sealed class TaskDebuggingUIState : LuxUIState
         actions3.AddChild(MakeSpacer(18f));
         actions3.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.Close", "关闭", "Close"), () => LuxUIManagerSystem.SetActive<TaskDebuggingLayer>(false), hover: Color.Red));
 
-        var guideActions = new LuxUIHorizontalAlign(autoHeight: true);
-        guideActions.Width.Set(0, 1f);
-        guideActions.Height.SetAuto(true);
-        guideActions.MarginTop = 10f;
-        root.AddChild(guideActions);
+        var messengerActions = new LuxUIHorizontalAlign(autoHeight: true);
+        messengerActions.Width.Set(0, 1f);
+        messengerActions.Height.SetAuto(true);
+        messengerActions.MarginTop = 10f;
+        root.AddChild(messengerActions);
 
-        guideActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.AddGuide", "添加引导者（重播动画）", "Add Guide (replay animation)"), AddGuide, hover: Color.LightGreen));
-        guideActions.AddChild(MakeSpacer(18f));
-        guideActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.RemoveGuide", "去除引导者", "Remove Guide"), RemoveGuide, hover: Color.OrangeRed));
+        messengerActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.AddGloomMessenger", "添加幽光行者（重播动画）", "Add Gloom Messenger (replay animation)"), AddGloomMessenger, hover: Color.LightGreen));
+        messengerActions.AddChild(MakeSpacer(18f));
+        messengerActions.AddChild(MakeButton(GetText("Mods.Luxcinder.Debug.TaskDebugger.Button.RemoveGloomMessenger", "移除幽光行者", "Remove Gloom Messenger"), RemoveGloomMessenger, hover: Color.OrangeRed));
 
         _feedbackText = new LuxUIText("");
         _feedbackText.Width.Set(0, 1f);
@@ -423,22 +423,22 @@ public sealed class TaskDebuggingUIState : LuxUIState
         DialogueProgressSystem.ResetClientStateForNpc(ModContent.NPCType<Siay>());
     }
 
-    private void AddGuide()
+    private void AddGloomMessenger()
     {
-        TaskDebugActions.AddGuide(Main.LocalPlayer);
+        TaskDebugActions.AddGloomMessenger(Main.LocalPlayer);
         SetFeedback(GetText(
-            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GuideAdded",
-            "引导者已添加，生长动画已从头播放。",
-            "Guide added; the growth animation restarted."));
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GloomMessengerAdded",
+            "幽光行者已添加，生长动画已从头播放。",
+            "Gloom Messenger added; the growth animation restarted."));
     }
 
-    private void RemoveGuide()
+    private void RemoveGloomMessenger()
     {
-        TaskDebugActions.RemoveGuide(Main.LocalPlayer);
+        TaskDebugActions.RemoveGloomMessenger(Main.LocalPlayer);
         SetFeedback(GetText(
-            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GuideRemoved",
-            "引导者已去除；对话历史与已读记录已保留。",
-            "Guide removed; dialogue history and seen-message records were preserved."));
+            "Mods.Luxcinder.Debug.TaskDebugger.Feedback.GloomMessengerRemoved",
+            "幽光行者已移除；对话历史与已读记录已保留。",
+            "Gloom Messenger removed; dialogue history and seen-message records were preserved."));
     }
 
     private void ToggleStoryIndicator()

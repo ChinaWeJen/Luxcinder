@@ -37,6 +37,13 @@ public class MissionBuilder
         return this;
     }
 
+    public MissionBuilder Chapter(string chapterId, int orderInChapter)
+    {
+        _mission.ChapterId = chapterId ?? string.Empty;
+        _mission.OrderInChapter = orderInChapter;
+        return this;
+    }
+
     /// <summary>
     /// 添加完成条件
     /// </summary>

@@ -4,8 +4,8 @@ using System.Linq;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.Features.Dialogue.UI;
-using Luxcinder.Functions.Features.Guidance.UI;
-using Luxcinder.Functions.Features.Guidance.Story;
+using Luxcinder.Functions.Features.GloomMessenger.UI;
+using Luxcinder.Functions.Features.GloomMessenger.Story;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
@@ -23,9 +23,9 @@ using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 
-namespace Luxcinder.Functions.Features.Guidance;
+namespace Luxcinder.Functions.Features.GloomMessenger;
 
-internal sealed class GuideSystem : ModSystem
+internal sealed class GloomMessengerSystem : ModSystem
 {
     private enum RecordPanelMode
     {
@@ -56,13 +56,13 @@ internal sealed class GuideSystem : ModSystem
         public float ContentBottom { get; }
     }
 
-    private const string AssetRoot = "Luxcinder/Assets/Textures/UI/LuxGuide";
+    private const string AssetRoot = "Luxcinder/Assets/Textures/UI/GloomMessenger";
     private const string IconPath = AssetRoot + "/FruitlessFlower";
     private const string HoverIconPath = AssetRoot + "/FruitlessFlower2";
     private const string ActivationIconPath = AssetRoot + "/FruitlessFlower3";
-    private const string DialogueFrame1Path = AssetRoot + "/GuideDialogue";
-    private const string DialogueFrame2Path = AssetRoot + "/GuideDialogue2";
-    private const string FunctionFramePath = AssetRoot + "/GuideDialogue3";
+    private const string DialogueFrame1Path = AssetRoot + "/GloomMessengerDialogue";
+    private const string DialogueFrame2Path = AssetRoot + "/GloomMessengerDialogue2";
+    private const string FunctionFramePath = AssetRoot + "/GloomMessengerDialogue3";
     private const int ActivationFrameWidth = 86;
     private const int ActivationFrameHeight = 88;
     private const int ActivationFrameCount = 26;
@@ -90,14 +90,14 @@ internal sealed class GuideSystem : ModSystem
     private const float MessageGapSeconds = 0.3f;
     private const float TypeCharactersPerSecond = 34f;
 
-    private static readonly Queue<GuideMessage> Pending = new();
+    private static readonly Queue<GloomMessengerMessage> Pending = new();
     private static readonly HashSet<string> PendingIds = new(StringComparer.Ordinal);
     private static readonly SoundStyle FatePerceptionThresholdSound = new(
-        "Luxcinder/Assets/Sounds/UI/GuideUI/QuestActivationSFX");
+        "Luxcinder/Assets/Sounds/UI/GloomMessenger/QuestActivationSFX");
     private static readonly SoundStyle ConstructionThresholdSound = new(
-        "Luxcinder/Assets/Sounds/UI/GuideUI/BlueprintActivationSFX");
-    private static readonly SoundStyle GuideRevivalSound = new(
-        "Luxcinder/Assets/Sounds/UI/GuideUI/FruitlessFlowerRevival");
+        "Luxcinder/Assets/Sounds/UI/GloomMessenger/BlueprintActivationSFX");
+    private static readonly SoundStyle GloomMessengerRevivalSound = new(
+        "Luxcinder/Assets/Sounds/UI/GloomMessenger/FruitlessFlowerRevival");
     private static readonly UIHoverPressAnimation IconInteraction = new()
     {
         HoverScale = 1.015f,
@@ -119,8 +119,8 @@ internal sealed class GuideSystem : ModSystem
     private static DialogueFrameStyle _dialogueFrame2;
     private static DialogueFrameStyle _functionFrame;
     private static DialogueFrameStyle _activeDialogueFrame;
-    private static GuideMessage _active;
-    private static GuideMessage _lastMessage;
+    private static GloomMessengerMessage _active;
+    private static GloomMessengerMessage _lastMessage;
     private static float _holdTime;
     private static float _revealCharacters;
     private static float _openProgress;
@@ -148,7 +148,7 @@ internal sealed class GuideSystem : ModSystem
     private static bool _activationPlaying;
     private static int _activationFrame;
     private static float _activationFrameTick;
-    private static GuideStoryDialogueSession _storySession;
+    private static GloomMessengerStoryDialogueSession _storySession;
     private static float[] _storyOptionHoverProgress = Array.Empty<float>();
     private static float _storyOptionsProgress;
     private static int _hoveredStoryOption = -1;
@@ -176,7 +176,7 @@ internal sealed class GuideSystem : ModSystem
         _dialogueFrame1 = new DialogueFrameStyle(dialogueFrame1, 0.5f, 54f, 54f, 20f, 24f);
         _dialogueFrame2 = new DialogueFrameStyle(dialogueFrame2, 1f, 28f, 28f, 14f, 18f);
         _functionFrame = new DialogueFrameStyle(functionFrame, 1f, 54f, 54f, 21f, 26f);
-        GuideConstructionPanel.Load();
+        GloomMessengerConstructionPanel.Load();
     }
 
     public override void OnWorldUnload() => Reset();
@@ -191,32 +191,32 @@ internal sealed class GuideSystem : ModSystem
         _dialogueFrame2 = null;
         _functionFrame = null;
         _activeDialogueFrame = null;
-        GuideConstructionPanel.Unload();
+        GloomMessengerConstructionPanel.Unload();
     }
 
     internal static void BeginActivation()
     {
         Reset();
         _activationPlaying = true;
-        SoundEngine.PlaySound(GuideRevivalSound);
+        SoundEngine.PlaySound(GloomMessengerRevivalSound);
     }
 
     internal static void DebugReset() => Reset();
 
-    internal static bool Enqueue(GuideMessage message, bool repeat)
+    internal static bool Enqueue(GloomMessengerMessage message, bool repeat)
     {
         if (message == null || Main.dedServ || Main.LocalPlayer == null)
             return false;
 
-        GuidePlayer guidePlayer = Main.LocalPlayer.GetModPlayer<GuidePlayer>();
-        if (!guidePlayer.IsGuideRevived)
+        GloomMessengerPlayer messengerPlayer = Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>();
+        if (!messengerPlayer.IsGloomMessengerRevived)
             return false;
 
-        if (!repeat && (guidePlayer.HasSeen(message.Id) || PendingIds.Contains(message.Id)))
+        if (!repeat && (messengerPlayer.HasSeen(message.Id) || PendingIds.Contains(message.Id)))
             return false;
 
         if (!repeat)
-            guidePlayer.MarkSeen(message.Id);
+            messengerPlayer.MarkSeen(message.Id);
 
         Pending.Enqueue(message);
         PendingIds.Add(message.Id);
@@ -240,7 +240,7 @@ internal sealed class GuideSystem : ModSystem
             return;
         }
 
-        if (!Main.LocalPlayer.GetModPlayer<GuidePlayer>().IsGuideRevived)
+        if (!Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().IsGloomMessengerRevived)
         {
             if (_activationPlaying || _lastMessage != null || Pending.Count > 0 ||
                 _openProgress > 0f || _recordPanelMode != RecordPanelMode.None || _recordPanelProgress > 0f)
@@ -252,7 +252,7 @@ internal sealed class GuideSystem : ModSystem
 
         float dt = MathHelper.Clamp((float)gameTime.ElapsedGameTime.TotalSeconds, 0f, 0.25f);
         if (UpdateActivationAnimation())
-            BeginStoryDialogue(GuideStoryDialogueCatalog.CreateIntroduction());
+            BeginStoryDialogue(GloomMessengerStoryDialogueCatalog.CreateIntroduction());
         _nextMessageDelay = Math.Max(0f, _nextMessageDelay - dt);
         if (!_storyPanelActive && _recordPanelMode == RecordPanelMode.None && _active == null && Pending.Count > 0 &&
             _nextMessageDelay <= 0f && _openProgress <= 0.05f)
@@ -286,7 +286,7 @@ internal sealed class GuideSystem : ModSystem
             Collapse();
     }
 
-    // 按优先级寻找鼠标相关图层：插在它之前，保证鼠标/光标绘制在 Guide UI 之上。
+    // 按优先级寻找鼠标相关图层：插在它之前，保证鼠标/光标绘制在幽光行者 UI 之上。
     private static readonly string[] MouseLayerAnchors =
     {
         "Vanilla: Cursor",
@@ -297,37 +297,37 @@ internal sealed class GuideSystem : ModSystem
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         int mouseTextIndex = layers.FindIndex(layer => layer.Name.Equals("Vanilla: Mouse Text"));
-        var guideLayer = new LegacyGameInterfaceLayer("Luxcinder: Guide Fixed Overlay", () =>
+        var messengerLayer = new LegacyGameInterfaceLayer("Luxcinder: Gloom Messenger Fixed Overlay", () =>
         {
             DrawFixedOverlay(Main.spriteBatch);
             return true;
         }, InterfaceScaleType.None);
         if (mouseTextIndex != -1)
-            layers.Insert(mouseTextIndex, guideLayer);
+            layers.Insert(mouseTextIndex, messengerLayer);
         else
-            layers.Add(guideLayer);
+            layers.Add(messengerLayer);
     }
 
     private void DrawFixedOverlay(SpriteBatch spriteBatch)
     {
         if (Main.gameMenu || Main.LocalPlayer == null || spriteBatch == null)
             return;
-        if (!Main.LocalPlayer.GetModPlayer<GuidePlayer>().IsGuideRevived)
+        if (!Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().IsGloomMessengerRevived)
             return;
         Texture2D stableIconTexture = _icon?.Value;
         Texture2D iconTexture = _activationPlaying ? _activationIcon?.Value : _iconHovered ? _hoverIcon?.Value : stableIconTexture;
         if (stableIconTexture == null || iconTexture == null || !AreDialogueFramesReady())
             return;
-        GuideUILayout layout = CalculateLayoutFixed(stableIconTexture);
+        GloomMessengerUILayout layout = CalculateLayoutFixed(stableIconTexture);
         Rectangle iconBounds = layout.IconBounds;
         Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
         float pulse = _activationPlaying || _active == null && Pending.Count == 0
             ? 1f
             : UIPulseEffect.Sample((float)Main.GlobalTimeWrappedHourly, 0.96f, 1.04f, MathHelper.TwoPi / 5f);
         bool dialogueActive = _activationPlaying || _active != null || Pending.Count > 0;
-        bool guideEngaged = _iconHovered || _expanded || _recordPanelMode != RecordPanelMode.None ||
+        bool messengerEngaged = _iconHovered || _expanded || _recordPanelMode != RecordPanelMode.None ||
             _iconPressActive || _storyPanelActive;
-        float idleOpacity = Main.playerInventory || guideEngaged ? 1f : 0.34f;
+        float idleOpacity = Main.playerInventory || messengerEngaged ? 1f : 0.34f;
         Color iconColor = dialogueActive
             ? Color.White
             : new Color(205, 198, 220) * idleOpacity;
@@ -398,8 +398,8 @@ internal sealed class GuideSystem : ModSystem
         PendingIds.Remove(_active.Id);
         _lastMessage = _active;
         if (_active.RecordInChat)
-            Main.LocalPlayer.GetModPlayer<GuidePlayer>().AddChatEntry(
-                _active.Id, GuideChatSpeaker.UnknownGuide, _active.Body);
+            Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().AddChatEntry(
+                _active.Id, GloomMessengerChatSpeaker.UnknownGloomMessenger, _active.Body);
         _holdTime = 0f;
         _revealCharacters = 0f;
         _expanded = true;
@@ -444,7 +444,7 @@ internal sealed class GuideSystem : ModSystem
         if (iconTexture == null)
             return;
 
-        GuideUILayout layout = CalculateLayout(iconTexture);
+        GloomMessengerUILayout layout = CalculateLayout(iconTexture);
         Rectangle iconBounds = layout.IconBounds;
         Rectangle visualPanelBounds = GetPanelVisualBounds(layout.DialogueBounds, iconBounds, out _);
         Rectangle recordBounds = GetRecordPanelVisualBounds(layout.FunctionBounds, out _);
@@ -478,12 +478,12 @@ internal sealed class GuideSystem : ModSystem
 
         if (recordHovered)
         {
-            PlayerInput.LockVanillaMouseScroll("Luxcinder: Guide function UI");
+            PlayerInput.LockVanillaMouseScroll("Luxcinder: Gloom Messenger function UI");
             if (_recordPanelVisualMode == RecordPanelMode.Construction)
             {
                 Rectangle constructionViewport = GetRecordViewport(recordBounds);
-                GuideConstructionPanel.HandleScroll(constructionViewport);
-                if (leftPressed && GuideConstructionPanel.HandleLeftClick(screenMouse, constructionViewport))
+                GloomMessengerConstructionPanel.HandleScroll(constructionViewport);
+                if (leftPressed && GloomMessengerConstructionPanel.HandleLeftClick(screenMouse, constructionViewport))
                     return;
             }
             else
@@ -599,7 +599,7 @@ internal sealed class GuideSystem : ModSystem
             _recordHeightInitialized = true;
         }
         Collapse();
-        GuideConstructionPanel.Open();
+        GloomMessengerConstructionPanel.Open();
     }
 
     private static bool HandleIconDrag(bool iconHovered, bool leftDown, bool leftPressed, bool leftReleased, Vector2 screenMouse)
@@ -617,7 +617,7 @@ internal sealed class GuideSystem : ModSystem
             _iconDragging = true;
             _dragStartMouse = screenMouse;
             _dragStartOffsetRight = config.GuideOffsetRightPixels;
-            _dragStartOffsetUp = config.GuideOffsetUpPixels;
+            _dragStartOffsetUp = config.GloomMessengerOffsetUpPixels;
             _dragMoved = false;
         }
 
@@ -633,7 +633,7 @@ internal sealed class GuideSystem : ModSystem
             if (_dragMoved)
             {
                 config.GuideOffsetRightPixels = MathHelper.Clamp(_dragStartOffsetRight + delta.X, -1000f, 1000f);
-                config.GuideOffsetUpPixels = MathHelper.Clamp(_dragStartOffsetUp - delta.Y, -1000f, 1000f);
+                config.GloomMessengerOffsetUpPixels = MathHelper.Clamp(_dragStartOffsetUp - delta.Y, -1000f, 1000f);
             }
             return true;
         }
@@ -738,7 +738,7 @@ internal sealed class GuideSystem : ModSystem
         _nextMessageDelay = MessageGapSeconds;
     }
 
-    private static void Present(GuideMessage message)
+    private static void Present(GloomMessengerMessage message)
     {
         _active = message;
         _lastMessage = message;
@@ -759,38 +759,41 @@ internal sealed class GuideSystem : ModSystem
         _activeDialogueFrame = Main.rand.NextBool() ? _dialogueFrame1 : _dialogueFrame2;
     }
 
-    private static void BeginStoryDialogue(GuideStoryDialogue dialogue)
+    private static void BeginStoryDialogue(GloomMessengerStoryDialogue dialogue)
     {
         if (dialogue == null)
             return;
 
         _recordPanelMode = RecordPanelMode.None;
-        _storySession = new GuideStoryDialogueSession(dialogue);
+        _storySession = new GloomMessengerStoryDialogueSession(dialogue);
         _storyPanelActive = true;
         _storyOptionsProgress = 0f;
         _hoveredStoryOption = -1;
         _storyOptionHoverProgress = new float[dialogue.Options.Count];
-        Main.LocalPlayer.GetModPlayer<GuidePlayer>().AddChatEntry(
-            dialogue.Id, GuideChatSpeaker.UnknownGuide, dialogue.OpeningText);
-        Present(new GuideMessage(dialogue.Id + ".opening", string.Empty, dialogue.OpeningText, recordInChat: false));
+        Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().AddChatEntry(
+            dialogue.Id, GloomMessengerChatSpeaker.UnknownGloomMessenger, dialogue.OpeningText);
+        Present(new GloomMessengerMessage(dialogue.Id + ".opening", string.Empty, dialogue.OpeningText, recordInChat: false));
     }
 
     private static void SelectStoryOption(int index)
     {
-        GuideStoryOption option = _storySession?.SelectOption(index);
+        if (!Main.playerInventory)
+            return;
+
+        GloomMessengerStoryOption option = _storySession?.SelectOption(index);
         if (option == null)
             return;
 
-        GuidePlayer guidePlayer = Main.LocalPlayer.GetModPlayer<GuidePlayer>();
-        guidePlayer.AddChatEntry(_storySession.Dialogue.Id, GuideChatSpeaker.Player, option.PlayerText);
-        guidePlayer.AddChatEntry(_storySession.Dialogue.Id, GuideChatSpeaker.UnknownGuide, option.GuideReply);
+        GloomMessengerPlayer messengerPlayer = Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>();
+        messengerPlayer.AddChatEntry(_storySession.Dialogue.Id, GloomMessengerChatSpeaker.Player, option.PlayerText);
+        messengerPlayer.AddChatEntry(_storySession.Dialogue.Id, GloomMessengerChatSpeaker.UnknownGloomMessenger, option.MessengerReply);
         PlayerOptionSpeechPopupSystem.Show(Main.LocalPlayer, option.PlayerText);
         SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.55f });
         _storyOptionsProgress = 0f;
         _hoveredStoryOption = -1;
         Array.Clear(_storyOptionHoverProgress, 0, _storyOptionHoverProgress.Length);
-        Present(new GuideMessage(_storySession.Dialogue.Id + ".reply", string.Empty,
-            option.GuideReply, recordInChat: false));
+        Present(new GloomMessengerMessage(_storySession.Dialogue.Id + ".reply", string.Empty,
+            option.MessengerReply, recordInChat: false));
     }
 
     private static void EndStoryDialogue()
@@ -804,7 +807,7 @@ internal sealed class GuideSystem : ModSystem
 
     private static void UpdateStoryOptionAnimations(float dt)
     {
-        bool optionsVisible = _storySession?.IsAwaitingChoice == true && _active != null &&
+        bool optionsVisible = Main.playerInventory && _storySession?.IsAwaitingChoice == true && _active != null &&
             _revealCharacters >= _active.Body.Length;
         _storyOptionsProgress = UIExponentialApproach.Update(
             _storyOptionsProgress, optionsVisible ? 1f : 0f, optionsVisible ? 14f : 24f, dt);
@@ -819,7 +822,7 @@ internal sealed class GuideSystem : ModSystem
 
     private static int GetHoveredStoryOption(Vector2 mouse, Rectangle panelBounds, DialogueFrameStyle style)
     {
-        if (_storySession?.IsAwaitingChoice != true || _storyOptionsProgress < 0.65f ||
+        if (!Main.playerInventory || _storySession?.IsAwaitingChoice != true || _storyOptionsProgress < 0.65f ||
             _active == null || _revealCharacters < _active.Body.Length)
             return -1;
 
@@ -855,13 +858,7 @@ internal sealed class GuideSystem : ModSystem
         }
     }
 
-    private static GuideUILayout CalculateLayout(Texture2D iconTexture)
-        => CalculateLayoutInternal(iconTexture);
-
-    private static GuideUILayout CalculateLayoutFixed(Texture2D iconTexture)
-        => CalculateLayoutInternal(iconTexture);
-
-    private static GuideUILayout CalculateLayoutInternal(Texture2D iconTexture)
+    private static GloomMessengerUILayout CalculateLayout(Texture2D iconTexture)
     {
         Texture2D hoverTexture = _hoverIcon?.Value;
         Vector2 iconSize = new(
@@ -870,16 +867,38 @@ internal sealed class GuideSystem : ModSystem
         float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
         desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
         LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
-        Vector2 functionOffset = new(config?.GuideFunctionOffsetX ?? 0f, config?.GuideFunctionOffsetY ?? 0f);
-        return GuideUILayoutCalculator.Calculate(
+        Vector2 functionOffset = new(config.GuideFunctionOffsetX, config.GuideFunctionOffsetY);
+        return GloomMessengerUILayoutCalculator.Calculate(
             Main.screenWidth,
             Main.screenHeight,
             iconSize,
             _storyPanelActive,
             _recordPanelVisualMode == RecordPanelMode.Construction,
             desiredHeight,
-            config?.GuideOffsetUpPixels ?? 0f,
-            config?.GuideOffsetRightPixels ?? 0f,
+            config.GloomMessengerOffsetUpPixels,
+            config.GuideOffsetRightPixels,
+            functionOffset);
+    }
+
+    private static GloomMessengerUILayout CalculateLayoutFixed(Texture2D iconTexture)
+    {
+        Texture2D hoverTexture = _hoverIcon?.Value;
+        Vector2 iconSize = new(
+            Math.Max(iconTexture.Width, hoverTexture?.Width ?? 0) * IconScale,
+            Math.Max(iconTexture.Height, hoverTexture?.Height ?? 0) * IconScale);
+        float desiredHeight = _recordHeightInitialized ? _recordPanelHeight : RecordPanelHeight;
+        desiredHeight = MathHelper.Clamp(desiredHeight, 190f, RecordPanelHeight + 12f);
+        LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
+        Vector2 functionOffset = new(config.GuideFunctionOffsetX, config.GuideFunctionOffsetY);
+        return GloomMessengerUILayoutCalculator.Calculate(
+            Main.screenWidth,
+            Main.screenHeight,
+            iconSize,
+            _storyPanelActive,
+            _recordPanelVisualMode == RecordPanelMode.Construction,
+            desiredHeight,
+            config.GloomMessengerOffsetUpPixels,
+            config.GuideOffsetRightPixels,
             functionOffset);
     }
 
@@ -904,7 +923,7 @@ internal sealed class GuideSystem : ModSystem
         return new Rectangle((int)MathF.Round(sample.Position), bounds.Y, bounds.Width, bounds.Height);
     }
 
-    private static void DrawPanel(SpriteBatch spriteBatch, Rectangle bounds, GuideMessage message, float opacity)
+    private static void DrawPanel(SpriteBatch spriteBatch, Rectangle bounds, GloomMessengerMessage message, float opacity)
     {
         DialogueFrameStyle style = _activeDialogueFrame ?? _dialogueFrame1;
         DrawDialogueFrame(spriteBatch, bounds, Color.White * opacity, style);
@@ -923,7 +942,7 @@ internal sealed class GuideSystem : ModSystem
         float left = bounds.X + style.ContentLeft;
         float top = bounds.Y + style.ContentTop;
         float textWidth = bounds.Width - style.ContentLeft - style.ContentRight;
-        string speaker = Language.GetTextValue("Mods.Luxcinder.Guidance.Name");
+        string speaker = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Name");
         Utils.DrawBorderStringFourWay(spriteBatch, font, speaker, left, top,
             new Color(180, 160, 245) * textAlpha, Color.Black * (0.7f * textAlpha), Vector2.Zero, 0.72f);
 
@@ -1011,18 +1030,18 @@ internal sealed class GuideSystem : ModSystem
         Rectangle viewport = GetRecordViewport(bounds);
         int count = _recordPanelVisualMode switch
         {
-            RecordPanelMode.Construction => GuideConstructionPanel.Count,
+            RecordPanelMode.Construction => GloomMessengerConstructionPanel.Count,
             RecordPanelMode.FatePerception => GetRecordedMissions().Count,
-            _ => Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory.Count,
+            _ => Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().ChatHistory.Count,
         };
         string titleKey = _recordPanelVisualMode switch
         {
-            RecordPanelMode.Construction => "Mods.Luxcinder.Guidance.Construction.Title",
-            RecordPanelMode.FatePerception => "Mods.Luxcinder.Guidance.Records.FatePerceptionTitle",
-            _ => "Mods.Luxcinder.Guidance.Records.MemoriesTitle",
+            RecordPanelMode.Construction => "Mods.Luxcinder.GloomMessenger.Construction.Title",
+            RecordPanelMode.FatePerception => "Mods.Luxcinder.GloomMessenger.Records.FatePerceptionTitle",
+            _ => "Mods.Luxcinder.GloomMessenger.Records.MemoriesTitle",
         };
         string title = Language.GetTextValue(titleKey);
-        string countText = Language.GetTextValue("Mods.Luxcinder.Guidance.Records.Count", count);
+        string countText = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Records.Count", count);
 
         Utils.DrawBorderStringFourWay(spriteBatch, font, title,
             bounds.X + _functionFrame.ContentLeft, bounds.Y + _functionFrame.ContentTop,
@@ -1038,7 +1057,7 @@ internal sealed class GuideSystem : ModSystem
 
         if (_recordPanelVisualMode == RecordPanelMode.Construction)
         {
-            GuideConstructionPanel.Draw(spriteBatch, viewport, font, opacity, mouse);
+            GloomMessengerConstructionPanel.Draw(spriteBatch, viewport, font, opacity, mouse);
             return;
         }
 
@@ -1052,11 +1071,11 @@ internal sealed class GuideSystem : ModSystem
     private static float DrawChatRecords(SpriteBatch spriteBatch, Rectangle viewport,
         DynamicSpriteFont font, float opacity)
     {
-        IReadOnlyList<GuideChatEntry> entries = Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory;
+        IReadOnlyList<GloomMessengerChatEntry> entries = Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().ChatHistory;
         if (entries.Count == 0)
         {
             DrawRecordEmpty(spriteBatch, viewport, font, opacity,
-                "Mods.Luxcinder.Guidance.Records.MemoriesEmpty");
+                "Mods.Luxcinder.GloomMessenger.Records.MemoriesEmpty");
             _recordScroll = 0f;
             return 0f;
         }
@@ -1074,7 +1093,7 @@ internal sealed class GuideSystem : ModSystem
         int visibleIndex = 0;
         for (int entryIndex = 0; entryIndex < entries.Count; entryIndex++)
         {
-            GuideChatEntry entry = entries[entryIndex];
+            GloomMessengerChatEntry entry = entries[entryIndex];
             IReadOnlyList<string> lines = ChatLayoutLines[entryIndex];
             float entryHeight = lines.Count * ChatLineHeight + ChatEntrySpacing;
             if (y + entryHeight >= viewport.Top && y <= viewport.Bottom)
@@ -1083,7 +1102,7 @@ internal sealed class GuideSystem : ModSystem
                     _recordPanelProgress, Math.Min(visibleIndex, 6), 7, 0.045f);
                 float entryOpacity = opacity * reveal;
                 float x = viewport.X + 4f + (1f - reveal) * 10f;
-                Color textColor = entry.Speaker == GuideChatSpeaker.Player
+                Color textColor = entry.Speaker == GloomMessengerChatSpeaker.Player
                     ? new Color(224, 225, 235)
                     : new Color(205, 185, 246);
                 for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++)
@@ -1109,7 +1128,7 @@ internal sealed class GuideSystem : ModSystem
         if (missions.Count == 0)
         {
             DrawRecordEmpty(spriteBatch, viewport, font, opacity,
-                "Mods.Luxcinder.Guidance.Records.FatePerceptionEmpty");
+                "Mods.Luxcinder.GloomMessenger.Records.FatePerceptionEmpty");
             _recordScroll = 0f;
             return 0f;
         }
@@ -1196,7 +1215,7 @@ internal sealed class GuideSystem : ModSystem
         float contentHeight = _recordPanelVisualMode == RecordPanelMode.FatePerception
             ? GetRecordedMissions().Count * TaskRowHeight
             : GetChatContentHeight(font,
-                Main.LocalPlayer.GetModPlayer<GuidePlayer>().ChatHistory, viewport.Width);
+                Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().ChatHistory, viewport.Width);
         float maxScroll = Math.Max(0f, contentHeight - viewport.Height);
         _recordScroll = MathHelper.Clamp(
             _recordScroll + (wheel < 0 ? RecordScrollStep : -RecordScrollStep), 0f, maxScroll);
@@ -1211,7 +1230,7 @@ internal sealed class GuideSystem : ModSystem
         Math.Max(1, bounds.Height - (int)RecordHeaderHeight - (int)_functionFrame.ContentBottom));
 
     private static float GetChatContentHeight(DynamicSpriteFont font,
-        IReadOnlyList<GuideChatEntry> entries, float width)
+        IReadOnlyList<GloomMessengerChatEntry> entries, float width)
     {
         int layoutWidth = Math.Max(1, (int)MathF.Round(width));
         string culture = Language.ActiveCulture.Name;
@@ -1222,7 +1241,7 @@ internal sealed class GuideSystem : ModSystem
 
         ChatLayoutLines.Clear();
         _chatLayoutContentHeight = 0f;
-        string separator = Language.GetTextValue("Mods.Luxcinder.Guidance.Chat.SpeakerSeparator");
+        string separator = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Chat.SpeakerSeparator");
         for (int i = 0; i < entries.Count; i++)
         {
             string paragraph = entries[i].GetSpeakerName() + separator + entries[i].Text;
@@ -1237,7 +1256,7 @@ internal sealed class GuideSystem : ModSystem
         return _chatLayoutContentHeight;
     }
 
-    private static int ComputeChatLayoutSignature(IReadOnlyList<GuideChatEntry> entries)
+    private static int ComputeChatLayoutSignature(IReadOnlyList<GloomMessengerChatEntry> entries)
     {
         HashCode hash = new();
         hash.Add(entries.Count);
@@ -1272,7 +1291,7 @@ internal sealed class GuideSystem : ModSystem
     };
 
     private static string GetMissionStatusText(MissionStatus status) => Language.GetTextValue(
-        "Mods.Luxcinder.Guidance.Records.Status." + status);
+        "Mods.Luxcinder.GloomMessenger.Records.Status." + status);
 
     private static Color GetMissionStatusColor(MissionStatus status) => status switch
     {
@@ -1389,7 +1408,7 @@ internal sealed class GuideSystem : ModSystem
         _storyOptionsProgress = 0f;
         _hoveredStoryOption = -1;
         _storyPanelActive = false;
-        GuideConstructionPanel.Reset();
+        GloomMessengerConstructionPanel.Reset();
         IconInteraction.Reset();
     }
 }

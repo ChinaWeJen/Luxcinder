@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.GloomMessenger;
 using Terraria;
 using Luxcinder.Functions.Features.LockedItems;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
@@ -45,7 +45,7 @@ public sealed class WitheredStrangePlant : ModItem, ILuxLockedItem
         if (!CanRevive(player))
             return;
 
-        player.GetModPlayer<GuidePlayer>().TryReviveGuide();
+        player.GetModPlayer<GloomMessengerPlayer>().TryReviveGloomMessenger();
     }
 
     public override void ModifyTooltips(List<TooltipLine> tooltips)
@@ -75,5 +75,5 @@ public sealed class WitheredStrangePlant : ModItem, ILuxLockedItem
         => LuxcinderWorld.ancientDeepLightPortalActivated &&
            player != null &&
            player.active &&
-           !player.GetModPlayer<GuidePlayer>().IsGuideRevived;
+           !player.GetModPlayer<GloomMessengerPlayer>().IsGloomMessengerRevived;
 }

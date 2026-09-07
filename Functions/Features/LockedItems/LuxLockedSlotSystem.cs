@@ -13,7 +13,7 @@ namespace Luxcinder.Functions.Features.LockedItems;
 public sealed class LuxLockedSlotSystem : ModSystem
 {
     internal const int MainInventorySlotCount = 50;
-    private const string LockTexturePath = "Luxcinder/Assets/Textures/UI/LuxGuide/LuxLock";
+    private const string LockTexturePath = "Luxcinder/Assets/Textures/UI/GloomMessenger/LuxLock";
     private const float LockTextureOffsetPixels = -10f;
     private static Asset<Texture2D> _lockTexture;
     private static readonly UIOrbitingMeteorSettings MeteorSettings = UIOrbitingMeteorSettings.CreateEmphasized();

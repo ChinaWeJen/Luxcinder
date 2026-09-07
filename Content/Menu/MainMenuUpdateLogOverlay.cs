@@ -470,11 +470,11 @@ internal static class MainMenuUpdateLogOverlay
 
     private static string GetFallbackContentZh() =>
         "【版本 1.5002】\n\n" +
-        "· 重构引导者剧情入口，并加入 26 帧花苞出场动画。\n" +
-        "· 单击引导者查看回忆，按住 0.4 秒查看命运感知，达到 0.8 秒进入奇异构造。\n" +
-        "· 奇异构造改用引导者功能框，支持建筑图标、实际预览、基座检测与多人建造。\n" +
+        "· 重构幽光行者剧情入口，并加入 26 帧花苞出场动画。\n" +
+        "· 单击幽光行者查看回忆，按住 0.4 秒查看命运感知，达到 0.8 秒进入奇异构造。\n" +
+        "· 奇异构造改用幽光行者功能框，支持建筑图标、实际预览、基座检测与多人建造。\n" +
         "· 加入独立剧情选项、记录持久化、旧存档迁移与完整调试入口。\n" +
-        "· 重做引导者面板缩放、滚动、边缘约束和动画反馈。\n\n" +
+        "· 重做幽光行者面板缩放、滚动、边缘约束和动画反馈。\n\n" +
         "【版本 1.5001】\n" +
         "· 修复传送门黑屏、错误线程释放资源及多项多人模式问题。\n" +
         "· 加强渲染状态恢复与专用服务器加载边界。\n\n" +
@@ -495,11 +495,11 @@ internal static class MainMenuUpdateLogOverlay
 
     private static string GetFallbackContentEn() =>
         "[Version 1.5002]\n\n" +
-        "- Reworked the Guide story entry and added the complete 26-frame bud animation.\n" +
+        "- Reworked the Gloom Messenger story entry and added the complete 26-frame bud animation.\n" +
         "- Click for Memories, hold 0.4 seconds for Fate Perception, or reach 0.8 seconds for Strange Construction.\n" +
-        "- Strange Construction now uses the Guide function frame with icons, live previews, foundation checks, and multiplayer building.\n" +
+        "- Strange Construction now uses the Gloom Messenger function frame with icons, live previews, foundation checks, and multiplayer building.\n" +
         "- Added independent story choices, persistent records, legacy migration, and debugging controls.\n" +
-        "- Rebuilt Guide panel scaling, scrolling, screen constraints, and animation feedback.\n\n" +
+        "- Rebuilt Gloom Messenger panel scaling, scrolling, screen constraints, and animation feedback.\n\n" +
         "[Version 1.5001]\n" +
         "- Fixed portal black screens, wrong-thread graphics disposal, and several multiplayer issues.\n" +
         "- Hardened render-state recovery and dedicated-server loading boundaries.\n\n" +

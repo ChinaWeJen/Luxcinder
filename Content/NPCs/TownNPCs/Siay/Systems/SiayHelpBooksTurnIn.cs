@@ -33,19 +33,19 @@ internal static class SiayHelpBooksTurnIn
         changed |= TryTurnInOne(
             player,
             ref LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn,
-            ModContent.ItemType<Encyclopedia>(),
+            ModContent.ItemType<AuthorlessLogbook>(),
             ref consumed);
 
         changed |= TryTurnInOne(
             player,
             ref LuxcinderWorld.siayHelpBookScienceTechTurnedIn,
-            ModContent.ItemType<ScienceTechnologyANDInnovation>(),
+            ModContent.ItemType<ReversedPrayer>(),
             ref consumed);
 
         changed |= TryTurnInOne(
             player,
             ref LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn,
-            ModContent.ItemType<SurvivalGuide>(),
+            ModContent.ItemType<UnfinishedFairyTale>(),
             ref consumed);
 
         if (consumed != null && consumed.Count > 0)

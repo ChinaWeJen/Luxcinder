@@ -61,12 +61,12 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DrawTicks]
 	public float SiayDialogueSpeedMultiplier { get; set; } = 0.6f;
 
-	[Header("Guide")]
+	[Header("GloomMessenger")]
 	[DefaultValue(0f)]
 	[Range(-1000f, 1000f)]
 	[Increment(2f)]
 	[DrawTicks]
-	public float GuideOffsetUpPixels { get; set; }
+	public float GloomMessengerOffsetUpPixels { get; set; }
 
 	[DefaultValue(0f)]
 	[Range(-1000f, 1000f)]

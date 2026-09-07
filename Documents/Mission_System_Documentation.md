@@ -10,6 +10,7 @@ Mission System 负责管理游戏中的任务流程，包括任务接受、条�
 `Mission` 类是任务的数据载体。
 - **Id**: 任务的唯一标识符 (string)。
 - **Name/Description**: 本地化文本。
+- **ChapterId/OrderInChapter**: 所属章节与章节内剧情顺序。
 - **Status**: 当前状态 (NotAccepted, InProgress, CanComplete, Completed)。
 - **Conditions**: 完成条件列表。
 - **GiveReward**: 发放奖励（优先使用 Registry 中注册的逻辑）。
@@ -17,8 +18,11 @@ Mission System 负责管理游戏中的任务流程，包括任务接受、条�
 ### 2.2 MissionRegistry (任务注册表)
 `MissionRegistry` 是任务和奖励的中心管理类，支持分布式注册。
 - **RegisterMission**: 注册任务工厂和可选的奖励回调。
+- **RegisterChapter**: 注册章节标题与章节顺序。
 - **CreateMission**: 根据 ID 创建任务实例。
 - **GiveReward**: 执行注册的奖励逻辑。
+- **CalculateChapterProgress**: 根据任务状态实时计算章节总数、已接取数和已完成数。
+- **GetCurrentChapter**: 返回第一个尚未完成的章节。
 
 ### 2.3 MissionBuilder (任务构建器)
 提供链式 API 用于快速创建 `Mission` 对象。
@@ -27,6 +31,7 @@ MissionRegistry.RegisterMission("MyMissionId", () => new MissionBuilder()
     .Id("MyMissionId")
     .Name(Language.GetText("..."))
     .Description(Language.GetText("..."))
+    .Chapter("Chapter1", 1)
     .Condition(new ItemCollectCondition(...))
     .Build(),
     player => { /* 奖励逻辑 */ }
@@ -64,10 +69,16 @@ public static class MyMissions {
 ```csharp
 public class MyDescSystem : ModSystem {
     public override void OnModLoad() {
+        MissionRegistry.RegisterChapter(
+            "Chapter1",
+            Language.GetText("Mods.MyMod.Chapters.Chapter1.Title"),
+            order: 1);
+
         MissionRegistry.RegisterMission(MyMissions.TestMission, () => new MissionBuilder()
             .Id(MyMissions.TestMission)
             .Name(Language.GetText("Mods.MyMod.MissionTitle"))
             .Description(Language.GetText("Mods.MyMod.MissionDesc"))
+            .Chapter("Chapter1", 1)
             .Condition(new ItemCollectCondition(ItemID.DirtBlock, 10))
             .Build(),
             player => player.QuickSpawnItem(null, ItemID.GoldCoin, 5) // 可选奖励
@@ -93,6 +104,7 @@ if (!MissionAPI.IsAccepted(MyMissions.TestMission)) {
 ## 5. UI 系统 (UI System)
 
 任务系统包含两个主要的 UI 界面，分别用于任务接受和任务日志查看。它们都重用了 `MissionContentUI` 组件来显示任务详情。
+任务日志按章节顺序和章节内任务顺序分组，并在章节标题中显示完成进度。
 
 ### 5.1 通用组件
 - **`MissionContentUI`**:

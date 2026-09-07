@@ -3,9 +3,6 @@ Mods: {
 		VanillaGuide: {
 			Chat: {
 				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
-				RaniyaWriting: 从传送门里掉出来的姑娘？稍等，我正好知道该写些什么。
-				RaniyaGranted: 从传送门里掉出来的姑娘？听起来她需要的不是冒险建议，而是一本能让她先活过今晚的指南。拿着，把它交给冉妮娅吧。
-				RaniyaReminder: 先把指南交给冉妮娅吧。至于更复杂的知识，恐怕还得由你亲自整理。
 			}
 		}
 
@@ -192,8 +189,8 @@ Mods: {
 			Biomes.Shimmer: 微光湖
 		}
 
-		Guidance: {
-			Name: 引导者
+		GloomMessenger: {
+			Name: 幽光行者
 
 			Story: {
 				Introduction: {
@@ -220,7 +217,7 @@ Mods: {
 			}
 
 			Chat: {
-				UnknownGuide: ？？？
+				UnknownGloomMessenger: ？？？
 				Player: 玩家
 				SpeakerSeparator: ：
 			}
@@ -386,7 +383,7 @@ Mods: {
 
 		GameTips: {
 			WorldGen01: 不知道先做什么？先去找城镇 NPC「希娅 Siay」。
-			WorldGen02: 希娅的第一份委托需要三本书：百科全书、科技与创新、生存指南。
+			WorldGen02: 希娅遗失的三本书散落在奥林匹斯山脉深部、左侧山体与空中圣殿岛屿。
 			WorldGen03: 放置「深光之塔」后，圣光之塔的升级之路才会真正开始。
 			WorldGen04: 追逐那道“闪光”之前，先准备好基础装备与药水。
 			WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
@@ -486,8 +483,8 @@ Mods: {
 					SetNotAccepted: 设为未接取
 					SetCanComplete: 设为可交付
 					SetCompleted: 设为已完成（不发奖励）
-					AddGuide: 添加引导者（重播动画）
-					RemoveGuide: 去除引导者
+					AddGloomMessenger: 添加幽光行者（重播动画）
+					RemoveGloomMessenger: 移除幽光行者
 				}
 
 				Feedback: {
@@ -496,8 +493,8 @@ Mods: {
 					NoMissionSelected: 请先在列表中选中一个任务。
 					StatusRequested: 已请求服务器将任务 {0} 设为 {1}。
 					StatusChanged: 任务 {0} 已设为 {1}。
-					GuideAdded: 引导者已添加，生长动画已从头播放。
-					GuideRemoved: 引导者已去除；对话历史与已读记录已保留。
+					GloomMessengerAdded: 幽光行者已添加，生长动画已从头播放。
+					GloomMessengerRemoved: 幽光行者已移除；对话历史与已读记录已保留。
 				}
 			}
 		}
@@ -1076,7 +1073,6 @@ Mods: {
 					'''
 					交给希娅的参考资料。
 					纸页像被神谕照亮过。
-					配方：10x石块 + 30x土块 + 1x工作台（工作台）
 					'''
 			}
 
@@ -1086,7 +1082,6 @@ Mods: {
 					'''
 					交给希娅的工程书。
 					古老神工与新术在此握手。
-					配方：5x铁锭 + 5x铜锭/锡锭 + 20x凝胶（铁砧）
 					'''
 			}
 
@@ -1096,8 +1091,22 @@ Mods: {
 					'''
 					交给希娅的入门读物。
 					每一页都是在异界存活的祷告。
-					配方：8x橡果 + 20x木材 + 5x蘑菇（工作台）
 					'''
+			}
+
+			AuthorlessLogbook: {
+				DisplayName: 没有作者的航海日志
+				Tooltip: 纸页沾着山脉深部的潮气，没有任何署名。
+			}
+
+			ReversedPrayer: {
+				DisplayName: 倒写的祷文
+				Tooltip: 每一行文字都以违背阅读习惯的方向延伸。它被藏在山体左侧。
+			}
+
+			UnfinishedFairyTale: {
+				DisplayName: 没有结尾的童话
+				Tooltip: 故事停在空中圣殿坠落之前，书页仍留在那座岛上。
 			}
 
 			AshPortal: {
@@ -1592,7 +1601,7 @@ Mods: {
 						}
 
 						Headers: {
-							Guide: 引导者
+							GloomMessenger: 幽光行者
 							MissionUI: 任务 UI
 							Dialogue: 对话
 							UIScale: UI 缩放
@@ -1612,9 +1621,9 @@ Mods: {
 							Label: 对话打字机基础速度
 						}
 
-						GuideOffsetUpPixels: {
-							Label: 引导者上移
-							Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
+						GloomMessengerOffsetUpPixels: {
+							Label: 幽光行者上移
+							Tooltip: 幽光行者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
 						}
 
 						MissionPanelScreenMarginPixels: {
@@ -1693,7 +1702,7 @@ Mods: {
 						}
 
 						EnableOlympusRange: {
-							Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构将不会出现。
+						Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构不会出现，依赖该地形的主线任务也将无法完成。
 							Label: 生成奥林匹斯山脉
 						}
 
@@ -1794,7 +1803,7 @@ Mods: {
 				Headers: {
 					UIScale: UI 缩放
 					Dialogue: 对话
-					Guide: 引导者
+					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 				}
 
@@ -1813,9 +1822,9 @@ Mods: {
 					Tooltip: 只作用于希娅对话：最终速度 = 基础速度 × 倍率。倍率越大越快，越小越慢。
 				}
 
-				GuideOffsetUpPixels: {
-					Label: 引导者上移
-					Tooltip: 引导者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
+				GloomMessengerOffsetUpPixels: {
+					Label: 幽光行者上移
+					Tooltip: 幽光行者图标相对默认位置向上移动的 UI 像素数；负值表示向下。
 				}
 
 				MissionPanelInitialAnchor: {
@@ -1898,7 +1907,7 @@ Mods: {
 
 				EnableOlympusRange: {
 					Label: 生成奥林匹斯山脉
-					Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构将不会出现。
+					Tooltip: 是否在创建新世界时生成奥林匹斯山脉。关闭后山脉及相关结构不会出现，依赖该地形的主线任务也将无法完成。
 				}
 
 				OlympusRangeScale: {
@@ -1974,12 +1983,17 @@ Mods: {
 
 		Siay: {
 			Missions: {
+				ChapterOne: {
+					Title: 第一章
+				}
+
 				First_Books: {
 					Title: 异乡异途
 					Description:
 						'''
-						收集并交给希娅三本资料：
-						百科全书、《科技与创新》和《生存指南》。
+						探索奥林匹斯山脉，找回三本散落的书：
+						山脉深部的《没有作者的航海日志》、左侧山体中的《倒写的祷文》，
+						以及空中圣殿岛屿上的《没有结尾的童话》。
 						'''
 				}
 

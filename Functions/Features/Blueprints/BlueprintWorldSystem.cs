@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.GloomMessenger;
 using Luxcinder.Functions.Networking;
 using Terraria;
 using Terraria.ID;
@@ -121,7 +121,7 @@ public sealed class BlueprintWorldSystem : ModSystem
         if (Main.dedServ)
             return;
 
-        GuideAPI.ShowBlueprint(definition);
+        GloomMessengerAPI.ShowBlueprint(definition);
     }
 
     private static bool IsValidId(string? id)

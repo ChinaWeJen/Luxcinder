@@ -12,6 +12,7 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Siay;
 
 public static class SiayMissions
 {
+    public const string ChapterOne = "Siay_Chapter1";
     public const string Help = "Siay_Help";
     public const string Tower = "Siay_Tower";
     public const string Chase = "Siay_ChaseFlash";
@@ -47,13 +48,19 @@ public sealed class SiayMissionsSystem : ModSystem
             return;
 
         const string npcInternalName = nameof(Siay);
+        MissionRegistry.RegisterChapter(
+            SiayMissions.ChapterOne,
+            mod.GetLocalization($"{npcInternalName}.Missions.ChapterOne.Title"),
+            order: 1);
+
         MissionRegistry.RegisterMission(SiayMissions.Help, () => new MissionBuilder()
                 .Id(SiayMissions.Help)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Description"))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn), ModContent.ItemType<Encyclopedia>(), 1))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookScienceTechTurnedIn), ModContent.ItemType<ScienceTechnologyANDInnovation>(), 1))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<SurvivalGuide>(), 1))
+                .Chapter(SiayMissions.ChapterOne, 1)
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookEncyclopediaTurnedIn), ModContent.ItemType<AuthorlessLogbook>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookScienceTechTurnedIn), ModContent.ItemType<ReversedPrayer>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.siayHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<UnfinishedFairyTale>(), 1))
                 .Build(),
             null
         );
@@ -62,6 +69,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Tower)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Tower.Description"))
+                .Chapter(SiayMissions.ChapterOne, 2)
                 .Condition(new WorldFlagCondition(
                     nameof(LuxcinderWorld.dimLightSanctuaryPlaced),
                     mod.GetLocalization($"{npcInternalName}.Missions.Tower.Condition").Key))
@@ -81,6 +89,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Chase)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Chase.Description"))
+                .Chapter(SiayMissions.ChapterOne, 3)
                 // 世界邪恶二选一：腐化世界击败梦魇之核，猩红世界击败血肉祭牙。
                 .Condition(new WorldEvilWorldFlagCondition(
                     corruptionFlagName: nameof(LuxcinderWorld.downedNightmaresNucleus),
@@ -101,6 +110,7 @@ public sealed class SiayMissionsSystem : ModSystem
                 .Id(SiayMissions.Shimmer)
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.Shimmer.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Shimmer.Description"))
+                .Chapter(SiayMissions.ChapterOne, 4)
                 .Condition(new ItemCollectCondition(ModContent.ItemType<Lostancientpendant>(), 1))
                 .Condition(new SiayShimmerPurificationCondition(ModContent.ItemType<Lostancientpendant>()))
                 .DistributedTurnIn(false)

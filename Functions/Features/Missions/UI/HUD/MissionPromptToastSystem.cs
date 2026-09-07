@@ -23,7 +23,7 @@ namespace Luxcinder.Functions.Features.Missions.UI;
 /// </summary>
 internal sealed class MissionPromptToastSystem : ModSystem
 {
-	// Retained as a compatibility shell for old references. GuideSystem owns all visible prompts now.
+	// Retained as a compatibility shell for old references. GloomMessengerSystem owns all visible prompts now.
 	public override bool IsLoadingEnabled(Mod mod) => false;
 
 	private enum PromptKind : byte

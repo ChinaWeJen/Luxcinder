@@ -9,16 +9,16 @@ say
   zh: 不开玩笑了，我过去有点远，在传送中也受了点伤，我先处理一下。
   en: Joking aside, I came a long way and was hurt during the passage. I need to tend to that first.
 option -> 离开
-  zh: （离开，前往寻找向导。）
-  en: (Leave to find the Guide.)
+  zh: （离开，前往奥林匹斯山脉。）
+  en: (Leave for the Olympus Range.)
 option -> 询问伤势
   zh: 严重吗？需要我帮你……
   en: Is it serious? Do you need my help...?
 
 === 离开 ===
 say
-  zh: （你动身前去寻找向导。）
-  en: (You set out to find the Guide.)
+  zh: （你动身前往奥林匹斯山脉。）
+  en: (You set out for the Olympus Range.)
 
 === 询问伤势 ===
 say

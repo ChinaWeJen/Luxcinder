@@ -21,6 +21,8 @@ public class Mission
 	public string Id { get; set; }
 	public LocalizedText Name { get; set; }
 	public LocalizedText Description { get; set; }
+	public string ChapterId { get; set; } = string.Empty;
+	public int OrderInChapter { get; set; }
 
 	/// <summary>
 	/// 最后一次完成该任务的玩家名字（世界共享任务：用于 UI 显示“谁完成的”）。

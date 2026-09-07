@@ -18,7 +18,6 @@ Luxcinder 是一个为 Terraria 游戏开发的综合性模组，通过 tModLoad
 - **Luxcinder.csproj**: 项目文件，定义了项目的依赖关系和编译设置
 - **build.txt**: 模组的基本信息配置文件
 - **description.txt**: 模组的描述文件
-- **RecipeSystem.cs**: 负责添加和管理模组中的合成配方
 
 ### 2.2 目录结构
 
@@ -82,13 +81,7 @@ Luxcinder/
 - 加载音乐资源
 - 初始化菜单系统
 
-### 3.2 配方系统 (RecipeSystem.cs)
-负责添加和管理模组中的合成配方，包括：
-- 定义配方组（如铜锭/锡锭组）
-- 添加新物品的合成配方
-- 管理合成站和材料需求
-
-### 3.3 核心功能 (Core/)
+### 3.2 核心功能 (Core/)
 包含模组的核心技术实现：
 - **AnimationCurve.cs**: 提供动画曲线功能，用于平滑过渡和动画效果
 - **BehaviorTree.cs**: 实现行为树AI系统，用于NPC和敌人的复杂行为
@@ -167,7 +160,7 @@ Luxcinder/
 ### 8.1 添加新内容
 1. 在适当的Content子目录中创建新类
 2. 实现必要的接口和方法
-3. 在RecipeSystem中添加相关配方（如适用）
+3. 在物品的 `AddRecipes` 中添加相关配方（如适用）
 4. 在Localization文件中添加本地化文本
 
 ### 8.2 修改现有内容

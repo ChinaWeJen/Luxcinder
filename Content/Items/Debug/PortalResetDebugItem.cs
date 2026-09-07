@@ -1,6 +1,6 @@
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
-using Luxcinder.Functions.Features.Guidance;
+using Luxcinder.Functions.Features.GloomMessenger;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -49,7 +49,7 @@ public sealed class PortalResetDebugItem : ModItem
         LuxcinderWorld.siaySummonDebugActivated = false;
         LuxcinderWorld.ancientDeepLightPortalFirstContactSeen = false;
 
-        player.GetModPlayer<GuidePlayer>().DebugResetGuide();
+        player.GetModPlayer<GloomMessengerPlayer>().DebugResetGloomMessenger();
         GiveDebugItemIfMissing(player, ModContent.ItemType<StrangeStone>());
         GiveDebugItemIfMissing(player, ModContent.ItemType<WitheredStrangePlant>());
 

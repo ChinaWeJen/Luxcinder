@@ -15,9 +15,9 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Functions.Features.Guidance.UI;
+namespace Luxcinder.Functions.Features.GloomMessenger.UI;
 
-internal static class GuideConstructionPanel
+internal static class GloomMessengerConstructionPanel
 {
     private enum BuildState
     {
@@ -155,7 +155,7 @@ internal static class GuideConstructionPanel
         if (Entries.Count == 0)
         {
             DrawText(spriteBatch, font,
-                Language.GetTextValue("Mods.Luxcinder.Guidance.Construction.Empty"),
+                Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Construction.Empty"),
                 new Vector2(viewport.X + 4f, viewport.Y + 16f),
                 new Color(174, 169, 188) * opacity, 0.74f);
             return;
@@ -230,7 +230,7 @@ internal static class GuideConstructionPanel
         string name = FitSingleLine(font, selected.GetDisplayName(), bounds.Width, 0.82f);
         DrawText(spriteBatch, font, name, bounds.Location.ToVector2(), Color.White * opacity, 0.82f);
 
-        string size = Language.GetTextValue("Mods.Luxcinder.Guidance.Construction.Size",
+        string size = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Construction.Size",
             selected.WidthTiles, selected.HeightTiles);
         DrawText(spriteBatch, font, size, new Vector2(bounds.X, bounds.Y + 21f),
             new Color(164, 157, 184) * opacity, 0.62f);
@@ -251,7 +251,7 @@ internal static class GuideConstructionPanel
 
         Rectangle buildBounds = GetBuildButtonBounds(bounds);
         string requirement = Language.GetTextValue(
-            "Mods.Luxcinder.Guidance.Construction.FoundationRequirement", selected.WidthTiles);
+            "Mods.Luxcinder.GloomMessenger.Construction.FoundationRequirement", selected.WidthTiles);
         DrawText(spriteBatch, font, FitSingleLine(font, requirement, bounds.Width - buildBounds.Width - 12f, 0.6f),
             new Vector2(bounds.X, buildBounds.Y - 17f), new Color(168, 164, 180) * opacity, 0.6f);
 
@@ -262,7 +262,7 @@ internal static class GuideConstructionPanel
         spriteBatch.Draw(TextureAssets.MagicPixel.Value,
             new Rectangle(buildBounds.X, buildBounds.Y, 2, buildBounds.Height), stateColor * opacity);
 
-        string buildText = Language.GetTextValue("Mods.Luxcinder.Guidance.Construction.Build");
+        string buildText = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Construction.Build");
         Vector2 buildTextSize = font.MeasureString(buildText) * 0.68f;
         DrawText(spriteBatch, font, buildText,
             new Vector2(buildBounds.Center.X - buildTextSize.X * 0.5f,
@@ -270,7 +270,7 @@ internal static class GuideConstructionPanel
             Color.White * opacity, 0.68f);
 
         string stateText = Language.GetTextValue(
-            "Mods.Luxcinder.Guidance.Construction.Status." + _buildState);
+            "Mods.Luxcinder.GloomMessenger.Construction.Status." + _buildState);
         DrawText(spriteBatch, font,
             FitSingleLine(font, stateText, bounds.Width - buildBounds.Width - 12f, 0.64f),
             new Vector2(bounds.X, buildBounds.Y + 5f), stateColor * opacity, 0.64f);
