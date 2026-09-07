@@ -1832,6 +1832,26 @@ Mods: {
 					Label: Mission Prompt Sound Volume
 					Tooltip: ""
 				}
+
+				GuideOffsetRightPixels: {
+					Label: Guide Offset Right Pixels
+					Tooltip: ""
+				}
+
+				GuideEnableDrag: {
+					Label: Guide Enable Drag
+					Tooltip: ""
+				}
+
+				GuideFunctionOffsetX: {
+					Label: Guide Function Offset X
+					Tooltip: ""
+				}
+
+				GuideFunctionOffsetY: {
+					Label: Guide Function Offset Y
+					Tooltip: ""
+				}
 			}
 
 			MissionPanelInitialHorizontalAnchor: {
