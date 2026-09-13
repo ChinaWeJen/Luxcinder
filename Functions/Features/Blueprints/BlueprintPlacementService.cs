@@ -89,11 +89,12 @@ internal static class BlueprintPlacementService
             return false;
         if (!definition.CanBuild(player))
             return false;
-        if (!TryFindFoundationPlacement(definition, player, out _, out Point origin, out bool blocked) || blocked)
+        if (!TryFindFoundationPlacement(definition, player, out Point topLeft, out Point origin, out bool blocked) || blocked)
             return false;
         if (!WorldGen.PlaceObject(origin.X, origin.Y, definition.TileType))
             return false;
 
+        StrangeConstructionAnimationSystem.Register(definition, topLeft);
         definition.NotifyBuilt(origin);
         int size = Math.Max(definition.WidthTiles, definition.HeightTiles);
         WorldGen.SquareTileFrame(origin.X, origin.Y, true);

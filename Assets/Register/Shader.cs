@@ -22,6 +22,7 @@ namespace Luxcinder.Assets.Register
         public static Effect MaliceTrail { get; private set; }
         public static Effect RingTrail { get; private set; }
         public static Effect NightmarePoisonGas { get; private set; }
+        public static Effect StrangeConstruction { get; private set; }
 
         public override void Load()
         {
@@ -38,6 +39,7 @@ namespace Luxcinder.Assets.Register
             MaliceTrail = LoadShader(nameof(MaliceTrail));
             RingTrail = LoadShader(nameof(RingTrail));
             NightmarePoisonGas = LoadShader(nameof(NightmarePoisonGas));
+            // 建造特效资源按需加载；缺失时不得阻止整个模组启动。
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -55,6 +57,7 @@ namespace Luxcinder.Assets.Register
             MaliceTrail = null;
             RingTrail = null;
             NightmarePoisonGas = null;
+            StrangeConstruction = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
         }

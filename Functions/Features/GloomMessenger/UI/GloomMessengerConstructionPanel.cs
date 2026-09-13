@@ -131,16 +131,15 @@ internal static class GloomMessengerConstructionPanel
             return false;
 
         RefreshBuildState(selected, force: true);
-        if (_buildState != BuildState.Ready)
-        {
-            SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.42f, Pitch = -0.28f });
-            return true;
-        }
-
+        // 状态只是界面提示，不能作为建造请求的唯一闸门；服务层会再次校验，避免 UI 与世界状态短暂不同步时点击无反应。
         if (Main.netMode == NetmodeID.MultiplayerClient)
             LuxNet.RequestBlueprintBuild(ModContent.GetInstance<Luxcinder>(), selected.Id);
         else
-            BlueprintPlacementService.TryBuild(Main.LocalPlayer, selected.Id);
+        {
+            bool built = BlueprintPlacementService.TryBuild(Main.LocalPlayer, selected.Id);
+            if (!built)
+                SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.42f, Pitch = -0.28f });
+        }
 
         _nextBuildStateRefreshTick = 0;
         SoundEngine.PlaySound(SoundID.MenuOpen with { Volume = 0.55f, Pitch = -0.04f });

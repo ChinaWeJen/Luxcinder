@@ -70,8 +70,10 @@ internal static class GloomMessengerUILayoutCalculator
     {
         int width = Math.Min(screenWidth, Math.Max(1, (int)MathF.Ceiling(requestedSize.X)));
         int height = Math.Min(screenHeight, Math.Max(1, (int)MathF.Ceiling(requestedSize.Y)));
-        float maximumLeft = Math.Max(0f, screenWidth - ScreenMargin - width);
-        float minimumLeft = Math.Min(ScreenMargin, maximumLeft);
+        // The messenger icon is anchored to the physical left edge. Keep the
+        // configurable offset as the only horizontal gap from that edge.
+        float maximumLeft = Math.Max(0f, screenWidth - width);
+        float minimumLeft = 0f;
         float desiredLeft = IconLeftInset + offsetRight;
         float left = MathHelper.Clamp(desiredLeft, minimumLeft, maximumLeft);
         float maximumTop = Math.Max(0f, screenHeight - IconBottomGap - height);
