@@ -54,6 +54,10 @@ say
 jump -> 介绍世界
 
 === 介绍世界 ===
+avatar Stranger
+say
+  zh: （冉妮娅环顾四周，打量着这片陌生的天地。）
+  en: (Rania looks around, taking in this unfamiliar world.)
 option -> 质疑游戏
   zh: 这里可以冒险！还可以探索世界，不过也只是一款游戏。
   en: You can go on adventures and explore the world here, though it is only a game.

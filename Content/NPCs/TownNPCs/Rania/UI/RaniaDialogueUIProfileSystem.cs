@@ -33,35 +33,43 @@ public sealed class RaniaDialogueUIProfileSystem : ModSystem
         commaSlowCharacters: 4,
         commaSlowSpeedScale: 0.6f);
 
-    private static readonly DialogueLayoutStyle LayoutStyle = new(
-        useFixedScreenComposition: true,
-        showNameplate: false,
-        showNextStepPrompt: false,
-        panelLeftScreenPercent: 0.42f,
-        panelTopScreenPercent: 0.58f,
-        panelWidthScreenPercent: 0.34f,
-        panelMinWidth: 80f,
-        panelMaxWidth: 520f,
-        panelPadding: 12f,
-        panelAssetScale: UiPixelScale,
-        panelHorizontalEndCapPixels: 14,
-        dialogueMinimumLines: 1,
-        animatePanelToTypewriterText: true,
-        panelTypewriterLookaheadTextElements: 1,
-        panelHeightAnimationSeconds: 0.10f,
-        avatarSize: new Vector2(PortraitFrameWidth * UiPixelScale, PortraitFrameHeight * UiPixelScale),
-        avatarOffsetFromPanel: new Vector2(-128f, -100f),
-        optionPanelTexturePath: DialogueAssetPaths.PlayerSelectionBox,
-        optionPanelMinWidth: 160f,
-        optionPanelMaxWidth: 420f,
-        optionPanelMinHeight: 42f,
-        optionPanelHorizontalPadding: 12f,
-        optionPanelVerticalPadding: 6f,
-        optionPanelSpacing: 6f,
-        optionsOffsetFromPanelBottom: 12f,
-        optionPanelAssetScale: UiPixelScale,
-        optionPanelStretchPixels: 2,
-        optionPanelHorizontalEndCapPixels: 12);
+    private static DialogueLayoutStyle BuildLayoutStyle()
+    {
+        var cfg = LuxcinderClientConfig.Instance;
+        return new DialogueLayoutStyle(
+            useFixedScreenComposition: true,
+            showNameplate: false,
+            showNextStepPrompt: false,
+            panelLeftScreenPercent: cfg?.RaniaPanelLeft ?? 0.42f,
+            panelTopScreenPercent: cfg?.RaniaPanelTop ?? 0.58f,
+            panelWidthScreenPercent: cfg?.RaniaPanelWidth ?? 0.34f,
+            panelMinWidth: cfg?.RaniaPanelMinWidth ?? 80f,
+            panelMaxWidth: cfg?.RaniaPanelMaxWidth ?? 520f,
+            panelPadding: cfg?.RaniaPanelPadding ?? 12f,
+            panelAssetScale: UiPixelScale * (cfg?.RaniaDialoguePanelScale ?? 1f),
+            panelHorizontalEndCapPixels: 40,
+            dialogueMinimumLines: 1,
+            animatePanelToTypewriterText: true,
+            panelTypewriterLookaheadTextElements: 1,
+            panelHeightAnimationSeconds: 0.10f,
+            avatarSize: new Vector2(
+                (cfg?.RaniaPanelAvatarWidth ?? PortraitFrameWidth) * UiPixelScale,
+                (cfg?.RaniaPanelAvatarHeight ?? PortraitFrameHeight) * UiPixelScale),
+            avatarOffsetFromPanel: new Vector2(cfg?.RaniaAvatarOffsetX ?? -128f, cfg?.RaniaAvatarOffsetY ?? -100f),
+            optionPanelTexturePath: DialogueAssetPaths.PlayerSelectionBox,
+            optionPanelMinWidth: cfg?.RaniaOptionPanelMinWidth ?? 160f,
+            optionPanelMaxWidth: cfg?.RaniaOptionPanelMaxWidth ?? 420f,
+            optionPanelMinHeight: cfg?.RaniaOptionPanelMinHeight ?? 42f,
+            optionPanelHorizontalPadding: 12f,
+            optionPanelVerticalPadding: 6f,
+            optionPanelSpacing: cfg?.RaniaOptionPanelSpacing ?? 6f,
+            optionsOffsetFromPanelBottom: cfg?.RaniaOptionsOffsetFromPanelBottom ?? 12f,
+            optionPanelAssetScale: UiPixelScale * (cfg?.RaniaOptionPanelScale ?? 1f),
+            dialogueTextScale: cfg?.RaniaDialoguePanelScale ?? 1f,
+            optionTextScale: cfg?.RaniaOptionPanelScale ?? 1f,
+            optionPanelStretchPixels: 2,
+            optionPanelHorizontalEndCapPixels: 12);
+    }
 
     public override void Load()
     {
@@ -82,7 +90,7 @@ public sealed class RaniaDialogueUIProfileSystem : ModSystem
             typewriterKind: DialogueTypewriterKind.Protagonist,
             typewriterSoundSetId: TypewriterSoundSetId,
             typewriterSettings: TypewriterSettings,
-            layoutStyle: LayoutStyle,
+            layoutStyleResolver: BuildLayoutStyle,
             dialoguePanelTexturePath: DialogueAssetPaths.DialoguePanel,
             useCenterStretchPanel: true,
             priority: 100

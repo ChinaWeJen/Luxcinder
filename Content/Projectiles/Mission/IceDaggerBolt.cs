@@ -89,6 +89,11 @@ namespace Luxcinder.Content.Projectiles.Mission
                 new KiraStar(pos, vel, Color.White, 40, 0.097f, 1f).Spawn();
             }
         }
+        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
+        {
+            modifiers.DisableCrit();
+        }
+
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
             Projectile.Kill();
@@ -128,14 +133,14 @@ namespace Luxcinder.Content.Projectiles.Mission
 
         public void DrawCoreStar(SpriteBatch sb)
         {
-            //绘制残影
+
             Texture2D star = LuxTexture.Particle_SharpTear;
             Texture2D fuseball = LuxTexture.Particle_FusableBall.Value;
             Texture2D projTex = LuxTexture.Particle_ShinyOrbHard.Value;
             float oriScale = 0.72f;
             float fuseballScale = oriScale * 0.13f;
             float projTexScale = oriScale * 0.72f;
-            //这下面的绘制是挺吓人的。但还好。
+
             QuickDraw(sb, fuseball, Color.RoyalBlue, new Vector2(1.5f, 0.5f), fuseballScale, 0f);
             QuickDraw(sb, fuseball, Color.DeepSkyBlue, new Vector2(1.2f, 0.8f), fuseballScale, 0);
             QuickDraw(sb, projTex, Color.White, new Vector2(1.5f, 0.5f), projTexScale, 0f);
@@ -160,7 +165,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             LuxShader.StandardFlowShader.CurrentTechnique.Passes[0].Apply();
             if (Projectile.oldPos.Length < 3)
                 return;
-            //做掉可能存在的零向量
+
             Projectile.GetValidTrailHistory(out List<Vector2> validPosition, out List<float> validRot, Projectile.oldPos, Projectile.oldRot);
             DrawSetting drawSetting = new DrawSetting(useTex.Value, true, false);
             List<TrailDrawDate> trailDrawDates = [];

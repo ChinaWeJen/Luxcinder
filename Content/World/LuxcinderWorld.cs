@@ -27,7 +27,6 @@ namespace Luxcinder
         private static int AshPortalRuinsWidth => AncientDeepLightPortalShared.Width;
         private static int AshPortalRuinsHeight => AncientDeepLightPortalShared.Height;
 
-        // World age (ticks since world created; persisted & world-shared). 1 in-game day = 86400 ticks (24 minutes).
         public static long luxWorldTicks = 0;
         private const int TicksPerDay = 86400;
 
@@ -48,30 +47,25 @@ namespace Luxcinder
         public static int dimLightSanctuaryAnchorTileX = 0;
         public static int dimLightSanctuaryAnchorTileY = 0;
 
-        // Rania - Phase1: three books turn-in (world-shared)
         public static bool raniaHelpBookEncyclopediaTurnedIn = false;
         public static bool raniaHelpBookScienceTechTurnedIn = false;
         public static bool raniaHelpBookSurvivalGuideTurnedIn = false;
         public static bool raniaPhase1FollowupSeen = false;
         public static bool raniyaGuideHandbookIssued = false;
-        public static bool raniaSummonDebugActivated = false; // 冉妮娅召唤调试：传送门是否已切换到召唤状态（使用 Portal2 贴图）
+        public static bool raniaSummonDebugActivated = false;
         public static bool ancientDeepLightPortalActivated = false;
         public static bool raniaArrived = false;
         public static bool ancientDeepLightPortalFirstContactSeen = false;
         public static bool ancientDeepLightPortalHasTopLeft = false;
         public static int ancientDeepLightPortalTopLeftX = 0;
         public static int ancientDeepLightPortalTopLeftY = 0;
-        public static bool portalRepaired = false; // 浼犻€侀棬淇鏄惁瀹屾瘯
-        public static bool strangeStoneDefeated = false; // 鏄惁宸插湪涓栫晫涓娆″嚮璐?StrangeStoneNPC
+        public static bool portalRepaired = false;
+        public static bool strangeStoneDefeated = false;
+        public static bool raniaArrivalPending = false;
 
         public override void OnWorldLoad()
         {
             OlympusRangeWorldGen.Reset();
-
-            // Persistent world flags are restored by LoadWorldData (which runs
-            // before OnWorldLoad). Resetting them here would overwrite the
-            // loaded values and break features such as the portal compositor.
-            // Only reset transient / session-only flags below.
 
             _scannedAncientDeepLightPortal = false;
             _scannedDimLightSanctuary = false;
@@ -97,11 +91,10 @@ namespace Luxcinder
 
         public override void PostUpdateWorld()
         {
-            // Only singleplayer/server should advance the authoritative world age.
+
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 luxWorldTicks++;
 
-            // 鍏煎鏃т笘鐣岋細绗竴娆″姞杞芥椂鍙兘宸茬粡鏀剧疆浜嗏€滃菇鍏夊簢鎶ゆ墍鈥濓紝浣?flag 杩樻湭鍐欏叆瀛樻。銆?
             if (!_scannedDimLightSanctuary && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 _scannedDimLightSanctuary = true;
@@ -170,6 +163,8 @@ namespace Luxcinder
                 tag["ancientDeepLightPortalActivated"] = true;
             if (raniaArrived)
                 tag["raniaArrived"] = true;
+            if (raniaArrivalPending)
+                tag["raniaArrivalPending"] = true;
             if (ancientDeepLightPortalHasTopLeft)
             {
                 tag["ancientDeepLightPortalTopLeftX"] = ancientDeepLightPortalTopLeftX;
@@ -211,6 +206,7 @@ namespace Luxcinder
             raniaSummonDebugActivated = tag.ContainsKey("raniaSummonDebugActivated");
             ancientDeepLightPortalActivated = tag.ContainsKey("ancientDeepLightPortalActivated");
             raniaArrived = tag.ContainsKey("raniaArrived") || raniaSummonDebugActivated || ancientDeepLightPortalActivated;
+            raniaArrivalPending = !raniaArrived && tag.ContainsKey("raniaArrivalPending");
             ancientDeepLightPortalFirstContactSeen = tag.ContainsKey("ancientDeepLightPortalFirstContactSeen") || strangeStoneDefeated;
             ancientDeepLightPortalHasTopLeft =
                 tag.ContainsKey("ancientDeepLightPortalTopLeftX") &&
@@ -268,6 +264,7 @@ namespace Luxcinder
             flags3[2] = ancientDeepLightPortalFirstContactSeen;
             flags3[3] = raniaPhase1FollowupSeen;
             flags3[4] = raniyaGuideHandbookIssued;
+            flags3[5] = raniaArrivalPending;
             writer.Write(flags3);
 
             Mod.Logger.Debug(
@@ -342,6 +339,7 @@ namespace Luxcinder
                 ancientDeepLightPortalFirstContactSeen = flags3[2];
                 raniaPhase1FollowupSeen = flags3[3];
                 raniyaGuideHandbookIssued = flags3[4];
+                raniaArrivalPending = flags3[5];
             }
             else
             {
@@ -350,6 +348,7 @@ namespace Luxcinder
                 ancientDeepLightPortalFirstContactSeen = strangeStoneDefeated;
                 raniaPhase1FollowupSeen = false;
                 raniyaGuideHandbookIssued = false;
+                raniaArrivalPending = false;
             }
 
             NormalizeAncientPortalStoryState();
@@ -362,9 +361,7 @@ namespace Luxcinder
 
         private static void NormalizeAncientPortalStoryState()
         {
-            // Later milestones imply every earlier irreversible milestone. Keeping
-            // this invariant in one place prevents old saves and network snapshots
-            // from producing contradictory portal visuals or dialogue branches.
+
             if (strangeStoneDefeated || portalRepaired)
                 ancientDeepLightPortalFirstContactSeen = true;
 
@@ -451,7 +448,7 @@ namespace Luxcinder
             }
             catch
             {
-                // ignored
+
             }
         }
 
@@ -499,8 +496,8 @@ namespace Luxcinder
         {
             const int TileWidth = 34;
             const int TileHeight = 26;
-            const int TileFrameStridePixels = 18; // 16px tile + 2px padding
-            const int AnimationFrameHeightPixels = TileHeight * TileFrameStridePixels; // 468
+            const int TileFrameStridePixels = 18;
+            const int AnimationFrameHeightPixels = TileHeight * TileFrameStridePixels;
 
             localX = tile.TileFrameX / TileFrameStridePixels;
 
@@ -536,23 +533,65 @@ namespace Luxcinder
         {
             WrapVanillaJungleChestsPass(tasks);
 
-            int skyIslandIndex = FindLastWorldGenIndex(
-                tasks,
-                "Floating Islands",
-                "Floating Island Houses",
-                "Floating Islands Houses");
+            int earlyIslandIndex = FindWorldGenIndex(tasks, "Floating Islands", "Floating Island Houses", "Floating Islands Houses");
             int terrainIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
-            int prepareIndex = skyIslandIndex >= 0
-                ? skyIslandIndex + 1
+            int prepareIndex = earlyIslandIndex >= 0
+                ? earlyIslandIndex
                 : terrainIndex >= 0
                     ? terrainIndex + 1
                     : FindWorldGenIndex(tasks, "Final Cleanup", "Final Cleanup 2", "Final Cleanup 3");
             if (prepareIndex < 0)
                 prepareIndex = tasks.Count;
 
+            Mod.Logger.Info($"[OlympusRange] WorldGen anchors: mountains inserted before task[{prepareIndex}], island scratch wrap at task[{earlyIslandIndex}].");
+
+            WrapVanillaFloatingIslandsPass(tasks, earlyIslandIndex);
+            WrapVanillaDungeonPass(tasks);
+
             OlympusRangeWorldGen.InsertTasks(tasks, prepareIndex);
 
-            OlympusRangeWorldGen.InsertBuildTasks(tasks);
+            OlympusRangeWorldGen.InsertMountainPasses(tasks, prepareIndex + 1);
+
+            OlympusRangeWorldGen.InsertCleanupPasses(tasks);
+        }
+
+        private void WrapVanillaFloatingIslandsPass(List<GenPass> tasks, int passIndex)
+        {
+            if (passIndex < 0 || passIndex >= tasks.Count)
+                return;
+
+            GenPass originalPass = tasks[passIndex];
+            if (!originalPass.Enabled)
+                return;
+
+            tasks[passIndex] = new PassLegacy(
+                originalPass.Name,
+                (progress, configuration) =>
+                {
+                    originalPass.Apply(progress, configuration);
+                    OlympusRangeWorldGen.PunishSkyIslandsNearOlympus();
+                },
+                originalPass.Weight);
+        }
+
+        private void WrapVanillaDungeonPass(List<GenPass> tasks)
+        {
+            int passIndex = FindWorldGenIndex(tasks, "Dungeon", "Dungeons");
+            if (passIndex < 0)
+                return;
+
+            GenPass originalPass = tasks[passIndex];
+            if (!originalPass.Enabled)
+                return;
+
+            tasks[passIndex] = new PassLegacy(
+                originalPass.Name,
+                (progress, configuration) =>
+                {
+                    originalPass.Apply(progress, configuration);
+                    OlympusRangeWorldGen.LogIfDungeonOverlapsRange();
+                },
+                originalPass.Weight);
         }
 
         private void WrapVanillaJungleChestsPass(List<GenPass> tasks)
@@ -680,43 +719,32 @@ namespace Luxcinder
             int spawnX = Main.spawnTileX;
             int spawnY = Main.spawnTileY;
 
-            // 涓庡嚭鐢熺偣鐨勬按骞宠窛绂昏寖鍥达紙鏍硷級
             const int MinDistance = 100;
             const int MaxDistance = 300;
 
-            // 灏濊瘯鐢熸垚娆℃暟
             const int MaxAttempts = 400;
 
             for (int attempt = 0; attempt < MaxAttempts; attempt++)
             {
-                // 闅忔満閫夋嫨宸﹁竟鎴栧彸杈?
+
                 int direction = WorldGen.genRand.NextBool() ? 1 : -1;
                 int distance = WorldGen.genRand.Next(MinDistance, MaxDistance + 1);
                 int targetX = spawnX + (distance * direction);
 
-                // 杈圭晫妫€鏌ワ紙棰勭暀涓€瀹氱紦鍐诧紝閬垮厤闈犺繎涓栫晫杈圭紭锛?
                 if (targetX < AshPortalRuinsWidth + 40 || targetX > Main.maxTilesX - AshPortalRuinsWidth - 40)
                     continue;
 
-                // 鎵惧埌鈥滅湡瀹炲湴琛ㄢ€濓紙绗竴鍧楀疄蹇冨湴闈紝涓斿叾涓婃柟鏄┖姘旓級
                 if (!TryFindSurfaceY(targetX, out int surfaceY))
                     continue;
 
-                // 骞冲師/楂樺害/娲炵┐瑙勯伩锛?
-                // - 涓嶇敓鎴愬湪楂樺北锛堢浉瀵瑰嚭鐢熺偣澶珮锛?
-                // - 涓嶇敓鎴愬湪娣辨矡锛堢浉瀵瑰嚭鐢熺偣澶綆锛?
-                // - 涓嶈法瓒婂ぇ鍧″害锛堝缓绛戝お澶э紝璺ㄥ潯浼氬緢鎬級
-                // - 涓嶇敓鎴愬湪娲炵┐/娣卞潙鍏ュ彛锛堣〃灞備笅鏂瑰ぇ閲忎负绌烘皵锛?
                 if (!IsSuitablePlainsSurface(targetX, surfaceY, spawnY))
                     continue;
 
-                // 妫€鏌ユ槸鍚︽湁瓒冲绌洪棿锛堜笂鏂瑰尯鍩熷簲浠ョ┖姘斾负涓伙紝閬垮厤鏍?鍦熷寘鎸′綇缁撴瀯锛?
                 if (!CanPlaceRuins(targetX, surfaceY))
                     continue;
 
-                // 鏀剧疆浼犻€侀棬閬楄抗
                 PlaceAshPortalRuins(targetX, surfaceY);
-                return; // 鎴愬姛鐢熸垚鍚庨€€鍑?
+                return;
             }
         }
 
@@ -739,7 +767,7 @@ namespace Luxcinder
             }
             catch
             {
-                // 鎵弿澶辫触灏变繚鎸?false锛岄伩鍏嶅姞杞芥湡宕╂簝
+
             }
 
             return false;
@@ -758,6 +786,28 @@ namespace Luxcinder
             tileY = ancientDeepLightPortalTopLeftY;
             return true;
         }
+
+        internal static void MarkRaniaArrivalPending()
+        {
+            if (raniaArrivalPending)
+                return;
+
+            raniaArrivalPending = true;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
+        }
+
+        internal static void ClearRaniaArrivalPending()
+        {
+            if (!raniaArrivalPending)
+                return;
+
+            raniaArrivalPending = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
+        }
+
+        internal static bool IsRaniaArrivalPending => raniaArrivalPending && !raniaArrived;
 
         private static bool TryScanAncientDeepLightPortalTopLeft(out Microsoft.Xna.Framework.Point topLeft)
         {
@@ -788,18 +838,13 @@ namespace Luxcinder
             return false;
         }
 
-        /// <summary>
-        /// 鏌ユ壘鎸囧畾 X 鍧愭爣鐨勨€滅湡瀹炲湴琛ㄢ€漎 鍧愭爣锛氱涓€鍧楀疄蹇冨湴闈紝涓斿叾涓婃柟鏄┖姘斻€?
-        /// </summary>
         private static bool TryFindSurfaceY(int x, out int surfaceY)
         {
             surfaceY = -1;
 
-            // 浠庤緝楂樺鍚戜笅鎵弿鍗冲彲銆倅=50 鑳借鐩栧鏁板湴褰紝閬垮厤 0~49 鐨勫ぉ绌烘棤鎰忎箟鎵弿銆?
             const int StartScanY = 50;
             int endY = (int)Main.worldSurface;
 
-            // 闃插尽锛氱‘淇?endY 鍚堟硶
             if (endY <= StartScanY + 5)
                 endY = StartScanY + 5;
 
@@ -808,7 +853,7 @@ namespace Luxcinder
                 Tile tile = Main.tile[x, y];
                 if (tile != null && tile.HasTile && Main.tileSolid[tile.TileType])
                 {
-                    // 鍏朵笂涓€鏍煎繀椤绘槸绌烘皵锛堟垨闈炲疄蹇冿級锛屽惁鍒欏彲鑳芥槸娲炵┐椤?鏍戝共绛夈€?
+
                     if (y - 1 <= 0)
                         continue;
 
@@ -825,22 +870,17 @@ namespace Luxcinder
             return false;
         }
 
-        /// <summary>
-        /// 鏄惁閫傚悎鍦ㄥ湴琛ㄧ敓鎴愶細鍋忓钩鍘燂紝閬垮紑楂樺北/娣卞潙/娲炵┐鍏ュ彛銆?
-        /// </summary>
         private bool IsSuitablePlainsSurface(int centerX, int centerSurfaceY, int spawnSurfaceY)
         {
-            // ===== 瑙勫垯鍙傛暟锛堝彲鎸変綋鎰熷井璋冿級 =====
-            const int HeightRangeFromSpawn = 22;       // 鐩稿鍑虹敓鐐圭殑鈥滃厑璁镐笂涓嬫诞鍔ㄢ€濓紙瓒婂皬瓒婁笉鍑虹幇鍦ㄥ北椤?娣卞潙锛?
-            const int FlatnessMaxDelta = 8;            // 鍦ㄧ粨鏋勫搴﹁寖鍥村唴锛屽湴琛ㄦ渶楂?鏈€浣庣殑鏈€澶у樊鍊?
-            const int SampleStep = 4;                  // 閲囨牱姝ラ暱锛堟牸锛?
-            const int Margin = 10;                     // 缁撴瀯宸﹀彸棰濆閲囨牱杈硅窛锛堟牸锛?
 
-            // 娲炵┐/娣卞潙瑙勯伩锛氬湪鍦拌〃涓嬫柟 depth 杩欐鑼冨洿鍐咃紝蹇呴』澶ч儴鍒嗘槸瀹炲績
+            const int HeightRangeFromSpawn = 22;
+            const int FlatnessMaxDelta = 8;
+            const int SampleStep = 4;
+            const int Margin = 10;
+
             const int CaveCheckDepth = 14;
-            const int CaveMinSolidCount = 10;          // depth=14 鏃惰姹傝嚦灏?10 鏍兼槸瀹炲績锛堢害 70%锛?
+            const int CaveMinSolidCount = 10;
 
-            // 楂樺害鑼冨洿锛氶檺鍒垛€滃埆澶珮/鍒お浣庘€?
             if (centerSurfaceY < spawnSurfaceY - HeightRangeFromSpawn)
                 return false;
             if (centerSurfaceY > spawnSurfaceY + HeightRangeFromSpawn)
@@ -864,7 +904,6 @@ namespace Luxcinder
                 minY = sy < minY ? sy : minY;
                 maxY = sy > maxY ? sy : maxY;
 
-                // 娲炵┐/娣卞潙锛氬湴琛ㄤ笅鏂逛笉鑳藉ぇ闈㈢Н涓虹┖姘?
                 int solid = 0;
                 for (int y = sy + 1; y <= sy + CaveCheckDepth && y < Main.maxTilesY; y++)
                 {
@@ -877,22 +916,17 @@ namespace Luxcinder
                     return false;
             }
 
-            // 骞冲潶搴︼細缁撴瀯璺ㄨ秺鐨勫湴琛ㄩ珮搴﹀樊涓嶈兘澶ぇ
             if (maxY - minY > FlatnessMaxDelta)
                 return false;
 
             return true;
         }
 
-        /// <summary>
-        /// 妫€鏌ユ寚瀹氫綅缃槸鍚﹀彲浠ユ斁缃仐杩?
-        /// </summary>
         private bool CanPlaceRuins(int x, int y)
         {
             int left = x - AshPortalRuinsWidth / 2;
             int top = y - AshPortalRuinsHeight;
 
-            // 妫€鏌ュ尯鍩熷唴鏄惁鏈夎冻澶熺┖闂达紙涓婃柟搴旇澶ч儴鍒嗘槸绌烘皵锛?
             int solidCount = 0;
             for (int i = left; i < left + AshPortalRuinsWidth; i++)
             {
@@ -907,17 +941,13 @@ namespace Luxcinder
                 }
             }
 
-            // 濡傛灉涓婃柟鍖哄煙鍥轰綋鏂瑰潡杩囧锛屽垯涓嶉€傚悎鏀剧疆
             int totalTiles = AshPortalRuinsWidth * AshPortalRuinsHeight;
             return solidCount < totalTiles / 4;
         }
 
-        /// <summary>
-        /// 鍦ㄦ寚瀹氫綅缃斁缃紶閫侀棬閬楄抗
-        /// </summary>
         private void PlaceAshPortalRuins(int x, int y)
         {
-            // 娓呴櫎鏀剧疆鍖哄煙
+
             int left = x - AshPortalRuinsWidth / 2;
             int top = y - AshPortalRuinsHeight;
 
@@ -932,26 +962,14 @@ namespace Luxcinder
                 }
             }
 
-            // 搴曢儴濉厖鐭虫澘锛堝厛濉厖锛屽缓绛戜細瑕嗙洊鍦ㄤ笂闈級
-            // 鐭虫澘濉厖鍦ㄥ湴琛?y 鍜?y+1 浣嶇疆锛?鏍奸珮锛?
             FillSlabs(left - 5, y, AshPortalRuinsWidth + 10, 2);
 
-            // 鏀剧疆澶氭牸鐮栧潡
-            // Origin is (24, 24) [Bottom Center].
-            // We want bottom row (24) to be at y-1 (just above the slab at y).
-            // PlaceY corresponds to Origin.Y.
-            // So PlaceY = y - 1.
             int placeY = y - 1;
             int tileType = ModContent.TileType<AncientDeepLightPortal_Broken>();
 
-            // 浣跨敤 PlaceObject 浠ョ‘淇濆鏍肩粨鏋勬纭€氳繃 Origin 鏀剧疆
-            // 灏濊瘯澶氭浠ラ槻鍥犱负鐜鐗╀綋澶辫触锛堣櫧鐒跺凡缁忔竻鐞嗕簡鍖哄煙锛?
             WorldGen.PlaceObject(x, placeY, tileType);
         }
 
-        /// <summary>
-        /// 濉厖鐭虫澘
-        /// </summary>
         private void FillSlabs(int startX, int startY, int width, int height)
         {
             for (int i = startX; i < startX + width; i++)
@@ -971,11 +989,3 @@ namespace Luxcinder
         }
     }
 }
-
-
-
-
-
-
-
-

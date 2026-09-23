@@ -50,7 +50,7 @@ internal static class GloomMessengerUILayoutCalculator
         Rectangle iconBounds = PlaceIcon(screenWidth, screenHeight, iconSize, iconOffsetUp, iconOffsetRight);
         Rectangle dialogueBounds = PlaceDialogue(safeArea, iconBounds, storyDialogue);
         Rectangle functionBounds = PlaceFunction(
-            safeArea, screenHeight, constructionPanel, functionHeight, functionOffset);
+            safeArea, iconBounds, constructionPanel, functionHeight, functionOffset);
         return new GloomMessengerUILayout(iconBounds, dialogueBounds, functionBounds);
     }
 
@@ -70,15 +70,14 @@ internal static class GloomMessengerUILayoutCalculator
     {
         int width = Math.Min(screenWidth, Math.Max(1, (int)MathF.Ceiling(requestedSize.X)));
         int height = Math.Min(screenHeight, Math.Max(1, (int)MathF.Ceiling(requestedSize.Y)));
-        // The messenger icon is anchored to the physical left edge. Keep the
-        // configurable offset as the only horizontal gap from that edge.
+
         float maximumLeft = Math.Max(0f, screenWidth - width);
         float minimumLeft = 0f;
         float desiredLeft = IconLeftInset + offsetRight;
         float left = MathHelper.Clamp(desiredLeft, minimumLeft, maximumLeft);
-        float maximumTop = Math.Max(0f, screenHeight - IconBottomGap - height);
-        float minimumTop = Math.Min(ScreenMargin, maximumTop);
-        float desiredTop = screenHeight - IconBottomGap - height - offsetUp;
+        float maximumTop = Math.Max(0f, screenHeight - height);
+        float minimumTop = 0f;
+        float desiredTop = screenHeight - height - offsetUp;
         float top = MathHelper.Clamp(desiredTop, minimumTop, maximumTop);
         return new Rectangle((int)MathF.Round(left), (int)MathF.Round(top), width, height);
     }
@@ -95,14 +94,14 @@ internal static class GloomMessengerUILayoutCalculator
     }
 
     private static Rectangle PlaceFunction(
-        Rectangle safeArea, int screenHeight, bool constructionPanel, float requestedHeight, Vector2? functionOffset = null)
+        Rectangle safeArea, Rectangle iconBounds, bool constructionPanel, float requestedHeight, Vector2? functionOffset = null)
     {
         int preferredWidth = (int)(constructionPanel ? ConstructionWidth : FunctionWidth);
         int width = Math.Min(preferredWidth, safeArea.Width);
         int height = Math.Min(
             Math.Max(1, (int)MathF.Round(requestedHeight)), safeArea.Height);
-        float desiredTop = screenHeight * FunctionTopRatio;
-        float desiredLeft = FunctionMinimumLeft;
+        float desiredLeft = iconBounds.Right + PanelGap;
+        float desiredTop = iconBounds.Center.Y - height * 0.5f;
         if (functionOffset.HasValue)
         {
             desiredLeft += functionOffset.Value.X;

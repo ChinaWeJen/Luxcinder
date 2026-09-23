@@ -97,6 +97,7 @@ Mods: {
 			IceDaggerTear.DisplayName: Ice Dagger Tear
 			IceDaggerThrown.DisplayName: Ice Dagger Thrown
 			IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
+			MaliceHitStar.DisplayName: Malice Hit Star
 		}
 
 		PlotSectionUI: {
@@ -541,7 +542,7 @@ Mods: {
 			}
 
 			Guard.DisplayName: Guard
-			HolyRelicDome.DisplayName: Holy Relic Dome
+			HolyRelicDome.DisplayName: Flowing Gold Sentinel
 			Spy.DisplayName: Spy
 
 			Rania: {
@@ -602,7 +603,7 @@ Mods: {
 		}
 
 		Spy.DisplayName: Spy
-		HolyRelicDome.DisplayName: Holy Relic Dome
+		HolyRelicDome.DisplayName: Flowing Gold Sentinel
 		Guard.DisplayName: Guard
 		SolarChariot.DisplayName: Solar Chariot
 		RadiantSunFrigate.DisplayName: Radiant Sun Frigate
@@ -1733,6 +1734,7 @@ Mods: {
 			AshPortal.MapEntry: Ash Portal
 			AshPortalRuins.MapEntry: Ash Portal Ruins
 			AshPortalInactive.MapEntry: Ash Portal Inactive
+			AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 		}
 
 		Buffs: {
@@ -1782,10 +1784,11 @@ Mods: {
 				DisplayName: Luxcinder Client Config
 
 				Headers: {
-					UIScale: U I Scale Header
-					Dialogue: Dialogue Header
-					GloomMessenger: Gloom Messenger Header
-					MissionUI: Mission U I Header
+					UIScale: UI Scale
+					Dialogue: Dialogue
+					GloomMessenger: Gloom Messenger
+					MissionUI: Mission UI
+					RaniaDialogueLayout: Rania Dialogue Layout
 				}
 
 				LuxUiScale: {
@@ -1850,6 +1853,131 @@ Mods: {
 
 				GuideFunctionOffsetY: {
 					Label: Guide Function Offset Y
+					Tooltip: ""
+				}
+
+				RaniaPanelLeft: {
+					Label: Panel Horizontal Position
+					Tooltip: Horizontal position of the dialogue panel. 0 is leftmost, 1 is rightmost.
+				}
+
+				RaniaPanelTop: {
+					Label: Panel Vertical Position
+					Tooltip: Vertical position of the dialogue panel. 0 is top, 1 is bottom.
+				}
+
+				RaniaPanelWidth: {
+					Label: Panel Width Ratio
+					Tooltip: Panel width as a fraction of screen width. Expands with text until Max Width.
+				}
+
+				RaniaPanelMinWidth: {
+					Label: Panel Min Width
+					Tooltip: Minimum width in pixels when text is short.
+				}
+
+				RaniaPanelMaxWidth: {
+					Label: Panel Max Width
+					Tooltip: Maximum width in pixels; text wraps beyond this instead of widening.
+				}
+
+				RaniaPanelPadding: {
+					Label: Panel Padding
+					Tooltip: Inner padding between text and panel border in pixels.
+				}
+
+				RaniaPanelAvatarWidth: {
+					Label: Portrait Width
+					Tooltip: Frame width of Rania's portrait in pixels.
+				}
+
+				RaniaPanelAvatarHeight: {
+					Label: Portrait Height
+					Tooltip: Frame height of Rania's portrait in pixels.
+				}
+
+				RaniaAvatarOffsetX: {
+					Label: Portrait Offset X
+					Tooltip: Horizontal offset of the portrait relative to the panel in pixels. Negative is left.
+				}
+
+				RaniaAvatarOffsetY: {
+					Label: Portrait Offset Y
+					Tooltip: Vertical offset of the portrait relative to the panel in pixels. Negative is up.
+				}
+
+				RaniaOptionPanelMinWidth: {
+					Label: Option Min Width
+					Tooltip: Minimum width of dialogue option buttons in pixels.
+				}
+
+				RaniaOptionPanelMaxWidth: {
+					Label: Option Max Width
+					Tooltip: Maximum width of option buttons in pixels; text wraps beyond this.
+				}
+
+				RaniaOptionPanelMinHeight: {
+					Label: Option Min Height
+					Tooltip: Minimum height of option buttons in pixels.
+				}
+
+				RaniaOptionPanelSpacing: {
+					Label: Option Spacing
+					Tooltip: Vertical spacing between multiple options in pixels.
+				}
+
+				RaniaOptionsOffsetFromPanelBottom: {
+					Label: Options Offset From Panel Bottom
+					Tooltip: Vertical distance from the dialogue panel bottom to the options area in pixels.
+				}
+
+				RaniaDialoguePanelScale: {
+					Label: Dialogue Panel Scale
+					Tooltip: Overall scale of dialogue panel and text. Hover panel and scroll to adjust.
+				}
+
+				RaniaOptionPanelScale: {
+					Label: Option Scale
+					Tooltip: Overall scale of option buttons and text. Hover option and scroll to adjust.
+				}
+
+				RaniaResetLayout: {
+					Label: Reset to Default
+					Tooltip: Check to instantly reset all Rania layout above to the tuned defaults, then auto-unchecks.
+				}
+
+				RaniaEnableDrag: {
+					Label: Enable Free Drag for Portrait/Dialogue
+					Tooltip: When enabled, you can directly drag the dialogue panel and portrait during dialogue (like Guide drag). Disable to lock positions.
+				}
+
+				RaniaEnableDialogueHistory: {
+					Label: Rania Enable Dialogue History
+					Tooltip: ""
+				}
+
+				RaniaHistoryBoxSpacing: {
+					Label: Rania History Box Spacing
+					Tooltip: ""
+				}
+
+				RaniaHistoryBoxScale: {
+					Label: Rania History Box Scale
+					Tooltip: ""
+				}
+
+				RaniaHistoryTextScale: {
+					Label: Rania History Text Scale
+					Tooltip: ""
+				}
+
+				RaniaHistoryMaxCount: {
+					Label: Rania History Max Count
+					Tooltip: ""
+				}
+
+				ConstructionEffectsEnhanced: {
+					Label: Construction Effects Enhanced
 					Tooltip: ""
 				}
 			}

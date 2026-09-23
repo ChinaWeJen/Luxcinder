@@ -65,6 +65,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     {
         if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
             global::Luxcinder.LuxcinderWorld.raniaArrived ||
+            global::Luxcinder.LuxcinderWorld.IsRaniaArrivalPending ||
             IsAnimating(topLeft))
             return false;
 
@@ -80,6 +81,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     {
         if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||
             global::Luxcinder.LuxcinderWorld.raniaArrived ||
+            global::Luxcinder.LuxcinderWorld.IsRaniaArrivalPending ||
             !AncientDeepLightPortalShared.TryGetTopLeft(
                 topLeft.X,
                 topLeft.Y,

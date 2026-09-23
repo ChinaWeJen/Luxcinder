@@ -15,10 +15,10 @@ namespace Luxcinder.Assets.Register
         public static Texture2D DendriticNoise { get; private set; }
         public static Texture2D TurbulentNoise { get; private set; }
         public static Texture2D WavyBlotchNoise { get; private set; }
-        public static Texture2D ScreenShatterNoise { get; private set; }
         public static Texture2D SoftCloudNoise { get; private set; }
         public static Texture2D SoftGasStrip { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
+        public static Texture2D CrtStaticNoise { get; private set; }
 
         public override void Load()
         {
@@ -32,10 +32,10 @@ namespace Luxcinder.Assets.Register
                 DendriticNoise = CreateDendriticNoise(512, 54321);
                 TurbulentNoise = CreateTurbulentNoise(512, 99999);
                 WavyBlotchNoise = CreateWavyBlotchNoise(512);
-                ScreenShatterNoise = CreateVoronoiNoise(512, 77777);
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
                 SoftGasStrip = CreateSoftGasStrip(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
+                CrtStaticNoise = CreateCrtStaticNoise(256, 77777);
                 try
                 {
                     string dir = Path.Combine(ModLoader.ModPath, "..", "ModSources", "Luxcinder", "Assets", "Textures", "Procedural");
@@ -47,10 +47,10 @@ namespace Luxcinder.Assets.Register
                     SaveAsPng(DendriticNoise, Path.Combine(dir, "DendriticNoise.png"));
                     SaveAsPng(TurbulentNoise, Path.Combine(dir, "TurbulentNoise.png"));
                     SaveAsPng(WavyBlotchNoise, Path.Combine(dir, "WavyBlotchNoise.png"));
-                    SaveAsPng(ScreenShatterNoise, Path.Combine(dir, "ScreenShatterNoise.png"));
                     SaveAsPng(SoftCloudNoise, Path.Combine(dir, "SoftCloudNoise.png"));
                     SaveAsPng(SoftGasStrip, Path.Combine(dir, "SoftGasStrip.png"));
                     SaveAsPng(SoftBloomCircle, Path.Combine(dir, "SoftBloomCircle.png"));
+                    SaveAsPng(CrtStaticNoise, Path.Combine(dir, "CrtStaticNoise.png"));
                 }
                 catch { }
             });
@@ -75,10 +75,10 @@ namespace Luxcinder.Assets.Register
             DendriticNoise = null;
             TurbulentNoise = null;
             WavyBlotchNoise = null;
-            ScreenShatterNoise = null;
             SoftCloudNoise = null;
             SoftGasStrip = null;
             SoftBloomCircle = null;
+            CrtStaticNoise = null;
         }
 
         private static Texture2D CreatePixelationNoise()
@@ -353,34 +353,35 @@ namespace Luxcinder.Assets.Register
             return tex;
         }
 
-        private static Texture2D CreateVoronoiNoise(int size, int seed)
+        private static Texture2D CreateCrtStaticNoise(int size, int seed)
         {
             Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
             Color[] data = new Color[size * size];
             Random rng = new Random(seed);
-            const int cells = 32;
-            Vector2[] pts = new Vector2[cells];
-            for (int i = 0; i < cells; i++) pts[i] = new Vector2((float)rng.NextDouble() * size, (float)rng.NextDouble() * size);
+            float[] rowBase = new float[size];
+            for (int y = 0; y < size; y++)
+                rowBase[y] = (float)rng.NextDouble();
+            float[] rowPhase = new float[size];
+            for (int y = 0; y < size; y++)
+                rowPhase[y] = (float)rng.NextDouble() * 6.28f;
+
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
                 {
-                    float minDist = float.MaxValue;
-                    for (int i = 0; i < cells; i++)
-                    {
-                        float dx = pts[i].X - x, dy = pts[i].Y - y;
-                        float d = dx * dx + dy * dy;
-                        if (d < minDist) minDist = d;
-                    }
-                    float dNorm = MathF.Sqrt(minDist) / (size * 0.25f);
-                    float edge = MathHelper.Clamp(1f - MathF.Abs(dNorm - 0.5f) * 2f, 0f, 1f);
-                    float a = MathHelper.SmoothStep(0f, 1f, edge);
-                    byte alpha = (byte)(MathHelper.Clamp(a, 0f, 1f) * 255);
-                    data[y * size + x] = new Color(255, 255, 255, alpha);
+                    float nx = x / (float)size;
+                    float band = rowBase[y];
+                    float wave = 0.5f + 0.5f * MathF.Sin(nx * 9.0f * MathF.PI + rowPhase[y]);
+                    float wiggle = 0.5f + 0.5f * MathF.Sin(nx * 37.0f + rowPhase[y] * 2.0f);
+                    float a = MathHelper.Clamp(band * 0.55f + wave * 0.3f + wiggle * 0.15f, 0f, 1f);
+                    a = MathF.Pow(a, 1.6f);
+                    byte alpha = (byte)(a * 255);
+                    data[y * size + x] = new Color(alpha, alpha, alpha, alpha);
                 }
             }
             tex.SetData(data);
             return tex;
         }
-    }
+
+        }
 }

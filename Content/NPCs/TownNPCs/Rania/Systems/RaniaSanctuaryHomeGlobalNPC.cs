@@ -12,6 +12,7 @@ public sealed class RaniaSanctuaryHomeGlobalNPC : GlobalNPC
     private const float RoamRadiusTiles = 28f;
     private const float ReturnRadiusTiles = 42f;
     private const float EmergencyRadiusTiles = 110f;
+    private const float ArrivalHoldPlayerRadiusTiles = 50f;
     private const int ReturnTimeoutTicks = 240;
     private const int StuckTimeoutTicks = 150;
 
@@ -41,6 +42,16 @@ public sealed class RaniaSanctuaryHomeGlobalNPC : GlobalNPC
         }
 
         BindHomeToSanctuary(npc, anchorTileX, anchorTileY);
+
+        if (npc.ModNPC is Rania raniaMod && raniaMod.IsHoldingAfterArrival)
+        {
+            if (!IsAnyPlayerWithinRange(npc.Center, ArrivalHoldPlayerRadiusTiles * 16f))
+            {
+                raniaMod.EndPostArrivalHold();
+                ReturnToSanctuary(npc, anchorTileX, anchorTileY);
+            }
+            return;
+        }
 
         Vector2 anchorWorld = new(anchorTileX * 16f + 8f, anchorTileY * 16f);
         float distanceTiles = Vector2.Distance(npc.Bottom, anchorWorld) / 16f;
@@ -84,6 +95,21 @@ public sealed class RaniaSanctuaryHomeGlobalNPC : GlobalNPC
         npc.homeTileY = -1;
         if (changed)
             npc.netUpdate = true;
+    }
+
+    private static bool IsAnyPlayerWithinRange(Vector2 center, float rangePixels)
+    {
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            Player player = Main.player[i];
+            if (player == null || !player.active || player.dead)
+                continue;
+
+            if (Vector2.Distance(player.Center, center) < rangePixels)
+                return true;
+        }
+
+        return false;
     }
 
     private static void SteerTowardSanctuary(NPC npc, Vector2 anchorWorld, float distanceTiles)

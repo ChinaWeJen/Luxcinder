@@ -12,6 +12,7 @@ public sealed class BlueprintDefinition
     public required int TileType { get; init; }
     public required int WidthTiles { get; init; }
     public required int HeightTiles { get; init; }
+    public Color ThemeColor { get; init; } = new Color(169, 140, 255);
     public int TileFrameStridePixels { get; init; } = 18;
     public int AnimationFrameHeightPixels { get; init; }
     public int FrameStartXPixels { get; init; }

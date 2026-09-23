@@ -20,16 +20,18 @@ namespace Luxcinder.Content.Projectiles.Mission
     {
         public BlendState BlendState => BlendState.Additive;
         public DrawLayer LayerToRenderTo => DrawLayer.BeforeDusts;
-        private const float FlyDistance = 20f * 16f; // 320px
-        private const float FallSpeed = 18f;
-        private const int GroundedTime = 300; // 5s
+        private const float FlyDistance = 40f * 16f;
+        private const int GroundedTime = 300;
         private const int FadeTime = 30;
 
-        private bool _falling = false;
         private bool _grounded = false;
+        private bool _fadeFlying;
+        private int _fadeFlyTimer;
         public bool IsGrounded => _grounded;
-        private static readonly Vector2 TipVecRight = new Vector2(21, -28); // 右向 grip(6,37)->tip(27,9) a0≈-53° 对齐 VerticalSwing
-        private Vector2 TipVec => new Vector2(21 * Projectile.direction, -28); // 镜像：左向尖朝 -X
+        private static readonly Vector2 TipVecRight = new Vector2(21, -37);
+        private Vector2 TipVec => new Vector2(21 * Projectile.direction, -37);
+        private static readonly Vector2 BodyVecRight = new Vector2(13, -17);
+        private Vector2 BodyVec => new Vector2(13 * Projectile.direction, -17);
         private Vector2 _start;
         private int _groundTimer = 0;
 
@@ -37,7 +39,7 @@ namespace Luxcinder.Content.Projectiles.Mission
 
         public override void SetStaticDefaults()
         {
-            ProjectileID.Sets.TrailCacheLength[Type] = 20;
+            ProjectileID.Sets.TrailCacheLength[Type] = 12;
             ProjectileID.Sets.TrailingMode[Type] = 2;
         }
 
@@ -47,7 +49,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             Projectile.height = 14;
             Projectile.friendly = true;
             Projectile.hostile = false;
-            Projectile.penetrate = 1;
+            Projectile.penetrate = -1;
             Projectile.tileCollide = false;
             Projectile.ignoreWater = true;
             Projectile.DamageType = DamageClass.Melee;
@@ -56,58 +58,55 @@ namespace Luxcinder.Content.Projectiles.Mission
             Projectile.localNPCHitCooldown = 10;
         }
 
+        public override bool TileCollideStyle(ref int width, ref int height, ref bool fallThrough, ref Vector2 hitboxCenterFrac)
+        {
+            width = height = 4;
+            fallThrough = true;
+            return false;
+        }
+
         public override void OnSpawn(Terraria.DataStructures.IEntitySource source)
         {
             _start = Projectile.Center;
             Projectile.direction = Projectile.velocity.X >= 0 ? 1 : -1;
             Projectile.spriteDirection = Projectile.direction;
-            Projectile.rotation = Projectile.velocity.ToRotation() - TipVec.ToRotation();
+            Projectile.rotation = Projectile.velocity.ToRotation() - BodyVec.ToRotation();
         }
 
         public override bool ShouldUpdatePosition() => !_grounded;
 
         public override void AI()
         {
-            if (!_falling && !_grounded)
+            if (!_grounded)
             {
-
+                Vector2 oldCenter = Projectile.Center;
                 Projectile.ai[0] = Projectile.velocity.X;
                 Projectile.ai[1] = Projectile.velocity.Y;
                 if (Vector2.Distance(_start, Projectile.Center) >= FlyDistance)
-                    StartFalling();
-                Projectile.rotation = Projectile.velocity.ToRotation() - TipVec.ToRotation();
-                Vector2 tip = Projectile.Center + TipVec.RotatedBy(Projectile.rotation);
-                Vector2 prevTip = tip - Projectile.velocity;
-                if (IsSolidAlongTip(prevTip, tip) || Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height))
+                    _fadeFlying = true;
+                Projectile.rotation = Projectile.velocity.ToRotation() - BodyVec.ToRotation();
+
+                if (_fadeFlying)
                 {
-                    DoGround();
+                    _fadeFlyTimer++;
+                    float p = 1f - _fadeFlyTimer / (float)FadeTime;
+                    Projectile.Opacity = p;
+                    Projectile.damage = 0;
+                    if (p <= 0f)
+                        Projectile.Kill();
                     return;
                 }
+
+                if (TryProbeGround(oldCenter))
+                    return;
             }
-            else if (_falling && !_grounded)
-            {
-                Projectile.velocity.X = 0f;
-                Projectile.velocity.Y = Math.Min(Projectile.velocity.Y + 4.5f, FallSpeed);
-                Projectile.ai[0] = Projectile.velocity.X;
-                Projectile.ai[1] = Projectile.velocity.Y;
-                float targetRot = MathHelper.PiOver2 - TipVec.ToRotation();
-                Projectile.rotation = MathHelper.Lerp(Projectile.rotation, targetRot, 0.30f);
-                Vector2 tip = Projectile.Center + TipVec.RotatedBy(Projectile.rotation);
-                Vector2 prevTip = tip - Projectile.velocity;
-                if (IsSolidAlongTip(prevTip, tip) || Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height))
-                    DoGround();
-            }
-            else if (_grounded)
+            else
             {
                 Projectile.velocity = Vector2.Zero;
- 
-                Vector2 stored = new Vector2(Projectile.ai[0], Projectile.ai[1]);
-                if (stored != Vector2.Zero) Projectile.rotation = stored.ToRotation() - TipVec.ToRotation();
-      
-                if (!Collision.SolidCollision(Projectile.position, Projectile.width, Projectile.height))
-                {
 
-                }
+                Vector2 stored = new Vector2(Projectile.ai[0], Projectile.ai[1]);
+                if (stored != Vector2.Zero) Projectile.rotation = stored.ToRotation() - BodyVec.ToRotation();
+
                 _groundTimer++;
                 if (_groundTimer > GroundedTime - FadeTime)
                 {
@@ -122,125 +121,92 @@ namespace Luxcinder.Content.Projectiles.Mission
             }
         }
 
-        private void StartFalling()
+        public override bool OnTileCollide(Vector2 oldVelocity)
         {
-            if (_falling) return;
-            _falling = true;
-            Projectile.tileCollide = true;
-            Projectile.velocity = new Vector2(0f, 3f);
+            if (_grounded || _fadeFlying) return false;
+            DoGround(Projectile.Center);
+            return false;
         }
 
-        private bool IsSolidAlongTip(Vector2 from, Vector2 to)
+        private const float ProbeAhead = 15f;
+        private const float ProbeStep = 4f;
+        private const int ProbeSize = 4;
+
+        private bool TryProbeGround(Vector2 oldCenter)
         {
-            float dist = Vector2.Distance(from, to);
-            int steps = Math.Max(1, (int)(dist / 8f) + 1);
-            for (int i = 0; i <= steps; i++)
+            Vector2 dir = Projectile.velocity.SafeNormalize(Vector2.Zero);
+            if (dir == Vector2.Zero) return false;
+
+            Vector2 start = oldCenter;
+            Vector2 end = Projectile.Center + dir * ProbeAhead;
+            float dist = Vector2.Distance(start, end);
+            int steps = Math.Max(1, (int)Math.Ceiling(dist / ProbeStep));
+            for (int i = 1; i <= steps; i++)
             {
-                Vector2 p = Vector2.Lerp(from, to, i / (float)steps);
-                if (Collision.SolidCollision(p - new Vector2(4, 4), 8, 8))
+                Vector2 probe = Vector2.Lerp(start, end, i / (float)steps);
+                if (IsSolidGround(probe))
+                {
+                    DoGround(probe - dir * ProbeStep);
                     return true;
-                Point pt = p.ToTileCoordinates();
-                Tile tile = Framing.GetTileSafely(pt.X, pt.Y);
-                if (tile.HasTile && Main.tileSolid[tile.TileType] && !TileID.Sets.Platforms[tile.TileType] && !tile.IsActuated)
-                    return true;
+                }
             }
             return false;
         }
 
-        private void DoGround(Vector2? oldVel = null)
+        private bool IsSolidGround(Vector2 point)
+        {
+            Point tilePos = point.ToTileCoordinates();
+            if (!WorldGen.InWorld(tilePos.X, tilePos.Y, 2))
+                return false;
+            Tile tile = Framing.GetTileSafely(tilePos);
+            if (!tile.HasTile || tile.IsActuated)
+                return false;
+            int type = tile.TileType;
+            if (TileID.Sets.Platforms[type] || (!Main.tileSolid[type] && !Main.tileSolidTop[type]))
+                return false;
+            return true;
+        }
+
+        private void DoGround(Vector2 contactTip)
         {
             if (_grounded) return;
-            Vector2 stored = oldVel ?? new Vector2(Projectile.ai[0], Projectile.ai[1]);
-            if (stored == Vector2.Zero) stored = TipVec.RotatedBy(Projectile.rotation);
+            Vector2 stored = new Vector2(Projectile.ai[0], Projectile.ai[1]);
+            if (stored == Vector2.Zero) stored = BodyVec.RotatedBy(Projectile.rotation);
+            Vector2 dir = stored.SafeNormalize(Vector2.UnitY);
+            float targetRot = dir.ToRotation() - BodyVec.ToRotation();
+
             Projectile.ai[0] = stored.X;
             Projectile.ai[1] = stored.Y;
-            bool wasFalling = _falling;
-            Vector2 tipDir;
-            float targetRot;
-            if (wasFalling)
-            {
-                tipDir = Vector2.UnitY;
-                targetRot = MathHelper.PiOver2 - TipVec.ToRotation();
-            }
-            else
-            {
-                tipDir = stored.SafeNormalize(Vector2.UnitY);
-                targetRot = tipDir.ToRotation() - TipVec.ToRotation();
-            }
-            Vector2 tip = Projectile.Center + TipVec.RotatedBy(Projectile.rotation);
-            Vector2 bestPos = tip;
-            bool found = false;
-            for (int d = 0; d < 32; d++)
-            {
-                Vector2 probe = tip + tipDir * d;
-                Point pt = probe.ToTileCoordinates();
-                Tile tile = Framing.GetTileSafely(pt.X, pt.Y);
-                if (tile.HasTile && Main.tileSolid[tile.TileType] && !TileID.Sets.Platforms[tile.TileType] && !tile.IsActuated)
-                {
-                    bestPos = probe;
-                    found = true;
-                    break;
-                }
-            }
             _grounded = true;
-            _falling = true;
             _groundTimer = 0;
             Projectile.velocity = Vector2.Zero;
             Projectile.tileCollide = false;
-            if (found)
-                Projectile.Center = bestPos - TipVec.RotatedBy(targetRot) - tipDir * 1f;
-            else
-                Projectile.Center += tipDir * 1f;
+            Projectile.Center = contactTip + dir * 2f - TipVec.RotatedBy(targetRot);
             Projectile.rotation = targetRot;
             SoundEngine.PlaySound(SoundID.Item27, Projectile.Center);
             for (int i = 0; i < 8; i++)
                 Dust.NewDust(Projectile.position, Projectile.width, Projectile.height, DustID.IceTorch);
         }
 
-        public override bool OnTileCollide(Vector2 oldVelocity)
+        private SoundStyle? _prevHitSound;
+
+        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
-            if (!_grounded)
-            {
-              
-                Projectile.position += oldVelocity;
-                
-                if (Projectile.wet) Projectile.position -= oldVelocity * 0.5f;
-                DoGround(oldVelocity);
-                return false;
-            }
-            return false;
+            _prevHitSound = target.HitSound;
+            target.HitSound = null;
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (!_falling && !_grounded)
-                StartFalling();
-        }
-
-        public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
-        {
+            if (_prevHitSound != null)
+            {
+                target.HitSound = _prevHitSound;
+                _prevHitSound = null;
+            }
         }
 
         public override bool PreDraw(ref Color lightColor)
         {
-            if (!_grounded && Projectile.oldPos[1] != Vector2.Zero)
-            {
-                Effect trailEffect = LuxShader.MaliceTrail;
-                Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise").Value;
-                var trail = new LuxPrimitiveTrail(
-                    completionRatio => MathHelper.SmoothStep(14f, 3f, completionRatio),
-                    completionRatio => Color.Lerp(new Color(100, 180, 255), new Color(20, 40, 120), completionRatio) * Projectile.Opacity,
-                    trailEffect, 26, true);
-                try { Main.spriteBatch.End(); } catch { }
-                trail.Draw(Projectile.oldPos, Projectile.Size * 0.5f - Main.screenPosition, noise, (float)Main.time * 0.5f + Projectile.whoAmI * 0.37f);
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
-            }
-
-            if (_grounded)
-            {
-                PixelatedRenderManager.BeginDrawProj = true;
-            }
-
             Texture2D tex = TextureAssets.Projectile[Type].Value;
             Rectangle src = tex.Frame(1, 1);
             Vector2 grip = new Vector2(6, 37);
@@ -248,6 +214,31 @@ namespace Luxcinder.Content.Projectiles.Mission
             SpriteEffects fx = Projectile.direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
             if (fx == SpriteEffects.FlipHorizontally)
                 origin = new Vector2(tex.Width - grip.X, grip.Y);
+
+            if (!_grounded && Projectile.oldPos[1] != Vector2.Zero)
+            {
+                Vector2 tipOrigin = fx == SpriteEffects.FlipHorizontally
+                    ? new Vector2(tex.Width - 27f, 0f)
+                    : new Vector2(27f, 0f);
+                for (int i = 1; i < Projectile.oldPos.Length; i++)
+                {
+                    if (Projectile.oldPos[i] == Vector2.Zero) continue;
+                    float progress = i / (float)(Projectile.oldPos.Length - 1);
+                    float ghostAlpha = (1f - progress) * 0.55f;
+                    if (ghostAlpha <= 0f) continue;
+                    Vector2 tipWorld = Projectile.oldPos[i] + new Vector2(Projectile.width * 0.5f, Projectile.height * 0.5f) + TipVec.RotatedBy(Projectile.oldRot[i]);
+                    Color ghostColor = Lighting.GetColor(tipWorld.ToTileCoordinates()) * Projectile.Opacity * ghostAlpha;
+                    float ghostScale = MathHelper.Lerp(1f, 0.82f, progress);
+                    Main.EntitySpriteDraw(tex, tipWorld - Main.screenPosition, src,
+                        ghostColor, Projectile.oldRot[i], tipOrigin, Projectile.scale * ghostScale, fx, 0);
+                }
+            }
+
+            if (_grounded)
+            {
+                PixelatedRenderManager.BeginDrawProj = true;
+            }
+
             Color col = Lighting.GetColor(Projectile.Center.ToTileCoordinates()) * Projectile.Opacity;
             Main.EntitySpriteDraw(tex, Projectile.Center - Main.screenPosition, src, col, Projectile.rotation, origin, Projectile.scale, fx, 0);
             return false;
