@@ -27,11 +27,17 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
         private static ITownNPCProfile? _townProfile;
         private bool _portalEjectionActive;
         private int _portalEjectionTicks;
+        private bool _holdingAfterArrival;
 
         internal const float PortalEjectionStartScale = 0.90f;
         internal const float PortalEjectionStartRotation = -0.31415927f;
         internal static readonly Vector2 PortalEjectionVelocity = new(-9.2f, -8.4f);
         internal bool IsPortalEjectionActive => _portalEjectionActive;
+        internal bool IsHoldingAfterArrival => _holdingAfterArrival;
+
+        internal void BeginPostArrivalHold() => _holdingAfterArrival = true;
+
+        internal void EndPostArrivalHold() => _holdingAfterArrival = false;
 
         internal static void SetHeadFlipIndex(int headFlipIndex) => _headFlipIndex = headFlipIndex;
 
@@ -74,7 +80,6 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
             if (attacker == null || !attacker.active)
                 return true;
 
-            // 只屏蔽敌对生物（接触伤害）。环境伤害、脚本杀等不在这里处理。
             if (!attacker.friendly && !attacker.townNPC && attacker.damage > 0)
                 return false;
 
@@ -86,7 +91,6 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
             if (projectile == null || !projectile.active)
                 return null;
 
-            // 屏蔽敌对生物的投射物伤害（大多数怪物子弹都是 hostile=true）。
             if (projectile.hostile && !projectile.friendly)
                 return false;
 
@@ -95,23 +99,20 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
 
         public override string GetChat()
         {
-            // Multiplayer: server decides (turn-in + stage), client only requests.
+
             if (Main.netMode == NetmodeID.MultiplayerClient)
             {
                 LuxNet.RequestRaniaDialogue(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI);
                 return " ";
             }
 
-            // Singleplayer: auto turn-in before selecting script.
             RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(Main.LocalPlayer, out _);
 
-            // 根据任务状态选择脚本
             string scriptPath = RaniaDialogueSelector.GetDialogueScriptPath(Main.LocalPlayer);
 
             if (DialogueAPI.Start(scriptPath, NPC))
                 return " ";
 
-            // 回退到默认消息
             string fallback = Language.GetTextValue(ChatFallbackKey);
             if (string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback, ChatFallbackKey, StringComparison.Ordinal))
                 fallback = Language.ActiveCulture.Name.StartsWith("zh") ? "（冉妮娅沉默不语）" : "(Rania stays silent.)";
@@ -178,6 +179,8 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
 
             if (Main.netMode != NetmodeID.MultiplayerClient)
                 NPC.netUpdate = true;
+
+            BeginPostArrivalHold();
         }
 
         public override void SendExtraAI(BinaryWriter writer)
@@ -232,6 +235,13 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
 
         public override void AI()
         {
+            if (DialogueAPI.IsActive && DialogueAPI.TargetNPC?.whoAmI == NPC.whoAmI && Main.LocalPlayer.active)
+            {
+                bool playerOnRight = Main.LocalPlayer.Center.X > NPC.Center.X;
+                NPC.spriteDirection = playerOnRight ? -1 : 1;
+                return;
+            }
+
             if (NPC.velocity.X > 0)
                 NPC.spriteDirection = -1;
             else if (NPC.velocity.X < 0)
@@ -259,11 +269,8 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
                 if (normalIndex < 0 || _headFlipIndex < 0)
                     return normalIndex;
 
-                // Terraria 的绘制通常在 spriteDirection == 1 时进行水平翻转。
-                // 假定 RaniaHead.png 为“未翻转”的朝向，RaniaHead_Flip.png 为其水平镜像。
                 return npc.spriteDirection == 1 ? _headFlipIndex : normalIndex;
             }
         }
     }
 }
-

@@ -13,9 +13,6 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Luxcinder.Functions.UI.Components;
 
-/// <summary>
-/// 文本组件，支持自动换行、颜色代码、阴影等效果
-/// </summary>
 public class LuxUIText : LuxUIContainer
 {
     #region 字段
@@ -43,63 +40,48 @@ public class LuxUIText : LuxUIContainer
 
     #region 属性
 
-    /// <summary>
-    /// 文本布局模式
-    /// </summary>
     public TextLayout TextLayout { get; set; }
 
     public bool SizeToTypewriterVisibleText { get; set; }
 
-    /// <summary>
-    /// 原始文本内容
-    /// </summary>
     public string Text => _text;
 
-    /// <summary>
-    /// 文本横向原点偏移
-    /// </summary>
     public float TextOriginX { get; set; }
 
-    /// <summary>
-    /// 文本纵向原点偏移
-    /// </summary>
     public float TextOriginY { get; set; }
 
-    /// <summary>
-    /// 文本颜色
-    /// </summary>
     public Color TextColor
     {
         get => _color;
         set => _color = value;
     }
 
-    /// <summary>
-    /// 阴影颜色
-    /// </summary>
     public Color ShadowColor
     {
         get => _shadowColor;
         set => _shadowColor = value;
     }
 
-    /// <summary>
-    /// 图形偏移量
-    /// </summary>
     public Vector2 GfxOffset
     {
         get => _gfxOffset;
         set => _gfxOffset = value;
     }
 
-    /// <summary>
-    /// 文本内部变更事件
-    /// </summary>
+    public float TextScale
+    {
+        get => _textScale;
+        set
+        {
+            float v = Math.Max(0.01f, value);
+            if (Math.Abs(_textScale - v) < 0.001f) return;
+            _textScale = v;
+            InvalidateWrapCache();
+        }
+    }
+
     public event Action OnInternalTextChange;
 
-    /// <summary>
-    /// 自定义字体（设置后将忽略 large 参数）
-    /// </summary>
     public DynamicSpriteFont CustomFont
     {
         get => _customFont;
@@ -114,9 +96,6 @@ public class LuxUIText : LuxUIContainer
 
     #endregion
 
-    /// <summary>
-    /// 启用打字机显示。传入文本必须是可独立解析的完整 Terraria 富文本。
-    /// </summary>
     public void SetTypewriterVisibleText(string visibleText)
     {
         visibleText ??= "";
@@ -138,17 +117,11 @@ public class LuxUIText : LuxUIContainer
         _wrappedTypewriterWidth = float.NaN;
     }
 
-    /// <summary>
-    /// 触发一次“快速渐出 + 渐入”的文本过渡（用于段落切换时让视觉更柔和）。
-    /// </summary>
     public void BeginQuickFadeFromCurrent(float fadeOutSeconds, float fadeInSeconds)
     {
         _crossFade.Begin(GetDrawText(), fadeOutSeconds, fadeInSeconds);
     }
 
-    /// <summary>
-    /// 初始化文本组件
-    /// </summary>
     public LuxUIText(string text, float textScale = 1f, bool large = false)
     {
         TextLayout = TextLayout.Inline;
@@ -157,9 +130,6 @@ public class LuxUIText : LuxUIContainer
         InternalSetText(text, textScale, large);
     }
 
-    /// <summary>
-    /// 初始化本地化文本组件
-    /// </summary>
     public LuxUIText(LocalizedText text, float textScale = 1f, bool large = false)
         : this(text.Value, textScale, large)
     {
@@ -174,19 +144,10 @@ public class LuxUIText : LuxUIContainer
 
     public override void ResolveDependencies()
     {
-        // 重要：不要在这里做 AutoWrap 计算。
-        // LuxUI 的依赖解析顺序是：先 ResolveDependencies 再 Recalculate，
-        // 在此阶段 ResolvedInnerWidth 仍可能是上一帧/默认值，导致 wrapped 文本与高度计算不同步，出现：
-        // - 高度估算偏小 -> 后续组件（按钮/物品槽）“侵入”文本区域
-        // - UIScale/分辨率变化时 UI 抖动、闪烁、点击区域错位
-        //
-        // AutoWrap 统一在 ResolveHeight 中按当前宽度生成并缓存。
+
         base.ResolveDependencies();
     }
 
-    /// <summary>
-    /// 获取当前字体（优先使用自定义字体）
-    /// </summary>
     private DynamicSpriteFont GetFont()
     {
         return _customFont ?? (_isLarge ? FontAssets.DeathText.Value : FontAssets.MouseText.Value);
@@ -264,33 +225,21 @@ public class LuxUIText : LuxUIContainer
 
     #region 文本设置
 
-    /// <summary>
-    /// 设置文本内容
-    /// </summary>
     public void SetText(string text)
     {
         InternalSetText(text, _textScale, _isLarge);
     }
 
-    /// <summary>
-    /// 设置本地化文本内容
-    /// </summary>
     public void SetText(LocalizedText text)
     {
         InternalSetText(text.Value, _textScale, _isLarge);
     }
 
-    /// <summary>
-    /// 设置文本内容及格式
-    /// </summary>
     public void SetText(string text, float textScale, bool large)
     {
         InternalSetText(text, textScale, large);
     }
 
-    /// <summary>
-    /// 设置本地化文本内容及格式
-    /// </summary>
     public void SetText(LocalizedText text, float textScale, bool large)
     {
         InternalSetText(text.Value, textScale, large);
@@ -334,7 +283,6 @@ public class LuxUIText : LuxUIContainer
         {
             _crossFade.GetOpacity(out prevAlpha, out curAlpha);
 
-            // 过渡结束：清理 prev 文本，避免每帧多一次 ParseMessage。
             if (prevAlpha <= 0.001f && curAlpha >= 0.999f)
             {
                 hasPrev = false;

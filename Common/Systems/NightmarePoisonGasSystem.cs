@@ -14,15 +14,22 @@ namespace Luxcinder.Common.Systems;
 
 public class NightmarePoisonGasSystem : ModSystem
 {
+    private const int BuildingRadiusTiles = 70;
+    private const float BreathCycleSeconds = 16f;
+
     private static float _gasFade;
     private static int _hurtTimer;
     private static Texture2D _whitePixel;
     private static Texture2D _softNoise;
+    private static float _shaderFlowTime;
+    private static int _shaderFlowRampTicks;
+    private static bool _shaderWasAwake;
+    private static float _shaderFade;
 
     public override void PostUpdateWorld()
     {
         bool debugForce = Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.OemTilde);
-        bool want = debugForce || IsBossInPhaseTwo();
+        bool want = debugForce || IsPlayerNearBuilding();
 
         if (want)
             _gasFade = MathHelper.Clamp(_gasFade + 0.00334f, 0f, 1f);
@@ -48,7 +55,7 @@ public class NightmarePoisonGasSystem : ModSystem
             }
         }
 
-        if (_gasFade >= 0.5f)
+        if (_gasFade >= 0.5f && IsNucleusEyeAwake())
         {
             if (++_hurtTimer >= 30)
             {
@@ -72,6 +79,32 @@ public class NightmarePoisonGasSystem : ModSystem
         {
             _hurtTimer = 0;
         }
+
+        UpdateShaderFlowRamp();
+    }
+
+    private static void UpdateShaderFlowRamp()
+    {
+        bool eyeAwake = IsNucleusEyeAwake();
+        if (eyeAwake)
+        {
+            if (!_shaderWasAwake)
+                _shaderFlowRampTicks = 0;
+
+            _shaderWasAwake = true;
+            _shaderFlowRampTicks++;
+            float ramp = MathHelper.SmoothStep(0f, 1f, _shaderFlowRampTicks / (600f));
+            _shaderFlowTime += ramp / 60f;
+
+            if (_shaderFade < 1f)
+                _shaderFade = MathHelper.Clamp(_shaderFade + 0.008f, 0f, 1f);
+        }
+        else
+        {
+            _shaderWasAwake = false;
+            if (_shaderFade > 0f)
+                _shaderFade = MathHelper.Clamp(_shaderFade - 0.008f, 0f, 1f);
+        }
     }
 
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
@@ -94,15 +127,23 @@ public class NightmarePoisonGasSystem : ModSystem
         Rectangle gasWorld = GetGasWorldRect();
         if (gasWorld.IsEmpty) return;
 
-        float pulse = 0.90f + 0.05f * MathF.Sin(Main.GlobalTimeWrappedHourly * 0.6f);
-        float opacity = MathHelper.Clamp(pulse * MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f), 0f, 1f);
-        if (_gasFade > 0.01f && opacity < 0.65f) opacity = 0.65f;
+        float breath = 0.5f - 0.5f * MathF.Cos(Main.GlobalTimeWrappedHourly / BreathCycleSeconds * MathHelper.TwoPi);
+        float opacity = MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f);
 
         SpriteBatch sb = Main.spriteBatch;
         try { sb.End(); } catch { }
         bool began = false;
         Vector2 worldCenter = new Vector2(gasWorld.Center.X, gasWorld.Center.Y);
         Vector2 basePos = worldCenter - Main.screenPosition;
+
+        Texture2D shaderTex = ProceduralNoises.SoftGasStrip;
+        if (shaderTex == null || shaderTex.IsDisposed)
+        {
+            if (_softNoise == null || _softNoise.IsDisposed)
+                _softNoise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            shaderTex = _softNoise;
+        }
+        Vector2 shaderScale = new Vector2(gasWorld.Width / (float)shaderTex.Width, gasWorld.Height / (float)shaderTex.Height);
 
         if (_whitePixel == null || _whitePixel.IsDisposed)
         {
@@ -111,12 +152,19 @@ public class NightmarePoisonGasSystem : ModSystem
         }
         try
         {
-            sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+
+            sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
             began = true;
+            Main.EntitySpriteDraw(shaderTex, basePos, null, new Color(110, 70, 220) * opacity, 0f, shaderTex.Size() * 0.5f, shaderScale, SpriteEffects.None);
+            sb.End();
+            began = false;
 
             Effect gasFx = LuxShader.NightmarePoisonGas;
-            if (gasFx != null && !gasFx.IsDisposed)
+            if (_shaderFade > 0.01f && gasFx != null && !gasFx.IsDisposed)
             {
+                sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+                began = true;
+
                 Matrix view = Main.GameViewMatrix.TransformationMatrix;
                 Matrix projection = Matrix.CreateOrthographicOffCenter(
                     0f,
@@ -126,21 +174,14 @@ public class NightmarePoisonGasSystem : ModSystem
                     0f,
                     1f);
                 gasFx.Parameters["MatrixTransform"]?.SetValue(view * projection);
-                float timeVal = Main.GameUpdateCount / 60f;
+                float timeVal = _shaderFlowTime;
                 gasFx.Parameters["uTime"].SetValue(timeVal);
+                float shaderOpacity = MathHelper.Clamp(_shaderFade * breath * MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f), 0f, 1f);
                 if (Main.GameUpdateCount % 300 == 0)
-                    Mod.Logger.Info($"[GasDraw] uTime={timeVal:F2} opacity={opacity:F2} world=({gasWorld.X},{gasWorld.Y},{gasWorld.Width}x{gasWorld.Height})");
-                gasFx.Parameters["uOpacity"].SetValue(MathHelper.Clamp(opacity, 0f, 1f));
+                    Mod.Logger.Info($"[GasDraw] shaderFade={_shaderFade:F2} uTime={timeVal:F2} shaderOpacity={shaderOpacity:F2} world=({gasWorld.X},{gasWorld.Y},{gasWorld.Width}x{gasWorld.Height})");
+                gasFx.Parameters["uOpacity"].SetValue(shaderOpacity);
                 gasFx.CurrentTechnique.Passes[0].Apply();
 
-                Texture2D shaderTex = ProceduralNoises.SoftGasStrip;
-                if (shaderTex == null || shaderTex.IsDisposed)
-                {
-                    if (_softNoise == null || _softNoise.IsDisposed)
-                        _softNoise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
-                    shaderTex = _softNoise;
-                }
-                Vector2 shaderScale = new Vector2(gasWorld.Width / (float)shaderTex.Width, gasWorld.Height / (float)shaderTex.Height);
                 Main.EntitySpriteDraw(shaderTex, basePos, null, Color.White, 0f, shaderTex.Size() * 0.5f, shaderScale, SpriteEffects.None);
             }
         }
@@ -152,13 +193,35 @@ public class NightmarePoisonGasSystem : ModSystem
         try { sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix); } catch { }
     }
 
-    private static bool IsBossInPhaseTwo()
+    private static bool IsNucleusEyeAwake()
     {
-        int bossType = ModContent.NPCType<NightmaresNucleus>();
+        int type = ModContent.NPCType<NightmaresNucleus>();
         for (int i = 0; i < Main.maxNPCs; i++)
         {
             NPC n = Main.npc[i];
-            if (n.active && n.type == bossType && n.ModNPC is NightmaresNucleus nn && nn.IsEyeAwake)
+            if (n.active && n.type == type && n.ModNPC is NightmaresNucleus nucleus && nucleus.IsEyeAwake)
+                return true;
+        }
+        return false;
+    }
+
+    private static bool IsPlayerNearBuilding()
+    {
+        if (NightmarePlaceCorruptionGen.BuildingCenter == Point.Zero || NightmarePlaceCorruptionGen.BuildingBounds == Rectangle.Empty)
+            return false;
+
+        Vector2 center = new Vector2(
+            NightmarePlaceCorruptionGen.BuildingCenter.X * 16f + 8f,
+            NightmarePlaceCorruptionGen.BuildingCenter.Y * 16f + 8f);
+        float radiusPx = BuildingRadiusTiles * 16f;
+        float radiusSq = radiusPx * radiusPx;
+
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            Player p = Main.player[i];
+            if (p == null || !p.active || p.dead || p.ghost)
+                continue;
+            if (Vector2.DistanceSquared(p.Center, center) <= radiusSq)
                 return true;
         }
         return false;

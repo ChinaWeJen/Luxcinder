@@ -29,15 +29,15 @@ public sealed class HolyRelicDome : ModNPC
 
     public override void SetStaticDefaults()
     {
-        Main.npcFrameCount[Type] = 5;
+        Main.npcFrameCount[Type] = 3;
         NPCID.Sets.TrailCacheLength[Type] = 5;
         NPCID.Sets.TrailingMode[Type] = 0;
     }
 
     public override void SetDefaults()
     {
-        NPC.width = 154;
-        NPC.height = 96;
+        NPC.width = 132;
+        NPC.height = 114;
         NPC.lifeMax = 220;
         NPC.damage = 24;
         NPC.defense = 18;

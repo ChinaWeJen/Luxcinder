@@ -14,6 +14,7 @@ namespace Luxcinder.Content.Players
         public int IceDaggerSwing = 0;
 
         public int IceDaggerThrownWhoAmI = -1;
+        public int IceDaggerThrowCooldown = 0;
         public int IceDaggerTeleportIFrame = 0;
         public int IceDaggerDashTime = 0;
         public Vector2 IceDaggerDashEnd = Vector2.Zero;
@@ -28,6 +29,8 @@ namespace Luxcinder.Content.Players
 
         public override void PostUpdate()
         {
+            if (IceDaggerThrowCooldown > 0)
+                IceDaggerThrowCooldown--;
             bool dashing = IceDaggerDashTime > 0;
             if (dashing)
             {

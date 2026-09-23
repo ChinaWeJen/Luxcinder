@@ -99,6 +99,9 @@ public sealed class RaniaPersistenceSystem : ModSystem
             return;
         }
 
+        if (global::Luxcinder.LuxcinderWorld.IsRaniaArrivalPending)
+            return;
+
         _spawnDelay++;
 
         int raniaType = ModContent.NPCType<Rania>();

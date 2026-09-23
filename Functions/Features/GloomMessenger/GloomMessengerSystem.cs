@@ -320,7 +320,7 @@ internal sealed class GloomMessengerSystem : ModSystem
             return;
         GloomMessengerUILayout layout = CalculateLayoutFixed(stableIconTexture);
         Rectangle iconBounds = layout.IconBounds;
-        Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
+        Vector2 screenMouse = GetUiMousePosition();
         float pulse = _activationPlaying || _active == null && Pending.Count == 0
             ? 1f
             : UIPulseEffect.Sample((float)Main.GlobalTimeWrappedHourly, 0.96f, 1.04f, MathHelper.TwoPi / 5f);
@@ -342,7 +342,7 @@ internal sealed class GloomMessengerSystem : ModSystem
             DepthStencilState.None,
             RasterizerState.CullCounterClockwise,
             null,
-            Matrix.Identity);
+            Matrix.CreateScale(GetUiScale()));
         try
         {
             float interactionOffsetY = _activationPlaying ? 0f : IconInteraction.GetOffsetY();
@@ -448,7 +448,7 @@ internal sealed class GloomMessengerSystem : ModSystem
         Rectangle iconBounds = layout.IconBounds;
         Rectangle visualPanelBounds = GetPanelVisualBounds(layout.DialogueBounds, iconBounds, out _);
         Rectangle recordBounds = GetRecordPanelVisualBounds(layout.FunctionBounds, out _);
-        Vector2 screenMouse = new(Main.mouseX, Main.mouseY);
+        Vector2 screenMouse = GetUiMousePosition();
         Rectangle iconInteractionBounds = iconBounds;
         iconInteractionBounds.Inflate(6, 4);
         bool iconHovered = iconInteractionBounds.Contains(screenMouse.ToPoint());
@@ -869,8 +869,8 @@ internal sealed class GloomMessengerSystem : ModSystem
         LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
         Vector2 functionOffset = new(config.GuideFunctionOffsetX, config.GuideFunctionOffsetY);
         return GloomMessengerUILayoutCalculator.Calculate(
-            Main.screenWidth,
-            Main.screenHeight,
+            GetUiScreenWidth(),
+            GetUiScreenHeight(),
             iconSize,
             _storyPanelActive,
             _recordPanelVisualMode == RecordPanelMode.Construction,
@@ -891,8 +891,8 @@ internal sealed class GloomMessengerSystem : ModSystem
         LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
         Vector2 functionOffset = new(config.GuideFunctionOffsetX, config.GuideFunctionOffsetY);
         return GloomMessengerUILayoutCalculator.Calculate(
-            Main.screenWidth,
-            Main.screenHeight,
+            GetUiScreenWidth(),
+            GetUiScreenHeight(),
             iconSize,
             _storyPanelActive,
             _recordPanelVisualMode == RecordPanelMode.Construction,
@@ -901,6 +901,20 @@ internal sealed class GloomMessengerSystem : ModSystem
             config.GuideOffsetRightPixels,
             functionOffset);
     }
+
+    private static float GetUiScale()
+    {
+        // GloomMessenger uses a 1920x1080 logical canvas. Scale it with the
+        // actual render target so its physical size remains stable on 2K/4K.
+        float resolutionScale = Main.screenWidth / 1920f;
+        return Math.Max(0.01f, resolutionScale * LuxcinderClientConfig.Instance.LuxUiScale);
+    }
+
+    private static int GetUiScreenWidth() => Math.Max(1, (int)MathF.Round(Main.screenWidth / GetUiScale()));
+
+    private static int GetUiScreenHeight() => Math.Max(1, (int)MathF.Round(Main.screenHeight / GetUiScale()));
+
+    private static Vector2 GetUiMousePosition() => new(Main.mouseX / GetUiScale(), Main.mouseY / GetUiScale());
 
     private static Rectangle GetPanelVisualBounds(Rectangle bounds, Rectangle iconBounds, out float opacity)
     {

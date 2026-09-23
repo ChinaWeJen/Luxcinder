@@ -187,8 +187,12 @@ namespace Luxcinder.Content.Projectiles.Malice
             if (State != StateFlight)
                 return;
 
+            Vector2 hitDir = Projectile.velocity.SafeNormalize(Vector2.UnitX);
             if (Main.myPlayer == Projectile.owner)
             {
+                Projectile.NewProjectile(Projectile.GetSource_FromThis(), target.Center, Vector2.Zero,
+                    ModContent.ProjectileType<MaliceHitStar>(), 0, 0f, Projectile.owner, hitDir.X, hitDir.Y);
+
                 MalicePlayer mp = Main.player[Projectile.owner].GetModPlayer<MalicePlayer>();
                 mp.maliceCount++;
                 mp.TryStartAutoReload(target.Center);
