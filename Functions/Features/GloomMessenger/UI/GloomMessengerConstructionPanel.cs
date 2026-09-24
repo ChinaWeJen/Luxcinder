@@ -19,14 +19,6 @@ namespace Luxcinder.Functions.Features.GloomMessenger.UI;
 
 internal static class GloomMessengerConstructionPanel
 {
-    private enum BuildState
-    {
-        Locked,
-        MissingFoundation,
-        Blocked,
-        Ready,
-    }
-
     private readonly record struct IconPair(Asset<Texture2D> Normal, Asset<Texture2D> Hover);
 
     private const string AssetRoot = "Luxcinder/Assets/Textures/UI/StrangeConstructSystem";
@@ -43,7 +35,7 @@ internal static class GloomMessengerConstructionPanel
     private static int _unlockRevision = -1;
     private static string _selectedId;
     private static float _scroll;
-    private static BuildState _buildState;
+    private static BlueprintBuildState _buildState;
     private static ulong _nextBuildStateRefreshTick;
 
     internal static int Count
@@ -63,6 +55,9 @@ internal static class GloomMessengerConstructionPanel
         Icons[BlueprintIds.DimLightStoneTablet] = new IconPair(
             ModContent.Request<Texture2D>(AssetRoot + "/GloomSteleIcon1", AssetRequestMode.AsyncLoad),
             ModContent.Request<Texture2D>(AssetRoot + "/GloomSteleIcon2", AssetRequestMode.AsyncLoad));
+        Icons[BlueprintIds.RestoredRuins1] = new IconPair(
+            ModContent.Request<Texture2D>(AssetRoot + "/RestoredRuins1", AssetRequestMode.AsyncLoad),
+            ModContent.Request<Texture2D>(AssetRoot + "/RestoredRuins2", AssetRequestMode.AsyncLoad));
     }
 
     internal static void Unload()
@@ -78,7 +73,7 @@ internal static class GloomMessengerConstructionPanel
         _unlockRevision = -1;
         _selectedId = null;
         _scroll = 0f;
-        _buildState = BuildState.MissingFoundation;
+        _buildState = BlueprintBuildState.MissingFoundation;
         _nextBuildStateRefreshTick = 0;
     }
 
@@ -131,6 +126,12 @@ internal static class GloomMessengerConstructionPanel
             return false;
 
         RefreshBuildState(selected, force: true);
+        if (_buildState != BlueprintBuildState.Ready)
+        {
+            SoundEngine.PlaySound(SoundID.MenuTick with { Volume = 0.42f, Pitch = -0.28f });
+            return true;
+        }
+
         // 状态只是界面提示，不能作为建造请求的唯一闸门；服务层会再次校验，避免 UI 与世界状态短暂不同步时点击无反应。
         if (Main.netMode == NetmodeID.MultiplayerClient)
             LuxNet.RequestBlueprintBuild(ModContent.GetInstance<Luxcinder>(), selected.Id);
@@ -229,8 +230,7 @@ internal static class GloomMessengerConstructionPanel
         string name = FitSingleLine(font, selected.GetDisplayName(), bounds.Width, 0.82f);
         DrawText(spriteBatch, font, name, bounds.Location.ToVector2(), Color.White * opacity, 0.82f);
 
-        string size = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Construction.Size",
-            selected.WidthTiles, selected.HeightTiles);
+        string size = selected.BuildAction.GetSummaryText(selected);
         DrawText(spriteBatch, font, size, new Vector2(bounds.X, bounds.Y + 21f),
             new Color(164, 157, 184) * opacity, 0.62f);
 
@@ -249,8 +249,7 @@ internal static class GloomMessengerConstructionPanel
         }
 
         Rectangle buildBounds = GetBuildButtonBounds(bounds);
-        string requirement = Language.GetTextValue(
-            "Mods.Luxcinder.GloomMessenger.Construction.FoundationRequirement", selected.WidthTiles);
+        string requirement = selected.BuildAction.GetRequirementText(selected);
         DrawText(spriteBatch, font, FitSingleLine(font, requirement, bounds.Width - buildBounds.Width - 12f, 0.6f),
             new Vector2(bounds.X, buildBounds.Y - 17f), new Color(168, 164, 180) * opacity, 0.6f);
 
@@ -261,15 +260,14 @@ internal static class GloomMessengerConstructionPanel
         spriteBatch.Draw(TextureAssets.MagicPixel.Value,
             new Rectangle(buildBounds.X, buildBounds.Y, 2, buildBounds.Height), stateColor * opacity);
 
-        string buildText = Language.GetTextValue("Mods.Luxcinder.GloomMessenger.Construction.Build");
+        string buildText = selected.BuildAction.GetCommandText();
         Vector2 buildTextSize = font.MeasureString(buildText) * 0.68f;
         DrawText(spriteBatch, font, buildText,
             new Vector2(buildBounds.Center.X - buildTextSize.X * 0.5f,
                 buildBounds.Center.Y - buildTextSize.Y * 0.5f),
             Color.White * opacity, 0.68f);
 
-        string stateText = Language.GetTextValue(
-            "Mods.Luxcinder.GloomMessenger.Construction.Status." + _buildState);
+        string stateText = selected.BuildAction.GetStatusText(_buildState);
         DrawText(spriteBatch, font,
             FitSingleLine(font, stateText, bounds.Width - buildBounds.Width - 12f, 0.64f),
             new Vector2(bounds.X, buildBounds.Y + 5f), stateColor * opacity, 0.64f);
@@ -359,15 +357,11 @@ internal static class GloomMessengerConstructionPanel
 
         if (!selected.CanBuild(Main.LocalPlayer))
         {
-            _buildState = BuildState.Locked;
+            _buildState = BlueprintBuildState.Locked;
             return;
         }
 
-        bool found = BlueprintPlacementService.TryFindFoundationPlacement(
-            selected, Main.LocalPlayer, out _, out _, out bool blocked);
-        _buildState = !found
-            ? BuildState.MissingFoundation
-            : blocked ? BuildState.Blocked : BuildState.Ready;
+        _buildState = selected.EvaluateBuild(Main.LocalPlayer).State;
     }
 
     private static Rectangle GetListBounds(Rectangle viewport) =>
@@ -393,11 +387,13 @@ internal static class GloomMessengerConstructionPanel
         return Math.Max(0f, Entries.Count * EntryHeight - list.Height);
     }
 
-    private static Color GetBuildStateColor(BuildState state) => state switch
+    private static Color GetBuildStateColor(BlueprintBuildState state) => state switch
     {
-        BuildState.Ready => new Color(157, 220, 171),
-        BuildState.Blocked => new Color(222, 159, 142),
-        BuildState.Locked => new Color(157, 153, 168),
+        BlueprintBuildState.Ready => new Color(157, 220, 171),
+        BlueprintBuildState.Blocked => new Color(222, 159, 142),
+        BlueprintBuildState.Completed => new Color(155, 205, 184),
+        BlueprintBuildState.Restoring => new Color(187, 168, 224),
+        BlueprintBuildState.Locked => new Color(157, 153, 168),
         _ => new Color(202, 184, 132),
     };
 

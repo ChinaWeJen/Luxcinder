@@ -75,6 +75,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private bool _blueprintBuildHasPlacement;
 	private bool _blueprintBuildBlocked;
 	private bool _blueprintBuildLocked;
+	private BlueprintBuildState _blueprintBuildState = BlueprintBuildState.Locked;
 	private bool _blueprintOpenTarget;
 	private float _blueprintOpenProgress;
 	private float _blueprintEased;
@@ -138,9 +139,6 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	private const string BlueprintBuildLockedHintKey = "Mods.Luxcinder.MissionSystem.Blueprint.BuildLockedHint";
 	private const float BlueprintInfoTextScale = 0.85f;
 	private const float BlueprintInfoMarginTopPixels = 10f;
-	private const string BlueprintInfoFoundationNameKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationName";
-	private const string BlueprintInfoFoundationRequirementKey = "Mods.Luxcinder.MissionSystem.Blueprint.FoundationRequirement";
-	private const string BlueprintInfoUsageKey = "Mods.Luxcinder.MissionSystem.Blueprint.Usage";
 	private const float BlueprintPreviewPaddingPixels = 10f;
 	private const float BlueprintPreviewOffsetXPixels = 0f;
 	private const float BlueprintPreviewOffsetYPixels = 0f;
@@ -1121,27 +1119,8 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		if (entry == null)
 			return string.Empty;
 
-		string foundationName = GetLocalizedTextOrEmpty(BlueprintInfoFoundationNameKey);
-		if (string.IsNullOrWhiteSpace(foundationName))
-			foundationName = "BlueprintFoundation1";
-
-		string requirement = Language.GetTextValue(BlueprintInfoFoundationRequirementKey, foundationName, entry.WidthTiles);
-		if (string.IsNullOrWhiteSpace(requirement) || string.Equals(requirement, BlueprintInfoFoundationRequirementKey, StringComparison.Ordinal))
-		{
-			bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-			requirement = isZh
-				? $"底座需求：{foundationName} × {entry.WidthTiles}"
-				: $"Foundation requirement: {foundationName} × {entry.WidthTiles}";
-		}
-
-		string usage = Language.GetTextValue(BlueprintInfoUsageKey, entry.WidthTiles);
-		if (string.IsNullOrWhiteSpace(usage) || string.Equals(usage, BlueprintInfoUsageKey, StringComparison.Ordinal))
-		{
-			bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-			usage = isZh
-				? $"用法：在附近铺设连续 {entry.WidthTiles} 格底座 → 点击右下角建造图标 → 自动建造"
-				: $"Usage: place {entry.WidthTiles} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build";
-		}
+		string requirement = entry.BuildAction.GetRequirementText(entry);
+		string usage = entry.BuildAction.GetUsageText(entry);
 
 		string description = GetLocalizedTextOrEmpty(entry.DescriptionKey);
 		if (string.IsNullOrWhiteSpace(description))
@@ -1584,21 +1563,17 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 		bool hasSelection = _hasBlueprintSelection &&
 			_selectedBlueprint != null &&
 			BlueprintAPI.IsUnlocked(_selectedBlueprint.Id);
-		bool hasPlacement = false;
-		bool blocked = false;
-		bool locked = hasSelection && !_selectedBlueprint.CanBuild(Main.LocalPlayer);
-
-		if (hasSelection && !locked)
-			hasPlacement = BlueprintPlacementService.TryFindFoundationPlacement(
-				_selectedBlueprint,
-				Main.LocalPlayer,
-				out _,
-				out _,
-				out blocked);
+		BlueprintBuildEvaluation evaluation = hasSelection
+			? _selectedBlueprint.EvaluateBuild(Main.LocalPlayer)
+			: new BlueprintBuildEvaluation(BlueprintBuildState.Locked);
+		bool hasPlacement = evaluation.CanExecute;
+		bool locked = evaluation.State == BlueprintBuildState.Locked;
+		bool blocked = hasSelection && !evaluation.CanExecute;
+		_blueprintBuildState = evaluation.State;
 
 		_blueprintBuildHasPlacement = hasPlacement;
 		_blueprintBuildLocked = locked;
-		_blueprintBuildBlocked = locked || (hasPlacement && blocked);
+		_blueprintBuildBlocked = blocked;
 
 		Asset<Texture2D> texture = (_blueprintBuildHasPlacement && !_blueprintBuildBlocked)
 			? _blueprintBuildReadyTexture
@@ -1627,15 +1602,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 			_blueprintBuildBlockedHint.Visible = showHint;
 			if (showHint)
 			{
-				bool isZh = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-				string textKey = _blueprintBuildLocked
-					? BlueprintBuildLockedHintKey
-					: BlueprintBuildBlockedHintKey;
-				string text = GetLocalizedTextOrEmpty(textKey);
-				if (string.IsNullOrWhiteSpace(text))
-					text = _blueprintBuildLocked
-						? (isZh ? "已锁定" : "Locked")
-						: (isZh ? "建造处有方块阻碍" : "Build area is blocked");
+				string text = _selectedBlueprint.BuildAction.GetStatusText(_blueprintBuildState);
 				Vector2 baseSize = ChatManager.GetStringSize(FontAssets.MouseText.Value, text, Vector2.One);
 				float scale = BlueprintBuildBlockedHintScale;
 				Vector2 size = baseSize * scale;

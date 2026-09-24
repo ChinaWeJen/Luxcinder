@@ -60,7 +60,7 @@
 - **Boss 材料**:
     - **噩梦**: 噩梦本质 (Nightmare Essence), 腐烂水晶 (Rotten Crystals), 腐烂毒素 (Rotting Toxin), 理性困梦 (Reason Trapped Dreams)。
     - **血肉/鲜血**: 血肉水晶 (Flesh Crystal), 血肉献祭 (Flesh Sacrifice), 腐朽碎片 (Decayed Fragments), 腐朽水晶 (Decayedcrystal)。
-- **杂项**: 初始余烬 (Initial Embers), 全能勋章 (Omni Medal), 植物栖息地 (Plant Habitat), 神圣之鹿 (Sacred Deer), 世界撼动者 (World Shaker), 百科全书 (Encyclopedia), 生存指南 (Survival Guide), 科技与创新 (Science Technology and Innovation)。
+- **杂项**: 初始余烬 (Initial Embers), 全能勋章 (Omni Medal), 植物栖息地 (Plant Habitat), 神圣之鹿 (Sacred Deer), 世界撼动者 (World Shaker), 无尽童话 (Endless Fairytale), 搁浅日志 (Stranded Logbook), 倒写的祷文 (Reversed Prayer)。
 
 ## 3. 世界生成 / 物块
 - **结构**:
@@ -68,6 +68,8 @@
     - 灰烬传送门 (Ash Portal)
     - 泽铁砧 (Forged Steel Anvil)
     - 巨石高炉 (Giant Stone Blast Furnace)
+    - 古罗马门遗迹 (Ancient Roman Gate)
+    - 命运托付者雕像遗迹 (Fate-Entrusted Statue)
 - **方块**:
     - 泽铁砖 (Forged Steel Brick)
     - 淬火砖 (Quenched Brick)

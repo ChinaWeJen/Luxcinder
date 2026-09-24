@@ -33,7 +33,7 @@ internal static class RaniaHelpBooksTurnIn
         changed |= TryTurnInOne(
             player,
             ref LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn,
-            ModContent.ItemType<AuthorlessLogbook>(),
+            ModContent.ItemType<EndlessFairytale>(),
             ref consumed);
 
         changed |= TryTurnInOne(
@@ -45,7 +45,7 @@ internal static class RaniaHelpBooksTurnIn
         changed |= TryTurnInOne(
             player,
             ref LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn,
-            ModContent.ItemType<UnfinishedFairyTale>(),
+            ModContent.ItemType<StrandedLogbook>(),
             ref consumed);
 
         if (consumed != null && consumed.Count > 0)

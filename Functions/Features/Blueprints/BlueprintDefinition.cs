@@ -19,12 +19,16 @@ public sealed class BlueprintDefinition
     public int PreviewFrameIndex { get; init; }
     public string DisplayNameKey { get; init; } = string.Empty;
     public string DescriptionKey { get; init; } = string.Empty;
+    public IBlueprintBuildAction BuildAction { get; init; } = FoundationBlueprintBuildAction.Instance;
     public Func<Player, bool> BuildCondition { get; init; }
     public Action<Point> OnBuilt { get; init; }
 
     public bool CanBuild(Player player) => BuildCondition?.Invoke(player) ?? true;
 
     public void NotifyBuilt(Point origin) => OnBuilt?.Invoke(origin);
+
+    public BlueprintBuildEvaluation EvaluateBuild(Player player)
+        => BuildAction.Evaluate(this, player);
 
     public string GetDisplayName()
     {

@@ -12,6 +12,7 @@ using Terraria.ModLoader;
 using Luxcinder.Configs;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Content.Tiles.Building.RuinsBuilding;
 using Luxcinder;
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -176,8 +177,6 @@ namespace Luxcinder.Content.World.OlympusRange
                 PlaceRootCaveChests(context.ValleyProfile, GetRootCaveDeepY(context.ValleyProfile));
             }
 
-            PlaceChapterOneBookCaches(context);
-
             ScanGreenLines(context, "phaseA");
         }
 
@@ -194,6 +193,7 @@ namespace Luxcinder.Content.World.OlympusRange
             ScanGreenLines(context, "phaseB");
             ClearSkyExposedWalls(context);
             CoverMountainSurfaceWithGrass(context);
+            PlaceChapterOneBookCaches(context);
         }
 
         private static void ScanGreenLines(OlympusRangeContext context, string phase)
@@ -3333,14 +3333,15 @@ namespace Luxcinder.Content.World.OlympusRange
             bool logbookPlaced = TryBuildStoryBookChamber(
                 lowerRoomX,
                 lowerRoomY,
-                ModContent.ItemType<AuthorlessLogbook>());
-            bool prayerPlaced = TryBuildStoryBookChamber(
+                ModContent.ItemType<StrandedLogbook>());
+            bool prayerPlaced = TryPlaceRuinsSite(
                 leftMountainX,
-                leftRoomY,
-                ModContent.ItemType<ReversedPrayer>());
-            bool fairyTalePlaced = context.HasTempleProfile && TryPlaceTempleStoryChest(
+                leftRoomY + FateEntrustedStatue.TileHeight / 2,
+                RuinsSiteId.FateEntrustedStatue,
+                WallID.StoneSlab);
+            bool fairyTalePlaced = context.HasTempleProfile && TryPlaceTempleRuinsSite(
                 context.TempleProfile,
-                ModContent.ItemType<UnfinishedFairyTale>());
+                RuinsSiteId.AncientRomanGate);
 
             global::Luxcinder.Luxcinder mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
             if (!logbookPlaced || !prayerPlaced || !fairyTalePlaced)
@@ -3407,7 +3408,7 @@ namespace Luxcinder.Content.World.OlympusRange
             return true;
         }
 
-        private static bool TryPlaceTempleStoryChest(TempleProfile profile, int itemType)
+        private static bool TryPlaceTempleRuinsSite(TempleProfile profile, RuinsSiteId siteId)
         {
             int preferredX = profile.CenterX + Math.Max(4, profile.IslandHalfWidth / 3);
             for (int offset = 0; offset <= profile.IslandHalfWidth / 2; offset++)
@@ -3421,30 +3422,50 @@ namespace Luxcinder.Content.World.OlympusRange
                     if (floorY <= 0)
                         continue;
 
-                    for (int x = centerX - 2; x <= centerX + 1; x++)
-                    {
-                        SetTile(x, floorY, TileID.StoneSlab);
-                        for (int y = floorY - 4; y < floorY; y++)
-                            ClearTile(x, y);
-                    }
-
-                    int chestIndex = WorldGen.PlaceChest(
-                        centerX - 1,
-                        floorY - 1,
-                        TileID.Containers,
-                        notNearOtherChests: false,
-                        style: 1);
-                    if (chestIndex < 0 || chestIndex >= Main.maxChests || Main.chest[chestIndex] == null)
-                        continue;
-
-                    int slot = 0;
-                    AddChestItem(Main.chest[chestIndex], ref slot, itemType, 1);
-                    WorldGen.RangeFrame(centerX - 3, floorY - 5, centerX + 2, floorY + 1);
-                    return true;
+                    if (TryPlaceRuinsSite(centerX, floorY, siteId, WallID.None))
+                        return true;
                 }
             }
 
             return false;
+        }
+
+        private static bool TryPlaceRuinsSite(
+            int centerX,
+            int foundationY,
+            RuinsSiteId siteId,
+            ushort interiorWallType)
+        {
+            RuinsSiteInfo info = RuinsBuildingShared.GetInfo(siteId);
+            int left = centerX - info.Width / 2;
+            int top = foundationY - info.Height;
+            int right = left + info.Width - 1;
+            if (left < 12 || right >= Main.maxTilesX - 12 || top < 12 || foundationY >= Main.maxTilesY - 12)
+                return false;
+
+            for (int x = left - 1; x <= right + 1; x++)
+            {
+                for (int y = top - 1; y < foundationY; y++)
+                {
+                    ClearTile(x, y);
+                    Tile tile = Framing.GetTileSafely(x, y);
+                    tile.LiquidAmount = 0;
+                    if (interiorWallType != WallID.None && x >= left && x <= right && y >= top)
+                    {
+                        tile.WallType = interiorWallType;
+                        tile.WallColor = 0;
+                    }
+                }
+            }
+
+            for (int x = left; x <= right; x++)
+                SetTile(x, foundationY, TileID.StoneSlab);
+
+            Point topLeft = new(left, top);
+            if (!RuinsBuildingPlacement.TryPlacePreparedSite(siteId, topLeft))
+                return false;
+
+            return true;
         }
 
         private static bool IsProtectedRootCaveTile(ushort tileType)
