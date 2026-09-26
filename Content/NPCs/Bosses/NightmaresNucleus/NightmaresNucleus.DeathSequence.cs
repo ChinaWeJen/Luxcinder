@@ -131,6 +131,9 @@ public partial class NightmaresNucleus
             position);
         ScreenShakeSystem.ShakeAt(position, finalBurst ? 10f : 2f + intensity * 4f, 1900f);
 
+        if (Main.netMode != NetmodeID.MultiplayerClient)
+            SpawnDeathChunks(position, intensity, finalBurst);
+
         for (int i = 0; i < count; i++)
         {
             Vector2 velocity = Main.rand.NextVector2Circular(3f, 3f) * (finalBurst ? 2.2f : 1f + intensity);
@@ -154,6 +157,44 @@ public partial class NightmaresNucleus
                 Main.rand.NextFloat(1.1f, finalBurst ? 2.5f : 1.8f));
             dust.noGravity = Main.rand.NextBool(3);
         }
+    }
+
+    private void SpawnDeathChunks(Vector2 position, float intensity, bool finalBurst)
+    {
+        if (finalBurst)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Vector2 velocity = Main.rand.NextVector2Circular(3f, 3f) * 2.6f;
+                velocity.Y -= Main.rand.NextFloat(0.5f, 1.6f);
+                SpawnChunkGore(position, velocity, 0.6f + Main.rand.NextFloat(0.5f));
+            }
+            return;
+        }
+
+        if (intensity <= 0.55f || !Main.rand.NextBool(2))
+            return;
+
+        Vector2 v = Main.rand.NextVector2Circular(3f, 3f) * 1.4f;
+        v.Y -= Main.rand.NextFloat(0.5f, 1.6f);
+        SpawnChunkGore(position, v, 0.55f + Main.rand.NextFloat(0.5f));
+    }
+
+    private void SpawnChunkGore(Vector2 position, Vector2 velocity, float scale)
+    {
+        int goreType = Main.rand.Next(7) switch
+        {
+            0 => ModContent.GoreType<NightmaresNucleusChunk1Gore>(),
+            1 => ModContent.GoreType<NightmaresNucleusChunk2Gore>(),
+            2 => ModContent.GoreType<NightmaresNucleusChunk3Gore>(),
+            3 => ModContent.GoreType<NightmaresNucleusChunk4Gore>(),
+            4 => ModContent.GoreType<NightmaresNucleusChunk5Gore>(),
+            5 => ModContent.GoreType<NightmaresNucleusChunk6Gore>(),
+            _ => ModContent.GoreType<NightmaresNucleusChunk7Gore>(),
+        };
+        int goreId = Gore.NewGore(NPC.GetSource_Death(), position, velocity, goreType, scale);
+        if ((uint)goreId < (uint)Main.maxGore)
+            Main.gore[goreId].timeLeft = 480;
     }
 
     private void DetachDeathEyes()

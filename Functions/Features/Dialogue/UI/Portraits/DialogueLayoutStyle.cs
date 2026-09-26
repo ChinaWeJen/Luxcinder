@@ -36,6 +36,8 @@ public sealed class DialogueLayoutStyle
     public float OptionPanelAssetScale { get; }
     public int OptionPanelStretchPixels { get; }
     public int OptionPanelHorizontalEndCapPixels { get; }
+    public float DialogueTextScale { get; }
+    public float OptionTextScale { get; }
 
     public bool UseDetachedOptionPanels => !string.IsNullOrWhiteSpace(OptionPanelTexturePath);
 
@@ -67,7 +69,9 @@ public sealed class DialogueLayoutStyle
         float optionsOffsetFromPanelBottom = 18f,
         float optionPanelAssetScale = 1f,
         int optionPanelStretchPixels = 2,
-        int optionPanelHorizontalEndCapPixels = 0)
+        int optionPanelHorizontalEndCapPixels = 0,
+        float dialogueTextScale = 1f,
+        float optionTextScale = 1f)
     {
         UseFixedScreenComposition = useFixedScreenComposition;
         ShowNameplate = showNameplate;
@@ -97,5 +101,7 @@ public sealed class DialogueLayoutStyle
         OptionPanelAssetScale = MathHelper.Max(0.01f, optionPanelAssetScale);
         OptionPanelStretchPixels = System.Math.Max(1, optionPanelStretchPixels);
         OptionPanelHorizontalEndCapPixels = System.Math.Max(0, optionPanelHorizontalEndCapPixels);
+        DialogueTextScale = MathHelper.Max(0.1f, dialogueTextScale);
+        OptionTextScale = MathHelper.Max(0.1f, optionTextScale);
     }
 }

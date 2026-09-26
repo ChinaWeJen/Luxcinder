@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>像素坐标量取器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: #1a1a2e; color: #e0e0e0; font-family: 'Consolas', monospace; display: flex; height: 100vh; overflow: hidden; }
+#sidebar { width: 360px; padding: 10px; overflow-y: auto; background: #16213e; border-right: 2px solid #0f3460; flex-shrink: 0; }
+#sidebar h2 { color: #e94560; margin: 4px 0 8px; font-size: 14px; }
+.section { background: #1a1a3e; border: 1px solid #0f3460; border-radius: 4px; padding: 8px; margin: 6px 0; }
+.section h3 { color: #53a8b6; margin: 2px 0 6px; font-size: 12px; }
+.row { display: flex; gap: 6px; align-items: center; margin: 4px 0; }
+.row label { width: 60px; font-size: 11px; color: #aaa; text-align: right; flex-shrink: 0; }
+.row input[type=number], .row select { width: 66px; background: #0f3460; border: 1px solid #53a8b6; color: #fff; padding: 2px 4px; font-size: 11px; font-family: inherit; }
+button { background: #e94560; color: #fff; border: none; padding: 4px 10px; cursor: pointer; font-size: 11px; border-radius: 3px; margin: 2px; }
+button:hover { background: #c73550; }
+button.period { background: #0f3460; }
+button.period:hover { background: #1a4a7a; }
+.hint { font-size: 10px; color: #666; margin-top: 4px; line-height: 1.5; }
+#canvas { flex: 1; cursor: crosshair; image-rendering: pixelated; }
+#readout { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.85); padding: 8px; border-radius: 4px; font-size: 11px; pointer-events: none; min-width: 240px; }
+#readout .t { color: #e94560; }
+#readout .c { color: #53a8b6; }
+.pt { display: flex; align-items: center; gap: 6px; padding: 2px 4px; margin: 2px 0; border-radius: 2px; font-size: 11px; }
+.pt:hover { background: #0f3460; }
+.pt.sel { background: #e94560; }
+.pt button { background: transparent; color: #ff8888; border: 1px solid #ff8888; padding: 0 5px; line-height: 16px; }
+#originRow { color: #a8e6a8; font-size: 11px; }
+#pointsBox { max-height: 260px; overflow-y: auto; }
+#infoBar { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,0.7); padding: 4px 8px; border-radius: 3px; font-size: 11px; color: #aaa; }
+</style>
+</head>
+<body>
+<div id="sidebar">
+  <h2>像素坐标量取器</h2>
+  <div class="section">
+    <h3>加载图片</h3>
+    <button onclick="document.getElementById('texFile').click()">选择图片</button>
+    <button class="period" onclick="resetAll()">清空</button>
+    <input type="file" id="texFile" accept="image/*" style="display:none">
+    <p class="hint">也可直接把图片拖进右侧画布。滚轮缩放，中键拖动画布平移。</p>
+  </div>
+  <div class="section">
+    <h3>原点</h3>
+    <button onclick="clearOrigin()">清除原点</button>
+    <p class="hint">Shift+点击画布设置原点（默认贴图中心）。所有相对坐标基于原点。</p>
+    <div id="originRow">原点：(未设置)</div>
+  </div>
+  <div class="section">
+    <h3>取点</h3>
+    <div id="pointsBox"></div>
+    <div class="row">
+      <button onclick="mirrorX()">镜像X</button>
+      <button onclick="exportCode()">复制 Vector2 代码</button>
+    </div>
+    <p class="hint">左键打点，右键删除最近点。镜像X：以原点为轴翻转所有点 X 坐标。<br>导出：每个点生成 new Vector2(dxf, dyf);（相对原点，像素）。</p>
+  </div>
+  <div class="section">
+    <h3>显示</h3>
+    <div class="row"><label>网格:</label>
+      <select id="gridSel">
+        <option value="0">关</option>
+        <option value="1">1px</option>
+        <option value="8">8px</option>
+        <option value="16" selected>16px</option>
+      </select>
+    </div>
+    <div class="row"><label>缩放:</label><input id="zoomVal" type="number" value="4" step="0.5" min="0.1" onchange="setZoom(parseFloat(this.value))"></div>
+  </div>
+</div>
+<canvas id="canvas"></canvas>
+<div id="infoBar"></div>
+<div id="readout">
+  <div>悬停: <span id="rHover">x: -  y: -</span></div>
+  <div>相对原点: <span id="rRel">dx: -  dy: -</span></div>
+  <div>尺寸: <span id="rDims">-(图片未加载)</span>  缩放: <span id="rZoom">-</span></div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let img = null;
+let scale = 4;
+let ox = 0, oy = 0;
+let origin = null;
+let points = [];
+let selectedIdx = -1;
+let dragPan = null;
+let hover = null;
+
+function resize() {
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  draw();
+}
+
+function resetAll() {
+  img = null; points = []; origin = null; selectedIdx = -1;
+  ox = 0; oy = 0; scale = 4;
+  document.getElementById('zoomVal').value = 4;
+  updateOriginRow(); renderPoints(); draw(); updateInfo();
+}
+
+function setZoom(z) {
+  scale = Math.min(64, Math.max(0.1, z));
+  document.getElementById('zoomVal').value = scale;
+  draw(); updateInfo();
+}
+
+function centerImage() {
+  if (!img) return;
+  ox = (canvas.width - img.width * scale) / 2;
+  oy = (canvas.height - img.height * scale) / 2;
+  draw();
+}
+
+function toImage(mx, my) {
+  return { x: (mx - ox) / scale, y: (my - oy) / scale };
+}
+
+function toScreen(p) {
+  return { x: p.x * scale + ox, y: p.y * scale + oy };
+}
+
+function updateInfo() {
+  const dims = img ? `${img.width} x ${img.height}` : '-';
+  document.getElementById('rDims').textContent = img ? dims : '(图片未加载)';
+  document.getElementById('rZoom').textContent = scale.toFixed(2) + 'x';
+  document.getElementById('infoBar').textContent = img ? `图片 ${dims}` : '';
+}
+
+function updateOriginRow() {
+  document.getElementById('originRow').textContent = origin ? `原点：(${origin.x}, ${origin.y})` : '原点：(未设置)';
+}
+
+function relOf(p) {
+  return origin ? { x: p.x - origin.x, y: p.y - origin.y } : null;
+}
+
+function renderPoints() {
+  const box = document.getElementById('pointsBox');
+  box.innerHTML = '';
+  points.forEach((p, i) => {
+    const r = relOf(p);
+    const div = document.createElement('div');
+    div.className = 'pt' + (i === selectedIdx ? ' sel' : '');
+    div.onclick = () => { selectedIdx = i; renderPoints(); draw(); };
+    const label = document.createElement('span');
+    label.style.flex = '1';
+    label.textContent = `P${i}  (${p.x}, ${p.y})${r ? `  → (${r.x}, ${r.y})` : ''}`;
+    const del = document.createElement('button');
+    del.textContent = 'x';
+    del.onclick = (e) => { e.stopPropagation(); points.splice(i, 1); renderPoints(); draw(); };
+    div.appendChild(label);
+    div.appendChild(del);
+    box.appendChild(div);
+  });
+}
+
+function mirrorX() {
+  if (!origin) { alert('请先设置原点（Shift+点击画布）'); return; }
+  points = points.map(p => ({ x: Math.round(2 * origin.x - p.x), y: p.y }));
+  renderPoints(); draw();
+}
+
+function exportCode() {
+  if (!origin) { alert('请先设置原点（Shift+点击画布）'); return; }
+  if (points.length === 0) { alert('还没有点'); return; }
+  const lines = points.map(p => {
+    const r = relOf(p);
+    return `new Vector2(${r.x}f, ${r.y}f)`;
+  });
+  const code = lines.map(l => '  ' + l + ';').join('\n');
+  const block = `// ${img ? img.width + 'x' + img.height : ''} 相对原点(${origin.x},${origin.y}) 像素\n${code}`;
+  navigator.clipboard.writeText(block).then(() => {
+    alert('已复制到剪贴板！');
+  }).catch(() => {
+    prompt('复制以下代码：', block);
+  });
+}
+
+function clearOrigin() {
+  origin = null;
+  updateOriginRow(); draw();
+}
+
+function draw() {
+  ctx.fillStyle = '#101020';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!img) return;
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, ox, oy, img.width * scale, img.height * scale);
+
+  const grid = parseInt(document.getElementById('gridSel').value);
+  if (grid > 0) {
+    const screenStep = grid * scale;
+    if (screenStep >= 6) {
+      ctx.strokeStyle = 'rgba(80,160,200,0.25)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      const x0 = Math.floor(ox / screenStep) * screenStep;
+      const y0 = Math.floor(oy / screenStep) * screenStep;
+      for (let sx = x0; sx <= ox + img.width * scale; sx += screenStep) {
+        ctx.moveTo(sx, oy); ctx.lineTo(sx, oy + img.height * scale);
+      }
+      for (let sy = y0; sy <= oy + img.height * scale; sy += screenStep) {
+        ctx.moveTo(ox, sy); ctx.lineTo(ox + img.width * scale, sy);
+      }
+      ctx.stroke();
+    }
+  }
+
+  if (origin) {
+    const s = img.width * scale;
+    const or = toScreen(origin);
+    ctx.strokeStyle = 'rgba(255,255,0,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(or.x - 10, or.y); ctx.lineTo(or.x + 10, or.y);
+    ctx.moveTo(or.x, or.y - 10); ctx.lineTo(or.x, or.y + 10);
+    ctx.stroke();
+  }
+
+  points.forEach((p, i) => {
+    const s = toScreen(p);
+    const colored = i === selectedIdx;
+    ctx.fillStyle = colored ? '#ffffff' : '#e94560';
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, colored ? 5 : 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = colored ? '#000' : '#fff';
+    ctx.font = `${Math.max(10, 10 * scale * 0.3)}px Consolas`;
+    ctx.fillText(`P${i}`, s.x + 6, s.y - 6);
+  });
+
+  if (hover) {
+    const h = toScreen(hover);
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(h.x - 0.5 * scale, h.y - 0.5 * scale, scale, scale);
+  }
+}
+
+function updateHover() {
+  const ip = toImage(hover.x, hover.y);
+  const ix = Math.floor(ip.x), iy = Math.floor(ip.y);
+  document.getElementById('rHover').textContent = `x: ${ix}  y: ${iy}`;
+  if (origin) {
+    document.getElementById('rRel').textContent = `dx: ${ix - origin.x}  dy: ${iy - origin.y}`;
+  } else {
+    document.getElementById('rRel').textContent = 'dx: -  dy: -';
+  }
+}
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (dragPan) {
+    ox = dragPan.ox + (e.clientX - dragPan.sx);
+    oy = dragPan.oy + (e.clientY - dragPan.sy);
+    draw();
+    return;
+  }
+  hover = { x: mx, y: my };
+  updateHover();
+  draw();
+});
+
+canvas.addEventListener('mouseleave', () => { hover = null; draw(); });
+
+canvas.addEventListener('mousedown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  if (e.button === 1) {
+    e.preventDefault();
+    dragPan = { sx: e.clientX, sy: e.clientY, ox: ox, oy: oy };
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 1) dragPan = null;
+});
+
+canvas.addEventListener('click', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const ip = toImage(mx, my);
+  if (e.shiftKey) {
+    origin = { x: Math.round(ip.x), y: Math.round(ip.y) };
+    updateOriginRow(); renderPoints(); draw();
+    return;
+  }
+  if (!img) return;
+  points.push({ x: Math.round(ip.x), y: Math.round(ip.y) });
+  selectedIdx = points.length - 1;
+  renderPoints(); draw();
+});
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const ip = toImage(mx, my);
+  let best = -1, bestD = Infinity;
+  points.forEach((p, i) => {
+    const d = Math.hypot(p.x - ip.x, p.y - ip.y);
+    if (d < bestD) { bestD = d; best = i; }
+  });
+  if (best >= 0 && bestD <= Math.max(8 / scale, 2)) {
+    points.splice(best, 1);
+    selectedIdx = -1;
+    renderPoints(); draw();
+  }
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const ip = toImage(mx, my);
+  if (e.shiftKey) {
+    const diff = e.deltaY < 0 ? 10 : -10;
+    document.getElementById('zoomVal').value = scale;
+    const g = parseInt(document.getElementById('gridSel').value) + diff;
+    document.getElementById('gridSel').value = Math.max(0, Math.min(32, g));
+    return;
+  }
+  const f = e.deltaY < 0 ? 1.25 : 0.8;
+  setZoom(scale * f);
+  ox = mx - ip.x * scale;
+  oy = my - ip.y * scale;
+  draw();
+});
+
+document.getElementById('texFile').addEventListener('change', (e) => {
+  loadFiles(e.target.files);
+});
+
+canvas.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+canvas.addEventListener('drop', (e) => {
+  e.preventDefault();
+  loadFiles(e.dataTransfer.files);
+});
+
+function loadFiles(files) {
+  for (const file of files) {
+    if (!file.type.startsWith('image/')) continue;
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      img = im;
+      origin = { x: Math.floor(im.width / 2), y: Math.floor(im.height / 2) };
+      updateOriginRow();
+      const prev = scale;
+      scale = Math.min(prev, Math.max(1, Math.floor(Math.min(canvas.width / im.width, canvas.height / im.height))));
+      centerImage();
+      updateInfo();
+    };
+    im.onerror = () => console.error('Failed to load:', file.name);
+    im.src = url;
+  }
+}
+
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>

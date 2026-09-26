@@ -11,28 +11,23 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Luxcinder.Functions.Features.WorldInteraction;
+using Luxcinder.Functions.Features.Blueprints;
 
 namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 {
-    /// <summary>
-    /// 暗光石碑（15×26 格大型建筑）。
-    /// 附带一条淡紫色、柔和的体积光柱：上下等宽、顶部渐隐、左右极细腻软渐变，并在远离玩家时平滑淡出。
-    /// </summary>
+
     public sealed class DimLightStoneTablet : ModTile
     {
         internal const int TileWidth = 15;
         internal const int TileHeight = 26;
         internal const float InteractionRangePixels = 720f;
 
-        // CoordinateWidth(16) + CoordinatePadding(2)
         private const int FrameStep = 18;
 
         private const float BeamWidthPixels = 72f * 3f;
         private const float BeamScreenHeightFactor = 0.86f;
         private const float BeamTopMarginScreenPixels = 40f;
 
-        // 运行时生成：横向极软边 + 纵向可平铺的噪声（不包含纵向渐变，避免滚动导致顶部随机变化）
-        // 纵向渐隐在绘制时按分段权重实现（多几次 draw，但只有 1 根光柱可接受）。
         private const int BeamTextureWidth = 512;
         private const int BeamTextureHeight = 512;
         private const int BeamSliceCount = 28;
@@ -114,7 +109,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
         {
-            // 先画光柱，再让 Tile 自己正常绘制 => 光柱会被建筑贴图压住（在建筑后面）。
+
             if (IsTopLeft(i, j))
                 DrawHolyBeam(spriteBatch, new Point(i, j));
 
@@ -129,7 +124,6 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             if (tex == null)
                 return;
 
-            // tModLoader 卸载可能不在主线程执行；FNA3D 资源释放必须在主线程，否则会抛 ThreadStateException。
             try
             {
                 Main.RunOnMainThread(() =>
@@ -146,7 +140,7 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             }
             catch
             {
-                // 兜底：无法调度时不强行 Dispose，避免卸载崩溃；下次进程结束时由系统回收。
+
             }
         }
 
@@ -205,9 +199,26 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             return Vector2.Distance(point, new Vector2(x, y));
         }
 
+        private static float GetPostScanFade(Point topLeft)
+        {
+            if (StrangeConstructionAnimationSystem.IsAnimating(topLeft.X, topLeft.Y))
+                return 0f;
+
+            if (!StrangeConstructionAnimationSystem.TryGetScanCompletion(topLeft, out ulong completedTick))
+                return 1f;
+
+            const ulong fadeTicks = 7UL * 60UL;
+            float t = MathHelper.Clamp((Main.GameUpdateCount - completedTick) / (float)fadeTicks, 0f, 1f);
+            return SmoothStep01(t);
+        }
+
         private static void DrawHolyBeam(SpriteBatch spriteBatch, Point topLeft)
         {
             if (Main.dedServ)
+                return;
+
+            float scanFade = GetPostScanFade(topLeft);
+            if (scanFade <= 0.001f)
                 return;
 
             Texture2D beamTexture = GetBeamTexture();
@@ -261,11 +272,11 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
             heightFade = SmoothStep01(heightFade);
 
             float pulse = 0.92f + (MathF.Sin(time * 0.6f) * 0.5f + 0.5f) * 0.10f;
-            float intensity = 0.22f * distanceFade * pulse * heightFade;
+            float intensity = 0.42f * distanceFade * pulse * heightFade * scanFade;
             if (intensity <= 0.001f)
                 return;
 
-            Color tint = new Color(188, 160, 255);
+            Color tint = new Color(85, 232, 255);
             Rectangle beam = new Rectangle(
                 (int)(baseScreen.X - BeamWidthPixels * 0.5f),
                 (int)beamTopY,
@@ -387,13 +398,12 @@ namespace Luxcinder.Content.Tiles.Building.DimLightStoneTabletA
                 for (int x = 0; x < BeamTextureWidth; x++)
                 {
                     float u = (x + 0.5f) / BeamTextureWidth;
-                    float xc = (u - 0.5f) * 2f; // -1..1
+                    float xc = (u - 0.5f) * 2f;
 
                     float ax = MathF.Abs(xc);
                     float edge = 1f - SmoothStep(0.30f, 1.0f, ax);
                     edge = MathF.Pow(MathHelper.Clamp(edge, 0f, 1f), 0.55f);
 
-                    // 2D 连续噪声（避免“整行同亮”的水平条纹），并保持周期性以便滚动时无缝。
                     float n1 = MathF.Sin((u * 2.3f + v * 1.6f) * 6.28318f + phaseA);
                     float n2 = MathF.Sin((u * -1.7f + v * 2.2f) * 6.28318f + phaseB);
                     float n3 = MathF.Sin((u * 4.6f - v * 3.3f) * 6.28318f + phaseC);

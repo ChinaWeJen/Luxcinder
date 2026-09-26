@@ -28,10 +28,9 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
     internal const int CameraRestoreStartTick = 810;
     internal const int LifetimeTicks = 900;
     internal const float CinematicParticipationRadius = 2400f;
-    private const int SpawnRetryEndTick = CameraRestoreStartTick;
 
     private bool _launchBurstPlayed;
-    private bool _spawnResolved;
+    private bool _arrivalMarked;
     private bool _clientTimelineInitialized;
     private static bool _hasActiveLookupCache;
     private static ulong _activeLookupUpdate;
@@ -161,14 +160,11 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
             UpdateClientEffects(apertureCenter, tick, effectTick);
 
         if (Main.netMode != NetmodeID.MultiplayerClient &&
-            !_spawnResolved &&
-            tick >= LaunchTick &&
-            tick < SpawnRetryEndTick &&
-            (tick - LaunchTick) % 3 == 0)
+            !_arrivalMarked &&
+            tick >= LaunchTick)
         {
-            _spawnResolved = RaniaArrivalService.SpawnEjectedRania(topLeft, apertureCenter);
-            if (_spawnResolved)
-                Projectile.netUpdate = true;
+            _arrivalMarked = true;
+            global::Luxcinder.LuxcinderWorld.MarkRaniaArrivalPending();
         }
 
         if (effectTick < 0)
@@ -686,7 +682,7 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
 
     public override void OnKill(int timeLeft)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || _spawnResolved)
+        if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
         Point topLeft = new((int)Projectile.ai[0], (int)Projectile.ai[1]);

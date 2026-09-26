@@ -1,3 +1,4 @@
+using Microsoft.Xna.Framework;
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.Tiles.Building.ExchangeA;
@@ -16,6 +17,7 @@ public sealed class BlueprintRegistrationSystem : ModSystem
             TileType = ModContent.TileType<DimLightSanctuary>(),
             WidthTiles = 34,
             HeightTiles = 26,
+            ThemeColor = new Color(169, 140, 255),
             TileFrameStridePixels = 18,
             AnimationFrameHeightPixels = 26 * 18,
             PreviewFrameIndex = 0,
@@ -31,6 +33,7 @@ public sealed class BlueprintRegistrationSystem : ModSystem
             TileType = ModContent.TileType<DimLightStoneTablet>(),
             WidthTiles = 15,
             HeightTiles = 26,
+            ThemeColor = new Color(85, 232, 255),
             TileFrameStridePixels = 18,
             AnimationFrameHeightPixels = 26 * 18,
             PreviewFrameIndex = 0,
@@ -44,6 +47,7 @@ public sealed class BlueprintRegistrationSystem : ModSystem
             TileType = ModContent.TileType<ExchangeA01>(),
             WidthTiles = ExchangeAShared.Width,
             HeightTiles = ExchangeAShared.Height,
+            ThemeColor = new Color(255, 198, 92),
             TileFrameStridePixels = ExchangeAShared.FrameStep,
             AnimationFrameHeightPixels = ExchangeAShared.Height * ExchangeAShared.FrameStep,
             PreviewFrameIndex = 0,

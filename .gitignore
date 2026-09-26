@@ -5,5 +5,7 @@ obj/
 .agent
 .codebuddy
 .rules    
+.docs/
 AGENTS.md
+docs/agents/
 ~$*

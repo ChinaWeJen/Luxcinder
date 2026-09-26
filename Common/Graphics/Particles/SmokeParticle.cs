@@ -12,7 +12,8 @@ namespace Luxcinder.Common.Graphics.Particles
     {
         public override int UseBlendStateID => BlendStateID.Additive;
         public bool UseAlt;
-        public SmokeParticle(Vector2 position, Vector2 velocity, Color color, int lifetime, float scale, float opacity, float Rot, bool useAlt = false)
+        public float WindFactor;
+        public SmokeParticle(Vector2 position, Vector2 velocity, Color color, int lifetime, float scale, float opacity, float Rot, bool useAlt = false, float windFactor = 0f)
         {
             Position = position;
             Velocity = velocity;
@@ -22,6 +23,7 @@ namespace Luxcinder.Common.Graphics.Particles
             Opacity = opacity;
             Scale = scale;
             UseAlt = useAlt;
+            WindFactor = windFactor;
         }
         public override void OnSpawn()
         {
@@ -30,9 +32,11 @@ namespace Luxcinder.Common.Graphics.Particles
         public override void Update()
         {
             Velocity *= 0.9f;
+            if (WindFactor != 0f)
+                Velocity.X += Main.WindForVisuals * 0.1f * WindFactor;
             Opacity = MathHelper.Lerp(Opacity, MathHelper.Lerp(Opacity, 0, 0.3f), 0.12f);
         }
-        // 这里采样没有问题，他贴图就是这样
+
         public override void Draw(SpriteBatch spriteBatch)
         {
             float brightness = (float)Math.Pow(Lighting.Brightness((int)(Position.X / 16f), (int)(Position.Y / 16f)), 0.15);

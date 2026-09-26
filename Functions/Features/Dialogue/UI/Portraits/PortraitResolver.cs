@@ -29,7 +29,12 @@ public static class PortraitResolver
         => ResolveProfile(npc, scriptSourcePath)?.TypewriterSettings ?? DialogueTypewriterSettings.Default;
 
     public static DialogueLayoutStyle GetLayoutStyle(NPC? npc, string? scriptSourcePath)
-        => ResolveProfile(npc, scriptSourcePath)?.LayoutStyle ?? DialogueLayoutStyle.Default;
+    {
+        var profile = ResolveProfile(npc, scriptSourcePath);
+        if (profile?.LayoutStyleResolver != null)
+            return profile.LayoutStyleResolver();
+        return profile?.LayoutStyle ?? DialogueLayoutStyle.Default;
+    }
 
     public static string GetDialoguePanelTexturePath(NPC? npc, string? scriptSourcePath)
         => ResolveProfile(npc, scriptSourcePath)?.DialoguePanelTexturePath

@@ -225,3 +225,5 @@ flowchart TD
 - 弓类武器: [`BloodiedBoneBow.cs`](../Content/Items/BOSS_Booty/FleshSacrificeFang/BloodiedBoneBow.cs)
 - 带追踪的射弹: [`CorruptedOrb.cs`](../Content/Projectiles/CorruptedOrb.cs)
 - debuff 系统: [`NightmareContract.cs`](../Content/Items/BOSS_Booty/NightmareCore/NightmareContract.cs) 中的暗刻系统
+
+// ok, 之后处理 -DxP

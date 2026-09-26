@@ -97,6 +97,7 @@ Mods: {
 			// IceDaggerTear.DisplayName: Ice Dagger Tear
 			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
 			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
+			// MaliceHitStar.DisplayName: Malice Hit Star
 		}
 
 		PlotSectionUI: {
@@ -567,7 +568,7 @@ Mods: {
 			}
 
 			Guard.DisplayName: 守卫
-			HolyRelicDome.DisplayName: 圣物穹顶
+			HolyRelicDome.DisplayName: 流金哨兵
 			Spy.DisplayName: 间谍
 
 			Rania: {
@@ -628,7 +629,7 @@ Mods: {
 		}
 
 		Spy.DisplayName: 间谍
-		HolyRelicDome.DisplayName: 圣物穹顶
+		HolyRelicDome.DisplayName: 流金哨兵
 		Guard.DisplayName: 守卫
 		SolarChariot.DisplayName: 太阳战车
 		RadiantSunFrigate.DisplayName: 光辉太阳护卫舰
@@ -1744,6 +1745,7 @@ Mods: {
 			AshPortalInactive.MapEntry: 沉寂的灰烬之门
 			// AncientRomanGate.MapEntry: Ancient Roman Gate
 			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
+			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 		}
 
 		Buffs: {
@@ -1797,6 +1799,7 @@ Mods: {
 					Dialogue: 对话
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
+					RaniaDialogueLayout: 冉妮娅对话布局
 				}
 
 				LuxUiScale: {
@@ -1861,6 +1864,131 @@ Mods: {
 
 				GuideFunctionOffsetY: {
 					// Label: Guide Function Offset Y
+					// Tooltip: ""
+				}
+
+				RaniaPanelLeft: {
+					Label: 面板水平位置
+					Tooltip: 对话面板的水平位置，0 为最左、1 为最右。数值越大越靠右。
+				}
+
+				RaniaPanelTop: {
+					Label: 面板垂直位置
+					Tooltip: 对话面板的垂直位置，0 为最上、1 为最下。数值越大越靠下。
+				}
+
+				RaniaPanelWidth: {
+					Label: 面板宽度占比
+					Tooltip: 面板宽度占屏幕宽度的比例。未达到最大宽度前，会随文本长度自动撑宽。
+				}
+
+				RaniaPanelMinWidth: {
+					Label: 面板最小宽度
+					Tooltip: 内容很少时的最小宽度（像素）。低于此值不会再收缩。
+				}
+
+				RaniaPanelMaxWidth: {
+					Label: 面板最大宽度
+					Tooltip: 达到此宽度后自动换行；继续增加字数会换行而非变宽。
+				}
+
+				RaniaPanelPadding: {
+					Label: 面板内边距
+					Tooltip: 文本与面板边框之间的间距（像素）。
+				}
+
+				RaniaPanelAvatarWidth: {
+					Label: 立绘宽度
+					Tooltip: 冉妮娅立绘的帧宽度（像素）。
+				}
+
+				RaniaPanelAvatarHeight: {
+					Label: 立绘高度
+					Tooltip: 冉妮娅立绘的帧高度（像素）。
+				}
+
+				RaniaAvatarOffsetX: {
+					Label: 立绘水平偏移
+					Tooltip: 立绘相对面板的水平偏移（像素），负值向左，正值向右。
+				}
+
+				RaniaAvatarOffsetY: {
+					Label: 立绘垂直偏移
+					Tooltip: 立绘相对面板的垂直偏移（像素），负值向上，正值向下。
+				}
+
+				RaniaOptionPanelMinWidth: {
+					Label: 选项最小宽度
+					Tooltip: 对话选项按钮的最小宽度（像素）。
+				}
+
+				RaniaOptionPanelMaxWidth: {
+					Label: 选项最大宽度
+					Tooltip: 对话选项按钮的最大宽度（像素），超出后文本会换行。
+				}
+
+				RaniaOptionPanelMinHeight: {
+					Label: 选项最小高度
+					Tooltip: 对话选项按钮的最小高度（像素）。
+				}
+
+				RaniaOptionPanelSpacing: {
+					Label: 选项间距
+					Tooltip: 多个选项之间的垂直间距（像素）。
+				}
+
+				RaniaOptionsOffsetFromPanelBottom: {
+					Label: 选项距底部距离
+					Tooltip: 选项区域相对对话面板底部的垂直距离（像素）。
+				}
+
+				RaniaDialoguePanelScale: {
+					Label: 对话框缩放
+					Tooltip: 对话框面板与文字的整体缩放，悬停对话框滚轮可调。
+				}
+
+				RaniaOptionPanelScale: {
+					Label: 选项缩放
+					Tooltip: 选项按钮与文字的整体缩放，悬停选项滚轮可调。
+				}
+
+				RaniaResetLayout: {
+					Label: 重置为默认值
+					Tooltip: 勾选后立即将上方所有冉妮娅布局恢复为本次调好的默认值，并自动取消勾选。
+				}
+
+				RaniaEnableDrag: {
+					Label: 允许自由拖动立绘/对话框
+					Tooltip: 开启后可在对话中直接拖动对话框与立绘（关闭则锁定位置，逻辑与引导者拖拽开关一致）。
+				}
+
+				RaniaEnableDialogueHistory: {
+					// Label: Rania Enable Dialogue History
+					// Tooltip: ""
+				}
+
+				RaniaHistoryBoxSpacing: {
+					// Label: Rania History Box Spacing
+					// Tooltip: ""
+				}
+
+				RaniaHistoryBoxScale: {
+					// Label: Rania History Box Scale
+					// Tooltip: ""
+				}
+
+				RaniaHistoryTextScale: {
+					// Label: Rania History Text Scale
+					// Tooltip: ""
+				}
+
+				RaniaHistoryMaxCount: {
+					// Label: Rania History Max Count
+					// Tooltip: ""
+				}
+
+				ConstructionEffectsEnhanced: {
+					// Label: Construction Effects Enhanced
 					// Tooltip: ""
 				}
 			}

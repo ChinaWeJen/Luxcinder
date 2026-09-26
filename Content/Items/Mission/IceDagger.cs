@@ -31,7 +31,7 @@ namespace Luxcinder.Content.Items.Mission
             Item.noUseGraphic = true;
             Item.rare = ItemRarityID.Blue;
             Item.value = Item.sellPrice(0, 5, 0, 0);
-            Item.UseSound = SoundID.Item1;
+            Item.UseSound = null;
 
             Item.shoot = ProjectileType<IceDaggerVerticalSwing>();
             Item.shootSpeed = 1f;
@@ -42,13 +42,17 @@ namespace Luxcinder.Content.Items.Mission
         public override bool CanUseItem(Player player)
         {
             var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (player.altFunctionUse == 2 && lp.IceDaggerThrowCooldown > 0 && !lp.HasActiveIceDaggerThrown())
+                return false;
             if (lp.HasActiveIceDaggerThrown() && player.altFunctionUse != 2)
                 return false;
             if (lp.HasActiveIceDaggerThrown() && player.altFunctionUse == 2)
             {
                 Projectile thrown = Main.projectile[lp.IceDaggerThrownWhoAmI];
-                if (thrown.ModProjectile is IceDaggerThrown t && t.IsGrounded)
+                if (thrown.ModProjectile is IceDaggerThrown t)
                 {
+                    if (!t.IsGrounded)
+                        return false;
                     float pulseRange = 30f * 16f * (1f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.8f));
                     float dist = Vector2.Distance(player.Center, thrown.Center);
                     if (dist > pulseRange)
@@ -116,6 +120,8 @@ namespace Luxcinder.Content.Items.Mission
                 }
                 else
                 {
+                    if (lp.IceDaggerThrowCooldown > 0)
+                        return false;
                     Vector2 aim = Main.MouseWorld - player.MountedCenter;
                     if (aim.LengthSquared() < 0.001f)
                         aim = new Vector2(player.direction, 0f);
@@ -124,6 +130,7 @@ namespace Luxcinder.Content.Items.Mission
                     if (proj >= 0)
                     {
                         lp.IceDaggerThrownWhoAmI = proj;
+                        lp.IceDaggerThrowCooldown = (int)(1.5f * 60f);
                     }
                     return false;
                 }
@@ -176,7 +183,12 @@ namespace Luxcinder.Content.Items.Mission
                     hit.Knockback = knockback * 1.2f;
                     hit.HitDirection = dir.X > 0 ? 1 : -1;
                     npc.AddBuff(BuffID.Frostburn, 180);
+                    SoundStyle? prevHitSound = npc.HitSound;
+                    npc.HitSound = null;
                     npc.StrikeNPC(hit, false, true);
+                    npc.HitSound = prevHitSound;
+                    player.GetModPlayer<LuxcinderPlayer>().IceDaggerThrowCooldown = 0;
+                    SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Weapons/IceDaggerCoolOne") with { PitchVariance = 0.1f }, npc.Center);
                     if (Main.netMode != Terraria.ID.NetmodeID.SinglePlayer)
                         NetMessage.SendStrikeNPC(npc, hit);
                     if (Main.netMode != Terraria.ID.NetmodeID.Server)
