@@ -57,6 +57,14 @@ public enum LuxPacketId : byte
 
     // Rotten spore interaction (Client -> Server)
     RottenSpore_Toggle = 80,
+
+    // Authority Skill (shared Simon puzzle)
+    AuthoritySkill_RequestStart = 90,
+    AuthoritySkill_Click = 91,
+    AuthoritySkill_Start = 92,
+    AuthoritySkill_Result = 93,
+    AuthoritySkill_ClickFeedback = 94,
+    AuthoritySkill_ErrorFeedback = 95,
 }
 
 public static class LuxNet
@@ -86,6 +94,58 @@ public static class LuxNet
         if (p == null)
             return;
         p.Write((byte)LuxPacketId.Ui_OpenMissionAcceptance);
+        p.Send(toClient);
+    }
+
+    public static void SendAuthoritySkillStart(Mod mod, short npcWhoAmI, byte[] sequence, int toClient = -1)
+    {
+        if (mod == null || sequence == null || sequence.Length is < 4 or > 6)
+            return;
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.AuthoritySkill_Start);
+        p.Write(npcWhoAmI);
+        p.Write((byte)sequence.Length);
+        for (int i = 0; i < sequence.Length; i++)
+            p.Write(sequence[i]);
+        p.Send(toClient);
+    }
+
+    public static void SendAuthoritySkillResult(Mod mod, byte result, int toClient = -1)
+    {
+        if (mod == null)
+            return;
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.AuthoritySkill_Result);
+        p.Write(result);
+        p.Send(toClient);
+    }
+
+    public static void SendAuthoritySkillClickFeedback(Mod mod, byte stoneIndex, byte clickCount, int toClient = -1)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null || stoneIndex >= 4)
+            return;
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.AuthoritySkill_ClickFeedback);
+        p.Write(stoneIndex);
+        p.Write(clickCount);
+        p.Send(toClient);
+    }
+
+    public static void SendAuthoritySkillErrorFeedback(Mod mod, byte stoneIndex, int toClient = -1)
+    {
+        if (Main.netMode != NetmodeID.Server || mod == null || stoneIndex >= 4)
+            return;
+        ModPacket? p = GetPacketSafe(mod);
+        if (p == null)
+            return;
+        p.Write((byte)LuxPacketId.AuthoritySkill_ErrorFeedback);
+        p.Write(stoneIndex);
         p.Send(toClient);
     }
 

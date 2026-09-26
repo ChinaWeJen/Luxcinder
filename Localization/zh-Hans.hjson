@@ -626,6 +626,7 @@ Mods: {
 			EyeballBat.DisplayName: 眼球蝠
 			RottenSpore.DisplayName: 腐败孢子
 			DecayedCrystal.DisplayName: 腐朽水晶
+			// AquariusMirus.DisplayName: Aquarius Mirus
 		}
 
 		Spy.DisplayName: 间谍
@@ -1743,9 +1744,9 @@ Mods: {
 			AshPortal.MapEntry: 灰烬之门
 			AshPortalRuins.MapEntry: 灰烬之门遗迹
 			AshPortalInactive.MapEntry: 沉寂的灰烬之门
+			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 			// AncientRomanGate.MapEntry: Ancient Roman Gate
 			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
-			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 		}
 
 		Buffs: {

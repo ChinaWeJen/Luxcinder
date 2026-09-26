@@ -13,6 +13,7 @@ using Luxcinder.Functions.Features.Missions.Runtime;
 using Luxcinder.Functions.Features.Missions.UI;
 using Luxcinder.Functions.Features.MemoryExchange;
 using Luxcinder.Functions.Features.MemoryExchange.UI;
+using Luxcinder.Functions.AuthoritySkill;
 using Luxcinder.Functions.UI.Runtime;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -254,6 +255,56 @@ public static class LuxPacketRouter
 
                     player.GetModPlayer<RaniaMemoryPlayer>().ReplaceReconstructed(reconstructedIds);
                 }
+                return;
+
+            case LuxPacketId.AuthoritySkill_RequestStart:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (whoAmI < 0 || whoAmI >= Main.maxPlayers || Main.player[whoAmI] == null || !Main.player[whoAmI].active)
+                    return;
+                AuthoritySkillSystem.ServerStart(mod);
+                return;
+
+            case LuxPacketId.AuthoritySkill_Click:
+                if (Main.netMode != NetmodeID.Server)
+                    return;
+                if (whoAmI < 0 || whoAmI >= Main.maxPlayers || Main.player[whoAmI] == null || !Main.player[whoAmI].active)
+                    return;
+                AuthoritySkillSystem.TryHandleClick(whoAmI, reader.ReadByte());
+                return;
+
+            case LuxPacketId.AuthoritySkill_Start:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                {
+                    short npcWhoAmI = reader.ReadInt16();
+                    byte[] sequence = new byte[4];
+                    byte sequenceLength = reader.ReadByte();
+                    if (sequenceLength is < 4 or > 6)
+                        return;
+                    sequence = new byte[sequenceLength];
+                    for (int i = 0; i < sequence.Length; i++)
+                        sequence[i] = reader.ReadByte();
+                    AuthoritySkillSystem.ReceiveStart(npcWhoAmI, sequence);
+                }
+                return;
+
+            case LuxPacketId.AuthoritySkill_Result:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                AuthoritySkillSystem.ReceiveResult(reader.ReadByte());
+                return;
+
+            case LuxPacketId.AuthoritySkill_ClickFeedback:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                AuthoritySkillSystem.ReceiveClickFeedback(reader.ReadByte(), reader.ReadByte());
+                return;
+
+            case LuxPacketId.AuthoritySkill_ErrorFeedback:
+                if (Main.netMode == NetmodeID.Server)
+                    return;
+                AuthoritySkillSystem.ReceiveErrorFeedback(reader.ReadByte());
                 return;
 
             case LuxPacketId.Mission_RequestAccept:

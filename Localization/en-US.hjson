@@ -626,6 +626,7 @@ Mods: {
 			EyeballBat.DisplayName: Eyeball Bat
 			RottenSpore.DisplayName: Rotten Spore
 			DecayedCrystal.DisplayName: Decayed Crystal
+			AquariusMirus.DisplayName: Aquarius Mirus
 		}
 
 		Spy.DisplayName: Spy
@@ -1744,6 +1745,8 @@ Mods: {
 			AshPortalRuins.MapEntry: Ash Portal Ruins
 			AshPortalInactive.MapEntry: Ash Portal Inactive
 			AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
+			AncientRomanGate.MapEntry: Ancient Roman Gate
+			FateEntrustedStatue.MapEntry: Fate Entrusted Statue
 		}
 
 		Buffs: {

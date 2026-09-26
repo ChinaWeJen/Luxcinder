@@ -13,6 +13,7 @@ using Luxcinder.Configs;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Content.Tiles.Building.AncientPrayerHand;
+using Luxcinder.Content.Tiles.Building.RuinsBuilding;
 using Luxcinder;
 namespace Luxcinder.Content.World.OlympusRange
 {
