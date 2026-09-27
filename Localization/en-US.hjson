@@ -175,11 +175,14 @@ Mods: {
 				FoundationRequirement: Foundation requirement: {0} × {1}
 				Usage: Usage: place {0} consecutive foundation blocks near the player → click the build icon at the bottom-right → auto-build (foundations are not consumed)
 				BuildBlockedHint: Build area is blocked
+				RestorationUsage: Stand beside an unresolved ruin, open Strange Construction, and restore the nearby site.
+				Names.RestoredRuins1: Restore Ruins
 
 				Descriptions: {
 					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
 					DimLightStoneTablet: Dim Light Stone Tablet: A strange tablet filled with mysterious power. It seems to require an enchantment or a sacred ritual to activate.
 					ExchangeA: Exchange Station: An otherworldly trading facility from Troy. Once its initial structure is built, further materials can be invested to upgrade it into a stable hub for interstellar exchange.
+					RestoredRuins1: Restore a nearby unresolved ruin and release the relic bound within it.
 				}
 			}
 
@@ -204,12 +207,25 @@ Mods: {
 				Size: Size: {0}x{1}
 				FoundationRequirement: Foundation: {0}
 				Build: Build
+				Restore: Restore
+				RestorationRequirement: Requirement: stand near an unresolved ruin
+				RestorationTargets: Targets: Ancient Roman Gate / Fate-Entrusted Statue
 
 				Status: {
 					Locked: Locked
 					MissingFoundation: Missing Foundation
 					Blocked: Blocked
 					Ready: Ready
+				}
+
+				RestorationStatus: {
+					Locked: Locked
+					MissingFoundation: No ruin nearby
+					Blocked: Cannot restore
+					NoNearbySite: No unresolved ruin nearby
+					Restoring: Restoring
+					Completed: All ruins restored
+					Ready: Ready to restore
 				}
 			}
 
@@ -410,6 +426,16 @@ Mods: {
 
 		Debug: {
 			NoDeathText: No-death debug prevented death
+
+			RuinsBuildingPlacer: {
+				Current: Selected ruin: {0}
+				Selected: Switched to: {0}
+
+				Options: {
+					AncientRomanGate: Ancient Roman Gate
+					FateEntrustedStatue: Fate-Entrusted Statue
+				}
+			}
 
 			DialogueDebugger: {
 				Title: Dialogue Script Debugger
@@ -1049,36 +1075,9 @@ Mods: {
 					'''
 			}
 
-			Encyclopedia: {
-				DisplayName: Encyclopedia
-				Tooltip:
-					'''
-					A reference book for Rania.
-					Its pages seem lit by an oracle.
-					'''
-			}
-
-			ScienceTechnologyANDInnovation: {
-				DisplayName: Science, Technology & Innovation
-				Tooltip:
-					'''
-					An engineering book for Rania.
-					Ancient craft and new art shake hands here.
-					'''
-			}
-
-			SurvivalGuide: {
-				DisplayName: Survival Guide
-				Tooltip:
-					'''
-					An introductory book for Rania.
-					Every page reads like a prayer to survive.
-					'''
-			}
-
-			AuthorlessLogbook: {
-				DisplayName: Authorless Logbook
-				Tooltip: Its pages are damp from the lower mountain depths, and no name appears within.
+			EndlessFairytale: {
+				DisplayName: Endless Fairytale
+				Tooltip: The story ends just before the sky sanctuary fell, and its pages remain on that island.
 			}
 
 			ReversedPrayer: {
@@ -1086,9 +1085,9 @@ Mods: {
 				Tooltip: Every line runs against the direction in which it should be read. It was hidden in the left mountainside.
 			}
 
-			UnfinishedFairyTale: {
-				DisplayName: Unfinished Fairy Tale
-				Tooltip: The story ends just before the sky sanctuary fell, and its pages remain on that island.
+			StrandedLogbook: {
+				DisplayName: Stranded Logbook
+				Tooltip: Its pages are damp from the lower mountain depths, and no name appears within.
 			}
 
 			AshPortal: {
@@ -1386,6 +1385,16 @@ Mods: {
 					A debug pick, a privilege of creators.
 					It obeys only the maker; nothing stands.
 					Legend says it can erase death's entry.
+					'''
+			}
+
+			RuinsBuildingDebugPlacer: {
+				DisplayName: Ruins Building Debug Placer
+				Tooltip:
+					'''
+					Left click: place the selected ruin on nineteen consecutive solid tiles
+					Right click: switch ruins
+					Placed ruins retain their mask, bound relic, and restoration flow
 					'''
 			}
 

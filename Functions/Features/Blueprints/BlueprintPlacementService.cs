@@ -87,8 +87,14 @@ internal static class BlueprintPlacementService
             return false;
         if (!BlueprintRegistry.TryGet(blueprintId, out BlueprintDefinition definition))
             return false;
-        if (!definition.CanBuild(player))
+        if (!definition.EvaluateBuild(player).CanExecute)
             return false;
+
+        return definition.BuildAction.TryExecute(definition, player);
+    }
+
+    internal static bool TryPlaceOnFoundation(BlueprintDefinition definition, Player player)
+    {
         if (!TryFindFoundationPlacement(definition, player, out Point topLeft, out Point origin, out bool blocked) || blocked)
             return false;
         if (!WorldGen.PlaceObject(origin.X, origin.Y, definition.TileType))

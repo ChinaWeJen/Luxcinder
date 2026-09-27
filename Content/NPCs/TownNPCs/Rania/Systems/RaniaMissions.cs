@@ -40,6 +40,12 @@ public sealed class RaniaMissionsSystem : ModSystem
         {
             BlueprintAPI.Unlock(BlueprintIds.DimLightStoneTablet, announce: false);
         }
+
+        if (MissionAPI.IsAccepted(RaniaMissions.Help) &&
+            !BlueprintAPI.IsUnlocked(BlueprintIds.RestoredRuins1))
+        {
+            BlueprintAPI.Unlock(BlueprintIds.RestoredRuins1, announce: false);
+        }
     }
 
     private static void Register(Mod mod)
@@ -58,11 +64,12 @@ public sealed class RaniaMissionsSystem : ModSystem
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Description"))
                 .Chapter(RaniaMissions.ChapterOne, 1)
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn), ModContent.ItemType<AuthorlessLogbook>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn), ModContent.ItemType<EndlessFairytale>(), 1))
                 .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookScienceTechTurnedIn), ModContent.ItemType<ReversedPrayer>(), 1))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<UnfinishedFairyTale>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<StrandedLogbook>(), 1))
                 .Build(),
-            null
+            null,
+            blueprintsOnAccepted: new[] { BlueprintIds.RestoredRuins1 }
         );
 
         MissionRegistry.RegisterMission(RaniaMissions.Tower, () => new MissionBuilder()

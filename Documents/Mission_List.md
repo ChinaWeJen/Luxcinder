@@ -17,9 +17,10 @@
 *   **发布者**: NPC Rania (Phase 1)
 *   **简述**: 探索奥林匹斯山脉，找回三本从冉妮娅故乡散落而来的书。
 *   **完成条件**:
-    1. **山脉深部石室**：[没有作者的航海日志](../Content/Items/Mission/One/AuthorlessLogbook.cs) x1
-    2. **左侧山体石室**：[倒写的祷文](../Content/Items/Mission/One/ReversedPrayer.cs) x1
-    3. **空中圣殿岛屿**：[没有结尾的童话](../Content/Items/Mission/One/UnfinishedFairyTale.cs) x1
+    1. **山脉深部石室**：[搁浅日志](../Content/Items/Mission/One/StrandedLogbook.cs) x1
+    2. **左侧山体命运托付者雕像**：[倒写的祷文](../Content/Items/Mission/One/ReversedPrayer.cs) x1
+    3. **空中圣殿古罗马门**：[无尽童话](../Content/Items/Mission/One/EndlessFairytale.cs) x1
+*   **遗迹修复**: 接取任务后解锁「修复旧址」奇异构造。站在遗迹旁执行修复，遗物会解除束缚并掉落。
 *   **交付方式**: 与冉妮娅交谈时逐本自动交付，交付进度为世界共享。
 *   **奖励**:
     *   推进 Rania 对话至 Phase 2。

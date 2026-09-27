@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.Tiles.Building.ExchangeA;
+using Luxcinder.Content.Tiles.Building.RuinsBuilding;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.Features.Blueprints;
@@ -52,6 +53,19 @@ public sealed class BlueprintRegistrationSystem : ModSystem
             PreviewFrameIndex = 0,
             DisplayNameKey = "Mods.Luxcinder.Tiles.ExchangeA01.MapEntry",
             DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.ExchangeA",
+        });
+
+        BlueprintRegistry.Register(new BlueprintDefinition
+        {
+            Id = BlueprintIds.RestoredRuins1,
+            TileType = ModContent.TileType<AncientRomanGate>(),
+            WidthTiles = AncientRomanGate.TileWidth,
+            HeightTiles = AncientRomanGate.TileHeight,
+            TileFrameStridePixels = RuinsBuildingShared.FrameStep,
+            PreviewFrameIndex = 0,
+            DisplayNameKey = "Mods.Luxcinder.MissionSystem.Blueprint.Names.RestoredRuins1",
+            DescriptionKey = "Mods.Luxcinder.MissionSystem.Blueprint.Descriptions.RestoredRuins1",
+            BuildAction = RuinsRestorationBlueprintAction.Instance,
         });
     }
 

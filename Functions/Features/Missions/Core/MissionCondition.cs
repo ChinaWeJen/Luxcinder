@@ -56,16 +56,9 @@ public class ItemCollectCondition : MissionCondition
 
 	public override void Load(TagCompound tag)
 	{
-		Item item = ItemIO.Load(tag.Get<TagCompound>("item"));
-		ItemType = item.type;
-		Amount = tag.GetInt("amount");
 	}
 	public override void Save(TagCompound tag)
 	{
-		Item item = new Item();
-		item.SetDefaults(ItemType);
-		tag["item"] = ItemIO.Save(item);
-		tag["amount"] = Amount;
 	}
 
 	public override LuxUIContainer GetProgressUI(Player player)
@@ -219,21 +212,12 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 
 	public override void Load(TagCompound tag)
 	{
-		FlagName = tag.GetString("FlagName");
 		_flagField = null;
 		_flagFieldResolved = false;
-		Item item = ItemIO.Load(tag.Get<TagCompound>("item"));
-		ItemType = item.type;
-		Amount = tag.GetInt("amount");
 	}
 
 	public override void Save(TagCompound tag)
 	{
-		tag["FlagName"] = FlagName ?? string.Empty;
-		Item item = new Item();
-		item.SetDefaults(ItemType);
-		tag["item"] = ItemIO.Save(item);
-		tag["amount"] = Amount;
 	}
 
 	public override LuxUIContainer GetProgressUI(Player player)
