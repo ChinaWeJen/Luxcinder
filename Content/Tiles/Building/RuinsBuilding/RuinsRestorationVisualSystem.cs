@@ -96,6 +96,9 @@ public sealed class RuinsRestorationVisualSystem : ModSystem
 
     private static void DrawBoundReward(RuinsSiteInfo info, RuinsSiteState site)
     {
+        if (site.Phase == RuinsRestorationPhase.Locked)
+            return;
+
         Texture2D texture = TextureAssets.Item[info.RewardItemType].Value;
         Rectangle frame = Main.itemAnimations[info.RewardItemType]?.GetFrame(texture) ?? texture.Frame();
         Vector2 position = GetRewardDrawPosition(info, site) - Main.screenPosition;

@@ -98,7 +98,11 @@ Mods: {
 			IceDaggerThrown.DisplayName: Ice Dagger Thrown
 			IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 			MaliceHitStar.DisplayName: Malice Hit Star
+			IceRiftPortalFx.DisplayName: Ice Rift Portal Fx
+			IceDaggerInspectTrailProjectile.DisplayName: Ice Dagger Inspect Trail Projectile
 		}
+
+		Keybinds.IceDaggerInspect.DisplayName: Inspect
 
 		PlotSectionUI: {
 			FragmentText1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
@@ -1744,7 +1748,11 @@ Mods: {
 			AshPortalRuins.MapEntry: Ash Portal Ruins
 			AshPortalInactive.MapEntry: Ash Portal Inactive
 			AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
+			AncientRomanGate.MapEntry: Ancient Roman Gate
+			FateEntrustedStatue.MapEntry: Fate Entrusted Statue
 		}
+
+		Rarities.FrozenRarity.DisplayName: Frozen
 
 		Buffs: {
 			EchoTag: {

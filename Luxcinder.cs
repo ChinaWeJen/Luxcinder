@@ -16,9 +16,12 @@ namespace Luxcinder
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
     public class Luxcinder : Mod
     {
+        public static ModKeybind IceDaggerInspectKeybind { get; private set; }
+
         public override void Load()
         {
             // tModLoader 会按需加载资源；不要在这里堆“看似加载、实际无引用”的代码。
+            IceDaggerInspectKeybind = KeybindLoader.RegisterKeybind(this, "IceDaggerInspect", "Y");
 
             if (!Main.dedServ)
             {
@@ -42,6 +45,7 @@ namespace Luxcinder
             // 防御性释放资源：卸载阶段即使出错也不应抛出，避免 tModLoader 因卸载失败要求重启。
             try
             {
+                IceDaggerInspectKeybind = null;
                 Content.Tiles.Building.DimLightStoneTabletA.DimLightStoneTablet.UnloadRuntimeResources();
             }
             catch (Exception ex)

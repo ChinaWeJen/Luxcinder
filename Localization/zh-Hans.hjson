@@ -98,7 +98,11 @@ Mods: {
 			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
 			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 			// MaliceHitStar.DisplayName: Malice Hit Star
+			// IceRiftPortalFx.DisplayName: Ice Rift Portal Fx
+			// IceDaggerInspectTrailProjectile.DisplayName: Ice Dagger Inspect Trail Projectile
 		}
+
+		Keybinds.IceDaggerInspect.DisplayName: 检视
 
 		PlotSectionUI: {
 			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
@@ -1743,10 +1747,12 @@ Mods: {
 			AshPortal.MapEntry: 灰烬之门
 			AshPortalRuins.MapEntry: 灰烬之门遗迹
 			AshPortalInactive.MapEntry: 沉寂的灰烬之门
+			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 			// AncientRomanGate.MapEntry: Ancient Roman Gate
 			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
-			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 		}
+
+		Rarities.FrozenRarity.DisplayName: 冰封
 
 		Buffs: {
 			EchoTag: {

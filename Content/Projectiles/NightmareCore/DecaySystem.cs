@@ -20,7 +20,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
         public int WeaponDamage;     // 武器基础伤害（用于结算）
         public int OwnerIndex;       // 施加者玩家索引
 
-        public const int MaxStacks = 6;
+        public const int MaxStacks = 5;
         public const int Duration = 300; // 5秒 = 300帧
     }
     #endregion
@@ -244,7 +244,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
             }
 
             // 持续期间的视觉效果
-            if (Main.rand.NextBool(10))
+            if (Main.rand.NextBool(5))
             {
                 Dust dust = Dust.NewDustDirect(
                     npc.position,
@@ -255,7 +255,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
                     -0.5f,
                     150,
                     default,
-                    0.6f + DecayInfo.Stacks * 0.1f
+                    0.8f + DecayInfo.Stacks * 0.1f
                 );
                 dust.noGravity = true;
             }
