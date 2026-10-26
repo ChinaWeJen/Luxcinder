@@ -4,6 +4,14 @@ using Terraria.ModLoader;
 using Microsoft.Xna.Framework;
 using Terraria.ID;
 using Luxcinder.Content.Projectiles.NightmareCore;
+using Terraria.DataStructures;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
+using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
+using Terraria.Audio;
+using Luxcinder.Common.Graphics.Particles;
+using XPT.Core.Audio.MP3Sharp.Decoding.Decoders.LayerIII;
 
 namespace Luxcinder.Content.Projectiles
 {
@@ -20,6 +28,60 @@ namespace Luxcinder.Content.Projectiles
         public override void SetStaticDefaults()
         {
             Main.projFrames[Projectile.type] = 1;
+            ProjectileID.Sets.TrailCacheLength[Type] = 20;
+            ProjectileID.Sets.TrailingMode[Type] = 2;
+        }
+
+        // 出生播种轨迹：否则前 20 帧带子从世界原点甩过来（教材 MaliceBullet.cs:46-51）
+        public override void OnSpawn(IEntitySource source)
+        {
+            for (int i = 0; i < Projectile.oldPos.Length; i++)
+                Projectile.oldPos[i] = Projectile.position;
+            base.OnSpawn(source);
+        }
+
+        public override bool PreDraw(ref Color lightColor)
+        {
+            Effect FAtraileffect = LuxShader.FilthArrow;
+            if(FAtraileffect is null || FAtraileffect.IsDisposed)
+                return true;
+            
+            var noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            float age = 600f - Projectile.timeLeft;
+            float enter = Utils.GetLerpValue(0f, 12f ,age, true);
+            var trail = new LuxPrimitiveTrail(
+            completionRatio => MathHelper.SmoothStep(10f, 2f, completionRatio) * (0.2f + 0.8f * enter),
+            completionRatio => Color.Lerp(new Color(200, 110, 255), new Color(40, 2, 95),completionRatio) * enter,
+            FAtraileffect);
+
+            var spriteBatch = Main.spriteBatch;
+            spriteBatch.End();
+
+            var points = new Vector2[Projectile.oldPos.Length + 1];
+            points[0] = Projectile.position;
+            for (int i = 0; i < Projectile.oldPos.Length; i++)
+                points[i + 1] = Projectile.oldPos[i];
+            //钉死在箭矢头
+            trail.Draw(points, Projectile.Size * 0.5f - Main.screenPosition, noise,
+            (float)Main.time * 0.5f + Projectile.whoAmI * 0.37f);
+
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, Main.DefaultSamplerState,DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+
+            //菱形箭身 + 白芯（两枚 Draw 照参数卡写在这里）
+            var diamond = LuxTexture.Particle_DiamondBloom.Value;
+            spriteBatch.Draw(diamond, Projectile.Center - Main.screenPosition, null,
+                new Color(190, 110, 255, 220),
+                Projectile.velocity.ToRotation() + MathHelper.PiOver2,
+                diamond.Size() * 0.5f,
+                new Vector2(0.30f, 0.55f), SpriteEffects.None, 0f);
+            
+            spriteBatch.Draw(diamond, Projectile.Center - Main.screenPosition, null,
+                new Color(240, 200, 255, 230),
+                Projectile.velocity.ToRotation() + MathHelper.PiOver2,
+                diamond.Size() * 0.5f,
+                new Vector2(0.16f, 0.30f), SpriteEffects.None, 0f);
+
+            return false; 
         }
 
         public override void SetDefaults()
@@ -143,6 +205,25 @@ namespace Luxcinder.Content.Projectiles
                 // 没有溃烂，正常添加
                 decaySystem.ApplyDecay(target, weaponDmg, Projectile.owner);
             }
+
+            SpawnImpactFlash();
+        }
+
+        
+        public override bool OnTileCollide(Vector2 oldVelocity)
+        {
+            SpawnImpactFlash();
+            return true;
+        }
+
+        private void SpawnImpactFlash()
+        {
+            new MaliceHitImpactParticle(Projectile.Center).Spawn();
+            new ShinyOrbParticle(Projectile.Center,
+                Main.rand.NextVector2Unit()* Main.rand.NextFloat(2f, 5f),
+                new Color(240, 200, 255), Main.rand.Next(10, 16), Main.rand.NextFloat(0.4f, 0.7f)).Spawn();
+                Lighting.AddLight(Projectile.Center, new Color(180, 90, 255).ToVector3()* 0.8f);
+                SoundEngine.PlaySound(SoundID.Item9 with { Pitch = 0.2f },Projectile.Center);
         }
 
         public override void OnKill(int timeLeft)

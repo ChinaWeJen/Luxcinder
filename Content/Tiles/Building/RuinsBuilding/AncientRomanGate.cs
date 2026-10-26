@@ -52,6 +52,9 @@ public sealed class AncientRomanGate : ModTile
     public override ushort GetMapOption(int i, int j)
         => RuinsRestorationWorldSystem.IsTileLocked(i, j, Type) ? (ushort)0 : (ushort)1;
 
+    public override bool RightClick(int i, int j)
+        => RuinsRestorationWorldSystem.TryBeginNearest(Main.LocalPlayer);
+
     public override void PlaceInWorld(int i, int j, Item item)
     {
         RuinsBuildingPlacement.RegisterPlayerPlacedSite(RuinsSiteId.AncientRomanGate, i, j);

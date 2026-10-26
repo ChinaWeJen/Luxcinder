@@ -1,14 +1,20 @@
 
 using System;
+using System.Collections.Generic;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
 using Microsoft.Xna.Framework;
 using Terraria.DataStructures;
+using Terraria.UI.Chat;
 using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Content.Players;
+using Luxcinder.Content.Rarities;
+using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics.Particles;
+using ReLogic.Content;
+using Luxcinder.Content.Effects;
 
 namespace Luxcinder.Content.Items.Mission
 {
@@ -29,7 +35,7 @@ namespace Luxcinder.Content.Items.Mission
             Item.autoReuse = false;
             Item.noMelee = true;
             Item.noUseGraphic = true;
-            Item.rare = ItemRarityID.Blue;
+            Item.rare = ModContent.RarityType<FrozenRarity>();
             Item.value = Item.sellPrice(0, 5, 0, 0);
             Item.UseSound = null;
 
@@ -42,6 +48,7 @@ namespace Luxcinder.Content.Items.Mission
         public override bool CanUseItem(Player player)
         {
             var lp = player.GetModPlayer<LuxcinderPlayer>();
+            lp.IceDaggerInspecting = false;
             if (player.altFunctionUse == 2 && lp.IceDaggerThrowCooldown > 0 && !lp.HasActiveIceDaggerThrown())
                 return false;
             if (lp.HasActiveIceDaggerThrown() && player.altFunctionUse != 2)
@@ -106,14 +113,13 @@ namespace Luxcinder.Content.Items.Mission
                         Vector2 start = player.Center;
                         Vector2 end = thrown.Center;
                         Vector2 dir = (end - start).SafeNormalize(Vector2.UnitX);
-                        int dashFrames = Math.Max(1, (int)Math.Ceiling(dist / 48f));
-                        lp.IceDaggerDashEnd = end;
-                        lp.IceDaggerDashTime = dashFrames + 2;
-                        lp.IceDaggerTeleportIFrame = 12;
-                        player.velocity = dir * 48f;
+                        Vector2 wallEnd = GetWallClippedEnd(start, dir, dist);
+                        lp.IceDaggerDashEnd = wallEnd;
+                        lp.IceDaggerDashTime = 1;
                         thrown.Kill();
                         lp.IceDaggerThrownWhoAmI = -1;
-                        DoTear(player, source, start, end, damage, knockback);
+                        SpawnTeleportFx(player, source, start, wallEnd);
+                        DoTear(player, source, start, wallEnd, damage, knockback);
                         SoundEngine.PlaySound(SoundID.Item8, player.Center);
                     }
                     return false;
@@ -166,10 +172,22 @@ namespace Luxcinder.Content.Items.Mission
             return false;
         }
 
+        private void SpawnTeleportFx(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 start, Vector2 end)
+        {
+            Projectile.NewProjectile(source, start.X, start.Y, 0f, 0f, ModContent.ProjectileType<IceRiftPortalFx>(), 0, 0f, player.whoAmI, 1f, 0f, 0f);
+            Projectile.NewProjectile(source, start.X, start.Y, 0f, 0f, ModContent.ProjectileType<IceRiftPortalFx>(), 0, 0f, player.whoAmI, 1f, 1f, 0f);
+            Projectile.NewProjectile(source, end.X, end.Y, 0f, 0f, ModContent.ProjectileType<IceRiftPortalFx>(), 0, 0f, player.whoAmI, 0f, 0f, 0f);
+            Projectile.NewProjectile(source, end.X, end.Y, 0f, 0f, ModContent.ProjectileType<IceRiftPortalFx>(), 0, 0f, player.whoAmI, 0f, 1f, 0f);
+
+            ScreenShakeSystem.ShakeAt(end, 3f, 420f);
+        }
+
         private void DoTear(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 start, Vector2 end, int damage, float knockback)
         {
             Vector2 dir = (end - start).SafeNormalize(Vector2.UnitX);
             float len = Vector2.Distance(start, end);
+            end = GetWallClippedEnd(start, dir, len);
+            len = Math.Min(len, Vector2.Distance(start, end));
             foreach (NPC npc in Main.npc)
             {
                 if (!npc.active || npc.friendly || npc.dontTakeDamage) continue;
@@ -188,6 +206,7 @@ namespace Luxcinder.Content.Items.Mission
                     npc.StrikeNPC(hit, false, true);
                     npc.HitSound = prevHitSound;
                     player.GetModPlayer<LuxcinderPlayer>().IceDaggerThrowCooldown = 0;
+                    player.GetModPlayer<LuxcinderPlayer>().IceDaggerSwing = 0;
                     SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Weapons/IceDaggerCoolOne") with { PitchVariance = 0.1f }, npc.Center);
                     if (Main.netMode != Terraria.ID.NetmodeID.SinglePlayer)
                         NetMessage.SendStrikeNPC(npc, hit);
@@ -225,11 +244,214 @@ namespace Luxcinder.Content.Items.Mission
             }
         }
 
+        private static Vector2 GetWallClippedEnd(Vector2 start, Vector2 dir, float len)
+        {
+            const float Step = 8f;
+            float traveled = 0f;
+            while (traveled < len)
+            {
+                traveled += Step;
+                if (Collision.SolidCollision(start + dir * traveled - new Vector2(6f), 12, 12))
+                    return start + dir * MathF.Max(0f, traveled - Step);
+            }
+            return start + dir * len;
+        }
+
         public override void HoldItem(Player player)
         {
             if (player.statLife <= player.statLifeMax2 / 2)
                 Lighting.AddLight(player.Center, 0.5f, 0.7f, 1f);
+
+            var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (lp.IceDaggerInspecting)
+            {
+                float angle = lp.IceDaggerInspectAngle;
+                Lighting.AddLight(lp.GetInspectHandPosition(), 0.45f, 0.65f, 0.95f);
+            }
         }
+
+        public override bool ModifyItemDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, ref DrawData? coloredDrawData, ref DrawData? glowmaskDrawData)
+        {
+            var lp = drawInfo.drawPlayer.GetModPlayer<LuxcinderPlayer>();
+            if (lp.IceDaggerInspecting)
+                return false;
+            return true;
+        }
+
+        private static Texture2D _frozenDropTex;
+        private static Asset<Texture2D> _frozenNoiseAsset;
+        private static bool _frostDiagLogged;
+
+
+        public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
+        {
+            if (!_frostDiagLogged && line.Text.Contains("冰之吻"))
+            {
+                _frostDiagLogged = true;
+                Mod.Logger.Warn($"[FrozenName] entry text='{line.Text}' disp='{Lang.GetItemNameValue(Item.type)}' affix='{Item.AffixName()}' fxNull={LuxShader.FrozenRarity is null}");
+            }
+            string displayName = Lang.GetItemNameValue(Item.type);
+            bool isName = line.Text == displayName || line.Text == Item.AffixName();
+            if (!isName)
+                return true;
+
+            Effect effect = LuxShader.FrozenRarity;
+            if (effect is { IsDisposed: false })
+            {
+                Vector2 pos = new Vector2(line.X, line.Y);
+                Vector2 textSize = line.Font.MeasureString(line.Text);
+                float time = Main.GlobalTimeWrappedHourly;
+
+
+                Matrix projection = Matrix.CreateOrthographicOffCenter(0f, Main.screenWidth, Main.screenHeight, 0f, 0f, 1f);
+                if (_frozenNoiseAsset is null)
+                    _frozenNoiseAsset = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad);
+                effect.Parameters["MatrixTransform"]?.SetValue(projection);
+                effect.Parameters["uTime"].SetValue(time);
+                effect.Parameters["uTextMin"]?.SetValue(pos);
+                effect.Parameters["uTextSize"]?.SetValue(textSize);
+                effect.Parameters["uNoise"]?.SetValue(_frozenNoiseAsset.Value);
+
+                SpriteBatch sb = Main.spriteBatch;
+                sb.End();
+                if (_glowFlareTex is null)
+                    _glowFlareTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
+                Vector2 haloCenter = pos + textSize * 0.5f;
+                haloCenter.Y -= 5f;
+                float pulse = 1f + MathF.Sin(time * 3f) * 0.08f;
+                Vector2 haloScale = new Vector2(textSize.X * 1.5f * pulse / _glowFlareTex.Width, textSize.Y * 1.5f * pulse / _glowFlareTex.Height);
+                sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, Main.UIScaleMatrix);
+                sb.Draw(_glowFlareTex, haloCenter, null, new Color(60, 160, 255) * 0.55f, 0f, _glowFlareTex.Size() * 0.5f, haloScale, SpriteEffects.None, 0f);
+                Vector2 innerScale = new Vector2(textSize.X * 1.3f * pulse / _glowFlareTex.Width, textSize.Y * 1.1f * pulse / _glowFlareTex.Height);
+                sb.Draw(_glowFlareTex, haloCenter, null, new Color(100, 200, 255) * 0.45f, 0f, _glowFlareTex.Size() * 0.5f, innerScale, SpriteEffects.None, 0f);
+
+                DrawFrostMist(sb, pos, textSize, time, projection);
+                sb.End();
+                sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, projection);
+                effect.CurrentTechnique.Passes[0].Apply();
+                FrozenRarity.DrawNeonOutline(sb, line, pos, new Color(30, 175, 255), 2f);
+                effect.CurrentTechnique.Passes[0].Apply();
+                FrozenRarity.DrawFrostFace(sb, line, pos);
+                DrawNameSideSparkles(sb, pos, textSize, time);
+                DrawFrozenDrips(sb, pos, textSize, time);
+                sb.End();
+                sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.UIScaleMatrix);
+                return false;
+            }
+
+            return true;
+        }
+
+        private static void DrawFrozenDrips(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
+        {
+            if (_frozenDropTex is null)
+                _frozenDropTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
+
+            const float Period = 2.6f;
+            float[] fracs = { 0.22f, 0.48f, 0.74f };
+            float topY = textMin.Y + 2f;
+            float baseY = textMin.Y + textSize.Y - 2f;
+            float slideH = Math.Max(8f, baseY - topY);
+            Vector2 origin = _frozenDropTex.Size() * 0.5f;
+            for (int i = 0; i < fracs.Length; i++)
+            {
+                float t = (time + i * (Period / 3f)) % Period;
+                float x = textMin.X + textSize.X * fracs[i] + MathF.Sin(time * 1.7f + i * 2.1f) * 1.5f;
+                if (t < 1.6f)
+                {
+                    float k = t / 1.6f;
+                    float y = topY + slideH * k * k;
+                    float streakH = Math.Max(2f, y - topY);
+                    sb.Draw(_frozenDropTex, new Vector2(x, topY + streakH * 0.5f), null, new Color(140, 200, 255) * 0.22f, 0f, origin, new Vector2(0.05f, streakH / _frozenDropTex.Height), SpriteEffects.None, 0f);
+                    float s = MathHelper.Lerp(0.10f, 0.17f, k);
+                    sb.Draw(_frozenDropTex, new Vector2(x, y), null, new Color(150, 210, 255) * 0.85f, 0f, origin, s, SpriteEffects.None, 0f);
+                    sb.Draw(_frozenDropTex, new Vector2(x, y), null, Color.White * 0.8f, 0f, origin, s * 0.45f, SpriteEffects.None, 0f);
+                }
+                else
+                {
+                    float f = t - 1.6f;
+                    float dy = 480f * f * f;
+                    float fade = MathHelper.Clamp(1f - (f - 0.5f) / 0.5f, 0f, 1f);
+                    Vector2 sc = new Vector2(0.15f, 0.20f + f * 0.6f);
+                    sb.Draw(_frozenDropTex, new Vector2(x, baseY + dy), null, new Color(150, 210, 255) * (0.8f * fade), 0f, origin, sc, SpriteEffects.None, 0f);
+                    sb.Draw(_frozenDropTex, new Vector2(x, baseY + dy), null, Color.White * (0.7f * fade), 0f, origin, sc * 0.45f, SpriteEffects.None, 0f);
+                }
+            }
+        }
+
+
+
+        private static Texture2D _frostMistTex;
+
+        private static void DrawFrostMist(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time, Matrix projection)
+        {
+            if (_frostMistTex is null || _frostMistTex.IsDisposed)
+                _frostMistTex = ProceduralNoises.TooltipMistStreak;
+            if (_frostMistTex is null || _frostMistTex.IsDisposed)
+                return;
+            float breath = 0.5f - 0.5f * MathF.Cos(time / 4f * MathHelper.TwoPi);
+            float alpha = 0.9f + 0.3f * breath;
+            float span = textSize.X * 1.4f;
+            Vector2 origin = _frostMistTex.Size() * 0.5f;
+            float ww = span * 0.6f;
+            Vector2 sc = new Vector2(ww / _frostMistTex.Width, textSize.Y * 0.7f / _frostMistTex.Height);
+            for (int i = 0; i < 5; i++)
+            {
+                float x = textMin.X + ((time * 28f + i * (span / 5f)) % span);
+                float y = textMin.Y + textSize.Y * 0.5f + MathF.Sin(time * 0.9f + i * 2.4f) * 2f;
+                float edgeX = MathHelper.Clamp((x - textMin.X) / 12f, 0f, 1f) * MathHelper.Clamp(((textMin.X + span) - x) / 12f, 0f, 1f);
+                float edgeY = MathF.Pow(MathF.Sin(MathHelper.Pi * MathHelper.Clamp((y - textMin.Y) / textSize.Y, 0f, 1f)), 0.5f);
+                SpriteEffects fx = (i % 2 == 1) ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+                sb.Draw(_frostMistTex, new Vector2(x, y), null, new Color(140, 190, 255) * (alpha * edgeX * edgeY), 0f, origin, sc, fx, 0f);
+            }
+
+
+        }
+
+        private static Texture2D _sideSparkStarTex;
+
+        private static void DrawNameSideSparkles(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
+        {
+            if (_sideSparkStarTex is null)
+                _sideSparkStarTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_KiraStar").Value;
+            float cy = textMin.Y + textSize.Y * 0.5f;
+            for (int i = 0; i < 4; i++)
+            {
+                bool left = i < 2;
+                int k = left ? i : i - 2;
+                float t = ((time + i * 0.8f) % 3.2f) / 3.2f;
+                float life = MathHelper.Clamp(t / 0.22f, 0f, 1f) * (1f - MathHelper.Clamp((t - 0.68f) / 0.32f, 0f, 1f));
+                float x = left ? textMin.X - 8f - k * 12f : textMin.X + textSize.X + 8f + k * 12f;
+                float y = cy + MathF.Sin(time * 1.3f + i * 2.1f) * 1.5f + (k == 0 ? -3f : 3f);
+                float sc = 0.12f * (0.7f + 0.5f * life);
+                sb.Draw(_sideSparkStarTex, new Vector2(x, y), null, new Color(150, 210, 255) * (0.9f * life), time * 0.4f + i, _sideSparkStarTex.Size() * 0.5f, sc, SpriteEffects.None, 0f);
+            }
+        }
+
+
+
+
+
+        private static float Deterministic01(int seed)
+        {
+            uint v = unchecked((uint)(seed * 747796405 + 2891336453));
+            v = ((v >> (int)(v >> 28) + 4) ^ v) * 277803737u;
+            v = (v >> 22) ^ v;
+            return (v & 0x00FFFFFFu) / 16777215f;
+        }
+
+
+
+
+
+        private static Texture2D _glowFlareTex;
+
+
+
+
+
+
+
 
         public override void MeleeEffects(Player player, Rectangle hitbox)
         {

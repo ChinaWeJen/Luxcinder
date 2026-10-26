@@ -203,6 +203,9 @@ namespace Luxcinder.Content.Projectiles.Mission
                 target.HitSound = _prevHitSound;
                 _prevHitSound = null;
             }
+
+            if (target.HitSound != null)
+                SoundEngine.PlaySound(target.HitSound, target.Center);
         }
 
         public override bool PreDraw(ref Color lightColor)

@@ -93,7 +93,6 @@ namespace Luxcinder.Content.Projectiles
 
         public override Color? GetAlpha(Color lightColor)
         {
-            // 轻微的紫色调
             return new Color(200, 180, 255, 200);
         }
     }

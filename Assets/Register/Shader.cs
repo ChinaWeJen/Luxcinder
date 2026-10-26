@@ -25,6 +25,10 @@ namespace Luxcinder.Assets.Register
         public static Effect StrangeConstruction { get; private set; }
         public static Effect IceCrackTrail { get; private set; }
         public static Effect MuzzleSpark { get; private set; }
+        public static Effect IceRiftPortal { get; private set; }
+        public static Effect FrozenRarity { get; private set; }
+
+        public static Effect FilthArrow {get; private set;}
 
         public override void Load()
         {
@@ -44,6 +48,19 @@ namespace Luxcinder.Assets.Register
             StrangeConstruction = LoadShader(nameof(StrangeConstruction));
             IceCrackTrail = LoadShader(nameof(IceCrackTrail));
             MuzzleSpark = LoadShader(nameof(MuzzleSpark));
+            FilthArrow = LoadShader(nameof(FilthArrow));
+            try { IceRiftPortal = LoadShader(nameof(IceRiftPortal)); }
+            catch (System.Exception ex)
+            {
+                Mod.Logger.Warn($"[LuxShader] IceRiftPortal asset missing, portal core passes disabled: {ex.Message}");
+                IceRiftPortal = null;
+            }
+            try { FrozenRarity = LoadShader(nameof(FrozenRarity)); }
+            catch (System.Exception frozenEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] FrozenRarity asset missing, frozen name fx disabled: {frozenEx.Message}");
+                FrozenRarity = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -64,8 +81,11 @@ namespace Luxcinder.Assets.Register
             StrangeConstruction = null;
             IceCrackTrail = null;
             MuzzleSpark = null;
+            IceRiftPortal = null;
+            FrozenRarity = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
+            FilthArrow = null;
         }
 
         public static string ToPassName(string oriShadername) => ShaderPrefix + oriShadername + "Pass";
