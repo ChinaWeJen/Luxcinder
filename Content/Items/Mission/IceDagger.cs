@@ -427,11 +427,6 @@ namespace Luxcinder.Content.Items.Mission
                 sb.Draw(_sideSparkStarTex, new Vector2(x, y), null, new Color(150, 210, 255) * (0.9f * life), time * 0.4f + i, _sideSparkStarTex.Size() * 0.5f, sc, SpriteEffects.None, 0f);
             }
         }
-
-
-
-
-
         private static float Deterministic01(int seed)
         {
             uint v = unchecked((uint)(seed * 747796405 + 2891336453));
@@ -439,20 +434,7 @@ namespace Luxcinder.Content.Items.Mission
             v = (v >> 22) ^ v;
             return (v & 0x00FFFFFFu) / 16777215f;
         }
-
-
-
-
-
         private static Texture2D _glowFlareTex;
-
-
-
-
-
-
-
-
         public override void MeleeEffects(Player player, Rectangle hitbox)
         {
             if (Main.rand.NextBool(3))
