@@ -101,6 +101,9 @@ Mods: {
 			IceRiftPortalFx.DisplayName: Ice Rift Portal Fx
 			IceDaggerInspectTrailProjectile.DisplayName: Ice Dagger Inspect Trail Projectile
 			SourceSpiritCharge.DisplayName: Source Spirit Charge
+			BloodiedArrow.DisplayName: Bloodied Arrow
+			BloodTendril.DisplayName: Blood Tendril
+			BloodThorn.DisplayName: Blood Thorn
 		}
 
 		Keybinds.IceDaggerInspect.DisplayName: Inspect
@@ -930,6 +933,9 @@ Mods: {
 					A bow woven of bone and blood.
 					Its breath tugs at wandering souls.
 					'''
+				NotEnoughHealth: Not enough health!
+				OnCooldown: Cooldown: {0}s
+				HealthCost: -{0} HP
 			}
 
 			BloodInvokingBoneStaff: {
