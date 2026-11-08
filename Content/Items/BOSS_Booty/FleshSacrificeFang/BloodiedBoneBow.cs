@@ -25,6 +25,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		/// <summary>触手飞行速度（原版巫毒娃娃是 9）。</summary>
 		private const float TendrilSpeed = 9f;
 
+		/// <summary>触手出生点沿瞄准方向前移的距离（根部从伸出的手出来，不从身体里）。</summary>
+		private const float TendrilMuzzleOffset = 24f;
+
 		/// <summary>每条触手的伤害 = 面板 × 25%（一轮 3 条，全中也只有 75%）。</summary>
 		private const float TendrilDamageScale = 0.25f;
 
@@ -131,6 +134,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			// 原版一次 use 只扣 1 根箭，多放的触手在这里补扣；箭不够就少放。
 			Vector2 aim = velocity.SafeNormalize(Vector2.UnitX);
 			float speed = TendrilSpeed;
+			Vector2 muzzle = position + aim * TendrilMuzzleOffset;
 
 			int tendrilCount = 1;
 			while (tendrilCount < TendrilPerVolley && TryConsumeOneAmmo(player, type))
@@ -154,7 +158,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 					bendY = Main.rand.NextFloat(0.01f, 0.08f) * (Main.rand.NextBool() ? -1f : 1f);
 				}
 
-				Projectile.NewProjectile(source, position, shotVelocity, ModContent.ProjectileType<BloodTendril>(), (int)(damage * TendrilDamageScale), knockback, player.whoAmI, bendX, bendY);
+				Projectile.NewProjectile(source, muzzle, shotVelocity, ModContent.ProjectileType<BloodTendril>(), (int)(damage * TendrilDamageScale), knockback, player.whoAmI, bendX, bendY);
 			}
 
 			return false;
