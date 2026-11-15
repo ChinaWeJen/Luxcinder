@@ -98,7 +98,15 @@ Mods: {
 			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
 			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
 			// MaliceHitStar.DisplayName: Malice Hit Star
+			// IceRiftPortalFx.DisplayName: Ice Rift Portal Fx
+			// IceDaggerInspectTrailProjectile.DisplayName: Ice Dagger Inspect Trail Projectile
+			// SourceSpiritCharge.DisplayName: Source Spirit Charge
+			// BloodiedArrow.DisplayName: Bloodied Arrow
+			// BloodTendril.DisplayName: Blood Tendril
+			// BloodThorn.DisplayName: Blood Thorn
 		}
+
+		Keybinds.IceDaggerInspect.DisplayName: 检视
 
 		PlotSectionUI: {
 			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
@@ -926,6 +934,9 @@ Mods: {
 					骨与血编成的弓。
 					呼吸间牵动亡魂。
 					'''
+				NotEnoughHealth: 生命不足！
+				OnCooldown: 冷却: {0}s
+				HealthCost: -{0} HP
 			}
 
 			BloodInvokingBoneStaff: {
@@ -1748,6 +1759,8 @@ Mods: {
 			// AncientRomanGate.MapEntry: Ancient Roman Gate
 			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
 		}
+
+		Rarities.FrozenRarity.DisplayName: 冰封
 
 		Buffs: {
 			EchoTag: {

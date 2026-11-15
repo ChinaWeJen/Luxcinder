@@ -10,6 +10,7 @@ Luxcinder 是一个为 Terraria 游戏开发的综合性模组，通过 tModLoad
 - **当前版本**: 0.103
 - **开发环境**: tModLoader (Terraria Mod Loader)
 - **编程语言**: C#
+- **特殊工具**: html
 
 ## 2. 项目结构
 

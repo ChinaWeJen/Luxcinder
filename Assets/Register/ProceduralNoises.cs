@@ -18,6 +18,8 @@ namespace Luxcinder.Assets.Register
         public static Texture2D SoftCloudNoise { get; private set; }
         public static Texture2D SoftGasStrip { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
+        public static Texture2D TooltipMistStreak { get; private set; }
+        public static Texture2D TooltipSparkle { get; private set; }
         public static Texture2D CrtStaticNoise { get; private set; }
 
         public override void Load()
@@ -35,6 +37,8 @@ namespace Luxcinder.Assets.Register
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
                 SoftGasStrip = CreateSoftGasStrip(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
+                TooltipMistStreak = CreateTooltipMistStreak(256, 64);
+                TooltipSparkle = CreateTooltipSparkle(64);
                 CrtStaticNoise = CreateCrtStaticNoise(256, 77777);
                 try
                 {
@@ -50,6 +54,8 @@ namespace Luxcinder.Assets.Register
                     SaveAsPng(SoftCloudNoise, Path.Combine(dir, "SoftCloudNoise.png"));
                     SaveAsPng(SoftGasStrip, Path.Combine(dir, "SoftGasStrip.png"));
                     SaveAsPng(SoftBloomCircle, Path.Combine(dir, "SoftBloomCircle.png"));
+                    SaveAsPng(TooltipMistStreak, Path.Combine(dir, "TooltipMistStreak.png"));
+                    SaveAsPng(TooltipSparkle, Path.Combine(dir, "TooltipSparkle.png"));
                     SaveAsPng(CrtStaticNoise, Path.Combine(dir, "CrtStaticNoise.png"));
                 }
                 catch { }
@@ -78,6 +84,8 @@ namespace Luxcinder.Assets.Register
             SoftCloudNoise = null;
             SoftGasStrip = null;
             SoftBloomCircle = null;
+            TooltipMistStreak = null;
+            TooltipSparkle = null;
             CrtStaticNoise = null;
         }
 
@@ -323,6 +331,96 @@ namespace Luxcinder.Assets.Register
                     float a = MathHelper.Clamp(fade * n, 0f, 1f);
                     byte alpha = (byte)(a * 255);
                     data[y * width + x] = new Color(255, 255, 255, alpha);
+                }
+            }
+            tex.SetData(data);
+            return tex;
+        }
+
+        private static Texture2D CreateTooltipMistStreak(int width, int height)
+        {
+            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+            Color[] data = new Color[width * height];
+            Random rng = new Random(20261010);
+            const int latW = 24, latH = 6;
+            float[,] lattice = new float[latW, latH];
+            for (int y = 0; y < latH; y++)
+                for (int x = 0; x < latW; x++)
+                    lattice[x, y] = (float)rng.NextDouble();
+
+            static float SmoothInterp(float a, float b, float t)
+            {
+                t = t * t * (3f - 2f * t);
+                return a + (b - a) * t;
+            }
+
+            float ValueAt(float fx, float fy)
+            {
+                fx -= MathF.Floor(fx);
+                float gx = fx * latW;
+                float gy = MathHelper.Clamp(fy, 0f, 0.999f) * latH;
+                int x0 = (int)gx % latW;
+                int y0 = (int)gy % latH;
+                int x1 = (x0 + 1) % latW;
+                int y1 = Math.Min(y0 + 1, latH - 1);
+                float tx = gx - (int)gx;
+                float ty = gy - (int)gy;
+                float top = SmoothInterp(lattice[x0, y0], lattice[x1, y0], tx);
+                float bottom = SmoothInterp(lattice[x0, y1], lattice[x1, y1], tx);
+                return SmoothInterp(top, bottom, ty);
+            }
+
+            float Fbm(float px, float py)
+            {
+                float amp = 1f, freq = 1f, sum = 0f, norm = 0f;
+                for (int o = 0; o < 3; o++)
+                {
+                    sum += ValueAt(px * freq, py * freq) * amp;
+                    norm += amp;
+                    amp *= 0.5f;
+                    freq *= 2f;
+                }
+                return sum / norm;
+            }
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    float u = x / (float)width;
+                    float v = y / (float)height;
+                    float dx = (u - 0.5f) * 2f;
+                    float dy = (v - 0.5f) * 2f;
+                    float fall = MathF.Exp(-dx * dx * 4.8f) * MathF.Exp(-dy * dy * 6.8f);
+                    float n = Fbm(u * 1.0f, v * 0.7f);
+                    n = MathHelper.SmoothStep(0.25f, 0.75f, n);
+                    float band = 0.8f + 0.2f * MathF.Sin((v * 2f + 0.15f) * MathF.PI);
+                    float a = MathHelper.Clamp(fall * (0.4f + 0.6f * n) * band, 0f, 1f);
+                    data[y * width + x] = new Color(255, 255, 255, (byte)(a * 255));
+                }
+            }
+            tex.SetData(data);
+            return tex;
+        }
+
+        private static Texture2D CreateTooltipSparkle(int size)
+        {
+            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            Color[] data = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = (x / (float)size - 0.5f) * 2f;
+                    float dy = (y / (float)size - 0.5f) * 2f;
+                    float r2 = dx * dx + dy * dy;
+                    float core = MathF.Exp(-r2 * 18f);
+                    float rayH = MathF.Pow(Math.Max(0f, 1f - Math.Abs(dy) * 6f), 3f) * MathF.Pow(Math.Max(0f, 1f - Math.Abs(dx) * 1.2f), 2f);
+                    float rayV = MathF.Pow(Math.Max(0f, 1f - Math.Abs(dx) * 6f), 3f) * MathF.Pow(Math.Max(0f, 1f - Math.Abs(dy) * 1.2f), 2f);
+                    float dd = (Math.Abs(dx) - Math.Abs(dy)) * 2f;
+                    float rayD = MathF.Pow(Math.Max(0f, 1f - Math.Abs(dd) * 4f), 3f) * MathF.Pow(Math.Max(0f, 1f - r2 * 1.5f), 2f) * 0.5f;
+                    float a = MathHelper.Clamp(core + rayH + rayV + rayD, 0f, 1f);
+                    data[y * size + x] = new Color(255, 255, 255, (byte)(a * 255));
                 }
             }
             tex.SetData(data);

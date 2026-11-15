@@ -3637,7 +3637,10 @@ namespace Luxcinder.Content.World.OlympusRange
 
             Point topLeft = new(left, top);
             if (!RuinsBuildingPlacement.TryPlacePreparedSite(siteId, topLeft))
+            {
+                ClearSlabFoundation(left, right, foundationY);
                 return false;
+            }
 
             return true;
         }
