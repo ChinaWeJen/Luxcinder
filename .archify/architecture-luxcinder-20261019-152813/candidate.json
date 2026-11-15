@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Luxcinder · 整体架构",
+    "locale": "zh-CN",
+    "output": ".archify/architecture-luxcinder-20261019-152813/luxcinder.html",
+    "quality_profile": "showcase",
+    "repository": { "url": "https://github.com/ChinaWeJen/Luxcinder.git", "revision": "1ad2e830c88cbd67ed279cb0f3f3ee0e09a32869" }
+  },
+  "components": [
+    { "id": "tml", "type": "external", "label": "Terraria / tModLoader", "sublabel": "加载模组 · 调用各类 Hook", "pos": [40, 40], "size": [200, 76], "sources": [{ "path": "Luxcinder.csproj", "line": 1, "end_line": 4 }, { "path": "Luxcinder.cs", "line": 17, "end_line": 38 }] },
+    { "id": "story", "type": "backend", "label": "Rania 与剧情对话", "sublabel": "选择剧情 · 解析 .luxscript2", "pos": [360, 40], "size": [200, 76], "sources": [{ "path": "Content/NPCs/TownNPCs/Rania/Rania.cs", "line": 100, "end_line": 120 }, { "path": "Functions/Features/Dialogue/Runtime/DialogueBindingsSystem.cs", "line": 16, "end_line": 29 }, { "path": "Functions/Features/Dialogue/Scripting/DialogueScriptLoader.cs", "line": 82, "end_line": 101 }] },
+    { "id": "missions", "type": "backend", "label": "任务与奖励", "sublabel": "世界共享进度 · 条件与交付校验", "pos": [680, 40], "size": [210, 76], "sources": [{ "path": "Functions/Features/Missions/API/MissionAPI.cs", "line": 18, "end_line": 76 }, { "path": "Functions/Features/Missions/Runtime/MissionWorldSystem.cs", "line": 501, "end_line": 538 }, { "path": "Functions/Features/Missions/Core/MissionRegistry.cs", "line": 116, "end_line": 135 }] },
+    { "id": "building", "type": "backend", "label": "蓝图与建筑交互", "sublabel": "解锁检查 · 建造检查 · 放置 Tile", "pos": [1010, 40], "size": [210, 76], "sources": [{ "path": "Functions/Features/Blueprints/BlueprintPlacementService.cs", "line": 80, "end_line": 110 }, { "path": "Functions/Features/Blueprints/BlueprintWorldSystem.cs", "line": 15, "end_line": 59 }, { "path": "Content/NPCs/TownNPCs/Rania/Systems/RaniaMissions.cs", "line": 62, "end_line": 126 }] },
+    { "id": "combat", "type": "backend", "label": "战斗与游戏内容", "sublabel": "Boss AI · 弹幕 · 物品装备", "pos": [40, 240], "size": [200, 76], "sources": [{ "path": "Content/NPCs/Bosses/LightEclipseEye/LightEclipseEye.cs", "line": 84, "end_line": 106 }, { "path": "Content/NPCs/Bosses/LightEclipseEye/LightEclipseEye.cs", "line": 256, "end_line": 265 }, { "path": "Content/NPCs/Bosses/LightEclipseEye/LightEclipseEye.Attacks.cs", "line": 193, "end_line": 224 }] },
+    { "id": "ui", "type": "frontend", "label": "客户端 UI 与演出", "sublabel": "LuxUI · 对话界面 · 动画组件", "pos": [360, 240], "size": [200, 76], "sources": [{ "path": "Functions/Features/Dialogue/Runtime/DialogueUISystem.cs", "line": 75, "end_line": 99 }, { "path": "Functions/Features/Dialogue/UI/DialogueUILayer.cs", "line": 9, "end_line": 18 }, { "path": "Functions/UI/Runtime/LuxUILayer.cs", "line": 10, "end_line": 30 }] },
+    { "id": "network", "type": "messagebus", "label": "多人网络与分发", "sublabel": "LuxNet / LuxPacketRouter", "pos": [680, 240], "size": [210, 76], "sources": [{ "path": "Luxcinder.cs", "line": 64, "end_line": 78 }, { "path": "Functions/Networking/LuxPacketRouter.cs", "line": 310, "end_line": 335 }, { "path": "Functions/Networking/LuxPacketRouter.cs", "line": 531, "end_line": 560 }] },
+    { "id": "save", "type": "database", "label": "tModLoader 世界存档", "sublabel": "TagCompound · 各系统分别序列化", "pos": [1010, 240], "size": [210, 76], "sources": [{ "path": "Functions/Features/Missions/Runtime/MissionWorldSystem.cs", "line": 79, "end_line": 104 }, { "path": "Functions/Features/Blueprints/BlueprintWorldSystem.cs", "line": 28, "end_line": 46 }, { "path": "Functions/Features/Dialogue/Runtime/DialogueProgressWorldSystem.cs", "line": 25, "end_line": 34 }] },
+    { "id": "world", "type": "backend", "label": "世界生成与状态", "sublabel": "奥林匹斯山脉 · 建筑与击杀标记", "pos": [40, 440], "size": [200, 76], "sources": [{ "path": "Content/World/LuxcinderWorld.cs", "line": 36, "end_line": 64 }, { "path": "Content/World/LuxcinderWorld.cs", "line": 125, "end_line": 152 }, { "path": "Content/World/LuxcinderWorld.cs", "line": 532, "end_line": 555 }] },
+    { "id": "assets", "type": "frontend", "label": "资源与视觉基础", "sublabel": "Assets · 纹理 · Shader 注册", "pos": [360, 440], "size": [200, 76], "sources": [{ "path": "Assets/Register/Shader.cs", "line": 29, "end_line": 49 }, { "path": "Functions/Features/Dialogue/UI/DialogueUIState.cs", "line": 222, "end_line": 227 }] },
+    { "id": "flow", "type": "backend", "label": "可选 Boss 脚本设施", "sublabel": "Flow 加载 · 执行器 · 宿主适配", "tag": "未发现实际 Boss 调用点", "pos": [40, 650], "size": [220, 86], "sources": [{ "path": "Functions/Scripting/Flow/Boss/BossScriptService.cs", "line": 9, "end_line": 75 }, { "path": "Functions/Scripting/Flow/FlowScriptLoader.cs", "line": 11, "end_line": 48 }] },
+    { "id": "scriptcore", "type": "backend", "label": "LuxScript 纯语言核心", "sublabel": "Shared/LuxScriptCore · AST 与校验", "pos": [460, 650], "size": [240, 86], "sources": [{ "path": "Shared/LuxScriptCore/README.md", "line": 1, "end_line": 11 }] },
+    { "id": "tools", "type": "external", "label": "开发工具与测试", "sublabel": "Avalonia Editor · Lint · FlowTests", "tag": "Tools 不进入模组程序集", "pos": [920, 650], "size": [240, 86], "sources": [{ "path": "Tools/Editor/Luxcinder.Editor/Luxcinder.Editor.csproj", "line": 17, "end_line": 31 }, { "path": "Tools/LuxScriptLint/LuxScriptLint.csproj", "line": 1, "end_line": 10 }, { "path": "Tools/FlowTests/Luxcinder.FlowScript.Tests/Luxcinder.FlowScript.Tests.csproj", "line": 1, "end_line": 11 }] }
+  ],
+  "connections": [
+    { "id": "hook-story", "from": "tml", "to": "story", "label": "NPC 交互", "variant": "emphasis" },
+    { "id": "story-mission", "from": "story", "to": "missions", "label": "接取与交付", "variant": "emphasis" },
+    { "id": "mission-blueprint", "from": "missions", "to": "building", "label": "按配置解锁", "variant": "emphasis" },
+    { "id": "hook-combat", "from": "tml", "to": "combat", "label": "AI / 内容 Hook" },
+    { "id": "combat-world", "from": "combat", "to": "world", "label": "服务端写击杀标记" },
+    { "id": "story-ui", "from": "story", "to": "ui", "label": "段落与选项呈现" },
+    { "id": "ui-assets", "from": "ui", "to": "assets", "label": "请求纹理资源" },
+    { "id": "net-mission", "from": "network", "to": "missions", "label": "服务端校验请求" },
+    { "id": "mission-save", "from": "missions", "to": "save", "label": "保存共享进度" },
+    { "id": "building-save", "from": "building", "to": "save", "label": "保存蓝图解锁" },
+    { "id": "flow-core", "from": "flow", "to": "scriptcore", "label": "解析与校验" },
+    { "id": "tools-core", "from": "tools", "to": "scriptcore", "label": "ProjectReference" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "运行方式", "items": ["tModLoader 分别调度 ModSystem、ModPlayer、ModNPC 等 Hook；Luxcinder.cs 不是统一业务调度器。", "图中箭头展示关键调用、依赖及状态写入，不穷举各模块的引擎 Hook。"] },
+    { "dot": "emerald", "title": "主线与权威状态", "items": ["Rania 按任务状态选择对话；对话动作通过绑定调用 MissionAPI。", "单机直接执行；多人客户端仅请求任务变更，服务端校验条件、扣除交付材料并处理奖励。", "世界任务、蓝图解锁、对话快照分别实现 SaveWorldData；客户端任务缓存不代表权威进度。"] },
+    { "dot": "violet", "title": "两套脚本路径", "items": ["剧情 .luxscript2 使用 Dialogue 自有 lexer、parser 与运行时，不依赖 LuxScript Core。", "Flow/BossScriptService 可加载并执行 Boss 脚本，但本次未发现实际 Boss 的接入调用；不把它画为战斗必经路径。", "Editor、Lint 与测试共享纯语言核心；Tools 被 Luxcinder.csproj 排除在模组程序集外。"] },
+    { "dot": "amber", "title": "概览范围", "items": ["战斗节点聚合 NPC、弹幕和装备内容；世界节点聚合生成与状态管理，不展开各 Boss 技能。", "记忆兑换、锁定物品、建筑提示及独立演出等辅助功能未逐项展开；Core、Common、LuxVFXLibrary 与骨骼动画基础也未逐类展开。", "资源读取由相应客户端系统负责；Shader 注册会跳过专用服务端。源码证据固定到当前 HEAD。"] }
+  ]
+}
