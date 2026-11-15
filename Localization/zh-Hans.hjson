@@ -106,7 +106,9 @@ Mods: {
 			// BloodThorn.DisplayName: Blood Thorn
 		}
 
-		Keybinds.IceDaggerInspect.DisplayName: 检视
+		Keybinds: {
+			IceDaggerInspect.DisplayName: 检视
+		}
 
 		PlotSectionUI: {
 			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
@@ -117,6 +119,13 @@ Mods: {
 		}
 
 		BossSkills.GoddessDimLight.FrostMoonSlash: 霜月断空
+
+		VowroseTooltip: {
+			ClassHeader: 当前誓约 · {0}
+			OuterHeader: 外圈减益 · {0}
+			InnerHeader: 小圈庇护 · {0}
+			OtherClass: 职业外
+		}
 
 		MissionSystem: {
 			ReturnText: 把任务交回给NPC以完成任务
@@ -1195,8 +1204,11 @@ Mods: {
 				DisplayName: 誓约玫瑰
 				Tooltip:
 					'''
-					以誓言灌溉的花。
-					它不向凡人开放。
+					全伤害抗性提高10%
+					佩戴时展开誓约领域：
+					外圈（50格）削弱其内的敌人，移动时外扩至55格
+					敌人踏入小圈，外圈减益立即失效
+					小圈（25格）庇护与你：敌人进入小圈即触发，移动时收缩至20格
 					'''
 			}
 
@@ -1800,6 +1812,56 @@ Mods: {
 			Alloy_Ripper_Buff: {
 				// DisplayName: Alloy_ Ripper_ Buff
 				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: 誓约热流
+				Description: 近战命中回复 1 生命，连续命中提升攻击速度（断手重置）
+			}
+
+			VowroseAimStance: {
+				DisplayName: 誓约靶心
+				Description: 内圈有敌人时远程伤害 +10%；敌人身上浮现靶心，远程命中靶心回复 20 生命（10 秒冷却，须敌人重新进入内圈）
+			}
+
+			VowroseResonance: {
+				DisplayName: 共鸣余烬
+				Description: 魔法耗魔降低 5%，魔法暴击时散发魔力余烬
+			}
+
+			VowroseOathDodge: {
+				DisplayName: 誓约闪避
+				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（15 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: 蔷薇反祝
+				Description: 受到敌人近身伤害时，将 8% 伤害反弹给攻击者
+			}
+
+			VowroseTornOath: {
+				DisplayName: 破誓之痕
+				Description: 目标生命被持续侵蚀（约 0.5%/秒），受到的近战伤害 +10%
+			}
+
+			VowroseAimLock: {
+				DisplayName: 锁定符号
+				Description: 每次被远程命中叠 1 层（上限 5），每层受到的远程伤害 +4%
+			}
+
+			VowroseManaSiphon: {
+				DisplayName: 法力虹吸
+				Description: 此目标被魔法命中时，命中者回复少量魔力
+			}
+
+			VowroseSoulMark: {
+				DisplayName: 灵魂标记
+				Description: 召唤物对此目标的伤害 +5%
+			}
+
+			VowroseJudgement: {
+				DisplayName: 蔷薇裁决
+				Description: 低血量（≤8%）的普通敌人将被誓约直接斩杀
 			}
 		}
 

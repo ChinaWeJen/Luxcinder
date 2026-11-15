@@ -18,6 +18,13 @@ namespace Luxcinder.Assets.Register
         public static Texture2D SoftCloudNoise { get; private set; }
         public static Texture2D SoftGasStrip { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
+        public static Texture2D VowroseDiscOuter { get; private set; }
+        public static Texture2D VowroseDiscInner { get; private set; }
+
+        /// <summary>Vowrose 贴圈光带占半径比例（外/内），贴图烘焙与行波绘制共用这一个定义点
+        /// （2026-11-13 加大：30%→40%、25%→32%）</summary>
+        public const float VowroseBandOuter = 0.40f;
+        public const float VowroseBandInner = 0.32f;
         public static Texture2D TooltipMistStreak { get; private set; }
         public static Texture2D TooltipSparkle { get; private set; }
         public static Texture2D CrtStaticNoise { get; private set; }
@@ -37,6 +44,8 @@ namespace Luxcinder.Assets.Register
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
                 SoftGasStrip = CreateSoftGasStrip(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
+                VowroseDiscOuter = CreateVowroseDisc(512, 2f, VowroseBandOuter);
+                VowroseDiscInner = CreateVowroseDisc(512, 2f, VowroseBandInner);
                 TooltipMistStreak = CreateTooltipMistStreak(256, 64);
                 TooltipSparkle = CreateTooltipSparkle(64);
                 CrtStaticNoise = CreateCrtStaticNoise(256, 77777);
@@ -54,6 +63,8 @@ namespace Luxcinder.Assets.Register
                     SaveAsPng(SoftCloudNoise, Path.Combine(dir, "SoftCloudNoise.png"));
                     SaveAsPng(SoftGasStrip, Path.Combine(dir, "SoftGasStrip.png"));
                     SaveAsPng(SoftBloomCircle, Path.Combine(dir, "SoftBloomCircle.png"));
+                    SaveAsPng(VowroseDiscOuter, Path.Combine(dir, "VowroseDiscOuter.png"));
+                    SaveAsPng(VowroseDiscInner, Path.Combine(dir, "VowroseDiscInner.png"));
                     SaveAsPng(TooltipMistStreak, Path.Combine(dir, "TooltipMistStreak.png"));
                     SaveAsPng(TooltipSparkle, Path.Combine(dir, "TooltipSparkle.png"));
                     SaveAsPng(CrtStaticNoise, Path.Combine(dir, "CrtStaticNoise.png"));
@@ -84,6 +95,8 @@ namespace Luxcinder.Assets.Register
             SoftCloudNoise = null;
             SoftGasStrip = null;
             SoftBloomCircle = null;
+            VowroseDiscOuter = null;
+            VowroseDiscInner = null;
             TooltipMistStreak = null;
             TooltipSparkle = null;
             CrtStaticNoise = null;
@@ -91,17 +104,17 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreatePixelationNoise()
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, 1, 1);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, 1, 1);
             tex.SetData(new[] { Color.White });
             return tex;
         }
 
         private static Texture2D CreateChromaticBurst(int size)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
             float cx = size * 0.5f, cy = size * 0.5f;
-            Random rng = new Random(11111);
+            var rng = new Random(11111);
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -124,8 +137,8 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateShineFlare(int size)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
             float cx = size * 0.5f, cy = size * 0.5f;
             for (int y = 0; y < size; y++)
             {
@@ -147,11 +160,11 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateDendriticNoise(int size, int seed)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
-            Random rng = new Random(seed);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            var rng = new Random(seed);
             const int points = 64;
-            Vector2[] pts = new Vector2[points];
+            var pts = new Vector2[points];
             for (int i = 0; i < points; i++) pts[i] = new Vector2((float)rng.NextDouble() * size, (float)rng.NextDouble() * size);
             for (int y = 0; y < size; y++)
             {
@@ -180,9 +193,9 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateTurbulentNoise(int size, int seed)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
-            Random rng = new Random(seed);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            var rng = new Random(seed);
             float[,] noise = new float[size, size];
             for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) noise[x, y] = (float)rng.NextDouble();
             for (int y = 0; y < size; y++)
@@ -211,7 +224,7 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateWavyBlotchNoise(int size)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
             Color[] data = new Color[size * size];
             for (int y = 0; y < size; y++)
             {
@@ -235,9 +248,9 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateSoftCloudNoise(int size, int seed)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
-            Random rng = new Random(seed);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            var rng = new Random(seed);
             float[,] noise = new float[size, size];
             for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) noise[x, y] = (float)rng.NextDouble();
             for (int y = 0; y < size; y++)
@@ -268,9 +281,9 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateSoftGasStrip(int width, int height)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
-            Color[] data = new Color[width * height];
-            Random rng = new Random(42424);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+            var data = new Color[width * height];
+            var rng = new Random(42424);
             const int latW = 32, latH = 4;
             float[,] lattice = new float[latW, latH];
             for (int y = 0; y < latH; y++)
@@ -329,7 +342,7 @@ namespace Luxcinder.Assets.Register
                     float n = Fbm(u * 0.5f + 0.35f, v * 1.5f + 0.2f);
                     n = MathHelper.SmoothStep(0.25f, 0.75f, n);
                     float a = MathHelper.Clamp(fade * n, 0f, 1f);
-                    byte alpha = (byte)(a * 255);
+                    var alpha = (byte)(a * 255);
                     data[y * width + x] = new Color(255, 255, 255, alpha);
                 }
             }
@@ -339,7 +352,7 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateTooltipMistStreak(int width, int height)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
             Color[] data = new Color[width * height];
             Random rng = new Random(20261010);
             const int latW = 24, latH = 6;
@@ -405,8 +418,8 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateTooltipSparkle(int size)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
             for (int y = 0; y < size; y++)
             {
                 for (int x = 0; x < size; x++)
@@ -429,8 +442,8 @@ namespace Luxcinder.Assets.Register
 
         private static Texture2D CreateSoftBloomCircle(int size)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
             float cx = size * 0.5f, cy = size * 0.5f;
             float r = size * 0.5f;
             for (int y = 0; y < size; y++)
@@ -451,15 +464,49 @@ namespace Luxcinder.Assets.Register
             return tex;
         }
 
+        /// <summary>
+        /// Vowrose 纯色渐变盘面贴图：贴圈光带——alpha 在 ρ∈[1-bandFrac, 1] 内由 1 渐灭到 0（pow curvePow），
+        /// 带外全透，径向对称。流动感不在贴图里（角向亮斑方案已弃），由 DrawBandWaves 的行波细环承担。
+        /// 边缘 1.5% 羽化（ρ 0.985→1.0 smoothstep），straight alpha（RGB=255）。
+        /// 与 TintForAdditive 配套：贡献 = tint × tex.a。
+        /// </summary>
+        private static Texture2D CreateVowroseDisc(int size, float curvePow, float bandFrac)
+        {
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            Color[] data = new Color[size * size];
+            float half = size * 0.5f;
+            float stop = 1f - bandFrac;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - half, dy = y - half;
+                    float dist = MathF.Sqrt(dx * dx + dy * dy) / half;
+                    float bt = MathHelper.Clamp((dist - stop) / bandFrac, 0f, 1f);
+                    float a = MathF.Pow(bt, curvePow);
+                    if (dist > 0.985f)
+                    {
+                        float t = (dist - 0.985f) / 0.015f;
+                        t = MathHelper.Clamp(t, 0f, 1f);
+                        a *= 1f - t * t * (3f - 2f * t);
+                    }
+                    byte alpha = (byte)(MathHelper.Clamp(a, 0f, 1f) * 255);
+                    data[y * size + x] = new Color(255, 255, 255, alpha);
+                }
+            }
+            tex.SetData(data);
+            return tex;
+        }
+
         private static Texture2D CreateCrtStaticNoise(int size, int seed)
         {
-            Texture2D tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
-            Color[] data = new Color[size * size];
-            Random rng = new Random(seed);
-            float[] rowBase = new float[size];
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            var rng = new Random(seed);
+            var rowBase = new float[size];
             for (int y = 0; y < size; y++)
                 rowBase[y] = (float)rng.NextDouble();
-            float[] rowPhase = new float[size];
+            var rowPhase = new float[size];
             for (int y = 0; y < size; y++)
                 rowPhase[y] = (float)rng.NextDouble() * 6.28f;
 

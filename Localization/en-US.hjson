@@ -106,7 +106,9 @@ Mods: {
 			BloodThorn.DisplayName: Blood Thorn
 		}
 
-		Keybinds.IceDaggerInspect.DisplayName: Inspect
+		Keybinds: {
+			IceDaggerInspect.DisplayName: Inspect
+		}
 
 		PlotSectionUI: {
 			FragmentText1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
@@ -117,6 +119,13 @@ Mods: {
 		}
 
 		BossSkills.GoddessDimLight.FrostMoonSlash: Frostmoon Severance
+
+		VowroseTooltip: {
+			ClassHeader: Current vow · {0}
+			OuterHeader: Outer ring debuff · {0}
+			InnerHeader: Inner ring boon · {0}
+			OtherClass: No class
+		}
 
 		MissionSystem: {
 			ReturnText: Return to the NPC to complete the mission
@@ -1195,8 +1204,11 @@ Mods: {
 				DisplayName: Vowrose
 				Tooltip:
 					'''
-					A rose watered with vows.
-					It does not open for mortals.
+					10% increased damage resistance
+					Unfolds a vow domain while equipped:
+					The outer ring (50 tiles) weakens enemies inside it, expands to 55 tiles while moving
+					Enemies that step inside the inner ring lose the outer ring debuff immediately
+					The inner ring (25 tiles) shelters you and triggers when enemies enter it, shrinking to 20 tiles while moving
 					'''
 			}
 
@@ -1800,6 +1812,56 @@ Mods: {
 			Alloy_Ripper_Buff: {
 				DisplayName: Alloy_ Ripper_ Buff
 				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: Oath Heat
+				Description: Melee hits restore 1 life; consecutive uninterrupted hits raise attack speed (resets when you miss)
+			}
+
+			VowroseAimStance: {
+				DisplayName: Vow Oath Bullseye
+				Description: +10% ranged damage while enemies are inside the inner ring; enemies bear a bullseye, and ranged hits on it restore 20 life (10s cooldown, requires the enemy to re-enter the inner ring)
+			}
+
+			VowroseResonance: {
+				DisplayName: Resonant Embers
+				Description: Reduces magic mana cost by 5%; magic crits release mana embers
+			}
+
+			VowroseOathDodge: {
+				DisplayName: Oathstep Dodge
+				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (15s cooldown; it is not granted again during the cooldown even if enemies remain inside)
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: Rose Vindication
+				Description: Reflects 8% of damage taken from nearby enemy contact hits back at the attacker
+			}
+
+			VowroseTornOath: {
+				DisplayName: Torn Oath
+				Description: Drains the target's life over time (~0.5%/s) and makes it take 10% more melee damage
+			}
+
+			VowroseAimLock: {
+				DisplayName: Lock Symbol
+				Description: Ranged hits stack 1 mark (max 5), each increasing ranged damage taken by 4%
+			}
+
+			VowroseManaSiphon: {
+				DisplayName: Mana Siphon
+				Description: Magic hits against this target restore a small amount of mana to the attacker
+			}
+
+			VowroseSoulMark: {
+				DisplayName: Soul Mark
+				Description: Minions deal 5% more damage to this target
+			}
+
+			VowroseJudgement: {
+				DisplayName: Rose Judgement
+				Description: Normal enemies below 8% life are executed by the vow
 			}
 		}
 

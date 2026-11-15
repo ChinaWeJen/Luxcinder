@@ -102,6 +102,9 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static void GeneratePreparePass(GenerationProgress progress, GameConfiguration configuration)
         {
+            prayerHandSiteKnown = false;
+            prayerHandTopLeft = Point.Zero;
+            prayerHandFloorY = 0;
             RunOlympusPass(progress, MountainsProgressText, ReserveOlympusCore);
         }
 
@@ -157,6 +160,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 if (context.HasValleyBounds && context.HasTempleBounds)
                     ClearBackgroundBetweenIslands(context.ValleyBounds, context.TempleBounds);
 
+                LogPrayerHandState("temple-end");
             });
         }
 
@@ -188,6 +192,8 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             ScanGreenLines(context, "phaseA");
+            LogPrayerHandState("cleanup-end");
+            EnsurePrayerHand("cleanup-end");
         }
 
         private static void GenerateValleyVegetationPass(GenerationProgress progress, GameConfiguration configuration)
@@ -203,7 +209,10 @@ namespace Luxcinder.Content.World.OlympusRange
             ScanGreenLines(context, "phaseB");
             ClearSkyExposedWalls(context);
             CoverMountainSurfaceWithGrass(context);
+            LogPrayerHandState("before-sites");
             PlaceChapterOneBookCaches(context);
+            LogPrayerHandState("veg-end");
+            EnsurePrayerHand("veg-end");
         }
 
         private static void ScanGreenLines(OlympusRangeContext context, string phase)
@@ -299,7 +308,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static int[] BuildSurfaceCache(OlympusRangeRegion region)
         {
-            int[] surfaceCache = new int[region.Width];
+            var surfaceCache = new int[region.Width];
             for (int x = region.StartX; x <= region.EndX; x++)
             {
                 if (!TryFindSurfaceY(x, out int surfaceY))
@@ -2289,31 +2298,140 @@ namespace Luxcinder.Content.World.OlympusRange
             DecorateTempleSanctuaryIsland(left, right, top, bottom, plateauTopY);
         }
 
+        private static bool prayerHandSiteKnown;
+        private static Point prayerHandTopLeft;
+        private static int prayerHandFloorY;
+
+        private static bool IsPrayerHandCell(int x, int y)
+        {
+            if (!prayerHandSiteKnown)
+                return false;
+
+            return x >= prayerHandTopLeft.X && x < prayerHandTopLeft.X + AncientPrayerHandTile.Width
+                && y >= prayerHandTopLeft.Y && y < prayerHandTopLeft.Y + AncientPrayerHandTile.Height;
+        }
+
+        private static bool OverlapsPrayerHandX(int leftX, int rightX)
+        {
+            if (!prayerHandSiteKnown)
+                return false;
+
+            return leftX < prayerHandTopLeft.X + AncientPrayerHandTile.Width
+                && rightX >= prayerHandTopLeft.X;
+        }
+
+        private static int CountPrayerHandTiles(int handType)
+        {
+            if (!prayerHandSiteKnown)
+                return -1;
+
+            int present = 0;
+            for (int x = 0; x < AncientPrayerHandTile.Width; x++)
+            {
+                for (int y = 0; y < AncientPrayerHandTile.Height; y++)
+                {
+                    int tx = prayerHandTopLeft.X + x;
+                    int ty = prayerHandTopLeft.Y + y;
+                    if (!WorldGen.InWorld(tx, ty, 1))
+                        continue;
+
+                    Tile tile = Main.tile[tx, ty];
+                    if (tile.HasTile && tile.TileType == handType)
+                        present++;
+                }
+            }
+
+            return present;
+        }
+
+        private static void LogPrayerHandState(string stage)
+        {
+            var mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
+            if (!prayerHandSiteKnown)
+            {
+                mod.Logger.Info($"[OlympusRange] PrayerHand[{stage}]: no site recorded.");
+                return;
+            }
+
+            int handType = ModContent.TileType<AncientPrayerHandTile>();
+            int total = AncientPrayerHandTile.Width * AncientPrayerHandTile.Height;
+            mod.Logger.Info(
+                $"[OlympusRange] PrayerHand[{stage}]: {CountPrayerHandTiles(handType)}/{total} " +
+                $"at ({prayerHandTopLeft.X},{prayerHandTopLeft.Y}) floorY={prayerHandFloorY}.");
+        }
+
+        private static void ForceWritePrayerHand(int leftX, int topLeftY, int handType)
+        {
+            for (int x = 0; x < AncientPrayerHandTile.Width; x++)
+            {
+                for (int y = 0; y < AncientPrayerHandTile.Height; y++)
+                {
+                    Tile tile = Framing.GetTileSafely(leftX + x, topLeftY + y);
+                    tile.HasTile = true;
+                    tile.TileType = (ushort)handType;
+                    tile.TileFrameX = (short)(x * AncientPrayerHandTile.FrameStep);
+                    tile.TileFrameY = (short)(y * AncientPrayerHandTile.FrameStep);
+                    tile.IsHalfBlock = false;
+                    tile.Slope = SlopeType.Solid;
+                    tile.LiquidAmount = 0;
+                }
+            }
+        }
+
+        private static void EnsurePrayerHand(string stage)
+        {
+            var mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
+            if (!prayerHandSiteKnown)
+                return;
+
+            int handType = ModContent.TileType<AncientPrayerHandTile>();
+            int total = AncientPrayerHandTile.Width * AncientPrayerHandTile.Height;
+            int present = CountPrayerHandTiles(handType);
+            if (present == total)
+            {
+                mod.Logger.Info($"[OlympusRange] PrayerHand[{stage}]: intact {present}/{total}.");
+                return;
+            }
+
+            mod.Logger.Warn(
+                $"[OlympusRange] PrayerHand[{stage}]: damaged {present}/{total} at " +
+                $"({prayerHandTopLeft.X},{prayerHandTopLeft.Y}) — rewriting.");
+            ForceWritePrayerHand(prayerHandTopLeft.X, prayerHandTopLeft.Y, handType);
+            mod.Logger.Warn(
+                $"[OlympusRange] PrayerHand[{stage}]: after rewrite {CountPrayerHandTiles(handType)}/{total}.");
+        }
+
         private static bool TryPlaceAncientPrayerHand(TempleProfile profile)
         {
             const int HandWidth = AncientPrayerHandTile.Width;
             const int HandHeight = AncientPrayerHandTile.Height;
             const int ClearAbove = HandHeight + 2;
 
+            var mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
+
             int preferredX = profile.CenterX - Math.Max(4, profile.IslandHalfWidth / 3);
             int maxOffset = Math.Max(0, profile.IslandHalfWidth / 2);
-            for (int offset = 0; offset <= maxOffset; offset++)
+
+            int leftX = 0;
+            int floorY = 0;
+            bool found = false;
+            for (int offset = 0; offset <= maxOffset && !found; offset++)
             {
                 int[] candidates = offset == 0
                     ? new[] { preferredX }
                     : new[] { preferredX - offset, preferredX + offset };
                 foreach (int centerX in candidates)
                 {
-                    int leftX = centerX - HandWidth / 2;
-                    int rightX = leftX + HandWidth - 1;
-                    if (leftX < profile.Bounds.Left + 2 || rightX > profile.Bounds.Right - 2)
+                    int candidateLeft = centerX - HandWidth / 2;
+                    int candidateRight = candidateLeft + HandWidth - 1;
+                    if (candidateLeft < profile.Bounds.Left + 2 || candidateRight > profile.Bounds.Right - 2)
                         continue;
-                    if (leftX < 12 || rightX >= Main.maxTilesX - 12)
+                    if (candidateLeft < 12 || candidateRight >= Main.maxTilesX - 12)
                         continue;
 
-                    int floorY = -1;
+                    int candidateFloor = -1;
                     bool bandOk = true;
-                    for (int x = leftX; x <= rightX; x++)
+                    for (int x = candidateLeft; x <= candidateRight; x++)
                     {
                         int surfaceY = FindGrassSurfaceY(x, profile.Bounds.Top, profile.Bounds.Bottom);
                         if (surfaceY <= 0)
@@ -2321,55 +2439,94 @@ namespace Luxcinder.Content.World.OlympusRange
                             bandOk = false;
                             break;
                         }
-                        if (surfaceY > floorY)
-                            floorY = surfaceY;
+                        if (surfaceY > candidateFloor)
+                            candidateFloor = surfaceY;
                     }
-                    if (!bandOk || floorY <= 0)
+                    if (!bandOk || candidateFloor <= 0)
                         continue;
-                    if (floorY - ClearAbove < 12 || floorY >= Main.maxTilesY - 12)
-                        continue;
-
-                    for (int x = leftX; x <= rightX; x++)
-                    {
-                        if (!HasVerticalClearance(x, floorY - 1, ClearAbove))
-                        {
-                            bandOk = false;
-                            break;
-                        }
-                    }
-                    if (!bandOk)
+                    if (candidateFloor - ClearAbove < 12 || candidateFloor >= Main.maxTilesY - 12)
                         continue;
 
-                    for (int x = leftX; x <= rightX; x++)
-                    {
-                        SetTile(x, floorY, TileID.StoneSlab);
-                        WorldGen.SquareTileFrame(x, floorY, true);
-                        for (int y = floorY - ClearAbove; y < floorY; y++)
-                        {
-
-                            WorldGen.KillTile(x, y, false, false, true);
-                            ClearTile(x, y);
-                        }
-                    }
-
-                    int prayerHandType = ModContent.TileType<AncientPrayerHandTile>();
-
-                    bool placed = WorldGen.PlaceObject(centerX, floorY - 1, prayerHandType);
-                    if (placed && Main.tile[centerX, floorY - 1].TileType != prayerHandType)
-                        placed = false;
-
-                    if (!placed)
-                    {
-                        ClearSlabFoundation(leftX, rightX, floorY);
-                        continue;
-                    }
-
-                    WorldGen.RangeFrame(leftX - 1, floorY - ClearAbove - 1, rightX + 1, floorY + 1);
-                    return true;
+                    leftX = candidateLeft;
+                    floorY = candidateFloor;
+                    found = true;
+                    break;
                 }
             }
 
-            return false;
+            if (!found)
+            {
+                mod.Logger.Warn(
+                    $"[OlympusRange] PrayerHand: no usable grass surface on the temple island " +
+                    $"(centerX={profile.CenterX}, islandX={profile.Bounds.Left}..{profile.Bounds.Right}, " +
+                    $"islandY={profile.Bounds.Top}..{profile.Bounds.Bottom}).");
+                return false;
+            }
+
+            int rightX = leftX + HandWidth - 1;
+            int topLeftY = floorY - HandHeight;
+            int centerXTile = leftX + HandWidth / 2;
+            int handType = ModContent.TileType<AncientPrayerHandTile>();
+
+            // 整排石板先铺完，再统一嵌框。原来逐列 SetTile + SquareTileFrame 会让孤立石板先把
+            // 合并状态定死，PlaceObject 的 19 格宽 AnchorBottom 校验随后整排判失败（三个世界都没放上去）。
+            for (int x = leftX; x <= rightX; x++)
+            {
+                SetTile(x, floorY, TileID.StoneSlab);
+                for (int y = floorY - ClearAbove; y < floorY; y++)
+                {
+                    WorldGen.KillTile(x, y, false, false, true);
+                    ClearTile(x, y);
+                }
+            }
+
+            WorldGen.RangeFrame(leftX - 1, floorY - 1, rightX + 1, floorY + 1);
+
+            bool placeObjectOk = WorldGen.PlaceObject(centerXTile, floorY - 1, handType)
+                && HasPrayerHandFootprint(leftX, topLeftY, handType);
+
+            if (!placeObjectOk)
+            {
+                // 兜底直写格子：世界生成不依赖 TileObjectData 的锚点校验，
+                // frame 只要和 SetStaticDefaults 的 CoordinateWidth(16) + CoordinatePadding(2) 对齐即可。
+                ForceWritePrayerHand(leftX, topLeftY, handType);
+            }
+
+            if (!HasPrayerHandFootprint(leftX, topLeftY, handType))
+            {
+                mod.Logger.Warn(
+                    $"[OlympusRange] PrayerHand: placement still incomplete at ({leftX},{topLeftY}) " +
+                    $"(placeObject={placeObjectOk}).");
+                return false;
+            }
+
+            // worldgen 不会触发 ModTile.PlaceInWorld，所以这里显式登记，存档才会记住位置/揭示状态。
+            PrayerHandRevealSystem.RegisterGeneratedSite(new Point(leftX, topLeftY));
+            prayerHandSiteKnown = true;
+            prayerHandTopLeft = new Point(leftX, topLeftY);
+            prayerHandFloorY = floorY;
+            mod.Logger.Info(
+                $"[OlympusRange] PrayerHand placed at ({leftX},{topLeftY}) {HandWidth}x{HandHeight}, " +
+                $"floorY={floorY}, placeObject={placeObjectOk}, revealSiteRegistered=True.");
+            return true;
+        }
+
+        private static bool HasPrayerHandFootprint(int leftX, int topLeftY, int handType)
+        {
+            for (int x = 0; x < AncientPrayerHandTile.Width; x++)
+            {
+                for (int y = 0; y < AncientPrayerHandTile.Height; y++)
+                {
+                    if (!WorldGen.InWorld(leftX + x, topLeftY + y, 1))
+                        return false;
+
+                    Tile tile = Main.tile[leftX + x, topLeftY + y];
+                    if (!tile.HasTile || tile.TileType != handType)
+                        return false;
+                }
+            }
+
+            return true;
         }
 
         private static void ClearSlabFoundation(int leftX, int rightX, int floorY)
@@ -4357,6 +4514,10 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static bool ForceGrowTree(int x, int surfaceY, int clearance, bool snowTree = false)
         {
+            // 祈祷之手两侧留 2 格，别让树冠/树干长进雕像里。
+            if (OverlapsPrayerHandX(x - 2, x + 2))
+                return false;
+
             if (!TryPrepareTreeSoil(x, surfaceY, snowTree))
                 return false;
 
@@ -4652,6 +4813,10 @@ namespace Luxcinder.Content.World.OlympusRange
             if (tile.HasTile && IsDungeonTile(tile.TileType))
                 return;
 
+            // 同上：不要用世界生成的地形覆盖祈祷之手。
+            if (IsPrayerHandCell(x, y))
+                return;
+
             if (tile.HasTile && tile.TileType != tileType && IsFrameImportant(tile.TileType))
                 WorldGen.KillTile(x, y, false, false, true);
 
@@ -4691,6 +4856,10 @@ namespace Luxcinder.Content.World.OlympusRange
         private static void ClearTile(int x, int y)
         {
             if (x < 0 || x >= Main.maxTilesX || y < 0 || y >= Main.maxTilesY)
+                return;
+
+            // 祈祷之手是刻意摆放的地标，任何清场（伐木 5 格宽清列等）都不许碰它。
+            if (IsPrayerHandCell(x, y))
                 return;
 
             Tile tile = Framing.GetTileSafely(x, y);
