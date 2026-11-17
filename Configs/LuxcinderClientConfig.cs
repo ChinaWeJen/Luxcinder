@@ -187,11 +187,6 @@ public sealed class LuxcinderClientConfig : ModConfig
 
 	public override void OnChanged()
 	{
-		if (UseStartupMenuMusic && Main.gameMenu)
-		{
-			// 配置开启瞬间，若在主菜单则立即切到启动主题曲
-			Main.newMusic = MusicLoader.GetMusicSlot(ModContent.GetInstance<Luxcinder>(), "Assets/Music/Menu/StartupTheme");
-		}
 		if (RaniaResetLayout)
 		{
 			RaniaPanelLeft = 0.4371874f;
@@ -218,10 +213,6 @@ public sealed class LuxcinderClientConfig : ModConfig
 			RaniaResetLayout = false;
 		}
 	}
-
-	[Header("MenuMusic")]
-	[DefaultValue(false)]
-	public bool UseStartupMenuMusic { get; set; } = false;
 
 	[Header("GloomMessenger")]
 	[DefaultValue(true)]

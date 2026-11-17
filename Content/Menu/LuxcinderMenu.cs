@@ -67,7 +67,6 @@ namespace Luxcinder.Content.Menu
             "Assets/Music/Menu/Sadness"
         };
 
-        private const string StartupMusicPath = "Assets/Music/Menu/StartupTheme";
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
         private bool _qqGroupLinkWasDown;
@@ -206,10 +205,6 @@ namespace Luxcinder.Content.Menu
         {
             get
             {
-                // 配置开关：启动/标题音乐固定用 StartupTheme（splash 加载完成后自动接管）
-                if (Configs.LuxcinderClientConfig.Instance.UseStartupMenuMusic)
-                    return MusicLoader.GetMusicSlot(Mod, StartupMusicPath);
-
                 return MusicLoader.GetMusicSlot(Mod, MenuMusicPaths[_currentMusicIndex]);
             }
         }

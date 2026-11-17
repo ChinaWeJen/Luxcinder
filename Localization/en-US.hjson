@@ -120,9 +120,8 @@ Mods: {
 			VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
-		Keybinds.Inspect.DisplayName: Inspect
-
 		Keybinds: {
+			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
 			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 		}
@@ -1644,7 +1643,6 @@ Mods: {
 							MissionUI: Mission UI
 							Dialogue: Dialogue
 							UIScale: UI Scale
-							MenuMusic: Main Menu Music
 						}
 
 						RaniaDialogueSpeedMultiplier: {
@@ -1684,11 +1682,6 @@ Mods: {
 						MissionPromptSoundVolume: {
 							Label: Prompt sound volume
 							Tooltip: Volume multiplier for mission prompt sounds.
-						}
-
-						UseStartupMenuMusic: {
-							Label: Enable Startup Theme
-							Tooltip: When enabled, the Luxcinder startup theme plays from the end of the loading splash and on the main title screen. Requires the Luxcinder menu theme to be selected.
 						}
 					}
 
@@ -1775,6 +1768,7 @@ Mods: {
 		DamageClasses: {
 			UnknownDamageClass.DisplayName: Unknown Damage Class
 			cX.DisplayName: c X
+			Db.DisplayName: Db
 		}
 
 		Tiles: {
@@ -1915,7 +1909,6 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
-					MenuMusic: Main Menu Music
 				}
 
 				LuxUiScale: {
@@ -1961,11 +1954,6 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: Mission Prompt Sound Volume
 					Tooltip: ""
-				}
-
-				UseStartupMenuMusic: {
-					Label: Enable Startup Theme
-					Tooltip: When enabled, the Luxcinder startup theme plays from the end of the loading splash and on the main title screen. Requires the Luxcinder menu theme to be selected.
 				}
 
 				GuideOffsetRightPixels: {

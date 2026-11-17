@@ -120,9 +120,8 @@ Mods: {
 			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
-		Keybinds.Inspect.DisplayName: 检视
-
 		Keybinds: {
+			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
 			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 		}
@@ -1644,7 +1643,6 @@ Mods: {
 							MissionUI: 任务 UI
 							Dialogue: 对话
 							UIScale: UI 缩放
-							MenuMusic: 主菜单音乐
 						}
 
 						RaniaDialogueSpeedMultiplier: {
@@ -1686,10 +1684,6 @@ Mods: {
 							Tooltip: 任务提示音效的音量倍率。
 						}
 
-						UseStartupMenuMusic: {
-							Label: 启用启动主题曲
-							Tooltip: 开启后，模组加载完成起（splash 后半段）与主标题界面将播放 Luxcinder 启动主题曲。需在主菜单选择 Luxcinder 菜单主题才生效。
-						}
 					}
 
 					MissionPanelInitialHorizontalAnchor: {
@@ -1775,6 +1769,7 @@ Mods: {
 		DamageClasses: {
 			// UnknownDamageClass.DisplayName: Unknown Damage Class
 			// cX.DisplayName: c X
+			// Db.DisplayName: Db
 		}
 
 		Tiles: {
@@ -1915,7 +1910,6 @@ Mods: {
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
-					MenuMusic: 主菜单音乐
 				}
 
 				LuxUiScale: {
@@ -1961,11 +1955,6 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: 提示音效音量
 					Tooltip: 任务提示音效的音量倍率。
-				}
-
-				UseStartupMenuMusic: {
-					Label: 启用启动主题曲
-					Tooltip: 开启后，模组加载完成起（splash 后半段）与主标题界面将播放 Luxcinder 启动主题曲。需在主菜单选择 Luxcinder 菜单主题才生效。
 				}
 
 				GuideOffsetRightPixels: {
