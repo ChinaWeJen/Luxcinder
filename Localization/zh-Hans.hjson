@@ -4,6 +4,8 @@ Mods: {
 			Name: 光线连接
 			Dialogue0: 他们被盼望着，但却死在了归途
 			Dialogue1: 迷失的人啊...
+			HitDialogue0: 洋流伴随着我，你无法伤害到我的本体
+			HitDialogue1: 我想你应该会尝试更多方法破解谜题
 			Watch: 看清光的顺序。
 			Drag: 按住光球或所在石柱，拖到下一根石柱附近后松手连接。
 			Waiting: 已完成光路，等待其他人……
@@ -654,7 +656,7 @@ Mods: {
 			EyeballBat.DisplayName: 眼球蝠
 			RottenSpore.DisplayName: 腐败孢子
 			DecayedCrystal.DisplayName: 腐朽水晶
-			// AquariusMirus.DisplayName: Aquarius Mirus
+			AquariusMirus.DisplayName: 幽海神像
 			FloatingStonePillar.DisplayName: 浮游石柱
 		}
 

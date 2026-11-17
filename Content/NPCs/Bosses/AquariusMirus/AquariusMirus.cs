@@ -24,11 +24,13 @@ public sealed partial class AquariusMirus : ModNPC
 
     public override void SetDefaults()
     {
+        // Eye of Cthulhu's unscaled defaults. CloneDefaults also applies secret-seed
+        // adjustments, which would be applied a second time to this NPC.
+        NPC.lifeMax = 2800;
+        NPC.damage = 15;
+        NPC.defense = 12;
         NPC.width = 92;
         NPC.height = 92;
-        NPC.damage = 0;
-        NPC.defense = 12;
-        NPC.lifeMax = 1800;
         NPC.knockBackResist = 0f;
         NPC.value = Item.buyPrice(silver: 80);
         NPC.HitSound = SoundID.NPCHit1;
@@ -39,8 +41,15 @@ public sealed partial class AquariusMirus : ModNPC
         NPC.noTileCollide = false;
     }
 
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        // Vanilla Eye of Cthulhu's boss-specific adjustment, after the shared difficulty scaling.
+        NPC.lifeMax = (int)(NPC.lifeMax * 0.65d * balance * bossAdjustment);
+    }
+
     public override void AI()
     {
+        UpdateHitDialogue();
         if (!TryGetTarget(out Player target))
         {
             if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
@@ -83,7 +92,8 @@ public sealed partial class AquariusMirus : ModNPC
         UpdateFacingAndRotation();
     }
 
-    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+        => CanStartAuthoritySkill && !AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI);
 
     private void TriggerAuthoritySkill()
     {

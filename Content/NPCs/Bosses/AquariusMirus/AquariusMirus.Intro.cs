@@ -68,6 +68,7 @@ public sealed partial class AquariusMirus
         writer.Write(_introOrigin.Y);
         writer.Write(_introApex.X);
         writer.Write(_introApex.Y);
+        WriteHitDialogue(writer);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -76,6 +77,7 @@ public sealed partial class AquariusMirus
         _introAnchorReady = reader.ReadBoolean();
         _introOrigin = new Vector2(reader.ReadSingle(), reader.ReadSingle());
         _introApex = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+        ReadHitDialogue(reader);
         // Joining clients start at the current pose, without replaying past sound/impact events.
         if (!wasReady) _lastIntroVisualTick = (int)IntroTick;
     }

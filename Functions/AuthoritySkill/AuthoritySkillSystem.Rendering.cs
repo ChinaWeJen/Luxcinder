@@ -203,8 +203,8 @@ public sealed partial class AuthoritySkillSystem
 
     private static void DrawRitualHud()
     {
-        if (!IsLocalParticipant || Main.gameMenu) return;
         DrawBossDialogue();
+        if (!IsLocalParticipant || Main.gameMenu) return;
         string key = _session.Phase switch
         {
             RitualPhase.Demonstrating => "Watch",

@@ -4,6 +4,8 @@ Mods: {
 			Name: Light Connection
 			Dialogue0: They were awaited, yet died on the road home.
 			Dialogue1: O lost souls...
+			HitDialogue0: The currents flow with me. You cannot harm my true form.
+			HitDialogue1: Perhaps you should try other ways to solve the puzzle.
 			Watch: Watch the light's path.
 			Drag: Hold the orb or its pillar, drag near the next pillar, then release to connect.
 			Waiting: Your sequence is complete. Waiting for the others...
