@@ -35,8 +35,14 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
             return;
 
         float tick = arrival.ai[2];
-        float cameraBlend = GetCinematicBlend(tick);
-        Vector2 targetScreenPosition = arrival.Center - new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f;
+        float cameraBlend = GetCinematicBlend(arrival);
+        Vector2 target = arrival.Center;
+        if (arrival.ModProjectile is RaniaPortalArrivalProjectile cinematic && cinematic.ArrivalNpc is NPC rania)
+        {
+            float followBlend = SmootherStep((tick - RaniaPortalArrivalProjectile.LaunchTick) / 45f);
+            target = Vector2.Lerp(target, rania.Center, followBlend);
+        }
+        Vector2 targetScreenPosition = target - new Vector2(Main.screenWidth, Main.screenHeight) * 0.5f;
         Main.screenPosition = Vector2.Lerp(Main.screenPosition, targetScreenPosition, cameraBlend);
 
         float distanceFactor = 1f - MathHelper.Clamp(
@@ -65,7 +71,7 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
         if (!TryFindArrivalProjectile(Main.LocalPlayer, out Projectile arrival))
             return true;
 
-        float blend = GetCinematicBlend(arrival.ai[2]);
+        float blend = GetCinematicBlend(arrival);
         if (blend <= 0.001f)
             return true;
 
@@ -87,22 +93,21 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
         return true;
     }
 
-    private static float GetCinematicBlend(float tick)
+    private static float GetCinematicBlend(Projectile arrival)
     {
+        float tick = arrival.ai[2];
+        int restoreStart = arrival.ModProjectile is RaniaPortalArrivalProjectile cinematic
+            ? cinematic.CameraRestoreTick : RaniaPortalArrivalProjectile.CameraRestoreStartTick;
         if (tick < RaniaPortalArrivalProjectile.CameraEnterEndTick)
         {
             return SmootherStep(tick / RaniaPortalArrivalProjectile.CameraEnterEndTick);
         }
 
-        if (tick < RaniaPortalArrivalProjectile.CameraRestoreStartTick)
+        if (tick < restoreStart)
             return 1f;
 
-        float restoreTicks = Math.Max(
-            1f,
-            RaniaPortalArrivalProjectile.LifetimeTicks -
-            RaniaPortalArrivalProjectile.CameraRestoreStartTick);
         return 1f - SmootherStep(
-            (tick - RaniaPortalArrivalProjectile.CameraRestoreStartTick) / restoreTicks);
+            (tick - restoreStart) / RaniaPortalArrivalProjectile.CameraRestoreDurationTicks);
     }
 
     private static float GetCinematicShake(float tick)

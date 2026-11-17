@@ -1,7 +1,7 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Luxcinder.Common.Graphics;
-using Luxcinder.Content.Tiles.Building.RuinsBuilding;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -17,19 +17,6 @@ namespace Luxcinder.Content.Items.Mission.One
             Item.maxStack = 1;
             Item.rare = ItemRarityID.Cyan;
             Item.value = Item.buyPrice(0, 20, 0, 0);
-        }
-
-        public override void PostDrawInInventory(SpriteBatch spriteBatch, Vector2 position, Rectangle frame, Color drawColor, Color itemColor, Vector2 origin, float scale)
-        {
-            Texture2D texture = Terraria.GameContent.TextureAssets.Item[Type].Value;
-
-            float angle = Main.GlobalTimeWrappedHourly * 1.5f;
-            float radius = 16f * scale + (float)Math.Sin(Main.GlobalTimeWrappedHourly * 3f) * 5f;
-            Vector2 offset = new Vector2((float)Math.Cos(angle), (float)Math.Sin(angle)) * radius;
-
-            spriteBatch.Draw(texture, position + offset, frame,
-                new Color(100, 220, 255, 100) * 0.7f,
-                angle, origin, scale * 0.35f, SpriteEffects.None, 0f);
         }
 
         public override void UpdateInventory(Player player)

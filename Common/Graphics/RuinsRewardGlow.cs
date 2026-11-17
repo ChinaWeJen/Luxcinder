@@ -18,8 +18,6 @@ public static class RuinsRewardGlow
         Color accentColor)
     {
         Vector2 position = worldPosition - Main.screenPosition;
-        if (!Main.drawToScreen)
-            position += new Vector2(Main.offScreenRange);
 
         Rectangle area = new((int)position.X - 19, (int)position.Y - 18, 38, 36);
         UISoftCenterGlowEffect.Draw(

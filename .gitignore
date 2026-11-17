@@ -9,3 +9,9 @@ obj/
 AGENTS.md
 docs/agents/
 ~$*
+**/bin/
+**/obj/
+*.tmod
+*.tmod.*
+*.bak
+*.bak[0-9]*

@@ -9,18 +9,14 @@ using Terraria.ModLoader;
 namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
 /// <summary>
-/// Early-game water elemental boss. Combat actions are deliberately absent;
-/// this class currently establishes its movement and physical body model.
+/// Water elemental boss with delayed floating pillars and a randomized light-path ritual.
 /// </summary>
-public sealed class AquariusMirus : ModNPC
+public sealed partial class AquariusMirus : ModNPC
 {
     private static readonly BossFluidProfile Fluid = new(
         gravity: 0.105f, buoyancy: 0.145f, airDrag: 0.018f, fluidDrag: 0.075f,
-        springStrength: 0.0028f, springDamping: 0.055f, maxSpeed: 11f);
+        springStrength: 0.035f, springDamping: 0.32f, maxSpeed: 24f);
 
-    private const float FollowDistanceX = 300f;
-    private const float FollowDistanceY = -170f;
-    private const float FollowLeadTicks = 12f;
 
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.AquariusMirus;
 
@@ -47,23 +43,43 @@ public sealed class AquariusMirus : ModNPC
     {
         if (!TryGetTarget(out Player target))
         {
+            if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
+            {
+                NPC.ai[3] = 3f;
+                ClearOwnedPillars();
+                NPC.netUpdate = true;
+            }
             NPC.dontTakeDamage = true;
             NPC.damage = 0;
+            NPC.noTileCollide = true;
             NPC.velocity.Y -= 0.08f;
             NPC.velocity *= 0.985f;
             NPC.EncourageDespawn(60);
             return;
         }
 
+        // Retreat is terminal; a returning player must not resume a half-finished entrance.
+        if (NPC.ai[3] == 3f)
+        {
+            NPC.velocity.Y -= 0.08f;
+            NPC.EncourageDespawn(60);
+            return;
+        }
+        if (UpdateIntro()) return;
+
+        UpdatePillarFormation();
+        // In enclosed debug spawns, retain phasing until the body reaches open space.
+        if (NPC.noTileCollide && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
+            NPC.noTileCollide = false;
         NPC.dontTakeDamage = false;
         TriggerAuthoritySkill();
         if (AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI))
         {
-            NPC.velocity = Vector2.Zero;
+            AuthoritySkillSystem.UpdateBossArenaPosition(NPC);
             NPC.dontTakeDamage = true;
             return;
         }
-        BossFluidPhysics.Integrate(NPC, GetHoverTarget(target), Fluid);
+        BossFluidPhysics.Integrate(NPC, BlendIntroCombatTarget(GetHoverTarget(target)), Fluid);
         UpdateFacingAndRotation();
     }
 
@@ -86,15 +102,17 @@ public sealed class AquariusMirus : ModNPC
         if (nextTrigger == 0 || (triggerMask & nextTrigger) != 0)
             return;
 
-        NPC.ai[0] = triggerMask | nextTrigger;
-        NPC.netUpdate = true;
         int sequenceLength = nextTrigger switch
         {
             1 => 4,
             2 => 5,
             _ => 6
         };
-        AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength);
+        if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
+        {
+            NPC.ai[0] = triggerMask | nextTrigger;
+            NPC.netUpdate = true;
+        }
     }
 
     private bool TryGetTarget(out Player player)
@@ -115,13 +133,9 @@ public sealed class AquariusMirus : ModNPC
 
     private Vector2 GetHoverTarget(Player target)
     {
-        float ticks = (float)Main.GameUpdateCount;
-        float side = NPC.whoAmI % 2 == 0 ? 1f : -1f;
-        Vector2 anchor = target.Center + new Vector2(side * FollowDistanceX, FollowDistanceY) + target.velocity * FollowLeadTicks;
-        float waveX = MathF.Sin(ticks * 0.023f + NPC.whoAmI * 0.71f) * 42f;
-        float waveY = MathF.Sin(ticks * 0.041f + NPC.whoAmI * 1.13f) * 30f
-            + MathF.Cos(ticks * 0.013f + NPC.whoAmI) * 14f;
-        return anchor + new Vector2(waveX, waveY);
+        // The damped spring provides a short follow lag without predicting player movement.
+        return target.Center + new Vector2(0f, Main.netMode == NetmodeID.SinglePlayer
+            ? global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Current.BossHoverOffsetY : -170f);
     }
 
     private void UpdateFacingAndRotation()

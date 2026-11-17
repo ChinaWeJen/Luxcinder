@@ -1,7 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
-using Luxcinder.Content.Tiles.Building.RuinsBuilding;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -36,11 +36,13 @@ public sealed class RuinsBuildingDebugPlacer : ModItem
     {
         if (player.altFunctionUse == 2)
         {
+            // Opening is handled on a physical press in ProcessTriggers, not the use-animation loop.
             Item.createTile = -1;
-            Item.useStyle = ItemUseStyleID.HoldUp;
-            Item.UseSound = SoundID.MenuTick;
-            return true;
+            return false;
         }
+
+        if (player.whoAmI == Main.myPlayer && RuinsBuildingPickerSystem.BlocksPlacement)
+            return false;
 
         ApplySelection();
         Item.useStyle = ItemUseStyleID.Swing;
@@ -48,28 +50,22 @@ public sealed class RuinsBuildingDebugPlacer : ModItem
         return true;
     }
 
-    public override bool? UseItem(Player player)
-    {
-        if (player.altFunctionUse != 2 || player.whoAmI != Main.myPlayer)
-            return null;
-
-        _selectedSite = _selectedSite == RuinsSiteId.AncientRomanGate
-            ? RuinsSiteId.FateEntrustedStatue
-            : RuinsSiteId.AncientRomanGate;
-
-        Main.NewText(
-            Language.GetTextValue("Mods.Luxcinder.Debug.RuinsBuildingPlacer.Selected", GetSelectedName()),
-            new Color(190, 150, 235));
-        return true;
-    }
-
     public override void HoldItem(Player player)
     {
-        if (player.altFunctionUse != 2)
+        if (player.altFunctionUse == 2 || (player.whoAmI == Main.myPlayer && Main.mouseRight) ||
+            (player.whoAmI == Main.myPlayer && RuinsBuildingPickerSystem.BlocksPlacement))
+            Item.createTile = -1;
+        else
             ApplySelection();
     }
 
-    public override void UpdateInventory(Player player) => ApplySelection();
+    public override void UpdateInventory(Player player)
+    {
+        if (player.HeldItem == Item)
+            HoldItem(player);
+        else
+            ApplySelection();
+    }
 
     public override void ModifyTooltips(List<TooltipLine> tooltips)
     {
@@ -97,6 +93,14 @@ public sealed class RuinsBuildingDebugPlacer : ModItem
     public override void NetReceive(BinaryReader reader)
     {
         _selectedSite = ReadSiteId(reader.ReadByte());
+        ApplySelection();
+    }
+
+    internal RuinsSiteId SelectedSite => _selectedSite;
+
+    internal void Select(RuinsSiteId id)
+    {
+        _selectedSite = ReadSiteId((byte)id);
         ApplySelection();
     }
 

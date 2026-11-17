@@ -2,7 +2,7 @@ using Microsoft.Xna.Framework;
 using Luxcinder.Content.Tiles.Building.DimLightSanctuary;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.Tiles.Building.ExchangeA;
-using Luxcinder.Content.Tiles.Building.RuinsBuilding;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.Features.Blueprints;

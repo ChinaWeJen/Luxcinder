@@ -34,14 +34,8 @@ public static class MissionAPI
         }
 
         int requestClient = Main.netMode == NetmodeID.SinglePlayer ? Main.myPlayer : -1;
-        WorldSystem.Accept(missionId, requestClient);
-
-        if (Main.netMode == NetmodeID.SinglePlayer)
-        {
-            LocalPlayerCache?.SyncFromWorldSystem(missionId);
-            // 单机同样先显示任务接取，再把任务附带的解锁奖励加入提示队列。
-            MissionRegistry.NotifyAccepted(missionId, Main.LocalPlayer);
-        }
+        var result = WorldSystem.TryAccept(missionId, requestClient);
+        MissionOperationFeedback.Report("accept", missionId, requestClient, result);
     }
 
     /// <summary>
@@ -70,7 +64,8 @@ public static class MissionAPI
         }
 
         int completingPlayer = Main.netMode == NetmodeID.SinglePlayer ? Main.myPlayer : -1;
-        WorldSystem.TryComplete(id, completingPlayer);
+        var result = WorldSystem.TryComplete(id, completingPlayer);
+        MissionOperationFeedback.Report("complete", id, completingPlayer, result);
 
         if (Main.netMode == NetmodeID.SinglePlayer)
             LocalPlayerCache?.SyncFromWorldSystem();

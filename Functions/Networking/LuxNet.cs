@@ -22,6 +22,7 @@ public enum LuxPacketId : byte
     Portal_RepairSucceeded = 36,
     Blueprint_Unlocked = 37,
     Memory_RedeemResult = 38,
+    Ruins_RestorationBlocked = 39,
 
     // Client -> Server
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
@@ -32,6 +33,7 @@ public enum LuxPacketId : byte
     Blueprint_RequestBuild = 44,
     Memory_RequestRedeem = 45,
     Memory_SyncPlayer = 46,
+    Ruins_RequestEncounter = 47,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -65,6 +67,9 @@ public enum LuxPacketId : byte
     AuthoritySkill_Result = 93,
     AuthoritySkill_ClickFeedback = 94,
     AuthoritySkill_ErrorFeedback = 95,
+    AuthorityRitual_Snapshot = 96,
+    AuthorityRitual_Submit = 97,
+    AuthorityRitual_Penalty = 98,
 }
 
 public static class LuxNet
@@ -94,58 +99,6 @@ public static class LuxNet
         if (p == null)
             return;
         p.Write((byte)LuxPacketId.Ui_OpenMissionAcceptance);
-        p.Send(toClient);
-    }
-
-    public static void SendAuthoritySkillStart(Mod mod, short npcWhoAmI, byte[] sequence, int toClient = -1)
-    {
-        if (mod == null || sequence == null || sequence.Length is < 4 or > 6)
-            return;
-        ModPacket? p = GetPacketSafe(mod);
-        if (p == null)
-            return;
-        p.Write((byte)LuxPacketId.AuthoritySkill_Start);
-        p.Write(npcWhoAmI);
-        p.Write((byte)sequence.Length);
-        for (int i = 0; i < sequence.Length; i++)
-            p.Write(sequence[i]);
-        p.Send(toClient);
-    }
-
-    public static void SendAuthoritySkillResult(Mod mod, byte result, int toClient = -1)
-    {
-        if (mod == null)
-            return;
-        ModPacket? p = GetPacketSafe(mod);
-        if (p == null)
-            return;
-        p.Write((byte)LuxPacketId.AuthoritySkill_Result);
-        p.Write(result);
-        p.Send(toClient);
-    }
-
-    public static void SendAuthoritySkillClickFeedback(Mod mod, byte stoneIndex, byte clickCount, int toClient = -1)
-    {
-        if (Main.netMode != NetmodeID.Server || mod == null || stoneIndex >= 4)
-            return;
-        ModPacket? p = GetPacketSafe(mod);
-        if (p == null)
-            return;
-        p.Write((byte)LuxPacketId.AuthoritySkill_ClickFeedback);
-        p.Write(stoneIndex);
-        p.Write(clickCount);
-        p.Send(toClient);
-    }
-
-    public static void SendAuthoritySkillErrorFeedback(Mod mod, byte stoneIndex, int toClient = -1)
-    {
-        if (Main.netMode != NetmodeID.Server || mod == null || stoneIndex >= 4)
-            return;
-        ModPacket? p = GetPacketSafe(mod);
-        if (p == null)
-            return;
-        p.Write((byte)LuxPacketId.AuthoritySkill_ErrorFeedback);
-        p.Write(stoneIndex);
         p.Send(toClient);
     }
 

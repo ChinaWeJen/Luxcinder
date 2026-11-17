@@ -1,5 +1,5 @@
 using Terraria;
-using Terraria.GameInput;
+using Terraria.DataStructures;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Functions.AuthoritySkill;
@@ -8,33 +8,20 @@ public sealed class AuthoritySkillPlayer : ModPlayer
 {
     public override void SetControls()
     {
-        if (!AuthoritySkillSystem.IsActive || Player.whoAmI != Main.myPlayer)
-            return;
-
-        PlayerInput.Triggers.JustPressed.Reset();
-        PlayerInput.Triggers.JustReleased.Reset();
-        Player.controlLeft = false;
-        Player.controlRight = false;
-        Player.controlUp = false;
-        Player.controlDown = false;
-        Player.controlJump = false;
-        Player.controlUseItem = false;
-        Player.controlUseTile = false;
-        Player.controlHook = false;
-        Player.controlMount = false;
-        Player.controlThrow = false;
-        Player.controlInv = false;
-        Player.controlMap = false;
-        Player.controlTorch = false;
-        Player.velocity.X *= 0.85f;
-        Main.LocalPlayer.mouseInterface = true;
+        AuthoritySkillSystem.SuppressConnectionItemUse(Player);
     }
 
-    public override void PreUpdate()
+    public override void PreUpdateMovement() => AuthoritySkillSystem.ConstrainParticipant(Player);
+    public override void PostUpdate() => AuthoritySkillSystem.ConstrainParticipant(Player);
+
+    public override bool CanBeHitByNPC(NPC npc, ref int cooldownSlot) => !AuthoritySkillSystem.IsParticipant(Player.whoAmI);
+    public override bool CanBeHitByProjectile(Projectile projectile) => !AuthoritySkillSystem.IsParticipant(Player.whoAmI);
+    public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable)
+        => AuthoritySkillSystem.IsProtectedParticipant(Player.whoAmI);
+
+    public override void SyncPlayer(int toWho, int fromWho, bool newPlayer)
     {
-        if (!AuthoritySkillSystem.IsActive || Player.whoAmI != Main.myPlayer)
-            return;
-        Player.itemAnimation = 0;
-        Player.itemTime = 0;
+        if (Main.netMode == Terraria.ID.NetmodeID.Server && newPlayer)
+            AuthoritySkillSystem.BroadcastSnapshot(toWho);
     }
 }

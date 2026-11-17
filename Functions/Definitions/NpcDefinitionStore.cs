@@ -50,6 +50,9 @@ public static class NpcDefinitionStore
         foreach (string rel in relCandidates)
         {
             string overridePath = DefinitionPaths.ToOverrideAbsolutePath(mod, rel);
+#if LUXCINDER_DEV
+            overridePath = global::Luxcinder.DevelopmentBridge.DevEndpoint.LiveSourcePath(DefinitionPaths.ToEmbeddedPath(rel)) ?? overridePath;
+#endif
             string embeddedPath = DefinitionPaths.ToEmbeddedPath(rel);
 
             if (!File.Exists(overridePath) && !mod.FileExists(embeddedPath))
@@ -75,6 +78,9 @@ public static class NpcDefinitionStore
         error = null;
 
         string overridePath = DefinitionPaths.ToOverrideAbsolutePath(mod, defsRelativePath);
+#if LUXCINDER_DEV
+            overridePath = global::Luxcinder.DevelopmentBridge.DevEndpoint.LiveSourcePath(DefinitionPaths.ToEmbeddedPath(defsRelativePath)) ?? overridePath;
+#endif
         try
         {
             if (File.Exists(overridePath))

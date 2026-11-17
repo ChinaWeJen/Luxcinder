@@ -26,12 +26,12 @@ public enum DialogueActionType
     AddMission,
 
     /// <summary>
-    /// 完成任务（设置状态为可完成后立即调用完成）
+    /// 完成任务（校验条件后交付）
     /// </summary>
     AccomplishMission,
 
     /// <summary>
-    /// 立即完成任务（跳过条件检查）
+    /// 完成任务（校验条件后交付；兼容命令）
     /// </summary>
     CompleteMission,
 

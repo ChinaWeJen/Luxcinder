@@ -21,7 +21,21 @@ public static class RaniaMissions
 
 public sealed class RaniaMissionsSystem : ModSystem
 {
-    public override void OnModLoad() => Register(Mod);
+    public override void OnModLoad()
+    {
+        Register(Mod);
+        RaniaStoryFlow.RegisterAccessRules();
+        global::Luxcinder.Functions.Features.Dialogue.Runtime.DialogueAPI.OnDialogueReachedEnd += OnDialogueReachedEnd;
+    }
+
+    public override void Unload()
+        => global::Luxcinder.Functions.Features.Dialogue.Runtime.DialogueAPI.OnDialogueReachedEnd -= OnDialogueReachedEnd;
+
+    private static void OnDialogueReachedEnd(global::Luxcinder.Functions.Features.Dialogue.Core.DialogueScript script, NPC npc)
+    {
+        if (npc?.ModNPC is Rania && script != null)
+            RaniaStoryFlow.OnDialogueCompleted(script.SourcePath);
+    }
 
     public override void PostUpdateWorld()
     {

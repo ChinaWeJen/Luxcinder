@@ -9,7 +9,7 @@ using Terraria.ModLoader.IO;
 
 namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 
-internal sealed class RaniaShimmerPurificationCondition : BiomeCondition
+internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissionWorldObjective
 {
     private const string PurifiedKey = "Purified";
     private const int SoakTicksRequired = 180;
@@ -36,16 +36,14 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition
         _soakStartTicks.Clear();
     }
 
-    public override bool IsAccomplished(Player player)
+    public override bool IsAccomplished(Player player) => _purified;
+
+    public void UpdateWorld()
     {
         if (_purified)
-            return true;
-
-        if (player == null || !player.active)
-            return false;
+            return;
 
         ulong now = Main.GameUpdateCount;
-        bool anyInShimmer = false;
         for (int i = 0; i < Main.maxItems; i++)
         {
             Item it = Main.item[i];
@@ -54,7 +52,6 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition
 
             if (it.shimmerWet)
             {
-                anyInShimmer = true;
                 if (!_soakStartTicks.TryGetValue(i, out ulong start))
                 {
                     _soakStartTicks[i] = now;
@@ -64,7 +61,7 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition
                     _purified = true;
                     _soakStartTicks.Remove(i);
                     LaunchPurifiedPendant(it);
-                    return true;
+                    return;
                 }
             }
         }
@@ -72,10 +69,9 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition
         for (int k = 0; k < keys.Count; k++)
         {
             int key = keys[k];
-            if (key < 0 || key >= Main.maxItems || !Main.item[key].active || Main.item[key].type != _requiredItemType)
+            if (key < 0 || key >= Main.maxItems || !Main.item[key].active || Main.item[key].type != _requiredItemType || !Main.item[key].shimmerWet)
                 _soakStartTicks.Remove(key);
         }
-        return false;
     }
 
     private static void LaunchPurifiedPendant(Item item)

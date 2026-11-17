@@ -19,7 +19,7 @@ public static class DialogueActionRegistry
     public static Action<string> OnAccomplishMission { get; set; }
 
     /// <summary>
-    /// 立即完成任务的回调（跳过条件检查）
+    /// 完成任务的回调（仍校验条件；与 AccomplishMission 兼容）
     /// </summary>
     public static Action<string> OnCompleteMission { get; set; }
 
@@ -58,7 +58,7 @@ public static class DialogueActionRegistry
     }
 
     /// <summary>
-    /// 立即完成任务（跳过条件检查）
+    /// 完成任务（仍校验条件）
     /// </summary>
     public static void CompleteMission(string missionId)
     {

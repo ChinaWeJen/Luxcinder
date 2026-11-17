@@ -25,6 +25,16 @@ public static class MissionRegistry
     private static readonly Dictionary<string, string[]> _blueprintsOnCompleted = new();
     private static readonly Dictionary<string, MissionChapter> _chapters = new(StringComparer.Ordinal);
 
+    private static readonly Dictionary<string, Func<Player, MissionOperationResult>> _acceptRules = new(StringComparer.Ordinal);
+
+    public static void RegisterAcceptRule(string id, Func<Player, MissionOperationResult> rule)
+        => _acceptRules[id] = rule ?? throw new ArgumentNullException(nameof(rule));
+
+    public static MissionOperationResult CheckAccept(string id, Player player)
+        => _acceptRules.TryGetValue(id, out var rule)
+            ? rule(player)
+            : new(MissionOperationCode.NoAccessRule, id);
+
     public static IEnumerable<MissionChapter> AllChapters => _chapters.Values.OrderBy(chapter => chapter.Order);
 
     public static void RegisterChapter(string id, LocalizedText title, int order)
@@ -149,6 +159,7 @@ public static class MissionRegistry
     /// </summary>
     public static void Unload()
     {
+        _acceptRules.Clear();
         _missionFactories.Clear();
         _rewards.Clear();
         _acceptedCallbacks.Clear();

@@ -1,5 +1,6 @@
 #nullable enable
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Content.Projectiles.Mission;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -24,10 +25,10 @@ internal sealed class RaniaShelterArrivalSystem : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        if (Main.dedServ || Main.gameMenu)
+        if (Main.gameMenu)
             return;
 
-        if (Main.gamePaused || !Main.hasFocus)
+        if (!Main.dedServ && (Main.gamePaused || !Main.hasFocus))
             return;
 
         if (_cooldown > 0)
@@ -52,6 +53,10 @@ internal sealed class RaniaShelterArrivalSystem : ModSystem
                 topLeftY,
                 AncientDeepLightPortalShared.RepairedTileType,
                 out Point topLeft) || topLeft.X != topLeftX || topLeft.Y != topLeftY)
+            return;
+
+        // The active cinematic owns the visible launch. This system only recovers pending arrivals.
+        if (RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft))
             return;
 
         int raniaType = ModContent.NPCType<Rania>();

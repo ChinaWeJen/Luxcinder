@@ -20,6 +20,9 @@ public static class FlowScriptLoader
 
         string rel = FlowScriptPaths.NormalizeFlowRelativePath(flowRelativePath);
         string overridePath = FlowScriptPaths.ToOverrideAbsolutePath(mod, rel);
+#if LUXCINDER_DEV
+            overridePath = global::Luxcinder.DevelopmentBridge.DevEndpoint.LiveSourcePath(FlowScriptPaths.ToEmbeddedPath(rel)) ?? overridePath;
+#endif
 
         try
         {

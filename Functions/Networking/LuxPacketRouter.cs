@@ -49,6 +49,20 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Ruins_RestorationBlocked:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterSystem.ShowRestorationBlocked(Main.LocalPlayer);
+                return;
+
+            case LuxPacketId.Ruins_RequestEncounter:
+            {
+                int tileX = reader.ReadInt32();
+                int tileY = reader.ReadInt32();
+                if (Main.netMode == NetmodeID.Server && (uint)whoAmI < Main.maxPlayers)
+                    global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterSystem.TrySummon(Main.player[whoAmI], tileX, tileY);
+                return;
+            }
+
             case LuxPacketId.Ui_OpenMissionAcceptance:
                 // Kept for compatibility with older peers. Gloom Messenger replaces the acceptance window.
                 return;
@@ -258,55 +272,34 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.AuthoritySkill_RequestStart:
-                if (Main.netMode != NetmodeID.Server)
-                    return;
-                if (whoAmI < 0 || whoAmI >= Main.maxPlayers || Main.player[whoAmI] == null || !Main.player[whoAmI].active)
-                    return;
-                AuthoritySkillSystem.ServerStart(mod);
+#if LUXCINDER_DEV
+                if (Main.netMode == NetmodeID.Server)
+                    AuthoritySkillSystem.ServerStart(mod, whoAmI);
+#endif
                 return;
 
+            case LuxPacketId.AuthorityRitual_Submit:
+                if (Main.netMode != NetmodeID.Server) return;
+                AuthoritySkillSystem.Submit(whoAmI, reader.ReadInt32(), reader.ReadByte(), reader.ReadByte());
+                return;
+
+            case LuxPacketId.AuthorityRitual_Snapshot:
+                if (Main.netMode != NetmodeID.MultiplayerClient) return;
+                AuthoritySkillSystem.ReceiveSnapshot(reader);
+                return;
+
+            case LuxPacketId.AuthorityRitual_Penalty:
+                if (Main.netMode != NetmodeID.MultiplayerClient) return;
+                AuthoritySkillSystem.ApplyLocalPenalty(reader.ReadInt32(), reader.ReadInt32(), reader.ReadInt16());
+                return;
+
+            // Legacy UI packets cannot advance or terminate the world-space ritual.
             case LuxPacketId.AuthoritySkill_Click:
-                if (Main.netMode != NetmodeID.Server)
-                    return;
-                if (whoAmI < 0 || whoAmI >= Main.maxPlayers || Main.player[whoAmI] == null || !Main.player[whoAmI].active)
-                    return;
-                AuthoritySkillSystem.TryHandleClick(whoAmI, reader.ReadByte());
-                return;
-
             case LuxPacketId.AuthoritySkill_Start:
-                if (Main.netMode == NetmodeID.Server)
-                    return;
-                {
-                    short npcWhoAmI = reader.ReadInt16();
-                    byte[] sequence = new byte[4];
-                    byte sequenceLength = reader.ReadByte();
-                    if (sequenceLength is < 4 or > 6)
-                        return;
-                    sequence = new byte[sequenceLength];
-                    for (int i = 0; i < sequence.Length; i++)
-                        sequence[i] = reader.ReadByte();
-                    AuthoritySkillSystem.ReceiveStart(npcWhoAmI, sequence);
-                }
-                return;
-
             case LuxPacketId.AuthoritySkill_Result:
-                if (Main.netMode == NetmodeID.Server)
-                    return;
-                AuthoritySkillSystem.ReceiveResult(reader.ReadByte());
-                return;
-
             case LuxPacketId.AuthoritySkill_ClickFeedback:
-                if (Main.netMode == NetmodeID.Server)
-                    return;
-                AuthoritySkillSystem.ReceiveClickFeedback(reader.ReadByte(), reader.ReadByte());
-                return;
-
             case LuxPacketId.AuthoritySkill_ErrorFeedback:
-                if (Main.netMode == NetmodeID.Server)
-                    return;
-                AuthoritySkillSystem.ReceiveErrorFeedback(reader.ReadByte());
                 return;
-
             case LuxPacketId.Mission_RequestAccept:
                 if (Main.netMode != NetmodeID.Server)
                     return;
@@ -318,11 +311,8 @@ public static class LuxPacketRouter
                         return;
                     }
 
-                    Player player = Main.player[whoAmI];
-                    if (!Content.NPCs.TownNPCs.Rania.RaniaDialogueSelector.CanAcceptMissionFromCurrentDialogue(player, idStr))
-                        return;
-
-                    ModContent.GetInstance<MissionWorldSystem>().Accept(idStr, whoAmI);
+                    var result = ModContent.GetInstance<MissionWorldSystem>().TryAccept(idStr, whoAmI);
+                    global::Luxcinder.Functions.Features.Missions.Runtime.MissionOperationFeedback.Report("accept", idStr, whoAmI, result);
                 }
                 return;
 
@@ -331,7 +321,8 @@ public static class LuxPacketRouter
                     return;
                 {
                     string idStr = reader.ReadString();
-                    ModContent.GetInstance<MissionWorldSystem>().TryComplete(idStr, whoAmI);
+                    var result = ModContent.GetInstance<MissionWorldSystem>().TryComplete(idStr, whoAmI);
+                    global::Luxcinder.Functions.Features.Missions.Runtime.MissionOperationFeedback.Report("complete", idStr, whoAmI, result);
                 }
                 return;
 
@@ -480,7 +471,7 @@ public static class LuxPacketRouter
                     string missionId = reader.ReadString();
                     var worldSystem = ModContent.GetInstance<MissionWorldSystem>();
                     worldSystem.DebugSetMissionStatus(missionId, MissionStatus.NotAccepted, requestClient: whoAmI);
-                    worldSystem.Accept(missionId, whoAmI);
+                    worldSystem.TryAccept(missionId, whoAmI, bypassAccessRule: true);
                 }
                 return;
 
@@ -545,7 +536,7 @@ public static class LuxPacketRouter
                         return;
 
                     int raniaType = ModContent.NPCType<Content.NPCs.TownNPCs.Rania.Rania>();
-                    if (npc.type != raniaType)
+                    if (npc.type != raniaType || !npc.ModNPC.CanChat())
                         return;
 
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
@@ -634,6 +625,7 @@ public static class LuxPacketRouter
                         return;
 
                     ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(player.name, npc.type, scriptKey);
+                    Content.NPCs.TownNPCs.Rania.RaniaStoryFlow.OnDialogueCompleted(scriptKey);
                 }
                 return;
 
