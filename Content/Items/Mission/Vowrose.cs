@@ -52,7 +52,7 @@ namespace Luxcinder.Content.Items.Mission
 
 		/// <summary>
 		/// 动态说明（2026-11-15）：双圈 buff 由<b>手持武器职业</b>决定，所以描述必须跟着换——
-		/// 手里换一把魔法杖，tooltip 当场从「破誓之痕」变成「法力虹吸」。
+		/// 手里换一把魔法杖，tooltip 当场从「破誓之痕」变成「魔力余波」。
 		/// <para>
 		/// 文字**不写死**：buff 名/说明直接取 <see cref="ModBuff.DisplayName"/>/<see cref="ModBuff.Description"/>，
 		/// 与 Buffs 节同源，任何语言自动跟着走；职业名取 DamageClass 的本地化 DisplayName。

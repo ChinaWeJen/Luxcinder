@@ -104,11 +104,12 @@ Mods: {
 			// BloodiedArrow.DisplayName: Bloodied Arrow
 			// BloodTendril.DisplayName: Blood Tendril
 			// BloodThorn.DisplayName: Blood Thorn
+			// SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
+			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
+			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
-		Keybinds: {
-			IceDaggerInspect.DisplayName: 检视
-		}
+		Keybinds.Inspect.DisplayName: 检视
 
 		PlotSectionUI: {
 			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
@@ -1619,6 +1620,7 @@ Mods: {
 							MissionUI: 任务 UI
 							Dialogue: 对话
 							UIScale: UI 缩放
+							MenuMusic: 主菜单音乐
 						}
 
 						RaniaDialogueSpeedMultiplier: {
@@ -1658,6 +1660,11 @@ Mods: {
 						MissionPromptSoundVolume: {
 							Label: 提示音效音量
 							Tooltip: 任务提示音效的音量倍率。
+						}
+
+						UseStartupMenuMusic: {
+							Label: 启用启动主题曲
+							Tooltip: 开启后，模组加载完成起（splash 后半段）与主标题界面将播放 Luxcinder 启动主题曲。需在主菜单选择 Luxcinder 菜单主题才生效。
 						}
 					}
 
@@ -1741,7 +1748,10 @@ Mods: {
 			}
 		}
 
-		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+		DamageClasses: {
+			// UnknownDamageClass.DisplayName: Unknown Damage Class
+			// cX.DisplayName: c X
+		}
 
 		Tiles: {
 			BlueprintFoundation1.MapEntry: 奇异基座砖
@@ -1831,7 +1841,7 @@ Mods: {
 
 			VowroseOathDodge: {
 				DisplayName: 誓约闪避
-				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（15 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
+				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（70 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
 			}
 
 			VowroseRoseDefend: {
@@ -1841,7 +1851,7 @@ Mods: {
 
 			VowroseTornOath: {
 				DisplayName: 破誓之痕
-				Description: 目标生命被持续侵蚀（约 0.5%/秒），受到的近战伤害 +10%
+				Description: 每次被近战命中叠 1 层（上限 5，9 秒无命中则清零），每层受到的近战伤害 +4%
 			}
 
 			VowroseAimLock: {
@@ -1849,19 +1859,24 @@ Mods: {
 				Description: 每次被远程命中叠 1 层（上限 5），每层受到的远程伤害 +4%
 			}
 
-			VowroseManaSiphon: {
-				DisplayName: 法力虹吸
-				Description: 此目标被魔法命中时，命中者回复少量魔力
+			VowroseManaAftermath: {
+				DisplayName: 魔力余波
+				Description: 被魔法暴击命中累计 3 次时，在目标处炸开半径 3 格的余波（伤害 = 魔法武器面板 150%）
+			}
+
+			VowroseManaPierce: {
+				DisplayName: 魔力侵蚀
+				Description: 被魔力余波冲击：3 秒内受到的伤害无视其 5% 防御
 			}
 
 			VowroseSoulMark: {
 				DisplayName: 灵魂标记
-				Description: 召唤物对此目标的伤害 +5%
+				Description: 召唤物对此目标的伤害 ×1.2；自己受到的伤害也 ×1.2
 			}
 
 			VowroseJudgement: {
 				DisplayName: 蔷薇裁决
-				Description: 低血量（≤8%）的普通敌人将被誓约直接斩杀
+				Description: 低血量（≤3%）的普通敌人将被誓约直接斩杀
 			}
 		}
 
@@ -1875,6 +1890,7 @@ Mods: {
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
+					MenuMusic: 主菜单音乐
 				}
 
 				LuxUiScale: {
@@ -1920,6 +1936,11 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: 提示音效音量
 					Tooltip: 任务提示音效的音量倍率。
+				}
+
+				UseStartupMenuMusic: {
+					Label: 启用启动主题曲
+					Tooltip: 开启后，模组加载完成起（splash 后半段）与主标题界面将播放 Luxcinder 启动主题曲。需在主菜单选择 Luxcinder 菜单主题才生效。
 				}
 
 				GuideOffsetRightPixels: {

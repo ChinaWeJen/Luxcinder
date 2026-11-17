@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using Terraria.Audio;
 using Terraria.UI.Chat;
 using ReLogic.Content;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics;
@@ -56,6 +57,11 @@ namespace Luxcinder.Content.Items.Mission
 
         public override bool CanUseItem(Player player)
         {
+            // 使用/攻击即取消检视：弓立刻回手，星环与浮弓当场化星尘消散
+            var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting)
+                lp.CancelSourceSpiritBowInspect(spawnDust: true);
+
             // 同一时间只允许一支手持弹幕（连射/蓄力共用同一个弹幕类型）
             return player.ownedProjectileCounts[ModContent.ProjectileType<SourceSpiritCharge>()] == 0;
         }
@@ -90,6 +96,28 @@ namespace Luxcinder.Content.Items.Mission
         {
             return new Vector2(-2, 0);
         }
+
+        public override void HoldItem(Player player)
+        {
+            // 金白圣光常驻；弓悬在头顶时在浮弓位置加强
+            Lighting.AddLight(player.Center, 0.35f, 0.27f, 0.13f);
+            var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1)
+                Lighting.AddLight(lp.BowInspectFloatPos, 0.65f, 0.48f, 0.22f);
+        }
+
+        /// <summary>
+        /// 检视期间（弓已离手升起）隐藏原版持弓绘制；悬浮弓由
+        /// SourceSpiritBowInspectDrawLayer 统一排队 DrawData 绘制。
+        /// </summary>
+        public override bool ModifyItemDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, ref DrawData? coloredDrawData, ref DrawData? glowmaskDrawData)
+        {
+            var lp = drawInfo.drawPlayer.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1)
+                return false;
+            return true;
+        }
+
         public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
         {
             bool isName = line.Text == Lang.GetItemNameValue(Item.type) || line.Text == Item.AffixName();

@@ -9,6 +9,11 @@
         -->
         <PropertyGroup>
           <DefaultItemExcludes>$(DefaultItemExcludes);**\obj\**;**\bin\**;Tools\**\*;Documents\**\*;设计方案\**\*</DefaultItemExcludes>
+
+          <!-- 程序集元数据水印：文件属性 → 详细信息 可见；也给反编译器一个下马威 -->
+          <Description>Luxcinder closed-source build. Decompiled copies are licensed for reading only, laughing included.</Description>
+          <Company>Luxcinder Team — this DLL was compiled, not grown from a decompiler.</Company>
+          <Product>Luxcinder (closed source; nice try)</Product>
         </PropertyGroup>
 
         <ItemGroup>
@@ -25,7 +30,7 @@
           <Content Remove="设计方案\**\*" />
           <None Remove="设计方案\**\*" />
         </ItemGroup>
-        
+
         <ItemGroup>
           <Folder Include="Content\Projectiles\StandardWeaponsProjectiles\" />
         </ItemGroup>
@@ -36,4 +41,32 @@
             <HintPath>lib\StructureHelper.dll</HintPath>
           </Reference>
         </ItemGroup>
+
+        <!-- 反反编译：Obfuscar 混淆（重命名 + 字符串藏匿），构建出的 DLL 自动混淆 -->
+        <ItemGroup>
+          <PackageReference Include="Obfuscar" Version="2.2.50" ExcludeAssets="runtime" />
+        </ItemGroup>
+
+        <PropertyGroup>
+          <!-- 设 -p:Obfuscate=false 可跳过混淆（调试断点用）；默认开启 -->
+          <Obfuscate Condition="'$(Obfuscate)' == ''">true</Obfuscate>
+          <ObfuscarOutDir>$(MSBuildProjectDirectory)\obj\ObfuscarOut</ObfuscarOutDir>
+          <!-- 混淆时把 tML 引用拷进 bin：Obfuscar 从 InPath(bin) 解析全部依赖（Libraries 下是版本子目录，不递归） -->
+          <OutputTmlReferences Condition="'$(Obfuscate)' == 'true'">true</OutputTmlReferences>
+        </PropertyGroup>
+
+        <!-- 混淆：bin 输出定稿之后（CopyFilesToOutputDirectory 会用 obj 新编译 dll 覆盖 bin，挂 CoreCompile 会被它盖回未混淆版）、
+             tML 打包 .tmod（BuildMod 目标，AfterTargets="Build"）之前执行 -->
+        <Target Name="ObfuscateMod" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(Obfuscate)' == 'true'">
+          <PropertyGroup>
+            <_ObfuscarGeneratedConfig>$(MSBuildProjectDirectory)\obj\obfuscar.generated.xml</_ObfuscarGeneratedConfig>
+            <!-- 去掉尾部反斜杠：MSBuild Exec→cmd 引号内 "路径\" 会被当成转义引号串位 -->
+            <_ObfuscarTmlDir>$([System.String]::Copy('$(tMLSteamPath)').TrimEnd('\'))</_ObfuscarTmlDir>
+            <_ObfuscarInPath>$([System.String]::Copy('$(TargetDir)').TrimEnd('\'))</_ObfuscarInPath>
+          </PropertyGroup>
+          <!-- 生成绝对路径配置：AssemblySearchPath = tML 根 + Libraries 递归含 dll 目录（Obfuscar 不递归搜索）；逻辑在 Tools\GenerateObfuscarConfig.ps1，避免 Exec 内联引号地狱 -->
+          <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Tools\GenerateObfuscarConfig.ps1&quot; -TmlDir &quot;$(_ObfuscarTmlDir)&quot; -InPath &quot;$(_ObfuscarInPath)&quot; -OutPath &quot;$(ObfuscarOutDir)&quot; -Template &quot;$(MSBuildProjectDirectory)\Tools\obfuscar.template.xml&quot; -Output &quot;$(_ObfuscarGeneratedConfig)&quot;" />
+          <Exec Command="&quot;$(PkgObfuscar)\tools\Obfuscar.Console.exe&quot; &quot;$(_ObfuscarGeneratedConfig)&quot;" />
+          <Copy SourceFiles="$(ObfuscarOutDir)\Luxcinder.dll" DestinationFiles="$(TargetPath)" OverwriteReadOnlyFiles="true" />
+        </Target>
 </Project>

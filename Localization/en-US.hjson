@@ -104,11 +104,12 @@ Mods: {
 			BloodiedArrow.DisplayName: Bloodied Arrow
 			BloodTendril.DisplayName: Blood Tendril
 			BloodThorn.DisplayName: Blood Thorn
+			SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
+			SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
+			VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
-		Keybinds: {
-			IceDaggerInspect.DisplayName: Inspect
-		}
+		Keybinds.Inspect.DisplayName: Inspect
 
 		PlotSectionUI: {
 			FragmentText1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
@@ -1619,6 +1620,7 @@ Mods: {
 							MissionUI: Mission UI
 							Dialogue: Dialogue
 							UIScale: UI Scale
+							MenuMusic: Main Menu Music
 						}
 
 						RaniaDialogueSpeedMultiplier: {
@@ -1658,6 +1660,11 @@ Mods: {
 						MissionPromptSoundVolume: {
 							Label: Prompt sound volume
 							Tooltip: Volume multiplier for mission prompt sounds.
+						}
+
+						UseStartupMenuMusic: {
+							Label: Enable Startup Theme
+							Tooltip: When enabled, the Luxcinder startup theme plays from the end of the loading splash and on the main title screen. Requires the Luxcinder menu theme to be selected.
 						}
 					}
 
@@ -1741,7 +1748,10 @@ Mods: {
 			}
 		}
 
-		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+		DamageClasses: {
+			UnknownDamageClass.DisplayName: Unknown Damage Class
+			cX.DisplayName: c X
+		}
 
 		Tiles: {
 			BlueprintFoundation1.MapEntry: Blueprint Foundation1
@@ -1831,7 +1841,7 @@ Mods: {
 
 			VowroseOathDodge: {
 				DisplayName: Oathstep Dodge
-				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (15s cooldown; it is not granted again during the cooldown even if enemies remain inside)
+				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (70s cooldown; it is not granted again during the cooldown even if enemies remain inside)
 			}
 
 			VowroseRoseDefend: {
@@ -1841,7 +1851,7 @@ Mods: {
 
 			VowroseTornOath: {
 				DisplayName: Torn Oath
-				Description: Drains the target's life over time (~0.5%/s) and makes it take 10% more melee damage
+				Description: Melee hits stack 1 mark (max 5, resets after 9s without a hit), each increasing melee damage taken by 4%
 			}
 
 			VowroseAimLock: {
@@ -1849,19 +1859,24 @@ Mods: {
 				Description: Ranged hits stack 1 mark (max 5), each increasing ranged damage taken by 4%
 			}
 
-			VowroseManaSiphon: {
-				DisplayName: Mana Siphon
-				Description: Magic hits against this target restore a small amount of mana to the attacker
+			VowroseManaAftermath: {
+				DisplayName: Mana Aftermath
+				Description: After 3 magic crits, a 3-tile aftermath blast erupts on the target (damage = 150% of magic weapon panel)
+			}
+
+			VowroseManaPierce: {
+				DisplayName: Mana Erosion
+				Description: Struck by the aftermath: takes damage as if 5% of its defense were ignored for 3s
 			}
 
 			VowroseSoulMark: {
 				DisplayName: Soul Mark
-				Description: Minions deal 5% more damage to this target
+				Description: Minions deal 1.2x damage to this target; you also take 1.2x damage
 			}
 
 			VowroseJudgement: {
 				DisplayName: Rose Judgement
-				Description: Normal enemies below 8% life are executed by the vow
+				Description: Normal enemies below 3% life are executed by the vow
 			}
 		}
 
@@ -1875,6 +1890,7 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
+					MenuMusic: Main Menu Music
 				}
 
 				LuxUiScale: {
@@ -1920,6 +1936,11 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: Mission Prompt Sound Volume
 					Tooltip: ""
+				}
+
+				UseStartupMenuMusic: {
+					Label: Enable Startup Theme
+					Tooltip: When enabled, the Luxcinder startup theme plays from the end of the loading splash and on the main title screen. Requires the Luxcinder menu theme to be selected.
 				}
 
 				GuideOffsetRightPixels: {

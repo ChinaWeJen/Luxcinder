@@ -29,6 +29,7 @@ namespace Luxcinder.Assets.Register
         public static Effect FrozenRarity { get; private set; }
         public static Effect VowroseName { get; private set; }
         public static Effect PortalOrbit { get; private set; }
+        public static Effect ManaAftermathBurst { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -75,6 +76,12 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] PortalOrbit asset missing, orbit ring fx disabled: {orbitEx.Message}");
                 PortalOrbit = null;
             }
+            try { ManaAftermathBurst = LoadShader(nameof(ManaAftermathBurst)); }
+            catch (System.Exception aftermathEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] ManaAftermathBurst asset missing, vowrose mana burst fx disabled: {aftermathEx.Message}");
+                ManaAftermathBurst = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -99,6 +106,7 @@ namespace Luxcinder.Assets.Register
             FrozenRarity = null;
             VowroseName = null;
             PortalOrbit = null;
+            ManaAftermathBurst = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             FilthArrow = null;

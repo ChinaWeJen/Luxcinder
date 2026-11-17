@@ -66,6 +66,8 @@ namespace Luxcinder.Content.Menu
             "Assets/Music/Menu/Homesick",
             "Assets/Music/Menu/Sadness"
         };
+
+        private const string StartupMusicPath = "Assets/Music/Menu/StartupTheme";
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
         private bool _qqGroupLinkWasDown;
@@ -200,9 +202,17 @@ namespace Luxcinder.Content.Menu
             SoundEngine.PlaySound(SoundID.MenuTick);
         }
 
-        public override int Music => MusicLoader.GetMusicSlot(
-            Mod,
-            MenuMusicPaths[_currentMusicIndex]);
+        public override int Music
+        {
+            get
+            {
+                // 配置开关：启动/标题音乐固定用 StartupTheme（splash 加载完成后自动接管）
+                if (Configs.LuxcinderClientConfig.Instance.UseStartupMenuMusic)
+                    return MusicLoader.GetMusicSlot(Mod, StartupMusicPath);
+
+                return MusicLoader.GetMusicSlot(Mod, MenuMusicPaths[_currentMusicIndex]);
+            }
+        }
         
 
         // 设置音乐音量 (1.0f是最大音量)

@@ -73,7 +73,7 @@ namespace Luxcinder.Content.Buffs.Vowrose
 	/// <summary>
 	/// 召唤 · 誓约闪避（2026-11-15，取代原「誓约魂穿」冲刺——冲刺已废用）：
 	/// 内圈庇护期间（有敌人站在小圈里）本 buff 挂身，此时
-	/// <see cref="Systems.Vowrose.VowrosePlayer.ConsumableDodge"/> 才会生效：<b>完全无视一次可闪避的伤害</b>，15 秒一次。
+	/// <see cref="Systems.Vowrose.VowrosePlayer.ConsumableDodge"/> 才会生效：<b>完全无视一次可闪避的伤害</b>，70 秒一次。
 	/// <b>一次性消耗品</b>：闪避成功即被删掉，且冷却期间内圈增益的补发被闸住——敌人重新进内圈也不会补回来。
 	/// 本 buff 只作"闸门"与图标标识；判定、冷却与特效都在 <see cref="Systems.Vowrose.VowrosePlayer"/>。
 	/// </summary>
@@ -87,13 +87,11 @@ namespace Luxcinder.Content.Buffs.Vowrose
 	}
 
 
-	/// <summary>近战 · 破誓之痕：持续侵蚀生命（约 0.5%/s），近战伤害 +10%（见 VowroseGNPC）。</summary>
+	/// <summary>近战 · 破誓之痕：每次近战命中叠 1 层（上限 5，9 秒不刷新清零），每层受到的近战伤害 +4%（见 VowroseGNPC）。</summary>
 	public sealed class VowroseTornOath : VowroseEnemyBuff
 	{
 		public override void Update(NPC npc, ref int buffIndex)
 		{
-			// 0.5%/s：lifeRegen 刻度与项目内 Frostbite 同机制，取 lifeMax/12000 每帧
-			npc.lifeRegen -= System.Math.Max(1, npc.lifeMax / 12000);
 			if (Main.rand.NextBool(6))
 			{
 				Dust dust = Dust.NewDustDirect(npc.position, npc.width, npc.height,
@@ -109,8 +107,14 @@ namespace Luxcinder.Content.Buffs.Vowrose
 	{
 	}
 
-	/// <summary>魔法 · 法力虹吸：被魔法命中时，命中的玩家回复少量魔力（见 VowrosePlayer）。</summary>
-	public sealed class VowroseManaSiphon : VowroseEnemyBuff
+	/// <summary>
+	/// 魔法 · 魔力余波（2026-11-16 改版，取代「法力虹吸」）：
+	/// 该目标被魔法<b>暴击</b>命中累计 3 次时，在它身上炸开半径 3 格的余波
+	/// （伤害 = 魔法武器面板 ×150%，波及范围内的敌人挂 <see cref="VowroseManaPierce"/>）。
+	/// 计数与触发在 <see cref="Systems.Vowrose.VowrosePlayer"/>，爆炸实体是
+	/// <c>Content/Projectiles/Vowrose/VowroseManaBurst</c>。
+	/// </summary>
+	public sealed class VowroseManaAftermath : VowroseEnemyBuff
 	{
 		public override void Update(NPC npc, ref int buffIndex)
 		{
@@ -124,7 +128,24 @@ namespace Luxcinder.Content.Buffs.Vowrose
 		}
 	}
 
-	/// <summary>召唤 · 灵魂标记：召唤物对此目标伤害 +5%（见 VowroseGNPC）。</summary>
+	/// <summary>
+	/// 魔法 · 魔力侵蚀：被余波冲击后的 3 秒内，受到的伤害无视该目标 5% 的防御
+	/// （<c>NPC.HitModifiers.ScalingArmorPenetration += 0.05</c>，见 VowroseGNPC）。
+	/// </summary>
+	public sealed class VowroseManaPierce : VowroseEnemyBuff
+	{
+		public override void Update(NPC npc, ref int buffIndex)
+		{
+			if (Main.rand.NextBool(12))
+			{
+				Dust dust = Dust.NewDustDirect(npc.position, npc.width, npc.height,
+					Terraria.ID.DustID.PurpleTorch, 0f, 0f, 100, default, 0.9f);
+				dust.noGravity = true;
+			}
+		}
+	}
+
+	/// <summary>召唤 · 灵魂标记：召唤物对此目标伤害 ×1.2；佩戴者（召唤流）受到的伤害也 ×1.2（见 VowroseGNPC / VowrosePlayer）。</summary>
 	public sealed class VowroseSoulMark : VowroseEnemyBuff
 	{
 		public override void Update(NPC npc, ref int buffIndex)
@@ -138,7 +159,7 @@ namespace Luxcinder.Content.Buffs.Vowrose
 		}
 	}
 
-	/// <summary>职业外 · 蔷薇裁决：非 Boss、血量 ≤ 8% 时立即斩杀（执行逻辑在 VowroseAuraSystem）。</summary>
+	/// <summary>职业外 · 蔷薇裁决：非 Boss、血量 ≤ 3% 时立即斩杀（执行逻辑在 VowroseAuraSystem）。</summary>
 	public sealed class VowroseJudgement : VowroseEnemyBuff
 	{
 	}

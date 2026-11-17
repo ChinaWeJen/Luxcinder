@@ -66,7 +66,7 @@ namespace Luxcinder.Systems.Vowrose
 			VowroseClass.Melee => ModContent.BuffType<VowroseTornOath>(),
 			VowroseClass.Summon => ModContent.BuffType<VowroseSoulMark>(),
 			VowroseClass.Ranged => ModContent.BuffType<VowroseAimLock>(),
-			VowroseClass.Magic => ModContent.BuffType<VowroseManaSiphon>(),
+			VowroseClass.Magic => ModContent.BuffType<VowroseManaAftermath>(),
 			_ => ModContent.BuffType<VowroseJudgement>(),
 		};
 
@@ -164,19 +164,34 @@ namespace Luxcinder.Systems.Vowrose
 		/// <summary>饰品在装备栏被点了"不可见"（每帧由 Vowrose.UpdateAccessory 刷新）：只藏视觉，逻辑照常。</summary>
 		public bool VanityHidden;
 
+		/// <summary>
+		/// 检视中（按 Y 切换）：小圈化作<b>音乐可视化 bar 条</b>。
+		/// 与冰匕/源灵弓的检视互斥——手持那两把时 Y 归它们，玫瑰不抢键。
+		/// </summary>
+		public bool Inspecting;
+
+		/// <summary>检视淡入淡出 0~1（绘制层用，14 帧一档）。</summary>
+		public float InspectFade;
+
 		/// <summary>誓言热流：连续命中层数（断手 60 帧清零）。</summary>
 		public int MeleeHeatStack;
 		public int MeleeHeatTimer;
 
-		/// <summary>誓约闪避冷却（帧）：15 秒一次，佩戴期间每帧递减。</summary>
+		/// <summary>誓约闪避冷却（帧）：70 秒一次，佩戴期间每帧递减。</summary>
 		public int OathDodgeCooldown;
 
 		/// <summary>闪避成功后的绿焰余辉帧数（世界层柔光用，0=不画）。</summary>
 		public int OathDodgeFlashTime;
 
-		public const int OathDodgeCooldownFrames = 900;   // 15 秒一次
+		public const int OathDodgeCooldownFrames = 4200;   // 70 秒一次
 		public const int OathDodgeImmuneFrames = 80;      // 原版 NinjaDodge 的 80（longInvince 时 120）
 		public const int OathDodgeFlashFrames = 16;
+
+		// —— 魔法 · 魔力余波（2026-11-16）——
+		public const int ManaCritsToBurst = 3;            // 同一目标累计 3 次魔法暴击触发
+		public const float ManaBurstRadius = 48f;         // 爆炸半径 3 格
+		public const float ManaBurstDamageRatio = 1.50f;  // 伤害 = 魔法武器面板 150%
+		public const int ManaPierceDuration = 180;        // 侵蚀 3 秒
 
 		public bool IsWearing => VowroseAuraRules.IsWearing(Player);
 
@@ -204,19 +219,61 @@ namespace Luxcinder.Systems.Vowrose
 			else
 				MeleeHeatStack = 0;
 
-			// 召唤 · 誓约闪避：15 秒一次的完全免伤（冷却计时 + 余辉计时）
+			// 召唤 · 誓约闪避：70 秒一次的完全免伤（冷却计时 + 余辉计时）
 			UpdateOathDodge();
+
+			// 检视：小圈化作音乐可视化 bar 条（Y 切换，淡入淡出）
+			UpdateInspect();
 		}
 
 		/// <summary>
-		/// 誓约闪避（召唤 · 内圈庇护期间可用）：<b>完全无视一次可闪避的伤害</b>，15 秒一次。
+		/// Y 键检视（<b>饰品版</b>）：佩戴即按 Y 切换，不需要手持玫瑰。
+		/// 手持冰匕 / 源灵弓时<b>不抢键也不让位</b>——它们各自的检视照常触发，玫瑰这套<b>同时打开</b>（DxP 2026-11-17）：
+		/// 那两把武器的检视按 Y 只是"重新开始"（不能按 Y 取消），所以玫瑰也跟着"确保打开"，语义对齐；
+		/// 想关掉玫瑰检视就先换掉武器再按 Y。
+		/// </summary>
+		public override void ProcessTriggers(Terraria.GameInput.TriggersSet triggersSet)
+		{
+			if (global::Luxcinder.Luxcinder.InspectKeybind?.JustPressed != true)
+				return;
+			if (Main.dedServ || !IsWearing || Player.dead)
+				return;
+			if (Player.itemAnimation > 0 || Player.itemTime > 0)
+				return;
+
+			int held = Player.HeldItem.type;
+			bool holdingInspectWeapon =
+				held == ModContent.ItemType<global::Luxcinder.Content.Items.Mission.IceDagger>() ||
+				held == ModContent.ItemType<global::Luxcinder.Content.Items.Mission.SourceSpiritBow>();
+
+			bool wasOn = Inspecting;
+			Inspecting = holdingInspectWeapon || !Inspecting;
+			if (Inspecting && !wasOn)
+				SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.45f, Pitch = 0.15f }, Player.Center);
+		}
+
+		/// <summary>检视状态维护：摘饰品 / 死亡自动退出；淡入淡出只在客户端算。</summary>
+		private void UpdateInspect()
+		{
+			if (Inspecting && (!IsWearing || Player.dead))
+				Inspecting = false;
+
+			if (Main.dedServ)
+				return;
+
+			const float step = 1f / 14f;
+			InspectFade = MathHelper.Clamp(InspectFade + (Inspecting ? step : -step), 0f, 1f);
+		}
+
+		/// <summary>
+		/// 誓约闪避（召唤 · 内圈庇护期间可用）：<b>完全无视一次可闪避的伤害</b>，70 秒一次。
 		/// <para>
 		/// 蓝本 = 原版 <c>Player.NinjaDodge</c>（黑带/忍者大师装备）：<c>SetImmuneTimeForAllTypes(80)</c>
 		/// 给全类型 80 帧无敌（<c>longInvince</c> 时 120），随后一次绿焰爆散。
 		/// </para>
 		/// <para>
 		/// <b>消耗型</b>（DxP 2026-11-15）：闪避成功即 <c>ClearBuff</c> 删掉 <see cref="VowroseOathDodge"/>，
-		/// 进入 900f 冷却；冷却期间 <see cref="VowroseAuraSystem.PostUpdateNPCs"/> 的内圈增益补发被闸住——
+		/// 进入 4200f 冷却；冷却期间 <see cref="VowroseAuraSystem.PostUpdateNPCs"/> 的内圈增益补发被闸住——
 		/// <b>敌人重新进内圈也不会把 buff 补回来</b>，冷却归零且圈内仍有敌人才恢复。
 		/// </para>
 		/// <para>
@@ -238,7 +295,7 @@ namespace Luxcinder.Systems.Vowrose
 			OathDodgeFlashTime = OathDodgeFlashFrames;
 
 			// 消耗掉增益（DxP 2026-11-15）：闪避是"一次性"的，用掉即删；
-			// 冷却期间 PostUpdateNPCs 的 blocked 判定也不会重新给，所以 15 秒内敌人待在内圈也没 buff。
+			// 冷却期间 PostUpdateNPCs 的 blocked 判定也不会重新给，所以 70 秒内敌人待在内圈也没 buff。
 			Player.ClearBuff(ModContent.BuffType<VowroseOathDodge>());
 
 			// 原版样板：全类型无敌 + 免击退，玩家照常闪烁（不设 immuneNoBlink，闪烁本身就是"我躲掉了"的读感）
@@ -315,10 +372,16 @@ namespace Luxcinder.Systems.Vowrose
 			}
 			else if (proj.CountsAsClass(Terraria.ModLoader.DamageClass.Magic))
 			{
-				// 法力虹吸：目标携带 debuff 时，命中者回蓝
-				if (target.HasBuff<VowroseManaSiphon>() && Player.statMana < Player.statManaMax2)
+				// 魔力余波（2026-11-16）：对该目标的魔法暴击累计 3 次 → 半径 3 格爆炸
+				if (target.HasBuff<VowroseManaAftermath>() && hit.Crit && Player.whoAmI == Main.myPlayer)
 				{
-					Player.statMana = Math.Min(Player.statManaMax2, Player.statMana + 2);
+					VowroseGNPC gnpc = target.GetGlobalNPC<VowroseGNPC>();
+					gnpc.ManaCritStacks++;
+					if (gnpc.ManaCritStacks >= ManaCritsToBurst)
+					{
+						gnpc.ManaCritStacks = 0;
+						BurstManaAftermath(target, proj);
+					}
 				}
 
 				// 共鸣余烬：魔法暴击时散发余烬
@@ -332,6 +395,47 @@ namespace Luxcinder.Systems.Vowrose
 						dust.noGravity = true;
 					}
 				}
+			}
+		}
+
+		/// <summary>
+		/// 魔力余波爆炸：在 <paramref name="target"/> 处炸开半径 <see cref="ManaBurstRadius"/>（3 格）的余波。
+		/// 范围内敌人挂 3 秒 <see cref="VowroseManaPierce"/>（无视 5% 防御），并吃一次
+		/// 「魔法武器面板 × <see cref="ManaBurstDamageRatio"/>」的魔法伤害。
+		/// 视觉：专用 shader 弹幕 <c>VowroseManaBurst</c>（ManaAftermathBurst.fx）。
+		/// </summary>
+		private void BurstManaAftermath(NPC target, Projectile projectile)
+		{
+			// 伤害基数 = 手持魔法武器面板（吃全魔法加成）；手持的不是魔法武器时退回弹幕伤害
+			Item held = Player.HeldItem;
+			int panel = !held.IsAir && held.CountsAsClass(Terraria.ModLoader.DamageClass.Magic)
+				? (int)Player.GetTotalDamage(Terraria.ModLoader.DamageClass.Magic).ApplyTo(held.damage)
+				: projectile.damage;
+			int damage = Math.Max(1, (int)(panel * ManaBurstDamageRatio));
+
+			if (!Main.dedServ)
+			{
+				Projectile.NewProjectile(
+					Player.GetSource_ItemUse(held),
+					target.Center,
+					Vector2.Zero,
+					ModContent.ProjectileType<global::Luxcinder.Content.Projectiles.Vowrose.VowroseManaBurst>(),
+					0, 0f, Player.whoAmI);
+				SoundEngine.PlaySound(SoundID.Item14 with { Pitch = 0.25f, Volume = 0.45f }, target.Center);
+			}
+
+			int dir = target.Center.X >= Player.Center.X ? 1 : -1;
+			foreach (NPC npc in Main.ActiveNPCs)
+			{
+				if (npc.friendly || npc.townNPC || npc.life <= 0 || npc.dontTakeDamage)
+					continue;
+
+				float reach = ManaBurstRadius + MathF.Max(npc.width, npc.height) * 0.5f;
+				if (Vector2.DistanceSquared(npc.Center, target.Center) > reach * reach)
+					continue;
+
+				npc.AddBuff(ModContent.BuffType<VowroseManaPierce>(), ManaPierceDuration);
+				npc.SimpleStrikeNPC(damage, dir, false, 0f, Terraria.ModLoader.DamageClass.Magic, false, 0f, false);
 			}
 		}
 
@@ -361,6 +465,14 @@ namespace Luxcinder.Systems.Vowrose
 
 		public override void ModifyHurt(ref Player.HurtModifiers modifiers)
 		{
+			if (Player.whoAmI != Main.myPlayer || Player.dead)
+				return;
+
+			// 灵魂标记的代价（2026-11-16）：召唤流誓约下，自己受到的伤害也是 1.2 倍
+			// （与召唤物对标记目标 1.2 倍对敌对称——风险换输出）
+			if (IsWearing && VowroseAuraRules.GetClass(Player) == VowroseClass.Summon && !modifiers.PvP)
+				modifiers.FinalDamage *= 1.2f;
+
 			// 蔷薇反祝：反射 8% 来源伤害（仅本地玩家）
 			if (Player.whoAmI != Main.myPlayer || Player.dead)
 				return;
@@ -405,6 +517,13 @@ namespace Luxcinder.Systems.Vowrose
 		/// <summary>上一帧是否位于内圈：用于"必须重新进圈才刷新靶心"的入场沿检测。</summary>
 		public bool WasInInner;
 
+		/// <summary>魔力余波：对该目标的魔法暴击累计层数（满 <see cref="VowrosePlayer.ManaCritsToBurst"/> 触发爆炸）。</summary>
+		public int ManaCritStacks;
+
+		/// <summary>破誓之痕：近战命中叠层（上限 5），<see cref="TornTimer"/> 归零即清零。</summary>
+		public int TornStacks;
+		public int TornTimer;
+
 		public override void PostAI(NPC npc)
 		{
 			if (LockTimer > 0)
@@ -416,20 +535,56 @@ namespace Luxcinder.Systems.Vowrose
 
 			if (BullseyeCooldown > 0)
 				BullseyeCooldown--;
+
+			// 魔力余波计数只在目标仍带外圈标记时有效（出圈/减益断掉即清零）
+			if (ManaCritStacks > 0 && !npc.HasBuff<VowroseManaAftermath>())
+				ManaCritStacks = 0;
+
+			// 破誓之痕：9 秒（540f）没有新近战命中就清零
+			if (TornTimer > 0)
+			{
+				TornTimer--;
+				if (TornTimer == 0)
+					TornStacks = 0;
+			}
+		}
+
+		/// <summary>
+		/// 破誓之痕（2026-11-16 改版，取代百分比流血）：每次近战命中叠 1 层（上限 5），
+		/// 每层让目标受到的近战伤害 +4%（满层 +20%）；9 秒内没有新命中则清零重数。
+		/// </summary>
+		private void ApplyTornOathStacks(NPC npc, ref NPC.HitModifiers modifiers)
+		{
+			if (!npc.HasBuff<VowroseTornOath>())
+				return;
+
+			if (TornTimer <= 0)
+				TornStacks = 0;
+			TornStacks = Math.Min(TornStacks + 1, 5);
+			TornTimer = 540;
+
+			modifiers.FinalDamage *= 1f + 0.04f * TornStacks;
 		}
 
 		public override void ModifyHitByItem(NPC npc, Terraria.Player player, Terraria.Item item, ref NPC.HitModifiers modifiers)
 		{
-			if (item.CountsAsClass(Terraria.ModLoader.DamageClass.Melee) && npc.HasBuff<VowroseTornOath>())
-				modifiers.FinalDamage *= 1.10f;
+			// 魔力侵蚀：3 秒内无视该目标 5% 防御（只动减伤环节，不额外加伤害）
+			if (npc.HasBuff<VowroseManaPierce>())
+				modifiers.ScalingArmorPenetration += 0.05f;
+
+			if (item.CountsAsClass(Terraria.ModLoader.DamageClass.Melee))
+				ApplyTornOathStacks(npc, ref modifiers);
 		}
 
 		public override void ModifyHitByProjectile(NPC npc, Projectile projectile, ref NPC.HitModifiers modifiers)
 		{
+			// 魔力侵蚀：3 秒内无视该目标 5% 防御（任何伤害来源都吃）
+			if (npc.HasBuff<VowroseManaPierce>())
+				modifiers.ScalingArmorPenetration += 0.05f;
+
 			if (projectile.CountsAsClass(Terraria.ModLoader.DamageClass.Melee))
 			{
-				if (npc.HasBuff<VowroseTornOath>())
-					modifiers.FinalDamage *= 1.10f;
+				ApplyTornOathStacks(npc, ref modifiers);
 			}
 			else if (projectile.CountsAsClass(Terraria.ModLoader.DamageClass.Ranged))
 			{
@@ -449,8 +604,10 @@ namespace Luxcinder.Systems.Vowrose
 			}
 			else if (projectile.CountsAsClass(Terraria.ModLoader.DamageClass.Summon))
 			{
+				// 灵魂标记（2026-11-16）：召唤物对标记目标伤害 ×1.2（FinalDamage 最末端倍率 = 乘算）；
+				// 对称的代价（自己受伤 ×1.2）在 VowrosePlayer.ModifyHurt。
 				if (npc.HasBuff<VowroseSoulMark>())
-					modifiers.FinalDamage *= 1.05f;
+					modifiers.FinalDamage *= 1.2f;
 			}
 		}
 
@@ -690,7 +847,7 @@ namespace Luxcinder.Systems.Vowrose
 				return;
 			if (npc.boss || npc.dontTakeDamage || npc.type == NPCID.TargetDummy)
 				return;
-			if (npc.life > npc.lifeMax * 0.08f)
+			if (npc.life > npc.lifeMax * 0.03f)
 				return;
 
 			// 黑蔷薇爆散
@@ -793,6 +950,7 @@ namespace Luxcinder.Systems.Vowrose
 
 				DrawBullseyes();
 				DrawOathDodgeGlow();
+				DrawInspectEqualizer();
 			}
 			finally
 			{
@@ -1027,6 +1185,151 @@ namespace Luxcinder.Systems.Vowrose
 						MathHelper.Lerp(3f, 1f, life));
 				}
 			}
+		}
+
+		/// <summary>
+		/// 检视 · 内圈音乐可视化（2026-11-17）：按 Y 检视时，小圈化作一圈<b>均衡器 bar 条</b>——
+		/// 96 根径向短柱围着内圈，<b>柱高与亮度都直接乘「当前音乐音量」</b>（<see cref="GetMusicAudible"/>）：
+		/// 设置里把音乐调小 → 柱子变矮变暗；调到 0 → 整圈不画。外侧柱 + 内侧镜像短柱 + 峰值帽 + 底鼓扩散环。
+		/// 颜色吃当前职业的内圈庇护色，峰越高越白。
+		/// <para>
+		/// <b>音乐判定用原版真值</b>：玩家在设置里把音乐关掉时 <c>Main.curMusic</c> 被置 0（静音轨）
+		/// ⇒ 整圈 bar 直接不画，只剩普通圈线；切场景/淡入淡出则跟着 <c>musicFade</c> 自然起落。
+		/// </para>
+		/// <para>
+		/// 频谱是<b>伪造</b>的：原版音乐走 FNA 流式播放，不暴露 FFT 数据，所以用「曲目 id 做种子 +
+		/// 三层不同速度的整数波正弦（整数圈保证圆上无缝）+ 底鼓/镲片脉冲」合成一个随曲目不同、
+		/// 随时间流动的频谱（<see cref="SpectrumSample"/>）。
+		/// </para>
+		/// <para>批次由 <see cref="PostDrawTiles"/> 统一开好（Additive + LinearWrap + GameViewMatrix），这里直接用世界坐标减屏偏。</para>
+		/// <para>不吃 vanity 隐藏：检视是玩家主动按 Y 的展示行为，藏了饰品也要能看。</para>
+		/// </summary>
+		private static void DrawInspectEqualizer()
+		{
+			Texture2D mp = ProceduralNoises.PixelationNoise;
+			if (mp is null || mp.IsDisposed)
+				return;
+
+			float audible = GetMusicAudible();
+			if (audible <= 0.01f)
+				return;   // 音乐关了 / 当前没有曲目 → 不显示 bar 条（DxP 2026-11-17 明确要求）
+
+			float time = Main.GlobalTimeWrappedHourly;
+			int track = Main.curMusic;
+
+			foreach (Player player in Main.ActivePlayers)
+			{
+				if (player.dead || !VowroseAuraRules.IsWearing(player))
+					continue;
+
+				var vp = player.GetModPlayer<VowrosePlayer>();
+				float fade = vp.InspectFade;                       // 检视淡入淡出
+				float level = audible;                             // 调音量：柱高与亮度都吃它
+				if (fade * level <= 0.01f)
+					continue;
+
+				Vector2 center = player.Center - Main.screenPosition;
+				float ringR = vp.InnerRadiusPx;
+				float cull = ringR * 1.7f + 140f;
+				if (center.X < -cull || center.X > Main.screenWidth + cull ||
+					center.Y < -cull || center.Y > Main.screenHeight + cull)
+					continue;
+
+				VowroseAuraPalette.GetColors(VowroseAuraRules.GetClass(player), out _, out Color innerColor);
+
+				const int Bars = 96;
+				float barW = MathHelper.Clamp(ringR * 0.0085f, 2.2f, 6f);
+				float maxLen = MathHelper.Clamp(ringR * 0.30f, 26f, 150f);
+				float spin = time * 0.16f;   // 整圈极慢自转，避免"死图"
+
+				for (int i = 0; i < Bars; i++)
+				{
+					float freq = i / (float)Bars;                       // 0 = 低频（起点）→ 1 = 高频
+					float amp = SpectrumSample(freq, time, track);
+					float peak = MathF.Max(amp, SpectrumSample(freq, time - 0.26f, track) * 1.04f);   // 峰值保持（延迟取样，免状态）
+
+					float ang = spin + MathHelper.TwoPi * i / Bars;
+					Vector2 dir = ang.ToRotationVector2();
+					Vector2 at = center + dir * (ringR - barW * 0.5f);
+
+					// 外侧主柱：柱高 + 亮度都随「音乐音量」变化（音量调小 → 柱子变矮变暗；关音乐整圈不画）
+					float outerLen = (6f + maxLen * amp) * level;
+					Color barColor = TintForAdditive(Color.Lerp(innerColor, Color.White, amp * amp * 0.8f),
+						(0.18f + 0.62f * amp) * fade * level);
+					Main.spriteBatch.Draw(mp, at, null, barColor, ang, Vector2.Zero,
+						new Vector2(outerLen, barW), SpriteEffects.None, 0f);
+
+					// 内侧镜像短柱：短而暗，"声波内外对称"的读感
+					float innerLen = (4f + maxLen * amp * 0.42f) * level;
+					Color echoColor = TintForAdditive(innerColor, (0.10f + 0.26f * amp) * fade * level);
+					Main.spriteBatch.Draw(mp, at, null, echoColor, ang + MathHelper.Pi, Vector2.Zero,
+						new Vector2(innerLen, barW * 0.9f), SpriteEffects.None, 0f);
+
+					// 峰值帽：卡在历史最高点的一颗亮块（经典 VU 峰值保持）
+					Vector2 capPos = center + dir * (ringR + (6f + maxLen * peak) * level);
+					float capSize = barW * 1.8f;
+					Color capColor = TintForAdditive(Color.Lerp(innerColor, Color.White, 0.72f),
+						(0.40f + 0.45f * peak) * fade * level);
+					Main.spriteBatch.Draw(mp, capPos, null, capColor, ang, new Vector2(0.5f),
+						new Vector2(capSize), SpriteEffects.None, 0f);
+				}
+
+				// 底鼓扩散环：每 ~0.53 秒一圈从内圈向外淡出（半径与亮度同时衰减，同样吃音量）
+				float beat = (time * 1.9f) % 1f;
+				DrawSegmentCircle(mp, center, ringR + (8f + beat * ringR * 0.16f) * level,
+					TintForAdditive(innerColor, 0.30f * (1f - beat) * (1f - beat) * fade * level), 72, 2f);
+			}
+		}
+
+		/// <summary>
+		/// 当前环境音乐的<b>可听强度</b>（0~1）。原版 <c>Main.UpdateAudio</c> 实证：
+		/// <list type="bullet">
+		/// <item>玩家把音乐音量拉到 0 ⇒ <c>Main.musicVolume == 0</c>，且 <c>newMusic</c> 被强制置 <c>0</c>（0 号 = 静音轨）；</item>
+		/// <item>实际音量 = <c>musicFade[curMusic] * musicVolume</c>（原版混音就是这两者相乘）。</item>
+		/// </list>
+		/// 所以这里同时要求「曲目 &gt; 0」与「两者乘积 &gt; 0」，关音乐 / 没曲目都返回 0。
+		/// </summary>
+		private static float GetMusicAudible()
+		{
+			if (Main.dedServ)
+				return 0f;
+
+			int track = Main.curMusic;
+			if (track <= 0 || track >= Main.musicFade.Length)
+				return 0f;
+
+			return MathHelper.Clamp(Main.musicFade[track] * Main.musicVolume, 0f, 1f);
+		}
+
+		/// <summary>
+		/// 伪频谱采样（0~1）：<paramref name="freq"/> 0 = 低频、1 = 高频。
+		/// 三层整数波正弦（2/5/11 圈，保证首尾相接无缝）+ 低频铺底 + 底鼓脉冲 + 高频镲片刺；
+		/// <paramref name="track"/> 做相位种子，所以换一首环境音乐整圈花样也跟着换。
+		/// </summary>
+		private static float SpectrumSample(float freq, float t, int track)
+		{
+			float seed = track * 0.6180339f % 1f * 8f;   // 黄金比例散开各曲子的相位
+
+			float slow = MathF.Sin(freq * 12.566f + t * 1.6f + seed);          // 2 圈
+			float mid = MathF.Sin(freq * 31.416f - t * 2.7f + seed * 1.7f);    // 5 圈
+			float fast = MathF.Sin(freq * 69.115f + t * 5.1f + seed * 2.3f);   // 11 圈
+
+			float v = 0.5f + 0.34f * slow + 0.20f * mid + 0.12f * fast;
+			v = MathHelper.Clamp(v, 0f, 1f);
+
+			// 低频侧铺底更厚（真实频谱的典型形状）
+			float bass = MathF.Exp(-freq * 2.6f);
+			v *= 0.58f + 0.42f * bass;
+
+			// 底鼓：低频整片弹起，峰值高、衰减快
+			float kick = MathF.Pow(MathF.Max(0f, MathF.Sin(t * 5.8f + seed)), 10f);
+			v += kick * bass * 0.55f;
+
+			// 镲片：高频侧快速闪烁的细刺
+			float hat = MathF.Pow(MathF.Max(0f, MathF.Sin(freq * 119.38f + t * 7.7f + seed)), 22f);   // 19 圈
+			v += hat * freq * 0.40f;
+
+			return MathHelper.Clamp(v, 0f, 1f);
 		}
 
 		/// <summary>直通 alpha 纹理专用调色：亮度乘进 RGB、alpha 固定 255（SrcAlpha=1 → 贡献 = tint × tex.a，线性无平方惩罚）。</summary>
