@@ -1,0 +1,6 @@
+displayName = Luxcinder DevTools
+author = Luxcinder Team
+version = 0.1.1
+side = Client
+sortAfter = Luxcinder, HEROsMod
+buildIgnore = Tools/**, **/obj/**, **/bin/**, README.md, *.csproj, *.ps1, .git/**

@@ -41,6 +41,7 @@ namespace Luxcinder
         public static bool downedNightmareCore = false;
         public static bool downedNightmaresNucleus = false;
         public static bool downedSolarChariot = false;
+        public static bool downedAquariusMirus = false;
         public static bool deepLightTowerPlaced = false;
         public static bool dimLightSanctuaryPlaced = false;
         public static bool dimLightSanctuaryHasAnchor = false;
@@ -65,6 +66,7 @@ namespace Luxcinder
 
         public override void OnWorldLoad()
         {
+            downedAquariusMirus = false;
             OlympusRangeWorldGen.Reset();
 
             _scannedAncientDeepLightPortal = false;
@@ -73,6 +75,7 @@ namespace Luxcinder
 
         public override void OnWorldUnload()
         {
+            downedAquariusMirus = false;
             raniaHelpBookEncyclopediaTurnedIn = false;
             raniaHelpBookScienceTechTurnedIn = false;
             raniaHelpBookSurvivalGuideTurnedIn = false;
@@ -142,6 +145,8 @@ namespace Luxcinder
                 tag["downedNightmaresNucleus"] = true;
             if (downedSolarChariot)
                 tag["downedSolarChariot"] = true;
+            if (downedAquariusMirus)
+                tag["downedAquariusMirus"] = true;
             if (deepLightTowerPlaced)
                 tag["deepLightTowerPlaced"] = true;
             if (dimLightSanctuaryPlaced)
@@ -193,6 +198,7 @@ namespace Luxcinder
             downedNightmareCore = tag.ContainsKey("downedNightmareCore");
             downedNightmaresNucleus = tag.ContainsKey("downedNightmaresNucleus");
             downedSolarChariot = tag.ContainsKey("downedSolarChariot");
+            downedAquariusMirus = tag.ContainsKey("downedAquariusMirus");
             deepLightTowerPlaced = tag.ContainsKey("deepLightTowerPlaced");
             dimLightSanctuaryPlaced = tag.ContainsKey("dimLightSanctuaryPlaced");
             dimLightSanctuaryHasAnchor =
@@ -265,6 +271,7 @@ namespace Luxcinder
             flags3[3] = raniaPhase1FollowupSeen;
             flags3[4] = raniyaGuideHandbookIssued;
             flags3[5] = raniaArrivalPending;
+            flags3[6] = downedAquariusMirus;
             writer.Write(flags3);
 
             Mod.Logger.Debug(
@@ -340,6 +347,7 @@ namespace Luxcinder
                 raniaPhase1FollowupSeen = flags3[3];
                 raniyaGuideHandbookIssued = flags3[4];
                 raniaArrivalPending = flags3[5];
+                downedAquariusMirus = flags3[6];
             }
             else
             {
@@ -349,6 +357,7 @@ namespace Luxcinder
                 raniaPhase1FollowupSeen = false;
                 raniyaGuideHandbookIssued = false;
                 raniaArrivalPending = false;
+                downedAquariusMirus = false;
             }
 
             NormalizeAncientPortalStoryState();

@@ -8,6 +8,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaArrivalTimeline.cs" Link="Arrival/RaniaArrivalTimeline.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaShimmerPurificationCondition.cs" Link="Story/RaniaShimmerPurificationCondition.cs" />
+    <Compile Include="../../../Functions/Features/Missions/Core/IMissionWorldObjective.cs" Link="Story/IMissionWorldObjective.cs" />
+    <Compile Include="../../../Functions/Features/Missions/Core/StoryFlowDefinition.cs" Link="Story/StoryFlowDefinition.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\LuxScriptCore\Luxcinder.LuxScript.Core.csproj" />
   </ItemGroup>
 

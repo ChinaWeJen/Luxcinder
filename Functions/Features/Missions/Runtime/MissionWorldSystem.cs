@@ -167,6 +167,12 @@ public sealed class MissionWorldSystem : ModSystem
             return;
 
         _recalcTimer = 0;
+        foreach (var mission in _missions.Values)
+        {
+            if (mission.Status is not (MissionStatus.InProgress or MissionStatus.CanComplete)) continue;
+            foreach (var condition in mission.Conditions)
+                if (condition is IMissionWorldObjective objective) objective.UpdateWorld();
+        }
         RecalculateAndSyncCanComplete();
         GrantPendingRewardsToOnlinePlayers();
     }
@@ -413,24 +419,38 @@ public sealed class MissionWorldSystem : ModSystem
             DebugSendSyncAllToAllClients();
     }
 
-    public void Accept(string id, int requestClient = -1)
+    public void Accept(string id, int requestClient = -1) => TryAccept(id, requestClient);
+
+    public MissionOperationResult TryAccept(string id, int requestClient = -1, bool bypassAccessRule = false)
     {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return new(MissionOperationCode.AuthorityRequired);
         if (string.IsNullOrWhiteSpace(id))
-            return;
+            return new(MissionOperationCode.InvalidId);
+        if (!MissionRegistry.IsMissionRegistered(id))
+            return new(MissionOperationCode.NotRegistered, id);
 
         if (_missions.TryGetValue(id, out var existingMission))
         {
             if (existingMission != null && existingMission.Status != MissionStatus.NotAccepted)
-                return;
+                return new(MissionOperationCode.AlreadyApplied);
 
             // NotAccepted 不应作为实体条目长期留在权威表中。容忍旧存档或调试数据，
             // 让脚本的 add_mission 可以重新建立一个干净的进行中任务。
             _missions.Remove(id);
         }
 
+        Player requester = requestClient >= 0 && requestClient < Main.maxPlayers ? Main.player[requestClient] : null;
+        if (!bypassAccessRule)
+        {
+            if (requester == null || !requester.active)
+                return new(MissionOperationCode.InvalidPlayer);
+            var access = MissionRegistry.CheckAccept(id, requester);
+            if (!access.Succeeded) return access;
+        }
         var mission = MissionRegistry.CreateMission(id);
         if (mission == null)
-            return;
+            return new(MissionOperationCode.NotRegistered, id);
 
         mission.Status = MissionStatus.InProgress;
         _missions[id] = mission;
@@ -451,10 +471,14 @@ public sealed class MissionWorldSystem : ModSystem
         if (Main.netMode == NetmodeID.Server)
         {
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status);
-
-            // 先同步任务接取，让客户端按“任务提示 -> 解锁奖励提示”的顺序入队。
-            MissionRegistry.NotifyAccepted(id, acceptingPlayer);
         }
+        else if (Main.netMode == NetmodeID.SinglePlayer)
+        {
+            Main.LocalPlayer.GetModPlayer<MissionPlayer>().SyncFromWorldSystem(id);
+        }
+        // Publish acceptance before its unlock announcements on both authority paths.
+        MissionRegistry.NotifyAccepted(id, acceptingPlayer);
+        return MissionOperationResult.Success;
     }
 
     private void DebugSendSyncAllToAllClients()
@@ -498,16 +522,18 @@ public sealed class MissionWorldSystem : ModSystem
            LuxcinderWorld.raniaArrived ||
            LuxcinderWorld.ancientDeepLightPortalActivated;
 
-    public void TryComplete(string id, int completingPlayerIndex = -1)
+    public MissionOperationResult TryComplete(string id, int completingPlayerIndex = -1)
     {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return new(MissionOperationCode.AuthorityRequired);
         if (string.IsNullOrWhiteSpace(id))
-            return;
+            return new(MissionOperationCode.InvalidId);
 
         if (!_missions.TryGetValue(id, out var mission) || mission == null)
-            return;
+            return new(MissionOperationCode.NotAccepted, id);
 
         if (mission.Status == MissionStatus.Completed)
-            return;
+            return new(MissionOperationCode.AlreadyApplied);
 
         // 完成是“交付行为”，必须由服务器以触发者为准做一次严格校验（否则多人会出现“你没带材料也能交”的怪事）
         Player completingPlayer = null;
@@ -518,24 +544,25 @@ public sealed class MissionWorldSystem : ModSystem
                 completingPlayer = p;
         }
 
-        // 单机/兜底：用第一个在线玩家
-        completingPlayer ??= Main.player.FirstOrDefault(p => p?.active == true);
+        // Only single-player calls may fall back to the local player.
+        if (Main.netMode == NetmodeID.SinglePlayer && completingPlayerIndex < 0)
+            completingPlayer = Main.LocalPlayer;
         if (completingPlayer == null)
-            return;
+            return new(MissionOperationCode.InvalidPlayer);
 
         bool distributedTurnIn = DistributedTurnInAcrossOnlinePlayers && mission.AllowDistributedTurnIn;
         bool ok = distributedTurnIn
             ? AreAllConditionsSatisfiedByOnlinePlayersCombined(mission)
             : AreAllConditionsSatisfiedBy(mission, completingPlayer);
         if (!ok)
-            return;
+            return new(MissionOperationCode.ConditionsNotMet, "One or more objectives are unsatisfied for the turn-in policy.");
 
         // 先扣材料再发奖励：避免“奖励已发但材料扣不掉”的状态错乱
         string consumptionSummary = null;
         if (distributedTurnIn)
         {
             if (!TryConsumeTurnInItemsFromOnlinePlayers(mission, completingPlayer, out consumptionSummary))
-                return;
+                return new(MissionOperationCode.ItemsUnavailable);
         }
         else
         {
@@ -570,6 +597,7 @@ public sealed class MissionWorldSystem : ModSystem
 
         if (Main.netMode == NetmodeID.Server)
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status, completedByWho: mission.LastCompletedByWhoAmI, completedByName: mission.LastCompletedByName, completedTick: mission.LastCompletedAtServerTick);
+        return MissionOperationResult.Success;
     }
 
     private static bool AreAllConditionsSatisfiedBy(Mission mission, Player player)

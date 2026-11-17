@@ -487,7 +487,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
         // 先确保“未接取”，再接取，模拟“刚接收”的时刻
         SetSelectedStatus(MissionStatus.NotAccepted);
-        MissionAPI.Accept(_selectedMissionId);
+        ModContent.GetInstance<MissionWorldSystem>().TryAccept(_selectedMissionId, Main.myPlayer, bypassAccessRule: true);
         SetFeedback(GetText(
             "Mods.Luxcinder.Debug.TaskDebugger.Feedback.MissionAccepted",
             "任务 {0} 已设为刚接取。",

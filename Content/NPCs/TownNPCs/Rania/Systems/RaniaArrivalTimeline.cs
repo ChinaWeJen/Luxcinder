@@ -1,0 +1,67 @@
+using System;
+
+namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
+
+internal enum RaniaArrivalPhase : byte { None, Airborne, Impact, Grounded, Rising, Settling, Finished }
+
+/// <summary>Presentation timing shared by the NPC, camera and optional pose assets.</summary>
+internal static class RaniaArrivalTimeline
+{
+    internal const int FlightTimeout = 210;
+    internal const int ImpactTicks = 8;
+    internal const int GroundedTicks = 42;
+    internal const int RisingTicks = 108;
+    internal const int SettlingTicks = 18;
+    internal const int RecoveryTicks = ImpactTicks + GroundedTicks + RisingTicks + SettlingTicks;
+    internal const float LyingRotation = -MathF.PI / 2f;
+
+    internal static bool IsActive(RaniaArrivalPhase phase)
+        => phase is >= RaniaArrivalPhase.Airborne and <= RaniaArrivalPhase.Settling;
+
+    internal static int Duration(RaniaArrivalPhase phase) => phase switch
+    {
+        RaniaArrivalPhase.Impact => ImpactTicks,
+        RaniaArrivalPhase.Grounded => GroundedTicks,
+        RaniaArrivalPhase.Rising => RisingTicks,
+        RaniaArrivalPhase.Settling => SettlingTicks,
+        _ => int.MaxValue
+    };
+
+    internal static RaniaArrivalPhase Next(RaniaArrivalPhase phase) => phase switch
+    {
+        RaniaArrivalPhase.Impact => RaniaArrivalPhase.Grounded,
+        RaniaArrivalPhase.Grounded => RaniaArrivalPhase.Rising,
+        RaniaArrivalPhase.Rising => RaniaArrivalPhase.Settling,
+        RaniaArrivalPhase.Settling => RaniaArrivalPhase.Finished,
+        _ => phase
+    };
+
+    internal static float AirborneRotation(int ticks)
+    {
+        float fastTicks = Math.Clamp(ticks, 0, 60);
+        // Accumulated angle, never wrapped/interpolated through a full turn.
+        return -0.31415927f - (0.50f * fastTicks - 0.0025f * fastTicks * fastTicks)
+            - Math.Max(0, ticks - 60) * 0.20f;
+    }
+
+    internal static float RiseProgress(int ticks)
+    {
+        float t = Math.Clamp(ticks / (float)RisingTicks, 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    internal static float GroundRotation(RaniaArrivalPhase phase, int ticks)
+        => phase is RaniaArrivalPhase.Impact or RaniaArrivalPhase.Grounded ? LyingRotation
+            : phase == RaniaArrivalPhase.Rising ? LyingRotation * (1f - RiseProgress(ticks)) : 0f;
+
+    internal static int PoseSlot(RaniaArrivalPhase phase, int ticks) => phase switch
+    {
+        RaniaArrivalPhase.Impact or RaniaArrivalPhase.Grounded => 0,
+        RaniaArrivalPhase.Rising => Math.Clamp((int)(Math.Clamp(ticks / (float)RisingTicks, 0f, 1f) * 7f), 0, 6),
+        RaniaArrivalPhase.Settling => 7,
+        _ => -1
+    };
+
+    internal static float RotatedHalfHeight(float width, float height, float rotation)
+        => (MathF.Abs(MathF.Sin(rotation)) * width + MathF.Abs(MathF.Cos(rotation)) * height) * 0.5f;
+}

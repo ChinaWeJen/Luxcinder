@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.IO;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Microsoft.Xna.Framework;
@@ -25,12 +26,21 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
     internal const int RaniaCrossDurationTicks = 72;
     internal const int RaniaSilhouetteStartTick = RaniaPreviewStartTick + RaniaCrossDurationTicks;
     internal const int LaunchTick = 780;
-    internal const int CameraRestoreStartTick = 810;
-    internal const int LifetimeTicks = 900;
+    internal const int CameraRestoreDurationTicks = 90;
+    internal const int CameraRestoreStartTick = LaunchTick + RaniaArrivalTimeline.FlightTimeout + RaniaArrivalTimeline.RecoveryTicks + 30;
+    internal const int LifetimeTicks = CameraRestoreStartTick + CameraRestoreDurationTicks;
     internal const float CinematicParticipationRadius = 2400f;
 
     private bool _launchBurstPlayed;
     private bool _arrivalMarked;
+    private int _arrivalNpcWho = -1;
+    private int _cameraRestoreTick = -1;
+
+    internal int CameraRestoreTick => _cameraRestoreTick >= 0 ? _cameraRestoreTick : CameraRestoreStartTick;
+    internal NPC? ArrivalNpc => _arrivalNpcWho >= 0 && _arrivalNpcWho < Main.maxNPCs &&
+        Main.npc[_arrivalNpcWho].active && Main.npc[_arrivalNpcWho].ModNPC is Rania
+        ? Main.npc[_arrivalNpcWho] : null;
+
     private bool _clientTimelineInitialized;
     private static bool _hasActiveLookupCache;
     private static ulong _activeLookupUpdate;
@@ -141,6 +151,20 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         Projectile.hide = true;
     }
 
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write((short)_arrivalNpcWho);
+        writer.Write(_cameraRestoreTick);
+        writer.Write(_arrivalMarked);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        _arrivalNpcWho = reader.ReadInt16();
+        _cameraRestoreTick = reader.ReadInt32();
+        _arrivalMarked = reader.ReadBoolean();
+    }
+
     public override bool ShouldUpdatePosition() => false;
 
     public override void AI()
@@ -152,6 +176,12 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         int tick = (int)ElapsedTime;
         ElapsedTime++;
         int effectTick = tick - EffectStartTick;
+        // timeLeft is not relied on for client-side control release after an early finish.
+        if (_cameraRestoreTick >= 0 && tick >= _cameraRestoreTick + CameraRestoreDurationTicks)
+        {
+            Projectile.Kill();
+            return;
+        }
 
         if (Main.netMode == NetmodeID.Server && tick > 0 && tick % 120 == 0)
             Projectile.netUpdate = true;
@@ -163,8 +193,25 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
             !_arrivalMarked &&
             tick >= LaunchTick)
         {
-            _arrivalMarked = true;
             global::Luxcinder.LuxcinderWorld.MarkRaniaArrivalPending();
+            if (RaniaArrivalService.SpawnEjectedRania(topLeft, apertureCenter))
+            {
+                _arrivalMarked = true;
+                _arrivalNpcWho = NPC.FindFirstNPC(ModContent.NPCType<Rania>());
+                global::Luxcinder.LuxcinderWorld.ClearRaniaArrivalPending();
+                Projectile.netUpdate = true;
+            }
+        }
+
+        if (Main.netMode != NetmodeID.MultiplayerClient && _cameraRestoreTick < 0 && tick >= LaunchTick)
+        {
+            bool recoveryFinished = ArrivalNpc?.ModNPC is Rania rania && !rania.IsPortalEjectionActive;
+            if (recoveryFinished || tick >= CameraRestoreStartTick)
+            {
+                _cameraRestoreTick = tick;
+                Projectile.timeLeft = CameraRestoreDurationTicks + 1;
+                Projectile.netUpdate = true;
+            }
         }
 
         if (effectTick < 0)

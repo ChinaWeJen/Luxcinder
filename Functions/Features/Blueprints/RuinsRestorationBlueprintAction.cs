@@ -1,5 +1,5 @@
 #nullable enable
-using Luxcinder.Content.Tiles.Building.RuinsBuilding;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Terraria;
 using Terraria.Localization;
 

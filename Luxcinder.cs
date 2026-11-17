@@ -14,7 +14,7 @@ using System.IO;
 namespace Luxcinder
 {
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
-    public class Luxcinder : Mod
+    public partial class Luxcinder : Mod
     {
         /// <summary>通用「检视」键（默认 Y）：mission 武器的检视动作统一挂这里。</summary>
         public static ModKeybind InspectKeybind { get; private set; }

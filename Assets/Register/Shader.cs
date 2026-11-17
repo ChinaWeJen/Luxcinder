@@ -30,6 +30,10 @@ namespace Luxcinder.Assets.Register
         public static Effect VowroseName { get; private set; }
         public static Effect PortalOrbit { get; private set; }
         public static Effect ManaAftermathBurst { get; private set; }
+        public static Effect AquariusPrismBeam { get; private set; }
+        public static Effect AquariusAbyssShockwave { get; private set; }
+        public static Effect AquariusRefraction { get; private set; }
+        public static Effect AquariusLightWalls { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -51,6 +55,10 @@ namespace Luxcinder.Assets.Register
             StrangeConstruction = LoadShader(nameof(StrangeConstruction));
             IceCrackTrail = LoadShader(nameof(IceCrackTrail));
             MuzzleSpark = LoadShader(nameof(MuzzleSpark));
+            AquariusPrismBeam = LoadShader(nameof(AquariusPrismBeam));
+            AquariusAbyssShockwave = LoadShader(nameof(AquariusAbyssShockwave));
+            AquariusRefraction = LoadShader(nameof(AquariusRefraction));
+            AquariusLightWalls = LoadShader(nameof(AquariusLightWalls));
             FilthArrow = LoadShader(nameof(FilthArrow));
             try { IceRiftPortal = LoadShader(nameof(IceRiftPortal)); }
             catch (System.Exception ex)
@@ -107,6 +115,10 @@ namespace Luxcinder.Assets.Register
             VowroseName = null;
             PortalOrbit = null;
             ManaAftermathBurst = null;
+            AquariusPrismBeam = null;
+            AquariusAbyssShockwave = null;
+            AquariusRefraction = null;
+            AquariusLightWalls = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             FilthArrow = null;
@@ -124,5 +136,15 @@ namespace Luxcinder.Assets.Register
 
         private static Effect LoadShader(string name)
             => Request<Effect>($"{ShaderPath}{name}", AssetRequestMode.ImmediateLoad).Value;
+
+#if LUXCINDER_DEV
+        internal static void RefreshDevelopmentReferences()
+        {
+            // Asset<T> holders update automatically; these legacy raw Effect properties need rebinding.
+            foreach (var property in typeof(LuxShader).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                if (property.PropertyType == typeof(Effect) && property.GetValue(null) != null && property.SetMethod != null)
+                    property.SetValue(null, LoadShader(property.Name));
+        }
+#endif
     }
 }

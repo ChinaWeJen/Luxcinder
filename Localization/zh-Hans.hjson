@@ -1,5 +1,16 @@
 Mods: {
 	Luxcinder: {
+		AuthorityRitual: {
+			Name: 光线连接
+			Dialogue0: 他们被盼望着，但却死在了归途
+			Dialogue1: 迷失的人啊...
+			Watch: 看清光的顺序。
+			Drag: 按住光球或所在石柱，拖到下一根石柱附近后松手连接。
+			Waiting: 已完成光路，等待其他人……
+			Success: 连接完成，光墙正在被吸收。
+			Failure: 连接失败，冲击波将击碎光墙！
+		}
+
 		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
 
 		Projectiles: {
@@ -111,6 +122,11 @@ Mods: {
 
 		Keybinds.Inspect.DisplayName: 检视
 
+		Keybinds: {
+			IceDaggerInspect.DisplayName: 检视
+			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
+		}
+
 		PlotSectionUI: {
 			FragmentText1: 在那星空之上，一束灼热的光亮闪过，你被带回到了这片大陆。
 			FragmentText2: 即使那些不该出现的无穷力量与至高权利依然被人握在手心
@@ -129,6 +145,7 @@ Mods: {
 		}
 
 		MissionSystem: {
+			OperationRejected: 任务尚未满足接取或交付条件，请查看任务目标并靠近委托人重试。
 			ReturnText: 把任务交回给NPC以完成任务
 			StatusLabel: 状态：{0}
 			Acknowledge: 已知晓
@@ -227,7 +244,8 @@ Mods: {
 				Build: 建造
 				Restore: 修复
 				RestorationRequirement: 条件：站在未修复旧址旁
-				RestorationTargets: 目标：古罗马门 / 命运托付者雕像
+				RestorationObscured: 未知笼罩并未去除，我不能上手修复
+				RestorationTargets: 目标：古罗马门 / 命运托付者雕像 / 无言之海遗迹
 
 				Status: {
 					Locked: 已锁定
@@ -446,12 +464,16 @@ Mods: {
 			NoDeathText: 阻止死亡生效
 
 			RuinsBuildingPlacer: {
+				Generating: 正在生成遗迹建筑
+				Title: 选择遗迹建筑
+				Hint: 点击缩略图选择，左键放置；Esc 关闭
 				Current: 当前遗迹：{0}
 				Selected: 已切换至：{0}
 
 				Options: {
 					AncientRomanGate: 古罗马门
 					FateEntrustedStatue: 命运托付者雕像
+					SpeechlessSeaRuins: 无言之海遗迹
 				}
 			}
 
@@ -644,6 +666,8 @@ Mods: {
 			EyeballBat.DisplayName: 眼球蝠
 			RottenSpore.DisplayName: 腐败孢子
 			DecayedCrystal.DisplayName: 腐朽水晶
+			// AquariusMirus.DisplayName: Aquarius Mirus
+			FloatingStonePillar.DisplayName: 浮游石柱
 		}
 
 		Spy.DisplayName: 间谍
@@ -1416,9 +1440,9 @@ Mods: {
 				DisplayName: 遗迹建筑调试放置器
 				Tooltip:
 					'''
-					左键：在十九格连续实心地面上放置当前遗迹
-					右键：切换遗迹
-					放置后保留遮罩、绑定遗物与修复流程
+					左键：在足够宽的实心地面上放置所选建筑
+					右键：打开建筑缩略图选择面板
+					右键未修复建筑召唤 BOSS，通过建筑系统修复可净化污染
 					'''
 			}
 
@@ -1779,6 +1803,7 @@ Mods: {
 			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 			// AncientRomanGate.MapEntry: Ancient Roman Gate
 			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
+			SpeechlessSeaRuins.MapEntry: 无言之海遗迹
 		}
 
 		Rarities.FrozenRarity.DisplayName: 冰封

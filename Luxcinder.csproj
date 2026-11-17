@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
         <!-- Import tModLoader mod properties -->
-        <Import Project="..\tModLoader.targets" />
+        <Import Project="$(TmlInstall)/tMLMod.targets" Condition="'$(TmlInstall)' != ''" />
+        <Import Project="..\tModLoader.targets" Condition="'$(TmlInstall)' == ''" />
+        <PropertyGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
+          <DefineConstants>$(DefineConstants);LUXCINDER_DEV</DefineConstants>
+        </PropertyGroup>
 
         <!--
           非模组源码目录同时从 SDK 编译项和 tML 资源包中排除。
@@ -36,6 +40,10 @@
         </ItemGroup>
 
         <!-- References -->
+        <!-- Explicit inclusion must follow the Tools exclusion above. -->
+        <ItemGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
+          <Compile Include="Tools/LuxcinderDevBridge/*.cs" />
+        </ItemGroup>
         <ItemGroup>
           <Reference Include="StructureHelper">
             <HintPath>lib\StructureHelper.dll</HintPath>

@@ -1,0 +1,149 @@
+using System;
+using Luxcinder.Functions.AuthoritySkill;
+using Luxcinder.Content.NPCs.Core.BossPhysics;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
+
+/// <summary>
+/// Water elemental boss with delayed floating pillars and a randomized light-path ritual.
+/// </summary>
+public sealed partial class AquariusMirus : ModNPC
+{
+    private static readonly BossFluidProfile Fluid = new(
+        gravity: 0.105f, buoyancy: 0.145f, airDrag: 0.018f, fluidDrag: 0.075f,
+        springStrength: 0.035f, springDamping: 0.32f, maxSpeed: 24f);
+
+
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.AquariusMirus;
+
+    public override void SetStaticDefaults() => Main.npcFrameCount[NPC.type] = 1;
+
+    public override void SetDefaults()
+    {
+        NPC.width = 92;
+        NPC.height = 92;
+        NPC.damage = 0;
+        NPC.defense = 12;
+        NPC.lifeMax = 1800;
+        NPC.knockBackResist = 0f;
+        NPC.value = Item.buyPrice(silver: 80);
+        NPC.HitSound = SoundID.NPCHit1;
+        NPC.DeathSound = SoundID.NPCDeath1;
+        NPC.boss = true;
+        NPC.aiStyle = -1;
+        NPC.noGravity = true;
+        NPC.noTileCollide = false;
+    }
+
+    public override void AI()
+    {
+        if (!TryGetTarget(out Player target))
+        {
+            if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
+            {
+                NPC.ai[3] = 3f;
+                ClearOwnedPillars();
+                NPC.netUpdate = true;
+            }
+            NPC.dontTakeDamage = true;
+            NPC.damage = 0;
+            NPC.noTileCollide = true;
+            NPC.velocity.Y -= 0.08f;
+            NPC.velocity *= 0.985f;
+            NPC.EncourageDespawn(60);
+            return;
+        }
+
+        // Retreat is terminal; a returning player must not resume a half-finished entrance.
+        if (NPC.ai[3] == 3f)
+        {
+            NPC.velocity.Y -= 0.08f;
+            NPC.EncourageDespawn(60);
+            return;
+        }
+        if (UpdateIntro()) return;
+
+        UpdatePillarFormation();
+        // In enclosed debug spawns, retain phasing until the body reaches open space.
+        if (NPC.noTileCollide && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
+            NPC.noTileCollide = false;
+        NPC.dontTakeDamage = false;
+        TriggerAuthoritySkill();
+        if (AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI))
+        {
+            AuthoritySkillSystem.UpdateBossArenaPosition(NPC);
+            NPC.dontTakeDamage = true;
+            return;
+        }
+        BossFluidPhysics.Integrate(NPC, BlendIntroCombatTarget(GetHoverTarget(target)), Fluid);
+        UpdateFacingAndRotation();
+    }
+
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
+
+    private void TriggerAuthoritySkill()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
+        int triggerMask = (int)NPC.ai[0];
+        if (AuthoritySkillSystem.IsActive)
+            return;
+
+        int nextTrigger = lifeRatio <= 0.80f && (triggerMask & 1) == 0 ? 1
+            : lifeRatio <= 0.50f && (triggerMask & 2) == 0 ? 2
+            : lifeRatio <= 0.20f && (triggerMask & 4) == 0 ? 4
+            : 0;
+        if (nextTrigger == 0 || (triggerMask & nextTrigger) != 0)
+            return;
+
+        int sequenceLength = nextTrigger switch
+        {
+            1 => 4,
+            2 => 5,
+            _ => 6
+        };
+        if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
+        {
+            NPC.ai[0] = triggerMask | nextTrigger;
+            NPC.netUpdate = true;
+        }
+    }
+
+    private bool TryGetTarget(out Player player)
+    {
+        if (!NPC.HasValidTarget)
+            NPC.TargetClosest(false);
+
+        if (NPC.HasValidTarget && (uint)NPC.target < Main.maxPlayers)
+        {
+            player = Main.player[NPC.target];
+            if (player.active && !player.dead && Vector2.DistanceSquared(player.Center, NPC.Center) < 4200f * 4200f)
+                return true;
+        }
+
+        player = null;
+        return false;
+    }
+
+    private Vector2 GetHoverTarget(Player target)
+    {
+        // The damped spring provides a short follow lag without predicting player movement.
+        return target.Center + new Vector2(0f, Main.netMode == NetmodeID.SinglePlayer
+            ? global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Current.BossHoverOffsetY : -170f);
+    }
+
+    private void UpdateFacingAndRotation()
+    {
+        if (MathF.Abs(NPC.velocity.X) > 0.08f)
+            NPC.direction = NPC.velocity.X > 0f ? 1 : -1;
+
+        float targetRotation = NPC.velocity.X * 0.018f;
+        NPC.rotation = MathHelper.WrapAngle(NPC.rotation + MathHelper.WrapAngle(targetRotation - NPC.rotation) * 0.08f);
+    }
+}

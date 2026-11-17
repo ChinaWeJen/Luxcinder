@@ -1,8 +1,7 @@
 using System.Collections.Generic;
-using Luxcinder.Content.Items.Mission;
+using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.API;
 using Terraria;
-using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 
@@ -16,8 +15,6 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 public static class RaniaDialogueSelector
 {
     private const string DialoguePath = "Content/NPCs/TownNPCs/Rania/Dialogues/";
-    private const string Script_Phase1 = DialoguePath + "Phase1_Meet";
-    private const float DialogueInteractionRange = 500f;
 
     private static readonly string[] Idle_Building =
     {
@@ -44,35 +41,14 @@ public static class RaniaDialogueSelector
 
     public static string GetDialogueScriptPath(Player player = null)
     {
-        // ---- 阶段推进（优先级从后往前，避免同时满足时乱跳） ----
-        if (MissionAPI.CanComplete(RaniaMissions.Shimmer) && PlayerCarriesPendant(player))
-            return DialoguePath + "Phase5_Return";
-
-        if (MissionAPI.CanComplete(RaniaMissions.Chase) ||
-            (MissionAPI.IsCompleted(RaniaMissions.Chase) && !MissionAPI.IsAccepted(RaniaMissions.Shimmer)))
-            return DialoguePath + "Phase4_BossKilled";
-
-        if (MissionAPI.CanComplete(RaniaMissions.Tower) ||
-            (MissionAPI.IsCompleted(RaniaMissions.Tower) && !MissionAPI.IsAccepted(RaniaMissions.Chase)))
-            return DialoguePath + "Phase3_TowerDone";
-
-        if (MissionAPI.CanComplete(RaniaMissions.Help) ||
-            (MissionAPI.IsCompleted(RaniaMissions.Help) && !MissionAPI.IsAccepted(RaniaMissions.Tower)))
-            return DialoguePath + "Phase2_HelpDone";
-
-        // 阶段 1：相遇（第一段对话会接到任务；如果玩家中途关掉导致没接到，会重复阶段 1）
-        if (!MissionAPI.IsAccepted(RaniaMissions.Help))
-            return Script_Phase1;
+        StoryStage stage = RaniaStoryFlow.SelectStage(player);
+        if (stage != null) return stage.Script;
 
         // 阶段 1 任务进行中：刻意不走闲置（开场前无闲置；阶段 1 只给“进行中”提示）
         if (!MissionAPI.IsCompleted(RaniaMissions.Help))
         {
             if (!LuxcinderWorld.raniaPhase1FollowupSeen)
             {
-                LuxcinderWorld.raniaPhase1FollowupSeen = true;
-                if (Main.netMode == Terraria.ID.NetmodeID.Server)
-                    NetMessage.SendData(Terraria.ID.MessageID.WorldData);
-
                 return DialoguePath + "Phase1_AfterAccepted";
             }
 
@@ -80,50 +56,6 @@ public static class RaniaDialogueSelector
         }
 
         return GetRandomIdleScript();
-    }
-
-    internal static bool CanAcceptMissionFromCurrentDialogue(Player player, string missionId)
-    {
-        if (player == null || !player.active || string.IsNullOrWhiteSpace(missionId) || !IsNearRania(player))
-            return false;
-
-        string requiredScript = missionId switch
-        {
-            RaniaMissions.Help => Script_Phase1,
-            RaniaMissions.Tower => DialoguePath + "Phase2_HelpDone",
-            RaniaMissions.Chase => DialoguePath + "Phase3_TowerDone",
-            RaniaMissions.Shimmer => DialoguePath + "Phase4_BossKilled",
-            _ => string.Empty,
-        };
-
-        return requiredScript.Length > 0 &&
-               string.Equals(GetDialogueScriptPath(player), requiredScript, StringComparison.Ordinal);
-    }
-
-    private static bool IsNearRania(Player player)
-    {
-        int raniaType = ModContent.NPCType<Rania>();
-        float maxDistanceSquared = DialogueInteractionRange * DialogueInteractionRange;
-        for (int i = 0; i < Main.maxNPCs; i++)
-        {
-            NPC npc = Main.npc[i];
-            if (npc != null && npc.active && npc.type == raniaType &&
-                Vector2.DistanceSquared(player.Center, npc.Center) <= maxDistanceSquared)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    private static bool PlayerCarriesPendant(Player player)
-    {
-        if (player == null || !player.active)
-            return false;
-
-        int pendantType = ModContent.ItemType<Lostancientpendant>();
-        return player.HasItem(pendantType);
     }
 
     private static string GetRandomIdleScript()

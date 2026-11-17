@@ -8,6 +8,7 @@ internal static class BossContentAvailability
 {
     public const bool GolemScorpion = true;
     public const bool NightmaresNucleus = true;
+    public const bool AquariusMirus = true;
 
     public const bool EndDemon = false;
     public const bool FleshSacrificedFang = false;

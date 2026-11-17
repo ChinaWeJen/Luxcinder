@@ -1,5 +1,16 @@
 Mods: {
 	Luxcinder: {
+		AuthorityRitual: {
+			Name: Light Connection
+			Dialogue0: They were awaited, yet died on the road home.
+			Dialogue1: O lost souls...
+			Watch: Watch the light's path.
+			Drag: Hold the orb or its pillar, drag near the next pillar, then release to connect.
+			Waiting: Your sequence is complete. Waiting for the others...
+			Success: Connection complete. The walls are being absorbed.
+			Failure: Connection failed. The shockwave will shatter the walls!
+		}
+
 		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
 
 		Projectiles: {
@@ -111,6 +122,11 @@ Mods: {
 
 		Keybinds.Inspect.DisplayName: Inspect
 
+		Keybinds: {
+			IceDaggerInspect.DisplayName: Inspect
+			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
+		}
+
 		PlotSectionUI: {
 			FragmentText1: Above the starry sky, a streak of searing light flashed past, and you returned to this continent.
 			FragmentText2: "2222222222"
@@ -129,6 +145,7 @@ Mods: {
 		}
 
 		MissionSystem: {
+			OperationRejected: The quest cannot be accepted or turned in yet. Check its objectives and return to the quest giver.
 			ReturnText: Return to the NPC to complete the mission
 			StatusLabel: Status: {0}
 			Acknowledge: Got it
@@ -227,7 +244,8 @@ Mods: {
 				Build: Build
 				Restore: Restore
 				RestorationRequirement: Requirement: stand near an unresolved ruin
-				RestorationTargets: Targets: Ancient Roman Gate / Fate-Entrusted Statue
+				RestorationObscured: The unknown shroud remains. I cannot begin the repairs.
+				RestorationTargets: Targets: Ancient Roman Gate / Fate-Entrusted Statue / Speechless Sea Ruins
 
 				Status: {
 					Locked: Locked
@@ -446,12 +464,16 @@ Mods: {
 			NoDeathText: No-death debug prevented death
 
 			RuinsBuildingPlacer: {
+				Generating: Placing ancient ruins
+				Title: Choose a ruin
+				Hint: Select a thumbnail, then left-click to place; Esc closes
 				Current: Selected ruin: {0}
 				Selected: Switched to: {0}
 
 				Options: {
 					AncientRomanGate: Ancient Roman Gate
 					FateEntrustedStatue: Fate-Entrusted Statue
+					SpeechlessSeaRuins: Speechless Sea Ruins
 				}
 			}
 
@@ -644,6 +666,8 @@ Mods: {
 			EyeballBat.DisplayName: Eyeball Bat
 			RottenSpore.DisplayName: Rotten Spore
 			DecayedCrystal.DisplayName: Decayed Crystal
+			AquariusMirus.DisplayName: Aquarius Mirus
+			FloatingStonePillar.DisplayName: Floating Stone Pillar
 		}
 
 		Spy.DisplayName: Spy
@@ -1416,9 +1440,9 @@ Mods: {
 				DisplayName: Ruins Building Debug Placer
 				Tooltip:
 					'''
-					Left click: place the selected ruin on nineteen consecutive solid tiles
-					Right click: switch ruins
-					Placed ruins retain their mask, bound relic, and restoration flow
+					Left click: place the selected building on solid ground
+					Right click: open the thumbnail building picker
+					Right-click an unrestored ruin to summon its boss; restore it through construction to cleanse it
 					'''
 			}
 
@@ -1779,6 +1803,7 @@ Mods: {
 			AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
 			AncientRomanGate.MapEntry: Ancient Roman Gate
 			FateEntrustedStatue.MapEntry: Fate Entrusted Statue
+			SpeechlessSeaRuins.MapEntry: Speechless Sea Ruins
 		}
 
 		Rarities.FrozenRarity.DisplayName: Frozen

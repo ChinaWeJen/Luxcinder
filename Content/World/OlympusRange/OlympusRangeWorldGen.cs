@@ -12,8 +12,7 @@ using Terraria.ModLoader;
 using Luxcinder.Configs;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
-using Luxcinder.Content.Tiles.Building.AncientPrayerHand;
-using Luxcinder.Content.Tiles.Building.RuinsBuilding;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Luxcinder;
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -3661,10 +3660,11 @@ namespace Luxcinder.Content.World.OlympusRange
                 context.BaseSurfaceY + 28,
                 mountainBottomY - 12);
 
-            bool logbookPlaced = TryBuildStoryBookChamber(
+            bool logbookPlaced = TryPlaceRuinsSite(
                 lowerRoomX,
-                lowerRoomY,
-                ModContent.ItemType<StrandedLogbook>());
+                lowerRoomY + SpeechlessSeaRuins.TileHeight / 2,
+                RuinsSiteId.SpeechlessSeaRuins,
+                WallID.StoneSlab);
             bool prayerPlaced = TryPlaceRuinsSite(
                 leftMountainX,
                 leftRoomY + FateEntrustedStatue.TileHeight / 2,
@@ -3692,51 +3692,6 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             return context.BaseSurfaceY;
-        }
-
-        private static bool TryBuildStoryBookChamber(int centerX, int centerY, int itemType)
-        {
-            const int HalfWidth = 6;
-            const int HalfHeight = 4;
-            int left = centerX - HalfWidth;
-            int right = centerX + HalfWidth;
-            int top = centerY - HalfHeight;
-            int bottom = centerY + HalfHeight;
-            if (left < 12 || right >= Main.maxTilesX - 12 || top < 12 || bottom >= Main.maxTilesY - 12)
-                return false;
-
-            for (int x = left; x <= right; x++)
-            {
-                for (int y = top; y <= bottom; y++)
-                {
-                    bool shell = x == left || x == right || y == top || y == bottom;
-                    if (shell)
-                    {
-                        SetTile(x, y, TileID.StoneSlab);
-                        continue;
-                    }
-
-                    ClearTile(x, y);
-                    Tile interior = Framing.GetTileSafely(x, y);
-                    interior.WallType = WallID.StoneSlab;
-                    interior.WallColor = 0;
-                }
-            }
-
-            int chestIndex = WorldGen.PlaceChest(
-                centerX - 1,
-                bottom - 1,
-                TileID.Containers,
-                notNearOtherChests: false,
-                style: 1);
-            if (chestIndex < 0 || chestIndex >= Main.maxChests || Main.chest[chestIndex] == null)
-                return false;
-
-            int slot = 0;
-            AddChestItem(Main.chest[chestIndex], ref slot, itemType, 1);
-            AddChestItem(Main.chest[chestIndex], ref slot, ItemID.Torch, WorldGen.genRand.Next(8, 17));
-            WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
-            return true;
         }
 
         private static bool TryPlaceTempleRuinsSite(TempleProfile profile, RuinsSiteId siteId)

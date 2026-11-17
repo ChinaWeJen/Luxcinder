@@ -22,6 +22,7 @@ public enum LuxPacketId : byte
     Portal_RepairSucceeded = 36,
     Blueprint_Unlocked = 37,
     Memory_RedeemResult = 38,
+    Ruins_RestorationBlocked = 39,
 
     // Client -> Server
     // 传送门交互相关：客户端只发请求，真正的“放置/生成 NPC”等副作用必须由服务器执行并同步。
@@ -32,6 +33,7 @@ public enum LuxPacketId : byte
     Blueprint_RequestBuild = 44,
     Memory_RequestRedeem = 45,
     Memory_SyncPlayer = 46,
+    Ruins_RequestEncounter = 47,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -57,6 +59,17 @@ public enum LuxPacketId : byte
 
     // Rotten spore interaction (Client -> Server)
     RottenSpore_Toggle = 80,
+
+    // Authority Skill (shared Simon puzzle)
+    AuthoritySkill_RequestStart = 90,
+    AuthoritySkill_Click = 91,
+    AuthoritySkill_Start = 92,
+    AuthoritySkill_Result = 93,
+    AuthoritySkill_ClickFeedback = 94,
+    AuthoritySkill_ErrorFeedback = 95,
+    AuthorityRitual_Snapshot = 96,
+    AuthorityRitual_Submit = 97,
+    AuthorityRitual_Penalty = 98,
 }
 
 public static class LuxNet

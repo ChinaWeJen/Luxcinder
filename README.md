@@ -1,5 +1,23 @@
 # 🌟 Luxcinder - 圣光之塔
 
+## 开发者快速入口
+
+本仓库同时包含游戏本体、独立开发工具和仅在开发构建中启用的桥接源码。克隆一份仓库即可，无需单独下载工具仓库；克隆目录请命名为 `Luxcinder`。
+
+```powershell
+# 在仓库根目录执行；替换为你自己的 tModLoader 安装目录。
+# 首次构建需 .NET 8+ SDK。-StageOnly 只打包到 bin，不影响运行中的游戏。
+powershell -ExecutionPolicy Bypass -File .Dev.ps1 -TmlInstall "D:SteamLibrarysteamappscommon	ModLoader" -StageOnly
+# 保存并退出游戏后安装开发版：
+powershell -ExecutionPolicy Bypass -File .Dev.ps1 -InstallStaged
+```
+
+启动游戏启用 Luxcinder 和 LuxcinderDevTools，进入单人测试世界：**F10** 打开面板，**F8** 刷新资源。开发版提供 BOSS 测试、实时参数和已有资源热重载。HERO’s Mod 是可选入口，不是必需依赖。
+
+只试玩的人可以使用 `bin/Packages/Development/Mods/` 中匹配的两份 `.tmod`；要修改源码资源并热重载，则使用完整仓库。发布普通玩家版本时执行 `Dev.ps1 -Flavor Production -TmlInstall "你的安装目录" -StageOnly`，只分发生成的正式 Luxcinder 包。不要在游戏中普通重建本体代替 Development 构建。
+
+完整流程、目录说明和验证命令见 [开发工具说明](Tools/LuxcinderDevTools/README.md)。本体和工具仍是两个独立 Mod，正式构建不包含新增开发桥接。
+
 > *"在光明与黑暗的哲学思辨中，成为宇宙的修正者"*
 
 ![Mod Logo](icon.png) ![Workshop Icon](icon_workshop.png)

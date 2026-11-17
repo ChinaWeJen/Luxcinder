@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsRestorationWorldSystem.cs" Link="RuinsRestorationWorldSystem.cs" />
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsEncounterSystem.cs" Link="RuinsEncounterSystem.cs" />
+    <Compile Include="../../Functions/Features/Blueprints/BlueprintBuildAction.cs" Link="BlueprintBuildAction.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/AquariusMirus/AquariusMirus.Pillars.cs" Link="AquariusMirus.Pillars.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1 @@
+Independent development panel for Luxcinder: resource hot reload, live tuning and Aquarius Mirus test controls. F10 opens the panel; F8 refreshes resources. Optional HERO's Mod extension button. A development build of Luxcinder is required for dedicated commands. This tool is not a gameplay dependency.

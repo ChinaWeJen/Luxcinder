@@ -1,0 +1,12 @@
+{
+  "LaserVolume": 0.60,
+  "ShockwaveVolume": 1.0,
+  "PreviewGain": 0.5,
+  "BeamBrightness": 1.0,
+  "WaveBrightness": 1.0,
+  "CameraBlendSpeed": 0.08,
+  "GrabRadius": 42,
+  "BossHoverOffsetY": -170,
+  "PillarFollowStrength": 0.16,
+  "PillarFollowSmoothing": 0.18
+}
