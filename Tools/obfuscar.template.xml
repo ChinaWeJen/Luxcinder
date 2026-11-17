@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Luxcinder 混淆配置（模板，构建时由 csproj 的 GenerateObfuscarConfig 目标替换 @TOKENS@ 生成最终文件）。
+
+  排除名单（混淆会破坏的功能锚点，严禁删）。语义注意（2.2.50 源码实证）：
+  - SkipType/SkipNamespace 不带 skip* 标志 = 只保留**类型名**；带 skipMethods/skipFields/... = 连**成员**一起保留；
+  - SkipNamespace 会**无条件**把成员也跳过（AssemblyInfo.cs:787），是"改名基类 vs 跳过子类"虚方法链冲突的根源；
+    跨命名空间继承链两侧成员必须同为改名或同为跳过，否则 Inconsistent virtual method obfuscation state 中止。
+  - Luxcinder.Content.*      ：tML 内容类，类型名 = 贴图路径（ModName/命名空间.类型名）与 LuxcinderModMenu 持久化名；
+                               成员照常改名（虚链自动一致）。
+  - Missions.Core.*          ：MissionCondition 子类 FullName 写进存档（MissionWorldSystem.cs:1056 / MissionPlayer.cs:514），
+                               类型名必须保留；成员改名（与 Content 端条件子类 RaniaShimmer 链一致）。
+  - Luxcinder.Configs        ：ModConfig UI 按类名+属性名查本地化键（Configs.LuxcinderClientConfig.xxx），成员必须保留。
+  - Luxcinder.Common.Protection：反编译访客赠言，保留可读。
+  - LuxcinderWorld           ：WorldFlagCondition 用 nameof+GetField 查它的静态字段（编译期常量字符串，还会写进存档），
+                               字段名必须保留。
+  - Luxcinder.Luxcinder      ：Mod 主类，图省事保留。
+-->
+<Obfuscator>
+  <Var name="InPath" value="@INPATH@" />
+  <Var name="OutPath" value="@OUTPATH@" />
+  <Var name="KeepPublicApi" value="false" />
+  <Var name="HidePrivateApi" value="true" />
+  <Var name="RenameProperties" value="true" />
+  <Var name="RenameEvents" value="true" />
+  <Var name="HideStrings" value="true" />
+  <!-- 不能开 UseUnicodeNames：tML 的 TypeNameParser 解析不了 Unicode 类型名（实测 Load 即 GetLoadableTypesException） -->
+  <Var name="UseUnicodeNames" value="false" />
+  <Var name="ReuseNames" value="false" />
+  <Var name="SkipGenerated" value="true" />
+  <Var name="SkipSpecialName" value="true" />
+  <Var name="LogFile" value="@OUTPATH@\Luxcinder.obfuscated.log" />
+
+  <!-- tML 引用解析（Libraries 下是版本子目录，构建时逐目录生成搜索路径） -->
+  <AssemblySearchPath path="@TMLDIR@" />
+@SEARCHPATHS@
+
+  <Module file="@INPATH@\Luxcinder.dll">
+    <SkipType name="Luxcinder.Content.*" />
+    <SkipType name="Luxcinder.Functions.Features.Missions.Core.*" />
+    <SkipNamespace name="Luxcinder.Configs" />
+    <SkipNamespace name="Luxcinder.Common.Protection" />
+    <SkipType name="Luxcinder.Luxcinder" />
+    <!-- 条件子类的 FullName 写进存档，类型名保留（成员照常改名，与 Missions.Core 基类链一致） -->
+    <SkipType name="Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaShimmerPurificationCondition" />
+    <!-- WorldFlagCondition 反射查这些静态 bool 字段，字段名保留 -->
+    <SkipType name="Luxcinder.LuxcinderWorld" skipFields="true" />
+    <!-- IPixelatedRenderer.RenderPixelated 组是接口式分发（HJScarletRework.Core 内置源码 ↔ Content 实现），
+         按名字整组跳过改名，保接口 vtable 稳妥（内容端成员改名后此条非必需，留作保险） -->
+    <SkipMethod type="*" name="RenderPixelated" />
+    <!--
+      Content 里的 UI 框架类（LuxUILayer/LuxUIState/LuxUIContainer 的子类）不是 tML 资源类型（无贴图路径锚点），
+      强制整类改名（含类型名），多榨一点混淆度。基类链一致性由"Content 成员照常改名"保证。
+      ⚠ 以后在 Content 里新增继承这些基类的 UI 类，可加一条 ForceType 提高混淆度（不加也不报错）。
+    -->
+    <ForceType name="Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI.*" forceMethods="true" forceFields="true" forceProperties="true" forceEvents="true" />
+    <ForceType name="Luxcinder.Content.Items.Debug.TaskDebuggingLayer" forceMethods="true" forceFields="true" forceProperties="true" forceEvents="true" />
+    <ForceType name="Luxcinder.Content.Items.Debug.TaskDebuggingUIState" forceMethods="true" forceFields="true" forceProperties="true" forceEvents="true" />
+    <ForceType name="Luxcinder.Content.Items.Debug.Dialogue.DebugDialogueLayer" forceMethods="true" forceFields="true" forceProperties="true" forceEvents="true" />
+    <ForceType name="Luxcinder.Content.Items.Debug.Dialogue.DebugDialogueUIState" forceMethods="true" forceFields="true" forceProperties="true" forceEvents="true" />
+  </Module>
+</Obfuscator>

@@ -117,9 +117,13 @@ Mods: {
 			BloodiedArrow.DisplayName: Bloodied Arrow
 			BloodTendril.DisplayName: Blood Tendril
 			BloodThorn.DisplayName: Blood Thorn
+			SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
+			SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
+			VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
 		Keybinds: {
+			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
 			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 		}
@@ -133,6 +137,13 @@ Mods: {
 		}
 
 		BossSkills.GoddessDimLight.FrostMoonSlash: Frostmoon Severance
+
+		VowroseTooltip: {
+			ClassHeader: Current vow · {0}
+			OuterHeader: Outer ring debuff · {0}
+			InnerHeader: Inner ring boon · {0}
+			OtherClass: No class
+		}
 
 		MissionSystem: {
 			OperationRejected: The quest cannot be accepted or turned in yet. Check its objectives and return to the quest giver.
@@ -1219,8 +1230,11 @@ Mods: {
 				DisplayName: Vowrose
 				Tooltip:
 					'''
-					A rose watered with vows.
-					It does not open for mortals.
+					10% increased damage resistance
+					Unfolds a vow domain while equipped:
+					The outer ring (50 tiles) weakens enemies inside it, expands to 55 tiles while moving
+					Enemies that step inside the inner ring lose the outer ring debuff immediately
+					The inner ring (25 tiles) shelters you and triggers when enemies enter it, shrinking to 20 tiles while moving
 					'''
 			}
 
@@ -1753,7 +1767,11 @@ Mods: {
 			}
 		}
 
-		DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+		DamageClasses: {
+			UnknownDamageClass.DisplayName: Unknown Damage Class
+			cX.DisplayName: c X
+			Db.DisplayName: Db
+		}
 
 		Tiles: {
 			BlueprintFoundation1.MapEntry: Blueprint Foundation1
@@ -1825,6 +1843,61 @@ Mods: {
 			Alloy_Ripper_Buff: {
 				DisplayName: Alloy_ Ripper_ Buff
 				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: Oath Heat
+				Description: Melee hits restore 1 life; consecutive uninterrupted hits raise attack speed (resets when you miss)
+			}
+
+			VowroseAimStance: {
+				DisplayName: Vow Oath Bullseye
+				Description: +10% ranged damage while enemies are inside the inner ring; enemies bear a bullseye, and ranged hits on it restore 20 life (10s cooldown, requires the enemy to re-enter the inner ring)
+			}
+
+			VowroseResonance: {
+				DisplayName: Resonant Embers
+				Description: Reduces magic mana cost by 5%; magic crits release mana embers
+			}
+
+			VowroseOathDodge: {
+				DisplayName: Oathstep Dodge
+				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (70s cooldown; it is not granted again during the cooldown even if enemies remain inside)
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: Rose Vindication
+				Description: Reflects 8% of damage taken from nearby enemy contact hits back at the attacker
+			}
+
+			VowroseTornOath: {
+				DisplayName: Torn Oath
+				Description: Melee hits stack 1 mark (max 5, resets after 9s without a hit), each increasing melee damage taken by 4%
+			}
+
+			VowroseAimLock: {
+				DisplayName: Lock Symbol
+				Description: Ranged hits stack 1 mark (max 5), each increasing ranged damage taken by 4%
+			}
+
+			VowroseManaAftermath: {
+				DisplayName: Mana Aftermath
+				Description: After 3 magic crits, a 3-tile aftermath blast erupts on the target (damage = 150% of magic weapon panel)
+			}
+
+			VowroseManaPierce: {
+				DisplayName: Mana Erosion
+				Description: Struck by the aftermath: takes damage as if 5% of its defense were ignored for 3s
+			}
+
+			VowroseSoulMark: {
+				DisplayName: Soul Mark
+				Description: Minions deal 1.2x damage to this target; you also take 1.2x damage
+			}
+
+			VowroseJudgement: {
+				DisplayName: Rose Judgement
+				Description: Normal enemies below 3% life are executed by the vow
 			}
 		}
 

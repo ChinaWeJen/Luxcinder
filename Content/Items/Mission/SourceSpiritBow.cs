@@ -7,7 +7,11 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
 using Terraria.UI.Chat;
+using ReLogic.Content;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Content.Rarities;
 
 namespace Luxcinder.Content.Items.Mission
@@ -53,6 +57,11 @@ namespace Luxcinder.Content.Items.Mission
 
         public override bool CanUseItem(Player player)
         {
+            // 使用/攻击即取消检视：弓立刻回手，星环与浮弓当场化星尘消散
+            var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting)
+                lp.CancelSourceSpiritBowInspect(spawnDust: true);
+
             // 同一时间只允许一支手持弹幕（连射/蓄力共用同一个弹幕类型）
             return player.ownedProjectileCounts[ModContent.ProjectileType<SourceSpiritCharge>()] == 0;
         }
@@ -87,31 +96,67 @@ namespace Luxcinder.Content.Items.Mission
         {
             return new Vector2(-2, 0);
         }
+
+        public override void HoldItem(Player player)
+        {
+            // 金白圣光常驻；弓悬在头顶时在浮弓位置加强
+            Lighting.AddLight(player.Center, 0.35f, 0.27f, 0.13f);
+            var lp = player.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1)
+                Lighting.AddLight(lp.BowInspectFloatPos, 0.65f, 0.48f, 0.22f);
+        }
+
+        /// <summary>
+        /// 检视期间（弓已离手升起）隐藏原版持弓绘制；悬浮弓由
+        /// SourceSpiritBowInspectDrawLayer 统一排队 DrawData 绘制。
+        /// </summary>
+        public override bool ModifyItemDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, ref DrawData? coloredDrawData, ref DrawData? glowmaskDrawData)
+        {
+            var lp = drawInfo.drawPlayer.GetModPlayer<LuxcinderPlayer>();
+            if (lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1)
+                return false;
+            return true;
+        }
+
         public override bool PreDrawTooltipLine(DrawableTooltipLine line, ref int yOffset)
         {
             bool isName = line.Text == Lang.GetItemNameValue(Item.type) || line.Text == Item.AffixName();
             if (!isName)
                 return true;
 
-            Vector2 pos = new Vector2(line.X, line.Y);
-            Vector2 textSize = line.Font.MeasureString(line.Text);
+            var pos = new Vector2(line.X, line.Y);
+            var textSize = line.Font.MeasureString(line.Text);
+
+            // 真实着墨框（读字形贴图 alpha，语言无关）：MeasureString 的 Y 是 LineSpacing，
+            // CJK 远大于字高；Padding 是字形整格（含透明留白）——两者都会把特效摆偏。
+            Rectangle inkBox = TooltipNameFX.GetInkBounds(line.Font, line.Text);
             float time = Main.GlobalTimeWrappedHourly;
 
-            SpriteBatch sb = Main.spriteBatch;
+            var sb = Main.spriteBatch;
             sb.End();
+
+            // 字体贴图被压缩（DXT）时 GetData 不可用 → 延迟渲染探针（RT 回读，Update 里做），仍然语言无关。
+            // 绝不能在绘制里直接跑 RT 探针：切渲染目标会让 Viewport 缩小 → 整帧黑屏。
+            if (inkBox.Width <= 0 || inkBox.Height <= 0)
+                inkBox = TooltipNameFX.RequestInkBounds(line.Font, line.Text);
+            if (inkBox.Width <= 0 || inkBox.Height <= 0)
+                inkBox = new Rectangle(0, 0, (int)MathF.Ceiling(textSize.X), (int)MathF.Ceiling(textSize.Y));
 
             // 光晕
             sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, Main.UIScaleMatrix);
-            DrawGoldHalo(sb, pos, textSize, time);
+            DrawGoldHalo(sb, pos, textSize, inkBox, time);
             //  上升光尘 
-            DrawRisingGoldDust(sb, pos, textSize, time);
+            DrawRisingGoldDust(sb, pos, textSize, inkBox, time);
             sb.End();
 
             // tt 金边 + 暖白面 
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, Main.UIScaleMatrix);
-            SourceSpiritRarity.DrawGoldOutline(sb, line, pos, new Color(255, 205, 110) * 0.85f, 2f);
-            SourceSpiritRarity.DrawGoldFace(sb, line, pos);
+            TooltipNameFX.DrawNeonOutline(sb, line, pos, new Color(255, 205, 110) * 0.85f, 2f);
+            TooltipNameFX.DrawFace(sb, line, pos);
             sb.End();
+
+            // 星环（画在名字之上：两圈贴着字面走，俯视土星环的感觉）
+            DrawPortalOrbits(sb, pos, inkBox, time);
 
             // 还原成 tML 预期的 UI 批次状态
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, Main.UIScaleMatrix);
@@ -119,27 +164,81 @@ namespace Luxcinder.Content.Items.Mission
             return false;
         }
 
+        private static Texture2D _portalPixel;
+        private static Asset<Texture2D> _portalNoise;
+
+        /// <summary>
+        /// 名字星环（PortalOrbit 去芯 shader）：两条"很扁的椭圆"沿字块的两条对角线挂住名字——
+        /// 环 1 长轴端点 = 「源」左上角 → 「弓」右下角（+对角线角）；
+        /// 环 2 长轴端点 = 「源」左下角 → 「弓」右上角（−对角线角）。
+        /// 中心与短轴取<b>真实着墨框</b>（TooltipNameFX.GetInkVerticalBounds），不取 MeasureString.Y——
+        /// 后者是 LineSpacing，CJK/英文/日文各自不同，用它会整圈掉到字下面（语言无关要求）。
+        /// 批次纪律：Immediate → 设参 → Apply → Textures[1] 绑噪声 → 画（sampler 不在 Parameters 集合，运行时实证）。
+        /// </summary>
+        private static void DrawPortalOrbits(SpriteBatch sb, Vector2 textMin, Rectangle inkBox, float time)
+        {
+            Effect effect = LuxShader.PortalOrbit;
+            if (effect is not { IsDisposed: false })
+                return;
+
+            if (_portalPixel is null)
+            {
+                _portalPixel = new Texture2D(Main.instance.GraphicsDevice, 1, 1);
+                _portalPixel.SetData(new[] { Color.White });
+            }
+            _portalNoise ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad);
+
+            // 着墨框中心（字形真实笔画范围，语言无关）
+            Vector2 center = textMin + new Vector2(inkBox.X + inkBox.Width * 0.5f, inkBox.Y + inkBox.Height * 0.5f);
+            float diagAngle = MathF.Atan2(inkBox.Height, inkBox.Width);                                  // 字墨块对角线倾角
+            float ringA = MathF.Sqrt(inkBox.Width * inkBox.Width + inkBox.Height * inkBox.Height) * 0.5f + 2f; // 长轴半 = 对角线一半 + 2
+            float ringB = inkBox.Height * 0.5f + 3f;                                                      // 短轴半 = 字墨半高 + 3（弧线抬到笔画外，不被亮金字吃掉）
+            // shader 里环落在归一化半径 0.3705 处，精灵尺寸 = 环半径 / 0.3705
+            Vector2 scale = new(ringA / 0.3705f, ringB / 0.3705f);
+
+            Matrix projection = Matrix.CreateOrthographicOffCenter(0f, Main.screenWidth, Main.screenHeight, 0f, 0f, 1f);
+            effect.Parameters["MatrixTransform"].SetValue(projection);
+            effect.Parameters["uTime"].SetValue(time);          // 转速/流光速度全部在 shader 里的 SPIN_REV_PER_SEC 定
+            effect.Parameters["uProgress"].SetValue(1f);
+            effect.Parameters["uSpriteSize"].SetValue(scale);   // 环带按像素等宽算，需要精灵实际尺寸
+            // 主题色：源灵金（暗金→亮金），与名字金边/金色光尘同源
+            effect.Parameters["uColorMain"].SetValue(new Vector3(0.62f, 0.38f, 0.10f));
+            effect.Parameters["uColorSecondary"].SetValue(new Vector3(1.0f, 0.86f, 0.48f));
+            // sampler 参数不在 Parameters 集合里（运行时实证），噪声在 Apply() 之后绑 Textures[1]
+
+            Vector2 origin = new(0.5f);
+            sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap, DepthStencilState.None, Main.Rasterizer, null, projection);
+            effect.CurrentTechnique.Passes[0].Apply();
+            Main.instance.GraphicsDevice.Textures[1] = _portalNoise.Value;
+            // 环 1：源左上 → 弓右下（屏幕坐标 Y 向下，正角=顺时针）
+            sb.Draw(_portalPixel, center, null, Color.White, diagAngle, origin, scale, SpriteEffects.None, 0f);
+            effect.CurrentTechnique.Passes[0].Apply();
+            Main.instance.GraphicsDevice.Textures[1] = _portalNoise.Value;
+            // 环 2：源左下 → 弓右上
+            sb.Draw(_portalPixel, center, null, Color.White, -diagAngle, origin, scale, SpriteEffects.None, 0f);
+            sb.End();
+        }
+
         private static Texture2D _haloTex;
         private static Texture2D _dustTex;
 
-        private static void DrawGoldHalo(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
+        private static void DrawGoldHalo(SpriteBatch sb, Vector2 textMin, Vector2 textSize, Rectangle inkBox, float time)
         {
             if (_haloTex is null || _haloTex.IsDisposed)
                 _haloTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
 
             float pulse = 1f + MathF.Sin(time * 3f) * 0.08f;
-            Vector2 center = textMin + textSize * 0.5f;
-            center.Y -= 5f;
+            Vector2 center = textMin + new Vector2(inkBox.X + inkBox.Width * 0.5f, inkBox.Y + inkBox.Height * 0.5f);
             Vector2 origin = _haloTex.Size() * 0.5f;
 
             Vector2 outer = new(
-                textSize.X * 1.5f * pulse / _haloTex.Width,
-                textSize.Y * 1.5f * pulse / _haloTex.Height);
+                inkBox.Width * 1.6f * pulse / _haloTex.Width,
+                inkBox.Height * 2.4f * pulse / _haloTex.Height);
             sb.Draw(_haloTex, center, null, new Color(255, 205, 110) * 0.42f, 0f, origin, outer, SpriteEffects.None, 0f);
 
             Vector2 inner = new(
-                textSize.X * 1.28f * pulse / _haloTex.Width,
-                textSize.Y * 1.10f * pulse / _haloTex.Height);
+                inkBox.Width * 1.35f * pulse / _haloTex.Width,
+                inkBox.Height * 1.8f * pulse / _haloTex.Height);
             sb.Draw(_haloTex, center, null, new Color(255, 232, 180) * 0.34f, 0f, origin, inner, SpriteEffects.None, 0f);
         }
 
@@ -147,22 +246,22 @@ namespace Luxcinder.Content.Items.Mission
         /// 从名字下沿往上飘的金色光尘：与冰之吻的下落冰滴方向相反。
         /// x 走正弦摆动，越往上 alpha 越淡、尺寸越小。
         /// </summary>
-        private static void DrawRisingGoldDust(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
+        private static void DrawRisingGoldDust(SpriteBatch sb, Vector2 textMin, Vector2 textSize, Rectangle inkBox, float time)
         {
             if (_dustTex is null || _dustTex.IsDisposed)
                 _dustTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
 
             const float Period = 3.0f;
             float[] fracs = { 0.18f, 0.38f, 0.58f, 0.78f, 0.92f };
-            float bottomY = textMin.Y + textSize.Y + 1f;
-            float riseHeight = MathF.Max(12f, textSize.Y + 16f);
-            Vector2 origin = _dustTex.Size() * 0.5f;
+            float bottomY = textMin.Y + inkBox.Bottom + 1f;        // 字墨下沿（不是行高下沿）
+            float riseHeight = MathF.Max(12f, inkBox.Height + 16f);
+            var origin = _dustTex.Size() * 0.5f;
 
             for (int i = 0; i < fracs.Length; i++)
             {
                 float t = (time + i * (Period / fracs.Length)) % Period;
                 float k = t / Period;                       // 0 = 刚离开名字，1 = 升到最高
-                float x = textMin.X + textSize.X * fracs[i] + MathF.Sin(time * 1.6f + i * 2.1f) * 2f;
+                float x = textMin.X + inkBox.X + inkBox.Width * fracs[i] + MathF.Sin(time * 1.6f + i * 2.1f) * 2f;
                 float y = bottomY - riseHeight * (k * k);   // 起步慢、越往上越快
                 float alpha = MathHelper.Clamp(1f - k, 0f, 1f);
                 alpha *= alpha;                             // 顶部淡得更干净

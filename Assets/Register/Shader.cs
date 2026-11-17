@@ -27,6 +27,9 @@ namespace Luxcinder.Assets.Register
         public static Effect MuzzleSpark { get; private set; }
         public static Effect IceRiftPortal { get; private set; }
         public static Effect FrozenRarity { get; private set; }
+        public static Effect VowroseName { get; private set; }
+        public static Effect PortalOrbit { get; private set; }
+        public static Effect ManaAftermathBurst { get; private set; }
         public static Effect AquariusPrismBeam { get; private set; }
         public static Effect AquariusAbyssShockwave { get; private set; }
         public static Effect AquariusRefraction { get; private set; }
@@ -69,6 +72,24 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] FrozenRarity asset missing, frozen name fx disabled: {frozenEx.Message}");
                 FrozenRarity = null;
             }
+            try { VowroseName = LoadShader(nameof(VowroseName)); }
+            catch (System.Exception vowroseEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] VowroseName asset missing, vowrose name fx disabled: {vowroseEx.Message}");
+                VowroseName = null;
+            }
+            try { PortalOrbit = LoadShader(nameof(PortalOrbit)); }
+            catch (System.Exception orbitEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] PortalOrbit asset missing, orbit ring fx disabled: {orbitEx.Message}");
+                PortalOrbit = null;
+            }
+            try { ManaAftermathBurst = LoadShader(nameof(ManaAftermathBurst)); }
+            catch (System.Exception aftermathEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] ManaAftermathBurst asset missing, vowrose mana burst fx disabled: {aftermathEx.Message}");
+                ManaAftermathBurst = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -91,6 +112,9 @@ namespace Luxcinder.Assets.Register
             MuzzleSpark = null;
             IceRiftPortal = null;
             FrozenRarity = null;
+            VowroseName = null;
+            PortalOrbit = null;
+            ManaAftermathBurst = null;
             AquariusPrismBeam = null;
             AquariusAbyssShockwave = null;
             AquariusRefraction = null;

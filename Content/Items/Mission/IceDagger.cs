@@ -12,6 +12,7 @@ using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Content.Players;
 using Luxcinder.Content.Rarities;
 using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Common.Graphics.Particles;
 using ReLogic.Content;
 using Luxcinder.Content.Effects;
@@ -100,8 +101,8 @@ namespace Luxcinder.Content.Items.Mission
             {
                 if (lp.HasActiveIceDaggerThrown())
                 {
-                    Projectile thrown = Main.projectile[lp.IceDaggerThrownWhoAmI];
-                    bool grounded = thrown.ModProjectile is IceDaggerThrown t && t.IsGrounded;
+                    var thrown = Main.projectile[lp.IceDaggerThrownWhoAmI];
+                    var grounded = thrown.ModProjectile is IceDaggerThrown t && t.IsGrounded;
                     if (!grounded)
                     {
                         return false;
@@ -110,10 +111,10 @@ namespace Luxcinder.Content.Items.Mission
                     float pulseRange = 30f * 16f * (1f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.8f));
                     if (dist <= pulseRange)
                     {
-                        Vector2 start = player.Center;
-                        Vector2 end = thrown.Center;
-                        Vector2 dir = (end - start).SafeNormalize(Vector2.UnitX);
-                        Vector2 wallEnd = GetWallClippedEnd(start, dir, dist);
+                        var start = player.Center;
+                        var end = thrown.Center;
+                        var dir = (end - start).SafeNormalize(Vector2.UnitX);
+                        var wallEnd = GetWallClippedEnd(start, dir, dist);
                         lp.IceDaggerDashEnd = wallEnd;
                         lp.IceDaggerDashTime = 1;
                         thrown.Kill();
@@ -128,10 +129,10 @@ namespace Luxcinder.Content.Items.Mission
                 {
                     if (lp.IceDaggerThrowCooldown > 0)
                         return false;
-                    Vector2 aim = Main.MouseWorld - player.MountedCenter;
+                    var aim = Main.MouseWorld - player.MountedCenter;
                     if (aim.LengthSquared() < 0.001f)
                         aim = new Vector2(player.direction, 0f);
-                    Vector2 vel = aim.SafeNormalize(Vector2.UnitX) * 12f;
+                    var vel = aim.SafeNormalize(Vector2.UnitX) * 12f;
                     int proj = Projectile.NewProjectile(source, player.MountedCenter, vel, ModContent.ProjectileType<IceDaggerThrown>(), damage, knockback, player.whoAmI);
                     if (proj >= 0)
                     {
@@ -142,7 +143,7 @@ namespace Luxcinder.Content.Items.Mission
                 }
             }
 
-            Vector2 aim2 = Main.MouseWorld - player.MountedCenter;
+            var aim2 = Main.MouseWorld - player.MountedCenter;
             if (aim2.LengthSquared() < 0.001f)
                 aim2 = new Vector2(player.direction, 0f);
 
@@ -184,7 +185,7 @@ namespace Luxcinder.Content.Items.Mission
 
         private void DoTear(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 start, Vector2 end, int damage, float knockback)
         {
-            Vector2 dir = (end - start).SafeNormalize(Vector2.UnitX);
+            var dir = (end - start).SafeNormalize(Vector2.UnitX);
             float len = Vector2.Distance(start, end);
             end = GetWallClippedEnd(start, dir, len);
             len = Math.Min(len, Vector2.Distance(start, end));
@@ -195,7 +196,7 @@ namespace Luxcinder.Content.Items.Mission
                 Rectangle hitbox = npc.Hitbox;
                 if (Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), start, end, 22f, ref c))
                 {
-                    NPC.HitInfo hit = new NPC.HitInfo();
+                    var hit = new NPC.HitInfo();
                     hit.Damage = 60;
                     hit.Crit = true;
                     hit.Knockback = knockback * 1.2f;
@@ -215,9 +216,9 @@ namespace Luxcinder.Content.Items.Mission
                     Projectile.NewProjectile(source, npc.Center, Vector2.Zero, ModContent.ProjectileType<IceDaggerHitStar>(), 0, 0f, player.whoAmI, dir.X, dir.Y);
                 }
             }
-            Vector2 mid = (start + end) * 0.5f;
-            Vector2 perp = dir.RotatedBy(MathHelper.PiOver2);
-            Vector2 vel = dir * 0.1f;
+            var mid = (start + end) * 0.5f;
+            var perp = dir.RotatedBy(MathHelper.PiOver2);
+            var vel = dir * 0.1f;
             int tear = Projectile.NewProjectile(source, mid, vel, ModContent.ProjectileType<IceDaggerTear>(), 0, 0f, player.whoAmI, start.X, start.Y);
             if (tear >= 0)
             {
@@ -231,7 +232,7 @@ namespace Luxcinder.Content.Items.Mission
             for (int i = 0; i <= steps; i++)
             {
                 float side = (i % 2 == 0 ? 1f : -1f) * Main.rand.NextFloat(sideSpread * 0.4f, sideSpread);
-                Vector2 pos = Vector2.Lerp(start, end, i / (float)steps) + perp * side + Main.rand.NextVector2Circular(3f, 3f);
+                var pos = Vector2.Lerp(start, end, i / (float)steps) + perp * side + Main.rand.NextVector2Circular(3f, 3f);
                 new KiraStar(pos, dir.RotatedByRandom(0.3f) * Main.rand.NextFloat(1f, 3f), Color.Lerp(Color.White, Color.DeepSkyBlue, Main.rand.NextFloat(0.6f, 1f)), 120, 0.18f, 1.0f).Spawn();
                 new KiraStar(pos, dir.RotatedByRandom(0.3f) * Main.rand.NextFloat(0.5f, 1.5f), Color.White, 120, 0.12f, 1.0f).Spawn();
             }
@@ -329,9 +330,9 @@ namespace Luxcinder.Content.Items.Mission
                 sb.End();
                 sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, projection);
                 effect.CurrentTechnique.Passes[0].Apply();
-                FrozenRarity.DrawNeonOutline(sb, line, pos, new Color(30, 175, 255), 2f);
+                TooltipNameFX.DrawNeonOutline(sb, line, pos, new Color(30, 175, 255), 2f);
                 effect.CurrentTechnique.Passes[0].Apply();
-                FrozenRarity.DrawFrostFace(sb, line, pos);
+                TooltipNameFX.DrawFace(sb, line, pos);
                 DrawNameSideSparkles(sb, pos, textSize, time);
                 DrawFrozenDrips(sb, pos, textSize, time);
                 sb.End();

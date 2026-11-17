@@ -167,17 +167,6 @@ public sealed class PrayerHandRevealSystem : ModSystem
                     tileY >= _topLeft.Y && tileY < _topLeft.Y + AncientPrayerHandTile.Height));
     }
 
-    public static bool IsFoundationTile(int tileX, int tileY)
-    {
-        if (!_hasLocation || _revealed)
-            return false;
-
-        int foundationY = _topLeft.Y + AncientPrayerHandTile.Height;
-        return tileY == foundationY
-            && tileX >= _topLeft.X
-            && tileX < _topLeft.X + AncientPrayerHandTile.Width;
-    }
-
     public static bool IsRevealed => _revealed;
 
     public static bool TryReveal(Player player, Point topLeft)

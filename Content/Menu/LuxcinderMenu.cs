@@ -66,6 +66,7 @@ namespace Luxcinder.Content.Menu
             "Assets/Music/Menu/Homesick",
             "Assets/Music/Menu/Sadness"
         };
+
         // 新增：记录上一帧的鼠标位置
         private Vector2 lastMousePosition = Vector2.Zero;
         private bool _qqGroupLinkWasDown;
@@ -200,9 +201,13 @@ namespace Luxcinder.Content.Menu
             SoundEngine.PlaySound(SoundID.MenuTick);
         }
 
-        public override int Music => MusicLoader.GetMusicSlot(
-            Mod,
-            MenuMusicPaths[_currentMusicIndex]);
+        public override int Music
+        {
+            get
+            {
+                return MusicLoader.GetMusicSlot(Mod, MenuMusicPaths[_currentMusicIndex]);
+            }
+        }
         
 
         // 设置音乐音量 (1.0f是最大音量)

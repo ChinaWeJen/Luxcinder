@@ -117,9 +117,13 @@ Mods: {
 			// BloodiedArrow.DisplayName: Bloodied Arrow
 			// BloodTendril.DisplayName: Blood Tendril
 			// BloodThorn.DisplayName: Blood Thorn
+			// SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
+			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
+			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
 		}
 
 		Keybinds: {
+			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
 			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 		}
@@ -133,6 +137,13 @@ Mods: {
 		}
 
 		BossSkills.GoddessDimLight.FrostMoonSlash: 霜月断空
+
+		VowroseTooltip: {
+			ClassHeader: 当前誓约 · {0}
+			OuterHeader: 外圈减益 · {0}
+			InnerHeader: 小圈庇护 · {0}
+			OtherClass: 职业外
+		}
 
 		MissionSystem: {
 			OperationRejected: 任务尚未满足接取或交付条件，请查看任务目标并靠近委托人重试。
@@ -1219,8 +1230,11 @@ Mods: {
 				DisplayName: 誓约玫瑰
 				Tooltip:
 					'''
-					以誓言灌溉的花。
-					它不向凡人开放。
+					全伤害抗性提高10%
+					佩戴时展开誓约领域：
+					外圈（50格）削弱其内的敌人，移动时外扩至55格
+					敌人踏入小圈，外圈减益立即失效
+					小圈（25格）庇护与你：敌人进入小圈即触发，移动时收缩至20格
 					'''
 			}
 
@@ -1671,6 +1685,7 @@ Mods: {
 							Label: 提示音效音量
 							Tooltip: 任务提示音效的音量倍率。
 						}
+
 					}
 
 					MissionPanelInitialHorizontalAnchor: {
@@ -1753,7 +1768,11 @@ Mods: {
 			}
 		}
 
-		// DamageClasses.UnknownDamageClass.DisplayName: Unknown Damage Class
+		DamageClasses: {
+			// UnknownDamageClass.DisplayName: Unknown Damage Class
+			// cX.DisplayName: c X
+			// Db.DisplayName: Db
+		}
 
 		Tiles: {
 			BlueprintFoundation1.MapEntry: 奇异基座砖
@@ -1825,6 +1844,61 @@ Mods: {
 			Alloy_Ripper_Buff: {
 				// DisplayName: Alloy_ Ripper_ Buff
 				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: 誓约热流
+				Description: 近战命中回复 1 生命，连续命中提升攻击速度（断手重置）
+			}
+
+			VowroseAimStance: {
+				DisplayName: 誓约靶心
+				Description: 内圈有敌人时远程伤害 +10%；敌人身上浮现靶心，远程命中靶心回复 20 生命（10 秒冷却，须敌人重新进入内圈）
+			}
+
+			VowroseResonance: {
+				DisplayName: 共鸣余烬
+				Description: 魔法耗魔降低 5%，魔法暴击时散发魔力余烬
+			}
+
+			VowroseOathDodge: {
+				DisplayName: 誓约闪避
+				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（70 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: 蔷薇反祝
+				Description: 受到敌人近身伤害时，将 8% 伤害反弹给攻击者
+			}
+
+			VowroseTornOath: {
+				DisplayName: 破誓之痕
+				Description: 每次被近战命中叠 1 层（上限 5，9 秒无命中则清零），每层受到的近战伤害 +4%
+			}
+
+			VowroseAimLock: {
+				DisplayName: 锁定符号
+				Description: 每次被远程命中叠 1 层（上限 5），每层受到的远程伤害 +4%
+			}
+
+			VowroseManaAftermath: {
+				DisplayName: 魔力余波
+				Description: 被魔法暴击命中累计 3 次时，在目标处炸开半径 3 格的余波（伤害 = 魔法武器面板 150%）
+			}
+
+			VowroseManaPierce: {
+				DisplayName: 魔力侵蚀
+				Description: 被魔力余波冲击：3 秒内受到的伤害无视其 5% 防御
+			}
+
+			VowroseSoulMark: {
+				DisplayName: 灵魂标记
+				Description: 召唤物对此目标的伤害 ×1.2；自己受到的伤害也 ×1.2
+			}
+
+			VowroseJudgement: {
+				DisplayName: 蔷薇裁决
+				Description: 低血量（≤3%）的普通敌人将被誓约直接斩杀
 			}
 		}
 

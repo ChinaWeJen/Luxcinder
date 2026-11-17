@@ -555,6 +555,10 @@ namespace Luxcinder
             Mod.Logger.Info($"[OlympusRange] WorldGen anchors: mountains inserted before task[{prepareIndex}], island scratch wrap at task[{earlyIslandIndex}].");
 
             WrapVanillaFloatingIslandsPass(tasks, earlyIslandIndex);
+            // 原版 "Floating Island Houses" 在多个后续 pass 中凭 "Floating Islands" 阶段记录的
+            // GenVars.floatingIslandHouseX/Y 坐标补盖天域砖房（含箱子/家具）。
+            // 若不跟包，山脉附近的岛屿会被清理但房子又凭旧坐标生成回来（生成顺序老 bug）。
+            WrapVanillaFloatingIslandsPass(tasks, FindWorldGenIndex(tasks, "Floating Island Houses"));
             WrapVanillaDungeonPass(tasks);
 
             OlympusRangeWorldGen.InsertTasks(tasks, prepareIndex);

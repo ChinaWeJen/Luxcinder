@@ -36,6 +36,18 @@ namespace Luxcinder.Content.Players
         private static readonly float InspectHoldAngle = MathHelper.ToRadians(-15f);
         private static readonly float InspectAnticAngle = MathHelper.ToRadians(-38f);
 
+        // —— 源灵之弓 · 检视（星灵演出：射弹 → 星尘 → 弓升顶 → 星环展开）——
+        public bool SourceSpiritBowInspecting = false;
+        public int BowInspectPhase = 0;          // 0=视觉弹飞行/悬停 1=弓升起 2=头顶悬停展示
+        public int BowInspectTimer = 0;
+        public float BowInspectLift = 0f;        // 升起进度 0~1（绘制层用它做旋转/位移）
+        public Vector2 BowInspectFloatPos = Vector2.Zero; // 浮弓世界位置（绘制层 / 星环弹幕读取）
+        public int BowInspectRingWhoAmI = -1;
+
+        private const int BowWaitFrames = 140;   // 视觉弹飞行 ~18f + 悬停 120f
+        private const int BowLiftFrames = 70;
+        private const float BowFloatHeight = 15f * 16f; // 停在头顶 15 格
+
         private static readonly Color DebugNoDeathTextColor = new(120, 255, 140);
 
         public override void ResetEffects()
@@ -45,15 +57,39 @@ namespace Luxcinder.Content.Players
 
         public override void ProcessTriggers(Terraria.GameInput.TriggersSet triggersSet)
         {
-            if (global::Luxcinder.Luxcinder.IceDaggerInspectKeybind?.JustPressed == true &&
+            if (global::Luxcinder.Luxcinder.InspectKeybind?.JustPressed == true &&
                 Player.HeldItem.type == ModContent.ItemType<Content.Items.Mission.IceDagger>() &&
                 Player.itemAnimation <= 0 &&
                 Player.itemTime <= 0)
             {
-IceDaggerInspecting = true;
+                IceDaggerInspecting = true;
                 IceDaggerInspectAngle = InspectHoldAngle;
                 InspectPhaseTimer = 0;
                 InspectPhaseSpinning = false;
+            }
+            else if (global::Luxcinder.Luxcinder.InspectKeybind?.JustPressed == true &&
+                Player.HeldItem.type == ModContent.ItemType<Content.Items.Mission.SourceSpiritBow>() &&
+                Player.itemAnimation <= 0 &&
+                Player.itemTime <= 0 &&
+                !SourceSpiritBowInspecting)
+            {
+                SourceSpiritBowInspecting = true;
+                BowInspectPhase = 0;
+                BowInspectTimer = 0;
+                BowInspectLift = 0f;
+                BowInspectFloatPos = GetBowInspectHandAnchor();
+                if (Player.whoAmI == Main.myPlayer)
+                {
+                    // 向前射一发无伤害、无碰撞箱的视觉弹（10 格处悬停 2 秒后化星尘）
+                    Vector2 dir = new Vector2(Player.direction, 0f);
+                    Vector2 muzzle = Player.Center + new Vector2(Player.direction * 18f, -10f);
+                    Projectile.NewProjectile(
+                        Player.GetSource_ItemUse(Player.HeldItem),
+                        muzzle, dir * 9f,
+                        ModContent.ProjectileType<Content.Projectiles.Mission.SourceSpiritInspectShot>(),
+                        0, 0f, Player.whoAmI);
+                    SoundEngine.PlaySound(SoundID.Item5 with { Pitch = -0.35f, Volume = 0.55f }, Player.Center);
+                }
             }
         }
 
@@ -127,6 +163,116 @@ IceDaggerInspecting = true;
             return handPos;
         }
 
+        // —— 源灵之弓 · 检视（星灵演出）——
+
+        private Vector2 GetBowInspectHandAnchor()
+        {
+            // 不做手臂位姿：用持握近似位（弓升起起点 = 玩家手边）
+            return Player.MountedCenter + new Vector2(12f * Player.direction, -18f);
+        }
+
+        private Vector2 GetBowInspectHeadAnchor()
+        {
+            // 头顶 15 格 + 轻微上下呼吸（跟随玩家）
+            return Player.Top + new Vector2(0f, -BowFloatHeight + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.6f) * 4f);
+        }
+
+        private void UpdateSourceSpiritBowInspect()
+        {
+            if (!SourceSpiritBowInspecting)
+                return;
+
+            bool stillHolding = Player.HeldItem.type == ModContent.ItemType<Content.Items.Mission.SourceSpiritBow>();
+            if (!stillHolding || Player.dead || Player.itemAnimation > 0 || Player.itemTime > 0)
+            {
+                CancelSourceSpiritBowInspect(spawnDust: true);
+                return;
+            }
+
+            BowInspectTimer++;
+            if (BowInspectPhase == 0)
+            {
+                // 视觉弹飞行 + 悬停 2 秒：弓仍在手里（原版持握绘制，不隐藏）
+                BowInspectFloatPos = GetBowInspectHandAnchor();
+                if (BowInspectTimer >= BowWaitFrames)
+                {
+                    BowInspectPhase = 1;
+                    BowInspectTimer = 0;
+                    if (Player.whoAmI == Main.myPlayer)
+                        SoundEngine.PlaySound(SoundID.Item4 with { Pitch = 0.5f, Volume = 0.5f }, Player.Center);
+                }
+            }
+            else if (BowInspectPhase == 1)
+            {
+                // 弓缓缓升起：手边 → 头顶 15 格（EaseInOutQuad）
+                float t = MathHelper.Clamp(BowInspectTimer / (float)BowLiftFrames, 0f, 1f);
+                BowInspectLift = EasingHandler.EaseInOutQuad(t);
+                BowInspectFloatPos = Vector2.Lerp(GetBowInspectHandAnchor(), GetBowInspectHeadAnchor(), BowInspectLift);
+                if (t >= 1f)
+                {
+                    BowInspectPhase = 2;
+                    BowInspectTimer = 0;
+                }
+            }
+            else
+            {
+                // 头顶悬停展示（跟随玩家，呼吸浮动）
+                BowInspectLift = 1f;
+                BowInspectFloatPos = GetBowInspectHeadAnchor();
+            }
+
+            EnsureBowInspectRing();
+        }
+
+        /// <summary>
+        /// 取消检视：弓立刻回手（原版绘制恢复），浮弓与星环化为星尘消散。
+        /// 供攻击（CanUseItem）、换武器、死亡统一调用。
+        /// </summary>
+        public void CancelSourceSpiritBowInspect(bool spawnDust)
+        {
+            if (spawnDust && SourceSpiritBowInspecting && BowInspectPhase >= 1)
+            {
+                // 弓本体位置的光尘 + 星环半径附近再补一圈（64 = 新星环长轴半径，与 SourceSpiritOrbitRing.RingRx 同步）
+                Content.Projectiles.Mission.SourceSpiritInspectVfx.SpawnStarDust(BowInspectFloatPos, 20, 10f);
+                Content.Projectiles.Mission.SourceSpiritInspectVfx.SpawnStarDust(BowInspectFloatPos, 10, 64f);
+            }
+
+            SourceSpiritBowInspecting = false;
+            BowInspectPhase = 0;
+            BowInspectTimer = 0;
+            BowInspectLift = 0f;
+            KillBowInspectRing();
+        }
+
+        private void EnsureBowInspectRing()
+        {
+            if (BowInspectPhase < 1)
+                return;
+            if (BowInspectRingWhoAmI >= 0 && BowInspectRingWhoAmI < Main.maxProjectiles)
+            {
+                Projectile ring = Main.projectile[BowInspectRingWhoAmI];
+                if (ring.active && ring.type == ModContent.ProjectileType<Content.Projectiles.Mission.SourceSpiritOrbitRing>() && ring.owner == Player.whoAmI)
+                    return;
+            }
+            BowInspectRingWhoAmI = Projectile.NewProjectile(
+                Player.GetSource_ItemUse(Player.HeldItem),
+                BowInspectFloatPos,
+                Vector2.Zero,
+                ModContent.ProjectileType<Content.Projectiles.Mission.SourceSpiritOrbitRing>(),
+                0, 0f, Player.whoAmI);
+        }
+
+        public void KillBowInspectRing()
+        {
+            if (BowInspectRingWhoAmI >= 0 && BowInspectRingWhoAmI < Main.maxProjectiles)
+            {
+                Projectile ring = Main.projectile[BowInspectRingWhoAmI];
+                if (ring.active && ring.type == ModContent.ProjectileType<Content.Projectiles.Mission.SourceSpiritOrbitRing>())
+                    ring.Kill();
+            }
+            BowInspectRingWhoAmI = -1;
+        }
+
         public override void PreUpdateMovement()
         {
             if (IceDaggerDashTime <= 0)
@@ -165,6 +311,7 @@ IceDaggerInspecting = true;
         public override void PostUpdate()
         {
             UpdateIceDaggerInspect();
+            UpdateSourceSpiritBowInspect();
 
             if (IceDaggerThrowCooldown > 0)
                 IceDaggerThrowCooldown--;

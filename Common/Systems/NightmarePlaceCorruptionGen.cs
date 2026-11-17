@@ -105,7 +105,8 @@ public class NightmarePlaceCorruptionGen : ModSystem
                 if (WorldGen.InWorld(p.X, p.Y, 1))
                 {
                     Tile t = Main.tile[p.X, p.Y];
-                    if (t.HasTile && t.TileType != 249 && (t.TileType == TileID.Granite || t.TileType == TileID.SmallPiles1x1Echo || t.TileType == TileID.Diamond || t.TileType == TileID.DiamondGemspark || t.TileType == TileID.DiamondGemsparkOff || t.TileType == TileID.CrystalBlock || t.TileType == TileID.Crystals))
+                    // 只清理标记块与会自然蔓延的晶体；DiamondGemspark / CrystalBlock 等是设计里的装饰块，杀了就是凭空少东西
+                    if (t.HasTile && t.TileType != 249 && (t.TileType == TileID.Granite || t.TileType == TileID.SmallPiles1x1Echo || t.TileType == TileID.Crystals))
                     {
                         WorldGen.KillTile(p.X, p.Y, false, false, true);
                         WorldGen.TileFrame(p.X, p.Y, true);
@@ -211,6 +212,7 @@ public class NightmarePlaceCorruptionGen : ModSystem
             BuildingCenter = new Point(posX + DoorCenterOffsetX, posY + DoorCenterOffsetY);
             BuildingBounds = new Rectangle(posX, posY, dims.X, dims.Y);
             HasPaintCache = -1;
+            int strayPaintFixed = 0;
             for (int x = 0; x < dims.X; x++)
             {
                 for (int y = 0; y < dims.Y; y++)
@@ -225,9 +227,19 @@ public class NightmarePlaceCorruptionGen : ModSystem
                         t.WallColor = 29;
                         WorldGen.SquareWallFrame(wx, wy, true);
                     }
+                    else if (t.WallColor == PaintID.YellowPaint)
+                    {
+                        // 结构导出时残留的黄色标记漆：在深紫/阴影漆氛围里会露出黄点，统一并入深紫
+                        t.WallColor = PaintID.DeepPurplePaint;
+                        WorldGen.SquareWallFrame(wx, wy, true);
+                        strayPaintFixed++;
+                    }
                 }
             }
-            ClearDoorAir(posX, posY, cand.groundY);
+            if (strayPaintFixed > 0)
+                Mod.Logger.Info($"NightmarePlace: normalized {strayPaintFixed} stray yellow wall paints at ({posX},{posY})");
+            // 门洞已按 DxP 要求全封：建筑底部保持结构文件原样，任何入口由设计本身负责
+            // （原来这里会调 ClearDoorAir 在 (45,56) 硬挖 3x3，会啃穿最底层地板）
             PadGap(posX, posY, cand.groundY);
             CoverOrbDirect(orbPos);
             MarkerMap.Clear();
@@ -244,6 +256,7 @@ public class NightmarePlaceCorruptionGen : ModSystem
                     WorldGen.TileFrame(buildingAnchor.X, buildingAnchor.Y, true);
                 }
             }
+            int crystalAnchors = 0;
             for (int x = 0; x < dims.X; x++)
             {
                 for (int y = 0; y < dims.Y; y++)
@@ -253,12 +266,15 @@ public class NightmarePlaceCorruptionGen : ModSystem
                     if (!WorldGen.InWorld(wx, wy, 1))
                         continue;
                     Tile t = Main.tile[wx, wy];
-                    if (t.HasTile && (t.TileType == TileID.Diamond || t.TileType == TileID.DiamondGemspark || t.TileType == TileID.DiamondGemsparkOff || t.TileType == TileID.CrystalBlock || t.TileType == TileID.Crystals))
+                    if (t.HasTile && t.TileType == TileID.Crystals)
                     {
                         PendingAnchors.Add(new Point(wx, wy));
+                        crystalAnchors++;
                     }
                 }
             }
+            if (crystalAnchors > 0)
+                Mod.Logger.Info($"NightmarePlace: {crystalAnchors} crystal growth tiles queued for cleanup at ({posX},{posY})");
             Mod.Logger.Info("NightmarePlace: primary placement done");
             return;
         }
@@ -306,12 +322,14 @@ public class NightmarePlaceCorruptionGen : ModSystem
         return found;
     }
 
+    // 目前不调用（建筑底部全封，见 TryGenerate 里的说明）。要恢复开门就把调用加回去，
+    // 或者把这里改成按结构数据/指定坐标开洞。
     private void ClearDoorAir(int posX, int posY, int groundY)
     {
         int cx = posX + DoorCenterOffsetX;
         int cy = posY + DoorCenterOffsetY;
-        for (int x = cx - 2; x <= cx + 2; x++)
-            for (int y = cy - 2; y <= cy; y++)
+        for (int x = cx - 1; x <= cx + 1; x++)
+            for (int y = cy - 1; y <= cy + 1; y++)
                 if (WorldGen.InWorld(x, y, 1))
                 {
                     Tile t = Main.tile[x, y];
@@ -328,7 +346,10 @@ public class NightmarePlaceCorruptionGen : ModSystem
 
     private void ClearBuildingLiquid(int posX, int posY, int w, int h)
     {
+        // 结构自带液体（比如设计里的水池）必须留着，只清掉世界原本那些会灌进来的液体
+        byte[] liquidTable = GetStructureLiquidTable();
         int cleared = 0;
+        int kept = 0;
         for (int x = 0; x < w; x++)
         {
             for (int y = 0; y < h; y++)
@@ -338,16 +359,20 @@ public class NightmarePlaceCorruptionGen : ModSystem
                 if (!WorldGen.InWorld(wx, wy, 1))
                     continue;
                 Tile t = Main.tile[wx, wy];
-                if (t.LiquidAmount > 0)
+                if (t.LiquidAmount <= 0)
+                    continue;
+                if (ReadStructureLiquidAmount(liquidTable, w, h, x, y) > 0)
                 {
-                    t.LiquidAmount = 0;
-                    t.LiquidType = 0;
-                    cleared++;
+                    kept++;
+                    continue;
                 }
+                t.LiquidAmount = 0;
+                t.LiquidType = 0;
+                cleared++;
             }
         }
-        if (cleared > 0)
-            Mod.Logger.Info($"NightmarePlace: ClearBuildingLiquid cleared {cleared} tiles at ({posX},{posY}) {w}x{h}");
+        if (cleared > 0 || kept > 0)
+            Mod.Logger.Info($"NightmarePlace: ClearBuildingLiquid cleared {cleared}, kept {kept} (structure liquid) at ({posX},{posY}) {w}x{h}");
     }
 
     private void PadGap(int posX, int posY, int groundY)
@@ -375,6 +400,32 @@ public class NightmarePlaceCorruptionGen : ModSystem
         return data.dataEntries["Terraria/TileTypeData"].GetData();
     }
 
+    private byte[] GetStructureLiquidTable()
+    {
+        var data = ApiGenerator.GetStructureData(StructurePath, Mod, false);
+        if (data == null)
+            return null;
+        if (!data.dataEntries.ContainsKey("Terraria/LiquidData"))
+            return null;
+        return data.dataEntries["Terraria/LiquidData"].GetData();
+    }
+
+    /// <summary>
+    /// 结构数据列是 x 优先排布的（li = x * height + y），Terraria.LiquidData 为 { byte Amount; byte typeAndFlags; }。
+    /// </summary>
+    private static byte ReadStructureLiquidAmount(byte[] table, int width, int height, int x, int y)
+    {
+        if (table == null || width <= 0 || height <= 0 || x < 0 || y < 0)
+            return 0;
+        int idx = (x * height + y) * 2;
+        if (idx < 0 || idx + 1 >= table.Length)
+            return 0;
+        return table[idx];
+    }
+
+    // 注意：这里是行优先索引（y * width + x），而结构数据列是 x 优先（x * height + y）。
+    // 也就是说本函数目前返回的是转置坐标——FindGraniteAnchor / ReinforceMarkers 都依赖这个现状，
+    // 改动会直接让建筑落位整体偏移，必须先重新校准 TryGenerate 里的 +74 / -10 再动。
     private static ushort ReadTileId(byte[] table, int width, int x, int y)
     {
         if (table == null || width <= 0 || x < 0 || y < 0)
@@ -717,23 +768,14 @@ public class NightmarePlaceCorruptionGen : ModSystem
         return list;
     }
 
+    /// <summary>
+    /// 建筑是否已经生成。原来靠扫 tile 249（泡泡糖块）当"门闸标记"，
+    /// 但那个标记现在结构里已经没有了，且本来就脆弱（设计里删掉一块就整段玩法失效）。
+    /// 改为只看建筑坐标是否已写进存档——这才是"这世界有梦魇建筑"的真实判据。
+    /// </summary>
     public static bool HasGate()
     {
-        if (BuildingBounds == Rectangle.Empty)
-            return false;
-        Rectangle b = BuildingBounds;
-        for (int x = b.X; x < b.X + b.Width; x++)
-        {
-            for (int y = b.Y; y < b.Y + b.Height; y++)
-            {
-                if (!WorldGen.InWorld(x, y, 1))
-                    continue;
-                Tile t = Main.tile[x, y];
-                if (t.HasTile && t.TileType == 249)
-                    return true;
-            }
-        }
-        return false;
+        return BuildingBounds != Rectangle.Empty;
     }
 
     private void GenerateStructure(Point16 pos)
