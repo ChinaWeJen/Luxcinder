@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -2293,6 +2293,9 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             TryPlaceAncientPrayerHand(profile);
+            // Reserve story buildings before trees and statues consume island surface space.
+            TryPlaceTempleRuinsSite(profile, RuinsSiteId.SpeechlessSeaRuins);
+            TryPlaceTempleRuinsSite(profile, RuinsSiteId.AncientRomanGate);
 
             DecorateTempleSanctuaryIsland(left, right, top, bottom, plateauTopY);
         }
@@ -3648,23 +3651,9 @@ namespace Luxcinder.Content.World.OlympusRange
                 leftSurfaceY + 18,
                 mountainBottomY - 12);
 
-            int rightMountainOffset = Math.Max(
-                context.Settings.CentralGapHalfWidth + context.Settings.MountainEdgeBuffer + 32,
-                (int)Math.Round(context.Region.Width * 0.20f));
-            int lowerRoomX = ClampInt(
-                context.Region.CenterX + rightMountainOffset,
-                context.Region.StartX + 20,
-                context.Region.EndX - 20);
-            int lowerRoomY = ClampInt(
-                context.BaseSurfaceY + (int)Math.Round(context.Settings.MountainFillDepth * 0.72f),
-                context.BaseSurfaceY + 28,
-                mountainBottomY - 12);
-
-            bool logbookPlaced = TryPlaceRuinsSite(
-                lowerRoomX,
-                lowerRoomY + SpeechlessSeaRuins.TileHeight / 2,
-                RuinsSiteId.SpeechlessSeaRuins,
-                WallID.StoneSlab);
+            bool logbookPlaced = context.HasTempleProfile && TryPlaceTempleRuinsSite(
+                context.TempleProfile,
+                RuinsSiteId.SpeechlessSeaRuins);
             bool prayerPlaced = TryPlaceRuinsSite(
                 leftMountainX,
                 leftRoomY + FateEntrustedStatue.TileHeight / 2,
@@ -3696,20 +3685,61 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static bool TryPlaceTempleRuinsSite(TempleProfile profile, RuinsSiteId siteId)
         {
-            int preferredX = profile.CenterX + Math.Max(4, profile.IslandHalfWidth / 3);
-            for (int offset = 0; offset <= profile.IslandHalfWidth / 2; offset++)
+            if (RuinsRestorationWorldSystem.TryGetSite(siteId, out _))
+                return true;
+
+            RuinsSiteInfo info = RuinsBuildingShared.GetInfo(siteId);
+            int preferredX = profile.CenterX + (siteId == RuinsSiteId.SpeechlessSeaRuins ? -1 : 1)
+                * Math.Max(4, profile.IslandHalfWidth / 3);
+            // Search the whole island, keeping the complete footprint and clearance on land.
+            for (int offset = 0; offset <= profile.IslandHalfWidth * 2; offset++)
             {
                 int[] candidates = offset == 0
                     ? new[] { preferredX }
                     : new[] { preferredX - offset, preferredX + offset };
                 foreach (int centerX in candidates)
                 {
-                    int floorY = FindGrassSurfaceY(centerX, profile.Bounds.Top, profile.Bounds.Bottom);
-                    if (floorY <= 0)
+                    int left = centerX - info.Width / 2;
+                    int right = left + info.Width - 1;
+                    if (left - 2 < profile.Bounds.Left || right + 2 > profile.Bounds.Right)
+                        continue;
+
+                    int floorY = profile.PlateauTopY;
+                    int top = floorY - info.Height;
+                    if (!WorldGen.InWorld(left - 2, top - 2, 12) ||
+                        !WorldGen.InWorld(right + 2, floorY + 2, 12))
+                        continue;
+
+                    bool usable = true;
+                    for (int x = left - 2; x <= right + 2 && usable; x++)
+                    {
+                        Tile floor = Main.tile[x, floorY];
+                        if (!floor.HasTile || !Main.tileSolid[floor.TileType])
+                        {
+                            usable = false;
+                            break;
+                        }
+                        for (int y = top - 2; y <= floorY; y++)
+                        {
+                            Tile tile = Main.tile[x, y];
+                            if (tile.HasTile && (Main.tileFrameImportant[tile.TileType] || IsDungeonTile(tile.TileType)))
+                            {
+                                usable = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (!usable)
                         continue;
 
                     if (TryPlaceRuinsSite(centerX, floorY, siteId, WallID.None))
+                    {
+                        Rectangle reserved = new(left - 2, top - 2, info.Width + 4, info.Height + 5);
+                        GenVars.structures.AddProtectedStructure(reserved);
+                        ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Info(
+                            $"[OlympusRange] Island ruin {siteId}: topLeft=({left},{top}), size={info.Width}x{info.Height}, floorY={floorY}.");
                         return true;
+                    }
                 }
             }
 

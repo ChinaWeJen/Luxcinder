@@ -56,6 +56,7 @@ public sealed partial class AquariusMirus : ModNPC
             {
                 NPC.ai[3] = 3f;
                 ClearOwnedPillars();
+                ClearOwnedTrident();
                 NPC.netUpdate = true;
             }
             NPC.dontTakeDamage = true;
@@ -77,6 +78,7 @@ public sealed partial class AquariusMirus : ModNPC
         if (UpdateIntro()) return;
 
         UpdatePillarFormation();
+        UpdateTridentCompanion();
         // In enclosed debug spawns, retain phasing until the body reaches open space.
         if (NPC.noTileCollide && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
             NPC.noTileCollide = false;
@@ -100,27 +102,15 @@ public sealed partial class AquariusMirus : ModNPC
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        if (!LightConnectionSchedule.Advance(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI),
+            AuthoritySkillSystem.IsActive, NPC.life, NPC.lifeMax))
+            return;
+
         float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
-        int triggerMask = (int)NPC.ai[0];
-        if (AuthoritySkillSystem.IsActive)
-            return;
-
-        int nextTrigger = lifeRatio <= 0.80f && (triggerMask & 1) == 0 ? 1
-            : lifeRatio <= 0.50f && (triggerMask & 2) == 0 ? 2
-            : lifeRatio <= 0.20f && (triggerMask & 4) == 0 ? 4
-            : 0;
-        if (nextTrigger == 0 || (triggerMask & nextTrigger) != 0)
-            return;
-
-        int sequenceLength = nextTrigger switch
-        {
-            1 => 4,
-            2 => 5,
-            _ => 6
-        };
+        int sequenceLength = lifeRatio <= .2f ? 6 : lifeRatio <= .5f ? 5 : 4;
         if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
         {
-            NPC.ai[0] = triggerMask | nextTrigger;
+            NPC.ai[0] = -1f;
             NPC.netUpdate = true;
         }
     }

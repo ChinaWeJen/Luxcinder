@@ -194,4 +194,30 @@ MouseEvent(true, true, -1);
 Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.Failure,
     "the existing wrong-pillar penalty applies only after an intentional release");
 
+float schedule = 0f;
+Check(LightConnectionSchedule.Advance(ref schedule, false, false, 2800, 2800), "full-health combat starts with a light connection");
+for (int tick = 0; tick < 900; tick++)
+    if (LightConnectionSchedule.Advance(ref schedule, true, true, 2800, 2800)) throw new Exception("active ritual restarted");
+Check(schedule == -1f, "demonstration, input and settlement do not consume cooldown");
+foreach ((int life, int maximum, int delay) in new[] { (2800, 2800, 300), (1400, 2800, 480), (1399, 2800, 480), (100, 201, 480), (101, 201, 300) })
+{
+    schedule = -1f;
+    for (int tick = 1; tick < delay; tick++)
+        if (LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum)) throw new Exception("cooldown ended early");
+    Check(LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum), $"recasts exactly {delay} ticks after skill ends at {life}/{maximum}");
+}
+schedule = 299f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 1399, 2800), "dropping below half extends the current interval to eight seconds");
+schedule = 400f;
+Check(LightConnectionSchedule.Advance(ref schedule, false, false, 1500, 2800), "healing above half restores the five-second interval");
+schedule = 0f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, true, 2800, 2800) && schedule == 0f, "another encounter cannot consume the initial cast");
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 0, 2800), "dead boss cannot start a new skill");
+for (int cycle = 0; cycle < 5; cycle++)
+{
+    LightConnectionSchedule.Advance(ref schedule, true, true, 2000, 2800);
+    bool ready = false;
+    for (int tick = 0; tick < 300; tick++) ready = LightConnectionSchedule.Advance(ref schedule, false, false, 2000, 2800);
+    Check(ready, "cooldown repeats after every completed skill: " + cycle);
+}
 Console.WriteLine($"{checks} ritual regression checks passed.");

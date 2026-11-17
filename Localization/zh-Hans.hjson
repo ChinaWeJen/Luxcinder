@@ -668,6 +668,7 @@ Mods: {
 			RottenSpore.DisplayName: 腐败孢子
 			DecayedCrystal.DisplayName: 腐朽水晶
 			AquariusMirus.DisplayName: 幽海神像
+			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
 		}
 
@@ -1685,7 +1686,6 @@ Mods: {
 							Label: 提示音效音量
 							Tooltip: 任务提示音效的音量倍率。
 						}
-
 					}
 
 					MissionPanelInitialHorizontalAnchor: {

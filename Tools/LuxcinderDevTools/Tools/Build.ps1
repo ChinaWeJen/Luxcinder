@@ -45,6 +45,8 @@ foreach ($projectRoot in $projects) {
     $development = ($Flavor -eq 'Development').ToString().ToLowerInvariant()
     $properties = @("-p:TmlInstall=$tmlRoot", '-p:TargetFramework=net8.0', '-p:LangVersion=12.0', '-p:AppendTargetFrameworkToOutputPath=false',
         "-p:LuxcinderDevelopment=$development", "-p:BaseIntermediateOutputPath=$intermediate", "-p:OutputPath=$output")
+    # Keep development assemblies usable by the debugger and the runtime bridge.
+    if ($Flavor -eq 'Development') { $properties += '-p:Obfuscate=false' }
     Write-Host "Building $name ($Flavor; CompileOnly=$CompileOnly)"
     Invoke-CheckedDotnet (@('restore', $project, '--configfile', (Join-Path $PSScriptRoot 'NuGet.Config'), '-v:q') + $properties)
     Invoke-CheckedDotnet (@('build', $project, '--no-restore', '-v:minimal', '-p:BuildMod=false') + $properties)

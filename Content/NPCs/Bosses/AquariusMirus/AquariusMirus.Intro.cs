@@ -18,7 +18,7 @@ public sealed partial class AquariusMirus
     private bool _introAnchorReady;
     private int _lastIntroVisualTick = -1;
 
-    // ai[0]/ai[1] retain their existing authority-skill and formation-clock meanings.
+    // ai[0] is the authority-skill schedule; ai[1] is the formation clock.
     // ai[2] is the intro clock; ai[3]: 0 awaiting anchor, 1 intro, 2 combat, 3 retreat.
     internal bool IsIntroducing => NPC.ai[3] < 2f;
     internal bool CanStartAuthoritySkill => NPC.ai[3] == 2f;
@@ -69,6 +69,7 @@ public sealed partial class AquariusMirus
         writer.Write(_introApex.X);
         writer.Write(_introApex.Y);
         WriteHitDialogue(writer);
+        writer.Write(_tridentSummoned);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -78,6 +79,7 @@ public sealed partial class AquariusMirus
         _introOrigin = new Vector2(reader.ReadSingle(), reader.ReadSingle());
         _introApex = new Vector2(reader.ReadSingle(), reader.ReadSingle());
         ReadHitDialogue(reader);
+        _tridentSummoned = reader.ReadBoolean();
         // Joining clients start at the current pose, without replaying past sound/impact events.
         if (!wasReady) _lastIntroVisualTick = (int)IntroTick;
     }

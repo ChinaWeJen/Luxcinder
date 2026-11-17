@@ -176,6 +176,7 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus
         public Vector2 IntroOrigin; internal bool IsIntroducing => false; internal float IntroTick => 600;
         public void BeginIntro(Vector2 origin) { IntroOrigin = origin; NPC.Center = origin; }
         public void RetreatForTest() => ClearOwnedPillars();
+        private void ClearOwnedTrident() { }
     }
     public static class AquariusIntroTimeline
     {
