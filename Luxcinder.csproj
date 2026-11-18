@@ -60,8 +60,6 @@
           <!-- 设 -p:Obfuscate=false 可跳过混淆（调试断点用）；默认开启 -->
           <Obfuscate Condition="'$(Obfuscate)' == '' and '$(LuxcinderDevelopment)' == 'true'">false</Obfuscate>
           <Obfuscate Condition="'$(Obfuscate)' == ''">true</Obfuscate>
-          <!-- Development 风味（Dev.ps1 / 热重载）不混淆：便于日志/断点定位，发布仍走 Production -->
-          <Obfuscate Condition="'$(LuxcinderDevelopment)' == 'true'">false</Obfuscate>
           <ObfuscarOutDir>$(MSBuildProjectDirectory)\obj\ObfuscarOut</ObfuscarOutDir>
           <!-- 混淆时把 tML 引用拷进 bin：Obfuscar 从 InPath(bin) 解析全部依赖（Libraries 下是版本子目录，不递归） -->
           <OutputTmlReferences Condition="'$(Obfuscate)' == 'true'">true</OutputTmlReferences>
