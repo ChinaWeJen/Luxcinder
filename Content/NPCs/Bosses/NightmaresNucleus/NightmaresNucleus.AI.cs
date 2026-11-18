@@ -24,6 +24,9 @@ public partial class NightmaresNucleus
             return;
         }
 
+        if (EnforceArenaBounds())
+            return;
+
         TrySpawnRottenLair();
         UpdateCombatDialogue();
         UpdateCombatPhase();

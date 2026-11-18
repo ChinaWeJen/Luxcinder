@@ -107,13 +107,14 @@ namespace Luxcinder.Content.Items.Mission
         }
 
         /// <summary>
-        /// 检视期间（弓已离手升起）隐藏原版持弓绘制；悬浮弓由
-        /// SourceSpiritBowInspectDrawLayer 统一排队 DrawData 绘制。
+        /// 检视期间（从按下检视键起）隐藏原版持弓绘制；悬浮弓由
+        /// SourceSpiritBowInspectDrawLayer 统一排队 DrawData 绘制——阶段 0 画在手上，
+        /// 之后平滑升到头顶，保证"射视觉弹那几秒"弓也可见。
         /// </summary>
         public override bool ModifyItemDraw(ref PlayerDrawSet drawInfo, ref DrawData drawData, ref DrawData? coloredDrawData, ref DrawData? glowmaskDrawData)
         {
             var lp = drawInfo.drawPlayer.GetModPlayer<LuxcinderPlayer>();
-            if (lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1)
+            if (lp.SourceSpiritBowInspecting)
                 return false;
             return true;
         }

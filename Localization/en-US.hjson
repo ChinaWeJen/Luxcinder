@@ -667,6 +667,7 @@ Mods: {
 			DecayedCrystal.DisplayName: Decayed Crystal
 			AquariusMirus.DisplayName: Aquarius Mirus
 			FloatingStonePillar.DisplayName: Floating Stone Pillar
+			NightmareFlower.DisplayName: Nightmare Flower
 		}
 
 		Spy.DisplayName: Spy
@@ -1909,6 +1910,16 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
+					Splash: Splash Screen
+				}
+
+				UseLuxcinderSplash: {
+					Label: Use Luxcinder Splash Screen
+					Tooltip:
+						'''
+						When enabled, the Luxcinder custom splash screen is shown; disable to restore the vanilla Terraria splash.
+						The splash is drawn before mods load, so the change applies on the next game launch.
+						'''
 				}
 
 				LuxUiScale: {

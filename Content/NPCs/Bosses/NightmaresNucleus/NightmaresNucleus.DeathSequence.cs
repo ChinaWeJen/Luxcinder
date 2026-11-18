@@ -209,19 +209,12 @@ public partial class NightmaresNucleus
         if (Main.netMode != NetmodeID.MultiplayerClient)
         {
             Projectile.NewProjectile(NPC.GetSource_Death(), eyeWorldPos, baseVelocity, ModContent.ProjectileType<Dead.DetachedEyeBallProjectile>(), 0, 0f, Main.myPlayer, 0f, 0f);
-        }
-        if (Main.netMode != NetmodeID.Server)
-        {
-            SpawnDeathGore<NightmaresNucleusEyeGore>(eyeWorldPos, baseVelocity * 0.6f, 0.9f);
+
+            // 眼白尸块不再单独掉落：Boss 的所有“眼睛尸块”统一由可玩眼球代替。
+            Vector2 secondVelocity = new(Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-8f, -6f));
+            Projectile.NewProjectile(NPC.GetSource_Death(), eyeWorldPos, secondVelocity, ModContent.ProjectileType<Dead.DetachedEyeBallProjectile>(), 0, 0f, Main.myPlayer, 0f, 0f);
         }
         EmitDeathExplosion(0.48f, finalBurst: false);
-    }
-
-    private void SpawnDeathGore<T>(Vector2 position, Vector2 velocity, float scale) where T : ModGore
-    {
-        int goreId = Gore.NewGore(NPC.GetSource_Death(), position, velocity, ModContent.GoreType<T>(), scale);
-        if ((uint)goreId < (uint)Main.maxGore)
-            Main.gore[goreId].timeLeft = 360;
     }
 
     private Vector2 GetDeathBodyDrawOffset()

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
+using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
@@ -94,6 +95,18 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
         {
             NPC.rotation = 0f;
             _animTimer += 1f;
+        }
+
+        public override void OnKill()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            // 猩红世界二选一 Boss 的击杀旗标：任务 Rania_ChaseFlash 的 WorldEvilWorldFlagCondition 靠它判定。
+            LuxcinderWorld.downedFleshSacrificedFang = true;
+
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.WorldData);
         }
 
         public override bool PreDraw(SpriteBatch sb, Vector2 screenPos, Color drawColor)

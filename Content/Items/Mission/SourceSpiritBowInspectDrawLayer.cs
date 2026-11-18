@@ -27,7 +27,7 @@ namespace Luxcinder.Content.Items.Mission
             if (player == null || player.HeldItem.type != ModContent.ItemType<SourceSpiritBow>())
                 return false;
             var lp = player.GetModPlayer<LuxcinderPlayer>();
-            return lp.SourceSpiritBowInspecting && lp.BowInspectPhase >= 1;
+            return lp.SourceSpiritBowInspecting;
         }
 
         public override Position GetDefaultPosition() => new AfterParent(PlayerDrawLayers.HeldItem);
@@ -36,7 +36,7 @@ namespace Luxcinder.Content.Items.Mission
         {
             Player player = drawInfo.drawPlayer;
             var lp = player.GetModPlayer<LuxcinderPlayer>();
-            if (lp.BowInspectPhase < 1)
+            if (!lp.SourceSpiritBowInspecting)
                 return;
 
             if (_pixel is null)
@@ -46,10 +46,39 @@ namespace Luxcinder.Content.Items.Mission
             }
             _orbTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb", AssetRequestMode.ImmediateLoad);
 
+            var tex = TextureAssets.Item[ModContent.ItemType<SourceSpiritBow>()];
+
+            // —— 阶段 0：按原版持弓的精确变换绘制（位置/origin/旋转/缩放全照 PlayerDrawLayers 的 useStyle==5 分支）——
+            if (lp.BowInspectPhase <= 0)
+            {
+                Item held = player.HeldItem;
+                Vector2 holdout = Main.DrawPlayerItemPos(player.gravDir, held.type);
+                int anchorX = (int)holdout.X;
+                float holdScale = player.GetAdjustedItemScale(held);
+                float holdRotation = player.itemRotation;
+                SpriteEffects holdEffect = drawInfo.itemEffect;
+
+                Vector2 holdPos = new(
+                    (int)(drawInfo.ItemLocation.X - Main.screenPosition.X),
+                    (int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + holdout.Y));
+
+                // 原版：右向 origin = (-anchorX, 半高)，左向 = (宽 + anchorX, 半高)
+                Vector2 holdOrigin = player.direction == -1
+                    ? new Vector2(tex.Value.Width + anchorX, tex.Value.Height / 2f)
+                    : new Vector2(-anchorX, tex.Value.Height / 2f);
+
+                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
+                    new Color(255, 205, 110) * 0.35f, holdRotation, holdOrigin, holdScale * 1.18f, holdEffect, 0));
+                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
+                    new Color(255, 232, 180) * 0.65f, holdRotation, holdOrigin, holdScale * 1.08f, holdEffect, 0));
+                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
+                    Color.White, holdRotation, holdOrigin, holdScale, holdEffect, 0));
+                return;
+            }
+
             Vector2 pos = lp.BowInspectFloatPos - Main.screenPosition;
             pos = new Vector2((int)pos.X, (int)pos.Y);
 
-            var tex = TextureAssets.Item[ModContent.ItemType<SourceSpiritBow>()];
             float itemScale = player.HeldItem.scale;
             bool facingLeft = player.direction < 0;
             SpriteEffects effects = facingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
