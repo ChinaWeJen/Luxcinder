@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -140,12 +141,8 @@ namespace Luxcinder.Content.Items.Mission
 			{
 				// 设参在 vanilla 批活跃时做（设参不渲染，无碍），随后按纪律 Apply 后再画
 				_roseNoiseTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad);
-				metal.Parameters["MatrixTransform"].SetValue(projection);
-				metal.Parameters["uTime"].SetValue(time);
-				metal.Parameters["uTextMin"].SetValue(pos);
-				metal.Parameters["uTextSize"].SetValue(textSize);
-				metal.Parameters["uColorOuter"].SetValue(outerCol.ToVector3());
-				metal.Parameters["uColorInner"].SetValue(innerCol.ToVector3());
+				hasMetal = VfxMaterials.TryConfigureText(metal,new TextFieldMaterial(pos,textSize,
+					outerCol.ToVector3(),innerCol.ToVector3()),projection,time,metallic:true);
 				// 注意：sampler 参数不在 Parameters 集合里（运行时实证，Parameters["uNoise"]=null 会 NRE），
 				// 噪声纹理按账本纪律在 Apply() 之后绑 GraphicsDevice.Textures[1]
 			}

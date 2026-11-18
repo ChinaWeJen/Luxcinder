@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <!-- This consumer intentionally has no reference to Luxcinder or its test assembly. -->
+  <ItemGroup><Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference></ItemGroup>
+</Project>

@@ -14,6 +14,7 @@ public sealed partial class GloomSeaTrident
     private int _lastVisualTick = -1;
     private TridentState _lastVisualState = TridentState.Emerging;
     private bool _slamImpactVisualPlayed;
+    private int _lastEmbeddedVisualTick = -1;
 
     private void UpdateEmergenceVisuals()
     {
@@ -46,6 +47,7 @@ public sealed partial class GloomSeaTrident
         if (Main.dedServ) return;
         if (_lastVisualState != State)
         {
+            _lastEmbeddedVisualTick = -1;
             if (State == TridentState.Dashing) SoundEngine.PlaySound(SoundID.Item71 with { Pitch = -.3f }, NPC.Center);
             if (State == TridentState.Embedded && _grounded)
             {
@@ -54,6 +56,13 @@ public sealed partial class GloomSeaTrident
                 StoneBurst(tip, 24, 5f);
                 SoundEngine.PlaySound(SoundID.Dig with { Pitch = -.3f }, tip);
             }
+            if (State == TridentState.PlantedRemnant)
+            {
+                Vector2 tip = _phaseOrigin + _aim * GloomSeaTridentTimeline.TipOffset;
+                StoneBurst(tip, 22, 4f);
+                ScreenShakeSystem.ShakeAt(tip, 5f, 1400f);
+                SoundEngine.PlaySound(SoundID.Dig with { Pitch = -.4f }, tip);
+            }
             if (State == TridentState.Sweeping)
             {
                 _slamImpactVisualPlayed = Clock >= GloomSeaTridentTimeline.SlamImpactTick;
@@ -61,23 +70,26 @@ public sealed partial class GloomSeaTrident
             }
             _lastVisualState = State;
         }
+        if (State == TridentState.Embedded && _grounded)
+        {
+            int tick = (int)Clock;
+            Vector2 surface = _phaseOrigin + _aim * GloomSeaTridentTimeline.TipOffset;
+            if (tick >= GloomSeaTridentTimeline.EmbeddedHoldEnd && tick < GloomSeaTridentTimeline.PulloutStart)
+                ScreenShakeSystem.ShakeAt(surface, 2f, 1200f);
+            if (_lastEmbeddedVisualTick < GloomSeaTridentTimeline.PulloutStart && tick >= GloomSeaTridentTimeline.PulloutStart)
+            {
+                StoneBurst(surface, 18, 4f);
+                ScreenShakeSystem.ShakeAt(surface, 5f, 1400f);
+                SoundEngine.PlaySound(SoundID.Dig with { Pitch = -.2f }, surface);
+            }
+            _lastEmbeddedVisualTick = tick;
+        }
         if (State == TridentState.Sweeping && Clock >= GloomSeaTridentTimeline.SlamImpactTick && !_slamImpactVisualPlayed)
         {
             _slamImpactVisualPlayed = true;
             ScreenShakeSystem.ShakeAt(_sweepTarget, 10f, 1800f);
             StoneBurst(_sweepTarget, 35, 6f);
             SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -.6f, Volume = .65f }, _sweepTarget);
-        }
-        if (State == TridentState.Charging && (int)Clock % 3 == 0)
-        {
-            Vector2 tip = NPC.Center + _aim * 142f;
-            Dust dust = Dust.NewDustPerfect(tip + Main.rand.NextVector2Circular(22f, 22f), DustID.IceTorch, -_aim * 1.5f, 80, default, 1.1f);
-            dust.noGravity = true;
-        }
-        if (State == TridentState.Dashing || State == TridentState.Sweeping)
-        {
-            Dust dust = Dust.NewDustPerfect(NPC.Center + Main.rand.NextVector2Circular(30f, 30f), DustID.IceTorch, Vector2.Zero, 90, default, 1.1f);
-            dust.noGravity = true;
         }
         Lighting.AddLight(NPC.Center, new Vector3(.12f, .3f, .4f) * NPC.Opacity);
     }
@@ -111,16 +123,8 @@ public sealed partial class GloomSeaTrident
         // Draw the body once with ordinary premultiplied alpha. Alpha-zero tinted
         // duplicates add RGB over the background and create detached bright edges.
         spriteBatch.Draw(texture, NPC.Center - screenPos, null, color, NPC.rotation, origin, 1f, SpriteEffects.None, 0f);
-        if (State == TridentState.Charging) DrawAimLine(spriteBatch, screenPos);
+        TridentShaderRenderer.DrawNpc(spriteBatch, NPC, State, Clock, _aim, _sweepTarget,
+            _phaseOrigin, _attackTarget, _attackHome, _slamSide, screenPos);
         return false;
-    }
-
-    private void DrawAimLine(SpriteBatch spriteBatch, Vector2 screenPos)
-    {
-        Vector2 tip = NPC.Center + _aim * 144f;
-        float intensity = Math.Clamp(Clock / GloomSeaTridentTimeline.ChargeTicks, 0f, 1f);
-        Color color = Color.FromNonPremultiplied(125, 220, 255, 130) * (intensity * .65f);
-        spriteBatch.Draw(TextureAssets.MagicPixel.Value, tip - screenPos, null, color, _aim.ToRotation(),
-            new Vector2(0f, .5f), new Vector2(900f, Clock >= GloomSeaTridentTimeline.AimLockTick ? 2f : 1f), SpriteEffects.None, 0f);
     }
 }

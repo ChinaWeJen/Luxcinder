@@ -1,4 +1,4 @@
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
 namespace Luxcinder.Functions.AuthoritySkill;
 
 public sealed partial class AuthoritySkillSystem

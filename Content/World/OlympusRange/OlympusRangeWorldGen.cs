@@ -2292,7 +2292,6 @@ namespace Luxcinder.Content.World.OlympusRange
                 }
             }
 
-            TryPlaceAncientPrayerHand(profile);
             // Reserve story buildings before trees and statues consume island surface space.
             TryPlaceTempleRuinsSite(profile, RuinsSiteId.SpeechlessSeaRuins);
             TryPlaceTempleRuinsSite(profile, RuinsSiteId.AncientRomanGate);
@@ -3689,10 +3688,12 @@ namespace Luxcinder.Content.World.OlympusRange
                 return true;
 
             RuinsSiteInfo info = RuinsBuildingShared.GetInfo(siteId);
-            int preferredX = profile.CenterX + (siteId == RuinsSiteId.SpeechlessSeaRuins ? -1 : 1)
-                * Math.Max(4, profile.IslandHalfWidth / 3);
-            // Search the whole island, keeping the complete footprint and clearance on land.
-            for (int offset = 0; offset <= profile.IslandHalfWidth * 2; offset++)
+            bool centered = siteId == RuinsSiteId.SpeechlessSeaRuins;
+            int preferredX = centered ? profile.CenterX
+                : profile.CenterX + Math.Max(4, profile.IslandHalfWidth / 3);
+            // The sea ruin has a fixed central anchor; other sites may search the island.
+            int maxOffset = centered ? 0 : profile.IslandHalfWidth * 2;
+            for (int offset = 0; offset <= maxOffset; offset++)
             {
                 int[] candidates = offset == 0
                     ? new[] { preferredX }

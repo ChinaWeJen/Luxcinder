@@ -29,13 +29,15 @@ public sealed partial class AquariusMirus
     public override void OnSpawn(IEntitySource source) => BeginIntro(NPC.Center);
 
     /// <summary>Call immediately after spawning to bind the entrance to a ruin's world-space opening.</summary>
-    public void BeginIntro(Vector2 ruinOrigin)
+    public void BeginIntro(Vector2 ruinOrigin, float ruinWidth = 640f, float ruinHeight = 360f)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient || !float.IsFinite(ruinOrigin.X) || !float.IsFinite(ruinOrigin.Y))
             return;
 
         _introOrigin = new Vector2(Math.Clamp(ruinOrigin.X, 320f, Main.maxTilesX * 16f - 320f),
             Math.Clamp(ruinOrigin.Y, 160f, Main.maxTilesY * 16f - 160f));
+        _ruinWidth = Math.Clamp(ruinWidth, 64f, 8000f);
+        _ruinHeight = Math.Clamp(ruinHeight, 64f, 4000f);
         _introApex = FindIntroApex(_introOrigin);
         _introAnchorReady = true;
         _lastIntroVisualTick = -1;
@@ -70,6 +72,7 @@ public sealed partial class AquariusMirus
         writer.Write(_introApex.Y);
         WriteHitDialogue(writer);
         writer.Write(_tridentSummoned);
+        WritePhaseTransition(writer);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -80,6 +83,7 @@ public sealed partial class AquariusMirus
         _introApex = new Vector2(reader.ReadSingle(), reader.ReadSingle());
         ReadHitDialogue(reader);
         _tridentSummoned = reader.ReadBoolean();
+        ReadPhaseTransition(reader);
         // Joining clients start at the current pose, without replaying past sound/impact events.
         if (!wasReady) _lastIntroVisualTick = (int)IntroTick;
     }
@@ -184,6 +188,7 @@ public sealed partial class AquariusMirus
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
+        if (IsPhaseTransition) DrawPhaseBlackFlames(spriteBatch, screenPos);
         if (!IsIntroducing) return true;
         if (!_introAnchorReady || NPC.IsABestiaryIconDummy) return NPC.IsABestiaryIconDummy;
         Texture2D texture = TextureAssets.Npc[Type].Value;

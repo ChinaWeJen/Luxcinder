@@ -99,7 +99,7 @@ public sealed partial class AuthoritySkillSystem : ModSystem
         InitializeVisuals(); BroadcastSnapshot(); return true;
     }
 
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
     // Development shortcut remains boss-bound and cannot start a world-wide penalty.
     internal static void ServerStart(Mod mod, int whoAmI)
     {
@@ -239,7 +239,7 @@ public sealed partial class AuthoritySkillSystem : ModSystem
     public override void UpdateUI(GameTime gameTime)
     {
         if (Main.gameMenu || Main.dedServ || Main.gamePaused) return;
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
         bool pDown = Main.keyState.IsKeyDown(Keys.P);
         if (pDown && !_pWasDown && !IsActive)
         {

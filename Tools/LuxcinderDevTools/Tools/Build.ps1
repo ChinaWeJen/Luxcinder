@@ -10,10 +10,10 @@ $ErrorActionPreference = 'Stop'
 if ($CompileOnly -and $StageOnly) { throw 'Choose either CompileOnly or StageOnly.' }
 $toolRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Split-Path (Split-Path $toolRoot -Parent) -Parent
-$bridgeRoot = Join-Path $gameRoot 'Tools/LuxcinderDevBridge'
+$bridgeRoot = Join-Path $gameRoot 'Common/DevelopmentBridge'
 if (!(Test-Path -LiteralPath (Join-Path $gameRoot 'Luxcinder.csproj'))) { throw 'Run this tool from the complete Luxcinder repository.' }
 if ((Split-Path $gameRoot -Leaf) -cne 'Luxcinder') { throw 'Use Luxcinder as the checkout directory name so tModLoader can identify the mod.' }
-if ($Flavor -eq 'Development' -and !(Test-Path -LiteralPath (Join-Path $bridgeRoot 'DevEntry.cs'))) { throw 'The development bridge sources are missing from Tools/LuxcinderDevBridge.' }
+if ($Flavor -eq 'Development' -and !(Test-Path -LiteralPath (Join-Path $bridgeRoot 'DevEntry.cs'))) { throw 'The development bridge sources are missing from Common/DevelopmentBridge.' }
 
 function Invoke-CheckedDotnet([string[]]$Arguments) {
     & dotnet @Arguments
@@ -53,7 +53,7 @@ foreach ($projectRoot in $projects) {
     Write-Host "DLL: $output$name.dll"
     if (!$CompileOnly) {
         $arguments = @((Join-Path $tmlRoot 'tModLoader.dll'), '-server', '-build', $projectRoot, '-eac', "$output$name.dll", '-tmlsavedirectory', $stage)
-        if ($Flavor -eq 'Development' -and $name -eq 'Luxcinder') { $arguments += @('-define', 'LUXCINDER_DEV') }
+        if ($Flavor -eq 'Production') { $arguments += @('-define', 'LUXCINDER_PRODUCTION') }
         Push-Location $tmlRoot
         try { Invoke-CheckedDotnet $arguments } finally { Pop-Location }
     }

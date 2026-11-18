@@ -31,15 +31,11 @@ internal static class LightConnectionInteraction
     internal static Stroke SampleStroke(float tick)
     {
         if (tick < RitualSession.TravelTicks)
-            return new Stroke(0f, Smooth(tick / RitualSession.TravelTicks), 1f);
+            return new Stroke(0f, Smooth(tick / RitualSession.TravelTicks), Smooth(tick / 3f));
         float collapse = (tick - RitualSession.TravelTicks) / RitualSession.CollapseTicks;
-        if (collapse < 1f) return new Stroke(Smooth(collapse), 1f, 1f);
+        if (collapse < 1f) return new Stroke(Smooth(collapse), 1f, 1f - Smooth(collapse));
         return new Stroke(1f, 1f, 0f);
     }
 
-    private static float Smooth(float value)
-    {
-        float t = Math.Clamp(value, 0f, 1f);
-        return t * t * (3f - 2f * t);
-    }
+    private static float Smooth(float value) => RitualVisualTimeline.Smooth(value);
 }

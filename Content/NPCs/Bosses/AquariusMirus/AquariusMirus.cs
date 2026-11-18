@@ -76,9 +76,9 @@ public sealed partial class AquariusMirus : ModNPC
             return;
         }
         if (UpdateIntro()) return;
+        if (UpdatePhaseTransition(target)) return;
 
         UpdatePillarFormation();
-        UpdateTridentCompanion();
         // In enclosed debug spawns, retain phasing until the body reaches open space.
         if (NPC.noTileCollide && !Collision.SolidCollision(NPC.position, NPC.width, NPC.height))
             NPC.noTileCollide = false;
@@ -95,7 +95,9 @@ public sealed partial class AquariusMirus : ModNPC
     }
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-        => CanStartAuthoritySkill && !AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI);
+        => CanStartAuthoritySkill && LightConnectionSchedule.ContactAllowed(NPC.ai[0])
+            && !AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI)
+            && !(FindOwnedTrident()?.IsEmerging ?? false);
 
     private void TriggerAuthoritySkill()
     {
@@ -103,11 +105,11 @@ public sealed partial class AquariusMirus : ModNPC
             return;
 
         if (!LightConnectionSchedule.Advance(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI),
-            AuthoritySkillSystem.IsActive, NPC.life, NPC.lifeMax))
+            AuthoritySkillSystem.IsActive, NPC.life, NPC.lifeMax, FindOwnedTrident()?.BlocksNextRitual ?? false, _tridentSummoned))
             return;
 
         float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
-        int sequenceLength = lifeRatio <= .2f ? 6 : lifeRatio <= .5f ? 5 : 4;
+        int sequenceLength = _tridentSummoned || lifeRatio <= .5f ? 5 : 4;
         if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
         {
             NPC.ai[0] = -1f;
@@ -123,7 +125,7 @@ public sealed partial class AquariusMirus : ModNPC
         if (NPC.HasValidTarget && (uint)NPC.target < Main.maxPlayers)
         {
             player = Main.player[NPC.target];
-            if (player.active && !player.dead && Vector2.DistanceSquared(player.Center, NPC.Center) < 4200f * 4200f)
+            if (player.active && !player.dead && (IsPhaseTransition || Vector2.DistanceSquared(player.Center, NPC.Center) < 4200f * 4200f))
                 return true;
         }
 

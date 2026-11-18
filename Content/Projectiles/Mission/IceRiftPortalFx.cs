@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -277,13 +278,13 @@ namespace Luxcinder.Content.Projectiles.Mission
                     0f,
                     0f,
                     1f);
-                effect.Parameters["MatrixTransform"]?.SetValue(view * projection);
-                effect.Parameters["uTime"].SetValue(timer / 60f);
-                effect.Parameters["uProgress"].SetValue(progress);
-                effect.Parameters["uNoise"]?.SetValue(noise.Value);
-                effect.CurrentTechnique.Passes[0].Apply();
-
-                Main.EntitySpriteDraw(pixel, drawPos, null, Color.White, 0f, pixel.Size() * 0.5f, scale, SpriteEffects.None);
+                if (VfxMaterials.TryConfigurePortal(effect,progress,view*projection,timer/60f))
+                {
+                    effect.CurrentTechnique.Passes[0].Apply();
+                    Main.instance.GraphicsDevice.Textures[1] = noise.Value;
+                    Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+                    Main.EntitySpriteDraw(pixel,drawPos,null,Color.White,0f,pixel.Size()*0.5f,scale,SpriteEffects.None);
+                }
             }
 
             spriteBatch.End();

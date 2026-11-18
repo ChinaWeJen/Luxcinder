@@ -56,4 +56,52 @@ foreach (float side in new[] { -1f, 1f })
 Check(!T.SweepCanDamage(T.SlamSpinEnd) && !T.SweepCanDamage(T.SlamTiltEnd - 1)
     && T.SweepCanDamage(T.SlamTiltEnd) && T.SweepCanDamage(T.SlamImpactTick)
     && !T.SweepCanDamage(T.SweepTicks), "only the fall and immediate impact can damage players");
+foreach (TridentState state in Enum.GetValues<TridentState>())
+    Check(T.BlocksRitual(state, 200f, true) == (state != TridentState.Following && !T.IsRemnant(state)), "ritual arbitration at state " + state);
+Check(T.BlocksRitual(TridentState.Following, T.RecoveryTicks - 1, true)
+    && !T.BlocksRitual(TridentState.Following, T.RecoveryTicks, true), "next puzzle preserves post-combo recovery");
+Check(T.CanBeginCombo(TridentState.Following, T.FollowTicks, false)
+    && !T.CanBeginCombo(TridentState.Following, 1000f, true), "one committed combo per puzzle interval");
+Check(!T.CanBeginCombo(TridentState.Following, T.FollowTicks - 1, false), "attack leaves one second of breathing room");
+Check(Math.Abs(T.EmbeddedDepth(T.InsertionTicks) - T.Length * .3f) < .001f, "dash buries exactly thirty percent of weapon length");
+Check(T.EmbeddedHoldEnd - T.InsertionTicks == 120, "buried hold lasts two complete seconds");
+Check(T.EmbeddedDepth(T.EmbeddedHoldEnd) == T.BurialDepth && T.EmbeddedDepth(T.PulloutStart) == T.BurialDepth,
+    "shaking starts only after the full buried hold");
+Check(T.EmbeddedDepth(T.EmbeddedTicks) == 0f, "pullout fully clears the buried section before followup");
+Check(AquariusPhaseTimeline.Arrival < AquariusPhaseTimeline.FlameEnd
+    && AquariusPhaseTimeline.FlameEnd < AquariusPhaseTimeline.TridentLaunch, "ruin return precedes flame ring and trident launch");
+Check(AquariusPhaseTimeline.ReturnStart > AquariusPhaseTimeline.TridentLaunch + T.DeployEnd,
+    "boss waits for the complete trident emergence before returning");
+Check(AquariusPhaseTimeline.CameraWeight(0) == 0f && AquariusPhaseTimeline.CameraWeight(60) == 1f
+    && AquariusPhaseTimeline.CameraWeight(AquariusPhaseTimeline.End) == 0f, "camera blends in then fully releases at cinematic end");
+foreach (float width in new[] { 320f, 640f, 1600f })
+    Check(AquariusPhaseTimeline.ConeHalfWidth(0, width) == 7f
+        && AquariusPhaseTimeline.ConeHalfWidth(1, width) * 2 == width, "black flame cone covers exact ruin width " + width);
+Check(AquariusPhaseTimeline.FlameOpacity(0) == 0 && AquariusPhaseTimeline.FlameOpacity(130) == 1
+    && AquariusPhaseTimeline.FlameOpacity(AquariusPhaseTimeline.FlameEnd) == 0, "black flames have a bounded synchronized emission phase");
+Check(TridentAttackRules.Choose(-1, true, 99) == 0, "first companion attack always teaches the original combo");
+foreach (bool unlocked in new[] { false, true })
+{
+    var choices = new HashSet<int>();
+    for (int previous = 0; previous < (unlocked ? 4 : 3); previous++)
+        for (int roll = 0; roll < 100; roll++)
+        {
+            int choice = TridentAttackRules.Choose(previous, unlocked, roll);
+            if (choice == previous || choice < 0 || choice >= (unlocked ? 4 : 3)) throw new Exception("attack selection invariant");
+            choices.Add(choice);
+        }
+    Check(choices.Count == (unlocked ? 4 : 3), "nonrepeating selection covers correct unlocked pool: " + unlocked);
+}
+Vector2 tideStart = new(0, -300), tideTarget = new(300, 0), tideHome = new(-50, -250);
+Check(Near(TridentAttackRules.TidePosition(0, tideStart, tideTarget, tideHome, 1), tideStart), "tide cast starts with a stationary warning");
+Check(Near(TridentAttackRules.TidePosition(150, tideStart, tideTarget, tideHome, 1), tideHome), "returning trident lands exactly at locked home");
+Check(!TridentAttackRules.TideDanger(47) && TridentAttackRules.TideDanger(48)
+    && !TridentAttackRules.TideDanger(90) && TridentAttackRules.TideDanger(102)
+    && !TridentAttackRules.TideDanger(150), "tide return has separate warning windows for each pass");
+foreach (int boundary in new[] {48,78,102,150})
+    Check(Vector2.Distance(TridentAttackRules.TidePosition(boundary-.001f, tideStart, tideTarget, tideHome, 1),
+        TridentAttackRules.TidePosition(boundary+.001f, tideStart, tideTarget, tideHome, 1)) < .1f, "continuous tide path at " + boundary);
+Check(!TridentAttackRules.HazardDanger(53,54,false) && TridentAttackRules.HazardDanger(54,54,false)
+    && !TridentAttackRules.HazardDanger(82,54,false), "projection damage exactly follows its telegraphed launch");
+Check(TridentAttackRules.HazardDanger(50,50,true) && !TridentAttackRules.HazardDanger(74,50,true), "rift wave exposes a finite jumping window");
 Console.WriteLine($"{checks} trident checks passed.");

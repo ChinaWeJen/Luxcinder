@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 
 namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
-internal enum TridentState { Emerging, Following, Charging, Dashing, Embedded, Sweeping, Returning }
+internal enum TridentState { Emerging, Following, Charging, Dashing, Embedded, Sweeping, Returning, FallingRemnant, PlantedRemnant, TideReturn, TripleCast }
 
 // World-space motion is shared by the server, clients, drawing and collision.
 internal static class GloomSeaTridentTimeline
@@ -15,11 +15,17 @@ internal static class GloomSeaTridentTimeline
     internal const int ImpactTick = 248;
     internal const int BreakEnd = 276;
     internal const int DeployEnd = 342;
-    internal const int FollowTicks = 100;
+    internal const int FollowTicks = 60;
+    internal const int RecoveryTicks = 36;
     internal const int ChargeTicks = 54;
     internal const int AimLockTick = 36;
-    internal const int DashLimit = 100;
-    internal const int EmbeddedTicks = 30;
+    internal const int DashLimit = 60;
+    internal const int InsertionTicks = 12;
+    internal const int EmbeddedHoldEnd = InsertionTicks + 120;
+    internal const int PulloutStart = EmbeddedHoldEnd + 12;
+    internal const int EmbeddedTicks = PulloutStart + 18;
+    internal const int AirRecallTicks = 30;
+    internal const float BurialDepth = Length * .3f;
     internal const int SlamLiftEnd = 24;
     internal const int SlamSpinEnd = 72;
     internal const int SlamTiltEnd = 86;
@@ -31,6 +37,18 @@ internal static class GloomSeaTridentTimeline
     internal const int ReturnLimit = 180;
     internal const float DashSpeed = 26f;
     internal static Vector2 FormationOffset => new(210f, -160f);
+
+    internal static bool BlocksRitual(TridentState state, float clock, bool comboUsed)
+        => !IsRemnant(state) && (state != TridentState.Following || comboUsed && clock < RecoveryTicks);
+
+    internal static bool IsRemnant(TridentState state) => state is TridentState.FallingRemnant or TridentState.PlantedRemnant;
+
+    internal static float EmbeddedDepth(float tick)
+        => BurialDepth * Smooth(tick / InsertionTicks)
+            * (1f - Smooth((tick - PulloutStart) / (EmbeddedTicks - PulloutStart)));
+
+    internal static bool CanBeginCombo(TridentState state, float clock, bool comboUsed)
+        => state == TridentState.Following && !comboUsed && clock >= FollowTicks;
 
     internal static float Smooth(float t)
     {

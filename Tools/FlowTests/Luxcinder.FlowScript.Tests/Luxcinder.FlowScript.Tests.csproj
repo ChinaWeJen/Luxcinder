@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="../../../Content/Tiles/Building/AncientDeepLightPortal/PortalTearTimeline.cs" Link="Arrival/PortalTearTimeline.cs" />
     <Compile Include="../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaArrivalTimeline.cs" Link="Arrival/RaniaArrivalTimeline.cs" />
   </ItemGroup>
 

@@ -223,7 +223,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
 
         private void DrawLine(Texture2D pixel, Vector2 start, Color color, float width)
         {
-            Main.EntitySpriteDraw(pixel, start, null, color, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(BeamLength, width), SpriteEffects.None);
+            Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), color, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(BeamLength, width), SpriteEffects.None);
         }
 
         private static Color AdditiveColor(Color color, float intensity)

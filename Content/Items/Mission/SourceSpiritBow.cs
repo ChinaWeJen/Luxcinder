@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -197,13 +198,8 @@ namespace Luxcinder.Content.Items.Mission
             Vector2 scale = new(ringA / 0.3705f, ringB / 0.3705f);
 
             Matrix projection = Matrix.CreateOrthographicOffCenter(0f, Main.screenWidth, Main.screenHeight, 0f, 0f, 1f);
-            effect.Parameters["MatrixTransform"].SetValue(projection);
-            effect.Parameters["uTime"].SetValue(time);          // 转速/流光速度全部在 shader 里的 SPIN_REV_PER_SEC 定
-            effect.Parameters["uProgress"].SetValue(1f);
-            effect.Parameters["uSpriteSize"].SetValue(scale);   // 环带按像素等宽算，需要精灵实际尺寸
-            // 主题色：源灵金（暗金→亮金），与名字金边/金色光尘同源
-            effect.Parameters["uColorMain"].SetValue(new Vector3(0.62f, 0.38f, 0.10f));
-            effect.Parameters["uColorSecondary"].SetValue(new Vector3(1.0f, 0.86f, 0.48f));
+            if (!VfxMaterials.TryConfigureSpriteField(effect,new SpriteFieldMaterial(1f,scale,
+                new Vector3(0.62f,0.38f,0.10f),new Vector3(1f,0.86f,0.48f)),projection,time)) return;
             // sampler 参数不在 Parameters 集合里（运行时实证），噪声在 Apply() 之后绑 Textures[1]
 
             Vector2 origin = new(0.5f);

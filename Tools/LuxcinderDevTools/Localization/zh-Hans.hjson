@@ -1,0 +1,15 @@
+Mods: {
+	LuxcinderDevTools: {
+		Items: {
+			DevelopmentToolbox: {
+				DisplayName: Luxcinder 调试工具箱
+				Tooltip:
+					'''
+					打开统一调试面板
+					F10 随时开关；F8 刷新开发资源
+					仅供测试，不提供合成配方
+					'''
+			}
+		}
+	}
+}

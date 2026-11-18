@@ -19,6 +19,13 @@ public partial class Rania
     private int _arrivalPhaseTicks;
     private bool _holdingAfterArrival;
     private bool _arrivalImpactPlayed;
+    private int _landingStartTick = -1;
+    private int _landingDuration;
+    private float _landingStartRotation;
+
+    private float ArrivalGroundBlend => _arrivalPhase != RaniaArrivalPhase.Airborne ? 1f
+        : _landingStartTick < 0 ? 0f
+        : RaniaArrivalTimeline.LandingProgress(_arrivalPhaseTicks - _landingStartTick, _landingDuration);
 
     // Includes the entire recovery so town movement and interaction cannot interrupt it.
     internal bool IsPortalEjectionActive => RaniaArrivalTimeline.IsActive(_arrivalPhase);
@@ -32,6 +39,8 @@ public partial class Rania
         _arrivalPhaseTicks = 0;
         _holdingAfterArrival = false;
         _arrivalImpactPlayed = false;
+        _landingStartTick = -1;
+        _landingDuration = 0;
         NPC.velocity = velocity;
         NPC.noGravity = true;
         NPC.noTileCollide = true;
@@ -58,6 +67,21 @@ public partial class Rania
             NPC.scale = MathHelper.Lerp(PortalEjectionStartScale, 1f, Math.Clamp(_arrivalPhaseTicks / 18f, 0f, 1f));
             NPC.velocity.Y = Math.Min(12.5f, NPC.velocity.Y + 0.34f);
             NPC.rotation = RaniaArrivalTimeline.AirborneRotation(_arrivalPhaseTicks);
+            if (Main.netMode != NetmodeID.MultiplayerClient && _landingStartTick < 0 &&
+                _arrivalPhaseTicks > 20 && NPC.velocity.Y > 0f)
+            {
+                int contactTicks = PredictArrivalGroundContact();
+                if (contactTicks > 0)
+                {
+                    _landingStartTick = _arrivalPhaseTicks;
+                    _landingDuration = contactTicks;
+                    _landingStartRotation = NPC.rotation;
+                    NPC.netUpdate = true;
+                }
+            }
+            if (_landingStartTick >= 0)
+                NPC.rotation = RaniaArrivalTimeline.LandingRotation(_landingStartRotation,
+                    _arrivalPhaseTicks - _landingStartTick, _landingDuration);
             bool grounded = _arrivalPhaseTicks > 20 && NPC.velocity.Y >= 0f &&
                 (NPC.collideY || Collision.SolidCollision(new Vector2(NPC.position.X, NPC.Bottom.Y), NPC.width, 4));
             if (Main.netMode != NetmodeID.MultiplayerClient)
@@ -79,6 +103,21 @@ public partial class Rania
         }
         TryPlayArrivalImpact();
         return false;
+    }
+
+    private int PredictArrivalGroundContact()
+    {
+        Vector2 position = NPC.position;
+        Vector2 velocity = NPC.velocity;
+        for (int tick = 1; tick <= RaniaArrivalTimeline.LandingLookaheadTicks; tick++)
+        {
+            Vector2 allowed = Collision.TileCollision(position, velocity, NPC.width, NPC.height);
+            if (velocity.Y > 0f && allowed.Y < velocity.Y) return tick;
+            position += allowed;
+            velocity.X = allowed.X;
+            velocity.Y = Math.Min(12.5f, velocity.Y + 0.34f);
+        }
+        return -1;
     }
 
     private void SetArrivalPhase(RaniaArrivalPhase phase)
@@ -123,6 +162,9 @@ public partial class Rania
         writer.Write((byte)_arrivalPhase);
         writer.Write((ushort)Math.Clamp(_arrivalPhaseTicks, 0, ushort.MaxValue));
         writer.Write(_holdingAfterArrival);
+        writer.Write((short)_landingStartTick);
+        writer.Write((byte)_landingDuration);
+        writer.Write(_landingStartRotation);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -133,6 +175,9 @@ public partial class Rania
         _arrivalPhase = phase <= RaniaArrivalPhase.Finished ? phase : RaniaArrivalPhase.None;
         _arrivalPhaseTicks = reader.ReadUInt16();
         _holdingAfterArrival = reader.ReadBoolean();
+        _landingStartTick = reader.ReadInt16();
+        _landingDuration = reader.ReadByte();
+        _landingStartRotation = reader.ReadSingle();
         if (!IsPortalEjectionActive)
         {
             NPC.noGravity = false;

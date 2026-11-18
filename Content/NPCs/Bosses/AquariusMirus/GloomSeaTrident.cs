@@ -10,7 +10,7 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
 public sealed partial class GloomSeaTrident : ModNPC
 {
-    // ai[0]: owner + 1, ai[1]: state, ai[2]: state clock.
+    // ai[0]: owner + 1, ai[1]: state, ai[2]: state clock, ai[3]: combo used this interval.
     private TridentState State => (TridentState)(int)NPC.ai[1];
     private float Clock => NPC.ai[2];
     private bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
@@ -24,6 +24,11 @@ public sealed partial class GloomSeaTrident : ModNPC
     private float _slamStartRotation;
     private float _slamSide = 1f;
     private int _missingOwnerTicks;
+    private Vector2 _fallVelocity;
+    private Vector2 _lastCenter;
+    internal bool IsRemnant => GloomSeaTridentTimeline.IsRemnant(State);
+    internal bool IsEmerging => State == TridentState.Emerging;
+    internal bool BlocksNextRitual => GloomSeaTridentTimeline.BlocksRitual(State, Clock, NPC.ai[3] > 0f);
 
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.AquariusMirus;
 
@@ -64,6 +69,7 @@ public sealed partial class GloomSeaTrident : ModNPC
         NPC.damage = owner.damage;
         NPC.defDamage = NPC.damage;
         NPC.Center = GloomSeaTridentTimeline.Emergence(0f, ground, _formation);
+        _lastCenter = NPC.Center;
         NPC.target = owner.target;
         _initialized = true;
         ChangeState(TridentState.Emerging);
@@ -74,6 +80,15 @@ public sealed partial class GloomSeaTrident : ModNPC
     public override void AI()
     {
         NPC.velocity = Vector2.Zero;
+        if (IsRemnant)
+        {
+            UpdateRemnant();
+            UpdateBodyBounds();
+            return;
+        }
+        _fallVelocity = NPC.Center - _lastCenter;
+        _lastCenter = NPC.Center;
+        NPC.behindTiles = State == TridentState.Embedded && _grounded;
         int ownerIndex = (int)NPC.ai[0] - 1;
         if ((uint)ownerIndex >= Main.maxNPCs) { Retire(); return; }
         NPC owner = Main.npc[ownerIndex];
@@ -84,12 +99,12 @@ public sealed partial class GloomSeaTrident : ModNPC
             return;
         }
         _missingOwnerTicks = 0;
-        if (!boss.CanStartAuthoritySkill) { if (IsAuthority) Retire(); return; }
+        if (!boss.CanStartAuthoritySkill && !boss.IsPhaseTransition) { if (IsAuthority) Retire(); return; }
         NPC.timeLeft = 60;
         NPC.target = owner.target;
         if (!_initialized) return;
 
-        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex);
+        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || boss.IsPhaseTransition;
         NPC.dontTakeDamage = State == TridentState.Emerging || ritual;
         NPC.chaseable = !NPC.dontTakeDamage;
         if (State == TridentState.Emerging)
@@ -105,6 +120,7 @@ public sealed partial class GloomSeaTrident : ModNPC
             if (IsAuthority && State != TridentState.Following) ChangeState(TridentState.Following);
             Follow(owner, 20f);
             NPC.ai[2] = 0f;
+            NPC.ai[3] = 0f;
             NPC.Opacity = 1f;
         }
         else if (TryGetTarget(owner, out Player player))
@@ -126,11 +142,12 @@ public sealed partial class GloomSeaTrident : ModNPC
             case TridentState.Following:
                 NPC.Opacity = 1f;
                 Follow(owner, 18f);
-                if (Clock >= GloomSeaTridentTimeline.FollowTicks && IsAuthority)
+                if (GloomSeaTridentTimeline.CanBeginCombo(State, Clock, NPC.ai[3] > 0f) && IsAuthority)
                 {
+                    NPC.ai[3] = 1f;
                     _phaseOrigin = NPC.Center;
                     _aim = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitY);
-                    ChangeState(TridentState.Charging);
+                    BeginSelectedAttack(owner, player);
                 }
                 break;
             case TridentState.Charging:
@@ -147,15 +164,26 @@ public sealed partial class GloomSeaTrident : ModNPC
             case TridentState.Embedded:
                 if (_grounded)
                 {
-                    // Hold the impact, then pull the points free before the follow-up.
-                    NPC.Center = _phaseOrigin - _aim * Math.Max(0f, Clock - 15f) * 3f;
+                    NPC.Center = _phaseOrigin + _aim * GloomSeaTridentTimeline.EmbeddedDepth(Clock);
+                    if (Clock >= GloomSeaTridentTimeline.EmbeddedHoldEnd && Clock < GloomSeaTridentTimeline.PulloutStart)
+                        NPC.Center += new Vector2(-_aim.Y, _aim.X) * MathF.Sin(Clock * 2.4f) * 2.5f;
                 }
                 else
                 {
                     NPC.Opacity = 1f - Math.Clamp(Clock / 20f, 0f, 1f);
                     MoveTowards(owner.Center + GloomSeaTridentTimeline.FormationOffset, 36f, .12f);
                 }
-                if (Clock >= GloomSeaTridentTimeline.EmbeddedTicks && IsAuthority) BeginSweep(owner, player);
+                if (Clock >= (_grounded ? GloomSeaTridentTimeline.EmbeddedTicks : GloomSeaTridentTimeline.AirRecallTicks) && IsAuthority)
+                {
+                    if (_attackChoice == 2) ChangeState(TridentState.Returning);
+                    else BeginSweep(owner, player);
+                }
+                break;
+            case TridentState.TideReturn:
+                UpdateTideReturn(owner);
+                break;
+            case TridentState.TripleCast:
+                UpdateTripleCast(owner, player);
                 break;
             case TridentState.Sweeping:
                 NPC.rotation = GloomSeaTridentTimeline.SlamRotation(Clock, _slamStartRotation, _slamSide);
@@ -181,12 +209,13 @@ public sealed partial class GloomSeaTrident : ModNPC
         {
             Vector2 probe = tip + _aim * distance;
             if (!Collision.SolidCollision(probe - new Vector2(6f), 12, 12)) continue;
-            NPC.Center += _aim * (distance + 10f);
+            NPC.Center += _aim * distance;
             if (IsAuthority)
             {
                 _grounded = true;
                 _phaseOrigin = NPC.Center;
                 ChangeState(TridentState.Embedded);
+                if (_attackChoice == 2) SpawnRiftWaves();
             }
             return;
         }
@@ -216,26 +245,35 @@ public sealed partial class GloomSeaTrident : ModNPC
     {
         if (!_grounded) NPC.Center = owner.Center + GloomSeaTridentTimeline.FormationOffset;
         _phaseOrigin = NPC.Center;
-        _sweepTarget = FindSlamGround(player);
+        if (!TryFindSlamGround(player, out _sweepTarget))
+        {
+            // Airborne players over a deep chasm must not lure the whole combo offscreen.
+            ChangeState(TridentState.Returning);
+            return;
+        }
         _slamStartRotation = MathHelper.WrapAngle(NPC.rotation);
         _slamSide = _sweepTarget.X >= NPC.Center.X ? 1f : -1f;
         ChangeState(TridentState.Sweeping);
     }
 
-    private static Vector2 FindSlamGround(Player player)
+    private static bool TryFindSlamGround(Player player, out Vector2 ground)
     {
         float x = Math.Clamp(player.Center.X, 160f, Main.maxTilesX * 16f - 160f);
         int tileX = (int)(x / 16f);
         int startY = Math.Clamp((int)(player.Bottom.Y / 16f), 10, Main.maxTilesY - 11);
-        int endY = Math.Min(startY + 80, Main.maxTilesY - 10);
+        int endY = Math.Min(startY + 32, Main.maxTilesY - 10);
         for (int y = startY; y < endY; y++)
         {
             Tile tile = Main.tile[tileX, y];
             if (WorldGen.SolidOrSlopedTile(tileX, y)
                 || tile.HasTile && !tile.IsActuated && Main.tileSolidTop[tile.TileType])
-                return new Vector2(x, y * 16f);
+            {
+                ground = new Vector2(x, y * 16f);
+                return true;
+            }
         }
-        return new Vector2(x, Math.Min(player.Bottom.Y + 600f, Main.maxTilesY * 16f - 160f));
+        ground = default;
+        return false;
     }
 
     private void Follow(NPC owner, float maxSpeed)
@@ -257,6 +295,78 @@ public sealed partial class GloomSeaTrident : ModNPC
         NPC.ai[1] = (float)state;
         NPC.ai[2] = 0f;
         NPC.netUpdate = true;
+    }
+
+    public override bool CheckDead()
+    {
+        NPC.life = 1;
+        NPC.dontTakeDamage = true;
+        NPC.chaseable = false;
+        NPC.damage = 0;
+        if (!IsRemnant && IsAuthority)
+        {
+            // Retain the last combat pose and momentum, then let gravity turn the heavy head down.
+            if (_fallVelocity.LengthSquared() > 144f) _fallVelocity = _fallVelocity.SafeNormalize(Vector2.Zero) * 12f;
+            if (_fallVelocity.LengthSquared() < 4f) _fallVelocity = new Vector2(MathF.Sin(NPC.rotation) * 3f, -5f);
+            _fallVelocity.Y = Math.Min(-4f, _fallVelocity.Y);
+            _slamSide = MathF.Sin(NPC.rotation) < 0f ? -1f : 1f;
+            NPC.Opacity = 1f;
+            ChangeState(TridentState.FallingRemnant);
+        }
+        return false;
+    }
+
+    private void UpdateRemnant()
+    {
+        NPC.life = 1;
+        NPC.timeLeft = 60;
+        NPC.damage = 0;
+        NPC.dontTakeDamage = true;
+        NPC.chaseable = false;
+        NPC.behindTiles = true;
+        NPC.Opacity = 1f;
+        if (State == TridentState.FallingRemnant)
+        {
+            Vector2 oldTip = NPC.Center + GloomSeaTridentTimeline.Direction(NPC.rotation) * GloomSeaTridentTimeline.TipOffset;
+            _fallVelocity.X *= .992f;
+            _fallVelocity.Y = Math.Min(20f, _fallVelocity.Y + .28f);
+            NPC.Center += _fallVelocity;
+            NPC.Center = new Vector2(Math.Clamp(NPC.Center.X, 160f, Main.maxTilesX * 16f - 160f), NPC.Center.Y);
+            float landingAngle = _slamSide * (MathHelper.Pi - .25f);
+            NPC.rotation = NPC.rotation.AngleLerp(landingAngle, .055f);
+            Vector2 direction = GloomSeaTridentTimeline.Direction(NPC.rotation);
+            Vector2 tip = NPC.Center + direction * GloomSeaTridentTimeline.TipOffset;
+            int steps = Math.Max(1, (int)MathF.Ceiling(Vector2.Distance(oldTip, tip) / 3f));
+            if (_fallVelocity.Y > 0f)
+                for (int i = 0; i <= steps; i++)
+                {
+                    Vector2 probe = Vector2.Lerp(oldTip, tip, i / (float)steps);
+                    if (!Collision.SolidCollision(probe - new Vector2(3f), 6, 6)) continue;
+                    if (IsAuthority)
+                    {
+                        _phaseOrigin = probe - direction * GloomSeaTridentTimeline.TipOffset;
+                        NPC.Center = _phaseOrigin;
+                        _aim = direction;
+                        _fallVelocity = Vector2.Zero;
+                        ChangeState(TridentState.PlantedRemnant);
+                    }
+                    break;
+                }
+            if (NPC.Center.Y > Main.maxTilesY * 16f - 170f && IsAuthority)
+            {
+                _phaseOrigin = NPC.Center;
+                _aim = direction;
+                ChangeState(TridentState.PlantedRemnant);
+            }
+        }
+        else
+        {
+            NPC.Center = _phaseOrigin + _aim * GloomSeaTridentTimeline.BurialDepth
+                * GloomSeaTridentTimeline.Smooth(Clock / GloomSeaTridentTimeline.InsertionTicks);
+        }
+        UpdateAttackVisuals();
+        NPC.ai[2]++;
+        if (IsAuthority && (int)Clock % 30 == 0 && State == TridentState.FallingRemnant) NPC.netUpdate = true;
     }
 
     private static bool TryGetTarget(NPC owner, out Player player)
@@ -284,7 +394,9 @@ public sealed partial class GloomSeaTrident : ModNPC
     {
         int ownerIndex = (int)NPC.ai[0] - 1;
         if (AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || NPC.Opacity < .9f
-            || !(State == TridentState.Dashing || State == TridentState.Sweeping && GloomSeaTridentTimeline.SweepCanDamage(Clock))) return false;
+            || !(State == TridentState.Dashing || State == TridentState.TideReturn && TridentAttackRules.TideDanger(Clock)
+                || State == TridentState.Sweeping && GloomSeaTridentTimeline.SweepCanDamage(Clock))) return false;
+        if (State == TridentState.TideReturn && !Collision.CanHitLine(NPC.Center, 1, 1, target.Center, 1, 1)) return false;
         Vector2 direction = GloomSeaTridentTimeline.Direction(NPC.rotation);
         Vector2 half = direction * 142f;
         float collisionPoint = 0f;
@@ -302,6 +414,8 @@ public sealed partial class GloomSeaTrident : ModNPC
         WriteVector(writer, _sweepTarget);
         writer.Write(_slamStartRotation);
         writer.Write(_slamSide);
+        WriteVector(writer, _fallVelocity);
+        WriteAttackState(writer);
         // SyncNPC does not transmit lifeMax; preserve the owner's already-scaled maximum.
         writer.Write(NPC.lifeMax);
         writer.Write(NPC.life);
@@ -320,10 +434,13 @@ public sealed partial class GloomSeaTrident : ModNPC
         _sweepTarget = ReadVector(reader);
         _slamStartRotation = reader.ReadSingle();
         _slamSide = reader.ReadSingle() < 0f ? -1f : 1f;
+        _fallVelocity = ReadVector(reader);
+        ReadAttackState(reader);
         NPC.lifeMax = Math.Max(1, reader.ReadInt32());
         NPC.life = Math.Clamp(reader.ReadInt32(), 0, NPC.lifeMax);
         NPC.damage = Math.Max(0, reader.ReadInt32());
         NPC.defDamage = NPC.damage;
+        _lastCenter = NPC.Center;
         if (!wasInitialized) _lastVisualTick = (int)Clock - 1;
     }
 

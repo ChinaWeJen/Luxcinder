@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -110,35 +111,7 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
             (tick - restoreStart) / RaniaPortalArrivalProjectile.CameraRestoreDurationTicks);
     }
 
-    private static float GetCinematicShake(float tick)
-    {
-        float openingShake = 0f;
-        if (tick < RaniaPortalArrivalProjectile.OpeningShakeEndTick)
-        {
-            float progress = MathHelper.Clamp(
-                tick / RaniaPortalArrivalProjectile.OpeningShakeEndTick,
-                0f,
-                1f);
-            float enter = SmootherStep(MathHelper.Clamp(tick / 12f, 0f, 1f));
-            float exit = 1f - SmootherStep(MathHelper.Clamp(
-                (tick - (RaniaPortalArrivalProjectile.OpeningShakeEndTick - 48f)) / 48f,
-                0f,
-                1f));
-            float pulse = 0.82f + MathF.Sin(tick * 0.31f) * 0.18f;
-            openingShake = MathHelper.Lerp(11.5f, 3.2f, progress) * enter * exit * pulse;
-        }
-
-        float deepRumble = tick >= RaniaPortalArrivalProjectile.OpeningShakeEndTick &&
-            tick < RaniaPortalArrivalProjectile.LaunchTick
-            ? 0.38f + MathF.Sin(tick * 0.075f) * 0.16f
-            : 0f;
-
-        float launchElapsed = tick - RaniaPortalArrivalProjectile.LaunchTick;
-        float launchImpact = launchElapsed >= 0f
-            ? 22f * MathF.Pow(0.88f, launchElapsed)
-            : 0f;
-        return Math.Max(openingShake, Math.Max(deepRumble, launchImpact));
-    }
+    private static float GetCinematicShake(float tick) => PortalTearTimeline.Shake(tick);
 
     private static bool TryFindArrivalProjectile(Player? player, out Projectile projectile)
     {

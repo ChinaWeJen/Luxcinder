@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory=$true)][string]$FxPath,
     [string]$FxcPath = "",
-    [string]$WorkDir = ""
+    [string]$WorkDir = "",
+    [switch]$NoPreshaders
 )
 $ErrorActionPreference = 'Stop'
 if (-not $FxcPath) { $FxcPath = Join-Path $PSScriptRoot 'fxc.exe' }
@@ -9,6 +10,17 @@ if (-not $WorkDir) { $WorkDir = Join-Path $env:TEMP 'opencode-fxc' }
 if (-not (Test-Path -LiteralPath $WorkDir)) { New-Item -ItemType Directory -Force -Path $WorkDir | Out-Null }
 $fxDir = Split-Path $FxPath -Parent
 $name = [IO.Path]::GetFileNameWithoutExtension($FxPath)
+$profilePath = [IO.Path]::ChangeExtension($FxPath, '.fxbuild.json')
+if (Test-Path -LiteralPath $profilePath) {
+    $profile = Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json -ErrorAction Stop
+    if ($null -eq $profile -or $profile -isnot [PSCustomObject]) { throw 'Shader build profile must be an object' }
+    foreach ($property in $profile.PSObject.Properties) {
+        if ($property.Name -cne 'NoPreshaders' -or $property.Value -isnot [bool]) {
+            throw 'Shader build profile only supports boolean NoPreshaders'
+        }
+    }
+    if ($profile.NoPreshaders -eq $true) { $NoPreshaders = $true }
+}
 $fxo = Join-Path $WorkDir "$name.fxo"
 $xnb = Join-Path $fxDir "$name.xnb"
 if (-not (Test-Path -LiteralPath $xnb)) { throw "Template XNB not found: $xnb" }
@@ -52,7 +64,9 @@ try {
 
 $oldEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-$tmp = & $FxcPath /T fx_2_0 /nologo /Fo $fxo $FxPath 2>&1 | Out-String
+$fxcOptions = @('/T', 'fx_2_0', '/nologo', '/Fo', $fxo)
+if ($NoPreshaders) { $fxcOptions += '/Op' }
+$tmp = & $FxcPath @fxcOptions $FxPath 2>&1 | Out-String
 $ErrorActionPreference = $oldEAP
 if ($LASTEXITCODE -ne 0) { throw "fxc compile failed (exit $LASTEXITCODE): $tmp" }
 $fxoBytes = [IO.File]::ReadAllBytes($fxo)

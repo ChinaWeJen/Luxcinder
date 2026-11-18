@@ -432,7 +432,7 @@ internal sealed class StoneTabletMemoryState : LuxUIState
         private static void Line(SpriteBatchX sb, Vector2 from, Vector2 to, Color color, float width)
         {
             Vector2 delta = to - from;
-            sb.Draw(TextureAssets.MagicPixel.Value, from, null, color, delta.ToRotation(), new Vector2(0f, 0.5f),
+            sb.Draw(TextureAssets.MagicPixel.Value, from, new Rectangle(0, 0, 1, 1), color, delta.ToRotation(), new Vector2(0f, 0.5f),
                 new Vector2(delta.Length(), width), SpriteEffects.None, 0f);
         }
     }

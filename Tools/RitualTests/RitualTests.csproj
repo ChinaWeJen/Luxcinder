@@ -4,6 +4,7 @@
     <Compile Include="../../Functions/AuthoritySkill/RitualSession.cs" Link="RitualSession.cs" />
     <Compile Include="../../Functions/AuthoritySkill/LightConnectionArena.cs" Link="LightConnectionArena.cs" />
     <Compile Include="../../Functions/AuthoritySkill/LightConnectionInteraction.cs" Link="LightConnectionInteraction.cs" />
+    <Compile Include="../../Functions/AuthoritySkill/RitualVisualTimeline.cs" Link="RitualVisualTimeline.cs" />
     <Compile Include="../../Functions/AuthoritySkill/LightConnectionSchedule.cs" Link="LightConnectionSchedule.cs" />
   </ItemGroup>
 </Project>

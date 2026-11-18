@@ -13,6 +13,15 @@ public sealed class AquariusIntroCameraSystem : ModSystem
     public override void ModifyScreenPosition()
     {
         if (Main.gameMenu || Main.LocalPlayer.dead || !Main.LocalPlayer.active || AuthoritySkillSystem.IsLocalParticipant) return;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC actor = Main.npc[i];
+            if (!actor.active || actor.ModNPC is not AquariusMirus phaseBoss || !phaseBoss.IsPhaseTransition) continue;
+            if (actor.target != Main.myPlayer && Vector2.DistanceSquared(Main.LocalPlayer.Center, actor.Center) > 2400f * 2400f) continue;
+            Vector2 view = phaseBoss.PhaseCameraFocus - new Vector2(Main.screenWidth, Main.screenHeight) * .5f;
+            Main.screenPosition = Vector2.Lerp(Main.screenPosition, view, phaseBoss.PhaseCameraWeight);
+            return;
+        }
         AquariusMirus nearest = null;
         float nearestDistance = 1800f * 1800f;
         for (int i = 0; i < Main.maxNPCs; i++)

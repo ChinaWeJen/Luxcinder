@@ -155,29 +155,7 @@ namespace Luxcinder.Content.Projectiles.Mission
         }
         public void DrawTrails(Asset<Texture2D> useTex, Color drawColor, float multipleSize = 1f, float alphaValue = 1f, float offsetHeight = 1f)
         {
-            float laserLength = 50;
-            LuxShader.StandardFlowShader.Parameters["LaserTextureSize"].SetValue(useTex.Size());
-            LuxShader.StandardFlowShader.Parameters["targetSize"].SetValue(new Vector2(laserLength, useTex.Height()));
-            LuxShader.StandardFlowShader.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly * -55.2f);
-            LuxShader.StandardFlowShader.Parameters["uColor"].SetValue(drawColor.ToVector4() * alphaValue * Projectile.Opacity);
-            LuxShader.StandardFlowShader.Parameters["uFadeoutLength"].SetValue(0.8f);
-            LuxShader.StandardFlowShader.Parameters["uFadeinLength"].SetValue(0.1f);
-            LuxShader.StandardFlowShader.CurrentTechnique.Passes[0].Apply();
-            if (Projectile.oldPos.Length < 3)
-                return;
-
-            Projectile.GetValidTrailHistory(out List<Vector2> validPosition, out List<float> validRot, Projectile.oldPos, Projectile.oldRot);
-            DrawSetting drawSetting = new DrawSetting(useTex.Value, true, false);
-            List<TrailDrawDate> trailDrawDates = [];
-            int posCount = validPosition.Count;
-            for (int j = 0; j < posCount - 1; j++)
-            {
-                float rot = (validPosition[j + 1] - validPosition[j]).ToRotation();
-                float ratio = j / (posCount - 1);
-                Vector2 posOffset = rot.ToRotationVector2().RotatedBy(MathHelper.PiOver2) * offsetHeight;
-                trailDrawDates.Add(new(validPosition[j] + Projectile.Size / 2 + posOffset, drawColor, new Vector2(0, 8 * multipleSize * Projectile.scale), rot));
-            }
-            TrailRender.DrawTrail([.. trailDrawDates], drawSetting);
+            global::Luxcinder.Common.Graphics.FlowTrailRenderer.Draw(Projectile, useTex, drawColor, multipleSize, alphaValue, offsetHeight);
         }
         public float GetAlphaFade(float t)
         {

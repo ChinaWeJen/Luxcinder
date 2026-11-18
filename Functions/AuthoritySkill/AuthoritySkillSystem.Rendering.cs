@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics.Vfx;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -41,14 +42,16 @@ public sealed partial class AuthoritySkillSystem
     private static void UpdateRefraction()
     {
         if (Main.dedServ || !_refractionRegistered) return;
-        bool active = IsLocalParticipant && _session.Phase == RitualPhase.Failure
+        VfxSettings settings = VfxSystem.Settings;
+        bool active = settings.Refraction && settings.Distortion > 0f && settings.Intensity > 0f
+            && IsLocalParticipant && _session.Phase == RitualPhase.Failure
             && _session.PhaseTick >= RitualSession.FailureChargeTicks;
         if (active)
         {
             if (!Filters.Scene[RefractionKey].IsActive()) Filters.Scene.Activate(RefractionKey, GetGem());
-            float progress = MathHelper.Clamp((_session.PhaseTick - 27) / 36f, 0, 1);
-            float fade = 1 - MathHelper.Clamp((_session.PhaseTick - 63) / 39f, 0, 1);
-            Filters.Scene[RefractionKey].GetShader().UseProgress(progress).UseIntensity(fade);
+            var pose = RitualVisualTimeline.SampleFailure(_session.PhaseTick);
+            Filters.Scene[RefractionKey].GetShader().UseProgress(pose.Progress)
+                .UseIntensity(pose.Wave * settings.Distortion * settings.FlashGain);
         }
         else if (Filters.Scene[RefractionKey].IsActive())
         {
@@ -74,7 +77,7 @@ public sealed partial class AuthoritySkillSystem
         if (_session.Phase == RitualPhase.Demonstrating)
         {
             int time = tick - RitualSession.IntroTicks;
-            if (time < 0) { orb = MathHelper.Clamp(tick / 36f, 0f, 1f); return; }
+            if (time < 0) { orb = RitualVisualTimeline.Smooth(tick / (float)RitualSession.IntroTicks); return; }
             int index = time / RitualSession.StepTicks;
             if (index < _session.Sequence.Length)
             {
@@ -86,8 +89,9 @@ public sealed partial class AuthoritySkillSystem
             else
             {
                 from = GetAnchor(_session.Sequence[^1]);
-                to = Vector2.Lerp(from, GetGem(), MathHelper.Clamp((time - _session.Sequence.Length * RitualSession.StepTicks) / 24f, 0f, 1f));
-                beam = 0.3f;
+                int returning = time - _session.Sequence.Length * RitualSession.StepTicks;
+                to = Vector2.Lerp(from, GetGem(), RitualVisualTimeline.Smooth(returning / (float)RitualSession.ReturnTicks));
+                beam = 0.3f * RitualVisualTimeline.ReturnBeam(returning, RitualSession.ReturnTicks);
             }
         }
         else if (_session.Phase == RitualPhase.AwaitingInput)
@@ -110,7 +114,8 @@ public sealed partial class AuthoritySkillSystem
         else if (_session.Phase == RitualPhase.Success)
         {
             from = GetAnchor(_session.Sequence[^1]);
-            to = Vector2.Lerp(from, GetGem(), MathHelper.Clamp(tick / 30f, 0, 1)); beam = tick < 30 ? 0.6f : 0;
+            to = Vector2.Lerp(from, GetGem(), RitualVisualTimeline.Smooth(tick / 30f));
+            beam = 0.6f * RitualVisualTimeline.ReturnBeam(tick, 30f);
         }
         else orb = beam = 0f;
     }
@@ -146,22 +151,28 @@ public sealed partial class AuthoritySkillSystem
         try
         {
             DrawLightWalls(sb, projection);
-            prism.Parameters["MatrixTransform"].SetValue(projection);
-            prism.Parameters["uTime"].SetValue(time);
-            prism.Parameters["uScale"].SetValue(zoom);
             sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
                 DepthStencilState.None, RasterizerState.CullNone, prism, Matrix.Identity);
-            int hover = _dragging ? HitTest(_mouseScreen) : -1;
-            for (int i = 0; i < 4; i++)
+            try
             {
-                Vector2 anchor = ToScreen(GetAnchor(i));
-                ConfigurePrism(prism, anchor, anchor, 0f, 0f, i == hover ? 1f : 0.24f, 1f);
-                sb.Draw(pixel, new Rectangle((int)anchor.X - 40, (int)anchor.Y - 40, 80, 80), Color.White);
+                int hover = _dragging ? HitTest(_mouseScreen) : -1;
+                int anchorPadding = (int)MathF.Ceiling(40f * Math.Max(0.5f, zoom));
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector2 anchor = ToScreen(GetAnchor(i));
+                    if (!ConfigurePrism(prism, anchor, anchor, 0f, 0f, i == hover ? 1f : 0.24f, 1f, projection, time, zoom)) continue;
+                    sb.Draw(pixel, new Rectangle((int)anchor.X - anchorPadding, (int)anchor.Y - anchorPadding,
+                        anchorPadding * 2, anchorPadding * 2), Color.White);
+                }
+                if (!ConfigurePrism(prism, from, to, beam, orb, 1f, 0f, projection, time, zoom)) return;
+                int padding = (int)MathF.Ceiling(60f * Math.Max(0.5f, zoom));
+                int left = (int)MathF.Floor(Math.Min(from.X, to.X)) - padding;
+                int top = (int)MathF.Floor(Math.Min(from.Y, to.Y)) - padding;
+                int right = (int)MathF.Ceiling(Math.Max(from.X, to.X)) + padding;
+                int bottom = (int)MathF.Ceiling(Math.Max(from.Y, to.Y)) + padding;
+                sb.Draw(pixel, new Rectangle(left, top, right - left, bottom - top), Color.White);
             }
-            ConfigurePrism(prism, from, to, beam, orb, 1f, 0f);
-            int left = (int)Math.Min(from.X, to.X) - 60, top = (int)Math.Min(from.Y, to.Y) - 60;
-            sb.Draw(pixel, new Rectangle(left, top, (int)Math.Abs(from.X - to.X) + 120, (int)Math.Abs(from.Y - to.Y) + 120), Color.White);
-            sb.End();
+            finally { sb.End(); }
             if (_session.Phase == RitualPhase.Failure) DrawFailureWave(sb, projection);
         }
         finally
@@ -171,34 +182,25 @@ public sealed partial class AuthoritySkillSystem
         }
     }
 
-    private static void ConfigurePrism(Effect effect, Vector2 from, Vector2 to, float beam, float orb, float opacity, float mode)
-    {
-        effect.CurrentTechnique = effect.Techniques[mode > 0.5f ? "AquariusPrismAnchors" : "AquariusPrismBeam"];
-        effect.Parameters["uFrom"].SetValue(from); effect.Parameters["uTo"].SetValue(to);
-        effect.Parameters["uBeam"].SetValue(beam); effect.Parameters["uOrb"].SetValue(orb);
-        effect.Parameters["uOpacity"].SetValue(opacity * AquariusTuning.Current.BeamBrightness); effect.Parameters["uMode"].SetValue(mode);
-    }
+    private static bool ConfigurePrism(Effect effect, Vector2 from, Vector2 to, float beam, float orb,
+        float opacity, float mode, Matrix projection, float time, float zoom)
+        => VfxMaterials.TryConfigureBeam(effect, new BeamMaterial(from, to, beam, orb,
+            opacity * AquariusTuning.Current.BeamBrightness, mode > 0.5f), projection, time, zoom);
 
     private static void DrawFailureWave(SpriteBatch sb, Matrix projection)
     {
         Effect effect = LuxShader.AquariusAbyssShockwave;
         if (effect == null || effect.IsDisposed) return;
-        int tick = _session.PhaseTick;
-        float wave = MathHelper.Clamp((tick - RitualSession.FailureChargeTicks) / 36f, 0f, 1f);
-        float fade = 1f - MathHelper.Clamp((tick - RitualSession.PenaltyTick) / 39f, 0f, 1f);
-        effect.Parameters["MatrixTransform"].SetValue(projection);
-        effect.Parameters["uCenter"].SetValue(ToScreen(GetGem()));
-        effect.Parameters["uRadius"].SetValue(GetArenaWaveRadius());
-        effect.Parameters["uSize"].SetValue(new Vector2(Main.screenWidth, Main.screenHeight));
-        effect.Parameters["uScale"].SetValue(Main.GameViewMatrix.Zoom.X);
-        effect.Parameters["uTime"].SetValue(_session.Tick / 60f);
-        effect.Parameters["uProgress"].SetValue(wave);
-        effect.Parameters["uOpacity"].SetValue(tick >= RitualSession.FailureChargeTicks ? fade * AquariusTuning.Current.WaveBrightness : 0f);
-        effect.Parameters["uCharge"].SetValue(tick < RitualSession.FailureChargeTicks ? tick / 27f : 0f);
+        var pose = RitualVisualTimeline.SampleFailure(_session.PhaseTick);
+        if (!VfxMaterials.TryConfigureShockwave(effect,
+            new ShockwaveMaterial(ToScreen(GetGem()), GetArenaWaveRadius(), pose.Progress,
+                pose.Wave, pose.Charge, AquariusTuning.Current.WaveBrightness),
+            projection, new Vector2(Main.screenWidth, Main.screenHeight),
+            _session.Tick / 60f, Main.GameViewMatrix.Zoom.X)) return;
         sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, effect, Matrix.Identity);
-        sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), Color.White);
-        sb.End();
+        try { sb.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight), Color.White); }
+        finally { sb.End(); }
     }
 
     private static void DrawRitualHud()
