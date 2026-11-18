@@ -18,20 +18,19 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
     internal const int EffectStartTick = 20;
     internal const int OpeningShakeEndTick = 180;
     internal const int BallLightningFullTick = 180;
-    internal const int SpaceRevealStartTick = 90;
-    internal const int SpaceRevealEndTick = 630;
+    internal const int SpaceRevealStartTick = PortalTearTimeline.PunctureStart;
+    internal const int SpaceRevealEndTick = PortalTearTimeline.FillEnd;
     internal const int ParticleStreamStartTick = 70;
     internal const int ParticleStreamEndTick = 780;
-    internal const int RaniaPreviewStartTick = 480;
-    internal const int RaniaCrossDurationTicks = 72;
+    internal const int RaniaPreviewStartTick = PortalTearTimeline.CharacterPreview;
+    internal const int RaniaCrossDurationTicks = PortalTearTimeline.CharacterVisible - PortalTearTimeline.CharacterPreview;
     internal const int RaniaSilhouetteStartTick = RaniaPreviewStartTick + RaniaCrossDurationTicks;
-    internal const int LaunchTick = 780;
+    internal const int LaunchTick = PortalTearTimeline.Ejection;
     internal const int CameraRestoreDurationTicks = 90;
     internal const int CameraRestoreStartTick = LaunchTick + RaniaArrivalTimeline.FlightTimeout + RaniaArrivalTimeline.RecoveryTicks + 30;
     internal const int LifetimeTicks = CameraRestoreStartTick + CameraRestoreDurationTicks;
     internal const float CinematicParticipationRadius = 2400f;
 
-    private bool _launchBurstPlayed;
     private bool _arrivalMarked;
     private int _arrivalNpcWho = -1;
     private int _cameraRestoreTick = -1;
@@ -41,7 +40,6 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         Main.npc[_arrivalNpcWho].active && Main.npc[_arrivalNpcWho].ModNPC is Rania
         ? Main.npc[_arrivalNpcWho] : null;
 
-    private bool _clientTimelineInitialized;
     private static bool _hasActiveLookupCache;
     private static ulong _activeLookupUpdate;
     private static Point _activeLookupPortal;
@@ -54,12 +52,10 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
 
     internal static float GetSpaceReveal(Point topLeft)
     {
-        if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated)
-            return 1f;
+        if (TryGetActiveForPortal(topLeft, out Projectile projectile))
+            return CalculateSpaceReveal(projectile.ai[2]);
 
-        return TryGetActiveForPortal(topLeft, out Projectile projectile)
-            ? CalculateSpaceReveal(projectile.ai[2])
-            : 0f;
+        return global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ? 1f : 0f;
     }
 
     internal static bool TryGetCinematicTick(Point topLeft, out float tick)
@@ -118,14 +114,7 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         return activeIndex >= 0;
     }
 
-    private static float CalculateSpaceReveal(float tick)
-    {
-        float progress = MathHelper.Clamp(
-            (tick - SpaceRevealStartTick) / (SpaceRevealEndTick - SpaceRevealStartTick),
-            0f,
-            1f);
-        return SmootherStep(progress);
-    }
+    private static float CalculateSpaceReveal(float tick) => PortalTearTimeline.Reveal(tick);
 
     public override void Unload()
     {
@@ -186,9 +175,6 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         if (Main.netMode == NetmodeID.Server && tick > 0 && tick % 120 == 0)
             Projectile.netUpdate = true;
 
-        if (Main.netMode != NetmodeID.Server)
-            UpdateClientEffects(apertureCenter, tick, effectTick);
-
         if (Main.netMode != NetmodeID.MultiplayerClient &&
             !_arrivalMarked &&
             tick >= LaunchTick)
@@ -229,31 +215,15 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
         {
             Lighting.AddLight(
                 apertureCenter,
-                new Vector3(0.08f, 1.12f, 1.08f) *
+                new Vector3(0.24f, 0.42f, 1.12f) *
                 (0.24f + formation * 0.92f) *
                 afterglow *
                 nightBoost);
         }
     }
 
-    private void UpdateClientEffects(Vector2 center, int tick, int effectTick)
-    {
-        if (!_clientTimelineInitialized)
-        {
-            _clientTimelineInitialized = true;
-            _launchBurstPlayed = tick > LaunchTick + 6;
-        }
-
-        if (effectTick < 0)
-            return;
-
-        if (!_launchBurstPlayed && tick >= LaunchTick)
-        {
-            _launchBurstPlayed = true;
-            SpawnLaunchBurst(center);
-        }
-    }
-
+    // Legacy particle presentation is retained for comparison and rollback.
+    // Active arrival drawing is owned by PortalTearRenderer.
     private static void SpawnLaunchBurst(Vector2 center)
     {
         int count = Main.dayTime ? 30 : 44;

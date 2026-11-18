@@ -124,12 +124,19 @@ namespace Luxcinder.Assets.Register
             FilthArrow = null;
         }
 
-        public static string ToPassName(string oriShadername) => ShaderPrefix + oriShadername + "Pass";
+        public static string ToPassName(string oriShadername) => oriShadername switch
+        {
+            nameof(Pixelation) => "Pass0",
+            nameof(StandardFlowShader) => global::Luxcinder.Common.Graphics.StandardFlowEffect.PassName,
+            _ => ShaderPrefix + oriShadername + "Pass",
+        };
 
         private static string ToRegistrationKey(string registrationName) => $"{ShaderPrefix}:{registrationName}";
 
         public static void RegisterMiscShader(Asset<Effect> shader, string passName, string registrationName)
         {
+            if (shader.Value.CurrentTechnique.Passes[passName] == null)
+                throw new System.InvalidOperationException($"Shader '{registrationName}' is missing pass '{passName}'. Rebuild its XNB from the matching FX source.");
             MiscShaderData passParamRegistration = new(shader, passName);
             GameShaders.Misc[ToRegistrationKey(registrationName)] = passParamRegistration;
         }
@@ -137,7 +144,7 @@ namespace Luxcinder.Assets.Register
         private static Effect LoadShader(string name)
             => Request<Effect>($"{ShaderPath}{name}", AssetRequestMode.ImmediateLoad).Value;
 
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
         internal static void RefreshDevelopmentReferences()
         {
             // Asset<T> holders update automatically; these legacy raw Effect properties need rebinding.

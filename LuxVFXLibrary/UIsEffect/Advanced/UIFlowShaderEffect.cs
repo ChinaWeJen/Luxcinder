@@ -1,4 +1,5 @@
 using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -32,18 +33,16 @@ public static class UIFlowShaderEffect
 
         settings ??= DefaultSettings;
         Effect effect = LuxShader.StandardFlowShader;
-        if (!UIShaderEffectUtility.IsUsable(spriteBatch, effect) || !CanConfigure(effect))
+        if (!UIShaderEffectUtility.IsUsable(spriteBatch, effect) ||
+            !StandardFlowEffect.TryConfigure(effect, texture.Size(),
+                new Vector2(destination.Width, destination.Height),
+                time * settings.CyclesPerSecond * 100f, color.ToVector4(),
+                settings.FadeInFraction, settings.FadeOutFraction))
         {
             spriteBatch.Draw(texture, destination, color);
             return;
         }
 
-        effect.Parameters["FlowTextureSize"].SetValue(texture.Size());
-        effect.Parameters["targetSize"].SetValue(new Vector2(destination.Width, destination.Height));
-        effect.Parameters["uTime"].SetValue(time * settings.CyclesPerSecond * 100f);
-        effect.Parameters["uColor"].SetValue(color.ToVector4());
-        effect.Parameters["uFadeinLength"].SetValue(MathHelper.Clamp(settings.FadeInFraction, 0.001f, 1f));
-        effect.Parameters["uFadeoutLength"].SetValue(MathHelper.Clamp(settings.FadeOutFraction, 0.001f, 1f));
         if (!UIShaderEffectUtility.TryPush(spriteBatch, effect))
         {
             spriteBatch.Draw(texture, destination, color);
@@ -60,11 +59,4 @@ public static class UIFlowShaderEffect
         }
     }
 
-    private static bool CanConfigure(Effect effect)
-        => effect?.Parameters["FlowTextureSize"] != null
-            && effect.Parameters["targetSize"] != null
-            && effect.Parameters["uTime"] != null
-            && effect.Parameters["uColor"] != null
-            && effect.Parameters["uFadeinLength"] != null
-            && effect.Parameters["uFadeoutLength"] != null;
 }

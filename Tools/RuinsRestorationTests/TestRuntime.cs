@@ -174,8 +174,9 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus
     public sealed partial class AquariusMirus : Terraria.ModLoader.ModNPC
     {
         public Vector2 IntroOrigin; internal bool IsIntroducing => false; internal float IntroTick => 600;
-        public void BeginIntro(Vector2 origin) { IntroOrigin = origin; NPC.Center = origin; }
+        public void BeginIntro(Vector2 origin, float ruinWidth = 640f, float ruinHeight = 360f) { IntroOrigin = origin; NPC.Center = origin; }
         public void RetreatForTest() => ClearOwnedPillars();
+        private void ClearOwnedTrident() { }
     }
     public static class AquariusIntroTimeline
     {

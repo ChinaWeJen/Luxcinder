@@ -10,10 +10,10 @@ $ErrorActionPreference = 'Stop'
 if ($CompileOnly -and $StageOnly) { throw 'Choose either CompileOnly or StageOnly.' }
 $toolRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Split-Path (Split-Path $toolRoot -Parent) -Parent
-$bridgeRoot = Join-Path $gameRoot 'Tools/LuxcinderDevBridge'
+$bridgeRoot = Join-Path $gameRoot 'Common/DevelopmentBridge'
 if (!(Test-Path -LiteralPath (Join-Path $gameRoot 'Luxcinder.csproj'))) { throw 'Run this tool from the complete Luxcinder repository.' }
 if ((Split-Path $gameRoot -Leaf) -cne 'Luxcinder') { throw 'Use Luxcinder as the checkout directory name so tModLoader can identify the mod.' }
-if ($Flavor -eq 'Development' -and !(Test-Path -LiteralPath (Join-Path $bridgeRoot 'DevEntry.cs'))) { throw 'The development bridge sources are missing from Tools/LuxcinderDevBridge.' }
+if ($Flavor -eq 'Development' -and !(Test-Path -LiteralPath (Join-Path $bridgeRoot 'DevEntry.cs'))) { throw 'The development bridge sources are missing from Common/DevelopmentBridge.' }
 
 function Invoke-CheckedDotnet([string[]]$Arguments) {
     & dotnet @Arguments
@@ -45,13 +45,15 @@ foreach ($projectRoot in $projects) {
     $development = ($Flavor -eq 'Development').ToString().ToLowerInvariant()
     $properties = @("-p:TmlInstall=$tmlRoot", '-p:TargetFramework=net8.0', '-p:LangVersion=12.0', '-p:AppendTargetFrameworkToOutputPath=false',
         "-p:LuxcinderDevelopment=$development", "-p:BaseIntermediateOutputPath=$intermediate", "-p:OutputPath=$output")
+    # Keep development assemblies usable by the debugger and the runtime bridge.
+    if ($Flavor -eq 'Development') { $properties += '-p:Obfuscate=false' }
     Write-Host "Building $name ($Flavor; CompileOnly=$CompileOnly)"
     Invoke-CheckedDotnet (@('restore', $project, '--configfile', (Join-Path $PSScriptRoot 'NuGet.Config'), '-v:q') + $properties)
     Invoke-CheckedDotnet (@('build', $project, '--no-restore', '-v:minimal', '-p:BuildMod=false') + $properties)
     Write-Host "DLL: $output$name.dll"
     if (!$CompileOnly) {
         $arguments = @((Join-Path $tmlRoot 'tModLoader.dll'), '-server', '-build', $projectRoot, '-eac', "$output$name.dll", '-tmlsavedirectory', $stage)
-        if ($Flavor -eq 'Development' -and $name -eq 'Luxcinder') { $arguments += @('-define', 'LUXCINDER_DEV') }
+        if ($Flavor -eq 'Production') { $arguments += @('-define', 'LUXCINDER_PRODUCTION') }
         Push-Location $tmlRoot
         try { Invoke-CheckedDotnet $arguments } finally { Pop-Location }
     }

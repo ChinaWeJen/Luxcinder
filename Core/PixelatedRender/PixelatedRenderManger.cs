@@ -243,8 +243,8 @@ namespace HJScarletRework.Core.PixelatedRender
                     null,
                     Main.GameViewMatrix.TransformationMatrix);
                 batchBegan = true;
-                effect.Parameters["uTargetResolution"]?.SetValue(new Vector2(renderTarget.Width, renderTarget.Height) / 2f);
-                effect.CurrentTechnique.Passes[0].Apply();
+                if (global::Luxcinder.Common.Graphics.Vfx.VfxMaterials.TryConfigurePixelation(effect,new Vector2(renderTarget.Width,renderTarget.Height)/2f))
+                    effect.CurrentTechnique.Passes[0].Apply();
                 Main.spriteBatch.Draw(renderTarget, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
             }
             catch (System.Exception exception)

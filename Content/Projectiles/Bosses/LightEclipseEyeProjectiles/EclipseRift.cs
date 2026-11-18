@@ -64,10 +64,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
             Color purple = new Color(140, 35, 255, 0) * (0.65f * fade);
             Color gold = new Color(255, 190, 45, 0) * (0.55f * fade);
             Vector2 start = Projectile.Center - Projectile.rotation.ToRotationVector2() * RiftHalfLength - Main.screenPosition;
-            Main.EntitySpriteDraw(pixel, start, null, purple, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, width * 1.7f), SpriteEffects.None);
-            Main.EntitySpriteDraw(pixel, start, null, gold, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, width * 0.55f), SpriteEffects.None);
+            Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), purple, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, width * 1.7f), SpriteEffects.None);
+            Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), gold, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, width * 0.55f), SpriteEffects.None);
             if (Active)
-                Main.EntitySpriteDraw(pixel, start, null, Color.White * fade, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, 3f), SpriteEffects.None);
+                Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), Color.White * fade, Projectile.rotation, new Vector2(0f, 0.5f), new Vector2(RiftHalfLength * 2f, 3f), SpriteEffects.None);
             return false;
         }
     }

@@ -29,6 +29,6 @@ public static class UICheckmarkEffect
         if (delta.LengthSquared() <= 0.0001f)
             return;
 
-        spriteBatch.Draw(TextureAssets.MagicPixel.Value, start, null, color, delta.ToRotation(), new Vector2(0f, 0.5f), new Vector2(delta.Length(), thickness), SpriteEffects.None, 0f);
+        spriteBatch.Draw(TextureAssets.MagicPixel.Value, start, new Rectangle(0, 0, 1, 1), color, delta.ToRotation(), new Vector2(0f, 0.5f), new Vector2(delta.Length(), thickness), SpriteEffects.None, 0f);
     }
 }

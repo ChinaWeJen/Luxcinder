@@ -54,13 +54,15 @@ public partial class Rania
         // Dedicated poses already encode their posture; fallback art rotates continuously.
         float rotation = customPose ? 0f : NPC.rotation;
         Vector2 center = NPC.Center;
-        if (_arrivalPhase != RaniaArrivalPhase.Airborne)
+        if (ArrivalGroundBlend > 0f)
         {
             float halfHeight = RaniaArrivalTimeline.RotatedHalfHeight(source.Width, source.Height, rotation) * NPC.scale;
-            center.Y = NPC.Bottom.Y - halfHeight;
+            center.Y = MathHelper.Lerp(center.Y, NPC.Bottom.Y - halfHeight, ArrivalGroundBlend);
         }
+        // Match the portal silhouette: mirrored face points left, then down at -90 degrees.
+        SpriteEffects effects = customPose ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
         spriteBatch.Draw(texture, center - screenPos, source, NPC.GetAlpha(drawColor), rotation,
-            source.Size() * 0.5f, NPC.scale, SpriteEffects.None, 0f);
+            source.Size() * 0.5f, NPC.scale, effects, 0f);
         return false;
     }
 

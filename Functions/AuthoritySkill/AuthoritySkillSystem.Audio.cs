@@ -82,7 +82,7 @@ public sealed partial class AuthoritySkillSystem
         _laserSoundSlot = null;
     }
 
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
     internal static void PrepareAudioReload() => StopLaserSound();
 #endif
 

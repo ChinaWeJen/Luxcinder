@@ -4,6 +4,8 @@ Mods: {
 			Name: Light Connection
 			Dialogue0: They were awaited, yet died on the road home.
 			Dialogue1: O lost souls...
+			HitDialogue0: The currents flow with me. You cannot harm my true form.
+			HitDialogue1: Perhaps you should try other ways to solve the puzzle.
 			Watch: Watch the light's path.
 			Drag: Hold the orb or its pillar, drag near the next pillar, then release to connect.
 			Waiting: Your sequence is complete. Waiting for the others...
@@ -14,6 +16,7 @@ Mods: {
 		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
 
 		Projectiles: {
+			GloomSeaTridentHazard.DisplayName: Gloom Sea Tideblade
 			SeaWave.DisplayName: Sea Wave
 			NightmareBolt.DisplayName: Nightmare Bolt
 			LightEclipseBolt.DisplayName: Light Eclipse Bolt
@@ -666,6 +669,7 @@ Mods: {
 			RottenSpore.DisplayName: Rotten Spore
 			DecayedCrystal.DisplayName: Decayed Crystal
 			AquariusMirus.DisplayName: Aquarius Mirus
+			GloomSeaTrident.DisplayName: Gloom Sea Trident
 			FloatingStonePillar.DisplayName: Floating Stone Pillar
 			NightmareFlower.DisplayName: Nightmare Flower
 		}
@@ -2173,6 +2177,74 @@ Mods: {
 				OlympusRangeScale: {
 					Label: Olympus Range Scale
 					Tooltip: Overall scale multiplier (width and height) for the Olympus Range. Larger values make the mountain grander, but overly large values may cause it to conflict with sky islands, the Dungeon, and other structures.
+				}
+			}
+
+			LuxcinderVfxConfig: {
+				DisplayName: Luxcinder Vfx Config
+
+				Quality: {
+					Label: Quality
+					Tooltip: ""
+				}
+
+				Intensity: {
+					Label: Intensity
+					Tooltip: ""
+				}
+
+				Glow: {
+					Label: Glow
+					Tooltip: ""
+				}
+
+				Distortion: {
+					Label: Distortion
+					Tooltip: ""
+				}
+
+				EnableRefraction: {
+					Label: Enable Refraction
+					Tooltip: ""
+				}
+
+				ReducedFlashes: {
+					Label: Reduced Flashes
+					Tooltip: ""
+				}
+
+				InstanceLimit: {
+					Label: Instance Limit
+					Tooltip: ""
+				}
+
+				Bloom: {
+					Label: Bloom
+					Tooltip: ""
+				}
+			}
+
+			VfxQuality: {
+				Tooltip: ""
+
+				Low: {
+					Label: Low
+					Tooltip: ""
+				}
+
+				Balanced: {
+					Label: Balanced
+					Tooltip: ""
+				}
+
+				High: {
+					Label: High
+					Tooltip: ""
+				}
+
+				Cinematic: {
+					Label: Cinematic
+					Tooltip: ""
 				}
 			}
 		}

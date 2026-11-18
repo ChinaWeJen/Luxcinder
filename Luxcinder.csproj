@@ -3,8 +3,9 @@
         <!-- Import tModLoader mod properties -->
         <Import Project="$(TmlInstall)/tMLMod.targets" Condition="'$(TmlInstall)' != ''" />
         <Import Project="..\tModLoader.targets" Condition="'$(TmlInstall)' == ''" />
-        <PropertyGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
-          <DefineConstants>$(DefineConstants);LUXCINDER_DEV</DefineConstants>
+        <PropertyGroup><LuxcinderDevelopment Condition="'$(LuxcinderDevelopment)' == ''">true</LuxcinderDevelopment></PropertyGroup>
+        <PropertyGroup Condition="'$(LuxcinderDevelopment)' == 'false'">
+          <DefineConstants>$(DefineConstants);LUXCINDER_PRODUCTION</DefineConstants>
         </PropertyGroup>
 
         <!--
@@ -41,8 +42,8 @@
 
         <!-- References -->
         <!-- Explicit inclusion must follow the Tools exclusion above. -->
-        <ItemGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
-          <Compile Include="Tools/LuxcinderDevBridge/*.cs" />
+        <ItemGroup Condition="'$(LuxcinderDevelopment)' == 'false'">
+          <Compile Remove="Common/DevelopmentBridge/*.cs" />
         </ItemGroup>
         <ItemGroup>
           <Reference Include="StructureHelper">
@@ -57,6 +58,7 @@
 
         <PropertyGroup>
           <!-- 设 -p:Obfuscate=false 可跳过混淆（调试断点用）；默认开启 -->
+          <Obfuscate Condition="'$(Obfuscate)' == '' and '$(LuxcinderDevelopment)' == 'true'">false</Obfuscate>
           <Obfuscate Condition="'$(Obfuscate)' == ''">true</Obfuscate>
           <!-- Development 风味（Dev.ps1 / 热重载）不混淆：便于日志/断点定位，发布仍走 Production -->
           <Obfuscate Condition="'$(LuxcinderDevelopment)' == 'true'">false</Obfuscate>

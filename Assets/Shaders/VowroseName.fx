@@ -1,3 +1,4 @@
+sampler uImage0 : register(s0);
 sampler uNoise : register(s1);
 
 float4x4 MatrixTransform;

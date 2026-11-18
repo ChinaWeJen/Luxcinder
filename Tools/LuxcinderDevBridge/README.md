@@ -1,6 +1,6 @@
 # Luxcinder development bridge
 
-These sources live inside the Luxcinder repository under Tools/LuxcinderDevBridge and are not a standalone mod. Use the root Dev.ps1 build entry point. `Luxcinder.csproj` imports them only when `LuxcinderDevelopment=true`, defining `LUXCINDER_DEV`. The default and production build exclude this directory and all guarded call sites.
+Bridge sources live in `Common/DevelopmentBridge` and are included by default in both in-game and MSBuild builds. The independent tool Mod connects automatically after loading. Production builds use `LuxcinderDevelopment=false` and `LUXCINDER_PRODUCTION` to exclude the bridge and its call sites. Development builds skip obfuscation by default.
 
 Call `Mod.Call("Luxcinder.Dev.v1", command, optionalJsonString)` from the game thread. Every response is a JSON string with `{ "ok": bool, "message": string, "data": object|null }`. No gameplay object is returned. `hello` is read-only and can run before game-thread command dispatch; all other commands require the game thread.
 

@@ -97,7 +97,8 @@ public sealed class HotReloadSystem : ModSystem
         if (relative.StartsWith("../", StringComparison.Ordinal) || relative.StartsWith(".git/", StringComparison.OrdinalIgnoreCase)
             || relative.Split('/').Any(x => x is "bin" or "obj")) return;
         string ext = Path.GetExtension(relative).ToLowerInvariant();
-        if (relative.StartsWith("Assets/Shaders/", StringComparison.OrdinalIgnoreCase) && ext is ".fxh" or ".hlsl")
+        if (relative.StartsWith("Assets/Shaders/", StringComparison.OrdinalIgnoreCase)
+            && (ext is ".fxh" or ".hlsl" || relative.EndsWith(".fxbuild.json", StringComparison.OrdinalIgnoreCase)))
             _pending["!shaders"] = DateTime.UtcNow;
         else if (((relative.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
             && new[] { ".png", ".rawimg", ".ogg", ".wav", ".xnb", ".fx", ".json", ".luxscript" }.Contains(ext)))

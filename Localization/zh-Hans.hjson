@@ -4,6 +4,8 @@ Mods: {
 			Name: 光线连接
 			Dialogue0: 他们被盼望着，但却死在了归途
 			Dialogue1: 迷失的人啊...
+			HitDialogue0: 洋流伴随着我，你无法伤害到我的本体
+			HitDialogue1: 我想你应该会尝试更多方法破解谜题
 			Watch: 看清光的顺序。
 			Drag: 按住光球或所在石柱，拖到下一根石柱附近后松手连接。
 			Waiting: 已完成光路，等待其他人……
@@ -14,6 +16,7 @@ Mods: {
 		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
 
 		Projectiles: {
+			GloomSeaTridentHazard.DisplayName: 幽海潮刃
 			SeaWave.DisplayName: 海浪
 			NightmareBolt.DisplayName: 噩梦之箭
 			LightEclipseBolt.DisplayName: 光蚀之箭
@@ -665,7 +668,8 @@ Mods: {
 			EyeballBat.DisplayName: 眼球蝠
 			RottenSpore.DisplayName: 腐败孢子
 			DecayedCrystal.DisplayName: 腐朽水晶
-			// AquariusMirus.DisplayName: Aquarius Mirus
+			AquariusMirus.DisplayName: 幽海神像
+			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
 			// NightmareFlower.DisplayName: Nightmare Flower
 		}
@@ -2173,6 +2177,74 @@ Mods: {
 				OlympusRangeScale: {
 					Label: 奥林匹斯山脉规模
 					Tooltip: 奥林匹斯山脉的整体规模系数（宽度与高度）。值越大山脉越宏伟，但过大可能使山脉与空岛、地牢等结构冲突。
+				}
+			}
+
+			LuxcinderVfxConfig: {
+				// DisplayName: Luxcinder Vfx Config
+
+				Quality: {
+					// Label: Quality
+					// Tooltip: ""
+				}
+
+				Intensity: {
+					// Label: Intensity
+					// Tooltip: ""
+				}
+
+				Glow: {
+					// Label: Glow
+					// Tooltip: ""
+				}
+
+				Distortion: {
+					// Label: Distortion
+					// Tooltip: ""
+				}
+
+				EnableRefraction: {
+					// Label: Enable Refraction
+					// Tooltip: ""
+				}
+
+				ReducedFlashes: {
+					// Label: Reduced Flashes
+					// Tooltip: ""
+				}
+
+				InstanceLimit: {
+					// Label: Instance Limit
+					// Tooltip: ""
+				}
+
+				Bloom: {
+					// Label: Bloom
+					// Tooltip: ""
+				}
+			}
+
+			VfxQuality: {
+				// Tooltip: ""
+
+				Low: {
+					// Label: Low
+					// Tooltip: ""
+				}
+
+				Balanced: {
+					// Label: Balanced
+					// Tooltip: ""
+				}
+
+				High: {
+					// Label: High
+					// Tooltip: ""
+				}
+
+				Cinematic: {
+					// Label: Cinematic
+					// Tooltip: ""
 				}
 			}
 		}

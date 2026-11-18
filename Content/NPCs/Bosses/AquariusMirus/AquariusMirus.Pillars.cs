@@ -86,6 +86,7 @@ public sealed partial class AquariusMirus
     public override void OnKill()
     {
         ClearOwnedPillars();
+        ClearOwnedTrident();
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 

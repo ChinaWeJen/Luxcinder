@@ -1,4 +1,4 @@
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
 using System.IO;
 using System.Text.Json;
 using Luxcinder.Assets.Register;
@@ -62,6 +62,22 @@ internal static class DevEndpoint
                 }
                 AquariusTuning.Current = candidate;
                 return Reply(true, "Tuning applied.");
+            }
+            if (command.StartsWith("workbench.", StringComparison.Ordinal))
+            {
+                if (Main.gameMenu || Main.netMode != NetmodeID.SinglePlayer || Main.dedServ
+                    || !Main.LocalPlayer.active || Main.LocalPlayer.dead)
+                    return Reply(false, "请在单人测试世界中使用工作台。");
+                using var payload = JsonDocument.Parse(args.Length == 3 && args[2] is string json && json.Length <= 16384 ? json : "{}");
+                if (payload.RootElement.ValueKind != JsonValueKind.Object) return Reply(false, "无效操作参数。");
+                return Reply(true, "", Workbench.Execute(mod, command, payload.RootElement));
+            }
+            if (command.StartsWith("toolbox.", StringComparison.Ordinal))
+            {
+                if (Main.gameMenu || Main.netMode != NetmodeID.SinglePlayer || Main.dedServ
+                    || !Main.LocalPlayer.active || Main.LocalPlayer.dead)
+                    return Reply(false, "请在单人测试世界中使用工具箱，并确保角色存活。");
+                return Reply(true, ToolboxActions.Execute(mod, command, Main.LocalPlayer));
             }
             if (command is not ("boss.spawn" or "boss.ritual" or "boss.cancel" or "boss.reset" or "player.restore"))
                 return Reply(false, "Unknown development command.");

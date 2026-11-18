@@ -62,7 +62,7 @@ internal static class RuinsEncounterSystem
         int index = NPC.NewNPC(new EntitySource_TileInteraction(player, tileX, tileY),
             (int)origin.X, (int)origin.Y, bossType.Type, Target: player.whoAmI);
         if ((uint)index >= Main.maxNPCs || Main.npc[index].ModNPC is not BossNPC boss) return false;
-        boss.BeginIntro(origin);
+        boss.BeginIntro(origin, bounds.Width, bounds.Height);
         Main.npc[index].netUpdate = true;
         if (Main.netMode == NetmodeID.Server)
         {

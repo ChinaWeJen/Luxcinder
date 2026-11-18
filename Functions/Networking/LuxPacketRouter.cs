@@ -272,7 +272,7 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.AuthoritySkill_RequestStart:
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
                 if (Main.netMode == NetmodeID.Server)
                     AuthoritySkillSystem.ServerStart(mod, whoAmI);
 #endif

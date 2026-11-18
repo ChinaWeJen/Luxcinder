@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using BossNPC = Luxcinder.Content.NPCs.Bosses.AquariusMirus.AquariusMirus;
 
 namespace Luxcinder.Functions.AuthoritySkill;
 
@@ -16,7 +17,27 @@ public sealed partial class AuthoritySkillSystem
 
     private static void DrawBossDialogue()
     {
-        if (!TryGetBoss(out NPC boss) || Main.LocalPlayer.dead) return;
+        if (Main.gameMenu || Main.LocalPlayer.dead) return;
+        for (int i = 0; i < Main.maxNPCs; i++)
+        {
+            NPC npc = Main.npc[i];
+            if (!npc.active || npc.ModNPC is not BossNPC boss || IsActiveForNpc(i)
+                || !boss.TryGetHitDialogue(out byte line, out float opacity)) continue;
+            DrawDialogueFrame(npc, Language.GetTextValue("Mods.Luxcinder.AuthorityRitual.HitDialogue" + line), opacity);
+        }
+        if (!IsLocalParticipant || !TryGetBoss(out NPC ritualBoss)) return;
+        int remaining = _session.Phase switch
+        {
+            RitualPhase.Success => RitualSession.SuccessTicks - _session.PhaseTick,
+            RitualPhase.Failure => RitualSession.FailureTicks - _session.PhaseTick,
+            _ => 12
+        };
+        float ritualOpacity = MathHelper.Clamp(_session.Tick / 18f, 0f, 1f) * MathHelper.Clamp(remaining / 12f, 0f, 1f);
+        DrawDialogueFrame(ritualBoss, Language.GetTextValue("Mods.Luxcinder.AuthorityRitual.Dialogue" + _session.DialogueLine), ritualOpacity);
+    }
+
+    private static void DrawDialogueFrame(NPC boss, string text, float opacity)
+    {
         _dialogueBar ??= ModContent.Request<Texture2D>(DialogueTexturePath, AssetRequestMode.ImmediateLoad);
         Texture2D texture = _dialogueBar.Value;
         float scale = Main.UIScale;
@@ -28,16 +49,8 @@ public sealed partial class AuthoritySkillSystem
         Rectangle panel = new((int)MathF.Round(bottom.X - width * 0.5f), (int)MathF.Round(bottom.Y - height), width, height);
         if (panel.Right < 0 || panel.Left > Main.screenWidth || panel.Bottom < 0 || panel.Top > Main.screenHeight) return;
 
-        int remaining = _session.Phase switch
-        {
-            RitualPhase.Success => RitualSession.SuccessTicks - _session.PhaseTick,
-            RitualPhase.Failure => RitualSession.FailureTicks - _session.PhaseTick,
-            _ => 12
-        };
-        float opacity = MathHelper.Clamp(_session.Tick / 18f, 0f, 1f) * MathHelper.Clamp(remaining / 12f, 0f, 1f);
         DrawCenteredDialogueFrame(Main.spriteBatch, texture, panel, frameScale, Color.White * opacity);
 
-        string text = Language.GetTextValue("Mods.Luxcinder.AuthorityRitual.Dialogue" + _session.DialogueLine);
         Vector2 textSize = FontAssets.MouseText.Value.MeasureString(text);
         float textScale = Math.Min(0.8f * scale, Math.Min(
             (width - 40f * scale) / Math.Max(1f, textSize.X),

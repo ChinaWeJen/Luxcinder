@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 
 namespace LuxcinderDevTools.Reload;
 
@@ -12,6 +13,7 @@ internal static class ShaderCompiler
         cache = Path.GetFullPath(cache);
         string compiler = compilerPath ?? Path.Combine(root, "Tools", "fxc", "fxc.exe");
         if (!File.Exists(compiler)) throw new FileNotFoundException("Tools/fxc/fxc.exe is required for .fx hot reload.");
+        bool noPreshaders = ReadNoPreshaders(Path.ChangeExtension(Path.Combine(root, relative), ".fxbuild.json"));
         Directory.CreateDirectory(cache);
         string output = Path.Combine(cache, Guid.NewGuid().ToString("N") + ".fxo");
         try
@@ -21,6 +23,7 @@ internal static class ShaderCompiler
                 WorkingDirectory = Path.GetDirectoryName(Path.Combine(root, relative))! };
             foreach (string arg in new[] { "/T", "fx_2_0", "/nologo", "/Fo", output, Path.Combine(root, relative) })
                 info.ArgumentList.Add(arg);
+            if (noPreshaders) info.ArgumentList.Add("/Op");
             using var process = Process.Start(info) ?? throw new IOException("Could not start shader compiler.");
             var stdout = process.StandardOutput.ReadToEndAsync();
             var stderr = process.StandardError.ReadToEndAsync();
@@ -30,6 +33,22 @@ internal static class ShaderCompiler
             return WrapEffect(template, File.ReadAllBytes(output));
         }
         finally { if (File.Exists(output)) File.Delete(output); }
+    }
+
+    internal static bool ReadNoPreshaders(string profilePath)
+    {
+        if (!File.Exists(profilePath)) return false;
+        using var profile = JsonDocument.Parse(File.ReadAllText(profilePath).TrimStart('\uFEFF'));
+        if (profile.RootElement.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Shader build profile must be an object.");
+        bool result = false;
+        foreach (JsonProperty property in profile.RootElement.EnumerateObject())
+        {
+            if (property.Name != "NoPreshaders" || property.Value.ValueKind is not (JsonValueKind.True or JsonValueKind.False))
+                throw new InvalidDataException("Shader build profile only supports boolean NoPreshaders.");
+            result = property.Value.GetBoolean();
+        }
+        return result;
     }
 
     // Preserve the actual XNB reader table instead of assuming a fixed header length.

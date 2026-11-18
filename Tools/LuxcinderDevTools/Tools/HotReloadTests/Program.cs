@@ -31,20 +31,57 @@ using(var repo=new AssetRepository(readers,new[]{original})){
  Check(typeof(AssetRepository).GetProperty("_sources",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public)!=null,"installed ReLogic source getter is supported");
 }
 string root=args.Length>0?args[0]:throw new ArgumentException("Pass the Luxcinder source directory.");
+Check(ShaderCompiler.ReadNoPreshaders(Path.Combine(root,"Assets/Shaders/AncientPortalTear.fxbuild.json")),
+ "portal compilation preserves its no-preshader profile");
+string profileTest=Path.Combine(Path.GetTempPath(),"LuxVfx-profile-"+Guid.NewGuid().ToString("N")+".json");
+try
+{
+ Check(!ShaderCompiler.ReadNoPreshaders(profileTest),"absent shader build profile retains compiler defaults");
+ File.WriteAllText(profileTest,"{\"NoPreshaders\":false}");
+ Check(!ShaderCompiler.ReadNoPreshaders(profileTest),"shader profile can explicitly keep preshaders");
+ foreach(string invalid in new[]{"null","[]","{\"NoPreshaders\":1}","{\"Typo\":true}"})
+ {
+  File.WriteAllText(profileTest,invalid);
+  Reject(()=>ShaderCompiler.ReadNoPreshaders(profileTest),"invalid shader build profile rejected: "+invalid);
+ }
+}
+finally {if(File.Exists(profileTest))File.Delete(profileTest);}
 byte[] template=File.ReadAllBytes(Path.Combine(root,"Assets/Shaders/AquariusPrismBeam.xnb"));
 byte[] payload={1,2,3,4,5};byte[] packed=ShaderCompiler.WrapEffect(template,payload);
 Check(BitConverter.ToInt32(packed,6)==packed.Length&&packed[^5..].SequenceEqual(payload),"XNB wrapping fixes size and writes new bytecode");
 Reject(()=>ShaderCompiler.WrapEffect(new byte[10],payload),"invalid XNB rejected");
 var compressed=(byte[])template.Clone();compressed[5]|=0x80;Reject(()=>ShaderCompiler.WrapEffect(compressed,payload),"compressed XNB rejected");
+byte[] EffectCode(byte[] xnb)
+{
+ using var reader=new BinaryReader(new MemoryStream(xnb));
+ reader.BaseStream.Position=10;
+ int readers=reader.Read7BitEncodedInt();
+ for(int i=0;i<readers;i++){reader.ReadString();reader.ReadInt32();}
+ if(reader.Read7BitEncodedInt()!=0)throw new InvalidDataException("Shared resources unsupported.");
+ reader.Read7BitEncodedInt();
+ int size=reader.ReadInt32();byte[] code=reader.ReadBytes(size);
+ if(code.Length!=size)throw new InvalidDataException("Truncated effect.");
+ // XNA's legacy effect envelope is optional; compare the actual FXO program.
+ if(code.Length>=16&&BitConverter.ToUInt32(code,0)==0xBCF00BCF)
+ {
+  int offset=BitConverter.ToInt32(code,4);
+  if(offset<16||offset>code.Length-4)throw new InvalidDataException("Invalid effect envelope.");
+  code=code[offset..];
+ }
+ if(code.Length<4||BitConverter.ToUInt32(code,0)!=0xFEFF0901)throw new InvalidDataException("Invalid FXO signature.");
+ return code;
+}
 if (args.Length > 1)
 {
  Directory.CreateDirectory(args[1]);
- foreach (string name in new[]{"AquariusPrismBeam", "AquariusAbyssShockwave", "AquariusRefraction"})
+ foreach (string source in Directory.GetFiles(Path.Combine(root,"Assets/Shaders"),"*.fx").OrderBy(x=>x))
  {
+  string name=Path.GetFileNameWithoutExtension(source);
   string relative="Assets/Shaders/"+name;
   byte[] compiled=ShaderCompiler.Compile(root,relative+".fx",args[1],File.ReadAllBytes(Path.Combine(root,relative+".xnb")));
   File.WriteAllBytes(Path.Combine(args[1],name+".xnb"),compiled);
   Check(compiled.Length>200&&BitConverter.ToInt32(compiled,6)==compiled.Length,"fxc compiles and wraps "+name);
+  Check(EffectCode(compiled).SequenceEqual(EffectCode(File.ReadAllBytes(Path.Combine(root,relative+".xnb")))),"packaged XNB matches source: "+name);
  }
 }
 Console.WriteLine($"{count} hot reload checks passed.");

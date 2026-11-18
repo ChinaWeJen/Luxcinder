@@ -92,8 +92,8 @@ x = -5000f; y = -5000f; vx = 12f; vy = 13f;
 Check(arena.Constrain(ref x, ref y, 20f, 42f, ref vx, ref vy)
     && x == arena.Left && y == arena.Top && vx == 12f && vy == 13f,
     "teleport escape is corrected while inward velocity remains usable");
-Check(arena.BossY > arena.Top && arena.BossY < arena.Top + arena.Height * 0.5f
-    && arena.BossX == arena.Left + arena.Width * 0.5f, "boss target is inside the upper middle of the arena");
+Check(arena.BossY > arena.Top + arena.Height * .5f && arena.BossY < arena.Top + arena.Height * .6f
+    && arena.BossX == arena.Left + arena.Width * .5f, "boss target is slightly below the arena center");
 
 s = Session();
 Check(s.WallsBlockMovement, "four walls are solid during demonstration");
@@ -194,4 +194,79 @@ MouseEvent(true, true, -1);
 Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.Failure,
     "the existing wrong-pillar penalty applies only after an intentional release");
 
+float schedule = 0f;
+Check(LightConnectionSchedule.Advance(ref schedule, false, false, 2800, 2800), "full-health combat starts with a light connection");
+for (int tick = 0; tick < 900; tick++)
+    if (LightConnectionSchedule.Advance(ref schedule, true, true, 2800, 2800)) throw new Exception("active ritual restarted");
+Check(schedule == -1f, "demonstration, input and settlement do not consume cooldown");
+foreach ((int life, int maximum, int delay) in new[] { (2800, 2800, 300), (1400, 2800, 480), (1399, 2800, 480), (100, 201, 480), (101, 201, 300) })
+{
+    schedule = -1f;
+    for (int tick = 1; tick < delay; tick++)
+        if (LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum)) throw new Exception("cooldown ended early");
+    Check(LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum), $"recasts exactly {delay} ticks after skill ends at {life}/{maximum}");
+}
+schedule = 299f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 1399, 2800), "dropping below half extends the current interval to eight seconds");
+schedule = 400f;
+Check(LightConnectionSchedule.Advance(ref schedule, false, false, 1500, 2800), "healing above half restores the five-second interval");
+schedule = 0f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, true, 2800, 2800) && schedule == 0f, "another encounter cannot consume the initial cast");
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 0, 2800), "dead boss cannot start a new skill");
+for (int cycle = 0; cycle < 5; cycle++)
+{
+    LightConnectionSchedule.Advance(ref schedule, true, true, 2000, 2800);
+    bool ready = false;
+    for (int tick = 0; tick < 300; tick++) ready = LightConnectionSchedule.Advance(ref schedule, false, false, 2000, 2800);
+    Check(ready, "cooldown repeats after every completed skill: " + cycle);
+}
+schedule = 479f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800, companionBusy: true), "due ritual waits for the committed trident combo");
+for (int tick = 0; tick < 600; tick++) LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800, companionBusy: true);
+Check(schedule == 480f && LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800), "overdue ritual starts once the companion safely recovers");
+schedule = 299f;
+Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 2000, 2800, secondPhase: true), "healing cannot undo the companion phase or shorten its interval");
+Check(!LightConnectionSchedule.ContactAllowed(-1f) && !LightConnectionSchedule.ContactAllowed(0f)
+    && !LightConnectionSchedule.ContactAllowed(59f) && LightConnectionSchedule.ContactAllowed(60f), "body contact has a one-second grace period after each ritual");
+var releasePose = RitualVisualTimeline.SampleFailure(RitualSession.FailureChargeTicks);
+Check(releasePose.Progress == 0f && releasePose.Wave == 0f && releasePose.Charge == 1f,
+    "charge survives the release frame while the wave starts at zero radius");
+var impactPose = RitualVisualTimeline.SampleFailure(RitualSession.PenaltyTick);
+Check(impactPose.Progress == 1f && impactPose.Wave == 1f && impactPose.Charge == 0f,
+    "wave reaches full arena radius and strength on the authoritative damage frame");
+var endPose = RitualVisualTimeline.SampleFailure(RitualSession.FailureTicks);
+Check(endPose.Wave == 0f && endPose.Charge == 0f,
+    "wave and charge have fully disappeared before the failure phase exits");
+float lastRadius = 0f;
+for (int sample = -4; sample <= (RitualSession.FailureTicks + 4) * 4; sample++)
+{
+    float tick = sample / 4f;
+    var visual = RitualVisualTimeline.SampleFailure(tick);
+    var nextVisual = RitualVisualTimeline.SampleFailure(tick + 0.001f);
+    if (!float.IsFinite(visual.Progress + visual.Wave + visual.Charge)
+        || visual.Progress < lastRadius || visual.Progress > 1f
+        || visual.Wave < 0f || visual.Wave > 1f || visual.Charge < 0f || visual.Charge > 1f
+        || Math.Abs(nextVisual.Wave - visual.Wave) > 0.002f
+        || Math.Abs(nextVisual.Charge - visual.Charge) > 0.002f)
+        throw new Exception("failure presentation must remain bounded and continuous at phase boundaries");
+    lastRadius = visual.Progress;
+}
+Check(true, "failure animation stays continuous and bounded across charge, release, impact and exit");
+for (int sample = 0; sample <= RitualSession.StepTicks * 4; sample++)
+{
+    float tick = sample / 4f;
+    var stroke = LightConnectionInteraction.SampleStroke(tick);
+    var nextStroke = LightConnectionInteraction.SampleStroke(tick + 0.001f);
+    if (stroke.Beam < 0f || stroke.Beam > 1f || Math.Abs(nextStroke.Beam - stroke.Beam) > 0.002f)
+        throw new Exception("beam intensity must not jump at travel or collapse boundaries");
+}
+Check(LightConnectionInteraction.SampleStroke(0f).Beam == 0f,
+    "beam emerges without a full-strength first frame");
+foreach (int duration in new[] { RitualSession.ReturnTicks, 30 })
+{
+    Check(RitualVisualTimeline.ReturnBeam(0f, duration) == 0f
+        && RitualVisualTimeline.ReturnBeam(duration, duration) == 0f
+        && RitualVisualTimeline.ReturnBeam(duration / 2f, duration) > 0.9f,
+        "return beam rises and fades within its existing travel window: " + duration);
+}
 Console.WriteLine($"{checks} ritual regression checks passed.");

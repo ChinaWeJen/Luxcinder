@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -116,13 +117,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     0f,
                     1f);
                 float swirlAngle = Timer * 0.035f;
-                effect.Parameters["MatrixTransform"]?.SetValue(view * projection);
-                effect.Parameters["uTime"].SetValue(Timer / 60f);
-                effect.Parameters["uProgress"].SetValue(progress);
-                effect.Parameters["uNoise"]?.SetValue(noise.Value);
-                effect.CurrentTechnique.Passes[0].Apply();
-
-                Main.EntitySpriteDraw(pixel, drawPos, null, Color.White, 0f, pixel.Size() * 0.5f, scale, SpriteEffects.None);
+                if (VfxMaterials.TryConfigurePortal(effect,progress,view*projection,Timer/60f))
+                {
+                    effect.CurrentTechnique.Passes[0].Apply();
+                    Main.instance.GraphicsDevice.Textures[1] = noise.Value;
+                    Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+                    Main.EntitySpriteDraw(pixel,drawPos,null,Color.White,0f,pixel.Size()*0.5f,scale,SpriteEffects.None);
+                }
             }
 
             spriteBatch.End();

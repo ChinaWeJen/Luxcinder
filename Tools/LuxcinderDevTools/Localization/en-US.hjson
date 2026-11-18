@@ -1,0 +1,15 @@
+Mods: {
+	LuxcinderDevTools: {
+		Items: {
+			DevelopmentToolbox: {
+				DisplayName: Luxcinder Development Toolbox
+				Tooltip:
+					'''
+					Open the unified development panel
+					F10 toggles the panel; F8 refreshes development assets
+					Testing only; no crafting recipe
+					'''
+			}
+		}
+	}
+}
