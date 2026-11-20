@@ -28,7 +28,7 @@ public sealed class RadiantSunFrigateA : RadiantSunFrigateBase
         int shotIndex = (tick - 1) / 8;
         float spread = (shotIndex - 1) * 0.075f;
         Vector2 direction = GetAimDirection(target, speed, maximumLeadTicks: 22f).RotatedBy(spread);
-        Vector2 muzzle = NPC.Center + direction * (NPC.width * 0.46f);
+        Vector2 muzzle = GetMuzzle(tick);
         SpawnProjectile<PA>(muzzle, direction * speed, damageFactor: 0.55f, knockback: 2f);
     }
 }

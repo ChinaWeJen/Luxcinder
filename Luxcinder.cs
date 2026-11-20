@@ -8,6 +8,7 @@ global using Terraria.ID;
 global using static Terraria.ModLoader.ModContent;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
 using Luxcinder.Functions.Networking;
 using System.IO;
 

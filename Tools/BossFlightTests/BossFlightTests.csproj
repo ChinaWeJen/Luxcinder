@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Core/Physics/DampedSpring2D.cs" Link="Core/DampedSpring2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsMotion2D.cs" Link="Core/PhysicsMotion2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsSteering2D.cs" Link="Core/PhysicsSteering2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsPath2D.cs" Link="Core/PhysicsPath2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsPose2D.cs" Link="Core/PhysicsPose2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsDistanceTrail2D.cs" Link="Core/PhysicsDistanceTrail2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsSweep2D.cs" Link="Core/PhysicsSweep2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsTurn2D.cs" Link="Core/PhysicsTurn2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsChainLink2D.cs" Link="Core/PhysicsChainLink2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsTrajectory2D.cs" Link="Core/PhysicsTrajectory2D.cs" />
+    <Compile Include="../../Content/NPCs/Core/BossPhysics/BossMotion.cs" Link="Core/BossMotion.cs" />
+    <Compile Include="../../Content/NPCs/Core/BossPhysics/BossFlightProfile.cs" Link="Core/BossFlightProfile.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/LightEclipseEye/LightEclipseEye*.cs" Link="Boss/%(Filename)%(Extension)" />
+    <Compile Include="../../Content/NPCs/Bosses/BossContentAvailability.cs" Link="Boss/BossContentAvailability.cs" />
+    <Compile Include="../../Content/Projectiles/Bosses/LightEclipseEyeProjectiles/*.cs" Link="Projectiles/%(Filename)%(Extension)" />
+    <Compile Include="../../Content/NPCs/Bosses/GoddessDimLight/**/*.cs" Link="Goddess/%(Filename)%(Extension)" />
+    <Compile Include="../../Content/NPCs/LinkedEntities/BaseWorm.cs" Link="Core/BaseWorm.cs" />
+    <Compile Include="../../Content/Projectiles/Bosses/GoddessDimLightAttack.cs" Link="Projectiles/GoddessDimLightAttack.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/SolarChariot/**/*.cs" Link="Chariot/%(Filename)%(Extension)" />
+    <Compile Include="../../Content/Projectiles/Bosses/SolarChariot/*.cs" Link="ChariotProjectiles/%(Filename)%(Extension)" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.7.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.7"><PrivateAssets>all</PrivateAssets></PackageReference>
+  </ItemGroup>
+</Project>

@@ -17,40 +17,50 @@ internal sealed class PortalTearRenderer : IDisposable
     private const int ExteriorPaddingX = 160;
     private const int ExteriorPaddingY = 96;
     private const int ExteriorSupersampling = 2;
+    private const int GlowPaddingX = 320;
+    private const int GlowPaddingY = 280;
     // Matches the drawing's shallow left-facing yaw and the baked field metric.
     private static readonly Vector2 PortalView = new(0.88294759f, 0.46947156f); // cos/sin(28 degrees).
     private const int RevealPadding = 32;
     private RenderTarget2D? _revealTarget;
     private readonly Vector4[] _drops = new Vector4[PortalLiquidAperture.LobeCount];
     private int _width, _height;
-    private float _reveal, _preparedRevealTick = float.NaN;
+    private float _reveal, _nightFactor, _preparedRevealTick = float.NaN;
     private RenderTarget2D? _exteriorTarget, _planeTarget;
     private RenderTarget2D? _exteriorHighTarget;
+    private RenderTarget2D? _glowTarget;
     private Asset<Effect>? _effect;
     private Asset<Texture2D>? _volumeNoise, _space, _boundary, _surface, _architecture;
+    private static readonly (Vector4[] Sources, Vector4[] Colors) StoneData = CreateStoneData();
     private float _effectTime;
     private bool _hasPreparedExterior;
     private float _preparedExteriorTick = -1f;
 
     // Call with no batch active, before clearing/drawing the interior target.
-    internal void Prepare(SpriteBatch batch, GraphicsDevice device, int width, int height, float tick, float? effectTime = null)
+    internal void Prepare(SpriteBatch batch, GraphicsDevice device, int width, int height, float tick,
+        float? effectTime = null, float nightFactor = 0f)
     {
         if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         _effectTime = effectTime ?? Math.Max(tick, 0f) / 60f;
-        _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/AncientPortalTear");
-        _volumeNoise ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalVolumeNoise");
-        _space ??= ModContent.Request<Texture2D>("Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceRift");
-        _boundary ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalBoundaryField");
-        _surface ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalSurfaceField");
-        _architecture ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalArchitectureAlbedo");
+        // These small, cached resources are consumed in this call. AsyncLoad's
+        // default texture is not the real field and must never be size-checked.
+        _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/AncientPortalTear", AssetRequestMode.ImmediateLoad);
+        _volumeNoise ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalVolumeNoise", AssetRequestMode.ImmediateLoad);
+        _space ??= ModContent.Request<Texture2D>("Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceRift", AssetRequestMode.ImmediateLoad);
+        _boundary ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalBoundaryField", AssetRequestMode.ImmediateLoad);
+        _surface ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalSurfaceField", AssetRequestMode.ImmediateLoad);
+        _architecture ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/PortalArchitectureAlbedo", AssetRequestMode.ImmediateLoad);
         int fieldWidth = width + ExteriorPaddingX * 2, fieldHeight = height + ExteriorPaddingY * 2;
         if (_boundary.Value.Width != fieldWidth || _boundary.Value.Height != fieldHeight ||
             _surface.Value.Width != fieldWidth || _surface.Value.Height != fieldHeight ||
             _architecture.Value.Width != fieldWidth || _architecture.Value.Height != fieldHeight)
-            throw new InvalidOperationException("Portal surface data does not match the aperture; regenerate with Tools/Art/GeneratePortalSurface.py.");
+            throw new InvalidOperationException($"Portal surface data does not match the aperture: expected {fieldWidth}x{fieldHeight}; " +
+                $"boundary {_boundary.Value.Width}x{_boundary.Value.Height}, surface {_surface.Value.Width}x{_surface.Value.Height}, " +
+                $"architecture {_architecture.Value.Width}x{_architecture.Value.Height}. Regenerate with Tools/Art/GeneratePortalSurface.py.");
         _width = width;
         _height = height;
         _reveal = tick < 0f ? 1f : PortalTearTimeline.Reveal(tick);
+        _nightFactor = Math.Clamp(nightFactor, 0f, 1f);
         int revealWidth = (width + RevealPadding * 2) * ExteriorSupersampling;
         int revealHeight = (height + RevealPadding * 2) * ExteriorSupersampling;
         if (_revealTarget == null || _revealTarget.IsDisposed ||
@@ -118,6 +128,9 @@ internal sealed class PortalTearRenderer : IDisposable
     internal Effect DebrisEffect(GraphicsDevice device, float tick)
         => ConfigureEffect(device, tick, "PortalDebrisInside");
 
+    internal Effect StonefallEffect(GraphicsDevice device, float tick)
+        => ConfigureEffect(device, tick, "PortalStonefall");
+
     internal Effect CharacterEffect(GraphicsDevice device, float tick, Vector2 position, float glow, float radius)
     {
         Effect effect = ConfigureEffect(device, tick, "PortalCharacterLight");
@@ -138,6 +151,7 @@ internal sealed class PortalTearRenderer : IDisposable
     internal void DrawRim(SpriteBatch batch) => DrawApertureQuad(batch);
     internal void DrawCharacterLight(SpriteBatch batch) => DrawApertureQuad(batch);
     internal void DrawDebris(SpriteBatch batch) => DrawApertureQuad(batch);
+    internal void DrawStonefall(SpriteBatch batch) => DrawApertureQuad(batch);
     private void DrawApertureQuad(SpriteBatch batch)
         => batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, _width, _height), Color.White);
 
@@ -159,6 +173,14 @@ internal sealed class PortalTearRenderer : IDisposable
         effect.Parameters["uTime"].SetValue(_effectTime);
         effect.Parameters["uTick"].SetValue(tick);
         effect.Parameters["uReveal"].SetValue(_reveal);
+        effect.Parameters["uNightFactor"].SetValue(_nightFactor);
+        var beats = PortalTearTimeline.LightBeats(tick);
+        effect.Parameters["uLightBeats"].SetValue(new Vector4(beats.Cut, beats.Fusion, beats.Opened, beats.Ejection));
+        if (technique == "PortalStonefall")
+        {
+            effect.Parameters["uStoneSources"].SetValue(StoneData.Sources);
+            effect.Parameters["uStoneColors"].SetValue(StoneData.Colors);
+        }
         effect.Parameters["uFormation"].SetValue(PortalTearTimeline.Formation(tick));
         effect.Parameters["uSteady"].SetValue(PortalTearTimeline.SteadyStrength(tick));
         effect.Parameters["uEdgeState"].SetValue(tick < 0f ? new Vector2(1f, 0f) : new Vector2(
@@ -178,6 +200,19 @@ internal sealed class PortalTearRenderer : IDisposable
         device.SamplerStates[5] = SamplerState.LinearClamp;
         device.SamplerStates[6] = SamplerState.LinearClamp;
         return effect;
+    }
+
+    private static (Vector4[] Sources, Vector4[] Colors) CreateStoneData()
+    {
+        var data = new Vector4[PortalStoneSources.Count];
+        var colors = new Vector4[PortalStoneSources.Count];
+        for (int i = 0; i < data.Length; i++)
+        {
+            PortalStoneSource source = PortalStoneSources.All[i];
+            data[i] = new Vector4(source.X, source.Y, source.NormalX, source.NormalY);
+            colors[i] = new Vector4(source.Red, source.Green, source.Blue, 1f);
+        }
+        return (data, colors);
     }
 
     // The caller owns target/state restoration and must have ended its batch.
@@ -212,8 +247,33 @@ internal sealed class PortalTearRenderer : IDisposable
         }
         ComposeLayer(batch, device, tick, _planeTarget, PlaneTechniques, width, height);
         ComposeLayer(batch, device, tick, _exteriorTarget, ExteriorTechniques, width, height);
+        ComposeGlow(batch, device, tick);
         _preparedExteriorTick = tick;
         _hasPreparedExterior = true;
+    }
+
+    private void ComposeGlow(SpriteBatch batch, GraphicsDevice device, float tick)
+    {
+        int width = _width + GlowPaddingX * 2, height = _height + GlowPaddingY * 2;
+        // Low-frequency glow needs space, not supersampling. This separate
+        // half-size local target keeps the expensive detail targets unchanged.
+        if (_glowTarget == null || _glowTarget.IsDisposed ||
+            !ReferenceEquals(_glowTarget.GraphicsDevice, device) ||
+            _glowTarget.Width != (width + 1) / 2 || _glowTarget.Height != (height + 1) / 2)
+        {
+            _glowTarget?.Dispose();
+            _glowTarget = new RenderTarget2D(device, (width + 1) / 2, (height + 1) / 2,
+                false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
+        }
+        device.SetRenderTarget(_glowTarget);
+        device.Clear(Color.Transparent);
+        Effect effect = ConfigureEffect(device, tick, "PortalNightGlow", exterior: true);
+        effect.Parameters["MatrixTransform"].SetValue(Matrix.CreateOrthographicOffCenter(0, width, height, 0, 0, 1));
+        effect.Parameters["uPadding"].SetValue(new Vector2(GlowPaddingX, GlowPaddingY));
+        batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp,
+            DepthStencilState.None, RasterizerState.CullNone, effect, Matrix.Identity);
+        try { batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, width, height), Color.White); }
+        finally { batch.End(); }
     }
 
     private void ComposeLayer(SpriteBatch batch, GraphicsDevice device, float tick,
@@ -254,14 +314,21 @@ internal sealed class PortalTearRenderer : IDisposable
         }
     }
 
-    // Plane light and recesses sit behind the entire building, including vines,
-    // the crest and detached foreground blocks. Only emerged matter is in front.
+    // The cut, liquid lip and inner membrane stay behind the arch. The atlas
+    // supplies the stone sidewalls; falling grit is composed before the character.
+    // External plasma, thin escaped mist and airborne sparks can cross its face.
     private static readonly string[] PlaneTechniques =
-        { "PortalAtmosphere", "PortalBoundary", "PortalRim", "PortalEnergy", "PortalSparks", "PortalRecess" };
-    private static readonly string[] ExteriorTechniques = { "PortalArchitecture", "PortalDebrisOutside" };
+        { "PortalAtmosphere", "PortalBoundary", "PortalRim", "PortalEnergy" };
+    private static readonly string[] ExteriorTechniques =
+        { "PortalArchitecture", "PortalAtmosphereOutside", "PortalBoundaryOutside", "PortalSparks", "PortalDebrisOutside" };
 
     internal void DrawPlane(SpriteBatch batch, Rectangle bounds, float tick)
-        => DrawLayer(batch, _planeTarget, bounds, tick);
+    {
+        if (_hasPreparedExterior && _preparedExteriorTick == tick && _glowTarget is { IsDisposed: false })
+            batch.Draw(_glowTarget, new Rectangle(bounds.X - GlowPaddingX, bounds.Y - GlowPaddingY,
+                bounds.Width + GlowPaddingX * 2, bounds.Height + GlowPaddingY * 2), Color.White);
+        DrawLayer(batch, _planeTarget, bounds, tick);
+    }
 
     internal void DrawExterior(SpriteBatch batch, Rectangle bounds, float tick)
         => DrawLayer(batch, _exteriorTarget, bounds, tick);
@@ -279,11 +346,13 @@ internal sealed class PortalTearRenderer : IDisposable
         _exteriorTarget?.Dispose();
         _planeTarget?.Dispose();
         _exteriorHighTarget?.Dispose();
+        _glowTarget?.Dispose();
         _revealTarget = null;
         _preparedRevealTick = float.NaN;
         _exteriorTarget = null;
         _planeTarget = null;
         _exteriorHighTarget = null;
+        _glowTarget = null;
         _preparedExteriorTick = -1f;
         _hasPreparedExterior = false;
     }

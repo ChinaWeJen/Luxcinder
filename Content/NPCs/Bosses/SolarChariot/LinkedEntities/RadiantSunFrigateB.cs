@@ -32,7 +32,7 @@ public sealed class RadiantSunFrigateB : RadiantSunFrigateBase
         for (int i = 0; i < projectileCount; i++)
         {
             Vector2 direction = (aimAngle + phaseOffset + MathHelper.TwoPi * i / projectileCount).ToRotationVector2();
-            Vector2 muzzle = NPC.Center + direction * (NPC.width * 0.42f);
+            Vector2 muzzle = GetMuzzle(i);
             SpawnProjectile<PB>(muzzle, direction * speed, damageFactor: 0.42f, knockback: 1.5f);
         }
     }

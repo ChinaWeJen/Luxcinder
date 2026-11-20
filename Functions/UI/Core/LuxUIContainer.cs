@@ -694,10 +694,14 @@ public class LuxUIContainer
 		Vector2 bottomRight = new Vector2(dimensions.Width, dimensions.Height) + topLeft;
 
 		Matrix transform = spriteBatch.CurrentState.TransformMatrix;
+		Vector2 topRight = Vector2.Transform(new Vector2(bottomRight.X, topLeft.Y), transform);
+		Vector2 bottomLeft = Vector2.Transform(new Vector2(topLeft.X, bottomRight.Y), transform);
 		topLeft = Vector2.Transform(topLeft, transform);
 		bottomRight = Vector2.Transform(bottomRight, transform);
-
-		Rectangle rectangle = new Rectangle((int)topLeft.X, (int)topLeft.Y, (int)(bottomRight.X - topLeft.X), (int)(bottomRight.Y - topLeft.Y));
+		Vector2 minimum = Vector2.Min(Vector2.Min(topLeft, bottomRight), Vector2.Min(topRight, bottomLeft));
+		Vector2 maximum = Vector2.Max(Vector2.Max(topLeft, bottomRight), Vector2.Max(topRight, bottomLeft));
+		int left = (int)MathF.Floor(minimum.X), top = (int)MathF.Floor(minimum.Y);
+		Rectangle rectangle = new Rectangle(left, top, (int)MathF.Ceiling(maximum.X) - left, (int)MathF.Ceiling(maximum.Y) - top);
 
 		int maxW = spriteBatch.GraphicsDevice.Viewport.Width;
 		int maxH = spriteBatch.GraphicsDevice.Viewport.Height;

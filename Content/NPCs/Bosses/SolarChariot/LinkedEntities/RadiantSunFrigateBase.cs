@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using Luxcinder.Content.NPCs.Core.BossPhysics;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria.GameContent;
 using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
@@ -25,8 +27,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
         braking: 0.82f,
         turningAcceleration: 1.05f,
         arrivalRadius: 130f,
-        targetLeadTicks: 2f,
-        lateralGrip: 0.16f);
+        targetLeadTicks: 2f);
 
     private static readonly BossFlightProfile AttackFlight = new(
         maxSpeed: 18f,
@@ -34,8 +35,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
         braking: 0.95f,
         turningAcceleration: 1.20f,
         arrivalRadius: 105f,
-        targetLeadTicks: 3f,
-        lateralGrip: 0.20f);
+        targetLeadTicks: 3f);
 
     private static readonly BossFlightProfile RecoverFlight = new(
         maxSpeed: 20f,
@@ -43,8 +43,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
         braking: 1.05f,
         turningAcceleration: 1.32f,
         arrivalRadius: 145f,
-        targetLeadTicks: 2f,
-        lateralGrip: 0.18f);
+        targetLeadTicks: 2f);
 
     private static readonly BossHoverProfile FormationHover = new(
         horizontalAmplitude: 34f,
@@ -53,7 +52,10 @@ public abstract class RadiantSunFrigateBase : ModNPC
         verticalFrequency: 0.033f,
         secondaryMotionStrength: 0.32f);
 
+    private readonly ChariotFlight _flight = new();
     private float _motionClock;
+
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.SolarChariot;
 
     private ref float ParentLink => ref NPC.ai[0];
     private ref float FormationSlot => ref NPC.ai[1];
@@ -93,8 +95,8 @@ public abstract class RadiantSunFrigateBase : ModNPC
 
     public sealed override void SetDefaults()
     {
-        NPC.width = EscortWidth;
-        NPC.height = EscortHeight;
+        NPC.width = EscortWidth * 2;
+        NPC.height = EscortHeight + 20;
         NPC.lifeMax = EscortLife;
         NPC.damage = EscortDamage;
         NPC.defDamage = EscortDamage;
@@ -109,6 +111,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
         NPC.noTileCollide = true;
         NPC.lavaImmune = true;
         NPC.netAlways = true;
+        NPC.alpha = 255;
     }
 
     public sealed override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -128,11 +131,13 @@ public abstract class RadiantSunFrigateBase : ModNPC
     public sealed override void SendExtraAI(BinaryWriter writer)
     {
         writer.Write(_motionClock);
+        _flight.WriteSnapshot(writer);
     }
 
     public sealed override void ReceiveExtraAI(BinaryReader reader)
     {
         _motionClock = reader.ReadSingle();
+        _flight.ReadSnapshot(reader);
     }
 
     public sealed override void AI()
@@ -147,6 +152,9 @@ public abstract class RadiantSunFrigateBase : ModNPC
 
         NPC.alpha = Math.Max(0, NPC.alpha - 20);
         NPC.target = parent.target;
+        if (IsAuthority && parent.ModNPC is SolarChariot chariot && !chariot.EscortsMayAttack
+            && (State == EscortState.Windup || State == EscortState.Firing))
+            SetState(EscortState.Formation);
 
         if (!TryGetTarget(parent, out Player target))
         {
@@ -154,6 +162,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
             if (IsAuthority && State != EscortState.Formation)
                 SetState(EscortState.Formation);
 
+            _flight.UpdateAttitude(NPC);
             UpdateVisuals(null);
             return;
         }
@@ -174,7 +183,8 @@ public abstract class RadiantSunFrigateBase : ModNPC
                 break;
         }
 
-        FaceTarget(target);
+        _flight.UpdateAttitude(NPC);
+        if (IsAuthority && (int)_motionClock % 120 == 0) NPC.netUpdate = true;
         UpdateVisuals(target);
     }
 
@@ -185,6 +195,10 @@ public abstract class RadiantSunFrigateBase : ModNPC
     protected abstract bool IsFiringTick(int tick);
 
     protected abstract void FireVolley(Player target, int tick);
+
+    protected Vector2 GetMuzzle(int barrel)
+        => NPC.Center + new Vector2(barrel % 2 == 0 ? -NPC.width * 0.22f : NPC.width * 0.22f,
+            NPC.height * 0.14f).RotatedBy(NPC.rotation);
 
     protected Vector2 GetAimDirection(Player target, float projectileSpeed, float maximumLeadTicks)
     {
@@ -214,7 +228,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
             ModContent.ProjectileType<TProjectile>(),
             damage,
             knockback,
-            Main.myPlayer);
+            Main.myPlayer, ParentLink);
     }
 
     private void RunFormation(NPC parent)
@@ -223,7 +237,8 @@ public abstract class RadiantSunFrigateBase : ModNPC
         StateTimer++;
 
         int staggeredDuration = FormationDuration + Slot * 18;
-        if (StateTimer >= staggeredDuration && IsAuthority)
+        if (StateTimer >= staggeredDuration && IsAuthority
+            && parent.ModNPC is SolarChariot chariot && chariot.EscortsMayAttack)
             SetState(EscortState.Windup);
     }
 
@@ -246,7 +261,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
         {
             if (IsAuthority)
                 FireVolley(target, tick);
-            else
+            if (Main.netMode != NetmodeID.Server)
                 SpawnMuzzleFlash(target);
         }
 
@@ -267,15 +282,8 @@ public abstract class RadiantSunFrigateBase : ModNPC
     {
         Vector2 slotOffset = GetFormationOffset(Slot).RotatedBy(parent.rotation * 0.35f);
         Vector2 anchor = parent.Center + slotOffset;
-        BossMotion.Hover(
-            NPC,
-            anchor,
-            parent.velocity,
-            _motionClock,
-            NPC.whoAmI + Slot * 37,
-            flightProfile,
-            FormationHover);
-        BossMotion.UpdateBank(NPC, flightProfile.MaxSpeed, 0.14f, 0.13f, -1f);
+        anchor += BossMotion.GetHoverOffset(_motionClock, NPC.whoAmI + Slot * 37, FormationHover);
+        _flight.Arrive(NPC, anchor, parent.velocity, flightProfile);
     }
 
     private void MoveToAttackPosition(NPC parent, Player target)
@@ -288,16 +296,15 @@ public abstract class RadiantSunFrigateBase : ModNPC
             + Vector2.UnitY * AttackVerticalBias;
         Vector2 anchor = parent.Center + attackOffset;
 
-        BossMotion.Arrive(NPC, anchor, parent.velocity, AttackFlight);
-        BossMotion.UpdateBank(NPC, AttackFlight.MaxSpeed, 0.18f, 0.16f, -1f);
+        _flight.Arrive(NPC, anchor, parent.velocity, AttackFlight);
     }
 
-    private static Vector2 GetFormationOffset(int slot)
+    internal static Vector2 GetFormationOffset(int slot)
     {
         return slot switch
         {
             0 => new Vector2(-500f, -185f),
-            1 => new Vector2(0f, 250f),
+            1 => new Vector2(0f, -230f),
             _ => new Vector2(500f, -185f)
         };
     }
@@ -355,10 +362,14 @@ public abstract class RadiantSunFrigateBase : ModNPC
             NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
     }
 
-    private void FaceTarget(Player target)
+    public sealed override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        NPC.direction = target.Center.X >= NPC.Center.X ? 1 : -1;
-        NPC.spriteDirection = NPC.direction;
+        Texture2D texture = TextureAssets.Npc[Type].Value;
+        float scale = NPC.width / (float)texture.Width;
+        Vector2 origin = texture.Size() * 0.5f;
+        Main.EntitySpriteDraw(texture, NPC.Center - screenPos, null, drawColor * NPC.Opacity,
+            NPC.rotation, origin, scale, SpriteEffects.None);
+        return false;
     }
 
     private void UpdateVisuals(Player target)
@@ -372,10 +383,9 @@ public abstract class RadiantSunFrigateBase : ModNPC
         int dustRate = State == EscortState.Windup ? 3 : State == EscortState.Firing ? 2 : 8;
         if (Main.rand.NextBool(dustRate))
         {
-            Vector2 exhaustDirection = NPC.velocity.LengthSquared() > 0.25f
-                ? -NPC.velocity.SafeNormalize(Vector2.UnitX)
-                : new Vector2(-NPC.spriteDirection, 0f);
-            Vector2 position = NPC.Center + exhaustDirection * (NPC.width * 0.42f);
+            Vector2 exhaustDirection = (-_flight.Acceleration - NPC.velocity * 0.1f).SafeNormalize(-Vector2.UnitY);
+            Vector2 position = NPC.Center + new Vector2(Main.rand.NextBool() ? -NPC.width * 0.17f : NPC.width * 0.17f,
+                -NPC.height * 0.12f).RotatedBy(NPC.rotation);
             Dust dust = Dust.NewDustPerfect(
                 position,
                 Main.rand.NextBool(4) ? DustID.Enchanted_Gold : DustID.GoldFlame,
@@ -422,7 +432,7 @@ public abstract class RadiantSunFrigateBase : ModNPC
     private void SpawnMuzzleFlash(Player target)
     {
         Vector2 direction = (target.Center - NPC.Center).SafeNormalize(Vector2.UnitY);
-        Vector2 position = NPC.Center + direction * (NPC.width * 0.45f);
+        Vector2 position = GetMuzzle((int)StateTimer);
         for (int i = 0; i < 5; i++)
         {
             Dust dust = Dust.NewDustPerfect(

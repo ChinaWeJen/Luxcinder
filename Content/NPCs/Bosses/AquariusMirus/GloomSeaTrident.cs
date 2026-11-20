@@ -99,12 +99,12 @@ public sealed partial class GloomSeaTrident : ModNPC
             return;
         }
         _missingOwnerTicks = 0;
-        if (!boss.CanStartAuthoritySkill && !boss.IsPhaseTransition) { if (IsAuthority) Retire(); return; }
+        if (!boss.CanStartAuthoritySkill && !boss.IsPhaseTransition && !boss.IsLaserFenceActive && !boss.IsLaserLockActive) { if (IsAuthority) Retire(); return; }
         NPC.timeLeft = 60;
         NPC.target = owner.target;
         if (!_initialized) return;
 
-        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || boss.IsPhaseTransition;
+        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || boss.IsPhaseTransition || boss.IsLaserFenceActive || boss.IsLaserLockActive;
         NPC.dontTakeDamage = State == TridentState.Emerging || ritual;
         NPC.chaseable = !NPC.dontTakeDamage;
         if (State == TridentState.Emerging)
@@ -142,7 +142,8 @@ public sealed partial class GloomSeaTrident : ModNPC
             case TridentState.Following:
                 NPC.Opacity = 1f;
                 Follow(owner, 18f);
-                if (GloomSeaTridentTimeline.CanBeginCombo(State, Clock, NPC.ai[3] > 0f) && IsAuthority)
+                if (owner.ModNPC is AquariusMirus boss && !boss.FenceIntervalReserved && boss.CanStartNormalAttack
+                    && GloomSeaTridentTimeline.CanBeginCombo(State, Clock, NPC.ai[3] > 0f) && IsAuthority)
                 {
                     NPC.ai[3] = 1f;
                     _phaseOrigin = NPC.Center;
@@ -394,6 +395,7 @@ public sealed partial class GloomSeaTrident : ModNPC
     {
         int ownerIndex = (int)NPC.ai[0] - 1;
         if (AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || NPC.Opacity < .9f
+            || (uint)ownerIndex < Main.maxNPCs && Main.npc[ownerIndex].ModNPC is AquariusMirus boss && (boss.IsLaserFenceActive || boss.IsLaserLockActive)
             || !(State == TridentState.Dashing || State == TridentState.TideReturn && TridentAttackRules.TideDanger(Clock)
                 || State == TridentState.Sweeping && GloomSeaTridentTimeline.SweepCanDamage(Clock))) return false;
         if (State == TridentState.TideReturn && !Collision.CanHitLine(NPC.Center, 1, 1, target.Center, 1, 1)) return false;

@@ -98,6 +98,23 @@ public sealed class FloatingStonePillar : ModNPC
             return;
         }
         NPC.hide = false;
+        if (boss.IsLaserLockActive)
+        {
+            Vector2 previous = NPC.Center;
+            NPC.Center = boss.LockPillarPosition(slot);
+            NPC.velocity = Vector2.Zero;
+            NPC.rotation = Math.Clamp((NPC.Center.X - previous.X) * .01f, -.12f, .12f);
+            return;
+        }
+        if (boss.IsLaserFenceActive)
+        {
+            NPC.velocity = Vector2.Zero;
+            Vector2 previous = NPC.Center;
+            NPC.Center = boss.FenceNodePosition(slot) + new Vector2(0, 44);
+            NPC.rotation = Math.Clamp((NPC.Center.X - previous.X) * .012f, -.2f, .2f)
+                * (1f - Math.Clamp(boss.FenceRoundTick / (float)LaserFenceRules.MoveTicks(boss.FenceFast), 0, 1));
+            return;
+        }
 
         bool outer = slot % 2 == 1;
         int delay = outer ? AquariusMirus.OuterPillarDelay : AquariusMirus.InnerPillarDelay;

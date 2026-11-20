@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -65,6 +66,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
 
         public override bool ShouldUpdatePosition() => false;
 
+        public override void SendExtraAI(BinaryWriter writer) => writer.Write(Projectile.localAI[0]);
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+            => Projectile.localAI[0] = System.Math.Clamp(reader.ReadSingle(), 0f, WarmupTicks + ActiveTicks);
+
         public override void AI()
         {
             if (!TryGetParent(out NPC parent))
@@ -96,6 +102,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
 
             if (age == WarmupTicks && Main.netMode != NetmodeID.Server)
                 SoundEngine.PlaySound(FireSound, Projectile.Center);
+
+            if (age == WarmupTicks && Main.netMode != NetmodeID.MultiplayerClient)
+                Projectile.netUpdate = true;
 
             if (Main.netMode == NetmodeID.Server)
                 return;

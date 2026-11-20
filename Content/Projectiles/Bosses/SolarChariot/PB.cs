@@ -11,7 +11,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
 {
     /// <summary>
     /// B: a slower solar pulse with a deterministic lateral weave.  ai[0] is
-    /// the optional parent NPC index + 1; ai[1] is an optional phase in radians.
+    /// the optional parent NPC index + 1; ai[1] is a phase and ai[2] is the synchronized age.
     /// </summary>
     public sealed class PB : ModProjectile
     {
@@ -53,7 +53,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.SolarChariot
             float speed = Projectile.velocity.Length();
             if (speed > 0.01f)
             {
-                float age = Projectile.localAI[0]++;
+                float age = Projectile.ai[2]++;
                 Vector2 direction = Projectile.velocity.SafeNormalize(Vector2.UnitX);
                 float phase = Projectile.ai[1];
                 float weave = (float)System.Math.Sin(age * WeaveFrequency + phase) * WeaveAngle;

@@ -1,5 +1,107 @@
 Mods: {
 	Luxcinder: {
+		Buffs: {
+			BloodboneFangBuff: {
+				DisplayName: 血骨之牙
+				Description: 血牙正在为你而战
+			}
+
+			EchoTag: {
+				// DisplayName: Echo Tag
+				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
+			}
+
+			Frostbite: {
+				// DisplayName: Frostbite
+				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
+			}
+
+			GloomHaven: {
+				// DisplayName: Gloom Haven
+				// Description: Mods.Luxcinder.Buffs.GloomHaven.Description
+			}
+
+			RottingFearHigh: {
+				// DisplayName: Rotting Fear High
+				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+			}
+
+			RottingFearLow: {
+				// DisplayName: Rotting Fear Low
+				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+			}
+
+			RottingFearMid: {
+				// DisplayName: Rotting Fear Mid
+				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+			}
+
+			NightmareSeedMinionBuff: {
+				// DisplayName: Nightmare Seed Minion Buff
+				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+			}
+
+			Alloy_Ripper_Buff: {
+				// DisplayName: Alloy_ Ripper_ Buff
+				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: 誓约热流
+				Description: 近战命中回复 1 生命，连续命中提升攻击速度（断手重置）
+			}
+
+			VowroseAimStance: {
+				DisplayName: 誓约靶心
+				Description: 内圈有敌人时远程伤害 +10%；敌人身上浮现靶心，远程命中靶心回复 20 生命（10 秒冷却，须敌人重新进入内圈）
+			}
+
+			VowroseResonance: {
+				DisplayName: 共鸣余烬
+				Description: 魔法耗魔降低 5%，魔法暴击时散发魔力余烬
+			}
+
+			VowroseOathDodge: {
+				DisplayName: 誓约闪避
+				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（70 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: 蔷薇反祝
+				Description: 受到敌人近身伤害时，将 8% 伤害反弹给攻击者
+			}
+
+			VowroseTornOath: {
+				DisplayName: 破誓之痕
+				Description: 每次被近战命中叠 1 层（上限 5，9 秒无命中则清零），每层受到的近战伤害 +4%
+			}
+
+			VowroseAimLock: {
+				DisplayName: 锁定符号
+				Description: 每次被远程命中叠 1 层（上限 5），每层受到的远程伤害 +4%
+			}
+
+			VowroseManaAftermath: {
+				DisplayName: 魔力余波
+				Description: 被魔法暴击命中累计 3 次时，在目标处炸开半径 3 格的余波（伤害 = 魔法武器面板 150%）
+			}
+
+			VowroseManaPierce: {
+				DisplayName: 魔力侵蚀
+				Description: 被魔力余波冲击：3 秒内受到的伤害无视其 5% 防御
+			}
+
+			VowroseSoulMark: {
+				DisplayName: 灵魂标记
+				Description: 召唤物对此目标的伤害 ×1.2；自己受到的伤害也 ×1.2
+			}
+
+			VowroseJudgement: {
+				DisplayName: 蔷薇裁决
+				Description: 低血量（≤3%）的普通敌人将被誓约直接斩杀
+			}
+		}
+
 		AuthorityRitual: {
 			Name: 光线连接
 			Dialogue0: 他们被盼望着，但却死在了归途
@@ -16,6 +118,8 @@ Mods: {
 		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
 
 		Projectiles: {
+			AquariusLockRay.DisplayName: 激光锁定
+			AquariusLaserFence.DisplayName: 激光围栏
 			GloomSeaTridentHazard.DisplayName: 幽海潮刃
 			SeaWave.DisplayName: 海浪
 			NightmareBolt.DisplayName: 噩梦之箭
@@ -121,6 +225,7 @@ Mods: {
 			// SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
 			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
+			// BloodboneFang.DisplayName: Bloodbone Fang
 		}
 
 		Keybinds: {
@@ -442,6 +547,10 @@ Mods: {
 				Responding: 遗迹正在回应某种存在……
 				TouchRuins: 你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。
 				HoldStrangeStone: 需要手持奇异石才能激活传送门。
+				AlreadyActivated: 传送门已经开启，奇异石不再引起回应。
+				ActivationInProgress: 传送门正在开启，请等待。
+				ArrivalPending: 传送门正在等待来客穿越，请等待。
+				ActivationUnavailable: 传送门暂时没有回应，请稍后再试。
 				TouchColdStone: 你触碰了冰冷的石面。
 				RecognizingPresence: 某种沉睡已久的结构，正在辨认你的存在。
 				DeepFriction: 遗迹深处传来沉重的摩擦声。
@@ -951,6 +1060,7 @@ Mods: {
 					'''
 					以献血为印的獠。
 					尖端记得祭祀的味道。
+					用于制作血肉献祭系列装备
 					'''
 			}
 
@@ -969,6 +1079,10 @@ Mods: {
 					'''
 					骨与血编成的弓。
 					呼吸间牵动亡魂。
+					左键每轮发射最多3条穿墙血触手，每条消耗1支箭
+					每条触手每次命中造成含弹药伤害的25%，最多命中3次
+					右键消耗8点生命发射双倍伤害血箭，冷却30秒
+					血箭撞墙生成远程血荆棘；箭矢特殊弹幕效果会被替换
 					'''
 				NotEnoughHealth: 生命不足！
 				OnCooldown: 冷却: {0}s
@@ -981,6 +1095,8 @@ Mods: {
 					'''
 					以血为咒，以骨为媒。
 					召来禁术的回声。
+					召唤飞行血牙攻击敌人，每只占用1个召唤栏
+					右键指定召唤物攻击目标
 					'''
 			}
 
@@ -990,6 +1106,8 @@ Mods: {
 					'''
 					破碎的祭品。
 					仍带着未散的热。
+					增加1个召唤栏
+					最大生命值降低40点，生命再生速度提高1点/秒
 					'''
 			}
 
@@ -1008,6 +1126,8 @@ Mods: {
 					'''
 					让手指变成裁决。
 					它不问理由。
+					所有伤害提高6%，最大生命值提高20点
+					生命再生速度降低1点/秒
 					'''
 			}
 
@@ -1017,6 +1137,7 @@ Mods: {
 					'''
 					腐败与血的合体。
 					触之即是罪痕。
+					用于制作血肉献祭系列装备
 					'''
 			}
 
@@ -1026,15 +1147,28 @@ Mods: {
 					'''
 					从血肉中生出的晶核。
 					像被封存的尖叫。
+					用于制作血肉献祭系列装备
 					'''
 			}
 
-			FleshSacrifice: {
-				DisplayName: 血肉献祭
+			GoddessDimLightTreasureChest: {
+				DisplayName: 女神微光藏宝袋
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			LightEclipseEyeTreasureChest: {
+				DisplayName: 光蚀之眼藏宝袋
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			FleshSacrificeTreasureChest: {
+				DisplayName: 血肉献祭之牙藏宝袋
 				Tooltip:
 					'''
 					祭坛最深处的凭证。
 					交付之后，沉默会回应。
+					{$CommonItemTooltip.RightClickToOpen}
+					必定包含三种血肉材料、一件武器、一件饰品和5金币
 					'''
 			}
 
@@ -1806,104 +1940,40 @@ Mods: {
 
 		Rarities.FrozenRarity.DisplayName: 冰封
 
-		Buffs: {
-			EchoTag: {
-				// DisplayName: Echo Tag
-				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
-			}
-
-			Frostbite: {
-				// DisplayName: Frostbite
-				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
-			}
-
-			GloomHaven: {
-				// DisplayName: Gloom Haven
-				// Description: Mods.Luxcinder.Buffs.GloomHaven.Description
-			}
-
-			RottingFearHigh: {
-				// DisplayName: Rotting Fear High
-				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
-			}
-
-			RottingFearLow: {
-				// DisplayName: Rotting Fear Low
-				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
-			}
-
-			RottingFearMid: {
-				// DisplayName: Rotting Fear Mid
-				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
-			}
-
-			NightmareSeedMinionBuff: {
-				// DisplayName: Nightmare Seed Minion Buff
-				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
-			}
-
-			Alloy_Ripper_Buff: {
-				// DisplayName: Alloy_ Ripper_ Buff
-				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
-			}
-
-			VowroseOathHeat: {
-				DisplayName: 誓约热流
-				Description: 近战命中回复 1 生命，连续命中提升攻击速度（断手重置）
-			}
-
-			VowroseAimStance: {
-				DisplayName: 誓约靶心
-				Description: 内圈有敌人时远程伤害 +10%；敌人身上浮现靶心，远程命中靶心回复 20 生命（10 秒冷却，须敌人重新进入内圈）
-			}
-
-			VowroseResonance: {
-				DisplayName: 共鸣余烬
-				Description: 魔法耗魔降低 5%，魔法暴击时散发魔力余烬
-			}
-
-			VowroseOathDodge: {
-				DisplayName: 誓约闪避
-				Description: 内圈有敌人时获得：完全闪避一次伤害，随后增益被消耗（70 秒冷却，冷却期间即使敌人仍在内圈也不会重新获得）
-			}
-
-			VowroseRoseDefend: {
-				DisplayName: 蔷薇反祝
-				Description: 受到敌人近身伤害时，将 8% 伤害反弹给攻击者
-			}
-
-			VowroseTornOath: {
-				DisplayName: 破誓之痕
-				Description: 每次被近战命中叠 1 层（上限 5，9 秒无命中则清零），每层受到的近战伤害 +4%
-			}
-
-			VowroseAimLock: {
-				DisplayName: 锁定符号
-				Description: 每次被远程命中叠 1 层（上限 5），每层受到的远程伤害 +4%
-			}
-
-			VowroseManaAftermath: {
-				DisplayName: 魔力余波
-				Description: 被魔法暴击命中累计 3 次时，在目标处炸开半径 3 格的余波（伤害 = 魔法武器面板 150%）
-			}
-
-			VowroseManaPierce: {
-				DisplayName: 魔力侵蚀
-				Description: 被魔力余波冲击：3 秒内受到的伤害无视其 5% 防御
-			}
-
-			VowroseSoulMark: {
-				DisplayName: 灵魂标记
-				Description: 召唤物对此目标的伤害 ×1.2；自己受到的伤害也 ×1.2
-			}
-
-			VowroseJudgement: {
-				DisplayName: 蔷薇裁决
-				Description: 低血量（≤3%）的普通敌人将被誓约直接斩杀
-			}
-		}
-
 		Configs: {
+			DialogueFontPreset: {
+				OrangeFont: {
+					Label: OrangeFont
+					Tooltip: 默认字体，使用高分辨率字形保持倾斜文字清晰。
+				}
+
+				Pixel11px: {
+					Label: Pixel11px
+					Tooltip: 保留原生 11px 像素轮廓，仅平滑倾斜后的边缘。
+				}
+
+				// Tooltip: ""
+			}
+
+			DialogueAnimationPreset: {
+				Soft: {
+					Label: 柔和
+					Tooltip: 原有动画速度，按顺序柔和展开。
+				}
+
+				Standard: {
+					Label: 标准
+					Tooltip: 默认档；界面动画比柔和档快 20%。
+				}
+
+				Efficient: {
+					Label: 效率
+					Tooltip: 界面动画比柔和档快 45%，头像、对白栏和名字栏提前衔接展示。
+				}
+
+				// Tooltip: ""
+			}
+
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder 客户端配置
 
@@ -1923,6 +1993,16 @@ Mods: {
 				DialogueBaseCharsPerSecond: {
 					Label: 对话打字机基础速度
 					Tooltip: 所有对话的基础打字速度（字符/秒）。
+				}
+
+				DialogueAnimationSpeed: {
+					Label: 对话界面动画速度
+					Tooltip: 柔和为原速；标准加速 20%（默认）；效率加速 45% 并减少各部件入场等待。重新进入对话后生效；不改变对白字速、标点停顿和逐字切入速度。
+				}
+
+				DialogueFont: {
+					Label: 对话界面字体
+					Tooltip: 切换名字、对白、选项和对话记录的字体。默认 OrangeFont，也可选择 Pixel11px；保存后立即生效，并重新计算文字布局。
 				}
 
 				RaniaDialogueSpeedMultiplier: {
@@ -1988,6 +2068,21 @@ Mods: {
 				RaniaPanelTop: {
 					Label: 面板垂直位置
 					Tooltip: 对话面板的垂直位置，0 为最上、1 为最下。数值越大越靠下。
+				}
+
+				RaniaCompositionScale: {
+					Label: 对话 UI 整体缩放
+					Tooltip: 同步缩放所有对话部件，保持参考图比例。1 为默认大小，约占屏宽 66%；长对白可适度拉长正文框中段，整体保留屏幕边距，高度不超过 40%，独立于原版 UI 缩放。
+				}
+
+				RaniaCompositionOffsetX: {
+					Label: 对话 UI 水平偏移
+					Tooltip: 整体水平移动，保持各部件对齐并限制在屏幕内。0 为参考图的默认位置。
+				}
+
+				RaniaCompositionOffsetY: {
+					Label: 对话 UI 垂直偏移
+					Tooltip: 整体垂直移动，保持各部件对齐并限制在屏幕内。0 为默认中下方位置。
 				}
 
 				RaniaPanelWidth: {
@@ -2057,12 +2152,12 @@ Mods: {
 
 				RaniaDialoguePanelScale: {
 					Label: 对话框缩放
-					Tooltip: 对话框面板与文字的整体缩放，悬停对话框滚轮可调。
+					Tooltip: 对话框面板与文字的整体缩放，悬停对话框并按住 Ctrl + 滚轮可调。
 				}
 
 				RaniaOptionPanelScale: {
 					Label: 选项缩放
-					Tooltip: 选项按钮与文字的整体缩放，悬停选项滚轮可调。
+					Tooltip: 选项按钮与文字的整体缩放。
 				}
 
 				RaniaResetLayout: {
@@ -2071,33 +2166,8 @@ Mods: {
 				}
 
 				RaniaEnableDrag: {
-					Label: 允许自由拖动立绘/对话框
-					Tooltip: 开启后可在对话中直接拖动对话框与立绘（关闭则锁定位置，逻辑与引导者拖拽开关一致）。
-				}
-
-				RaniaEnableDialogueHistory: {
-					// Label: Rania Enable Dialogue History
-					// Tooltip: ""
-				}
-
-				RaniaHistoryBoxSpacing: {
-					// Label: Rania History Box Spacing
-					// Tooltip: ""
-				}
-
-				RaniaHistoryBoxScale: {
-					// Label: Rania History Box Scale
-					// Tooltip: ""
-				}
-
-				RaniaHistoryTextScale: {
-					// Label: Rania History Text Scale
-					// Tooltip: ""
-				}
-
-				RaniaHistoryMaxCount: {
-					// Label: Rania History Max Count
-					// Tooltip: ""
+					Label: 允许拉扯对话 UI
+					Tooltip: 拖动头像或对白框可拉扯整套 UI，阻力逐渐增大，松手后回弹；悬停后按住 Ctrl + 滚轮可调整大小。
 				}
 
 				ConstructionEffectsEnhanced: {

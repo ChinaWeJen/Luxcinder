@@ -1,6 +1,6 @@
 using Luxcinder;
 using Luxcinder.Content.Tiles.Building.StoryRuins;
-using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;

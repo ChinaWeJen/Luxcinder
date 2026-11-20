@@ -119,33 +119,16 @@ internal static class TridentShaderRenderer
         }
         finally { End(batch); }
     }
-    internal static void DrawPhase(SpriteBatch batch, NPC boss, Vector2 ruin, float width, int tick, Vector2 screen)
-    {
-        float opacity = AquariusPhaseTimeline.FlameOpacity(tick);
-        float ringTime = tick - AquariusPhaseTimeline.FlameEnd;
-        if (opacity <= 0f && (ringTime < 0 || ringTime >= 72)) return;
-        Effect effect = Begin(batch);
-        try
-        {
-            if (opacity > 0f)
-            {
-                Vector2 head = boss.Top - new Vector2(0, 10);
-                Quad(batch, effect, (head + ruin) * .5f - screen, new Vector2(width, Math.Max(1, ruin.Y - head.Y)),
-                    0, 5, opacity);
-            }
-            if (ringTime >= 0 && ringTime < 72)
-            {
-                float radius = width * .5f + ringTime * 7f;
-                Quad(batch, effect, ruin - screen, new Vector2(radius * 2.4f, radius * .85f), 0, 6,
-                    1f - AquariusPhaseTimeline.Smooth(ringTime / 72f));
-            }
-        }
-        finally { End(batch); }
-    }
+
 }
 
 public sealed class TridentShaderSystem : ModSystem
 {
     public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
-    public override void OnModUnload() => TridentShaderRenderer.Unload();
+    public override void OnModUnload()
+    {
+        TridentShaderRenderer.Unload();
+        AquariusSmokeRenderer.Unload();
+        LaserFenceRenderer.Unload();
+    }
 }

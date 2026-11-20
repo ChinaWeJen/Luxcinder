@@ -2,5 +2,5 @@
   "version": 1,
   "id": "Rania",
   "displayName": "Rania",
-  "defaultPortrait": "Luxcinder/Content/NPCs/TownNPCs/Rania/Assets/UI/RaniaBreathBoneAction"
+  "defaultPortrait": "Luxcinder/Content/DialogueSystem/RaniaDialogue/Assets/UI/RaniaBreathBoneAction"
 }

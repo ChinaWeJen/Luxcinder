@@ -1,10 +1,22 @@
-using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
+using Luxcinder.Content.MainDialogueSystem.UI.Typewriter;
 using Xunit;
 
 namespace Luxcinder.FlowTests;
 
 public sealed class TypewriterSessionTests
 {
+    [Fact]
+    public void IndividualElements_KeepColorTagsItemsAndCombinedCharactersIntact()
+    {
+        var document = DialogueTypewriterDocument.Parse("前[c/FF80A0:冉e\u0301][i:1]后");
+        Assert.Equal(5, document.ElementCount);
+        Assert.Equal("前", document.RenderElement(0));
+        Assert.Equal("[c/FF80A0:冉]", document.RenderElement(1));
+        Assert.Equal("[c/FF80A0:e\u0301]", document.RenderElement(2));
+        Assert.Equal("[i:1]", document.RenderElement(3));
+        Assert.Equal("后", document.RenderElement(4));
+    }
+
     [Fact]
     public void Update_AdvancesByElapsedTime()
     {
@@ -27,7 +39,7 @@ public sealed class TypewriterSessionTests
         var session = new DialogueTypewriterSession();
         session.Reset("a,b");
 
-        DialogueTypewriterAdvance first = session.Update(1f, 100f, settings);
+        DialogueTypewriterAdvance first = session.Update(0.02f, 100f, settings);
         DialogueTypewriterAdvance paused = session.Update(0.1f, 100f, settings);
 
         Assert.Equal(new DialogueTypewriterAdvance(0, 2, true), first);

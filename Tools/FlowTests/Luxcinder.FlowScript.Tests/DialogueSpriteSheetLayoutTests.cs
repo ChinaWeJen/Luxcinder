@@ -1,4 +1,4 @@
-using Luxcinder.Functions.Features.Dialogue.UI.Avatars;
+using Luxcinder.Content.MainDialogueSystem.UI.Avatars;
 using Xunit;
 
 namespace Luxcinder.FlowTests;

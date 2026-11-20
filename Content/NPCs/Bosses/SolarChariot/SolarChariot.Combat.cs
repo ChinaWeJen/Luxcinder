@@ -31,12 +31,12 @@ public sealed partial class SolarChariot
             target.velocity,
             speed,
             maximumLeadTicks: 14f);
-        Vector2 origin = NPC.Center + aim * MathF.Min(NPC.width * 0.34f, 210f);
 
         for (int i = 0; i < count; i++)
         {
             float normalized = count == 1 ? 0.5f : i / (count - 1f);
             float angle = MathHelper.Lerp(-spread, spread, normalized);
+            Vector2 origin = GetMuzzle(openingVolley, i);
             Vector2 velocity = aim.RotatedBy(angle) * speed;
             int projectileIndex = Projectile.NewProjectile(
                 NPC.GetSource_FromAI(),
@@ -69,7 +69,7 @@ public sealed partial class SolarChariot
         {
             Vector2 velocity = Main.rand.NextVector2CircularEdge(1f, 1f) * Main.rand.NextFloat(2f, 5f);
             Dust dust = Dust.NewDustPerfect(
-                NPC.Center + Main.rand.NextVector2Circular(NPC.width * 0.22f, NPC.height * 0.34f),
+                GetMuzzle(openingVolley, i) + Main.rand.NextVector2Circular(8f, 8f),
                 DustID.GoldFlame,
                 velocity,
                 90,
@@ -94,13 +94,7 @@ public sealed partial class SolarChariot
                 continue;
 
             int type = GetEscortType(slot);
-            Vector2 offset = slot switch
-            {
-                0 => new Vector2(-420f, -160f),
-                1 => new Vector2(0f, -420f),
-                _ => new Vector2(420f, -160f)
-            };
-            Vector2 spawnCenter = NPC.Center + offset;
+            Vector2 spawnCenter = NPC.Center + RadiantSunFrigateBase.GetFormationOffset(slot).RotatedBy(NPC.rotation * 0.35f);
             int index = NPC.NewNPC(
                 NPC.GetSource_FromAI(),
                 (int)spawnCenter.X,
@@ -112,10 +106,11 @@ public sealed partial class SolarChariot
             NPC escort = Main.npc[index];
             escort.ai[0] = parentKey;
             escort.ai[1] = slot;
-            escort.ai[2] = slot * MathHelper.TwoPi / PhaseTwoEscortCount;
+            escort.ai[2] = 0f;
             escort.ai[3] = 0f;
             escort.target = NPC.target;
             escort.Center = spawnCenter;
+            escort.velocity = NPC.velocity;
             escort.netUpdate = true;
         }
 
@@ -166,7 +161,43 @@ public sealed partial class SolarChariot
 
             npc.active = false;
             npc.netUpdate = true;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, number: i);
         }
+    }
+
+    private void KillOwnedProjectiles()
+    {
+        if (!IsAuthority) return;
+        int pa = ModContent.ProjectileType<PA>(), pb = ModContent.ProjectileType<PB>();
+        for (int i = 0; i < Main.maxProjectiles; i++)
+        {
+            Projectile projectile = Main.projectile[i];
+            if (projectile.active && (projectile.type == pa || projectile.type == pb)
+                && projectile.ai[0] == NPC.whoAmI + 1)
+                projectile.Kill();
+        }
+    }
+
+    public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
+        ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
+    {
+        immunityCooldownSlot = ImmunityCooldownID.Bosses;
+        npcHitbox = _contactEnabled && ChariotHull.Intersects(_contactStart, NPC.Center, NPC.rotation, victimHitbox)
+            ? victimHitbox : Rectangle.Empty;
+        return false;
+    }
+
+    public override bool? CanCollideWithPlayerMeleeAttack(Player player, Item item, Rectangle meleeAttackHitbox)
+        => ChariotHull.Intersects(NPC.Center, NPC.Center, NPC.rotation, meleeAttackHitbox);
+
+    public override bool? CanBeHitByProjectile(Projectile projectile)
+    {
+        // Preserve custom projectile collision (including beams), rather than assuming its sprite hitbox.
+        for (int part = 0; part < ChariotHull.Count; part++)
+            if (projectile.Colliding(projectile.Hitbox, ChariotHull.Bounds(NPC.Center, NPC.rotation, part)))
+                return null;
+        return false;
     }
 
     private static bool IsEscortType(int type)

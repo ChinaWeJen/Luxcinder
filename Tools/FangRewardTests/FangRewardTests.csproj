@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/FleshSacrificeLoot.cs" Link="FleshSacrificeLoot.cs" />
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/FleshSacrificeRecipes.cs" Link="FleshSacrificeRecipes.cs" />
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/FleshSacrificeTreasureChest.cs" Link="FleshSacrificeTreasureChest.cs" />
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/BloodInvokingBoneStaff.cs" Link="BloodInvokingBoneStaff.cs" />
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/BloodMangledBones.cs" Link="BloodMangledBones.cs" />
+    <Compile Include="../../Content/Items/BOSS_Booty/FleshSacrificeFang/CarnageGloves.cs" Link="CarnageGloves.cs" />
+    <Compile Include="../../Content/Projectiles/FleshSacrificeFang/BloodboneFang.cs" Link="BloodboneFang.cs" />
+    <Compile Include="../../Content/Projectiles/FleshSacrificeFang/BloodiedThornDamage.cs" Link="BloodiedThornDamage.cs" />
+    <Compile Include="../../Content/Buffs/BloodboneFangBuff.cs" Link="BloodboneFangBuff.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.Loot.cs" Link="FleshSacrificedFang.Loot.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+    <Reference Include="Hjson"><HintPath>$(TmlInstall)/Libraries/hjson/3.0.0/lib/netstandard1.3/Hjson.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

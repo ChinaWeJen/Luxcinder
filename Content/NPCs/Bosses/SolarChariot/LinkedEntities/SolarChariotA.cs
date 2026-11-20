@@ -9,6 +9,7 @@ namespace Luxcinder.Content.NPCs.Bosses.SolarChariot.LinkedEntities;
 
 public sealed class SolarChariotA : ModNPC
 {
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.SolarChariot;
     private const float HoverAngularSpeed = 0.035f;
     private const float HorizontalHoverRadius = 2.5f;
     private const float VerticalHoverRadius = 8f;

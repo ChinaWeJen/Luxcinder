@@ -50,6 +50,10 @@ public class LuxUIText : LuxUIContainer
 
     public float TextOriginY { get; set; }
 
+    public bool ApplyTextOrigin { get; set; }
+    public SamplerState SamplerStateOverride { get; set; }
+    public float TextRotation { get; set; }
+
     public Color TextColor
     {
         get => _color;
@@ -271,10 +275,16 @@ public class LuxUIText : LuxUIContainer
     {
         var dimension = GetDimensions();
         var position = dimension.Position() + _gfxOffset;
+        Vector2 rotationPivot = position;
         var font = GetFont();
         var baseScale = new Vector2(_textScale);
 
         string drawText = GetDrawText();
+        if (ApplyTextOrigin && !string.IsNullOrEmpty(drawText))
+        {
+            Vector2 textSize = ChatManager.GetStringSize(font, drawText, Vector2.One) * _textScale;
+            position -= new Vector2(textSize.X * TextOriginX, textSize.Y * TextOriginY);
+        }
         float prevAlpha = 0f;
         float curAlpha = 1f;
         bool hasPrev = _crossFade.IsActive;
@@ -294,7 +304,18 @@ public class LuxUIText : LuxUIContainer
         var shadowColor = new Color(0, 0, 0, (byte)(_color.A * curAlpha));
         var curColor = _color * curAlpha;
 
-        spriteBatch.Push(SpriteSortMode.Deferred, BlendState.AlphaBlend);
+        Matrix transform = spriteBatch.CurrentState.TransformMatrix;
+        if (MathF.Abs(TextRotation) >= 0.0001f)
+        {
+            // Rotate the whole paragraph around its alignment anchor, including shadows and crossfades.
+            transform = Matrix.CreateTranslation(-rotationPivot.X, -rotationPivot.Y, 0f) *
+                Matrix.CreateRotationZ(TextRotation) *
+                Matrix.CreateTranslation(rotationPivot.X, rotationPivot.Y, 0f) * transform;
+        }
+        spriteBatch.Push(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+            SamplerStateOverride ?? spriteBatch.CurrentState.SamplerState,
+            spriteBatch.CurrentState.DepthStencilState, spriteBatch.CurrentState.RasterizerState,
+            spriteBatch.CurrentState.Effect, transform, spriteBatch.CurrentState.ScissorRectangle);
 
         if (hasPrev && prevText != null)
         {
@@ -314,16 +335,22 @@ public class LuxUIText : LuxUIContainer
             }
         }
 
-        var snippets = ChatManager.ParseMessage(drawText, curColor).ToArray();
-        ChatManager.ConvertNormalSnippets(snippets);
-        ChatManager.DrawColorCodedStringShadow(
-            spriteBatch.WrappedSpriteBatch, font, snippets, position,
-            shadowColor, 0f, Vector2.Zero, baseScale, -1f, 1.5f);
-        ChatManager.DrawColorCodedString(
-            spriteBatch.WrappedSpriteBatch, font, snippets, position,
-            curColor, 0f, Vector2.Zero, baseScale, out var _, -1f);
+        DrawCurrentText(spriteBatch.WrappedSpriteBatch, font, drawText, position, curColor, shadowColor, baseScale);
 
         spriteBatch.Pop();
+    }
+
+    protected virtual void DrawCurrentText(SpriteBatch spriteBatch, DynamicSpriteFont font, string text,
+        Vector2 position, Color color, Color shadowColor, Vector2 scale)
+    {
+        var snippets = ChatManager.ParseMessage(text, color).ToArray();
+        ChatManager.ConvertNormalSnippets(snippets);
+        ChatManager.DrawColorCodedStringShadow(
+            spriteBatch, font, snippets, position,
+            shadowColor, 0f, Vector2.Zero, scale, -1f, 1.5f);
+        ChatManager.DrawColorCodedString(
+            spriteBatch, font, snippets, position,
+            color, 0f, Vector2.Zero, scale, out var _, -1f);
     }
 
     #endregion

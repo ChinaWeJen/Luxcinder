@@ -1,8 +1,8 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
-using Luxcinder.Functions.Features.Dialogue.Scripting;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Scripting;
 using Luxcinder.Functions.UI.Assets;
 using Luxcinder.Functions.UI.Components;
 using Luxcinder.Functions.UI.Core;

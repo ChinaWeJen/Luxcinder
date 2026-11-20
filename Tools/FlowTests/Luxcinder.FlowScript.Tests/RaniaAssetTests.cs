@@ -9,7 +9,7 @@ public sealed class RaniaAssetTests
     [Fact]
     public void PortraitSheet_MatchesConfiguredFrameGrid()
     {
-        string path = InRepo("Content", "NPCs", "TownNPCs", "Rania", "Assets", "UI", "RaniaBreathBoneAction.png");
+        string path = InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "UI", "RaniaBreathBoneAction.png");
         (int width, int height) = ReadPngSize(path);
 
         Assert.Equal(114 * 7, width);
@@ -20,11 +20,24 @@ public sealed class RaniaAssetTests
     [Theory]
     [InlineData("DialoguePanel.png", 200, 58)]
     [InlineData("PlayerSelectionBox.png", 79, 42)]
+    [InlineData("AvatarFrame.png", 310, 246)]
+    [InlineData("DialogueBox.png", 852, 218)]
+    [InlineData("NameBar.png", 362, 94)]
+    [InlineData("OptionBox.png", 272, 66)]
     public void DialogueTexture_MatchesConfiguredPixelSize(string fileName, int expectedWidth, int expectedHeight)
     {
-        string path = InRepo("Assets", "Textures", "UI", "Dialogue", fileName);
+        string path = fileName is "AvatarFrame.png" or "DialogueBox.png" or "NameBar.png" or "OptionBox.png"
+            ? InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "UI", fileName)
+            : InRepo("Assets", "Textures", "UI", "Dialogue", fileName);
 
         Assert.Equal((expectedWidth, expectedHeight), ReadPngSize(path));
+    }
+
+    [Fact]
+    public void RaniaAvatar_MatchesConfiguredFrameSize()
+    {
+        string path = InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "Avatar", "RaniaAvatar01.png");
+        Assert.Equal((186, 248), ReadPngSize(path));
     }
 
     [Theory]

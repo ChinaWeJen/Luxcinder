@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Core.Physics;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -46,11 +47,10 @@ public static class BossFluidPhysics
             + displacement * profile.SpringStrength
             - npc.velocity * profile.SpringDamping;
 
-        npc.velocity += acceleration;
         float drag = Math.Clamp(profile.AirDrag + (profile.FluidDrag - profile.AirDrag) * submerged, 0f, 1f);
-        npc.velocity *= 1f - drag;
+        npc.velocity = PhysicsMotion2D.ApplyLinearDamping(npc.velocity + acceleration, drag);
 
         if (profile.MaxSpeed > 0f && npc.velocity.LengthSquared() > profile.MaxSpeed * profile.MaxSpeed)
-            npc.velocity = Vector2.Normalize(npc.velocity) * profile.MaxSpeed;
+            npc.velocity = PhysicsMotion2D.ClampMagnitude(npc.velocity, profile.MaxSpeed);
     }
 }

@@ -23,9 +23,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		}
 		public override void UpdateAccessory(Player player, bool hideVisual)
 		{
-			player.GetDamage(DamageClass.Generic) += 0.1f;
-			player.statLifeMax2 += 60;
-			player.lifeRegen -= 5;
+			player.GetDamage(DamageClass.Generic) += 0.06f;
+			player.statLifeMax2 += 20;
+			player.lifeRegen -= 2;
 		}
 	}
 }

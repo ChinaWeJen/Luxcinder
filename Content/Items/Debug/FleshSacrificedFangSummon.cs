@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Content.NPCs.Bosses;
 using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 
 namespace Luxcinder.Content.Items.Debug
@@ -12,7 +13,7 @@ namespace Luxcinder.Content.Items.Debug
     /// </summary>
     public class FleshSacrificedFangSummon : ModItem
     {
-        public override bool IsLoadingEnabled(Mod mod) => !FleshSacrificedFang.TemporarilyDisabled;
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
 
         public override string Texture => "Terraria/Images/Item_" + ItemID.SpiderEgg;
 
@@ -48,10 +49,11 @@ namespace Luxcinder.Content.Items.Debug
             if (NPC.AnyNPCs(ModContent.NPCType<FleshSacrificedFang>()))
                 return false;
 
-            Vector2 spawnPos = player.Center + new Vector2(0f, -240f);
-            int index = NPC.NewNPC(player.GetSource_ItemUse(Item), (int)spawnPos.X, (int)spawnPos.Y, ModContent.NPCType<FleshSacrificedFang>());
-            if (Main.netMode == NetmodeID.Server && index >= 0 && index < Main.maxNPCs)
-                NetMessage.SendData(MessageID.SyncNPC, number: index);
+            int bossType = ModContent.NPCType<FleshSacrificedFang>();
+            if (Main.netMode == NetmodeID.SinglePlayer)
+                NPC.SpawnOnPlayer(player.whoAmI, bossType);
+            else if (Main.netMode == NetmodeID.MultiplayerClient)
+                NetMessage.SendData(MessageID.SpawnBossUseLicenseStartEvent, number: player.whoAmI, number2: bossType);
 
             SoundEngine.PlaySound(SoundID.Roar, player.Center);
             return true;

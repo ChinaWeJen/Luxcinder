@@ -26,7 +26,7 @@ public sealed partial class AquariusMirus
         if (!IsPhaseTransition)
         {
             if (Main.netMode == NetmodeID.MultiplayerClient || _phaseTransitionStarted || !CanStartAuthoritySkill
-                || NPC.life <= 0 || (long)NPC.life * 2 > NPC.lifeMax || AuthoritySkillSystem.IsActive) return false;
+                || NPC.life <= 0 || (long)NPC.life * 100 > (long)NPC.lifeMax * 60 || AuthoritySkillSystem.IsActive || (FindOwnedTrident()?.BlocksNextRitual ?? false)) return false;
             _phaseTransitionStarted = true;
             _phaseFrom = NPC.Center;
             _phaseTick = 0;
@@ -59,7 +59,7 @@ public sealed partial class AquariusMirus
         }
         if (_phaseTick >= AquariusPhaseTimeline.TridentLaunch) UpdateTridentCompanion();
         UpdatePillarFormation();
-        UpdatePhaseFlameVisuals();
+        UpdatePhaseSmokeVisuals();
         _phaseTick++;
         if (Main.netMode != NetmodeID.MultiplayerClient)
         {
@@ -69,6 +69,7 @@ public sealed partial class AquariusMirus
                 NPC.ai[0] = 1f;
                 NPC.ai[2] = AquariusIntroTimeline.Duration + 60f;
                 NPC.dontTakeDamage = false;
+                ResetFenceInterval();
                 NPC.netUpdate = true;
             }
             else if (_phaseTick % 30 == 0) NPC.netUpdate = true;
@@ -76,21 +77,21 @@ public sealed partial class AquariusMirus
         return true;
     }
 
-    private void UpdatePhaseFlameVisuals()
+    private void UpdatePhaseSmokeVisuals()
     {
         if (Main.dedServ || _phaseTick <= _phaseVisualTick) return;
         if (_phaseVisualTick < AquariusPhaseTimeline.Arrival && _phaseTick >= AquariusPhaseTimeline.Arrival)
             SoundEngine.PlaySound(SoundID.Item103 with { Pitch = -.7f, Volume = .65f }, NPC.Center);
-        if (_phaseVisualTick < AquariusPhaseTimeline.FlameEnd && _phaseTick >= AquariusPhaseTimeline.FlameEnd)
+        if (_phaseVisualTick < AquariusPhaseTimeline.SmokeEnd && _phaseTick >= AquariusPhaseTimeline.SmokeEnd)
         {
-            ScreenShakeSystem.ShakeAt(IntroOrigin, 8f, 2200f);
-            SoundEngine.PlaySound(SoundID.Item14 with { Pitch = -.7f, Volume = .7f }, IntroOrigin);
+            ScreenShakeSystem.ShakeAt(IntroOrigin, 3f, 2200f);
+            SoundEngine.PlaySound(SoundID.Item103 with { Pitch = -.85f, Volume = .55f }, IntroOrigin);
         }
         _phaseVisualTick = _phaseTick;
     }
 
-    private void DrawPhaseBlackFlames(SpriteBatch batch, Vector2 screenPos)
-        => TridentShaderRenderer.DrawPhase(batch, NPC, IntroOrigin, _ruinWidth, _phaseTick, screenPos);
+    private void DrawPhaseBlackSmoke(SpriteBatch batch, Vector2 screenPos)
+        => AquariusSmokeRenderer.Draw(batch, NPC, IntroOrigin, _ruinWidth, _phaseTick, screenPos);
     private void WritePhaseTransition(BinaryWriter writer)
     {
         writer.Write(_ruinWidth); writer.Write(_ruinHeight); writer.Write(_phaseTransitionStarted); writer.Write(_phaseTick);

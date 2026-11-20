@@ -11,6 +11,8 @@ float uReveal;
 float uFormation;
 float uSteady;
 float uRimStrength;
+float uNightFactor; // 0 in daylight, 1 at deep night.
+float4 uLightBeats; // Cut, liquid fusion, full opening, ejection.
 float4 uFieldLayout; // Padding XY, baked field dimensions ZW.
 float4 uRevealLayout; // Padding XY, logical distance-field dimensions ZW.
 float4 uDrops[28]; // Plane-space center XY, growing radius Z, fusion distance W.
@@ -19,6 +21,8 @@ float2 uEdgeState; // X: diffuse boundary blend; Y: remaining cross energy.
 float4 uStageA;
 float4 uStageB;
 float4 uCharacter;
+float4 uStoneSources[16]; // Actual stone/void contact XY and inward plane normal ZW.
+float4 uStoneColors[16]; // Stone face color sampled behind the atlas outlines.
 
 sampler uImage0 : register(s0);
 sampler uRevealField : register(s1);
@@ -116,6 +120,17 @@ float3 Twinkles(float2 pixel)
     return float3(0.61, 0.30, 0.88) * (center + rays * 0.30) * pulse * uReveal * 0.6;
 }
 
+float2 WarpSpace(float2 p, float depth)
+{
+    float2 center = float2(sin(uTime * 0.13) * 0.055, cos(uTime * 0.17) * 0.035);
+    float2 relative = p - center;
+    float curl = N3(float3(relative * 4.7 + depth * 1.4, uTime * 0.09)) - 0.5;
+    float twist = (0.10 * sin(uTime * 0.21 + depth * 1.8) + curl * 0.30) *
+        exp(-dot(relative, relative) * 2.4);
+    float s = sin(twist), c = cos(twist);
+    return float2(relative.x * c - relative.y * s, relative.x * s + relative.y * c) + center;
+}
+
 float4 Depth(PSInput input) : COLOR0
 {
     float2 p = (input.Pixel - uTextureCenter) / (uSize.y * float2(uView.x, 1));
@@ -127,7 +142,7 @@ float4 Depth(PSInput input) : COLOR0
     [loop] for (int i = 0; i < 8; i++)
     {
         float z = i * 0.19;
-        float2 perspective = p * (1 + z * 1.3) + float2(z * uView.y * 0.14, 0);
+        float2 perspective = WarpSpace(p, z) * (1 + z * 1.3) + float2(z * uView.y * 0.14, 0);
         float3 samplePoint = float3(perspective * 6 + drift + (warp - 0.5) * 1.8, z * 3 - uTime * 0.24);
         float field = Fbm(samplePoint);
         float density = smoothstep(0.35, 0.74, field) * 0.20;
@@ -140,22 +155,15 @@ float4 Depth(PSInput input) : COLOR0
     }
     float maturity = smoothstep(0.50, 0.98, uReveal);
     float2 refraction = float2(warp - 0.5, N3(float3(p * 4 - drift, uTime * 0.16)) - 0.5) * 0.011;
-    float3 art = tex2D(uImage0, artUV + refraction * float2(uView.x, 1)).rgb;
+    float2 artTwist = (WarpSpace(p, 0.85) - p) * uSize.y * float2(uView.x, 1) / uTextureSize;
+    float3 art = tex2D(uImage0, artUV + artTwist * 0.85 + refraction * float2(uView.x, 1)).rgb;
     float3 tear = float3(0.004, 0.002, 0.018) + accum * 2.2;
     tear += art * (0.05 + maturity * 0.65);
     tear = lerp(tear, art, maturity * 0.52);
-    // A recessed meniscus, with the near (right) jamb occluding more depth.
-    // The oval is already projected in the artwork; all motion uses plane space.
-    float angle = atan2(p.y, p.x);
-    float lipWidth = 3 + warp * 4 + sin(angle * 11 - uTime * 1.2) * 1.3;
-    float depth = -InnerDistance(input.Pixel);
-    float lip = 1 - smoothstep(lipWidth, lipWidth + 4, depth);
-    float nearJamb = smoothstep(-0.05, 0.25, p.x);
-    lipWidth += pow(0.5 + 0.5 * sin(angle * 9 + uTime * 0.65), 4) * (1 - nearJamb) * 6;
-    lip = 1 - smoothstep(lipWidth, lipWidth + 4, depth);
-    float recess = exp(-max(depth, 0) * 0.12) * nearJamb * 0.30;
-    tear *= 1 - recess;
-    tear = lerp(tear, float3(0.006, 0.002, 0.017), lip * uFormation * 0.88);
+    float well = exp(-dot(p * float2(4.4, 3.1), p * float2(4.4, 3.1)));
+    // A brief deepening of the center at full opening, followed by soft relief.
+    // Only the material changes; character coverage never contracts.
+    tear *= 1 - well * uLightBeats.z * 0.48;
     return float4(tear + Twinkles(input.Pixel - (uTextureCenter - uSize * 0.5) * 0.35), 1);
 }
 
@@ -169,6 +177,45 @@ float4 CharacterLight(PSInput input) : COLOR0
     float3 color = float3(0.65, 0.87, 1) * core + float3(0.12, 0.27, 0.75) * halo * 0.24;
     color += float3(0.35, 0.60, 1) * rays * 0.5;
     return float4((1 - exp(-color)) * uCharacter.z, 0);
+}
+
+// Broad layered illumination behind the structure. The aperture itself stays
+// masked by masonry; only this soft field is allowed to travel into the night.
+float4 NightGlow(PSInput input) : COLOR0
+{
+    if (uFormation < 0.001 || uReveal < 0.001) return 0;
+    float2 q = Local(input);
+    float2 projected = float2((q.x + 15 * uView.y) / uView.x, q.y);
+    float intensity = max(uLightBeats.x, max(uLightBeats.y * 0.6, max(uLightBeats.z * 0.8, uLightBeats.w)));
+    float scale = 0.82 + uNightFactor * 0.18 + intensity * 0.09;
+    float2 broadP = projected / (float2(250, 305) * scale);
+    float2 nearP = projected / (float2(144, 211) * scale);
+    float broad = exp(-dot(broadP, broadP) * 1.8);
+    float near = exp(-dot(nearP, nearP) * 1.8);
+    float noise = Fbm(float3(projected / 84, uTime * 0.11));
+    float2 canvas = uSize + uPadding * 2;
+    float2 canvasBorder = min(input.Pixel, canvas - input.Pixel);
+    float canvasFeather = smoothstep(0, 72, min(canvasBorder.x, canvasBorder.y));
+    float outerFade = 1 - smoothstep(0.72, 1.30, length(broadP));
+    float breathing = 0.94 + 0.06 * sin(uTime * 1.1 + noise * 2);
+    float angular = atan2(projected.y, projected.x);
+    float fan = pow(saturate(0.5 + 0.5 * sin(angular * 5 - uTime * 0.2 + noise * 4)), 6);
+    float radius = length(projected * float2(1, 0.86));
+    float fusionAge = (uTick - uStageB.x) / 110;
+    float openingAge = (uTick - uStageB.y) / 100;
+    float waveA = exp(-pow((radius - (25 + saturate(fusionAge) * 205)) / 18, 2)) * uLightBeats.y;
+    float waveB = exp(-pow((radius - (20 + saturate(openingAge) * 250)) / 24, 2)) * uLightBeats.z;
+    float ripple = (waveA + waveB) * smoothstep(0.28, 0.70, noise) * (0.2 + fan * 0.8);
+    float2 groundP = (projected - float2(-20, uSize.y * 0.5 + 56)) / float2(190, 32);
+    float ground = exp(-dot(groundP, groundP) * 1.8);
+    float3 color = float3(0.075, 0.026, 0.18) * broad + float3(0.14, 0.035, 0.27) * near;
+    color += float3(0.04, 0.04, 0.13) * fan * broad * (0.18 + intensity * 0.60);
+    color += float3(0.11, 0.075, 0.29) * ripple * 0.80;
+    color += float3(0.10, 0.025, 0.18) * ground * (0.55 + noise * 0.3);
+    color *= (0.80 + noise * 0.3) * (0.04 + uNightFactor * 0.96) * uFormation *
+        breathing * (0.85 + intensity * 0.65) * canvasFeather * outerFade;
+    // Additive radiance avoids tinting empty space with an opaque purple fog.
+    return float4(1 - exp(-color), 0);
 }
 
 float4 ApertureClip(PSInput input) : COLOR0
@@ -199,7 +246,7 @@ float4 Rim(PSInput input) : COLOR0
     color += float3(0.13, 0.44, 1) * sheath * pulse;
     color += float3(0.76, 0.93, 1) * core * (0.85 + grain * 0.5);
     color += float3(0.16, 0.39, 0.92) * branch * 0.45;
-    float3 electric = 1 - exp(-color * 1.4);
+    float3 electric = 1 - exp(-color * (1.4 + uNightFactor * 0.35));
     // Shade the fused silhouette, never each seed circle. A dark inner lip,
     // projected normal and broken grazing light give the liquid real thickness.
     float2 gradient = float2(EdgeDistance(q + float2(1, 0)) - EdgeDistance(q - float2(1, 0)),
@@ -215,14 +262,23 @@ float4 Rim(PSInput input) : COLOR0
     diffuse += float3(0.14, 0.065, 0.30) * exp(-d * 0.13) * brokenLight * 0.28;
     float lip = exp(-pow((signedDistance + 3.2) / 3.7, 2)) * uEdgeState.x * 0.66;
     float fade = opening * uRimStrength;
-    return float4((lerp(electric, diffuse, uEdgeState.x) + float3(0.009, 0.002, 0.020) * lip) * fade, lip * fade);
+    float nightBoost = 1 + uNightFactor * 0.32;
+    return float4((lerp(electric, diffuse, uEdgeState.x) + float3(0.009, 0.002, 0.020) * lip) * fade * nightBoost, lip * fade);
 }
 
-float4 Atmosphere(PSInput input) : COLOR0
+float4 AtmosphereLayer(PSInput input, bool foreground)
 {
-    float activity = Activity();
+    float activity = max(Activity(), max(uSteady * uNightFactor * 0.16,
+        uLightBeats.y * 0.12 + uLightBeats.z * 0.24));
     float softActivity = uEdgeState.x * (1 - Ease((uReveal - 0.80) / 0.20));
     if (activity + softActivity < 0.001) return 0;
+    float escape = 1;
+    if (foreground)
+    {
+        float inner = InnerDistance(input.Pixel - uPadding);
+        escape = smoothstep(-2, 8, inner) * (1 - smoothstep(21, 32, inner));
+        if (escape * activity < 0.001) return 0;
+    }
     float2 q = Local(input);
     float2 horizontal = q / float2(185, 83);
     float2 vertical = q / float2(82, 205);
@@ -258,8 +314,17 @@ float4 Atmosphere(PSInput input) : COLOR0
     float opacity = (1 - transmittance) * activity * feather;
     float breakup = smoothstep(0.23, 0.76, Fbm(float3(q / 27, uTime * 0.23)));
     float3 softLight = float3(0.25, 0.06, 0.45) * diffuseEdge * (0.25 + breakup * 0.75);
+    if (foreground)
+    {
+        // Only wisps which have escaped the aperture pass over the masonry.
+        // The cut's own halo is deliberately absent from the foreground layer.
+        float wisps = smoothstep(0.36, 0.68, breakup) * escape * 0.48;
+        return float4(accum * activity * 1.55 * feather * wisps, opacity * 0.85 * wisps);
+    }
     return float4((accum * activity * 1.55 + softLight) * feather, opacity * 0.85);
 }
+float4 Atmosphere(PSInput input) : COLOR0 { return AtmosphereLayer(input, false); }
+float4 AtmosphereOutside(PSInput input) : COLOR0 { return AtmosphereLayer(input, true); }
 
 float4 Architecture(PSInput input) : COLOR0
 {
@@ -270,7 +335,7 @@ float4 Architecture(PSInput input) : COLOR0
     float3 field = BoundaryField(pixel);
     float inner = (field.r - 0.5) * 64, outer = (field.g - 0.5) * 80;
     float arcCap = smoothstep(0.01, 0.07, field.b) * (1 - smoothstep(0.93, 0.99, field.b));
-    float nearOpening = exp(-pow(max(inner, 0) / 10, 2));
+    float nearOpening = exp(-pow(max(inner, 0) / (10 + uNightFactor * 7), 2));
     float range = max(nearOpening, (1 - smoothstep(16, 36, abs(outer))) * arcCap * 0.50);
     if (albedo.a * range < 0.001) return 0;
     float3 surface = tex2Dlod(uSurface, float4(uv, 0, 0)).rgb;
@@ -291,28 +356,11 @@ float4 Architecture(PSInput input) : COLOR0
     float3 halfway = normalize(light + float3(uView.y, 0, uView.x));
     float specular = pow(saturate(dot(normal, halfway)), 18) * irradiance * albedo.a;
     emission += float3(0.53, 0.24, 0.77) * specular * 0.065;
-    return float4(emission * uFormation, shadow * uFormation);
+    float illumination = 1 + uNightFactor * 0.50 + uLightBeats.y * 0.22 + uLightBeats.z * 0.30;
+    return float4(emission * uFormation * illumination, shadow * uFormation);
 }
 
-float4 Recess(PSInput input) : COLOR0
-{
-    if (uFormation < 0.001) return 0;
-    float2 pixel = input.Pixel - uPadding;
-    float2 uv = FieldUV(pixel);
-    float albedo = tex2Dlod(uArchitecture, float4(uv, 0, 0)).a;
-    float2 recession = float2(10 * uView.y, 2);
-    float displaced = tex2Dlod(uArchitecture, float4(uv - recession / uFieldLayout.zw, 0, 0)).a;
-    float3 field = BoundaryField(pixel);
-    float inner = (field.r - 0.5) * 64, outer = (field.g - 0.5) * 80;
-    float lining = (1 - albedo) * displaced * (1 - smoothstep(1, 13, inner)) * (1 - smoothstep(-2, 2, outer));
-    float2 q = (pixel - uSize * 0.5) / float2(uView.x, 1);
-    float3 color = float3(0.019, 0.006, 0.037) + float3(0.06, 0.012, 0.11) *
-        (0.65 + sin(q.y * 0.04 - uTime * 0.6) * 0.15);
-    float opacity = lining * 0.94 * uFormation;
-    return float4(color * opacity, opacity);
-}
-
-float4 Boundary(PSInput input) : COLOR0
+float4 BoundaryLayer(PSInput input, bool foreground)
 {
     if (uFormation < 0.001) return 0;
     float2 pixel = input.Pixel - uPadding;
@@ -343,6 +391,11 @@ float4 Boundary(PSInput input) : COLOR0
     color += float3(0.57, 0.23, 0.88) * (curl * 0.75 + pulled);
     color *= arcCap * uFormation;
 
+    float2 border = min(input.Pixel, uSize + uPadding * 2 - input.Pixel);
+    float feather = smoothstep(0, 16, min(border.x, border.y));
+    if (foreground) return float4(color * feather * (1 + uNightFactor * 0.58), 0);
+    color = 0;
+
     float theta = atan2(q.y, q.x / uView.x);
     float nearSide = 0.5 + 0.5 * cos(theta);
     float wave = theta * 12 - uTime * 1.05 + inner * 0.18;
@@ -361,10 +414,10 @@ float4 Boundary(PSInput input) : COLOR0
     float shadowBand = exp(-pow((inner + intrusion * 0.72) / 3.7, 2)) *
         pow(0.5 + 0.5 * sin(theta * 7 + uTime * 0.43), 3);
     float shadow = shadowBand * innerPresence * openingVisibility * 0.30;
-    float2 border = min(input.Pixel, uSize + uPadding * 2 - input.Pixel);
-    float feather = smoothstep(0, 16, min(border.x, border.y));
     return float4((color + float3(0.008, 0.002, 0.018) * shadow) * feather, shadow * feather);
 }
+float4 Boundary(PSInput input) : COLOR0 { return BoundaryLayer(input, false); }
+float4 BoundaryOutside(PSInput input) : COLOR0 { return BoundaryLayer(input, true); }
 
 float3 Filament(float2 q, float2 direction, float first, float last, float seed, float power)
 {
@@ -444,11 +497,76 @@ float SegmentDistance(float2 p, float2 a, float2 b)
     float t = saturate(dot(p - a, ab) / max(dot(ab, ab), 0.0001));
     return length(p - a - ab * t);
 }
+
+// Limestone is a separate inward population. It is born at actual stone/void
+// contacts, first falls under gravity, then recedes and disappears into depth.
+float4 Stonefall(PSInput input) : COLOR0
+{
+    if (uFormation < 0.01 || uReveal < 0.01) return 0;
+    float2 q = Local(input);
+    float4 accum = 0;
+    [loop] for (int i = 0; i < 48; i++)
+    {
+        int sourceIndex = i % 16;
+        float4 source = uStoneSources[sourceIndex];
+        float2 cadence = Hash22(float2(sourceIndex + 207, 53));
+        // Each contact releases a small stone/powder cluster with slight delays.
+        float period = 3.2 + cadence.x * 2.0;
+        float clock = (uTime - floor(i / 16.0) * 0.08) / period + cadence.y;
+        float generation = floor(clock);
+        float2 seed = Hash22(float2(i * 3.7 + generation * 13.1, 119));
+        float duration = 2.1 + seed.y * 0.8;
+        float age = frac(clock) * period / duration;
+        if (age >= 1) continue;
+        float2 origin = source.xy - uSize * 0.5;
+        float revealed = saturate(-EdgeDistance(origin + source.zw * 3) / 5);
+        if (revealed < 0.001) continue;
+        float depth = Ease((age - 0.30) / 0.70) * 1.65;
+        float projection = 1 / (1 + depth * 0.90);
+        float2 normal = source.zw / float2(uView.x, 1);
+        float2 planeOrigin = origin / float2(uView.x, 1);
+        float2 gravity = float2((seed.x - 0.5) * age * 8, age * 16 + age * age * 15);
+        float2 planePosition = (planeOrigin + normal * (1.2 + age * 22) + gravity) * projection;
+        float2 position = planePosition * float2(uView.x, 1) + float2(depth * 19 * uView.y, -depth * 3);
+        bool stone = i < 16;
+        float size = (stone ? 1.35 + seed.x * 1.8 : 0.55 + seed.x * 0.65) * projection;
+        float2 local = q - position;
+        float cloudRadius = (2.5 + age * 4.5) * projection;
+        if (max(abs(local.x), abs(local.y)) > cloudRadius * 2.5 + 3) continue;
+        float angle = seed.x * 6.2831853 + age * (3 + cadence.x * 5);
+        float2 rotated = float2(dot(local, float2(cos(angle), sin(angle))),
+            dot(local, float2(-sin(angle), cos(angle))));
+        float faceted = max(abs(rotated.x) * (0.8 + seed.x * 0.4),
+            max(dot(rotated, float2(0.53, 0.85)), dot(rotated, float2(-0.60, -0.80))));
+        float shape = stone ? faceted - size : length(local) - size;
+        float coverage = 1 - smoothstep(-0.5, 0.7, shape);
+        float life = Ease(age / 0.08) * (1 - Ease((age - 0.72) / 0.28));
+        float fog = N3(float3(position / 34, uTime * 0.12 + depth));
+        float transmission = exp(-depth * (0.45 + fog * 0.35));
+        float opacity = coverage * life * transmission * revealed * uFormation * (stone ? 0.92 : 0.46);
+        float3 material = lerp(uStoneColors[sourceIndex].rgb, float3(0.47, 0.45, 0.49), stone ? 0.25 : 0.62);
+        float facetLight = saturate(0.65 - rotated.x / max(size, 0.3) * 0.14 - rotated.y / max(size, 0.3) * 0.18);
+        material *= (stone ? 0.95 : 1.10) * facetLight;
+        material += float3(0.045, 0.012, 0.075) * (0.4 + facetLight * 0.6);
+        material = lerp(material, float3(0.075, 0.028, 0.13), saturate(depth * 0.60));
+        // The powder is neutral near its source, then purple-lit
+        // and veiled by intervening fog. It never becomes an emissive orb.
+        float cloud = exp(-dot(local / float2(cloudRadius, cloudRadius * 1.45),
+            local / float2(cloudRadius, cloudRadius * 1.45)) * 2);
+        float powder = stone ? 0 : cloud * life * transmission * revealed * uFormation * 0.12;
+        opacity = saturate(opacity + powder);
+        accum.rgb = material * opacity + accum.rgb * (1 - opacity);
+        accum.a = opacity + accum.a * (1 - opacity);
+    }
+    return accum;
+}
+
 float4 Sparks(PSInput input) : COLOR0
 {
     float activity = Activity();
     float tick = uTick;
-    float flash = max(Impulse(tick, uStageA.z, 30), max(Impulse(tick, uStageA.w, 54), Impulse(tick, uStageB.z, 38)));
+    float flash = max(max(uLightBeats.y * 0.35, uLightBeats.z * 0.50), max(
+        Impulse(tick, uStageA.z, 30), max(Impulse(tick, uStageA.w, 54), Impulse(tick, uStageB.z, 38))));
     if (activity + flash < 0.001) return 0;
     float2 q = Local(input);
     float3 color = 0;
@@ -548,13 +666,16 @@ float4 DebrisOutside(PSInput input) : COLOR0 { return Debris(input, true); }
 
 technique PortalDepth { pass DepthPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Depth(); } }
 technique PortalArchitecture { pass ArchitecturePass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Architecture(); } }
-technique PortalRecess { pass RecessPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Recess(); } }
+technique PortalStonefall { pass StonefallPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Stonefall(); } }
 technique PortalBoundary { pass BoundaryPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Boundary(); } }
 technique PortalRevealField { pass FieldPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 RevealField(); } }
 technique PortalClip { pass ClipPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 ApertureClip(); } }
 technique PortalCharacterLight { pass CharacterLightPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 CharacterLight(); } }
 technique PortalRim { pass RimPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Rim(); } }
+technique PortalNightGlow { pass NightGlowPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 NightGlow(); } }
 technique PortalAtmosphere { pass AtmospherePass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Atmosphere(); } }
+technique PortalAtmosphereOutside { pass MistPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 AtmosphereOutside(); } }
+technique PortalBoundaryOutside { pass PlasmaPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 BoundaryOutside(); } }
 technique PortalEnergy { pass EnergyPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Energy(); } }
 technique PortalSparks { pass SparksPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Sparks(); } }
 technique PortalDebrisInside { pass DebrisInsidePass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 DebrisInside(); } }

@@ -148,6 +148,9 @@ namespace Luxcinder.Core.ParticleSystem
 
         }
 
+        /// <summary>Advances the particle after Update; override to resolve custom motion or collisions.</summary>
+        public virtual void Move() => Position += Velocity;
+
         /// <summary>
         /// 立刻清除粒子
         /// </summary>

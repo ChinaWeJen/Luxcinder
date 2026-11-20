@@ -21,7 +21,7 @@ public sealed partial class AquariusMirus
     // ai[0] is the authority-skill schedule; ai[1] is the formation clock.
     // ai[2] is the intro clock; ai[3]: 0 awaiting anchor, 1 intro, 2 combat, 3 retreat.
     internal bool IsIntroducing => NPC.ai[3] < 2f;
-    internal bool CanStartAuthoritySkill => NPC.ai[3] == 2f;
+    internal bool CanStartAuthoritySkill => NPC.ai[3] == 2f && !IsLaserFenceActive && !IsLaserLockActive;
     internal bool HasIntroAnchor => _introAnchorReady;
     internal float IntroTick => NPC.ai[2];
     internal Vector2 IntroOrigin => _introOrigin;
@@ -73,6 +73,8 @@ public sealed partial class AquariusMirus
         WriteHitDialogue(writer);
         writer.Write(_tridentSummoned);
         WritePhaseTransition(writer);
+        WriteFenceState(writer);
+        WriteAttackCycle(writer);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -84,6 +86,8 @@ public sealed partial class AquariusMirus
         ReadHitDialogue(reader);
         _tridentSummoned = reader.ReadBoolean();
         ReadPhaseTransition(reader);
+        ReadFenceState(reader);
+        ReadAttackCycle(reader);
         // Joining clients start at the current pose, without replaying past sound/impact events.
         if (!wasReady) _lastIntroVisualTick = (int)IntroTick;
     }
@@ -188,7 +192,14 @@ public sealed partial class AquariusMirus
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        if (IsPhaseTransition) DrawPhaseBlackFlames(spriteBatch, screenPos);
+        if (IsPhaseTransition) DrawPhaseBlackSmoke(spriteBatch, screenPos);
+        if (IsLaserFenceActive) LaserFenceRenderer.Draw(spriteBatch, this, screenPos);
+        if (IsLaserLockActive)
+        {
+            DrawLaserLockPreview(spriteBatch, screenPos);
+            DrawLaserLockBody(spriteBatch, screenPos, drawColor);
+            return false;
+        }
         if (!IsIntroducing) return true;
         if (!_introAnchorReady || NPC.IsABestiaryIconDummy) return NPC.IsABestiaryIconDummy;
         Texture2D texture = TextureAssets.Npc[Type].Value;

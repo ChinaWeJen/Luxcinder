@@ -7,7 +7,7 @@ using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
 using Luxcinder.Functions.Features.Missions.UI;
 using Luxcinder.Functions.Networking;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.UI.Runtime;
 using Luxcinder.Functions.UI.Core;
 using Luxcinder.Functions.UI.Components;

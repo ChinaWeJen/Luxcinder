@@ -7,6 +7,11 @@ public sealed partial class SolarChariot
 {
     public override void SendExtraAI(BinaryWriter writer)
     {
+        writer.Write(_motionClock);
+        writer.Write(_ramLocked);
+        writer.Write(_ramAimPoint.X);
+        writer.Write(_ramAimPoint.Y);
+        _flight.WriteSnapshot(writer);
         writer.Write(_initialized);
         writer.Write(_introStartX);
         writer.Write(_introStartY);
@@ -22,6 +27,12 @@ public sealed partial class SolarChariot
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
+        _motionClock = reader.ReadSingle();
+        _ramLocked = reader.ReadBoolean();
+        _ramAimPoint = new(reader.ReadSingle(), reader.ReadSingle());
+        _flight.ReadSnapshot(reader);
+        _contactStart = NPC.Center;
+        _contactEnabled = false;
         _initialized = reader.ReadBoolean();
         _introStartX = reader.ReadSingle();
         _introStartY = reader.ReadSingle();
@@ -33,5 +44,7 @@ public sealed partial class SolarChariot
         _ramDirectionY = reader.ReadSingle();
         _phase = Math.Clamp((int)reader.ReadByte(), 1, 3);
         _escortPhaseSpawned = Math.Clamp((int)reader.ReadByte(), 0, 3);
+        if (State != ChariotState.Arrival || (!_presentationInitialized && StateTimer >= ArrivalImpactTick))
+            _arrivalImpactPlayed = true;
     }
 }

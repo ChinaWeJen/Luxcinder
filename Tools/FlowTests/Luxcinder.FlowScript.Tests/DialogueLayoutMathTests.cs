@@ -1,4 +1,4 @@
-using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Xunit;
 
 namespace Luxcinder.FlowTests;
@@ -40,5 +40,14 @@ public sealed class DialogueLayoutMathTests
 
         Assert.Equal(502f, top);
         Assert.True(top + 58f + 12f + 138f <= 710f);
+    }
+
+    [Fact]
+    public void FixedPanelWidth_UsesTextAndStyleBounds()
+    {
+        float width = DialogueLayoutMath.CalculateFixedPanelWidth(
+            1000f, 0.4f, 100f, 500f, 0.5f, 12f, 10f, true, 220f);
+
+        Assert.Equal(264f, width);
     }
 }

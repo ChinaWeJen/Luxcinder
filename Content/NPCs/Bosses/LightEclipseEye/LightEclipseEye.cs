@@ -85,12 +85,16 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
         {
             if (!TryGetTarget(out Player player))
             {
+                PrepareMotion();
                 UpdateDespawn();
+                UpdateMotionPose();
                 return;
             }
 
             if (!initialized)
                 InitializeEncounter(player);
+
+            PrepareMotion();
 
             EclipsePhase healthPhase = GetHealthPhase();
             if (healthPhase > phase && state != EncounterState.PhaseTransition)
@@ -113,6 +117,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     UpdateDespawn();
                     break;
             }
+
+            UpdateMotionPose();
         }
 
         private bool TryGetTarget(out Player player)
@@ -142,6 +148,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             NPC.dontTakeDamage = true;
             NPC.Center = player.Center + new Vector2(0f, -420f);
             NPC.velocity = Vector2.Zero;
+            ResetMotion();
             NPC.netUpdate = true;
         }
 
@@ -158,8 +165,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
         private void UpdateIntro(Player player)
         {
             stateTimer++;
-            NPC.velocity *= 0.9f;
-            NPC.rotation = (player.Center - NPC.Center).ToRotation();
+            BrakeMotion(0.10f);
+            FacePlayer(player);
             NPC.alpha = (int)MathHelper.Lerp(255f, 0f, MathHelper.Clamp(stateTimer / (float)IntroTicks, 0f, 1f));
 
             if (stateTimer % 4 == 0 && Main.netMode != NetmodeID.Server)
@@ -180,7 +187,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             stateTimer = 0;
             attack = AttackType.None;
             NPC.dontTakeDamage = true;
-            NPC.velocity *= 0.2f;
+            TriggerAttackRecoil(1.4f);
             ClearOwnedProjectiles();
             NPC.netUpdate = true;
         }
@@ -188,8 +195,9 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
         private void UpdatePhaseTransition(Player player)
         {
             stateTimer++;
-            NPC.velocity *= 0.88f;
-            NPC.rotation += phase == EclipsePhase.PartialEclipse ? 0.035f : 0.07f;
+            BrakeMotion(0.12f);
+            facingTarget = NPC.rotation + (phase == EclipsePhase.PartialEclipse ? 0.18f : 0.32f);
+            poseStretch = -0.06f;
 
             if (Main.netMode != NetmodeID.Server)
             {
@@ -211,7 +219,8 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             state = EncounterState.Despawn;
             NPC.dontTakeDamage = true;
             NPC.damage = 0;
-            NPC.velocity = Vector2.Lerp(NPC.velocity, new Vector2(0f, -18f), 0.05f);
+            SteerVelocity(new Vector2(0f, -18f), 18f, 0.05f);
+            facingTarget = -MathHelper.PiOver2;
             NPC.alpha = System.Math.Min(255, NPC.alpha + 4);
             NPC.timeLeft = System.Math.Min(NPC.timeLeft, 90);
             if (IsServer && NPC.timeLeft == 89)
