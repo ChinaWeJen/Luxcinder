@@ -10,7 +10,7 @@ internal enum FangAttackKind : byte { Pounce, Dash }
 /// <summary>A committed root trajectory and attached leg poses, independent of the walking motor.</summary>
 internal sealed class FangAttack
 {
-    internal const int PounceWindupTicks = 42, DashWindupTicks = 20, LaunchTicks = 4, DashTicks = 12;
+    internal const int PounceWindupTicks = 36, DashWindupTicks = 20, LaunchTicks = 4, DashTicks = 12, AimLockTicks = 12;
     internal const float DashSpeed = 22f;
     private readonly Vector2[] contacts = new Vector2[FangRig.LegCount];
     private readonly float[] angles = new float[FangRig.LegCount];
@@ -54,7 +54,23 @@ internal sealed class FangAttack
             if (!valid) break;
             Recoil = amount;
         }
-        Distance = Math.Clamp(Vector2.Dot(aim - Anchor, Direction) - FangEncounter.HeadReach(body.Scale) + 28f, 160f * body.Scale, 660f * body.Scale);
+        SetDistance(Math.Clamp(Vector2.Dot(aim - Anchor, Direction) - FangEncounter.HeadReach(body.Scale) + 28f, 160f * body.Scale, 660f * body.Scale));
+    }
+
+    internal void TrackLanding(Vector2 target, Vector2 velocity, int timer, float scale)
+    {
+        if (Kind != FangAttackKind.Pounce) return;
+        Vector2 lead = velocity * (WindupTicks - timer + FlightTicks);
+        float length = lead.Length();
+        if (length > 160f * scale) lead *= 160f * scale / length;
+        float desired = Math.Clamp(Vector2.Dot(target + lead - Anchor, Direction) - FangEncounter.HeadReach(scale) + 28f,
+            160f * scale, 660f * scale);
+        SetDistance(Distance + Math.Clamp(desired - Distance, -8f * scale, 8f * scale));
+    }
+
+    private void SetDistance(float distance)
+    {
+        Distance = distance;
         float length = Distance - PushDistance + Recoil;
         FlightTicks = Math.Clamp((int)MathF.Round(length / 16f), 24, 36);
         LandingSpeed = Math.Clamp(length / FlightTicks, 10f, 16f);
@@ -66,7 +82,7 @@ internal sealed class FangAttack
         switch (phase)
         {
             case FangEncounterPhase.Windup:
-                return Anchor - Direction * (Recoil * Smooth(timer / (float)(WindupTicks - 8)));
+                return Anchor - Direction * (Recoil * Smooth(timer / (float)(WindupTicks - AimLockTicks)));
             case FangEncounterPhase.Launch:
                 t = Math.Clamp(timer / (float)LaunchTicks, 0f, 1f);
                 return Anchor + Direction * (-Recoil + PushDistance * t * t);

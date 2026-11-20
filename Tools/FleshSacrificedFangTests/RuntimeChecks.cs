@@ -31,6 +31,7 @@ internal static partial class RuntimeChecks
     }
     internal static void Run(Action<string, FangBodyPose, FangGait, FangBodyArticulation, FangEncounter, Vector2?> sample)
     {
+        RunMotivation();
         RunAmbush(sample);
         RunHunt(sample);
         Array.Clear(Main.player);

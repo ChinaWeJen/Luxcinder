@@ -22,9 +22,11 @@ internal static partial class RuntimeChecks
         }
         Vector2 close = new(0f, FangEncounter.HeadReach(origin.Scale) + FangHunt.ExitGap - 20f);
         for (int tick = 0; tick < 24 && director.Phase == FangEncounterPhase.Hunt; tick++) director.Update(origin, Vector2.Zero, close, true);
-        Check(director.Phase == FangEncounterPhase.Observe, "hunting brakes and pauses before returning to observation range");
-        Check(director.Update(origin, Vector2.Zero, far, true) && director.Phase == FangEncounterPhase.Hunt,
-            "a fleeing player can trigger hunting again with an immediate network update");
+        Check(director.Phase is FangEncounterPhase.Approach or FangEncounterPhase.Windup, "hunting hands settled feet to pursuit or a legal attack");
+        bool updated = false;
+        for (int t = 0; t < 260 && director.Phase != FangEncounterPhase.Hunt; t++)
+            updated = director.Update(origin, Vector2.Zero, far, true);
+        Check(updated && director.Phase == FangEncounterPhase.Hunt, "a fleeing player restarts hunting after the committed recovery");
         using var state = new MemoryStream();
         using (var writer = new BinaryWriter(state, System.Text.Encoding.UTF8, true)) director.Write(writer);
         state.Position = 0;
@@ -74,9 +76,9 @@ internal static partial class RuntimeChecks
                 {
                     if (entered)
                     {
-                        Check(encounter.Phase == FangEncounterPhase.Observe, "hunting hands back to stationary observation");
-                        Check(oldSpeed < 0.15f && boss.NPC.velocity.Length() <= FangLocomotion.Acceleration + 0.01f,
-                            "hunt hands back from rest before stationary observation accelerates again");
+                        Check(encounter.Phase is FangEncounterPhase.Approach or FangEncounterPhase.Windup, "hunting hands back to pursuit or its ready attack");
+                        Check(oldSpeed < 0.15f && boss.NPC.velocity.Length() <= 0.31f,
+                            "hunt hands back from rest before the approach motor accelerates again");
                         exitTick = tick;
                         break;
                     }
@@ -133,10 +135,10 @@ internal static partial class RuntimeChecks
                 Check((2800f - Vector2.Distance(boss.NPC.Center, Main.player[0].Center)) / (exitTick - FangEncounter.ArrivalTicks) > FangEncounter.ChaseSpeed,
                     "forward hunting closes faster than chase speed even including all brakes and pauses");
             Check(pauses >= 2 && brakes >= 2 && pauseFrames >= pauses * 8, "hunting repeats accelerating bursts and deliberate short stops");
-            Check(maximumLateral > 45f, "hunting path has visible lateral variation");
+            Check(maximumLateral > 20f, "hunting retains restrained lateral variation within the gaze cone");
             Check(landingJump < 28f, $"fast hunting descends before touchdown without a visible snap ({landingJump:F1}px)");
-            Check(Vector2.Distance(boss.NPC.Center, Main.player[0].Center) <= FangEncounter.HeadReach(FangRig.WorldScale) + FangHunt.ExitGap,
-                "hunting closes the long-range gap without teleporting");
+            Check(Vector2.Distance(boss.NPC.Center, Main.player[0].Center) <= FangEncounter.HeadReach(FangRig.WorldScale) + FangEncounter.PounceGap,
+                "hunting hands off inside the legal attack range without teleporting");
             globalPeak = Math.Max(globalPeak, peak);
         }
 
@@ -169,8 +171,8 @@ internal static partial class RuntimeChecks
         Check(stages.Count == 3 && prediction < 30f, $"all hunt stages predict between snapshots ({prediction:F1}px)");
         Main.player[0].dead = true;
         Tick(server, NetmodeID.Server);
-        Check(Field<FangEncounter>(server, "encounter").Phase == FangEncounterPhase.Recovery
-            && server.NPC.timeLeft <= 120, "target loss cancels hunting and allows despawn");
+        Check(!Field<FangEncounter>(server, "encounter").CanDamage
+            && server.NPC.timeLeft <= 120, "target loss disables contact and allows despawn");
         Console.WriteLine($"PASS long-range hunting: inward random routes, acceleration/braking/holds, native-size fixed contacts, peak {globalPeak:F1}px/tick, prediction {prediction:F1}px");
     }
 }

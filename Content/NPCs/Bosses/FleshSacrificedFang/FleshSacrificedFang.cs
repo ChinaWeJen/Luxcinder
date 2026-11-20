@@ -94,7 +94,7 @@ public partial class FleshSacrificedFang : ModNPC
                 if (encounter.Update(pose, NPC.velocity, target, gait.Settled, angularVelocity, gait, targetVelocity))
                     NPC.netUpdate = true;
             }
-            else encounter.PredictTimer();
+            else encounter.PredictTimer(target, targetVelocity, pose.Scale);
         }
         if (fight && FangAttack.Controls(previousPhase) && !encounter.Committed)
             encounter.Attack.Release(gait, pose, previousPhase, previousTimer);
@@ -102,7 +102,7 @@ public partial class FleshSacrificedFang : ModNPC
         float? facing = null;
         if (fight)
         {
-            desired = encounter.DesiredVelocity(pose, target);
+            desired = encounter.DesiredVelocity(pose, target, targetVelocity);
             facing = encounter.Facing(pose, target, targetVelocity);
         }
         else if (Mode == FangMode.Crawl && hasTarget && NPC.ai[0] > FangEncounter.ArrivalTicks)
@@ -113,8 +113,10 @@ public partial class FleshSacrificedFang : ModNPC
         }
 
         bool hunting = fight && encounter.Phase == FangEncounterPhase.Hunt;
+        bool approaching = fight && encounter.Phase == FangEncounterPhase.Approach;
+        bool planting = fight && encounter.Phase == FangEncounterPhase.Prepare;
         float acceleration = hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.Acceleration : FangHunt.Braking)
-            : fight ? 0.20f : FangLocomotion.Acceleration;
+            : approaching ? 0.30f : fight ? 0.65f : FangLocomotion.Acceleration;
         if (fight && encounter.Committed)
         {
             NPC.velocity = encounter.Attack.Position(encounter.Phase, encounter.Timer) - NPC.Center;
@@ -125,12 +127,13 @@ public partial class FleshSacrificedFang : ModNPC
         else
         {
             FangMotionPlan plan = FangLocomotion.Plan(pose, NPC.velocity, angularVelocity, desired, facing, acceleration,
-                hunting ? FangHunt.TurnRate : FangLocomotion.MaximumTurnRate,
+                hunting ? FangHunt.TurnRate : fight ? FangEncounter.ApproachTurnRate : FangLocomotion.MaximumTurnRate,
                 hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.TurnAcceleration : FangHunt.BrakeTurnAcceleration)
-                    : FangLocomotion.TurnAcceleration);
+                    : planting ? 0.003f : fight ? FangEncounter.ApproachTurnAcceleration : FangLocomotion.TurnAcceleration,
+                approaching && encounter.Retreating);
             movementIntent = plan.Intent;
             gait.Update(pose, plan.Velocity(pose.Rotation), plan.Turn, movementIntent, fight ? encounter.Cadence : 1f,
-                hunting ? FangHunt.MaximumCadence : 4f);
+                hunting || approaching ? FangHunt.MaximumCadence : 4f);
             float fraction = gait.LimitHeadingMotion(pose, plan.Speed, plan.Turn);
             NPC.velocity = plan.Velocity(pose.Rotation, fraction);
             angularVelocity = plan.Turn * fraction;
@@ -140,9 +143,9 @@ public partial class FleshSacrificedFang : ModNPC
             NPC.netUpdate = true;
 
         NPC.dontTakeDamage = fight && encounter.Invulnerable;
-        Vector2? gaze = fight && encounter.Committed ? NPC.Center + encounter.Attack.Direction * 1000f : target;
+        Vector2? gaze = fight && encounter.StrikePose ? NPC.Center + encounter.Attack.Direction * 1000f : target;
         if (Mode == FangMode.Pose) articulation.Reset(NPC.rotation, NPC.velocity);
-        else articulation.Update(BodyPose, NPC.velocity, gaze, encounter.Committed && fight ? 0f : gait.LateralLoad, fight && encounter.Committed);
+        else articulation.Update(BodyPose, NPC.velocity, gaze, encounter.Committed && fight ? 0f : gait.LateralLoad);
         UpdateAttackEffects();
         UpdateBodyBounds();
     }

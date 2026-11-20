@@ -19,12 +19,12 @@ internal static partial class RuntimeChecks
     {
         Array.Clear(Main.player);
         Main.player[0] = new Player { Center = new(5000f, 6000f), whoAmI = 0 };
-        var boss = Spawn(Main.player[0].Center - new Vector2(0f, FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 300f)));
+        var boss = Spawn(Main.player[0].Center - new Vector2(0f, FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 160f)));
         var encounter = Field<FangEncounter>(boss, "encounter");
         encounter.Reset(kind == FangAttackKind.Pounce ? 123456789u : 97u);
-        for (int t = 0; t < FangEncounter.ArrivalTicks + FangEncounter.ObserveTicks + 5; t++) Tick(boss, NetmodeID.Server);
-        Check(encounter.Phase == FangEncounterPhase.Observe && boss.NPC.velocity == Vector2.Zero, "stationary player is observed without being chased");
-        Check(encounter.LureClose == (kind == FangAttackKind.Dash), "seeded strategy is selected once on entering observation");
+        for (int t = 0; t < FangEncounter.ArrivalTicks; t++) Tick(boss, NetmodeID.Server);
+        Check(encounter.Phase == FangEncounterPhase.Observe && boss.NPC.velocity == Vector2.Zero, "arrival hands off to a finite observation beat");
+        Check(encounter.PreferClose == (kind == FangAttackKind.Dash), "seeded strategy is selected once on entering observation");
         return boss;
     }
 
@@ -32,13 +32,11 @@ internal static partial class RuntimeChecks
     {
         var boss = Observed(kind);
         var encounter = Field<FangEncounter>(boss, "encounter");
-        for (int t = 0; t < 200 && encounter.Phase != FangEncounterPhase.Windup; t++)
+        for (int t = 0; t < 300 && encounter.Phase != FangEncounterPhase.Windup; t++)
         {
-            Main.player[0].velocity = new(0f, kind == FangAttackKind.Pounce ? -0.5f : -6f);
-            Main.player[0].Center += Main.player[0].velocity;
             Tick(boss, NetmodeID.Server);
         }
-        Check(encounter.Phase == FangEncounterPhase.Windup && encounter.Attack.Kind == kind, "slow approach and close intrusion select their legal ambush");
+        Check(encounter.Phase == FangEncounterPhase.Windup && encounter.Attack.Kind == kind, "stationary targets trigger a legal proactive strike");
         Main.player[0].velocity = Vector2.Zero;
         return boss;
     }
@@ -70,7 +68,9 @@ internal static partial class RuntimeChecks
                 reached.Add(encounter.Phase);
                 if (encounter.Committed)
                 {
-                    Check(encounter.AttackHeading == heading && encounter.Attack.Landing == lockedLanding, "committed heading and landing never home toward a moving player");
+                    Check(encounter.AttackHeading == heading, "committed body heading stays planted");
+                    if (encounter.LandingLocked) Check(encounter.Attack.Landing == lockedLanding, "landing stays fixed after the final aiming window");
+                    else lockedLanding = encounter.Attack.Landing;
                     Check(boss.NPC.target == 0, "a closer second player cannot steal a committed attack");
                     Check(boss.NPC.velocity.Length() < 25f, "root trajectory remains continuous across phase boundaries");
                     for (int i = 0; i < FangRig.LegCount; i++)
@@ -91,7 +91,7 @@ internal static partial class RuntimeChecks
                     windupFrames++;
                     if (windupFrames == 5) Main.player[0].Center += new Vector2(160f, 0f);
                     Check(!encounter.CanDamage && !boss.NPC.dontTakeDamage, "windup remains punishable and harmless");
-                    Check(MathF.Abs(articulation.HeadAngle) < 0.02f, "recoiling torso keeps the head aimed forward instead of looking backward");
+                    Check(MathF.Abs(articulation.HeadAngle) <= FangBodyArticulation.HeadLimit, "windup gaze remains anatomically bounded");
                 }
                 if (encounter.Phase == FangEncounterPhase.Airborne)
                 {
@@ -188,7 +188,10 @@ internal static partial class RuntimeChecks
 
             // No further snapshots are needed to finish a trajectory whose durations are already known.
             server = Windup(kind); client = Spawn(Vector2.Zero); Snapshot(server, client);
-            for (int t = 0; t < 140; t++) { Tick(server, NetmodeID.Server); Tick(client, NetmodeID.MultiplayerClient); }
+            var committed = Field<FangEncounter>(server, "encounter").Attack;
+            int duration = committed.WindupTicks + FangAttack.LaunchTicks + committed.SlideTicks + 4
+                + (kind == FangAttackKind.Pounce ? committed.FlightTicks : FangAttack.DashTicks);
+            for (int t = 0; t < duration; t++) { Tick(server, NetmodeID.Server); Tick(client, NetmodeID.MultiplayerClient); }
             Check(!client.NPC.dontTakeDamage && !Field<FangEncounter>(client, "encounter").CanDamage
                 && Vector2.Distance(server.NPC.Center, client.NPC.Center) < 1f,
                 "delayed packets cannot prolong an attack or leave air immunity active");
@@ -203,7 +206,7 @@ internal static partial class RuntimeChecks
             var boss = Observed(kind); var encounter = Field<FangEncounter>(boss, "encounter");
             Vector2 direction = FangRig.Direction(heading + MathHelper.PiOver2);
             boss.NPC.rotation = heading;
-            Main.player[0].Center = boss.NPC.Center + direction * (FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 300f));
+            Main.player[0].Center = boss.NPC.Center + direction * (FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 160f));
             Field<FangGait>(boss, "gait").Reset(Body(boss));
             for (int t = 0; t < 160 && encounter.Phase != FangEncounterPhase.Windup; t++)
             {
@@ -239,7 +242,7 @@ internal static partial class RuntimeChecks
         }
         var observed = Observed(FangAttackKind.Pounce); var state = Field<FangEncounter>(observed, "encounter");
         for (int t = 0; t < 30; t++) { Main.player[0].Center += new Vector2(0f, 2f); Tick(observed, NetmodeID.Server); }
-        Check(state.Phase == FangEncounterPhase.Observe, "retreat within the hunting threshold keeps the boss observing");
+        Check(state.Phase is FangEncounterPhase.Observe or FangEncounterPhase.Approach, "retreat preserves the short observation then starts pursuit");
         Main.player[0].Center = observed.NPC.Center + new Vector2(0f, 2000f); Tick(observed, NetmodeID.Server);
         Check(state.Phase == FangEncounterPhase.Hunt, "excessive retreat starts existing hunting");
     }

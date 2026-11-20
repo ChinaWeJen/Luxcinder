@@ -307,8 +307,8 @@ Vector2 fixedLook = neck + FangRig.Direction(MathHelper.PiOver2 + 0.4f) * 1000f;
 for (int tick = 0; tick < 90; tick++) articulated.Update(torso, Vector2.Zero, fixedLook, 0f);
 Check(MathF.Abs(articulated.HeadAngle - 0.4f) < 0.01f, "head independently tracks the target while thorax is stationary");
 Vector2 movingVelocity = FangRig.Direction(MathHelper.PiOver2 + 0.2f) * 3f;
-for (int tick = 0; tick < 90; tick++) articulated.Update(torso, movingVelocity, new Vector2(1000f, -1000f), 0f);
-Check(MathF.Abs(articulated.HeadAngle - 0.2f) < 0.01f, "moving head follows translation even when the player is on the opposite side");
+for (int tick = 0; tick < 90; tick++) articulated.Update(torso, movingVelocity, fixedLook, 0f);
+Check(MathF.Abs(articulated.HeadAngle - 0.4f) < 0.01f, "moving head keeps tracking the player independently of translation");
 for (int tick = 0; tick < 180; tick++)
 {
     torso = new(torso.Center, torso.Rotation + 0.006f, torso.Scale);

@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework;
 
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 
-/// <summary>Motion-led head alignment and a heavy damped abdomen; the thorax remains the planted-leg root.</summary>
+/// <summary>Persistent target-led gaze and a heavy damped abdomen on the planted-leg thorax.</summary>
 internal sealed class FangBodyArticulation
 {
     internal const float HeadLimit = 0.60f;
@@ -17,6 +17,9 @@ internal sealed class FangBodyArticulation
     private Vector2 previousVelocity;
     private float previousRotation;
     private bool initialized;
+    private float gazeHeading;
+    private int lostGazeTicks;
+    private bool hasGaze;
     internal float HeadAngle => head.Position.X;
     internal float AbdomenAngle => abdomen.Position.X;
 
@@ -26,10 +29,13 @@ internal sealed class FangBodyArticulation
         abdomen.Reset(Vector2.Zero);
         previousRotation = rotation;
         previousVelocity = velocity;
+        gazeHeading = rotation;
+        lostGazeTicks = 0;
+        hasGaze = false;
         initialized = true;
     }
 
-    internal void Update(FangBodyPose root, Vector2 velocity, Vector2? lookAt, float lateralLoad, bool aimWhileMoving = false)
+    internal void Update(FangBodyPose root, Vector2 velocity, Vector2? lookAt, float lateralLoad)
     {
         if (!initialized)
             Reset(root.Rotation, velocity);
@@ -42,10 +48,25 @@ internal sealed class FangBodyArticulation
         abdomen.Reset(abdomen.Position - new Vector2(turn, 0f), abdomen.Velocity);
         float gaze = 0f;
         Vector2 hinge = root.Transform(FangSkin.BodyPart(2).Attachment);
-        if (velocity.LengthSquared() > 0.0225f && !aimWhileMoving)
-            gaze = Math.Clamp(PhysicsMotion2D.WrapAngle(FangRig.Angle(velocity) - MathHelper.PiOver2 - root.Rotation), -HeadLimit, HeadLimit);
-        else if (lookAt.HasValue && PhysicsMotion2D.IsFinite(lookAt.Value) && Vector2.DistanceSquared(hinge, lookAt.Value) > 16f)
-            gaze = Math.Clamp(PhysicsMotion2D.WrapAngle(FangRig.Angle(lookAt.Value - hinge) - MathHelper.PiOver2 - root.Rotation), -HeadLimit, HeadLimit);
+        if (lookAt.HasValue && PhysicsMotion2D.IsFinite(lookAt.Value))
+        {
+            lostGazeTicks = 0;
+            // At the hinge the bearing is undefined; retain the last valid world heading.
+            if (Vector2.DistanceSquared(hinge, lookAt.Value) > 16f)
+            {
+                gazeHeading = FangRig.Angle(lookAt.Value - hinge) - MathHelper.PiOver2;
+                hasGaze = true;
+            }
+        }
+        else lostGazeTicks = Math.Min(lostGazeTicks + 1, 60000);
+        if (hasGaze && lostGazeTicks <= 18)
+        {
+            float relative = PhysicsMotion2D.WrapAngle(gazeHeading - root.Rotation);
+            // Avoid flipping sides when a player crosses the ambiguous directly-behind bearing.
+            if (MathF.Abs(relative) > MathF.PI - 0.20f && MathF.Abs(head.Position.X) > 0.05f)
+                relative = MathF.CopySign(MathF.Abs(relative), head.Position.X);
+            gaze = Math.Clamp(relative, -HeadLimit, HeadLimit);
+        }
         head.Update(new Vector2(gaze, 0f), 1f);
         float lateralAcceleration = Vector2.Dot(acceleration, FangRig.Direction(root.Rotation));
         FangBodyBinding tail = FangSkin.BodyPart(0);
@@ -106,6 +127,7 @@ internal sealed class FangBodyArticulation
         WriteVector(writer, head.Position); WriteVector(writer, head.Velocity);
         WriteVector(writer, abdomen.Position); WriteVector(writer, abdomen.Velocity);
         WriteVector(writer, previousVelocity); writer.Write(previousRotation);
+        writer.Write(gazeHeading); writer.Write(lostGazeTicks); writer.Write(hasGaze);
     }
 
     internal void Read(BinaryReader reader)
@@ -115,6 +137,9 @@ internal sealed class FangBodyArticulation
         abdomen.Reset(ReadVector(reader), ReadVector(reader));
         previousVelocity = ReadVector(reader);
         previousRotation = reader.ReadSingle();
+        gazeHeading = reader.ReadSingle(); lostGazeTicks = reader.ReadInt32(); hasGaze = reader.ReadBoolean();
+        if (!float.IsFinite(gazeHeading) || lostGazeTicks < 0 || lostGazeTicks > 60000)
+            throw new InvalidDataException("Invalid Fang gaze snapshot.");
         Bound(head, HeadLimit); Bound(abdomen, AbdomenLimit);
     }
 

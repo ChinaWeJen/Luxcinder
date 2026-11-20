@@ -13,7 +13,7 @@ internal static class FangLocomotion
 
     internal static FangMotionPlan Plan(FangBodyPose body, Vector2 velocity, float turnRate, Vector2 desiredVelocity,
         float? facing = null, float acceleration = Acceleration,
-        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration)
+        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration, bool allowReverse = false)
     {
         float error = facing.HasValue ? PhysicsMotion2D.WrapAngle(facing.Value - body.Rotation)
             : desiredVelocity.LengthSquared() > 0.001f
@@ -22,8 +22,11 @@ internal static class FangLocomotion
         float turn = turnRate + Math.Clamp(desiredTurn - turnRate, -turnAcceleration, turnAcceleration);
         // Large heading changes pivot before accelerating, rather than translating sideways through planted feet.
         float alignment = Math.Max(0f, MathF.Cos(error));
-        float desiredSpeed = desiredVelocity.Length() * alignment * alignment;
-        float speed = velocity.Length() + Math.Clamp(desiredSpeed - velocity.Length(), -acceleration, acceleration);
+        bool reverse = allowReverse && Vector2.Dot(desiredVelocity, FangRig.Direction(body.Rotation + MathHelper.PiOver2)) < 0f;
+        float desiredSpeed = desiredVelocity.Length() * alignment * alignment * (reverse ? -1f : 1f);
+        // Preserve signed momentum while a backing step brakes into a planted attack pose.
+        float currentSpeed = Vector2.Dot(velocity, FangRig.Direction(body.Rotation + MathHelper.PiOver2));
+        float speed = currentSpeed + Math.Clamp(desiredSpeed - currentSpeed, -acceleration, acceleration);
         Vector2 intent = FangRig.Direction(body.Rotation + turn + MathHelper.PiOver2) * desiredSpeed;
         return new(speed, turn, intent);
     }

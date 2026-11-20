@@ -51,7 +51,7 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
         ((FleshSacrificedFang)boss.ModNPC).SetMode(mode == "pose" ? FangMode.Pose : mode == "fight" ? FangMode.Fight : FangMode.Crawl);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, number: boss.whoAmI);
-        caller.Reply(mode == "fight" ? "Ambush encounter: approach for a pounce or close dash; retreat far enough to trigger hunting."
+        caller.Reply(mode == "fight" ? "Active encounter: the boss closes in and attacks; retreat triggers hunting."
             : mode == "pose" ? "Reference pose: contact damage disabled. Use /luxfang crawl to test movement."
             : "Air crawling preview: contact damage disabled. Use /luxfang fight to start combat.");
     }
