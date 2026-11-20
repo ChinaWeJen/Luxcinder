@@ -1,8 +1,8 @@
 using System.IO;
 using System.Linq;
 using System.Text;
-using Luxcinder.Functions.Features.Dialogue.Core;
-using Luxcinder.Functions.Features.Dialogue.Scripting;
+using Luxcinder.Content.MainDialogueSystem.Core;
+using Luxcinder.Content.MainDialogueSystem.Scripting;
 using Luxcinder.Functions.Scripting.LuxScript;
 using Xunit;
 
@@ -53,9 +53,8 @@ public sealed class ParserTests
         string directory = Path.Combine(
             RepositoryTestPaths.Root,
             "Content",
-            "NPCs",
-            "TownNPCs",
-            "Rania",
+            "DialogueSystem",
+            "RaniaDialogue",
             "Dialogues");
         string[] paths = Directory.GetFiles(directory, "*.luxscript2", SearchOption.TopDirectoryOnly);
         Assert.NotEmpty(paths);

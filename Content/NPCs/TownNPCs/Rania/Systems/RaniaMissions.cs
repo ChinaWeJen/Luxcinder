@@ -4,6 +4,7 @@ using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Functions.Features.Blueprints;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -25,16 +26,16 @@ public sealed class RaniaMissionsSystem : ModSystem
     {
         Register(Mod);
         RaniaStoryFlow.RegisterAccessRules();
-        global::Luxcinder.Functions.Features.Dialogue.Runtime.DialogueAPI.OnDialogueReachedEnd += OnDialogueReachedEnd;
+        global::Luxcinder.Content.MainDialogueSystem.Runtime.DialogueAPI.OnDialogueReachedEnd += OnDialogueReachedEnd;
     }
 
     public override void Unload()
-        => global::Luxcinder.Functions.Features.Dialogue.Runtime.DialogueAPI.OnDialogueReachedEnd -= OnDialogueReachedEnd;
+        => global::Luxcinder.Content.MainDialogueSystem.Runtime.DialogueAPI.OnDialogueReachedEnd -= OnDialogueReachedEnd;
 
-    private static void OnDialogueReachedEnd(global::Luxcinder.Functions.Features.Dialogue.Core.DialogueScript script, NPC npc)
+    private static void OnDialogueReachedEnd(global::Luxcinder.Content.MainDialogueSystem.Core.DialogueScript script, NPC npc)
     {
         if (npc?.ModNPC is Rania && script != null)
-            RaniaStoryFlow.OnDialogueCompleted(script.SourcePath);
+            RaniaDialogueService.OnDialogueCompleted(script.SourcePath);
     }
 
     public override void PostUpdateWorld()

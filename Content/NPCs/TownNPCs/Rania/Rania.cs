@@ -1,7 +1,8 @@
 using System;
 #nullable enable
 using Luxcinder.Functions.Networking;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -91,7 +92,7 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
 
             RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(Main.LocalPlayer, out _);
 
-            string scriptPath = RaniaDialogueSelector.GetDialogueScriptPath(Main.LocalPlayer);
+            string scriptPath = RaniaDialogueService.GetDialogueScriptPath(Main.LocalPlayer);
 
             if (DialogueAPI.Start(scriptPath, NPC))
                 return " ";

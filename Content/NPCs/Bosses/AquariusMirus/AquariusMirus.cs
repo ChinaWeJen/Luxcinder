@@ -55,6 +55,7 @@ public sealed partial class AquariusMirus : ModNPC
             if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
             {
                 NPC.ai[3] = 3f;
+                _fenceActive = _lockActive = false;
                 ClearOwnedPillars();
                 ClearOwnedTrident();
                 NPC.netUpdate = true;
@@ -76,6 +77,7 @@ public sealed partial class AquariusMirus : ModNPC
             return;
         }
         if (UpdateIntro()) return;
+        ObserveRitualThresholds();
         if (UpdatePhaseTransition(target)) return;
 
         UpdatePillarFormation();
@@ -90,6 +92,7 @@ public sealed partial class AquariusMirus : ModNPC
             NPC.dontTakeDamage = true;
             return;
         }
+        if (UpdateNormalAttackCycle(target)) return;
         BossFluidPhysics.Integrate(NPC, BlendIntroCombatTarget(GetHoverTarget(target)), Fluid);
         UpdateFacingAndRotation();
     }
@@ -104,15 +107,19 @@ public sealed partial class AquariusMirus : ModNPC
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        if (!LightConnectionSchedule.Advance(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI),
-            AuthoritySkillSystem.IsActive, NPC.life, NPC.lifeMax, FindOwnedTrident()?.BlocksNextRitual ?? false, _tridentSummoned))
-            return;
+        LightConnectionSchedule.AdvanceClock(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI));
+        byte threshold = LightConnectionSchedule.NextThreshold(_ritualPending);
+        if (threshold == 0 || !CanStartAuthoritySkill || NPC.ai[0] < 30 || AuthoritySkillSystem.IsActive
+            || (FindOwnedTrident()?.BlocksNextRitual ?? false)) return;
 
         float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
         int sequenceLength = _tridentSummoned || lifeRatio <= .5f ? 5 : 4;
         if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
         {
             NPC.ai[0] = -1f;
+            _ritualConsumed |= threshold;
+            _ritualPending &= (byte)~threshold;
+            ResetFenceInterval();
             NPC.netUpdate = true;
         }
     }

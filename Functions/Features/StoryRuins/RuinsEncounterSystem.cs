@@ -1,5 +1,5 @@
 using Luxcinder.Functions.Networking;
-using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
@@ -43,9 +43,10 @@ internal static class RuinsEncounterSystem
             !WorldGen.InWorld(tileX, tileY, 1)) return false;
         Tile tile = Main.tile[tileX, tileY];
         if (!tile.HasTile || !RuinsBuildingShared.TryGetSiteId(tile.TileType, out RuinsSiteId id)) return false;
-        if (id != RuinsSiteId.SpeechlessSeaRuins || LuxcinderWorld.downedAquariusMirus) return false;
+        if (id != RuinsSiteId.SpeechlessSeaRuins) return false;
         RuinsSiteInfo info = RuinsBuildingShared.GetInfo(id);
         if (!RuinsBuildingShared.TryGetTopLeft(tileX, tileY, info, out Point topLeft)) return false;
+        if (RuinsEncounterStateSystem.IsCompleted(id, topLeft)) return false;
         Rectangle bounds = RuinsBuildingShared.GetWorldBounds(topLeft, info);
         Vector2 nearest = Vector2.Clamp(player.Center, new Vector2(bounds.Left, bounds.Top), new Vector2(bounds.Right, bounds.Bottom));
         if (Vector2.DistanceSquared(player.Center, nearest) > RuinsBuildingShared.InteractionRangePixels * RuinsBuildingShared.InteractionRangePixels)
@@ -63,6 +64,7 @@ internal static class RuinsEncounterSystem
             (int)origin.X, (int)origin.Y, bossType.Type, Target: player.whoAmI);
         if ((uint)index >= Main.maxNPCs || Main.npc[index].ModNPC is not BossNPC boss) return false;
         boss.BeginIntro(origin, bounds.Width, bounds.Height);
+        RuinsEncounterStateSystem.Begin(id, topLeft, index);
         Main.npc[index].netUpdate = true;
         if (Main.netMode == NetmodeID.Server)
         {

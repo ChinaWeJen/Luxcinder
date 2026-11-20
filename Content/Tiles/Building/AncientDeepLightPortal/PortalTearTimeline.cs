@@ -44,6 +44,27 @@ internal static class PortalTearTimeline
     internal static float SteadyStrength(float tick)
         => tick < 0f ? 1f : Ease((tick - FillEnd) / 180f);
 
+    // Terraria's daytime clock runs 0..54000 and resets to zero at sunset.
+    // Both ends meet at 0.5; deep night and midday have zero-rate plateaus.
+    internal static float NightFactor(bool dayTime, double time)
+        => dayTime
+            ? 0.5f * (1f - Ease((float)(time / 5400.0))) +
+                0.5f * Ease((float)((time - 48600.0) / 5400.0))
+            : 0.5f + 0.5f * Ease((float)(time / 3600.0)) *
+                (1f - Ease((float)((time - 28800.0) / 3600.0)));
+
+    // Cut / liquid fusion / full opening / ejection. One source of timing for
+    // world light, material, mist and glow; idle/reloaded portals have no burst.
+    internal static (float Cut, float Fusion, float Opened, float Ejection) LightBeats(float tick)
+        => tick < 0f ? (0f, 0f, 0f, 0f) : (
+            Impulse(tick, PunctureStart, 1f, 54f),
+            SoftPulse(tick, SpreadStart, 14f, 110f),
+            SoftPulse(tick, FillEnd, 18f, 100f),
+            Impulse(tick, Ejection, 1f, 42f));
+
+    private static float SoftPulse(float tick, float start, float attack, float duration)
+        => Ease((tick - start) / attack) * (1f - Ease((tick - start - attack) / (duration - attack)));
+
     internal static float Impulse(float tick, float start, float strength, float duration)
     {
         float elapsed = tick - start;

@@ -23,7 +23,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < PriorityActiveParticlesAlpha.Count; i++)
             {
                 PriorityActiveParticlesAlpha[i].Update();
-                PriorityActiveParticlesAlpha[i].Position += PriorityActiveParticlesAlpha[i].Velocity;
+                PriorityActiveParticlesAlpha[i].Move();
                 PriorityActiveParticlesAlpha[i].Time++;
             }
             PriorityActiveParticlesAlpha.RemoveAll(particle =>
@@ -43,7 +43,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < PriorityActiveParticlesNonPremultiplied.Count; i++)
             {
                 PriorityActiveParticlesNonPremultiplied[i].Update();
-                PriorityActiveParticlesNonPremultiplied[i].Position += PriorityActiveParticlesNonPremultiplied[i].Velocity;
+                PriorityActiveParticlesNonPremultiplied[i].Move();
                 PriorityActiveParticlesNonPremultiplied[i].Time++;
             }
             PriorityActiveParticlesNonPremultiplied.RemoveAll(particle =>
@@ -63,7 +63,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < PriorityActiveParticlesAdditive.Count; i++)
             {
                 PriorityActiveParticlesAdditive[i].Update();
-                PriorityActiveParticlesAdditive[i].Position += PriorityActiveParticlesAdditive[i].Velocity;
+                PriorityActiveParticlesAdditive[i].Move();
                 PriorityActiveParticlesAdditive[i].Time++;
             }
             PriorityActiveParticlesAdditive.RemoveAll(particle =>
@@ -91,7 +91,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < ActiveParticlesAlpha.Count; i++)
             {
                 ActiveParticlesAlpha[i].Update();
-                ActiveParticlesAlpha[i].Position += ActiveParticlesAlpha[i].Velocity;
+                ActiveParticlesAlpha[i].Move();
                 ActiveParticlesAlpha[i].Time++;
             }
             ActiveParticlesAlpha.RemoveAll(particle =>
@@ -111,7 +111,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < ActiveParticlesNonPremultiplied.Count; i++)
             {
                 ActiveParticlesNonPremultiplied[i].Update();
-                ActiveParticlesNonPremultiplied[i].Position += ActiveParticlesNonPremultiplied[i].Velocity;
+                ActiveParticlesNonPremultiplied[i].Move();
                 ActiveParticlesNonPremultiplied[i].Time++;
             }
             ActiveParticlesNonPremultiplied.RemoveAll(particle =>
@@ -131,7 +131,7 @@ namespace Luxcinder.Core.ParticleSystem
             for (int i = 0; i < ActiveParticlesAdditive.Count; i++)
             {
                 ActiveParticlesAdditive[i].Update();
-                ActiveParticlesAdditive[i].Position += ActiveParticlesAdditive[i].Velocity;
+                ActiveParticlesAdditive[i].Move();
                 ActiveParticlesAdditive[i].Time++;
             }
             ActiveParticlesAdditive.RemoveAll(particle =>

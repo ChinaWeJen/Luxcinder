@@ -23,19 +23,35 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterSession.cs" Link="Typewriter\DialogueTypewriterSession.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterDocument.cs" Link="Typewriter\DialogueTypewriterDocument.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Typewriter\DialogueTypewriterSettings.cs" Link="Typewriter\DialogueTypewriterSettings.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Layout\DialogueLayoutMath.cs" Link="Layout\DialogueLayoutMath.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\UI\Avatars\DialogueSpriteSheetLayout.cs" Link="Layout\DialogueSpriteSheetLayout.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptToken.cs" Link="Dialogue2\DialogueScriptToken.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptLexer.cs" Link="Dialogue2\DialogueScriptLexer.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Scripting\DialogueScriptParser.cs" Link="Dialogue2\DialogueScriptParser.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueAction.cs" Link="Dialogue2\DialogueAction.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueOption.cs" Link="Dialogue2\DialogueOption.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueParagraph.cs" Link="Dialogue2\DialogueParagraph.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\DialogueScript.cs" Link="Dialogue2\DialogueScript.cs" />
-    <Compile Include="..\..\..\Functions\Features\Dialogue\Core\LocalizedText.cs" Link="Dialogue2\LocalizedText.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Typewriter\DialogueTypewriterSession.cs" Link="Typewriter\DialogueTypewriterSession.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Typewriter\DialogueTypewriterDocument.cs" Link="Typewriter\DialogueTypewriterDocument.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Typewriter\DialogueTypewriterSettings.cs" Link="Typewriter\DialogueTypewriterSettings.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Typewriter/DialoguePunctuationPlan.cs" Link="Typewriter/DialoguePunctuationPlan.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/DialoguePunctuationMotion.cs" Link="DialoguePunctuationMotion.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueEntranceAnimation.cs" Link="DialogueEntranceAnimation.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueAnimationTiming.cs" Link="DialogueAnimationTiming.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueTextSizing.cs" Link="DialogueTextSizing.cs" />
+    <Compile Include="..\..\..\Functions\UI\Layout\HorizontalTextureStretch.cs" Link="HorizontalTextureStretch.cs" />
+    <Compile Include="..\..\..\Configs\DialogueAnimationPreset.cs" Link="DialogueAnimationPreset.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueExitAnimation.cs" Link="DialogueExitAnimation.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueIdleAnimation.cs" Link="DialogueIdleAnimation.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/DialogueHorizontalSlide.cs" Link="DialogueHorizontalSlide.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/DialogueDismissInput.cs" Link="DialogueDismissInput.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/DialogueElasticDrag.cs" Link="DialogueElasticDrag.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueGlyphEntranceAnimation.cs" Link="DialogueGlyphEntranceAnimation.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueGlyphLayout.cs" Link="DialogueGlyphLayout.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\DialogueOptionEntranceAnimation.cs" Link="DialogueOptionEntranceAnimation.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Layout\DialogueReferenceComposition.cs" Link="Layout\DialogueReferenceComposition.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Layout\DialogueLayoutMath.cs" Link="Layout\DialogueLayoutMath.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Avatars\DialogueSpriteSheetLayout.cs" Link="Layout\DialogueSpriteSheetLayout.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptToken.cs" Link="Dialogue2\DialogueScriptToken.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptLexer.cs" Link="Dialogue2\DialogueScriptLexer.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptParser.cs" Link="Dialogue2\DialogueScriptParser.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueAction.cs" Link="Dialogue2\DialogueAction.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueOption.cs" Link="Dialogue2\DialogueOption.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueParagraph.cs" Link="Dialogue2\DialogueParagraph.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueScript.cs" Link="Dialogue2\DialogueScript.cs" />
+    <Compile Include="..\..\..\Content\MainDialogueSystem\Core\LocalizedText.cs" Link="Dialogue2\LocalizedText.cs" />
   </ItemGroup>
 
   <ItemGroup>

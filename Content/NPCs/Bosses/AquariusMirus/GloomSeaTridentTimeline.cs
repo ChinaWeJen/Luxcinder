@@ -121,5 +121,5 @@ internal static class GloomSeaTridentTimeline
     internal static Vector2 Direction(float rotation) => new(MathF.Sin(rotation), -MathF.Cos(rotation));
     internal static int CompanionLife(int ownerLifeMax) => Math.Max(1, ownerLifeMax / 2);
     internal static bool ShouldSummon(int life, int lifeMax, bool summoned)
-        => !summoned && life > 0 && lifeMax > 0 && (long)life * 2 <= lifeMax;
+        => !summoned && life > 0 && lifeMax > 0 && (long)life * 100 <= (long)lifeMax * 60;
 }

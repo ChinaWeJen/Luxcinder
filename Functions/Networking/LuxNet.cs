@@ -1,7 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ModLoader;

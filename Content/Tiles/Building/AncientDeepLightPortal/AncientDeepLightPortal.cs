@@ -184,20 +184,26 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
 
             if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.raniaArrived)
+            {
+                ShowInteractionMessage("AlreadyActivated", "传送门已经开启，奇异石不再引起回应。", "The portal is already open; the Strange Stone no longer responds.");
                 return true;
+            }
 
-            if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
+            if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft) || RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft))
+            {
+                ShowInteractionMessage("ActivationInProgress", "传送门正在开启，请等待。", "The portal is opening. Please wait.");
                 return true;
+            }
+
+            if (LuxcinderWorld.IsRaniaArrivalPending)
+            {
+                ShowInteractionMessage("ArrivalPending", "传送门正在等待来客穿越，请等待。", "The portal is waiting for its visitor to cross. Please wait.");
+                return true;
+            }
 
             if (player.HeldItem == null || player.HeldItem.type != ModContent.ItemType<StrangeStone>() || player.HeldItem.stack <= 0)
             {
-                string key = "Mods.Luxcinder.World.AncientDeepLightPortal.HoldStrangeStone";
-                string message = Language.GetTextValue(key);
-                if (string.IsNullOrWhiteSpace(message) || string.Equals(message, key, System.StringComparison.Ordinal))
-                    message = Language.ActiveCulture.Name.StartsWith("zh")
-                        ? "需要手持奇异石才能激活传送门。"
-                        : "Hold the Strange Stone to activate the portal.";
-                Main.NewText(message, Color.LightGoldenrodYellow);
+                ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
                 return true;
             }
 
@@ -207,10 +213,19 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return true;
             }
 
-            if (AncientDeepLightPortalActivationActions.TryActivate(player, topLeft))
-                return true;
+            if (!AncientDeepLightPortalActivationActions.TryActivate(player, topLeft))
+                ShowInteractionMessage("ActivationUnavailable", "传送门暂时没有回应，请稍后再试。", "The portal is not responding. Try again shortly.");
 
             return true;
+        }
+
+        private static void ShowInteractionMessage(string name, string chineseFallback, string englishFallback)
+        {
+            string key = "Mods.Luxcinder.World.AncientDeepLightPortal." + name;
+            string message = Language.GetTextValue(key);
+            if (string.IsNullOrWhiteSpace(message) || string.Equals(message, key, StringComparison.Ordinal))
+                message = Language.ActiveCulture.Name.StartsWith("zh") ? chineseFallback : englishFallback;
+            Main.NewText(message, Color.LightGoldenrodYellow);
         }
 
         public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)

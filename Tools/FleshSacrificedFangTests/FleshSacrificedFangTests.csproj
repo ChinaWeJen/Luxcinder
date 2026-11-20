@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangRig.cs" Link="FangRig.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangAttack.cs" Link="FangAttack.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangImpactPlayer.cs" Link="FangImpactPlayer.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangSkin.cs" Link="FangSkin.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangGait.cs" Link="FangGait.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangLocomotion.cs" Link="FangLocomotion.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangBodyArticulation.cs" Link="FangBodyArticulation.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangEncounter.cs" Link="FangEncounter.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangHunt.cs" Link="FangHunt.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.cs" Link="FleshSacrificedFang.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.Render.cs" Link="FleshSacrificedFang.Render.cs" />
+    <Compile Include="../../Core/Physics/DampedSpring2D.cs" Link="DampedSpring2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsMotion2D.cs" Link="PhysicsMotion2D.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath><Aliases>Fna</Aliases></Reference>
+  </ItemGroup>
+</Project>

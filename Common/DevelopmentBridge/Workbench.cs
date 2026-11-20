@@ -9,8 +9,9 @@ using Terraria.ModLoader;
 using Terraria.ObjectData;
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
-using Luxcinder.Functions.Features.Dialogue.Scripting;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Scripting;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -82,7 +83,17 @@ internal static class Workbench
             int type = ModContent.NPCType<Rania>();
             DialogueProgressSystem.ResetClientStateForNpc(type);
             int removed = ModContent.GetInstance<DialogueProgressWorldSystem>().ClearAllForNpc(type);
-            return new { message = $"已清除 {removed} 条女主对话断点" };
+            // Script selection is driven by mission progress, independently of paragraph checkpoints.
+            foreach (string missionId in RaniaStoryFlow.Definition.Stages
+                .SelectMany(stage => new[] { stage.AcceptMission, stage.CompleteMission })
+                .Where(missionId => !string.IsNullOrEmpty(missionId)).Distinct())
+                world.DebugSetMissionStatus(missionId, MissionStatus.NotAccepted);
+            LuxcinderWorld.raniaPhase1FollowupSeen = false;
+            LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn = false;
+            LuxcinderWorld.raniaHelpBookScienceTechTurnedIn = false;
+            LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn = false;
+            LuxcinderWorld.raniyaGuideHandbookIssued = false;
+            return new { message = $"女主剧情已回到初次见面；已清除 {removed} 条断点及关联任务进度" };
         }
         if (command == "workbench.dialogue-start" || command == "workbench.dialogue-jump")
         {

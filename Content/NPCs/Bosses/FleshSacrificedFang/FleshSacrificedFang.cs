@@ -1,173 +1,271 @@
-﻿using System;
+using System;
+using System.IO;
+using Luxcinder.Core.Physics;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
-namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang
+namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
+
+internal enum FangMode { Fight, Pose, Crawl }
+
+[AutoloadBossHead]
+public partial class FleshSacrificedFang : ModNPC
 {
-    public class FleshSacrificedFang : ModNPC
+    private readonly FangGait gait = new();
+    private readonly FangBodyArticulation articulation = new();
+    private readonly FangEncounter encounter = new();
+    private float angularVelocity;
+    private Vector2 movementIntent;
+    // Player hurt hooks run on that player's client; these receipts must survive NPC snapshots.
+    private readonly uint[] hitAttacks = new uint[Main.maxPlayers];
+
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
+    private FangMode Mode => (FangMode)(int)NPC.ai[1];
+    private FangBodyPose BodyPose => new(NPC.Center, NPC.rotation, FangRig.WorldScale * NPC.scale);
+
+    public override void SetStaticDefaults()
     {
-        public static bool TemporarilyDisabled = false;
+        Main.npcFrameCount[Type] = 1;
+        NPCID.Sets.MPAllowedEnemies[Type] = true;
+        NPCID.Sets.MustAlwaysDraw[Type] = true;
+    }
 
-        private const string TexRoot = "Luxcinder/Content/NPCs/Bosses/FleshSacrificedFang/";
+    public override void SetDefaults()
+    {
+        NPC.width = (int)MathF.Ceiling(FangRig.BodySize.X * FangRig.WorldScale);
+        NPC.height = (int)MathF.Ceiling(FangRig.BodySize.Y * FangRig.WorldScale);
+        NPC.damage = 40;
+        NPC.defense = 20;
+        NPC.lifeMax = 40000;
+        NPC.HitSound = SoundID.NPCHit1;
+        NPC.DeathSound = SoundID.NPCDeath1;
+        NPC.knockBackResist = 0f;
+        NPC.noGravity = true;
+        NPC.noTileCollide = true;
+        NPC.boss = true;
+        NPC.aiStyle = -1;
+        NPC.scale = 1f;
+        NPC.npcSlots = 10f;
+        NPC.value = Item.buyPrice(gold: 5);
+        Music = MusicID.Boss1;
+        angularVelocity = 0f;
+        movementIntent = Vector2.Zero;
+        Array.Clear(hitAttacks);
+        NPC.dontTakeDamage = false;
+        presentedPhase = FangEncounterPhase.Arrival;
+        presentedAttack = 0;
+        gait.Clear();
+        encounter.Reset((uint)Main.rand.Next(1, int.MaxValue));
+        articulation.Reset(0f, Vector2.Zero);
+    }
 
-        // ── 身体参数 ──
-        private static readonly Vector2 BodyOrigin = new Vector2(38f, 131f);
-        private const float BodyScale = 3.36f;
-        private const float ThighScale = 3.21f;
-        private const float ShinScale = 3.36f;
-
-        private static readonly int[][] TexDims = new int[][]
+    public override void AI()
+    {
+        bool authority = Main.netMode != NetmodeID.MultiplayerClient;
+        NPC.ai[0]++;
+        FangBodyPose pose = BodyPose;
+        if (!gait.Initialized)
+            gait.Reset(pose);
+        if (authority && !encounter.Committed)
         {
-            new[] { 28, 24, 72, 147 },
-            new[] { 34, 18, 103, 58 },
-            new[] { 30, 30, 81, 44 },
-        };
+            int previousTarget = NPC.target;
+            NPC.TargetClosest(false);
+            if (previousTarget != NPC.target)
+            {
+                encounter.TargetChanged();
+                NPC.netUpdate = true;
+            }
+        }
+        bool hasTarget = NPC.HasValidTarget;
+        Vector2? target = hasTarget ? Main.player[NPC.target].Center : null;
+        if (hasTarget) NPC.DiscourageDespawn(120);
+        else NPC.EncourageDespawn(120);
 
-        private static readonly Vector2[] LegAnchor = new Vector2[]
+        bool fight = Mode == FangMode.Fight;
+        FangEncounterPhase previousPhase = encounter.Phase;
+        int previousTimer = encounter.Timer;
+        Vector2 targetVelocity = hasTarget ? Main.player[NPC.target].velocity : Vector2.Zero;
+        if (fight)
         {
-            // leg 0 (first/前)
-            new Vector2(-41.1f, -17.2f),   // [0] L-thigh
-            new Vector2(-97.4f, 57.8f),    // [1] L-shin
-            new Vector2(41.1f, -17.2f),    // [2] R-thigh
-            new Vector2(97.4f, 57.8f),     // [3] R-shin
-            // leg 1 (middle/中)
-            new Vector2(-47.4f, -33.9f),   // [4] L-thigh
-            new Vector2(-139.4f, -55.3f),  // [5] L-shin
-            new Vector2(47.4f, -33.9f),    // [6] R-thigh
-            new Vector2(139.4f, -55.3f),   // [7] R-shin
-            // leg 2 (last/后)
-            new Vector2(-45.9f, -47.6f),   // [8] L-thigh
-            new Vector2(-115.9f, -72.6f),  // [9] L-shin
-            new Vector2(45.9f, -47.6f),    // [10] R-thigh
-            new Vector2(115.9f, -72.6f),   // [11] R-shin
-        };
-
-        // ── 旋转角度（body-local 弧度） ──
-        private static readonly float[] LegRotation = new float[]
+            if (authority)
+            {
+                if (encounter.Update(pose, NPC.velocity, target, gait.Settled, angularVelocity, gait, targetVelocity))
+                    NPC.netUpdate = true;
+            }
+            else encounter.PredictTimer(target, targetVelocity, pose.Scale);
+        }
+        if (fight && FangAttack.Controls(previousPhase) && !encounter.Committed)
+            encounter.Attack.Release(gait, pose, previousPhase, previousTimer);
+        Vector2 desired = Vector2.Zero;
+        float? facing = null;
+        if (fight)
         {
-            // leg 0 (first/前)
-            -0.1257f,  // [0] L-thigh
-            -0.0838f,  // [1] L-shin
-             0.1257f,  // [2] R-thigh
-             0.0838f,  // [3] R-shin
-            // leg 1 (middle/中)
-             0.0175f,  // [4] L-thigh
-             0.4363f,  // [5] L-shin
-            -0.0175f,  // [6] R-thigh
-            -0.4363f,  // [7] R-shin
-            // leg 2 (last/后)
-            -0.0872f,  // [8] L-thigh
-             0.0000f,  // [9] L-shin
-             0.0872f,  // [10] R-thigh
-            -0.0000f,  // [11] R-shin
-        };
-
-        private float _animTimer;
-
-        public override void SetStaticDefaults()
+            desired = encounter.DesiredVelocity(pose, target, targetVelocity);
+            facing = encounter.Facing(pose, target, targetVelocity);
+        }
+        else if (Mode == FangMode.Crawl && hasTarget && NPC.ai[0] > FangEncounter.ArrivalTicks)
         {
-            Main.npcFrameCount[Type] = 1;
-            NPCID.Sets.MPAllowedEnemies[Type] = true;
+            Vector2 offset = target.Value - NPC.Center;
+            float distance = offset.Length();
+            if (distance > 40f) desired = offset / distance * Math.Min(FangEncounter.ChaseSpeed, (distance - 40f) * 0.018f);
         }
 
-        public override void SetDefaults()
+        bool hunting = fight && encounter.Phase == FangEncounterPhase.Hunt;
+        bool approaching = fight && encounter.Phase == FangEncounterPhase.Approach;
+        bool planting = fight && encounter.Phase == FangEncounterPhase.Prepare;
+        float acceleration = hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.Acceleration : FangHunt.Braking)
+            : approaching ? 0.30f : fight ? 0.65f : FangLocomotion.Acceleration;
+        if (fight && encounter.Committed)
         {
-            NPC.width = 77;
-            NPC.height = 207;
-            NPC.damage = 40;
-            NPC.defense = 20;
-            NPC.lifeMax = 40000;
-            NPC.HitSound = SoundID.NPCHit1;
-            NPC.DeathSound = SoundID.NPCDeath1;
-            NPC.knockBackResist = 0f;
-            NPC.noGravity = true;
-            NPC.noTileCollide = true;
-            NPC.boss = true;
-            NPC.aiStyle = -1;
-            NPC.scale = 1f;
+            NPC.velocity = encounter.Attack.Position(encounter.Phase, encounter.Timer) - NPC.Center;
+            NPC.rotation = encounter.AttackHeading;
+            angularVelocity = 0f;
+            movementIntent = NPC.velocity;
         }
-
-        public override void AI()
+        else
         {
-            NPC.rotation = 0f;
-            _animTimer += 1f;
+            FangMotionPlan plan = FangLocomotion.Plan(pose, NPC.velocity, angularVelocity, desired, facing, acceleration,
+                hunting ? FangHunt.TurnRate : fight ? FangEncounter.ApproachTurnRate : FangLocomotion.MaximumTurnRate,
+                hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.TurnAcceleration : FangHunt.BrakeTurnAcceleration)
+                    : planting ? 0.003f : fight ? FangEncounter.ApproachTurnAcceleration : FangLocomotion.TurnAcceleration,
+                approaching && encounter.Retreating);
+            movementIntent = plan.Intent;
+            gait.Update(pose, plan.Velocity(pose.Rotation), plan.Turn, movementIntent, fight ? encounter.Cadence : 1f,
+                hunting || approaching ? FangHunt.MaximumCadence : 4f);
+            float fraction = gait.LimitHeadingMotion(pose, plan.Speed, plan.Turn);
+            NPC.velocity = plan.Velocity(pose.Rotation, fraction);
+            angularVelocity = plan.Turn * fraction;
+            NPC.rotation = PhysicsMotion2D.WrapAngle(pose.Rotation + angularVelocity);
         }
+        if (authority && (int)NPC.ai[0] % 12 == 0)
+            NPC.netUpdate = true;
 
-        public override void OnKill()
+        NPC.dontTakeDamage = fight && encounter.Invulnerable;
+        Vector2? gaze = fight && encounter.StrikePose ? NPC.Center + encounter.Attack.Direction * 1000f : target;
+        if (Mode == FangMode.Pose) articulation.Reset(NPC.rotation, NPC.velocity);
+        else articulation.Update(BodyPose, NPC.velocity, gaze, encounter.Committed && fight ? 0f : gait.LateralLoad);
+        UpdateAttackEffects();
+        UpdateBodyBounds();
+    }
+
+    private void UpdateBodyBounds()
+    {
+        Vector2 center = NPC.Center;
+        Vector2 size = articulation.BoundsSize(BodyPose);
+        NPC.width = (int)MathF.Ceiling(size.X);
+        NPC.height = (int)MathF.Ceiling(size.Y);
+        NPC.Center = center;
+    }
+
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+        => Mode == FangMode.Fight && encounter.CanDamage && NPC.HasValidTarget && target.active && !target.dead
+            && (!encounter.Committed || hitAttacks[target.whoAmI] != encounter.AttackId)
+            && ContactIntersects(target.Hitbox);
+
+    private bool ContactIntersects(Rectangle victim)
+    {
+        if (!encounter.Committed) return articulation.Intersects(BodyPose, victim);
+        for (int i = 1; i < FangSkin.BodyPartCount; i++)
         {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-                return;
-
-            // 猩红世界二选一 Boss 的击杀旗标：任务 Rania_ChaseFlash 的 WorldEvilWorldFlagCondition 靠它判定。
-            LuxcinderWorld.downedFleshSacrificedFang = true;
-
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.WorldData);
+            FangBodyPartPose part = articulation.Part(BodyPose, i);
+            if (part.CenterPose.IntersectsSweptRectangle(victim, part.Binding.Size, NPC.velocity)) return true;
         }
+        return false;
+    }
 
-        public override bool PreDraw(SpriteBatch sb, Vector2 screenPos, Color drawColor)
+    public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
+        ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
+    {
+        if (Mode != FangMode.Fight || !encounter.Committed || !encounter.CanDamage) return true;
+        // Enlarge contact broad phase only. Incoming attacks keep the actual articulated body bounds.
+        Rectangle current = NPC.Hitbox;
+        int left = (int)MathF.Floor(Math.Min(current.Left, current.Left - NPC.velocity.X));
+        int top = (int)MathF.Floor(Math.Min(current.Top, current.Top - NPC.velocity.Y));
+        int right = (int)MathF.Ceiling(Math.Max(current.Right, current.Right - NPC.velocity.X));
+        int bottom = (int)MathF.Ceiling(Math.Max(current.Bottom, current.Bottom - NPC.velocity.Y));
+        npcHitbox = new(left, top, right - left, bottom - top);
+        return false;
+    }
+
+    public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
+    {
+        if (!encounter.Committed) return;
+        modifiers.SourceDamage *= encounter.Attack.Kind == FangAttackKind.Pounce ? 1.6f : 1.3f;
+        if (MathF.Abs(encounter.Attack.Direction.X) > 0.1f)
+            modifiers.HitDirectionOverride = Math.Sign(encounter.Attack.Direction.X);
+    }
+
+    public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
+    {
+        if (!encounter.Committed || hurtInfo.Damage <= 0) return;
+        hitAttacks[target.whoAmI] = encounter.AttackId;
+        if (encounter.Attack.Kind == FangAttackKind.Dash && hurtInfo.Knockback > 0f && !target.noKnockback)
         {
-            Texture2D bodyTex = TextureAssets.Npc[Type].Value;
-            if (bodyTex == null) return false;
-
-            Vector2 bodyPos = NPC.Center - screenPos;
-            float bodyRot = NPC.rotation;
-
-            sb.Draw(bodyTex, bodyPos, null, Color.White, 0f, BodyOrigin, NPC.scale * BodyScale, SpriteEffects.None, 0f);
-
-            // leg 2 (后)：小腿先画
-            DrawLegPiece(sb, bodyPos, bodyRot, 2, 0, false);
-            DrawLegPiece(sb, bodyPos, bodyRot, 2, 1, false);
-            DrawLegPiece(sb, bodyPos, bodyRot, 2, 0, true);
-            DrawLegPiece(sb, bodyPos, bodyRot, 2, 1, true);
-            // leg 1 (中)：小腿先画
-            DrawLegPiece(sb, bodyPos, bodyRot, 1, 0, false);
-            DrawLegPiece(sb, bodyPos, bodyRot, 1, 1, false);
-            DrawLegPiece(sb, bodyPos, bodyRot, 1, 0, true);
-            DrawLegPiece(sb, bodyPos, bodyRot, 1, 1, true);
-            // leg 0 (前)：大腿先画
-            DrawLegPiece(sb, bodyPos, bodyRot, 0, 0, true);
-            DrawLegPiece(sb, bodyPos, bodyRot, 0, 1, true);
-            DrawLegPiece(sb, bodyPos, bodyRot, 0, 0, false);
-            DrawLegPiece(sb, bodyPos, bodyRot, 0, 1, false);
-
-            return false;
+            Vector2 direction = encounter.Attack.Direction;
+            // Downward attacks still lift a grounded victim instead of driving all impulse into tiles.
+            Vector2 impulse = new(direction.X * 15f, Math.Clamp(direction.Y * 15f - 5f, -14f, -8f));
+            float strength = Math.Clamp(hurtInfo.Knockback / 4.5f, 0f, 1.5f);
+            target.GetModPlayer<FangImpactPlayer>().Queue(NPC.whoAmI, impulse * strength);
         }
+    }
 
-        private void DrawLegPiece(SpriteBatch sb, Vector2 bodyPos, float bodyRot, int leg, int side, bool drawThigh)
-        {
-            bool isRight = side == 1;
-            int part = drawThigh ? 0 : 1;
-            int idx = leg * 4 + side * 2 + part;
+    public override bool? CanCollideWithPlayerMeleeAttack(Player player, Item item, Rectangle meleeAttackHitbox)
+        => articulation.Intersects(BodyPose, meleeAttackHitbox) ? null : false;
 
-            string legName = leg == 0 ? "first" : leg == 1 ? "middle" : "last";
-            string texPath = drawThigh
-                ? TexRoot + $"Leg1_Base_Jnt_left_{legName}"
-                : TexRoot + $"Leg1_Hip_Jnt_left_{legName}";
-            Texture2D tex = ModContent.Request<Texture2D>(texPath).Value;
-            if (tex == null) return;
+    public override void BossHeadRotation(ref float rotation) => rotation = NPC.rotation + articulation.HeadAngle;
 
-            Vector2 anchor = LegAnchor[idx];
-            float rotation = LegRotation[idx];
+    internal void SetMode(FangMode mode)
+    {
+        NPC.ai[0] = 0f;
+        NPC.ai[1] = (float)mode;
+        NPC.velocity = Vector2.Zero;
+        angularVelocity = 0f;
+        movementIntent = Vector2.Zero;
+        NPC.dontTakeDamage = false;
+        Array.Clear(hitAttacks);
+        presentedPhase = FangEncounterPhase.Arrival;
+        presentedAttack = 0;
+        if (mode == FangMode.Pose) NPC.rotation = 0f;
+        articulation.Reset(NPC.rotation, NPC.velocity);
+        encounter.Reset((uint)Main.rand.Next(1, int.MaxValue));
+        UpdateBodyBounds();
+        gait.Reset(BodyPose);
+        NPC.netUpdate = true;
+    }
 
-            float scale = drawThigh ? ThighScale : ShinScale;
-            float originX = isRight ? tex.Width : 0f;
-            Vector2 origin = new Vector2(originX, tex.Height * 0.5f);
-            SpriteEffects effect = isRight ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
+    public override void OnKill()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || Mode != FangMode.Fight) return;
+        LuxcinderWorld.downedFleshSacrificedFang = true;
+        if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
+    }
 
-            Vector2 worldPos = bodyPos + RotateVec(anchor, bodyRot) * NPC.scale * BodyScale;
-            sb.Draw(tex, worldPos, null, Color.White, rotation, origin, NPC.scale * scale, effect, 0f);
-        }
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write(NPC.Center.X);
+        writer.Write(NPC.Center.Y);
+        writer.Write(NPC.rotation);
+        writer.Write(angularVelocity);
+        writer.Write(movementIntent.X);
+        writer.Write(movementIntent.Y);
+        encounter.Write(writer);
+        gait.Write(writer);
+        articulation.Write(writer);
+    }
 
-        private static Vector2 RotateVec(Vector2 v, float angle)
-        {
-            float cos = MathF.Cos(angle);
-            float sin = MathF.Sin(angle);
-            return new Vector2(v.X * cos - v.Y * sin, v.X * sin + v.Y * cos);
-        }
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        Vector2 center = new(reader.ReadSingle(), reader.ReadSingle());
+        NPC.rotation = reader.ReadSingle();
+        angularVelocity = reader.ReadSingle();
+        movementIntent = new(reader.ReadSingle(), reader.ReadSingle());
+        encounter.Read(reader);
+        gait.Read(reader);
+        articulation.Read(reader);
+        NPC.dontTakeDamage = Mode == FangMode.Fight && encounter.Invulnerable;
+        UpdateBodyBounds();
+        NPC.Center = center;
     }
 }

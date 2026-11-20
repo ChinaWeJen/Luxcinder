@@ -21,9 +21,9 @@ foreach (int boundary in new[] { T.RiseEnd, T.JamEnd, T.RetreatEnd, T.ImpactTick
 for (int tick = 1; tick <= T.RiseEnd; tick++)
     if (Position(tick).Y > Position(tick - 1).Y) throw new Exception("rise must never sink");
 Check(true, "initial emergence is monotonic");
-Check(T.ShouldSummon(1400, 2800, false), "summons at half health");
-Check(!T.ShouldSummon(1401, 2800, false), "does not summon above half");
-Check(T.ShouldSummon(100, 201, false) && !T.ShouldSummon(101, 201, false), "odd maximum uses exact half threshold");
+Check(T.ShouldSummon(1680, 2800, false), "summons at sixty percent health");
+Check(!T.ShouldSummon(1681, 2800, false), "does not summon above sixty percent");
+Check(T.ShouldSummon(120, 201, false) && !T.ShouldSummon(121, 201, false), "odd maximum uses exact sixty-percent threshold");
 Check(!T.ShouldSummon(1, 2800, true), "destroyed companion does not respawn");
 Check(!T.ShouldSummon(0, 2800, false), "dead owner cannot summon");
 Check(T.ShouldSummon(int.MaxValue / 2, int.MaxValue, false), "threshold arithmetic does not overflow");
@@ -68,17 +68,20 @@ Check(T.EmbeddedHoldEnd - T.InsertionTicks == 120, "buried hold lasts two comple
 Check(T.EmbeddedDepth(T.EmbeddedHoldEnd) == T.BurialDepth && T.EmbeddedDepth(T.PulloutStart) == T.BurialDepth,
     "shaking starts only after the full buried hold");
 Check(T.EmbeddedDepth(T.EmbeddedTicks) == 0f, "pullout fully clears the buried section before followup");
-Check(AquariusPhaseTimeline.Arrival < AquariusPhaseTimeline.FlameEnd
-    && AquariusPhaseTimeline.FlameEnd < AquariusPhaseTimeline.TridentLaunch, "ruin return precedes flame ring and trident launch");
+Check(AquariusPhaseTimeline.Arrival < AquariusPhaseTimeline.SmokeEnd
+    && AquariusPhaseTimeline.SmokeEnd < AquariusPhaseTimeline.TridentLaunch, "ruin return precedes smoke drainage and trident launch");
 Check(AquariusPhaseTimeline.ReturnStart > AquariusPhaseTimeline.TridentLaunch + T.DeployEnd,
     "boss waits for the complete trident emergence before returning");
 Check(AquariusPhaseTimeline.CameraWeight(0) == 0f && AquariusPhaseTimeline.CameraWeight(60) == 1f
     && AquariusPhaseTimeline.CameraWeight(AquariusPhaseTimeline.End) == 0f, "camera blends in then fully releases at cinematic end");
-foreach (float width in new[] { 320f, 640f, 1600f })
-    Check(AquariusPhaseTimeline.ConeHalfWidth(0, width) == 7f
-        && AquariusPhaseTimeline.ConeHalfWidth(1, width) * 2 == width, "black flame cone covers exact ruin width " + width);
-Check(AquariusPhaseTimeline.FlameOpacity(0) == 0 && AquariusPhaseTimeline.FlameOpacity(130) == 1
-    && AquariusPhaseTimeline.FlameOpacity(AquariusPhaseTimeline.FlameEnd) == 0, "black flames have a bounded synchronized emission phase");
+Check(AquariusPhaseTimeline.SmokeFront(108)==0 && AquariusPhaseTimeline.SmokeFront(138)==1,
+    "smoke front takes thirty frames to reach the ruin");
+Check(AquariusPhaseTimeline.SmokeTail(216)==0 && AquariusPhaseTimeline.SmokeTail(246)==1,
+    "stopped emission drains down the path instead of fading as a whole");
+Check(AquariusPhaseTimeline.RuinSmokeOpacity(130)==0 && AquariusPhaseTimeline.RuinSmokeOpacity(170)==1,
+    "ground smoke cannot appear before the stream arrives");
+Check(AquariusPhaseTimeline.RuinSmokeOpacity(AquariusPhaseTimeline.TridentLaunch+T.ImpactTick+60)==0,
+    "smoke clears completely after trident rupture");
 Check(TridentAttackRules.Choose(-1, true, 99) == 0, "first companion attack always teaches the original combo");
 foreach (bool unlocked in new[] { false, true })
 {

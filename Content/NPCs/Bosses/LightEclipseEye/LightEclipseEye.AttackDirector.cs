@@ -75,6 +75,11 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
         {
             float angle = attackSequence * 1.7f + attackTimer * angularSpeed * attackDirection;
             Vector2 target = player.Center + new Vector2(0f, -radius).RotatedBy(angle);
+            float hoverTime = attackSequence * 180f + attackTimer;
+            float hoverAmplitude = phase == EclipsePhase.TotalEclipse ? 4f : 7f;
+            target += new Vector2(
+                (float)System.Math.Sin(hoverTime * 0.035f + NPC.whoAmI) * hoverAmplitude * 0.6f,
+                (float)System.Math.Sin(hoverTime * 0.047f + NPC.whoAmI * 1.37f) * hoverAmplitude);
             MoveToward(target, maxSpeed, inertia);
         }
 
@@ -83,19 +88,27 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             Vector2 offset = target - NPC.Center;
             float distance = offset.Length();
             Vector2 desiredVelocity = offset.SafeNormalize(Vector2.Zero) * System.Math.Min(maxSpeed, distance * 0.12f);
-            NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, inertia);
+            SteerVelocity(desiredVelocity, maxSpeed, inertia);
         }
 
-        private void FacePlayer(Player player, float turnRate = 0.14f)
+        private void FacePlayer(Player player)
         {
-            float targetRotation = (player.Center - NPC.Center).ToRotation();
-            NPC.rotation = NPC.rotation.AngleLerp(targetRotation, turnRate);
+            facingTarget = (player.Center - NPC.Center).ToRotation();
         }
 
         private void FaceActiveLaser(Player player)
         {
             if (TryGetOwnedLaser(out Projectile laser))
-                NPC.rotation = NPC.rotation.AngleLerp(laser.rotation, 0.22f);
+            {
+                facingTarget = laser.rotation;
+                lockPoseRotation = true;
+                poseStretch = -0.035f;
+                if (laser.localAI[0] >= EclipseLaserBeam.WarmupTicks && recoilLaserIdentity != laser.identity)
+                {
+                    TriggerAttackRecoil(1.8f);
+                    recoilLaserIdentity = laser.identity;
+                }
+            }
             else
                 FacePlayer(player);
         }

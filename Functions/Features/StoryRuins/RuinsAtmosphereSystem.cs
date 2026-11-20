@@ -37,7 +37,9 @@ public sealed class RuinsAtmosphereSystem : ModSystem
             Vector2 closest = Vector2.Clamp(Main.LocalPlayer.Center, new Vector2(bounds.Left, bounds.Top), new Vector2(bounds.Right, bounds.Bottom));
             float distance = Vector2.Distance(Main.LocalPlayer.Center, closest);
             float influence = MathHelper.SmoothStep(0, 1, MathHelper.Clamp((800 - distance) / 620, 0, 1)) * corruption;
-            if (influence > target) { target = influence; focus = bounds; }
+            Rectangle encounterFocus = bounds;
+            influence *= RuinsEncounterStateSystem.Atmosphere(id, site.TopLeft, ref encounterFocus);
+            if (influence > target) { target = influence; focus = encounterFocus; }
         }
         // Keep the last focus while fading away, rather than snapping to the screen center.
         if (target > 0) _focus = focus;

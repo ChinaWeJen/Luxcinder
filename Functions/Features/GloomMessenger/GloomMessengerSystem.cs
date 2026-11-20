@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
-using Luxcinder.Functions.Features.Dialogue.UI;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Luxcinder.Functions.Features.GloomMessenger.UI;
 using Luxcinder.Functions.Features.GloomMessenger.Story;
 using Luxcinder.Functions.Features.Missions.Core;
@@ -753,6 +753,23 @@ internal sealed class GloomMessengerSystem : ModSystem
         _dialogueFrame1?.Texture?.Value != null &&
         _dialogueFrame2?.Texture?.Value != null &&
         _functionFrame?.Texture?.Value != null;
+
+    internal static bool TryGetMissionPopupBounds(out Rectangle bounds)
+    {
+        bounds = default;
+        if (Main.gameMenu || Main.LocalPlayer == null || _icon?.Value == null ||
+            !Main.LocalPlayer.GetModPlayer<GloomMessengerPlayer>().IsGloomMessengerRevived ||
+            _lastMessage?.Id.StartsWith("mission.", StringComparison.Ordinal) != true ||
+            !_expanded && _openProgress <= 0.01f || !AreDialogueFramesReady())
+            return false;
+
+        // Use the resting bounds through both transitions so another UI can yield without following the fade.
+        Rectangle panel = CalculateLayoutFixed(_icon.Value).DialogueBounds;
+        float scale = GetUiScale();
+        bounds = new Rectangle((int)MathF.Round(panel.X * scale), (int)MathF.Round(panel.Y * scale),
+            (int)MathF.Round(panel.Width * scale), (int)MathF.Round(panel.Height * scale));
+        return true;
+    }
 
     private static void SelectRandomDialogueFrame()
     {

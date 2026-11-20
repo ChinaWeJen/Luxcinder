@@ -194,38 +194,30 @@ MouseEvent(true, true, -1);
 Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.Failure,
     "the existing wrong-pillar penalty applies only after an intentional release");
 
-float schedule = 0f;
-Check(LightConnectionSchedule.Advance(ref schedule, false, false, 2800, 2800), "full-health combat starts with a light connection");
-for (int tick = 0; tick < 900; tick++)
-    if (LightConnectionSchedule.Advance(ref schedule, true, true, 2800, 2800)) throw new Exception("active ritual restarted");
-Check(schedule == -1f, "demonstration, input and settlement do not consume cooldown");
-foreach ((int life, int maximum, int delay) in new[] { (2800, 2800, 300), (1400, 2800, 480), (1399, 2800, 480), (100, 201, 480), (101, 201, 300) })
-{
-    schedule = -1f;
-    for (int tick = 1; tick < delay; tick++)
-        if (LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum)) throw new Exception("cooldown ended early");
-    Check(LightConnectionSchedule.Advance(ref schedule, false, false, life, maximum), $"recasts exactly {delay} ticks after skill ends at {life}/{maximum}");
-}
-schedule = 299f;
-Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 1399, 2800), "dropping below half extends the current interval to eight seconds");
-schedule = 400f;
-Check(LightConnectionSchedule.Advance(ref schedule, false, false, 1500, 2800), "healing above half restores the five-second interval");
-schedule = 0f;
-Check(!LightConnectionSchedule.Advance(ref schedule, false, true, 2800, 2800) && schedule == 0f, "another encounter cannot consume the initial cast");
-Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 0, 2800), "dead boss cannot start a new skill");
-for (int cycle = 0; cycle < 5; cycle++)
-{
-    LightConnectionSchedule.Advance(ref schedule, true, true, 2000, 2800);
-    bool ready = false;
-    for (int tick = 0; tick < 300; tick++) ready = LightConnectionSchedule.Advance(ref schedule, false, false, 2000, 2800);
-    Check(ready, "cooldown repeats after every completed skill: " + cycle);
-}
-schedule = 479f;
-Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800, companionBusy: true), "due ritual waits for the committed trident combo");
-for (int tick = 0; tick < 600; tick++) LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800, companionBusy: true);
-Check(schedule == 480f && LightConnectionSchedule.Advance(ref schedule, false, false, 1000, 2800), "overdue ritual starts once the companion safely recovers");
-schedule = 299f;
-Check(!LightConnectionSchedule.Advance(ref schedule, false, false, 2000, 2800, secondPhase: true), "healing cannot undo the companion phase or shorten its interval");
+float schedule = 0;
+LightConnectionSchedule.AdvanceClock(ref schedule,false);
+Check(schedule==1,"opening combat advances without a full-health ritual");
+LightConnectionSchedule.AdvanceClock(ref schedule,true);
+Check(schedule==-1,"active ritual retains its clock sentinel");
+LightConnectionSchedule.AdvanceClock(ref schedule,false);
+Check(schedule==1,"completed ritual restarts the body-contact grace period");
+byte pending=0,consumed=0;
+Check(LightConnectionSchedule.ObserveThresholds(2800,2800,0,0)==0,"full health cannot trigger light connection");
+Check(LightConnectionSchedule.ObserveThresholds(1681,2800,0,0)==0,"above sixty percent cannot trigger light connection");
+pending=LightConnectionSchedule.ObserveThresholds(1680,2800,consumed,pending);
+Check(pending==1&&LightConnectionSchedule.NextThreshold(pending)==1,"exact sixty percent latches the first ritual");
+pending=LightConnectionSchedule.ObserveThresholds(2000,2800,consumed,pending);
+Check(pending==1,"queued threshold survives healing while waiting for another skill");
+consumed|=1;pending=LightConnectionSchedule.ObserveThresholds(1500,2800,consumed,pending);
+Check(pending==0,"sixty-percent ritual cannot repeat after success or failure");
+Check(LightConnectionSchedule.ObserveThresholds(281,2800,consumed,0)==0,"ten-percent threshold is exact");
+pending=LightConnectionSchedule.ObserveThresholds(280,2800,consumed,0);
+Check(pending==2,"exact ten percent latches the last ritual");
+consumed|=2;
+Check(LightConnectionSchedule.ObserveThresholds(1,2800,consumed,pending)==0,"both thresholds remain consumed for the encounter");
+Check(LightConnectionSchedule.ObserveThresholds(100,2800,0,0)==3,"large damage can queue both thresholds without skipping either");
+Check(LightConnectionSchedule.NextThreshold(3)==1,"queued thresholds retain their encounter order");
+Check(LightConnectionSchedule.ObserveThresholds(int.MaxValue/2,int.MaxValue,0,0)==1,"threshold arithmetic does not overflow");
 Check(!LightConnectionSchedule.ContactAllowed(-1f) && !LightConnectionSchedule.ContactAllowed(0f)
     && !LightConnectionSchedule.ContactAllowed(59f) && LightConnectionSchedule.ContactAllowed(60f), "body contact has a one-second grace period after each ritual");
 var releasePose = RitualVisualTimeline.SampleFailure(RitualSession.FailureChargeTicks);

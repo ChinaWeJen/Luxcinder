@@ -268,7 +268,7 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             return false;
 
         RuinsSiteState target = Sites[(int)bestId];
-        if (bestId == RuinsSiteId.SpeechlessSeaRuins && !LuxcinderWorld.downedAquariusMirus)
+        if (bestId == RuinsSiteId.SpeechlessSeaRuins && !RuinsEncounterStateSystem.IsCompleted(bestId, target.TopLeft))
         {
             // A restoration attempt starts the encounter; only an actual boss kill removes this gate.
             RuinsEncounterSystem.TrySummon(player, target.TopLeft.X, target.TopLeft.Y);

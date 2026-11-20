@@ -2,6 +2,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Luxcinder;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Projectiles.Mission;
@@ -148,7 +149,12 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Vector2 center = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
         float verticalOffset = AncientDeepLightPortalShared.InteriorHeight * 0.30f;
         float pulse = 0.92f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.8f) * 0.08f;
-        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse;
+        float nightFactor = GetNightFactor();
+        float nightBoost = 1f + nightFactor * 1.35f;
+        var beats = PortalTearTimeline.LightBeats(arrivalActive ? cinematicTick : -1f);
+        float burst = Math.Max(beats.Cut, Math.Max(beats.Fusion * 0.55f, Math.Max(beats.Opened * 0.75f, beats.Ejection)));
+        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse * nightBoost *
+            (1f + burst * 0.65f);
         float violet = arrivalActive ? PortalTearTimeline.EdgeSoftness(cinematicTick) : 1f;
         if (arrivalActive)
             strength *= 0.05f + 0.95f * PortalTearTimeline.Ease((cinematicTick - PortalTearTimeline.NeedleStart) / 120f);
@@ -165,7 +171,17 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Vector3 sideLight = Vector3.Lerp(new(0.11f, 0.14f, 0.46f), new(0.26f, 0.035f, 0.42f), violet) * strength;
         Lighting.AddLight(center - Vector2.UnitX * horizontalOffset, sideLight);
         Lighting.AddLight(center + Vector2.UnitX * horizontalOffset, sideLight);
+        float farStrength = strength * nightFactor * 0.65f;
+        Vector3 farLight = Vector3.Lerp(new(0.07f, 0.09f, 0.30f), new(0.16f, 0.025f, 0.32f), violet) * farStrength;
+        // The emitted lobe leans toward screen-left, matching the portal normal.
+        Vector2 nearSideOffset = new(-14f, 0f);
+        Lighting.AddLight(center + nearSideOffset - Vector2.UnitX * horizontalOffset * 2.05f, farLight);
+        Lighting.AddLight(center + nearSideOffset + Vector2.UnitX * horizontalOffset * 1.80f, farLight * 0.88f);
+        Lighting.AddLight(center + nearSideOffset - Vector2.UnitY * verticalOffset * 1.85f, farLight * 0.82f);
+        Lighting.AddLight(center + nearSideOffset + Vector2.UnitY * verticalOffset * 1.85f, farLight * 0.82f);
     }
+
+    private static float GetNightFactor() => PortalTearTimeline.NightFactor(Main.dayTime, Main.time);
 
     public override void PostDrawTiles()
     {
@@ -404,8 +420,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (device == null)
             return;
 
-        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath).Value;
-        Texture2D spaceTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceTexturePath).Value;
+        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath, AssetRequestMode.ImmediateLoad).Value;
+        Texture2D spaceTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceTexturePath, AssetRequestMode.ImmediateLoad).Value;
 
         UpdateParallax(topLeft);
         float spaceReveal = RaniaPortalArrivalProjectile.GetSpaceReveal(topLeft);
@@ -430,8 +446,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             return;
 
         int portalType = ModContent.TileType<AncientDeepLightPortal>();
-        Texture2D portalTexture = ModContent.Request<Texture2D>(AncientDeepLightPortal.PortalTexturePath).Value;
-        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath).Value;
+        Texture2D portalTexture = ModContent.Request<Texture2D>(AncientDeepLightPortal.PortalTexturePath, AssetRequestMode.ImmediateLoad).Value;
+        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath, AssetRequestMode.ImmediateLoad).Value;
         Vector2 tileDrawOffset = ResolveTileDrawOffset(device);
         Vector2 drawPosition = new Vector2(topLeft.X * 16f, topLeft.Y * 16f)
             - Main.screenPosition
@@ -531,7 +547,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             // Build the shared liquid field before touching interior contents.
             _tearRenderer.Prepare(spriteBatch, device, maskTexture.Width, maskTexture.Height,
-                cinematicTick, Main.GlobalTimeWrappedHourly);
+                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor());
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
 
@@ -557,6 +573,15 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             if (depthEffect != null)
             {
                 _tearRenderer.DrawDepth(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+                // Falling limestone belongs behind the character and final
+                // aperture clip. Stone sidewalls are supplied by the atlas.
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, _tearRenderer.StonefallEffect(device, cinematicTick), Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.DrawStonefall(spriteBatch);
                 spriteBatch.End();
                 batchBegun = false;
                 // Distant matter remains behind the character and shares the
@@ -621,8 +646,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 batchBegun = false;
             }
 
-            // Plane effects are composed separately and occluded by the whole
-            // structure; emerged matter alone belongs in the foreground.
+            // Clip the space and falling limestone together; external plasma
+            // and mist remain separate from the aperture.
             spriteBatch.Begin(SpriteSortMode.Deferred, _maskMultiplyBlend,
                 SamplerState.LinearClamp, DepthStencilState.None,
                 RasterizerState.CullNone, null, Matrix.Identity);

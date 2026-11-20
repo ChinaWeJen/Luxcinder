@@ -1,7 +1,7 @@
 #nullable enable
 
-using Luxcinder.Functions.Features.Dialogue.UI.Portraits;
-using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
+using Luxcinder.Content.MainDialogueSystem.UI.Portraits;
+using Luxcinder.Content.MainDialogueSystem.UI.Typewriter;
 using Terraria;
 using Terraria.ModLoader;
 using NightmaresNucleusBoss = Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.NightmaresNucleus;

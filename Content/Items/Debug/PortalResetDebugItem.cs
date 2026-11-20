@@ -1,4 +1,5 @@
 using Luxcinder.Content.Items.Mission;
+using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Functions.Features.GloomMessenger;
 using Microsoft.Xna.Framework;
@@ -33,19 +34,30 @@ public sealed class PortalResetDebugItem : ModItem
         if (player == null || player.whoAmI != Main.myPlayer)
             return true;
 
-        if (LuxcinderWorld.ancientDeepLightPortalHasTopLeft)
+        if (Main.netMode != NetmodeID.SinglePlayer)
         {
-            var topLeft = new Point(
-                LuxcinderWorld.ancientDeepLightPortalTopLeftX,
-                LuxcinderWorld.ancientDeepLightPortalTopLeftY);
-            AncientDeepLightPortalActivationSystem.Reset(topLeft);
+            Main.NewText("[Debug] 请在单人测试世界中重置传送门。", Color.Cyan);
+            return true;
         }
+
+        // Cancel the old actors before clearing flags; otherwise their next AI
+        // tick can finish the old arrival and mark the portal open again.
+        int activationType = ModContent.ProjectileType<AncientDeepLightPortalActivationStoneProjectile>();
+        int arrivalType = ModContent.ProjectileType<RaniaPortalArrivalProjectile>();
+        for (int i = 0; i < Main.maxProjectiles; i++)
+        {
+            Projectile projectile = Main.projectile[i];
+            if (projectile.active && (projectile.type == activationType || projectile.type == arrivalType))
+                projectile.Kill();
+        }
+        AncientDeepLightPortalActivationSystem.ResetAll();
 
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = false;
         LuxcinderWorld.ancientDeepLightPortalTopLeftX = 0;
         LuxcinderWorld.ancientDeepLightPortalTopLeftY = 0;
         LuxcinderWorld.raniaArrived = false;
+        LuxcinderWorld.ClearRaniaArrivalPending();
         LuxcinderWorld.raniaSummonDebugActivated = false;
         LuxcinderWorld.ancientDeepLightPortalFirstContactSeen = false;
 

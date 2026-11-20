@@ -24,7 +24,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		public override void UpdateAccessory(Player player, bool hideVisual)
 		{
 			player.statLifeMax2 -= 40;
-			player.lifeRegen += 10;
+			player.lifeRegen += 2;
 			player.maxMinions += 1;
 		}
 	}

@@ -6,6 +6,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
 
 namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 
@@ -27,7 +28,7 @@ public partial class Rania
         if (_arrivalPosesLoaded) return;
         _arrivalPosesLoaded = true;
         for (int i = 0; i < ArrivalPoseNames.Length; i++)
-            if (ModContent.RequestIfExists<Texture2D>(RaniaAssetPaths.AssetsRoot + "/Arrival/" + ArrivalPoseNames[i],
+            if (ModContent.RequestIfExists<Texture2D>(RaniaAssetPaths.ArrivalAssetsRoot + "/" + ArrivalPoseNames[i],
                     out var asset, AssetRequestMode.ImmediateLoad))
                 _arrivalPoses[i] = asset;
     }

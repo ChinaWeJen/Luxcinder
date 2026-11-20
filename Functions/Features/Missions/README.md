@@ -3,7 +3,7 @@
 ## Ownership
 
 - `Core/StoryFlowDefinition.cs` defines ordered transitions and selects a ready stage without changing game state.
-- Each NPC owns its flow definition and access policies. Rania's example is `Content/NPCs/TownNPCs/Rania/Systems/RaniaStoryFlow.cs`.
+- Each NPC owns its flow definition and access policies. Rania's dialogue flow is `Content/DialogueSystem/RaniaDialogue/RaniaStoryFlow.cs`.
 - `MissionRegistry` owns factories, acceptance policies and rewards. An unregistered acceptance policy denies normal acceptance; debug tools can explicitly bypass it.
 - `MissionWorldSystem` owns world state, objective updates, turn-in validation, item consumption, rewards and synchronization.
 - `MissionPlayer` is the client mirror. Multiplayer diagnostics must distinguish local inventory from server team snapshots.

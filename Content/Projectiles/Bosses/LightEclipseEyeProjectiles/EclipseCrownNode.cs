@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -12,6 +13,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
     {
         private const float OrbitRadius = 185f;
         private const int Lifetime = 170;
+        private float orbitDirection = 1f;
 
         private int Variant => (int)Projectile.ai[0];
         private int ParentIndex => (int)Projectile.ai[1] - 1;
@@ -33,6 +35,24 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
         public override bool? CanDamage() => false;
         public override bool ShouldUpdatePosition() => false;
 
+        public void SetOrbitDirection(float direction)
+        {
+            orbitDirection = direction < 0f ? -1f : 1f;
+            Projectile.netUpdate = true;
+        }
+
+        public override void SendExtraAI(BinaryWriter writer)
+        {
+            writer.Write(orbitDirection);
+            writer.Write(Projectile.localAI[0]);
+        }
+
+        public override void ReceiveExtraAI(BinaryReader reader)
+        {
+            orbitDirection = reader.ReadSingle() < 0f ? -1f : 1f;
+            Projectile.localAI[0] = System.Math.Clamp(reader.ReadSingle(), 0f, Lifetime);
+        }
+
         public override void AI()
         {
             if (!TryGetParent(out NPC parent))
@@ -41,7 +61,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
                 return;
             }
 
-            float angle = Projectile.ai[2] + Age * 0.025f * Projectile.ai[3];
+            float angle = Projectile.ai[2] + Age * 0.025f * orbitDirection;
             Vector2 radial = angle.ToRotationVector2();
             Projectile.Center = parent.Center + radial * OrbitRadius;
             Projectile.rotation = angle + MathHelper.PiOver2;

@@ -137,7 +137,7 @@ namespace Luxcinder.Functions.Networking
     public enum LuxPacketId : byte { Ruins_RestorationBlocked = 39, Ruins_RequestEncounter = 47 }
 }
 namespace Luxcinder.Functions.Features.Blueprints { public class BlueprintDefinition { } }
-namespace Luxcinder.Functions.Features.Dialogue.UI
+namespace Luxcinder.Content.MainDialogueSystem.UI
 {
     public static class PlayerOptionSpeechPopupSystem
     {

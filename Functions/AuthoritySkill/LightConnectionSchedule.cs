@@ -4,20 +4,18 @@ namespace Luxcinder.Functions.AuthoritySkill;
 
 internal static class LightConnectionSchedule
 {
-    internal static int CooldownTicks(int life, int lifeMax)
-        => (long)life * 2 <= Math.Max(1, lifeMax) ? 480 : 300;
-
-    // Zero is the opening cast, -1 is an active ritual, positive values count
-    // combat ticks since the complete success/failure presentation ended.
-    internal static bool Advance(ref float clock, bool ownSkillActive, bool anySkillActive, int life, int lifeMax,
-        bool companionBusy = false, bool secondPhase = false)
+    internal static byte ObserveThresholds(int life, int lifeMax, byte consumed, byte pending)
     {
-        if (ownSkillActive) { clock = -1f; return false; }
-        if (clock < 0f) clock = 1f;
-        else if (clock > 0f) clock = Math.Min(480f, clock + 1f);
-        int delay = secondPhase ? 480 : CooldownTicks(life, lifeMax);
-        return life > 0 && !anySkillActive && !companionBusy && (clock == 0f || clock >= delay);
+        if (life <= 0 || lifeMax <= 0) return pending;
+        if ((long)life * 100 <= (long)lifeMax * 60) pending |= 1;
+        if ((long)life * 100 <= (long)lifeMax * 10) pending |= 2;
+        return (byte)(pending & ~consumed);
     }
-
+    internal static byte NextThreshold(byte pending) => (byte)((pending & 1) != 0 ? 1 : (pending & 2) != 0 ? 2 : 0);
+    internal static void AdvanceClock(ref float clock, bool active)
+    {
+        if (active) clock = -1;
+        else clock = clock < 0 ? 1 : Math.Min(480, clock + 1);
+    }
     internal static bool ContactAllowed(float clock) => clock >= 60f;
 }

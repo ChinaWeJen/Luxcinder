@@ -7,5 +7,6 @@ internal sealed class FrostBitingGiantWormTail : FrostBitingGiantWormBody
 
     protected override int ContactDamage => 24;
     protected override int SegmentDefense => 0;
-    protected override int SegmentHeight => 18;
+    protected override int SegmentHeight => FrostBitingGiantWormHead.TailHeight;
+    protected override int SegmentWidth => 46;
 }

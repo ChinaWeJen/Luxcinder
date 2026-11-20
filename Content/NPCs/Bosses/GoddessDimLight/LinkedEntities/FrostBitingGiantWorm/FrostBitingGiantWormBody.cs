@@ -1,30 +1,64 @@
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.NPCs.LinkedEntities;
+using Luxcinder.Core.Physics;
 
 namespace Luxcinder.Content.NPCs.Bosses.GoddessDimLight.LinkedEntities;
 
 internal class FrostBitingGiantWormBody : BaseWormSegment
 {
+    private Vector2 _contactStart;
+    private bool _dangerous;
+    private bool _contactReady;
+    private PhysicsTurn2D _jointTurn;
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FrostBitingGiantWorm;
     public override string Texture =>
         "Luxcinder/Content/NPCs/Bosses/GoddessDimLight/LinkedEntities/FrostBitingGiantWorm/FrostBitingGiantWormBody";
 
     protected virtual int ContactDamage => 28;
     protected virtual int SegmentDefense => 2;
-    protected virtual int SegmentWidth => 16;
-    protected virtual int SegmentHeight => 15;
+    protected virtual int SegmentWidth => 56;
+    protected virtual int SegmentHeight => FrostBitingGiantWormHead.BodyHeight;
 
     protected override int HeadType => ModContent.NPCType<FrostBitingGiantWormHead>();
+
+    public override void SendExtraAI(BinaryWriter writer)
+    {
+        writer.Write(_jointTurn != null);
+        if (_jointTurn != null)
+        {
+            writer.Write(_jointTurn.Heading);
+            writer.Write(_jointTurn.AngularVelocity);
+        }
+        writer.Write(_contactReady);
+        writer.Write(_dangerous);
+        writer.Write(_contactStart.X);
+        writer.Write(_contactStart.Y);
+    }
+
+    public override void ReceiveExtraAI(BinaryReader reader)
+    {
+        if (reader.ReadBoolean())
+        {
+            _jointTurn ??= new PhysicsTurn2D();
+            _jointTurn.Reset(reader.ReadSingle(), reader.ReadSingle());
+            NPC.rotation = _jointTurn.Heading + MathHelper.PiOver2;
+        }
+        _contactReady = reader.ReadBoolean();
+        _dangerous = reader.ReadBoolean();
+        _contactStart = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+    }
 
     public override void SetDefaults()
     {
         NPC.aiStyle = -1;
         NPC.width = SegmentWidth;
         NPC.height = SegmentHeight;
-        NPC.scale = 1f;
+        NPC.scale = FrostBitingGiantWormHead.DrawScale;
         NPC.lifeMax = FrostBitingGiantWormHead.Life;
         NPC.defense = SegmentDefense;
         NPC.damage = ContactDamage;
@@ -32,6 +66,7 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
         NPC.lavaImmune = true;
         NPC.noGravity = true;
         NPC.noTileCollide = true;
+        NPC.behindTiles = true;
         NPC.npcSlots = 0f;
         NPC.HitSound = SoundID.NPCHit4;
         NPC.DeathSound = SoundID.NPCDeath7;
@@ -71,25 +106,42 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
             return false;
 
         headBehavior = head.ModNPC as FrostBitingGiantWormHead;
-        return headBehavior != null;
+        return headBehavior != null && (parent.whoAmI == HeadId || parent.realLife == HeadId);
     }
 
     protected override void FollowParent(NPC parent)
     {
-        Vector2 toParent = parent.Center - NPC.Center;
-        float distance = toParent.Length();
-        Vector2 direction = distance > 0.001f
-            ? toParent / distance
-            : parent.velocity.SafeNormalize(Vector2.UnitY);
-
-        float spacing = (parent.height + NPC.height) * 0.45f;
-        NPC.Center = parent.Center - direction * spacing;
+        var head = (FrostBitingGiantWormHead)Main.npc[HeadId].ModNPC;
+        float distanceAlongBody = FrostBitingGiantWormHead.FirstBodySpacing;
+        if (SegmentIndex > 0)
+            distanceAlongBody += (SegmentIndex - 1) * FrostBitingGiantWormHead.BodySpacing
+                + (FrostBitingGiantWormHead.BodyHeight + NPC.height) * FrostBitingGiantWormHead.ChainSpacingFactor;
+        _contactStart = NPC.Center;
+        Vector2 preferred = head.GetSegmentPosition(distanceAlongBody, out Vector2 direction, out bool dangerous);
+        preferred += head.GetBodyWave(distanceAlongBody, direction);
+        float parentHeading = parent.rotation - MathHelper.PiOver2;
+        float spacing = (parent.height + NPC.height) * FrostBitingGiantWormHead.ChainSpacingFactor;
+        Vector2 constrained = PhysicsChainLink2D.Solve(parent.Center, parentHeading, preferred, spacing, 0.32f, out float desiredHeading);
+        if (_jointTurn == null || Vector2.DistanceSquared(NPC.Center, constrained) > 200f * 200f)
+        {
+            _jointTurn ??= new PhysicsTurn2D();
+            _jointTurn.Reset(desiredHeading);
+        }
+        float heading = _jointTurn.Update(desiredHeading, 0.15f, 0.018f);
+        Vector2 motorTarget = parent.Center - heading.ToRotationVector2() * spacing;
+        NPC.Center = PhysicsChainLink2D.Solve(parent.Center, parentHeading, motorTarget, spacing, 0.32f, out heading);
+        _jointTurn.Reset(heading, _jointTurn.AngularVelocity);
+        if (!_contactReady || Vector2.DistanceSquared(_contactStart, NPC.Center) > 120f * 120f)
+            _contactStart = NPC.Center;
+        _contactReady = true;
+        _dangerous = dangerous;
         NPC.velocity = Vector2.Zero;
-        NPC.rotation = direction.ToRotation() + MathHelper.PiOver2;
+        NPC.rotation = heading + MathHelper.PiOver2;
     }
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
+        cooldownSlot = ImmunityCooldownID.Bosses;
         if (HeadId < 0 || HeadId >= Main.maxNPCs)
             return false;
 
@@ -97,7 +149,18 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
         return head != null &&
                head.active &&
                head.ModNPC is FrostBitingGiantWormHead headBehavior &&
-               headBehavior.CanSegmentsHitPlayer;
+               !headBehavior.IsDying && _dangerous;
+    }
+
+    public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
+        ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
+    {
+        immunityCooldownSlot = ImmunityCooldownID.Bosses;
+        bool validHead = HeadId >= 0 && HeadId < Main.maxNPCs
+            && Main.npc[HeadId].active && Main.npc[HeadId].ModNPC is FrostBitingGiantWormHead head && !head.IsDying;
+        npcHitbox = validHead && _dangerous && PhysicsSweep2D.IntersectsAabb(_contactStart, NPC.Center, NPC.Size, victimHitbox)
+            ? victimHitbox : Rectangle.Empty;
+        return false;
     }
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
@@ -139,6 +202,9 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
             NPC.scale,
             SpriteEffects.None,
             0f);
+        if (_dangerous && Main.npc[HeadId].ModNPC is FrostBitingGiantWormHead head && !head.IsDying)
+            Main.EntitySpriteDraw(texture, drawPosition, frame, new Color(110, 215, 255, 0) * 0.5f,
+                NPC.rotation, frame.Size() * 0.5f, NPC.scale, SpriteEffects.None);
         return false;
     }
 }

@@ -1,14 +1,10 @@
 using System;
 using Luxcinder.Content.Effects;
 using Luxcinder.Content.NPCs.Core.BossPhysics;
-using Luxcinder.Content.NPCs.Bosses.SolarChariot.LinkedEntities;
-using Luxcinder.Content.Projectiles.Bosses.SolarChariot;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -39,13 +35,14 @@ public sealed partial class SolarChariot : ModNPC
     private const int BarrageWindupDuration = 42;
     private const int BarrageDuration = 54;
     private const int RecoverDuration = 46;
-    private const int RamWindupDuration = 34;
-    private const int RamDuration = 52;
+    private const int RamWindupDuration = 58;
+    private const int RamLockTick = 30;
+    private const int RamDuration = 70;
     private const int PhaseTwoEscortCount = 3;
     private const int MaxEscortCount = 3;
 
-    private const float LogicalWidth = 560f;
-    private const float LogicalHeight = 170f;
+    private const float LogicalWidth = 820f;
+    private const float LogicalHeight = 400f;
     private const float HoverHeight = 300f;
     private const float HoverRadiusPhaseOne = 560f;
     private const float HoverRadiusPhaseTwo = 500f;
@@ -57,8 +54,7 @@ public sealed partial class SolarChariot : ModNPC
         braking: 1.20f,
         turningAcceleration: 1.40f,
         arrivalRadius: 260f,
-        targetLeadTicks: 6f,
-        lateralGrip: 0.05f);
+        targetLeadTicks: 6f);
 
     private static readonly BossFlightProfile ArrivalSettleFlight = new(
         maxSpeed: 12f,
@@ -66,8 +62,7 @@ public sealed partial class SolarChariot : ModNPC
         braking: 1.10f,
         turningAcceleration: 0.85f,
         arrivalRadius: 100f,
-        targetLeadTicks: 2f,
-        lateralGrip: 0.12f);
+        targetLeadTicks: 2f);
 
     private static readonly BossFlightProfile HoverFlight = new(
         maxSpeed: 9f,
@@ -75,8 +70,7 @@ public sealed partial class SolarChariot : ModNPC
         braking: 0.45f,
         turningAcceleration: 0.58f,
         arrivalRadius: 220f,
-        targetLeadTicks: 7f,
-        lateralGrip: 0.09f);
+        targetLeadTicks: 7f);
 
     private static readonly BossFlightProfile WindupFlight = new(
         maxSpeed: 7f,
@@ -84,8 +78,7 @@ public sealed partial class SolarChariot : ModNPC
         braking: 0.58f,
         turningAcceleration: 0.42f,
         arrivalRadius: 140f,
-        targetLeadTicks: 3f,
-        lateralGrip: 0.14f);
+        targetLeadTicks: 3f);
 
     private static readonly BossHoverProfile HoverMotion = new(
         horizontalAmplitude: 72f,
@@ -94,15 +87,12 @@ public sealed partial class SolarChariot : ModNPC
         verticalFrequency: 0.031f,
         secondaryMotionStrength: 0.38f);
 
-    private static readonly BossFlightProfile RamFlight = new(
-        maxSpeed: 28f,
-        acceleration: 1.20f,
-        braking: 0.40f,
-        turningAcceleration: 1.05f,
-        arrivalRadius: 80f,
-        targetLeadTicks: 0f,
-        lateralGrip: 0.02f);
-
+    private readonly ChariotFlight _flight = new();
+    private float _motionClock;
+    private bool _ramLocked;
+    private Vector2 _ramAimPoint;
+    private Vector2 _contactStart;
+    private bool _contactEnabled;
     private bool _initialized;
     private bool _arrivalImpactPlayed;
     private float _introStartX;
@@ -125,6 +115,8 @@ public sealed partial class SolarChariot : ModNPC
     private ref float StateTimer => ref NPC.ai[1];
     private ref float AttackTimer => ref NPC.ai[2];
     private ref float PatternCounter => ref NPC.ai[3];
+
+    internal bool EscortsMayAttack => State == ChariotState.Hover || State == ChariotState.BarrageWindup || State == ChariotState.Barrage;
 
     private bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
 
@@ -268,6 +260,15 @@ public sealed partial class SolarChariot : ModNPC
             return;
         }
 
+        _contactStart = NPC.Center;
+        _motionClock++;
+        // A joining client may first see any combat state, without running the arrival transition.
+        if (State != ChariotState.Arrival)
+        {
+            NPC.alpha = 0;
+            NPC.dontTakeDamage = false;
+        }
+        NPC.damage = NPC.defDamage;
         UpdatePhase();
         switch (State)
         {
@@ -294,8 +295,10 @@ public sealed partial class SolarChariot : ModNPC
                 break;
         }
 
-        NPC.direction = NPC.velocity.X < -0.15f ? -1 : 1;
-        NPC.spriteDirection = NPC.direction;
+        _flight.UpdateAttitude(NPC);
+        _contactEnabled = State == ChariotState.Ram && StateTimer >= 8f && NPC.velocity.LengthSquared() >= 18f * 18f;
+        if (IsAuthority && (int)_motionClock % 90 == 0) NPC.netUpdate = true;
+        if (Main.netMode != NetmodeID.Server) UpdatePresentation();
         if (State != ChariotState.Arrival)
             Lighting.AddLight(NPC.Center, 1.15f, 0.58f, 0.10f);
     }
@@ -309,13 +312,12 @@ public sealed partial class SolarChariot : ModNPC
 
         Vector2 destination = new(_introTargetX, _introTargetY);
         if (StateTimer < ArrivalDuration * 0.64f)
-            BossMotion.Arrive(NPC, destination, target.velocity, ArrivalFlight);
+            _flight.Arrive(NPC, destination, target.velocity, ArrivalFlight);
         else
-            BossMotion.Arrive(NPC, destination, target.velocity, ArrivalSettleFlight);
+            _flight.Arrive(NPC, destination, target.velocity, ArrivalSettleFlight);
 
         float t = MathHelper.Clamp(StateTimer / ArrivalDuration, 0f, 1f);
         NPC.alpha = (int)MathHelper.Clamp(255f * (1f - EaseOutCubic(MathHelper.Clamp(t * 1.25f, 0f, 1f))), 0f, 255f);
-        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, NPC.velocity.X * 0.012f, 0.12f);
 
         if (Main.netMode != NetmodeID.Server)
             SpawnArrivalTrail(t);
@@ -335,7 +337,6 @@ public sealed partial class SolarChariot : ModNPC
             NPC.alpha = 0;
             NPC.dontTakeDamage = false;
             NPC.damage = NPC.defDamage;
-            NPC.velocity *= 0.25f;
             NPC.netUpdate = true;
         }
     }
@@ -350,25 +351,21 @@ public sealed partial class SolarChariot : ModNPC
 
         float radius = _phase >= 3 ? HoverRadiusPhaseThree : _phase == 2 ? HoverRadiusPhaseTwo : HoverRadiusPhaseOne;
         Vector2 anchor = target.Center + new Vector2(_hoverSide * radius, -HoverHeight);
-        BossMotion.Hover(NPC, anchor, target.velocity, StateTimer + _phase * 180f, NPC.whoAmI, HoverFlight, HoverMotion);
-        BossMotion.UpdateBank(NPC, HoverFlight.MaxSpeed, 0.16f, 0.12f, -1f);
+        anchor += BossMotion.GetHoverOffset(_motionClock, NPC.whoAmI, HoverMotion);
+        _flight.Arrive(NPC, anchor, target.velocity, HoverFlight);
 
         if (IsAuthority)
         {
             if (_phase >= 2 && _escortPhaseSpawned < PhaseTwoEscortCount && (int)StateTimer % 60 == 0)
                 SpawnEscortFormation();
 
-            if (StateTimer % 360f == 0f)
-            {
-                _hoverSide *= -1f;
-                NPC.netUpdate = true;
-            }
-
             int attackInterval = _phase >= 3 ? 118 : _phase == 2 ? 158 : 206;
             if (AttackTimer >= attackInterval)
             {
                 AttackTimer = 0f;
-                bool ram = _phase >= 2 && ((int)PatternCounter++ % (_phase >= 3 ? 3 : 2) == 1);
+                int pattern = (int)PatternCounter++;
+                bool ram = _phase >= 2 && pattern % (_phase >= 3 ? 3 : 2) == 1;
+                _ramLocked = false;
                 State = ram ? ChariotState.RamWindup : ChariotState.BarrageWindup;
                 StateTimer = 0f;
                 NPC.netUpdate = true;
@@ -380,8 +377,7 @@ public sealed partial class SolarChariot : ModNPC
     {
         StateTimer++;
         Vector2 anchor = target.Center + new Vector2(_hoverSide * (_phase >= 3 ? 450f : 520f), -HoverHeight);
-        BossMotion.Arrive(NPC, anchor, target.velocity, WindupFlight);
-        BossMotion.UpdateBank(NPC, WindupFlight.MaxSpeed, 0.11f, 0.10f, -1f);
+        _flight.Arrive(NPC, anchor, target.velocity, WindupFlight);
 
         if (Main.netMode != NetmodeID.Server && StateTimer % 6f == 0f)
             SpawnChargeDust(0.65f);
@@ -398,16 +394,13 @@ public sealed partial class SolarChariot : ModNPC
     {
         StateTimer++;
         Vector2 anchor = target.Center + new Vector2(_hoverSide * (_phase >= 3 ? 450f : 520f), -HoverHeight);
-        BossMotion.Arrive(NPC, anchor, target.velocity, WindupFlight);
-        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, MathF.Sin(StateTimer * 0.10f) * 0.04f, 0.12f);
+        _flight.Arrive(NPC, anchor, target.velocity, WindupFlight);
 
         bool volleyTick = StateTimer == 1f || StateTimer == 19f || (_phase >= 3 && StateTimer == 37f);
         if (volleyTick)
         {
             if (IsAuthority)
                 FireSolarVolley(target, StateTimer == 1f);
-            if (Main.netMode != NetmodeID.Server)
-                PlayBarrageShot(StateTimer == 1f);
         }
 
         if (StateTimer >= BarrageDuration && IsAuthority)
@@ -422,24 +415,29 @@ public sealed partial class SolarChariot : ModNPC
     private void RunRamWindup(Player target)
     {
         StateTimer++;
-        Vector2 anchor = target.Center + new Vector2(-_hoverSide * 620f, -220f);
-        BossMotion.Arrive(NPC, anchor, target.velocity, WindupFlight);
-        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, -_hoverSide * 0.12f, 0.12f);
+        Vector2 anchor = target.Center + new Vector2(_hoverSide * 620f, -220f);
+        if (!_ramLocked)
+            _flight.Arrive(NPC, anchor, target.velocity, WindupFlight);
+        else
+            _flight.Drive(NPC, Vector2.Zero, 0.8f);
+
+        if (!_ramLocked && StateTimer >= RamLockTick && IsAuthority)
+        {
+            Vector2 direction = BossMotion.GetInterceptDirection(NPC.Center, target.Center,
+                target.velocity, GetRamSpeed(), maximumLeadTicks: 12f);
+            _ramDirectionX = direction.X;
+            _ramDirectionY = direction.Y;
+            float distance = Math.Clamp(Vector2.Distance(NPC.Center, target.Center) + 350f, 650f, 1500f);
+            _ramAimPoint = NPC.Center + direction * distance;
+            _ramLocked = true;
+            NPC.netUpdate = true;
+        }
 
         if (Main.netMode != NetmodeID.Server && StateTimer % 5f == 0f)
             SpawnChargeDust(0.85f);
 
-        if (StateTimer >= RamWindupDuration && IsAuthority)
+        if (StateTimer >= RamWindupDuration && _ramLocked && IsAuthority)
         {
-            Vector2 direction = BossMotion.GetInterceptDirection(
-                NPC.Center,
-                target.Center,
-                target.velocity,
-                RamFlight.MaxSpeed,
-                maximumLeadTicks: 16f);
-            _ramDirectionX = direction.X;
-            _ramDirectionY = direction.Y;
-            BossMotion.LaunchDash(NPC, direction, GetRamSpeed(), inheritedVelocityRatio: 0.18f, maximumSpeedRatio: 1.08f);
             State = ChariotState.Ram;
             StateTimer = 0f;
             NPC.netUpdate = true;
@@ -452,14 +450,13 @@ public sealed partial class SolarChariot : ModNPC
         NPC.noTileCollide = true;
         NPC.damage = (int)MathF.Round(NPC.defDamage * (_phase >= 3 ? 1.45f : 1.25f));
         Vector2 direction = new(_ramDirectionX, _ramDirectionY);
-        BossMotion.MaintainDash(NPC, direction, GetRamSpeed(), steeringAcceleration: 0.95f, drag: 0.998f);
-        NPC.rotation = BossMotion.ApproachAngle(NPC.rotation, direction.X * 0.16f, 0.16f);
+        _flight.Drive(NPC, direction * GetRamSpeed(), 1.2f);
 
         if (Main.netMode != NetmodeID.Server && StateTimer % 3f == 0f)
             SpawnRamTrail();
 
-        bool passedTarget = Vector2.Dot(target.Center - NPC.Center, direction) < -80f;
-        if ((passedTarget || StateTimer >= RamDuration) && IsAuthority)
+        bool passedEnd = StateTimer >= 16f && Vector2.Dot(_ramAimPoint - NPC.Center, direction) < 0f;
+        if ((passedEnd || StateTimer >= RamDuration) && IsAuthority)
         {
             State = ChariotState.Recover;
             StateTimer = 0f;
@@ -476,11 +473,11 @@ public sealed partial class SolarChariot : ModNPC
         NPC.noTileCollide = true;
         float radius = _phase >= 3 ? HoverRadiusPhaseThree : _phase == 2 ? HoverRadiusPhaseTwo : HoverRadiusPhaseOne;
         Vector2 anchor = target.Center + new Vector2(_hoverSide * radius, -HoverHeight);
-        BossMotion.Arrive(NPC, anchor, target.velocity, ArrivalSettleFlight);
-        BossMotion.UpdateBank(NPC, ArrivalSettleFlight.MaxSpeed, 0.14f, 0.11f, -1f);
+        _flight.Arrive(NPC, anchor, target.velocity, ArrivalSettleFlight);
 
         if (StateTimer >= RecoverDuration && IsAuthority)
         {
+            if ((int)PatternCounter % 2 == 0) _hoverSide *= -1f;
             State = ChariotState.Hover;
             StateTimer = 0f;
             AttackTimer = 0f;
@@ -490,7 +487,7 @@ public sealed partial class SolarChariot : ModNPC
 
     private void UpdatePhase()
     {
-        if (State == ChariotState.Arrival || NPC.lifeMax <= 0)
+        if (!IsAuthority || State == ChariotState.Arrival || NPC.lifeMax <= 0)
             return;
 
         float ratio = NPC.life / (float)NPC.lifeMax;
@@ -515,10 +512,15 @@ public sealed partial class SolarChariot : ModNPC
         NPC.dontTakeDamage = true;
         NPC.damage = 0;
         NPC.noTileCollide = true;
-        NPC.velocity *= 0.96f;
-        NPC.velocity.Y -= 0.08f;
+        _contactEnabled = false;
+        _flight.Drive(NPC, new Vector2(0f, -6f), 0.4f);
+        _flight.UpdateAttitude(NPC);
         if (IsAuthority)
+        {
+            KillOwnedEscorts();
+            KillOwnedProjectiles();
             NPC.EncourageDespawn(30);
+        }
     }
 
     private bool TryGetTarget(out Player target)
@@ -553,12 +555,6 @@ public sealed partial class SolarChariot : ModNPC
         return 1f - inv * inv * inv;
     }
 
-    private static float EaseInOutCubic(float t)
-    {
-        t = MathHelper.Clamp(t, 0f, 1f);
-        return t < 0.5f ? 4f * t * t * t : 1f - MathF.Pow(-2f * t + 2f, 3f) / 2f;
-    }
-
     public override void FindFrame(int frameHeight)
     {
         NPC.frame.Y = 0;
@@ -566,7 +562,8 @@ public sealed partial class SolarChariot : ModNPC
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
-        return State == ChariotState.Hover || State == ChariotState.Ram;
+        cooldownSlot = ImmunityCooldownID.Bosses;
+        return _contactEnabled;
     }
 
     public override void OnKill()
@@ -576,46 +573,9 @@ public sealed partial class SolarChariot : ModNPC
 
         global::Luxcinder.LuxcinderWorld.downedSolarChariot = true;
         KillOwnedEscorts();
+        KillOwnedProjectiles();
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
-    }
-
-    public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
-    {
-        Texture2D texture = TextureAssets.Npc[Type].Value;
-        Rectangle frame = texture.Frame(1, 1, 0, 0);
-        Vector2 origin = frame.Size() * 0.5f;
-        float scale = GetVisualScale();
-        float alpha = 1f - NPC.alpha / 255f;
-        Color color = drawColor * alpha;
-        Vector2 center = NPC.Center - screenPos;
-
-        if (State == ChariotState.Arrival || State == ChariotState.Ram)
-        {
-            int trailCount = State == ChariotState.Arrival ? 7 : 4;
-            for (int i = trailCount; i >= 1; i--)
-            {
-                Vector2 oldCenter = NPC.oldPos[Math.Min(i, NPC.oldPos.Length - 1)] + NPC.Size * 0.5f - screenPos;
-                float trailAlpha = alpha * (1f - i / (float)(trailCount + 1)) * 0.24f;
-                Main.EntitySpriteDraw(texture, oldCenter, frame, new Color(255, 160, 42, 0) * trailAlpha, NPC.rotation, origin, scale * (1f - i * 0.015f), SpriteEffects.None, 0);
-            }
-        }
-
-        Main.EntitySpriteDraw(texture, center, frame, color, NPC.rotation, origin, scale, SpriteEffects.None, 0);
-        if (alpha > 0.02f)
-            Main.EntitySpriteDraw(texture, center, frame, new Color(255, 180, 50, 0) * (0.10f * alpha), NPC.rotation, origin, scale * 1.015f, SpriteEffects.None, 0);
-        return false;
-    }
-
-    private float GetVisualScale()
-    {
-        if (State != ChariotState.Arrival)
-            return 1f;
-
-        float t = MathHelper.Clamp(StateTimer / ArrivalDuration, 0f, 1f);
-        if (t < 0.58f)
-            return MathHelper.Lerp(0.10f, 0.72f, EaseOutCubic(t / 0.58f));
-        return MathHelper.Lerp(0.72f, 1f, EaseInOutCubic((t - 0.58f) / 0.42f));
     }
 
     private void SpawnArrivalTrail(float progress)
@@ -631,7 +591,7 @@ public sealed partial class SolarChariot : ModNPC
 
     private void SpawnChargeDust(float strength)
     {
-        Vector2 position = NPC.Center + Main.rand.NextVector2Circular(NPC.width * 0.36f, NPC.height * 0.42f);
+        Vector2 position = NPC.Center + Main.rand.NextVector2Circular(220f, 65f);
         Dust dust = Dust.NewDustPerfect(position, DustID.GoldFlame, Main.rand.NextVector2Circular(1.5f, 1.5f), 120, default, 1.1f + strength);
         dust.noGravity = true;
     }

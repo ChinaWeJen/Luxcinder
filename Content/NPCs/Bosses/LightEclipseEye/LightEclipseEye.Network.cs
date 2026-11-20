@@ -19,10 +19,13 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             writer.Write(attackDirection);
             writer.WriteVector2(attackStart);
             writer.WriteVector2(attackTarget);
+            writer.WriteVector2(dashEntryVelocity);
+            writer.WriteVector2(flight?.Acceleration ?? Vector2.Zero);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
         {
+            bool wasInitialized = initialized;
             initialized = reader.ReadBoolean();
             state = (EncounterState)reader.ReadByte();
             phase = (EclipsePhase)reader.ReadByte();
@@ -34,6 +37,11 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             attackDirection = reader.ReadSingle();
             attackStart = reader.ReadVector2();
             attackTarget = reader.ReadVector2();
+            dashEntryVelocity = reader.ReadVector2();
+            Vector2 acceleration = reader.ReadVector2();
+            if (!wasInitialized || flight == null || bodyPose == null)
+                ResetMotion();
+            flight.Reset(acceleration);
         }
     }
 }
