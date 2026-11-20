@@ -97,6 +97,25 @@ Check(!Ok(Task.Run(()=>Call(protocol,"workbench.catalog")).GetAwaiter().GetResul
 // Exercise the same input gate used by the runtime detour, without a graphics device.
 var panelType=tools.GetType("LuxcinderDevTools.UI.DevPanelSystem")!;
 var panel=Activator.CreateInstance(panelType)!;
+var windowType=tools.GetType("LuxcinderDevTools.UI.DevPanel")!;
+var window=Activator.CreateInstance(windowType)!;
+windowType.GetField("_tick",flags)!.SetValue(window,2);
+var layout=windowType.GetField("_layout",flags)!.GetValue(window)!;
+float Position(string key)=>(float)layout.GetType().GetProperty(key)!.GetValue(layout)!;
+main.GetField("screenWidth",flags)!.SetValue(null,1400);
+main.GetField("screenHeight",flags)!.SetValue(null,1000);
+void WindowInput(int x,int y,bool down)
+{
+    main.GetField("mouseX",flags)!.SetValue(null,x); main.GetField("mouseY",flags)!.SetValue(null,y);
+    main.GetField("mouseLeft",flags)!.SetValue(null,down);
+    windowType.GetMethod("Update")!.Invoke(window,new[]{Activator.CreateInstance(fna.GetType("Microsoft.Xna.Framework.GameTime")!)});
+}
+WindowInput(100,90,true); WindowInput(200,190,true);
+Check(Position("X")==180&&Position("Y")==170,"title drag uses the same UI coordinates as rendered window");
+WindowInput(200,190,false);
+WindowInput(890,780,true); WindowInput(990,880,true);
+Check(Position("Width")==820&&Position("Height")==720,"resize tracks UI pointer without duplicate scale conversion");
+WindowInput(990,880,false);
 var uiType=tml.GetType("Terraria.UI.UserInterface")!;
 var timeType=fna.GetType("Microsoft.Xna.Framework.GameTime")!;
 var originalType=typeof(Action<,>).MakeGenericType(uiType,timeType);
@@ -134,6 +153,7 @@ try
 finally
 {
     (panelType.GetField("_inputHook",flags)!.GetValue(panel) as IDisposable)?.Dispose();
+    (panelType.GetField("_layerHook",flags)!.GetValue(panel) as IDisposable)?.Dispose();
     panelType.GetProperty("Visible",flags)!.SetValue(panel,false);
     main.GetField("dedServ",flags)!.SetValue(null,false);
 }

@@ -16,7 +16,6 @@ internal sealed class DevPanel : UIState
         public float Y { get; set; } = 70;
         public float Width { get; set; } = 720;
         public float Height { get; set; } = 620;
-        public bool[] Expanded { get; set; } = { true, false, false };
     }
     private Layout _layout = new();
     private JsonElement _catalog, _status, _paragraphs;
@@ -25,9 +24,11 @@ internal sealed class DevPanel : UIState
     private bool _foundation, _leftSide, _drag, _resize, _pressed, _rightPressed, _wasLeft, _wasRight, _typing;
     private bool _chooseBuilding = true, _chooseScript = true, _chooseParagraph, _chooseMission = true;
     private Vector2 _anchor, _origin;
+    private Vector2 _mouse;
     private float _scroll, _contentHeight, _rowY;
     private Rectangle _viewport;
     private int _tick;
+    private int _tab;
     private int _paragraphIndex = -1;
     private SpriteBatch _batch;
     private string SettingsPath => Path.Combine(Main.SavePath, "LuxcinderDevTools", "WorkbenchWindow.json");
@@ -37,7 +38,6 @@ internal sealed class DevPanel : UIState
         try
         {
             if (File.Exists(SettingsPath)) _layout = JsonSerializer.Deserialize<Layout>(File.ReadAllText(SettingsPath)) ?? new();
-            if (_layout.Expanded?.Length != 3) _layout.Expanded = new[] { true, false, false };
             if (!float.IsFinite(_layout.X) || !float.IsFinite(_layout.Y) || !float.IsFinite(_layout.Width) || !float.IsFinite(_layout.Height)) _layout = new();
         }
         catch { _layout = new(); }
@@ -64,8 +64,10 @@ internal sealed class DevPanel : UIState
     public override void Update(GameTime time)
     {
         if (++_tick % 30 == 1) Refresh();
-        float width = Main.screenWidth / Main.UIScale, height = Main.screenHeight / Main.UIScale;
-        Vector2 mouse = new(Main.mouseX / Main.UIScale, Main.mouseY / Main.UIScale);
+        // UpdateUI runs after SetZoom_UI: viewport and pointer are already UI units.
+        float width = Main.screenWidth, height = Main.screenHeight;
+        // Main.mouseX/Y are already in UI coordinates in the tModLoader UI pass.
+        Vector2 mouse = _mouse = new(Main.mouseX, Main.mouseY);
         _pressed = Main.mouseLeft && !_wasLeft;
         _rightPressed = Main.mouseRight && !_wasRight;
         _wasLeft = Main.mouseLeft; _wasRight = Main.mouseRight;
@@ -76,7 +78,7 @@ internal sealed class DevPanel : UIState
             _drag = !_resize && new Rectangle(window.X, window.Y, window.Width - 88, 38).Contains(mouse.ToPoint());
             _anchor = mouse; _origin = _resize ? new(_layout.Width, _layout.Height) : new(_layout.X, _layout.Y);
         }
-        if (Main.mouseLeft)
+        if (Main.mouseLeft && (_drag || _resize))
         {
             Vector2 value = _origin + mouse - _anchor;
             if (_drag) { _layout.X = value.X; _layout.Y = value.Y; }
@@ -101,31 +103,69 @@ internal sealed class DevPanel : UIState
     {
         _batch = spriteBatch;
         var rect = new Rectangle((int)_layout.X, (int)_layout.Y, (int)_layout.Width, (int)_layout.Height);
-        Fill(rect, new Color(17, 25, 38, 250));
-        Fill(new(rect.X, rect.Y, rect.Width, 38), new Color(36, 65, 86));
-        Label("Luxcinder · 调试工作台", rect.X + 12, rect.Y + 10, .88f);
-        Button(new(rect.Right - 74, rect.Y + 4, 68, 30), "关闭", () => DevPanelSystem.Instance.Toggle());
-        Button(new(rect.X + 12, rect.Y + 46, rect.Width - 24, 30), (_typing ? "搜索 ▌ " : "搜索  ") + _search,
-            () => _typing = !_typing);
-        _viewport = new(rect.X + 12, rect.Y + 86, rect.Width - 24, rect.Height - 138);
-        _rowY = _viewport.Y - _scroll;
+        Fill(new(rect.X - 3, rect.Y - 3, rect.Width + 6, rect.Height + 6), new Color(5, 9, 15, 170));
+        Fill(rect, new Color(15, 22, 33, 250));
+        Fill(new(rect.X, rect.Y, rect.Width, 42), new Color(22, 35, 49, 255));
+        Fill(new(rect.X, rect.Y, 3, rect.Height), new Color(57, 190, 170));
+        Label("◈", rect.X + 13, rect.Y + 8, .9f, new Color(95, 224, 201));
+        Label("LUXCINDER", rect.X + 37, rect.Y + 5, .72f, new Color(194, 222, 230));
+        Label("调试工作台", rect.X + 37, rect.Y + 21, .78f, Color.White);
+        Fill(new(rect.X + 12, rect.Y + 41, rect.Width - 24, 1), new Color(60, 91, 108));
+        Button(new(rect.Right - 39, rect.Y + 7, 28, 28), "×", () => DevPanelSystem.Instance.Toggle());
+
+        int navY = rect.Y + 49;
+        int navWidth = (rect.Width - 32) / 3;
+        string[] tabs = { "建筑", "女主对话", "剧情任务" };
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            var tabRect = new Rectangle(rect.X + 12 + i * navWidth, navY, navWidth - 4, 30);
+            NavButton(tabRect, tabs[i], _tab == i, () => { _tab = i; _scroll = 0; _pending = ""; });
+        }
+
+        var searchRect = new Rectangle(rect.X + 12, rect.Y + 87, rect.Width - 24, 31);
+        Fill(searchRect, _typing ? new Color(34, 54, 68) : new Color(24, 36, 49));
+        Fill(new(searchRect.X, searchRect.Y, 2, searchRect.Height), _typing ? new Color(78, 211, 187) : new Color(64, 103, 119));
+        Label("⌕", searchRect.X + 9, searchRect.Y + 6, .8f, new Color(132, 177, 186));
+        Label(Trim((_typing ? "▌ " : "") + (_search.Length == 0 ? "筛选当前内容" : _search), searchRect.Width - 43),
+            searchRect.X + 31, searchRect.Y + 7, .72f, _search.Length == 0 ? new Color(135, 157, 170) : Color.White);
+        if (searchRect.Contains(_mouse.ToPoint()) && _pressed) { _pressed = false; _typing = true; }
+
+        _viewport = new(rect.X + 10, rect.Y + 127, rect.Width - 20, rect.Height - 177);
+        Fill(_viewport, new Color(12, 18, 27, 245));
+        Fill(new(_viewport.X, _viewport.Y, _viewport.Width, 1), new Color(37, 56, 69));
+        _rowY = _viewport.Y + 7 - _scroll;
         if (_catalog.ValueKind != JsonValueKind.Object)
             Row("连接开发桥接", () => { _catalog = default; Refresh(); });
         else
         {
-            Group(0, "建筑调试", Buildings);
-            Group(1, "女主对话", Dialogue);
-            Group(2, "剧情任务", Missions);
+            if (_tab == 0) Buildings();
+            else if (_tab == 1) Dialogue();
+            else Missions();
         }
-        _contentHeight = _rowY - (_viewport.Y - _scroll);
-        Label(Trim(DevPanelSystem.Instance.LastMessage, rect.Width - 42), rect.X + 12, rect.Bottom - 34, .72f, Color.LightSteelBlue);
-        Fill(new(rect.Right - 17, rect.Bottom - 17, 12, 12), Color.SlateGray);
+        _contentHeight = _rowY + _scroll - (_viewport.Y + 7);
+
+        var footer = new Rectangle(rect.X + 10, rect.Bottom - 41, rect.Width - 20, 30);
+        Fill(footer, new Color(22, 33, 45));
+        Fill(new(footer.X, footer.Y, 2, footer.Height), BridgeClient.Connected ? new Color(82, 207, 153) : new Color(204, 158, 82));
+        Label(BridgeClient.Connected ? "●" : "○", footer.X + 9, footer.Y + 8, .65f,
+            BridgeClient.Connected ? new Color(107, 221, 171) : new Color(230, 183, 105));
+        string feedback = DevPanelSystem.Instance.LastMessage;
+        Label(Trim(string.IsNullOrWhiteSpace(feedback) ? (BridgeClient.Connected ? "开发桥接已连接" : "开发桥接未连接") : feedback,
+            footer.Width - 39), footer.X + 24, footer.Y + 7, .69f, new Color(178, 202, 210));
+
+        Fill(new(rect.Right - 18, rect.Bottom - 18, 2, 10), new Color(86, 169, 170));
+        Fill(new(rect.Right - 14, rect.Bottom - 14, 10, 2), new Color(86, 169, 170));
+        Fill(new(rect.Right - 11, rect.Bottom - 11, 7, 2), new Color(86, 169, 170));
         _pressed = _rightPressed = false;
     }
-    private void Group(int index, string title, Action body)
+    private void NavButton(Rectangle r, string text, bool selected, Action action)
     {
-        Row((_layout.Expanded[index] ? "▼ " : "▶ ") + title, () => { _layout.Expanded[index] = !_layout.Expanded[index]; _pending = ""; Save(); });
-        if (_layout.Expanded[index]) body();
+        bool hover = r.Contains(_mouse.ToPoint());
+        Fill(r, selected ? new Color(34, 66, 78) : hover ? new Color(31, 48, 62) : new Color(21, 32, 44));
+        if (selected) Fill(new(r.X, r.Bottom - 2, r.Width, 2), new Color(76, 210, 183));
+        Label(text, r.X + (r.Width - FontAssets.MouseText.Value.MeasureString(text).X * .73f) / 2, r.Y + 7,
+            .73f, selected ? Color.White : new Color(153, 178, 190));
+        if (hover && _pressed && !_drag && !_resize) { _pressed = false; _typing = false; action(); }
     }
     private JsonElement[] Entries(string name) => _catalog.TryGetProperty(name, out var array) ? array.EnumerateArray().ToArray() : Array.Empty<JsonElement>();
     private string Value(JsonElement element, string key) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var v) ? v.ToString() : "";
@@ -220,9 +260,10 @@ internal sealed class DevPanel : UIState
     }
     private void Button(Rectangle r, string text, Action action, bool enabled = true)
     {
-        bool hover = r.Contains(new Point((int)(Main.mouseX / Main.UIScale), (int)(Main.mouseY / Main.UIScale)));
-        Fill(r, enabled ? hover ? new Color(59, 100, 124) : new Color(33, 54, 73) : new Color(35, 38, 45));
-        Label(Trim(text, r.Width - 14), r.X + 7, r.Y + 7, .78f, enabled ? Color.White : Color.Gray);
+        bool hover = r.Contains(_mouse.ToPoint());
+        Fill(r, enabled ? hover ? new Color(43, 77, 91) : new Color(27, 43, 57) : new Color(29, 34, 41));
+        Fill(new(r.X, r.Y, r.Width, 1), enabled ? new Color(54, 80, 94) : new Color(40, 45, 51));
+        Label(Trim(text, r.Width - 14), r.X + 8, r.Y + 7, .74f, enabled ? hover ? Color.White : new Color(209, 224, 230) : new Color(105, 117, 124));
         if (hover && _pressed && !_drag && !_resize) { _pressed = false; _typing = false; if (enabled) action(); }
     }
     private void Fill(Rectangle rect, Color color) => _batch.Draw(TextureAssets.MagicPixel.Value, rect, color);

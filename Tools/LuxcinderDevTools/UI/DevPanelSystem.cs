@@ -14,7 +14,7 @@ public sealed class DevPanelSystem : ModSystem
     private UserInterface _interface;
     private DevPanel _panel;
     private ModKeybind _toggle;
-    private MonoMod.RuntimeDetour.Hook _inputHook;
+    private MonoMod.RuntimeDetour.Hook _inputHook, _layerHook;
     internal bool Visible { get; private set; }
     internal bool CapturesInput => !Main.gameMenu && (Visible || _releaseGuard);
     private bool _releaseGuard;
@@ -26,6 +26,8 @@ public sealed class DevPanelSystem : ModSystem
     {
         Instance = this;
         _inputHook = new MonoMod.RuntimeDetour.Hook(typeof(UserInterface).GetMethod(nameof(UserInterface.Update)), (Action<Action<UserInterface, GameTime>, UserInterface, GameTime>)GuardInterface);
+        _layerHook = new MonoMod.RuntimeDetour.Hook(typeof(LegacyGameInterfaceLayer).GetMethod("DrawSelf", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
+            (Func<Func<LegacyGameInterfaceLayer, bool>, LegacyGameInterfaceLayer, bool>)GuardLayer);
         if (!Main.dedServ) _toggle = KeybindLoader.RegisterKeybind(Mod, "ToggleDevelopmentPanel", "F10");
     }
 
@@ -102,32 +104,37 @@ public sealed class DevPanelSystem : ModSystem
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         if (Main.gameMenu) return;
-        // Legacy layers often update while drawing. Mask their pointer state, too.
-        for (int i = 0; i < layers.Count; i++)
-        {
-            var original = layers[i];
-            layers[i] = new LegacyGameInterfaceLayer(original.Name, () =>
-            {
-                if (!CapturesInput) return original.Draw();
-                bool left = Main.mouseLeft, right = Main.mouseRight, lr = Main.mouseLeftRelease, rr = Main.mouseRightRelease;
-                int x = Main.mouseX, y = Main.mouseY;
-                try
-                {
-                    Main.mouseLeft = Main.mouseRight = Main.mouseLeftRelease = Main.mouseRightRelease = false;
-                    Main.mouseX = Main.mouseY = -10000;
-                    CaptureControls();
-                    return original.Draw();
-                }
-                finally { Main.mouseLeft = left; Main.mouseRight = right; Main.mouseLeftRelease = lr; Main.mouseRightRelease = rr; Main.mouseX = x; Main.mouseY = y; }
-            }, InterfaceScaleType.UI);
-        }
-        layers.Add(new LegacyGameInterfaceLayer("LuxcinderDevTools: Panel", () =>
+        int panelIndex = layers.FindIndex(layer => layer.Name == "Vanilla: Mouse Text");
+        if (panelIndex < 0) panelIndex = Math.Max(0, layers.Count - 1);
+        layers.Insert(panelIndex, new LegacyGameInterfaceLayer("LuxcinderDevTools: Panel", () =>
         {
             if (Visible) _interface?.Draw(Main.spriteBatch, Main.gameTimeCache);
             return true;
         }, InterfaceScaleType.UI));
     }
 
+    private bool GuardLayer(Func<LegacyGameInterfaceLayer, bool> orig, LegacyGameInterfaceLayer layer)
+    {
+        if (!CapturesInput || layer.Name is "LuxcinderDevTools: Panel" or "Vanilla: Cursor" or "Vanilla: Mouse Text"
+            or "Vanilla: Mouse Item / NPC Head" or "Vanilla: Mouse Over" or "Vanilla: Interact Item Icon") return orig(layer);
+        // DrawSelf runs AFTER the engine selects the layer's coordinate context.
+        // Mask here: wrapping Draw would let SetZoom_UI restore the real mouse underneath us.
+        bool left = Main.mouseLeft, right = Main.mouseRight, lr = Main.mouseLeftRelease, rr = Main.mouseRightRelease;
+        int x = Main.mouseX, y = Main.mouseY;
+        try
+        {
+            Main.mouseLeft = Main.mouseRight = Main.mouseLeftRelease = Main.mouseRightRelease = false;
+            Main.mouseX = Main.mouseY = -10000;
+            CaptureControls();
+            return orig(layer);
+        }
+        finally
+        {
+            Main.mouseLeft = left; Main.mouseRight = right;
+            Main.mouseLeftRelease = lr; Main.mouseRightRelease = rr;
+            Main.mouseX = x; Main.mouseY = y;
+        }
+    }
     private void GuardInterface(Action<UserInterface, GameTime> orig, UserInterface self, GameTime time)
     {
         if (!CapturesInput || ReferenceEquals(self, _interface)) orig(self, time);
@@ -144,6 +151,7 @@ public sealed class DevPanelSystem : ModSystem
     public override void Unload()
     {
         _inputHook?.Dispose(); _inputHook = null;
+        _layerHook?.Dispose(); _layerHook = null;
         _panel?.Save();
         HeroAdapter.Reset();
         Visible = false; _interface?.SetState(null); _interface = null; _panel = null; _toggle = null; Instance = null;
