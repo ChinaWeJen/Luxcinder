@@ -30,20 +30,14 @@ public sealed class RuinsEncounterStateSystem : ModSystem
         return true;
     }
 
-    internal static float Atmosphere(RuinsSiteId id, Point position, ref Rectangle focus)
+    internal static float Atmosphere(RuinsSiteId id, Point position)
     {
         Site site = new(id, position);
         if (Completed.Contains(site)) return 0;
         foreach (var pair in Active)
         {
             if (pair.Value.Site != site) continue;
-            NPC boss = Main.npc[pair.Key];
             // Keep the building suppressed until the authority confirms how the encounter ended.
-            if (boss.active && boss.ModNPC is BossNPC)
-            {
-                focus = boss.Hitbox;
-                focus.Inflate(80, 80);
-            }
             return 1 - MathHelper.SmoothStep(0, 1, MathHelper.Clamp(pair.Value.Age / (float)FocusFadeTicks, 0, 1));
         }
         return 1;

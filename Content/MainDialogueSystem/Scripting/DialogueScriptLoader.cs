@@ -14,13 +14,32 @@ public class DialogueScriptLoader
     private static readonly Dictionary<string, Core.DialogueScript> _cache = new();
     private const int MaxLoggedParseErrors = 20;
 
-    private static Core.DialogueScript ParseWithDiagnostics(string source, string sourcePath, Mod mod)
+    private static Core.DialogueScript ParseWithDiagnostics(string source, string sourcePath, Mod mod, bool strict = false)
     {
         var lexer = new DialogueScriptLexer(source);
         var tokens = lexer.Tokenize();
         var parser = new DialogueScriptParser(tokens);
         var script = parser.ParseScript();
         script.SourcePath = sourcePath;
+
+        if (strict)
+        {
+            var errors = new List<string>(parser.Errors.Select(error => error.ToString()));
+            if (script.ParagraphList.Count == 0) errors.Add("Script has no paragraphs.");
+            if (!string.IsNullOrEmpty(script.BeginParagraph) && script.GetParagraph(script.BeginParagraph) == null)
+                errors.Add("Unknown begin paragraph: " + script.BeginParagraph);
+            foreach (var paragraph in script.ParagraphList)
+            {
+                foreach (var option in paragraph.Options)
+                    if (!string.IsNullOrEmpty(option.TargetParagraph) && script.GetParagraph(option.TargetParagraph) == null)
+                        errors.Add("Unknown option target: " + option.TargetParagraph);
+                foreach (var action in paragraph.Actions)
+                    if ((action.Type == Core.DialogueActionType.Jump || action.Type == Core.DialogueActionType.JumpWithReturn)
+                        && !string.IsNullOrEmpty(action.Parameter) && script.GetParagraph(action.Parameter) == null)
+                        errors.Add("Unknown jump target: " + action.Parameter);
+            }
+            if (errors.Count > 0) throw new InvalidDataException(string.Join("; ", errors.Take(MaxLoggedParseErrors)));
+        }
 
         if (parser.Errors.Count > 0)
         {
@@ -81,6 +100,7 @@ public class DialogueScriptLoader
     /// <param name="path">Mod 相对路径，如 "Content/NPCs/TownNPCs/Example/Dialogues/Intro"</param>
     public static Core.DialogueScript Load(string path)
     {
+        path = NormalizePath(path);
         if (_cache.TryGetValue(path, out var cached))
             return cached;
 
@@ -97,9 +117,35 @@ public class DialogueScriptLoader
 
         var script = ParseWithDiagnostics(source, fullPath, mod);
         _cache[path] = script;
-
+#if !LUXCINDER_PRODUCTION
+        if (global::Luxcinder.DevelopmentBridge.DevEndpoint.LiveSourcePath(fullPath) != null)
+        {
+            try { return ReloadDevelopment(path); }
+            catch (Exception ex) { mod.Logger.Warn("Dialogue source rejected; keeping packaged script: " + ex.Message); }
+        }
+#endif
         return script;
     }
+
+    private static string NormalizePath(string path)
+    {
+        path = path.Replace('\\', '/');
+        return path.EndsWith(".luxscript2", StringComparison.OrdinalIgnoreCase) ? path[..^11] : path;
+    }
+
+#if !LUXCINDER_PRODUCTION
+    internal static Core.DialogueScript ReloadDevelopment(string path, Mod owner = null)
+    {
+        path = NormalizePath(path);
+        string embedded = path + ".luxscript2";
+        var mod = owner ?? ModContent.GetInstance<Luxcinder>();
+        string local = global::Luxcinder.DevelopmentBridge.DevEndpoint.LiveSourcePath(embedded);
+        string source = local != null ? File.ReadAllText(local) : System.Text.Encoding.UTF8.GetString(mod.GetFileBytes(embedded));
+        var candidate = ParseWithDiagnostics(source, embedded, mod, strict: true);
+        _cache[path] = candidate;
+        return candidate;
+    }
+#endif
 
     /// <summary>
     /// 从字符串解析脚本（不缓存）

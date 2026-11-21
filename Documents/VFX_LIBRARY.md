@@ -1,6 +1,6 @@
 # Local visual effects library
 
-The library provides typed materials for reusable legacy effects, shared projectile trails, procedural impacts/charges/rifts, quadratic beams, branching lightning, and sprite dissolve/reassembly. All playback is client-local and visual. It does not create projectiles, change damage, or send packets.
+The library provides typed materials for reusable legacy effects, shared projectile trails, procedural impacts/charges/rifts, quadratic beams, branching lightning, sprite dissolve/reassembly, Fresnel barriers and readable arcane telegraphs. All playback is client-local and visual. It does not create projectiles, change damage, or send packets.
 
 ## Playback
 
@@ -17,7 +17,7 @@ charge.MoveTo(projectile.Center); // Update from the owner's AI.
 charge.Stop(fadeTicks: 8);        // Stop when the owner ends or is killed.
 ```
 
-`Emit` returns a handle too. `Start` supports charge/rift presets and beams with an explicitly configured `VfxBeamPath`; impacts and sprite transitions are finite bursts. A default handle is inactive. Server calls, calls outside a world, background-thread calls, invalid parameters and rejected budget requests return an inactive handle. Check `IsActive` if playback is optional. A stale handle never refers to a different instance after a world is cleared.
+`Emit` returns a handle too. `Start` supports charge/rift/barrier/sigil presets and beams with an explicitly configured `VfxBeamPath`; impacts and sprite transitions are finite bursts. A default handle is inactive. Server calls, calls outside a world, background-thread calls, invalid parameters and rejected budget requests return an inactive handle. Check `IsActive` if playback is optional. A stale handle never refers to a different instance after a world is cleared.
 
 Configure a variation by copying a preset. The preset is a value; changing it cannot mutate other effects.
 
@@ -81,7 +81,47 @@ Curve extrema must fit the same size/material limits as their baseline. Zero sam
 
 `VfxRecipe` contains a name, preset, options and optional `SpriteAsset` path such as `Terraria/Images/Item_1`. It contains no serialized GPU resource. `VfxRecipeCodec.Encode` / `TryDecode` provide schema version 1 JSON; colors are RGBA byte arrays, vectors are two-element arrays and rectangles are four integers. Curve keys contain normalized time/value pairs. Unknown fields, duplicate fields, invalid bounds, unsupported schemas and inputs over 64 KiB are rejected. `SpriteSource = Rectangle.Empty` means the whole sprite when a recipe is played. For an animation atlas, provide the current frame instead. `LuxVfx.Play(recipe, position, sustained)` resolves a required sprite on the game thread and uses normal playback guards and budgets. Missing resources return an inactive handle.
 
-`VfxCatalog.TryGet` returns a fresh immutable built-in recipe for `impact`, `charge`, `rift`, `beam`, `fork`, `dissolve` or `reassemble`. The two sprite examples use a static vanilla pickaxe. Presets do not override a player's global quality/bloom/refraction preferences.
+`VfxCatalog.TryGet` returns a fresh immutable built-in recipe for `impact`, `charge`, `rift`, `beam`, `fork`, `dissolve`, `reassemble`, `barrier`, `sigil`, `plasma`, `voidrift` or `sunburst`. The two sprite examples use a static vanilla pickaxe. Presets do not override a player's global quality/bloom/refraction preferences.
+
+## Advanced emission surfaces
+
+### Art direction and compatibility
+
+The client config defaults to `VfxArtStyle.Pixel`, independently of performance quality. Pixel uses a two-world-pixel authored local sampling grid (scaled with the instance), stepped emission values, nearest-neighbor surface composition and 30% of the requested extra bloom. Sprite transitions retain source sampling to preserve atlas frames. Lightning jitter changes at a bounded cadence.
+
+`Cinematic` retains smooth contours and full requested bloom but uses a planar barrier. `Legacy` retains the earlier spherical barrier, smooth sampling and reflection highlight. Only Legacy uses barrier roughness/Fresnel parameters. Select Legacy for visual compatibility with the earlier release. Recipes and public playback remain compatible; presentation follows the receiving player's client config. Disabling Surface bypasses material grading, not the player's art-style setting.
+
+The planar barrier has an empty center, colored outer silhouette, broken inner arcs, eight rune marks and traveling edge highlights. Pixel beams have tapered variable-width bodies, intermittent bright cores and narrower irregular branches. Other library procedural presets inherit stepped sampling; specialized portal/Boss pipelines are not restyled by this setting.
+
+Use `/luxvfx tune style Pixel`, `Cinematic` or `Legacy` for temporary comparisons. The editor has a separate lower-left style switch; `/luxvfx reset` clears temporary overrides. Persist the choice in client configuration. Extreme pixel-budget reduction still loses detail; nearest-neighbor composition avoids extra linear blur but does not guarantee invariant apparent pixel size across all zoom/adaptive-resolution tiers.
+
+Offline review includes three actual shader iterations, bright/dark reference compositions using vanilla tile/item assets, and actual compiled editor interactions. These establish an art-review candidate, not final world-lighting, occlusion, camera-motion or player-preference acceptance.
+
+`VfxOptions.Surface` is an optional `VfxSurface`. Leaving it disabled bypasses optional material grading; the selected art style still applies. Existing schema-one JSON without a surface field remains valid. Enabling it adds exposure (0.1..2), saturation (0..1.5), edge softness (0.5..2), detail strength (0..1), detail scale (2..24), a two-axis detail flow (-3..3 each) and a highlight color. `Roughness` (0.05..1) controls the barrier's specular lobe; `RimPower` (1..8) controls its Fresnel falloff. These two geometry-specific controls do not turn ordinary trails/textures into physically lit surfaces.
+
+`VfxSurfaces.PrismaticGlass`, `ArcaneGold`, `VoidEnergy` and `MoltenPlasma` supply restrained starting materials. `VfxPresets.PrismaticBarrier` and `ArcaneSigil` add two new kinds. Barrier approximates a spherical normal field, Fresnel edge, roughness-controlled highlight, subtle flowing hex cells and a colored rim. Sigil provides an expanding concentric boundary, engraved angular markers, rotating polygon and traveling edge energy with an empty center. Its detail scale determines angular marker density. These are additive emission overlays, not PBR materials, opaque shields, collision volumes, damage zones or full-scene glass transmission.
+
+```csharp
+var ward = LuxVfx.Start(VfxPresets.PrismaticBarrier, player.Center, new VfxOptions {
+    Surface = VfxSurfaces.PrismaticGlass,
+    Layer = VfxLayer.OverWorld
+});
+ward.Update(new VfxUpdate { Position = player.Center,
+    Surface = VfxSurfaces.PrismaticGlass with { Roughness = 0.45f, Exposure = 0.8f } });
+// Stop when the gameplay owner ends; the library does not infer that lifetime.
+ward.Stop(10);
+
+VfxCatalog.TryGet("sigil", out var telegraph);
+LuxVfx.Play(telegraph, targetPosition); // Finite by default; opt into sustained playback explicitly.
+```
+
+Exposure/saturation apply to all library kinds, including sprite transitions when opted in. Edge softness affects procedural bands; sprite transparency still comes from its source alpha and dissolve threshold. Flowing microdetail is available on procedural emission from Balanced upward; Low omits the extra detail sample/hex cells/engravings. Surface flow multiplies the preset's flow speed. A zero flow speed freezes the material's local temporal motion. Global quality, intensity, glow, bloom and reduced-flash controls remain authoritative. High exposure can clip LDR emission, so prefer restrained exposure and colored highlights over maxing intensity.
+
+The editor's second gallery page contains the five additional recipes. Use the lower-left advanced-material toggle for a separate material control page and four cycling material schemes. Both pages edit the same recipe/live instance. Saved surface settings round-trip through the normal codec and atomic store. `Surface` live patches replace the complete surface value rather than merging individual fields.
+
+Optional `Mod.Call` capabilities now advertise `protocolVersion = 1.1.0` and `surfaceMaterials = true`; the major route remains `("LuxVfx", 1, ...)`. Spawn/update dictionaries accept `surface` with `enabled`, `roughness`, `rimPower`, `detailStrength`, `detailScale`, `flow` (Vector2), `exposure`, `saturation`, `edgeSoftness`, `highlight` (Color). Omitted keys use material defaults; enabled defaults to true for the map. Unknown/invalid values reject the complete patch. Check the capability before using it against an older build.
+
+`LuxVfxProcedural.fxbuild.json` disables FXC preshaders because the expanded uniform contract exposed an FNA precomputation regression. Keep the profile with the FX source for CLI and development hot reload. Edge derivatives are evaluated outside dynamic curve loops to remain valid on Shader Model 3. Beam bounds account for enabled edge softness; new radial effects stay inside the existing bounded surface.
 
 In a Development build, `/luxvfx editor` or `/luxvfx gallery` opens the in-game catalog/editor. It provides built-in and saved entries, radius/duration/scale/intensity/glow/distortion/rotation/color/refraction controls, beam width/spread, layer/mask selection, curve examples, play/hold/stop and save/load. Live edits preserve playback progress; changing duration applies to the next playback. The curve button supplies none, looping pulse, fade and growth examples; edit the saved JSON for arbitrary keys or the other tracks. Closing the panel or unloading the world stops its preview. The full controls require at least 640 × 600 UI pixels; reduce UI scale on smaller windows.
 
@@ -112,7 +152,7 @@ if (!Main.dedServ && ModLoader.TryGetMod("Luxcinder", out Mod lux)) {
 Operation signatures after the route/version:
 
 - `Capabilities`: returns protocol version, recipe schema, preset names, operation names and `localOnly = true`.
-- `Emit` / `Start`, preset name, `Vector2 position`, optional `IDictionary<string, object> options`: finite/sustained built-in playback. Sustained playback supports charge/rift/curve/fork only.
+- `Emit` / `Start`, preset name, `Vector2 position`, optional `IDictionary<string, object> options`: finite/sustained built-in playback. Sustained playback supports charge/rift/curve/fork/barrier/sigil.
 - `EmitRecipe`, recipe JSON, `Vector2 position`, optional `bool sustained`: portable custom playback.
 - `EmitBeam`, `"beam"` or `"fork"`, world `Vector2 from`, `control`, `to`, optional options: width/spread are optional top-level numeric keys. Radius and local path derive from the world points; passing a radius/local beam/source/sprite-size override here is rejected. Spread applies to forks.
 - `UpdateBeam`, token, world `from`, `control`, `to`, optional width/spread dictionary: changes origin, path and radius atomically without restarting playback.
@@ -192,6 +232,7 @@ From the repository root, pass `-p:TmlInstall=your/tModLoader/install` to the re
 - Append `--benchmark` to the GPU harness arguments for 1080p/1440p/4K, four quality profiles and ordinary/oversized maximum-count scenes. CSV timings include CPU submission, GPU completion and synchronous one-pixel readback; six warmups and forty samples per case. The harness clears its destination target, so numbers are not GPU-exclusive shader timings or total game frame times.
 - Append `--benchmark2` for 1080p/4K, High/Cinematic maximum-count rift/curve/fork/dissolve scenes with bloom enabled. This measures the weighted coverage policy and blur/composite cost, excluding engine scene filters. New GPU checks also exercise atlas isolation, transition endpoints, rotating/reduced-resolution bounds, local masks, layer separation, actual scene displacement and bloom state restoration/reuse.
 - Append `--benchmark3` for the same sixteen cases with all six animation channels populated by sixteen-key curves. This includes sampling/bounds/material work but does not measure external caller serialization, file IO or the editor.
+- Append `--benchmark4` for maximum-count barrier/sigil surfaces at 1080p/4K and High/Cinematic with bloom. `HotReloadTests ... <source> <output> --shader LuxVfxProcedural` isolates source/XNB/profile validation for this shader when unrelated shaders are being edited.
 - `Tools/VfxTests/Run-ServerProbe.ps1 -TmlInstall <install> -World <existing.wld> -StructureHelper <dependency.tmod> -ScratchRoot <scratch>`: stages an existing Development package into a new isolated save directory, copies the world and optional `.twld`, starts a real dedicated server with `-luxvfxverify`, checks the VFX guard, then stops the probe. It requests `exit-nosave`; builds that ignore redirected console input require termination of the owned probe process. Only the temporary world copy is loaded. Production builds exclude the opt-in probe.
 
 Rebuild and load C# changes before previewing. Resource refresh cannot install new C# types or commands. Actual client world integration, two-client event delivery, graphics-mod combinations and combat timing still require in-game testing. Hidden-window GPU tests, engine-boundary tests and a dedicated-server smoke check establish only their respective scopes.

@@ -39,9 +39,9 @@ internal static class Program
         Effect shader = content.Load<Effect>("LuxVfxProcedural");
         Effect beam = content.Load<Effect>("AquariusPrismBeam"), wave = content.Load<Effect>("AquariusAbyssShockwave");
         using var batch = new SpriteBatch(gd);
-        if (args.Contains("--benchmark2") || args.Contains("--benchmark3"))
+        if (args.Contains("--benchmark2") || args.Contains("--benchmark3") || args.Contains("--benchmark4"))
         {
-            VfxBenchmark.RunExpanded(gd,batch,pixel,shader,content.Load<Effect>("LuxVfxComposite"),original.Load<Texture2D>("Images/Item_1"),args[2],args.Contains("--benchmark3"));
+            VfxBenchmark.RunExpanded(gd,batch,pixel,shader,content.Load<Effect>("LuxVfxComposite"),original.Load<Texture2D>("Images/Item_1"),args[2],args.Contains("--benchmark3"),args.Contains("--benchmark4"));
             return;
         }
         if (args.Contains("--benchmark"))
@@ -246,6 +246,7 @@ internal static class Program
                 "replacement effects receive fresh parameter bindings");
         checks += Batch2Checks.Run(gd,batch,pixel,shader,content,original,args[2],args.Contains("--capture"));
         checks += Batch3GpuChecks.Run(gd,batch,pixel,shader,args[2],args.Contains("--capture"));
+        checks += AdvancedSurfaceChecks.Run(gd,batch,pixel,shader,args[2],args.Contains("--capture"),original);
         if (args.Contains("--capture"))
         {
             string frames = Path.Combine(args[2], "frames"); Directory.CreateDirectory(frames);

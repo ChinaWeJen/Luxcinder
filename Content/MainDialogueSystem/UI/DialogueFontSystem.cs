@@ -42,7 +42,7 @@ public sealed class DialogueFontSystem : ModSystem
         _ = Font;
     }
 
-    private static DynamicSpriteFont GetFont(DialogueFontPreset preset)
+    internal static DynamicSpriteFont GetFont(DialogueFontPreset preset)
     {
         if (Fonts.TryGetValue(preset, out DynamicSpriteFont? existing))
             return existing;

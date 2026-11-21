@@ -5,10 +5,21 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
 internal static class LaserLockRules
 {
-    internal const int Warning = 24, AimLock = 18, FadeTicks = 36;
+    internal const int FadeTicks = 36;
+    internal static int AimLock => Warning - 12;
+#if LUXCINDER_PRODUCTION
+    internal const int Warning = 48;
+#else
+    internal static int Warning => Math.Max(48, (int)global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Attack.LockWarningTicks);
+#endif
     internal const int DropEnd = 18, ChargeEnd = 36, LaunchEnd = 60, ReturnTicks = 36;
     internal const float Speed = 160, HitWidth = 8;
-    internal static int ShotInterval(bool fast) => fast ? 32 : 38;
+    internal static int ShotInterval(bool fast) =>
+#if LUXCINDER_PRODUCTION
+        fast ? 66 : 72;
+#else
+        Math.Max(Warning + 18, (int)(global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Attack.LockShotInterval * (fast ? 66f / 72 : 1)));
+#endif
     internal static int FireTick(int shot, bool fast) => LaunchEnd + shot * ShotInterval(fast) + Warning;
     internal static int ReturnStart(bool fast) => FireTick(3, fast) + 72;
     internal static int Duration(bool fast) => ReturnStart(fast) + ReturnTicks;

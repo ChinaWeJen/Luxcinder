@@ -4,6 +4,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Common.Systems;
 using Luxcinder.Content.NPCs;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -76,7 +77,7 @@ public partial class NightmaresNucleus
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        NPC.TargetClosest(false);
+        UpdateEncounterTarget();
         if (!NPC.HasValidTarget)
         {
             StopDirectorAttack();
@@ -104,6 +105,37 @@ public partial class NightmaresNucleus
         }
 
         UpdateCurrentDirectorAttack();
+    }
+
+    private void UpdateEncounterTarget()
+    {
+        Rectangle chamber = NightmarePlaceCorruptionGen.BuildingBounds;
+        if (!NightmarePlaceCorruptionGen.HasNewArena ||
+            !chamber.Contains((int)(NPC.Center.X / 16f), (int)(NPC.Center.Y / 16f)))
+        {
+            NPC.TargetClosest(false);
+            return;
+        }
+
+        // Keep a small entrance/retreat buffer without treating distant world players as combatants.
+        chamber.Inflate(24, 24);
+        int target = Main.maxPlayers;
+        float nearest = float.PositiveInfinity;
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            Player player = Main.player[i];
+            if (player == null || !player.active || player.dead || player.ghost ||
+                !chamber.Contains((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f)))
+                continue;
+            float distance = Vector2.DistanceSquared(player.Center, NPC.Center);
+            if (distance < nearest)
+            { nearest = distance; target = i; }
+        }
+        if (NPC.target != target)
+        {
+            NPC.target = target;
+            NPC.netUpdate = true;
+        }
     }
 
     private void BeginNextDirectorAttack()

@@ -105,7 +105,7 @@ if (production!=null)
     foreach (string name in new[] { "LuxVfx", "VfxHandle", "VfxPreset", "VfxOptions", "VfxPresets",
         "VfxQuality", "VfxKind", "BeamMaterial", "ShockwaveMaterial", "FlowTrailMaterial", "VfxMaterials",
         "VfxLayer","VfxMaskShape","VfxMask","VfxBeamPath","SpriteFieldMaterial","TextFieldMaterial","LightWallMaterial","LightShardMaterial",
-        "VfxEase","VfxKeyframe","VfxCurve","VfxAnimation","VfxUpdate","VfxState","VfxRecipe","VfxRecipeCodec","VfxRecipeStore","VfxCatalog" })
+        "VfxEase","VfxKeyframe","VfxCurve","VfxAnimation","VfxUpdate","VfxState","VfxRecipe","VfxRecipeCodec","VfxRecipeStore","VfxCatalog","VfxSurface","VfxSurfaces","VfxArtStyle" })
         Check(types.ContainsKey("Luxcinder.Common.Graphics.Vfx." + name), "production retains public API type: " + name);
     var methods = types["Luxcinder.Common.Graphics.Vfx.LuxVfx"].GetMethods()
         .Select(handle => metadata.GetString(metadata.GetMethodDefinition(handle).Name)).ToArray();

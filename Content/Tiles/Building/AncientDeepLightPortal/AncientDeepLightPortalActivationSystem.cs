@@ -19,12 +19,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     internal const int ActivationFrameWidth = 864;
     internal const int ActivationFrameHeight = 450;
     internal const int ActivationStripWidth = ActivationFrameWidth * ActivationFramesPerStrip;
-    internal const int ActivationFlightTicks = 120;
-    internal const int ActivationSoundLeadTicks = 18;
-    private const int MaskSoundLeadTicks = 6;
-    internal const int ActivationTicksPerFrame = 8;
-    internal const int LightEffectStartFrame = 18;
-    internal const int LightEffectFadeFrames = 4;
+    internal const int ActivationFlightTicks = PortalActivationTimeline.Duration;
+    private const int MaskSoundLeadTicks = 0;
     internal const float AmbientLightStrength = 0.20f;
 
     internal const string ActivationTexturePathStrip1To13 =
@@ -53,7 +49,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     private static ReLogic.Content.Asset<Texture2D>? pendingStripA;
     private static ReLogic.Content.Asset<Texture2D>? pendingStripB;
 
-    public static bool IsAnimating(Point topLeft) => Busy.ContainsKey(topLeft) || Animations.ContainsKey(topLeft);
+    public static bool IsAnimating(Point topLeft) => Busy.ContainsKey(topLeft) || Animations.ContainsKey(topLeft) ||
+        RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
 
     public static void Reset(Point topLeft)
     {
@@ -76,9 +73,6 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
             return false;
 
         Busy[topLeft] = new BusyState { RemainingTicks = ActivationFlightTicks + 30 };
-
-        if (!texturesTried)
-            _ = TryLoadStrips();
 
         return true;
     }
@@ -107,10 +101,11 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         frameOffsetX = 0;
         frameOffsetY = 0;
 
-        if (!Animations.TryGetValue(topLeft, out AnimState state) || !TryLoadStrips())
+        if (!Animations.TryGetValue(topLeft, out AnimState state) ||
+            state.Tick >= PortalActivationTimeline.ArchitectureTicks || !TryLoadStrips())
             return false;
 
-        int frame = Math.Clamp(state.Tick / ActivationTicksPerFrame, 0, ActivationFrameCount - 1);
+        int frame = PortalActivationTimeline.Frame(state.Tick);
         if (frame < ActivationFramesPerStrip)
         {
             texture = stripA!;
@@ -131,7 +126,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         if (!Animations.TryGetValue(topLeft, out AnimState state))
             return false;
 
-        int totalTicks = ActivationFrameCount * ActivationTicksPerFrame;
+        int totalTicks = PortalActivationTimeline.ArchitectureTicks;
         progress = MathHelper.Clamp(state.Tick / (float)Math.Max(1, totalTicks - 1), 0f, 1f);
         return true;
     }
@@ -141,8 +136,8 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         if (!Animations.TryGetValue(topLeft, out AnimState state))
             return 0f;
 
-        int startTick = (LightEffectStartFrame - 1) * ActivationTicksPerFrame;
-        int fadeTicks = LightEffectFadeFrames * ActivationTicksPerFrame;
+        int startTick = 0;
+        int fadeTicks = 70;
         float progress = (state.Tick - startTick) / (float)Math.Max(1, fadeTicks);
         return SmootherStep(progress);
     }
@@ -173,10 +168,12 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         if (Animations.Count == 0)
             return;
 
-        if (Main.gamePaused || !Main.hasFocus)
+        if (!Main.dedServ && (Main.gamePaused || !Main.hasFocus))
             return;
 
-        int totalTicks = ActivationFrameCount * ActivationTicksPerFrame;
+        // Keep the portal busy through the pause, while TryGetAnimationFrame
+        // stops presenting the atlas at the actual architecture endpoint.
+        int totalTicks = PortalActivationTimeline.ArchitectureTicks + PortalActivationTimeline.CrossDelayTicks;
         var animationKeys = new List<Point>(Animations.Keys);
         foreach (Point key in animationKeys)
         {
@@ -194,8 +191,12 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
                 continue;
             }
 
-            state.Tick++;
-            if (!state.MaskStartSoundPlayed && state.Tick >= totalTicks - MaskSoundLeadTicks)
+            if (AncientDeepLightPortalActivationStoneProjectile.TryGet(key, out Projectile actor))
+                state.Tick = Math.Max(0, (int)actor.ai[2] - PortalActivationTimeline.ConductionStart);
+            else
+                state.Tick++;
+            if (!state.MaskStartSoundPlayed && state.Tick >=
+                PortalActivationTimeline.CrossTriggerTick - PortalActivationTimeline.ConductionStart - MaskSoundLeadTicks)
             {
                 state.MaskStartSoundPlayed = true;
                 AncientDeepLightPortalSounds.PlayMaskStart(key);
@@ -220,7 +221,7 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
                 continue;
             }
 
-            if (RaniaArrivalService.BeginPortalArrival(key))
+            if (RaniaArrivalService.BeginPortalArrival(key, PortalActivationTimeline.InitialArrivalTick))
                 Animations.Remove(key);
             else
             {

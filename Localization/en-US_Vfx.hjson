@@ -9,6 +9,11 @@ Mods: {
 					Tooltip: Controls noise octaves, detail layers, shared surface resolution and instance budget for library presets, plus sample density for integrated trails.
 				}
 
+				ArtStyle: {
+					Label: Effect art style
+					Tooltip: Pixel: stepped contours and restrained glow. Cinematic: smooth planar energy. Legacy: previous spherical shading. Independent of performance quality.
+				}
+
 				Intensity: {
 					Label: Overall intensity
 					Tooltip: Controls library presets and integrated beams, shockwaves and trails. Zero hides these visuals without changing combat.

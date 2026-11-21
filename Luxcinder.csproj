@@ -13,6 +13,7 @@
           资源排除规则位于 build.txt；此处负责阻止归档及工具源码进入程序集。
         -->
         <PropertyGroup>
+          <TargetFramework Condition="'$(TargetFramework)' == ''">net8.0</TargetFramework>
           <DefaultItemExcludes>$(DefaultItemExcludes);**\obj\**;**\bin\**;Tools\**\*;Documents\**\*;设计方案\**\*</DefaultItemExcludes>
 
           <!-- 程序集元数据水印：文件属性 → 详细信息 可见；也给反编译器一个下马威 -->
@@ -49,6 +50,10 @@
           <Reference Include="StructureHelper">
             <HintPath>lib\StructureHelper.dll</HintPath>
           </Reference>
+          <Reference Include="SubworldLibrary">
+            <HintPath>lib\SubworldLibrary.dll</HintPath>
+            <Private>false</Private>
+          </Reference>
         </ItemGroup>
 
         <!-- 反反编译：Obfuscar 混淆（重命名 + 字符串藏匿），构建出的 DLL 自动混淆 -->
@@ -79,4 +84,5 @@
           <Exec Command="&quot;$(PkgObfuscar)\tools\Obfuscar.Console.exe&quot; &quot;$(_ObfuscarGeneratedConfig)&quot;" />
           <Copy SourceFiles="$(ObfuscarOutDir)\Luxcinder.dll" DestinationFiles="$(TargetPath)" OverwriteReadOnlyFiles="true" />
         </Target>
+        <Import Project="Tools/CodeReload/Export.targets" Condition="'$(CodeReloadArguments)' != ''" />
 </Project>

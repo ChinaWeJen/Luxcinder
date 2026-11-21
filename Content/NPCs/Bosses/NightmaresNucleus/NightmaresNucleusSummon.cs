@@ -51,6 +51,9 @@ public sealed class NightmaresNucleusSummon : ModNPC
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo)
     {
+        if (global::Luxcinder.Common.Systems.NightmarePlaceCorruptionGen.HasNewArena)
+            return 0f;
+
         if (!spawnInfo.Player.ZoneCorrupt
             || !spawnInfo.Player.ZoneOverworldHeight
             || spawnInfo.PlayerSafe

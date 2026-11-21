@@ -1,200 +1,116 @@
 #nullable enable
 using System.IO;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Effects;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
 namespace Luxcinder.Content.Projectiles.Mission;
 
 public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProjectile
 {
-    private bool _flightInitialized;
-    private bool _activationSoundPlayed;
-    private Vector2 _flightStart;
-
+    private bool _initialized, _completed, _arrivalStarted;
+    private Vector2 _start;
+    private int _lastSoundTick = -1;
     public override string Texture => "Luxcinder/Content/Items/Mission/Zero/StrangeStone";
 
     public override void SetDefaults()
     {
-        Projectile.width = 24;
-        Projectile.height = 24;
-        Projectile.friendly = false;
-        Projectile.hostile = false;
+        Projectile.width = 24; Projectile.height = 40;
+        Projectile.friendly = false; Projectile.hostile = false;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = AncientDeepLightPortalActivationSystem.ActivationFlightTicks;
-        Projectile.tileCollide = false;
-        Projectile.ignoreWater = true;
+        Projectile.timeLeft = PortalActivationTimeline.CrossTriggerTick + 180;
+        Projectile.tileCollide = false; Projectile.ignoreWater = true;
         Projectile.netImportant = true;
-        Projectile.alpha = 0;
     }
-
     public override bool ShouldUpdatePosition() => false;
+
+    internal static bool TryGet(Point topLeft, out Projectile actor)
+    {
+        int type = ModContent.ProjectileType<AncientDeepLightPortalActivationStoneProjectile>();
+        for (int i=0;i<Main.maxProjectiles;i++)
+        {
+            Projectile p=Main.projectile[i];
+            if(p.active && p.type==type && (int)p.ai[0]==topLeft.X && (int)p.ai[1]==topLeft.Y)
+            { actor=p; return true; }
+        }
+        actor=null!;return false;
+    }
 
     public override void AI()
     {
-        Point topLeft = new Point((int)Projectile.ai[0], (int)Projectile.ai[1]);
-        Vector2 apertureCenter = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
-
-        if (!_flightInitialized)
+        Point topLeft=new((int)Projectile.ai[0],(int)Projectile.ai[1]);
+        if(!AncientDeepLightPortalShared.TryGetTopLeft(topLeft.X,topLeft.Y,
+            AncientDeepLightPortalShared.RepairedTileType,out Point actual)||actual!=topLeft)
+        { Projectile.Kill();return; }
+        Vector2 origin=new(topLeft.X*16+AncientDeepLightPortalShared.InteriorOffsetX,
+            topLeft.Y*16+AncientDeepLightPortalShared.InteriorOffsetY);
+        if(!_initialized)
         {
-            _flightInitialized = true;
-            _flightStart = Projectile.Center;
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                Projectile.netUpdate = true;
+            _initialized=true;_start=Projectile.Center-origin;
+            if(Main.netMode!=NetmodeID.MultiplayerClient)Projectile.netUpdate=true;
         }
+        int tick=(int)Projectile.ai[2];
+        var position=PortalActivationTimeline.Position(tick,_start.X,_start.Y);
+        Projectile.Center=origin+new Vector2(position.X,position.Y);
+        if(Main.netMode!=NetmodeID.MultiplayerClient && tick>0 && tick%60==0)Projectile.netUpdate=true;
+        if(tick>=PortalActivationTimeline.ConductionStart && tick<PortalActivationTimeline.Duration)
+            AncientDeepLightPortalActivationSystem.StartAnimation(topLeft);
+        // Keep the altar and cinematic alive through the one-second pause.
+        // The cross starts from its first frame only after that pause completes.
+        if(tick>=PortalActivationTimeline.CrossTriggerTick && !_arrivalStarted &&
+            Main.netMode!=NetmodeID.MultiplayerClient)
+            _arrivalStarted=RaniaArrivalService.BeginPortalArrival(topLeft,PortalActivationTimeline.InitialArrivalTick);
 
-        float linearProgress = (AncientDeepLightPortalActivationSystem.ActivationFlightTicks - Projectile.timeLeft) /
-            (float)System.Math.Max(1, AncientDeepLightPortalActivationSystem.ActivationFlightTicks - 1);
-        linearProgress = MathHelper.Clamp(linearProgress, 0f, 1f);
-        float progress = SmoothStep(linearProgress);
-
-        Vector2 previousCenter = Projectile.Center;
-        Vector2 controlPoint = Vector2.Lerp(_flightStart, apertureCenter, 0.5f) - Vector2.UnitY * 132f;
-        Projectile.Center = QuadraticBezier(_flightStart, controlPoint, apertureCenter, progress);
-        Projectile.velocity = Projectile.Center - previousCenter;
-
-        if (Projectile.velocity.LengthSquared() > 0.001f)
-            Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
-        Projectile.scale = MathHelper.Lerp(1f, 0.88f, progress);
-
-        if (!_activationSoundPlayed &&
-            Projectile.timeLeft <= AncientDeepLightPortalActivationSystem.ActivationSoundLeadTicks)
+        if(Main.netMode!=NetmodeID.Server)
         {
-            _activationSoundPlayed = true;
-            AncientDeepLightPortalSounds.PlayActivation(topLeft);
-        }
-
-        if (Main.netMode != NetmodeID.Server)
-        {
-            if (Main.rand.NextBool(2))
-                SpawnTrailDust();
-
-            if (Projectile.timeLeft % 18 == 0)
+            if(tick>_lastSoundTick)
             {
-                float radius = MathHelper.Lerp(72f, 14f, progress);
-                SpawnDustRing(apertureCenter, radius, points: 24, outwardSpeed: 1.6f, smokeFirst: true);
+                foreach(int beat in new[]{PortalActivationTimeline.ShellStart,PortalActivationTimeline.ShellStart+30,
+                    PortalActivationTimeline.ShellStart+60})
+                    if(_lastSoundTick<beat && tick>=beat)
+                        SoundEngine.PlaySound(SoundID.Tink with {Volume=.40f,Pitch=-.35f},Projectile.Center);
+                if(_lastSoundTick<PortalActivationTimeline.Emergence && tick>=PortalActivationTimeline.Emergence)
+                {
+                    AncientDeepLightPortalSounds.PlayActivation(topLeft);
+                    ScreenShakeSystem.ShakeAt(Projectile.Center,4f,980f);
+                }
+                _lastSoundTick=tick;
             }
-
-            Lighting.AddLight(Projectile.Center, 0.18f, 0.16f, 0.30f);
+            float energy=PortalActivationTimeline.ElectricalEnvelope(tick);
+            float pulse=PortalActivationTimeline.ElectricalPulse(Main.GlobalTimeWrappedHourly);
+            Lighting.AddLight(Projectile.Center,new Vector3(.10f,.22f,.40f)*(.12f+energy*(.28f+pulse*.32f)));
+            Lighting.AddLight(origin+new Vector2(PortalActivationTimeline.AltarX,PortalActivationTimeline.AltarY),
+                new Vector3(.25f,.075f,.47f)*energy*(.14f+pulse*.58f));
         }
+        Projectile.ai[2]++;
+        if(tick<PortalActivationTimeline.CrossTriggerTick)return;
+        bool handoff = Main.netMode==NetmodeID.MultiplayerClient
+            ? RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft) || global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated
+            : _arrivalStarted;
+        if(handoff)
+        { _completed=true;Projectile.Kill(); }
     }
 
+    public override bool PreDraw(ref Color lightColor)
+    {
+        AncientDeepLightPortalMaskSystem.DrawActivation(Main.spriteBatch,Projectile);
+        return false;
+    }
     public override void OnKill(int timeLeft)
     {
-        Point topLeft = new Point((int)Projectile.ai[0], (int)Projectile.ai[1]);
-        bool completedFlight = timeLeft <= 0 &&
-            AncientDeepLightPortalShared.TryGetTopLeft(
-                topLeft.X,
-                topLeft.Y,
-                AncientDeepLightPortalShared.RepairedTileType,
-                out Point actualTopLeft) &&
-            actualTopLeft == topLeft;
-        if (!completedFlight)
-        {
+        Point topLeft = new((int)Projectile.ai[0], (int)Projectile.ai[1]);
+        if(!_completed && !RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft) &&
+            !global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated)
             AncientDeepLightPortalActivationSystem.Reset(topLeft);
-            return;
-        }
-
-        Vector2 apertureCenter = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
-
-        if (Main.netMode != NetmodeID.Server)
-        {
-            for (int k = 0; k < 3; k++)
-            {
-                float radius = 26f + k * 26f;
-                SpawnDustRing(
-                    apertureCenter,
-                    radius,
-                    points: 32,
-                    outwardSpeed: 2.35f + k * 0.25f,
-                    smokeFirst: k % 2 == 0);
-            }
-
-            ScreenShakeSystem.ShakeAt(apertureCenter, strength: 14f, radius: 980f);
-
-        }
-
-        AncientDeepLightPortalActivationSystem.StartAnimation(topLeft);
     }
-
     public override void SendExtraAI(BinaryWriter writer)
-    {
-        writer.Write(_flightInitialized);
-        if (!_flightInitialized)
-            return;
-
-        writer.Write(_flightStart.X);
-        writer.Write(_flightStart.Y);
-    }
-
+    {writer.Write(_initialized);writer.Write(_start.X);writer.Write(_start.Y);}
     public override void ReceiveExtraAI(BinaryReader reader)
-    {
-        _flightInitialized = reader.ReadBoolean();
-        if (!_flightInitialized)
-            return;
-
-        _flightStart = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-    }
-
-    private void SpawnTrailDust()
-    {
-        Vector2 pos = Projectile.Center + Main.rand.NextVector2Circular(7f, 7f);
-        Vector2 vel = -Projectile.velocity * 0.15f + Main.rand.NextVector2Circular(0.6f, 0.6f);
-
-        bool smoke = Main.rand.NextBool(3);
-        int type = smoke ? DustID.Smoke : DustID.BlueCrystalShard;
-        Dust d = Dust.NewDustPerfect(pos, type, vel, AlphaForDust(), default, smoke ? 1.05f : 0.95f);
-        d.noGravity = true;
-        d.fadeIn = smoke ? 0.4f : 0.8f;
-        d.color = smoke ? new Color(160, 160, 160) : new Color(110, 150, 255);
-    }
-
-    private int AlphaForDust()
-    {
-        float t = 1f - Projectile.timeLeft / (float)AncientDeepLightPortalActivationSystem.ActivationFlightTicks;
-        return (int)MathHelper.Lerp(70f, 130f, t);
-    }
-
-    private static Vector2 QuadraticBezier(Vector2 start, Vector2 control, Vector2 end, float progress)
-    {
-        float inverse = 1f - progress;
-        return inverse * inverse * start + 2f * inverse * progress * control + progress * progress * end;
-    }
-
-    private static float SmoothStep(float value)
-    {
-        value = MathHelper.Clamp(value, 0f, 1f);
-        return value * value * (3f - 2f * value);
-    }
-
-    private static void SpawnDustRing(Vector2 center, float radius, int points, float outwardSpeed, bool smokeFirst)
-    {
-        points = Utils.Clamp(points, 8, 80);
-        for (int i = 0; i < points; i++)
-        {
-            float ang = MathHelper.TwoPi * (i / (float)points);
-            Vector2 dir = ang.ToRotationVector2();
-            Vector2 pos = center + dir * radius;
-            Vector2 vel = dir * outwardSpeed + new Vector2(0f, -0.15f);
-
-            int typeA = smokeFirst ? DustID.Smoke : DustID.BlueCrystalShard;
-            int typeB = smokeFirst ? DustID.BlueCrystalShard : DustID.Smoke;
-
-            Dust a = Dust.NewDustPerfect(pos, typeA, vel, 120, default, 1.05f);
-            a.noGravity = true;
-            a.fadeIn = 0.55f;
-            a.color = typeA == DustID.Smoke ? new Color(160, 160, 160) : new Color(110, 150, 255);
-
-            if (i % 2 == 0)
-            {
-                Dust b = Dust.NewDustPerfect(pos, typeB, vel * 0.85f, 140, default, 0.95f);
-                b.noGravity = true;
-                b.fadeIn = 0.7f;
-                b.color = typeB == DustID.Smoke ? new Color(160, 160, 160) : new Color(110, 150, 255);
-            }
-        }
-    }
+    {_initialized=reader.ReadBoolean();_start=new Vector2(reader.ReadSingle(),reader.ReadSingle());}
 }

@@ -9,12 +9,12 @@ internal enum TridentState { Emerging, Following, Charging, Dashing, Embedded, S
 internal static class GloomSeaTridentTimeline
 {
     internal const float Length = 302f;
-    internal const int RiseEnd = 150;
-    internal const int JamEnd = 198;
-    internal const int RetreatEnd = 228;
-    internal const int ImpactTick = 248;
-    internal const int BreakEnd = 276;
-    internal const int DeployEnd = 342;
+    internal const int RiseEnd = 108;
+    internal const int JamEnd = 144;
+    internal const int RetreatEnd = 168;
+    internal const int ImpactTick = 188;
+    internal const int BreakEnd = 216;
+    internal const int DeployEnd = 270;
     internal const int FollowTicks = 60;
     internal const int RecoveryTicks = 36;
     internal const int ChargeTicks = 54;

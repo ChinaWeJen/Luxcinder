@@ -7,28 +7,37 @@ namespace Luxcinder.Common.Systems
 {
     public class NightmareCoreProximitySystem : ModSystem
     {
-        private const int Radius = 80;
         private const int Cooldown = 60;
         private int enterTimer = 0;
         private int leaveTimer = 0;
 
+        public override void ClearWorld()
+        {
+            enterTimer = 0;
+            leaveTimer = 0;
+        }
+
         public override void PostUpdateWorld()
         {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
             if (NightmarePlaceCorruptionGen.BuildingCenter == Point.Zero || NightmarePlaceCorruptionGen.BuildingBounds == Rectangle.Empty)
                 return;
 
             bool anyInside = false;
-            Vector2 center = new Vector2(NightmarePlaceCorruptionGen.BuildingCenter.X * 16f + 8f, NightmarePlaceCorruptionGen.BuildingCenter.Y * 16f + 8f);
+            bool anyCanActivate = false;
             for (int i = 0; i < Main.maxPlayers; i++)
             {
                 Player p = Main.player[i];
-                if (p == null || !p.active || p.dead)
+                if (p == null || !p.active || p.dead || p.ghost)
                     continue;
-                if (Vector2.Distance(p.Center, center) <= Radius * 16f)
-                {
-                    anyInside = true;
+                bool canActivate = NightmarePlaceCorruptionGen.CanActivateAt(p);
+                anyCanActivate |= canActivate;
+                anyInside |= NightmarePlaceCorruptionGen.HasNewArena
+                    ? NightmarePlaceCorruptionGen.IsPlayerInChamber(p, 8)
+                    : canActivate;
+                if (anyInside && anyCanActivate)
                     break;
-                }
             }
 
             bool hasGate = NightmarePlaceCorruptionGen.HasGate();
@@ -45,7 +54,7 @@ namespace Luxcinder.Common.Systems
             bool hasCore = NPC.AnyNPCs(coreType);
             bool bossExists = NPC.AnyNPCs(bossType);
 
-            if (anyInside && !hasCore && !bossExists)
+            if (anyCanActivate && !hasCore && !bossExists)
             {
                 enterTimer++;
                 leaveTimer = 0;
@@ -54,9 +63,9 @@ namespace Luxcinder.Common.Systems
                     enterTimer = 0;
                     if (coreType != -1 && Main.netMode != NetmodeID.MultiplayerClient)
                     {
-                        Vector2 spawnCenter = new Vector2(center.X + 4 * 16f, center.Y);
+                        Vector2 spawnCenter = NightmarePlaceCorruptionGen.CoreSpawnPosition;
                         int npc = NPC.NewNPC(Entity.GetSource_NaturalSpawn(), (int)spawnCenter.X, (int)spawnCenter.Y, coreType);
-                        if (Main.netMode == NetmodeID.Server && npc >= 0)
+                        if (Main.netMode == NetmodeID.Server && npc >= 0 && npc < Main.maxNPCs)
                             NetMessage.SendData(MessageID.SyncNPC, number: npc);
                     }
                 }

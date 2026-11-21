@@ -9,6 +9,8 @@ internal static class VfxGeometry
     {
         VfxKind.CurveBeam => 2.5f,
         VfxKind.ForkBeam => 1f + detailLayers * 1.5f,
+        VfxKind.Barrier => 1.5f,
+        VfxKind.Sigil => 1.4f,
         _ => 1f
     };
     internal static Rectangle Bounds(in VfxInstance item, VfxFrame frame, float resolution)
@@ -23,7 +25,8 @@ internal static class VfxGeometry
             Vector2 b = Vector2.TransformNormal(item.Options.Beam.Control * item.Options.Scale, local);
             Vector2 c = Vector2.TransformNormal(item.Options.Beam.End * item.Options.Scale, local);
             Vector2 min = Vector2.Min(a, Vector2.Min(b,c)), max = Vector2.Max(a,Vector2.Max(b,c));
-            float margin = (item.Options.Beam.Width * 10 + item.Options.Beam.Spread * 1.4f) * zoom * item.Options.Scale + 3;
+            float softness=item.Options.Surface.Enabled?Math.Max(1,item.Options.Surface.EdgeSoftness):1;
+            float margin = (item.Options.Beam.Width * 10 * softness + item.Options.Beam.Spread * 1.4f) * zoom * item.Options.Scale + 3;
             return RectangleAt((center+min-new Vector2(margin))*resolution-new Vector2(3),
                 (center+max+new Vector2(margin))*resolution+new Vector2(3));
         }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <TmlInstall Condition="'$(TmlInstall)' == ''">G:/SteamLibrary/steamapps/common/tModLoader</TmlInstall>
+  </PropertyGroup>
+  <Import Project="$(TmlInstall)/tMLMod.targets" />
+  <ItemGroup>
+    <Compile Include="../../../Content/World/NightmareCorruption/*.cs" />
+    <Compile Include="../../../Common/Systems/NightmarePlaceCorruptionGen.cs" />
+  </ItemGroup>
+</Project>

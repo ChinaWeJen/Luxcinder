@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="NativeProbe/**/*.cs" />
+    <Compile Include="../../Content/World/FangCrimson/Fear/FangPursuitRules.cs" Link="FangPursuitRules.cs" />
+    <Compile Include="../../Content/World/FangCrimson/Fear/FangFearEncounter.cs" Link="FangFearEncounter.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangRig.cs" Link="FangRig.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangSkin.cs" Link="FangSkin.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangGait.cs" Link="FangGait.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangLocomotion.cs" Link="FangLocomotion.cs" />
+    <Compile Include="../../Core/Physics/PhysicsMotion2D.cs" Link="PhysicsMotion2D.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

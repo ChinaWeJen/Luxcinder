@@ -154,13 +154,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         public override bool PreDraw(ref Color lightColor)
         {
-            DrawBeam(Projectile, lightColor);
+            // Attack cues must remain readable when the surrounding arena is unlit.
+            DrawBeam(Projectile, Color.White);
             return false;
         }
 
         public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles, System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles, System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
         {
-            behindNPCsAndTiles.Add(index);
+            // Tile-piercing attacks must remain visible across solid arena decorations.
+            behindProjectiles.Add(index);
         }
 
         private static void DrawBeam(Projectile projectile, Color lightColor)
@@ -203,7 +205,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
                 float extraAlpha = GetTelegraphLengthAlpha(dist, length, visibleLength);
                 Color c = ApplyDistanceFade(lightColor, dist, length) * alpha * extraAlpha;
-                Vector2 scale = new Vector2(remainder / bodySegmentLength, 1f) * projectile.scale;
+                Vector2 scale = new Vector2(1f, remainder / bodySegmentLength) * projectile.scale;
                 Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, scale, SpriteEffects.None, 0f);
             }
 

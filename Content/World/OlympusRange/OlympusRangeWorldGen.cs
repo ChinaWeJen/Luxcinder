@@ -2292,9 +2292,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 }
             }
 
-            // Reserve story buildings before trees and statues consume island surface space.
+            // The sea ruin is the island's only building; reserve it before vegetation.
             TryPlaceTempleRuinsSite(profile, RuinsSiteId.SpeechlessSeaRuins);
-            TryPlaceTempleRuinsSite(profile, RuinsSiteId.AncientRomanGate);
 
             DecorateTempleSanctuaryIsland(left, right, top, bottom, plateauTopY);
         }
@@ -3658,15 +3657,12 @@ namespace Luxcinder.Content.World.OlympusRange
                 leftRoomY + FateEntrustedStatue.TileHeight / 2,
                 RuinsSiteId.FateEntrustedStatue,
                 WallID.StoneSlab);
-            bool fairyTalePlaced = context.HasTempleProfile && TryPlaceTempleRuinsSite(
-                context.TempleProfile,
-                RuinsSiteId.AncientRomanGate);
 
             global::Luxcinder.Luxcinder mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
-            if (!logbookPlaced || !prayerPlaced || !fairyTalePlaced)
+            if (!logbookPlaced || !prayerPlaced)
             {
                 mod.Logger.Warn(
-                    $"[OlympusRange] Chapter one book caches: logbook={logbookPlaced}, prayer={prayerPlaced}, fairyTale={fairyTalePlaced}.");
+                    $"[OlympusRange] Chapter one book caches: logbook={logbookPlaced}, prayer={prayerPlaced}.");
             }
         }
 
@@ -4094,29 +4090,6 @@ namespace Luxcinder.Content.World.OlympusRange
                 }
             }
 
-            PlaceRandomStatues(left, right, top, bottom, plateauTopY);
-        }
-
-        private static void PlaceRandomStatues(int left, int right, int top, int bottom, int plateauTopY)
-        {
-            int attempts = 10;
-            int placed = 0;
-            int maxPlaced = 3;
-
-            for (int i = 0; i < attempts && placed < maxPlaced; i++)
-            {
-                int x = WorldGen.genRand.Next(left + 6, right - 6);
-                int surfaceY = FindGrassSurfaceY(x, top, bottom);
-                if (surfaceY <= 0 || surfaceY < plateauTopY - 2)
-                    continue;
-
-                if (!HasVerticalClearance(x, surfaceY - 1, 10))
-                    continue;
-
-                int style = WorldGen.genRand.Next(0, 18);
-                if (WorldGen.PlaceObject(x, surfaceY - 1, TileID.Statues, true, style))
-                    placed++;
-            }
         }
 
         private enum MountainEcologyBand

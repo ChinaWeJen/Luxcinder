@@ -1,0 +1,18 @@
+Subworlds.FangFearSubworld.DisplayName: Bloodwoven Descent
+
+NPCs: {
+}
+
+FangFear: {
+	Command: Enter the single-player fear encounter preview; exit returns and recover retrieves death drops.
+	SinglePlayer: Fear-world transport is currently available in single player. Multiplayer retains the normal encounter.
+	Hardcore: Hardcore characters retain the normal encounter. Fear-world recovery currently supports softcore and mediumcore characters.
+	EnterFailed: The fear world could not be entered; the current world was preserved.
+	ReturnWon: The bloodwoven nightmare breaks. Returned to the original world.
+	Returned: Returned from the bloodwoven descent. Use /luxfangfear recover to retrieve death drops.
+	Hud: Break a membrane section to descend. Strike upward or hit the exposed nerve. Hold the Tear key (default V) if out of resources.
+	Tearing: Tearing membrane: {0}%
+	CaptureWarning: The forelegs are closing. Break through and descend!
+	ThrustWarning: A foreleg is aiming. Sidestep or rupture the membrane!
+	SilkWarning: A silk needle is locking on. Leave your old position!
+}

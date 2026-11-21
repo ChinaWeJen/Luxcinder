@@ -49,6 +49,15 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Portal_Rebound:
+                global::Luxcinder.Content.Tiles.Building.AncientDeepLightPortal.PortalReboundPlayer.Receive(reader);
+                return;
+            case LuxPacketId.Fang_Capture:
+                global::Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.FangCapturePlayer.Receive(reader);
+                return;
+            case LuxPacketId.Fang_NestPull:
+                global::Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.FleshSacrificedFang.ReceiveNestPull(reader, whoAmI);
+                return;
             case LuxPacketId.Ruins_RestorationBlocked:
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                     global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterSystem.ShowRestorationBlocked(Main.LocalPlayer);

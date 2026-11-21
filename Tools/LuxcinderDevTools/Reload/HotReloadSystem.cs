@@ -26,6 +26,17 @@ public sealed class HotReloadSystem : ModSystem
     private ModKeybind _refresh;
     private string _last = "Not started";
     private int _successes, _failures;
+    public sealed record ReloadEvent(string File, string Outcome, string Detail);
+    private readonly List<ReloadEvent> _events = new();
+    public IReadOnlyList<ReloadEvent> Events => _events;
+    public string Summary => $"{(Enabled ? "监听中" : "已停止")} · 成功 {_successes} / 拒绝 {_failures}";
+    private void Record(string file, string outcome, string detail)
+    {
+        _events.Insert(0, new(file, outcome, detail));
+        if (_events.Count > 12) _events.RemoveAt(12);
+        _last = file + " · " + outcome + " · " + detail;
+        UI.DevPanelSystem.Instance?.Notify(_last);
+    }
     private bool _connectPending;
     public static HotReloadSystem Instance { get; private set; }
     public string SourceRoot { get; private set; }
@@ -101,14 +112,17 @@ public sealed class HotReloadSystem : ModSystem
             && (ext is ".fxh" or ".hlsl" || relative.EndsWith(".fxbuild.json", StringComparison.OrdinalIgnoreCase)))
             _pending["!shaders"] = DateTime.UtcNow;
         else if (((relative.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase) || relative.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
-            && new[] { ".png", ".rawimg", ".ogg", ".wav", ".xnb", ".fx", ".json", ".luxscript" }.Contains(ext)))
+            && new[] { ".png", ".rawimg", ".ogg", ".wav", ".xnb", ".fx", ".json", ".luxscript", ".luxscript2", ".shstruct" }.Contains(ext)))
             _pending[relative] = DateTime.UtcNow;
-        else if (ext == ".cs" || ext == ".hjson") _pending["!code"] = DateTime.UtcNow;
+        else if (ext == ".cs" || ext == ".hjson") _pending["!code:" + relative] = DateTime.UtcNow;
     }
 
     public void Refresh()
     {
         if (!Enabled) Enable();
+        string contentRoot = Path.Combine(SourceRoot, "Content");
+        if (Directory.Exists(contentRoot))
+            foreach (string script in Directory.EnumerateFiles(contentRoot, "*.luxscript2", SearchOption.AllDirectories)) Queue(script);
         foreach (var asset in _target.Assets.GetLoadedAssets())
         {
             string name = asset.Name;
@@ -143,9 +157,21 @@ public sealed class HotReloadSystem : ModSystem
         for (int i = 0; i < 3 && _ready.TryDequeue(out Ready item); i++)
         {
             if (item.Generation != _generation) continue;
-            if (item.Error != null) { _failures++; Report(item.Error, true); continue; }
-            try { Apply(item); _successes++; _last = item.Path; }
-            catch (Exception ex) { _failures++; Report($"{item.Path}: {ex.GetBaseException().Message}", true); }
+            if (item.Error != null) { _failures++; Record(item.Path, "已拒绝", item.Error); Report(item.Error, true); continue; }
+            try
+            {
+                Apply(item);
+                string ext = Path.GetExtension(item.Path).ToLowerInvariant();
+                bool detectedOnly = ext is ".json" or ".luxscript" or ".shstruct" && item.Path != TuningKey;
+                if (!detectedOnly) _successes++;
+                string detail = item.Path == TuningKey ? "视觉立即生效；攻击时序下次出招生效"
+                    : ext == ".luxscript2" ? "下次播放生效；可重播当前段落"
+                    : ext is ".json" or ".luxscript" ? "下次读取生效，不重建现有对象"
+                    : ext == ".shstruct" ? "下次放置生效；可重放测试区"
+                    : ext is ".ogg" or ".wav" ? "下次播放生效" : "资源已替换，预览已重启";
+                Record(item.Path, detectedOnly ? "已检测，待读取" : "已应用", detail);
+            }
+            catch (Exception ex) { _failures++; Record(item.Path, "已拒绝", ex.GetBaseException().Message); Report($"{item.Path}: {ex.GetBaseException().Message}", true); }
         }
         if (_worker is { IsCompleted: false }) return;
         var batch = _pending.Where(p => DateTime.UtcNow - p.Value > TimeSpan.FromMilliseconds(600))
@@ -158,7 +184,8 @@ public sealed class HotReloadSystem : ModSystem
                 string source = Path.Combine(SourceRoot, asset.Name + ".fx");
                 if (File.Exists(source)) Queue(source);
             }
-        if (batch.Contains("!code")) Report("C# changed: debugger Hot Reload or rebuild required. HJSON localization changes require a mod reload.", false);
+        foreach (string code in batch.Where(p => p.StartsWith("!code:", StringComparison.Ordinal)))
+            Record(code[6..], "需要构建加载", "代码和注册内容不支持本工具直接替换");
         long generation = _generation;
         string root = SourceRoot;
         // Capture templates on the game thread; workers only read files and run fxc.
@@ -214,7 +241,13 @@ public sealed class HotReloadSystem : ModSystem
             return;
         }
         string ext = Path.GetExtension(item.AssetPath).ToLowerInvariant();
-        if (ext is ".json" or ".luxscript") return; // Existing loaders read source on the next request.
+        if (ext == ".luxscript2")
+        {
+            BridgeClient.Require("dialogue.reload", item.Path);
+            UI.DevPanelSystem.Instance?.Notify("脚本已更新，下次播放生效：" + Path.GetFileName(item.Path));
+            return;
+        }
+        if (ext is ".json" or ".luxscript" or ".shstruct") return; // Consumers read source on the next request.
         string name = item.AssetPath[..^ext.Length];
         if (item.Bytes != null)
         {
@@ -297,6 +330,7 @@ public sealed class HotReloadSystem : ModSystem
     private void Report(string message, bool error)
     {
         _last = message;
+        UI.DevPanelSystem.Instance?.Notify(message);
         if (error) Mod.Logger.Warn("[HotReload] " + message); else Mod.Logger.Info("[HotReload] " + message);
         if (!Main.gameMenu) Main.NewText("[LuxReload] " + (message.Length > 400 ? message[..400] + " (see client.log)" : message), error ? Color.OrangeRed : Color.LightSkyBlue);
     }

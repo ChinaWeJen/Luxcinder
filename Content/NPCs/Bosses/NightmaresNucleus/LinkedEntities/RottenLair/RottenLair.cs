@@ -88,8 +88,15 @@ public sealed class RottenLair : ModNPC
     {
         if (!HasAliveBoss())
         {
-            ClearSpores();
-            NPC.active = false;
+            NPC.velocity = Vector2.Zero;
+            // Child packets can arrive before their parent. Only the server owns retirement.
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                ClearSpores();
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+            }
             return;
         }
 
@@ -338,6 +345,8 @@ public sealed class RottenLair : ModNPC
 
     private void ClearSpores()
     {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
         int type = ModContent.NPCType<RottenSpore>();
         for (int i = 0; i < Main.maxNPCs; i++)
         {

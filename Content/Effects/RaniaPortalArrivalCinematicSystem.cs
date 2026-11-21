@@ -16,6 +16,10 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
 {
     private const float MaximumLetterboxScreenRatio = 0.115f;
     private const int LetterboxEdgeFeatherPixels = 10;
+    private static bool _hadActivationCamera;
+    private static ulong _lastActivationCameraUpdate;
+
+    public override void OnWorldUnload() { _hadActivationCamera=false;_lastActivationCameraUpdate=0; }
 
     public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
@@ -36,8 +40,11 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
             return;
 
         float tick = arrival.ai[2];
+        bool activation=arrival.ModProjectile is AncientDeepLightPortalActivationStoneProjectile;
+        if(activation){_hadActivationCamera=true;_lastActivationCameraUpdate=Main.GameUpdateCount;}
         float cameraBlend = GetCinematicBlend(arrival);
-        Vector2 target = arrival.Center;
+        Vector2 target = activation ? AncientDeepLightPortalShared.GetApertureWorldCenter(
+            new Point((int)arrival.ai[0],(int)arrival.ai[1])) : arrival.Center;
         if (arrival.ModProjectile is RaniaPortalArrivalProjectile cinematic && cinematic.ArrivalNpc is NPC rania)
         {
             float followBlend = SmootherStep((tick - RaniaPortalArrivalProjectile.LaunchTick) / 45f);
@@ -51,7 +58,8 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
             RaniaPortalArrivalProjectile.CinematicParticipationRadius,
             0f,
             1f);
-        float shake = GetCinematicShake(tick) * distanceFactor;
+        float shake = (activation ? Math.Max(PortalActivationTimeline.Pulse(tick,PortalActivationTimeline.Emergence,32)*4f,
+            PortalActivationTimeline.Pulse(tick,PortalActivationTimeline.ConductionEnd,30)*3f) : GetCinematicShake(tick)) * distanceFactor;
         if (shake > 0.01f)
             Main.screenPosition += Main.rand.NextVector2Circular(shake, shake);
     }
@@ -97,10 +105,14 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
     private static float GetCinematicBlend(Projectile arrival)
     {
         float tick = arrival.ai[2];
+        if(arrival.ModProjectile is AncientDeepLightPortalActivationStoneProjectile)
+            return SmootherStep(tick/PortalActivationTimeline.LiftEnd);
         int restoreStart = arrival.ModProjectile is RaniaPortalArrivalProjectile cinematic
             ? cinematic.CameraRestoreTick : RaniaPortalArrivalProjectile.CameraRestoreStartTick;
         if (tick < RaniaPortalArrivalProjectile.CameraEnterEndTick)
         {
+            if(_hadActivationCamera && Main.GameUpdateCount-_lastActivationCameraUpdate<
+                RaniaPortalArrivalProjectile.CameraEnterEndTick+5)return 1f;
             return SmootherStep(tick / RaniaPortalArrivalProjectile.CameraEnterEndTick);
         }
 
@@ -120,6 +132,7 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
             return false;
 
         int type = ModContent.ProjectileType<RaniaPortalArrivalProjectile>();
+        int activationType = ModContent.ProjectileType<AncientDeepLightPortalActivationStoneProjectile>();
         float maximumDistanceSquared =
             RaniaPortalArrivalProjectile.CinematicParticipationRadius *
             RaniaPortalArrivalProjectile.CinematicParticipationRadius;
@@ -128,7 +141,7 @@ public sealed class RaniaPortalArrivalCinematicSystem : ModSystem
         for (int i = 0; i < Main.maxProjectiles; i++)
         {
             Projectile candidate = Main.projectile[i];
-            if (candidate == null || !candidate.active || candidate.type != type)
+            if (candidate == null || !candidate.active || (candidate.type != type && candidate.type != activationType))
                 continue;
 
             float distanceSquared = Vector2.DistanceSquared(player.Center, candidate.Center);

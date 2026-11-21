@@ -11,7 +11,7 @@ internal sealed class FangBodyArticulation
     internal const float HeadLimit = 0.60f;
     internal const float AbdomenLimit = 0.26f;
     private const float AbdomenFrequency = 0.014f;
-    private readonly DampedSpring2D head = new(0.038f, 0.88f, Vector2.Zero);
+    private readonly DampedSpring2D head = new(0.050f, 0.88f, Vector2.Zero);
     // Lower response frequency represents the heavy abdomen's larger rotational inertia.
     private readonly DampedSpring2D abdomen = new(AbdomenFrequency, 0.65f, Vector2.Zero);
     private Vector2 previousVelocity;

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(TmlInstall)/tMLMod.targets" />
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><LangVersion>12.0</LangVersion><BuildMod>false</BuildMod></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Luxcinder"><HintPath>../../../bin/Debug/net8.0/Luxcinder.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SubworldLibrary"><HintPath>../../../lib/SubworldLibrary.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -1,5 +1,7 @@
 Mods: {
 	Luxcinder: {
+		BossIntroductions.FrostBitingGiantWorm: Frost-Biting Giant Worm
+
 		Buffs: {
 			BloodboneFangBuff: {
 				DisplayName: Bloodbone Fang
@@ -102,7 +104,25 @@ Mods: {
 			}
 		}
 
+		AquariusPuzzle: {
+			Observe: Read the pillar symbols. Mechanisms break the idol's shell.
+			Guide: Stand beyond the glowing {0} receiver, line up the aim beam, then dodge after it locks.
+			GuidePrimed: Seal cracked! Guide a beam through the glowing {0} receiver to break it.
+			Safety: Read the crossing beams. Hold the green sigil until this round ends.
+			NoSpace: No safe puzzle space here. The pillars are regrouping.
+			Trident: Bait the trident toward the golden seal, then dodge after its aim locks.
+			Side: Read the bottom pillar's rotation; jump or drop past the horizontal beam.
+			Solved: Mechanism solved! The idol's shell is breaking.
+			Retry: The light path is incomplete. Prepare to retry this seal.
+			Transition: The idol is awakening the ruin. Watch for the seal.
+			Glyph0: circle
+			Glyph1: diamond
+			Glyph2: triangle
+			Glyph3: square
+		}
+
 		AuthorityRitual: {
+			TryAgain: Wrong order. Start again from the first symbol.
 			Name: Light Connection
 			Dialogue0: They were awaited, yet died on the road home.
 			Dialogue1: O lost souls...
@@ -110,7 +130,7 @@ Mods: {
 			HitDialogue1: Perhaps you should try other ways to solve the puzzle.
 			Watch: Watch the light's path.
 			Drag: Hold the orb or its pillar, drag near the next pillar, then release to connect.
-			Waiting: Your sequence is complete. Waiting for the others...
+			Waiting: Light path complete. Breaking the seal...
 			Success: Connection complete. The walls are being absorbed.
 			Failure: Connection failed. The shockwave will shatter the walls!
 		}
@@ -226,12 +246,14 @@ Mods: {
 			SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			VowroseManaBurst.DisplayName: Vowrose Mana Burst
 			BloodboneFang.DisplayName: Bloodbone Fang
+			FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
 		Keybinds: {
 			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
 			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
+			FangTear.DisplayName: Tear Blood Membrane
 		}
 
 		PlotSectionUI: {
@@ -531,6 +553,8 @@ Mods: {
 		}
 
 		WorldGen: {
+			NightmareArena.Progress: A nightmare nest takes shape beneath the corruption...
+
 			OlympusRange: {
 				Name: Olympus Range
 				ProgressMountains: Olympus Range is rising.
@@ -780,6 +804,8 @@ Mods: {
 			AquariusMirus.DisplayName: Aquarius Mirus
 			GloomSeaTrident.DisplayName: Gloom Sea Trident
 			FloatingStonePillar.DisplayName: Floating Stone Pillar
+			FangBloodGate.DisplayName: Blood Membrane
+			FangBloodNerve.DisplayName: Exposed Blood Nerve
 		}
 
 		Spy.DisplayName: Spy
@@ -1977,12 +2003,18 @@ Mods: {
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder Client Config
 
+				BossIntroEnabled: {
+					Label: Boss name entrances
+					Tooltip: Show the mod's pointed black veil and highlighted boss names. Flash strength follows the visual effects settings.
+				}
+
 				Headers: {
 					UIScale: UI Scale
 					Dialogue: Dialogue
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
+					BossIntroductions: Boss entrances
 				}
 
 				LuxUiScale: {
@@ -2281,6 +2313,11 @@ Mods: {
 					Label: Bloom
 					Tooltip: ""
 				}
+
+				ArtStyle: {
+					Label: Art Style
+					Tooltip: ""
+				}
 			}
 
 			VfxQuality: {
@@ -2303,6 +2340,25 @@ Mods: {
 
 				Cinematic: {
 					Label: Cinematic
+					Tooltip: ""
+				}
+			}
+
+			VfxArtStyle: {
+				Tooltip: ""
+
+				Pixel: {
+					Label: Pixel
+					Tooltip: ""
+				}
+
+				Cinematic: {
+					Label: Cinematic
+					Tooltip: ""
+				}
+
+				Legacy: {
+					Label: Legacy
 					Tooltip: ""
 				}
 			}

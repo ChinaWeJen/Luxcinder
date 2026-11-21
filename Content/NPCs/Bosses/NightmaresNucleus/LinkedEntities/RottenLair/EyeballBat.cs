@@ -76,7 +76,13 @@ public sealed class EyeballBat : ModNPC
     {
         if (!HasAliveParentLair())
         {
-            NPC.active = false;
+            NPC.velocity = Vector2.Zero;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+            }
             return;
         }
 

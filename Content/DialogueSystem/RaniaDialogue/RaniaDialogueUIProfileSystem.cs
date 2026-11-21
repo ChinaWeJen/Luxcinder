@@ -18,8 +18,8 @@ public sealed class RaniaDialogueUIProfileSystem : ModSystem
     private const string TypewriterSoundSetId = nameof(RaniaNpc);
     private const string DialogueFolderMarker = "/" + RaniaStoryFlow.DialoguePath;
 
-    private const int PortraitFrameWidth = 186;
-    private const int PortraitFrameHeight = 248;
+    private const int PortraitFrameWidth = 184;
+    private const int PortraitFrameHeight = 240;
     private const int PortraitColumns = 1;
     private const int PortraitFrameCount = 1;
     private const int PortraitFrameTime = 1;
@@ -109,7 +109,9 @@ public sealed class RaniaDialogueUIProfileSystem : ModSystem
 
     private static DialogueAvatarStyle? ResolveAvatarStyle(string? avatarKey)
     {
+        bool facialExpression = avatarKey?.StartsWith("Face.", StringComparison.OrdinalIgnoreCase) == true;
         if (!string.IsNullOrWhiteSpace(avatarKey) &&
+            !facialExpression &&
             !string.Equals(avatarKey, "FullBody", StringComparison.OrdinalIgnoreCase) &&
             !string.Equals(avatarKey, "Stranger", StringComparison.OrdinalIgnoreCase))
             return null;
@@ -120,6 +122,8 @@ public sealed class RaniaDialogueUIProfileSystem : ModSystem
             frameHeight: PortraitFrameHeight,
             spriteSheetColumns: PortraitColumns,
             frameCount: PortraitFrameCount,
-            idleFrameTime: PortraitFrameTime);
+            idleFrameTime: PortraitFrameTime,
+            facialLayoutPath: RaniaAssetPaths.FacialLayout,
+            facialExpression: facialExpression ? avatarKey![5..] : "Default");
     }
 }

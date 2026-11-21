@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Luxcinder.Common.Graphics.Vfx;
 
 public enum VfxQuality { Low, Balanced, High, Cinematic }
-public enum VfxKind { Impact, Charge, Rift, CurveBeam, ForkBeam, Dissolve, Reassemble }
+public enum VfxKind { Impact, Charge, Rift, CurveBeam, ForkBeam, Dissolve, Reassemble, Barrier, Sigil }
 public enum VfxLayer { AfterTiles, OverWorld }
 public enum VfxMaskShape { None, Ellipse, Rectangle }
 
@@ -31,6 +31,7 @@ public readonly record struct VfxOptions
     public float ScreenDistortion { get; init; }
     public VfxBeamPath Beam { get; init; }
     public VfxAnimation Animation { get; init; }
+    public VfxSurface Surface { get; init; }
     /// <summary>Borrowed texture; the caller retains ownership for the lifetime of the effect.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public Texture2D Sprite { get; init; }
@@ -50,6 +51,8 @@ public static class VfxPresets
     public static VfxPreset ArcBeam => new(VfxKind.CurveBeam, 300f, 48, new Color(55,190,255), new Color(160,80,255));
     public static VfxPreset ForkedLightning => new(VfxKind.ForkBeam, 300f, 36, new Color(150,210,255), new Color(100,80,255));
     public static VfxPreset PhaseDissolve => new(VfxKind.Dissolve, 100f, 75, new Color(80,200,255), new Color(180,90,255));
+    public static VfxPreset PrismaticBarrier => new(VfxKind.Barrier,150,90,new Color(65,170,255),new Color(165,90,255),Glow:.8f,Distortion:.25f);
+    public static VfxPreset ArcaneSigil => new(VfxKind.Sigil,180,120,new Color(255,183,70),new Color(255,105,45),Glow:.65f,Distortion:.15f);
 }
 
 internal readonly record struct VfxQualityProfile(int MaxInstances, float ResolutionScale,
@@ -66,7 +69,7 @@ internal readonly record struct VfxQualityProfile(int MaxInstances, float Resolu
 }
 
 internal readonly record struct VfxSettings(VfxQuality Quality, float Intensity, float Glow,
-    float Distortion, bool ReducedFlashes, bool Refraction, int InstanceLimit, float Bloom = 0.35f)
+    float Distortion, bool ReducedFlashes, bool Refraction, int InstanceLimit, float Bloom = 0.35f,VfxArtStyle ArtStyle=VfxArtStyle.Pixel)
 {
     internal VfxQualityProfile Profile => VfxQualityProfile.For(Quality);
     internal int Budget => Math.Clamp(InstanceLimit, 1, Profile.MaxInstances);
@@ -130,6 +133,7 @@ internal static class VfxMath
         && float.IsFinite(options.Intensity) && options.Intensity is >= 0f and <= 3f
         && float.IsFinite(options.Rotation) && preset.Radius * options.Scale <= 4096f
         && ValidAnimation(preset,options)
+        && options.Surface.Valid
         && Enum.IsDefined(options.Layer) && Enum.IsDefined(options.Mask.Shape)
         && float.IsFinite(options.ScreenDistortion) && options.ScreenDistortion is >= 0 and <= 2
         && (options.Mask.Shape == VfxMaskShape.None || Finite(options.Mask.HalfSize)

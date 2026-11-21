@@ -8,6 +8,8 @@
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangRig.cs" Link="FangRig.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangAttack.cs" Link="FangAttack.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangImpactPlayer.cs" Link="FangImpactPlayer.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangCapturePlayer.cs" Link="FangCapturePlayer.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangTactics.cs" Link="FangTactics.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangSkin.cs" Link="FangSkin.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangGait.cs" Link="FangGait.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangLocomotion.cs" Link="FangLocomotion.cs" />
@@ -15,6 +17,11 @@
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangEncounter.cs" Link="FangEncounter.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangHunt.cs" Link="FangHunt.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.cs" Link="FleshSacrificedFang.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.Nest.cs" Link="FleshSacrificedFang.Nest.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangNestPull.cs" Link="FangNestPull.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangNestAwakening.cs" Link="FangNestAwakening.cs" />
+    <Compile Include="../../Content/World/FangCrimson/FangNestInteractionPlayer.cs" Link="FangNestInteractionPlayer.cs" />
+    <Compile Include="../../Common/Systems/FangNestKnotSystem.cs" Link="FangNestKnotSystem.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.Render.cs" Link="FleshSacrificedFang.Render.cs" />
     <Compile Include="../../Core/Physics/DampedSpring2D.cs" Link="DampedSpring2D.cs" />
     <Compile Include="../../Core/Physics/PhysicsMotion2D.cs" Link="PhysicsMotion2D.cs" />

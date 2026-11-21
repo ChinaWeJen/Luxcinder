@@ -15,7 +15,7 @@ public sealed record VfxRecipe(string Name,VfxPreset Preset,VfxOptions Options,s
 
 public static class VfxCatalog
 {
-    public static string[] Names => new[]{"impact","charge","rift","beam","fork","dissolve","reassemble"};
+    public static string[] Names => new[]{"impact","charge","rift","beam","fork","dissolve","reassemble","barrier","sigil","plasma","voidrift","sunburst"};
     public static bool TryGet(string name,out VfxRecipe recipe)
     {
         recipe=null;
@@ -30,6 +30,14 @@ public static class VfxCatalog
             case "fork": preset=VfxPresets.ForkedLightning; options=options with { Beam=new(new(-150,40),new(0,-120),new(150,40),10,75) }; break;
             case "dissolve": preset=VfxPresets.PhaseDissolve; break;
             case "reassemble": preset=VfxPresets.PhaseDissolve with { Kind=VfxKind.Reassemble }; break;
+            case "barrier": preset=VfxPresets.PrismaticBarrier; options=options with { Surface=VfxSurfaces.PrismaticGlass }; break;
+            case "sigil": preset=VfxPresets.ArcaneSigil; options=options with { Surface=VfxSurfaces.ArcaneGold }; break;
+            case "plasma": preset=VfxPresets.AetherCharge with { Primary=new Color(255,140,45),Secondary=new Color(210,45,85),NoiseScale=1.6f,FlowSpeed=.75f };
+                options=options with { Surface=VfxSurfaces.MoltenPlasma }; break;
+            case "voidrift": preset=VfxPresets.SpatialRift with { Primary=new Color(140,90,230),Secondary=new Color(60,100,180),FlowSpeed=.65f };
+                options=options with { Surface=VfxSurfaces.VoidEnergy }; break;
+            case "sunburst": preset=VfxPresets.AbyssImpact with { Primary=new Color(255,195,80),Secondary=new Color(255,95,40),Glow=.8f };
+                options=options with { Surface=VfxSurfaces.ArcaneGold }; break;
             default: return false;
         }
         bool sprite=preset.Kind is VfxKind.Dissolve or VfxKind.Reassemble;

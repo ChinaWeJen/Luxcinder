@@ -11,7 +11,7 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 
 internal static class RaniaArrivalService
 {
-    public static bool BeginPortalArrival(Point portalTopLeft)
+    public static bool BeginPortalArrival(Point portalTopLeft, float initialTick = 0f)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return false;
@@ -30,7 +30,8 @@ internal static class RaniaArrivalService
             0f,
             Main.myPlayer,
             portalTopLeft.X,
-            portalTopLeft.Y);
+            portalTopLeft.Y,
+            Math.Max(0f, initialTick));
         if (projectileIndex < 0 || projectileIndex >= Main.maxProjectiles)
             return false;
 

@@ -216,15 +216,24 @@ public sealed partial class AuthoritySkillSystem
         };
         string name = Language.GetTextValue("Mods.Luxcinder.AuthorityRitual.Name");
         string text = name + " · " + Language.GetTextValue("Mods.Luxcinder.AuthorityRitual." + key);
-        Vector2 size = FontAssets.MouseText.Value.MeasureString(text);
-        Utils.DrawBorderString(Main.spriteBatch, text, new Vector2((Main.screenWidth - size.X) * 0.5f, Main.screenHeight * 0.82f), Color.White);
+        if (_session.Phase == RitualPhase.AwaitingInput && _session.Mistakes[Main.myPlayer] > 0)
+            text += " · " + Language.GetTextValue("Mods.Luxcinder.AuthorityRitual.TryAgain");
+        var font = FontAssets.MouseText.Value;
+        float scale = .85f * Main.UIScale;
+        string[] lines = global::Luxcinder.Content.NPCs.Bosses.AquariusMirus.AquariusPuzzleHud.WrapHint(text,
+            Math.Min(960, Math.Max(80, Main.screenWidth - 48)) / scale, value => font.MeasureString(value).X);
+        float lineHeight = font.LineSpacing * scale;
+        float top = Math.Max(24, Math.Min(Main.screenHeight * .79f, Main.screenHeight - 80 * Main.UIScale - lines.Length * lineHeight));
+        for (int line = 0; line < lines.Length; line++)
+            Utils.DrawBorderString(Main.spriteBatch, lines[line], new Vector2(Main.screenWidth * .5f, top + line * lineHeight),
+                Color.White, scale, .5f);
         if (_session.Phase != RitualPhase.AwaitingInput) return;
-        int width = Math.Min(360, Main.screenWidth - 60), y = (int)(Main.screenHeight * 0.82f) + 35;
+        int width = Math.Min((int)(360 * Main.UIScale), Main.screenWidth - 60), y = (int)(top + lines.Length * lineHeight + 8 * scale);
         float remaining = 1f - MathHelper.Clamp(_session.PhaseTick / (float)RitualSession.InputTicks, 0f, 1f);
         Texture2D pixel = TextureAssets.MagicPixel.Value;
         Main.spriteBatch.Draw(pixel, new Rectangle((Main.screenWidth - width) / 2, y, width, 4), new Color(25, 40, 65));
         Main.spriteBatch.Draw(pixel, new Rectangle((Main.screenWidth - width) / 2, y, (int)(width * remaining), 4), new Color(155, 196, 255));
         string count = $"{_session.Progress[Main.myPlayer]} / {_session.Sequence.Length}";
-        Utils.DrawBorderString(Main.spriteBatch, count, new Vector2(Main.screenWidth * 0.5f, y + 10), Color.LightSteelBlue, 0.8f, 0.5f);
+        Utils.DrawBorderString(Main.spriteBatch, count, new Vector2(Main.screenWidth * 0.5f, y + 10), Color.LightSteelBlue, scale * .9f, .5f);
     }
 }

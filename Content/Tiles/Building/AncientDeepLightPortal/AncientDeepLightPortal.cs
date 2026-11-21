@@ -249,11 +249,18 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
             }
 
-            if (AncientDeepLightPortalActivationSystem.TryGetAnimationFrame(
-                    topLeft,
-                    out Texture2D animationTexture,
-                    out int frameOffsetX,
-                    out int frameOffsetY))
+            // An active tear must reach the compositor even while the final
+            // architecture frames are still playing in front of it.
+            if (usePortal2 && !AncientDeepLightPortalMaskSystem.DebugForceDisableCompositor)
+            {
+                if (IsActivePortalDrawAnchor(i, j, topLeft) &&
+                    !AncientDeepLightPortalMaskSystem.TryDrawPortalAtTileLayer(spriteBatch, topLeft))
+                    return true;
+                return false;
+            }
+
+            if (AncientDeepLightPortalActivationSystem.TryGetAnimationFrame(topLeft,
+                    out Texture2D animationTexture, out int frameOffsetX, out int frameOffsetY))
             {
                 DrawActivationTile(
                     i,
@@ -267,14 +274,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 return false;
             }
 
-            if (!usePortal2 || AncientDeepLightPortalMaskSystem.DebugForceDisableCompositor)
-                return true;
-
-            if (IsActivePortalDrawAnchor(i, j, topLeft) &&
-                !AncientDeepLightPortalMaskSystem.TryDrawPortalAtTileLayer(spriteBatch, topLeft))
-                return true;
-
-            return false;
+            return true;
         }
 
         private static bool IsActivePortalDrawAnchor(int tileX, int tileY, Point topLeft)

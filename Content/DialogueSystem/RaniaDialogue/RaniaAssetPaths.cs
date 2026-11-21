@@ -11,6 +11,7 @@ public static class RaniaAssetPaths
 
     public const string DefaultPortrait = AvatarRoot + "/RaniaAvatar01";
     public const string FullBodyPortrait = AvatarRoot + "/RaniaAvatar01";
+    public const string FacialLayout = AvatarRoot + "/Rania/FaceLayout.json";
     public const string AvatarFrame = UiRoot + "/AvatarFrame";
     public const string DialogueBox = UiRoot + "/DialogueBox";
     public const string NameBar = UiRoot + "/NameBar";

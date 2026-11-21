@@ -14,11 +14,13 @@ internal static partial class RuntimeChecks
     private static FleshSacrificedFang Spawn(Vector2 position)
     {
         var boss = new FleshSacrificedFang(); boss.SetDefaults(); boss.NPC.whoAmI = 7;
+        Main.npc[7] = boss.NPC; boss.NPC.ModNPC = boss;
         boss.NPC.Center = position; boss.NPC.life = boss.NPC.lifeMax;
         return boss;
     }
     private static void Tick(FleshSacrificedFang boss, int mode)
     {
+        Main.GameUpdateCount++;
         Main.netMode = mode; boss.NPC.netUpdate = false; boss.AI(); boss.NPC.position += boss.NPC.velocity;
     }
     private static void Snapshot(FleshSacrificedFang server, FleshSacrificedFang client)
@@ -31,6 +33,9 @@ internal static partial class RuntimeChecks
     }
     internal static void Run(Action<string, FangBodyPose, FangGait, FangBodyArticulation, FangEncounter, Vector2?> sample)
     {
+        RunNestResident();
+        RunNestAwakening();
+        RunTacticalSkills();
         RunMotivation();
         RunAmbush(sample);
         RunHunt(sample);

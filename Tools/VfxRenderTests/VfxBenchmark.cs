@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 
 internal static class VfxBenchmark
 {
-    internal static void RunExpanded(GraphicsDevice device,SpriteBatch batch,Texture2D pixel,Effect shader,Effect post,Texture2D sprite,string output,bool animated=false)
+    internal static void RunExpanded(GraphicsDevice device,SpriteBatch batch,Texture2D pixel,Effect shader,Effect post,Texture2D sprite,string output,bool animated=false,bool advanced=false)
     {
         var keys=Enumerable.Range(0,16).Select(i=>new VfxKeyframe(i/15f,i%2==0?0.75f:1f)).ToArray();
         var curve=new VfxCurve(VfxEase.Smooth,keys);
@@ -14,7 +14,7 @@ internal static class VfxBenchmark
         var rows=new List<string> { "width,height,quality,kind,instances,bloom,median_ms,p95_ms,surface_bytes,auxiliary_allocations" };
         foreach (Point size in new[]{new Point(1920,1080),new Point(3840,2160)})
         foreach (VfxQuality quality in new[]{VfxQuality.High,VfxQuality.Cinematic})
-        foreach (VfxKind kind in new[]{VfxKind.Rift,VfxKind.CurveBeam,VfxKind.ForkBeam,VfxKind.Dissolve})
+        foreach (VfxKind kind in advanced?new[]{VfxKind.Barrier,VfxKind.Sigil}:new[]{VfxKind.Rift,VfxKind.CurveBeam,VfxKind.ForkBeam,VfxKind.Dissolve})
         {
             var settings=VfxSettings.Default with { Quality=quality,InstanceLimit=128 };
             using var renderer=new VfxRenderer();
@@ -25,7 +25,8 @@ internal static class VfxBenchmark
             for (int i=0;i<settings.Budget;i++)
             {
                 var options=new VfxOptions { Seed=i+1,Beam=new VfxBeamPath(new(-300,0),new(0,-200),new(300,0),12,80),
-                    Sprite=sprite,SpriteSource=sprite.Bounds,SpriteSize=new Vector2(sprite.Width,sprite.Height)*4,Animation=animated?animation:default };
+                    Sprite=sprite,SpriteSource=sprite.Bounds,SpriteSize=new Vector2(sprite.Width,sprite.Height)*4,Animation=animated?animation:default,
+                    Surface=advanced?VfxSurfaces.PrismaticGlass:default };
                 pool.Emit(preset,new Vector2(size.X*(0.2f+i%8/12f),size.Y*(0.2f+i%5/8f)),options,settings.Budget);
             }
             for (int i=0;i<30;i++) pool.Update(settings.Budget);
@@ -43,7 +44,7 @@ internal static class VfxBenchmark
             for (int i=0;i<samples.Length;i++) { long start=Stopwatch.GetTimestamp(); Render(); samples[i]=Stopwatch.GetElapsedTime(start).TotalMilliseconds; }
             Array.Sort(samples); Point surface=renderer.SurfaceSize;
             string row=FormattableString.Invariant($"{size.X},{size.Y},{quality},{kind},{pool.Count},{settings.Bloom},{samples[20]:F3},{samples[37]:F3},{(long)surface.X*surface.Y*4},{renderer.AuxiliaryAllocations}");
-            rows.Add(row); Console.WriteLine(row); File.WriteAllLines(Path.Combine(output,animated?"benchmark-animated.csv":"benchmark-expanded.csv"),rows);
+            rows.Add(row); Console.WriteLine(row); File.WriteAllLines(Path.Combine(output,advanced?"benchmark-surfaces.csv":animated?"benchmark-animated.csv":"benchmark-expanded.csv"),rows);
         }
         Console.WriteLine("Expanded benchmark complete: CPU + GPU completion + readback, emission and bloom; engine scene filters excluded.");
     }

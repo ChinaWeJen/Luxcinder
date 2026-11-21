@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TmlInstall Condition="'$(TmlInstall)' == ''">G:/SteamLibrary/steamapps/common/tModLoader</TmlInstall>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="NativeProbe/**/*.cs" />
+    <Compile Include="../../Content/World/FangCrimson/FangArena*.cs" Link="WorldGen/%(Filename)%(Extension)" />
+    <Compile Include="../../Common/Systems/FangArenaSystem.cs" Link="FangArenaSystem.cs" />
+    <Compile Include="../../Common/Systems/FangArenaSystem.Resident.cs" Link="FangArenaSystem.Resident.cs" />
+    <Compile Include="../../Common/Systems/FangArenaSystem.Knot.cs" Link="FangArenaSystem.Knot.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangNestPull.cs" Link="FangNestPull.cs" />
+    <Compile Include="../../Content/NPCs/Bosses/BossContentAvailability.cs" Link="BossContentAvailability.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

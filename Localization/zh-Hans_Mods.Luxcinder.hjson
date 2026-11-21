@@ -1,0 +1,18 @@
+Subworlds.FangFearSubworld.DisplayName: 血织坠井
+
+NPCs: {
+}
+
+FangFear: {
+	Command: 单机恐惧追猎预览；exit 返回，recover 取回死亡掉落。
+	SinglePlayer: 恐惧空间当前先开放单机测试。多人保留原有战斗，不进行世界切换。
+	Hardcore: 硬核角色保留原有战斗。恐惧空间的返回与回收流程目前支持软核、中核角色。
+	EnterFailed: 暂时无法进入恐惧空间，当前世界未被改动。
+	ReturnWon: 血织噩梦破碎，你已返回原来的世界。
+	Returned: 已离开血织坠井。使用 /luxfangfear recover 取回死亡掉落。
+	Hud: 打穿一段血壁继续下降；向上回击或斩断暴露血筋。资源耗尽时长按撕膜键（默认 V）。
+	Tearing: 撕开血膜：{0}%
+	CaptureWarning: 前足正在收拢，打穿血壁继续下降！
+	ThrustWarning: 单足下探——横移，或破膜打断！
+	SilkWarning: 丝钉正在锁定，移开旧位置！
+}

@@ -76,6 +76,12 @@ public static class DialogueAPI
     /// 开始对话（通过脚本对象）
     /// </summary>
     public static bool Start(Core.DialogueScript script, NPC npc, string language = null)
+        => StartCore(script, npc, language, null, -1);
+
+    internal static bool StartAt(Core.DialogueScript script, NPC npc, string paragraph, int index, string language = null)
+        => StartCore(script, npc, language, paragraph, index);
+
+    private static bool StartCore(Core.DialogueScript script, NPC npc, string language, string paragraph, int index)
     {
         if (script == null)
             return false;
@@ -97,7 +103,8 @@ public static class DialogueAPI
         // 触发原版对话
         try
         {
-            TryRestoreState?.Invoke(State, npc);
+            if (paragraph != null || index >= 0) State.TryRestoreParagraph(paragraph, index);
+            else TryRestoreState?.Invoke(State, npc);
         }
         catch { }
 
@@ -110,6 +117,14 @@ public static class DialogueAPI
         OnDialogueStart?.Invoke(script, npc);
         OnParagraphChanged?.Invoke(State.CurrentParagraph);
 
+        return true;
+    }
+
+    internal static bool JumpTo(string paragraph, int index)
+    {
+        if (State == null || !State.TryRestoreParagraph(paragraph, index)) return false;
+        UpdateNPCChatText();
+        OnParagraphChanged?.Invoke(State.CurrentParagraph);
         return true;
     }
 

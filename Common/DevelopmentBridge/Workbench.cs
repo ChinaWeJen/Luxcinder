@@ -21,7 +21,15 @@ namespace Luxcinder.DevelopmentBridge;
 
 internal static class Workbench
 {
-    private record Building(string id, string name, int width, int height, int tile);
+    private record Building(string id, string name, int width, int height, int tile, StructureHelper.Models.StructureData data = null);
+    private static StructureHelper.Models.StructureData ReadStructure(Mod mod, string path)
+    {
+        string local = DevEndpoint.LiveSourcePath(path);
+        using var stream = local != null ? System.IO.File.OpenRead(local) : mod.GetFileStream(path, false);
+        using var gzip = new System.IO.Compression.GZipStream(stream, System.IO.Compression.CompressionMode.Decompress);
+        using var reader = new System.IO.BinaryReader(gzip);
+        return StructureHelper.Models.StructureData.FromStream(reader);
+    }
     private static IEnumerable<Building> Buildings(Mod mod)
     {
         foreach (var tile in mod.GetContent<ModTile>())
@@ -32,8 +40,8 @@ internal static class Workbench
         }
         foreach (string path in mod.GetFileNames().Where(p => p.EndsWith(".shstruct", StringComparison.OrdinalIgnoreCase)))
         {
-            var size = Generator.GetStructureDimensions(path, mod, false);
-            yield return new(path, System.IO.Path.GetFileNameWithoutExtension(path), size.X, size.Y, -1);
+            var data = ReadStructure(mod, path);
+            yield return new(path, System.IO.Path.GetFileNameWithoutExtension(path), data.width, data.height, -1, data);
         }
     }
     private static string[] Scripts(Mod mod) => mod.GetFileNames().Where(p => p.StartsWith(RaniaStoryFlow.DialoguePath, StringComparison.OrdinalIgnoreCase)
@@ -53,6 +61,9 @@ internal static class Workbench
         script = DialogueAPI.State?.Script?.SourcePath ?? "—",
         paragraph = DialogueAPI.CurrentParagraph?.Name ?? "—",
         stage = RaniaStoryFlow.SelectStage(Main.LocalPlayer)?.Id ?? "进行中",
+        buildingTest = BuildingTestArea.Status,
+        codeReload = CodeReloadSystem.ReadStatus(),
+        preview = DevelopmentPreviewSystem.Kind,
         missions = MissionRegistry.AllMissionIds.Select(id => new { id, status = (MissionAPI.Get(id)?.Status ?? MissionStatus.NotAccepted).ToString() }),
     };
 
@@ -65,16 +76,29 @@ internal static class Workbench
         string id = Text("id");
         if (command == "workbench.status") return Status();
         if (command == "workbench.catalog") return Catalog(mod);
+        if (command == "workbench.boss-replay")
+        {
+            var boss = Main.npc.FirstOrDefault(n => n != null && n.active && n.ModNPC is Content.NPCs.Bosses.AquariusMirus.AquariusMirus);
+            if (boss?.ModNPC is not Content.NPCs.Bosses.AquariusMirus.AquariusMirus aquarius)
+                throw new InvalidOperationException("请先召唤幽海神像。");
+            return new { message = aquarius.DevelopmentReplay(id) };
+        }
+        if (command == "workbench.preview")
+            return new { message = DevelopmentPreviewSystem.Start(id, player.Center + new Vector2(0, -150)) };
+        if (command == "workbench.preview-stop") { DevelopmentPreviewSystem.Stop(); return new { message = "特效预览已停止" }; }
         if (command == "workbench.paragraphs")
         {
             if (!Scripts(mod).Contains(id)) throw new ArgumentException("请选择有效女主脚本。");
-            DialogueScriptLoader.ClearCache();
             return DialogueScriptLoader.Load(id).ParagraphList.Select(x => new { id = x.Name ?? "", index = x.Index, text = x.SayText?.Get(DialogueAPI.CurrentLanguage) ?? "" });
         }
-        if (command == "workbench.place")
+        if (command == "workbench.test-restore") { BuildingTestArea.Restore(); return new { message = "测试区已恢复原始方块；测试区内箱子、实体和物品数据已清除" }; }
+        if (command == "workbench.place" || command == "workbench.test-place" || command == "workbench.test-replay")
         {
             var building = Buildings(mod).FirstOrDefault(b => b.id == id) ?? throw new ArgumentException("建筑未注册。");
-            return new { message = Place(mod, building, player, Text("side") == "left" ? -1 : 1, Flag("foundation")) };
+            Point? origin = null;
+            if (command == "workbench.test-replay")
+            { origin = BuildingTestArea.Origin; BuildingTestArea.Restore(); }
+            return new { message = Place(mod, building, player, Text("side") == "left" ? -1 : 1, Flag("foundation"), command != "workbench.place", origin) };
         }
         if (command == "workbench.dialogue-stop") { DialogueAPI.Close(); return new { message = "已停止对话" }; }
         if (command == "workbench.dialogue-reset")
@@ -95,6 +119,21 @@ internal static class Workbench
             LuxcinderWorld.raniyaGuideHandbookIssued = false;
             return new { message = $"女主剧情已回到初次见面；已清除 {removed} 条断点及关联任务进度" };
         }
+        if (command == "workbench.dialogue-reload")
+        {
+            string activePath = DialogueAPI.State?.Script?.SourcePath;
+            if (string.IsNullOrEmpty(activePath)) activePath = id;
+            if (!Scripts(mod).Contains(activePath)) throw new ArgumentException("请先播放或选择女主脚本。");
+            string name = DialogueAPI.CurrentParagraph?.Name ?? "";
+            int currentIndex = DialogueAPI.CurrentParagraph?.Index ?? 0;
+            // Validate before closing: rejected edits leave both the active dialogue and cache intact.
+            var updated = DialogueScriptLoader.ReloadDevelopment(activePath, mod);
+            if ((!string.IsNullOrEmpty(name) && updated.GetParagraph(name) == null)
+                || (string.IsNullOrEmpty(name) && currentIndex >= updated.ParagraphList.Count))
+                throw new ArgumentException("当前段落已删除；请选择新段落后播放。");
+            using var replay = JsonDocument.Parse(JsonSerializer.Serialize(new { id = activePath, paragraph = name, index = currentIndex }));
+            return Execute(mod, "workbench.dialogue-start", replay.RootElement);
+        }
         if (command == "workbench.dialogue-start" || command == "workbench.dialogue-jump")
         {
             if (!Scripts(mod).Contains(id)) throw new ArgumentException("请选择有效女主脚本。");
@@ -114,9 +153,10 @@ internal static class Workbench
                     npc = Main.npc[index];
                 }
                 DialogueAPI.Close();
-                if (!DialogueAPI.Start(script, npc)) throw new InvalidOperationException("对话启动失败。");
+                if (!DialogueAPI.StartAt(script, npc, paragraph, paragraphIndex >= 0 ? paragraphIndex : script.GetBeginParagraph()?.Index ?? 0))
+                    throw new InvalidOperationException("对话启动失败。");
             }
-            DialogueAPI.State.TryRestoreParagraph(paragraph, paragraphIndex >= 0 ? paragraphIndex : script.GetBeginParagraph()?.Index ?? 0);
+            else DialogueAPI.JumpTo(paragraph, paragraphIndex >= 0 ? paragraphIndex : script.GetBeginParagraph()?.Index ?? 0);
             Main.npcChatText = DialogueAPI.GetCurrentText();
             return new { message = "对话已定位：" + (DialogueAPI.CurrentParagraph?.Name ?? "起始段落") };
         }
@@ -157,17 +197,19 @@ internal static class Workbench
         throw new ArgumentException("未知工作台命令。");
     }
 
-    private static string Place(Mod mod, Building b, Player player, int side, bool foundation)
+    private static string Place(Mod mod, Building b, Player player, int side, bool foundation, bool test = false, Point? origin = null)
     {
         if (b.width <= 0 || b.height <= 0) throw new ArgumentException("建筑尺寸无效。");
+        if (test && BuildingTestArea.Active) throw new InvalidOperationException("已有测试区，请选择重放或恢复测试区。");
         int px = (int)(player.Center.X / 16), py = (int)(player.Bottom.Y / 16);
         // Search a bounded region on the requested side; never clear occupied tiles or containers.
         for (int distance = 5; distance <= 180; distance += 3)
         for (int offset = 0; offset <= 70; offset++)
         foreach (int sign in new[] { 1, -1 })
         {
-            int x = side < 0 ? px - distance - b.width : px + distance;
-            int bottom = py + offset * sign;
+            if (origin.HasValue && (distance != 5 || offset != 0 || sign != 1)) continue;
+            int x = origin?.X ?? (side < 0 ? px - distance - b.width : px + distance);
+            int bottom = origin.HasValue ? origin.Value.Y + b.height : py + offset * sign;
             int y = bottom - b.height;
             if (x < 10 || y < 10 || x + b.width >= Main.maxTilesX - 10 || bottom + 1 >= Main.maxTilesY - 10) continue;
             bool fits = true;
@@ -179,12 +221,15 @@ internal static class Workbench
                 for (int j = y; j < bottom; j++) if (Main.tile[i, j].HasTile || Main.tile[i, j].LiquidAmount > 0) { fits = false; break; }
             }
             if (!fits) continue;
+            if (test) BuildingTestArea.Capture(x, y, b.width, b.height);
+            try
+            {
             if (foundation) for (int i = x; i < x + b.width; i++)
             {
                 var tile = Main.tile[i, bottom];
                 if (!tile.HasTile) { tile.ClearTile(); tile.HasTile = true; tile.TileType = TileID.Stone; WorldGen.SquareTileFrame(i, bottom); }
             }
-            if (b.tile < 0) Generator.GenerateStructure(b.id, new Terraria.DataStructures.Point16(x, y), mod, false, false, StructureHelper.GenFlags.None);
+            if (b.tile < 0) Generator.GenerateFromData(b.data, new Terraria.DataStructures.Point16(x, y), false, StructureHelper.GenFlags.None);
             else
             {
                 var data = TileObjectData.GetTileData(b.tile, 0);
@@ -198,7 +243,9 @@ internal static class Workbench
                 }
                 TileLoader.PlaceInWorld(x + data.Origin.X, y + data.Origin.Y, new Item { createTile = b.tile });
             }
-            return $"已放置 {b.name}：({x}, {y})";
+            return $"已{(test ? "在测试区" : "")}放置 {b.name}：({x}, {y})";
+            }
+            catch { if (test && BuildingTestArea.Active) BuildingTestArea.Restore(); throw; }
         }
         throw new InvalidOperationException("该侧附近没有足够连续空地和地基；可开启补地基或换一侧。");
     }

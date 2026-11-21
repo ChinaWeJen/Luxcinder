@@ -1,0 +1,17 @@
+[
+  {
+    "original": "Common\\Systems\\NightmarePlaceCorruptionGen.cs",
+    "archived": "NightmarePlaceCorruptionGen.cs",
+    "sha256": "426E29CEC870554A4FEF31E54540E18693F874A7730868AEAB2D63E5ED9F885E"
+  },
+  {
+    "original": "Assets\\Structures\\nightmare.shstruct",
+    "archived": "nightmare.shstruct",
+    "sha256": "3464E77B5AE928C51B3AF0381AF023740F32AAE6530907D0960DAA8520998A95"
+  },
+  {
+    "original": "Content\\World\\CustomBuildingAndSite\\CorruptBossArena.wld",
+    "archived": "CorruptBossArena.wld",
+    "sha256": "D48376A2852F222466B0D9D140584CD0D4E919C69072EA3E1C3EA3E54E3FA6EE"
+  }
+]

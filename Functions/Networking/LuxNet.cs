@@ -70,6 +70,9 @@ public enum LuxPacketId : byte
     AuthorityRitual_Snapshot = 96,
     AuthorityRitual_Submit = 97,
     AuthorityRitual_Penalty = 98,
+    Fang_Capture = 99,
+    Portal_Rebound = 100,
+    Fang_NestPull = 101,
 }
 
 public static class LuxNet

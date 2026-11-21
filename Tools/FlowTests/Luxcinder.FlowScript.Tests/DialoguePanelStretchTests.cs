@@ -9,8 +9,8 @@ public sealed class DialoguePanelStretchTests
     [Fact]
     public void ExtraWidthPreservesTheDecorativeEndCapsAndMovesOnlyTheCenter()
     {
-        var normal = HorizontalTextureStretch.Create(852, 218, 852, 218, 280);
-        var expanded = HorizontalTextureStretch.Create(852, 218, 1108, 218, 280);
+        var normal = HorizontalTextureStretch.Create(858, 208, 858, 208, 280);
+        var expanded = HorizontalTextureStretch.Create(858, 208, 1114, 208, 280);
         Assert.Equal(normal.Left, expanded.Left);
         Assert.Equal(normal.Right, expanded.Right);
         Assert.Equal(normal.Middle + 256, expanded.Middle);
@@ -21,21 +21,21 @@ public sealed class DialoguePanelStretchTests
                 expanded.MapSourceX(expanded.Width - 280 + offset));
         }
         Assert.Equal(280, expanded.MapSourceX(expanded.Left));
-        Assert.Equal(572, expanded.MapSourceX(expanded.Width - expanded.Right));
-        Assert.Equal(426, expanded.MapSourceX(expanded.Width / 2f));
+        Assert.Equal(578, expanded.MapSourceX(expanded.Width - expanded.Right));
+        Assert.Equal(429, expanded.MapSourceX(expanded.Width / 2f));
     }
 
     [Fact]
     public void EndCapsScaleWithHeightAndHitMappingRemainsContinuousAtTheSeams()
     {
-        var slices = HorizontalTextureStretch.Create(852, 218, 700, 109, 280);
+        var slices = HorizontalTextureStretch.Create(858, 208, 700, 104, 280);
         Assert.Equal(140, slices.Left);
         Assert.Equal(140, slices.Right);
         int previous = -1;
         for (int x = 0; x < slices.Width; x++)
         {
             int source = slices.MapSourceX(x);
-            Assert.InRange(source, 0, 851);
+            Assert.InRange(source, 0, 857);
             Assert.InRange(source - previous, 0, 3);
             previous = source;
         }

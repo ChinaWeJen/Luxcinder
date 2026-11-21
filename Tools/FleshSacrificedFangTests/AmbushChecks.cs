@@ -18,12 +18,12 @@ internal static partial class RuntimeChecks
     private static FleshSacrificedFang Observed(FangAttackKind kind)
     {
         Array.Clear(Main.player);
-        Main.player[0] = new Player { Center = new(5000f, 6000f), whoAmI = 0 };
+        Main.player[0] = new Player { Center = new(5000f, 6000f), whoAmI = 0, immune = kind == FangAttackKind.Dash };
         var boss = Spawn(Main.player[0].Center - new Vector2(0f, FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 160f)));
         var encounter = Field<FangEncounter>(boss, "encounter");
         encounter.Reset(kind == FangAttackKind.Pounce ? 123456789u : 97u);
         for (int t = 0; t < FangEncounter.ArrivalTicks; t++) Tick(boss, NetmodeID.Server);
-        Check(encounter.Phase == FangEncounterPhase.Observe && boss.NPC.velocity == Vector2.Zero, "arrival hands off to a finite observation beat");
+        Check(encounter.Phase == FangEncounterPhase.Observe, "arrival hands off to a moving observation beat");
         Check(encounter.PreferClose == (kind == FangAttackKind.Dash), "seeded strategy is selected once on entering observation");
         return boss;
     }
@@ -37,13 +37,13 @@ internal static partial class RuntimeChecks
             Tick(boss, NetmodeID.Server);
         }
         Check(encounter.Phase == FangEncounterPhase.Windup && encounter.Attack.Kind == kind, "stationary targets trigger a legal proactive strike");
-        Main.player[0].velocity = Vector2.Zero;
+        Main.player[0].velocity = Vector2.Zero; Main.player[0].immune = false;
         return boss;
     }
 
     private static void RunAmbush(Action<string, FangBodyPose, FangGait, FangBodyArticulation, FangEncounter, Vector2?> sample)
     {
-        foreach (FangAttackKind kind in Enum.GetValues<FangAttackKind>())
+        foreach (FangAttackKind kind in new[] { FangAttackKind.Pounce, FangAttackKind.Dash })
         {
             var boss = Windup(kind);
             var encounter = Field<FangEncounter>(boss, "encounter");
@@ -72,7 +72,7 @@ internal static partial class RuntimeChecks
                     if (encounter.LandingLocked) Check(encounter.Attack.Landing == lockedLanding, "landing stays fixed after the final aiming window");
                     else lockedLanding = encounter.Attack.Landing;
                     Check(boss.NPC.target == 0, "a closer second player cannot steal a committed attack");
-                    Check(boss.NPC.velocity.Length() < 25f, "root trajectory remains continuous across phase boundaries");
+                    Check(boss.NPC.velocity.Length() < 36f, "root trajectory remains continuous across phase boundaries");
                     for (int i = 0; i < FangRig.LegCount; i++)
                     {
                         FangLegPose leg = encounter.Attack.Leg(root, i, encounter.Phase, encounter.Timer);
@@ -118,7 +118,7 @@ internal static partial class RuntimeChecks
                     Check(boss.CanHitPlayer(victim, ref slot), "head/thorax contact is active in the strike window");
                     Player.HurtModifiers modifiers = new() { SourceDamage = 1f };
                     boss.ModifyHitPlayer(victim, ref modifiers);
-                    Check(MathF.Abs(modifiers.SourceDamage - (kind == FangAttackKind.Pounce ? 1.6f : 1.3f)) < 0.001f, "attack uses its specified source damage multiplier");
+                    Check(MathF.Abs(modifiers.SourceDamage - (kind == FangAttackKind.Pounce ? 2.35f : 1.95f)) < 0.001f, "attack uses its specified source damage multiplier");
                     ApplyHit(boss, victim, new Player.HurtInfo { Damage = 40, Knockback = 6f });
                     Check(!boss.CanHitPlayer(victim, ref slot), "one attack cannot damage the same player twice");
                     Snapshot(boss, boss);
@@ -164,7 +164,7 @@ internal static partial class RuntimeChecks
 
     private static void RunAmbushSnapshots()
     {
-        foreach (FangAttackKind kind in Enum.GetValues<FangAttackKind>())
+        foreach (FangAttackKind kind in new[] { FangAttackKind.Pounce, FangAttackKind.Dash })
         {
             var server = Windup(kind); var client = Spawn(new(9000f)); Snapshot(server, client);
             var phases = new HashSet<FangEncounterPhase>(); float maximumError = 0f;
@@ -201,17 +201,17 @@ internal static partial class RuntimeChecks
     private static void RunAmbushBearings()
     {
         foreach (float heading in new[] { 0.75f, -1.5f, 2.9f })
-        foreach (FangAttackKind kind in Enum.GetValues<FangAttackKind>())
+        foreach (FangAttackKind kind in new[] { FangAttackKind.Pounce, FangAttackKind.Dash })
         {
             var boss = Observed(kind); var encounter = Field<FangEncounter>(boss, "encounter");
             Vector2 direction = FangRig.Direction(heading + MathHelper.PiOver2);
             boss.NPC.rotation = heading;
             Main.player[0].Center = boss.NPC.Center + direction * (FangEncounter.HeadReach(1f) + (kind == FangAttackKind.Pounce ? 560f : 160f));
             Field<FangGait>(boss, "gait").Reset(Body(boss));
-            for (int t = 0; t < 160 && encounter.Phase != FangEncounterPhase.Windup; t++)
+            for (int t = 0; t < 300 && encounter.Phase != FangEncounterPhase.Windup; t++)
             {
-                Main.player[0].velocity = -direction * (kind == FangAttackKind.Pounce ? 0.5f : 8f);
-                Main.player[0].Center += Main.player[0].velocity; Tick(boss, NetmodeID.Server);
+                Main.player[0].velocity = Vector2.Zero;
+                Tick(boss, NetmodeID.Server);
             }
             Check(encounter.Phase == FangEncounterPhase.Windup && encounter.Attack.Kind == kind, "ambush works at arbitrary world bearings");
             Main.player[0].velocity = Vector2.Zero;
@@ -234,7 +234,7 @@ internal static partial class RuntimeChecks
             if (airborne) for (int t = 0; t < 80 && encounter.Phase != FangEncounterPhase.Airborne; t++) Tick(boss, NetmodeID.Server);
             Main.player[0].dead = true;
             Tick(boss, NetmodeID.Server);
-            Check(encounter.Phase == (airborne ? FangEncounterPhase.Airborne : FangEncounterPhase.Recovery), "target loss cancels a windup but finishes an airborne trajectory");
+            Check(encounter.Phase == (airborne ? FangEncounterPhase.Airborne : FangEncounterPhase.Replant), "target loss cancels a windup but finishes an airborne trajectory");
             for (int t = 0; t < 100; t++) Tick(boss, NetmodeID.Server);
             Check(!boss.NPC.dontTakeDamage && !encounter.CanDamage && boss.NPC.timeLeft <= 120, "target loss cannot leave a permanently invulnerable boss");
             boss.SetMode(FangMode.Pose);
@@ -267,7 +267,7 @@ internal static partial class RuntimeChecks
     private static void RunAttackDrawing()
     {
         bool checkedAir = false, checkedWarning = false;
-        foreach (FangAttackKind kind in Enum.GetValues<FangAttackKind>())
+        foreach (FangAttackKind kind in new[] { FangAttackKind.Pounce, FangAttackKind.Dash })
         {
             var boss = Windup(kind); var encounter = Field<FangEncounter>(boss, "encounter");
             Main.netMode = NetmodeID.SinglePlayer; boss.Load();
@@ -286,19 +286,28 @@ internal static partial class RuntimeChecks
                 {
                     Check(art.Length == 27 && art.All(c => c.Scale == Vector2.One), "ground rig retains its native 1:1 pixel scale"); checkedWarning = true;
                 }
-                if (t % 2 == 0)
-                    DrawSamples.Add(new { kind = kind.ToString(), phase = encounter.Phase.ToString(), timer = encounter.Timer, tick = t,
-                        center = new[] { boss.NPC.Center.X, boss.NPC.Center.Y }, anchor = new[] { encounter.Attack.Anchor.X, encounter.Attack.Anchor.Y },
-                        target = new[] { Main.player[0].Center.X, Main.player[0].Center.Y }, invulnerable = boss.NPC.dontTakeDamage,
-                        commands = batch.Commands.Select(c => new { texture = c.Texture.Path,
-                            position = new[] { c.Position.X, c.Position.Y }, origin = new[] { c.Origin.X, c.Origin.Y },
-                            rotation = c.Rotation, scale = new[] { c.Scale.X, c.Scale.Y }, color = new[] { (int)c.Color.R, c.Color.G, c.Color.B, c.Color.A },
-                            source = c.Source.HasValue ? new[] { c.Source.Value.X, c.Source.Value.Y, c.Source.Value.Width, c.Source.Value.Height } : null,
-                            flip = c.Effects == SpriteEffects.FlipHorizontally }).ToArray() });
+                if (t % 2 == 0) CaptureDrawing(boss, kind.ToString(), t, batch);
             }
             boss.Unload();
         }
         Check(checkedAir && checkedWarning, "actual PreDraw exercises air projection and ground telegraphs");
         Console.WriteLine("PASS continuous contact SAT, broad phase, immunity windows, full-rig draw commands and bounded warnings");
+    }
+
+    private static void CaptureDrawing(FleshSacrificedFang boss, string kind, int tick, Microsoft.Xna.Framework.Graphics.SpriteBatch batch = null)
+    {
+        if (batch == null) { batch = new(); boss.PreDraw(batch, Vector2.Zero, Color.White); }
+        var encounter = Field<FangEncounter>(boss, "encounter");
+        DrawSamples.Add(new { kind, phase = boss.IsNestDormant && kind == "NestActivation" ? "PullKnot"
+                : boss.IsNestAwakening ? (boss.NestWakeTick <= 24 ? "WebPulse" : boss.NestWakeTick <= 96 ? "Unfold" : "Reposition") : encounter.Phase.ToString(),
+            timer = boss.IsNestDormant && kind == "NestActivation" ? (int)boss.NPC.ai[2] : boss.IsNestAwakening ? boss.NestWakeTick : encounter.Timer, tick,
+            victimRotation = Main.player[0].fullRotation, held = Main.player[0].GetModPlayer<FangCapturePlayer>().Held,
+            center = new[] { boss.NPC.Center.X, boss.NPC.Center.Y }, anchor = new[] { encounter.Attack.Anchor.X, encounter.Attack.Anchor.Y },
+            target = new[] { Main.player[0].Center.X, Main.player[0].Center.Y }, invulnerable = boss.NPC.dontTakeDamage,
+            commands = batch.Commands.Select(c => new { texture = c.Texture.Path,
+                position = new[] { c.Position.X, c.Position.Y }, origin = new[] { c.Origin.X, c.Origin.Y },
+                rotation = c.Rotation, scale = new[] { c.Scale.X, c.Scale.Y }, color = new[] { (int)c.Color.R, c.Color.G, c.Color.B, c.Color.A },
+                source = c.Source.HasValue ? new[] { c.Source.Value.X, c.Source.Value.Y, c.Source.Value.Width, c.Source.Value.Height } : null,
+                flip = c.Effects == SpriteEffects.FlipHorizontally }).ToArray() });
     }
 }

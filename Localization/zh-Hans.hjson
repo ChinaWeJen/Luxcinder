@@ -1,5 +1,7 @@
 Mods: {
 	Luxcinder: {
+		BossIntroductions.FrostBitingGiantWorm: 霜噬巨虫
+
 		Buffs: {
 			BloodboneFangBuff: {
 				DisplayName: 血骨之牙
@@ -102,7 +104,25 @@ Mods: {
 			}
 		}
 
+		AquariusPuzzle: {
+			Observe: 观察石柱的符号。神像的护壳只能被机关有效破解。
+			Guide: 站到发光的{0}接收柱另一侧，让瞄准光穿过它，锁定后躲开。
+			GuidePrimed: 封印已裂！将瞄准光引入发光的{0}接收柱，完成破封。
+			Safety: 观察交叉光路，进入绿色符印并停留到本轮结束。
+			NoSpace: 此处没有安全解题空间，石柱正在重新整队。
+			Trident: 将三叉戟的冲刺引向金色封印，方向锁定后躲开。
+			Side: 观察下方石柱的轮转；用跳跃或下落避开水平光束。
+			Solved: 机关破解！神像的护壳正在崩解。
+			Retry: 光路尚未完成。稍作准备后，可重新挑战当前封印。
+			Transition: 神像正在唤醒遗迹。观察即将出现的封印。
+			Glyph0: 圆环
+			Glyph1: 菱形
+			Glyph2: 三角
+			Glyph3: 方形
+		}
+
 		AuthorityRitual: {
+			TryAgain: 顺序有误，已回到起点；再看清石柱符号后连接。
 			Name: 光线连接
 			Dialogue0: 他们被盼望着，但却死在了归途
 			Dialogue1: 迷失的人啊...
@@ -110,7 +130,7 @@ Mods: {
 			HitDialogue1: 我想你应该会尝试更多方法破解谜题
 			Watch: 看清光的顺序。
 			Drag: 按住光球或所在石柱，拖到下一根石柱附近后松手连接。
-			Waiting: 已完成光路，等待其他人……
+			Waiting: 光路已完成，正在解除封印……
 			Success: 连接完成，光墙正在被吸收。
 			Failure: 连接失败，冲击波将击碎光墙！
 		}
@@ -226,12 +246,14 @@ Mods: {
 			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
 			// BloodboneFang.DisplayName: Bloodbone Fang
+			// FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
 		Keybinds: {
 			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
 			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
+			FangTear.DisplayName: 撕开血膜
 		}
 
 		PlotSectionUI: {
@@ -531,6 +553,8 @@ Mods: {
 		}
 
 		WorldGen: {
+			NightmareArena.Progress: 腐化裂隙深处，一座梦魇巢室正在成形……
+
 			OlympusRange: {
 				Name: 奥林匹斯山脉
 				ProgressMountains: 奥林匹斯山脉正在拔地而起。
@@ -780,6 +804,8 @@ Mods: {
 			AquariusMirus.DisplayName: 幽海神像
 			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
+			FangBloodGate.DisplayName: 血肉壁膜
+			FangBloodNerve.DisplayName: 暴露血筋
 		}
 
 		Spy.DisplayName: 间谍
@@ -1977,12 +2003,18 @@ Mods: {
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder 客户端配置
 
+				BossIntroEnabled: {
+					Label: Boss 名称登场演出
+					Tooltip: 显示本模组 Boss 的触手形黑幕与高光名称演出；闪光强度遵循特效配置。
+				}
+
 				Headers: {
 					UIScale: UI 缩放
 					Dialogue: 对话
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
+					BossIntroductions: Boss 登场
 				}
 
 				LuxUiScale: {
@@ -2281,6 +2313,11 @@ Mods: {
 					// Label: Bloom
 					// Tooltip: ""
 				}
+
+				ArtStyle: {
+					// Label: Art Style
+					// Tooltip: ""
+				}
 			}
 
 			VfxQuality: {
@@ -2303,6 +2340,25 @@ Mods: {
 
 				Cinematic: {
 					// Label: Cinematic
+					// Tooltip: ""
+				}
+			}
+
+			VfxArtStyle: {
+				// Tooltip: ""
+
+				Pixel: {
+					// Label: Pixel
+					// Tooltip: ""
+				}
+
+				Cinematic: {
+					// Label: Cinematic
+					// Tooltip: ""
+				}
+
+				Legacy: {
+					// Label: Legacy
 					// Tooltip: ""
 				}
 			}

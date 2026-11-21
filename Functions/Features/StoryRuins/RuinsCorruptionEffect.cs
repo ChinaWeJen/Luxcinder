@@ -44,7 +44,10 @@ public sealed class RuinsCorruptionEffect : ModSystem
                 effect.Parameters["uAtlasSize"].SetValue(texture.Size());
                 effect.Parameters["uTileCount"].SetValue(new Vector2(info.Width, info.Height));
                 effect.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
-                effect.Parameters["uOpacity"].SetValue(opacity);
+                effect.Parameters["uOpacity"].SetValue(1f);
+                effect.Parameters["uRepairProgress"].SetValue(site.Phase == RuinsRestorationPhase.Restoring
+                    ? MathHelper.Clamp(site.Timer / (float)RuinsRestorationWorldSystem.BuildingRevealTicks, 0, 1) : -1f);
+                effect.Parameters["uRepairOrigin"].SetValue(site.RepairOrigin - new Vector2(bounds.X, bounds.Y));
                 effect.Parameters["uSeed"].SetValue((int)id * 17.3f);
                 Main.spriteBatch.Draw(texture, cloud, Color.White);
             }

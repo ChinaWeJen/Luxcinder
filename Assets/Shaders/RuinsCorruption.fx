@@ -5,6 +5,8 @@ float2 uTileCount;
 float uTime;
 float uOpacity;
 float uSeed;
+float2 uRepairOrigin;
+float uRepairProgress;
 sampler RuinSampler : register(s0);
 struct VSInput { float4 Color : COLOR0; float3 Position : POSITION0; float2 UV : TEXCOORD0; };
 struct PSInput { float4 Position : POSITION0; float2 Pixel : TEXCOORD0; };
@@ -27,6 +29,10 @@ float4 PSMain(PSInput input) : COLOR0
     float2 p = input.Pixel - uBuilding.xy;
     float2 local = p / uBuilding.zw;
     float2 flow = float2(p.x * 0.022 + uSeed, p.y * 0.018 + uTime * 0.65);
+    float2 away = p - uRepairOrigin;
+    float2 wind = away / max(length(away), 1);
+    float repair = max(0, uRepairProgress);
+    flow -= wind * repair * repair * 5;
     float turbulence = Noise(flow + Noise(flow * 0.57) * 2.3);
     float detail = Noise(flow * 2.6 + float2(0, uTime));
     // Quantize before adding the texel-center offset. Sampling p + 0.5 directly
@@ -46,6 +52,15 @@ float4 PSMain(PSInput input) : COLOR0
     // One continuous black silhouette handles both the locked and restoring phases.
     float vapor = saturate(smoke * 0.78 + flame * 0.55);
     float alpha = 1 - (1 - silhouette) * (1 - vapor);
+    if (uRepairProgress >= 0)
+    {
+        // Expand from the repairing player's captured position, with a turbulent soft front.
+        float2 farthest = max(abs(uRepairOrigin), abs(uBuilding.zw - uRepairOrigin));
+        float reach = length(farthest) + 240;
+        float front = lerp(-120, reach, smoothstep(0, 1, repair));
+        float raggedDistance = length(away) + (turbulence - 0.5) * 65;
+        alpha *= smoothstep(front - 65, front + 65, raggedDistance);
+    }
     // Premultiplied alpha: pure black absorbs the scene instead of adding light.
     return float4(0, 0, 0, alpha * uOpacity);
 }

@@ -1,0 +1,5 @@
+displayName = Nightmare encounter verification
+author = Luxcinder
+version = 0.1
+modReferences = Luxcinder
+buildIgnore = bin/**, obj/**, README.md

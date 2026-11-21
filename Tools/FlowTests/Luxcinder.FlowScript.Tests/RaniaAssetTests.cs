@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.IO;
+using System.Text.Json;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Xunit;
 
 namespace Luxcinder.FlowTests;
@@ -20,9 +22,9 @@ public sealed class RaniaAssetTests
     [Theory]
     [InlineData("DialoguePanel.png", 200, 58)]
     [InlineData("PlayerSelectionBox.png", 79, 42)]
-    [InlineData("AvatarFrame.png", 310, 246)]
-    [InlineData("DialogueBox.png", 852, 218)]
-    [InlineData("NameBar.png", 362, 94)]
+    [InlineData("AvatarFrame.png", 314, 246)]
+    [InlineData("DialogueBox.png", 858, 208)]
+    [InlineData("NameBar.png", 374, 112)]
     [InlineData("OptionBox.png", 272, 66)]
     public void DialogueTexture_MatchesConfiguredPixelSize(string fileName, int expectedWidth, int expectedHeight)
     {
@@ -37,7 +39,22 @@ public sealed class RaniaAssetTests
     public void RaniaAvatar_MatchesConfiguredFrameSize()
     {
         string path = InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "Avatar", "RaniaAvatar01.png");
-        Assert.Equal((186, 248), ReadPngSize(path));
+        Assert.Equal((184, 240), ReadPngSize(path));
+    }
+
+    [Theory]
+    [InlineData("Portrait", "Avatar/RaniaAvatar01.png")]
+    [InlineData("AvatarFrame", "UI/AvatarFrame.png")]
+    [InlineData("Panel", "UI/DialogueBox.png")]
+    [InlineData("Nameplate", "UI/NameBar.png")]
+    public void Composition_PreservesTheCurrentTextureAspectRatio(string part, string asset)
+    {
+        string root = InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets");
+        using var composition = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "UI", "Composition.json")));
+        var rectangle = composition.RootElement.GetProperty(part).Deserialize<DialogueCompositionRect>();
+        var (width, height) = ReadPngSize(Path.Combine(root, asset));
+        float scaledHeight = rectangle.Width / width * height;
+        Assert.InRange(MathF.Abs(scaledHeight - rectangle.Height), 0f, 1f);
     }
 
     [Theory]

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>NightmareEncounterTests</AssemblyName>
+    <BuildMod>false</BuildMod>
+    <TmlInstall Condition="'$(TmlInstall)' == ''">G:/SteamLibrary/steamapps/common/tModLoader</TmlInstall>
+  </PropertyGroup>
+  <Import Project="$(TmlInstall)/tMLMod.targets" />
+  <ItemGroup>
+    <Compile Include="../NightmareArenaTests/NativeProbe/NativeMovementChecks.cs" Link="NativeMovementChecks.cs" />
+    <Reference Include="Luxcinder">
+      <HintPath>../../bin/DevToolsBuild/Development/Luxcinder.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

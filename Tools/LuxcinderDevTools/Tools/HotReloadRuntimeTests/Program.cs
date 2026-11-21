@@ -92,6 +92,41 @@ Check(!Ok(Task.Run(()=>Call(protocol,"toolbox.missions")).GetAwaiter().GetResult
 Check(tools.GetType("LuxcinderDevTools.Items.DevelopmentToolbox") != null,"independent tool assembly contains the unified toolbox item");
 Check(!Ok(Call(protocol,"workbench.place","{\"id\":\"invalid\"}")),"workbench refuses building placement outside a world");
 Check(!Ok(Call(protocol,"workbench.reset-all")),"workbench refuses story reset outside a world");
+Check(!Ok(Call(protocol,"workbench.boss-replay","{\"id\":\"lock\"}")),"boss replay refuses execution outside a world");
+Check(!Ok(Call(protocol,"workbench.preview","{\"id\":\"particles\"}")),"particle preview refuses execution outside a world");
+Check(!Ok(Call(protocol,"workbench.test-replay","{}")),"building test replay refuses execution outside a world");
+Check(Ok(Call(protocol,"tuning.fields")),"bridge exposes tuning metadata without a gameplay assembly reference from tools");
+
+// Tile is a world handle, not a detached value. Snapshot tests use actual tML tile data buffers.
+var tilemapType=tml.GetType("Terraria.Tilemap")!;
+object tilemap=Activator.CreateInstance(tilemapType,flags,null,new object[]{(ushort)64,(ushort)64},null)!;
+main.GetField("tile",flags)!.SetValue(null,tilemap);
+var tileTypeData=tml.GetType("Terraria.TileTypeData")!;
+var tileData=(Array)tilemapType.GetMethod("GetData")!.MakeGenericMethod(tileTypeData).Invoke(tilemap,null)!;
+void SetTileType(int x,int y,ushort value)
+{
+    object data=Activator.CreateInstance(tileTypeData)!;
+    tileTypeData.GetField("Type")!.SetValue(data,value); tileData.SetValue(data,y+x*64);
+}
+ushort TileTypeAt(int x,int y)=>(ushort)tileTypeData.GetField("Type")!.GetValue(tileData.GetValue(y+x*64))!;
+SetTileType(10,10,42); SetTileType(11,10,53); SetTileType(0,0,77);
+var area=lux.GetType("Luxcinder.DevelopmentBridge.BuildingTestArea")!;
+area.GetMethod("Capture",flags)!.Invoke(null,new object[]{10,10,3,3});
+Check(TileTypeAt(0,0)==77,"test area capture never aliases or overwrites world tile zero");
+SetTileType(10,10,8); SetTileType(11,10,9); SetTileType(30,30,99);
+area.GetMethod("Restore",flags)!.Invoke(null,null);
+Check(TileTypeAt(10,10)==42&&TileTypeAt(11,10)==53,"test area restores distinct original tile values");
+Check(TileTypeAt(30,30)==99&&TileTypeAt(0,0)==77,"test area restoration leaves outside cells untouched");
+Check(!(bool)area.GetProperty("Active",flags)!.GetValue(null)!,"test area restore releases its snapshot");
+var previewType=lux.GetType("Luxcinder.DevelopmentBridge.DevelopmentPreviewSystem")!;
+var zeroPosition=Activator.CreateInstance(fna.GetType("Microsoft.Xna.Framework.Vector2")!)!;
+previewType.GetMethod("Start",flags)!.Invoke(null,new[]{(object)"particles",zeroPosition});
+bool invalidPreview=false;
+try { previewType.GetMethod("Start",flags)!.Invoke(null,new[]{(object)"unknown",zeroPosition}); }
+catch (TargetInvocationException ex) when (ex.InnerException is ArgumentException) { invalidPreview=true; }
+Check(invalidPreview && (string)previewType.GetProperty("Kind",flags)!.GetValue(null)! == "particles","invalid preview selection preserves the current preview");
+previewType.GetMethod("Stop",flags)!.Invoke(null,null);
+Check((string)previewType.GetProperty("Kind",flags)!.GetValue(null)! == "","preview stop clears the loop selection");
 Check(!Ok(Task.Run(()=>Call(protocol,"workbench.catalog")).GetAwaiter().GetResult()),"workbench refuses background-thread catalog access");
 
 // Exercise the same input gate used by the runtime detour, without a graphics device.
@@ -211,6 +246,46 @@ try
     object Source(string name)=>endpoint.GetMethod("LiveSourcePath",flags)!.Invoke(null,new object[]{name});
     Check((string)Source("Content/test.luxscript")==Path.GetFullPath(source),"source override resolves existing local source");
     Check(Source("../outside.json")==null,"source override rejects path traversal");
+    string dialoguePath="Content/test.luxscript2";
+    string dialogueFile=Path.Combine(root,dialoguePath);
+    string validDialogue="begin start\n=== start ===\nsay\n  zh: Reload test\n";
+    File.WriteAllText(dialogueFile,validDialogue);
+    Check(Ok(Call(protocol,"dialogue.reload",dialoguePath)),"dialogue reload accepts local luxscript2 source");
+    var loader=lux.GetType("Luxcinder.Content.MainDialogueSystem.Scripting.DialogueScriptLoader")!;
+    var cache=(System.Collections.IDictionary)loader.GetField("_cache",flags)!.GetValue(null)!;
+    object goodScript=cache["Content/test"]!;
+    Check(goodScript!=null,"dialogue cache normalizes extension and extensionless paths");
+    File.WriteAllText(dialogueFile,"begin missing\n=== start ===\nsay\n  zh: Invalid link\n");
+    Check(!Ok(Call(protocol,"dialogue.reload",dialoguePath)),"dialogue reload rejects unresolved begin target");
+    Check(ReferenceEquals(goodScript,cache["Content/test"]),"rejected dialogue preserves last good cached script");
+    File.WriteAllText(dialogueFile,validDialogue.Replace("Reload test","Watcher updated"));
+    Until(()=>!ReferenceEquals(goodScript,cache["Content/test"]),"real watcher applies luxscript2 edits without rebuilding");
+    File.WriteAllText(dialogueFile,validDialogue+"\n=== next ===\nsay\n  zh: Second paragraph\n");
+    Check(Ok(Call(protocol,"dialogue.reload",dialoguePath)),"dialogue reload accepts an added paragraph");
+    var api=lux.GetType("Luxcinder.Content.MainDialogueSystem.Runtime.DialogueAPI")!;
+    string observedParagraph="";
+    var changedEvent=api.GetEvent("OnParagraphChanged")!;
+    var paragraphType=lux.GetType("Luxcinder.Content.MainDialogueSystem.Core.DialogueParagraph")!;
+    var paragraphParameter=System.Linq.Expressions.Expression.Parameter(paragraphType);
+    Action<string> observeParagraph=name=>observedParagraph=name;
+    var handler=System.Linq.Expressions.Expression.Lambda(changedEvent.EventHandlerType!,
+        System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(observeParagraph),
+            System.Linq.Expressions.Expression.Property(paragraphParameter,"Name")),paragraphParameter).Compile();
+    changedEvent.AddEventHandler(null,handler);
+    try
+    {
+        Check((bool)api.GetMethod("StartAt",flags)!.Invoke(null,new object[]{cache["Content/test"]!,null,"next",1,"zh"})!,"explicit replay starts without restoring an old checkpoint");
+        Check(observedParagraph=="next","replay notifications see the intended paragraph on the first frame");
+        api.GetMethod("JumpTo",flags)!.Invoke(null,new object[]{"start",0});
+        Check(observedParagraph=="start","paragraph jump notifies progress and UI consumers");
+    }
+    finally { changedEvent.RemoveEventHandler(null,handler); api.GetProperty("State")!.SetValue(null,null); }
+    File.WriteAllText(Path.Combine(root,"Content/test.json"),"{}");
+    bool HasOutcome(string file,string outcome)=>((System.Collections.IEnumerable)type.GetProperty("Events")!.GetValue(system)!).Cast<object>()
+        .Any(e => (string)e.GetType().GetProperty("File")!.GetValue(e)! == file && (string)e.GetType().GetProperty("Outcome")!.GetValue(e)! == outcome);
+    Until(()=>HasOutcome("Content/test.json","已检测，待读取"),"JSON detection never claims an existing entity was updated");
+    File.WriteAllText(Path.Combine(root,"Content/test.cs"),"// rebuild required");
+    Until(()=>HasOutcome("Content/test.cs","需要构建加载"),"code changes report the exact path and rebuild requirement");
     var lifetime=Activator.CreateInstance(lux.GetType("Luxcinder.DevelopmentBridge.DevelopmentBridgeLifetime")!)!;
     lifetime.GetType().GetMethod("OnWorldUnload")!.Invoke(lifetime,null);
     Check(Value("LaserVolume")==.6f,"world unload resets gameplay tuning");

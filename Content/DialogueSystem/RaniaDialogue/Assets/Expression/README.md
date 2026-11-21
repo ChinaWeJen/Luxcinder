@@ -1,5 +1,11 @@
 # Rania 对话头像资源规范
 
+## 部件表情
+
+冉妮娅默认头像使用 `Assets/Avatar/Rania/FaceLayout.json` 组装。眉毛与嘴型可独立替换或组合，详细规范见该目录的 `README.md`。
+
+添加对应部件和表情配置后，可在段落中使用 `avatar Face.<Key>`；`avatar Face.Default` 恢复默认组合。未带 `Face.` 前缀的表情键继续使用下方的整图表情方式。
+
 ## 资源放置
 
 - 静态表情：`Content/DialogueSystem/RaniaDialogue/Assets/Expression/<Key>.png`
@@ -28,4 +34,4 @@ avatar <Key>
 
 ## 回退行为
 
-当 `<Key>` 对应的资源不存在时，会回退到默认头像：`Content/DialogueSystem/RaniaDialogue/Assets/UI/RaniaBreathBoneAction.png`。
+当 `<Key>` 对应的资源不存在时，会回退到默认头像：`Content/DialogueSystem/RaniaDialogue/Assets/Avatar/RaniaAvatar01.png`。

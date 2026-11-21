@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Graphics.Effects;
 using Terraria.Graphics.Shaders;
+using Terraria.Graphics;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Tiles.Building.StoryRuins;
@@ -10,9 +11,12 @@ namespace Luxcinder.Content.Tiles.Building.StoryRuins;
 public sealed class RuinsAtmosphereSystem : ModSystem
 {
     private const string FilterKey = "Luxcinder:RuinsAtmosphere";
+    private const float BuildingZoomFraction = 0.18f;
+    private const float BuildingCameraBias = 0.16f;
     private static bool _registered;
     private static float _strength;
-    private static Rectangle _focus;
+    private static float _zoomStrength;
+    private static Vector2 _buildingCenter;
 
     public override void PostSetupContent()
     {
@@ -27,7 +31,7 @@ public sealed class RuinsAtmosphereSystem : ModSystem
         if (Main.gameMenu || Main.LocalPlayer.dead || !Main.LocalPlayer.active)
         { Reset(); return; }
         float target = 0;
-        Rectangle focus = _focus;
+        float zoomTarget = 0;
         foreach (RuinsSiteId id in RuinsBuildingShared.RestorationSites)
         {
             if (!RuinsRestorationWorldSystem.TryGetSite(id, out RuinsSiteState site)) continue;
@@ -37,25 +41,50 @@ public sealed class RuinsAtmosphereSystem : ModSystem
             Vector2 closest = Vector2.Clamp(Main.LocalPlayer.Center, new Vector2(bounds.Left, bounds.Top), new Vector2(bounds.Right, bounds.Bottom));
             float distance = Vector2.Distance(Main.LocalPlayer.Center, closest);
             float influence = MathHelper.SmoothStep(0, 1, MathHelper.Clamp((800 - distance) / 620, 0, 1)) * corruption;
-            Rectangle encounterFocus = bounds;
-            influence *= RuinsEncounterStateSystem.Atmosphere(id, site.TopLeft, ref encounterFocus);
-            if (influence > target) { target = influence; focus = encounterFocus; }
+            if (influence > zoomTarget)
+            {
+                zoomTarget = influence;
+                _buildingCenter = bounds.Center.ToVector2();
+            }
+            influence *= RuinsEncounterStateSystem.Atmosphere(id, site.TopLeft);
+            target = Math.Max(target, influence);
         }
-        // Keep the last focus while fading away, rather than snapping to the screen center.
-        if (target > 0) _focus = focus;
         _strength = MathHelper.Lerp(_strength, target, target > _strength ? 0.018f : 0.045f);
-        if (_strength < 0.002f && target == 0) { Reset(); return; }
-        if (!Filters.Scene[FilterKey].IsActive()) Filters.Scene.Activate(FilterKey, _focus.Center.ToVector2());
+        _zoomStrength = MathHelper.Lerp(_zoomStrength, zoomTarget, 0.04f);
+        if (_strength < 0.002f && target == 0)
+        {
+            if (Filters.Scene[FilterKey].IsActive()) Filters.Scene.Deactivate(FilterKey);
+            return;
+        }
+        if (!Filters.Scene[FilterKey].IsActive()) Filters.Scene.Activate(FilterKey, Main.LocalPlayer.Center);
         Filters.Scene[FilterKey].GetShader().UseIntensity(_strength);
     }
 
     public override void OnWorldUnload() => Reset();
     public override void OnModUnload() { Reset(); _registered = false; }
 
+    private static bool CanBiasCamera() => !Main.gameMenu && Main.LocalPlayer.active && !Main.LocalPlayer.dead
+        && !NPC.AnyNPCs(ModContent.NPCType<global::Luxcinder.Content.NPCs.Bosses.AquariusMirus.AquariusMirus>());
+
+    public override void ModifyTransformMatrix(ref SpriteViewMatrix transform)
+    {
+        if (CanBiasCamera()) transform.Zoom *= 1 + _zoomStrength * BuildingZoomFraction;
+    }
+
+    public override void ModifyScreenPosition()
+    {
+        if (!CanBiasCamera()) return;
+        // Vanilla sky brightness and sun visibility depend on screenPosition.Y.
+        // Bias horizontally without pulling the camera across surface/space thresholds.
+        Vector2 desired = new(_buildingCenter.X - Main.screenWidth * 0.5f, Main.screenPosition.Y);
+        Main.screenPosition = Vector2.Lerp(Main.screenPosition, desired, _zoomStrength * BuildingCameraBias);
+    }
+
     private static void Reset()
     {
         _strength = 0;
-        _focus = Rectangle.Empty;
+        _zoomStrength = 0;
+        _buildingCenter = Vector2.Zero;
         if (_registered && Filters.Scene[FilterKey].IsActive())
         {
             Filters.Scene[FilterKey].GetShader().UseIntensity(0);
@@ -69,9 +98,8 @@ public sealed class RuinsAtmosphereSystem : ModSystem
         public override void Apply()
         {
             Matrix transform = Main.GameViewMatrix.TransformationMatrix;
-            Vector2 topLeft = Vector2.Transform(RuinsCoordinates.WorldToScreen(new Vector2(_focus.Left, _focus.Top), Main.screenPosition), transform);
-            Vector2 bottomRight = Vector2.Transform(RuinsCoordinates.WorldToScreen(new Vector2(_focus.Right, _focus.Bottom), Main.screenPosition), transform);
-            Shader.Parameters["uFocus"].SetValue(new Vector4(topLeft.X, topLeft.Y, bottomRight.X, bottomRight.Y));
+            Vector2 player = Vector2.Transform(RuinsCoordinates.WorldToScreen(Main.LocalPlayer.Center, Main.screenPosition), transform);
+            Shader.Parameters["uPlayerCenter"].SetValue(player);
             Shader.Parameters["uViewSize"].SetValue(new Vector2(Main.screenWidth, Main.screenHeight));
             base.Apply();
         }

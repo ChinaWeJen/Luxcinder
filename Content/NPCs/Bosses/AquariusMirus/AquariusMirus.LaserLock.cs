@@ -23,15 +23,9 @@ public sealed partial class AquariusMirus
     internal bool IsLaserLockActive => _lockActive;
     internal Vector2 LockPillarPosition(int slot)
     {
-        Vector2 offset = FloatingStonePillar.GetFormationOffset(slot);
-        float spread = LaserLockRules.PillarSpread(_lockTick, _lockFast);
-        Vector2 expanded = new(offset.X * spread, offset.Y * (1 + (spread - 1) * .65f));
-        float t = Math.Clamp(_lockTick / (float)LaserLockRules.DropEnd, 0, 1);
-        t = t * t * (3 - 2 * t);
-        Vector2 correction = (_lockPillarFrom[slot] - _lockOrigin - offset) * (1 - t);
-        Vector2 body = _lockOrigin + new Vector2(0, LaserLockRules.HeightOffset(_lockTick, _lockFast, _lockDrop, _lockLift));
-        return body + expanded + correction;
+        return GuidePillarPosition(slot);
     }
+
     private float LockClearance(float direction, float requested)
     {
         float distance = 0;
@@ -65,15 +59,14 @@ public sealed partial class AquariusMirus
         if (!_lockActive)
         {
             if (!authority || !CanStartNormalAttack) return false;
+            global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Attack = Main.netMode == NetmodeID.SinglePlayer ? global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Current : new();
             _lockActive = true; _lockFast = Main.expertMode; _lockTick = 0;
             _lockOrigin = NPC.Center;
             _lockDrop = LockClearance(1, 80); _lockLift = LockClearance(-1, 64);
             _lockLaunchPlayed = false;
             for (int i = 0; i < 4; i++) _lockPillarFrom[i] = LockSource(i) + new Vector2(0, 44);
-            for (int i = 0; i < 4; i++) _lockOrder[i] = i;
-            for (int i = 3; i > 0; i--)
-            { int j = Main.rand.Next(i + 1); (_lockOrder[i], _lockOrder[j]) = (_lockOrder[j], _lockOrder[i]); }
-            for (int i = 0; i < 4; i++) _lockAim[i] = (player.Center - LockSource(_lockOrder[i])).SafeNormalize(Vector2.UnitY);
+            PlanGuide(player);
+            for (int i = 0; i < 4; i++) _lockAim[i] = (player.Center - _guideNodes[_lockOrder[i]]).SafeNormalize(Vector2.UnitY);
             NPC.netUpdate = true;
         }
         else _lockTick++;
@@ -89,25 +82,13 @@ public sealed partial class AquariusMirus
         {
             int local = _lockTick - LaserLockRules.LaunchEnd - shot * LaserLockRules.ShotInterval(_lockFast);
             if (local < 0 || local > LaserLockRules.Warning) continue;
-            Vector2 source = LockSource(_lockOrder[shot]);
+            Vector2 source = LockPillarPosition(_lockOrder[shot]) - new Vector2(0, 44);
             if (authority && local < LaserLockRules.AimLock)
                 _lockAim[shot] = (player.Center - source).SafeNormalize(Vector2.UnitY);
             if (authority && local == LaserLockRules.AimLock) NPC.netUpdate = true;
-            if (authority && local == LaserLockRules.Warning)
+            if (authority && !_miniResolved && local == LaserLockRules.Warning)
             {
-                Vector2 half = new(960, 540), center = player.Center;
-                if (Main.netMode == NetmodeID.SinglePlayer && Main.screenWidth > 0 && Main.screenHeight > 0)
-                {
-                    Matrix inverse = Matrix.Invert(Main.GameViewMatrix.TransformationMatrix);
-                    Vector2 min = Vector2.Transform(Vector2.Zero, inverse) + Main.screenPosition;
-                    Vector2 max = Vector2.Transform(new Vector2(Main.screenWidth, Main.screenHeight), inverse) + Main.screenPosition;
-                    center = (min + max) * .5f; half = (max - min) * .5f;
-                }
-                float distance = LaserLockRules.ExitDistance(source, _lockAim[shot], center - half, center + half);
-                int index = Projectile.NewProjectile(NPC.GetSource_FromAI(), source, _lockAim[shot],
-                    ModContent.ProjectileType<AquariusLockRay>(), Math.Max(1, (int)(NPC.damage * .8f)), 0,
-                    Main.myPlayer, NPC.whoAmI + 1, distance);
-                if ((uint)index < Main.maxProjectiles) Main.projectile[index].netUpdate = true;
+                FirePillarRay(player, source, _lockAim[shot], _trialSerial * 8 + _guideReceiver + 1);
             }
         }
         if (authority && _lockTick >= LaserLockRules.Duration(_lockFast))
@@ -115,16 +96,30 @@ public sealed partial class AquariusMirus
         if (authority && _lockTick % 6 == 0) NPC.netUpdate = true;
         return true;
     }
+    private void FirePillarRay(Player player, Vector2 source, Vector2 direction, int guide = 0)
+    {
+        Vector2 half = new(960, 540), center = player.Center;
+        if (Main.netMode == NetmodeID.SinglePlayer && Main.screenWidth > 0 && Main.screenHeight > 0)
+        {
+            Matrix inverse = Matrix.Invert(Main.GameViewMatrix.TransformationMatrix);
+            Vector2 min = Vector2.Transform(Vector2.Zero, inverse) + Main.screenPosition;
+            Vector2 max = Vector2.Transform(new Vector2(Main.screenWidth, Main.screenHeight), inverse) + Main.screenPosition;
+            center = (min + max) * .5f; half = (max - min) * .5f;
+        }
+        float distance = LaserLockRules.ExitDistance(source, direction, center - half, center + half);
+        int index = Projectile.NewProjectile(NPC.GetSource_FromAI(), source, direction,
+            ModContent.ProjectileType<AquariusLockRay>(), Math.Max(1, (int)(NPC.damage * .8f)), 0,
+            Main.myPlayer, NPC.whoAmI + 1, distance, guide);
+        if ((uint)index < Main.maxProjectiles) Main.projectile[index].netUpdate = true;
+    }
     private void DrawLaserLockPreview(SpriteBatch batch, Vector2 screen)
     {
         for (int shot = 0; shot < 4; shot++)
         {
             int local = _lockTick - LaserLockRules.LaunchEnd - shot * LaserLockRules.ShotInterval(_lockFast);
             if (local < 0 || local >= LaserLockRules.Warning) continue;
-            Vector2 source = LockSource(_lockOrder[shot]);
+            Vector2 source = LockPillarPosition(_lockOrder[shot]) - new Vector2(0, 44);
             float distance = 1600;
-            for (float d = 0; d < distance; d += 6)
-                if (Collision.SolidCollision(source + _lockAim[shot] * d - new Vector2(2), 4, 4)) { distance = d; break; }
             LaserFenceRenderer.DrawRay(batch, source, source + _lockAim[shot] * distance, .12f,
                 .3f + local / (float)LaserLockRules.Warning * .3f, screen);
         }

@@ -1,6 +1,13 @@
 extern alias Fna;
 global using Vector2 = Fna::Microsoft.Xna.Framework.Vector2;
 global using Rectangle = Fna::Microsoft.Xna.Framework.Rectangle;
+global using Point = Fna::Microsoft.Xna.Framework.Point;
 global using Color = Fna::Microsoft.Xna.Framework.Color;
 global using MathHelper = Fna::Microsoft.Xna.Framework.MathHelper;
 global using SpriteEffects = Fna::Microsoft.Xna.Framework.Graphics.SpriteEffects;
+global using Matrix = Fna::Microsoft.Xna.Framework.Matrix;
+global using SpriteSortMode = Fna::Microsoft.Xna.Framework.Graphics.SpriteSortMode;
+global using BlendState = Fna::Microsoft.Xna.Framework.Graphics.BlendState;
+global using SamplerState = Fna::Microsoft.Xna.Framework.Graphics.SamplerState;
+global using DepthStencilState = Fna::Microsoft.Xna.Framework.Graphics.DepthStencilState;
+global using RasterizerState = Fna::Microsoft.Xna.Framework.Graphics.RasterizerState;

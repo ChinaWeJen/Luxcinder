@@ -5,12 +5,18 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
 internal static class LaserFenceRules
 {
-    internal const int Rounds = 3, Warning = 18, ReturnTicks = 30;
+    internal const int ReturnTicks = 30;
+#if LUXCINDER_PRODUCTION
+    internal const int Rounds = 2, Warning = 48;
+#else
+    internal static int Rounds => (int)global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Attack.FenceRounds;
+    internal static int Warning => Math.Max(48, (int)global::Luxcinder.Functions.AuthoritySkill.AquariusTuning.Attack.FenceWarningTicks);
+#endif
     internal const float HitWidth = 8f;
     internal static int MoveTicks(bool fast) => fast ? 24 : 27;
     internal static int EdgeGap(bool fast) => fast ? 5 : 6;
-    internal static int CrossGap(bool fast) => fast ? 10 : 12;
-    internal static int BeamTicks(bool fast) => fast ? 15 : 18;
+    internal static int CrossGap(bool fast) => fast ? 18 : 24;
+    internal static int BeamTicks(bool fast) => 42;
     internal static int CrossWarningStart(bool fast) => MoveTicks(fast) + Warning + EdgeGap(fast) * 3 + 6;
     internal static int CloseTick(bool fast) => CrossWarningStart(fast) + Warning + CrossGap(fast) + BeamTicks(fast);
     internal static int RoundTicks(bool fast) => CloseTick(fast) + 6;
