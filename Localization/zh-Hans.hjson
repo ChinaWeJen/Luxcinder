@@ -2423,6 +2423,8 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			PoisonGasDeath: "{0} 在梦魇毒雾中窒息了。"
+
 			TwoFrontsDirection: {
 				Clockwise: 顺时针旋转 →
 				CounterClockwise: ← 逆时针旋转

@@ -16,7 +16,7 @@ public partial class NightmaresNucleus
     private const int FlowerDrThreshold = 5;
     private const float FlowerDrMultiplier = 0.7f;
 
-    public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
+    private static void ApplyFlowerDamageReduction(ref NPC.HitModifiers modifiers)
     {
         if (RottenLair.CountAliveFlowers() >= FlowerDrThreshold)
             modifiers.FinalDamage *= FlowerDrMultiplier;

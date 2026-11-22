@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Common.Graphics.Particles;
+using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -31,6 +32,10 @@ public partial class NightmaresNucleus
 
         int age = InfiniteNightmareVisualAge;
         Vector2 eyeCenter = GetInfiniteNightmareEyeCenter();
+        if (age == InfiniteNightmareSpawnTick)
+            EmitInfiniteNightmareBurst(eyeCenter);
+        if (VfxSystem.Settings.Intensity <= 0f)
+            return;
 
         if (age >= 54 && age < InfiniteNightmareSpawnTick && age % 3 == 0)
         {
@@ -48,9 +53,6 @@ public partial class NightmaresNucleus
                 Main.rand.NextFloat(MathHelper.TwoPi),
                 useAlt: true).SpawnToPriority();
         }
-
-        if (age == InfiniteNightmareSpawnTick)
-            EmitInfiniteNightmareBurst(eyeCenter);
 
         if (age > InfiniteNightmareSpawnTick && age <= InfiniteNightmareSpawnTick + 34 && age % 2 == 0)
         {
@@ -78,11 +80,14 @@ public partial class NightmaresNucleus
     {
         SoundEngine.PlaySound(NightmaresNucleusSounds.Roar with { Volume = 1.1f, Pitch = -0.18f }, eyeCenter);
         SoundEngine.PlaySound(SoundID.NPCDeath13 with { Volume = 0.85f, Pitch = -0.35f }, eyeCenter);
-        ScreenShakeSystem.ShakeAt(eyeCenter, 7.5f, 1800f);
+        if (VfxSystem.Settings.Intensity <= 0f)
+            return;
+        ScreenShakeSystem.ShakeAt(eyeCenter, 4.8f * VfxSystem.Settings.FlashGain, 1500f);
 
-        for (int i = 0; i < 36; i++)
+        int particleCount = VfxSystem.Settings.ReducedFlashes ? 14 : 24;
+        for (int i = 0; i < particleCount; i++)
         {
-            float angle = MathHelper.TwoPi * i / 36f + Main.rand.NextFloat(-0.08f, 0.08f);
+            float angle = MathHelper.TwoPi * i / particleCount + Main.rand.NextFloat(-0.08f, 0.08f);
             Vector2 direction = angle.ToRotationVector2();
             Color color = Color.Lerp(new Color(76, 12, 118), new Color(224, 68, 255), Main.rand.NextFloat());
             new SmokeParticle(
@@ -150,13 +155,13 @@ public partial class NightmaresNucleus
         for (int i = 0; i < 3; i++)
         {
             Vector2 direction = GetInfiniteNightmareStreamDirection(i);
-            float length = 360f * streamGrowth;
+            float length = 265f * streamGrowth;
             Vector2 streamCenter = center + direction * length * 0.42f;
             Vector2 scale = new Vector2(Math.Max(0.08f, length / 128f), 0.58f + i * 0.04f);
             DrawFogCluster(fogTexture, streamCenter, scale,
                 time * (0.68f + i * 0.09f) + i * 0.37f,
                 i == 1 ? new Color(117, 20, 172, 0) : new Color(147, 30, 198, 0),
-                streamFade * 0.52f, age + i * 4, 3, direction.ToRotation());
+                streamFade * 0.31f, age + i * 4, 3, direction.ToRotation());
         }
     }
 
@@ -179,9 +184,9 @@ public partial class NightmaresNucleus
         float flashFade = 1f - MathHelper.Clamp(burstAge / 18f, 0f, 1f);
         float coreFade = 1f - MathHelper.Clamp((burstAge - 28f) / 62f, 0f, 1f);
         DrawCoreGlow(coreTexture, center, 0.18f + burstAge * 0.011f,
-            new Color(245, 126, 255, 0), flashFade * 0.95f);
+            new Color(245, 126, 255, 0), flashFade * 0.55f);
         DrawFogCluster(fogTexture, center, new Vector2(0.42f + Math.Min(burstAge, 26) * 0.018f),
-            -time * 0.84f, new Color(178, 48, 232, 0), coreFade * 0.48f, age + 11, 3);
+            -time * 0.62f, new Color(178, 48, 232, 0), coreFade * 0.25f, age + 11, 3);
     }
 
     private static void DrawFogCluster(
@@ -195,12 +200,13 @@ public partial class NightmaresNucleus
         int layers,
         float baseRotation = 0f)
     {
+        opacity *= VfxSystem.Settings.Intensity * VfxSystem.Settings.FlashGain;
         if (opacity <= 0.001f)
             return;
 
         for (int i = 0; i < layers; i++)
         {
-            int frameIndex = Math.Abs(frameSeed + i * 5) % 16;
+            int frameIndex = Math.Abs(frameSeed / 5 + i * 5) % 16;
             Rectangle frame = texture.Frame(4, 4, frameIndex % 4, frameIndex / 4);
             float layerScale = 1f + i * 0.16f;
             float layerRotation = baseRotation + rotation * (i % 2 == 0 ? 1f : -0.72f) + i * 1.41f;
@@ -220,6 +226,7 @@ public partial class NightmaresNucleus
 
     private static void DrawCoreGlow(Texture2D texture, Vector2 position, float scale, Color color, float opacity)
     {
+        opacity *= VfxSystem.Settings.Intensity * VfxSystem.Settings.FlashGain;
         if (opacity <= 0.001f)
             return;
 

@@ -4,7 +4,9 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.DataStructures;
+using Terraria.GameContent;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
 using Luxcinder.Assets.Register;
@@ -79,7 +81,8 @@ public class NightmarePoisonGasSystem : ModSystem
                             continue;
                         if (gasWorld.Intersects(p.Hitbox))
                         {
-                            p.Hurt(PlayerDeathReason.ByCustomReason($"{p.name} was suffocated by nightmare poison gas."), 4, 0);
+                            p.Hurt(PlayerDeathReason.ByCustomReason(NetworkText.FromKey(
+                                "Mods.Luxcinder.NightmaresNucleus.PoisonGasDeath", p.name)), 4, 0);
                             p.AddBuff(BuffID.Poisoned, 180);
                         }
                     }
@@ -134,6 +137,8 @@ public class NightmarePoisonGasSystem : ModSystem
 
     private void DrawGas()
     {
+        DrawHazardBoundary();
+
         // V3 mist is composed with the wall under native lighting, before platforms.
         if (NightmarePlaceCorruptionGen.HasNebulaArena || Main.dedServ || Main.instance?.GraphicsDevice == null)
             return;
@@ -206,6 +211,31 @@ public class NightmarePoisonGasSystem : ModSystem
         try
         { sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix); }
         catch { }
+    }
+
+    private static void DrawHazardBoundary()
+    {
+        if (Main.dedServ || !NightmarePlaceCorruptionGen.HasNebulaArena || _gasFade < 0.5f || !IsNucleusEyeAwake())
+            return;
+
+        Rectangle band = GetGasWorldRect();
+        Rectangle viewport = new((int)Main.screenPosition.X, (int)Main.screenPosition.Y, Main.screenWidth, Main.screenHeight);
+        if (band.IsEmpty || !viewport.Intersects(band) || band.Top < viewport.Top)
+            return;
+
+        int left = Math.Max(band.Left, viewport.Left - 64);
+        int right = Math.Min(band.Right, viewport.Right + 64);
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        Color shade = new Color(81, 42, 76) * 0.45f;
+        Color dash = new Color(221, 131, 100) * 0.58f;
+        Vector2 start = new Vector2(left, band.Top) - Main.screenPosition;
+        Main.spriteBatch.Draw(pixel, start, new Rectangle(0, 0, 1, 1), shade, 0f, Vector2.Zero, new Vector2(right - left, 3f), SpriteEffects.None, 0f);
+        for (int x = left - (left - band.Left) % 24; x < right; x += 24)
+        {
+            Vector2 position = new Vector2(x, band.Top + 1) - Main.screenPosition;
+            Main.spriteBatch.Draw(pixel, position, new Rectangle(0, 0, 1, 1), dash, 0f, Vector2.Zero,
+                new Vector2(Math.Min(10, right - x), 2f), SpriteEffects.None, 0f);
+        }
     }
 
     private static bool IsNucleusEyeAwake()

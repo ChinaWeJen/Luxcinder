@@ -8,17 +8,16 @@ internal static class BossIntroTimeline
     internal const float Duration = 4.2f;
     internal const float FormationStart = 1.30f;
     internal const float FormationEnd = 1.94f;
-    internal const float ConfirmTime = 1.92f;
-    internal const float ClearStart = 1.94f;
+    private const float ReleaseEnd = 2.16f;
     internal const float ClearEnd = 2.94f;
     internal const float EraseStart = 3.40f;
     internal const float EraseEnd = 4.08f;
 
     // Time and distance are deliberately independent: settle before each turn, then accelerate.
-    private static readonly float[] RightTimes = [.06f, .20f, .32f, .44f, .66f];
-    private static readonly float[] RightDistances = [0, .38f, .53f, .575f, 1];
-    private static readonly float[] LeftTimes = [.72f, .85f, 1.01f, 1.13f, 1.30f, 1.78f];
-    private static readonly float[] LeftDistances = [0, .12f, .42f, .64f, .83f, 1];
+    private static readonly float[] RightTimes = [.06f, .18f, .30f, .42f, .66f];
+    private static readonly float[] RightDistances = [0, .40f, .53f, .57f, 1];
+    private static readonly float[] LeftTimes = [.72f, .85f, .99f, 1.045f, 1.165f, 1.30f, 1.78f];
+    private static readonly float[] LeftDistances = [0, .12f, .40f, .438f, .73f, .83f, 1];
 
     internal static float PathHead(float time, bool left)
     {
@@ -38,8 +37,8 @@ internal static class BossIntroTimeline
 
     internal static Microsoft.Xna.Framework.Vector4 Heads(float time, bool left)
         => new(PathHead(time, left), PathHead(time - .065f, left), PathHead(time - .12f, left),
-            Smooth(left ? .99f : .27f, left ? 1.08f : .34f, time)
-            * (1-Smooth(left ? 1.14f : .40f, left ? 1.27f : .51f, time)));
+            Smooth(left ? .96f : .26f, left ? 1.035f : .34f, time)
+            * (1-Smooth(left ? 1.045f : .42f, left ? 1.165f : .52f, time)));
 
     internal static float Smooth(float start, float end, float value)
     {
@@ -48,8 +47,8 @@ internal static class BossIntroTimeline
     }
 
     internal static float TextOpacity(float time)
-        => (.66f * Smooth(FormationStart, 1.72f, time) + .10f * Smooth(1.72f, 1.86f, time)
-            + .24f * Smooth(1.86f, FormationEnd, time)) * (1f - Smooth(4.12f, Duration, time));
+        => (.62f * Smooth(FormationStart, 1.72f, time) + .38f * Smooth(1.82f, FormationEnd, time))
+            * (1f - Smooth(4.12f, Duration, time));
 
     private static float IntegratedRamp(float time, float start, float end)
     {
@@ -59,16 +58,16 @@ internal static class BossIntroTimeline
 
     internal static Microsoft.Xna.Framework.Vector4 Presence(float time, bool reduced)
     {
-        float compression = Smooth(1.68f, 1.84f, time) * (1-Smooth(1.94f, 2.16f, time));
-        float release = Smooth(1.94f, 2.14f, time);
-        float pulse = Smooth(1.86f, ConfirmTime, time) * (1-Smooth(ConfirmTime, 2.08f, time));
-        float flow = time - .82f * (IntegratedRamp(time, 1.66f, 1.72f) - IntegratedRamp(time, 1.86f, 1.92f))
-            + 1.35f * (IntegratedRamp(time, 1.92f, 1.98f) - IntegratedRamp(time, 2.12f, 2.20f));
-        return new(compression * (reduced ? .55f : 1), release, pulse * (reduced ? .36f : 1), flow * (reduced ? .28f : 1));
+        float compression = Smooth(1.68f, 1.84f, time) * (1-Smooth(FormationEnd, 2.05f, time));
+        float release = Math.Clamp((time - FormationEnd) / (ReleaseEnd - FormationEnd), 0f, 1f);
+        float pulse = Smooth(1.91f, FormationEnd, time) * (1-Smooth(FormationEnd, 2.08f, time));
+        float flow = time - .88f * (IntegratedRamp(time, 1.68f, 1.74f) - IntegratedRamp(time, 1.88f, FormationEnd))
+            + 1.65f * (IntegratedRamp(time, FormationEnd, 1.97f) - IntegratedRamp(time, 2.07f, ReleaseEnd));
+        return new(compression, release, pulse * (reduced ? .30f : 1), flow * (reduced ? .28f : 1));
     }
 
     internal static float ClearProgress(float time)
-        => -.065f + 1.145f * MathF.Pow(Math.Clamp((time - ClearStart) / (ClearEnd - ClearStart), 0f, 1f), .78f);
+        => -.065f + 1.145f * MathF.Pow(Math.Clamp((time - FormationEnd) / (ClearEnd - FormationEnd), 0f, 1f), .78f);
 
     internal static int LifetimeTicks(float rate) => (int)MathF.Ceiling(Duration * 60f / rate);
 

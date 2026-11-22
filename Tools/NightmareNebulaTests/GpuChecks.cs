@@ -162,12 +162,12 @@ internal static class GpuChecks
         Capture("04-rolling-wake", p);
         for (int tick = 0; tick < 270; tick++) field.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, ReadOnlySpan<NebulaRay>.Empty);
         Capture("05-refilled-field");
-        var rays = new[] { new NebulaRay(new(101, 48), Vector2.Normalize(new Vector2(1, .3f)), 200, 5, 1) };
+        var rays = new[] { new NebulaRay(new(101, 48), Vector2.Normalize(new Vector2(1, .3f)), 200, 5, 1, .86f) };
         for (int tick = 0; tick < 25; tick++) field.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, rays);
         Capture("06-laser-corridor", attack: .86f);
         // Include the raised floor layer in the lighting regression, not just upper nebula wisps.
         renderer.Prepare(device, batch, shader, field, VfxQuality.High, eye, 1, floorOpacity: 1);
-        LightingChecks.Run(device, batch, content, wallSprites, renderer.Surface, pixel, args[2]);
+        LightingChecks.Run(device, batch, content, wallSprites, renderer.Surface, field, pixel, args[2]);
 
         // The arena surface is independent of camera/zoom; a borrowed batch remains open after composition.
         Prepare(); device.SetRenderTarget(scene); device.Clear(Color.Transparent);

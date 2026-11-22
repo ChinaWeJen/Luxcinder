@@ -13,16 +13,18 @@ The silhouette is a continuous swept surface, rather than an extrusion from a
 path to the screen perimeter. A dense leading blade, an asymmetric delayed
 follower, a relaxing wake and a separate reading canopy have different widths
 and lifetimes. Both advancing wake fronts and offscreen ends taper to points.
-Old wake cores lose density as they spread; coverage persists without making a
-uniform opaque border. Charcoal folds establish the large form, longitudinal
+Old wake cores lose density as they spread. The right wake recedes into thin
+fibers as the left blade takes over, and diffuse edges taper before the ends of
+their swept domains. Charcoal folds establish the large form, longitudinal
 tears establish the intermediate scale, and sparse fibers supply the fine scale.
 Highlights are restrained and broken, rather than a continuous glowing outline.
 
 - Right intrusion and return: approximately 0.08–0.83 seconds.
-- Left intrusion, turn and canopy handoff: 0.72–1.42 seconds.
+- Left intrusion and canopy handoff: 0.72–1.42 seconds, with a quick upswing at 1.05–1.17 seconds.
 - Mist spread: begins at 1.20 seconds.
-- Turbulent glyph formation: 1.30–2.02 seconds.
-- Foreground mist dispersion: 2.00–2.66 seconds.
+- Turbulent glyph formation: 1.30–1.94 seconds, with the last strokes drawn in during the final 0.12 seconds.
+- Title impact: the letters settle at 1.94 seconds. A highlight travels across their upper edges while a torn sheet of mist and stray strokes lift to the right through 2.16 seconds.
+- Foreground mist dispersion: 1.94–2.40 seconds.
 - Ordered veil dissolution: 1.94–2.94 seconds.
 - Independent name hold, then spatial wipe: 3.40–4.08 seconds.
 - Residual mist cleanup: finishes at 4.20 seconds.
@@ -38,11 +40,12 @@ The late wipe uses a frozen turbulence field and a monotone front, so cleared
 letters cannot return as the mist moves. Advected glyph samples leave sparse
 stroke residue at the wipe boundary. Full hold and complete wipe are explicit
 endpoints for every encounter seed. Reduced flashes preserve all phases while
-reducing the highlight and turbulent motion.
+reducing the highlight, flying stroke residue, and turbulent motion.
 
 Names reuse the existing high-resolution Orange font atlas, independently of
 the dialogue font preference. The larger ink height gives the title more weight
-without dilating the glyphs or adding a new font asset. Title layout starts below
+without dilating the glyphs or adding a new font asset. The gray-white face uses
+a thin contour and a short offset shadow. Title layout starts below
 the vanilla buff rows. Soft screen-space player and boss bounds keep actors
 readable near the screen edges; neither physics nor the camera is affected.
 
@@ -72,8 +75,8 @@ invalidates the surface so a previous encounter frame cannot leak into the UI.
 
 BossIntroRegistry discovers loaded Luxcinder boss primaries in PostSetupContent.
 It excludes linked entities except the frost worm head and does not resolve
-disabled NPC types. Aquarius uses playback rate 1.12 and the stone scorpion
-uses 1.08. Other profiles default to 1.0. Register a profile with
+disabled NPC types. Aquarius completes name formation as its ascent ends. The
+stone scorpion uses playback rate 1.08. Other profiles default to 1.0. Register a profile with
 Register(npcType, new BossIntroProfile(...)) to customize a boss or opt an
 external boss into the system.
 
@@ -117,7 +120,7 @@ images use the real FNA effect, but do not reproduce the game's later UI layers.
 Add --title "<name>" to check a different title length.
 
 Checks cover monotone network age, immutable domains, prompt initial intrusion,
-persistent obscuration, spatial glyph formation, retained fog behind the name,
+right wake clearance, spatial glyph formation, retained fog behind the name,
 progressive erasure, seed-independent hold/wipe endpoints, ordered clearing,
 final cleanup, Chinese glyph coverage, actor protection, reduced flashes, low
 quality, target reuse and three texture/sampler slots. They do not establish visual quality,

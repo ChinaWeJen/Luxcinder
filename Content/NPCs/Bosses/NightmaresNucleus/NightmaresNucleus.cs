@@ -59,10 +59,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int LaserCooldownTicks = 360; // 6 seconds
         private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserTelegraphTicks = 60; // 1 second
-        private const int StaticLaserSwitchTicks = 24;
-        private const int StaticLaserSequenceTicks = 180;
+        private const int StaticLaserSwitchTicks = 52;
+        private const int StaticLaserSequenceTicks = 240;
         private const int TwoFrontsDelayTicks = 120; // 2 seconds
-        private const float TwoFrontsRotateSpeedMultiplier = 0.45f;
+        private const float TwoFrontsRotateSpeedMultiplier = 0.42f;
         private const float TwoFrontsMinGapDegrees = 45f;
         private const float TwoFrontsStartSpreadDegrees = 115f; // total 230 degrees
         private const float TwoFrontsJointRotateDegrees = 180f;
@@ -88,7 +88,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float BreathSpeed = 7.2f;
         public const float BreathSpawnOffsetX = 0f;
         public const float BreathSpawnOffsetY = -52f;
-        private static int BreathDamage => (int)(NPCUtils.CalculateProjectileDamage(90, 160, 240) * 0.25f);
+        private static int BreathDamage => NPCUtils.CalculateProjectileDamage(22, 40, 60);
+        private static int BeamDamage => NPCUtils.CalculateProjectileDamage(24, 40, 54);
         private const float DecayedCrystalSpawnOffsetY = 120f;
         private const int DecayedStarfireMinTravelTicks = 60;
         private const int DecayedStarfireMaxTravelTicks = 180;
@@ -96,7 +97,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int DecayedStarfireMinCount = 1;
         private const int DecayedStarfireMaxCount = 3;
         private const float DecayedStarfireLaunchSpeed = 3.6f;
-        private static int DecayedStarfireDamage => BreathDamage;
+        private static int DecayedStarfireDamage => NPCUtils.CalculateProjectileDamage(22, 36, 48);
 
         private int _laserAnimCounter;
         private bool _laserInitialized;

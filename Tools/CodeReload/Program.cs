@@ -20,23 +20,79 @@ if (args[0] == "verify-session")
     using var probeSymbols = File.OpenRead(Path.Combine(folder, "Luxcinder.pdb"));
     var assembly = context.LoadFromStream(pe, probeSymbols);
     var method = assembly.GetType("Luxcinder.DevelopmentBridge.CodeReloadProbe").GetMethod("Value", BindingFlags.NonPublic | BindingFlags.Static);
+    var auxiliary = assembly.GetType("AuxiliaryProbe").GetMethod("Value", BindingFlags.NonPublic | BindingFlags.Static);
     if ((int)method.Invoke(null, null) != 1) throw new Exception("Unexpected probe baseline.");
     string probePath = Path.Combine(folder, "Probe.cs");
-    File.WriteAllText(probePath, File.ReadAllText(probePath).Replace("Value() => 1", "Value() => 2"));
-    DateTime deadline = DateTime.UtcNow.AddSeconds(45);
-    while (!File.Exists(Path.Combine(folder, "delta.json")) && DateTime.UtcNow < deadline) Thread.Sleep(200);
-    if (!File.Exists(Path.Combine(folder, "delta.json"))) throw new Exception("No delta emitted: " + File.ReadAllText(Path.Combine(folder, "status.json")));
-    MetadataUpdater.ApplyUpdate(assembly, File.ReadAllBytes(Path.Combine(folder, "1.metadata")), File.ReadAllBytes(Path.Combine(folder, "1.il")), File.ReadAllBytes(Path.Combine(folder, "1.pdb")));
-    if ((int)method.Invoke(null, null) != 2) throw new Exception("Luxcinder method update did not execute.");
-    File.WriteAllText(Path.Combine(folder, "ack.json"), "{\"generation\":1,\"ok\":true}");
-    Console.WriteLine("PASS full Luxcinder baseline: source edit -> compiler delta -> collectible assembly update -> Value() returns 2.");
+    string statusPath = Path.Combine(folder, "status.json");
+    string source = File.ReadAllText(probePath);
+    void SetProbe(string body) => File.WriteAllText(probePath, source.Replace("Value() => 1", "Value() => " + body));
+
+    SetProbe("MissingName");
+    WaitForStatus(0, false, "CS0103");
+    if ((int)method.Invoke(null, null) != 1) throw new Exception("An invalid edit replaced the baseline.");
+
+    string auxiliaryPath = Path.Combine(folder, "Auxiliary.cs");
+    DateTime rejectedAt = File.GetLastWriteTimeUtc(statusPath);
+    File.WriteAllText(auxiliaryPath, File.ReadAllText(auxiliaryPath).Replace("=> 10", "=> 20"));
+    WaitForStatus(0, false, "CS0103", rejectedAt);
+    SetProbe("2");
+    Apply(1);
+    if ((int)method.Invoke(null, null) != 2 || (int)auxiliary.Invoke(null, null) != 20)
+        throw new Exception("A save made during the compile error was lost.");
+    Console.WriteLine("PASS compile errors preserve the loaded methods and retry all pending source edits.");
+
+    File.WriteAllText(probePath, source.Replace("Value() => 1;", "Value() => 2;\n    internal static int NewField;"));
+    WaitForStatus(1, false, "Only existing ordinary method bodies");
+    if ((int)method.Invoke(null, null) != 2) throw new Exception("A structural edit replaced the current method.");
+    SetProbe("3");
+    Apply(2);
+    if ((int)method.Invoke(null, null) != 3) throw new Exception("Second Luxcinder method update did not execute.");
+    Console.WriteLine("PASS structural rejection and two acknowledged updates to the full Luxcinder assembly.");
     return;
+
+    void Apply(int expected)
+    {
+        WaitForStatus(expected, true, "");
+        using var manifest = ReadSharedJson(Path.Combine(folder, "delta.json"));
+        if (manifest.RootElement.GetProperty("generation").GetInt32() != expected ||
+            manifest.RootElement.GetProperty("mvid").GetGuid() != assembly.ManifestModule.ModuleVersionId)
+            throw new Exception("The emitted delta did not match the expected generation or MVID.");
+
+        MetadataUpdater.ApplyUpdate(assembly, File.ReadAllBytes(Path.Combine(folder, $"{expected}.metadata")),
+            File.ReadAllBytes(Path.Combine(folder, $"{expected}.il")), File.ReadAllBytes(Path.Combine(folder, $"{expected}.pdb")));
+        string ack = Path.Combine(folder, "ack.json");
+        File.WriteAllText(ack + ".tmp", JsonSerializer.Serialize(new { generation = expected, ok = true }));
+        File.Move(ack + ".tmp", ack, true);
+    }
+
+    void WaitForStatus(int expected, bool ok, string diagnostic, DateTime after = default)
+    {
+        DateTime deadline = DateTime.UtcNow.AddSeconds(45);
+        string last = "";
+        while (DateTime.UtcNow < deadline)
+        {
+            using var status = ReadSharedJson(statusPath);
+            if (status != null)
+            {
+                last = status.RootElement.GetRawText();
+                if (status.RootElement.GetProperty("generation").GetInt32() == expected &&
+                    status.RootElement.GetProperty("ok").GetBoolean() == ok &&
+                    status.RootElement.GetProperty("message").GetString().Contains(diagnostic) &&
+                    File.GetLastWriteTimeUtc(statusPath) > after)
+                    return;
+            }
+            Thread.Sleep(100);
+        }
+        throw new Exception($"Timed out waiting for compiler status {expected} (ok={ok}): {last}");
+    }
 }
 if (args.Length != 4 || args[0] != "watch") throw new ArgumentException("watch requires response-file, project-root and session-directory");
+Console.OutputEncoding = Encoding.UTF8;
 string root = Path.GetFullPath(args[2]), session = Path.GetFullPath(args[3]);
 Directory.CreateDirectory(session);
 var parsed = CSharpCommandLineParser.Default.Parse(File.ReadAllLines(args[1]), root, null);
 if (parsed.Errors.Any(d => d.Severity == DiagnosticSeverity.Error)) throw new Exception(string.Join("\n", parsed.Errors));
+var stamps = parsed.SourceFiles.ToDictionary(s => s.Path, s => File.GetLastWriteTimeUtc(s.Path));
 var trees = parsed.SourceFiles.Select(s => ReadTree(s.Path, parsed.ParseOptions)).ToArray();
 var references = parsed.MetadataReferences.Select(r => MetadataReference.CreateFromFile(
     Path.IsPathRooted(r.Reference) ? r.Reference : Path.Combine(root, r.Reference), r.Properties)).ToArray();
@@ -52,29 +108,41 @@ var baseline = EmitBaseline.CreateInitialBaseline(compilation, module, _ => defa
 Guid mvid = module.GetMetadataReader().GetGuid(module.GetMetadataReader().GetModuleDefinition().Mvid);
 WriteJson("baseline.json", new { mvid, dll, pdb, process = Environment.ProcessId });
 int generation = 0;
-var stamps = trees.ToDictionary(t => t.FilePath, t => File.GetLastWriteTimeUtc(t.FilePath));
+var pending = new HashSet<string>();
+string ackPath = Path.Combine(session, "ack.json");
 Console.WriteLine($"Baseline ready: {mvid}. Package this DLL with -eac, then keep this process running.");
 while (true)
 {
     Thread.Sleep(700);
     // Do not advance until the game acknowledges this exact delta.
-    string deltaPath = Path.Combine(session, "delta.json"), ackPath = Path.Combine(session, "ack.json");
     if (generation > 0)
     {
-        if (!File.Exists(ackPath)) continue;
-        using var ack = JsonDocument.Parse(File.ReadAllText(ackPath));
+        using var ack = ReadSharedJson(ackPath);
+        if (ack == null) continue;
         if (ack.RootElement.GetProperty("generation").GetInt32() != generation) continue;
         if (!ack.RootElement.GetProperty("ok").GetBoolean()) { Console.WriteLine("Runtime rejected delta. Restart the code session with a fresh baseline."); break; }
     }
-    var changed = compilation.SyntaxTrees.Where(t => File.GetLastWriteTimeUtc(t.FilePath) != stamps[t.FilePath]).ToArray();
-    if (changed.Length == 0) continue;
+    bool sourceSaved = false;
+    foreach (var tree in compilation.SyntaxTrees)
+    {
+        string path = tree.FilePath;
+        DateTime stamp = File.GetLastWriteTimeUtc(path);
+        if (stamp == stamps[path]) continue;
+        stamps[path] = stamp;
+        pending.Add(path);
+        sourceSaved = true;
+    }
+    // Keep rejected edits pending so fixing one file retries the whole batch.
+    if (!sourceSaved) continue;
     try
     {
         var next = compilation;
         var pairs = new List<(SyntaxTree Old, SyntaxTree New)>();
-        foreach (var old in changed)
+        foreach (var old in compilation.SyntaxTrees.Where(t => pending.Contains(t.FilePath)))
         {
             var tree = ReadTree(old.FilePath, parsed.ParseOptions);
+            var error = tree.GetDiagnostics().FirstOrDefault(d => d.Severity == DiagnosticSeverity.Error);
+            if (error != null) throw new InvalidOperationException(error.ToString());
             if (!SameShape(old, tree)) throw new InvalidOperationException("Only existing ordinary method bodies can change: " + old.FilePath);
             pairs.Add((old, tree)); next = next.ReplaceSyntaxTree(old, tree);
         }
@@ -97,22 +165,23 @@ while (true)
         {
             using var md = new MemoryStream(); using var il = new MemoryStream(); using var pd = new MemoryStream();
             var result = next.EmitDifference(baseline, edits, _ => false, md, il, pd, default);
-            if (!result.Success) throw new Exception(string.Join("\n", result.Diagnostics));
-            generation++;
-            File.WriteAllBytes(Path.Combine(session, $"{generation}.metadata"), md.ToArray());
-            File.WriteAllBytes(Path.Combine(session, $"{generation}.il"), il.ToArray());
-            File.WriteAllBytes(Path.Combine(session, $"{generation}.pdb"), pd.ToArray());
-            WriteJson("delta.json", new { mvid, generation });
+            if (!result.Success)
+                throw new InvalidOperationException(string.Join("\n", result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)));
+            int nextGeneration = generation + 1;
+            File.WriteAllBytes(Path.Combine(session, $"{nextGeneration}.metadata"), md.ToArray());
+            File.WriteAllBytes(Path.Combine(session, $"{nextGeneration}.il"), il.ToArray());
+            File.WriteAllBytes(Path.Combine(session, $"{nextGeneration}.pdb"), pd.ToArray());
+            WriteJson("delta.json", new { mvid, generation = nextGeneration });
+            generation = nextGeneration;
             baseline = result.Baseline;
             Console.WriteLine($"Delta {generation}: {edits.Count} method(s); awaiting game acknowledgement.");
         }
         compilation = next;
-        foreach (var pair in pairs) stamps[pair.Old.FilePath] = File.GetLastWriteTimeUtc(pair.Old.FilePath);
-        WriteJson("status.json", new { ok = true, message = $"差量 {generation} 已生成，等待游戏应用", generation });
+        pending.Clear();
+        WriteJson("status.json", new { ok = true, message = edits.Count > 0 ? $"差量 {generation} 已生成，等待游戏应用" : "没有方法体变化", generation });
     }
     catch (Exception ex)
     {
-        foreach (var tree in changed) stamps[tree.FilePath] = File.GetLastWriteTimeUtc(tree.FilePath);
         WriteJson("status.json", new { ok = false, message = ex.Message, generation });
         Console.WriteLine(ex.Message);
     }
@@ -125,6 +194,15 @@ void WriteJson(string name, object value)
 }
 static SyntaxTree ReadTree(string path, CSharpParseOptions options) => CSharpSyntaxTree.ParseText(
     SourceText.From(File.ReadAllText(path), Encoding.UTF8), options, path);
+static JsonDocument ReadSharedJson(string path)
+{
+    try
+    {
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        return JsonDocument.Parse(stream);
+    }
+    catch (IOException) { return null; }
+}
 static bool SameShape(SyntaxTree a, SyntaxTree b)
 {
     var stripper = new BodyStripper();

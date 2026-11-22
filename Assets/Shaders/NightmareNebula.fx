@@ -36,15 +36,16 @@ float4 PS_Main(PS_INPUT i):COLOR0
     float density=max(0,field.r*2-.02);
     float textureDensity=.5+pow(saturate(broad.r*1.35-.12),1.25)*.85+middle*.28+strands*.14;
     float opticalDepth=density*textureDensity;
-    float alpha=min(1-exp(-opticalDepth*1.12),.68)*field.g;
-    float3 dark=float3(.17,.08,.25), body=float3(.34,.17,.49), rim=float3(.49,.29,.61);
-    float3 color=lerp(dark,body,saturate(broad.g*.76+grain*.22));
-    color=lerp(color,rim,strands*.43);
+    float alpha=min(1-exp(-opticalDepth*1.22),.68)*field.g;
+    float3 dark=float3(.11,.10,.16), body=float3(.23,.21,.31), rim=float3(.34,.31,.43);
+    float fold=smoothstep(.26,.77,middle)*(.63+.37*grain);
+    float3 color=lerp(dark,body,saturate(broad.g*.46+fold*.57));
+    color=lerp(color,rim,strands*.35+fold*.21);
     // The independently judged poison band is visualized by lit, non-additive floor wisps.
     float floor=smoothstep(84,99,p.y)*uFloorOpacity;
     float wisps=.36+broad.r*.36+middle*.2+strands*.08;
     alpha=1-(1-alpha)*(1-floor*wisps*.8*field.g);
-    color=lerp(color,float3(.29,.14,.42),floor*.45);
+    color=lerp(color,float3(.29,.14,.39),floor*.78);
     // Floor mist follows the same displacement and attack-clearance rules as the upper banks.
     float occupancy=smoothstep(.025,.2,density);
     float eye=smoothstep(10,31,length((p-uEye)*float2(.9,1)));

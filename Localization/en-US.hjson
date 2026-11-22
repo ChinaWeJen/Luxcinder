@@ -2423,6 +2423,8 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			PoisonGasDeath: "{0} suffocated in the nightmare fog."
+
 			TwoFrontsDirection: {
 				Clockwise: Rotate clockwise →
 				CounterClockwise: ← Rotate counterclockwise

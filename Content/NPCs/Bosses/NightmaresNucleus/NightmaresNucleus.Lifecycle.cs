@@ -73,9 +73,13 @@ public partial class NightmaresNucleus
             if (!candidate.active || candidate.type != type || (int)candidate.ai[0] != NPC.whoAmI)
                 continue;
 
-            candidate.active = false;
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
+            for (int segmentIndex = 0; segmentIndex < Main.maxNPCs; segmentIndex++)
+            {
+                NPC segment = Main.npc[segmentIndex];
+                if (segment.active && segment.ModNPC is NightmaresNucleusGraspBody && (int)segment.ai[0] == i)
+                    NightmaresNucleusGrasp.RetireIfAuthoritative(segment);
+            }
+            NightmaresNucleusGrasp.RetireIfAuthoritative(candidate);
         }
     }
 }

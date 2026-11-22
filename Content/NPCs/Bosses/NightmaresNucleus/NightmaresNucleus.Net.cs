@@ -21,6 +21,7 @@ public partial class NightmaresNucleus
         writer.Write(_specialLaserActive);
         writer.Write(_directorPhaseSerial);
         writer.Write((byte)_combatPhase);
+        writer.Write(_finalTransitionCompleted);
         writer.Write(_deathSequenceStarted);
         writer.Write(_deathSequenceTimer);
         writer.Write(_deathEyesDetached);
@@ -40,6 +41,7 @@ public partial class NightmaresNucleus
         _specialLaserActive = reader.ReadBoolean();
         _directorPhaseSerial = reader.ReadInt32();
         _combatPhase = reader.ReadByte();
+        _finalTransitionCompleted = reader.ReadBoolean();
         bool deathSequenceStarted = reader.ReadBoolean();
         int deathSequenceTimer = reader.ReadInt32();
         bool deathEyesDetached = reader.ReadBoolean();
@@ -84,7 +86,7 @@ public partial class NightmaresNucleus
         {
             _lastDirectorPhaseSerial = _directorPhaseSerial;
             ShowDirectorPhaseName((NucleusPhase)_combatPhase);
-            if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
+            if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening && !_finalTransitionCompleted && !_deathSequenceStarted)
                 StartFinalTransitionVisual();
         }
     }

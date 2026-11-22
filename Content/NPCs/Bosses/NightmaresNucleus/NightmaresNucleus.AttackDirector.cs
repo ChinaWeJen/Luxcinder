@@ -13,10 +13,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public partial class NightmaresNucleus
 {
     private const string TextKeyRoot = "Mods.Luxcinder.NightmaresNucleus";
-    private const int DefaultRecoveryTicks = 84;
-    private const int AcceleratedRecoveryTicks = 60;
-    private const int EnragedRecoveryTicks = 42;
-    private const int HeavyAttackRecoveryBonusTicks = 12;
+    private const int DefaultRecoveryTicks = 96;
+    private const int AcceleratedRecoveryTicks = 78;
+    private const int EnragedRecoveryTicks = 66;
+    private const int HeavyAttackRecoveryBonusTicks = 18;
     private const float EnragedRecoveryHealthRatio = 0.3f;
     private const int DazedGraspPhaseThreeCount = 2;
 
@@ -80,10 +80,19 @@ public partial class NightmaresNucleus
         UpdateEncounterTarget();
         if (!NPC.HasValidTarget)
         {
-            StopDirectorAttack();
             _targetlessTimer++;
             if (_targetlessTimer >= 10 * 60)
+            {
                 DespawnAfterPartyWipe();
+                return;
+            }
+            if (_directorAttack == DirectorAttack.InfiniteNightmare)
+            {
+                _directorTimer++;
+                UpdateInfiniteNightmare();
+            }
+            else
+                StopDirectorAttack();
             return;
         }
         _targetlessTimer = 0;
