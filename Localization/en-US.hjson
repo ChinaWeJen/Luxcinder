@@ -6,6 +6,16 @@ Mods: {
 				Description: A bloodbone fang fights for you
 			}
 
+			WickedBleed: {
+				DisplayName: Bleeding Wound
+				Description: Loses 6 life per second.
+			}
+
+			MadnessStun: {
+				DisplayName: Madness Recoil
+				Description: Cannot move; damage reduction lowered by 10%.
+			}
+
 			EchoTag: {
 				DisplayName: Echo Tag
 				Description: Mods.Luxcinder.Buffs.EchoTag.Description
@@ -226,11 +236,25 @@ Mods: {
 			SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			VowroseManaBurst.DisplayName: Vowrose Mana Burst
 			BloodboneFang.DisplayName: Bloodbone Fang
+			DazedGraspSpawnWave.DisplayName: Dazed Grasp Spawn Wave
+			NightmareFlowerVine.DisplayName: Nightmare Flower Vine
+			ShadowBombardExplosion.DisplayName: Shadow Bombard Explosion
+			ShadowBombardStrike.DisplayName: Shadow Bombard Strike
+			NightmareNeedle.DisplayName: Nightmare Needle
+			MandalaSeed.DisplayName: Mandala Seed
+			MandalaArc.DisplayName: Mandala Arc
+			DazedGraspPortalVisual.DisplayName: Dazed Grasp Portal Visual
+			BloodthirstySwing.DisplayName: Bloodthirsty Swing
+			BloodThirstWave.DisplayName: Blood Thirst Wave
+			WickedDaggerSwing.DisplayName: Wicked Dagger Swing
+			WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
+			BitterHook.DisplayName: Bitter Hook
 		}
 
 		Keybinds: {
 			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
+			VowroseMusic.DisplayName: Vowrose Music (play / next track)
 			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 		}
 
@@ -249,6 +273,17 @@ Mods: {
 			OuterHeader: Outer ring debuff · {0}
 			InnerHeader: Inner ring boon · {0}
 			OtherClass: No class
+			MusicHint: "{0} play / next track · {1} dismiss music"
+		}
+
+		VowroseMusic: {
+			NowPlaying: Now playing: {0} ({1}/{2})
+			Imported: Imported {0} — {1} track(s) in library
+			NoFiles: No music yet — press U to pick a file, or drop .ogg / .wav / .mp3 into {0}
+			Unsupported: Unsupported audio format: {0}
+			ImportFailed: Import / playback failed: {0}
+			DialogTitle: Choose music to import (ogg / wav / mp3)
+			DialogFilter: Music files
 		}
 
 		MissionSystem: {
@@ -1097,6 +1132,7 @@ Mods: {
 					Blood as spell, bone as medium.
 					It summons the echo of forbidden arts.
 					Summons a flying bloodbone fang; each fang uses 1 minion slot
+					Fang count sets the formation: 1 hunts alone, 2 trade places, 3 form a blood wheel that strikes in turns, 4+ widen the wheel and split it evenly
 					Right click to designate a minion target
 					'''
 			}
@@ -1119,6 +1155,9 @@ Mods: {
 					Awake only in hunger.
 					It craves not victory, but the living.
 					'''
+				RageStatus: Rage: {0}%
+				RageActive: Enraged
+				RageEnter: Enraged
 			}
 
 			CarnageGloves: {
@@ -1179,7 +1218,13 @@ Mods: {
 					'''
 					Small, yet venomous.
 					It teaches vows to fracture.
+					Hold right-click to charge pounce range; cursor height sets the arc.
 					'''
+				Cooldown: Madness cooldown: {0}s
+				Ready: Madness ready: hold right-click to charge, release to pounce
+				Pouncing: Pouncing: left-click to strike
+				Success: Thrust landed
+				Failed: Pounce failed
 			}
 
 			MeatminCeshell: {
@@ -1688,7 +1733,13 @@ Mods: {
 
 			Bitter: {
 				DisplayName: Bitter
-				Tooltip: ""
+				Tooltip:
+					'''
+					Left click: lash, hits leave an echo mark
+					Right click: throw a blood hook that snares normal enemies for 30 damage (bosses immune)
+					Right click again while hooked: hurl it 200 degrees behind you
+					If the hurl slams it into a wall, it is released early for 60 damage
+					'''
 			}
 
 			NightmareSeed: {

@@ -15,3 +15,4 @@ docs/agents/
 *.tmod.*
 *.bak
 *.bak[0-9]*
+Systems/Audio/FnaAudioAssertGuard.cs

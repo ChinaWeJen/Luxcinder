@@ -47,58 +47,61 @@ namespace Luxcinder.Content.Items.Mission
             _orbTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb", AssetRequestMode.ImmediateLoad);
 
             var tex = TextureAssets.Item[ModContent.ItemType<SourceSpiritBow>()];
+            Vector2 texSize = tex.Size();
+            Vector2 texCenter = texSize * 0.5f;
 
-            // —— 阶段 0：按原版持弓的精确变换绘制（位置/origin/旋转/缩放全照 PlayerDrawLayers 的 useStyle==5 分支）——
+            // —— 原版持弓变换（PlayerDrawLayers 的 useStyle == 5 分支，逐项照抄）——
+            Item held = player.HeldItem;
+            Vector2 holdout = Main.DrawPlayerItemPos(player.gravDir, held.type);
+            int anchorX = (int)holdout.X;
+
+            Vector2 holdPos = new(
+                (int)(drawInfo.ItemLocation.X - Main.screenPosition.X),
+                (int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + holdout.Y));
+
+            // 原版：右向 origin = (-anchorX, 半高)，左向 = (宽 + anchorX, 半高)
+            Vector2 holdOrigin = player.direction == -1
+                ? new Vector2(texSize.X + anchorX, texSize.Y / 2f)
+                : new Vector2(-anchorX, texSize.Y / 2f);
+
+            float holdRotation = player.itemRotation;
+            float holdScale = player.GetAdjustedItemScale(held);
+            SpriteEffects holdEffect = drawInfo.itemEffect;
+
+            // DrawData 的 pos 是 origin 的落点：纹理中心 = 落点 + (中心 - origin) 旋转缩放后的偏移
+            Vector2 holdCenter = holdPos + (texCenter - holdOrigin).RotatedBy(holdRotation) * holdScale;
+
+            // —— 阶段 0：完全按原版持弓画（三层辉光共用同一变换）——
             if (lp.BowInspectPhase <= 0)
             {
-                Item held = player.HeldItem;
-                Vector2 holdout = Main.DrawPlayerItemPos(player.gravDir, held.type);
-                int anchorX = (int)holdout.X;
-                float holdScale = player.GetAdjustedItemScale(held);
-                float holdRotation = player.itemRotation;
-                SpriteEffects holdEffect = drawInfo.itemEffect;
-
-                Vector2 holdPos = new(
-                    (int)(drawInfo.ItemLocation.X - Main.screenPosition.X),
-                    (int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + holdout.Y));
-
-                // 原版：右向 origin = (-anchorX, 半高)，左向 = (宽 + anchorX, 半高)
-                Vector2 holdOrigin = player.direction == -1
-                    ? new Vector2(tex.Value.Width + anchorX, tex.Value.Height / 2f)
-                    : new Vector2(-anchorX, tex.Value.Height / 2f);
-
-                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
-                    new Color(255, 205, 110) * 0.35f, holdRotation, holdOrigin, holdScale * 1.18f, holdEffect, 0));
-                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
-                    new Color(255, 232, 180) * 0.65f, holdRotation, holdOrigin, holdScale * 1.08f, holdEffect, 0));
-                drawInfo.DrawDataCache.Add(new DrawData(tex.Value, holdPos, null,
-                    Color.White, holdRotation, holdOrigin, holdScale, holdEffect, 0));
+                AddBowLayers(drawInfo, tex.Value, holdPos, holdOrigin, holdRotation, holdScale, 1f, holdEffect);
                 return;
             }
 
-            Vector2 pos = lp.BowInspectFloatPos - Main.screenPosition;
-            pos = new Vector2((int)pos.X, (int)pos.Y);
+            // —— 阶段 1/2：手持 → 悬浮 连续插值 ——
+            // 位置/旋转/缩放/辉光全部吃同一条上升曲线：blend = 0 时每一项都与上面的手持分支逐像素重合，
+            // 所以"松手瞬间"不会有位置跳变、角度跳变或大小跳变。
+            float blend = MathHelper.Clamp(lp.BowInspectLift, 0f, 1f);
+            float hoverIn = lp.BowInspectPhase == 2
+                ? MathHelper.Clamp(lp.BowInspectTimer / (float)LuxcinderPlayer.BowHoverEaseFrames, 0f, 1f)
+                : 0f;
 
-            float itemScale = player.HeldItem.scale;
-            bool facingLeft = player.direction < 0;
-            SpriteEffects effects = facingLeft ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
-            float idleGlow = 1f + 0.06f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2f);
+            float spin = EasingHandler.EaseInOutQuad(blend) * MathHelper.TwoPi;
+            float sway = MathF.Sin(Main.GlobalTimeWrappedHourly * 1.1f) * 0.10f * hoverIn;
+            float idleGlow = 1f + 0.06f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2f) * hoverIn;
 
-            // 升起过程中缓慢自转一整圈（结束回到正立），悬停后轻微摇摆
-            float spin = EasingHandler.EaseInOutQuad(MathHelper.Clamp(lp.BowInspectLift, 0f, 1f)) * MathHelper.TwoPi;
-            float sway = lp.BowInspectPhase == 2 ? MathF.Sin(Main.GlobalTimeWrappedHourly * 1.1f) * 0.10f : 0f;
-            float rotation = spin + sway;
+            Vector2 floatCenter = lp.BowInspectFloatPos - Main.screenPosition;
+            SpriteEffects floatEffect = player.direction < 0 ? SpriteEffects.FlipHorizontally : SpriteEffects.None;
 
-            // —— 弓本体：三层金白辉光 + 本体（IceDagger 检视同款叠法）——
-            Vector2 origin = tex.Size() * 0.5f;
-            drawInfo.DrawDataCache.Add(new DrawData(tex.Value, pos, null,
-                new Color(255, 205, 110) * 0.35f, rotation, origin, itemScale * 1.18f * idleGlow, effects, 0));
-            drawInfo.DrawDataCache.Add(new DrawData(tex.Value, pos, null,
-                new Color(255, 232, 180) * 0.65f, rotation, origin, itemScale * 1.08f * idleGlow, effects, 0));
-            drawInfo.DrawDataCache.Add(new DrawData(tex.Value, pos, null,
-                Color.White, rotation, origin, itemScale, effects, 0));
+            Vector2 center = Vector2.Lerp(holdCenter, floatCenter, blend);
+            float rotation = MathHelper.Lerp(holdRotation, spin + sway, blend);
+            float scale = MathHelper.Lerp(holdScale, held.scale, blend);
+            float glowScale = MathHelper.Lerp(1f, idleGlow, blend);
+            SpriteEffects effects = lp.BowInspectPhase == 2 ? floatEffect : holdEffect;
 
-            // —— 绕弓上升金尘：五粒错相，正弦横摆 + 上升渐隐 ——
+            AddBowLayers(drawInfo, tex.Value, center, texCenter, rotation, scale, glowScale, effects);
+
+            // —— 绕弓上升金尘：五粒错相，正弦横摆 + 上升渐隐（跟着插值后的弓心走）——
             float time = Main.GlobalTimeWrappedHourly;
             Vector2 dustOrigin = _orbTex.Size() * 0.5f;
             for (int i = 0; i < 5; i++)
@@ -109,10 +112,22 @@ namespace Luxcinder.Content.Items.Mission
                 float alpha = MathF.Sin(k * MathHelper.Pi);
                 if (alpha <= 0.01f)
                     continue;
-                drawInfo.DrawDataCache.Add(new DrawData(_orbTex.Value, pos + offset, null,
+                drawInfo.DrawDataCache.Add(new DrawData(_orbTex.Value, center + offset, null,
                     new Color(255, 205, 110) * (0.55f * alpha),
                     0f, dustOrigin, 0.12f + 0.05f * (1f - k), SpriteEffects.None, 0));
             }
+        }
+
+        /// <summary>三层金白辉光 + 本体，共用同一套变换（IceDagger 检视同款叠法）。</summary>
+        private static void AddBowLayers(PlayerDrawSet drawInfo, Texture2D texture, Vector2 pos, Vector2 origin,
+            float rotation, float scale, float glowScale, SpriteEffects effects)
+        {
+            drawInfo.DrawDataCache.Add(new DrawData(texture, pos, null,
+                new Color(255, 205, 110) * 0.35f, rotation, origin, scale * 1.18f * glowScale, effects, 0));
+            drawInfo.DrawDataCache.Add(new DrawData(texture, pos, null,
+                new Color(255, 232, 180) * 0.65f, rotation, origin, scale * 1.08f * glowScale, effects, 0));
+            drawInfo.DrawDataCache.Add(new DrawData(texture, pos, null,
+                Color.White, rotation, origin, scale, effects, 0));
         }
     }
 }

@@ -21,6 +21,8 @@ namespace Luxcinder.Assets.Register
         public static Effect DazedGraspPortal { get; private set; }
         public static Effect MaliceTrail { get; private set; }
         public static Effect RingTrail { get; private set; }
+        public static Effect BloodSlashTrail { get; private set; }
+        public static Effect BloodWave { get; private set; }
         public static Effect NightmarePoisonGas { get; private set; }
         public static Effect StrangeConstruction { get; private set; }
         public static Effect IceCrackTrail { get; private set; }
@@ -34,6 +36,8 @@ namespace Luxcinder.Assets.Register
         public static Effect AquariusAbyssShockwave { get; private set; }
         public static Effect AquariusRefraction { get; private set; }
         public static Effect AquariusLightWalls { get; private set; }
+        public static Effect RadialPulse { get; private set; }
+        public static Effect WhipSlamFog { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -51,6 +55,20 @@ namespace Luxcinder.Assets.Register
             DazedGraspPortal = LoadShader(nameof(DazedGraspPortal));
             MaliceTrail = LoadShader(nameof(MaliceTrail));
             RingTrail = LoadShader(nameof(RingTrail));
+            try { BloodSlashTrail = LoadShader(nameof(BloodSlashTrail)); }
+            catch (System.Exception slashEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] BloodSlashTrail asset missing, bloodthirsty slash falls back to RingTrail: {slashEx.Message}");
+                BloodSlashTrail = null;
+            }
+            Mod.Logger.Info($"[LuxShader] BloodSlashTrail: {(BloodSlashTrail is null ? "missing (RingTrail fallback)" : "loaded")}");
+            try { BloodWave = LoadShader(nameof(BloodWave)); }
+            catch (System.Exception waveEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] BloodWave asset missing, blood wave falls back to sprite layers: {waveEx.Message}");
+                BloodWave = null;
+            }
+            Mod.Logger.Info($"[LuxShader] BloodWave: {(BloodWave is null ? "missing (sprite fallback)" : "loaded")}");
             NightmarePoisonGas = LoadShader(nameof(NightmarePoisonGas));
             StrangeConstruction = LoadShader(nameof(StrangeConstruction));
             IceCrackTrail = LoadShader(nameof(IceCrackTrail));
@@ -90,6 +108,18 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] ManaAftermathBurst asset missing, vowrose mana burst fx disabled: {aftermathEx.Message}");
                 ManaAftermathBurst = null;
             }
+            try { RadialPulse = LoadShader(nameof(RadialPulse)); }
+            catch (System.Exception pulseEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] RadialPulse asset missing, bombard telegraph falls back to rings: {pulseEx.Message}");
+                RadialPulse = null;
+            }
+            try { WhipSlamFog = LoadShader(nameof(WhipSlamFog)); }
+            catch (System.Exception whipFogEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] WhipSlamFog asset missing, bitter whip slam falls back to plain dust: {whipFogEx.Message}");
+                WhipSlamFog = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -106,6 +136,8 @@ namespace Luxcinder.Assets.Register
             DazedGraspPortal = null;
             MaliceTrail = null;
             RingTrail = null;
+            BloodSlashTrail = null;
+            BloodWave = null;
             NightmarePoisonGas = null;
             StrangeConstruction = null;
             IceCrackTrail = null;
@@ -119,6 +151,8 @@ namespace Luxcinder.Assets.Register
             AquariusAbyssShockwave = null;
             AquariusRefraction = null;
             AquariusLightWalls = null;
+            RadialPulse = null;
+            WhipSlamFog = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             FilthArrow = null;

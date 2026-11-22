@@ -18,6 +18,8 @@ namespace Luxcinder.Assets.Register
         public static Texture2D SoftCloudNoise { get; private set; }
         public static Texture2D SoftGasStrip { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
+        /// <summary>加法（BlendState.Additive）专用：RGB = 径向衰减，A = 同一衰减（premultiplied）。</summary>
+        public static Texture2D SoftBloomCircleAdditive { get; private set; }
         public static Texture2D VowroseDiscOuter { get; private set; }
         public static Texture2D VowroseDiscInner { get; private set; }
 
@@ -44,7 +46,7 @@ namespace Luxcinder.Assets.Register
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
                 SoftGasStrip = CreateSoftGasStrip(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
-                VowroseDiscOuter = CreateVowroseDisc(512, 2f, VowroseBandOuter);
+                SoftBloomCircleAdditive = CreateSoftBloomCirclePremultiplied(512);                VowroseDiscOuter = CreateVowroseDisc(512, 2f, VowroseBandOuter);
                 VowroseDiscInner = CreateVowroseDisc(512, 2f, VowroseBandInner);
                 TooltipMistStreak = CreateTooltipMistStreak(256, 64);
                 TooltipSparkle = CreateTooltipSparkle(64);
@@ -95,6 +97,7 @@ namespace Luxcinder.Assets.Register
             SoftCloudNoise = null;
             SoftGasStrip = null;
             SoftBloomCircle = null;
+            SoftBloomCircleAdditive = null;
             VowroseDiscOuter = null;
             VowroseDiscInner = null;
             TooltipMistStreak = null;
@@ -456,8 +459,34 @@ namespace Luxcinder.Assets.Register
                     a = MathF.Pow(a, 2.2f);
                     a = MathHelper.SmoothStep(0f, 1f, a);
                     a = MathHelper.Clamp(a, 0f, 1f);
-                    byte alpha = (byte)(a * 255);
-                    data[y * size + x] = new Color(255, 255, 255, alpha);
+                    // premultiplied：RGB 也存衰减（rgb = a*255）。
+                    // 用 Color(255,255,255,alpha) 在 premultiplied AlphaBlend 下会留硬边方块（2026-09-06 已踩过）。
+                    byte value = (byte)(a * 255);
+                    data[y * size + x] = new Color(value, value, value, value);
+                }
+            }
+            tex.SetData(data);
+            return tex;
+        }
+
+        /// <summary>加法混合专用版本：RGB 也存径向衰减，避免 Additive 下整张方形纹理变成白方块。</summary>
+        private static Texture2D CreateSoftBloomCirclePremultiplied(int size)
+        {
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            float cx = size * 0.5f, cy = size * 0.5f;
+            float r = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - cx, dy = y - cy;
+                    float dist = MathF.Sqrt(dx * dx + dy * dy) / r;
+                    float a = MathHelper.Clamp(1f - dist, 0f, 1f);
+                    a = MathF.Pow(a, 2.2f);
+                    a = MathHelper.SmoothStep(0f, 1f, a);
+                    byte value = (byte)(MathHelper.Clamp(a, 0f, 1f) * 255);
+                    data[y * size + x] = new Color(value, value, value, value);
                 }
             }
             tex.SetData(data);
