@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <TmlInstall Condition="'$(TmlInstall)' == ''">G:/SteamLibrary/steamapps/common/tModLoader</TmlInstall>
+  </PropertyGroup>
+  <Import Project="$(TmlInstall)/tMLMod.targets" />
+  <ItemGroup>
+    <Compile Include="../../../Content/World/FangCrimson/FangArena*.cs" />
+    <Compile Include="../../../Common/Systems/FangArenaSystem.cs" />
+    <Compile Include="../../../Content/NPCs/Bosses/BossContentAvailability.cs" />
+  </ItemGroup>
+</Project>

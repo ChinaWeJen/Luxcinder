@@ -25,6 +25,10 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private RenderTarget2D? _interiorTarget;
     private BlendState? _maskMultiplyBlend;
     private readonly PortalTearRenderer _tearRenderer = new();
+    private readonly PortalActivationRenderer _activationRenderer = new();
+    private int _preparedActivation = -1;
+    private Point _preparedAltarTopLeft;
+    private float _preparedActivationTick = -1f;
     private Vector2 _spaceParallaxOffset;
     private bool _hasParallaxState;
     private Point _preparedTopLeft;
@@ -56,6 +60,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         _loggedDrawFailure = false;
         _compositorDisabled = false;
         _diagnosticFrame = 0;
+        _preparedActivation = -1;
 
         // OnWorldUnload may run on a worker thread. GPU resources must stay alive
         // until ModSystem.Unload can dispose them through the main thread.
@@ -67,6 +72,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     /// </summary>
     internal void ResetCompositorState()
     {
+        _preparedActivation = -1;
         _hasPreparedFrame = false;
         _loggedDrawFailure = false;
         _compositorDisabled = false;
@@ -103,6 +109,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 TryDispose(interiorTarget);
                 TryDispose(maskMultiplyBlend);
                 _tearRenderer.Dispose();
+                _activationRenderer.Dispose();
             }).GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -127,6 +134,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         }
         TryDispose(maskMultiplyBlend);
         _tearRenderer.Dispose();
+        _activationRenderer.Dispose();
     }
 
     public override void PostUpdateWorld()
@@ -141,6 +149,15 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             float breathing = 0.90f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.35f) * 0.10f;
             opacity = Math.Max(opacity, breathing);
+            Vector2 altarOrigin = new(topLeft.X * 16f + AncientDeepLightPortalShared.InteriorOffsetX,
+                topLeft.Y * 16f + AncientDeepLightPortalShared.InteriorOffsetY);
+            float altarTick = PortalActivationTimeline.ActivationTickFromArrival(arrivalActive ? cinematicTick : -1f);
+            float charge = PortalActivationTimeline.ElectricalEnvelope(altarTick) *
+                (.20f + PortalActivationTimeline.ElectricalPulse(Main.GlobalTimeWrappedHourly) * .80f);
+            Lighting.AddLight(altarOrigin + new Vector2(PortalActivationTimeline.HoverX, PortalActivationTimeline.HoverY),
+                new Vector3(.08f,.16f,.30f) * (.12f + charge * .50f));
+            Lighting.AddLight(altarOrigin + new Vector2(PortalActivationTimeline.AltarX, PortalActivationTimeline.AltarY),
+                new Vector3(.23f,.06f,.40f) * charge * .38f);
         }
 
         if (opacity <= 0.001f)
@@ -220,7 +237,71 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         AncientDeepLightPortalMaskSystem system =
             ModContent.GetInstance<AncientDeepLightPortalMaskSystem>();
+        system.ComposeActivationForFrame();
         system.ComposePortalInteriorForFrame();
+    }
+
+    private void ComposeActivationForFrame()
+    {
+        _preparedActivation=-1;
+        var device=Main.graphics?.GraphicsDevice;
+        if(device==null || _compositorDisabled || DebugForceDisableCompositor)return;
+        int type=ModContent.ProjectileType<AncientDeepLightPortalActivationStoneProjectile>();
+        for(int i=0;i<Main.maxProjectiles;i++)
+        {
+            Projectile actor=Main.projectile[i];
+            if(!actor.active || actor.type!=type)continue;
+            if(_maskBatch==null || !ReferenceEquals(_maskBatch.GraphicsDevice,device))
+            {TryDispose(_maskBatch);_maskBatch=new SpriteBatch(device);}
+            Vector2 origin=new(actor.ai[0]*16+AncientDeepLightPortalShared.InteriorOffsetX,
+                actor.ai[1]*16+AncientDeepLightPortalShared.InteriorOffsetY);
+            CompositorDeviceState state=CompositorDeviceState.Capture(device);
+            try
+            {
+                _activationRenderer.Compose(_maskBatch,device,actor.ai[2],actor.Center-origin,Main.GlobalTimeWrappedHourly);
+                _preparedActivation=i;_preparedActivationTick=actor.ai[2];
+            }
+            catch(Exception ex)
+            {
+                if(!_loggedDrawFailure)Mod.Logger.Error($"[AncientPortal] Activation rendering failed: {ex}");
+                _loggedDrawFailure=true;_compositorDisabled=true;
+            }
+            finally {state.Restore(device);}
+            return;
+        }
+        // The awakened key belongs to the altar, not a permanent network projectile.
+        if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft && !LuxcinderWorld.ancientDeepLightPortalActivated) return;
+        if (!TryResolveTopLeft(out Point topLeft) || !IsInDrawRange(topLeft, ResolveTileDrawOffset(device))) return;
+        bool arriving = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float arrivalTick);
+        if (!arriving && !LuxcinderWorld.ancientDeepLightPortalActivated) return;
+        if (_maskBatch == null || !ReferenceEquals(_maskBatch.GraphicsDevice, device))
+        { TryDispose(_maskBatch); _maskBatch = new SpriteBatch(device); }
+        CompositorDeviceState idleState = CompositorDeviceState.Capture(device);
+        try
+        {
+            _preparedActivationTick = PortalActivationTimeline.ActivationTickFromArrival(arriving ? arrivalTick : -1f);
+            _activationRenderer.Compose(_maskBatch, device, _preparedActivationTick,
+                new Vector2(PortalActivationTimeline.HoverX, PortalActivationTimeline.HoverY), Main.GlobalTimeWrappedHourly);
+            _preparedAltarTopLeft = topLeft;
+            _preparedActivation = -2;
+        }
+        catch (Exception ex)
+        {
+            if (!_loggedDrawFailure) Mod.Logger.Error($"[AncientPortal] Altar rendering failed: {ex}");
+            _loggedDrawFailure = true; _compositorDisabled = true;
+        }
+        finally { idleState.Restore(device); }
+    }
+
+    internal static void DrawActivation(SpriteBatch batch,Projectile actor)
+    {
+        var system=ModContent.GetInstance<AncientDeepLightPortalMaskSystem>();
+        if(system._preparedActivation!=actor.whoAmI)return;
+        Vector2 position=new Vector2(actor.ai[0]*16+AncientDeepLightPortalShared.InteriorOffsetX,
+            actor.ai[1]*16+AncientDeepLightPortalShared.InteriorOffsetY)-Main.screenPosition;
+        system._activationRenderer.Draw(batch,new Rectangle((int)position.X,(int)position.Y,
+            AncientDeepLightPortalShared.InteriorWidth,AncientDeepLightPortalShared.InteriorHeight),
+            system._preparedActivationTick);
     }
 
     /// <summary>
@@ -434,7 +515,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             maskTexture,
             spaceTexture,
             spaceReveal,
-            cinematicTick);
+            cinematicTick,
+            PortalReboundSystem.Membrane(topLeft));
         _preparedTopLeft = topLeft;
         _hasPreparedFrame = _interiorTarget != null;
     }
@@ -447,6 +529,10 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         int portalType = ModContent.TileType<AncientDeepLightPortal>();
         Texture2D portalTexture = ModContent.Request<Texture2D>(AncientDeepLightPortal.PortalTexturePath, AssetRequestMode.ImmediateLoad).Value;
+        int frameOffsetX = 0, frameOffsetY = 0;
+        bool architectureActive = AncientDeepLightPortalActivationSystem.TryGetAnimationFrame(topLeft,
+            out Texture2D animationTexture, out frameOffsetX, out frameOffsetY);
+        if (architectureActive) portalTexture = animationTexture;
         Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath, AssetRequestMode.ImmediateLoad).Value;
         Vector2 tileDrawOffset = ResolveTileDrawOffset(device);
         Vector2 drawPosition = new Vector2(topLeft.X * 16f, topLeft.Y * 16f)
@@ -478,10 +564,23 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             portalTexture,
             spriteBatch,
             tileDrawOffset,
-            0,
-            0);
+            frameOffsetX,
+            frameOffsetY);
+
+        if (architectureActive)
+        {
+            float opacity = AncientDeepLightPortalActivationSystem.GetLightEffectOpacity(topLeft);
+            Texture2D glow = ModContent.Request<Texture2D>(AncientDeepLightPortal.LightEffectTexturePath).Value;
+            Texture2D glow2 = ModContent.Request<Texture2D>(AncientDeepLightPortal.LightEffect2TexturePath).Value;
+            AncientDeepLightPortalShared.DrawStructure(topLeft.X, topLeft.Y, portalType, glow,
+                spriteBatch, tileDrawOffset, 0, 0, Color.White * (opacity * .46f));
+            AncientDeepLightPortalShared.DrawStructure(topLeft.X, topLeft.Y, portalType, glow2,
+                spriteBatch, tileDrawOffset, 0, 0, Color.White * (opacity * .43f));
+        }
 
         _tearRenderer.DrawExterior(spriteBatch, destination, cinematicTick);
+        if (_preparedActivation == -2 && _preparedAltarTopLeft == topLeft)
+            _activationRenderer.Draw(spriteBatch, destination, _preparedActivationTick);
     }
 
     private void UpdateParallax(Point topLeft)
@@ -527,7 +626,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Texture2D maskTexture,
         Texture2D spaceTexture,
         float spaceReveal,
-        float cinematicTick)
+        float cinematicTick,
+        Vector4 membrane)
     {
         EnsureCompositorResources(device, maskTexture.Width, maskTexture.Height);
         if (_interiorTarget == null || _maskMultiplyBlend == null)
@@ -547,7 +647,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             // Build the shared liquid field before touching interior contents.
             _tearRenderer.Prepare(spriteBatch, device, maskTexture.Width, maskTexture.Height,
-                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor());
+                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor(), pointIntro: true, membrane: membrane);
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
 

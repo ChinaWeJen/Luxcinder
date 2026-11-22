@@ -12,14 +12,36 @@ public sealed partial class AquariusMirus
     private int _hitDialogueTicks;
     private int _hitDialogueCooldown;
     private byte _hitDialogueLine;
+    public override bool? CanBeHitByItem(Player player, Item item) => NPC.life > AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed) ? null : false;
+    public override bool? CanBeHitByProjectile(Projectile projectile) => NPC.life > AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed) ? null : false;
+    public override bool CheckDead()
+    {
+        if ((_ritualConsumed & 3) == 3) return true;
+        NPC.life = Math.Max(1, AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed));
+        ObserveRitualThresholds();
+        NPC.netUpdate = true;
+        return false;
+    }
+    public override void UpdateLifeRegen(ref int damage)
+    {
+        if (NPC.lifeRegen >= 0) return;
+        NPC.lifeRegen = NPC.life <= AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed) ? 0 : Math.Max(-8, NPC.lifeRegen / 20);
+        damage = 1;
+    }
 
     public override void ModifyHitByItem(Player player, Item item, ref NPC.HitModifiers modifiers)
-        => modifiers.FinalDamage *= 0.05f;
+    {
+        modifiers.FinalDamage *= 0.05f;
+        modifiers.SetMaxDamage(Math.Max(1, NPC.life - AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed)));
+    }
 
     public override void ModifyHitByProjectile(Projectile projectile, ref NPC.HitModifiers modifiers)
     {
         if ((uint)projectile.owner < Main.maxPlayers && Main.player[projectile.owner].active)
+        {
             modifiers.FinalDamage *= 0.05f;
+            modifiers.SetMaxDamage(Math.Max(1, NPC.life - AquariusPuzzleRules.GateLife(NPC.lifeMax, _ritualConsumed)));
+        }
     }
 
     public override void HitEffect(NPC.HitInfo hit)

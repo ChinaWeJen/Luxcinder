@@ -1,0 +1,4 @@
+displayName = Nightmare Terrain Probe
+author = Luxcinder
+version = 0.1
+buildIgnore = bin/*, obj/*

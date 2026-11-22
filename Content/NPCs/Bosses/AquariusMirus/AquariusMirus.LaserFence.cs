@@ -27,9 +27,10 @@ public sealed partial class AquariusMirus
     {
         _fenceInterval = true;
         _fenceUsed = false;
-        _attackCycle = 0;
+        _completedAttacks = 0;
+        _attackCycle = AquariusPuzzleRules.NextAttack(0, _tridentSummoned, FindOwnedTrident() != null);
         _normalCommitted = false;
-        _attackRest = 60;
+        _attackRest = AquariusPuzzleRules.RestTicks;
     }
 
     private bool UpdateLaserFence(Player player)
@@ -39,12 +40,14 @@ public sealed partial class AquariusMirus
         {
             if (!authority || AuthoritySkillSystem.IsActive || _attackCycle != 0 || !_fenceInterval || _fenceUsed || NPC.ai[0] < 60f
                 || IsPhaseTransition || !CanStartAuthoritySkill || (FindOwnedTrident()?.BlocksNextRitual ?? false)) return false;
+            AquariusTuning.Attack = Main.netMode == NetmodeID.SinglePlayer ? AquariusTuning.Current : new();
             _fenceFast = Main.expertMode;
             _fenceTick = 0;
             _fenceVisualRound = -1;
             _fenceSerial++;
             _fenceActive = _fenceUsed = true;
             BuildFenceRound(player, true);
+            PlanFenceSafety(player);
             int index = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero,
                 ModContent.ProjectileType<AquariusLaserFence>(), Math.Max(1, (int)(NPC.damage * .8f)), 0f,
                 Main.myPlayer, NPC.whoAmI + 1, _fenceSerial);
@@ -56,7 +59,7 @@ public sealed partial class AquariusMirus
             _fenceTick++;
             int roundTicks = LaserFenceRules.RoundTicks(_fenceFast);
             if (authority && _fenceTick < roundTicks * LaserFenceRules.Rounds && _fenceTick % roundTicks == 0)
-            { BuildFenceRound(player, false); NPC.netUpdate = true; }
+            { BuildFenceRound(player, false); PlanFenceSafety(player); NPC.netUpdate = true; }
             if (_fenceTick >= LaserFenceRules.Duration(_fenceFast) && authority)
             {
                 _fenceActive = false;
@@ -64,6 +67,7 @@ public sealed partial class AquariusMirus
                 return false;
             }
         }
+        UpdateFenceSafety();
         // No body collision or camera takeover during a fence cast.
         NPC.velocity *= .85f;
         if (!Main.dedServ && !FenceReturning)
@@ -154,7 +158,7 @@ public sealed partial class AquariusMirus
     {
         int slot = (_fenceFirst + (edge < 4 ? edge : edge - 4) * _fenceDirection + 8) % 4;
         from = _fenceNodes[slot]; to = _fenceNodes[(slot + (edge < 4 ? _fenceDirection : 2) + 4) % 4];
-        if (!_fenceActive || FenceReturning || edge < 4 && (_fenceSafeMask & (1 << edge)) == 0
+        if (!_fenceActive || FenceReturning || !_fenceSafeValid || edge < 4 && (_fenceSafeMask & (1 << edge)) == 0
             || FenceRoundTick < LaserFenceRules.PreviewStart(edge, _fenceFast)) return false;
         return Vector2.DistanceSquared(from, to) > 16;
     }

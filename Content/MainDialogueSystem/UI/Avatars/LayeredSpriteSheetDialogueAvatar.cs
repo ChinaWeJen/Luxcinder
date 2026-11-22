@@ -9,7 +9,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.MainDialogueSystem.UI.Avatars;
 
-public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
+public sealed partial class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
 {
     private DialogueAvatarStyle _style;
     private bool _hasStyle;
@@ -49,7 +49,8 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
             _hasStyle &&
             StyleTransitionTicks > 0 &&
             (!string.Equals(_style.IdleSpriteSheetTexturePath, style.IdleSpriteSheetTexturePath, StringComparison.Ordinal) ||
-             !string.Equals(_style.SpeakingSpriteSheetTexturePath, style.SpeakingSpriteSheetTexturePath, StringComparison.Ordinal));
+             !string.Equals(_style.SpeakingSpriteSheetTexturePath, style.SpeakingSpriteSheetTexturePath, StringComparison.Ordinal) ||
+             !string.Equals(_style.FacialLayoutPath, style.FacialLayoutPath, StringComparison.Ordinal));
 
         if (shouldTransition)
         {
@@ -76,6 +77,7 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
 
         _style = style;
         _hasStyle = true;
+        PrepareFace(style);
 
         _outerFrame = string.IsNullOrWhiteSpace(style.OuterFrameTexturePath)
             ? null
@@ -251,6 +253,8 @@ public sealed class LayeredSpriteSheetDialogueAvatar : LuxUIContainer
         int speakingFrame,
         Color color)
     {
+        if (TryDrawFace(spriteBatch, destCenter, destWidth, destHeight, style, color))
+            return;
         if (idleSheet == null || !idleSheet.IsLoaded)
             return;
 

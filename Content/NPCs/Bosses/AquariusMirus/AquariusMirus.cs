@@ -50,12 +50,13 @@ public sealed partial class AquariusMirus : ModNPC
     public override void AI()
     {
         UpdateHitDialogue();
+        UpdatePuzzleClocks();
         if (!TryGetTarget(out Player target))
         {
             if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
             {
                 NPC.ai[3] = 3f;
-                _fenceActive = _lockActive = false;
+                _fenceActive = _lockActive = _sideActive = false;
                 ClearOwnedPillars();
                 ClearOwnedTrident();
                 NPC.netUpdate = true;
@@ -99,6 +100,7 @@ public sealed partial class AquariusMirus : ModNPC
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
         => CanStartAuthoritySkill && LightConnectionSchedule.ContactAllowed(NPC.ai[0])
+            && _ritualPending == 0 && _ritualRetry == 0
             && !AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI)
             && !(FindOwnedTrident()?.IsEmerging ?? false);
 
@@ -109,16 +111,14 @@ public sealed partial class AquariusMirus : ModNPC
 
         LightConnectionSchedule.AdvanceClock(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI));
         byte threshold = LightConnectionSchedule.NextThreshold(_ritualPending);
-        if (threshold == 0 || !CanStartAuthoritySkill || NPC.ai[0] < 30 || AuthoritySkillSystem.IsActive
+        if (threshold == 0 || !CanStartAuthoritySkill || NPC.ai[0] < 30 || _ritualRetry > 0 || AuthoritySkillSystem.IsActive
             || (FindOwnedTrident()?.BlocksNextRitual ?? false)) return;
 
-        float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
-        int sequenceLength = _tridentSummoned || lifeRatio <= .5f ? 5 : 4;
+        int sequenceLength = threshold == 1 ? 4 : 5;
         if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
         {
             NPC.ai[0] = -1f;
-            _ritualConsumed |= threshold;
-            _ritualPending &= (byte)~threshold;
+            _ritualInFlight = threshold;
             ResetFenceInterval();
             NPC.netUpdate = true;
         }

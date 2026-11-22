@@ -9,6 +9,11 @@ Mods: {
 					Tooltip: Low：低；Balanced：均衡；High：高；Cinematic：演出。控制新特效的噪声层数、细节、共享绘制分辨率和并发上限，以及已接入拖尾的采样密度。
 				}
 
+				ArtStyle: {
+					Label: 特效美术风格
+					Tooltip: Pixel：像素轮廓与克制柔光；Cinematic：平滑二维能量；Legacy：保留旧球面材质。独立于性能画质。
+				}
+
 				Intensity: {
 					Label: 整体亮度
 					Tooltip: 控制新库特效、已接入光束、冲击波和拖尾的亮度。0 关闭这些效果，不影响战斗判定。

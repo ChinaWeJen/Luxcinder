@@ -25,7 +25,7 @@ internal static class VfxExternalApi
             switch (operation)
             {
                 case "Capabilities" when args.Length==3:
-                    return Reply(true,new Dictionary<string,object> { ["protocolVersion"]="1.0.0",["presetSchemaVersion"]=VfxRecipeCodec.SchemaVersion,
+                    return Reply(true,new Dictionary<string,object> { ["protocolVersion"]="1.1.0",["surfaceMaterials"]=true,["presetSchemaVersion"]=VfxRecipeCodec.SchemaVersion,
                         ["localOnly"]=true,["presets"]=VfxCatalog.Names,["operations"]=new[]{"Capabilities","Emit","Start","EmitRecipe","EmitBeam","UpdateBeam","Dissolve","Reassemble","Update","Move","Stop","IsActive","GetState"} });
                 case "Emit" or "Start" when args.Length is 5 or 6:
                 {
@@ -116,6 +116,7 @@ internal static class VfxExternalApi
                 "source"=>patch with { SpriteSource=Typed<Rectangle>(value) },"spriteSize"=>patch with { SpriteSize=Typed<Vector2>(value) },
                 "mask"=>patch with { Mask=Mask(Map(value)) },"beam"=>patch with { Beam=Beam(Map(value)) },
                 "animation"=>patch with { Animation=Animation(Map(value)) },
+                "surface"=>patch with { Surface=Surface(Map(value)) },
                 _=>throw new ArgumentException() };
         return patch;
     }
@@ -141,6 +142,18 @@ internal static class VfxExternalApi
         var keys=new VfxKeyframe[data.Length/2]; for (int i=0;i<keys.Length;i++) keys[i]=new(data[i*2],data[i*2+1]);
         return new(map.TryGetValue("ease",out var ease)?EnumValue<VfxEase>(ease):VfxEase.Smooth,keys);
     }
+    private static VfxSurface Surface(IDictionary<string,object> map)
+    {
+        Keys(map,"enabled","roughness","rimPower","detailStrength","detailScale","flow","exposure","saturation","edgeSoftness","highlight");
+        var s=new VfxSurface { Enabled=true };
+        foreach (var (key,value) in map) s=key switch {
+            "enabled"=>s with { Enabled=Typed<bool>(value) },"roughness"=>s with { Roughness=Number(value) },
+            "rimPower"=>s with { RimPower=Number(value) },"detailStrength"=>s with { DetailStrength=Number(value) },
+            "detailScale"=>s with { DetailScale=Number(value) },"flow"=>s with { Flow=Typed<Vector2>(value) },
+            "exposure"=>s with { Exposure=Number(value) },"saturation"=>s with { Saturation=Number(value) },
+            "edgeSoftness"=>s with { EdgeSoftness=Number(value) },"highlight"=>s with { Highlight=Typed<Color>(value) },_=>throw new ArgumentException() };
+        return s;
+    }
     private static VfxAnimation Animation(IDictionary<string,object> map)
     {
         Keys(map,"scale","intensity","rotation","glow","distortion","screenDistortion","loopTicks");
@@ -160,7 +173,7 @@ internal static class VfxExternalApi
             Glow=p.Glow??preset.Glow,Distortion=p.Distortion??preset.Distortion,NoiseScale=p.NoiseScale??preset.NoiseScale,FlowSpeed=p.FlowSpeed??preset.FlowSpeed };
         options=options with { Scale=p.Scale??options.Scale,Intensity=p.Intensity??options.Intensity,Rotation=p.Rotation??options.Rotation,
             ScreenDistortion=p.ScreenDistortion??options.ScreenDistortion,Layer=p.Layer??options.Layer,Mask=p.Mask??options.Mask,
-            Beam=p.Beam??options.Beam,Animation=p.Animation??options.Animation };
+            Beam=p.Beam??options.Beam,Animation=p.Animation??options.Animation,Surface=p.Surface??options.Surface };
         options=options with { SpriteSize=p.SpriteSize??options.SpriteSize };
         if (p.Position.HasValue) throw new ArgumentException();
         return recipe with { Preset=preset,Options=options };

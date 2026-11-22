@@ -20,7 +20,7 @@ foreach (bool fast in new[] {false,true})
     Check(!F.BeamActive(crossFire-1,4,fast)&&F.BeamActive(crossFire,4,fast),"cross laser starts only after its full independent warning: "+fast);
     Check(F.BeamActive(crossFire+F.CrossGap(fast),4,fast)&&F.BeamActive(crossFire+F.CrossGap(fast),5,fast),"diagonals briefly overlap into a visible X: "+fast);
     Check(Enumerable.Range(0,6).All(edge=>!F.BeamActive(F.CloseTick(fast),edge,fast)),"all damage ends before pillars relocate: "+fast);
-    Check(F.Duration(fast)>=360&&F.Duration(fast)<=410,"three rounds allow sustained closure and readable internal warnings: "+fast);
+    Check(F.Duration(fast)>=400&&F.Duration(fast)<=600,"default puzzle rounds retain a readable warning and closure budget: "+fast);
 }
 Vector2 start=new(800,300),end=new(-200,500),center=new(100,400);
 foreach(float side in new[]{-1f,1f})
@@ -60,7 +60,7 @@ for(int sample=0;sample<1000;sample++)
 Check(true,"1000 irregular quadrilaterals remain convex with usable interior space");
 foreach(bool fast in new[]{false,true})
 {
-    Check(LaserLockRules.FireTick(0,fast)==LaserLockRules.LaunchEnd+24,"lock shots begin after the jump and full warning: "+fast);
+    Check(LaserLockRules.FireTick(0,fast)==LaserLockRules.LaunchEnd+48,"lock shots begin after the jump and full warning: "+fast);
     Check(LaserLockRules.FireTick(3,fast)-LaserLockRules.FireTick(2,fast)==LaserLockRules.ShotInterval(fast),"random pillar sequence fires at uniform intervals: "+fast);
     Check(LaserLockRules.Duration(fast)-LaserLockRules.FireTick(3,fast)>4800/LaserLockRules.Speed+LaserLockRules.FadeTicks,"last beam fully fades before attack ownership ends: "+fast);
 }
@@ -84,4 +84,23 @@ foreach(bool fast in new[]{false,true})
     Check(true,"drop, charge, jump and recovery have continuous positions: "+fast);
 }
 Check(LaserLockRules.BodyScale(0)==Vector2.One&&LaserLockRules.BodyScale(60)==Vector2.One,"charge squash returns to the original sprite proportions before firing");
+foreach(bool fast in new[]{false,true})
+{
+    Check(Enumerable.Range(0,6).Select(shot=>shot%4).SequenceEqual(new[]{0,1,2,3,0,1}),"six side shots reuse pillars in lower-to-upper order: "+fast);
+    Check(SideLaserRules.ReturnStart(fast)-SideLaserRules.FireTick(5,fast)>=72,"last side ray expires before recovery starts: "+fast);
+    Check(SideLaserRules.FireTick(0,fast)>=SideLaserRules.Setup+SideLaserRules.MoveTicks+SideLaserRules.Warning,"side setup and relocation preserve a full warning: "+fast);
+}
+Check(SideLaserRules.Spacing-104>=70,"vertical pillar spacing leaves at least seventy pixels of clear space");
+for(int shot=0;shot<6;shot++)
+{
+    var ranks=Enumerable.Range(0,4).Select(slot=>SideLaserRules.Rank(slot,shot)).ToArray();
+    if(ranks.Distinct().Count()!=4||ranks[shot%4]!=0)throw new Exception("side queue is not a permutation with the firing pillar at bottom");
+}
+Check(true,"every beat has four distinct ranks and the correct bottom shooter");
+foreach(float side in new[]{-1f,1f})
+{
+    Vector2 from=new(500,900),to=new(500,348);
+    Check(SideLaserRules.Recycle(from,to,0,side,true)==from&&Vector2.Distance(SideLaserRules.Recycle(from,to,1,side,true),to)<.001f,"recycle arc has exact endpoints: "+side);
+    Check((SideLaserRules.Recycle(from,to,.5f,side,true).X-500)*side>140,"fired pillar travels around the outside of the formation: "+side);
+}
 Console.WriteLine($"{checks} laser fence checks passed.");

@@ -40,6 +40,10 @@ public sealed class LuxcinderClientConfig : ModConfig
 
 	public static LuxcinderClientConfig Instance => ModContent.GetInstance<LuxcinderClientConfig>();
 
+	[Header("BossIntroductions")]
+	[DefaultValue(true)]
+	public bool BossIntroEnabled { get; set; } = true;
+
 	[Header("UIScale")]
 	[DefaultValue(1f)]
 	[Range(0.75f, 2f)]

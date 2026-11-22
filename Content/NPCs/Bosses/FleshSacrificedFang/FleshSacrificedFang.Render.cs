@@ -17,6 +17,13 @@ public partial class FleshSacrificedFang
     private readonly FangLegPose[] drawLegs = new FangLegPose[FangRig.LegCount];
     private FangEncounterPhase presentedPhase;
     private uint presentedAttack;
+    private int presentedGripCue;
+    private int presentedNestTick = -1, nestFootSoundCooldown;
+    private byte presentedNestFeet;
+    partial void DrawFearLegs(FangBodyPose pose, ref bool handled);
+    partial void ApplyFearBodyLight(Vector2 position, int part, ref Color tint);
+    partial void ApplyFearLegLight(int leg, ref Color tint);
+    partial void DrawFearCues(SpriteBatch batch, Vector2 screenPos);
 
     public override string Texture => FangSkin.BodyTexture;
     public override string BossHeadTexture => FangSkin.Root + "FleshSacrificedFang_Head_Boss";
@@ -37,11 +44,14 @@ public partial class FleshSacrificedFang
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
         FangBodyPose body = BodyPose;
-        bool attacking = Mode == FangMode.Fight && encounter.Committed;
-        for (int i = 0; i < FangRig.LegCount; i++)
+        bool attacking = !UsesFearController && Mode == FangMode.Fight && encounter.Committed;
+        bool fearLegs = false;
+        DrawFearLegs(body, ref fearLegs);
+        for (int i = 0; !fearLegs && i < FangRig.LegCount; i++)
         {
             FangLegDefinition leg = FangRig.Leg(i);
-            drawLegs[i] = attacking ? encounter.Attack.Leg(body, i, encounter.Phase, encounter.Timer)
+            drawLegs[i] = IsNestDormant ? NestLeg(body, i)
+                : attacking ? encounter.Attack.Leg(body, i, encounter.Phase, encounter.Timer)
                 : FangRig.Solve(body, i, gait.Initialized ? gait.Foot(i) : body.Transform(leg.Foot),
                     gait.Initialized ? gait.TipAngle(i) : body.Rotation + leg.TipAngle);
         }
@@ -49,6 +59,7 @@ public partial class FleshSacrificedFang
         float projectionScale = attacking ? encounter.Attack.VisualScale(encounter.Phase, encounter.Timer) : 1f;
         if (height > 0f) DrawShadow(spriteBatch, screenPos, body, height);
         DrawAttackWarning(spriteBatch, screenPos, body);
+        DrawFearCues(spriteBatch, screenPos);
         Vector2 lift = new(0f, -height);
         if (height > 0f)
         {
@@ -71,10 +82,23 @@ public partial class FleshSacrificedFang
                 foreach (int i in FangSkin.BodyDrawOrder)
                 {
                     FangBodyPartPose pose = articulation.Part(root, i);
-                    Color tint = i == 2 && Mode == FangMode.Fight
+                    if (IsNestPassive && i != 2)
+                    {
+                        float rest = IsNestDormant ? 1f : 1f - Math.Clamp((NestWakeTick - 24f) / 72f, 0f, 1f);
+                        float breath = MathF.Sin((float)Main.GlobalTimeWrappedHourly * 1.2f) * .008f * rest;
+                        pose = new FangBodyPartPose(pose.Position, pose.Rotation, pose.Scale * (1f + breath), pose.Binding);
+                    }
+                    Color tint = i == 2 && !UsesFearController && Mode == FangMode.Fight
                         ? Color.Lerp(color, new Color(255, 110, 80), encounter.Warning * 0.65f) : color;
+                    ApplyFearBodyLight(pose.Position, i, ref tint);
+                    if (IsNestPassive)
+                    {
+                        float rest = IsNestDormant ? 1f : 1f - Math.Clamp((NestWakeTick - 24f) / 72f, 0f, 1f);
+                        tint = Color.Lerp(tint, new Color(0, 0, 0, tint.A),
+                            (0.28f - MathF.Sin((float)Main.GlobalTimeWrappedHourly * 1.2f) * 0.035f) * rest);
+                    }
                     batch.Draw(bodyTextures[i].Value, Project(pose.Position, root, scale, offset) - screenPos, null,
-                        NPC.GetAlpha(tint) * opacity, pose.Rotation, pose.Binding.Origin, pose.Scale * scale, SpriteEffects.None, 0f);
+                        NPC.GetAlpha(tint) * opacity, pose.Rotation, pose.Binding.Origin, UsesFearController ? 1.0f : pose.Scale * scale, SpriteEffects.None, 0f);
                 }
             }
             else
@@ -84,8 +108,19 @@ public partial class FleshSacrificedFang
                 FangSegmentBinding binding = FangSkin.Segment(part.Segment);
                 Vector2 start = pose.Joint(part.Segment), sample = (start + pose.Joint(part.Segment + 1)) * 0.5f;
                 Color tint = NPC.GetAlpha(Lighting.GetColor((int)(sample.X / 16f), (int)(sample.Y / 16f))) * opacity;
+                bool strikingLeg = !UsesFearController && encounter.Committed && encounter.Attack.IsStrikingLeg(part.Leg);
+                if (Mode == FangMode.Fight && strikingLeg)
+                    tint = Color.Lerp(tint, new Color(255, 150, 105) * opacity,
+                        encounter.Phase is FangEncounterPhase.GrabClose or FangEncounterPhase.KickStrike ? 0.60f
+                            : encounter.Phase == FangEncounterPhase.GrabHold ? 0.40f + MathF.Sin(encounter.Timer * 0.28f) * 0.16f : encounter.Warning * 0.45f);
+                ApplyFearLegLight(part.Leg, ref tint);
+                if (IsNestPassive)
+                {
+                    float rest = IsNestDormant ? 1f : 1f - Math.Clamp((NestWakeTick - 24f) / 72f, 0f, 1f);
+                    tint = Color.Lerp(tint, new Color(0, 0, 0, tint.A), 0.28f * rest);
+                }
                 batch.Draw(segmentTextures[part.Segment].Value, Project(start, root, scale, offset) - screenPos, null,
-                    tint, pose.SegmentRotation(part.Segment, leg.Right), binding.MirroredOrigin(leg.Right), root.Scale * scale,
+                    tint, pose.SegmentRotation(part.Segment, leg.Right), binding.MirroredOrigin(leg.Right), UsesFearController ? 1.0f : root.Scale * scale,
                     leg.Right ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
             }
         }
@@ -93,6 +128,34 @@ public partial class FleshSacrificedFang
 
     private static Vector2 Project(Vector2 point, FangBodyPose root, float scale, Vector2 offset)
         => root.Center + (point - root.Center) * scale + offset;
+
+    private void ResetNestEffects() { presentedNestTick = -1; nestFootSoundCooldown = 0; presentedNestFeet = 0; }
+    private void UpdateNestEffects()
+    {
+        if (Main.dedServ) return;
+        if (!IsNestAwakening) { ResetNestEffects(); return; }
+        int tick = NestWakeTick;
+        if (presentedNestTick < 0)
+        {
+            presentedNestTick = tick;
+            if (tick <= 2) SoundEngine.PlaySound(SoundID.NPCHit1 with { Volume = .32f, Pitch = -.55f }, NPC.Center);
+        }
+        for (int pair = 0; pair < 4; pair++)
+        {
+            int landing = FangNestAwakening.PulseTicks + (pair + 1) * 18;
+            if (presentedNestTick < landing && tick >= landing)
+                SoundEngine.PlaySound(SoundID.Dig with { Volume = .20f + pair * .035f, Pitch = -.35f }, NPC.Center);
+        }
+        byte feet = 0;
+        for (int i = 0; i < FangRig.LegCount; i++) if (gait.IsStepping(i)) feet |= (byte)(1 << i);
+        if (nestFootSoundCooldown > 0) nestFootSoundCooldown--;
+        if (tick > FangNestAwakening.UnfoldTicks && (presentedNestFeet & ~feet) != 0 && nestFootSoundCooldown == 0)
+        {
+            SoundEngine.PlaySound(SoundID.Dig with { Volume = .22f, Pitch = -.25f }, NPC.Center);
+            nestFootSoundCooldown = 8;
+        }
+        presentedNestFeet = feet; presentedNestTick = Math.Max(presentedNestTick, tick);
+    }
 
     private void DrawShadow(SpriteBatch batch, Vector2 screenPos, FangBodyPose body, float height)
     {
@@ -108,8 +171,9 @@ public partial class FleshSacrificedFang
 
     private void DrawAttackWarning(SpriteBatch batch, Vector2 screenPos, FangBodyPose root)
     {
-        if (Mode != FangMode.Fight || encounter.Phase is not (FangEncounterPhase.Windup or FangEncounterPhase.Launch or FangEncounterPhase.Airborne)) return;
+        if (UsesFearController || Mode != FangMode.Fight || encounter.Phase is not (FangEncounterPhase.Windup or FangEncounterPhase.Launch or FangEncounterPhase.Airborne)) return;
         FangAttack attack = encounter.Attack;
+        if (attack.IsLegAttack) return;
         Vector2 direction = attack.Direction;
         Color color = new Color(255, 110, 80) * (0.26f + encounter.Warning * 0.42f);
         Vector2 start = root.Center + direction * FangEncounter.HeadReach(root.Scale);
@@ -139,6 +203,22 @@ public partial class FleshSacrificedFang
             SoundEngine.PlaySound(SoundID.NPCHit1 with { Volume = 0.5f, Pitch = -0.35f }, NPC.Center);
         if (changed && encounter.Phase == FangEncounterPhase.Launch)
             SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.7f, Pitch = -0.5f }, NPC.Center);
+        if (changed && encounter.Phase is FangEncounterPhase.GrabClose or FangEncounterPhase.KickStrike)
+            SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.85f, Pitch = 0.15f }, NPC.Center);
+        if (changed && encounter.Phase == FangEncounterPhase.GrabHold)
+        {
+            presentedGripCue = 0;
+            SoundEngine.PlaySound(SoundID.NPCHit1 with { Volume = 0.85f, Pitch = -0.15f }, encounter.Attack.GripPoint(BodyPose));
+        }
+        if (encounter.Phase == FangEncounterPhase.GrabHold)
+        {
+            int cue = encounter.Timer >= 36 ? 2 : encounter.Timer >= 20 ? 1 : 0;
+            if (cue > presentedGripCue)
+            {
+                presentedGripCue = cue;
+                SoundEngine.PlaySound(SoundID.Dig with { Volume = 0.45f, Pitch = 0.25f }, encounter.Attack.GripPoint(BodyPose, encounter.Timer));
+            }
+        }
         if (changed && encounter.Phase == FangEncounterPhase.Slide && encounter.Attack.Kind == FangAttackKind.Pounce)
             SoundEngine.PlaySound(SoundID.Dig with { Volume = 1f, Pitch = -0.5f }, NPC.Center);
         if (encounter.Phase == FangEncounterPhase.Slide && NPC.velocity.LengthSquared() > 1f && encounter.Timer % 3 == 0)

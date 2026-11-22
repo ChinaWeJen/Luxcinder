@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TmlInstall Condition="'$(TmlInstall)' == ''">G:/SteamLibrary/steamapps/common/tModLoader</TmlInstall>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="NativeProbe/**/*.cs" />
+    <Compile Include="../../Content/World/NightmareCorruption/*.cs" Link="WorldGen/%(Filename)%(Extension)" />
+    <Compile Include="../../Common/Systems/NightmarePlaceCorruptionGen.cs" Link="NightmarePlaceCorruptionGen.cs" />
+    <Compile Include="../../Common/Systems/NightmareCoreProximitySystem.cs" Link="NightmareCoreProximitySystem.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,95 @@
+{
+  "Width": 184,
+  "Height": 240,
+  "PixelStep": 2,
+  "Base": { "Texture": "Rania_CharacterBaseLayer", "X": 0, "Y": 0 },
+  "EyeWhite": { "Texture": "Rania_EyeWhite", "X": 60, "Y": 102 },
+  "Iris": { "Texture": "Rania_Eyeball", "X": 68, "Y": 102 },
+  "Eyelash": { "Texture": "Rania_Eyelash", "X": 50, "Y": 96 },
+  "Foreground": { "Texture": "Rania_Foreground", "X": 0, "Y": 0 },
+  "Eyebrows": {
+    "Default": { "Texture": "Rania_Eyebrow", "X": 56, "Y": 88 }
+  },
+  "Mouths": {
+    "Default": { "Texture": "Rania_Mouth", "X": 100, "Y": 144 }
+  },
+  "Expressions": {
+    "Default": { "Eyebrow": "Default", "Mouth": "Default" }
+  },
+  "EyePoses": {
+    "Half": {
+      "Mask": { "Texture": "Rania_BlinkHalf_Mask", "X": 50, "Y": 96 },
+      "Eyelash": { "Texture": "Rania_BlinkHalf_Eyelash", "X": 50, "Y": 96 },
+      "EyebrowOffsetY": 2
+    },
+    "Narrow": {
+      "Mask": { "Texture": "Rania_BlinkNarrow_Mask", "X": 50, "Y": 96 },
+      "Eyelash": { "Texture": "Rania_BlinkNarrow_Eyelash", "X": 50, "Y": 96 },
+      "EyebrowOffsetY": 4
+    },
+    "Closed": {
+      "Mask": { "Texture": "Rania_BlinkClosed_Mask", "X": 50, "Y": 96 },
+      "Eyelash": { "Texture": "Rania_BlinkClosed_Eyelash", "X": 50, "Y": 96 },
+      "EyebrowOffsetY": 6
+    }
+  },
+  "Blinks": {
+    "Default": {
+      "Enabled": true,
+      "MinimumIntervalSeconds": 2.8,
+      "MaximumIntervalSeconds": 5.8,
+      "DoubleBlinkChance": 0.12,
+      "DoubleBlinkGapSeconds": 0.14,
+      "Frames": [
+        { "Pose": "Half", "Seconds": 0.04 },
+        { "Pose": "Narrow", "Seconds": 0.03 },
+        { "Pose": "Closed", "Seconds": 0.06 },
+        { "Pose": "Narrow", "Seconds": 0.045 },
+        { "Pose": "Half", "Seconds": 0.07 }
+      ]
+    }
+  },
+  "Attention": {
+    "Enabled": true,
+    "IdleDelaySeconds": 1.2,
+    "MouseAttentionSeconds": 0.9,
+    "MinimumLookSeconds": 0.8,
+    "MaximumLookSeconds": 1.8,
+    "MinimumRestSeconds": 2.2,
+    "MaximumRestSeconds": 4.8,
+    "MinimumGazeAmount": 0.55,
+    "MaximumGazeAmount": 1.0,
+    "MinimumMoveSeconds": 0.12,
+    "MaximumMoveSeconds": 0.22,
+    "MinimumReturnSeconds": 0.16,
+    "MaximumReturnSeconds": 0.26,
+    "FocusMoveSeconds": 0.16,
+    "MouseMoveSeconds": 0.18,
+    "MouseDeadZone": 0.12,
+    "MouseDirectionHysteresisDegrees": 8,
+    "RecentDirectionPenalty": 0.15,
+    "ShortFixationChance": 0.12,
+    "LongFixationChance": 0.08,
+    "BlinkWithGlanceChance": 0.16,
+    "BlinkGlanceMinimumAmount": 0.85,
+    "MouseResponse": 14,
+    "DirectionWeights": {
+      "Up": 0.65, "UpRight": 0.9, "Right": 1.7, "DownRight": 1.05,
+      "Down": 1.0, "DownLeft": 1.05, "Left": 1.7, "UpLeft": 0.9
+    }
+  },
+  "Eyes": [
+    {
+      "WhiteSource": { "X": 0, "Y": 0, "Width": 34, "Height": 22 },
+      "IrisSource": { "X": 0, "Y": 0, "Width": 18, "Height": 22 },
+      "CenterX": 77, "CenterY": 113,
+      "MaxOffsetX": 4, "MaxOffsetY": 2
+    },
+    {
+      "WhiteSource": { "X": 64, "Y": 4, "Width": 20, "Height": 18 },
+      "IrisSource": { "X": 54, "Y": 2, "Width": 14, "Height": 20 },
+      "CenterX": 129, "CenterY": 114,
+      "MaxOffsetX": 4, "MaxOffsetY": 2
+    }
+  ]
+}

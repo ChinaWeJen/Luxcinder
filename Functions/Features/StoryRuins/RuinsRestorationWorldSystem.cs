@@ -18,7 +18,7 @@ public enum RuinsRestorationPhase : byte
     RewardClaimed,
 }
 
-public readonly record struct RuinsSiteState(bool HasLocation, Point TopLeft, RuinsRestorationPhase Phase, int Timer);
+public readonly record struct RuinsSiteState(bool HasLocation, Point TopLeft, RuinsRestorationPhase Phase, int Timer, Vector2 RepairOrigin = default);
 
 public sealed class RuinsRestorationWorldSystem : ModSystem
 {
@@ -51,7 +51,10 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             tag[key + "Y"] = site.TopLeft.Y;
             tag[key + "Phase"] = (byte)site.Phase;
             if (site.Phase == RuinsRestorationPhase.Restoring)
+            {
                 tag[key + "Timer"] = site.Timer;
+                tag[key + "RepairOrigin"] = site.RepairOrigin;
+            }
         }
     }
 
@@ -76,7 +79,9 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             int timer = phase == RuinsRestorationPhase.Restoring
                 ? Utils.Clamp(tag.GetInt(key + "Timer"), 0, RewardReleaseTicks - 1)
                 : 0;
-            Sites[(int)id] = new RuinsSiteState(true, topLeft, phase, timer);
+            Vector2 origin = tag.ContainsKey(key + "RepairOrigin") ? tag.Get<Vector2>(key + "RepairOrigin")
+                : RuinsBuildingShared.GetGroundImpactPosition(topLeft, RuinsBuildingShared.GetInfo(id));
+            Sites[(int)id] = new RuinsSiteState(true, topLeft, phase, timer, origin);
         }
     }
 
@@ -93,6 +98,8 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             writer.Write(site.TopLeft.Y);
             writer.Write((byte)site.Phase);
             writer.Write((ushort)Utils.Clamp(site.Timer, 0, RewardReleaseTicks));
+            writer.Write(site.RepairOrigin.X);
+            writer.Write(site.RepairOrigin.Y);
         }
     }
 
@@ -109,7 +116,8 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             Point topLeft = new(reader.ReadInt32(), reader.ReadInt32());
             RuinsRestorationPhase phase = (RuinsRestorationPhase)reader.ReadByte();
             int timer = reader.ReadUInt16();
-            Sites[(int)id] = new RuinsSiteState(true, topLeft, phase, timer);
+            Vector2 origin = new(reader.ReadSingle(), reader.ReadSingle());
+            Sites[(int)id] = new RuinsSiteState(true, topLeft, phase, timer, origin);
         }
     }
 
@@ -276,7 +284,7 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
             return false;
         }
 
-        Sites[(int)bestId] = target with { Phase = RuinsRestorationPhase.Restoring, Timer = 0 };
+        Sites[(int)bestId] = target with { Phase = RuinsRestorationPhase.Restoring, Timer = 0, RepairOrigin = player.Center };
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
         return true;

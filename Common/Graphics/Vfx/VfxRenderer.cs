@@ -123,7 +123,7 @@ internal sealed class VfxRenderer : IDisposable
             * Matrix.CreateTranslation(new Vector3(_camera - frame.Camera, 0)) * frame.View
             * Matrix.CreateTranslation(new Vector3(targetOffset, 0));
         Effect composite = _post.ConfigureComposite(_settings);
-        batch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
+        batch.Begin(SpriteSortMode.Deferred, BlendState.Additive, _settings.ArtStyle==VfxArtStyle.Pixel?SamplerState.PointClamp:SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, composite, transform);
         try { batch.Draw(_surface, new Rectangle(0, 0, (int)_screenSize.X, (int)_screenSize.Y), Color.White); }
         finally { batch.End(); }

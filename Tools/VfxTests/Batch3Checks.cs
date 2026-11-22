@@ -44,11 +44,30 @@ internal static class Batch3Checks
         {
             Check(VfxCatalog.TryGet(name,out var recipe) && VfxRecipeCodec.TryDecode(VfxRecipeCodec.Encode(recipe),out var copy,out _)
                 && VfxRecipeCodec.Encode(recipe)==VfxRecipeCodec.Encode(copy),"portable recipe round trip: "+name);
+            if (name is "barrier" or "sigil" or "plasma" or "voidrift" or "sunburst")
+            { Directory.CreateDirectory(root); File.WriteAllText(Path.Combine(root,name+".json"),VfxRecipeCodec.Encode(recipe)); }
         }
         VfxCatalog.TryGet("rift",out var animated);
         animated=animated with { Options=animated.Options with { Animation=new() { Intensity=VfxCurve.Pulse(),Rotation=VfxCurve.Linear(0,3),LoopTicks=90 },
             Mask=new(VfxMaskShape.Rectangle,new Vector2(.7f,.4f),.12f) } };
         string json=VfxRecipeCodec.Encode(animated);
+        var oldDocument=System.Text.Json.Nodes.JsonNode.Parse(json);
+        oldDocument["recipe"]["options"].AsObject().Remove("surface");
+        Check(VfxRecipeCodec.TryDecode(oldDocument.ToJsonString(),out var oldRecipe,out _) && !oldRecipe.Options.Surface.Enabled,
+            "older schema-one presets without surface fields retain legacy rendering");
+        var surfaced=animated with { Options=animated.Options with { Surface=VfxSurfaces.ArcaneGold } };
+        long liveMaterial=pool.Emit(animated.Preset,Vector2.Zero,animated.Options,24,true);
+        Check(VfxRecipeCodec.TryDecode(VfxRecipeCodec.Encode(surfaced),out var surfacedCopy,out _) && surfacedCopy.Options.Surface==surfaced.Options.Surface,
+            "advanced surface colors, vectors and response values survive portable JSON");
+        foreach (var invalid in new[]{VfxSurfaces.ArcaneGold with { Roughness=float.NaN },VfxSurfaces.ArcaneGold with { Flow=new(float.PositiveInfinity,0) },
+            VfxSurfaces.ArcaneGold with { Exposure=8 },VfxSurfaces.ArcaneGold with { DetailScale=100 }})
+            Check(!pool.Patch(liveMaterial,new VfxUpdate { Surface=invalid }) && !VfxMath.Valid(animated.Preset,Vector2.Zero,animated.Options with { Surface=invalid }),
+                "invalid material controls are rejected before reaching the GPU");
+        Check(pool.Patch(liveMaterial,new VfxUpdate { Surface=VfxSurfaces.ArcaneGold }) && pool.TryGet(liveMaterial,out var materialState)
+            && materialState.Options.Surface==VfxSurfaces.ArcaneGold,"valid surface patches apply atomically to a live instance");
+        Directory.CreateDirectory(root);
+        File.WriteAllText(Path.Combine(Path.GetFullPath(root),"prismatic-barrier.json"),VfxRecipeCodec.Encode(new VfxRecipe("prismatic-barrier",VfxPresets.PrismaticBarrier,
+            new VfxOptions { Surface=VfxSurfaces.PrismaticGlass })));
         Check(VfxRecipeCodec.TryDecode(json,out var restored,out _) && restored.Options.Animation.LoopTicks==90
             && restored.Options.Animation.Intensity.Evaluate(.5f)==1 && restored.Options.Mask.HalfSize==new Vector2(.7f,.4f),"curves, colors and local masks survive recipe serialization");
         foreach (string bad in new[]{json.Replace("\"schemaVersion\": 1","\"schemaVersion\": 99"),

@@ -1,0 +1,4 @@
+displayName = Fang Terrain Probe
+author = Luxcinder Team
+version = 0.1
+buildIgnore = **/obj/**, **/bin/**

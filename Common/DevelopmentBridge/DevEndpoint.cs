@@ -39,11 +39,28 @@ internal static class DevEndpoint
                 tuning = AquariusTuning.Current, singlePlayer = Main.netMode == NetmodeID.SinglePlayer,
                 inWorld = !Main.gameMenu
             });
+            if (command == "tuning.fields")
+            {
+                var defaults = new AquariusTuning();
+                return Reply(true, "", AquariusTuning.Fields.Select(f => new { f.Key, f.Label, f.Min, f.Max, f.Step, f.Cosmetic,
+                    Default = (float)typeof(AquariusTuning).GetProperty(f.Key).GetValue(defaults) }));
+            }
             if (command == "resources.before") { AuthoritySkillSystem.PrepareAudioReload(); return Reply(true, ""); }
-            if (command == "resources.after") { LuxShader.RefreshDevelopmentReferences(); return Reply(true, ""); }
+            if (command == "resources.after") { LuxShader.RefreshDevelopmentReferences(); DevelopmentPreviewSystem.Restart(); return Reply(true, ""); }
             if (command == "source.enable") { _liveSourceRoot = SourceRoot; return Reply(true, "Source overrides enabled."); }
+            if (command == "dialogue.reload")
+            {
+                if (Main.netMode != NetmodeID.SinglePlayer || args.Length != 3 || args[2] is not string path
+                    || !path.StartsWith("Content/", StringComparison.Ordinal) || !path.EndsWith(".luxscript2", StringComparison.OrdinalIgnoreCase)
+                    || LiveSourcePath(path) == null)
+                    return Reply(false, "Dialogue reload requires an existing local script in single player.");
+                Content.MainDialogueSystem.Scripting.DialogueScriptLoader.ReloadDevelopment(path, mod);
+                return Reply(true, "脚本已更新，下次播放生效：" + Path.GetFileName(path));
+            }
             if (command == "detach")
             {
+                Content.MainDialogueSystem.Scripting.DialogueScriptLoader.ClearCache();
+                DevelopmentPreviewSystem.Stop();
                 _liveSourceRoot = null; AquariusTuning.Current = new();
                 AuthoritySkillSystem.PrepareAudioReload();
                 return Reply(true, "Development overrides cleared.");
@@ -55,12 +72,10 @@ internal static class DevEndpoint
                 var candidate = AquariusTuning.Parse(json);
                 if (Main.netMode != NetmodeID.SinglePlayer)
                 {
-                    candidate.GrabRadius = AquariusTuning.Current.GrabRadius;
-                    candidate.BossHoverOffsetY = AquariusTuning.Current.BossHoverOffsetY;
-                    candidate.PillarFollowStrength = AquariusTuning.Current.PillarFollowStrength;
-                    candidate.PillarFollowSmoothing = AquariusTuning.Current.PillarFollowSmoothing;
+                    candidate.PreserveGameplayFrom(AquariusTuning.Current);
                 }
                 AquariusTuning.Current = candidate;
+                DevelopmentPreviewSystem.Restart();
                 return Reply(true, "Tuning applied.");
             }
             if (command.StartsWith("workbench.", StringComparison.Ordinal))
@@ -131,7 +146,8 @@ internal static class DevEndpoint
     private static object BossSnapshot()
     {
         int id = FindBoss();
-        return new { id, life = id >= 0 ? Main.npc[id].life : 0, lifeMax = id >= 0 ? Main.npc[id].lifeMax : 0 };
+        return new { id, life = id >= 0 ? Main.npc[id].life : 0, lifeMax = id >= 0 ? Main.npc[id].lifeMax : 0,
+            attack = id >= 0 ? ((Boss)Main.npc[id].ModNPC).DevelopmentAttack : "未召唤" };
     }
 
     internal static string LiveSourcePath(string embedded)

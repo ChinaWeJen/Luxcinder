@@ -15,7 +15,7 @@ public sealed class VfxPreviewCommand : ModCommand
     private static readonly VfxHandle[] Handles = new VfxHandle[128];
     public override string Command => "luxvfx";
     public override CommandType Type => CommandType.Chat;
-    public override string Usage => "/luxvfx [editor|gallery|all|impact|charge|rift|beam|fork|dissolve|reassemble|layers|mask|post|stress <1..128> [large]|stop|status|reset|tune <quality|intensity|glow|bloom|distortion|limit|flash|refraction> <value>]";
+    public override string Usage => "/luxvfx [editor|gallery|all|impact|charge|rift|beam|fork|dissolve|reassemble|layers|mask|post|stress <1..128> [large]|stop|status|reset|tune <style|quality|intensity|glow|bloom|distortion|limit|flash|refraction> <value>]";
     public override string Description => "Preview local effects and tune their rendering without changing saved settings.";
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -88,6 +88,8 @@ public sealed class VfxPreviewCommand : ModCommand
     {
         VfxSettings s = VfxSystem.Settings;
         key = key.ToLowerInvariant();
+        if (key=="style" && Enum.TryParse(value,true,out VfxArtStyle style) && Enum.IsDefined(style))
+        { VfxSystem.PreviewOverride=s with { ArtStyle=style }; return true; }
         if (key == "quality" && Enum.TryParse(value, true, out VfxQuality quality) && Enum.IsDefined(quality)) s = s with { Quality = quality };
         else if (key == "limit" && int.TryParse(value, out int limit) && limit is >= 8 and <= 128) s = s with { InstanceLimit = limit };
         else if (key is "flash" or "refraction" && bool.TryParse(value, out bool toggle))

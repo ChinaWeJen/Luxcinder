@@ -71,7 +71,11 @@ def render(frame, following=True, factor=1.0, size=(900, 900)):
         canvas.alpha_composite(transformed, (left, top))
     draw = ImageDraw.Draw(canvas)
     target = point(frame["target"])
-    draw.rectangle((target[0] - 10 * factor, target[1] - 20 * factor, target[0] + 10 * factor, target[1] + 20 * factor), outline=(130, 210, 250), width=2)
+    angle = frame.get("victimRotation", 0)
+    c, s = math.cos(angle), math.sin(angle)
+    victim = [(target[0] + (x * c - y * s) * factor, target[1] + (x * s + y * c) * factor)
+              for x, y in ((-10, -20), (10, -20), (10, 20), (-10, 20))]
+    draw.polygon(victim, outline=(255, 190, 100) if frame.get("held") else (130, 210, 250), width=2)
     compact = size[0] <= 320
     title = f'{frame["kind"]} / {frame["phase"]} {frame["timer"]}t'
     draw.text((12 if compact else 18, 16), title if compact else title + f' / {frame["tick"] / 60:.2f}s', font=SMALL if compact else FONT, fill="white")
@@ -84,14 +88,18 @@ def main():
     frames = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8-sig"))
     output = Path(sys.argv[2])
     output.mkdir(parents=True, exist_ok=True)
-    board = Image.new("RGB", (1920, 940), BG[:3])
+    board = Image.new("RGB", (1920, 2260), BG[:3])
     draw = ImageDraw.Draw(board)
-    draw.text((18, 14), "FLESH SACRIFICED FANG / committed pounce and close dash / actual draw-command capture", font=FONT, fill="white")
-    for row, kind in enumerate(("Pounce", "Dash")):
+    draw.text((18, 14), "FLESH SACRIFICED FANG / pincer control and five connected attacks / actual draw-command capture", font=FONT, fill="white")
+    for row, kind in enumerate(("Grab", "Kick", "SideKick", "Pounce", "Dash")):
         sequence = [f for f in frames if f["kind"] == kind]
         phase_targets = [("Windup", 1), ("Windup", 30 if kind == "Pounce" else 14),
                          ("Airborne" if kind == "Pounce" else "Dash", 18 if kind == "Pounce" else 6),
                          ("Slide", 0), ("Slide", 10), ("Recovery", 1)]
+        if kind == "Grab":
+            phase_targets = [("Windup", 1), ("Windup", 12), ("GrabHold", 2), ("GrabHold", 18), ("GrabHold", 36), ("Dash", 4)]
+        elif kind in ("Kick", "SideKick"):
+            phase_targets = [("Windup", 1), ("Windup", 12), ("KickStrike", 2), ("KickStrike", 5), ("Replant", 12), ("Recovery", 1)]
         for column, (phase, timer) in enumerate(phase_targets):
             selected = min((f for f in sequence if f["phase"] == phase), key=lambda f: abs(f["timer"] - timer))
             image = render(selected, factor=0.5, size=(320, 430))
@@ -99,7 +107,7 @@ def main():
         animation = [render(f, following=False, size=(900, 1500)).quantize(colors=128, dither=Image.Dither.NONE) for f in sequence]
         durations = [40 if i % 3 == 2 else 30 for i in range(len(animation))]
         animation[0].save(output / f"fang-{kind.lower()}.gif", save_all=True, append_images=animation[1:], duration=durations, loop=0, disposal=2)
-        apex_phase = "Airborne" if kind == "Pounce" else "Dash"
+        apex_phase = "Airborne" if kind == "Pounce" else "GrabHold" if kind == "Grab" else "KickStrike" if kind in ("Kick", "SideKick") else "Dash"
         apex = min((f for f in sequence if f["phase"] == apex_phase), key=lambda f: abs(f["timer"] - (18 if kind == "Pounce" else 6)))
         render(apex).save(output / f"fang-{kind.lower()}-detail.png")
     board.save(output / "fang-attack-poses.png")

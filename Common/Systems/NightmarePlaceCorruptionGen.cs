@@ -1,159 +1,84 @@
-using Microsoft.Xna.Framework;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.ID;
-using Terraria.ModLoader;
-using Terraria.WorldBuilding;
-using Terraria.GameContent.Generation;
 using Terraria.DataStructures;
+using Terraria.GameContent.Generation;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using StructureHelper;
-using StructureHelper.API;
-using ApiGenerator = StructureHelper.API.Generator;
+using Terraria.WorldBuilding;
+using Luxcinder.Content.World.NightmareCorruption;
 
 namespace Luxcinder.Common.Systems;
 
-public class NightmarePlaceCorruptionGen : ModSystem
+/// <summary>Versioned encounter anchors. Legacy worlds keep their terrain; only new worlds use the cavern generator.</summary>
+public sealed class NightmarePlaceCorruptionGen : ModSystem
 {
-    private const string StructurePath = "Assets/Structures/nightmare.shstruct";
-    private const int DoorCenterOffsetX = 45;
-    private const int DoorCenterOffsetY = 56;
-    public static List<Point> PendingAnchors = new List<Point>();
-    public static Dictionary<Point, ushort> MarkerMap = new Dictionary<Point, ushort>();
+    internal const int CurrentTerrainVersion = 3;
     public static Point BuildingCenter = Point.Zero;
+    // Existing protection and scene hooks cover the chamber, not the long approach.
     public static Rectangle BuildingBounds = Rectangle.Empty;
-    private static int HasPaintCache = -1;
+    internal static Rectangle StructureBounds { get; private set; }
+    internal static Rectangle ActivationBounds { get; private set; }
+    internal static int TerrainVersion { get; private set; }
+    internal static bool HasNewArena => TerrainVersion >= 2 && HasGate();
+    internal static bool HasNebulaArena => TerrainVersion >= 3 && HasGate();
+    private static bool _entranceCleanupDone;
+    private static readonly List<Point> SporePositions = new();
+    private static readonly List<Point> LegacyPendingAnchors = new();
+    private static readonly Dictionary<Point, ushort> LegacyMarkers = new();
+
+    public override void ClearWorld() => ResetState();
+    public override void OnWorldUnload() => ResetState();
+    private static void ResetState()
+    {
+        BuildingCenter = Point.Zero;
+        BuildingBounds = Rectangle.Empty;
+        StructureBounds = Rectangle.Empty;
+        ActivationBounds = Rectangle.Empty;
+        TerrainVersion = 0;
+        _entranceCleanupDone = false;
+        SporePositions.Clear();
+        LegacyPendingAnchors.Clear();
+        LegacyMarkers.Clear();
+    }
 
     public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
     {
-        var pass = new PassLegacy("Nightmare Place Corruption", (progress, config) =>
+        NightmareArenaLayout generatedLayout = null;
+        NightmareArenaPlacement generatedPlacement = default;
+        var excavation = new PassLegacy("Luxcinder_NightmareCorruptionCavern", (progress, _) =>
         {
-            progress.Message = "Placing nightmare place";
-            TryGenerate();
-        });
-        int idx = tasks.FindIndex(p => p.Name == "Final Cleanup");
-        if (idx != -1)
-            tasks.Insert(idx + 1, pass);
-        else
-            tasks.Add(pass);
-    }
-
-    public override void SaveWorldData(TagCompound tag)
-    {
-        if (PendingAnchors.Count > 0)
-        {
-            tag["NightmareAnchors"] = PendingAnchors.Select(p => new Point16(p.X, p.Y)).ToList();
-        }
-        if (BuildingCenter != Point.Zero)
-        {
-            tag["NightmareBuildingCenter"] = new Point16(BuildingCenter.X, BuildingCenter.Y);
-            tag["NightmareBuildingBounds"] = new int[] { BuildingBounds.X, BuildingBounds.Y, BuildingBounds.Width, BuildingBounds.Height };
-        }
-        if (MarkerMap.Count > 0 && BuildingBounds != Rectangle.Empty)
-        {
-            var filtered = MarkerMap.Where(kv => BuildingBounds.Contains(kv.Key)).ToList();
-            if (filtered.Count > 0)
+            progress.Message = Language.GetTextValue("Mods.Luxcinder.WorldGen.NightmareArena.Progress");
+            ResetState();
+            if (!NightmareArenaWorldGen.TryGenerate(out var layout, out var placement))
             {
-                var keys = filtered.Select(kv => new Point16(kv.Key.X, kv.Key.Y)).ToList();
-                var vals = filtered.Select(kv => (int)kv.Value).ToList();
-                tag["NightmareMarkerKeys"] = keys;
-                tag["NightmareMarkerVals"] = vals;
-            }
-        }
-    }
-
-    public override void LoadWorldData(TagCompound tag)
-    {
-        PendingAnchors.Clear();
-        if (tag.ContainsKey("NightmareAnchors"))
-        {
-            var list = tag.Get<List<Point16>>("NightmareAnchors");
-            foreach (var p16 in list)
-                PendingAnchors.Add(new Point(p16.X, p16.Y));
-        }
-        BuildingCenter = Point.Zero;
-        BuildingBounds = Rectangle.Empty;
-        HasPaintCache = -1;
-        if (tag.ContainsKey("NightmareBuildingCenter"))
-        {
-            var p16 = tag.Get<Point16>("NightmareBuildingCenter");
-            BuildingCenter = new Point(p16.X, p16.Y);
-        }
-        if (tag.ContainsKey("NightmareBuildingBounds"))
-        {
-            var arr = tag.Get<int[]>("NightmareBuildingBounds");
-            if (arr != null && arr.Length == 4)
-                BuildingBounds = new Rectangle(arr[0], arr[1], arr[2], arr[3]);
-        }
-        MarkerMap.Clear();
-        if (tag.ContainsKey("NightmareMarkerKeys") && tag.ContainsKey("NightmareMarkerVals"))
-        {
-            var keys = tag.Get<List<Point16>>("NightmareMarkerKeys");
-            var vals = tag.Get<List<int>>("NightmareMarkerVals");
-            for (int i = 0; i < keys.Count && i < vals.Count; i++)
-                MarkerMap[new Point(keys[i].X, keys[i].Y)] = (ushort)vals[i];
-        }
-    }
-
-    public override void OnWorldLoad()
-    {
-        if (PendingAnchors.Count > 0)
-        {
-            foreach (var p in PendingAnchors.ToList())
-            {
-                if (WorldGen.InWorld(p.X, p.Y, 1))
-                {
-                    Tile t = Main.tile[p.X, p.Y];
-                    // 只清理标记块与会自然蔓延的晶体；DiamondGemspark / CrystalBlock 等是设计里的装饰块，杀了就是凭空少东西
-                    if (t.HasTile && t.TileType != 249 && (t.TileType == TileID.Granite || t.TileType == TileID.SmallPiles1x1Echo || t.TileType == TileID.Crystals))
-                    {
-                        WorldGen.KillTile(p.X, p.Y, false, false, true);
-                        WorldGen.TileFrame(p.X, p.Y, true);
-                    }
-                }
-            }
-            PendingAnchors.Clear();
-        }
-        EnsureMarkersPersist();
-        if (BuildingBounds != Rectangle.Empty)
-        {
-            int diag249 = 0;
-            for (int x = BuildingBounds.X; x < BuildingBounds.X + BuildingBounds.Width; x++)
-                for (int y = BuildingBounds.Y; y < BuildingBounds.Y + BuildingBounds.Height; y++)
-                {
-                    if (!WorldGen.InWorld(x, y, 1))
-                        continue;
-                    Tile t = Main.tile[x, y];
-                    if (t.HasTile && t.TileType == 249)
-                        diag249++;
-                }
-            if (diag249 != MarkerMap.Count)
-                Mod.Logger.Info($"NightmarePlace: WARN final 249={diag249} MarkerMap={MarkerMap.Count}");
-        }
-    }
-
-    private void TryGenerate()
-    {
-        MarkerMap.Clear();
-        BuildingBounds = Rectangle.Empty;
-        PendingAnchors.Clear();
-        HasPaintCache = -1;
-        try
-        {
-            Mod.Logger.Info("NightmarePlace: TryGenerate BEGIN");
-            if (!Mod.FileExists(StructurePath))
-            {
-                Main.statusText = "NightmarePlace: shstruct file missing";
-                Mod.Logger.Info($"NightmarePlace: FileExists FAILED path={StructurePath}");
+                if (!WorldGen.crimson)
+                    Mod.Logger.Warn($"Nightmare cavern: no safe corruption cave connection; existing structures and shadow orbs were preserved. {NightmareArenaWorldGen.LastFailureSummary}");
                 return;
             }
-
-            Point16 dims = GetDimensions();
-            Mod.Logger.Info($"NightmarePlace: file ok, dims={dims.X}x{dims.Y}");
-            if (dims.X <= 0 || dims.Y <= 0)
-            {
-                Mod.Logger.Info("NightmarePlace: dims <= 0, abort");
+            TerrainVersion = CurrentTerrainVersion;
+            BuildingBounds = placement.World(layout.ChamberBounds);
+            StructureBounds = placement.World(layout.ChangedBounds);
+            ActivationBounds = placement.World(layout.TriggerBounds);
+            BuildingCenter = placement.World(layout.CoreAnchor);
+            foreach (Point point in layout.SporeAnchors)
+                SporePositions.Add(placement.World(point));
+            generatedLayout = layout;
+            generatedPlacement = placement;
+            Mod.Logger.Info($"Nightmare cavern v{TerrainVersion}: arena={BuildingBounds}, structure={StructureBounds}, core={BuildingCenter}, mirrored={placement.Mirrored}, descentExtension={layout.DepthOffset}, seed={layout.Seed}, spores={SporePositions.Count}");
+        });
+        int lastTerrain = tasks.FindLastIndex(pass => pass.Name == "Corruption" || pass.Name == "Dungeon" || pass.Name == "Altars");
+        int index = lastTerrain >= 0 ? lastTerrain + 1 : tasks.FindIndex(pass => pass.Name == "Micro Biomes");
+        if (index < 0)
+            index = tasks.FindIndex(pass => pass.Name == "Final Cleanup");
+        tasks.Insert(index < 0 ? tasks.Count : index, excavation);
+        tasks.Add(new PassLegacy("Luxcinder_NightmareCorruptionCavern_Finish", (progress, _) =>
+        {
+            if (generatedLayout == null)
                 return;
             }
 
@@ -355,444 +280,174 @@ public class NightmarePlaceCorruptionGen : ModSystem
         {
             for (int y = 0; y < h; y++)
             {
-                int wx = posX + x;
-                int wy = posY + y;
-                if (!WorldGen.InWorld(wx, wy, 1))
-                    continue;
-                Tile t = Main.tile[wx, wy];
-                if (t.LiquidAmount <= 0)
-                    continue;
-                if (ReadStructureLiquidAmount(liquidTable, w, h, x, y) > 0)
-                {
-                    kept++;
-                    continue;
-                }
-                t.LiquidAmount = 0;
-                t.LiquidType = 0;
-                cleared++;
+                Mod.Logger.Warn($"Nightmare cavern: a later generator changed the reserved site; final repair was skipped. {NightmareArenaWorldGen.LastFailureSummary}");
+                ResetState();
             }
-        }
-        if (cleared > 0 || kept > 0)
-            Mod.Logger.Info($"NightmarePlace: ClearBuildingLiquid cleared {cleared}, kept {kept} (structure liquid) at ({posX},{posY}) {w}x{h}");
+            else
+                _entranceCleanupDone = true;
+        }));
     }
 
-    private void PadGap(int posX, int posY, int groundY)
+    public override void SaveWorldData(TagCompound tag)
     {
-    }
-
-    private Point16 GetDimensions()
-    {
-        return ApiGenerator.GetStructureDimensions(StructurePath, Mod, false);
-    }
-
-    private byte[] GetStructureTileTable()
-    {
-        var data = ApiGenerator.GetStructureData(StructurePath, Mod, false);
-        if (data == null)
-        {
-            Mod.Logger.Info("NightmarePlace: GetStructureData returned null");
-            return null;
-        }
-        if (!data.dataEntries.ContainsKey("Terraria/TileTypeData"))
-        {
-            Mod.Logger.Info("NightmarePlace: TileTypeData entry missing");
-            return null;
-        }
-        return data.dataEntries["Terraria/TileTypeData"].GetData();
-    }
-
-    private byte[] GetStructureLiquidTable()
-    {
-        var data = ApiGenerator.GetStructureData(StructurePath, Mod, false);
-        if (data == null)
-            return null;
-        if (!data.dataEntries.ContainsKey("Terraria/LiquidData"))
-            return null;
-        return data.dataEntries["Terraria/LiquidData"].GetData();
-    }
-
-    /// <summary>
-    /// 结构数据列是 x 优先排布的（li = x * height + y），Terraria.LiquidData 为 { byte Amount; byte typeAndFlags; }。
-    /// </summary>
-    private static byte ReadStructureLiquidAmount(byte[] table, int width, int height, int x, int y)
-    {
-        if (table == null || width <= 0 || height <= 0 || x < 0 || y < 0)
-            return 0;
-        int idx = (x * height + y) * 2;
-        if (idx < 0 || idx + 1 >= table.Length)
-            return 0;
-        return table[idx];
-    }
-
-    // 注意：这里是行优先索引（y * width + x），而结构数据列是 x 优先（x * height + y）。
-    // 也就是说本函数目前返回的是转置坐标——FindGraniteAnchor / ReinforceMarkers 都依赖这个现状，
-    // 改动会直接让建筑落位整体偏移，必须先重新校准 TryGenerate 里的 +74 / -10 再动。
-    private static ushort ReadTileId(byte[] table, int width, int x, int y)
-    {
-        if (table == null || width <= 0 || x < 0 || y < 0)
-            return 0;
-        int idx = (y * width + x) * 2;
-        if (idx < 0 || idx + 1 >= table.Length)
-            return 0;
-        return (ushort)(table[idx] | (table[idx + 1] << 8));
-    }
-
-    private bool FindGraniteAnchor(
-        byte[] table,
-        int w,
-        int h,
-        out int anchorX,
-        out int anchorY)
-    {
-        var list = new List<Point>();
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-                if (ReadTileId(table, w, x, y) == TileID.Granite)
-                    list.Add(new Point(x, y));
-        if (list.Count == 0)
-        {
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
-                    if (ReadTileId(table, w, x, y) == TileID.SmallPiles1x1Echo)
-                        list.Add(new Point(x, y));
-        }
-        list.Sort((a, b) =>
-        {
-            int da = (a.X - DoorCenterOffsetX) * (a.X - DoorCenterOffsetX) + (a.Y - DoorCenterOffsetY) * (a.Y - DoorCenterOffsetY);
-            int db = (b.X - DoorCenterOffsetX) * (b.X - DoorCenterOffsetX) + (b.Y - DoorCenterOffsetY) * (b.Y - DoorCenterOffsetY);
-            int cmp = da.CompareTo(db);
-            if (cmp != 0) return cmp;
-            cmp = b.Y.CompareTo(a.Y);
-            if (cmp != 0) return cmp;
-            return a.X.CompareTo(b.X);
-        });
-        if (list.Count >= 3)
-        {
-            anchorX = list[2].X;
-            anchorY = list[2].Y;
-            return true;
-        }
-        if (list.Count >= 1)
-        {
-            anchorX = list[0].X;
-            anchorY = list[0].Y;
-            return true;
-        }
-        anchorX = -1;
-        anchorY = -1;
-        return false;
-    }
-
-    private void LogTileDistribution(byte[] table, int w, int h)
-    {
-        if (table == null || w <= 0 || h <= 0)
-        {
-            Mod.Logger.Info("NightmarePlace: LogTileDistribution skipped null table");
+        if (!HasGate())
             return;
-        }
-        var counts = new Dictionary<ushort, int>();
-        int total = w * h;
-        for (int y = 0; y < h; y++)
+        tag["NightmareTerrainVersion"] = TerrainVersion;
+        tag["NightmareEntrancePlatformsRemoved"] = _entranceCleanupDone;
+        tag["NightmareBuildingCenter"] = new Point16(BuildingCenter.X, BuildingCenter.Y);
+        tag["NightmareBuildingBounds"] = Pack(BuildingBounds);
+        tag["NightmareStructureBounds"] = Pack(StructureBounds);
+        tag["NightmareActivationBounds"] = Pack(ActivationBounds);
+        if (SporePositions.Count == 4)
+            tag["NightmareSporePositions"] = SporePositions.Select(p => new Point16(p.X, p.Y)).ToList();
+        if (LegacyMarkers.Count > 0)
         {
-            for (int x = 0; x < w; x++)
-            {
-                ushort tid = ReadTileId(table, w, x, y);
-                if (!counts.TryGetValue(tid, out int c))
-                    counts[tid] = 1;
-                else
-                    counts[tid] = c + 1;
-            }
+            tag["NightmareMarkerKeys"] = LegacyMarkers.Keys.Select(p => new Point16(p.X, p.Y)).ToList();
+            tag["NightmareMarkerVals"] = LegacyMarkers.Values.Select(id => (int)id).ToList();
         }
-        var sorted = new List<KeyValuePair<ushort, int>>(counts);
-        sorted.Sort((a, b) => b.Value.CompareTo(a.Value));
-        int show = Math.Min(15, sorted.Count);
-        var sb = new System.Text.StringBuilder();
-        sb.Append($"NightmarePlace: tile dist total={total} distinct={counts.Count} top{show}: ");
-        for (int i = 0; i < show; i++)
-            sb.Append($"[{sorted[i].Key}:{sorted[i].Value}] ");
-        if (counts.TryGetValue(TileID.Granite, out int gCnt))
-            sb.Append($"anchor368_Granite={gCnt} ");
-        else
-            sb.Append("anchor368_Granite=0 ");
-        if (counts.TryGetValue(TileID.SmallPiles1x1Echo, out int gbCnt))
-            sb.Append($"old650={gbCnt} ");
-        else
-            sb.Append("old650=0 ");
-        Mod.Logger.Info(sb.ToString());
     }
 
-    private bool TryFindGraniteAnchorInWorld(int posX, int posY, int w, int h, out int relX, out int relY)
+    public override void LoadWorldData(TagCompound tag)
     {
-        relX = -1;
-        relY = -1;
-        bool found = false;
-        int bestDistSq = int.MaxValue;
-        for (int y = 0; y < h; y++)
+        ResetState();
+        TerrainVersion = tag.GetInt("NightmareTerrainVersion");
+        _entranceCleanupDone = tag.ContainsKey("NightmareEntrancePlatformsRemoved") && tag.Get<bool>("NightmareEntrancePlatformsRemoved");
+        if (tag.ContainsKey("NightmareBuildingCenter"))
         {
-            for (int x = 0; x < w; x++)
+            Point16 center = tag.Get<Point16>("NightmareBuildingCenter");
+            BuildingCenter = new Point(center.X, center.Y);
+        }
+        BuildingBounds = Unpack(tag, "NightmareBuildingBounds");
+        StructureBounds = Unpack(tag, "NightmareStructureBounds");
+        ActivationBounds = Unpack(tag, "NightmareActivationBounds");
+        if (StructureBounds.IsEmpty)
+            StructureBounds = BuildingBounds;
+        if (tag.ContainsKey("NightmareSporePositions"))
+            foreach (Point16 point in tag.Get<List<Point16>>("NightmareSporePositions"))
+                if (BuildingBounds.Contains(point.X, point.Y) && !SporePositions.Contains(new Point(point.X, point.Y)))
+                    SporePositions.Add(new Point(point.X, point.Y));
+        if (HasNewArena && SporePositions.Count != 4)
+        {
+            // Repair metadata only; never re-carve player terrain on load.
+            SporePositions.Clear();
+            foreach (int offset in new[] { -30, -18, 18, 30 })
+                SporePositions.Add(new Point(BuildingCenter.X + offset, BuildingCenter.Y - 1));
+        }
+        if (!HasNewArena && tag.ContainsKey("NightmareAnchors"))
+            foreach (Point16 point in tag.Get<List<Point16>>("NightmareAnchors"))
+                LegacyPendingAnchors.Add(new Point(point.X, point.Y));
+        if (!HasNewArena && tag.ContainsKey("NightmareMarkerKeys") && tag.ContainsKey("NightmareMarkerVals"))
+        {
+            var keys = tag.Get<List<Point16>>("NightmareMarkerKeys");
+            var values = tag.Get<List<int>>("NightmareMarkerVals");
+            for (int i = 0; i < System.Math.Min(keys.Count, values.Count); i++)
             {
-                int wx = posX + x;
-                int wy = posY + y;
-                if (!WorldGen.InWorld(wx, wy, 1))
-                    continue;
-                Tile t = Main.tile[wx, wy];
-                if (!t.HasTile || (t.TileType != TileID.Granite && t.TileType != TileID.SmallPiles1x1Echo))
-                    continue;
-                int dx = x - DoorCenterOffsetX;
-                int dy = y - DoorCenterOffsetY;
-                int distSq = dx * dx + dy * dy;
-                if (!found || distSq < bestDistSq || (distSq == bestDistSq && (y > relY || (y == relY && x < relX))))
-                {
-                    relX = x;
-                    relY = y;
-                    bestDistSq = distSq;
-                    found = true;
-                }
+                Point point = new(keys[i].X, keys[i].Y);
+                if (BuildingBounds.Contains(point) && values[i] == 249)
+                    LegacyMarkers[point] = 249;
             }
         }
-        return found;
+        if (!ValidBounds(BuildingBounds) || !BuildingBounds.Contains(BuildingCenter))
+            ResetState();
     }
 
-    private void ReplaceGraniteOnDeepestOrb(int posX, int posY, int anchorX, int anchorY, Point orbPos)
+    public override void PostWorldLoad()
     {
-        int wx = posX + anchorX;
-        int wy = posY + anchorY;
-        if (!WorldGen.InWorld(wx, wy, 1))
+        if (HasNebulaArena && !_entranceCleanupDone && Main.netMode != NetmodeID.MultiplayerClient)
         {
-            Mod.Logger.Info($"NightmarePlace: granite anchor out of bounds ({wx},{wy})");
+            NightmareArenaMaintenance.RemoveGeneratedEntrancePlatforms(BuildingBounds, StructureBounds,
+                BuildingCenter.X - BuildingBounds.X == 99);
+            _entranceCleanupDone = true;
+        }
+    }
+
+    public override void OnWorldLoad()
+    {
+        if (HasNewArena || Main.netMode == NetmodeID.MultiplayerClient)
             return;
-        }
-
-        if (wx != orbPos.X || wy != orbPos.Y)
-            Mod.Logger.Info($"NightmarePlace: anchor ({wx},{wy}) != orb ({orbPos.X},{orbPos.Y}) after clamp shift");
-
-        Tile tile = Main.tile[wx, wy];
-        if (tile.HasTile && tile.TileType == TileID.ShadowOrbs)
-            WorldGen.KillTile(wx, wy, false, false, true);
-
-        tile.HasTile = true;
-        tile.TileType = TileID.Granite;
-        tile.TileColor = 0;
-        tile.LiquidAmount = 0;
-        tile.Slope = SlopeType.Solid;
-        tile.IsHalfBlock = false;
-        if (WorldGen.InWorld(wx, wy - 1, 1))
+        foreach (Point point in LegacyPendingAnchors)
         {
-            Tile above = Main.tile[wx, wy - 1];
-            if (!above.HasTile || above.TileType != 249)
-            {
-                above.HasTile = false;
-                above.LiquidAmount = 0;
-            }
-        }
-        WorldGen.TileFrame(wx, wy, true);
-        Mod.Logger.Info($"NightmarePlace: anchor 368 Granite placed on deepest orb at ({wx},{wy}) orb was ({orbPos.X},{orbPos.Y})");
-    }
-
-    private void CoverOrbDirect(Point orbPos)
-    {
-        if (!WorldGen.InWorld(orbPos.X, orbPos.Y, 1))
-        {
-            Mod.Logger.Info($"NightmarePlace: orbPos out of bounds {orbPos}");
-            return;
-        }
-        Tile tile = Main.tile[orbPos.X, orbPos.Y];
-        if (tile.HasTile && tile.TileType == TileID.ShadowOrbs)
-            WorldGen.KillTile(orbPos.X, orbPos.Y, false, false, true);
-        tile.HasTile = true;
-        tile.TileType = TileID.Granite;
-        tile.TileColor = 0;
-        tile.LiquidAmount = 0;
-        tile.Slope = SlopeType.Solid;
-        tile.IsHalfBlock = false;
-        if (WorldGen.InWorld(orbPos.X, orbPos.Y - 1, 1))
-        {
-            Tile above = Main.tile[orbPos.X, orbPos.Y - 1];
-            if (!above.HasTile || above.TileType != 249)
-            {
-                above.HasTile = false;
-                above.LiquidAmount = 0;
-            }
-        }
-        WorldGen.TileFrame(orbPos.X, orbPos.Y, true);
-        PendingAnchors.Add(orbPos);
-        Mod.Logger.Info($"NightmarePlace: directly covered orb at ({orbPos.X},{orbPos.Y}) with 368 Granite (fallback)");
-    }
-
-    private List<(Point chasm, int groundY, int depth, int airHeight)> FindTopCorruptionChasms(int take)
-    {
-        var list = new List<(Point chasm, int groundY, int depth, int airHeight)>();
-        int startY = (int)Main.worldSurface + 20;
-        int endY = Main.UnderworldLayer - 40;
-        for (int x = 200; x < Main.maxTilesX - 200; x++)
-        {
-            int bottomY = -1;
-            for (int y = startY; y < endY; y++)
-            {
-                Tile t = Main.tile[x, y];
-                if (t.HasTile && (t.TileType == TileID.Ebonstone || t.TileType == TileID.CorruptGrass || t.TileType == TileID.Ebonsand || t.TileType == TileID.CorruptIce))
-                    bottomY = y;
-            }
-            if (bottomY < 0) continue;
-            bool hasCorruptNearby = false;
-            for (int dx = -3; dx <= 3; dx++)
-            {
-                if (x + dx < 0 || x + dx >= Main.maxTilesX) continue;
-                Tile nt = Main.tile[x + dx, bottomY];
-                if (nt.HasTile && (nt.TileType == TileID.Ebonstone || nt.TileType == TileID.CorruptGrass)) { hasCorruptNearby = true; break; }
-            }
-            if (!hasCorruptNearby) continue;
-            int ground = FindGroundBelow(x, bottomY);
-            list.Add((new Point(x, bottomY), ground, bottomY, 0));
-        }
-        list.Sort((a, b) => b.depth != a.depth ? b.depth.CompareTo(a.depth) : b.airHeight.CompareTo(a.airHeight));
-        if (list.Count > take) list.RemoveRange(take, list.Count - take);
-        return list;
-    }
-
-    private bool TryFindCorruptionChasmDeepest(out Point bestPos, out int groundY)
-    {
-        var top = FindTopCorruptionChasms(1);
-        if (top.Count > 0) { bestPos = top[0].chasm; groundY = top[0].groundY; return true; }
-        bestPos = default; groundY = 0; return false;
-    }
-
-    private int FindGroundBelow(int x, int startY)
-    {
-        for (int y = startY; y < Main.UnderworldLayer; y++)
-        {
-            if (y < 0 || y >= Main.maxTilesY) break;
-            Tile t = Main.tile[x, y];
-            if (t.HasTile && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType])
-                return y - 1;
-        }
-        return startY;
-    }
-
-    private void ReinforceMarkers(byte[] table, int w, int h, int posX, int posY)
-    {
-        if (table == null || w <= 0 || h <= 0)
-            return;
-
-        int bottomCut = (h * 3 + 3) / 4;
-        int removed = 0;
-        int kept = 0;
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                ushort id = ReadTileId(table, w, x, y);
-                if (id != 249)
-                    continue;
-                int wx = posX + x;
-                int wy = posY + y;
-                if (!WorldGen.InWorld(wx, wy, 1))
-                    continue;
-                Tile tile = Main.tile[wx, wy];
-                if (y < bottomCut)
-                {
-                    tile.HasTile = false;
-                    tile.TileType = 0;
-                    tile.TileFrameX = 0;
-                    tile.TileFrameY = 0;
-                    tile.LiquidAmount = 0;
-                    tile.LiquidType = 0;
-                    WorldGen.TileFrame(wx, wy, false, false);
-                    removed++;
-                    MarkerMap.Remove(new Point(wx, wy));
-                }
-                else
-                {
-                    tile.HasTile = true;
-                    tile.TileType = id;
-                    tile.LiquidAmount = 0;
-                    tile.LiquidType = 0;
-                    tile.Slope = SlopeType.Solid;
-                    tile.IsHalfBlock = false;
-                    WorldGen.TileFrame(wx, wy, false, false);
-                    kept++;
-                    MarkerMap[new Point(wx, wy)] = id;
-                }
-            }
-        }
-        if (removed > 0)
-            Mod.Logger.Info($"NightmarePlace: bottom25 rule: removed {removed} above cut, kept {kept} in bottom 25%");
-    }
-
-    private void EnsureMarkersPersist()
-    {
-        if (MarkerMap.Count == 0 || BuildingBounds == Rectangle.Empty)
-            return;
-        int skipped = 0;
-        foreach (var kv in MarkerMap)
-        {
-            Point p = kv.Key;
-            if (!BuildingBounds.Contains(p))
-            {
-                skipped++;
+            if (!WorldGen.InWorld(point.X, point.Y, 1))
                 continue;
-            }
-            ushort id = kv.Value;
-            if (!WorldGen.InWorld(p.X, p.Y, 1))
-                continue;
-            Tile tile = Main.tile[p.X, p.Y];
-            tile.HasTile = true;
-            tile.TileType = id;
-            tile.TileColor = 0;
-            tile.LiquidAmount = 0;
-            tile.LiquidType = 0;
-            tile.Slope = SlopeType.Solid;
-            tile.IsHalfBlock = false;
-            WorldGen.TileFrame(p.X, p.Y, false, false);
+            Tile tile = Main.tile[point.X, point.Y];
+            if (tile.HasTile && (tile.TileType == TileID.Granite || tile.TileType == TileID.SmallPiles1x1Echo || tile.TileType == TileID.Crystals))
+                WorldGen.KillTile(point.X, point.Y, false, false, true);
         }
-        if (skipped > 0)
-            Mod.Logger.Info($"NightmarePlace: EnsureMarkersPersist skipped {skipped} stale outside BuildingBounds");
+        LegacyPendingAnchors.Clear();
     }
+
+    public override void NetSend(BinaryWriter writer)
+    {
+        writer.Write(TerrainVersion);
+        WriteBounds(writer, BuildingBounds);
+        WriteBounds(writer, StructureBounds);
+        WriteBounds(writer, ActivationBounds);
+        writer.Write(BuildingCenter.X);
+        writer.Write(BuildingCenter.Y);
+        int count = SporePositions.Count == 4 ? 4 : 0;
+        writer.Write((byte)count);
+        for (int i = 0; i < count; i++)
+        { writer.Write(SporePositions[i].X); writer.Write(SporePositions[i].Y); }
+    }
+
+    public override void NetReceive(BinaryReader reader)
+    {
+        ResetState();
+        TerrainVersion = reader.ReadInt32();
+        BuildingBounds = ReadBounds(reader);
+        StructureBounds = ReadBounds(reader);
+        ActivationBounds = ReadBounds(reader);
+        BuildingCenter = new Point(reader.ReadInt32(), reader.ReadInt32());
+        int count = reader.ReadByte();
+        for (int i = 0; i < count; i++)
+        {
+            Point p = new(reader.ReadInt32(), reader.ReadInt32());
+            if (i < 4 && BuildingBounds.Contains(p))
+                SporePositions.Add(p);
+        }
+        if (!ValidBounds(BuildingBounds) || !BuildingBounds.Contains(BuildingCenter))
+            ResetState();
+    }
+
+    internal static bool IsPlayerInChamber(Player player, int margin = 0)
+    {
+        Rectangle bounds = BuildingBounds;
+        if (bounds.IsEmpty)
+            return false;
+        bounds.Inflate(margin, margin);
+        return bounds.Contains((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f));
+    }
+    internal static bool CanActivateAt(Player player)
+        => HasNewArena ? ActivationBounds.Contains((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f))
+            : Vector2.DistanceSquared(player.Center, BuildingCenter.ToVector2() * 16f + new Vector2(8f)) <= 80f * 16f * 80f * 16f;
+    internal static Vector2 CoreSpawnPosition => (BuildingCenter.ToVector2() + new Vector2(HasNewArena ? 0f : 4f, 0f)) * 16f + new Vector2(8f);
+    public static bool HasGate() => BuildingBounds != Rectangle.Empty;
 
     public static List<Point> ScanSporePositions()
     {
-        var list = new List<Point>();
-        if (BuildingBounds == Rectangle.Empty)
-            return list;
-        Rectangle b = BuildingBounds;
-        for (int x = b.X; x < b.X + b.Width; x++)
-        {
-            for (int y = b.Y; y < b.Y + b.Height; y++)
-            {
-                if (!WorldGen.InWorld(x, y, 1))
-                    continue;
-                Tile t = Main.tile[x, y];
-                if (t.HasTile && t.TileType == 250)
-                    list.Add(new Point(x, y));
-            }
-        }
-        return list;
+        if (HasNewArena)
+            return new List<Point>(SporePositions);
+        List<Point> positions = new();
+        for (int x = BuildingBounds.Left; x < BuildingBounds.Right; x++)
+            for (int y = BuildingBounds.Top; y < BuildingBounds.Bottom; y++)
+                if (WorldGen.InWorld(x, y, 1) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == 250)
+                    positions.Add(new Point(x, y));
+        return positions.OrderBy(p => Vector2.DistanceSquared(p.ToVector2(), BuildingCenter.ToVector2())).Take(4).OrderBy(p => p.X).ToList();
     }
 
-    /// <summary>
-    /// 建筑是否已经生成。原来靠扫 tile 249（泡泡糖块）当"门闸标记"，
-    /// 但那个标记现在结构里已经没有了，且本来就脆弱（设计里删掉一块就整段玩法失效）。
-    /// 改为只看建筑坐标是否已写进存档——这才是"这世界有梦魇建筑"的真实判据。
-    /// </summary>
-    public static bool HasGate()
+    private static int[] Pack(Rectangle r) => new[] { r.X, r.Y, r.Width, r.Height };
+    private static Rectangle Unpack(TagCompound tag, string key)
     {
-        return BuildingBounds != Rectangle.Empty;
+        if (!tag.ContainsKey(key))
+            return Rectangle.Empty;
+        int[] values = tag.GetIntArray(key);
+        if (values.Length != 4)
+            return Rectangle.Empty;
+        Rectangle r = new(values[0], values[1], values[2], values[3]);
+        return ValidBounds(r) ? r : Rectangle.Empty;
     }
-
-    private void GenerateStructure(Point16 pos)
-    {
-        int w = ApiGenerator.GetStructureDimensions(StructurePath, Mod, false).X;
-        int h = ApiGenerator.GetStructureDimensions(StructurePath, Mod, false).Y;
-        ApiGenerator.GenerateStructure(StructurePath, pos, Mod, false, false, GenFlags.None);
-        for (int x = 0; x < w; x++)
-        {
-            for (int y = 0; y < h; y++)
-            {
-                WorldGen.TileFrame(pos.X + x, pos.Y + y, true);
-                WorldGen.SquareWallFrame(pos.X + x, pos.Y + y);
-            }
-        }
-        if (Main.netMode != NetmodeID.SinglePlayer)
-            NetMessage.SendTileSquare(-1, pos.X, pos.Y, w, h);
-    }
+    private static bool ValidBounds(Rectangle r) => r.Width > 0 && r.Height > 0 && r.X >= 0 && r.Y >= 0 &&
+        (long)r.X + r.Width < Main.maxTilesX && (long)r.Y + r.Height < Main.maxTilesY;
+    private static void WriteBounds(BinaryWriter w, Rectangle r) { w.Write(r.X); w.Write(r.Y); w.Write(r.Width); w.Write(r.Height); }
+    private static Rectangle ReadBounds(BinaryReader r) => new(r.ReadInt32(), r.ReadInt32(), r.ReadInt32(), r.ReadInt32());
 }

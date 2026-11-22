@@ -21,7 +21,7 @@ public sealed partial class AquariusMirus
     // ai[0] is the authority-skill schedule; ai[1] is the formation clock.
     // ai[2] is the intro clock; ai[3]: 0 awaiting anchor, 1 intro, 2 combat, 3 retreat.
     internal bool IsIntroducing => NPC.ai[3] < 2f;
-    internal bool CanStartAuthoritySkill => NPC.ai[3] == 2f && !IsLaserFenceActive && !IsLaserLockActive;
+    internal bool CanStartAuthoritySkill => NPC.ai[3] == 2f && !IsLaserFenceActive && !IsLaserLockActive && !IsSideLaserActive;
     internal bool HasIntroAnchor => _introAnchorReady;
     internal float IntroTick => NPC.ai[2];
     internal Vector2 IntroOrigin => _introOrigin;
@@ -194,6 +194,8 @@ public sealed partial class AquariusMirus
     {
         if (IsPhaseTransition) DrawPhaseBlackSmoke(spriteBatch, screenPos);
         if (IsLaserFenceActive) LaserFenceRenderer.Draw(spriteBatch, this, screenPos);
+        DrawPuzzleMarks(spriteBatch, screenPos);
+        if (IsSideLaserActive) DrawSideLaser(spriteBatch, screenPos);
         if (IsLaserLockActive)
         {
             DrawLaserLockPreview(spriteBatch, screenPos);

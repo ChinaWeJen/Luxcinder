@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 
-internal enum FangMode { Fight, Pose, Crawl }
+internal enum FangMode { Fight, Pose, Crawl, Nest, Awakening }
 
 [AutoloadBossHead]
 public partial class FleshSacrificedFang : ModNPC
@@ -23,6 +23,7 @@ public partial class FleshSacrificedFang : ModNPC
 
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
     private FangMode Mode => (FangMode)(int)NPC.ai[1];
+    private bool UsesFearController { get { bool value = false; GetFearMode(ref value); return value; } }
     private FangBodyPose BodyPose => new(NPC.Center, NPC.rotation, FangRig.WorldScale * NPC.scale);
 
     public override void SetStaticDefaults()
@@ -57,12 +58,17 @@ public partial class FleshSacrificedFang : ModNPC
         presentedPhase = FangEncounterPhase.Arrival;
         presentedAttack = 0;
         gait.Clear();
+        ResetNest();
         encounter.Reset((uint)Main.rand.Next(1, int.MaxValue));
         articulation.Reset(0f, Vector2.Zero);
     }
 
     public override void AI()
     {
+        if (IsNestPassive) { UpdateNest(); return; }
+        bool fearHandled = false;
+        UpdateFearPhase(ref fearHandled);
+        if (fearHandled) return;
         bool authority = Main.netMode != NetmodeID.MultiplayerClient;
         NPC.ai[0]++;
         FangBodyPose pose = BodyPose;
@@ -86,15 +92,18 @@ public partial class FleshSacrificedFang : ModNPC
         bool fight = Mode == FangMode.Fight;
         FangEncounterPhase previousPhase = encounter.Phase;
         int previousTimer = encounter.Timer;
+        int previousCaptive = encounter.CapturedPlayer;
         Vector2 targetVelocity = hasTarget ? Main.player[NPC.target].velocity : Vector2.Zero;
+        if (authority && fight && (int)NPC.ai[0] % 8 == 0) ReadThreats();
         if (fight)
         {
             if (authority)
             {
-                if (encounter.Update(pose, NPC.velocity, target, gait.Settled, angularVelocity, gait, targetVelocity))
+                if (encounter.Update(pose, NPC.velocity, target, gait.Settled, angularVelocity, gait, targetVelocity,
+                    hasTarget && Main.player[NPC.target].itemAnimation > 0, hasTarget && !Main.player[NPC.target].immune, !NestFightOpening))
                     NPC.netUpdate = true;
             }
-            else encounter.PredictTimer(target, targetVelocity, pose.Scale);
+            else encounter.PredictTimer(target, targetVelocity, pose.Scale, pose);
         }
         if (fight && FangAttack.Controls(previousPhase) && !encounter.Committed)
             encounter.Attack.Release(gait, pose, previousPhase, previousTimer);
@@ -130,11 +139,11 @@ public partial class FleshSacrificedFang : ModNPC
                 hunting ? FangHunt.TurnRate : fight ? FangEncounter.ApproachTurnRate : FangLocomotion.MaximumTurnRate,
                 hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.TurnAcceleration : FangHunt.BrakeTurnAcceleration)
                     : planting ? 0.003f : fight ? FangEncounter.ApproachTurnAcceleration : FangLocomotion.TurnAcceleration,
-                approaching && encounter.Retreating);
+                approaching && encounter.Retreating, fight && !hunting);
             movementIntent = plan.Intent;
             gait.Update(pose, plan.Velocity(pose.Rotation), plan.Turn, movementIntent, fight ? encounter.Cadence : 1f,
                 hunting || approaching ? FangHunt.MaximumCadence : 4f);
-            float fraction = gait.LimitHeadingMotion(pose, plan.Speed, plan.Turn);
+            float fraction = gait.LimitPlanMotion(pose, plan);
             NPC.velocity = plan.Velocity(pose.Rotation, fraction);
             angularVelocity = plan.Turn * fraction;
             NPC.rotation = PhysicsMotion2D.WrapAngle(pose.Rotation + angularVelocity);
@@ -143,7 +152,9 @@ public partial class FleshSacrificedFang : ModNPC
             NPC.netUpdate = true;
 
         NPC.dontTakeDamage = fight && encounter.Invulnerable;
-        Vector2? gaze = fight && encounter.StrikePose ? NPC.Center + encounter.Attack.Direction * 1000f : target;
+        if (fight && authority) UpdateCapture(previousCaptive);
+        Vector2? gaze = fight && encounter.Holding ? encounter.Attack.GripPoint(BodyPose, encounter.Timer)
+            : fight && encounter.StrikePose ? NPC.Center + encounter.Attack.Direction * 1000f : target;
         if (Mode == FangMode.Pose) articulation.Reset(NPC.rotation, NPC.velocity);
         else articulation.Update(BodyPose, NPC.velocity, gaze, encounter.Committed && fight ? 0f : gait.LateralLoad);
         UpdateAttackEffects();
@@ -160,13 +171,14 @@ public partial class FleshSacrificedFang : ModNPC
     }
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
-        => Mode == FangMode.Fight && encounter.CanDamage && NPC.HasValidTarget && target.active && !target.dead
+        => !UsesFearController && Mode == FangMode.Fight && !NestFightOpening && encounter.CanDamage && NPC.HasValidTarget && target.active && !target.dead
             && (!encounter.Committed || hitAttacks[target.whoAmI] != encounter.AttackId)
             && ContactIntersects(target.Hitbox);
 
     private bool ContactIntersects(Rectangle victim)
     {
         if (!encounter.Committed) return articulation.Intersects(BodyPose, victim);
+        if (encounter.Phase == FangEncounterPhase.KickStrike) return encounter.Attack.KickIntersects(BodyPose, encounter.Timer, victim);
         for (int i = 1; i < FangSkin.BodyPartCount; i++)
         {
             FangBodyPartPose part = articulation.Part(BodyPose, i);
@@ -179,6 +191,22 @@ public partial class FleshSacrificedFang : ModNPC
         ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
     {
         if (Mode != FangMode.Fight || !encounter.Committed || !encounter.CanDamage) return true;
+        if (encounter.Phase == FangEncounterPhase.KickStrike)
+        {
+            Rectangle bounds = NPC.Hitbox;
+            for (int i = 0; i < 8; i++)
+            {
+                if (!encounter.Attack.IsStrikingLeg(i)) continue;
+                for (int t = Math.Max(0, encounter.Timer - 1); t <= encounter.Timer; t++)
+                {
+                    FangLegPose leg = encounter.Attack.Leg(BodyPose, i, encounter.Phase, t);
+                    bounds = Rectangle.Union(bounds, new((int)leg.Foot.X - 36, (int)leg.Foot.Y - 36, 72, 72));
+                    bounds = Rectangle.Union(bounds, new((int)leg.Ankle.X - 24, (int)leg.Ankle.Y - 24, 48, 48));
+                    bounds = Rectangle.Union(bounds, new((int)leg.Knee.X - 18, (int)leg.Knee.Y - 18, 36, 36));
+                }
+            }
+            npcHitbox = bounds; return false;
+        }
         // Enlarge contact broad phase only. Incoming attacks keep the actual articulated body bounds.
         Rectangle current = NPC.Hitbox;
         int left = (int)MathF.Floor(Math.Min(current.Left, current.Left - NPC.velocity.X));
@@ -191,21 +219,23 @@ public partial class FleshSacrificedFang : ModNPC
 
     public override void ModifyHitPlayer(Player target, ref Player.HurtModifiers modifiers)
     {
-        if (!encounter.Committed) return;
-        modifiers.SourceDamage *= encounter.Attack.Kind == FangAttackKind.Pounce ? 1.6f : 1.3f;
-        if (MathF.Abs(encounter.Attack.Direction.X) > 0.1f)
-            modifiers.HitDirectionOverride = Math.Sign(encounter.Attack.Direction.X);
+        if (UsesFearController || !encounter.Committed) return;
+        modifiers.SourceDamage *= encounter.DamageMultiplier;
+        Vector2 direction = encounter.Attack.ImpactDirection;
+        if (MathF.Abs(direction.X) > 0.1f)
+            modifiers.HitDirectionOverride = Math.Sign(direction.X);
     }
 
     public override void OnHitPlayer(Player target, Player.HurtInfo hurtInfo)
     {
-        if (!encounter.Committed || hurtInfo.Damage <= 0) return;
+        if (UsesFearController || !encounter.Committed || hurtInfo.Damage <= 0) return;
         hitAttacks[target.whoAmI] = encounter.AttackId;
-        if (encounter.Attack.Kind == FangAttackKind.Dash && hurtInfo.Knockback > 0f && !target.noKnockback)
+        if (encounter.Attack.Kind is FangAttackKind.Dash or FangAttackKind.Grab or FangAttackKind.Kick or FangAttackKind.SideKick && hurtInfo.Knockback > 0f && !target.noKnockback)
         {
-            Vector2 direction = encounter.Attack.Direction;
+            Vector2 direction = encounter.Attack.ImpactDirection;
             // Downward attacks still lift a grounded victim instead of driving all impulse into tiles.
-            Vector2 impulse = new(direction.X * 15f, Math.Clamp(direction.Y * 15f - 5f, -14f, -8f));
+            float lateral = encounter.Attack.Kind == FangAttackKind.SideKick ? 18f : 15f;
+            Vector2 impulse = new(direction.X * lateral, Math.Clamp(direction.Y * 15f - 5f, -14f, -8f));
             float strength = Math.Clamp(hurtInfo.Knockback / 4.5f, 0f, 1.5f);
             target.GetModPlayer<FangImpactPlayer>().Queue(NPC.whoAmI, impulse * strength);
         }
@@ -216,27 +246,46 @@ public partial class FleshSacrificedFang : ModNPC
 
     public override void BossHeadRotation(ref float rotation) => rotation = NPC.rotation + articulation.HeadAngle;
 
-    internal void SetMode(FangMode mode)
+    internal void SetMode(FangMode mode, bool preservePose = false)
     {
+        ReleaseCapture();
         NPC.ai[0] = 0f;
         NPC.ai[1] = (float)mode;
+        NPC.ai[2] = NPC.ai[3] = 0f;
+        ResetNest();
         NPC.velocity = Vector2.Zero;
         angularVelocity = 0f;
         movementIntent = Vector2.Zero;
-        NPC.dontTakeDamage = false;
+        NPC.boss = !IsNestPassive;
+        NPC.damage = IsNestPassive ? 0 : 40;
+        NPC.dontTakeDamage = IsNestPassive;
+        NPC.dontCountMe = IsNestPassive;
+        NPC.chaseable = !IsNestPassive;
+        Music = IsNestPassive ? -1 : MusicID.Boss1;
         Array.Clear(hitAttacks);
         presentedPhase = FangEncounterPhase.Arrival;
         presentedAttack = 0;
-        if (mode == FangMode.Pose) NPC.rotation = 0f;
-        articulation.Reset(NPC.rotation, NPC.velocity);
+        if (mode is FangMode.Pose or FangMode.Nest) NPC.rotation = 0f;
+        if (!preservePose) articulation.Reset(NPC.rotation, NPC.velocity);
         encounter.Reset((uint)Main.rand.Next(1, int.MaxValue));
         UpdateBodyBounds();
-        gait.Reset(BodyPose);
+        if (!preservePose) gait.Reset(BodyPose);
+        if (mode == FangMode.Nest) PlantNest();
         NPC.netUpdate = true;
+    }
+
+    internal void PreviewStrike(FangAttackKind kind, Vector2 target)
+    {
+        NPC.Center = target - (kind == FangAttackKind.SideKick ? new Vector2(250f, 20f)
+            : new Vector2(0f, kind == FangAttackKind.Grab ? 255f : -270f));
+        NPC.rotation = 0f;
+        SetMode(FangMode.Fight);
+        encounter.PreviewStrike(BodyPose, gait, kind, target);
     }
 
     public override void OnKill()
     {
+        ReleaseCapture();
         if (Main.netMode == NetmodeID.MultiplayerClient || Mode != FangMode.Fight) return;
         LuxcinderWorld.downedFleshSacrificedFang = true;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
@@ -244,6 +293,8 @@ public partial class FleshSacrificedFang : ModNPC
 
     public override void SendExtraAI(BinaryWriter writer)
     {
+        writer.Write(UsesFearController);
+        if (UsesFearController) { WriteFearState(writer); return; }
         writer.Write(NPC.Center.X);
         writer.Write(NPC.Center.Y);
         writer.Write(NPC.rotation);
@@ -253,10 +304,12 @@ public partial class FleshSacrificedFang : ModNPC
         encounter.Write(writer);
         gait.Write(writer);
         articulation.Write(writer);
+        nestWake.Write(writer);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
     {
+        if (reader.ReadBoolean()) { ReadFearState(reader); return; }
         Vector2 center = new(reader.ReadSingle(), reader.ReadSingle());
         NPC.rotation = reader.ReadSingle();
         angularVelocity = reader.ReadSingle();
@@ -264,8 +317,85 @@ public partial class FleshSacrificedFang : ModNPC
         encounter.Read(reader);
         gait.Read(reader);
         articulation.Read(reader);
-        NPC.dontTakeDamage = Mode == FangMode.Fight && encounter.Invulnerable;
+        nestWake.Read(reader);
+        NPC.boss = !IsNestPassive;
+        NPC.damage = IsNestPassive ? 0 : 40;
+        NPC.dontCountMe = IsNestPassive;
+        NPC.chaseable = !IsNestPassive;
+        Music = IsNestPassive ? -1 : MusicID.Boss1;
+        NPC.dontTakeDamage = IsNestPassive || Mode == FangMode.Fight && encounter.Invulnerable;
         UpdateBodyBounds();
         NPC.Center = center;
+        if (encounter.Holding && (uint)encounter.CapturedPlayer < Main.maxPlayers)
+        {
+            int ticks = encounter.Phase == FangEncounterPhase.GrabHold ? FangAttack.GrabHoldTicks - encounter.Timer
+                : FangAttack.GrabHoldTicks + FangAttack.GrabCloseTicks - encounter.Timer;
+            Main.player[encounter.CapturedPlayer].GetModPlayer<FangCapturePlayer>().Start(NPC.whoAmI, encounter.SessionId, encounter.AttackId, encounter.Attack.GripPoint(BodyPose, encounter.Timer), Math.Max(1, ticks));
+        }
     }
+
+    internal bool SessionMatches(uint session, uint attack) => encounter.SessionId == session && encounter.AttackId == attack;
+    internal bool TryGrip(int player, uint session, uint attack, out Vector2 point)
+    {
+        point = encounter.Attack.GripPoint(BodyPose, encounter.Timer);
+        return Mode == FangMode.Fight && SessionMatches(session, attack) && encounter.Holding && encounter.CapturedPlayer == player;
+    }
+
+    private void UpdateCapture(int previousCaptive)
+    {
+        if (encounter.Phase == FangEncounterPhase.GrabClose && encounter.Timer >= 1
+            && encounter.CapturedPlayer < 0 && NPC.HasValidTarget)
+        {
+            Player player = Main.player[NPC.target];
+            if (!player.immune && !player.GetModPlayer<FangCapturePlayer>().Held && encounter.Attack.CanCapture(BodyPose, player.Hitbox, encounter.Timer)
+                && FangCapturePlayer.ClearPath(player.Center, player.Center, player.width, player.height))
+            {
+                encounter.Attack.Latch(BodyPose, player.Center, encounter.Timer);
+                encounter.Capture(NPC.target); NPC.netUpdate = true;
+                // The source snapshot precedes the lease on the same ordered connection, so the
+                // victim never receives a lease referring to an uncaptured local NPC snapshot.
+                if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+                FangCapturePlayer.Notify(Mod, NPC.target, NPC.whoAmI, encounter.SessionId, encounter.AttackId, true, encounter.Attack.GripPoint(BodyPose), FangAttack.GrabHoldTicks + 2);
+            }
+        }
+        if (encounter.Holding)
+        {
+            Player player = Main.player[encounter.CapturedPlayer]; Vector2 grip = encounter.Attack.GripPoint(BodyPose, encounter.Timer);
+            if (!player.active || player.dead || Vector2.Distance(player.Center, grip) > 160f
+                || !FangCapturePlayer.ClearPath(player.Center, grip, player.width, player.height))
+            { ReleaseCapture(); encounter.AbortCapture(BodyPose); NPC.netUpdate = true; }
+        }
+        else if (previousCaptive >= 0) ReleaseCapture();
+    }
+
+    private void ReleaseCapture()
+    {
+        int captive = encounter.CapturedPlayer;
+        if ((uint)captive < Main.maxPlayers && Main.player[captive]?.active == true)
+            FangCapturePlayer.Notify(Mod, captive, NPC.whoAmI, encounter.SessionId, encounter.AttackId, false, Vector2.Zero, 0);
+        encounter.ClearCapture();
+    }
+
+    private void ReadThreats()
+    {
+        encounter.Tactics.ClearThreats();
+        for (int i = 0; i < Main.maxProjectiles; i++)
+        {
+            Projectile p = Main.projectile[i];
+            if (!p.active || !p.friendly || p.damage <= 0 || Vector2.DistanceSquared(p.Center, NPC.Center) > 1200f * 1200f) continue;
+            encounter.Tactics.AddThreat(new(p.Center, p.velocity, new(p.width, p.height), Math.Clamp(p.damage / 40f, 0.25f, 3f)));
+        }
+    }
+
+    public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+    { if (!UsesFearController) encounter.Tactics.NoteInjury(); NoteFearMelee(player); }
+    public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+    { if (!UsesFearController) encounter.Tactics.NoteInjury(); NoteFearProjectile(projectile); }
+
+    partial void GetFearMode(ref bool value);
+    partial void UpdateFearPhase(ref bool handled);
+    partial void WriteFearState(BinaryWriter writer);
+    partial void ReadFearState(BinaryReader reader);
+    partial void NoteFearMelee(Player player);
+    partial void NoteFearProjectile(Projectile projectile);
 }

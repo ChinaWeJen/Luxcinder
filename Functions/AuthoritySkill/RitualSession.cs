@@ -12,11 +12,11 @@ internal sealed class RitualSession
     internal const int PlayerLimit = 255;
     internal const int IntroTicks = 36;
     internal const int TravelTicks = 13;
-    internal const int HoldTicks = 60;
+    internal const int HoldTicks = 36;
     internal const int CollapseTicks = 11;
     internal const int StepTicks = TravelTicks + HoldTicks + CollapseTicks;
     internal const int ReturnTicks = 24;
-    internal const int InputTicks = 600;
+    internal const int InputTicks = 900;
     internal const int FeedbackTicks = 24;
     internal const int FailureChargeTicks = 27;
     internal const int PenaltyTick = 63;
@@ -35,6 +35,7 @@ internal sealed class RitualSession
     internal bool PenaltyConsumed { get; private set; }
     internal readonly bool[] Participants = new bool[PlayerLimit];
     internal readonly byte[] Progress = new byte[PlayerLimit];
+    internal readonly byte[] Mistakes = new byte[PlayerLimit];
     internal readonly int[] ReadyAt = new int[PlayerLimit];
     internal int DemonstrationTicks => IntroTicks + Sequence.Length * StepTicks + ReturnTicks;
     internal bool Finished => Phase == RitualPhase.Cancelled
@@ -96,7 +97,10 @@ internal sealed class RitualSession
             return RitualSubmission.Ignored;
         if (Sequence[expectedStep] != slot)
         {
-            Fail(bossLife);
+            Mistakes[player]++;
+            Progress[player] = 0;
+            ReadyAt[player] = Tick + FeedbackTicks;
+            if (Mistakes[player] >= 2) Fail(bossLife);
             return RitualSubmission.Wrong;
         }
         Progress[player]++;
@@ -107,16 +111,16 @@ internal sealed class RitualSession
     internal void Advance(int bossLife)
     {
         AdvancePresentation();
-        bool any = false, all = true;
+        bool any = false, solved = false;
         for (int i = 0; i < PlayerLimit; i++)
         {
             if (!Participants[i]) continue;
             any = true;
-            all &= Progress[i] == Sequence.Length && Tick >= ReadyAt[i];
+            solved |= Progress[i] == Sequence.Length && Tick >= ReadyAt[i];
         }
         if (!any) { Cancel(); return; }
         if (Phase != RitualPhase.AwaitingInput) return;
-        if (all) SetPhase(RitualPhase.Success);
+        if (solved) SetPhase(RitualPhase.Success);
         else if (PhaseTick >= InputTicks) Fail(bossLife);
     }
 
@@ -132,8 +136,8 @@ internal sealed class RitualSession
 
     private void Fail(int life)
     {
-        // Integer arithmetic is exact for all positive NPC life values, without overflow.
-        FailureDamage = (int)Math.Max(1L, ((long)Math.Max(0, life) + 4) / 5);
+        // The presentation packet carries a bounded token; local damage is based on player maximum life.
+        FailureDamage = 30;
         SetPhase(RitualPhase.Failure);
     }
 
@@ -163,7 +167,7 @@ internal sealed class RitualSession
         for (int i = 0; i < PlayerLimit; i++)
         {
             if (!Participants[i]) continue;
-            writer.Write((byte)i); writer.Write(Progress[i]); writer.Write(ReadyAt[i]);
+            writer.Write((byte)i); writer.Write(Progress[i]); writer.Write(ReadyAt[i]); writer.Write(Mistakes[i]);
         }
         writer.Write(DialogueLine);
     }
@@ -191,9 +195,11 @@ internal sealed class RitualSession
         for (int i = 0; i < count; i++)
         {
             int player = reader.ReadByte(), progress = reader.ReadByte(), ready = reader.ReadInt32();
-            if (player >= PlayerLimit || result.Participants[player] || progress > length || ready < 0 || ready > tick + FeedbackTicks)
+            byte mistakes = reader.ReadByte();
+            if (player >= PlayerLimit || result.Participants[player] || progress > length || ready < 0 || ready > tick + FeedbackTicks || mistakes > 2)
                 throw new InvalidDataException("Invalid ritual participant.");
             result.Participants[player] = true; result.Progress[player] = (byte)progress; result.ReadyAt[player] = ready;
+            result.Mistakes[player] = mistakes;
         }
         result.DialogueLine = reader.ReadByte();
         if (result.DialogueLine >= 2) throw new InvalidDataException("Invalid boss dialogue selection.");

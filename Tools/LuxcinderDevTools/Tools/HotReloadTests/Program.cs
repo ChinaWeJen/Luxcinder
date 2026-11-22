@@ -12,6 +12,22 @@ Check(AquariusTuning.Parse("{\"laservolume\":0.2,}").LaserVolume==.2f,"tuning su
 Check(AquariusTuning.Parse("\uFEFF{\"LaserVolume\":0.3}").LaserVolume==.3f,"tuning accepts UTF-8 BOM from editors");
 foreach(string json in new[]{"null","{", "{\"LaserVolume\":2}","{\"GrabRadius\":0}","{\"PillarFollowSmoothing\":-1}","{\"Typo\":1}"})Reject(()=>AquariusTuning.Parse(json),"invalid tuning rejected: "+json);
 AssetRepository.SetMainThread();
+var fieldKeys = AquariusTuning.Fields.Select(f => f.Key).ToArray();
+var propertyKeys = typeof(AquariusTuning).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance).Select(p => p.Name).ToArray();
+Check(fieldKeys.Distinct().Count() == fieldKeys.Length && fieldKeys.Order().SequenceEqual(propertyKeys.Order()), "every editable tuning property has one validation and UI definition");
+foreach (var field in AquariusTuning.Fields)
+{
+    string json = System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, float> { [field.Key] = field.Max + 1 });
+    Reject(() => AquariusTuning.Parse(json), "out of range tuning rejected: " + field.Key);
+}
+var multiplayer = AquariusTuning.Parse("{\"FenceRounds\":6,\"LockRaySpeed\":300,\"EffectScale\":2}");
+multiplayer.PreserveGameplayFrom(new AquariusTuning());
+Check(multiplayer.FenceRounds == 2 && multiplayer.LockRaySpeed == 160 && multiplayer.EffectScale == 2, "multiplayer keeps gameplay defaults but allows cosmetic preview tuning");
+AquariusTuning.Attack = AquariusTuning.Current;
+AquariusTuning.Current = AquariusTuning.Parse("{\"FenceRounds\":5}");
+Check(AquariusTuning.Attack.FenceRounds == 2, "active attack timing remains stable after tuning replacement");
+AquariusTuning.Current = new();
+if (args.Contains("--tuning-only")) { Console.WriteLine($"{count} focused tuning checks passed."); return; }
 var readers=new AssetReaderCollection();readers.RegisterReader(new ProbeReader(),".probe");
 var original=new ReloadContentSource("Content/Test.probe",Encoding.UTF8.GetBytes("original"));
 var replacement=new ReloadContentSource("Content/Test.probe",Encoding.UTF8.GetBytes("replacement"));
@@ -74,7 +90,13 @@ byte[] EffectCode(byte[] xnb)
 if (args.Length > 1)
 {
  Directory.CreateDirectory(args[1]);
- foreach (string source in Directory.GetFiles(Path.Combine(root,"Assets/Shaders"),"*.fx").OrderBy(x=>x))
+ var sources=Directory.GetFiles(Path.Combine(root,"Assets/Shaders"),"*.fx").OrderBy(x=>x).AsEnumerable();
+ if (args.Length>3 && args[2]=="--shader")
+ {
+  sources=sources.Where(path=>Path.GetFileNameWithoutExtension(path)==args[3]).ToArray();
+  if (!sources.Any()) throw new ArgumentException("Requested shader source was not found.");
+ }
+ foreach (string source in sources)
  {
   string name=Path.GetFileNameWithoutExtension(source);
   string relative="Assets/Shaders/"+name;

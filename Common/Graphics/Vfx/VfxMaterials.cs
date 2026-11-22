@@ -86,8 +86,9 @@ internal sealed class ProceduralVfxMaterial
         _binding = new MaterialBinding(effect,
             new[] { "MatrixTransform", "uOrigin", "uRadius", "uTime", "uProgress", "uRotation", "uSeed",
                 "uOpacity", "uPrimary", "uSecondary", "uFlow", "uQuality", "uFlash",
-                "uMask", "uMaskFeather", "uPath", "uPathEnd", "uBeamShape", "uSpriteSize", "uSourceUV", "uSprite" },
-            new[] { "Impact", "Charge", "Rift", "CurveBeam", "ForkBeam", "Dissolve", "Reassemble" });
+                "uMask", "uMaskFeather", "uPath", "uPathEnd", "uBeamShape", "uSpriteSize", "uSourceUV", "uSprite",
+                "uSurfaceA", "uSurfaceB", "uSurfaceFlow", "uHighlight", "uArt" },
+            new[] { "Impact", "Charge", "Rift", "CurveBeam", "ForkBeam", "Dissolve", "Reassemble", "Barrier", "Sigil" });
         if (!_binding.Valid) throw new InvalidOperationException("LuxVfxProcedural has an incompatible material contract. Rebuild its XNB.");
     }
     internal void Configure(in VfxInstance item, Vector2 origin, float screenScale, Matrix projection,
@@ -95,6 +96,7 @@ internal sealed class ProceduralVfxMaterial
     {
         MaterialBinding b = _binding;
         VfxPreset p = item.Preset;
+        b[25].SetValue(new Vector2((float)settings.ArtStyle,2f/p.Radius));
         _effect.CurrentTechnique = b.Techniques[(int)p.Kind];
         b[0].SetValue(projection); b[1].SetValue(origin);
         b[2].SetValue(p.Radius * item.Options.Scale * screenScale);
@@ -113,6 +115,10 @@ internal sealed class ProceduralVfxMaterial
         b[16].SetValue(o.Beam.End/p.Radius);
         b[17].SetValue(new Vector2(o.Beam.Width,o.Beam.Spread)/p.Radius);
         b[18].SetValue(o.SpriteSize/p.Radius);
+        VfxSurface surface=o.Surface.Enabled?o.Surface:new VfxSurface();
+        b[21].SetValue(new Vector4(surface.Roughness,surface.RimPower,surface.DetailStrength,surface.DetailScale));
+        b[22].SetValue(new Vector4(surface.Exposure,surface.Saturation,surface.EdgeSoftness,o.Surface.Enabled?1:0));
+        b[23].SetValue(surface.Flow); b[24].SetValue(surface.Highlight.ToVector3());
         if (o.Sprite != null && !o.Sprite.IsDisposed)
         {
             b[19].SetValue(new Vector4((o.SpriteSource.X+0.5f)/o.Sprite.Width,(o.SpriteSource.Y+0.5f)/o.Sprite.Height,

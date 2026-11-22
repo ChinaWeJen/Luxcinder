@@ -5,13 +5,13 @@ namespace Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 
 internal static class AquariusPhaseTimeline
 {
-    internal const int Arrival = 90;
-    internal const int SmokeStart = 108;
-    internal const int EmissionEnd = 216;
-    internal const int SmokeEnd = 246;
-    internal const int TridentLaunch = 288;
+    internal const int Arrival = 66;
+    internal const int SmokeStart = 84;
+    internal const int EmissionEnd = 156;
+    internal const int SmokeEnd = 186;
+    internal const int TridentLaunch = 228;
     internal const int ReturnStart = TridentLaunch + GloomSeaTridentTimeline.DeployEnd + 12;
-    internal const int End = ReturnStart + 90;
+    internal const int End = ReturnStart + 60;
     internal static float Smooth(float value) => GloomSeaTridentTimeline.Smooth(value);
     internal static float SmokeFront(float tick) => Math.Clamp((tick - SmokeStart) / 30f, 0f, 1.15f);
     internal static float SmokeTail(float tick) => Math.Clamp((tick - EmissionEnd) / 30f, 0f, 1.15f);

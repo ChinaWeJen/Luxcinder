@@ -20,6 +20,13 @@ if (Test-Path $libRoot) {
         Sort-Object -Unique
 }
 
+# Resolve local compile references as well as tML's bundled assemblies.
+$modLibRoot = Join-Path (Split-Path (Split-Path ([IO.Path]::GetFullPath($Template)) -Parent) -Parent) 'lib'
+if (Test-Path -LiteralPath $modLibRoot) {
+    $dirs += Get-ChildItem -LiteralPath $modLibRoot -Recurse -Filter '*.dll' |
+        ForEach-Object { $_.DirectoryName }
+}
+$dirs = @($dirs | Sort-Object -Unique)
 $sp = ($dirs | ForEach-Object { '  <AssemblySearchPath path="' + $_ + '" />' }) -join "`n"
 
 $c = Get-Content -Raw -Encoding UTF8 $Template

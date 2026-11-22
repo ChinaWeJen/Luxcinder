@@ -66,7 +66,7 @@ internal static class FangRig
     internal static float Cross(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
 
     /// <summary>Constrains the tip heading, solves two bones to the ankle and returns all four reachable joints.</summary>
-    internal static FangLegPose Solve(FangBodyPose body, int index, Vector2 target, float tipAngle)
+    internal static FangLegPose Solve(FangBodyPose body, int index, Vector2 target, float tipAngle, float hipSwing = HipSwingLimit)
     {
         FangLegDefinition leg = Leg(index);
         Vector2 hip = body.Transform(leg.Hip);
@@ -88,7 +88,7 @@ internal static class FangRig
         Vector2 knee = hip + direction * along + new Vector2(-direction.Y, direction.X) * (height * leg.BendSign);
         float hipAngle = Angle(knee - hip);
         float bindHip = body.Rotation + leg.UpperAngle;
-        hipAngle = bindHip + Math.Clamp(PhysicsMotion2D.WrapAngle(hipAngle - bindHip), -HipSwingLimit, HipSwingLimit);
+        hipAngle = bindHip + Math.Clamp(PhysicsMotion2D.WrapAngle(hipAngle - bindHip), -hipSwing, hipSwing);
         float lowerAngle = hipAngle - leg.BendSign * MathF.Acos(Math.Clamp(
             (reach * reach - upper * upper - lower * lower) / (2f * upper * lower), -1f, 1f));
         knee = hip + Direction(hipAngle) * upper;

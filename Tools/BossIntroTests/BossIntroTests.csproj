@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Functions/Features/BossIntroductions/BossIntroTimeline.cs" Link="BossIntroTimeline.cs" />
+    <Compile Include="../../Functions/Features/BossIntroductions/BossIntroGeometry.cs" Link="BossIntroGeometry.cs" />
+    <Compile Include="../../Functions/Features/BossIntroductions/BossIntroRenderer.cs" Link="BossIntroRenderer.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxTypes.cs" Link="VfxTypes.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxSurface.cs" Link="VfxSurface.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxAnimation.cs" Link="VfxAnimation.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxPool.cs" Link="VfxPool.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxMaterials.cs" Link="VfxMaterials.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxLegacyMaterials.cs" Link="VfxLegacyMaterials.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxRenderer.cs" Link="VfxRenderer.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxGeometry.cs" Link="VfxGeometry.cs" />
+    <Compile Include="../../Common/Graphics/Vfx/VfxPostProcessor.cs" Link="VfxPostProcessor.cs" />
+    <Compile Include="../VfxRenderTests/SettingsProvider.cs" Link="SettingsProvider.cs" />
+    <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

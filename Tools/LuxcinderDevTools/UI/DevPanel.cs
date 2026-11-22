@@ -19,6 +19,8 @@ internal sealed class DevPanel : UIState
     }
     private Layout _layout = new();
     private JsonElement _catalog, _status, _paragraphs;
+    private JsonElement _tuning, _fields, _boss;
+    private bool _showParameters, _showHistory;
     private string _script = "", _building = "", _mission = "", _stage = "", _paragraph = "";
     private string _pending = "", _search = "", _preview = "";
     private bool _foundation, _leftSide, _drag, _resize, _pressed, _rightPressed, _wasLeft, _wasRight, _typing;
@@ -60,6 +62,13 @@ internal sealed class DevPanel : UIState
         if (!BridgeClient.Connected) BridgeClient.Connect();
         if (_catalog.ValueKind != JsonValueKind.Object) _catalog = Request("workbench.catalog");
         _status = Request("workbench.status");
+        if (_tab == 3)
+        {
+            var snapshot = BridgeClient.Send("snapshot");
+            if (snapshot.Ok) { _tuning = snapshot.Data.GetProperty("tuning"); _boss = snapshot.Data.GetProperty("boss"); }
+            if (_fields.ValueKind != JsonValueKind.Array)
+            { var fields = BridgeClient.Send("tuning.fields"); if (fields.Ok) _fields = fields.Data; }
+        }
     }
     public override void Update(GameTime time)
     {
@@ -114,12 +123,13 @@ internal sealed class DevPanel : UIState
         Button(new(rect.Right - 39, rect.Y + 7, 28, 28), "×", () => DevPanelSystem.Instance.Toggle());
 
         int navY = rect.Y + 49;
-        int navWidth = (rect.Width - 32) / 3;
-        string[] tabs = { "建筑", "女主对话", "剧情任务" };
+        int navWidth = (rect.Width - 28) / 4;
+        string[] tabs = { "建筑", "女主对话", "剧情任务", "实时调试" };
         for (int i = 0; i < tabs.Length; i++)
         {
             var tabRect = new Rectangle(rect.X + 12 + i * navWidth, navY, navWidth - 4, 30);
-            NavButton(tabRect, tabs[i], _tab == i, () => { _tab = i; _scroll = 0; _pending = ""; });
+            int tab = i;
+            NavButton(tabRect, tabs[i], _tab == i, () => { _tab = tab; _scroll = 0; _pending = ""; Refresh(); });
         }
 
         var searchRect = new Rectangle(rect.X + 12, rect.Y + 87, rect.Width - 24, 31);
@@ -140,7 +150,8 @@ internal sealed class DevPanel : UIState
         {
             if (_tab == 0) Buildings();
             else if (_tab == 1) Dialogue();
-            else Missions();
+            else if (_tab == 2) Missions();
+            else LiveTools();
         }
         _contentHeight = _rowY + _scroll - (_viewport.Y + 7);
 
@@ -172,6 +183,8 @@ internal sealed class DevPanel : UIState
     private bool Match(string text) => string.IsNullOrWhiteSpace(_search) || text.Contains(_search, StringComparison.OrdinalIgnoreCase);
     private void Buildings()
     {
+        Note(Value(_status, "buildingTest"));
+        Note("测试区仅回滚方块和容器；不回滚剧情标记，离开世界后记录失效");
         Pair(_leftSide ? "● 左侧" : "左侧", () => _leftSide = true, !_leftSide ? "● 右侧" : "右侧", () => _leftSide = false);
         Row((_foundation ? "☑ " : "☐ ") + "补齐石块地基", () => _foundation = !_foundation);
         Row("建筑：" + (_building.Length == 0 ? "选择…" : _building), () => _chooseBuilding = !_chooseBuilding);
@@ -182,10 +195,74 @@ internal sealed class DevPanel : UIState
             Row((_building == id ? "● " : "") + name + "  " + Value(b, "width") + "×" + Value(b, "height"), () => { _building = id; _chooseBuilding = false; _scroll = 0; });
         }
         Row("强制放置选中建筑", () => { if (_building.Length > 0) Request("workbench.place", new { id = _building, side = _leftSide ? "left" : "right", foundation = _foundation }); }, _building.Length > 0);
+        Row("设为测试区并放置", () => Request("workbench.test-place", new { id = _building, side = _leftSide ? "left" : "right", foundation = _foundation }), _building.Length > 0);
+        Confirm("覆盖测试区并重放选中建筑（读取最新模板）", "building-replay", () => Request("workbench.test-replay", new { id = _building, foundation = _foundation }));
+        Confirm("恢复测试区原貌（清除区内箱子及内容）", "building-restore", () => Request("workbench.test-restore"));
+    }
+    private void LiveTools()
+    {
+        var reload = Reload.HotReloadSystem.Instance;
+        Note(reload?.Summary ?? "热重载尚未初始化");
+        foreach (string line in Wrap(Value(_status, "codeReload"), _viewport.Width - 18)) Note(line);
+        Pair("刷新全部资源 / F8", () => TryLocal(() => reload.Refresh()), "保存当前参数", () => TryLocal(() => reload.SaveCurrentTuning()));
+        Pair("刷新目录", () => { _catalog = default; Refresh(); }, "恢复默认参数", () => SendTune("{}"));
+        Note("幽海神像 · " + Value(_boss, "attack") + " · " + Value(_boss, "life") + " / " + Value(_boss, "lifeMax"));
+        Pair("召唤 Boss", () => BridgeAction("boss.spawn"), "重演当前攻击", () => Request("workbench.boss-replay", new { id = "current" }));
+        Pair("重演激光围栏", () => Request("workbench.boss-replay", new { id = "fence" }), "重演锁定激光", () => Request("workbench.boss-replay", new { id = "lock" }));
+        Pair("重演侧翼激光", () => Request("workbench.boss-replay", new { id = "side" }), "重演三叉戟", () => Request("workbench.boss-replay", new { id = "trident" }));
+        Pair("重演随机光路", () => Request("workbench.boss-replay", new { id = "ritual" }), "停止并清理攻击", () => Request("workbench.boss-replay", new { id = "stop" }));
+        Pair("恢复 Boss 血量", () => BridgeAction("boss.reset"), "恢复玩家状态", () => BridgeAction("player.restore"));
+        Note("固定位置循环预览 · " + Value(_status, "preview"));
+        Pair("冲击波", () => Preview("impact"), "蓄力光球", () => Preview("charge"));
+        Pair("裂隙", () => Preview("rift"), "曲线光束", () => Preview("beam"));
+        Pair("护盾", () => Preview("barrier"), "法阵", () => Preview("sigil"));
+        Pair("粒子环", () => Preview("particles"), "停止预览", () => Request("workbench.preview-stop"));
+        Row((_showParameters ? "▼ " : "▶ ") + "实时参数（修改立即应用，时序下次出招使用）", () => _showParameters = !_showParameters);
+        if (_showParameters && _fields.ValueKind == JsonValueKind.Array && _tuning.ValueKind == JsonValueKind.Object)
+            foreach (var field in _fields.EnumerateArray())
+            {
+                string key = Value(field, "Key"), label = Value(field, "Label");
+                if (!Match(key + label) || !_tuning.TryGetProperty(key, out var current)) continue;
+                float value = current.GetSingle(), step = field.GetProperty("Step").GetSingle();
+                AtRow(r =>
+                {
+                    Label(Trim(label + "  " + value.ToString("0.###"), r.Width - 155), r.X + 6, r.Y + 7, .72f);
+                    Button(new(r.Right - 144, r.Y, 40, 30), "−", () => Adjust(field, value - step));
+                    Button(new(r.Right - 99, r.Y, 40, 30), "+", () => Adjust(field, value + step));
+                    Button(new(r.Right - 54, r.Y, 50, 30), "默认", () => Adjust(field, field.GetProperty("Default").GetSingle()));
+                });
+            }
+        Row((_showHistory ? "▼ " : "▶ ") + "最近刷新记录", () => _showHistory = !_showHistory);
+        if (_showHistory && reload != null)
+            foreach (var entry in reload.Events)
+            { Note(entry.Outcome + " · " + entry.File); foreach (string line in Wrap(entry.Detail, _viewport.Width - 18)) Note(line); }
+    }
+    private void Preview(string id) => Request("workbench.preview", new { id });
+    private void TryLocal(Action action) { try { action(); } catch (Exception ex) { DevPanelSystem.Instance.Notify(ex.GetBaseException().Message); } }
+    private void BridgeAction(string command)
+    { var reply = BridgeClient.Send(command); DevPanelSystem.Instance.Notify(reply.Message); }
+    private void SendTune(string json)
+    {
+        var reply = BridgeClient.Send("tuning.apply", json);
+        DevPanelSystem.Instance.Notify(reply.Ok ? "参数已应用；攻击时序下次出招使用，点击保存可写入配置" : reply.Message);
+        if (reply.Ok) Refresh();
+    }
+    private void Adjust(JsonElement field, float value)
+    {
+        var values = JsonSerializer.Deserialize<Dictionary<string, float>>(_tuning.GetRawText());
+        values[Value(field, "Key")] = Math.Clamp(value, field.GetProperty("Min").GetSingle(), field.GetProperty("Max").GetSingle());
+        if (values["LockShotInterval"] < values["LockWarningTicks"] + 18) values["LockShotInterval"] = values["LockWarningTicks"] + 18;
+        SendTune(JsonSerializer.Serialize(values));
     }
     private void Dialogue()
     {
         Note("当前：" + Value(_status, "paragraph"));
+        Row("刷新并重播当前段落", () =>
+        {
+            Request("workbench.dialogue-reload", new { id = _script });
+            _status = Request("workbench.status");
+            if (_script.Length > 0) _paragraphs = Request("workbench.paragraphs", new { id = _script });
+        });
         Row("脚本：" + (_script.Length == 0 ? "选择…" : Path.GetFileNameWithoutExtension(_script)), () => _chooseScript = !_chooseScript);
         if (_chooseScript) foreach (var path in Entries("scripts"))
         {

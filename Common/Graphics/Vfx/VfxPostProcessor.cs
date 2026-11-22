@@ -49,7 +49,7 @@ internal sealed class VfxPostProcessor : IDisposable
         if (!_ready || _effect?.IsDisposed != false || _vertical?.IsDisposed != false) return null;
         _effect.CurrentTechnique = _binding.Techniques[1];
         _binding[2].SetValue(_vertical);
-        _binding[3].SetValue(settings.Bloom*settings.Glow*settings.FlashGain);
+        _binding[3].SetValue(settings.Bloom*settings.Glow*settings.FlashGain*(settings.ArtStyle==VfxArtStyle.Pixel?.3f:1f));
         return _effect;
     }
     public void Dispose()

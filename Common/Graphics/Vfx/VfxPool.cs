@@ -55,7 +55,7 @@ internal sealed class VfxPool
             Rotation=update.Rotation??next.Options.Rotation,ScreenDistortion=update.ScreenDistortion??next.Options.ScreenDistortion,
             Layer=update.Layer??next.Options.Layer,Mask=update.Mask??next.Options.Mask,Beam=update.Beam??next.Options.Beam,
             SpriteSource=update.SpriteSource??next.Options.SpriteSource,SpriteSize=update.SpriteSize??next.Options.SpriteSize,
-            Animation=update.Animation??next.Options.Animation };
+            Animation=update.Animation??next.Options.Animation,Surface=update.Surface??next.Options.Surface };
         if (!VfxMath.Valid(next.Preset,next.Position,next.Options)) return false;
         if (next.Options.Animation.LoopTicks!=_items[index].Options.Animation.LoopTicks) next.AnimationAge=0;
         _items[index]=next; return true;

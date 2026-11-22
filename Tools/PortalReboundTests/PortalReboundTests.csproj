@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="FNA"><HintPath>G:/SteamLibrary/steamapps/common/tModLoader/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundRules.cs" Link="PortalReboundRules.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundPlayer.cs" Link="PortalReboundPlayer.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundSystem.cs" Link="PortalReboundSystem.cs" />
+  </ItemGroup>
+</Project>

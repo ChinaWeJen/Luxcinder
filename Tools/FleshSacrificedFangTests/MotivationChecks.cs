@@ -109,7 +109,7 @@ internal static partial class RuntimeChecks
             {
                 float error = MathF.Abs(PhysicsMotion2D.WrapAngle(desired - articulation.HeadAngle));
                 combatError = Math.Max(combatError, error); checkedFrames++;
-                Check(error < 0.12f, "combat gaze stays on the player across pursuit, planting and recovery");
+                Check(error < 0.12f, $"combat gaze stays on the player across pursuit, planting and recovery (tick {t}, {encounter.Phase}/{encounter.Timer}, error {error:F3}, range {Vector2.Distance(hinge, Main.player[0].Center):F0})");
             }
         }
         Check(checkedFrames > 100, "combat gaze acceptance includes sustained tracking across normal phases");

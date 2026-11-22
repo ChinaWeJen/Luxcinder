@@ -18,9 +18,12 @@ float4 uRevealLayout; // Padding XY, logical distance-field dimensions ZW.
 float4 uDrops[28]; // Plane-space center XY, growing radius Z, fusion distance W.
 float2 uView; // Cos/sin of the artwork's shallow yaw toward screen-left.
 float2 uEdgeState; // X: diffuse boundary blend; Y: remaining cross energy.
+float4 uCrossJoin; // Settling, four-arm growth, gathering power, point intro enabled.
+float4 uCrossSource; // Aperture-center offset XY (zero for point intro), unused Z, core width W.
 float4 uStageA;
 float4 uStageB;
 float4 uCharacter;
+float4 uRebound; // Contact XY in the aperture, compression, release age + 1 (zero when inactive).
 float4 uStoneSources[16]; // Actual stone/void contact XY and inward plane normal ZW.
 float4 uStoneColors[16]; // Stone face color sampled behind the atlas outlines.
 
@@ -133,8 +136,16 @@ float2 WarpSpace(float2 p, float depth)
 
 float4 Depth(PSInput input) : COLOR0
 {
-    float2 p = (input.Pixel - uTextureCenter) / (uSize.y * float2(uView.x, 1));
-    float2 artUV = (input.Pixel - uTextureCenter) / uTextureSize + 0.5;
+    float2 membraneDelta = (input.Pixel - uRebound.xy) / float2(uView.x,1);
+    float contactRadius = length(membraneDelta);
+    float depression = exp(-dot(membraneDelta,membraneDelta) / 2600) * uRebound.z;
+    float releaseAge = max(uRebound.w - 1,0);
+    float released = step(.5,uRebound.w) * (1-saturate(releaseAge/54));
+    float membraneWave = sin(contactRadius*.10-releaseAge*.38) *
+        exp(-pow((contactRadius-releaseAge*3.6)/28,2)) * released;
+    float2 displaced = input.Pixel + membraneDelta * (depression*.30+membraneWave*.055);
+    float2 p = (displaced - uTextureCenter) / (uSize.y * float2(uView.x, 1));
+    float2 artUV = (displaced - uTextureCenter) / uTextureSize + 0.5;
     float2 drift = float2(uTime * 0.06, -uTime * 0.085);
     float warp = Fbm(float3(p * 3 + drift, uTime * 0.12));
     float3 accum = 0;
@@ -164,6 +175,8 @@ float4 Depth(PSInput input) : COLOR0
     // A brief deepening of the center at full opening, followed by soft relief.
     // Only the material changes; character coverage never contracts.
     tear *= 1 - well * uLightBeats.z * 0.48;
+    tear *= 1 - depression*.38;
+    tear += float3(.23,.05,.38) * abs(membraneWave) * .35;
     return float4(tear + Twinkles(input.Pixel - (uTextureCenter - uSize * 0.5) * 0.35), 1);
 }
 
@@ -419,7 +432,7 @@ float4 BoundaryLayer(PSInput input, bool foreground)
 float4 Boundary(PSInput input) : COLOR0 { return BoundaryLayer(input, false); }
 float4 BoundaryOutside(PSInput input) : COLOR0 { return BoundaryLayer(input, true); }
 
-float3 Filament(float2 q, float2 direction, float first, float last, float seed, float power)
+float3 Filament(float2 q, float2 direction, float first, float last, float seed, float power, float width)
 {
     float along = dot(q, direction);
     float across = dot(q, float2(-direction.y, direction.x));
@@ -428,44 +441,63 @@ float3 Filament(float2 q, float2 direction, float first, float last, float seed,
     float envelope = sin(t * 3.14159265);
     float jitter = (N3(float3(along * 0.095, seed, uTime * 8)) - 0.5) * 3.3;
     jitter += (N3(float3(along * 0.31, seed + 7, uTime * 11)) - 0.5) * 1.1;
+    jitter *= .30 + .70 * uCrossJoin.x;
     float d = abs(across - jitter * envelope);
     float cap = smoothstep(first - 1, first + 5, along) * (1 - smoothstep(last - 5, last + 1, along));
     float aa = max(fwidth(across) * 0.6, 0.3);
-    float core = exp(-pow(d / (0.40 + aa), 2));
+    float core = exp(-pow(d / (width + aa), 2));
     float glow = exp(-d * 0.38);
     float farGlow = exp(-d * 0.095);
-    return (float3(0.7, 0.91, 1) * core * 1.5 + float3(0.10, 0.36, 0.95) * glow * 0.40 +
+    float3 coreTint=lerp(float3(.53,.80,.86),float3(.7,.91,1),uCrossJoin.x);
+    float3 glowTint=lerp(float3(.14,.34,.42),float3(.10,.36,.95),uCrossJoin.x);
+    return (coreTint * core * 1.5 + glowTint * glow * 0.40 +
         float3(0.06, 0.13, 0.5) * farGlow * 0.12) * cap * (0.22 + envelope * 0.78) * power;
 }
 
 float4 Energy(PSInput input) : COLOR0
 {
     float2 q = Local(input);
+    // A fixed central spark extends into all four arms after the quiet pause.
+    q -= uCrossSource.xy * (1-uCrossJoin.x);
     float tick = uTick;
     float needle = Ease((tick - uStageA.x) / 36);
     float cross = Ease((tick - uStageA.y) / 32);
+    if(uCrossJoin.w>.5){needle=1;cross=uCrossJoin.y;}
     float axisFade = uEdgeState.y;
     float flash = max(Impulse(tick, uStageA.z, 30), max(Impulse(tick, uStageA.w, 54), Impulse(tick, uStageB.z, 38)));
     float activity = Activity();
+    float horizontalPower=lerp(1,uCrossJoin.z,uCrossJoin.w);
+    float verticalPower=lerp(1,uCrossJoin.z*(.35+.65*uCrossJoin.y),uCrossJoin.w);
+    float width=lerp(uCrossSource.w,.40,uCrossJoin.x);
     float3 color = 0;
-    if (axisFade > 0.001)
+    if(uCrossJoin.w>.5)
+    {
+        float radius=lerp(1.1,2.1,uCrossJoin.z);
+        float seedCore=exp(-dot(q,q)/(radius*radius));
+        float halo=exp(-dot(q,q)/(radius*radius*25));
+        float gather=uCrossJoin.z*(1-smoothstep(.20,.70,uCrossJoin.y));
+        color+=(float3(.65,.85,1)*seedCore*1.7+float3(.06,.15,.45)*halo*.20)*gather;
+    }
+    if (axisFade > 0.001 && (uCrossJoin.w<.5 || uCrossJoin.y>.001))
     {
         float first = -uSize.y * 0.68, last = lerp(first, uSize.y * 0.61, needle);
-        float2 verticalAxis = normalize(float2(0.031, 1));
-        float2 horizontalAxis = normalize(float2(1, -0.065));
-        color += Filament(q, verticalAxis, first, last, 11, needle * axisFade);
+        first*=lerp(1,uCrossJoin.y,uCrossJoin.w);
+        last*=lerp(1,uCrossJoin.y,uCrossJoin.w);
+        float2 verticalAxis = normalize(float2(0.031*uCrossJoin.x, 1));
+        float2 horizontalAxis = normalize(float2(1, -0.065*uCrossJoin.x));
+        float extentH=uSize.x*1.18*cross;
+        if(uCrossJoin.w>.5)extentH=uSize.x*1.18*uCrossJoin.y;
+        color += Filament(q, verticalAxis, first, last, 11, needle * axisFade * verticalPower, width);
         if (cross > 0.001)
-            color += Filament(q, normalize(float2(1, -0.065)), -uSize.x * 1.18 * cross,
-                uSize.x * 1.18 * cross, 23, axisFade);
+            color += Filament(q, horizontalAxis, -extentH, extentH, 23, axisFade * horizontalPower, width);
         float nodesV = pow(saturate(N3(float3(q.y * 0.061, 8, uTime * 0.65)) * 1.6 - 0.45), 10);
         float nodesH = pow(saturate(N3(float3(q.x * 0.058, 13, uTime * 0.7)) * 1.6 - 0.45), 10);
         float alongV = dot(q, verticalAxis), acrossV = dot(q, float2(-verticalAxis.y, verticalAxis.x));
         float alongH = dot(q, horizontalAxis), acrossH = dot(q, float2(-horizontalAxis.y, horizontalAxis.x));
         float capV = smoothstep(first, first + 8, alongV) * (1 - smoothstep(last - 8, last, alongV));
-        float extentH = uSize.x * 1.18 * cross;
         float capH = (1 - smoothstep(max(extentH - 10, 0), max(extentH, 0.001), abs(alongH))) * cross;
-        color += float3(0.34, 0.70, 1) * (exp(-acrossV * acrossV * 0.075) * nodesV * capV +
-            exp(-acrossH * acrossH * 0.075) * nodesH * capH) * axisFade * 1.4;
+        color += float3(0.34, 0.70, 1) * (exp(-acrossV * acrossV * 0.075) * nodesV * capV * verticalPower +
+            exp(-acrossH * acrossH * 0.075) * nodesH * capH * horizontalPower) * axisFade * 1.4;
     }
     if (activity > 0.001)
     {
@@ -482,7 +514,8 @@ float4 Energy(PSInput input) : COLOR0
     float ground = exp(-pow((q.y - groundY) / 1.0, 2)) * exp(-q.x * q.x / 34000);
     float groundHalo = exp(-pow((q.y - groundY) / 5, 2)) * exp(-q.x * q.x / 30000);
     color += (float3(0.42, 0.67, 1) * ground + float3(0.06, 0.15, 0.55) * groundHalo) *
-        needle * (axisFade * 0.14 + flash * 0.65 + activity * (1 - uEdgeState.x) * 0.17);
+        needle * (axisFade * 0.14 + flash * 0.65 + activity * (1 - uEdgeState.x) * 0.17) *
+        lerp(1,smoothstep(.65,1,uCrossJoin.y),uCrossJoin.w);
     float center = exp(-dot(q, q) / 95);
     float streak = exp(-q.y * q.y / 3) * exp(-q.x * q.x / 15000);
     color += (float3(0.4, 0.68, 1) * center + float3(0.16, 0.36, 0.9) * streak) * flash;

@@ -13,13 +13,19 @@ internal static class FangLocomotion
 
     internal static FangMotionPlan Plan(FangBodyPose body, Vector2 velocity, float turnRate, Vector2 desiredVelocity,
         float? facing = null, float acceleration = Acceleration,
-        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration, bool allowReverse = false)
+        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration, bool allowReverse = false, bool allowStrafe = false)
     {
         float error = facing.HasValue ? PhysicsMotion2D.WrapAngle(facing.Value - body.Rotation)
             : desiredVelocity.LengthSquared() > 0.001f
                 ? PhysicsMotion2D.WrapAngle(FangRig.Angle(desiredVelocity) - MathHelper.PiOver2 - body.Rotation) : 0f;
         float desiredTurn = Math.Clamp(error * 0.08f, -maximumTurnRate, maximumTurnRate);
         float turn = turnRate + Math.Clamp(desiredTurn - turnRate, -turnAcceleration, turnAcceleration);
+        if (allowStrafe)
+        {
+            Vector2 requested = desiredVelocity * Math.Clamp(1f - MathF.Abs(error) / MathHelper.Pi, 0.20f, 1f);
+            Vector2 next = PhysicsMotion2D.MoveTowards(velocity, requested, acceleration);
+            return new(FangRig.Rotate(next, -body.Rotation - turn), turn, requested);
+        }
         // Large heading changes pivot before accelerating, rather than translating sideways through planted feet.
         float alignment = Math.Max(0f, MathF.Cos(error));
         bool reverse = allowReverse && Vector2.Dot(desiredVelocity, FangRig.Direction(body.Rotation + MathHelper.PiOver2)) < 0f;
@@ -51,7 +57,13 @@ internal readonly struct FangMotionPlan
 {
     internal readonly float Speed, Turn;
     internal readonly Vector2 Intent;
-    internal FangMotionPlan(float speed, float turn, Vector2 intent) => (Speed, Turn, Intent) = (speed, turn, intent);
+    private readonly Vector2 localVelocity;
+    private readonly bool strafe;
+    internal FangMotionPlan(float speed, float turn, Vector2 intent)
+        => (Speed, Turn, Intent, localVelocity, strafe) = (speed, turn, intent, Vector2.Zero, false);
+    internal FangMotionPlan(Vector2 local, float turn, Vector2 intent)
+        => (Speed, Turn, Intent, localVelocity, strafe) = (local.Length(), turn, intent, local, true);
     internal Vector2 Velocity(float rotation, float fraction = 1f)
-        => FangRig.Direction(rotation + Turn * fraction + MathHelper.PiOver2) * (Speed * fraction);
+        => strafe ? FangRig.Rotate(localVelocity, rotation + Turn * fraction) * fraction
+            : FangRig.Direction(rotation + Turn * fraction + MathHelper.PiOver2) * (Speed * fraction);
 }

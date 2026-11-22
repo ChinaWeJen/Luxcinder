@@ -17,6 +17,15 @@ internal static class Batch3BoundaryChecks
         long id=OptionalVfxConsumer.StartCharge(call,new Vector2(200,120));
         Check(id>0 && (bool)Request("IsActive",id)["value"],"independent consumer starts a live effect with a structured curve");
         var handle=new VfxHandle(id);
+        var capabilitiesValue=(IDictionary<string,object>)capabilities["value"];
+        Check(capabilitiesValue["surfaceMaterials"] is true,"optional callers can discover advanced surface support");
+        var updateSurface=new Dictionary<string,object> { ["surface"]=new Dictionary<string,object> { ["roughness"]=.25f,["exposure"]=.8f,["flow"]=new Vector2(.2f,-.4f) } };
+        Check((bool)Request("Update",id,updateSurface)["ok"] && handle.TryGet(out var surfaceState) && surfaceState.Options.Surface.Roughness==.25f,
+            "structured optional material updates reach the live baseline");
+        Check(!(bool)Request("Update",id,new Dictionary<string,object> { ["surface"]=new Dictionary<string,object> { ["roughness"]=float.NaN } })["ok"]
+            && handle.TryGet(out surfaceState) && surfaceState.Options.Surface.Roughness==.25f,"invalid material updates preserve the previous valid surface");
+        long ward=(long)Request("Start","barrier",Vector2.One)["value"];
+        Check(ward>0 && (bool)Request("Stop",ward,0)["ok"],"advanced barrier supports an externally owned sustained lifetime");
         for (int i=0;i<20;i++) VfxSystem.Instance.Pool.Update(24);
         Check(handle.TryGet(out var before) && handle.Update(new VfxUpdate { Primary=Color.Magenta })
             && handle.TryGet(out var after) && before.Progress==after.Progress,"typed facade patches and queries retain progress");

@@ -70,7 +70,13 @@ public sealed class RottenSpore : ModNPC
 
         if (!HasAliveParent())
         {
-            NPC.active = false;
+            NPC.velocity = Vector2.Zero;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+            {
+                NPC.active = false;
+                if (Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.SyncNPC, number: NPC.whoAmI);
+            }
             return;
         }
 
@@ -90,7 +96,7 @@ public sealed class RottenSpore : ModNPC
             return;
 
         Player player = Main.LocalPlayer;
-        if (player == null || !player.active || player.dead)
+        if (player == null || !player.active || player.dead || player.ghost)
             return;
 
         Rectangle hoverBox = NPC.Hitbox;
@@ -140,7 +146,7 @@ public sealed class RottenSpore : ModNPC
 
     internal bool TryInteract(Player player)
     {
-        if (player == null || !player.active || player.dead)
+        if (player == null || !player.active || player.dead || player.ghost)
             return false;
 
         if (State != StateFruit)

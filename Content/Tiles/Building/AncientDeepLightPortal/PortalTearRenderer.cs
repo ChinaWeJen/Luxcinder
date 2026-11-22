@@ -33,15 +33,19 @@ internal sealed class PortalTearRenderer : IDisposable
     private Asset<Texture2D>? _volumeNoise, _space, _boundary, _surface, _architecture;
     private static readonly (Vector4[] Sources, Vector4[] Colors) StoneData = CreateStoneData();
     private float _effectTime;
+    private Vector4 _membrane;
+    private bool _pointIntro;
     private bool _hasPreparedExterior;
     private float _preparedExteriorTick = -1f;
 
     // Call with no batch active, before clearing/drawing the interior target.
     internal void Prepare(SpriteBatch batch, GraphicsDevice device, int width, int height, float tick,
-        float? effectTime = null, float nightFactor = 0f)
+        float? effectTime = null, float nightFactor = 0f, bool pointIntro = false, Vector4 membrane = default)
     {
         if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         _effectTime = effectTime ?? Math.Max(tick, 0f) / 60f;
+        _pointIntro = pointIntro;
+        _membrane = membrane;
         // These small, cached resources are consumed in this call. AsyncLoad's
         // default texture is not the real field and must never be size-checked.
         _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/AncientPortalTear", AssetRequestMode.ImmediateLoad);
@@ -171,7 +175,18 @@ internal sealed class PortalTearRenderer : IDisposable
             _boundary!.Value.Width, _boundary.Value.Height));
         effect.Parameters["uView"].SetValue(PortalView);
         effect.Parameters["uTime"].SetValue(_effectTime);
+        effect.Parameters["uRebound"].SetValue(_membrane);
         effect.Parameters["uTick"].SetValue(tick);
+        Vector4 join = new(1f, 1f, 1f, 0f);
+        if (_pointIntro && tick >= 0f && tick < PortalActivationTimeline.CrossIntroEndTick)
+        {
+            join = new Vector4(PortalActivationTimeline.CrossJoinProgress(tick),
+                PortalActivationTimeline.CrossGrowthProgress(tick),
+                .20f + .80f * PortalActivationTimeline.Ease(tick / 10f), 1f);
+        }
+        effect.Parameters["uCrossJoin"].SetValue(join);
+        effect.Parameters["uCrossSource"].SetValue(new Vector4(
+            0f, 0f, 0f, PortalActivationTimeline.CrossSourceWidth));
         effect.Parameters["uReveal"].SetValue(_reveal);
         effect.Parameters["uNightFactor"].SetValue(_nightFactor);
         var beats = PortalTearTimeline.LightBeats(tick);
@@ -220,7 +235,7 @@ internal sealed class PortalTearRenderer : IDisposable
     internal void ComposeExterior(SpriteBatch batch, GraphicsDevice device, float tick)
     {
         _hasPreparedExterior = false;
-        if (tick >= 0f && tick < PortalTearTimeline.NeedleStart) return;
+        if (tick >= 0f && tick < PortalTearTimeline.NeedleStart && !_pointIntro) return;
         int width = _width + ExteriorPaddingX * 2;
         int height = _height + ExteriorPaddingY * 2;
         if (_exteriorHighTarget == null || _exteriorHighTarget.IsDisposed ||

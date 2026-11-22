@@ -74,11 +74,11 @@ Check(AquariusPhaseTimeline.ReturnStart > AquariusPhaseTimeline.TridentLaunch + 
     "boss waits for the complete trident emergence before returning");
 Check(AquariusPhaseTimeline.CameraWeight(0) == 0f && AquariusPhaseTimeline.CameraWeight(60) == 1f
     && AquariusPhaseTimeline.CameraWeight(AquariusPhaseTimeline.End) == 0f, "camera blends in then fully releases at cinematic end");
-Check(AquariusPhaseTimeline.SmokeFront(108)==0 && AquariusPhaseTimeline.SmokeFront(138)==1,
+Check(AquariusPhaseTimeline.SmokeFront(AquariusPhaseTimeline.SmokeStart)==0 && AquariusPhaseTimeline.SmokeFront(AquariusPhaseTimeline.SmokeStart+30)==1,
     "smoke front takes thirty frames to reach the ruin");
-Check(AquariusPhaseTimeline.SmokeTail(216)==0 && AquariusPhaseTimeline.SmokeTail(246)==1,
+Check(AquariusPhaseTimeline.SmokeTail(AquariusPhaseTimeline.EmissionEnd)==0 && AquariusPhaseTimeline.SmokeTail(AquariusPhaseTimeline.SmokeEnd)==1,
     "stopped emission drains down the path instead of fading as a whole");
-Check(AquariusPhaseTimeline.RuinSmokeOpacity(130)==0 && AquariusPhaseTimeline.RuinSmokeOpacity(170)==1,
+Check(AquariusPhaseTimeline.RuinSmokeOpacity(AquariusPhaseTimeline.SmokeStart+20)==0 && AquariusPhaseTimeline.RuinSmokeOpacity(AquariusPhaseTimeline.SmokeStart+60)==1,
     "ground smoke cannot appear before the stream arrives");
 Check(AquariusPhaseTimeline.RuinSmokeOpacity(AquariusPhaseTimeline.TridentLaunch+T.ImpactTick+60)==0,
     "smoke clears completely after trident rupture");

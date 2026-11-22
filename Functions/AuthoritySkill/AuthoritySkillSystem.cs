@@ -84,7 +84,8 @@ public sealed partial class AuthoritySkillSystem : ModSystem
         if (!IsAuthority || IsActive || mod == null || (uint)bossId >= Main.maxNPCs || !HasAllPillars(bossId)) return false;
         NPC boss = Main.npc[bossId];
         if (!boss.active || boss.life <= 0 || boss.ModNPC is not BossNPC aquarius || !aquarius.CanStartAuthoritySkill) return false;
-        byte[] sequence = RitualSession.CreateSequence(sequenceLength, Main.rand.Next, _previousSequence);
+        byte[] sequence = sequenceLength == 4 ? new byte[] { 0, 1, 2, 3 }
+            : RitualSession.CreateSequence(sequenceLength, Main.rand.Next, _previousSequence);
         LightConnectionArena arena = CreateArena(boss);
         var session = new RitualSession(++_nextId, bossId, sequence, arena, (byte)Main.rand.Next(2));
         bool any = false;
@@ -145,7 +146,9 @@ public sealed partial class AuthoritySkillSystem : ModSystem
             if (_session.Finished)
             {
                 // Resolve the existing success reward after absorption, so a lethal reward cannot cut it short.
-                if (_session.Phase == RitualPhase.Success) ApplySuccessEffect(boss);
+                bool success = _session.Phase == RitualPhase.Success;
+                if (boss.ModNPC is BossNPC aquarius) aquarius.OnRitualResolved(success);
+                if (success) ApplySuccessEffect(boss);
                 _session.Cancel(); BroadcastSnapshot(); Clear();
             }
         }
@@ -375,6 +378,7 @@ public sealed partial class AuthoritySkillSystem : ModSystem
         _lastDamageId = id;
         Player player = Main.LocalPlayer;
         if (!player.active || player.dead) return;
+        damage = AquariusPuzzleRules.FailureDamage(player.statLifeMax2);
         var info = new Player.HurtInfo
         {
             DamageSource = PlayerDeathReason.ByNPC(bossId), Damage = damage,

@@ -1,0 +1,5 @@
+<Project>
+  <Target Name="ExportCodeReloadArguments" AfterTargets="CoreCompile">
+    <WriteLinesToFile File="$(CodeReloadArguments)" Lines="@(CscCommandLineArgs)" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+</Project>

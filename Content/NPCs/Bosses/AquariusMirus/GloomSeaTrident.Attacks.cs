@@ -15,7 +15,8 @@ public sealed partial class GloomSeaTrident
 
     private void BeginSelectedAttack(NPC owner, Player player)
     {
-        _attackChoice = TridentAttackRules.Choose(_lastAttackChoice, (long)owner.life * 100 <= (long)owner.lifeMax * 35, Main.rand.Next(1000));
+        _attackChoice = 0;
+        if (owner.ModNPC is AquariusMirus boss) boss.BeginTridentSeal(player);
         _lastAttackChoice = _attackChoice;
         _attackTarget = player.Center;
         _attackHome = NPC.Center;

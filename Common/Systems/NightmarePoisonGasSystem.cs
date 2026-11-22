@@ -18,13 +18,23 @@ public class NightmarePoisonGasSystem : ModSystem
     private const float BreathCycleSeconds = 16f;
 
     private static float _gasFade;
+    internal static float VisualOpacity => _gasFade;
     private static int _hurtTimer;
-    private static Texture2D _whitePixel;
     private static Texture2D _softNoise;
     private static float _shaderFlowTime;
     private static int _shaderFlowRampTicks;
     private static bool _shaderWasAwake;
     private static float _shaderFade;
+
+    public override void ClearWorld()
+    {
+        _gasFade = 0f;
+        _hurtTimer = 0;
+        _shaderFlowTime = 0f;
+        _shaderFlowRampTicks = 0;
+        _shaderWasAwake = false;
+        _shaderFade = 0f;
+    }
 
     public override void PostUpdateWorld()
     {
@@ -36,9 +46,9 @@ public class NightmarePoisonGasSystem : ModSystem
         else
             _gasFade = MathHelper.Clamp(_gasFade - 0.00334f, 0f, 1f);
 
-        if (!Main.dedServ && _gasFade > 0.02f)
+        if (!Main.dedServ && !NightmarePlaceCorruptionGen.HasNebulaArena && _gasFade > 0.02f)
         {
-            Rectangle lightRect = GetGasWorldRect();
+            Rectangle lightRect = GetGasWorldRect(visual: true);
             if (!lightRect.IsEmpty)
             {
                 Vector3 light = new Color(110, 70, 220).ToVector3() * 0.85f * _gasFade;
@@ -55,7 +65,7 @@ public class NightmarePoisonGasSystem : ModSystem
             }
         }
 
-        if (_gasFade >= 0.5f && IsNucleusEyeAwake())
+        if (Main.netMode != NetmodeID.MultiplayerClient && _gasFade >= 0.5f && IsNucleusEyeAwake())
         {
             if (++_hurtTimer >= 30)
             {
@@ -65,7 +75,8 @@ public class NightmarePoisonGasSystem : ModSystem
                 {
                     foreach (Player p in Main.player)
                     {
-                        if (!p.active || p.dead || p.ghost) continue;
+                        if (!p.active || p.dead || p.ghost)
+                            continue;
                         if (gasWorld.Intersects(p.Hitbox))
                         {
                             p.Hurt(PlayerDeathReason.ByCustomReason($"{p.name} was suffocated by nightmare poison gas."), 4, 0);
@@ -110,8 +121,10 @@ public class NightmarePoisonGasSystem : ModSystem
     public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
     {
         int idx = layers.FindIndex(l => l.Name == "Vanilla: Cursor");
-        if (idx < 0) idx = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
-        if (idx < 0) idx = layers.Count - 1;
+        if (idx < 0)
+            idx = layers.FindIndex(l => l.Name == "Vanilla: Mouse Text");
+        if (idx < 0)
+            idx = layers.Count - 1;
         layers.Insert(idx, new LegacyGameInterfaceLayer("Luxcinder: PoisonGas", delegate
         {
             DrawGas();
@@ -121,17 +134,23 @@ public class NightmarePoisonGasSystem : ModSystem
 
     private void DrawGas()
     {
-        if (Main.dedServ || Main.instance?.GraphicsDevice == null) return;
-        if (_gasFade <= 0.01f) return;
+        // V3 mist is composed with the wall under native lighting, before platforms.
+        if (NightmarePlaceCorruptionGen.HasNebulaArena || Main.dedServ || Main.instance?.GraphicsDevice == null)
+            return;
+        if (_gasFade <= 0.01f)
+            return;
 
-        Rectangle gasWorld = GetGasWorldRect();
-        if (gasWorld.IsEmpty) return;
+        Rectangle gasWorld = GetGasWorldRect(visual: true);
+        if (gasWorld.IsEmpty)
+            return;
 
         float breath = 0.5f - 0.5f * MathF.Cos(Main.GlobalTimeWrappedHourly / BreathCycleSeconds * MathHelper.TwoPi);
         float opacity = MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f);
 
         SpriteBatch sb = Main.spriteBatch;
-        try { sb.End(); } catch { }
+        try
+        { sb.End(); }
+        catch { }
         bool began = false;
         Vector2 worldCenter = new Vector2(gasWorld.Center.X, gasWorld.Center.Y);
         Vector2 basePos = worldCenter - Main.screenPosition;
@@ -145,11 +164,6 @@ public class NightmarePoisonGasSystem : ModSystem
         }
         Vector2 shaderScale = new Vector2(gasWorld.Width / (float)shaderTex.Width, gasWorld.Height / (float)shaderTex.Height);
 
-        if (_whitePixel == null || _whitePixel.IsDisposed)
-        {
-            _whitePixel = new Texture2D(Main.instance.GraphicsDevice, 1, 1);
-            _whitePixel.SetData(new[] { Color.White });
-        }
         try
         {
 
@@ -175,12 +189,10 @@ public class NightmarePoisonGasSystem : ModSystem
                     1f);
                 float timeVal = _shaderFlowTime;
                 float shaderOpacity = MathHelper.Clamp(_shaderFade * breath * MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f), 0f, 1f);
-                if (Main.GameUpdateCount % 300 == 0)
-                    Mod.Logger.Info($"[GasDraw] shaderFade={_shaderFade:F2} uTime={timeVal:F2} shaderOpacity={shaderOpacity:F2} world=({gasWorld.X},{gasWorld.Y},{gasWorld.Width}x{gasWorld.Height})");
-                if (global::Luxcinder.Common.Graphics.Vfx.VfxMaterials.TryConfigureGas(gasFx,view*projection,timeVal,shaderOpacity))
+                if (global::Luxcinder.Common.Graphics.Vfx.VfxMaterials.TryConfigureGas(gasFx, view * projection, timeVal, shaderOpacity))
                 {
                     gasFx.CurrentTechnique.Passes[0].Apply();
-                    Main.EntitySpriteDraw(shaderTex,basePos,null,Color.White,0f,shaderTex.Size()*0.5f,shaderScale,SpriteEffects.None);
+                    Main.EntitySpriteDraw(shaderTex, basePos, null, Color.White, 0f, shaderTex.Size() * 0.5f, shaderScale, SpriteEffects.None);
                 }
             }
         }
@@ -188,8 +200,12 @@ public class NightmarePoisonGasSystem : ModSystem
         {
             Mod.Logger.Error($"[GasDraw] ex={ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
         }
-        try { if (began) sb.End(); } catch { }
-        try { sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix); } catch { }
+        try
+        { if (began) sb.End(); }
+        catch { }
+        try
+        { sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix); }
+        catch { }
     }
 
     private static bool IsNucleusEyeAwake()
@@ -198,7 +214,11 @@ public class NightmarePoisonGasSystem : ModSystem
         for (int i = 0; i < Main.maxNPCs; i++)
         {
             NPC n = Main.npc[i];
-            if (n.active && n.type == type && n.ModNPC is NightmaresNucleus nucleus && nucleus.IsEyeAwake)
+            if (!n.active || n.type != type || n.ModNPC is not NightmaresNucleus nucleus || !nucleus.IsEncounterHazardActive)
+                continue;
+            Rectangle chamber = NightmarePlaceCorruptionGen.BuildingBounds;
+            if (!NightmarePlaceCorruptionGen.HasNewArena ||
+                chamber.Contains((int)(n.Center.X / 16f), (int)(n.Center.Y / 16f)))
                 return true;
         }
         return false;
@@ -220,20 +240,28 @@ public class NightmarePoisonGasSystem : ModSystem
             Player p = Main.player[i];
             if (p == null || !p.active || p.dead || p.ghost)
                 continue;
+            if (NightmarePlaceCorruptionGen.HasNewArena)
+            {
+                if (NightmarePlaceCorruptionGen.IsPlayerInChamber(p, 16))
+                    return true;
+                continue;
+            }
             if (Vector2.DistanceSquared(p.Center, center) <= radiusSq)
                 return true;
         }
         return false;
     }
 
-    private static Rectangle GetGasWorldRect()
+    private static Rectangle GetGasWorldRect(bool visual = false)
     {
         Rectangle b = NightmarePlaceCorruptionGen.BuildingBounds;
         if (b.IsEmpty)
             return Rectangle.Empty;
-        int gasH = 10;
+        // Upper wisps are visual only; the authoritative damage band remains the lowest ten tiles.
+        int gasH = visual && NightmarePlaceCorruptionGen.HasNebulaArena ? 20 : 10;
         int y2 = b.Y + b.Height - gasH;
-        if (y2 < b.Y) y2 = b.Y;
+        if (y2 < b.Y)
+            y2 = b.Y;
         Rectangle tileRect = new Rectangle(b.X, y2, b.Width, gasH);
         return new Rectangle(tileRect.X * 16, tileRect.Y * 16, tileRect.Width * 16, tileRect.Height * 16);
     }

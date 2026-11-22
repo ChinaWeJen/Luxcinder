@@ -55,7 +55,7 @@ public sealed partial class AquariusMirus
             // The server supplies the endpoint; clients never derive it from another player's prediction.
             if (_phaseReturnTarget != Vector2.Zero)
                 NPC.Center = Vector2.Lerp(_phaseReturnFrom, _phaseReturnTarget,
-                    AquariusPhaseTimeline.Smooth((_phaseTick - AquariusPhaseTimeline.ReturnStart) / 90f));
+                    AquariusPhaseTimeline.Smooth((_phaseTick - AquariusPhaseTimeline.ReturnStart) / (float)(AquariusPhaseTimeline.End - AquariusPhaseTimeline.ReturnStart)));
         }
         if (_phaseTick >= AquariusPhaseTimeline.TridentLaunch) UpdateTridentCompanion();
         UpdatePillarFormation();

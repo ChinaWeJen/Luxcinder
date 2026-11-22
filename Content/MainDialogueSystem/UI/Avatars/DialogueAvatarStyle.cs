@@ -10,6 +10,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
 
     public readonly string IdleSpriteSheetTexturePath;
     public readonly string? SpeakingSpriteSheetTexturePath;
+    public readonly string? FacialLayoutPath;
+    public readonly string FacialExpression;
 
     public readonly int FrameWidth;
     public readonly int FrameHeight;
@@ -41,7 +43,9 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         Vector2? groupOffsetPixels = null,
         Vector2? outerFrameOffsetPixels = null,
         float avatarScale = 1f,
-        Vector2? avatarOffsetPixels = null)
+        Vector2? avatarOffsetPixels = null,
+        string? facialLayoutPath = null,
+        string facialExpression = "Default")
     {
         if (string.IsNullOrWhiteSpace(idleSpriteSheetTexturePath))
             throw new ArgumentException("Idle spritesheet path is required.", nameof(idleSpriteSheetTexturePath));
@@ -49,6 +53,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         IdleSpriteSheetTexturePath = idleSpriteSheetTexturePath;
         SpeakingSpriteSheetTexturePath = speakingSpriteSheetTexturePath;
         OuterFrameTexturePath = outerFrameTexturePath;
+        FacialLayoutPath = facialLayoutPath;
+        FacialExpression = facialExpression;
 
         FrameWidth = Math.Max(1, frameWidth);
         FrameHeight = Math.Max(1, frameHeight);
@@ -70,6 +76,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         return string.Equals(OuterFrameTexturePath, other.OuterFrameTexturePath, StringComparison.Ordinal) &&
                string.Equals(IdleSpriteSheetTexturePath, other.IdleSpriteSheetTexturePath, StringComparison.Ordinal) &&
                string.Equals(SpeakingSpriteSheetTexturePath, other.SpeakingSpriteSheetTexturePath, StringComparison.Ordinal) &&
+               string.Equals(FacialLayoutPath, other.FacialLayoutPath, StringComparison.Ordinal) &&
+               string.Equals(FacialExpression, other.FacialExpression, StringComparison.Ordinal) &&
                FrameWidth == other.FrameWidth &&
                FrameHeight == other.FrameHeight &&
                SpriteSheetColumns == other.SpriteSheetColumns &&
@@ -90,6 +98,8 @@ public readonly struct DialogueAvatarStyle : IEquatable<DialogueAvatarStyle>
         hc.Add(OuterFrameTexturePath, StringComparer.Ordinal);
         hc.Add(IdleSpriteSheetTexturePath, StringComparer.Ordinal);
         hc.Add(SpeakingSpriteSheetTexturePath, StringComparer.Ordinal);
+        hc.Add(FacialLayoutPath, StringComparer.Ordinal);
+        hc.Add(FacialExpression, StringComparer.Ordinal);
         hc.Add(FrameWidth);
         hc.Add(FrameHeight);
         hc.Add(SpriteSheetColumns);

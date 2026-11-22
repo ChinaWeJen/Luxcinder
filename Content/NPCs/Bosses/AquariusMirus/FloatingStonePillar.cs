@@ -98,6 +98,14 @@ public sealed class FloatingStonePillar : ModNPC
             return;
         }
         NPC.hide = false;
+        if (boss.IsSideLaserActive)
+        {
+            Vector2 previous = NPC.Center;
+            NPC.Center = boss.SidePillarPosition(slot);
+            NPC.velocity = Vector2.Zero;
+            NPC.rotation = Math.Clamp((NPC.Center.X - previous.X) * .012f, -.15f, .15f);
+            return;
+        }
         if (boss.IsLaserLockActive)
         {
             Vector2 previous = NPC.Center;

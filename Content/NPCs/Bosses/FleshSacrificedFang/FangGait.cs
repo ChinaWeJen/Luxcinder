@@ -40,6 +40,13 @@ internal sealed class FangGait
 
     internal void Clear() => Initialized = false;
 
+    internal void OffsetWorld(Vector2 delta)
+    {
+        if (!Initialized) return;
+        for (int i = 0; i < legs.Length; i++)
+        { legs[i].Foot += delta; legs[i].From += delta; legs[i].To += delta; }
+    }
+
     /// <summary>Resume from an attack's actual contact without snapping to the bind pose.</summary>
     internal void Adopt(int index, Vector2 foot, float angle)
     {
@@ -132,12 +139,15 @@ internal sealed class FangGait
 
         // Each group contains two feet on each side. Pending feet remain planted until their own liftoff.
         bool reverse = Vector2.Dot(velocity, FangRig.Direction(body.Rotation + MathHelper.PiOver2)) < -0.1f;
+        Vector2 localMotion = FangRig.Rotate(velocity, -body.Rotation);
+        bool lateral = MathF.Abs(localMotion.X) > MathF.Abs(localMotion.Y) * 1.2f;
         for (int i = 0; i < legs.Length; i++)
         {
             FangLegDefinition leg = FangRig.Leg(i);
             if (leg.Group != group)
                 continue;
             int rank = reverse ? leg.Pair : FangRig.PairCount - 1 - leg.Pair;
+            if (lateral) rank = (leg.Right == (localMotion.X > 0f) ? 0 : 2) + (leg.Pair >= 2 ? 1 : 0);
             // At sprint cadence, adjacent opposite-side legs lift in pairs rather than waiting a full tick per leg.
             int minimumDelay = cadence > 4f ? 0 : rank;
             legs[i].Delay = (byte)Math.Max(minimumDelay, MathF.Round(rank * StaggerTicks / cadence));
@@ -251,6 +261,19 @@ internal sealed class FangGait
                 low = middle;
             else
                 high = middle;
+        }
+        return low;
+    }
+
+    internal float LimitPlanMotion(FangBodyPose body, FangMotionPlan plan)
+    {
+        if (SupportsPose(new(body.Center + plan.Velocity(body.Rotation), body.Rotation + plan.Turn, body.Scale))) return 1f;
+        float low = 0f, high = 1f;
+        for (int i = 0; i < 12; i++)
+        {
+            float t = (low + high) * 0.5f;
+            if (SupportsPose(new(body.Center + plan.Velocity(body.Rotation, t), body.Rotation + plan.Turn * t, body.Scale))) low = t;
+            else high = t;
         }
         return low;
     }

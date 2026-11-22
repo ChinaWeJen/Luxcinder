@@ -15,6 +15,9 @@ namespace Microsoft.Xna.Framework.Graphics
     public sealed class SpriteBatch
     {
         internal readonly List<DrawCommand> Commands = new();
+        internal int Begins, Ends;
+        public void Begin(params object[] args) => Begins++;
+        public void End() => Ends++;
         public void Draw(Texture2D texture, Vector2 position, Rectangle? source, Color color, float rotation,
             Vector2 origin, float scale, SpriteEffects effects, float depth)
             => Draw(texture, position, source, color, rotation, origin, new Vector2(scale), effects, depth);
@@ -45,7 +48,11 @@ namespace Terraria.GameContent
 
 namespace Terraria
 {
-    internal static class Lighting { internal static Color GetColor(int x, int y) => Color.White; }
+    internal static class Lighting
+    {
+        internal static Color GetColor(int x, int y) => Color.White;
+        internal static void AddLight(Vector2 position, float r, float g, float b) { }
+    }
 }
 
 namespace Terraria.ModLoader

@@ -81,6 +81,7 @@ public readonly record struct VfxUpdate
     public Rectangle? SpriteSource { get; init; }
     public Vector2? SpriteSize { get; init; }
     public VfxAnimation? Animation { get; init; }
+    public VfxSurface? Surface { get; init; }
 }
 
 public readonly record struct VfxState(Vector2 Position,VfxPreset Preset,VfxOptions Options,

@@ -13,9 +13,21 @@ public partial class NightmaresNucleus
     {
         if (!_isAnchored)
         {
-            AnchorPosition = NPC.Center;
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+            {
+                // ai[0..1] belong to the server; an early spawn packet may not contain the anchor yet.
+                if (AnchorPosition == Vector2.Zero)
+                {
+                    NPC.velocity = Vector2.Zero;
+                    return;
+                }
+            }
+            else
+            {
+                AnchorPosition = NPC.Center;
+                NPC.netUpdate = true;
+            }
             _isAnchored = true;
-            NPC.netUpdate = true;
         }
 
         if (_deathSequenceStarted)

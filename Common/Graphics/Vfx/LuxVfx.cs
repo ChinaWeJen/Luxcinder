@@ -32,9 +32,9 @@ public static class LuxVfx
     public static VfxHandle Emit(VfxPreset preset, Vector2 worldPosition, VfxOptions options)
         => Create(preset, worldPosition, options, false);
 
-    /// <summary>Holds a charge, rift or explicitly configured beam until Stop is called.</summary>
+    /// <summary>Holds a charge, rift, barrier, sigil or explicitly configured beam until Stop is called.</summary>
     public static VfxHandle Start(VfxPreset preset, Vector2 worldPosition, VfxOptions? options = null)
-        => preset.Kind is not (VfxKind.Charge or VfxKind.Rift or VfxKind.CurveBeam or VfxKind.ForkBeam) ? default
+        => preset.Kind is not (VfxKind.Charge or VfxKind.Rift or VfxKind.CurveBeam or VfxKind.ForkBeam or VfxKind.Barrier or VfxKind.Sigil) ? default
             : Create(preset, worldPosition, options ?? new VfxOptions(), true);
 
     public static VfxHandle EmitBeam(VfxPreset preset, Vector2 from, Vector2 control, Vector2 to,

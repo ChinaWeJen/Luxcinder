@@ -25,7 +25,7 @@ for (int i = 0; i < 10000; i++)
 Check(routes.Count == 24, "random routes cover all 24 first-round permutations");
 var fixedRoute = RitualSession.CreateSequence(4, _ => 0, null);
 Check(!fixedRoute.SequenceEqual(RitualSession.CreateSequence(4, _ => 0, fixedRoute)), "identical random draws cannot repeat the previous round");
-Check(RitualSession.HoldTicks == 60 && RitualSession.StepTicks == 84, "each demonstration holds for exactly one second");
+Check(RitualSession.HoldTicks == 36 && RitualSession.StepTicks == 60, "demonstration holds remain readable without a long idle sequence");
 
 var s = Session();
 Check(s.Submit(0, 0, 2, 1200) == RitualSubmission.Ignored, "submissions during demonstration are ignored");
@@ -41,23 +41,24 @@ Check(s.Submit(0, 1, 3, 1200) == RitualSubmission.Ignored, "subsequent steps wai
 
 s = Session(2); Input(s);
 for (int i = 0; i < 4; i++) { s.Submit(0, i, s.Sequence[i], 1200); Advance(s, 24); }
-Check(s.Phase == RitualPhase.AwaitingInput && s.Progress[1] == 0, "multiplayer progress belongs to each participant");
-for (int i = 0; i < 4; i++) { s.Submit(1, i, s.Sequence[i], 1200); Advance(s, 24); }
-Check(s.Phase == RitualPhase.Success, "success waits for every participant and final feedback");
-Check(s.Submit(1, 4, 0, 1200) == RitualSubmission.Ignored, "completed sequence cannot index past the end");
+Check(s.Phase == RitualPhase.Success && s.Progress[1] == 0, "one teammate can solve the shared seal without forcing simultaneous mouse input");
+Check(s.Submit(1, 0, 0, 1200) == RitualSubmission.Ignored, "finished shared seal cannot be ruined by late teammate input");
 
 s = Session(); Input(s); s.Submit(0, 0, 1, 1201);
-Check(s.Phase == RitualPhase.Failure && s.FailureDamage == 241, "wrong pillar snapshots ceiling of 20 percent current boss life");
+Check(s.Phase == RitualPhase.AwaitingInput && s.Progress[0] == 0 && s.Mistakes[0] == 1,
+    "first mistake resets the route without damaging the party");
+Advance(s, RitualSession.FeedbackTicks); s.Submit(0, 0, 1, 1201);
+Check(s.Phase == RitualPhase.Failure && s.FailureDamage == 30, "second wrong route begins a bounded failure event");
 Advance(s, 62, 5);
-Check(!s.ConsumePenalty() && s.FailureDamage == 241, "damage remains fixed and waits for wave coverage");
+Check(!s.ConsumePenalty() && s.FailureDamage == 30, "damage remains fixed and waits for wave coverage");
 Advance(s, 1, 5);
 Check(s.ConsumePenalty() && !s.ConsumePenalty(), "one failure event consumes its penalty exactly once");
 Check(s.Submit(0, 0, 2, 1200) == RitualSubmission.Ignored, "failure locks out further input");
 Advance(s, 39); Check(s.Finished, "failure releases after the recovery duration");
 
-s = Session(); Input(s); Advance(s, 599);
-Check(s.Phase == RitualPhase.AwaitingInput, "full ten-second input budget is retained");
-Advance(s, 1, 999); Check(s.Phase == RitualPhase.Failure && s.FailureDamage == 200, "timeout uses same failure damage path");
+s = Session(); Input(s); Advance(s, 899);
+Check(s.Phase == RitualPhase.AwaitingInput, "full fifteen-second input budget is retained");
+Advance(s, 1, 999); Check(s.Phase == RitualPhase.Failure && s.FailureDamage == 30, "timeout uses same failure damage path");
 s = Session(); s.Participants[0] = false; Advance(s, 1);
 Check(s.Phase == RitualPhase.Cancelled && !s.ConsumePenalty(), "empty encounter cancels without damage");
 
@@ -98,6 +99,7 @@ Check(arena.BossY > arena.Top + arena.Height * .5f && arena.BossY < arena.Top + 
 s = Session();
 Check(s.WallsBlockMovement, "four walls are solid during demonstration");
 Input(s); Check(s.WallsBlockMovement, "four walls remain solid while waiting for the player's drag");
+s.Submit(0, 0, 1, 1200); Advance(s, RitualSession.FeedbackTicks);
 s.Submit(0, 0, 1, 1200); Advance(s, RitualSession.PenaltyTick - 1);
 Check(s.WallsBlockMovement && !s.ConsumePenalty(), "failed connection keeps its walls until the wave impact");
 Advance(s, 1);
@@ -191,8 +193,8 @@ MouseEvent(true, true, -1); dragging = false;
 Check(MouseEvent(false, false, 2) == RitualSubmission.Ignored && gestureSession.Progress[0] == 0,
     "a cancelled drag cannot submit when the mouse is later released");
 MouseEvent(true, true, -1);
-Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.Failure,
-    "the existing wrong-pillar penalty applies only after an intentional release");
+Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.AwaitingInput && gestureSession.Mistakes[0] == 1,
+    "only intentional release consumes the first-mistake grace");
 
 float schedule = 0;
 LightConnectionSchedule.AdvanceClock(ref schedule,false);

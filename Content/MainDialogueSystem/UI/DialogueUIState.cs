@@ -478,6 +478,7 @@ public partial class DialogueUIState : LuxUIState
         _missionPopupSlide.Reset();
         _dismissInput.Reset();
         _elasticDrag.Reset();
+        _layeredAvatar?.ResetFaceGaze();
         _fadeOutRequested = false;
         // Keep stage offsets stable for the whole dialogue, including an interrupted entrance/exit.
         _animationTiming = DialogueAnimationTiming.For(LuxcinderClientConfig.Instance.DialogueAnimationSpeed);
@@ -917,6 +918,7 @@ public partial class DialogueUIState : LuxUIState
 
         if (_referenceExit != null)
         {
+            _layeredAvatar?.UpdateFaceGaze(dt, Vector2.Zero, false, false);
             UpdateReferenceExit(animationDt);
             return;
         }
@@ -971,6 +973,11 @@ public partial class DialogueUIState : LuxUIState
 
         UpdateDragAndZoom(dt);
         UpdateLayout(animationDt);
+        Vector2 facePointer = LuxUI.ActiveInstance.MousePosition - _avatarClip.Translation;
+        bool faceActive = _useLayeredAvatar && Main.hasFocus && !_fadeOutRequested &&
+            (!_useEntryAnimation || _entryFrame.IsComplete);
+        _layeredAvatar.UpdateFaceGaze(dt, facePointer,
+            faceActive && _panel.Visible && _panel.ContainsPoint(LuxUI.ActiveInstance.MousePosition), faceActive);
 
         if (_targetNPC != null)
         {
@@ -1815,6 +1822,7 @@ public partial class DialogueUIState : LuxUIState
         _missionPopupSlide.Reset();
         _dismissInput.Reset();
         _elasticDrag.Reset();
+        _layeredAvatar?.ResetFaceGaze();
         _fadeOutRequested = false;
         _isAnimating = false;
         _isFadingIn = false;

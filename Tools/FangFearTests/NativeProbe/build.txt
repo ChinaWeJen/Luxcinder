@@ -1,0 +1,5 @@
+displayName = Fang Fear Native Probe (isolated fixtures only)
+author = Luxcinder Tests
+version = 0.1
+modReferences = Luxcinder, SubworldLibrary
+buildIgnore = **/bin/**, **/obj/**, *.csproj

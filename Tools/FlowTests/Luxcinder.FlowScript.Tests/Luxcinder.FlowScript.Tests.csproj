@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <Compile Include="../../../Content/Tiles/Building/AncientDeepLightPortal/PortalTearTimeline.cs" Link="Arrival/PortalTearTimeline.cs" />
+    <Compile Include="../../../Content/Tiles/Building/AncientDeepLightPortal/PortalActivationTimeline.cs" Link="Arrival/PortalActivationTimeline.cs" />
     <Compile Include="../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaArrivalTimeline.cs" Link="Arrival/RaniaArrivalTimeline.cs" />
   </ItemGroup>
 
@@ -44,6 +45,12 @@
     <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Layout\DialogueReferenceComposition.cs" Link="Layout\DialogueReferenceComposition.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Layout\DialogueLayoutMath.cs" Link="Layout\DialogueLayoutMath.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\UI\Avatars\DialogueSpriteSheetLayout.cs" Link="Layout\DialogueSpriteSheetLayout.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialAvatarLayout.cs" Link="FacialAvatarLayout.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialAvatarComposer.cs" Link="FacialAvatarComposer.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialAvatarGaze.cs" Link="FacialAvatarGaze.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialAvatarBlink.cs" Link="FacialAvatarBlink.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialAvatarAttention.cs" Link="FacialAvatarAttention.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/UI/Avatars/FacialGazeDirection.cs" Link="FacialGazeDirection.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptToken.cs" Link="Dialogue2\DialogueScriptToken.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptLexer.cs" Link="Dialogue2\DialogueScriptLexer.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\Scripting\DialogueScriptParser.cs" Link="Dialogue2\DialogueScriptParser.cs" />

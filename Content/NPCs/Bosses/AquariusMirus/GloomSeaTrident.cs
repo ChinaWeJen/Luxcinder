@@ -99,12 +99,12 @@ public sealed partial class GloomSeaTrident : ModNPC
             return;
         }
         _missingOwnerTicks = 0;
-        if (!boss.CanStartAuthoritySkill && !boss.IsPhaseTransition && !boss.IsLaserFenceActive && !boss.IsLaserLockActive) { if (IsAuthority) Retire(); return; }
+        if (!boss.CanStartAuthoritySkill && !boss.IsPhaseTransition && !boss.IsLaserFenceActive && !boss.IsLaserLockActive && !boss.IsSideLaserActive) { if (IsAuthority) Retire(); return; }
         NPC.timeLeft = 60;
         NPC.target = owner.target;
         if (!_initialized) return;
 
-        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || boss.IsPhaseTransition || boss.IsLaserFenceActive || boss.IsLaserLockActive;
+        bool ritual = AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || boss.IsPhaseTransition || boss.IsLaserFenceActive || boss.IsLaserLockActive || boss.IsSideLaserActive;
         NPC.dontTakeDamage = State == TridentState.Emerging || ritual;
         NPC.chaseable = !NPC.dontTakeDamage;
         if (State == TridentState.Emerging)
@@ -177,6 +177,8 @@ public sealed partial class GloomSeaTrident : ModNPC
                 if (Clock >= (_grounded ? GloomSeaTridentTimeline.EmbeddedTicks : GloomSeaTridentTimeline.AirRecallTicks) && IsAuthority)
                 {
                     if (_attackChoice == 2) ChangeState(TridentState.Returning);
+                    else if (owner.ModNPC is AquariusMirus puzzleBoss && puzzleBoss.HasPrimedTrident)
+                    { puzzleBoss.FinishTridentSeal(); ChangeState(TridentState.Returning); }
                     else BeginSweep(owner, player);
                 }
                 break;
@@ -203,6 +205,10 @@ public sealed partial class GloomSeaTrident : ModNPC
 
     private void UpdateDash(Player player)
     {
+        int ownerIndex = (int)NPC.ai[0] - 1;
+        AquariusMirus boss = (uint)ownerIndex < Main.maxNPCs ? Main.npc[ownerIndex].ModNPC as AquariusMirus : null;
+        Vector2 leading = NPC.Center + _aim * GloomSeaTridentTimeline.TipOffset;
+        boss?.TryStrikeSeal(leading, leading + _aim * GloomSeaTridentTimeline.DashSpeed);
         NPC.rotation = _aim.ToRotation() + MathHelper.PiOver2;
         Vector2 tip = NPC.Center + _aim * (GloomSeaTridentTimeline.Length * .5f - 8f);
         // Sweep the leading edge in small steps so fast motion cannot skip thin terrain.
@@ -244,6 +250,7 @@ public sealed partial class GloomSeaTrident : ModNPC
 
     private void BeginSweep(NPC owner, Player player)
     {
+        (owner.ModNPC as AquariusMirus)?.FinishTridentSeal();
         if (!_grounded) NPC.Center = owner.Center + GloomSeaTridentTimeline.FormationOffset;
         _phaseOrigin = NPC.Center;
         if (!TryFindSlamGround(player, out _sweepTarget))
@@ -395,7 +402,7 @@ public sealed partial class GloomSeaTrident : ModNPC
     {
         int ownerIndex = (int)NPC.ai[0] - 1;
         if (AuthoritySkillSystem.IsActiveForNpc(ownerIndex) || NPC.Opacity < .9f
-            || (uint)ownerIndex < Main.maxNPCs && Main.npc[ownerIndex].ModNPC is AquariusMirus boss && (boss.IsLaserFenceActive || boss.IsLaserLockActive)
+            || (uint)ownerIndex < Main.maxNPCs && Main.npc[ownerIndex].ModNPC is AquariusMirus boss && (boss.IsLaserFenceActive || boss.IsLaserLockActive || boss.IsSideLaserActive)
             || !(State == TridentState.Dashing || State == TridentState.TideReturn && TridentAttackRules.TideDanger(Clock)
                 || State == TridentState.Sweeping && GloomSeaTridentTimeline.SweepCanDamage(Clock))) return false;
         if (State == TridentState.TideReturn && !Collision.CanHitLine(NPC.Center, 1, 1, target.Center, 1, 1)) return false;

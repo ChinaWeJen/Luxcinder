@@ -121,6 +121,20 @@ internal static class Program
             Check(response["ok"] is true && found && (Color)p.GetType().GetProperty("Primary")!.GetValue(p)! == Color.Magenta
                 && (float)p.GetType().GetProperty("Glow")!.GetValue(p)! == 0.25f,"actual Mod.Call sprite transition applies its color and material options");
             pool.GetType().GetMethod("Stop",All)!.Invoke(pool,new[]{response["value"],0});
+            Click(70,580); Click(80,75); Click(400,635);
+            for (int i=0;i<30;i++) pool.GetType().GetMethod("Update",All)!.Invoke(pool,new object[]{96});
+            Click(80,615); Click(580,163);
+            var edited=Field("_recipe"); var editedOptions=edited.GetType().GetProperty("Options")!.GetValue(edited)!;
+            var surface=editedOptions.GetType().GetProperty("Surface")!.GetValue(editedOptions)!;
+            Check(Active() && (bool)surface.GetType().GetProperty("Enabled")!.GetValue(surface)!
+                && (float)surface.GetType().GetProperty("Roughness")!.GetValue(surface)!>.4f,"actual advanced gallery and roughness slider modify a live barrier");
+            Draw("editor-advanced.png");
+            Click(80,645);
+            object changedSettings=system.GetProperty("Settings",All)!.GetValue(null)!;
+            Check(changedSettings.GetType().GetProperty("ArtStyle",All)!.GetValue(changedSettings)!.ToString()=="Cinematic",
+                "editor art-style switch is independent of quality and live instance identity");
+            Draw("editor-cinematic.png");
+            panelType.GetMethod("Stop",All)!.Invoke(panel,null);
             response=(IDictionary<string,object>)mod.GetType().GetMethod("Call")!.Invoke(mod,new object[]{new object[]{"LuxVfx",1,"Reassemble",
                 TextureAssets.MagicPixel.Value,new Vector2(1000,400),new Vector2(96)}})!;
             stateArgs=new[]{response["value"],null};

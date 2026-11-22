@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "layers": [
+    {
+      "id": "BaseWall",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/BaseWall",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "CoreMembrane",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/CoreMembrane",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "Tentacles",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/Tentacles",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "Veins",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/Veins",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "FleshMasses",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/FleshMasses",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "TornMembranes",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/TornMembranes",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "Remains",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/Remains",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "FineDetails",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/FineDetails",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 0.9,
+      "pulse": false
+    },
+    {
+      "id": "VeinPulse",
+      "asset": "Assets/Textures/NightmareArena/Backdrop/VeinPulse",
+      "enabled": true,
+      "x": 0,
+      "y": 0,
+      "width": 200,
+      "height": 104,
+      "opacity": 1,
+      "pulse": true
+    }
+  ]
+}

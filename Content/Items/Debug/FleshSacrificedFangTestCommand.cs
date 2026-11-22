@@ -13,13 +13,13 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
     public override string Command => "luxfang";
     public override CommandType Type => CommandType.World;
-    public override string Usage => "/luxfang [pose|crawl|fight]";
-    public override string Description => "Inspect the eight-leg pose, air crawling or the ambush encounter.";
+    public override string Usage => "/luxfang [pose|crawl|fight|grab|kick|sidekick]";
+    public override string Description => "Inspect locomotion, the encounter, or a single front grab/rear kick tell.";
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
         string mode = args.Length == 0 ? "pose" : args[0].ToLowerInvariant();
-        if (args.Length > 1 || (mode != "pose" && mode != "crawl" && mode != "fight"))
+        if (args.Length > 1 || (mode != "pose" && mode != "crawl" && mode != "fight" && mode != "grab" && mode != "kick" && mode != "sidekick"))
         {
             caller.Reply(Usage);
             return;
@@ -48,10 +48,13 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
             boss = Main.npc[index];
             boss.Center = position;
         }
-        ((FleshSacrificedFang)boss.ModNPC).SetMode(mode == "pose" ? FangMode.Pose : mode == "fight" ? FangMode.Fight : FangMode.Crawl);
+        var fang = (FleshSacrificedFang)boss.ModNPC;
+        if (mode is "grab" or "kick" or "sidekick") fang.PreviewStrike(mode == "grab" ? FangAttackKind.Grab : mode == "kick" ? FangAttackKind.Kick : FangAttackKind.SideKick, player.Center);
+        else fang.SetMode(mode == "pose" ? FangMode.Pose : mode == "fight" ? FangMode.Fight : FangMode.Crawl);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, number: boss.whoAmI);
-        caller.Reply(mode == "fight" ? "Active encounter: the boss closes in and attacks; retreat triggers hunting."
+        caller.Reply(mode is "grab" or "kick" or "sidekick" ? "Live strike inspection: the selected tell starts immediately and can damage the player."
+            : mode == "fight" ? "Active encounter: the boss creates angles, punishes close approaches and hunts retreating targets."
             : mode == "pose" ? "Reference pose: contact damage disabled. Use /luxfang crawl to test movement."
             : "Air crawling preview: contact damage disabled. Use /luxfang fight to start combat.");
     }
