@@ -227,17 +227,58 @@ namespace Luxcinder.Systems.Vowrose
 		}
 
 		/// <summary>
-		/// Y 键检视（<b>饰品版</b>）：佩戴即按 Y 切换，不需要手持玫瑰。
+		/// 键位（2026-11-21）：
+		/// <list type="bullet">
+		/// <item><b>U</b>（<c>VowroseMusicKeybind</c>）：播放玩家导入的本地音乐 / 逐首切歌；顺手把检视打开（bar 才有地方显示）。</item>
+		/// <item><b>Shift + U</b>：再往音乐库里加一首（不打断正在放的那首）。</item>
+		/// <item><b>Y</b>（<c>InspectKeybind</c>）：自定义音乐在放时 → <b>停止音乐并收起检视</b>；否则维持原来的检视切换。</item>
+		/// </list>
 		/// 手持冰匕 / 源灵弓时<b>不抢键也不让位</b>——它们各自的检视照常触发，玫瑰这套<b>同时打开</b>（DxP 2026-11-17）：
 		/// 那两把武器的检视按 Y 只是"重新开始"（不能按 Y 取消），所以玫瑰也跟着"确保打开"，语义对齐；
 		/// 想关掉玫瑰检视就先换掉武器再按 Y。
 		/// </summary>
 		public override void ProcessTriggers(Terraria.GameInput.TriggersSet triggersSet)
 		{
+			if (Main.dedServ)
+				return;
+
+			// 玫瑰音乐键（U）：有歌就切下一首，没歌就打开导入框；音乐起来后自动开检视
+			if (global::Luxcinder.Luxcinder.VowroseMusicKeybind?.JustPressed == true
+				&& IsWearing && !Player.dead)
+			{
+				bool shift =
+					Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.LeftShift) ||
+					Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.RightShift);
+
+				if (shift)
+				{
+					// Shift+U：追加导入（正在放的那首不打断）
+					if (VowroseMusicPlayer.ImportFromDialog() && !VowroseMusicPlayer.IsActive)
+						VowroseMusicPlayer.PlayNext();
+				}
+				else
+				{
+					VowroseMusicPlayer.PlayNext();
+				}
+
+				if (VowroseMusicPlayer.IsActive)
+					Inspecting = true;
+			}
+
 			if (global::Luxcinder.Luxcinder.InspectKeybind?.JustPressed != true)
 				return;
-			if (Main.dedServ || !IsWearing || Player.dead)
+			if (!IsWearing || Player.dead)
 				return;
+
+			// Y = 取消音乐（同时也是检视取消键，DxP 2026-11-21）：放在挥砍锁之前，战斗中途也能停
+			if (VowroseMusicPlayer.IsActive)
+			{
+				VowroseMusicPlayer.Stop();
+				Inspecting = false;
+				SoundEngine.PlaySound(SoundID.MenuClose with { Volume = 0.4f, Pitch = 0.2f });
+				return;
+			}
+
 			if (Player.itemAnimation > 0 || Player.itemTime > 0)
 				return;
 
@@ -257,6 +298,10 @@ namespace Luxcinder.Systems.Vowrose
 		{
 			if (Inspecting && (!IsWearing || Player.dead))
 				Inspecting = false;
+
+			// 摘掉玫瑰：本地音乐一起收（U 是玫瑰的键，摘了就不该继续放）；只有本机玩家管自己的播放器
+			if (!IsWearing && Player.whoAmI == Main.myPlayer && VowroseMusicPlayer.IsActive)
+				VowroseMusicPlayer.Stop();
 
 			if (Main.dedServ)
 				return;
@@ -636,9 +681,28 @@ namespace Luxcinder.Systems.Vowrose
 			if (!BullseyeHit(projectile, bullseye, radius, maxAhead))
 				return;
 
-			BullseyeActive = false;
-			BullseyeCooldown = 600;   // 10 秒 @60fps
-			WasInInner = false;       // 强制"重新进圈"才重生
+			// 蠕虫类：整条虫一起进冷却（头/身/尾是多个 NPC，只冷却被射中的那一节
+			// 会让别的体节下一帧立刻又冒出靶心）
+			if (npc.realLife >= 0)
+			{
+				for (int i = 0; i < Main.maxNPCs; i++)
+				{
+					NPC seg = Main.npc[i];
+					if (!seg.active || seg.realLife != npc.realLife)
+						continue;
+
+					VowroseGNPC segGnpc = seg.GetGlobalNPC<VowroseGNPC>();
+					segGnpc.BullseyeActive = false;
+					segGnpc.BullseyeCooldown = Math.Max(segGnpc.BullseyeCooldown, 600);
+					segGnpc.WasInInner = false;   // 强制"整条虫重新进圈"才重生
+				}
+			}
+			else
+			{
+				BullseyeActive = false;
+				BullseyeCooldown = 600;   // 10 秒 @60fps
+				WasInInner = false;       // 强制"重新进圈"才重生
+			}
 
 			if (owner.statLife < owner.statLifeMax2)
 			{
@@ -755,7 +819,17 @@ namespace Luxcinder.Systems.Vowrose
 					{
 						VowroseGNPC gnpc = npc.GetGlobalNPC<VowroseGNPC>();
 
-						if (!inOuter || !isRanged)
+						if (npc.realLife >= 0)
+						{
+							// 蠕虫类（头/身/尾是多个独立 NPC，共用 realLife 头索引）：这里只做清场，
+							// 生成/归属统一交给 UpdateWormBullseyes —— 否则一条虫进内圈会同时冒出十几个靶心（DxP 2026-11-19）
+							if (!inOuter || !isRanged || !inInner)
+							{
+								gnpc.BullseyeActive = false;
+								gnpc.WasInInner = false;
+							}
+						}
+						else if (!inOuter || !isRanged)
 						{
 							// 跑出大圈 / 换掉远程职业：靶心消失，并清"曾在内圈"标记
 							gnpc.BullseyeActive = false;
@@ -813,19 +887,122 @@ namespace Luxcinder.Systems.Vowrose
 						innerApplied = true;
 					}
 				}
+
+				// 蠕虫类：一条虫只让「离玩家最近的体节」持有靶心
+				// （清场已在上面做过，这里统一整理归属：转移 / 生成）
+				if (canApplyInner && isRanged)
+					UpdateWormBullseyes(player, innerSq);
 			}
 		}
 
-		/// <summary>靶心：落在敌人命中箱内的随机点（存相对 <c>npc.Center</c> 的偏移，敌人移动时跟着走）。</summary>
-		private static void SpawnBullseye(NPC npc, VowroseGNPC gnpc)
+		/// <summary>本帧登记过的蠕虫根索引（复用容器，避免每帧分配；只在主线程用）。</summary>
+		private static readonly HashSet<int> _wormRootsScratch = new();
+
+		/// <summary>
+		/// 蠕虫类敌人的靶心归属整理（2026-11-19，DxP 报告"一条虫冒出一堆靶心"）：
+		/// 蠕虫的头/身/尾是<b>多个独立 NPC</b>，共用同一个 <c>realLife</c>（头索引）——
+		/// 原来每个体节各自走一遍"刚进内圈"判定，一条虫就会同时生成十几个靶心。
+		/// 这里统一按<b>一条虫</b>处理：只允许<b>离玩家最近的体节</b>持有靶心。
+		/// <para>
+		/// 归属<b>转移</b>不算重新生成——不吃冷却、也不吃"必须重新进圈"的闸；
+		/// 真正的重新生成仍要求：最近体节的冷却归零 + 它这一帧之前还没在内圈里（<see cref="VowroseGNPC.WasInInner"/>）。
+		/// </para>
+		/// <para>调用点在内圈清的循环之后、同一条 <c>PostUpdateNPCs</c> 里；清场（出圈/换职业）由主循环负责。</para>
+		/// </summary>
+		private static void UpdateWormBullseyes(Player player, float innerSq)
 		{
-			Rectangle hitbox = npc.Hitbox;
-			gnpc.BullseyeOffset = new Vector2(
-				Main.rand.NextFloat(-0.34f, 0.34f) * hitbox.Width,
-				Main.rand.NextFloat(-0.34f, 0.34f) * hitbox.Height);
+			_wormRootsScratch.Clear();
+			for (int i = 0; i < Main.maxNPCs; i++)
+			{
+				NPC seg = Main.npc[i];
+				if (!seg.active || seg.realLife < 0)
+					continue;
+				if (seg.friendly || seg.townNPC || seg.life <= 0 || seg.damage <= 0)
+					continue;
+				_wormRootsScratch.Add(seg.realLife);
+			}
+			if (_wormRootsScratch.Count == 0)
+				return;
+
+			Vector2 playerCenter = player.Center;
+
+			foreach (int root in _wormRootsScratch)
+			{
+				int closestIdx = -1;
+				float closestSq = float.MaxValue;
+				bool closestWasInside = false;
+				int holderIdx = -1;
+
+				for (int i = 0; i < Main.maxNPCs; i++)
+				{
+					NPC seg = Main.npc[i];
+					if (!seg.active || seg.realLife != root)
+						continue;
+					if (seg.friendly || seg.townNPC || seg.life <= 0 || seg.damage <= 0)
+						continue;
+
+					VowroseGNPC segGnpc = seg.GetGlobalNPC<VowroseGNPC>();
+					if (segGnpc.BullseyeActive)
+						holderIdx = seg.whoAmI;
+
+					float distSq = Vector2.DistanceSquared(playerCenter, seg.Center);
+					if (distSq > innerSq)
+						continue;
+
+					if (distSq < closestSq)
+					{
+						closestSq = distSq;
+						closestIdx = seg.whoAmI;
+						closestWasInside = segGnpc.WasInInner;   // 先取旧值，下面再置 true
+					}
+
+					segGnpc.WasInInner = true;
+				}
+
+				if (closestIdx < 0)
+					continue;   // 这条虫没有体节在内圈（清场由主循环处理）
+
+				VowroseGNPC closestGnpc = Main.npc[closestIdx].GetGlobalNPC<VowroseGNPC>();
+
+				if (holderIdx >= 0 && holderIdx != closestIdx)
+				{
+					// 最近体节换人了：旧体节的靶心熄灭，最近体节直接接过来（不撒金尘、不看冷却）
+					Main.npc[holderIdx].GetGlobalNPC<VowroseGNPC>().BullseyeActive = false;
+					SpawnBullseye(Main.npc[closestIdx], closestGnpc, spawnDust: false);
+				}
+				else if (holderIdx < 0 && !closestWasInside && closestGnpc.BullseyeCooldown <= 0)
+				{
+					// 正常生成：只有"刚跨进内圈"的最近体节才配新靶心
+					SpawnBullseye(Main.npc[closestIdx], closestGnpc);
+				}
+			}
+		}
+
+		/// <summary>靶心：落在敌人命中箱内的随机点（存相对 <c>npc.Center</c> 的偏移，敌人移动时跟着走）。
+		/// 命中箱 ≠ 可受击区的敌人（如只有眼睛能打的 Boss）实现 <see cref="IVowroseBullseyeAnchor"/>，靶心改落在它给的圆里。</summary>
+		/// <param name="spawnDust">false = 只做归属转移（不撒金尘、不出生反馈）。</param>
+		private static void SpawnBullseye(NPC npc, VowroseGNPC gnpc, bool spawnDust = true)
+		{
+			if (npc.ModNPC is IVowroseBullseyeAnchor anchor && anchor.BullseyeAnchorRadius > 6f)
+			{
+				// 自定义受击区（例：梦魇核心只有眼睛能打）：靶心只落在能打到的圆内，
+				// 否则会画在躯干上、远程永远射不中（DxP 2026-11-19）
+				float radius = anchor.BullseyeAnchorRadius * 0.55f;
+				// sqrt 让点在圆内均匀分布（否则会往圆心堆）
+				float r = radius * MathF.Sqrt(Main.rand.NextFloat());
+				Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
+				gnpc.BullseyeOffset = anchor.BullseyeAnchorCenter + dir * r - npc.Center;
+			}
+			else
+			{
+				Rectangle hitbox = npc.Hitbox;
+				gnpc.BullseyeOffset = new Vector2(
+					Main.rand.NextFloat(-0.34f, 0.34f) * hitbox.Width,
+					Main.rand.NextFloat(-0.34f, 0.34f) * hitbox.Height);
+			}
 			gnpc.BullseyeActive = true;
 
-			if (Main.dedServ)
+			if (Main.dedServ || !spawnDust)
 				return;
 
 			Vector2 pos = npc.Center + gnpc.BullseyeOffset;
@@ -1188,18 +1365,19 @@ namespace Luxcinder.Systems.Vowrose
 		}
 
 		/// <summary>
-		/// 检视 · 内圈音乐可视化（2026-11-17）：按 Y 检视时，小圈化作一圈<b>均衡器 bar 条</b>——
-		/// 96 根径向短柱围着内圈，<b>柱高与亮度都直接乘「当前音乐音量」</b>（<see cref="GetMusicAudible"/>）：
+		/// 检视 · 内圈音乐可视化（2026-11-17，2026-11-21 接入用户音乐）：按 Y 检视时，小圈化作一圈
+		/// <b>均衡器 bar 条</b>——96 根径向短柱围着内圈，<b>柱高与亮度都直接乘"音乐音量"</b>：
 		/// 设置里把音乐调小 → 柱子变矮变暗；调到 0 → 整圈不画。外侧柱 + 内侧镜像短柱 + 峰值帽 + 底鼓扩散环。
 		/// 颜色吃当前职业的内圈庇护色，峰越高越白。
 		/// <para>
-		/// <b>音乐判定用原版真值</b>：玩家在设置里把音乐关掉时 <c>Main.curMusic</c> 被置 0（静音轨）
-		/// ⇒ 整圈 bar 直接不画，只剩普通圈线；切场景/淡入淡出则跟着 <c>musicFade</c> 自然起落。
-		/// </para>
-		/// <para>
-		/// 频谱是<b>伪造</b>的：原版音乐走 FNA 流式播放，不暴露 FFT 数据，所以用「曲目 id 做种子 +
-		/// 三层不同速度的整数波正弦（整数圈保证圆上无缝）+ 底鼓/镲片脉冲」合成一个随曲目不同、
-		/// 随时间流动的频谱（<see cref="SpectrumSample"/>）。
+		/// <b>音乐来源与频谱</b>：
+		/// <list type="bullet">
+		/// <item><b>玩家自己导入的曲子</b>（<c>U</c> 键播放，见 <see cref="VowroseMusicPlayer"/>）——解码时顺手做 FFT，
+		/// 这里直接读 <see cref="VowroseMusicPlayer.SpectrumBands"/> / <see cref="VowroseMusicPlayer.SpectrumPeaks"/>，
+		/// 是<b>真波谱</b>（鼓点、贝斯、人声、镲片各不相同）；</item>
+		/// <item><b>环境音乐</b>（<see cref="GetMusicAudible"/>）——FNA 流式播放不暴露 PCM，只能退回
+		/// 「曲目种子 + 三层整数波正弦 + 底鼓/镲片脉冲」的伪造频谱（<see cref="SpectrumSample"/>）。</item>
+		/// </list>
 		/// </para>
 		/// <para>批次由 <see cref="PostDrawTiles"/> 统一开好（Additive + LinearWrap + GameViewMatrix），这里直接用世界坐标减屏偏。</para>
 		/// <para>不吃 vanity 隐藏：检视是玩家主动按 Y 的展示行为，藏了饰品也要能看。</para>
@@ -1210,12 +1388,19 @@ namespace Luxcinder.Systems.Vowrose
 			if (mp is null || mp.IsDisposed)
 				return;
 
-			float audible = GetMusicAudible();
-			if (audible <= 0.01f)
+			// 音乐来源：U 键播放的本地音乐优先，否则回到环境音乐
+			bool ownMusic = VowroseMusicPlayer.IsPlaying;
+			float level = ownMusic ? VowroseMusicPlayer.Level : GetMusicAudible();
+			if (level <= 0.01f)
 				return;   // 音乐关了 / 当前没有曲目 → 不显示 bar 条（DxP 2026-11-17 明确要求）
 
 			float time = Main.GlobalTimeWrappedHourly;
-			int track = Main.curMusic;
+			int track = ownMusic ? VowroseMusicPlayer.VisualizerSeed : Main.curMusic;
+
+			// 用户音乐 = 真波谱；环境音乐没有 PCM 可用，走伪造频谱兜底
+			float[] realBands = ownMusic ? VowroseMusicPlayer.SpectrumBands : null;
+			float[] realPeaks = ownMusic ? VowroseMusicPlayer.SpectrumPeaks : null;
+			bool hasRealSpectrum = realBands is { Length: > 0 };
 
 			foreach (Player player in Main.ActivePlayers)
 			{
@@ -1224,7 +1409,6 @@ namespace Luxcinder.Systems.Vowrose
 
 				var vp = player.GetModPlayer<VowrosePlayer>();
 				float fade = vp.InspectFade;                       // 检视淡入淡出
-				float level = audible;                             // 调音量：柱高与亮度都吃它
 				if (fade * level <= 0.01f)
 					continue;
 
@@ -1245,8 +1429,20 @@ namespace Luxcinder.Systems.Vowrose
 				for (int i = 0; i < Bars; i++)
 				{
 					float freq = i / (float)Bars;                       // 0 = 低频（起点）→ 1 = 高频
-					float amp = SpectrumSample(freq, time, track);
-					float peak = MathF.Max(amp, SpectrumSample(freq, time - 0.26f, track) * 1.04f);   // 峰值保持（延迟取样，免状态）
+					float amp;
+					float peak;
+
+					if (hasRealSpectrum && i < realBands.Length)
+					{
+						// 真波谱：bar 顺序 = 对数频段顺序（0 = 最低频）
+						amp = realBands[i];
+						peak = realPeaks is not null && i < realPeaks.Length ? realPeaks[i] : amp;
+					}
+					else
+					{
+						amp = SpectrumSample(freq, time, track);
+						peak = MathF.Max(amp, SpectrumSample(freq, time - 0.26f, track) * 1.04f);   // 峰值保持（延迟取样，免状态）
+					}
 
 					float ang = spin + MathHelper.TwoPi * i / Bars;
 					Vector2 dir = ang.ToRotationVector2();
@@ -1274,10 +1470,27 @@ namespace Luxcinder.Systems.Vowrose
 						new Vector2(capSize), SpriteEffects.None, 0f);
 				}
 
-				// 底鼓扩散环：每 ~0.53 秒一圈从内圈向外淡出（半径与亮度同时衰减，同样吃音量）
-				float beat = (time * 1.9f) % 1f;
-				DrawSegmentCircle(mp, center, ringR + (8f + beat * ringR * 0.16f) * level,
-					TintForAdditive(innerColor, 0.30f * (1f - beat) * (1f - beat) * fade * level), 72, 2f);
+				// 底鼓扩散环：用户音乐吃低频段能量（真鼓点会跟着跳）；环境音乐退回"每 ~0.53 秒一拍"
+				float kick;
+				if (hasRealSpectrum)
+				{
+					int lowBands = Math.Min(10, realBands.Length);
+					float sum = 0f;
+					for (int b = 0; b < lowBands; b++)
+						sum += realBands[b];
+
+					kick = lowBands > 0 ? MathHelper.Clamp(sum / lowBands * 1.8f, 0f, 1f) : 0f;
+				}
+				else
+				{
+					kick = 1f - (time * 1.9f) % 1f;
+				}
+
+				if (kick > 0.04f)
+				{
+					DrawSegmentCircle(mp, center, ringR + (8f + kick * ringR * 0.16f) * level,
+						TintForAdditive(innerColor, 0.30f * kick * kick * fade * level), 72, 2f);
+				}
 			}
 		}
 

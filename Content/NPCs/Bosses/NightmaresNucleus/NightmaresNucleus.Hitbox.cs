@@ -30,6 +30,7 @@ public partial class NightmaresNucleus
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
+        ApplyFlowerDamageReduction(ref modifiers);
         if (!_finalTransitionCompleted)
             modifiers.SetMaxDamage(Math.Max(1, NPC.life - FinalTransitionLife));
     }

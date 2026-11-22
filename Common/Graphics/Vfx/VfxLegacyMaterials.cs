@@ -6,6 +6,12 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Luxcinder.Common.Graphics.Vfx;
 
 public readonly record struct SpriteFieldMaterial(float Progress, Vector2 Size, Vector3 Primary, Vector3 Secondary);
+/// <summary>二阶段「永夜之梦」雾爆：充能 / 爆开进度 / 三条放射气流方向。</summary>
+public readonly record struct DreamFogMaterial(float Progress, float Charge, float Burst, float Opacity, Vector2 Size,
+    Vector3 Primary, Vector3 Secondary, Vector3 Stream0, Vector3 Stream1, Vector3 Stream2);
+/// <summary>苦恨鞭撞墙撕雾：鞭痕走向与形状种子（与 DreamFog 的球形雾团是两套形状）。</summary>
+public readonly record struct WhipSlamFogMaterial(float Progress, float Opacity, float Seed, Vector2 Size,
+    Vector2 SlashDir, Vector3 Primary, Vector3 Secondary);
 public readonly record struct TextFieldMaterial(Vector2 Position, Vector2 Size, Vector3 Outer = default, Vector3 Inner = default);
 public readonly record struct LightWallMaterial(Vector4 Bounds, float Blur, float Crack, float Opacity, float Seed, bool Shattered = false);
 public readonly record struct LightShardMaterial(Vector2 Center, Vector4 Transform, float Opacity, float Seed);
@@ -13,7 +19,8 @@ public readonly record struct LightShardMaterial(Vector2 Center, Vector4 Transfo
 public static partial class VfxMaterials
 {
     private static readonly ConditionalWeakTable<Effect,MaterialBinding> Primitive = new(), Fields = new(), Portals = new(),
-        FrozenText = new(), MetalText = new(), Brightness = new(), Pixels = new(), Walls = new(), Shards = new(), Gas = new(), IceCracks = new(), Flows = new();
+        FrozenText = new(), MetalText = new(), Brightness = new(), Pixels = new(), Walls = new(), Shards = new(), Gas = new(), IceCracks = new(), Flows = new(),
+        DreamFogs = new(), WhipSlamFogs = new();
     private static bool Usable(Effect effect, Matrix matrix, float time) => effect?.IsDisposed == false
         && float.IsFinite(time) && float.IsFinite(matrix.Determinant());
     private static bool Finite(Vector3 value) => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
@@ -36,6 +43,41 @@ public static partial class VfxMaterials
         effect.CurrentTechnique=b.Techniques[0]; b[0].SetValue(projection); b[1].SetValue(time);
         b[2].SetValue(Math.Clamp(material.Progress,0,1)); b[3].SetValue(material.Size);
         b[4].SetValue(material.Primary); b[5].SetValue(material.Secondary); return true;
+    }
+    /// <summary>二阶段「永夜之梦」雾爆（<c>NightmareDreamFog.fx</c>）。</summary>
+    public static bool TryConfigureDreamFog(Effect effect, DreamFogMaterial material, Matrix projection, float time)
+    {
+        if (!Usable(effect,projection,time) || !VfxMath.Finite(material.Size) || material.Size.X<=0 || material.Size.Y<=0
+            || !float.IsFinite(material.Progress+material.Charge+material.Burst+material.Opacity)
+            || !Finite(material.Primary) || !Finite(material.Secondary)
+            || !Finite(material.Stream0) || !Finite(material.Stream1) || !Finite(material.Stream2)) return false;
+        var b=DreamFogs.GetValue(effect,static e=>new MaterialBinding(e,
+            new[]{"MatrixTransform","uTime","uProgress","uCharge","uBurst","uOpacity","uSpriteSize",
+                "uColorMain","uColorSecondary","uStream0","uStream1","uStream2"},new[]{"Technique1"}));
+        if (!b.Valid) return false;
+        effect.CurrentTechnique=b.Techniques[0]; b[0].SetValue(projection); b[1].SetValue(time);
+        b[2].SetValue(Math.Clamp(material.Progress,0,1)); b[3].SetValue(Math.Clamp(material.Charge,0,1));
+        b[4].SetValue(Math.Clamp(material.Burst,0,1)); b[5].SetValue(Math.Clamp(material.Opacity,0,1));
+        b[6].SetValue(material.Size); b[7].SetValue(material.Primary); b[8].SetValue(material.Secondary);
+        b[9].SetValue(material.Stream0); b[10].SetValue(material.Stream1); b[11].SetValue(material.Stream2);
+        return true;
+    }
+    /// <summary>撞墙撕雾（<c>WhipSlamFog.fx</c>）：鞭痕走向 + 每次爆发的形状种子。</summary>
+    public static bool TryConfigureWhipSlamFog(Effect effect, WhipSlamFogMaterial material, Matrix projection, float time)
+    {
+        if (!Usable(effect,projection,time) || !VfxMath.Finite(material.Size) || material.Size.X<=0 || material.Size.Y<=0
+            || !float.IsFinite(material.Progress+material.Opacity+material.Seed)
+            || !VfxMath.Finite(material.SlashDir)
+            || !Finite(material.Primary) || !Finite(material.Secondary)) return false;
+        var b=WhipSlamFogs.GetValue(effect,static e=>new MaterialBinding(e,
+            new[]{"MatrixTransform","uTime","uProgress","uOpacity","uSeed","uSpriteSize","uSlashDir",
+                "uColorMain","uColorSecondary"},new[]{"Technique1"}));
+        if (!b.Valid) return false;
+        effect.CurrentTechnique=b.Techniques[0]; b[0].SetValue(projection); b[1].SetValue(time);
+        b[2].SetValue(Math.Clamp(material.Progress,0,1)); b[3].SetValue(Math.Clamp(material.Opacity,0,1));
+        b[4].SetValue(material.Seed); b[5].SetValue(material.Size); b[6].SetValue(material.SlashDir);
+        b[7].SetValue(material.Primary); b[8].SetValue(material.Secondary);
+        return true;
     }
     public static bool TryConfigurePortal(Effect effect, float progress, Matrix projection, float time)
     {

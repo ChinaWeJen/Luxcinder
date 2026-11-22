@@ -71,6 +71,12 @@ namespace Luxcinder.Content.Items.Mission
 			tooltips.Add(MakeLine("VowroseVowClass", Language.GetTextValue(TipKey("ClassHeader"), ClassName(cls)), innerCol));
 			AddBuffBlock(tooltips, "VowroseVowOuter", "OuterHeader", outer, outerCol);
 			AddBuffBlock(tooltips, "VowroseVowInner", "InnerHeader", inner, innerCol);
+
+			// 键位提示（2026-11-21）：U 播放 / 切歌，Y 收起音乐。键位名跟着玩家的实际改键走，不写死。
+			string musicKey = global::Luxcinder.Luxcinder.VowroseMusicKeybind?.GetAssignedKeys().FirstOrDefault() ?? "U";
+			string inspectKey = global::Luxcinder.Luxcinder.InspectKeybind?.GetAssignedKeys().FirstOrDefault() ?? "Y";
+			tooltips.Add(MakeLine("VowroseMusicHint",
+				Language.GetTextValue(TipKey("MusicHint"), musicKey, inspectKey), innerCol));
 		}
 
 		private static string TipKey(string name) => $"Mods.Luxcinder.VowroseTooltip.{name}";

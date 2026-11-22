@@ -48,6 +48,15 @@ namespace Luxcinder.Content.Players
         private const int BowLiftFrames = 70;
         private const float BowFloatHeight = 15f * 16f; // 停在头顶 15 格
 
+        // 视觉弹阶段模拟"原版射击动作"：手动驱动 use 动画；
+        // 抬手（0 → 持弓动作）与松手（持弓动作 → 0）都做渐变，避免一帧硬切手臂。
+        private const int BowInspectShotAnimMax = 20;
+        public const int BowInspectShotAnimHold = 12;
+        public const int BowPoseRaiseFrames = 12;     // 按下检视键后抬手帧数
+        public const int BowPoseReleaseFrames = 16;   // 开始升起后松手帧数（手臂慢慢放下）
+        public const int BowHoverEaseFrames = 24;     // 头顶悬停的摇摆/呼吸淡入帧数
+        private bool _bowInspectDrivingUse;
+
         private static readonly Color DebugNoDeathTextColor = new(120, 255, 140);
 
         public override void ResetEffects()
@@ -80,12 +89,12 @@ namespace Luxcinder.Content.Players
                 BowInspectFloatPos = GetBowInspectHandAnchor();
                 if (Player.whoAmI == Main.myPlayer)
                 {
-                    // 向前射一发无伤害、无碰撞箱的视觉弹（10 格处悬停 2 秒后化星尘）
-                    Vector2 dir = new Vector2(Player.direction, 0f);
-                    Vector2 muzzle = Player.Center + new Vector2(Player.direction * 18f, -10f);
+                    // 朝鼠标射一发无伤害、无碰撞箱的视觉弹（沿瞄准方向飞 10 格后悬停 2 秒化星尘）
+                    Vector2 aim = GetBowInspectAimDirection();
+                    Vector2 muzzle = Player.Center + aim * 22f;
                     Projectile.NewProjectile(
                         Player.GetSource_ItemUse(Player.HeldItem),
-                        muzzle, dir * 9f,
+                        muzzle, aim * 9f,
                         ModContent.ProjectileType<Content.Projectiles.Mission.SourceSpiritInspectShot>(),
                         0, 0f, Player.whoAmI);
                     SoundEngine.PlaySound(SoundID.Item5 with { Pitch = -0.35f, Volume = 0.55f }, Player.Center);
@@ -167,8 +176,41 @@ namespace Luxcinder.Content.Players
 
         private Vector2 GetBowInspectHandAnchor()
         {
-            // 不做手臂位姿：用持握近似位（弓升起起点 = 玩家手边）
-            return Player.MountedCenter + new Vector2(12f * Player.direction, -18f);
+            // 直接用原版当帧算好的持弓位置（Player.itemLocation = MountedCenter + 手势偏移，
+            // 会跟随射击动作的手臂），不再手工猜像素偏移。升起动画也从这个点起步。
+            return Player.itemLocation;
+        }
+
+        /// <summary>检视瞄准方向：指向鼠标；退化时退回面朝方向。</summary>
+        private Vector2 GetBowInspectAimDirection()
+        {
+            if (Player.whoAmI != Main.myPlayer)
+                return new Vector2(Player.direction, 0f);
+
+            Vector2 toMouse = Main.MouseWorld - Player.Center;
+            if (toMouse.LengthSquared() < 4f)
+                return new Vector2(Player.direction, 0f);
+
+            return Vector2.Normalize(toMouse);
+        }
+
+        /// <summary>
+        /// 让手里的弓指向鼠标：原版持弓的 itemRotation 就是 ItemCheck_Shoot 里
+        /// <c>atan2(v.Y * direction, v.X * direction)</c> 算出来的，不射击时不会自己刷新，
+        /// 所以检视期间我们每帧喂一次。鼠标在身后时先转身，弓才有正确的镜像。
+        /// </summary>
+        private void AimBowInspectAtMouse()
+        {
+            if (Player.whoAmI != Main.myPlayer)
+                return;
+
+            Vector2 aim = GetBowInspectAimDirection();
+
+            // 0.15 死区：正上/正下瞄时不要在左右之间来回翻
+            if (MathF.Abs(aim.X) > 0.15f && (int)MathF.Sign(aim.X) != Player.direction)
+                Player.ChangeDir(aim.X > 0f ? 1 : -1);
+
+            Player.itemRotation = MathF.Atan2(aim.Y * Player.direction, aim.X * Player.direction);
         }
 
         private Vector2 GetBowInspectHeadAnchor()
@@ -183,7 +225,9 @@ namespace Luxcinder.Content.Players
                 return;
 
             bool stillHolding = Player.HeldItem.type == ModContent.ItemType<Content.Items.Mission.SourceSpiritBow>();
-            if (!stillHolding || Player.dead || Player.itemAnimation > 0 || Player.itemTime > 0)
+            // 视觉弹阶段我们自己维持射击动作，别把它当成"玩家又用了武器"而取消检视
+            bool externalUse = (Player.itemAnimation > 0 || Player.itemTime > 0) && !_bowInspectDrivingUse;
+            if (!stillHolding || Player.dead || externalUse)
             {
                 CancelSourceSpiritBowInspect(spawnDust: true);
                 return;
@@ -192,8 +236,10 @@ namespace Luxcinder.Content.Players
             BowInspectTimer++;
             if (BowInspectPhase == 0)
             {
-                // 视觉弹飞行 + 悬停 2 秒：弓仍在手里（原版持握绘制，不隐藏）
+                // 视觉弹飞行 + 悬停 2 秒：弓在手里，并保持原版射击动作（抬手做缓入）
                 BowInspectFloatPos = GetBowInspectHandAnchor();
+                DriveBowInspectShotPose(BowInspectTimer / (float)BowPoseRaiseFrames);
+                AimBowInspectAtMouse();
                 if (BowInspectTimer >= BowWaitFrames)
                 {
                     BowInspectPhase = 1;
@@ -204,10 +250,16 @@ namespace Luxcinder.Content.Players
             }
             else if (BowInspectPhase == 1)
             {
-                // 弓缓缓升起：手边 → 头顶 15 格（EaseInOutQuad）
+                // 弓缓缓升起：手边 → 头顶 15 格（EaseInOutQuad）；同时手臂从持弓慢慢放下
                 float t = MathHelper.Clamp(BowInspectTimer / (float)BowLiftFrames, 0f, 1f);
                 BowInspectLift = EasingHandler.EaseInOutQuad(t);
-                BowInspectFloatPos = Vector2.Lerp(GetBowInspectHandAnchor(), GetBowInspectHeadAnchor(), BowInspectLift);
+
+                Vector2 liftPos = Vector2.Lerp(GetBowInspectHandAnchor(), GetBowInspectHeadAnchor(), BowInspectLift);
+                // 轻微弧线：途中朝面朝方向鼓 10px，两端归零 —— 纯直线上升太机械
+                liftPos += new Vector2(Player.direction * 10f, 0f) * MathF.Sin(MathHelper.Pi * BowInspectLift);
+                BowInspectFloatPos = liftPos;
+
+                ReleaseBowInspectShotPose();
                 if (t >= 1f)
                 {
                     BowInspectPhase = 2;
@@ -241,7 +293,55 @@ namespace Luxcinder.Content.Players
             BowInspectPhase = 0;
             BowInspectTimer = 0;
             BowInspectLift = 0f;
+            ClearBowInspectShotPose();
             KillBowInspectRing();
+        }
+
+        /// <summary>视觉弹阶段模拟原版射击动作（bodyFrame / 手臂姿势由 use 动画驱动）。</summary>
+        /// <param name="raiseT">抬手进度 0~1；0 = 常态持握，1 = 完整射击动作。</param>
+        private void DriveBowInspectShotPose(float raiseT)
+        {
+            // 抬手用 EaseOutCubic：先果断抬起、末端稳住，比线性更像人
+            float eased = EasingHandler.EaseOutCubic(MathHelper.Clamp(raiseT, 0f, 1f));
+            ApplyBowInspectUseAnim(MathHelper.Lerp(0f, BowInspectShotAnimHold, eased));
+        }
+
+        /// <summary>升起开始时把射击动作慢慢松开（手臂放下），不再一帧硬切。</summary>
+        private void ReleaseBowInspectShotPose()
+        {
+            if (!_bowInspectDrivingUse)
+                return;
+
+            float t = MathHelper.Clamp(BowInspectTimer / (float)BowPoseReleaseFrames, 0f, 1f);
+            float eased = EasingHandler.EaseInOutQuad(t);
+            ApplyBowInspectUseAnim(MathHelper.Lerp(BowInspectShotAnimHold, 0f, eased));
+
+            if (t >= 1f)
+                ClearBowInspectShotPose();
+        }
+
+        /// <summary>写 use 动画帧（itemAnimation 是整数，四舍五入后逐帧递减即是平滑放下）。</summary>
+        private void ApplyBowInspectUseAnim(float anim)
+        {
+            int frames = (int)MathF.Round(MathF.Max(anim, 0f));
+            Player.itemAnimationMax = BowInspectShotAnimMax;
+            Player.itemAnimation = frames;
+            Player.itemTimeMax = BowInspectShotAnimMax;
+            Player.itemTime = frames;
+            _bowInspectDrivingUse = true;
+        }
+
+        /// <summary>弓升起瞬间清掉射击动作，玩家回到正常站姿。</summary>
+        private void ClearBowInspectShotPose()
+        {
+            if (!_bowInspectDrivingUse)
+                return;
+
+            _bowInspectDrivingUse = false;
+            if (Player.itemAnimation <= BowInspectShotAnimMax)
+                Player.itemAnimation = 0;
+            if (Player.itemTime <= BowInspectShotAnimMax)
+                Player.itemTime = 0;
         }
 
         private void EnsureBowInspectRing()
