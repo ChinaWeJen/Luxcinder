@@ -33,13 +33,14 @@ float4 IceCrack(float2 coords : TEXCOORD0, float4 colorIn : COLOR0) : COLOR0
 
     a *= 1.0f - smoothstep(0.90f, 1.0f, coords.x);
 
-    return float4(1.0f, 1.0f, 1.0f, 1.0f);
+    rgb /= 1.0f + max(rgb.r,max(rgb.g,rgb.b));
+    return float4(rgb * colorIn.rgb * saturate(a), colorIn.a);
 }
 
 technique Technique1
 {
     pass IceCrackPass
     {
-        PixelShader = compile ps_2_0 IceCrack();
+        PixelShader = compile ps_3_0 IceCrack();
     }
 }

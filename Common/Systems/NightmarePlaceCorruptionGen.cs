@@ -195,7 +195,8 @@ public class NightmarePlaceCorruptionGen : ModSystem
                 continue;
             }
 
-            int posX = orbPos.X - effectiveAnchorX + 74;
+            // +74 → +40：建筑整体左移 34 格（DxP 实测偏右约 34 格）
+            int posX = orbPos.X - effectiveAnchorX + 40;
             int posY = orbPos.Y - effectiveAnchorY - 10;
             posX = Math.Clamp(posX, 30, Main.maxTilesX - dims.X - 30);
             posY = Math.Clamp(posY, (int)Main.worldSurface + 10, Main.UnderworldLayer - dims.Y - 20);

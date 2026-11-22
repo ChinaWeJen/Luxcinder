@@ -99,7 +99,7 @@ public sealed partial class AuthoritySkillSystem : ModSystem
         InitializeVisuals(); BroadcastSnapshot(); return true;
     }
 
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
     // Development shortcut remains boss-bound and cannot start a world-wide penalty.
     internal static void ServerStart(Mod mod, int whoAmI)
     {
@@ -132,7 +132,11 @@ public sealed partial class AuthoritySkillSystem : ModSystem
                 if (_session.Participants[i] && (!Main.player[i].active || Main.player[i].dead)) _session.Participants[i] = false;
             RitualPhase before = _session.Phase;
             _session.Advance(boss.life);
-            if (_session.ConsumePenalty()) ApplyFailurePenalty();
+            if (_session.ConsumePenalty())
+            {
+                HealBossAfterFailure(boss);
+                ApplyFailurePenalty();
+            }
             if (before != _session.Phase)
             {
                 BroadcastSnapshot();
@@ -235,7 +239,7 @@ public sealed partial class AuthoritySkillSystem : ModSystem
     public override void UpdateUI(GameTime gameTime)
     {
         if (Main.gameMenu || Main.dedServ || Main.gamePaused) return;
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
         bool pDown = Main.keyState.IsKeyDown(Keys.P);
         if (pDown && !_pWasDown && !IsActive)
         {
@@ -335,9 +339,18 @@ public sealed partial class AuthoritySkillSystem : ModSystem
 
     private static void ApplySuccessEffect(NPC boss)
     {
-        int damage = Math.Max(1, (int)MathF.Ceiling(boss.lifeMax * 0.10f));
+        int damage = Math.Max(1, (int)(((long)boss.lifeMax + 4) / 5));
         boss.life = Math.Max(0, boss.life - damage); boss.HitEffect(0, damage); boss.netUpdate = true;
         if (boss.life <= 0) boss.checkDead();
+    }
+
+    private static void HealBossAfterFailure(NPC boss)
+    {
+        int amount = Math.Min(Math.Max(0, boss.lifeMax - boss.life), Math.Max(1, (int)(((long)boss.lifeMax + 9) / 10)));
+        if (amount <= 0) return;
+        boss.life += amount;
+        boss.HealEffect(amount);
+        boss.netUpdate = true;
     }
 
     private static void ApplyFailurePenalty()

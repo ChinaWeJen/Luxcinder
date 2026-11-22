@@ -18,8 +18,13 @@ public sealed class StoryRuinsGenerationSystem : ModSystem
         progress.Message = Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.RuinsBuildingPlacer.Generating");
         foreach (RuinsSiteId id in Enum.GetValues<RuinsSiteId>())
         {
-            // Olympus Range already places the two story sites in their authored locations.
+            // Olympus Range places authored sites before this fallback pass.
             if (RuinsRestorationWorldSystem.TryGetSite(id, out _)) continue;
+            if (id == RuinsSiteId.SpeechlessSeaRuins)
+            {
+                Mod.Logger.Warn("Could not generate SpeechlessSeaRuins on the Olympus sanctuary island; underground fallback is disabled for this site.");
+                continue;
+            }
             bool placed = false;
             for (int attempt = 0; attempt < 3000 && !placed; attempt++)
             {

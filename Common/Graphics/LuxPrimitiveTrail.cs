@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Luxcinder.Common.Graphics.Vfx;
 
 namespace Luxcinder.Common.Graphics
 {
@@ -44,7 +45,7 @@ namespace Luxcinder.Common.Graphics
 
         public void Draw(IEnumerable<Vector2> originalPositions, Vector2 generalOffset, Texture2D noiseTexture, float time, bool closed = false)
         {
-            if (originalPositions == null)
+            if (Main.dedServ || originalPositions == null || noiseTexture?.IsDisposed != false || _effect.IsDisposed)
                 return;
 
             List<Vector2> controlPoints = [];
@@ -67,7 +68,7 @@ namespace Luxcinder.Common.Graphics
 
             foreach (Vector2 point in trailPoints)
             {
-                if (float.IsNaN(point.X) || float.IsNaN(point.Y))
+                if (!float.IsFinite(point.X) || !float.IsFinite(point.Y))
                     return;
             }
 
@@ -90,13 +91,13 @@ namespace Luxcinder.Common.Graphics
             view *= zoomScale;
             Matrix projection = Matrix.CreateOrthographicOffCenter(0f, Main.screenWidth * zoom.X, 0f, Main.screenHeight * zoom.Y, 0f, 1f) * zoomScale;
 
+            if (!VfxMaterials.TryConfigurePrimitive(_effect,view * projection,time)) return;
+            using var state = new VfxDeviceState(device,false);
             device.RasterizerState = RasterizerState.CullNone;
             device.BlendState = BlendState.Additive;
             device.DepthStencilState = DepthStencilState.None;
             device.Textures[1] = noiseTexture;
 
-            _effect.Parameters["uWorldViewProjection"].SetValue(view * projection);
-            _effect.Parameters["uTime"].SetValue(time);
             _effect.CurrentTechnique.Passes[0].Apply();
 
             device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vertices.ToArray(), 0, vertices.Count, indices, 0, indices.Length / 3);
@@ -138,6 +139,9 @@ namespace Luxcinder.Common.Graphics
                 float completionRatio = i / (float)(trailPoints.Count - 1);
                 float widthAtVertex = _widthFunction(completionRatio);
                 Color vertexColor = _colorFunction(completionRatio);
+                byte alpha = vertexColor.A;
+                vertexColor *= VfxSystem.Settings.Intensity;
+                vertexColor.A = alpha;
 
                 Vector2 currentPosition = trailPoints[i];
                 Vector2 positionAhead = trailPoints[i + 1];

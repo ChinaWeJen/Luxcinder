@@ -61,6 +61,12 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
         Animations.Remove(topLeft);
     }
 
+    internal static void ResetAll()
+    {
+        Busy.Clear();
+        Animations.Clear();
+    }
+
     public static bool TryBeginActivation(Point topLeft)
     {
         if (global::Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated ||

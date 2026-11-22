@@ -20,7 +20,9 @@ void InspectIsolation(string path, bool production)
     if (!production) return;
     Check(!names.Any(n => n.Contains("DevelopmentBridge") || n.EndsWith(".HotReloadSystem") || n.EndsWith(".ShaderCompiler") || n.EndsWith(".HotReloadCommand")), "production contains no development bridge, watcher or compiler types");
     var entry = md.TypeDefinitions.Select(h => md.GetTypeDefinition(h)).Single(t => md.GetString(t.Namespace) == "Luxcinder" && md.GetString(t.Name) == "Luxcinder");
-    Check(!entry.GetMethods().Any(h => md.GetString(md.GetMethodDefinition(h).Name) == "Call"), "production excludes development Mod.Call entry");
+    Check(entry.GetMethods().Any(h => md.GetString(md.GetMethodDefinition(h).Name) == "Call")
+        && !entry.GetMethods().Any(h => md.GetString(md.GetMethodDefinition(h).Name) == "CallDevelopment"),
+        "production retains the public VFX Mod.Call route and excludes its development handler");
 }
 InspectIsolation(Path.GetFullPath(args[2]), true); InspectIsolation(toolDll, false);
 var dlls = Directory.GetFiles(install, "*.dll", SearchOption.AllDirectories).Concat(new[]{targetDll, toolDll})
@@ -30,7 +32,7 @@ var fna = Assembly.LoadFrom(dlls["FNA"]);
 NativeLibrary.SetDllImportResolver(fna, (n,a,p) => { string path=install+"/Libraries/Native/Windows/"+n+(n.EndsWith(".dll")?"":".dll"); return File.Exists(path)?NativeLibrary.Load(path):IntPtr.Zero; });
 var tml=Assembly.LoadFrom(install+"/tModLoader.dll"); var lux=Assembly.LoadFrom(targetDll); var tools=Assembly.LoadFrom(toolDll);
 const BindingFlags flags=BindingFlags.Static|BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic;
-string root=Path.Combine(Path.GetTempPath(),"LuxDevToolsTests",Guid.NewGuid().ToString("N"));
+string root=Path.Combine(args.Length>6?Path.GetFullPath(args[6]):Path.Combine(AppContext.BaseDirectory,"runtime-checks"),Guid.NewGuid().ToString("N"));
 Directory.CreateDirectory(root); File.WriteAllText(root+"/Luxcinder.csproj","test");
 var main=tml.GetType("Terraria.Main")!; var program=tml.GetType("Terraria.Program")!;
 program.GetField("SavePath",flags)!.SetValue(null,root);
@@ -53,11 +55,109 @@ string Call(params object[] args)=>(string)call.Invoke(owner,new object[]{args})
 bool Ok(string json)=>System.Text.Json.JsonDocument.Parse(json).RootElement.GetProperty("ok").GetBoolean();
 const string protocol="Luxcinder.Dev.v1";
 Check(Ok(Call(protocol,"hello")),"development bridge negotiates protocol v1");
+var vfxReply=(IDictionary<string,object>)call.Invoke(owner,new object[]{new object[]{"LuxVfx",1,"Capabilities"}})!;
+Check(vfxReply["ok"] is true,"development Mod.Call negotiates VFX without intercepting the development bridge");
+var productionContext=new AssemblyLoadContext("ProductionVfx",isCollectible:true);
+productionContext.Resolving+=(context,name)=>AssemblyLoadContext.Default.Assemblies.FirstOrDefault(a=>a.GetName().Name==name.Name)
+    ?? (dlls.TryGetValue(name.Name!,out var dependency)?AssemblyLoadContext.Default.LoadFromAssemblyPath(dependency):null);
+try
+{
+    var productionAssembly=productionContext.LoadFromAssemblyPath(Path.GetFullPath(args[2]));
+    var productionOwner=System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(productionAssembly.GetType("Luxcinder.Luxcinder")!);
+    var productionCall=productionOwner.GetType().GetMethod("Call")!;
+    var reply=(IDictionary<string,object>)productionCall.Invoke(productionOwner,new object[]{new object[]{"LuxVfx",1,"Capabilities"}})!;
+    Check(reply["ok"] is true,"actual obfuscated production Mod.Call negotiates the public VFX protocol");
+    reply=(IDictionary<string,object>)productionCall.Invoke(productionOwner,new object[]{new object[]{"LuxVfx",1,"Emit","charge",Activator.CreateInstance(fna.GetType("Microsoft.Xna.Framework.Vector2")!)!}})!;
+    Check(reply["ok"] is false && reply["error"] is string,"actual production playback rejects a menu call without graphics resources");
+    if (args.Length>5)
+    {
+        string json=File.ReadAllText(args[5]);
+        var codec=productionAssembly.GetType("Luxcinder.Common.Graphics.Vfx.VfxRecipeCodec")!;
+        object[] input={json,null,null};
+        Check((bool)codec.GetMethod("TryDecode")!.Invoke(null,input)!,"actual production codec reads a complete animated recipe after obfuscation");
+        string saved=(string)codec.GetMethod("Encode")!.Invoke(null,new[]{input[1]})!;
+        Check(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(json),System.Text.Json.Nodes.JsonNode.Parse(saved)),
+            "production recipe serialization preserves stable names, curves and values");
+    }
+}
+finally { productionContext.Unload(); }
 Check(!Ok(Call("OtherProtocol","hello")),"bridge rejects foreign protocol");
 Check(!Ok(Call(protocol,"not-a-command")),"bridge rejects unknown commands");
 Check(!Ok(Call(protocol,"tuning.apply",123)),"bridge rejects invalid payload type");
 Check(!Ok(Task.Run(()=>Call(protocol,"tuning.apply","{}")).GetAwaiter().GetResult()),"bridge rejects background-thread mutations");
 Check(!Ok(Call(protocol,"boss.spawn")),"gameplay command is rejected outside a world");
+Check(!Ok(Call(protocol,"toolbox.portal-reset")),"toolbox refuses portal reset outside a world");
+Check(!Ok(Call(protocol,"toolbox.building")),"toolbox refuses item grants outside a world");
+Check(!Ok(Task.Run(()=>Call(protocol,"toolbox.missions")).GetAwaiter().GetResult()),"toolbox refuses background-thread UI changes");
+Check(tools.GetType("LuxcinderDevTools.Items.DevelopmentToolbox") != null,"independent tool assembly contains the unified toolbox item");
+Check(!Ok(Call(protocol,"workbench.place","{\"id\":\"invalid\"}")),"workbench refuses building placement outside a world");
+Check(!Ok(Call(protocol,"workbench.reset-all")),"workbench refuses story reset outside a world");
+Check(!Ok(Task.Run(()=>Call(protocol,"workbench.catalog")).GetAwaiter().GetResult()),"workbench refuses background-thread catalog access");
+
+// Exercise the same input gate used by the runtime detour, without a graphics device.
+var panelType=tools.GetType("LuxcinderDevTools.UI.DevPanelSystem")!;
+var panel=Activator.CreateInstance(panelType)!;
+var windowType=tools.GetType("LuxcinderDevTools.UI.DevPanel")!;
+var window=Activator.CreateInstance(windowType)!;
+windowType.GetField("_tick",flags)!.SetValue(window,2);
+var layout=windowType.GetField("_layout",flags)!.GetValue(window)!;
+float Position(string key)=>(float)layout.GetType().GetProperty(key)!.GetValue(layout)!;
+main.GetField("screenWidth",flags)!.SetValue(null,1400);
+main.GetField("screenHeight",flags)!.SetValue(null,1000);
+void WindowInput(int x,int y,bool down)
+{
+    main.GetField("mouseX",flags)!.SetValue(null,x); main.GetField("mouseY",flags)!.SetValue(null,y);
+    main.GetField("mouseLeft",flags)!.SetValue(null,down);
+    windowType.GetMethod("Update")!.Invoke(window,new[]{Activator.CreateInstance(fna.GetType("Microsoft.Xna.Framework.GameTime")!)});
+}
+WindowInput(100,90,true); WindowInput(200,190,true);
+Check(Position("X")==180&&Position("Y")==170,"title drag uses the same UI coordinates as rendered window");
+WindowInput(200,190,false);
+WindowInput(890,780,true); WindowInput(990,880,true);
+Check(Position("Width")==820&&Position("Height")==720,"resize tracks UI pointer without duplicate scale conversion");
+WindowInput(990,880,false);
+var uiType=tml.GetType("Terraria.UI.UserInterface")!;
+var timeType=fna.GetType("Microsoft.Xna.Framework.GameTime")!;
+var originalType=typeof(Action<,>).MakeGenericType(uiType,timeType);
+int updates=0;
+Action countUpdate=()=>updates++;
+var original=System.Linq.Expressions.Expression.Lambda(originalType,
+    System.Linq.Expressions.Expression.Invoke(System.Linq.Expressions.Expression.Constant(countUpdate)),
+    System.Linq.Expressions.Expression.Parameter(uiType),System.Linq.Expressions.Expression.Parameter(timeType)).Compile();
+var gate=panelType.GetMethod("GuardInterface",flags)!;
+object ownedUi=System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(uiType);
+panelType.GetField("_interface",flags)!.SetValue(panel,ownedUi);
+panelType.GetProperty("Visible",flags)!.SetValue(panel,true);
+main.GetField("gameMenu",flags)!.SetValue(null,false);
+gate.Invoke(panel,new object[]{original,null,null});
+Check(updates==0,"visible workbench blocks lower UserInterface updates");
+gate.Invoke(panel,new object[]{original,ownedUi,null});
+Check(updates==1,"visible workbench still updates its own interface");
+panelType.GetProperty("Visible",flags)!.SetValue(panel,false);
+panelType.GetField("_releaseGuard",flags)!.SetValue(panel,true);
+gate.Invoke(panel,new object[]{original,null,null});
+Check(updates==1,"close-click release guard prevents input leaking to lower interfaces");
+panelType.GetField("_releaseGuard",flags)!.SetValue(panel,false);
+gate.Invoke(panel,new object[]{original,null,null});
+Check(updates==2,"closed workbench restores normal interface updates");
+main.GetField("dedServ",flags)!.SetValue(null,true);
+try
+{
+    panelType.GetMethod("Load")!.Invoke(panel,null);
+    panelType.GetProperty("Visible",flags)!.SetValue(panel,true);
+    object blockedUi=System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(uiType);
+    // An uninitialized interface would fail inside the original Update. The installed hook must skip it.
+    uiType.GetMethod("Update")!.Invoke(blockedUi,new object[]{null});
+    Check(true,"actual runtime detour installs and blocks lower interface updates");
+}
+finally
+{
+    (panelType.GetField("_inputHook",flags)!.GetValue(panel) as IDisposable)?.Dispose();
+    (panelType.GetField("_layerHook",flags)!.GetValue(panel) as IDisposable)?.Dispose();
+    panelType.GetProperty("Visible",flags)!.SetValue(panel,false);
+    main.GetField("dedServ",flags)!.SetValue(null,false);
+}
+main.GetField("gameMenu",flags)!.SetValue(null,true);
 var type=tools.GetType("LuxcinderDevTools.Reload.HotReloadSystem")!; var system=Activator.CreateInstance(type)!;
 tml.GetType("Terraria.ModLoader.ModType")!.GetProperty("Mod",flags)!.SetValue(system,toolOwner);
 var tuning=lux.GetType("Luxcinder.Functions.AuthoritySkill.AquariusTuning")!;
@@ -104,6 +204,7 @@ try
     Until(()=>Value("LaserVolume")==.45f,"multiplayer client accepts cosmetic tuning");
     Check(Value("GrabRadius")==42f&&Value("BossHoverOffsetY")==-170f,"multiplayer client cannot change gameplay parameters");
     Check(!Ok(Call(protocol,"boss.ritual")),"multiplayer gameplay command is rejected");
+    Check(!Ok(Call(protocol,"toolbox.portal-reset")),"toolbox cannot reset multiplayer world flags");
     main.GetField("netMode",flags)!.SetValue(null,0);
     string source=Path.Combine(root,"Content/test.luxscript"); Directory.CreateDirectory(Path.GetDirectoryName(source)!); File.WriteAllText(source,"test");
     var endpoint=lux.GetType("Luxcinder.DevelopmentBridge.DevEndpoint")!;

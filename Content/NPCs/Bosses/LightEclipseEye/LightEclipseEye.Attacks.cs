@@ -20,6 +20,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             {
                 Vector2 predicted = player.Center + player.velocity * 18f;
                 SpawnFan(NPC.Center, predicted, 5, MathHelper.ToRadians(42f), 11f, 34, EclipseEnergyBolt.GoldVariant);
+                TriggerAttackRecoil(1.0f);
                 PlayVolleySound();
             }
 
@@ -35,6 +36,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             {
                 Vector2 position = player.Center + player.velocity * 24f;
                 SpawnSpecialProjectile(position, Vector2.Zero, ModContent.ProjectileType<EclipseMark>(), 42, EclipseMark.FuseTicks, NPC.whoAmI + 1, attackDirection);
+                TriggerAttackRecoil(0.5f);
                 PlayVolleySound();
             }
 
@@ -46,20 +48,21 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             FacePlayer(player);
             if (attackTimer == 0)
             {
-                attackStart = NPC.Center;
                 attackTarget = player.Center + new Vector2(PreferredDistance * attackDirection, -180f);
                 NPC.netUpdate = true;
             }
 
             if (attackTimer < 30)
             {
-                NPC.velocity *= 0.82f;
+                BrakeMotion(0.18f);
+                poseStretch = -0.06f;
+                FaceMotionTarget();
             }
             else if (attackTimer <= 75)
             {
-                float progress = (attackTimer - 30f) / 45f;
-                NPC.Center = Vector2.SmoothStep(attackStart, attackTarget, progress);
-                NPC.velocity = Vector2.Zero;
+                if (attackTimer == 30)
+                    BeginMotionPath();
+                FollowMotionPath(attackTimer - 30f, 45f);
                 if (attackTimer % 12 == 6)
                     SpawnRift(NPC.Center, 36);
             }
@@ -85,6 +88,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                     int variant = side < 0 ? EclipseEnergyBolt.GoldVariant : EclipseEnergyBolt.PurpleVariant;
                     SpawnFan(origin, predicted, 4, MathHelper.ToRadians(24f), 12f, 44, variant);
                 }
+                TriggerAttackRecoil(0.7f);
                 PlayVolleySound();
             }
 
@@ -101,6 +105,7 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
                 Vector2 target = player.Center + player.velocity * 28f;
                 Vector2 velocity = (target - NPC.Center).SafeNormalize(Vector2.UnitY) * 7f;
                 SpawnSpecialProjectile(NPC.Center, velocity, ModContent.ProjectileType<EclipsePrism>(), 48, EclipsePrism.FuseTicks, NPC.whoAmI + 1, attackDirection);
+                TriggerAttackRecoil(1.2f);
                 PlayVolleySound();
             }
 
@@ -112,16 +117,23 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
             HoverAround(player, 360f, 0.007f, 12f);
             FacePlayer(player);
 
-            if (attackTimer == 30 && IsServer)
+            if (attackTimer == 30)
             {
-                for (int i = 0; i < 6; i++)
+                TriggerAttackRecoil(1.4f);
+                if (IsServer)
                 {
-                    float angle = MathHelper.TwoPi * i / 6f;
-                    int projectileId = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero,
-                        ModContent.ProjectileType<EclipseCrownNode>(), 46, 0f, Main.myPlayer,
-                        i % 2, NPC.whoAmI + 1, angle);
-                    Main.projectile[projectileId].ai[3] = attackDirection;
-                    Main.projectile[projectileId].netUpdate = true;
+                    for (int i = 0; i < 6; i++)
+                    {
+                        float angle = MathHelper.TwoPi * i / 6f;
+                        int projectileId = Projectile.NewProjectile(NPC.GetSource_FromAI(), NPC.Center, Vector2.Zero,
+                            ModContent.ProjectileType<EclipseCrownNode>(), 46, 0f, Main.myPlayer,
+                            i % 2, NPC.whoAmI + 1, angle);
+                        if ((uint)projectileId < Main.maxProjectiles)
+                        {
+                            if (Main.projectile[projectileId].ModProjectile is EclipseCrownNode crown)
+                                crown.SetOrbitDirection(attackDirection);
+                        }
+                    }
                 }
                 PlayVolleySound();
             }
@@ -131,14 +143,13 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
 
         private bool UpdateRiftDash(Player player)
         {
-            FacePlayer(player, 0.25f);
+            FacePlayer(player);
             int cycle = attackTimer / 85;
             int cycleTime = attackTimer % 85;
             if (cycle < 2)
             {
                 if (cycleTime == 0)
                 {
-                    attackStart = NPC.Center;
                     attackTarget = player.Center + new Vector2(-attackDirection * (420f + cycle * 80f), -120f + cycle * 220f);
                     attackDirection *= -1f;
                     NPC.netUpdate = true;
@@ -146,15 +157,21 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
 
                 if (cycleTime < 25)
                 {
-                    NPC.velocity *= 0.78f;
+                    BrakeMotion(0.22f);
+                    poseStretch = -0.075f;
+                    FaceMotionTarget();
                 }
                 else if (cycleTime <= 48)
                 {
-                    float progress = (cycleTime - 25f) / 23f;
-                    NPC.Center = Vector2.SmoothStep(attackStart, attackTarget, progress);
-                    NPC.velocity = Vector2.Zero;
+                    if (cycleTime == 25)
+                        BeginMotionPath();
+                    FollowMotionPath(cycleTime - 25f, 23f);
                     if (cycleTime % 8 == 1)
                         SpawnRift(NPC.Center, 52);
+                }
+                else
+                {
+                    BrakeMotion(0.14f);
                 }
             }
             else
@@ -168,8 +185,10 @@ namespace Luxcinder.Content.NPCs.Bosses.LightEclipseEye
         private bool UpdateGrandLaser(Player player, bool totalEclipse)
         {
             Vector2 anchor = player.Center + new Vector2(0f, totalEclipse ? -470f : -520f);
-            MoveToward(anchor, 13f, 0.1f);
-            NPC.velocity *= attackTimer > 20 ? 0.86f : 1f;
+            // The original laser damper settled at roughly five pixels per tick; preserve that readable sweep.
+            MoveToward(anchor, attackTimer > 20 ? 5f : 13f, 0.1f);
+            if (attackTimer > 20)
+                poseStretch = -0.035f;
             FaceActiveLaser(player);
 
             if (attackTimer == 30)

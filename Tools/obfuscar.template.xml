@@ -39,6 +39,8 @@
     <SkipType name="Luxcinder.Content.*" />
     <SkipType name="Luxcinder.Functions.Features.Missions.Core.*" />
     <SkipNamespace name="Luxcinder.Configs" />
+    <!-- Stable public VFX material and playback API, including serialized quality enum names. -->
+    <SkipNamespace name="Luxcinder.Common.Graphics.Vfx" />
     <SkipNamespace name="Luxcinder.Common.Protection" />
     <SkipType name="Luxcinder.Luxcinder" />
     <!-- 条件子类的 FullName 写进存档，类型名保留（成员照常改名，与 Missions.Core 基类链一致） -->

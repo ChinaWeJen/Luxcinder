@@ -71,7 +71,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
             {
                 float angle = MathHelper.TwoPi * i / segments + Projectile.rotation;
                 Vector2 position = Projectile.Center + angle.ToRotationVector2() * radius - Main.screenPosition;
-                Main.EntitySpriteDraw(pixel, position, null, color, angle + MathHelper.PiOver2, new Vector2(0.5f), new Vector2(width, radius * 0.18f), SpriteEffects.None);
+                Main.EntitySpriteDraw(pixel, position, new Rectangle(0, 0, 1, 1), color, angle + MathHelper.PiOver2, new Vector2(0.5f), new Vector2(width, radius * 0.18f), SpriteEffects.None);
             }
         }
     }

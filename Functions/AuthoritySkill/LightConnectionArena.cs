@@ -8,7 +8,7 @@ internal readonly record struct LightConnectionArena(float Left, float Top, floa
     internal float Right => Left + Width;
     internal float Bottom => Top + Height;
     internal float BossX => Left + Width * 0.5f;
-    internal float BossY => Top + Height * 0.28f;
+    internal float BossY => Top + Height * 0.56f;
     internal bool IsValid => float.IsFinite(Left) && float.IsFinite(Top)
         && float.IsFinite(Width) && float.IsFinite(Height)
         && Math.Abs(Left) <= 1000000 && Math.Abs(Top) <= 1000000

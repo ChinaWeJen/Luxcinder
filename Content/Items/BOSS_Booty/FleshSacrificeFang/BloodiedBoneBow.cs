@@ -28,7 +28,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		/// <summary>触手出生点沿瞄准方向前移的距离（根部从伸出的手出来，不从身体里）。</summary>
 		private const float TendrilMuzzleOffset = 24f;
 
-		/// <summary>每条触手的伤害 = 面板 × 25%（一轮 3 条，全中也只有 75%）。</summary>
+		/// <summary>每条触手每次命中造成含弹药伤害的 25%；穿透可产生额外命中。</summary>
 		private const float TendrilDamageScale = 0.25f;
 
 		/// <summary>右键生命代价（照搬梦魇弓）。</summary>
@@ -56,8 +56,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Item.shoot = ProjectileID.WoodenArrowFriendly;
 			Item.shootSpeed = 12f;
 
-			Item.rare = 5;
-			Item.value = Item.buyPrice(0, 0, 55, 0);
+			Item.rare = ItemRarityID.Orange;
+			Item.value = Item.sellPrice(0, 0, 55, 0);
 			Item.UseSound = SoundID.Item5;
 			Item.noMelee = true;
 			Item.useTurn = true;
@@ -71,6 +71,11 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			{
 				
 				var modPlayer = player.GetModPlayer<BloodiedBoneBowPlayer>();
+				if (player.statLife <= HealthCost)
+				{
+					CombatText.NewText(player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.NotEnoughHealth"));
+					return false;
+				}
 				if (modPlayer.chargeCooldown > 0)
 				{
 					float secondsLeft = modPlayer.chargeCooldown / 60f;

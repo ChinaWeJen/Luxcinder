@@ -17,8 +17,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
             Item.width = 24;
             Item.height = 24;
             Item.maxStack = 9999;
+            Item.ResearchUnlockCount = 25;
             Item.value = Item.sellPrice(0, 0, 20, 0);
-            Item.rare = 5;
+            Item.rare = ItemRarityID.Orange;
         }
     }
 }

@@ -24,11 +24,13 @@ public sealed partial class AquariusMirus : ModNPC
 
     public override void SetDefaults()
     {
+        // Eye of Cthulhu's unscaled defaults. CloneDefaults also applies secret-seed
+        // adjustments, which would be applied a second time to this NPC.
+        NPC.lifeMax = 2800;
+        NPC.damage = 15;
+        NPC.defense = 12;
         NPC.width = 92;
         NPC.height = 92;
-        NPC.damage = 0;
-        NPC.defense = 12;
-        NPC.lifeMax = 1800;
         NPC.knockBackResist = 0f;
         NPC.value = Item.buyPrice(silver: 80);
         NPC.HitSound = SoundID.NPCHit1;
@@ -39,14 +41,23 @@ public sealed partial class AquariusMirus : ModNPC
         NPC.noTileCollide = false;
     }
 
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        // Vanilla Eye of Cthulhu's boss-specific adjustment, after the shared difficulty scaling.
+        NPC.lifeMax = (int)(NPC.lifeMax * 0.65d * balance * bossAdjustment);
+    }
+
     public override void AI()
     {
+        UpdateHitDialogue();
         if (!TryGetTarget(out Player target))
         {
             if (Main.netMode != NetmodeID.MultiplayerClient && NPC.ai[3] != 3f)
             {
                 NPC.ai[3] = 3f;
+                _fenceActive = _lockActive = false;
                 ClearOwnedPillars();
+                ClearOwnedTrident();
                 NPC.netUpdate = true;
             }
             NPC.dontTakeDamage = true;
@@ -66,6 +77,8 @@ public sealed partial class AquariusMirus : ModNPC
             return;
         }
         if (UpdateIntro()) return;
+        ObserveRitualThresholds();
+        if (UpdatePhaseTransition(target)) return;
 
         UpdatePillarFormation();
         // In enclosed debug spawns, retain phasing until the body reaches open space.
@@ -79,38 +92,34 @@ public sealed partial class AquariusMirus : ModNPC
             NPC.dontTakeDamage = true;
             return;
         }
+        if (UpdateNormalAttackCycle(target)) return;
         BossFluidPhysics.Integrate(NPC, BlendIntroCombatTarget(GetHoverTarget(target)), Fluid);
         UpdateFacingAndRotation();
     }
 
-    public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
+    public override bool CanHitPlayer(Player target, ref int cooldownSlot)
+        => CanStartAuthoritySkill && LightConnectionSchedule.ContactAllowed(NPC.ai[0])
+            && !AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI)
+            && !(FindOwnedTrident()?.IsEmerging ?? false);
 
     private void TriggerAuthoritySkill()
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        LightConnectionSchedule.AdvanceClock(ref NPC.ai[0], AuthoritySkillSystem.IsActiveForNpc(NPC.whoAmI));
+        byte threshold = LightConnectionSchedule.NextThreshold(_ritualPending);
+        if (threshold == 0 || !CanStartAuthoritySkill || NPC.ai[0] < 30 || AuthoritySkillSystem.IsActive
+            || (FindOwnedTrident()?.BlocksNextRitual ?? false)) return;
+
         float lifeRatio = NPC.life / (float)Math.Max(1, NPC.lifeMax);
-        int triggerMask = (int)NPC.ai[0];
-        if (AuthoritySkillSystem.IsActive)
-            return;
-
-        int nextTrigger = lifeRatio <= 0.80f && (triggerMask & 1) == 0 ? 1
-            : lifeRatio <= 0.50f && (triggerMask & 2) == 0 ? 2
-            : lifeRatio <= 0.20f && (triggerMask & 4) == 0 ? 4
-            : 0;
-        if (nextTrigger == 0 || (triggerMask & nextTrigger) != 0)
-            return;
-
-        int sequenceLength = nextTrigger switch
-        {
-            1 => 4,
-            2 => 5,
-            _ => 6
-        };
+        int sequenceLength = _tridentSummoned || lifeRatio <= .5f ? 5 : 4;
         if (AuthoritySkillSystem.StartForBoss(ModContent.GetInstance<Luxcinder>(), NPC.whoAmI, sequenceLength))
         {
-            NPC.ai[0] = triggerMask | nextTrigger;
+            NPC.ai[0] = -1f;
+            _ritualConsumed |= threshold;
+            _ritualPending &= (byte)~threshold;
+            ResetFenceInterval();
             NPC.netUpdate = true;
         }
     }
@@ -123,7 +132,7 @@ public sealed partial class AquariusMirus : ModNPC
         if (NPC.HasValidTarget && (uint)NPC.target < Main.maxPlayers)
         {
             player = Main.player[NPC.target];
-            if (player.active && !player.dead && Vector2.DistanceSquared(player.Center, NPC.Center) < 4200f * 4200f)
+            if (player.active && !player.dead && (IsPhaseTransition || Vector2.DistanceSquared(player.Center, NPC.Center) < 4200f * 4200f))
                 return true;
         }
 

@@ -5,6 +5,43 @@ namespace Luxcinder.FlowTests;
 
 public sealed class RaniaArrivalTimelineTests
 {
+    [Theory]
+    [InlineData(-0.3f)]
+    [InlineData(-15.7f)]
+    [InlineData(-22.8f)]
+    public void LandingBrakesContinuouslyIntoFaceDownOrientation(float start)
+    {
+        const int duration = 14;
+        Assert.Equal(start, RaniaArrivalTimeline.LandingRotation(start, 0, duration), 4);
+        float previous = start;
+        for (int step = 1; step <= 140; step++)
+        {
+            float angle = RaniaArrivalTimeline.LandingRotation(start, step, duration * 10);
+            Assert.True(angle <= previous + 0.0001f);
+            previous = angle;
+        }
+        float final = RaniaArrivalTimeline.LandingRotation(start, duration, duration);
+        Assert.InRange(MathF.Abs(MathF.Sin(final) + 1f), 0f, 0.00001f);
+        Assert.InRange(MathF.Abs(MathF.Cos(final)), 0f, 0.00001f);
+        Assert.InRange(start - final, 0f, MathF.Tau);
+        Assert.Equal(final, RaniaArrivalTimeline.LandingRotation(start, duration + 10, duration));
+    }
+
+    [Fact]
+    public void GroundAlignmentBlendHasNoJumpAtEitherEnd()
+    {
+        Assert.Equal(0f, RaniaArrivalTimeline.LandingProgress(0, 14));
+        Assert.Equal(1f, RaniaArrivalTimeline.LandingProgress(14, 14));
+        Assert.Equal(1f, RaniaArrivalTimeline.LandingProgress(20, 14));
+        float previous = 0f;
+        for (int tick = 0; tick <= 14; tick++)
+        {
+            float progress = RaniaArrivalTimeline.LandingProgress(tick, 14);
+            Assert.InRange(progress, previous, 1f);
+            previous = progress;
+        }
+    }
+
     [Fact]
     public void FlightContainsSeveralContinuousTurns()
     {

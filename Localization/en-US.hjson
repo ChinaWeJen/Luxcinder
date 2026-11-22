@@ -1,9 +1,113 @@
 Mods: {
 	Luxcinder: {
+		Buffs: {
+			BloodboneFangBuff: {
+				DisplayName: Bloodbone Fang
+				Description: A bloodbone fang fights for you
+			}
+
+			EchoTag: {
+				DisplayName: Echo Tag
+				Description: Mods.Luxcinder.Buffs.EchoTag.Description
+			}
+
+			Frostbite: {
+				DisplayName: Frostbite
+				Description: Mods.Luxcinder.Buffs.Frostbite.Description
+			}
+
+			GloomHaven: {
+				DisplayName: Gloom Haven
+				Description: Mods.Luxcinder.Buffs.GloomHaven.Description
+			}
+
+			RottingFearHigh: {
+				DisplayName: Rotting Fear High
+				Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+			}
+
+			RottingFearLow: {
+				DisplayName: Rotting Fear Low
+				Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+			}
+
+			RottingFearMid: {
+				DisplayName: Rotting Fear Mid
+				Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+			}
+
+			NightmareSeedMinionBuff: {
+				DisplayName: Nightmare Seed Minion Buff
+				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+			}
+
+			Alloy_Ripper_Buff: {
+				DisplayName: Alloy_ Ripper_ Buff
+				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+			}
+
+			VowroseOathHeat: {
+				DisplayName: Oath Heat
+				Description: Melee hits restore 1 life; consecutive uninterrupted hits raise attack speed (resets when you miss)
+			}
+
+			VowroseAimStance: {
+				DisplayName: Vow Oath Bullseye
+				Description: +10% ranged damage while enemies are inside the inner ring; enemies bear a bullseye, and ranged hits on it restore 20 life (10s cooldown, requires the enemy to re-enter the inner ring)
+			}
+
+			VowroseResonance: {
+				DisplayName: Resonant Embers
+				Description: Reduces magic mana cost by 5%; magic crits release mana embers
+			}
+
+			VowroseOathDodge: {
+				DisplayName: Oathstep Dodge
+				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (70s cooldown; it is not granted again during the cooldown even if enemies remain inside)
+			}
+
+			VowroseRoseDefend: {
+				DisplayName: Rose Vindication
+				Description: Reflects 8% of damage taken from nearby enemy contact hits back at the attacker
+			}
+
+			VowroseTornOath: {
+				DisplayName: Torn Oath
+				Description: Melee hits stack 1 mark (max 5, resets after 9s without a hit), each increasing melee damage taken by 4%
+			}
+
+			VowroseAimLock: {
+				DisplayName: Lock Symbol
+				Description: Ranged hits stack 1 mark (max 5), each increasing ranged damage taken by 4%
+			}
+
+			VowroseManaAftermath: {
+				DisplayName: Mana Aftermath
+				Description: After 3 magic crits, a 3-tile aftermath blast erupts on the target (damage = 150% of magic weapon panel)
+			}
+
+			VowroseManaPierce: {
+				DisplayName: Mana Erosion
+				Description: Struck by the aftermath: takes damage as if 5% of its defense were ignored for 3s
+			}
+
+			VowroseSoulMark: {
+				DisplayName: Soul Mark
+				Description: Minions deal 1.2x damage to this target; you also take 1.2x damage
+			}
+
+			VowroseJudgement: {
+				DisplayName: Rose Judgement
+				Description: Normal enemies below 3% life are executed by the vow
+			}
+		}
+
 		AuthorityRitual: {
 			Name: Light Connection
 			Dialogue0: They were awaited, yet died on the road home.
 			Dialogue1: O lost souls...
+			HitDialogue0: The currents flow with me. You cannot harm my true form.
+			HitDialogue1: Perhaps you should try other ways to solve the puzzle.
 			Watch: Watch the light's path.
 			Drag: Hold the orb or its pillar, drag near the next pillar, then release to connect.
 			Waiting: Your sequence is complete. Waiting for the others...
@@ -14,6 +118,9 @@ Mods: {
 		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
 
 		Projectiles: {
+			AquariusLockRay.DisplayName: Laser Lock
+			AquariusLaserFence.DisplayName: Laser Fence
+			GloomSeaTridentHazard.DisplayName: Gloom Sea Tideblade
 			SeaWave.DisplayName: Sea Wave
 			NightmareBolt.DisplayName: Nightmare Bolt
 			LightEclipseBolt.DisplayName: Light Eclipse Bolt
@@ -118,6 +225,7 @@ Mods: {
 			SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
 			SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			VowroseManaBurst.DisplayName: Vowrose Mana Burst
+			BloodboneFang.DisplayName: Bloodbone Fang
 		}
 
 		Keybinds: {
@@ -439,6 +547,10 @@ Mods: {
 				Responding: The ruins are responding to a presence...
 				TouchRuins: You touch the broken portal ruins; a strange presence begins to gather.
 				HoldStrangeStone: Hold the Strange Stone to activate the portal.
+				AlreadyActivated: The portal is already open; the Strange Stone no longer responds.
+				ActivationInProgress: The portal is opening. Please wait.
+				ArrivalPending: The portal is waiting for its visitor to cross. Please wait.
+				ActivationUnavailable: The portal is not responding. Try again shortly.
 				TouchColdStone: You touch the cold stone surface.
 				RecognizingPresence: A structure dormant for ages is trying to recognize your presence.
 				DeepFriction: A heavy grinding sound rises from deep within the ruins.
@@ -666,7 +778,9 @@ Mods: {
 			RottenSpore.DisplayName: Rotten Spore
 			DecayedCrystal.DisplayName: Decayed Crystal
 			AquariusMirus.DisplayName: Aquarius Mirus
+			GloomSeaTrident.DisplayName: Gloom Sea Trident
 			FloatingStonePillar.DisplayName: Floating Stone Pillar
+			NightmareFlower.DisplayName: Nightmare Flower
 		}
 
 		Spy.DisplayName: Spy
@@ -947,6 +1061,7 @@ Mods: {
 					'''
 					A fang sealed in sacrificial blood.
 					Its tip remembers the taste of rite.
+					Used to craft flesh sacrifice equipment
 					'''
 			}
 
@@ -965,6 +1080,10 @@ Mods: {
 					'''
 					A bow woven of bone and blood.
 					Its breath tugs at wandering souls.
+					Left click fires up to 3 blood tendrils through tiles, consuming an arrow each
+					Each tendril hit deals 25% of weapon and ammo damage and can hit up to 3 times
+					Right click spends 8 life to fire a double-damage blood arrow; 30 second cooldown
+					Blood arrows grow ranged blood thorns on impact with tiles; special arrow projectiles are replaced
 					'''
 				NotEnoughHealth: Not enough health!
 				OnCooldown: Cooldown: {0}s
@@ -977,6 +1096,8 @@ Mods: {
 					'''
 					Blood as spell, bone as medium.
 					It summons the echo of forbidden arts.
+					Summons a flying bloodbone fang; each fang uses 1 minion slot
+					Right click to designate a minion target
 					'''
 			}
 
@@ -986,6 +1107,8 @@ Mods: {
 					'''
 					Shattered offerings.
 					They still carry a fading heat.
+					Increases your maximum number of minions by 1
+					Reduces maximum life by 40 and increases life regeneration by 1 per second
 					'''
 			}
 
@@ -1004,6 +1127,8 @@ Mods: {
 					'''
 					Turn fingers into verdicts.
 					It asks no reason.
+					Increases all damage by 6% and maximum life by 20
+					Reduces life regeneration by 1 per second
 					'''
 			}
 
@@ -1013,6 +1138,7 @@ Mods: {
 					'''
 					A union of rot and blood.
 					To touch it is to bear a sin-mark.
+					Used to craft flesh sacrifice equipment
 					'''
 			}
 
@@ -1022,15 +1148,28 @@ Mods: {
 					'''
 					A crystal core born from flesh.
 					Like a scream sealed in glass.
+					Used to craft flesh sacrifice equipment
 					'''
 			}
 
-			FleshSacrifice: {
-				DisplayName: Flesh Sacrifice
+			GoddessDimLightTreasureChest: {
+				DisplayName: Goddess Dim Light Treasure Bag
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			LightEclipseEyeTreasureChest: {
+				DisplayName: Light Eclipse Eye Treasure Bag
+				Tooltip: "{$CommonItemTooltip.RightClickToOpen}"
+			}
+
+			FleshSacrificeTreasureChest: {
+				DisplayName: Flesh Sacrificed Fang Treasure Bag
 				Tooltip:
 					'''
 					A token from the deepest altar.
 					Offer it, and silence answers.
+					{$CommonItemTooltip.RightClickToOpen}
+					Always contains all three flesh materials, a weapon, an accessory and 5 gold coins
 					'''
 			}
 
@@ -1802,104 +1941,40 @@ Mods: {
 
 		Rarities.FrozenRarity.DisplayName: Frozen
 
-		Buffs: {
-			EchoTag: {
-				DisplayName: Echo Tag
-				Description: Mods.Luxcinder.Buffs.EchoTag.Description
-			}
-
-			Frostbite: {
-				DisplayName: Frostbite
-				Description: Mods.Luxcinder.Buffs.Frostbite.Description
-			}
-
-			GloomHaven: {
-				DisplayName: Gloom Haven
-				Description: Mods.Luxcinder.Buffs.GloomHaven.Description
-			}
-
-			RottingFearHigh: {
-				DisplayName: Rotting Fear High
-				Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
-			}
-
-			RottingFearLow: {
-				DisplayName: Rotting Fear Low
-				Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
-			}
-
-			RottingFearMid: {
-				DisplayName: Rotting Fear Mid
-				Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
-			}
-
-			NightmareSeedMinionBuff: {
-				DisplayName: Nightmare Seed Minion Buff
-				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
-			}
-
-			Alloy_Ripper_Buff: {
-				DisplayName: Alloy_ Ripper_ Buff
-				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
-			}
-
-			VowroseOathHeat: {
-				DisplayName: Oath Heat
-				Description: Melee hits restore 1 life; consecutive uninterrupted hits raise attack speed (resets when you miss)
-			}
-
-			VowroseAimStance: {
-				DisplayName: Vow Oath Bullseye
-				Description: +10% ranged damage while enemies are inside the inner ring; enemies bear a bullseye, and ranged hits on it restore 20 life (10s cooldown, requires the enemy to re-enter the inner ring)
-			}
-
-			VowroseResonance: {
-				DisplayName: Resonant Embers
-				Description: Reduces magic mana cost by 5%; magic crits release mana embers
-			}
-
-			VowroseOathDodge: {
-				DisplayName: Oathstep Dodge
-				Description: Gained while an enemy is inside the inner ring: completely dodges one hit, then the effect is consumed (70s cooldown; it is not granted again during the cooldown even if enemies remain inside)
-			}
-
-			VowroseRoseDefend: {
-				DisplayName: Rose Vindication
-				Description: Reflects 8% of damage taken from nearby enemy contact hits back at the attacker
-			}
-
-			VowroseTornOath: {
-				DisplayName: Torn Oath
-				Description: Melee hits stack 1 mark (max 5, resets after 9s without a hit), each increasing melee damage taken by 4%
-			}
-
-			VowroseAimLock: {
-				DisplayName: Lock Symbol
-				Description: Ranged hits stack 1 mark (max 5), each increasing ranged damage taken by 4%
-			}
-
-			VowroseManaAftermath: {
-				DisplayName: Mana Aftermath
-				Description: After 3 magic crits, a 3-tile aftermath blast erupts on the target (damage = 150% of magic weapon panel)
-			}
-
-			VowroseManaPierce: {
-				DisplayName: Mana Erosion
-				Description: Struck by the aftermath: takes damage as if 5% of its defense were ignored for 3s
-			}
-
-			VowroseSoulMark: {
-				DisplayName: Soul Mark
-				Description: Minions deal 1.2x damage to this target; you also take 1.2x damage
-			}
-
-			VowroseJudgement: {
-				DisplayName: Rose Judgement
-				Description: Normal enemies below 3% life are executed by the vow
-			}
-		}
-
 		Configs: {
+			DialogueFontPreset: {
+				OrangeFont: {
+					Label: OrangeFont
+					Tooltip: Default typeface with high-resolution glyphs for clear rotated text.
+				}
+
+				Pixel11px: {
+					Label: Pixel11px
+					Tooltip: Preserves native 11px pixel contours, smoothing only transformed edges.
+				}
+
+				Tooltip: ""
+			}
+
+			DialogueAnimationPreset: {
+				Soft: {
+					Label: Soft
+					Tooltip: Original animation speed with sequential entrances.
+				}
+
+				Standard: {
+					Label: Standard
+					Tooltip: Default; interface animations run 20% faster than Soft.
+				}
+
+				Efficient: {
+					Label: Efficient
+					Tooltip: Interface animations run 45% faster than Soft, with overlapping portrait, dialogue and nameplate entrances.
+				}
+
+				Tooltip: ""
+			}
+
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder Client Config
 
@@ -1909,6 +1984,16 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
+					Splash: Splash Screen
+				}
+
+				UseLuxcinderSplash: {
+					Label: Use Luxcinder Splash Screen
+					Tooltip:
+						'''
+						When enabled, the Luxcinder custom splash screen is shown; disable to restore the vanilla Terraria splash.
+						The splash is drawn before mods load, so the change applies on the next game launch.
+						'''
 				}
 
 				LuxUiScale: {
@@ -1919,6 +2004,16 @@ Mods: {
 				DialogueBaseCharsPerSecond: {
 					Label: Dialogue Base Chars Per Second
 					Tooltip: ""
+				}
+
+				DialogueAnimationSpeed: {
+					Label: Dialogue interface animation speed
+					Tooltip: Soft uses the original speed. Standard is 20% faster (default). Efficient is 45% faster with overlapping entrances. Applies when reopening dialogue; text speed, punctuation pauses and individual glyph motion stay unchanged.
+				}
+
+				DialogueFont: {
+					Label: Dialogue interface font
+					Tooltip: Choose OrangeFont (default) or Pixel11px for speaker names, dialogue, options and history. Saving applies the font immediately and recalculates text layout.
 				}
 
 				RaniaDialogueSpeedMultiplier: {
@@ -1984,6 +2079,21 @@ Mods: {
 				RaniaPanelTop: {
 					Label: Panel Vertical Position
 					Tooltip: Vertical position of the dialogue panel. 0 is top, 1 is bottom.
+				}
+
+				RaniaCompositionScale: {
+					Label: Dialogue UI Scale
+					Tooltip: Scale all dialogue parts together, preserving their reference proportions. 1 uses about 66% of screen width. Long dialogue can extend the panel center while retaining screen margins and a 40% height limit, independent of vanilla UI scaling.
+				}
+
+				RaniaCompositionOffsetX: {
+					Label: Dialogue UI Horizontal Offset
+					Tooltip: Move the aligned composition horizontally, keeping it on screen. 0 restores the reference image position.
+				}
+
+				RaniaCompositionOffsetY: {
+					Label: Dialogue UI Vertical Offset
+					Tooltip: Move the aligned composition vertically, keeping it on screen. 0 restores its default position in the lower middle of the screen.
 				}
 
 				RaniaPanelWidth: {
@@ -2053,12 +2163,12 @@ Mods: {
 
 				RaniaDialoguePanelScale: {
 					Label: Dialogue Panel Scale
-					Tooltip: Overall scale of dialogue panel and text. Hover panel and scroll to adjust.
+					Tooltip: Overall scale of dialogue panel and text. Hover the panel and hold Ctrl while scrolling to adjust.
 				}
 
 				RaniaOptionPanelScale: {
 					Label: Option Scale
-					Tooltip: Overall scale of option buttons and text. Hover option and scroll to adjust.
+					Tooltip: Overall scale of option buttons and text.
 				}
 
 				RaniaResetLayout: {
@@ -2067,33 +2177,8 @@ Mods: {
 				}
 
 				RaniaEnableDrag: {
-					Label: Enable Free Drag for Portrait/Dialogue
-					Tooltip: When enabled, you can directly drag the dialogue panel and portrait during dialogue (like Guide drag). Disable to lock positions.
-				}
-
-				RaniaEnableDialogueHistory: {
-					Label: Rania Enable Dialogue History
-					Tooltip: ""
-				}
-
-				RaniaHistoryBoxSpacing: {
-					Label: Rania History Box Spacing
-					Tooltip: ""
-				}
-
-				RaniaHistoryBoxScale: {
-					Label: Rania History Box Scale
-					Tooltip: ""
-				}
-
-				RaniaHistoryTextScale: {
-					Label: Rania History Text Scale
-					Tooltip: ""
-				}
-
-				RaniaHistoryMaxCount: {
-					Label: Rania History Max Count
-					Tooltip: ""
+					Label: Enable Elastic Dialogue Drag
+					Tooltip: Pull the portrait or dialogue panel with increasing resistance, then release to spring back. Hover either and hold Ctrl while scrolling to resize.
 				}
 
 				ConstructionEffectsEnhanced: {
@@ -2162,6 +2247,74 @@ Mods: {
 				OlympusRangeScale: {
 					Label: Olympus Range Scale
 					Tooltip: Overall scale multiplier (width and height) for the Olympus Range. Larger values make the mountain grander, but overly large values may cause it to conflict with sky islands, the Dungeon, and other structures.
+				}
+			}
+
+			LuxcinderVfxConfig: {
+				DisplayName: Luxcinder Vfx Config
+
+				Quality: {
+					Label: Quality
+					Tooltip: ""
+				}
+
+				Intensity: {
+					Label: Intensity
+					Tooltip: ""
+				}
+
+				Glow: {
+					Label: Glow
+					Tooltip: ""
+				}
+
+				Distortion: {
+					Label: Distortion
+					Tooltip: ""
+				}
+
+				EnableRefraction: {
+					Label: Enable Refraction
+					Tooltip: ""
+				}
+
+				ReducedFlashes: {
+					Label: Reduced Flashes
+					Tooltip: ""
+				}
+
+				InstanceLimit: {
+					Label: Instance Limit
+					Tooltip: ""
+				}
+
+				Bloom: {
+					Label: Bloom
+					Tooltip: ""
+				}
+			}
+
+			VfxQuality: {
+				Tooltip: ""
+
+				Low: {
+					Label: Low
+					Tooltip: ""
+				}
+
+				Balanced: {
+					Label: Balanced
+					Tooltip: ""
+				}
+
+				High: {
+					Label: High
+					Tooltip: ""
+				}
+
+				Cinematic: {
+					Label: Cinematic
+					Tooltip: ""
 				}
 			}
 		}

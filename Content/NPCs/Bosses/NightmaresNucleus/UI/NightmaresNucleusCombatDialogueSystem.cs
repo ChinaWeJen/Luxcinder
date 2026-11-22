@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Luxcinder.Functions.Features.Dialogue.UI.Typewriter;
+using Luxcinder.Content.MainDialogueSystem.UI.Typewriter;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using Microsoft.Xna.Framework;

@@ -30,7 +30,7 @@ internal static class AncientDeepLightPortalShared
         "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceBasicGreenScreen";
 
     public const string SpaceTexturePath =
-        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Space";
+        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/SpaceRift";
 
     // ========= 交互距离（像素）=========
     // 240px ≈ 15 格左右（1 格 = 16px）。调大更容易点到，但也更容易误触/隔空交互。

@@ -92,8 +92,8 @@ x = -5000f; y = -5000f; vx = 12f; vy = 13f;
 Check(arena.Constrain(ref x, ref y, 20f, 42f, ref vx, ref vy)
     && x == arena.Left && y == arena.Top && vx == 12f && vy == 13f,
     "teleport escape is corrected while inward velocity remains usable");
-Check(arena.BossY > arena.Top && arena.BossY < arena.Top + arena.Height * 0.5f
-    && arena.BossX == arena.Left + arena.Width * 0.5f, "boss target is inside the upper middle of the arena");
+Check(arena.BossY > arena.Top + arena.Height * .5f && arena.BossY < arena.Top + arena.Height * .6f
+    && arena.BossX == arena.Left + arena.Width * .5f, "boss target is slightly below the arena center");
 
 s = Session();
 Check(s.WallsBlockMovement, "four walls are solid during demonstration");
@@ -194,4 +194,71 @@ MouseEvent(true, true, -1);
 Check(MouseEvent(false, false, 0) == RitualSubmission.Wrong && gestureSession.Phase == RitualPhase.Failure,
     "the existing wrong-pillar penalty applies only after an intentional release");
 
+float schedule = 0;
+LightConnectionSchedule.AdvanceClock(ref schedule,false);
+Check(schedule==1,"opening combat advances without a full-health ritual");
+LightConnectionSchedule.AdvanceClock(ref schedule,true);
+Check(schedule==-1,"active ritual retains its clock sentinel");
+LightConnectionSchedule.AdvanceClock(ref schedule,false);
+Check(schedule==1,"completed ritual restarts the body-contact grace period");
+byte pending=0,consumed=0;
+Check(LightConnectionSchedule.ObserveThresholds(2800,2800,0,0)==0,"full health cannot trigger light connection");
+Check(LightConnectionSchedule.ObserveThresholds(1681,2800,0,0)==0,"above sixty percent cannot trigger light connection");
+pending=LightConnectionSchedule.ObserveThresholds(1680,2800,consumed,pending);
+Check(pending==1&&LightConnectionSchedule.NextThreshold(pending)==1,"exact sixty percent latches the first ritual");
+pending=LightConnectionSchedule.ObserveThresholds(2000,2800,consumed,pending);
+Check(pending==1,"queued threshold survives healing while waiting for another skill");
+consumed|=1;pending=LightConnectionSchedule.ObserveThresholds(1500,2800,consumed,pending);
+Check(pending==0,"sixty-percent ritual cannot repeat after success or failure");
+Check(LightConnectionSchedule.ObserveThresholds(281,2800,consumed,0)==0,"ten-percent threshold is exact");
+pending=LightConnectionSchedule.ObserveThresholds(280,2800,consumed,0);
+Check(pending==2,"exact ten percent latches the last ritual");
+consumed|=2;
+Check(LightConnectionSchedule.ObserveThresholds(1,2800,consumed,pending)==0,"both thresholds remain consumed for the encounter");
+Check(LightConnectionSchedule.ObserveThresholds(100,2800,0,0)==3,"large damage can queue both thresholds without skipping either");
+Check(LightConnectionSchedule.NextThreshold(3)==1,"queued thresholds retain their encounter order");
+Check(LightConnectionSchedule.ObserveThresholds(int.MaxValue/2,int.MaxValue,0,0)==1,"threshold arithmetic does not overflow");
+Check(!LightConnectionSchedule.ContactAllowed(-1f) && !LightConnectionSchedule.ContactAllowed(0f)
+    && !LightConnectionSchedule.ContactAllowed(59f) && LightConnectionSchedule.ContactAllowed(60f), "body contact has a one-second grace period after each ritual");
+var releasePose = RitualVisualTimeline.SampleFailure(RitualSession.FailureChargeTicks);
+Check(releasePose.Progress == 0f && releasePose.Wave == 0f && releasePose.Charge == 1f,
+    "charge survives the release frame while the wave starts at zero radius");
+var impactPose = RitualVisualTimeline.SampleFailure(RitualSession.PenaltyTick);
+Check(impactPose.Progress == 1f && impactPose.Wave == 1f && impactPose.Charge == 0f,
+    "wave reaches full arena radius and strength on the authoritative damage frame");
+var endPose = RitualVisualTimeline.SampleFailure(RitualSession.FailureTicks);
+Check(endPose.Wave == 0f && endPose.Charge == 0f,
+    "wave and charge have fully disappeared before the failure phase exits");
+float lastRadius = 0f;
+for (int sample = -4; sample <= (RitualSession.FailureTicks + 4) * 4; sample++)
+{
+    float tick = sample / 4f;
+    var visual = RitualVisualTimeline.SampleFailure(tick);
+    var nextVisual = RitualVisualTimeline.SampleFailure(tick + 0.001f);
+    if (!float.IsFinite(visual.Progress + visual.Wave + visual.Charge)
+        || visual.Progress < lastRadius || visual.Progress > 1f
+        || visual.Wave < 0f || visual.Wave > 1f || visual.Charge < 0f || visual.Charge > 1f
+        || Math.Abs(nextVisual.Wave - visual.Wave) > 0.002f
+        || Math.Abs(nextVisual.Charge - visual.Charge) > 0.002f)
+        throw new Exception("failure presentation must remain bounded and continuous at phase boundaries");
+    lastRadius = visual.Progress;
+}
+Check(true, "failure animation stays continuous and bounded across charge, release, impact and exit");
+for (int sample = 0; sample <= RitualSession.StepTicks * 4; sample++)
+{
+    float tick = sample / 4f;
+    var stroke = LightConnectionInteraction.SampleStroke(tick);
+    var nextStroke = LightConnectionInteraction.SampleStroke(tick + 0.001f);
+    if (stroke.Beam < 0f || stroke.Beam > 1f || Math.Abs(nextStroke.Beam - stroke.Beam) > 0.002f)
+        throw new Exception("beam intensity must not jump at travel or collapse boundaries");
+}
+Check(LightConnectionInteraction.SampleStroke(0f).Beam == 0f,
+    "beam emerges without a full-strength first frame");
+foreach (int duration in new[] { RitualSession.ReturnTicks, 30 })
+{
+    Check(RitualVisualTimeline.ReturnBeam(0f, duration) == 0f
+        && RitualVisualTimeline.ReturnBeam(duration, duration) == 0f
+        && RitualVisualTimeline.ReturnBeam(duration / 2f, duration) > 0.9f,
+        "return beam rises and fades within its existing travel window: " + duration);
+}
 Console.WriteLine($"{checks} ritual regression checks passed.");

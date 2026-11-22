@@ -127,8 +127,8 @@ Luxcinder/
 - [Mission_System_Documentation.md](Documents/Mission_System_Documentation.md) - 任务系统 API 和技术实现
 - [Mission_List.md](Documents/Mission_List.md) - 游戏内任务列表和内容描述
 
-### 5.2 NPC 对话系统 (Functions/Features/Dialogue/)
-实现与NPC的对话功能，支持分支对话和任务触发。
+### 5.2 NPC 对话系统 (Content/MainDialogueSystem/)
+通用对话引擎位于 `Content/MainDialogueSystem/`，角色适配、脚本和资源位于 `Content/DialogueSystem/<Character>Dialogue/`，支持分支对话和任务触发。
 
 **详细文档**:
 - [NPCChat_API.md](Documents/NPCChat_API.md) - NPC 对话系统 API 文档

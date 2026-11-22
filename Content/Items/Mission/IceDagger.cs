@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 
 using System;
 using System.Collections.Generic;
@@ -307,11 +308,7 @@ namespace Luxcinder.Content.Items.Mission
                 Matrix projection = Matrix.CreateOrthographicOffCenter(0f, Main.screenWidth, Main.screenHeight, 0f, 0f, 1f);
                 if (_frozenNoiseAsset is null)
                     _frozenNoiseAsset = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad);
-                effect.Parameters["MatrixTransform"]?.SetValue(projection);
-                effect.Parameters["uTime"].SetValue(time);
-                effect.Parameters["uTextMin"]?.SetValue(pos);
-                effect.Parameters["uTextSize"]?.SetValue(textSize);
-                effect.Parameters["uNoise"]?.SetValue(_frozenNoiseAsset.Value);
+                if (!VfxMaterials.TryConfigureText(effect,new TextFieldMaterial(pos,textSize),projection,time)) return true;
 
                 SpriteBatch sb = Main.spriteBatch;
                 sb.End();
@@ -330,8 +327,11 @@ namespace Luxcinder.Content.Items.Mission
                 sb.End();
                 sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, Main.Rasterizer, null, projection);
                 effect.CurrentTechnique.Passes[0].Apply();
+                Main.instance.GraphicsDevice.Textures[1] = _frozenNoiseAsset.Value;
+                Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
                 TooltipNameFX.DrawNeonOutline(sb, line, pos, new Color(30, 175, 255), 2f);
                 effect.CurrentTechnique.Passes[0].Apply();
+                Main.instance.GraphicsDevice.Textures[1] = _frozenNoiseAsset.Value;
                 TooltipNameFX.DrawFace(sb, line, pos);
                 DrawNameSideSparkles(sb, pos, textSize, time);
                 DrawFrozenDrips(sb, pos, textSize, time);

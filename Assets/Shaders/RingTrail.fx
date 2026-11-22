@@ -23,16 +23,16 @@ VertexShaderOutput VertexShaderFunction(in VertexShaderInput input)
     output.Position = mul(input.Position, uWorldViewProjection);
     output.Color = input.Color;
     output.TextureCoordinates = input.TextureCoordinates;
-    output.TextureCoordinates.y = (output.TextureCoordinates.y - 0.5) / input.TextureCoordinates.z + 0.5;
+    output.TextureCoordinates.y = (output.TextureCoordinates.y - 0.5) / max(abs(input.TextureCoordinates.z), 0.0001) + 0.5;
     return output;
 }
 
 float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
 {
     float4 color = input.Color;
-    float2 coords = input.TextureCoordinates;
+    float2 coords = input.TextureCoordinates.xy;
     float streak = tex2D(uNoise, float2(frac(coords.x - uTime * 2.9), coords.y)).r;
-    float band = pow(sin(coords.y * 3.14159), 3.0);
+    float band = pow(saturate(sin(saturate(coords.y) * 3.14159)), 3.0);
     return color * band * lerp(1.5, 4.0, streak);
 }
 

@@ -1,0 +1,17 @@
+{
+  "Width": 1988,
+  "Height": 628,
+  "Panel": { "X": 416, "Y": 206, "Width": 1204, "Height": 308 },
+  "Portrait": { "X": 229, "Y": 130, "Width": 263, "Height": 350 },
+  "AvatarFrame": { "X": 96, "Y": 153, "Width": 438, "Height": 347 },
+  "AvatarFrameTexturePath": "Luxcinder/Content/DialogueSystem/RaniaDialogue/Assets/UI/AvatarFrame",
+  "Nameplate": { "X": 435, "Y": 192, "Width": 512, "Height": 133 },
+  "BodyText": { "X": 650, "Y": 335, "Width": 690, "Height": 126 },
+  "BodyTextRotationDegrees": -4,
+  "NameText": { "X": 590, "Y": 229, "Width": 260, "Height": 44 },
+  "NameTextRotationDegrees": -4,
+  "Options": [
+    { "X": 1541, "Y": 294, "Width": 385, "Height": 93 },
+    { "X": 1431, "Y": 407, "Width": 384, "Height": 93 }
+  ]
+}

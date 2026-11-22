@@ -2,6 +2,7 @@
 using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using Luxcinder;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Content.Projectiles.Mission;
@@ -13,19 +14,9 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
 internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 {
-    // Portal-space presentation. Increasing zoom reveals a smaller, more enlarged part of Space.png.
+    // Increasing zoom reveals a smaller, more enlarged part of SpaceRift.png.
     private const float SpaceTextureZoom = 1.35f;
     private const float ParallaxResponse = 0.085f;
-    private const int StarAnimationFrameCount = 3;
-    private const int BackgroundStarCount = 24;
-    private const int IdleBackgroundParticleCount = 18;
-    private const int IdleForegroundParticleCount = 12;
-    private const string RaniaStarTexturePath =
-        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star00";
-    private const string PortalStarTexturePath =
-        "Luxcinder/Content/Tiles/Building/AncientDeepLightPortal/Star01";
-    private const string IdleParticleTexturePath =
-        "Luxcinder/Assets/Textures/Particles/Particle_FusableBall";
     private static readonly Vector2 CameraParallaxRange = new(22f, 15f);
     private static readonly Vector2 PlayerParallaxRange = new(16f, 11f);
     private static readonly Vector2 MaxParallaxOffset = new(32f, 23f);
@@ -33,6 +24,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private SpriteBatch? _maskBatch;
     private RenderTarget2D? _interiorTarget;
     private BlendState? _maskMultiplyBlend;
+    private readonly PortalTearRenderer _tearRenderer = new();
     private Vector2 _spaceParallaxOffset;
     private bool _hasParallaxState;
     private Point _preparedTopLeft;
@@ -110,6 +102,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 TryDispose(batch);
                 TryDispose(interiorTarget);
                 TryDispose(maskMultiplyBlend);
+                _tearRenderer.Dispose();
             }).GetAwaiter().GetResult();
         }
         catch (Exception ex)
@@ -133,6 +126,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             TryDispose(interiorTarget);
         }
         TryDispose(maskMultiplyBlend);
+        _tearRenderer.Dispose();
     }
 
     public override void PostUpdateWorld()
@@ -141,8 +135,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             return;
 
         float opacity = AncientDeepLightPortalActivationSystem.GetLightEffectOpacity(topLeft);
-        bool isOpen = LuxcinderWorld.ancientDeepLightPortalActivated ||
-            RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
+        bool arrivalActive = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float cinematicTick);
+        bool isOpen = LuxcinderWorld.ancientDeepLightPortalActivated || arrivalActive;
         if (isOpen)
         {
             float breathing = 0.90f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.35f) * 0.10f;
@@ -155,19 +149,39 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Vector2 center = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
         float verticalOffset = AncientDeepLightPortalShared.InteriorHeight * 0.30f;
         float pulse = 0.92f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.8f) * 0.08f;
-        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse;
-        Lighting.AddLight(center, new Vector3(0.20f, 0.82f, 0.76f) * (strength * 1.18f));
+        float nightFactor = GetNightFactor();
+        float nightBoost = 1f + nightFactor * 1.35f;
+        var beats = PortalTearTimeline.LightBeats(arrivalActive ? cinematicTick : -1f);
+        float burst = Math.Max(beats.Cut, Math.Max(beats.Fusion * 0.55f, Math.Max(beats.Opened * 0.75f, beats.Ejection)));
+        float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse * nightBoost *
+            (1f + burst * 0.65f);
+        float violet = arrivalActive ? PortalTearTimeline.EdgeSoftness(cinematicTick) : 1f;
+        if (arrivalActive)
+            strength *= 0.05f + 0.95f * PortalTearTimeline.Ease((cinematicTick - PortalTearTimeline.NeedleStart) / 120f);
+        Vector3 centerLight = Vector3.Lerp(new(0.22f, 0.28f, 1f), new(0.44f, 0.065f, 0.76f), violet);
+        Vector3 verticalLight = Vector3.Lerp(new(0.18f, 0.10f, 0.61f), new(0.29f, 0.035f, 0.49f), violet);
+        Lighting.AddLight(center, centerLight * (strength * 1.18f));
         Lighting.AddLight(
             center - Vector2.UnitY * verticalOffset,
-            new Vector3(0.12f, 0.56f, 0.53f) * strength);
+            verticalLight * strength);
         Lighting.AddLight(
             center + Vector2.UnitY * verticalOffset,
-            new Vector3(0.12f, 0.56f, 0.53f) * strength);
+            verticalLight * strength);
         float horizontalOffset = AncientDeepLightPortalShared.InteriorWidth * 0.34f;
-        Vector3 sideLight = new Vector3(0.08f, 0.38f, 0.36f) * strength;
+        Vector3 sideLight = Vector3.Lerp(new(0.11f, 0.14f, 0.46f), new(0.26f, 0.035f, 0.42f), violet) * strength;
         Lighting.AddLight(center - Vector2.UnitX * horizontalOffset, sideLight);
         Lighting.AddLight(center + Vector2.UnitX * horizontalOffset, sideLight);
+        float farStrength = strength * nightFactor * 0.65f;
+        Vector3 farLight = Vector3.Lerp(new(0.07f, 0.09f, 0.30f), new(0.16f, 0.025f, 0.32f), violet) * farStrength;
+        // The emitted lobe leans toward screen-left, matching the portal normal.
+        Vector2 nearSideOffset = new(-14f, 0f);
+        Lighting.AddLight(center + nearSideOffset - Vector2.UnitX * horizontalOffset * 2.05f, farLight);
+        Lighting.AddLight(center + nearSideOffset + Vector2.UnitX * horizontalOffset * 1.80f, farLight * 0.88f);
+        Lighting.AddLight(center + nearSideOffset - Vector2.UnitY * verticalOffset * 1.85f, farLight * 0.82f);
+        Lighting.AddLight(center + nearSideOffset + Vector2.UnitY * verticalOffset * 1.85f, farLight * 0.82f);
     }
+
+    private static float GetNightFactor() => PortalTearTimeline.NightFactor(Main.dayTime, Main.time);
 
     public override void PostDrawTiles()
     {
@@ -406,8 +420,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (device == null)
             return;
 
-        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath).Value;
-        Texture2D spaceTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceTexturePath).Value;
+        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath, AssetRequestMode.ImmediateLoad).Value;
+        Texture2D spaceTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceTexturePath, AssetRequestMode.ImmediateLoad).Value;
 
         UpdateParallax(topLeft);
         float spaceReveal = RaniaPortalArrivalProjectile.GetSpaceReveal(topLeft);
@@ -432,10 +446,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             return;
 
         int portalType = ModContent.TileType<AncientDeepLightPortal>();
-        Texture2D portalTexture = ModContent.Request<Texture2D>(AncientDeepLightPortal.PortalTexturePath).Value;
-        Texture2D lightEffect = ModContent.Request<Texture2D>(AncientDeepLightPortal.LightEffectTexturePath).Value;
-        Texture2D lightEffect2 = ModContent.Request<Texture2D>(AncientDeepLightPortal.LightEffect2TexturePath).Value;
-        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath).Value;
+        Texture2D portalTexture = ModContent.Request<Texture2D>(AncientDeepLightPortal.PortalTexturePath, AssetRequestMode.ImmediateLoad).Value;
+        Texture2D maskTexture = ModContent.Request<Texture2D>(AncientDeepLightPortalShared.SpaceMaskTexturePath, AssetRequestMode.ImmediateLoad).Value;
         Vector2 tileDrawOffset = ResolveTileDrawOffset(device);
         Vector2 drawPosition = new Vector2(topLeft.X * 16f, topLeft.Y * 16f)
             - Main.screenPosition
@@ -447,20 +459,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             maskTexture.Width,
             maskTexture.Height);
 
-        float spaceReveal = RaniaPortalArrivalProjectile.GetSpaceReveal(topLeft);
         float cinematicTick = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float activeTick)
             ? activeTick
             : -1f;
-        bool drawIdleParticles = IsIdleParticleState(topLeft);
-        if (drawIdleParticles)
-            DrawIdleParticleLayer(spriteBatch, destination, foreground: false);
-
-        RaniaPortalArrivalProjectile.DrawPortalOpeningFoundation(
-            spriteBatch,
-            destination,
-            cinematicTick,
-            spaceReveal);
-
         if (_hasPreparedFrame &&
             _preparedTopLeft == topLeft &&
             _interiorTarget != null &&
@@ -469,18 +470,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             spriteBatch.Draw(_interiorTarget, destination, Color.White);
         }
 
-        RaniaPortalArrivalProjectile.DrawCounterClockwiseGatheringParticles(
-            spriteBatch,
-            destination,
-            cinematicTick,
-            spaceReveal);
-
-        RaniaPortalArrivalProjectile.DrawPortalOpeningRim(
-            spriteBatch,
-            destination,
-            cinematicTick,
-            spaceReveal);
-
+        _tearRenderer.DrawPlane(spriteBatch, destination, cinematicTick);
         AncientDeepLightPortalShared.DrawStructure(
             topLeft.X,
             topLeft.Y,
@@ -491,137 +481,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             0,
             0);
 
-        DrawPortalLightEffects(
-            spriteBatch,
-            lightEffect,
-            lightEffect2,
-            topLeft,
-            portalType,
-            tileDrawOffset,
-            cinematicTick);
-
-        if (drawIdleParticles)
-            DrawIdleParticleLayer(spriteBatch, destination, foreground: true);
-
-        RaniaPortalArrivalProjectile.DrawPortalEffects(
-            spriteBatch,
-            destination,
-            cinematicTick,
-            spaceReveal);
-    }
-
-    private static bool IsIdleParticleState(Point topLeft)
-    {
-        return LuxcinderWorld.ancientDeepLightPortalActivated &&
-            !AncientDeepLightPortalActivationSystem.IsAnimating(topLeft) &&
-            !RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
-    }
-
-    private static void DrawIdleParticleLayer(
-        SpriteBatch spriteBatch,
-        Rectangle apertureBounds,
-        bool foreground)
-    {
-        Texture2D particleTexture = ModContent.Request<Texture2D>(IdleParticleTexturePath).Value;
-        Vector2 origin = particleTexture.Size() * 0.5f;
-        Vector2 center = apertureBounds.Center.ToVector2();
-        float halfWidth = apertureBounds.Width * (foreground ? 0.67f : 0.73f);
-        float halfHeight = apertureBounds.Height * (foreground ? 0.48f : 0.54f);
-        float travelWidth = halfWidth * 2f;
-        float elapsedTicks = Main.GlobalTimeWrappedHourly * 60f;
-        float direction = foreground ? -1f : 1f;
-        float speed = foreground ? 0.30f : 0.22f;
-        int particleCount = foreground ? IdleForegroundParticleCount : IdleBackgroundParticleCount;
-        int layerSeed = foreground ? 1709 : 409;
-
-        for (int particleIndex = 0; particleIndex < particleCount; particleIndex++)
-        {
-            int seed = layerSeed + particleIndex * 67;
-            float startingOffset = DeterministicUnit(seed) * travelWidth;
-            float travelled = PositiveModulo(startingOffset + elapsedTicks * speed * direction, travelWidth);
-            float horizontalProgress = travelled / travelWidth;
-            float distanceToEdge = Math.Min(horizontalProgress, 1f - horizontalProgress);
-            float edgeFade = MathHelper.Clamp(distanceToEdge / 0.12f, 0f, 1f);
-            edgeFade = edgeFade * edgeFade * (3f - 2f * edgeFade);
-
-            float verticalPosition = MathHelper.Lerp(
-                -halfHeight,
-                halfHeight,
-                DeterministicUnit(seed + 1));
-            float wave = MathF.Sin(elapsedTicks * 0.018f + DeterministicUnit(seed + 2) * MathHelper.TwoPi) *
-                (foreground ? 3.5f : 5f);
-            Vector2 position = center + new Vector2(
-                MathHelper.Lerp(-halfWidth, halfWidth, horizontalProgress),
-                verticalPosition + wave);
-
-            float flicker = 0.76f + MathF.Sin(
-                elapsedTicks * 0.032f + DeterministicUnit(seed + 3) * MathHelper.TwoPi) * 0.24f;
-            float diameter = MathHelper.Lerp(
-                foreground ? 3.5f : 3f,
-                foreground ? 7f : 6f,
-                DeterministicUnit(seed + 4));
-            float scale = diameter / Math.Max(1f, particleTexture.Width);
-            float opacity = (foreground ? 0.20f : 0.12f) * edgeFade * flicker;
-            Color color = Color.Lerp(
-                new Color(53, 178, 190),
-                new Color(190, 255, 247),
-                DeterministicUnit(seed + 5));
-
-            spriteBatch.Draw(
-                particleTexture,
-                position,
-                null,
-                color * opacity,
-                0f,
-                origin,
-                scale,
-                SpriteEffects.None,
-                0f);
-        }
-    }
-
-    private static float PositiveModulo(float value, float modulus)
-    {
-        float result = value % modulus;
-        return result < 0f ? result + modulus : result;
-    }
-
-    private static void DrawPortalLightEffects(
-        SpriteBatch spriteBatch,
-        Texture2D lightEffect,
-        Texture2D lightEffect2,
-        Point topLeft,
-        int portalType,
-        Vector2 tileDrawOffset,
-        float cinematicTick)
-    {
-        float time = cinematicTick >= 0f
-            ? cinematicTick / 60f
-            : Main.GlobalTimeWrappedHourly;
-        float pulse = 0.72f + MathF.Sin(time * 1.7f) * 0.12f + MathF.Sin(time * 0.63f + 1.4f) * 0.08f;
-        float detailPulse = 0.48f + MathF.Sin(time * 2.35f + 0.8f) * 0.22f;
-        float alpha = MathHelper.Clamp(pulse, 0.35f, 1f);
-
-        AncientDeepLightPortalShared.DrawStructure(
-            topLeft.X,
-            topLeft.Y,
-            portalType,
-            lightEffect,
-            spriteBatch,
-            tileDrawOffset,
-            0,
-            0,
-            Color.White * (alpha * 0.58f));
-        AncientDeepLightPortalShared.DrawStructure(
-            topLeft.X,
-            topLeft.Y,
-            portalType,
-            lightEffect2,
-            spriteBatch,
-            tileDrawOffset,
-            0,
-            0,
-            Color.White * (detailPulse * 0.68f));
+        _tearRenderer.DrawExterior(spriteBatch, destination, cinematicTick);
     }
 
     private void UpdateParallax(Point topLeft)
@@ -685,8 +545,20 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         bool batchBegun = false;
         try
         {
+            // Build the shared liquid field before touching interior contents.
+            _tearRenderer.Prepare(spriteBatch, device, maskTexture.Width, maskTexture.Height,
+                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor());
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
+
+            float coverScale = Math.Max(
+                maskTexture.Width / (float)spaceTexture.Width,
+                maskTexture.Height / (float)spaceTexture.Height) * SpaceTextureZoom;
+            Vector2 targetCenter = new(maskTexture.Width * 0.5f, maskTexture.Height * 0.5f);
+            Vector2 spaceOrigin = new(spaceTexture.Width * 0.5f, spaceTexture.Height * 0.5f);
+            // One continuous field clock spans the arrival and the open state.
+            Effect? depthEffect = _tearRenderer.DepthEffect(device, cinematicTick,
+                targetCenter + _spaceParallaxOffset, spaceTexture.Size() * coverScale);
 
             spriteBatch.Begin(
                 SpriteSortMode.Deferred,
@@ -694,33 +566,53 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 SamplerState.LinearClamp,
                 DepthStencilState.None,
                 RasterizerState.CullNone,
-                null,
+                depthEffect,
                 Matrix.Identity);
             batchBegun = true;
 
-            float coverScale = Math.Max(
-                maskTexture.Width / (float)spaceTexture.Width,
-                maskTexture.Height / (float)spaceTexture.Height) * SpaceTextureZoom;
-            Vector2 targetCenter = new(maskTexture.Width * 0.5f, maskTexture.Height * 0.5f);
-            Vector2 spaceOrigin = new(spaceTexture.Width * 0.5f, spaceTexture.Height * 0.5f);
-            DrawSpaceReveal(
-                spriteBatch,
-                spaceTexture,
-                maskTexture.Width,
-                maskTexture.Height,
-                targetCenter + _spaceParallaxOffset,
-                spaceOrigin,
-                coverScale,
-                spaceReveal);
+            if (depthEffect != null)
+            {
+                _tearRenderer.DrawDepth(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+                // Falling limestone belongs behind the character and final
+                // aperture clip. Stone sidewalls are supplied by the atlas.
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, _tearRenderer.StonefallEffect(device, cinematicTick), Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.DrawStonefall(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+                // Distant matter remains behind the character and shares the
+                // aperture clip below. Only matter crossing Z=0 is foreground.
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, _tearRenderer.DebrisEffect(device, cinematicTick), Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.DrawDebris(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+                // The procedural depth must never shade the character/stars.
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, null, Matrix.Identity);
+                batchBegun = true;
+            }
+            else
+            {
+                DrawSpaceReveal(
+                    spriteBatch,
+                    spaceTexture,
+                    maskTexture.Width,
+                    maskTexture.Height,
+                    targetCenter + _spaceParallaxOffset,
+                    spaceOrigin,
+                    coverScale,
+                    cinematicTick >= 0f ? 1f : spaceReveal);
+            }
 
-            DrawBackgroundStars(
-                spriteBatch,
-                maskTexture.Width,
-                maskTexture.Height,
-                spaceReveal,
-                cinematicTick);
-
-            DrawRaniaInsidePortal(
+            var characterLight = DrawRaniaInsidePortal(
                 spriteBatch,
                 maskTexture.Width,
                 maskTexture.Height,
@@ -729,20 +621,42 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             spriteBatch.End();
             batchBegun = false;
 
-            spriteBatch.Begin(
-                SpriteSortMode.Deferred,
-                _maskMultiplyBlend,
-                SamplerState.LinearClamp,
-                DepthStencilState.None,
-                RasterizerState.CullNone,
-                null,
-                Matrix.Identity);
-            batchBegun = true;
+            if (characterLight.Glow > 0.001f)
+            {
+                Effect lightEffect = _tearRenderer.CharacterEffect(device, cinematicTick,
+                    characterLight.Position, characterLight.Glow, characterLight.Radius);
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, lightEffect, Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.DrawCharacterLight(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+            }
 
+            if (cinematicTick >= 0f && cinematicTick < PortalTearTimeline.FillEnd)
+            {
+                Effect clipEffect = _tearRenderer.ClipEffect(device, cinematicTick);
+                spriteBatch.Begin(SpriteSortMode.Deferred, _maskMultiplyBlend,
+                    SamplerState.LinearClamp, DepthStencilState.None,
+                    RasterizerState.CullNone, clipEffect, Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.Clip(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+            }
+
+            // Clip the space and falling limestone together; external plasma
+            // and mist remain separate from the aperture.
+            spriteBatch.Begin(SpriteSortMode.Deferred, _maskMultiplyBlend,
+                SamplerState.LinearClamp, DepthStencilState.None,
+                RasterizerState.CullNone, null, Matrix.Identity);
+            batchBegun = true;
             spriteBatch.Draw(maskTexture, Vector2.Zero, Color.White);
-
             spriteBatch.End();
             batchBegun = false;
+
+            _tearRenderer.ComposeExterior(spriteBatch, device, cinematicTick);
         }
         finally
         {
@@ -858,7 +772,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         }
     }
 
-    private static void DrawRaniaInsidePortal(
+    private static (Vector2 Position, float Glow, float Radius) DrawRaniaInsidePortal(
         SpriteBatch spriteBatch,
         int targetWidth,
         int targetHeight,
@@ -866,13 +780,17 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     {
         if (tick < RaniaPortalArrivalProjectile.RaniaPreviewStartTick ||
             tick >= RaniaPortalArrivalProjectile.LaunchTick)
-            return;
+            return default;
 
         Vector2 center = new(targetWidth * 0.5f, targetHeight * 0.5f);
-        Vector2 start = center + new Vector2(targetWidth * 0.24f, targetHeight * 0.20f);
-        DrawRaniaArrivalStar(spriteBatch, start, tick);
+        Vector2 start = center + new Vector2(targetWidth * 0.025f, targetHeight * 0.02f);
         if (tick < RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick)
-            return;
+        {
+            float progress = MathHelper.Clamp((tick - RaniaPortalArrivalProjectile.RaniaPreviewStartTick) /
+                RaniaPortalArrivalProjectile.RaniaCrossDurationTicks, 0f, 1f);
+            float glow = SmootherStep(progress / 0.18f) * (1f - SmootherStep((progress - 0.28f) / 0.72f));
+            return (start, glow, MathHelper.Lerp(24f, 12f, progress));
+        }
 
         float appearance = MathHelper.Clamp(
             (tick - RaniaPortalArrivalProjectile.RaniaSilhouetteStartTick) /
@@ -880,7 +798,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             0f,
             1f);
         if (appearance <= 0.001f)
-            return;
+            return default;
 
         int raniaType = ModContent.NPCType<Rania>();
         Texture2D texture = TextureAssets.Npc[raniaType].Value;
@@ -900,7 +818,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             float approach = MathHelper.Clamp(elapsedTicks / approachTicks, 0f, 1f);
             float movementProgress = EaseInWithMovingExit(approach);
-            Vector2 controlA = center + new Vector2(-targetWidth * 0.28f, -targetHeight * 0.34f);
+            Vector2 controlA = center + new Vector2(-targetWidth * 0.12f, -targetHeight * 0.16f);
             Vector2 launchDirection = Vector2.Normalize(ejectionVelocity);
             Vector2 controlB = handoff - launchDirection * Math.Min(targetWidth, targetHeight) * 0.12f;
             position = CubicBezier(start, controlA, controlB, handoff, movementProgress);
@@ -927,171 +845,17 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             rotationProgress);
         float colorProgress = SmootherStep(MathHelper.Clamp((appearance - 0.22f) / 0.78f, 0f, 1f));
 
-        DrawRaniaFollowStar(spriteBatch, position, appearance, tick);
-
         spriteBatch.Draw(
             texture,
             position,
             frame,
-            Color.Lerp(new Color(5, 23, 31), new Color(224, 246, 244), colorProgress) * opacity,
+            Color.Lerp(new Color(12, 8, 31), new Color(224, 233, 255), colorProgress) * opacity,
             rotation,
             origin,
             scale,
             SpriteEffects.FlipHorizontally,
             0f);
-    }
-
-    private static void DrawRaniaArrivalStar(
-        SpriteBatch spriteBatch,
-        Vector2 position,
-        float tick)
-    {
-        float progress = MathHelper.Clamp(
-            (tick - RaniaPortalArrivalProjectile.RaniaPreviewStartTick) /
-            RaniaPortalArrivalProjectile.RaniaCrossDurationTicks,
-            0f,
-            1f);
-        float enter = SmootherStep(MathHelper.Clamp(progress / 0.18f, 0f, 1f));
-        float leave = 1f - SmootherStep(MathHelper.Clamp((progress - 0.28f) / 0.72f, 0f, 1f));
-        float opacity = enter * leave;
-        if (opacity <= 0.001f)
-            return;
-
-        Texture2D star = ModContent.Request<Texture2D>(RaniaStarTexturePath).Value;
-        Rectangle frame = GetAnimationFrame(star, progress, loop: false);
-        Vector2 origin = frame.Size() * 0.5f;
-        float pulse = 1f + MathF.Sin(tick * 0.16f) * 0.05f;
-        float scale = MathHelper.Lerp(1.55f, 0.95f, SmootherStep(progress)) * pulse;
-
-        spriteBatch.Draw(
-            star,
-            position,
-            frame,
-            new Color(70, 234, 223, 255) * (opacity * 0.46f),
-            0f,
-            origin,
-            scale * 1.45f,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            star,
-            position,
-            frame,
-            new Color(232, 255, 250, 255) * (opacity * 0.92f),
-            0f,
-            origin,
-            scale,
-            SpriteEffects.None,
-            0f);
-    }
-
-    private static void DrawRaniaFollowStar(
-        SpriteBatch spriteBatch,
-        Vector2 position,
-        float appearance,
-        float tick)
-    {
-        Texture2D star = ModContent.Request<Texture2D>(RaniaStarTexturePath).Value;
-        Rectangle frame = GetAnimationFrame(star, tick / 18f, loop: true);
-        float opacity = SmootherStep(MathHelper.Clamp(appearance / 0.18f, 0f, 1f));
-        float pulse = 0.96f + MathF.Sin(tick * 0.11f) * 0.06f;
-        float scale = MathHelper.Lerp(0.35f, 1.15f, SmootherStep(appearance)) * pulse;
-
-        spriteBatch.Draw(
-            star,
-            position,
-            frame,
-            new Color(60, 221, 211, 255) * (opacity * 0.42f),
-            0f,
-            frame.Size() * 0.5f,
-            scale * 1.35f,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.Draw(
-            star,
-            position,
-            frame,
-            new Color(224, 255, 249, 255) * (opacity * 0.82f),
-            0f,
-            frame.Size() * 0.5f,
-            scale,
-            SpriteEffects.None,
-            0f);
-    }
-
-    private static Rectangle GetAnimationFrame(Texture2D texture, float progress, bool loop)
-    {
-        int frameWidth = texture.Width / StarAnimationFrameCount;
-        float normalized = loop
-            ? progress - MathF.Floor(progress)
-            : MathHelper.Clamp(progress, 0f, 0.9999f);
-        int frameIndex = Math.Min(StarAnimationFrameCount - 1, (int)(normalized * StarAnimationFrameCount));
-        return new Rectangle(frameIndex * frameWidth, 0, frameWidth, texture.Height);
-    }
-
-    private static void DrawBackgroundStars(
-        SpriteBatch spriteBatch,
-        int targetWidth,
-        int targetHeight,
-        float reveal,
-        float cinematicTick)
-    {
-        reveal = SmootherStep(MathHelper.Clamp(reveal, 0f, 1f));
-        if (reveal <= 0.001f)
-            return;
-
-        Texture2D star = ModContent.Request<Texture2D>(PortalStarTexturePath).Value;
-        float time = cinematicTick >= 0f
-            ? cinematicTick
-            : Main.GlobalTimeWrappedHourly * 60f;
-
-        for (int index = 0; index < BackgroundStarCount; index++)
-        {
-            float x = MathHelper.Lerp(8f, targetWidth - 8f, DeterministicUnit(index * 17 + 3));
-            float y = MathHelper.Lerp(10f, targetHeight - 10f, DeterministicUnit(index * 29 + 7));
-            float cycleTicks = MathHelper.Lerp(78f, 176f, DeterministicUnit(index * 43 + 11));
-            float visibleTicks = MathHelper.Lerp(24f, 52f, DeterministicUnit(index * 59 + 13));
-            float phaseTicks = DeterministicUnit(index * 71 + 17) * cycleTicks;
-            float localTick = PositiveModulo(time + phaseTicks, cycleTicks);
-            if (localTick >= visibleTicks)
-                continue;
-
-            float progress = localTick / visibleTicks;
-            float animationProgress = progress <= 0.5f
-                ? progress * 2f
-                : (1f - progress) * 2f;
-            Rectangle frame = GetAnimationFrame(star, animationProgress, loop: false);
-            float opacity = reveal * MathF.Sin(progress * MathHelper.Pi);
-            float scale = MathHelper.Lerp(0.42f, 1.05f, DeterministicUnit(index * 83 + 19));
-            float pulse = 0.94f + MathF.Sin(localTick * 0.24f + index) * 0.06f;
-            Vector2 position = new(x, y);
-            Color color = Color.Lerp(
-                new Color(94, 224, 216, 255),
-                new Color(238, 255, 251, 255),
-                DeterministicUnit(index * 97 + 23));
-
-            spriteBatch.Draw(
-                star,
-                position,
-                frame,
-                color * opacity,
-                0f,
-                frame.Size() * 0.5f,
-                scale * pulse,
-                SpriteEffects.None,
-                0f);
-        }
-    }
-
-    private static float DeterministicUnit(int seed)
-    {
-        uint value = unchecked((uint)seed);
-        value ^= value >> 16;
-        value *= 0x7FEB352Du;
-        value ^= value >> 15;
-        value *= 0x846CA68Bu;
-        value ^= value >> 16;
-        return (value & 0x00FFFFFFu) / 16777215f;
+        return (position, SmootherStep(appearance / 0.18f) * 0.42f, MathHelper.Lerp(7f, 18f, appearance));
     }
 
     private static Vector2 CubicBezier(

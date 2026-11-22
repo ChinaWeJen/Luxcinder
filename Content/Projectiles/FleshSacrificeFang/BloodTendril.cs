@@ -9,7 +9,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 	/// 血触手：直接照搬原版暗影焰巫毒娃娃弹幕（ProjectileID.ShadowFlame = 496，aiStyle 91）。
 	/// 原版 496 的 alpha 就是 255 —— 本体贴图根本不画，整个视觉全靠 AI 里那圈 dust。
 	/// 所以这里只做两件事：AI 一模一样，dust 从 27（暗影焰紫火）换成红光 dust。
-	/// 数值照抄原版：穿透 3、每目标 10 帧、MaxUpdates 3、命中上暗影焰（这里换流血）。
+	/// 穿透 3、每目标 10 次更新的命中冷却、MaxUpdates 3。
 	/// </summary>
 	public class BloodTendril : ModProjectile
 	{
@@ -84,12 +84,6 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 					dust.scale += Projectile.scale * 0.75f;
 				}
 			}
-		}
-
-		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
-		{
-			// 原版是 153（暗影焰）240~480 帧；红色版换流血，时长照抄。
-			target.AddBuff(BuffID.Bleeding, Main.rand.Next(240, 480));
 		}
 	}
 }

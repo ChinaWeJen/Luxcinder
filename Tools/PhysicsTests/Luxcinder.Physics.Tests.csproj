@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>annotations</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../../Core/Physics/DampedSpring2D.cs" Link="Physics/DampedSpring2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsMotion2D.cs" Link="Physics/PhysicsMotion2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsCollision2D.cs" Link="Physics/PhysicsCollision2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsTrajectory2D.cs" Link="Physics/PhysicsTrajectory2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsSteering2D.cs" Link="Physics/PhysicsSteering2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsPath2D.cs" Link="Physics/PhysicsPath2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsPose2D.cs" Link="Physics/PhysicsPose2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsDistanceTrail2D.cs" Link="Physics/PhysicsDistanceTrail2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsSweep2D.cs" Link="Physics/PhysicsSweep2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsTurn2D.cs" Link="Physics/PhysicsTurn2D.cs" />
+    <Compile Include="../../Core/Physics/PhysicsChainLink2D.cs" Link="Physics/PhysicsChainLink2D.cs" />
+    <Compile Include="../../Core/SecondOrderDynamics.cs" Link="Physics/SecondOrderDynamics.cs" />
+    <Reference Include="FNA">
+      <HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.7.0" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.5.7">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

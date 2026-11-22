@@ -1,7 +1,8 @@
 using System;
 using System.Linq;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Multiplayer;

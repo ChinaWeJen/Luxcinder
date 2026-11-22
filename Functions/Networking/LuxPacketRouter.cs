@@ -6,7 +6,7 @@ using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.Players;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
 using Luxcinder.Functions.Features.Blueprints;
-using Luxcinder.Functions.Features.Dialogue.Runtime;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Multiplayer;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -272,7 +272,7 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.AuthoritySkill_RequestStart:
-#if LUXCINDER_DEV
+#if !LUXCINDER_PRODUCTION
                 if (Main.netMode == NetmodeID.Server)
                     AuthoritySkillSystem.ServerStart(mod, whoAmI);
 #endif
@@ -544,7 +544,7 @@ public static class LuxPacketRouter
 
                     Content.NPCs.TownNPCs.Rania.RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
 
-                    string scriptPath = Content.NPCs.TownNPCs.Rania.RaniaDialogueSelector.GetDialogueScriptPath(player);
+                    string scriptPath = Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.GetDialogueScriptPath(player);
                     string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
                     worldProgress.TryGet(player.name, npc.type, scriptKey, out var progressSnapshot);
@@ -585,7 +585,7 @@ public static class LuxPacketRouter
                     string safeKey = DialogueProgressSnapshot.NormalizeScriptKey(snap.ScriptKey).Replace('\\', '/');
                     if (safeKey.Length > LuxNet.MaxDialogueScriptKeyLength)
                         return;
-                    if (!safeKey.Contains("Content/NPCs/TownNPCs/Rania/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.IsRaniaDialogueScript(safeKey))
                         return;
 
                     snap.ScriptKey = safeKey;
@@ -621,11 +621,11 @@ public static class LuxPacketRouter
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    if (!scriptKey.Contains("Content/NPCs/TownNPCs/Rania/Dialogues/", StringComparison.OrdinalIgnoreCase))
+                    if (!Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.IsRaniaDialogueScript(scriptKey))
                         return;
 
                     ModContent.GetInstance<DialogueProgressWorldSystem>().Clear(player.name, npc.type, scriptKey);
-                    Content.NPCs.TownNPCs.Rania.RaniaStoryFlow.OnDialogueCompleted(scriptKey);
+                    Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.OnDialogueCompleted(scriptKey);
                 }
                 return;
 

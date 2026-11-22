@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Core.Physics;
 using Microsoft.Xna.Framework;
 using Terraria;
 
@@ -83,7 +84,7 @@ public static class BossMotion
                 ? profile.Braking
                 : profile.Acceleration;
 
-        Vector2 appliedAcceleration = ClampLength(velocityDelta, accelerationLimit);
+        Vector2 appliedAcceleration = PhysicsMotion2D.ClampMagnitude(velocityDelta, accelerationLimit);
         npc.velocity += appliedAcceleration;
 
         ApplyLateralGrip(npc, desiredVelocity, profile.LateralGrip);
@@ -105,7 +106,7 @@ public static class BossMotion
         float clampedSpeed = Math.Max(0f, speed);
         float inertiaRatio = Math.Clamp(inheritedVelocityRatio, 0f, 1f);
         float maximumSpeed = clampedSpeed * Math.Max(1f, maximumSpeedRatio);
-        npc.velocity = ClampLength(forward * clampedSpeed + npc.velocity * inertiaRatio, maximumSpeed);
+        npc.velocity = PhysicsMotion2D.ClampMagnitude(forward * clampedSpeed + npc.velocity * inertiaRatio, maximumSpeed);
     }
 
     /// <summary>
@@ -119,7 +120,7 @@ public static class BossMotion
         float drag = 1f)
     {
         Vector2 desiredVelocity = direction.SafeNormalize(Vector2.UnitX) * Math.Max(0f, targetSpeed);
-        Vector2 acceleration = ClampLength(desiredVelocity - npc.velocity, Math.Max(0f, steeringAcceleration));
+        Vector2 acceleration = PhysicsMotion2D.ClampMagnitude(desiredVelocity - npc.velocity, Math.Max(0f, steeringAcceleration));
         npc.velocity += acceleration;
         npc.velocity *= Math.Clamp(drag, 0f, 1f);
         return acceleration;
@@ -152,18 +153,14 @@ public static class BossMotion
         float travelSpeed,
         float maximumLeadTicks)
     {
-        Vector2 displacement = targetPosition - origin;
         float speed = Math.Max(Epsilon, travelSpeed);
-        float a = targetVelocity.LengthSquared() - speed * speed;
-        float b = 2f * Vector2.Dot(displacement, targetVelocity);
-        float c = displacement.LengthSquared();
-        float time = SolvePositiveTime(a, b, c);
-
-        if (!float.IsFinite(time))
-            time = MathF.Sqrt(c) / speed;
-
-        time = MathHelper.Clamp(time, 0f, Math.Max(0f, maximumLeadTicks));
-        return (displacement + targetVelocity * time).SafeNormalize(Vector2.UnitX);
+        return PhysicsTrajectory2D.GetInterceptDirection(
+            origin,
+            targetPosition,
+            targetVelocity,
+            speed,
+            maximumLeadTicks,
+            Vector2.UnitX);
     }
 
     /// <summary>
@@ -182,57 +179,16 @@ public static class BossMotion
     }
 
     public static float ApproachAngle(float current, float target, float response)
-    {
-        float difference = MathHelper.WrapAngle(target - current);
-        return current + difference * Math.Clamp(response, 0f, 1f);
-    }
+        => PhysicsMotion2D.ApproachAngle(current, target, response);
 
     private static void ApplyLateralGrip(NPC npc, Vector2 desiredVelocity, float grip)
     {
-        if (grip <= 0f || desiredVelocity.LengthSquared() <= Epsilon)
-            return;
-
-        Vector2 forward = desiredVelocity.SafeNormalize(Vector2.UnitX);
-        Vector2 lateralVelocity = npc.velocity - forward * Vector2.Dot(npc.velocity, forward);
-        npc.velocity -= lateralVelocity * grip;
+        npc.velocity = PhysicsMotion2D.RemoveLateralVelocity(npc.velocity, desiredVelocity, grip);
     }
 
     private static Vector2 ClampLength(Vector2 value, float maximumLength)
     {
-        float maximum = Math.Max(0f, maximumLength);
-        float lengthSquared = value.LengthSquared();
-        if (lengthSquared <= maximum * maximum || lengthSquared <= Epsilon)
-            return value;
-
-        return value * (maximum / MathF.Sqrt(lengthSquared));
-    }
-
-    private static float SolvePositiveTime(float a, float b, float c)
-    {
-        if (MathF.Abs(a) <= Epsilon)
-        {
-            if (MathF.Abs(b) <= Epsilon)
-                return float.NaN;
-
-            float linearTime = -c / b;
-            return linearTime > 0f ? linearTime : float.NaN;
-        }
-
-        float discriminant = b * b - 4f * a * c;
-        if (discriminant < 0f)
-            return float.NaN;
-
-        float root = MathF.Sqrt(discriminant);
-        float first = (-b - root) / (2f * a);
-        float second = (-b + root) / (2f * a);
-        bool firstValid = first > 0f;
-        bool secondValid = second > 0f;
-
-        if (firstValid && secondValid)
-            return Math.Min(first, second);
-        if (firstValid)
-            return first;
-        return secondValid ? second : float.NaN;
+        return PhysicsMotion2D.ClampMagnitude(value, maximumLength);
     }
 
     private static float SmoothStep(float value) => value * value * (3f - 2f * value);

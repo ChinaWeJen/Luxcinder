@@ -86,9 +86,12 @@ public sealed partial class AquariusMirus
     public override void OnKill()
     {
         ClearOwnedPillars();
+        ClearOwnedTrident();
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
+        if (global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterStateSystem.Complete(NPC.whoAmI))
+            return;
         LuxcinderWorld.downedAquariusMirus = true;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);

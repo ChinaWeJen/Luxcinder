@@ -2,6 +2,7 @@ using Luxcinder.Assets.Register;
 using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using Luxcinder.Common.Graphics.Vfx;
 
 namespace Luxcinder.VFXLibrary.UIsEffect.Advanced;
 
@@ -19,18 +20,12 @@ public static class UIPixelationShaderEffect
             return;
 
         Effect effect = LuxShader.Pixelation;
-        EffectParameter resolutionParameter = UIShaderEffectUtility.IsUsable(spriteBatch, effect)
-            ? effect.Parameters["uTargetResolution"]
-            : null;
-        if (resolutionParameter == null)
+        if (!UIShaderEffectUtility.IsUsable(spriteBatch,effect) || !VfxMaterials.TryConfigurePixelation(effect,targetResolution))
         {
             spriteBatch.Draw(texture, destination, source, color);
             return;
         }
 
-        resolutionParameter.SetValue(new Vector2(
-            MathHelper.Clamp(targetResolution.X, 1f, 4096f),
-            MathHelper.Clamp(targetResolution.Y, 1f, 4096f)));
         if (!UIShaderEffectUtility.TryPush(spriteBatch, effect))
         {
             spriteBatch.Draw(texture, destination, source, color);

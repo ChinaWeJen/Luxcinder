@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics.Vfx;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -38,16 +39,10 @@ public sealed partial class AuthoritySkillSystem
             ? MathHelper.Clamp(_session.PhaseTick / 24f, 0f, 1f) : 1f;
         if (success) opacity *= 1f - absorb;
 
-        effect.Parameters["MatrixTransform"].SetValue(projection);
-        effect.Parameters["uBounds"].SetValue(new Vector4(min.X, min.Y, max.X, max.Y));
-        effect.Parameters["uTime"].SetValue(_session.Tick / 60f);
-        effect.Parameters["uScale"].SetValue(Main.GameViewMatrix.Zoom.X);
-        effect.Parameters["uBlur"].SetValue(blur);
-        effect.Parameters["uCrack"].SetValue(_session.Phase == RitualPhase.Failure
-            ? MathHelper.Clamp((_session.PhaseTick - RitualSession.FailureChargeTicks) / 36f, 0f, 1f) : 0f);
-        effect.CurrentTechnique = effect.Techniques[shattered ? "AquariusLightShards" : "AquariusLightWalls"];
-        effect.Parameters["uOpacity"].SetValue(opacity);
-        effect.Parameters["uSeed"].SetValue((float)_session.Id);
+        float crack = _session.Phase == RitualPhase.Failure
+            ? MathHelper.Clamp((_session.PhaseTick - RitualSession.FailureChargeTicks) / 36f, 0f, 1f) : 0f;
+        if (!VfxMaterials.TryConfigureLightWall(effect,new LightWallMaterial(new Vector4(min.X,min.Y,max.X,max.Y),
+            blur,crack,opacity,_session.Id,shattered),projection,_session.Tick/60f,Main.GameViewMatrix.Zoom.X)) return;
         sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, effect, Matrix.Identity);
         try
@@ -68,7 +63,6 @@ public sealed partial class AuthoritySkillSystem
     {
         float t = MathHelper.Clamp((_session.PhaseTick - RitualSession.PenaltyTick) /
             (float)(RitualSession.FailureTicks - RitualSession.PenaltyTick), 0f, 1f);
-        effect.Parameters["uOpacity"].SetValue((1f - t) * (1f - t));
         LightConnectionArena a = _session.Arena;
         Texture2D pixel = TextureAssets.MagicPixel.Value;
         float zoom = Main.GameViewMatrix.Zoom.X;
@@ -91,12 +85,11 @@ public sealed partial class AuthoritySkillSystem
                 Vector2 position = start + velocity * t + new Vector2(0f, 210f * t * t);
                 float rotation = (ShardNoise(seed + 2) - 0.5f) * t * 8f;
                 if (!horizontal) rotation += MathHelper.PiOver2;
-                effect.Parameters["uSeed"].SetValue(ShardNoise(seed + 3) * 100f);
                 Vector2 size = new(length / count * 1.12f, 26f);
                 Vector2 screenCenter = ToScreen(position);
-                effect.Parameters["uShardCenter"].SetValue(screenCenter);
-                effect.Parameters["uShardTransform"].SetValue(new Vector4(MathF.Cos(rotation), MathF.Sin(rotation),
-                    1f / (size.X * zoom), 1f / (size.Y * zoom)));
+                if (!VfxMaterials.TryConfigureLightShard(effect,new LightShardMaterial(screenCenter,
+                    new Vector4(MathF.Cos(rotation),MathF.Sin(rotation),1f/(size.X*zoom),1f/(size.Y*zoom)),
+                    (1f-t)*(1f-t),ShardNoise(seed+3)*100f))) continue;
                 sb.Draw(pixel, screenCenter, null, Color.White, rotation, pixel.Size() * 0.5f,
                     size * zoom / pixel.Size(), SpriteEffects.None, 0f);
             }

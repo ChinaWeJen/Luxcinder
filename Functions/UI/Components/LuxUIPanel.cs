@@ -1,5 +1,6 @@
 using Luxcinder.Core.Renderer;
 using Luxcinder.Functions.UI.Core;
+using Luxcinder.Functions.UI.Layout;
 using Luxcinder.VFXLibrary.UIsEffect.Drawing;
 using ReLogic.Content;
 using Microsoft.Xna.Framework;
@@ -20,6 +21,8 @@ public class LuxUIPanel : LuxUIContainer
     private readonly int _cornerRight;
     private readonly int _cornerBottom;
     private Asset<Texture2D> _panel9GridTexture;
+    private Texture2D _hitTestTexture;
+    private Color[] _hitTestPixels;
 
     #endregion
 
@@ -66,6 +69,44 @@ public class LuxUIPanel : LuxUIContainer
 
     public bool UseCenterStretch { get; set; }
 
+    public bool ScaleTextureToFit { get; set; }
+    public int HorizontalStretchEndCapPixels { get; set; }
+    public bool HitTestTextureAlpha { get; set; }
+    public float HitTestRotation { get; set; }
+    public Vector2 HitTestPivot { get; set; }
+
+    public override bool ContainsPoint(Vector2 point)
+    {
+        if (MathF.Abs(HitTestRotation) > 0.0001f)
+        {
+            Vector2 delta = point - HitTestPivot;
+            float cosine = MathF.Cos(HitTestRotation), sine = MathF.Sin(HitTestRotation);
+            point = HitTestPivot + new Vector2(delta.X * cosine + delta.Y * sine, -delta.X * sine + delta.Y * cosine);
+        }
+        if (!base.ContainsPoint(point))
+            return false;
+        if (!HitTestTextureAlpha || !ScaleTextureToFit || _panel9GridTexture?.IsLoaded != true)
+            return true;
+
+        Texture2D texture = _panel9GridTexture.Value;
+        if (!ReferenceEquals(texture, _hitTestTexture))
+        {
+            _hitTestTexture = texture;
+            _hitTestPixels = new Color[texture.Width * texture.Height];
+            texture.GetData(_hitTestPixels);
+        }
+        CalculatedStyle bounds = GetDimensions();
+        int x = Math.Clamp((int)((point.X - bounds.X) / Math.Max(1f, bounds.Width) * texture.Width), 0, texture.Width - 1);
+        if (HorizontalStretchEndCapPixels > 0)
+        {
+            Rectangle rectangle = bounds.ToRectangle();
+            x = HorizontalTextureStretch.Create(texture.Width, texture.Height, rectangle.Width, rectangle.Height,
+                HorizontalStretchEndCapPixels).MapSourceX(point.X - rectangle.X);
+        }
+        int y = Math.Clamp((int)((point.Y - bounds.Y) / Math.Max(1f, bounds.Height) * texture.Height), 0, texture.Height - 1);
+        return _hitTestPixels[y * texture.Width + x].A > 0;
+    }
+
     public int CenterStretchPixels { get; set; } = 2;
 
     public float AssetScale { get; set; } = 1f;
@@ -83,6 +124,25 @@ public class LuxUIPanel : LuxUIContainer
     {
         if (_panel9GridTexture == null) return;
 
+        if (ScaleTextureToFit)
+        {
+            spriteBatch.PushWithSamplerState(SamplerState.PointClamp);
+            try
+            {
+                Texture2D texture = _panel9GridTexture.Value;
+                Rectangle destination = GetDimensions().ToRectangle();
+                if (HorizontalStretchEndCapPixels <= 0)
+                    spriteBatch.Draw(texture, destination, Color);
+                else
+                    DrawHorizontalStretch(spriteBatch, texture, destination);
+            }
+            finally
+            {
+                spriteBatch.Pop();
+            }
+            return;
+        }
+
         if (UseCenterStretch)
         {
             UIStretchBoxEffect.Draw(spriteBatch.WrappedSpriteBatch, _panel9GridTexture.Value,
@@ -91,6 +151,21 @@ public class LuxUIPanel : LuxUIContainer
         }
 
         DrawPanel(spriteBatch, _panel9GridTexture.Value, Color);
+    }
+
+    private void DrawHorizontalStretch(SpriteBatchX spriteBatch, Texture2D texture, Rectangle destination)
+    {
+        HorizontalTextureStretch slices = HorizontalTextureStretch.Create(texture.Width, texture.Height,
+            destination.Width, destination.Height, HorizontalStretchEndCapPixels);
+        if (slices.Left > 0)
+            spriteBatch.Draw(texture, new Rectangle(destination.X, destination.Y, slices.Left, destination.Height),
+                new Rectangle(0, 0, slices.SourceEndCap, texture.Height), Color);
+        if (slices.Middle > 0)
+            spriteBatch.Draw(texture, new Rectangle(destination.X + slices.Left, destination.Y, slices.Middle, destination.Height),
+                new Rectangle(slices.SourceEndCap, 0, slices.SourceMiddle, texture.Height), Color);
+        if (slices.Right > 0)
+            spriteBatch.Draw(texture, new Rectangle(destination.Right - slices.Right, destination.Y, slices.Right, destination.Height),
+                new Rectangle(texture.Width - slices.SourceEndCap, 0, slices.SourceEndCap, texture.Height), Color);
     }
 
     /// <summary>

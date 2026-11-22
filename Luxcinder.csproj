@@ -3,8 +3,9 @@
         <!-- Import tModLoader mod properties -->
         <Import Project="$(TmlInstall)/tMLMod.targets" Condition="'$(TmlInstall)' != ''" />
         <Import Project="..\tModLoader.targets" Condition="'$(TmlInstall)' == ''" />
-        <PropertyGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
-          <DefineConstants>$(DefineConstants);LUXCINDER_DEV</DefineConstants>
+        <PropertyGroup><LuxcinderDevelopment Condition="'$(LuxcinderDevelopment)' == ''">true</LuxcinderDevelopment></PropertyGroup>
+        <PropertyGroup Condition="'$(LuxcinderDevelopment)' == 'false'">
+          <DefineConstants>$(DefineConstants);LUXCINDER_PRODUCTION</DefineConstants>
         </PropertyGroup>
 
         <!--
@@ -41,8 +42,8 @@
 
         <!-- References -->
         <!-- Explicit inclusion must follow the Tools exclusion above. -->
-        <ItemGroup Condition="'$(LuxcinderDevelopment)' == 'true'">
-          <Compile Include="Tools/LuxcinderDevBridge/*.cs" />
+        <ItemGroup Condition="'$(LuxcinderDevelopment)' == 'false'">
+          <Compile Remove="Common/DevelopmentBridge/*.cs" />
         </ItemGroup>
         <ItemGroup>
           <Reference Include="StructureHelper">
@@ -57,6 +58,7 @@
 
         <PropertyGroup>
           <!-- 设 -p:Obfuscate=false 可跳过混淆（调试断点用）；默认开启 -->
+          <Obfuscate Condition="'$(Obfuscate)' == '' and '$(LuxcinderDevelopment)' == 'true'">false</Obfuscate>
           <Obfuscate Condition="'$(Obfuscate)' == ''">true</Obfuscate>
           <ObfuscarOutDir>$(MSBuildProjectDirectory)\obj\ObfuscarOut</ObfuscarOutDir>
           <!-- 混淆时把 tML 引用拷进 bin：Obfuscar 从 InPath(bin) 解析全部依赖（Libraries 下是版本子目录，不递归） -->

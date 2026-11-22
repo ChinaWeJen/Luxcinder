@@ -140,9 +140,6 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 
 		public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
 		{
-			// 红色版不玩溃烂，挂流血（时长跟触手对齐）
-			target.AddBuff(BuffID.Bleeding, Main.rand.Next(240, 480));
-
 			SpawnBloodMist();
 		}
 
@@ -151,7 +148,8 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			SpawnBloodMist();
 
 			// 撞墙：根扎在墙面上，朝最近敌人（没敌人就朝玩家）长一根血荆棘
-			SpawnBloodThorn(Projectile.GetSource_FromThis(), Projectile.Center, oldVelocity, (int)Projectile.ai[0], Projectile.knockBack, Projectile.owner);
+			if (Projectile.owner == Main.myPlayer)
+				SpawnBloodThorn(Projectile.GetSource_FromThis(), Projectile.Center, oldVelocity, (int)Projectile.ai[0], Projectile.knockBack, Projectile.owner);
 
 			return true;
 		}
@@ -193,7 +191,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				? (target.Center - root).SafeNormalize(dir)
 				: (player.Center - root).SafeNormalize(-dir);
 
-			Projectile.NewProjectile(source, root, aim, ProjectileID.SharpTears, damage, knockback, owner, 0f, sizeFactor);
+			Projectile.NewProjectile(source, root, aim, ProjectileID.SharpTears, damage, knockback, owner, 0f, sizeFactor, BloodiedThornDamage.RangedMarker);
 		}
 
 		/// <summary>命中的球形血雾：绕命中点撒一圈雾团，膨胀淡出叠成雾球。</summary>

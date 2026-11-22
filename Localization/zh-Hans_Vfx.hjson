@@ -1,0 +1,49 @@
+Mods: {
+	Luxcinder: {
+		Configs: {
+			LuxcinderVfxConfig: {
+				DisplayName: Luxcinder 特效质量
+
+				Quality: {
+					Label: 质量档位
+					Tooltip: Low：低；Balanced：均衡；High：高；Cinematic：演出。控制新特效的噪声层数、细节、共享绘制分辨率和并发上限，以及已接入拖尾的采样密度。
+				}
+
+				Intensity: {
+					Label: 整体亮度
+					Tooltip: 控制新库特效、已接入光束、冲击波和拖尾的亮度。0 关闭这些效果，不影响战斗判定。
+				}
+
+				Glow: {
+					Label: 辉光强度
+					Tooltip: 调整新库预设的柔光层，保留主体轮廓。
+				}
+
+				Distortion: {
+					Label: 扭曲强度
+					Tooltip: 调整新库预设的局部能量形变，以及仪式和主动启用的新库屏幕折射强度。
+				}
+
+				Bloom: {
+					Label: 泛光强度
+					Tooltip: 对新库特效的明亮部分进行柔化扩散。低画质关闭额外泛光处理；0 关闭泛光。
+				}
+
+				EnableRefraction: {
+					Label: 启用屏幕折射
+					Tooltip: 控制仪式与新库特效的屏幕折射。新库特效需要主动启用折射；局部能量形变由扭曲强度控制。
+				}
+
+				ReducedFlashes: {
+					Label: 减弱闪光
+					Tooltip: 降低新库冲击闪光，以及已接入光束和冲击波的亮度。
+				}
+
+				InstanceLimit: {
+					Label: 新库特效并发上限
+					Tooltip: 实际上限还受质量档位限制。超出预算时优先淘汰低优先级的旧效果。
+				}
+			}
+		}
+	}
+}

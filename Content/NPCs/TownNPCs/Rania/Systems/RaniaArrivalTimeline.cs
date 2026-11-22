@@ -14,6 +14,24 @@ internal static class RaniaArrivalTimeline
     internal const int SettlingTicks = 18;
     internal const int RecoveryTicks = ImpactTicks + GroundedTicks + RisingTicks + SettlingTicks;
     internal const float LyingRotation = -MathF.PI / 2f;
+    internal const int LandingLookaheadTicks = 14;
+
+    internal static float LandingProgress(int elapsed, int duration)
+    {
+        float t = Math.Clamp(elapsed / (float)Math.Max(1, duration), 0f, 1f);
+        return t * t * (3f - 2f * t);
+    }
+
+    internal static float LandingRotation(float start, int elapsed, int duration)
+    {
+        float t = Math.Clamp(elapsed / (float)Math.Max(1, duration), 0f, 1f);
+        // Continue the same turn toward the next face-down orientation, then brake.
+        float target = LyingRotation + MathF.Floor((start - LyingRotation) / MathF.Tau) * MathF.Tau;
+        float tangent = Math.Clamp(-0.3f * duration, (target - start) * 3f, 0f);
+        return (2f * t * t * t - 3f * t * t + 1f) * start
+            + (t * t * t - 2f * t * t + t) * tangent
+            + (-2f * t * t * t + 3f * t * t) * target;
+    }
 
     internal static bool IsActive(RaniaArrivalPhase phase)
         => phase is >= RaniaArrivalPhase.Airborne and <= RaniaArrivalPhase.Settling;

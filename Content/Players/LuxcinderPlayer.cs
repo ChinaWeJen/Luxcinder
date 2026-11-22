@@ -48,6 +48,11 @@ namespace Luxcinder.Content.Players
         private const int BowLiftFrames = 70;
         private const float BowFloatHeight = 15f * 16f; // 停在头顶 15 格
 
+        // 视觉弹阶段模拟"原版射击动作"：手动驱动 use 动画，升起瞬间清掉恢复常态
+        private const int BowInspectShotAnimMax = 20;
+        private const int BowInspectShotAnimHold = 12;
+        private bool _bowInspectDrivingUse;
+
         private static readonly Color DebugNoDeathTextColor = new(120, 255, 140);
 
         public override void ResetEffects()
@@ -167,8 +172,9 @@ namespace Luxcinder.Content.Players
 
         private Vector2 GetBowInspectHandAnchor()
         {
-            // 不做手臂位姿：用持握近似位（弓升起起点 = 玩家手边）
-            return Player.MountedCenter + new Vector2(12f * Player.direction, -18f);
+            // 直接用原版当帧算好的持弓位置（Player.itemLocation = MountedCenter + 手势偏移，
+            // 会跟随射击动作的手臂），不再手工猜像素偏移。升起动画也从这个点起步。
+            return Player.itemLocation;
         }
 
         private Vector2 GetBowInspectHeadAnchor()
@@ -183,7 +189,9 @@ namespace Luxcinder.Content.Players
                 return;
 
             bool stillHolding = Player.HeldItem.type == ModContent.ItemType<Content.Items.Mission.SourceSpiritBow>();
-            if (!stillHolding || Player.dead || Player.itemAnimation > 0 || Player.itemTime > 0)
+            // 视觉弹阶段我们自己维持射击动作，别把它当成"玩家又用了武器"而取消检视
+            bool externalUse = (Player.itemAnimation > 0 || Player.itemTime > 0) && !_bowInspectDrivingUse;
+            if (!stillHolding || Player.dead || externalUse)
             {
                 CancelSourceSpiritBowInspect(spawnDust: true);
                 return;
@@ -192,10 +200,12 @@ namespace Luxcinder.Content.Players
             BowInspectTimer++;
             if (BowInspectPhase == 0)
             {
-                // 视觉弹飞行 + 悬停 2 秒：弓仍在手里（原版持握绘制，不隐藏）
+                // 视觉弹飞行 + 悬停 2 秒：弓在手里，并保持原版射击动作
                 BowInspectFloatPos = GetBowInspectHandAnchor();
+                DriveBowInspectShotPose();
                 if (BowInspectTimer >= BowWaitFrames)
                 {
+                    ClearBowInspectShotPose();
                     BowInspectPhase = 1;
                     BowInspectTimer = 0;
                     if (Player.whoAmI == Main.myPlayer)
@@ -241,7 +251,31 @@ namespace Luxcinder.Content.Players
             BowInspectPhase = 0;
             BowInspectTimer = 0;
             BowInspectLift = 0f;
+            ClearBowInspectShotPose();
             KillBowInspectRing();
+        }
+
+        /// <summary>视觉弹阶段模拟原版射击动作（bodyFrame / 手臂姿势由 use 动画驱动）。</summary>
+        private void DriveBowInspectShotPose()
+        {
+            Player.itemAnimationMax = BowInspectShotAnimMax;
+            Player.itemAnimation = BowInspectShotAnimHold;
+            Player.itemTimeMax = BowInspectShotAnimMax;
+            Player.itemTime = BowInspectShotAnimHold;
+            _bowInspectDrivingUse = true;
+        }
+
+        /// <summary>弓升起瞬间清掉射击动作，玩家回到正常站姿。</summary>
+        private void ClearBowInspectShotPose()
+        {
+            if (!_bowInspectDrivingUse)
+                return;
+
+            _bowInspectDrivingUse = false;
+            if (Player.itemAnimation <= BowInspectShotAnimMax)
+                Player.itemAnimation = 0;
+            if (Player.itemTime <= BowInspectShotAnimMax)
+                Player.itemTime = 0;
         }
 
         private void EnsureBowInspectRing()

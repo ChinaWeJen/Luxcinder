@@ -1,3 +1,4 @@
+using Luxcinder.Common.Graphics.Vfx;
 using System;
 using Luxcinder.Assets.Register;
 using Microsoft.Xna.Framework;
@@ -100,22 +101,20 @@ namespace Luxcinder.Content.Projectiles.Vowrose
 			spriteBatch.End();
 			spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap, DepthStencilState.None, Main.Rasterizer, null, view);
 
-			effect.Parameters["MatrixTransform"].SetValue(view * projection);
-			effect.Parameters["uTime"].SetValue(Main.GlobalTimeWrappedHourly);
-			effect.Parameters["uProgress"].SetValue(progress);
-			// 精灵被拉成方形：像素距离场需要真实屏幕像素尺寸
-			effect.Parameters["uSpriteSize"].SetValue(new Vector2(RadiusPx * 2f) * new Vector2(view.M11, view.M22));
-			effect.Parameters["uColorMain"].SetValue(new Vector3(0.42f, 0.22f, 0.66f));
-			effect.Parameters["uColorSecondary"].SetValue(new Vector3(0.86f, 0.62f, 1.0f));
-			effect.CurrentTechnique.Passes[0].Apply();
-			// sampler 不在 Parameters 集合里（运行时实证），噪声在 Apply() 之后绑 Textures[1]
-			Main.instance.GraphicsDevice.Textures[1] = _noise.Value;
+			if (VfxMaterials.TryConfigureSpriteField(effect,new SpriteFieldMaterial(progress,
+				new Vector2(RadiusPx*2f)*new Vector2(view.M11,view.M22),new Vector3(0.42f,0.22f,0.66f),new Vector3(0.86f,0.62f,1f)),
+				view*projection,Main.GlobalTimeWrappedHourly))
+			{
+				effect.CurrentTechnique.Passes[0].Apply();
+				// sampler 不在 Parameters 集合里（运行时实证），噪声在 Apply() 之后绑 Textures[1]
+				Main.instance.GraphicsDevice.Textures[1] = _noise.Value;
 
-			Vector2 drawPos = Projectile.Center - Main.screenPosition;
-			drawPos = new Vector2((int)drawPos.X, (int)drawPos.Y);
-			Vector2 origin = new(0.5f);
-			Vector2 scale = new(RadiusPx * 2f);
-			spriteBatch.Draw(_whitePixel, drawPos, null, Color.White, 0f, origin, scale, SpriteEffects.None, 0f);
+				Vector2 drawPos = Projectile.Center - Main.screenPosition;
+				drawPos = new Vector2((int)drawPos.X, (int)drawPos.Y);
+				Vector2 origin = new(0.5f);
+				Vector2 scale = new(RadiusPx * 2f);
+				spriteBatch.Draw(_whitePixel, drawPos, null, Color.White, 0f, origin, scale, SpriteEffects.None, 0f);
+			}
 
 			spriteBatch.End();
 			spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer, null, view);

@@ -173,16 +173,15 @@ public class NightmarePoisonGasSystem : ModSystem
                     0f,
                     0f,
                     1f);
-                gasFx.Parameters["MatrixTransform"]?.SetValue(view * projection);
                 float timeVal = _shaderFlowTime;
-                gasFx.Parameters["uTime"].SetValue(timeVal);
                 float shaderOpacity = MathHelper.Clamp(_shaderFade * breath * MathHelper.Clamp(_gasFade * 1.5f, 0f, 1f), 0f, 1f);
                 if (Main.GameUpdateCount % 300 == 0)
                     Mod.Logger.Info($"[GasDraw] shaderFade={_shaderFade:F2} uTime={timeVal:F2} shaderOpacity={shaderOpacity:F2} world=({gasWorld.X},{gasWorld.Y},{gasWorld.Width}x{gasWorld.Height})");
-                gasFx.Parameters["uOpacity"].SetValue(shaderOpacity);
-                gasFx.CurrentTechnique.Passes[0].Apply();
-
-                Main.EntitySpriteDraw(shaderTex, basePos, null, Color.White, 0f, shaderTex.Size() * 0.5f, shaderScale, SpriteEffects.None);
+                if (global::Luxcinder.Common.Graphics.Vfx.VfxMaterials.TryConfigureGas(gasFx,view*projection,timeVal,shaderOpacity))
+                {
+                    gasFx.CurrentTechnique.Passes[0].Apply();
+                    Main.EntitySpriteDraw(shaderTex,basePos,null,Color.White,0f,shaderTex.Size()*0.5f,shaderScale,SpriteEffects.None);
+                }
             }
         }
         catch (System.Exception ex)
