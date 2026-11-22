@@ -4,25 +4,28 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Common;
-using Luxcinder.Common.Systems;
 using Luxcinder.Content.NPCs;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
+using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
     private const string TextKeyRoot = "Mods.Luxcinder.NightmaresNucleus";
-    private const int DefaultRecoveryTicks = 96;
-    private const int AcceleratedRecoveryTicks = 78;
-    private const int EnragedRecoveryTicks = 66;
-    private const int HeavyAttackRecoveryBonusTicks = 18;
+    private const int DefaultRecoveryTicks = 84;
+    private const int AcceleratedRecoveryTicks = 60;
+    private const int EnragedRecoveryTicks = 42;
+    private const int HeavyAttackRecoveryBonusTicks = 12;
     private const float EnragedRecoveryHealthRatio = 0.3f;
-    private const int DazedGraspPhaseThreeCount = 2;
+    /// <summary>二阶段常驻的恍惚之握数量（新案：2 只伪 3D 环绕本体）。</summary>
+    private const int DazedGraspCount = 2;
 
     private DirectorAttack _directorAttack;
+    internal bool IsFirstPhase => (NucleusPhase)_combatPhase == NucleusPhase.FirstPhase;
     private DirectorAttack _lastCompletedDirectorAttack;
     private int _directorTimer;
+    private int _dazedGraspRefillTimer;
     private int _directorPatternIndex;
     private int _directorPhaseSerial;
     private int _lastDirectorPhaseSerial;
@@ -39,36 +42,35 @@ public partial class NightmaresNucleus
         CorruptedStarBloom,         // 腐星散华
         DazedGrasp,                  // 眩晕之握
         CorruptedStarJoke,
+        ShadowBombardment,          // 腐影轰击（N3：20f 预警 + 3 轮 × 7 点圆判定）
+        RelayLaser,                 // 四角接力激光（N5：虚影守角 + 本体隐没）
         PainShroud,
-        InfiniteNightmare
+        InfiniteNightmare,
+        // ── 2026-11-20 新案（替换旧攻击池）──
+        SweepLaser,                 // 1-1 120° 加速扫射 + 花反击
+        GraspSpiral,                // 1-2 恍惚之握螺旋外扩
+        VineTriplet,                // 1-3 三轮藤蔓（十字-X-十字）
+        PhantomBombard,             // 2-1 虚影散开 + 3×7 点轰炸
+        RelayInverse,               // 2-2 四角反向接力激光
+        MandalaFlower               // 2-3 花引导弹 → 曼陀罗弹幕
     }
 
     private static readonly DirectorAttack[][] PhasePatterns =
     {
         new DirectorAttack[0],
+        // 一阶段（新案）：扫射 / 握螺旋 / 藤蔓三轮
         new[]
         {
-            DirectorAttack.NightmareBreath,
-            DirectorAttack.FourfoldPrisonLight
+            DirectorAttack.SweepLaser,
+            DirectorAttack.GraspSpiral,
+            DirectorAttack.VineTriplet
         },
+        // 二阶段（新案）：虚影轰炸 / 四角反向接力 / 曼陀罗
         new[]
         {
-            DirectorAttack.TripleBoundaryCut,
-            DirectorAttack.NightmareBreath,
-            DirectorAttack.TwinBoundaryConvergence,
-            DirectorAttack.SoulDevourerHatch
-        },
-        new[]
-        {
-            DirectorAttack.CorruptedStarJoke,
-            DirectorAttack.FourfoldPrisonLight,
-            DirectorAttack.TwinBoundaryConvergence
-        },
-        new[]
-        {
-            DirectorAttack.PainShroud,
-            DirectorAttack.TwinBoundaryConvergence,
-            DirectorAttack.CorruptedStarBloom
+            DirectorAttack.PhantomBombard,
+            DirectorAttack.RelayInverse,
+            DirectorAttack.MandalaFlower
         }
     };
 
@@ -77,22 +79,13 @@ public partial class NightmaresNucleus
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        UpdateEncounterTarget();
+        NPC.TargetClosest(false);
         if (!NPC.HasValidTarget)
         {
+            StopDirectorAttack();
             _targetlessTimer++;
             if (_targetlessTimer >= 10 * 60)
-            {
                 DespawnAfterPartyWipe();
-                return;
-            }
-            if (_directorAttack == DirectorAttack.InfiniteNightmare)
-            {
-                _directorTimer++;
-                UpdateInfiniteNightmare();
-            }
-            else
-                StopDirectorAttack();
             return;
         }
         _targetlessTimer = 0;
@@ -105,9 +98,24 @@ public partial class NightmaresNucleus
             return;
         }
 
+        // 恍惚之握保底：二阶段只要缺一只就补回来（已存在/入场中的传送门会占位，不会重复）
+        if (phase == NucleusPhase.SecondPhase)
+        {
+            if (++_dazedGraspRefillTimer >= 4 * 60)
+            {
+                _dazedGraspRefillTimer = 0;
+                FillDazedGraspsTo(DazedGraspCount);
+            }
+        }
+        else
+        {
+            _dazedGraspRefillTimer = 0;
+        }
+
         _directorTimer++;
         if (_directorAttack == DirectorAttack.Rest)
         {
+            // 轮次节拍器：恢复计时走完就开下一轮
             if (_directorTimer >= GetRecoveryTicks())
                 BeginNextDirectorAttack();
             return;
@@ -115,43 +123,24 @@ public partial class NightmaresNucleus
 
         UpdateCurrentDirectorAttack();
     }
-
-    private void UpdateEncounterTarget()
-    {
-        Rectangle chamber = NightmarePlaceCorruptionGen.BuildingBounds;
-        if (!NightmarePlaceCorruptionGen.HasNewArena ||
-            !chamber.Contains((int)(NPC.Center.X / 16f), (int)(NPC.Center.Y / 16f)))
-        {
-            NPC.TargetClosest(false);
-            return;
-        }
-
-        // Keep a small entrance/retreat buffer without treating distant world players as combatants.
-        chamber.Inflate(24, 24);
-        int target = Main.maxPlayers;
-        float nearest = float.PositiveInfinity;
-        for (int i = 0; i < Main.maxPlayers; i++)
-        {
-            Player player = Main.player[i];
-            if (player == null || !player.active || player.dead || player.ghost ||
-                !chamber.Contains((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f)))
-                continue;
-            float distance = Vector2.DistanceSquared(player.Center, NPC.Center);
-            if (distance < nearest)
-            { nearest = distance; target = i; }
-        }
-        if (NPC.target != target)
-        {
-            NPC.target = target;
-            NPC.netUpdate = true;
-        }
-    }
-
     private void BeginNextDirectorAttack()
     {
         DirectorAttack[] pattern = PhasePatterns[_combatPhase];
-        DirectorAttack next = pattern[_directorPatternIndex % pattern.Length];
-        _directorPatternIndex = (_directorPatternIndex + 1) % pattern.Length;
+        DirectorAttack next;
+        if (pattern.Length <= 1)
+        {
+            next = pattern[0];
+        }
+        else
+        {
+            // 相邻不重复的随机轮换
+            do
+            {
+                next = pattern[Main.rand.Next(pattern.Length)];
+            }
+            while (next == _lastCompletedDirectorAttack);
+        }
+
         BeginDirectorAttack(next);
     }
 
@@ -182,16 +171,41 @@ public partial class NightmaresNucleus
                 StartTwoFronts();
                 break;
             case DirectorAttack.DazedGrasp:
-                SpawnDazedGrasp(0);
+                // 二阶段常驻 2 只：这里只做补刷，不额外追加
+                FillDazedGraspsTo(DazedGraspCount);
                 break;
             case DirectorAttack.CorruptedStarJoke:
                 BeginCorruptedStarJoke();
+                break;
+            case DirectorAttack.ShadowBombardment:
+                BeginShadowBombardment();
+                break;
+            case DirectorAttack.RelayLaser:
+                BeginRelayLaser();
                 break;
             case DirectorAttack.PainShroud:
                 BeginPainShroud();
                 break;
             case DirectorAttack.InfiniteNightmare:
                 BeginInfiniteNightmare();
+                break;
+            case DirectorAttack.SweepLaser:
+                BeginSweepLaser();
+                break;
+            case DirectorAttack.GraspSpiral:
+                FillDazedGraspsTo(2);
+                break;
+            case DirectorAttack.VineTriplet:
+                BeginVineTriplet();
+                break;
+            case DirectorAttack.PhantomBombard:
+                BeginShadowBombardment();
+                break;
+            case DirectorAttack.RelayInverse:
+                BeginRelayInverse();
+                break;
+            case DirectorAttack.MandalaFlower:
+                BeginMandalaFlower();
                 break;
         }
     }
@@ -217,6 +231,14 @@ public partial class NightmaresNucleus
             case DirectorAttack.CorruptedStarJoke:
                 UpdateCorruptedStarJoke();
                 break;
+            case DirectorAttack.ShadowBombardment:
+                UpdateShadowBombardment();
+                break;
+            case DirectorAttack.RelayLaser:
+                UpdateRelayLaser();
+                if (!IsRelayLaserActive)
+                    CompleteDirectorAttack();
+                break;
             case DirectorAttack.PainShroud:
                 UpdatePainShroud();
                 break;
@@ -238,6 +260,27 @@ public partial class NightmaresNucleus
                 if ((LaserPhaseState)LaserPhase == LaserPhaseState.Cooldown && _directorTimer > 1)
                     CompleteDirectorAttack();
                 break;
+            case DirectorAttack.SweepLaser:
+                UpdateSweepLaser();
+                break;
+            case DirectorAttack.GraspSpiral:
+                if (_directorTimer >= 150)
+                    CompleteDirectorAttack();
+                break;
+            case DirectorAttack.VineTriplet:
+                UpdateVineTriplet();
+                break;
+            case DirectorAttack.PhantomBombard:
+                UpdateShadowBombardment();
+                break;
+            case DirectorAttack.RelayInverse:
+                UpdateRelayLaser();
+                if (!IsRelayLaserActive)
+                    CompleteDirectorAttack();
+                break;
+            case DirectorAttack.MandalaFlower:
+                UpdateMandalaFlower();
+                break;
         }
     }
 
@@ -251,76 +294,73 @@ public partial class NightmaresNucleus
         NPC.netUpdate = true;
     }
 
+    /// <summary>
+    /// 召唤恍惚之握：**传送突刺**（参考 Infernum 幽花的 EctoplasmUppercutCharges）。
+    /// 不再从地面拱出、也不再有传送门圆盘 —— 直接在玩家视野上方的空处闪现，
+    /// 由 44f 入场曲线一头扎进轨道（<see cref="DazedGrasp.EntryTicks"/>）。
+    /// 落点火花 / 纵向光柱 / 拖尾全部在 <c>DazedGrasp.AI</c> 里客户端侧发射。
+    /// </summary>
     private void SpawnDazedGrasp(int slotIndex)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        Vector2 spawnPos;
-        if (GroundSnapper.TryFindGroundBelow(NPC.Center, 60, out Vector2 groundPos))
-            spawnPos = groundPos;
-        else
-            spawnPos = NPC.Center + new Vector2(0f, 160f);
+        Player target = NPCUtils.GetTargetPlayer(NPC.target);
+        Vector2 anchor = target?.Center ?? NPC.Center;
 
-        Projectile portal = Projectile.NewProjectileDirect(
+        // 左右错开、高度拉开：两只从不同方向"掉下来"刺入环中
+        float side = slotIndex == 1 ? 200f : -200f;
+        Vector2 spawnPos = anchor + new Vector2(side, -620f);
+
+        spawnPos.X = MathHelper.Clamp(spawnPos.X, 160f, (Main.maxTilesX - 10) * 16f);
+        spawnPos.Y = MathHelper.Clamp(spawnPos.Y, 160f, (Main.maxTilesY - 80) * 16f);
+
+        var grasp = NPC.NewNPCDirect(
             NPC.GetSource_FromAI(),
-            spawnPos,
-            Vector2.Zero,
-            ModContent.ProjectileType<DazedGraspPortal>(),
-            0, 0, Main.myPlayer, slotIndex, NPC.whoAmI);
-        portal.netUpdate = true;
-    }
+            (int)spawnPos.X,
+            (int)spawnPos.Y,
+            ModContent.NPCType<NucleusDazedGrasp>());
 
-    private void UpdateDazedGraspCompanions()
-    {
-        if (Main.netMode == NetmodeID.MultiplayerClient || !IsEyeAwake)
-            return;
-
-        if ((NucleusPhase)_combatPhase != NucleusPhase.NightmareAwakening)
-            return;
-
-        if (HasAliveDazedGrasp())
-            return;
-
-        SpawnDazedGrasp(0);
-    }
-
-    private bool HasAliveDazedGrasp()
-    {
-        int graspType = ModContent.NPCType<NucleusDazedGrasp>();
-        for (int i = 0; i < Main.maxNPCs; i++)
-        {
-            NPC candidate = Main.npc[i];
-            if (candidate.active && candidate.type == graspType && (int)candidate.ai[1] == NPC.whoAmI)
-                return true;
-        }
-
-        int portalType = ModContent.ProjectileType<DazedGraspPortal>();
-        for (int i = 0; i < Main.maxProjectiles; i++)
-        {
-            Projectile candidate = Main.projectile[i];
-            if (candidate.active && candidate.type == portalType && (int)candidate.ai[1] == NPC.whoAmI)
-                return true;
-        }
-
-        return false;
+        grasp.Center = spawnPos;
+        grasp.velocity = Vector2.Zero;
+        grasp.ai[0] = slotIndex;
+        grasp.ai[1] = NPC.whoAmI;
+        grasp.ai[2] = slotIndex == 1 ? MathHelper.Pi : 0f; // 环上错开半圈
+        grasp.ai[3] = 0f;
+        grasp.netUpdate = true;
     }
 
     private void FillDazedGraspsTo(int targetCount)
     {
         int graspType = ModContent.NPCType<NucleusDazedGrasp>();
-        int count = 0;
+        bool[] usedSlots = new bool[targetCount];
+
         for (int i = 0; i < Main.maxNPCs; i++)
         {
             NPC candidate = Main.npc[i];
             if (!candidate.active || candidate.type != graspType || (int)candidate.ai[1] != NPC.whoAmI)
                 continue;
 
-            count++;
+            int slot = (int)candidate.ai[0];
+            if (slot >= 0 && slot < targetCount)
+                usedSlots[slot] = true;
         }
 
-        for (int i = count; i < targetCount; i++)
-            SpawnDazedGrasp(i);
+        int aliveBefore = 0;
+        foreach (bool used in usedSlots)
+        {
+            if (used)
+                aliveBefore++;
+        }
+
+        for (int slot = 0; slot < targetCount; slot++)
+        {
+            if (usedSlots[slot])
+                continue;
+
+            SpawnDazedGrasp(slot);
+            Mod.Logger.Info($"[DazedGrasp] fill {aliveBefore}/{targetCount} → spawn slot {slot}");
+        }
     }
 
     private int GetRecoveryTicks()
@@ -328,7 +368,7 @@ public partial class NightmaresNucleus
         float lifeRatio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
         int recoveryTicks = lifeRatio <= EnragedRecoveryHealthRatio
             ? EnragedRecoveryTicks
-            : lifeRatio <= BoundaryPhaseHealthRatio
+            : lifeRatio <= SecondPhaseHealthRatio
                 ? AcceleratedRecoveryTicks
                 : DefaultRecoveryTicks;
 
@@ -343,6 +383,8 @@ public partial class NightmaresNucleus
         return attack is DirectorAttack.FourfoldPrisonLight
             or DirectorAttack.TwinBoundaryConvergence
             or DirectorAttack.CorruptedStarJoke
+            or DirectorAttack.ShadowBombardment
+            or DirectorAttack.RelayLaser
             or DirectorAttack.PainShroud;
     }
 
@@ -352,7 +394,14 @@ public partial class NightmaresNucleus
         StopLaserAttack();
         StopStaticLaserAttack();
         StopSpecialLaserAttack();
+        // 接力激光可能被中断（掉目标/换阶段）：先还原本体 alpha、虚影归位与光束
+        StopRelayLaser();
         NPC.dontTakeDamage = false;
+
+        // 新案：虚影轰炸 / 反向接力结束后给 5 秒受击窗
+        if (_directorAttack is DirectorAttack.PhantomBombard or DirectorAttack.RelayInverse)
+            OpenPhantomHitWindows(300);
+
         _directorAttack = DirectorAttack.Rest;
         _directorTimer = 0;
         NPC.netUpdate = true;
@@ -362,6 +411,8 @@ public partial class NightmaresNucleus
     {
         if (_directorAttack == DirectorAttack.Rest)
             return;
+
+        // 中断（掉目标 / 换阶段）不算一轮
         CompleteDirectorAttack();
     }
 
@@ -371,7 +422,7 @@ public partial class NightmaresNucleus
         ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         ClearDazedGrasps();
-        ClearNightmareGrasps();
+        ClearPhantoms();
         NPC.active = false;
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, NPC.whoAmI);
@@ -386,18 +437,30 @@ public partial class NightmaresNucleus
         ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         NucleusPhase newPhase = (NucleusPhase)_combatPhase;
-        if (newPhase == NucleusPhase.BoundaryDisorder)
-            FillDazedGraspsTo(DazedGraspPhaseThreeCount);
-        else if (newPhase != NucleusPhase.CorruptedMemoryProliferation)
+
+        // 新案：恍惚之握只在二阶段常驻 2 只，一阶段清场
+        if (newPhase == NucleusPhase.SecondPhase)
+        {
+            // 一阶段结束 → 上半区花丛枯萎；下半区接棒二阶段
+            WitherFlowerbedHalf(top: true);
+            FillDazedGraspsTo(DazedGraspCount);
+        }
+        else
+        {
             ClearDazedGrasps();
+        }
+
         _directorPatternIndex = 0;
-        if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening)
+        if (newPhase == NucleusPhase.SecondPhase)
             BeginDirectorAttack(DirectorAttack.InfiniteNightmare);
         else
             _directorTimer = 0;
         _directorPhaseSerial++;
         NPC.netUpdate = true;
-        ShowDirectorPhaseName((NucleusPhase)_combatPhase);
+        ShowDirectorPhaseName(newPhase);
+
+        if (newPhase == NucleusPhase.SecondPhase)
+            PlaySecondPhasePresentation();
     }
 
     private void ShowDirectorPhaseName(NucleusPhase phase)

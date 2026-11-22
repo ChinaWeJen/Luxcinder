@@ -31,7 +31,10 @@ namespace Luxcinder.Content.Players
 		public const int PounceFlightFrames = 60;      // 满距离 1 秒抵达终点
 		public const float PounceMinDistancePixels = 8f * 16f;   // 轻点：8 格
 		public const float PounceMaxDistancePixels = 30f * 16f;  // 满蓄：30 格
-		public const float PounceApexPixels = 15f * 16f;         // 光标抬到最高时约 15 格
+		public const float PounceApexPixels = 15f * 16f;         // 基准高度（光标与玩家齐平时约 8 格）
+		public const float PounceApexMaxTiles = 30f;            // 光标抬到最高时最高 30 格（2026-11-22 DxP 从 25 格放大）
+		public const float PounceMaxRiseSpeed = 11f;            // 起跳竖直速度上限（px/帧），防止低蓄力+高光标被"一发冲上天"
+		public const int PounceMaxFlightFrames = 240;           // 高弧线时允许把滞空拉长（最多 4 秒）
 		public const float PounceRadius = 8f * 16f;    // 8 格（突刺判定半径，2026-11-22 DxP 从 5 格放大）
 		public const int StunFrames = 90;              // 1.5 秒
 		public const int BleedDuration = 240;          // 4 秒
@@ -55,6 +58,10 @@ namespace Luxcinder.Content.Players
 		private bool _noFallDmgBackup;
 		private float _pounceGravityBackup;
 		private float _pounceSpeedX;
+		private float _pounceStartVy;
+		private float _pounceGravityRate;
+		private int _pounceApexFrame;
+		private int _pounceFlightFrames;
 		private int _pounceMaxFrames;
 		private bool _chargeArmed;
 
@@ -87,7 +94,12 @@ namespace Luxcinder.Content.Players
 			if (stunned)
 				Player.velocity.X *= 0.85f;
 			else if (pouncing)
-				Player.velocity.X = _pounceSpeedX; // 固定水平速度，保证 30 格
+			{
+				// 自己接管整条抛物线：原版重力每帧会改写 velocity.Y / 地面摩擦也会吃掉水平速度，
+				// 之前只钉 X 的话实际飞行距离会短一截。这里连 Y 一起按时间解析出来，弹道与预览完全一致。
+				Player.gravity = 0f;
+				Player.velocity = new Vector2(_pounceSpeedX, _pounceStartVy + _pounceGravityRate * PounceTimer);
+			}
 			else if (ready)
 				Player.velocity.X *= 0.70f;        // 准备态刹停，只允许转身
 		}
@@ -213,11 +225,17 @@ namespace Luxcinder.Content.Players
 		{
 			distance = MathHelper.Lerp(PounceMinDistancePixels, PounceMaxDistancePixels,
 				MathHelper.Clamp(charge, 0f, 1f));
-			apex = MathHelper.Clamp(PounceApexPixels * (0.55f + cursorUpTiles / 24f),
-				3f * 16f, 25f * 16f);
-			frames = (int)MathHelper.Clamp(
-				(int)MathF.Round(PounceFlightFrames * (distance / PounceMaxDistancePixels)),
-				16, PounceFlightFrames);
+			// 光标每抬高 24 格把高度推到 2 倍基准 → 最高 PounceApexMaxTiles（30 格）
+			apex = MathHelper.Clamp(PounceApexPixels * (0.55f + cursorUpTiles * 1.45f / 24f),
+				3f * 16f, PounceApexMaxTiles * 16f);
+
+			// 滞空时间同时吃距离与高度：
+			// 以前只按水平距离算，低蓄力（16 帧）配 30 格高度 → 起跳速度 -120px/帧，人直接被弹上天。
+			// 现在只要弧线高，就把帧数拉长，让竖直速度不超过 PounceMaxRiseSpeed。
+			int framesFromDistance = (int)MathF.Round(
+				PounceFlightFrames * (distance / PounceMaxDistancePixels));
+			int framesFromApex = (int)MathF.Ceiling(4f * apex / PounceMaxRiseSpeed);
+			frames = Math.Clamp(Math.Max(framesFromDistance, framesFromApex), 16, PounceMaxFlightFrames);
 		}
 
 		/// <summary>松手起跳：水平距离吃蓄力，弹道高度吃光标高度。</summary>
@@ -239,6 +257,10 @@ namespace Luxcinder.Content.Players
 
 			Player.velocity = new Vector2(dir * speedX, jump);
 			_pounceSpeedX = Player.velocity.X;
+			_pounceStartVy = jump;
+			_pounceGravityRate = gravity;
+			_pounceFlightFrames = frames;
+			_pounceApexFrame = frames / 2;
 			_pounceMaxFrames = frames + 30;
 
 			_pounceAirborne = false;
@@ -274,13 +296,15 @@ namespace Luxcinder.Content.Players
 			if (!_pounceAirborne && Player.velocity.Y != 0f)
 				_pounceAirborne = true;
 
-			if (_pounceAirborne && _pounceFalling && Math.Abs(Player.velocity.Y) < 0.05f)
+			// 落地：过了顶点、竖直速度被地面吃掉（原版碰撞会把 velocity.Y 归零）
+			if (PounceTimer > _pounceApexFrame && Player.velocity.Y == 0f)
 			{
 				LandPounce();
 				return;
 			}
 
-			if (PounceTimer > _pounceMaxFrames)
+			// 抛物线走完（回到起跳高度）也收势；地形更低时由上面那条件兜底
+			if (PounceTimer >= _pounceFlightFrames || PounceTimer > _pounceMaxFrames)
 				LandPounce();
 		}
 

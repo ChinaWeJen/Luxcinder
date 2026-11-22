@@ -3,6 +3,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
+using Luxcinder.Common.Systems;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
@@ -28,7 +29,9 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override bool CanUseItem(Player player)
         {
-            return !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleusSummon>())
+            // V2：必须站在梦魇建筑严格黑框内才能召唤（框外哪怕贴脸也不行）
+            return NightmarePlaceCorruptionGen.IsInsideArena(player.Center)
+                && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleusSummon>())
                 && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleus>());
         }
 

@@ -6,6 +6,8 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
@@ -15,10 +17,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
     {
         private const int TelegraphTicks = 60; // 1 second
         private const float LaserMaxLength = 3600f;
+        private const int TailFrameCount = 4;
+        private const int TailFrameTicks = 6;
+        private const float FadeStartLength = 1200f;
+        private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
         private int _sourceBossId = -1;
         private bool _isDecoy;
         private int _initialTimeLeft;
-        private int _trackingTicks;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -30,15 +35,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
         public bool IsDecoy => _isDecoy;
 
-        private int Age => Math.Max(0, _initialTimeLeft - Projectile.timeLeft);
-        private bool IsLocked => !_isDecoy && Age >= _trackingTicks;
-
-        public void BindToBoss(int bossId, bool isDecoy = false, int trackingTicks = 0)
+        public void BindToBoss(int bossId, bool isDecoy = false)
         {
             _sourceBossId = bossId;
             _isDecoy = isDecoy;
             _initialTimeLeft = Projectile.timeLeft;
-            _trackingTicks = trackingTicks;
             Projectile.netUpdate = true;
         }
 
@@ -61,8 +62,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             writer.Write((short)_sourceBossId);
             writer.Write(_isDecoy);
             writer.Write(_initialTimeLeft);
-            writer.Write(Projectile.timeLeft);
-            writer.Write((byte)_trackingTicks);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -70,8 +69,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             _sourceBossId = reader.ReadInt16();
             _isDecoy = reader.ReadBoolean();
             _initialTimeLeft = reader.ReadInt32();
-            Projectile.timeLeft = reader.ReadInt32();
-            _trackingTicks = reader.ReadByte();
         }
 
         public override bool ShouldUpdatePosition() => false;
@@ -84,8 +81,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 return;
             }
 
-            Projectile.rotation = Projectile.ai[0];
-            Projectile.localAI[1] = LaserMaxLength;
+            float rotation = Projectile.ai[0];
+            Projectile.rotation = rotation;
+            Vector2 unit = rotation.ToRotationVector2();
+            Projectile.localAI[1] = NightmareLaserBeam.GetSolidBlockLength(Projectile.Center, unit, LaserMaxLength);
+
+            Projectile.frameCounter++;
+            if (Projectile.frameCounter >= TailFrameTicks)
+            {
+                Projectile.frameCounter = 0;
+                Projectile.frame = (Projectile.frame + 1) % TailFrameCount;
+            }
+
+            float length = Projectile.localAI[1];
+            float alpha = GetTelegraphAlpha();
+            float visibleLength = GetTelegraphVisibleLength(length);
+            EmitTelegraphDust(unit, length, visibleLength, alpha);
         }
 
         private bool HasActiveSourceBoss()
@@ -97,60 +108,214 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
-        internal float GetTelegraphAlpha()
+        private void EmitTelegraphDust(Vector2 unit, float length, float visibleLength, float alpha)
         {
-            if (_isDecoy)
-                return MathHelper.Lerp(0.18f, 0.39f, MathHelper.Clamp(Age / 12f, 0f, 1f));
+            if (Main.netMode == NetmodeID.Server)
+                return;
 
-            float cueStrength = MathHelper.Lerp(0.50f, 0.74f, MathHelper.Clamp(Age / 10f, 0f, 1f));
-            float release = MathHelper.Clamp((16f - Projectile.timeLeft) / 16f, 0f, 1f);
-            return cueStrength + (IsLocked ? release * 0.20f : 0f);
+            Vector2 start = Projectile.Center;
+            int count = (int)MathHelper.Clamp(visibleLength / 120f, 6f, 18f);
+            for (int i = 0; i < count; i++)
+            {
+                float dist = Main.rand.NextFloat(0f, Math.Max(8f, visibleLength));
+                Vector2 pos = start + unit * dist + Main.rand.NextVector2Circular(6f, 6f);
+                Vector2 vel = unit * Main.rand.NextFloat(0.2f, 0.8f);
+                float scale = MathHelper.Lerp(0.35f, 1.1f, alpha) * (_isDecoy ? 0.82f : 1f);
+                Dust d = Dust.NewDustPerfect(pos, DustID.PurpleTorch, vel, _isDecoy ? 175 : 150, default, scale);
+                d.noGravity = true;
+            }
         }
 
-        internal float GetTelegraphVisibleLength(float length)
+        private float GetTelegraphAlpha()
         {
-            return _isDecoy ? length * 0.54f : length;
+            int initialTimeLeft = Math.Max(1, _initialTimeLeft);
+            float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);
+            if (_isDecoy)
+            {
+                float fadeIn = MathHelper.Clamp(age / 18f, 0f, 1f);
+                float pulse = 0.92f + MathF.Sin(age * 0.18f + Projectile.identity) * 0.08f;
+                return MathHelper.Lerp(0.08f, 0.7f, fadeIn) * pulse;
+            }
+
+            float progress = age / Math.Max(1f, Math.Min(TelegraphTicks, initialTimeLeft));
+            progress = MathHelper.Clamp(progress, 0f, 1f);
+            return MathHelper.Lerp(0.05f, 1f, progress);
+        }
+
+        private float GetTelegraphVisibleLength(float length)
+        {
+            int initialTimeLeft = Math.Max(1, _initialTimeLeft);
+            float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);
+            float duration = _isDecoy ? 18f : Math.Max(1f, Math.Min(TelegraphTicks, initialTimeLeft));
+            float progress = age / duration;
+            progress = MathHelper.Clamp(progress, 0f, 1f);
+            float ratio = _isDecoy
+                ? MathHelper.Lerp(0.4f, 0.52f, progress)
+                : MathHelper.Lerp(0.33f, 0.5f, progress);
+            return length * ratio;
         }
 
         public override bool PreDraw(ref Color lightColor)
         {
-            float length = GetTelegraphVisibleLength(Projectile.localAI[1]);
-            if (length <= 0f)
-                return false;
-
-            Vector2 start = Projectile.Center - Main.screenPosition;
-            Vector2 direction = Projectile.rotation.ToRotationVector2();
-            float alpha = GetTelegraphAlpha();
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            if (_isDecoy)
-            {
-                Color echo = new Color(180, 105, 213) * alpha;
-                for (float distance = 0f; distance < length; distance += 52f)
-                    DrawLine(pixel, start + direction * distance, Math.Min(22f, length - distance), 2f, echo);
-                return false;
-            }
-
-            Color outline = new Color(65, 22, 85) * 0.92f;
-            Color core = (IsLocked ? new Color(255, 221, 246) : new Color(220, 173, 255)) * alpha;
-            DrawLine(pixel, start, length, IsLocked ? 7f : 5f, outline);
-            DrawLine(pixel, start, length, IsLocked ? 3f : 2f, core);
-            if (IsLocked)
-            {
-                float markerAlpha = 0.66f * VfxSystem.Settings.FlashGain;
-                for (float distance = 40f; distance < length; distance += 96f)
-                    DrawLine(pixel, start + direction * distance, Math.Min(13f, length - distance), 6f, core * markerAlpha);
-            }
+            DrawBeam(Projectile, lightColor);
             return false;
         }
 
         public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles, System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles, System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
         {
-            // Tile-piercing attacks must remain visible across solid arena decorations.
-            behindProjectiles.Add(index);
+            behindNPCsAndTiles.Add(index);
         }
 
-        private void DrawLine(Texture2D pixel, Vector2 start, float length, float width, Color color)
-            => Main.spriteBatch.Draw(pixel, start, new Rectangle(0, 0, 1, 1), color, Projectile.rotation,
-                new Vector2(0f, 0.5f), new Vector2(length, width), SpriteEffects.None, 0f);
+        private static void DrawBeam(Projectile projectile, Color lightColor)
+        {
+            float length = projectile.localAI[1];
+            Vector2 unit = projectile.rotation.ToRotationVector2();
+            Vector2 startWorld = projectile.Center;
+
+            float alpha = 1f;
+            float visibleLength = length;
+            bool decoy = false;
+            if (projectile.ModProjectile is NightmareLaserTelegraph telegraph)
+            {
+                alpha = telegraph.GetTelegraphAlpha();
+                visibleLength = telegraph.GetTelegraphVisibleLength(length);
+                decoy = telegraph.IsDecoy;
+            }
+
+            if (TryDrawShaderTelegraph(projectile, startWorld, unit, length, alpha, visibleLength, decoy))
+                return;
+
+            DrawSpriteBeam(projectile, lightColor, startWorld, unit, length, alpha, visibleLength);
+        }
+
+        /// <summary>
+        /// Shader 版预警线（复用 LaserBeam.fx）：细线 + 沿长噪声，蓄力时从 33% 扫到 50%。
+        /// 诱饵线（decoy）用更暗的灰紫 + 更细的线宽。
+        /// </summary>
+        private static bool TryDrawShaderTelegraph(
+            Projectile projectile,
+            Vector2 startWorld,
+            Vector2 unit,
+            float length,
+            float alpha,
+            float visibleLength,
+            bool decoy)
+        {
+            Effect laserEffect = LuxShader.LaserBeam;
+            Texture2D noise = LuxNoiseTextures.Soft;
+            if (laserEffect is not { IsDisposed: false } || noise is null || noise.IsDisposed || length <= 8f)
+                return false;
+
+            const int SampleCount = 5;
+            var points = new Vector2[SampleCount];
+            for (int i = 0; i < SampleCount; i++)
+            {
+                float t = i / (float)(SampleCount - 1);
+                points[i] = startWorld + unit * (length * t);
+            }
+
+            float halfWidth = (decoy ? 3.2f : 4.6f) * projectile.scale;
+            Color baseColor = decoy ? new Color(150, 120, 200) : new Color(214, 168, 255);
+
+            var trail = new LuxPrimitiveTrail(
+                _ => halfWidth,
+                t =>
+                {
+                    float dist = t * length;
+                    return baseColor * (alpha * GetTelegraphLengthAlpha(dist, length, visibleLength));
+                },
+                laserEffect, 26, true);
+
+            Main.spriteBatch.End();
+            trail.Draw(points, -Main.screenPosition, noise, Main.GlobalTimeWrappedHourly);
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+            return true;
+        }
+
+        /// <summary>贴图版预警线（旧实现，作为 shader 缺失时的兜底）。</summary>
+        private static void DrawSpriteBeam(
+            Projectile projectile,
+            Color lightColor,
+            Vector2 startWorld,
+            Vector2 unit,
+            float length,
+            float alpha,
+            float visibleLength)
+        {
+            Texture2D bodyTexture = TextureAssets.Projectile[projectile.type].Value;
+            Texture2D tailTexture = ModContent.Request<Texture2D>(TailTexturePath).Value;
+
+            Vector2 start = startWorld - Main.screenPosition;
+            float drawRotation = projectile.rotation + MathHelper.PiOver2;
+
+            int bodySegmentLength = bodyTexture.Width;
+            float fullSegments = (float)Math.Floor(length / bodySegmentLength);
+            float remainder = length - fullSegments * bodySegmentLength;
+            float halfSegment = bodySegmentLength * 0.5f;
+
+            for (int i = 0; i < (int)fullSegments; i++)
+            {
+                float dist = halfSegment + i * bodySegmentLength;
+                Vector2 pos = start + unit * dist;
+                Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
+                float extraAlpha = GetTelegraphLengthAlpha(dist, length, visibleLength);
+                Color c = ApplyDistanceFade(lightColor, dist, length) * alpha * extraAlpha;
+                Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, projectile.scale, SpriteEffects.None, 0f);
+            }
+
+            if (remainder > 1f)
+            {
+                float dist = length - remainder * 0.5f;
+                Vector2 pos = start + unit * dist;
+                Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
+                float extraAlpha = GetTelegraphLengthAlpha(dist, length, visibleLength);
+                Color c = ApplyDistanceFade(lightColor, dist, length) * alpha * extraAlpha;
+                Vector2 scale = new Vector2(remainder / bodySegmentLength, 1f) * projectile.scale;
+                Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, scale, SpriteEffects.None, 0f);
+            }
+
+            if (length > bodySegmentLength)
+            {
+                float dist = length - bodySegmentLength * 0.5f;
+                Vector2 pos = start + unit * dist;
+                Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
+                float extraAlpha = GetTelegraphLengthAlpha(dist, length, visibleLength);
+                Color c = ApplyDistanceFade(lightColor, dist, length) * alpha * extraAlpha;
+                Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, projectile.scale, SpriteEffects.None, 0f);
+            }
+
+            int tailFrameWidth = tailTexture.Width / TailFrameCount;
+            Rectangle tailRect = new Rectangle(tailFrameWidth * projectile.frame, 0, tailFrameWidth, tailTexture.Height);
+            Vector2 tailOrigin = new Vector2(tailRect.Width, tailRect.Height) * 0.5f;
+            Vector2 tailPos = start + unit * length;
+            float tailExtra = GetTelegraphLengthAlpha(length, length, visibleLength);
+            Color tailColor = ApplyDistanceFade(lightColor, length, length) * alpha * tailExtra;
+            Main.spriteBatch.Draw(tailTexture, tailPos, tailRect, projectile.GetAlpha(tailColor), drawRotation, tailOrigin, projectile.scale, SpriteEffects.FlipVertically, 0f);
+        }
+
+        private static float GetTelegraphLengthAlpha(float dist, float length, float visibleLength)
+        {
+            if (length <= visibleLength + 0.01f)
+                return 1f;
+            if (dist <= visibleLength)
+                return 1f;
+            float t = (dist - visibleLength) / Math.Max(1f, length - visibleLength);
+            return 1f - MathHelper.Clamp(t, 0f, 1f);
+        }
+
+        private static Color ApplyDistanceFade(Color baseColor, float dist, float length)
+        {
+            if (length <= FadeStartLength)
+                return baseColor;
+
+            float fadeStart = length * 0.5f;
+            if (dist <= fadeStart)
+                return baseColor;
+
+            float t = (dist - fadeStart) / Math.Max(1f, length - fadeStart);
+            t = MathHelper.Clamp(t, 0f, 1f);
+            return baseColor * (1f - t);
+        }
     }
 }

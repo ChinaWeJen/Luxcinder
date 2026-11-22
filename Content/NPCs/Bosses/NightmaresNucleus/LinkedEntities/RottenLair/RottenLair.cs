@@ -21,12 +21,29 @@ public sealed class RottenLair : ModNPC
     private const int MasterLifeMax = 820;
     private const int FlowerCount = 8;
 
-    // 花位（建筑内相对坐标 0~1），结构里没有 tile 250 标记时用它兜底
-    private static readonly Vector2[] FlowerFractions =
+    /// <summary>
+    /// 花位 = 设计图 `Design_NightmareCore_V2_arena.png` 里的 8 个粉圈：
+    /// 左墙 2、右墙 2（Y 方向比例），天花板 2、地面 2（X 方向比例）。
+    /// 每个点位从黑框边界往里扫，贴到最外层的实心面上生长。
+    /// </summary>
+    private static readonly FlowerSlot[] FlowerSlots =
     {
-        new(0.12f, 0.20f), new(0.30f, 0.12f), new(0.70f, 0.12f), new(0.88f, 0.20f),
-        new(0.12f, 0.58f), new(0.30f, 0.80f), new(0.70f, 0.80f), new(0.88f, 0.58f)
+        new(NightmareFlowerMount.LeftWall, 0.33f),
+        new(NightmareFlowerMount.LeftWall, 0.64f),
+        new(NightmareFlowerMount.RightWall, 0.33f),
+        new(NightmareFlowerMount.RightWall, 0.64f),
+        new(NightmareFlowerMount.Ceiling, 0.38f),
+        new(NightmareFlowerMount.Ceiling, 0.64f),
+        new(NightmareFlowerMount.Floor, 0.21f),
+        new(NightmareFlowerMount.Floor, 0.74f)
     };
+
+    /// <summary>一个花位：安装面 + 该面内的相对位置（0~1）。</summary>
+    private readonly record struct FlowerSlot(NightmareFlowerMount Mount, float Fraction);
+
+    /// <summary>花面必须朝向的空位格数：用来跳过墙体内部的溶洞，只贴真正朝战斗区的那一面。</summary>
+    private const int MinOpenClearance = 8;
+
     private int _spawnTimer;
     private int _frameCounter;
     private int _frame;
@@ -198,7 +215,7 @@ public sealed class RottenLair : ModNPC
     public override void OnKill()
     {
         ShowHint("BossExposed");
-        ClearFlowers();
+        // 不在这里清花：花已把存活判据交给本体，巢穴剥离后它们还要撑完一/二阶段
     }
 
     private void SpawnFlowers()
@@ -206,11 +223,32 @@ public sealed class RottenLair : ModNPC
         int type = ModContent.NPCType<NightmareFlower>();
         Rectangle bounds = NightmarePlaceCorruptionGen.BuildingBounds;
         var used = new List<Point>();
+        int spawned = 0;
 
-        // 1) 结构标记：只认"脚下有地、身上有空间"的落点（旧结构里的 250 标记大量悬空）
+        // 1) 设计图 8 个固定点位：贴左墙/右墙/天花板/地面生长
+        if (bounds != Rectangle.Empty)
+        {
+            foreach (FlowerSlot slot in FlowerSlots)
+            {
+                if (spawned >= FlowerCount)
+                    break;
+                if (!TryResolveSlot(bounds, slot, out Vector2 anchor, out Point tile))
+                    continue;
+                if (!TryReserve(used, tile))
+                    continue;
+
+                SpawnFlower(type, anchor, spawned % 3, slot.Mount);
+                spawned++;
+            }
+        }
+
+        if (spawned < FlowerCount)
+            Mod.Logger.Info($"NightmareFlower: fixed slots resolved {spawned}/{FlowerCount}, using fallbacks");
+
+        // 2) 结构标记兜底：旧结构里的 250 标记当"地上还能种花"的备选
         foreach (Point marker in NightmarePlaceCorruptionGen.ScanSporePositions())
         {
-            if (used.Count >= FlowerCount)
+            if (spawned >= FlowerCount)
                 break;
             if (bounds != Rectangle.Empty && !bounds.Contains(marker))
                 continue;
@@ -219,39 +257,144 @@ public sealed class RottenLair : ModNPC
             if (!TryReserve(used, marker))
                 continue;
 
-            SpawnFlower(type, new Vector2(marker.X * 16f + 8f, marker.Y * 16f + 16f));
-        }
-
-        // 2) 兜底：建筑内 8 个相对点，向下找可站立的地面
-        if (bounds != Rectangle.Empty)
-        {
-            for (int i = 0; i < FlowerFractions.Length && used.Count < FlowerCount; i++)
-            {
-                Vector2 fraction = FlowerFractions[i];
-                int tileX = (int)(bounds.X + bounds.Width * fraction.X);
-                int startY = (int)(bounds.Y + bounds.Height * fraction.Y);
-
-                for (int y = startY; y < bounds.Bottom - 1; y++)
-                {
-                    if (!IsStandable(tileX, y))
-                        continue;
-
-                    var p = new Point(tileX, y);
-                    if (!TryReserve(used, p))
-                        break;
-
-                    SpawnFlower(type, new Vector2(tileX * 16f + 8f, y * 16f + 16f));
-                    break;
-                }
-            }
+            SpawnFlower(type, new Vector2(marker.X * 16f + 8f, marker.Y * 16f + 16f), spawned % 3, NightmareFlowerMount.Floor);
+            spawned++;
         }
 
         // 3) 极端兜底：还差几朵就在巢穴附近找可站立的地面，实在没有才放在巢穴旁边
-        for (int i = used.Count; i < FlowerCount; i++)
+        for (int i = spawned; i < FlowerCount; i++)
         {
             Vector2 pos = FindNearbyGround(i) ?? NPC.Center + new Vector2((i % 2 == 0 ? -1f : 1f) * (96f + 32f * i), 0f);
-            SpawnFlower(type, pos);
+            SpawnFlower(type, pos, spawned % 3, NightmareFlowerMount.Floor);
+            spawned++;
         }
+    }
+
+    /// <summary>
+    /// 花位解析：从建筑黑框的对应边界往内扫，找到「朝向战斗区开阔面」的那一格。
+    /// 两档严格度：先要求朝开的空位 ≥8 格（跳过墙体内部的溶洞），不行再放宽到 3 格。
+    /// </summary>
+    private static bool TryResolveSlot(Rectangle bounds, FlowerSlot slot, out Vector2 anchor, out Point tile)
+    {
+        return TryScanSlot(bounds, slot, MinOpenClearance, out anchor, out tile)
+            || TryScanSlot(bounds, slot, 3, out anchor, out tile);
+    }
+
+    /// <summary>
+    /// 从边界往内扫，取第一个「实心面 + 内侧空出 <paramref name="clearance"/> 格」的位置。
+    /// 因为是从边界出发，墙体内的小溶洞（空位不够）会被跳过，最后停在真正朝战斗区的那一面。
+    /// </summary>
+    private static bool TryScanSlot(Rectangle bounds, FlowerSlot slot, int clearance, out Vector2 anchor, out Point tile)
+    {
+        anchor = Vector2.Zero;
+        tile = Point.Zero;
+
+        switch (slot.Mount)
+        {
+            case NightmareFlowerMount.Floor:
+            {
+                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.X, bounds.Right - 1);
+                for (int y = bounds.Bottom - 1; y >= bounds.Y; y--)
+                {
+                    if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x, y - 1, 4))
+                        continue;
+                    if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x, y - 1]))
+                        continue;
+                    if (FreeRun(x, y - 1, 0, -1, clearance) < clearance)
+                        continue;
+
+                    anchor = new Vector2(x * 16f + 8f, y * 16f);
+                    tile = new Point(x, y);
+                    return true;
+                }
+                break;
+            }
+            case NightmareFlowerMount.Ceiling:
+            {
+                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.X, bounds.Right - 1);
+                for (int y = bounds.Y; y < bounds.Bottom; y++)
+                {
+                    if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x, y + 1, 4))
+                        continue;
+                    if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x, y + 1]))
+                        continue;
+                    if (FreeRun(x, y + 1, 0, 1, clearance) < clearance)
+                        continue;
+
+                    anchor = new Vector2(x * 16f + 8f, (y + 1) * 16f);
+                    tile = new Point(x, y);
+                    return true;
+                }
+                break;
+            }
+            case NightmareFlowerMount.LeftWall:
+            {
+                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Y, bounds.Bottom - 1);
+                for (int x = bounds.X; x < bounds.Right; x++)
+                {
+                    if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x + 1, y, 4))
+                        continue;
+                    if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x + 1, y]))
+                        continue;
+                    if (FreeRun(x + 1, y, 1, 0, clearance) < clearance)
+                        continue;
+
+                    anchor = new Vector2((x + 1) * 16f, y * 16f + 8f);
+                    tile = new Point(x, y);
+                    return true;
+                }
+                break;
+            }
+            case NightmareFlowerMount.RightWall:
+            {
+                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Y, bounds.Bottom - 1);
+                for (int x = bounds.Right - 1; x >= bounds.X; x--)
+                {
+                    if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x - 1, y, 4))
+                        continue;
+                    if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x - 1, y]))
+                        continue;
+                    if (FreeRun(x - 1, y, -1, 0, clearance) < clearance)
+                        continue;
+
+                    anchor = new Vector2(x * 16f, y * 16f + 8f);
+                    tile = new Point(x, y);
+                    return true;
+                }
+                break;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>从 (x,y) 起沿 (dx,dy) 数连续空位格数（最多 cap 格）。</summary>
+    private static int FreeRun(int x, int y, int dx, int dy, int cap)
+    {
+        int n = 0;
+        while (n < cap)
+        {
+            int tx = x + dx * n;
+            int ty = y + dy * n;
+            if (!WorldGen.InWorld(tx, ty, 4) || IsMountBlock(Main.tile[tx, ty]))
+                break;
+            n++;
+        }
+
+        return n;
+    }
+
+    /// <summary>
+    /// 可依附的面：完整实心方块。排除
+    /// ① 制動器虚化（IsActuated，踩不上也挡不住，花会看着悬在空气里）
+    /// ② 平台类 SolidTop（不算墙）
+    /// ③ 半砖 / 斜面（表面不在整格边上，贴上去会浮/陷 8px 以内）
+    /// </summary>
+    private static bool IsMountBlock(Tile tile)
+    {
+        if (!tile.HasTile || tile.IsActuated || tile.IsHalfBlock || tile.Slope != SlopeType.Solid)
+            return false;
+        return Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType];
     }
 
     /// <summary>在巢穴左右逐格找可站立地面；找不到返回 null。</summary>
@@ -322,10 +465,21 @@ public sealed class RottenLair : ModNPC
         SpawnFlowers();
     }
 
-    private void SpawnFlower(int type, Vector2 pos)
+    private void SpawnFlower(int type, Vector2 anchor, int variant, NightmareFlowerMount mount)
     {
-        var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)pos.X, (int)pos.Y, type);
+        // anchor 是墙面/地面/天花的接触点；具体落位由花自己按安装面换算（NewNPCDirect 的 X/Y 是左上角）
+        var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)anchor.X, (int)anchor.Y, type);
         npc.ai[0] = NPC.whoAmI;
+        npc.ai[1] = variant;
+        npc.ai[2] = (float)(int)mount;
+        // 花的存活判据是本体（巢穴剥离后花要继续存在）
+        npc.ai[3] = BossId;
+        // ai[1]/ai[2] 是 OnSpawn 之后才写的，这里立刻按外形 + 安装面重算尺寸再贴面
+        if (npc.ModNPC is NightmareFlower flower)
+        {
+            flower.ApplyVariantSize();
+            flower.AnchorToSurface(anchor);
+        }
         npc.netUpdate = true;
     }
 

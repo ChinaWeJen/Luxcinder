@@ -7,6 +7,8 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 using Luxcinder.Content.Effects;
@@ -22,27 +24,30 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const float ConvergeSpeedMultiplier = 5.2f;
         private const float BaseConvergeSpeedMultiplier = 0.7f;
         private const float BaseRotateSpeedMultiplier = BaseConvergeSpeedMultiplier * 0.9f;
+        private const float LaserEaseOutWindow = 0.2f;
         private const int TailFrameCount = 4;
         private const int TailFrameTicks = 6;
         private const int OriginRingDustCount = 18;
         private const int OriginRingFadeOutTicks = 20;
-        private const int OriginRingLifetimeTicks = 28;
         private const float OriginRingRadiusFallback = 90f;
         public const float ConvergeGapDegrees = 30f;
         private const float FadeStartLength = 1200f;
         private const string TailTexturePath = "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser2";
         public const int FixedThreeCutMode = -2;
         public const int FixedStaticMode = -1;
+        public const int FixedSweepMode = -3;
         private static readonly float ThreeCutDeltaRadians = MathHelper.ToRadians(90f - ConvergeGapDegrees * 0.5f);
         private static readonly float RotationSpeedRadiansPerTick = ThreeCutDeltaRadians / (LaserDurationTicks / ConvergeSpeedMultiplier);
 
         private int _sourceBossId = -1;
+        private static bool _loggedFallback;
         private bool _emitOriginRing;
         private bool _empowered;
         private bool _staticPatternBeam;
         private bool _playedEmpoweredEffects;
         private int _growTicksOverride;
         private int _rotationStartTimeLeft;
+        private int _blockedSoundCooldown;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -54,6 +59,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private int BeamIndex => (int)Projectile.ai[1];
         private bool IsRotatingMode => Projectile.ai[2] > 0f;
         private bool IsStaticMode => (int)Projectile.ai[2] == FixedStaticMode;
+        private bool IsSweepMode => (int)Projectile.ai[2] == FixedSweepMode;
 
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
 
@@ -77,8 +83,18 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.netUpdate = true;
         }
 
-        public void ReconfigureRotation(float startAngle, float rotateDegrees, float speedMultiplier, int timeLeft)
+        /// <summary>120° 加速扫射（角速度 ω ∝ t²，即角度 ∝ t³）。totalDegrees 带方向符号。</summary>
+        public void BindSweep(float startAngle, float totalDegrees, int durationTicks)
         {
+            Projectile.ai[0] = startAngle;
+            Projectile.ai[1] = totalDegrees;
+            Projectile.ai[2] = FixedSweepMode;
+            Projectile.timeLeft = Math.Max(10, durationTicks);
+            _rotationStartTimeLeft = Projectile.timeLeft;
+            Projectile.netUpdate = true;
+        }
+
+        public void ReconfigureRotation(float startAngle, float rotateDegrees, float speedMultiplier, int timeLeft)        {
             Projectile.ai[0] = startAngle;
             Projectile.ai[1] = rotateDegrees;
             Projectile.ai[2] = speedMultiplier;
@@ -99,7 +115,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             int ticks = (int)Math.Ceiling(totalRad / speed);
             return Math.Max(1, ticks);
         }
-
+ 
         public override void SetDefaults()
         {
             Projectile.width = 32;
@@ -122,8 +138,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             writer.Write(_staticPatternBeam);
             writer.Write((byte)Math.Clamp(_growTicksOverride, 0, byte.MaxValue));
             writer.Write(_rotationStartTimeLeft);
-            writer.Write(Projectile.timeLeft);
-            writer.Write((int)Projectile.localAI[0]);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -135,8 +149,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             _growTicksOverride = reader.ReadByte();
             Projectile.scale = _empowered ? 1.25f : 1f;
             _rotationStartTimeLeft = reader.ReadInt32();
-            Projectile.timeLeft = reader.ReadInt32();
-            Projectile.localAI[0] = reader.ReadInt32();
         }
 
         public override bool ShouldUpdatePosition() => false;
@@ -153,9 +165,18 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             int visualAge = (int)Projectile.localAI[0]++;
 
             bool rotateMode = IsRotatingMode;
+            int age;
             float rotation;
 
-            if (rotateMode)
+            if (IsSweepMode)
+            {
+                float ageTicks = Math.Max(0f, _rotationStartTimeLeft - Projectile.timeLeft);
+                float duration = Math.Max(1f, _rotationStartTimeLeft);
+                float t = MathHelper.Clamp(ageTicks / duration, 0f, 1f);
+                rotation = Projectile.ai[0] + MathHelper.ToRadians(Projectile.ai[1]) * t * t * t;
+                age = (int)ageTicks;
+            }
+            else if (rotateMode)
             {
                 float ageTicks = Math.Max(0, _rotationStartTimeLeft - Projectile.timeLeft);
                 float totalDeg = Math.Abs(Projectile.ai[1]);
@@ -166,11 +187,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 float speedMultiplier = Math.Max(0.1f, Projectile.ai[2]);
                 int totalTicks = GetRotationTicks(totalDeg, speedMultiplier);
                 float t = totalTicks <= 1 ? 1f : MathHelper.Clamp(ageTicks / totalTicks, 0f, 1f);
-                rotation = Projectile.ai[0] + direction * (totalRad * t);
+                float eased = ApplyEaseOutWindow(t, LaserEaseOutWindow);
+                rotation = Projectile.ai[0] + direction * (totalRad * eased);
+                age = (int)ageTicks;
             }
             else
             {
-                int age = IsStaticMode
+                age = IsStaticMode
                     ? Math.Max(0, _rotationStartTimeLeft - Projectile.timeLeft)
                     : LaserDurationTicks - Projectile.timeLeft;
                 float progress = MathHelper.Clamp(age / (float)LaserDurationTicks, 0f, 1f);
@@ -196,9 +219,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                         _ => targetAngle
                     };
 
-                    float moveSpeed = ConvergeSpeedMultiplier * 0.39f * BaseConvergeSpeedMultiplier;
+                    float moveSpeed = ConvergeSpeedMultiplier * 0.45f * BaseConvergeSpeedMultiplier;
                     float convergeProgress = BeamIndex == 1 ? progress : MathHelper.Clamp(progress * moveSpeed, 0f, 1f);
-                    rotation = BeamIndex == 1 ? targetAngle : Utils.AngleLerp(startAngle, targetAngle, convergeProgress);
+                    float easedProgress = BeamIndex == 1 ? convergeProgress : ApplyEaseOutWindow(convergeProgress, LaserEaseOutWindow);
+                    rotation = BeamIndex == 1 ? targetAngle : Utils.AngleLerp(startAngle, targetAngle, easedProgress);
                 }
             }
 
@@ -207,12 +231,25 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Vector2 unit = Projectile.rotation.ToRotationVector2();
             int growTicks = _growTicksOverride > 0
                 ? _growTicksOverride
-                : IsStaticMode ? 16 : LaserGrowTicks;
+                : IsStaticMode ? 8 : LaserGrowTicks;
             float grow = MathHelper.Clamp(visualAge / (float)growTicks, 0f, 1f);
             float desiredLength = LaserMaxLength * grow;
 
             float length = desiredLength;
+            // 被普通实心块挡住（平台和制动器虚化块无视）
+            length = MathF.Min(length, GetSolidBlockLength(Projectile.Center, unit, length));
             Projectile.localAI[1] = length;
+
+            // 激光扫过的实心块留下紫色灼烧
+            ScorchTilesAlongBeam(Projectile.Center, unit, length);
+
+            // 被挡反馈：命中点标记 + 火花/尘 + 嘶声
+            bool blocked = length < desiredLength - 0.5f && desiredLength > 8f;
+            Projectile.localAI[2] = blocked ? 1f : 0f;
+            if (blocked)
+                EmitBlockedImpactFeedback(unit, length);
+            else
+                _blockedSoundCooldown = 0;
 
             Projectile.frameCounter++;
             if (Projectile.frameCounter >= TailFrameTicks)
@@ -225,8 +262,38 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             EmitOriginRingVfx();
         }
 
-        private void PlayEmpoweredOpeningEffects()
+        /// <summary>激光被实心块挡住时的反馈：命中点火花 + 嘶声（每 16t 一次）。</summary>
+        private void EmitBlockedImpactFeedback(Vector2 unit, float length)
         {
+            if (Main.netMode == NetmodeID.Server)
+                return;
+
+            Vector2 hitPoint = Projectile.Center + unit * length;
+
+            for (int i = 0; i < 2; i++)
+            {
+                Vector2 velocity = (-unit).RotatedByRandom(0.9f) * Main.rand.NextFloat(1.6f, 4.8f);
+                Dust dust = Dust.NewDustPerfect(
+                    hitPoint + Main.rand.NextVector2Circular(6f, 6f),
+                    DustID.PurpleTorch,
+                    velocity,
+                    110,
+                    default,
+                    Main.rand.NextFloat(0.85f, 1.35f));
+                dust.noGravity = true;
+            }
+
+            if (_blockedSoundCooldown > 0)
+            {
+                _blockedSoundCooldown--;
+                return;
+            }
+
+            _blockedSoundCooldown = 16;
+            SoundEngine.PlaySound(SoundID.Item15 with { Volume = 0.45f, Pitch = -0.4f }, hitPoint);
+        }
+
+        private void PlayEmpoweredOpeningEffects()        {
             if (!_empowered || _playedEmpoweredEffects || Main.netMode == NetmodeID.Server)
                 return;
 
@@ -234,7 +301,23 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             SoundEngine.PlaySound(
                 NightmaresNucleusSounds.LaserFire with { Volume = 1.25f, Pitch = -0.16f },
                 Projectile.Center);
-            ScreenShakeSystem.ShakeAt(Projectile.Center, 4.5f * VfxSystem.Settings.FlashGain, 1500f);
+            ScreenShakeSystem.ShakeAt(Projectile.Center, 7f, 1800f);
+        }
+
+        private static float ApplyEaseOutWindow(float t, float window)
+        {
+            t = MathHelper.Clamp(t, 0f, 1f);
+            window = MathHelper.Clamp(window, 0f, 1f);
+            if (window <= 0f)
+                return t;
+
+            float start = 1f - window;
+            if (t <= start)
+                return t;
+
+            float local = (t - start) / window;
+            float eased = 1f - (1f - local) * (1f - local);
+            return start + eased * window;
         }
 
         private void EmitLaserVfx(Vector2 unit, float length)
@@ -246,7 +329,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Vector2 mid = start + unit * Math.Min(240f, length * 0.5f);
             Vector2 end = start + unit * length;
 
-            float intensity = (_empowered ? 1.10f : 0.72f) * VfxSystem.Settings.FlashGain;
+            float intensity = _empowered ? 1.55f : 1f;
             Lighting.AddLight(start, 1.1f * intensity, 0.25f * intensity, 1.25f * intensity);
             Lighting.AddLight(mid, 0.65f * intensity, 0.15f * intensity, 0.75f * intensity);
             Lighting.AddLight(end, 0.35f * intensity, 0.08f * intensity, 0.4f * intensity);
@@ -281,14 +364,14 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (Main.netMode == NetmodeID.Server)
                 return;
 
-            if (!_emitOriginRing || VfxSystem.Settings.Intensity <= 0f || Projectile.localAI[0] % 3 != 0)
+            if (!_emitOriginRing)
                 return;
 
             float fade = GetOriginRingFade();
             if (fade <= 0f)
                 return;
 
-            int dustCount = (int)Math.Max(4f, Math.Round(OriginRingDustCount * fade * VfxSystem.Settings.FlashGain));
+            int dustCount = (int)Math.Max(6f, Math.Round(OriginRingDustCount * fade));
             float radius = GetOriginRingRadius();
             Vector2 center = Projectile.Center;
             int alpha = (int)MathHelper.Lerp(160f, 40f, fade);
@@ -308,7 +391,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         private float GetOriginRingFade()
         {
-            return MathHelper.Clamp((OriginRingLifetimeTicks - Projectile.localAI[0]) / OriginRingFadeOutTicks, 0f, 1f);
+            if (Projectile.timeLeft <= OriginRingFadeOutTicks)
+                return MathHelper.Clamp(Projectile.timeLeft / (float)OriginRingFadeOutTicks, 0f, 1f);
+
+            return 1f;
         }
 
         private float GetOriginRingRadius()
@@ -332,11 +418,62 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
-        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
+        /// <summary>沿光束把经过的实心块登记为灼烧（平台/虚化块不烧）。</summary>
+        private static void ScorchTilesAlongBeam(Vector2 start, Vector2 unit, float length)
         {
-            float length = Projectile.localAI[1];
-            if (length <= 0f)
+            if (Main.dedServ || length <= 0f)
+                return;
+
+            const float step = 16f;
+            for (float dist = 0f; dist <= length; dist += step)
+            {
+                Vector2 point = start + unit * dist;
+                if (!IsSolidBlockAt(point))
+                    continue;
+
+                LaserScorchSystem.ScorchTile((int)(point.X / 16f), (int)(point.Y / 16f), start);
+            }
+        }
+
+        /// <summary>
+        /// 沿光束找第一块**普通实心物块**（非平台、未被制动器虚化）。
+        /// 平台与 <c>IsActuated</c> 的虚化块不挡；找不到就返回 maxLength。
+        /// </summary>
+        internal static float GetSolidBlockLength(Vector2 start, Vector2 unit, float maxLength)
+        {
+            const float step = 12f;
+            const float halfWidth = 10f;
+            Vector2 normal = unit.RotatedBy(MathHelper.PiOver2);
+
+            for (float dist = 0f; dist <= maxLength; dist += step)
+            {
+                Vector2 point = start + unit * dist;
+                if (IsSolidBlockAt(point)
+                    || IsSolidBlockAt(point + normal * halfWidth)
+                    || IsSolidBlockAt(point - normal * halfWidth))
+                    return MathF.Max(0f, dist - step * 0.5f);
+            }
+
+            return maxLength;
+        }
+
+        internal static bool IsSolidBlockAt(Vector2 worldPosition)
+        {
+            int tileX = (int)(worldPosition.X / 16f);
+            int tileY = (int)(worldPosition.Y / 16f);
+            if (!WorldGen.InWorld(tileX, tileY, 1))
                 return false;
+
+            Tile tile = Main.tile[tileX, tileY];
+            if (!tile.HasTile || tile.IsActuated)
+                return false;
+
+            int type = tile.TileType;
+            return Main.tileSolid[type] && !TileID.Sets.Platforms[type];
+        }
+
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)        {
+            float length = Projectile.localAI[1];
             Vector2 unit = Projectile.rotation.ToRotationVector2();
             Vector2 start = Projectile.Center;
             Vector2 end = start + unit * length;
@@ -347,28 +484,149 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles, System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles, System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
         {
-            // Tile-piercing attacks must remain visible across solid arena decorations.
-            behindProjectiles.Add(index);
+            behindNPCsAndTiles.Add(index);
         }
 
         public override bool PreDraw(ref Color lightColor)
         {
-            // The beam is an emissive attack; environment lighting applies only to its surroundings.
-            DrawBeam(Projectile, Color.White);
+            DrawBeam(Projectile, lightColor);
             return false;
         }
 
         private static void DrawBeam(Projectile projectile, Color lightColor)
         {
-            Texture2D bodyTexture = TextureAssets.Projectile[projectile.type].Value;
             Texture2D tailTexture = ModContent.Request<Texture2D>(TailTexturePath).Value;
 
             float length = projectile.localAI[1];
             Vector2 unit = projectile.rotation.ToRotationVector2();
-            Vector2 start = projectile.Center - Main.screenPosition;
+            Vector2 startWorld = projectile.Center;
+            Vector2 start = startWorld - Main.screenPosition;
             float drawRotation = projectile.rotation + MathHelper.PiOver2;
 
-            float bodySegmentLength = bodyTexture.Height * projectile.scale;
+            bool drewShader = TryDrawShaderBeam(projectile, startWorld, unit, length);
+            if (!drewShader)
+                DrawSpriteBody(projectile, lightColor, start, unit, drawRotation, length);
+
+            // 尾焰贴图：两条路径共用；被实心块挡住时不画（否则火焰会插进墙里）
+            if (projectile.localAI[2] < 0.5f)
+            {
+                int tailFrameWidth = tailTexture.Width / TailFrameCount;
+                Rectangle tailRect = new Rectangle(tailFrameWidth * projectile.frame, 0, tailFrameWidth, tailTexture.Height);
+                Vector2 tailOrigin = new Vector2(tailRect.Width, tailRect.Height) * 0.5f;
+                Vector2 tailPos = start + unit * length;
+                Color tailColor = ApplyDistanceFade(lightColor, length, length);
+                Main.spriteBatch.Draw(tailTexture, tailPos, tailRect, projectile.GetAlpha(tailColor), drawRotation, tailOrigin, projectile.scale, SpriteEffects.FlipVertically, 0f);
+            }
+
+            // 被实心块挡住：命中点爆闪
+            if (projectile.localAI[2] > 0.5f)
+                DrawBlockedImpact(projectile, start, unit, length);
+        }
+
+        /// <summary>被挡住的命中点：紫色外晕 + 白热芯（脉冲）。</summary>
+        private static void DrawBlockedImpact(Projectile projectile, Vector2 start, Vector2 unit, float length)
+        {
+            Texture2D bloom = ProceduralNoises.SoftBloomCircle;
+            if (bloom is null || bloom.IsDisposed)
+                return;
+
+            Vector2 hit = start + unit * length;
+            float pulse = 0.9f + 0.1f * MathF.Sin(Main.GlobalTimeWrappedHourly * 17f + projectile.identity);
+
+            // 小尺寸柔光（太大像贴了个白圆）
+            Main.spriteBatch.Draw(bloom, hit, null, new Color(180, 70, 255) * 0.42f, 0f,
+                bloom.Size() * 0.5f, 0.17f * projectile.scale * pulse, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(bloom, hit, null, new Color(255, 235, 255) * 0.62f, 0f,
+                bloom.Size() * 0.5f, 0.08f * projectile.scale * pulse, SpriteEffects.None, 0f);
+        }
+
+        /// <summary>
+        /// Shader 版光束（LaserBeam.fx，primitive 带）：外层紫光 + 内层白芯。
+        /// 失败（xnb 缺失/长度过短）返回 false，由贴图版兜底。
+        /// </summary>
+        private static bool TryDrawShaderBeam(Projectile projectile, Vector2 startWorld, Vector2 unit, float length)
+        {
+            Effect laserEffect = LuxShader.LaserBeam;
+            Texture2D noise = LuxNoiseTextures.Soft;
+            if (laserEffect is not { IsDisposed: false } || noise is null || noise.IsDisposed || length <= 8f)
+            {
+                if (!_loggedFallback)
+                {
+                    _loggedFallback = true;
+                    ModLoader.GetMod("Luxcinder")?.Logger.Warn(
+                        $"[LaserBeam] shader fallback effect={(laserEffect is null ? "null" : laserEffect.IsDisposed ? "disposed" : "ok")} " +
+                        $"noise={(noise is null ? "null" : noise.IsDisposed ? "disposed" : "ok")} length={length:0}");
+                }
+                return false;
+            }
+
+            const int SampleCount = 5;
+            var points = new Vector2[SampleCount];
+            for (int i = 0; i < SampleCount; i++)
+            {
+                float t = i / (float)(SampleCount - 1);
+                points[i] = startWorld + unit * (length * t);
+            }
+
+            Main.spriteBatch.End();
+
+            float time = Main.GlobalTimeWrappedHourly;
+            float scale = projectile.scale;
+
+            // 宽度成长包络：释放时细→宽（20t），结束时宽→细（最后 26t）
+            int visualAge = (int)projectile.localAI[0];
+            float widthGrow = MathHelper.Clamp(visualAge / 20f, 0f, 1f);
+            float widthClosing = MathHelper.Clamp(projectile.timeLeft / 26f, 0f, 1f);
+            float widthEnv = 0.22f + 0.78f
+                * MathHelper.SmoothStep(0f, 1f, widthGrow)
+                * MathHelper.SmoothStep(0f, 1f, widthClosing);
+
+            // 三层：外焰（暗紫）→ 主体（洋红）→ 热芯（热粉，不是纯白，避免加法削顶成白）
+            var outer = new LuxPrimitiveTrail(
+                t => 38f * scale * widthEnv * MathHelper.Lerp(1f, 0.72f, t),
+                t => ApplyDistanceFade(new Color(110, 45, 200), t * length, length) * 0.50f,
+                laserEffect, 26, true);
+            outer.Draw(points, -Main.screenPosition, noise, time);
+
+            var body = new LuxPrimitiveTrail(
+                t => 21f * scale * widthEnv * MathHelper.Lerp(1f, 0.72f, t),
+                t => ApplyDistanceFade(new Color(205, 80, 255), t * length, length) * 0.60f,
+                laserEffect, 26, true);
+            body.Draw(points, -Main.screenPosition, noise, time);
+
+            var core = new LuxPrimitiveTrail(
+                t => 5f * scale * widthEnv * MathHelper.Lerp(1f, 0.70f, t),
+                t => ApplyDistanceFade(new Color(255, 150, 255), t * length, length) * 0.20f,
+                laserEffect, 26, true);
+            core.Draw(points, -Main.screenPosition, noise, time);
+
+            // 源点白热光球（参考图里的那颗发光球）
+            Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
+            if (bloom is { IsDisposed: false })
+            {
+                float pulse = 0.85f + 0.15f * MathF.Sin(time * 9f + projectile.identity);
+                Vector2 originScreen = startWorld - Main.screenPosition;
+
+                Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
+                    DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+                Main.spriteBatch.Draw(bloom, originScreen, null, new Color(190, 90, 255) * 0.35f, 0f,
+                    bloom.Size() * 0.5f, 0.80f * scale * pulse, SpriteEffects.None, 0f);
+                Main.spriteBatch.Draw(bloom, originScreen, null, new Color(255, 230, 255) * 0.55f, 0f,
+                    bloom.Size() * 0.5f, 0.42f * scale * pulse, SpriteEffects.None, 0f);
+                Main.spriteBatch.End();
+            }
+
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+            return true;
+        }
+
+        /// <summary>贴图版光束（旧实现，作为 shader 缺失时的兜底）。</summary>
+        private static void DrawSpriteBody(Projectile projectile, Color lightColor, Vector2 start, Vector2 unit, float drawRotation, float length)
+        {
+            Texture2D bodyTexture = TextureAssets.Projectile[projectile.type].Value;
+
+            int bodySegmentLength = bodyTexture.Width;
             float fullSegments = (float)Math.Floor(length / bodySegmentLength);
             float remainder = length - fullSegments * bodySegmentLength;
             float halfSegment = bodySegmentLength * 0.5f;
@@ -388,18 +646,18 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Vector2 pos = start + unit * dist;
                 Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
                 Color c = ApplyDistanceFade(lightColor, dist, length);
-                Vector2 scale = new Vector2(1f, remainder / bodySegmentLength) * projectile.scale;
+                Vector2 scale = new Vector2(remainder / bodySegmentLength, 1f) * projectile.scale;
                 Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, scale, SpriteEffects.None, 0f);
             }
 
-            int tailFrameWidth = tailTexture.Width / TailFrameCount;
-            Rectangle tailRect = new Rectangle(tailFrameWidth * projectile.frame, 0, tailFrameWidth, tailTexture.Height);
-            Vector2 tailOrigin = new Vector2(tailRect.Width, tailRect.Height) * 0.5f;
-            float tailLength = Math.Min(length, tailRect.Height * projectile.scale);
-            Vector2 tailPos = start + unit * (length - tailLength * 0.5f);
-            Color tailColor = ApplyDistanceFade(lightColor, length, length);
-            Vector2 tailScale = new(projectile.scale, tailLength / tailRect.Height);
-            Main.spriteBatch.Draw(tailTexture, tailPos, tailRect, projectile.GetAlpha(tailColor), drawRotation, tailOrigin, tailScale, SpriteEffects.FlipVertically, 0f);
+            if (length > bodySegmentLength)
+            {
+                float dist = length - bodySegmentLength * 0.5f;
+                Vector2 pos = start + unit * dist;
+                Vector2 origin = new Vector2(bodyTexture.Width, bodyTexture.Height) * 0.5f;
+                Color c = ApplyDistanceFade(lightColor, dist, length);
+                Main.spriteBatch.Draw(bodyTexture, pos, null, projectile.GetAlpha(c), drawRotation, origin, projectile.scale, SpriteEffects.None, 0f);
+            }
         }
 
         private static Color ApplyDistanceFade(Color baseColor, float dist, float length)
@@ -413,7 +671,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             float t = (dist - fadeStart) / Math.Max(1f, length - fadeStart);
             t = MathHelper.Clamp(t, 0f, 1f);
-            return baseColor * MathHelper.Lerp(1f, 0.64f, t);
+            return baseColor * (1f - t);
         }
     }
 }

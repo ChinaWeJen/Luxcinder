@@ -4,7 +4,6 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.Effects;
 using Luxcinder.Content.NPCs;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
@@ -17,18 +16,22 @@ public partial class NightmaresNucleus
     private const int EvilJokeMinDecoys = 3;
     private const int EvilJokeMaxDecoys = 6;
     private const int EvilJokeDecoyIntervalTicks = 24;
-    private const int EvilJokeTrackingTicks = 34;
+    private const int EvilJokeTrackingTicks = 45;
     private const int EvilJokeBeamTicks = 180;
+    private const float EvilJokeDamageMultiplier = 1.4f;
     private const int PainShroudMaxShots = 15;
-    private const int PainShroudShotIntervalTicks = 27;
-    private const int PainShroudTelegraphTicks = 44;
+    private const int PainShroudMaxActiveBeams = 4;
+    private const int PainShroudShotIntervalTicks = 18;
+    private const int PainShroudTelegraphTicks = 30;
     private const int PainShroudTrackingTicks = 18;
     private const int PainShroudFinalHoldTicks = 45;
     private const int PainShroudRetireIntervalTicks = 12;
     private const int PainShroudBeamLifetimeTicks = 360;
+    private const float PainShroudDamageMultiplier = 0.85f;
     private const float PainShroudPreviousAngleGapDegrees = 28f;
     private const float PainShroudActiveAngleGapDegrees = 14f;
     private const int InfiniteNightmareDurationTicks = 180;
+    private const int InfiniteNightmareVisualDurationTicks = 300;
     private const int InfiniteNightmareSpawnTick = 90;
     private const int CorruptedStarJokeStartTick = 30;
     private const float EncounterPlayerRange = 3200f;
@@ -40,8 +43,6 @@ public partial class NightmaresNucleus
     private readonly Queue<int> _painShroudActiveBeams = new();
     private float _evilJokeTrueAngle;
     private bool _specialLaserActive;
-    private bool _infiniteGraspsSpawned;
-    private bool _finalTransitionCompleted;
     private int _finalTransitionVisualTicks;
     private int _evilJokeStartTick;
     private int _evilJokeDecoyCount;
@@ -98,8 +99,7 @@ public partial class NightmaresNucleus
             _evilJokeTrueTelegraphId = SpawnSpecialTelegraph(
                 _evilJokeTrueAngle,
                 isDecoy: false,
-                LaserTelegraphTicks + 1,
-                EvilJokeTrackingTicks);
+                LaserTelegraphTicks + 1);
         }
         else if (elapsed > trueTelegraphTick && elapsed < trueTelegraphTick + EvilJokeTrackingTicks)
         {
@@ -109,7 +109,7 @@ public partial class NightmaresNucleus
         {
             CaptureEvilJokeTelegraphAngle();
             ClearEvilJokeDecoys();
-            int damage = NPCUtils.CalculateProjectileDamage(30, 48, 66);
+            int damage = (int)System.MathF.Round(LaserDamage * EvilJokeDamageMultiplier);
             SpawnFixedLaser(
                 _evilJokeTrueAngle,
                 EvilJokeBeamTicks,
@@ -154,8 +154,7 @@ public partial class NightmaresNucleus
             return;
 
         telegraph.ai[0] = _evilJokeTrueAngle;
-        int trackingAge = _directorTimer - _evilJokeStartTick - _evilJokeDecoyCount * EvilJokeDecoyIntervalTicks;
-        if (trackingAge % 3 == 0 || trackingAge == EvilJokeTrackingTicks - 1)
+        if ((_directorTimer - _evilJokeStartTick) % 3 == 0)
             telegraph.netUpdate = true;
     }
 
@@ -265,8 +264,7 @@ public partial class NightmaresNucleus
         _painShroudTelegraphIds[shotIndex] = SpawnSpecialTelegraph(
             _painShroudAngles[shotIndex],
             isDecoy: false,
-            PainShroudTelegraphTicks + 1,
-            PainShroudTrackingTicks);
+            PainShroudTelegraphTicks + 1);
     }
 
     private void UpdatePainShroudTracking()
@@ -288,7 +286,7 @@ public partial class NightmaresNucleus
                 continue;
 
             telegraph.ai[0] = angle;
-            if (telegraphAge % 3 == 0 || telegraphAge == PainShroudTrackingTicks - 1)
+            if (_directorTimer % 3 == 0)
                 telegraph.netUpdate = true;
         }
     }
@@ -364,17 +362,16 @@ public partial class NightmaresNucleus
                 _painShroudAngles[shotIndex] = telegraph.ai[0];
         }
 
-        int maxActiveBeams = Main.expertMode ? 4 : 3;
-        while (_painShroudActiveBeams.Count >= maxActiveBeams)
+        while (_painShroudActiveBeams.Count >= PainShroudMaxActiveBeams)
             ClearLaserById(_painShroudActiveBeams.Dequeue());
 
-        int damage = NPCUtils.CalculateProjectileDamage(18, 32, 42);
+        int damage = (int)System.MathF.Round(LaserDamage * PainShroudDamageMultiplier);
         int beamId = SpawnFixedLaser(
             _painShroudAngles[shotIndex],
             PainShroudBeamLifetimeTicks,
             emitOriginRing: _painShroudActiveBeams.Count == 0,
             damage: damage,
-            growTicksOverride: 16);
+            growTicksOverride: 10);
         _painShroudActiveBeams.Enqueue(beamId);
     }
 
@@ -382,8 +379,7 @@ public partial class NightmaresNucleus
     {
         ClearAllLaserProjectiles();
         ClearSummonedDevourers();
-        ClearDazedGrasps();
-        _infiniteGraspsSpawned = false;
+        // 二阶段常驻的恍惚之握不走清场：进入二阶段时已经补刷到位
         NPC.dontTakeDamage = true;
         StartFinalTransitionVisual();
         NPC.netUpdate = true;
@@ -391,37 +387,16 @@ public partial class NightmaresNucleus
 
     private void UpdateInfiniteNightmare()
     {
-        if (!_infiniteGraspsSpawned && _directorTimer >= InfiniteNightmareSpawnTick)
-        {
-            SpawnInfiniteGrasps();
-            _infiniteGraspsSpawned = true;
-        }
-
         if (_directorTimer >= InfiniteNightmareDurationTicks)
         {
-            _finalTransitionCompleted = true;
+            NPC.dontTakeDamage = false;
             CompleteDirectorAttack();
-        }
-    }
-
-    private void SpawnInfiniteGrasps()
-    {
-        int type = ModContent.NPCType<NightmaresNucleusGrasp>();
-        for (int i = 0; i < 3; i++)
-        {
-            NPC grasp = NPC.NewNPCDirect(NPC.GetSource_FromAI(), NPC.Center, type);
-            grasp.ai[0] = NPC.whoAmI;
-            float orbitScale = i == 2 ? 0.72f : 1f;
-            grasp.ai[1] = NightmaresNucleusGrasp.GetPathLength(orbitScale) * i / 3f;
-            grasp.ai[2] = i == 1 ? -2f : i + 1f;
-            grasp.ai[3] = orbitScale;
-            grasp.netUpdate = true;
         }
     }
 
     private void StartFinalTransitionVisual()
     {
-        _finalTransitionVisualTicks = InfiniteNightmareDurationTicks;
+        _finalTransitionVisualTicks = InfiniteNightmareVisualDurationTicks;
         StartPupilFullAnimation();
         if (Main.netMode != NetmodeID.Server)
             SoundEngine.PlaySound(NightmaresNucleusSounds.Roar, NPC.Center);
@@ -436,12 +411,12 @@ public partial class NightmaresNucleus
 
         int age = InfiniteNightmareVisualAge;
         _finalTransitionVisualTicks--;
-        if (Main.netMode != NetmodeID.Server && VfxSystem.Settings.Intensity > 0f)
+        if (Main.netMode != NetmodeID.Server)
         {
             float chargeShake = age < InfiniteNightmareSpawnTick
                 ? MathHelper.Lerp(0.15f, 1.15f, age / (float)InfiniteNightmareSpawnTick)
-                : MathHelper.Lerp(1.1f, 0.25f, MathHelper.Clamp((age - InfiniteNightmareSpawnTick) / 70f, 0f, 1f));
-            ScreenShakeSystem.ShakeAt(NPC.Center, chargeShake * VfxSystem.Settings.FlashGain, 1500f);
+                : MathHelper.Lerp(1.1f, 0.25f, MathHelper.Clamp((age - InfiniteNightmareSpawnTick) / 200f, 0f, 1f));
+            ScreenShakeSystem.ShakeAt(NPC.Center, chargeShake, 1800f);
         }
     }
 
@@ -474,7 +449,7 @@ public partial class NightmaresNucleus
             && Vector2.DistanceSquared(player.Center, NPC.Center) <= EncounterPlayerRange * EncounterPlayerRange;
     }
 
-    private int SpawnSpecialTelegraph(float angle, bool isDecoy, int timeLeft, int trackingTicks = 0)
+    private int SpawnSpecialTelegraph(float angle, bool isDecoy, int timeLeft)
     {
         Projectile projectile = Projectile.NewProjectileDirect(
             NPC.GetSource_FromAI(),
@@ -486,7 +461,7 @@ public partial class NightmaresNucleus
         projectile.ai[0] = angle;
         projectile.timeLeft = timeLeft;
         if (projectile.ModProjectile is NightmareLaserTelegraph telegraph)
-            telegraph.BindToBoss(NPC.whoAmI, isDecoy, trackingTicks);
+            telegraph.BindToBoss(NPC.whoAmI, isDecoy);
         return projectile.whoAmI;
     }
 
@@ -503,7 +478,7 @@ public partial class NightmaresNucleus
             GetLaserOrigin(),
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            damage ?? BeamDamage,
+            damage ?? LaserDamage,
             0f);
         projectile.ai[0] = angle;
         projectile.ai[2] = NightmareLaserBeam.FixedStaticMode;
