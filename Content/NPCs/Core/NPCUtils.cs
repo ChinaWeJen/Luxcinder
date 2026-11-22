@@ -93,5 +93,17 @@ namespace Luxcinder.Content.NPCs
                 return normalMode / 2;
             }
         }
+
+        /// <summary>
+        /// 按难度直接取绝对值（与 <see cref="CalculateProjectileDamage"/> 的「接触伤害换算」不同，
+        /// 这里传进去的就是最终伤害）。用于设计案钉死的 30/45/60 这类数字。
+        /// </summary>
+        public static int DifficultyValue(int classic, int expert, int master)
+        {
+            if (Main.masterMode)
+                return master;
+
+            return Main.expertMode ? expert : classic;
+        }
     }
 }

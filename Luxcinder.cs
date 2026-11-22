@@ -17,13 +17,17 @@ namespace Luxcinder
     // Please read https://github.com/tModLoader/tModLoader/wiki/Basic-tModLoader-Modding-Guide#mod-skeleton-contents for more information about the various files in a mod.
     public partial class Luxcinder : Mod
     {
-        /// <summary>通用「检视」键（默认 Y）：mission 武器的检视动作统一挂这里。</summary>
+        /// <summary>通用「检视」键（默认 Y）：mission 武器的检视动作统一挂这里；对玫瑰而言同时也是"停音乐"键。</summary>
         public static ModKeybind InspectKeybind { get; private set; }
+
+        /// <summary>玫瑰音乐键（默认 U）：播放导入的本地音乐 / 逐首切歌。</summary>
+        public static ModKeybind VowroseMusicKeybind { get; private set; }
 
         public override void Load()
         {
             // tModLoader 会按需加载资源；不要在这里堆“看似加载、实际无引用”的代码。
             InspectKeybind = KeybindLoader.RegisterKeybind(this, "Inspect", "Y");
+            VowroseMusicKeybind = KeybindLoader.RegisterKeybind(this, "VowroseMusic", "U");
 
             // 反编译访客彩蛋：日志留一行（对玩家无害，对拆包者友好问候）
             Common.Protection.DecompilerTaunts.GreetOnce();
@@ -52,6 +56,7 @@ namespace Luxcinder
             try
             {
                 InspectKeybind = null;
+                VowroseMusicKeybind = null;
                 Content.Tiles.Building.DimLightStoneTabletA.DimLightStoneTablet.UnloadRuntimeResources();
             }
             catch (Exception ex)

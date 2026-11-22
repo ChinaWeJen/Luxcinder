@@ -80,8 +80,205 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
         {
             if (generatedLayout == null)
                 return;
-            progress.Message = Language.GetTextValue("Mods.Luxcinder.WorldGen.NightmareArena.Progress");
-            if (!NightmareArenaWorldGen.Finish(generatedLayout, generatedPlacement))
+            }
+
+            byte[] tileTable = GetStructureTileTable();
+            if (tileTable != null)
+                Mod.Logger.Info($"NightmarePlace: tileTable len={tileTable.Length} expected={dims.X * dims.Y * 2}");
+            else
+                Mod.Logger.Info("NightmarePlace: tileTable is NULL");
+            bool hasGraniteAnchor = FindGraniteAnchor(
+                tileTable,
+                dims.X,
+                dims.Y,
+                out int anchorX,
+                out int anchorY);
+            Mod.Logger.Info($"NightmarePlace: graniteAnchor={hasGraniteAnchor} anchor=({anchorX},{anchorY}) tile=368 Granite only");
+            if (!hasGraniteAnchor)
+                LogTileDistribution(tileTable, dims.X, dims.Y);
+
+        var candidates = FindTopCorruptionChasms(3);
+        Mod.Logger.Info($"NightmarePlace: candidates found={candidates.Count}");
+        foreach (var c in candidates)
+            Mod.Logger.Info($"NightmarePlace:   cand chasm=({c.chasm.X},{c.chasm.Y}) groundY={c.groundY} depth={c.depth} airHeight={c.airHeight}");
+        if (candidates.Count == 0)
+        {
+            Mod.Logger.Info("NightmarePlace: no corruption chasm candidates, abort");
+            return;
+        }
+
+        int effectiveAnchorX = hasGraniteAnchor ? anchorX : DoorCenterOffsetX;
+        int effectiveAnchorY = hasGraniteAnchor ? anchorY : DoorCenterOffsetY;
+        if (!hasGraniteAnchor)
+            Mod.Logger.Info($"NightmarePlace: no anchor368 Granite in structure, fallback to DoorCenter ({effectiveAnchorX},{effectiveAnchorY})");
+
+        foreach (var cand in candidates)
+        {
+            if (!TryFindDeepestShadowOrbNear(cand.chasm, 80, 120, out Point orbPos))
+            {
+                Mod.Logger.Info($"NightmarePlace: cand({cand.chasm.X}) skip no orb found");
+                continue;
+            }
+
+            // +74 → +40：建筑整体左移 34 格（DxP 实测偏右约 34 格）
+            int posX = orbPos.X - effectiveAnchorX + 40;
+            int posY = orbPos.Y - effectiveAnchorY - 10;
+            posX = Math.Clamp(posX, 30, Main.maxTilesX - dims.X - 30);
+            posY = Math.Clamp(posY, (int)Main.worldSurface + 10, Main.UnderworldLayer - dims.Y - 20);
+
+            if (posX < 0 || posY < 0 || posX + dims.X >= Main.maxTilesX || posY + dims.Y >= Main.maxTilesY)
+            {
+                Mod.Logger.Info($"NightmarePlace: cand({cand.chasm.X}) [graniteOnOrb anchor({effectiveAnchorX},{effectiveAnchorY})] out of bounds pos=({posX},{posY}) orb=({orbPos.X},{orbPos.Y})");
+                continue;
+            }
+
+            string anchorTag = hasGraniteAnchor ? $"graniteOnOrb anchor({effectiveAnchorX},{effectiveAnchorY})+80" : $"fallback DoorCenter anchor({effectiveAnchorX},{effectiveAnchorY})";
+            Mod.Logger.Info($"NightmarePlace: PLACING primary [{anchorTag}] at ({posX},{posY}) dims={dims.X}x{dims.Y} orb=({orbPos.X},{orbPos.Y}) groundY={cand.groundY}");
+            GenerateStructure(new Point16(posX, posY));
+            BuildingCenter = new Point(posX + DoorCenterOffsetX, posY + DoorCenterOffsetY);
+            BuildingBounds = new Rectangle(posX, posY, dims.X, dims.Y);
+            HasPaintCache = -1;
+            int strayPaintFixed = 0;
+            for (int x = 0; x < dims.X; x++)
+            {
+                for (int y = 0; y < dims.Y; y++)
+                {
+                    int wx = posX + x;
+                    int wy = posY + y;
+                    if (!WorldGen.InWorld(wx, wy, 1))
+                        continue;
+                    Tile t = Main.tile[wx, wy];
+                    if (t.WallType == 172)
+                    {
+                        t.WallColor = 29;
+                        WorldGen.SquareWallFrame(wx, wy, true);
+                    }
+                    else if (t.WallColor == PaintID.YellowPaint)
+                    {
+                        // 结构导出时残留的黄色标记漆：在深紫/阴影漆氛围里会露出黄点，统一并入深紫
+                        t.WallColor = PaintID.DeepPurplePaint;
+                        WorldGen.SquareWallFrame(wx, wy, true);
+                        strayPaintFixed++;
+                    }
+                }
+            }
+            if (strayPaintFixed > 0)
+                Mod.Logger.Info($"NightmarePlace: normalized {strayPaintFixed} stray yellow wall paints at ({posX},{posY})");
+            // 门洞已按 DxP 要求全封：建筑底部保持结构文件原样，任何入口由设计本身负责
+            // （原来这里会调 ClearDoorAir 在 (45,56) 硬挖 3x3，会啃穿最底层地板）
+            PadGap(posX, posY, cand.groundY);
+            CoverOrbDirect(orbPos);
+            MarkerMap.Clear();
+            ReinforceMarkers(tileTable, dims.X, dims.Y, posX, posY);
+            ClearBuildingLiquid(posX, posY, dims.X, dims.Y);
+            Point buildingAnchor = new Point(posX + effectiveAnchorX, posY + effectiveAnchorY);
+            PendingAnchors.Add(buildingAnchor);
+            if (WorldGen.InWorld(buildingAnchor.X, buildingAnchor.Y))
+            {
+                Tile t = Main.tile[buildingAnchor.X, buildingAnchor.Y];
+                if (t.HasTile && t.TileType != 249 && (t.TileType == TileID.Granite || t.TileType == TileID.SmallPiles1x1Echo))
+                {
+                    WorldGen.KillTile(buildingAnchor.X, buildingAnchor.Y, false, false, true);
+                    WorldGen.TileFrame(buildingAnchor.X, buildingAnchor.Y, true);
+                }
+            }
+            int crystalAnchors = 0;
+            for (int x = 0; x < dims.X; x++)
+            {
+                for (int y = 0; y < dims.Y; y++)
+                {
+                    int wx = posX + x;
+                    int wy = posY + y;
+                    if (!WorldGen.InWorld(wx, wy, 1))
+                        continue;
+                    Tile t = Main.tile[wx, wy];
+                    if (t.HasTile && t.TileType == TileID.Crystals)
+                    {
+                        PendingAnchors.Add(new Point(wx, wy));
+                        crystalAnchors++;
+                    }
+                }
+            }
+            if (crystalAnchors > 0)
+                Mod.Logger.Info($"NightmarePlace: {crystalAnchors} crystal growth tiles queued for cleanup at ({posX},{posY})");
+            Mod.Logger.Info("NightmarePlace: primary placement done");
+            return;
+        }
+
+        Mod.Logger.Info("NightmarePlace: ALL candidates rejected");
+        Main.statusText = "NightmarePlace: ALL candidates rejected";
+        }
+        catch (Exception ex)
+        {
+            Mod.Logger.Error($"NightmarePlace: EXCEPTION {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            Main.statusText = $"NightmarePlace: EXCEPTION {ex.Message}";
+        }
+    }
+
+    private bool TryFindDeepestShadowOrbNear(Point chasm, int radiusX, int radiusY, out Point orbPos)
+    {
+        orbPos = default;
+        int bestY = -1;
+        bool found = false;
+        int left = Math.Clamp(chasm.X - radiusX, 10, Main.maxTilesX - 10);
+        int right = Math.Clamp(chasm.X + radiusX, 10, Main.maxTilesX - 10);
+        int top = Math.Clamp(chasm.Y - 120, (int)Main.worldSurface, Main.maxTilesY - 10);
+        int bottom = Math.Clamp(Main.UnderworldLayer - 20, top + 1, Main.maxTilesY - 20);
+        for (int x = left; x <= right; x++)
+        {
+            for (int y = top; y <= bottom; y++)
+            {
+                if (!WorldGen.InWorld(x, y, 1))
+                    continue;
+                Tile t = Main.tile[x, y];
+                if (!t.HasTile || t.TileType != TileID.ShadowOrbs)
+                    continue;
+                if (y > bestY)
+                {
+                    bestY = y;
+                    orbPos = new Point(x, y);
+                    found = true;
+                }
+            }
+        }
+        if (found)
+            Mod.Logger.Info($"NightmarePlace: deepest orb near chasm({chasm.X},{chasm.Y}) -> ({orbPos.X},{orbPos.Y}) r=({radiusX},{radiusY})");
+        else
+            Mod.Logger.Info($"NightmarePlace: no orb near chasm({chasm.X},{chasm.Y}) r=({radiusX},{radiusY}) top={top} bottom={bottom}");
+        return found;
+    }
+
+    // 目前不调用（建筑底部全封，见 TryGenerate 里的说明）。要恢复开门就把调用加回去，
+    // 或者把这里改成按结构数据/指定坐标开洞。
+    private void ClearDoorAir(int posX, int posY, int groundY)
+    {
+        int cx = posX + DoorCenterOffsetX;
+        int cy = posY + DoorCenterOffsetY;
+        for (int x = cx - 1; x <= cx + 1; x++)
+            for (int y = cy - 1; y <= cy + 1; y++)
+                if (WorldGen.InWorld(x, y, 1))
+                {
+                    Tile t = Main.tile[x, y];
+                    if (t.HasTile && t.TileType == 249)
+                        continue;
+                    t.HasTile = false;
+                    t.TileType = 0;
+                    t.TileFrameX = 0;
+                    t.TileFrameY = 0;
+                    t.LiquidAmount = 0;
+                    WorldGen.TileFrame(x, y);
+                }
+    }
+
+    private void ClearBuildingLiquid(int posX, int posY, int w, int h)
+    {
+        // 结构自带液体（比如设计里的水池）必须留着，只清掉世界原本那些会灌进来的液体
+        byte[] liquidTable = GetStructureLiquidTable();
+        int cleared = 0;
+        int kept = 0;
+        for (int x = 0; x < w; x++)
+        {
+            for (int y = 0; y < h; y++)
             {
                 Mod.Logger.Warn($"Nightmare cavern: a later generator changed the reserved site; final repair was skipped. {NightmareArenaWorldGen.LastFailureSummary}");
                 ResetState();

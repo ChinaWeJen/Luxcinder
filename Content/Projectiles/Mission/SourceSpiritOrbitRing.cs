@@ -68,8 +68,8 @@ namespace Luxcinder.Content.Projectiles.Mission
                 return;
             }
 
-            // 跟随浮弓位置（头顶 15 格），轻微平滑防抖
-            Projectile.Center = Vector2.Lerp(Projectile.Center, lp.BowInspectFloatPos, 0.35f);
+            // 跟随浮弓位置（头顶 15 格）：系数高一点让星环贴着弓一起升，不拖在后面
+            Projectile.Center = Vector2.Lerp(Projectile.Center, lp.BowInspectFloatPos, 0.5f);
 
             ExpandT = MathHelper.Clamp(ExpandT + 1f / ExpandFrames, 0f, 1f);
 

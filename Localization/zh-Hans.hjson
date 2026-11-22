@@ -8,6 +8,16 @@ Mods: {
 				Description: 血牙正在为你而战
 			}
 
+			WickedBleed: {
+				DisplayName: 裂伤
+				Description: 每秒损失 6 点生命。
+			}
+
+			MadnessStun: {
+				DisplayName: 癫狂反噬
+				Description: 无法移动，面板免伤降低 10%。
+			}
+
 			EchoTag: {
 				// DisplayName: Echo Tag
 				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
@@ -246,12 +256,25 @@ Mods: {
 			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
 			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
 			// BloodboneFang.DisplayName: Bloodbone Fang
-			// FangFearSilk.DisplayName: Fang Fear Silk
+			// DazedGraspSpawnWave.DisplayName: Dazed Grasp Spawn Wave
+			// NightmareFlowerVine.DisplayName: Nightmare Flower Vine
+			// ShadowBombardExplosion.DisplayName: Shadow Bombard Explosion
+			// ShadowBombardStrike.DisplayName: Shadow Bombard Strike
+			// NightmareNeedle.DisplayName: Nightmare Needle
+			// MandalaSeed.DisplayName: Mandala Seed
+			// MandalaArc.DisplayName: Mandala Arc
+			// DazedGraspPortalVisual.DisplayName: Dazed Grasp Portal Visual
+			// BloodthirstySwing.DisplayName: Bloodthirsty Swing
+			// BloodThirstWave.DisplayName: Blood Thirst Wave
+			// WickedDaggerSwing.DisplayName: Wicked Dagger Swing
+			// WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
+			// BitterHook.DisplayName: Bitter Hook
 		}
 
 		Keybinds: {
 			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
+			VowroseMusic.DisplayName: 玫瑰音乐（播放 / 切歌）
 			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 			FangTear.DisplayName: 撕开血膜
 		}
@@ -271,6 +294,17 @@ Mods: {
 			OuterHeader: 外圈减益 · {0}
 			InnerHeader: 小圈庇护 · {0}
 			OtherClass: 职业外
+			MusicHint: "{0} 播放 / 切歌 · {1} 收起音乐"
+		}
+
+		VowroseMusic: {
+			NowPlaying: 正在播放：{0}（{1}/{2}）
+			Imported: 已导入 {0}，音乐库共 {1} 首
+			NoFiles: 库里还没有音乐——按 U 选择文件，或把 .ogg / .wav / .mp3 放进 {0}
+			Unsupported: 不支持的音频格式：{0}
+			ImportFailed: 导入 / 播放失败：{0}
+			DialogTitle: 选择要导入的音乐（ogg / wav / mp3）
+			DialogFilter: 音乐文件
 		}
 
 		MissionSystem: {
@@ -804,8 +838,7 @@ Mods: {
 			AquariusMirus.DisplayName: 幽海神像
 			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
-			FangBloodGate.DisplayName: 血肉壁膜
-			FangBloodNerve.DisplayName: 暴露血筋
+			// NightmareFlower.DisplayName: Nightmare Flower
 		}
 
 		Spy.DisplayName: 间谍
@@ -1122,6 +1155,7 @@ Mods: {
 					以血为咒，以骨为媒。
 					召来禁术的回声。
 					召唤飞行血牙攻击敌人，每只占用1个召唤栏
+					血牙数量决定阵型：1 只独牙追击，2 只交替换位，3 只结成三角血轮轮流突刺，4 只以上血轮扩大、环位均分
 					右键指定召唤物攻击目标
 					'''
 			}
@@ -1144,6 +1178,9 @@ Mods: {
 					只在饥渴中清醒。
 					它渴求的不是胜利，而是鲜活。
 					'''
+				RageStatus: 狂暴值：{0}%
+				RageActive: 狂暴中
+				RageEnter: 狂暴
 			}
 
 			CarnageGloves: {
@@ -1204,7 +1241,13 @@ Mods: {
 					'''
 					细小却阴毒。
 					它教人将誓言割成碎片。
+					按住右键蓄力决定猛扑距离，光标高度决定弹道起伏。
 					'''
+				Cooldown: 癫狂冷却：{0} 秒
+				Ready: 癫狂准备：按住右键蓄力，松手猛扑
+				Pouncing: 猛扑中：左键突刺
+				Success: 突刺成功
+				Failed: 猛扑失败
 			}
 
 			MeatminCeshell: {
@@ -1713,7 +1756,13 @@ Mods: {
 
 			Bitter: {
 				DisplayName: 苦恨
-				// Tooltip: ""
+				Tooltip:
+					'''
+					左键：鞭击，命中会标记回响
+					右键：掷出血钩，钩住普通敌人并造成 30 点伤害（Boss 无效）
+					钩住后再按右键：把它甩到身后 200° 松手
+					甩动途中撞上墙壁会提前脱手，并造成 60 点伤害
+					'''
 			}
 
 			NightmareSeed: {
@@ -2014,7 +2063,16 @@ Mods: {
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
-					BossIntroductions: Boss 登场
+					Splash: 启动画面
+				}
+
+				UseLuxcinderSplash: {
+					Label: 使用 Luxcinder 启动画面
+					Tooltip:
+						'''
+						开启时使用 Luxcinder 的自定义 splash 画面；关闭后恢复泰拉瑞亚原版 splash。
+						启动画面在模组加载前绘制，改动在下次启动游戏时生效。
+						'''
 				}
 
 				LuxUiScale: {

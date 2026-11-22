@@ -15,5 +15,4 @@ docs/agents/
 *.tmod.*
 *.bak
 *.bak[0-9]*
-__pycache__/
-*.py[cod]
+Systems/Audio/FnaAudioAssertGuard.cs
