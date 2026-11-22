@@ -68,12 +68,20 @@ internal static class Program
         Check(BossIntroTimeline.TextState(3.74f, false).Erase is > .49f and < .51f
             && BossIntroTimeline.TextState(4.10f, false).Erase == 1, "the late spatial wipe completes before final cleanup");
         Check(BossIntroTimeline.TextState(4.2f, false).Formation == 0, "the final title exits cleanly");
-        Check(BossIntroTimeline.TextState(1.94f, true).Highlight < BossIntroTimeline.TextState(1.94f, false).Highlight
+        const float impactTime = BossIntroTimeline.FormationEnd;
+        var impact = BossIntroTimeline.TextState(impactTime, false);
+        var reducedImpact = BossIntroTimeline.TextState(impactTime, true);
+        Check(impact.Formation == 1 && impact.Highlight > BossIntroTimeline.TextState(impactTime - .02f, false).Highlight
+            && impact.Highlight > BossIntroTimeline.TextState(impactTime + .04f, false).Highlight,
+            "the title finishes forming on the peak of the local highlight");
+        Check(reducedImpact.Formation == impact.Formation && reducedImpact.Highlight < impact.Highlight * .35f
+            && BossIntroTimeline.Presence(2.04f, true).Y == BossIntroTimeline.Presence(2.04f, false).Y
             && BossIntroTimeline.TextState(3.74f, true).Erase == BossIntroTimeline.TextState(3.74f, false).Erase,
-            "reduced flashes preserve the formation and erase clock");
+            "reduced flashes soften the highlight while retaining formation, release and erase timing");
         var compressed = BossIntroTimeline.Presence(1.84f, false);
         var released = BossIntroTimeline.Presence(2.16f, false);
-        Check(compressed.X > .99f && released.X < .001f && released.Y > .99f,
+        Check(compressed.X > .99f && BossIntroTimeline.Presence(impactTime, false).Y == 0
+            && released.X < .001f && released.Y > .99f,
             "the name beat compresses the canopy then releases it");
         Check(BossIntroTimeline.Presence(1.84f, false).W-BossIntroTimeline.Presence(1.74f, false).W
             < (BossIntroTimeline.Presence(2.10f, false).W-BossIntroTimeline.Presence(2.00f, false).W) * .25f,
@@ -215,18 +223,23 @@ internal static class Program
         }
         double TextLight(Color[] data) => ink.Average(i => (double)data[i].R + data[i].G + data[i].B);
         Color[] early = Render(1.1f), covered = Render(1.30f), forming = Render(1.66f), cloud = Render(1.82f), final = Render(2.14f);
-        Color[] clearing = Render(2.40f), last = Render(3.25f), erasing = Render(3.74f), erased = Render(4.08f);
+        Color[] strike = Render(2.00f), clearing = Render(2.40f), last = Render(3.25f), erasing = Render(3.74f), erased = Render(4.08f);
         Color[] ended = Render(4.2f), lowQuality = Render(2.14f, true);
         Save(early, "01-path-coverage"); Save(covered, "02-title-covered"); Save(forming, "03-mist-formation");
         Save(cloud, "04-chaotic-emergence"); Save(final, "05-final-name"); Save(clearing, "06-ordered-clear"); Save(last, "07-name-remains");
         Save(erasing, "08-erasing"); Save(erased, "09-erased-tail");
-        Check(Obscured(early, .80f, .90f, .99f, .99f) > 1500 && Obscured(cloud, .80f, .90f, .99f, .99f) > 1500,
-            "lower-right coverage persists after the active tendril moves to the left");
+        Color[] returning = Render(.65f);
+        int rightWake = Obscured(returning, .80f, .90f, .99f, .99f);
+        Check(rightWake > 600 && Obscured(early, .80f, .90f, .99f, .99f) < rightWake * .50f
+            && Obscured(cloud, .80f, .90f, .99f, .99f) < 50,
+            "the lower-right wake recedes as the left blade and title take over");
         Check(TextLight(final) > 500 && TextLight(final) > TextLight(covered) + 250,
             "settled glyphs have high contrast while natural mist remains behind them");
         int VisibleInk(Color[] frame) => ink.Count(i => frame[i].R + frame[i].G + frame[i].B > 420);
         Check(VisibleInk(forming) > ink.Length * .03 && VisibleInk(forming) < ink.Length * .92,
             "formation reveals spatially different glyph fragments rather than a uniform fade");
+        Check(VisibleInk(strike) > ink.Length * .95 && Dark(strike, .30f, .33f, .70f, .70f) == 0,
+            "the release accent leaves the settled title and central combat region readable");
         Check(VisibleInk(last) > VisibleInk(erasing) && VisibleInk(erasing) > VisibleInk(erased),
             "the late wipe progressively removes the glyphs");
         foreach (float seed in new[] { 0f, .137f, 9.59f })
@@ -255,8 +268,10 @@ internal static class Program
             "the first pointed intrusion reaches the visible corner promptly");
         Check(Dark(final, .30f, .33f, .70f, .70f) == 0, "the central combat region stays open");
         Check(TextLight(lowQuality) > 400, "low quality retains readable full-resolution title text");
-        Color[] safe = Render(1.82f, false, new Vector4(.81f, .91f, .17f, .07f));
-        Check(Dark(safe, .83f, .93f, .96f, .97f) == 0, "local actor protection restores visibility inside the covered corner");
+        Color[] leftBlade = Render(1.02f);
+        Color[] safe = Render(1.02f, safe: new Vector4(.025f, .60f, .125f, .19f));
+        Check(Dark(leftBlade, .04f, .64f, .12f, .75f) > 100
+            && Dark(safe, .04f, .64f, .12f, .75f) == 0, "local actor protection restores visibility inside the left blade");
         Color[] reduced = Render(2.14f, false, reduced: true);
         Check(TextLight(reduced) > 400,
             "reduced flashes retain a readable completed title");
@@ -285,7 +300,8 @@ internal static class Program
             {
                 backdropTint = dark ? new Color(65, 76, 94) : Color.White;
                 string folder = dark ? "dark-scene" : "bright-scene";
-                foreach (float time in new[] { .19f, .33f, .46f, 1.02f, 1.30f, 1.50f, 1.66f, 1.82f, 2.14f, 2.40f, 3.25f, 3.74f, 4.08f })
+                foreach (float time in new[] { .19f, .33f, .46f, 1.02f, 1.12f, 1.30f, 1.50f, 1.66f, 1.82f,
+                    BossIntroTimeline.FormationEnd, 1.99f, 2.04f, 2.14f, 2.40f, 3.25f, 3.74f, 4.08f })
                     Save(Render(time), folder + "/" + time.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
                 if (!dark && args.Skip(3).Contains("--sequence"))
                     for (int tick = 0; tick <= 252; tick += 3)

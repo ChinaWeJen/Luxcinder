@@ -132,6 +132,12 @@ public sealed class RottenSpore : ModNPC
         Texture2D texture = ModContent.Request<Texture2D>(path).Value;
         Vector2 origin = new Vector2(texture.Width, texture.Height) * 0.5f;
         Vector2 pos = NPC.Center - screenPos;
+        if (State == StateFruit)
+        {
+            drawColor = new Color(Math.Max((int)drawColor.R, 105), Math.Max((int)drawColor.G, 112), Math.Max((int)drawColor.B, 94));
+            Color rim = new Color(130, 161, 76, 0) * (_showHoverHint ? 0.65f : 0.35f);
+            spriteBatch.Draw(texture, pos, null, rim, NPC.rotation, origin, NPC.scale * 1.08f, SpriteEffects.None, 0f);
+        }
         spriteBatch.Draw(texture, pos, null, NPC.GetAlpha(drawColor), NPC.rotation, origin, NPC.scale, SpriteEffects.None, 0f);
 
         if (_showHoverHint)

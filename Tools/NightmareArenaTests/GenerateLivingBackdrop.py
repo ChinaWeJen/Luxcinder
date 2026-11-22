@@ -43,8 +43,8 @@ def noise(gx, gy):
 yy, xx = np.mgrid[0:H, 0:W]
 n0, n1, n2 = noise(13, 9), noise(41, 23), noise(160, 84)
 folds = np.abs(np.sin(xx * .018 + yy * .011 + n0 * 5))
-shade = n0 * 6 + n1 * 5 + n2 * 3 + folds * 2
-base = np.dstack((28 + shade * .85, 20 + shade * .58, 38 + shade))
+shade = n0 * 8 + n1 * 5 + n2 * 3 + folds * 2
+base = np.dstack((21 + shade * .71, 21 + shade * .74, 28 + shade * .9))
 base = (base // 2 * 2).astype(np.uint8)
 art = Image.fromarray(np.dstack((base, np.full((H, W), 255, dtype=np.uint8))))
 d = ImageDraw.Draw(art)
@@ -75,7 +75,7 @@ def bezier(a, b, c, e, count=110):
     return result
 
 
-def tube(points, width, tip=.14, color=(58, 35, 73, 255), vascular=False):
+def tube(points, width, tip=.14, color=(58, 35, 73, 255), vascular=False, embedded=False):
     """Build a sculpted silhouette with a shadowed rim and narrow grazing highlight."""
     sections = []
     for i, (x, y) in enumerate(points):
@@ -84,6 +84,8 @@ def tube(points, width, tip=.14, color=(58, 35, 73, 255), vascular=False):
         normal = (-dy/length, dx/length)
         t = i/(len(points)-1)
         radius = width * ((1-t)**.7 * (1-tip) + tip) * (1 + .055*math.sin(t*24))
+        if embedded:
+            radius *= min(1, .04 + t * 5)
         sections.append((x,y,normal[0],normal[1],radius))
     edge = [(x+nx*r,y+ny*r) for x,y,nx,ny,r in sections]
     edge += [(x-nx*r,y-ny*r) for x,y,nx,ny,r in reversed(sections)]
@@ -111,7 +113,7 @@ def tube(points, width, tip=.14, color=(58, 35, 73, 255), vascular=False):
         for j in range(2, len(points)-5):
             if (j//8)%4 in (0,1):
                 width_px=max(1,round(width*S*.15*(1-j/len(points))))
-                pd.line([p(points[j]),p(points[j+1])],fill=(146,91,169,rng.randrange(85,160)),width=width_px)
+                pd.line([p(points[j]),p(points[j+1])],fill=(124,88,111,rng.randrange(85,160)),width=width_px)
     return sections
 
 
@@ -123,28 +125,48 @@ for (cx,cy),rx,ry in plates:
     for i in range(74):
         a=i/74*math.tau; wobble=1+.09*math.sin(a*3+cx)+.04*math.sin(a*7+cy)
         outline.append((cx+math.cos(a)*rx*wobble,cy+math.sin(a)*ry*wobble))
-    poly(outline,(42,28,54,255),(35,23,46,255),2)
+    poly(outline,(36,32,42,255),(30,28,36,255),2)
     for j in range(15):
         x=cx+rng.uniform(-.8,.8)*rx;y=cy+rng.uniform(-.7,.7)*ry
         if ((x-cx)/rx)**2+((y-cy)/ry)**2>.75:continue
         pts=bezier((x-4,y-1),(x-1,y+3),(x+3,y-3),(x+7,y+1),24)
-        d.line([p(q) for q in pts],fill=(50,32,63,255),width=rng.randrange(1,3))
+        d.line([p(q) for q in pts],fill=(44,38,48,255),width=rng.randrange(1,3))
 
 next_layer("CoreMembrane")
 
-# Deep torn membrane behind the encounter: the eye is the brightest focal point in game.
-for radius in (1.12,1.0,.89):
-    points=[]
+# The membrane frames the anchored eye and narrows into the shelf below the stalk.
+# Keep the recess open and the ribs broken so they do not read as a warning ring.
+cx, cy = 101, 38
+for rx, ry, fill in ((22, 26, (40, 28, 47, 220)), (17, 24, (34, 24, 42, 235)),
+                     (11, 21, (20, 16, 26, 255))):
+    outline = []
     for i in range(100):
-        a=i/100*math.tau;wobble=1+.035*math.sin(a*9)+.045*math.sin(a*4+1)
-        points.append((101+math.cos(a)*26*radius*wobble,43+math.sin(a)*27*radius*wobble))
-    poly(points,(28+round(radius*4),20+round(radius*3),39+round(radius*6),255),
-         (47,31,59,255) if radius==1 else None,2)
-for i in range(26):
-    a=i/26*math.tau
-    outer=(101+math.cos(a)*29,43+math.sin(a)*30)
-    inner=(101+math.cos(a+.04)*22,43+math.sin(a+.04)*23)
-    d.line([p(outer),p(inner)],fill=(39,25,50,255),width=rng.randrange(1,3))
+        a = i / 100 * math.tau
+        wobble = 1 + .075 * math.sin(a * 5 + 1) + .045 * math.sin(a * 9)
+        taper = 1 - .57 * max(0, math.sin(a)) ** 2
+        outline.append((cx + math.cos(a) * rx * wobble * taper, cy + math.sin(a) * ry * wobble))
+    poly(outline, fill)
+
+socket_roots = [
+    ((69, 10), (83, 12), (82, 29), (91, 34), 2.7),
+    ((89, 4), (83, 20), (94, 22), (96, 29), 2.1),
+    ((115, 5), (130, 16), (119, 23), (110, 33), 2.8),
+    ((136, 17), (126, 23), (129, 33), (114, 39), 1.7),
+    ((75, 46), (83, 41), (90, 53), (99, 57), 2.3),
+    ((127, 49), (115, 43), (119, 54), (103, 60), 2.4),
+    ((79, 68), (90, 59), (95, 65), (101, 57), 1.7),
+    ((125, 70), (119, 66), (112, 63), (104, 59), 1.8),
+]
+for start, first, second, end, width in socket_roots:
+    tube(bezier(start, first, second, end), width, tip=.06, color=(52, 34, 60, 255), embedded=True)
+
+for side in (-1, 1):
+    for i in range(7):
+        y = 27 + i * 3.3
+        start = (cx + side * (16 + rng.uniform(-1, 3)), y - rng.uniform(1, 5))
+        end = (cx + side * rng.uniform(8, 12), y + rng.uniform(1, 3))
+        curve = bezier(start, (start[0] - side * 7, y - 1), (end[0] + side * 4, y + 4), end, 30)
+        d.line([p(q) for q in curve], fill=(58, 38, 64, 180), width=rng.randrange(2, 5))
 
 next_layer("Tentacles")
 
@@ -160,8 +182,8 @@ for a,b,c,e,width in tentacles:
     for i in range(12,len(sections)-7,10):
         x,y,nx,ny,r=sections[i]
         center=(x-nx*r*.25,y-ny*r*.25)
-        ellipse(center,max(.18,r*.28),max(.14,r*.20),(31,20,40,255),(68,43,81,255),2)
-        ellipse((center[0]-.15,center[1]-.12),max(.09,r*.1),max(.08,r*.07),(86,53,98,255))
+        ellipse(center,max(.18,r*.28),max(.14,r*.20),(31,20,40,255),(62,48,73,255),2)
+        ellipse((center[0]-.15,center[1]-.12),max(.09,r*.1),max(.08,r*.07),(71,66,76,255))
 
 next_layer("Veins")
 
@@ -288,7 +310,7 @@ for i in range(290):
 stages.append((stage_name, art))
 edge=np.minimum.reduce((xx/20,(W-1-xx)/20,yy/20,(H-1-yy)/20,np.ones((H,W))))
 edge=np.clip(edge,0,1)
-core=np.exp(-(((xx/S-101)/21)**2+((yy/S-42)/26)**2))
+core=np.exp(-(((xx/S-101)/13)**2+((yy/S-38)/21)**2))
 striations=np.abs(np.sin(xx*.22+yy*.12+n0*7+n1*5))**7
 merged=Image.new("RGBA",(W,H))
 for name, image in stages:
@@ -297,8 +319,15 @@ for name, image in stages:
     grain=nr.random((H,W))-.5
     relief=((striations-.25)*3+grain*2)*material
     rgb=np.clip(a[:,:,:3].astype(np.float32)+relief[...,None],0,255)
-    calm=(1-core*.56)[...,None]
-    a[:,:,:3]=(rgb*calm+base*(1-calm)).astype(np.uint8)
+    if name == "BaseWall":
+        rgb += ((n1 - .5) * 4 + (n2 - .5) * 3)[..., None]
+    else:
+        # Cold stone behind the warmer, desaturated tissue. Leave the socket's dark interior intact.
+        rgb = np.clip(rgb @ np.array(((.94, .21, .17), (.22, .74, .21), (-.02, .04, .63))), 0, 255)
+        if name != "CoreMembrane":
+            calm = (1 - core * .72)[..., None]
+            rgb = rgb * calm + base * (1 - calm)
+    a[:,:,:3] = np.clip(rgb, 0, 255).astype(np.uint8)
     a[:,:,3]=(a[:,:,3]*edge).astype(np.uint8)
     layer=Image.fromarray(a)
     layer.save(OUT/(name+".png"),optimize=True)

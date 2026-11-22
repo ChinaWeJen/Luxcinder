@@ -74,7 +74,7 @@ public partial class NightmaresNucleus
         float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
         int nextPhase = HasAliveRottenLair()
             ? (int)NucleusPhase.LairSeparation
-            : ratio <= FinalPhaseHealthRatio
+                : NPC.life <= FinalTransitionLife
                 ? (int)NucleusPhase.BeforeAwakening
                 : ratio <= ProliferationPhaseHealthRatio
                     ? (int)NucleusPhase.CorruptedMemoryProliferation

@@ -12,7 +12,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private const float StaticLaserRotationSpeedMultiplier = 2f;
+    private const float StaticLaserRotationSpeedMultiplier = 1.15f;
+    private const int StaticLaserSwitchWarningTicks = 20;
     private enum StaticLaserState
     {
         Cooldown,
@@ -240,10 +241,7 @@ public partial class NightmaresNucleus
 
     private void SetupTwoFrontsApproach()
     {
-        float gapDegrees = (NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening
-            ? 34f
-            : TwoFrontsMinGapDegrees;
-        float gapRad = MathHelper.ToRadians(gapDegrees);
+        float gapRad = MathHelper.ToRadians(TwoFrontsMinGapDegrees);
         float delta0 = MathHelper.WrapAngle(_twoFrontsFirstStartAngle - _twoFrontsSecondStartAngle);
         float dirSign = _twoFrontsDirectionSign;
         float deltaToPos = GetDirectedAngleDelta(delta0, gapRad, dirSign);
@@ -479,7 +477,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BreathDamage,
+            BeamDamage,
             0f);
         proj.ai[0] = targetAngle;
         proj.ai[1] = beamType;
@@ -499,7 +497,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BreathDamage,
+            BeamDamage,
             0f);
         proj.ai[0] = startAngle;
         proj.ai[1] = rotateDegrees;
@@ -513,7 +511,7 @@ public partial class NightmaresNucleus
     private float GetTwoFrontsSpeedMultiplier()
     {
         return (NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening
-            ? 0.62f
+            ? 0.46f
             : TwoFrontsRotateSpeedMultiplier;
     }
 
@@ -570,6 +568,11 @@ public partial class NightmaresNucleus
                     RotateStaticBeamsToNextPattern();
                     NPC.netUpdate = true;
                 }
+                else if ((_staticLaserTimer + StaticLaserSwitchWarningTicks) % StaticLaserSwitchTicks == 0
+                    && _staticLaserTimer + StaticLaserSwitchWarningTicks < StaticLaserSequenceTicks)
+                {
+                    SpawnStaticTelegraphs(1 - _staticLaserMode, StaticLaserSwitchWarningTicks);
+                }
                 break;
         }
     }
@@ -606,13 +609,15 @@ public partial class NightmaresNucleus
 
     private void SpawnStaticTelegraphs()
     {
-        ResetStaticLaserIds();
+        SpawnStaticTelegraphs(_staticLaserMode, LaserTelegraphTicks);
+    }
+
+    private void SpawnStaticTelegraphs(int mode, int warningTicks)
+    {
         Vector2 origin = GetLaserOrigin();
-        for (int i = 0; i < StaticCrossAngles.Length; i++)
-        {
-            _staticTelegraphIds[i] = SpawnStaticTelegraph(origin, StaticCrossAngles[i]);
-            _staticTelegraphIds[i + StaticCrossAngles.Length] = SpawnStaticTelegraph(origin, StaticXAngles[i]);
-        }
+        float[] angles = mode == 0 ? StaticCrossAngles : StaticXAngles;
+        for (int i = 0; i < angles.Length; i++)
+            _staticTelegraphIds[i] = SpawnStaticTelegraph(origin, angles[i], warningTicks);
     }
 
     private void SpawnStaticBeams()
@@ -650,7 +655,7 @@ public partial class NightmaresNucleus
         _staticLaserMode = nextMode;
     }
 
-    private int SpawnStaticTelegraph(Vector2 origin, float angle)
+    private int SpawnStaticTelegraph(Vector2 origin, float angle, int warningTicks)
     {
         var proj = Projectile.NewProjectileDirect(
             NPC.GetSource_FromAI(),
@@ -660,7 +665,7 @@ public partial class NightmaresNucleus
             0,
             0f);
         proj.ai[0] = angle;
-        proj.timeLeft = LaserTelegraphTicks + 1;
+        proj.timeLeft = warningTicks + 1;
         if (proj.ModProjectile is NightmareLaserTelegraph telegraph)
             telegraph.BindToBoss(NPC.whoAmI);
         return proj.whoAmI;
@@ -673,7 +678,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BreathDamage,
+            BeamDamage,
             0f);
         proj.ai[0] = angle;
         proj.ai[1] = 0f;
@@ -683,6 +688,7 @@ public partial class NightmaresNucleus
             beam.BindToBoss(
                 NPC.whoAmI,
                 emitOriginRing: beamIndex == 0,
+                growTicksOverride: 16,
                 staticPatternBeam: true);
         return proj.whoAmI;
     }

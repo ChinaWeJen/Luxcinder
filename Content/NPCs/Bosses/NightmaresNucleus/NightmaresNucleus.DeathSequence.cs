@@ -28,6 +28,12 @@ public partial class NightmaresNucleus
     {
         if (_allowFinalDeath)
             return true;
+        if (!_finalTransitionCompleted)
+        {
+            NPC.life = FinalTransitionLife;
+            NPC.netUpdate = true;
+            return false;
+        }
 
         if (!_deathSequenceStarted)
             StartDeathSequence();

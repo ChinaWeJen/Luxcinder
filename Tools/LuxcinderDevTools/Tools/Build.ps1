@@ -4,10 +4,13 @@ param(
     [string]$TmlInstall = $env:TML_INSTALL,
     [string]$ModsPath,
     [switch]$CompileOnly,
-    [switch]$StageOnly
+    [switch]$StageOnly,
+    [string]$StagePath,
+    [string]$DevelopmentBaseline
 )
 $ErrorActionPreference = 'Stop'
 if ($CompileOnly -and $StageOnly) { throw 'Choose either CompileOnly or StageOnly.' }
+if ($DevelopmentBaseline -and ($Flavor -ne 'Development' -or !$StageOnly)) { throw 'A code reload baseline requires a staged development build.' }
 $toolRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Split-Path (Split-Path $toolRoot -Parent) -Parent
 $bridgeRoot = Join-Path $gameRoot 'Common/DevelopmentBridge'
@@ -33,7 +36,7 @@ if (!(Test-Path -LiteralPath (Join-Path $tmlRoot 'tMLMod.targets')) -or !(Test-P
 $tmlRoot = $tmlRoot.Replace('\','/').TrimEnd('/')
 if (!$ModsPath) { $ModsPath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games/Terraria/tModLoader/Mods' }
 $ModsPath = [IO.Path]::GetFullPath($ModsPath)
-$stage = Join-Path $gameRoot "bin/Packages/$Flavor"
+$stage = if ($StagePath) { [IO.Path]::GetFullPath($StagePath) } else { Join-Path $gameRoot "bin/Packages/$Flavor" }
 
 # Always package into an isolated directory before replacing installed packages.
 $projects = if ($Flavor -eq 'Development') { @($toolRoot, $gameRoot) } else { @($gameRoot) }
@@ -43,16 +46,21 @@ foreach ($projectRoot in $projects) {
     $intermediate = (Join-Path $projectRoot "obj/DevToolsBuild/$Flavor/").Replace('\', '/')
     $output = (Join-Path $projectRoot "bin/DevToolsBuild/$Flavor/").Replace('\', '/')
     $development = ($Flavor -eq 'Development').ToString().ToLowerInvariant()
+    $assembly = "$output$name.dll"
     $properties = @("-p:TmlInstall=$tmlRoot", '-p:TargetFramework=net8.0', '-p:LangVersion=12.0', '-p:AppendTargetFrameworkToOutputPath=false',
         "-p:LuxcinderDevelopment=$development", "-p:BaseIntermediateOutputPath=$intermediate", "-p:OutputPath=$output")
     # Keep development assemblies usable by the debugger and the runtime bridge.
     if ($Flavor -eq 'Development') { $properties += '-p:Obfuscate=false' }
-    Write-Host "Building $name ($Flavor; CompileOnly=$CompileOnly)"
-    Invoke-CheckedDotnet (@('restore', $project, '--configfile', (Join-Path $PSScriptRoot 'NuGet.Config'), '-v:q') + $properties)
-    Invoke-CheckedDotnet (@('build', $project, '--no-restore', '-v:minimal', '-p:BuildMod=false') + $properties)
-    Write-Host "DLL: $output$name.dll"
+    if ($DevelopmentBaseline -and $projectRoot -eq $gameRoot) {
+        $assembly = [IO.Path]::GetFullPath($DevelopmentBaseline)
+    } else {
+        Write-Host "Building $name ($Flavor; CompileOnly=$CompileOnly)"
+        Invoke-CheckedDotnet (@('restore', $project, '--configfile', (Join-Path $PSScriptRoot 'NuGet.Config'), '-v:q') + $properties)
+        Invoke-CheckedDotnet (@('build', $project, '--no-restore', '-v:minimal', '-p:BuildMod=false') + $properties)
+    }
+    Write-Host "DLL: $assembly"
     if (!$CompileOnly) {
-        $arguments = @((Join-Path $tmlRoot 'tModLoader.dll'), '-server', '-build', $projectRoot, '-eac', "$output$name.dll", '-tmlsavedirectory', $stage)
+        $arguments = @((Join-Path $tmlRoot 'tModLoader.dll'), '-server', '-build', $projectRoot, '-eac', $assembly, '-tmlsavedirectory', $stage)
         if ($Flavor -eq 'Production') { $arguments += @('-define', 'LUXCINDER_PRODUCTION') }
         Push-Location $tmlRoot
         try { Invoke-CheckedDotnet $arguments } finally { Pop-Location }
@@ -60,4 +68,4 @@ foreach ($projectRoot in $projects) {
 }
 if ($CompileOnly) { Write-Host 'Compilation only: installed .tmod packages were not changed.' }
 elseif ($StageOnly) { Write-Host "Packages staged at $stage/Mods. Installed packages and the running game were not changed." }
-else { & (Join-Path $PSScriptRoot 'Install-Staged.ps1') -Flavor $Flavor -ModsPath $ModsPath }
+else { & (Join-Path $PSScriptRoot 'Install-Staged.ps1') -Flavor $Flavor -ModsPath $ModsPath -StagePath $stage }

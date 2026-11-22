@@ -244,15 +244,28 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
             Projectile p = Main.projectile[i];
             if (!p.active)
                 continue;
-            float strength;
+            float length = p.localAI[1] / 16f;
+            float width, clearance, light;
             if (p.ModProjectile is NightmareLaserBeam beam && beam.IsOwnedBy(bossId))
-                strength = 1f;
+            {
+                width = beam.IsEmpowered ? 5.4f : 4.5f;
+                clearance = 1f;
+                light = beam.IsEmpowered ? .85f : .64f;
+            }
             else if (p.ModProjectile is NightmareLaserTelegraph warning && warning.IsOwnedBy(bossId))
-                strength = warning.IsDecoy ? .45f : .8f;
+            {
+                length = warning.GetTelegraphVisibleLength(length);
+                float alpha = warning.GetTelegraphAlpha();
+                width = warning.IsDecoy ? 2.8f : 3.5f;
+                clearance = alpha * (warning.IsDecoy ? .35f : .65f);
+                light = alpha * (warning.IsDecoy ? .08f : .30f);
+            }
             else
                 continue;
+            if (length <= 0f)
+                continue;
             _rays[_rayCount++] = new NebulaRay(p.Center / 16f - b.TopLeft(), p.rotation.ToRotationVector2(),
-                p.localAI[1] / 16f, 4.5f, strength);
+                length, width, clearance, light);
         }
     }
 
@@ -268,7 +281,7 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
             {
                 Tile tile = Main.tile[b.X + x, b.Y + y];
                 return tile.WallType > 0 && (!tile.HasTile || tile.IsActuated || !Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]);
-            });
+            }, _field);
             if (_field != null && _fade > .001f)
             {
                 _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/NightmareNebula", AssetRequestMode.ImmediateLoad);

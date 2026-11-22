@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Luxcinder.Content.NPCs.Bosses.AquariusMirus;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -35,7 +36,8 @@ public static class BossIntroRegistry
                 continue;
             BossIntroProfile profile = npc.Name switch
             {
-                "AquariusMirus" => new(1.12f),
+                // The rendered pose uses the intro tick before AI increments it.
+                "AquariusMirus" => new(BossIntroTimeline.FormationEnd * 60f / (AquariusIntroTimeline.RiseEnd + 1)),
                 "GolemScorpion" => new(1.08f),
                 "FrostBitingGiantWormHead" => new(1f, "Mods.Luxcinder.BossIntroductions.FrostBitingGiantWorm"),
                 _ => new()

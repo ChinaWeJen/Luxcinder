@@ -1,14 +1,16 @@
 [CmdletBinding()]
 param(
     [ValidateSet('Development', 'Production')][string]$Flavor = 'Development',
-    [string]$ModsPath
+    [string]$ModsPath,
+    [string]$StagePath
 )
 $ErrorActionPreference = 'Stop'
 $toolRoot = Split-Path $PSScriptRoot -Parent
 $gameRoot = Split-Path (Split-Path $toolRoot -Parent) -Parent
 if (!$ModsPath) { $ModsPath = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games/Terraria/tModLoader/Mods' }
 $modsRoot = [IO.Path]::GetFullPath($ModsPath)
-$stageRoot = Join-Path $gameRoot "bin/Packages/$Flavor/Mods"
+$stage = if ($StagePath) { [IO.Path]::GetFullPath($StagePath) } else { Join-Path $gameRoot "bin/Packages/$Flavor" }
+$stageRoot = Join-Path $stage 'Mods'
 $names = if ($Flavor -eq 'Development') { @('LuxcinderDevTools.tmod', 'Luxcinder.tmod') } else { @('Luxcinder.tmod') }
 $handles = @()
 $installed = @()

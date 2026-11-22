@@ -93,11 +93,26 @@ internal static class Program
         Check(teleported.Sample(new(100, 50)) == landed.Sample(new(100, 50)), "teleport does not cut an arena-wide trail");
 
         var rayField = Field();
-        var rays = new[] { new NebulaRay(new(-20, 48), Vector2.UnitX, 250, 5, 1) };
+        var rays = new[] { new NebulaRay(new(-20, 48), Vector2.UnitX, 250, 5, 1, .86f) };
         for (int i = 0; i < 30; i++) rayField.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, rays);
         Check(rayField.VisibilityAt(60, 33) < .35f && rayField.VisibilityAt(60, 15) > .99f, "laser corridor fades locally while distant fog stays visible");
+        Vector2 shoulder = new(95, 54);
+        float peak = rayField.SampleBeamLight(shoulder);
+        Check(peak > .4f && rayField.SampleBeamLight(new(95, 67)) == 0f && rayField.VisibilityAt(60, 37) > .99f,
+            "beam light reaches the fog beside the cleared channel and stops before distant fog");
+        var changedQuality = Field(80, 44);
+        changedQuality.Inherit(rayField);
+        Check(changedQuality.HasBeamLight && Math.Abs(changedQuality.SampleBeamLight(shoulder) - peak) < .06f,
+            "beam light carries across quality changes");
+        rayField.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, ReadOnlySpan<NebulaRay>.Empty);
+        Check(rayField.SampleBeamLight(shoulder) is > .2f && rayField.SampleBeamLight(shoulder) < peak,
+            "beam extinction starts with a brief fade");
         for (int i = 0; i < 60; i++) rayField.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, ReadOnlySpan<NebulaRay>.Empty);
-        Check(rayField.VisibilityAt(60, 33) > .99f, "laser corridor smoothly restores after the attack");
+        Check(rayField.VisibilityAt(60, 33) > .99f && !rayField.HasBeamLight, "laser corridor and light restore after the attack");
+        var shortRay = new NebulaRay(new(45, 48), Vector2.UnitX, 30, 3.5f, .65f, .32f);
+        for (int i = 0; i < 12; i++) rayField.Step(1f / 30, ReadOnlySpan<NebulaInteractor>.Empty, new[] { shortRay, shortRay });
+        Check(rayField.SampleBeamLight(new(60, 48)) is > .24f and <= .32f && rayField.SampleBeamLight(new(90, 48)) == 0f,
+            "overlapping warnings stay dim and stop lighting fog beyond their visible tip");
         var inherited = Field(160, 84); inherited.Inherit(f);
         Check(Math.Abs(inherited.Sample(point) - f.Sample(point)) < .04f && inherited.Time == f.Time,
             "changing quality preserves the evolving field and its time");

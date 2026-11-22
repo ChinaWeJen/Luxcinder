@@ -124,6 +124,33 @@ public sealed class EncounterChecks : ModSystem
                 }
             }
             Check(!beamNpc.tileCollide, "beam collision ignores solid arena decorations");
+            int fourfoldTurnTicks = NightmareLaserBeam.GetRotationTicks(45f, 1.15f);
+            Check(fourfoldTurnTicks is >= 30 and <= 38 && 52 - fourfoldTurnTicks >= 14,
+                "fourfold has a slower turn and a readable stationary interval");
+            beamNpc.localAI[1] = 0;
+            Check(beam.Colliding(beamNpc.Hitbox, beamNpc.Hitbox) == false, "an undrawn beam cannot deal contact damage");
+            beamNpc.timeLeft = 164;
+            beamNpc.localAI[0] = 32;
+            var beamReplica = new Projectile();
+            beamReplica.SetDefaults(beamNpc.type);
+            CopyExtraAI(beam, beamReplica.ModProjectile);
+            Check(beamReplica.timeLeft == 164 && beamReplica.localAI[0] == 32,
+                "beam packets keep authoritative rotation and growth ages");
+
+            var warningNpc = new Projectile();
+            warningNpc.SetDefaults(ModContent.ProjectileType<NightmareLaserTelegraph>());
+            warningNpc.timeLeft = 45;
+            var warning = (NightmareLaserTelegraph)warningNpc.ModProjectile;
+            warning.BindToBoss(first, trackingTicks: 18);
+            warningNpc.timeLeft = 27;
+            var warningReplica = new Projectile();
+            warningReplica.SetDefaults(warningNpc.type);
+            CopyExtraAI(warning, warningReplica.ModProjectile);
+            Check(warningReplica.timeLeft == 27, "short prefire cue retains the authoritative remaining time");
+            MethodInfo getAlpha = typeof(NightmareLaserTelegraph).GetMethod("GetTelegraphAlpha", BindingFlags.Instance | BindingFlags.NonPublic);
+            Check((float)getAlpha.Invoke(warning, null) == (float)getAlpha.Invoke(warningReplica.ModProjectile, null),
+                "tracking to locked cue brightness survives a packet round trip");
+
             Rectangle chamber = NightmarePlaceCorruptionGen.BuildingBounds;
             Check(!chamber.IsEmpty, "encounter fixture contains a saved arena");
             boss = Create(first, bossType); boss.Center = chamber.Center.ToVector2() * 16;
@@ -146,6 +173,63 @@ public sealed class EncounterChecks : ModSystem
             director.Invoke(boss.ModNPC, null);
             Check(boss.HasValidTarget, "bosses spawned outside the saved arena keep normal world targeting");
             boss.Center = chamber.Center.ToVector2() * 16; Set(boss.ModNPC, "_awakeningComplete", true);
+            var nucleus = (NightmaresNucleus)boss.ModNPC;
+            Vector2 eye = boss.Center - new Vector2(0f, 73f);
+            var fighter = new Player { active = true };
+            fighter.Center = eye + new Vector2(140f, 0f);
+            var melee = new NightmareNucleusMeleeCollision();
+            Rectangle swing = new((int)eye.X + 70, (int)eye.Y - 12, 65, 24);
+            var sword = new Item(ItemID.CopperBroadsword);
+            Check(nucleus.CanBeHitByItem(fighter, sword) != false
+                && melee.CanMeleeAttackCollideWithNPC(sword, swing, boss) != false,
+                "a real melee reach can hit without the player entering the contact region");
+            swing.Offset(90, 0);
+            Check(melee.CanMeleeAttackCollideWithNPC(sword, swing, boss) == false, "a swing outside the core misses");
+            int contactSlot = 0;
+            fighter.Center = eye;
+            Set(nucleus, "_awakeningComplete", false);
+            Check(!nucleus.CanHitPlayer(fighter, ref contactSlot), "closed core does not deal contact damage");
+            Set(nucleus, "_awakeningComplete", true);
+            int finalLife = (int)(boss.lifeMax * 0.2f);
+            boss.life = 0;
+            Check(!nucleus.CheckDead() && boss.life == finalLife, "lethal damage cannot skip the final transition");
+            var phaseUpdate = typeof(NightmaresNucleus).GetMethod("UpdateCombatPhase", BindingFlags.Instance | BindingFlags.NonPublic);
+            phaseUpdate.Invoke(nucleus, null);
+            Set(nucleus, "_directorTimer", 179);
+            Main.player[1].Center = new Vector2(600, 600);
+            director.Invoke(nucleus, null);
+            Check(nucleus.CanBeHitByItem(fighter, sword) != false, "the final transition resumes combat after a brief absence");
+            foreach (NPC npc in Main.npc)
+                if (npc.active && npc.ModNPC is NightmaresNucleusGrasp && (int)npc.ai[0] == first)
+                    npc.active = false;
+
+            var graspNpc = Create(first + 1, ModContent.NPCType<NightmaresNucleusGrasp>());
+            var grasp = (NightmaresNucleusGrasp)graspNpc.ModNPC;
+            graspNpc.ai[0] = first;
+            graspNpc.localAI[0] = 74;
+            Check(!grasp.CanHitPlayer(fighter, ref contactSlot) && !grasp.CheckActive(),
+                "grasp contact waits for the end of emergence and its lifetime follows its parent");
+            graspNpc.localAI[0] = 75;
+            Check(grasp.CanHitPlayer(fighter, ref contactSlot), "grasp contact starts on the established orbit");
+            var recordPose = typeof(NightmaresNucleusGrasp).GetMethod("RecordPose", BindingFlags.Instance | BindingFlags.NonPublic);
+            var samplePose = typeof(NightmaresNucleusGrasp).GetMethod("TryGetSegmentPose", BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (Vector2 point in new[] { new Vector2(0, 0), new Vector2(40, 0), new Vector2(80, 0), new Vector2(80, 40) })
+                recordPose.Invoke(grasp, new object[] { point });
+            object[] pose = { 0, 22, default(Vector2), default(Vector2) };
+            Check((bool)samplePose.Invoke(grasp, pose) && Math.Abs(((Vector2)pose[2]).Y) < 0.01f && (Vector2)pose[3] == Vector2.UnitX,
+                "grasp segments follow the head's arc length through corners");
+            var graspBody = Create(first + 2, ModContent.NPCType<NightmaresNucleusGraspBody>());
+            graspBody.ai[0] = first + 1;
+            graspBody.realLife = -1;
+            Main.netMode = NetmodeID.MultiplayerClient;
+            graspBody.ModNPC.AI();
+            Check(graspBody.active && graspBody.Center == (Vector2)pose[2],
+                "a receiving grasp body finds its head using synchronized AI alone");
+            Main.netMode = NetmodeID.Server;
+            typeof(NightmaresNucleus).GetMethod("ClearNightmareGrasps", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(nucleus, null);
+            Check(!graspNpc.active && !graspBody.active, "ending the encounter retires the grasp and its segments together");
+
             MethodInfo poisonActive = typeof(NightmarePoisonGasSystem).GetMethod("IsNucleusEyeAwake", BindingFlags.Static | BindingFlags.NonPublic);
             Check((bool)poisonActive.Invoke(null, null), "awake arena boss activates the poison hazard");
             Set(boss.ModNPC, "_deathSequenceStarted", true);
@@ -174,5 +258,15 @@ public sealed class EncounterChecks : ModSystem
             checks = passed
         }));
         Mod.Logger.Info($"Nightmare encounter probe: {passed.Count} checks; success={error == null}; report={path}");
+    }
+
+    private static void CopyExtraAI(ModProjectile source, ModProjectile receiver)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        source.SendExtraAI(writer);
+        stream.Position = 0;
+        using var reader = new BinaryReader(stream);
+        receiver.ReceiveExtraAI(reader);
     }
 }

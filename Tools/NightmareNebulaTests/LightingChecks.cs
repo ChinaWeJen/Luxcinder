@@ -6,7 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 internal static class LightingChecks
 {
     internal static void Run(GraphicsDevice device, SpriteBatch batch, ContentManager content,
-        NightmareBackdropSprite[] sprites, Texture2D fog, Texture2D pixel, string output)
+        NightmareBackdropSprite[] sprites, Texture2D fog, NebulaFlowField field, Texture2D pixel, string output)
     {
         const int width = 1200, height = 624;
         var map = new NightmareEnvironmentMap();
@@ -28,13 +28,16 @@ internal static class LightingChecks
             if (name != null) { using var file = File.Create(Path.Combine(output, name + ".png")); target.SaveAsPng(file, width, height); }
             return data;
         }
-        void Prepare()
+        void Prepare(float fogFade = 1f, bool reduced = false)
         {
             device.SetRenderTarget(target);
             device.Textures[2] = pixel; device.SamplerStates[2] = SamplerState.PointWrap;
-            renderer.Prepare(device, batch, shader, sprites, fog, map, 1, 1, 5, false, 1, false);
-            Program.Check(device.GetRenderTargets().Single().RenderTarget == target && device.Textures[2] == pixel && device.SamplerStates[2] == SamplerState.PointWrap,
-                "lit composition restores caller target and the third sampler/texture slot");
+            device.Textures[3] = pixel; device.SamplerStates[3] = SamplerState.PointClamp;
+            renderer.Prepare(device, batch, shader, sprites, fog, map, 1, fogFade, 5, false, 1, reduced);
+            Program.Check(device.GetRenderTargets().Single().RenderTarget == target &&
+                device.Textures[2] == pixel && device.SamplerStates[2] == SamplerState.PointWrap &&
+                device.Textures[3] == pixel && device.SamplerStates[3] == SamplerState.PointClamp,
+                "lit composition restores caller target and the additional sampler/texture slots");
             device.SetRenderTarget(null);
         }
         map.Update((_, _) => Color.Black, Cavity); Prepare();
@@ -55,6 +58,30 @@ internal static class LightingChecks
         Color[] litRoom = Capture("09-lit-contour-background");
         Program.Check(litRoom[10 * width + 10].A == 0 && litRoom[50 * width + 1100].A == 0,
             "the authored rectangular image cannot cover rock or outside corners");
+
+        map.Update((_, _) => Color.Black, Cavity, field);
+        Prepare(); Color[] beam = Capture("10-violet-scattering-in-dark");
+        Color shoulder = beam[63 * 6 * width + 136 * 6];
+        Color axis = beam[58 * 6 * width + 136 * 6];
+        Program.Check(shoulder.B > 20 && shoulder.B > shoulder.R && shoulder.R > shoulder.G && shoulder.B > axis.B &&
+            beam[20 * 6 * width + 130 * 6].B == 0 && beam[440 * width + 1159].A == 0,
+            "laser lights purple fog shoulders around its clear axis and respects the cavity");
+        Prepare(reduced: true);
+        Color[] softened = Capture();
+        Color softShoulder = softened[63 * 6 * width + 136 * 6];
+        Program.Check(softShoulder.B < shoulder.B && softShoulder.A == shoulder.A &&
+            beam.All(c => c.R <= c.A + 1 && c.G <= c.A + 1 && c.B <= c.A + 1),
+            "reduced flashes lower scattered light without thinning fog; output remains premultiplied");
+        Prepare(fogFade: 0);
+        Program.Check(Capture().All(c => c.R == 0 && c.G == 0 && c.B == 0),
+            "laser scattering never leaks onto unlit walls when fog is disabled");
+
+        map.Update((x, y) => {
+            float strength = Math.Clamp(1f - Vector2.Distance(new Vector2(x, y), new Vector2(127, 47)) / 25f, 0, 1);
+            return new Color(strength * .82f, strength * .55f, strength * .35f);
+        }, Cavity, field);
+        Prepare(); Capture("11-torch-and-laser-scattering");
+        map.Update((_, _) => Color.White, Cavity); Prepare();
 
         device.SetRenderTarget(tileCache); device.Clear(Color.Transparent);
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullNone, null, Matrix.CreateScale(.375f));

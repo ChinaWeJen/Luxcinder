@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 namespace Luxcinder.Common.Graphics.NightmareNebula;
 
 internal readonly record struct NebulaInteractor(Vector2 Previous, Vector2 Position, float Radius = 10f);
-internal readonly record struct NebulaRay(Vector2 Origin, Vector2 Direction, float Length, float Width, float Strength);
+internal readonly record struct NebulaRay(Vector2 Origin, Vector2 Direction, float Length, float Width, float Strength, float Light = 0f);
 
 /// <summary>Local atmospheric transport, in tiles. Closed faces conserve density during advection;
 /// slow ambient replenishment maintains the connected banks without respawning individual sprites.</summary>
@@ -19,6 +19,8 @@ internal sealed class NebulaFlowField
     private readonly bool[] _open;
     private float[] _density, _next;
     private readonly float[] _u, _v, _pushX, _pushY, _occupied, _visibility, _rayTarget;
+    private readonly float[] _beamLight, _beamTarget;
+    internal bool HasBeamLight { get; private set; }
     private readonly float[] _noise = new float[64 * 64];
 
     internal NebulaFlowField(int width, int height, int seed, Func<float, float, bool> accessible)
@@ -38,6 +40,8 @@ internal sealed class NebulaFlowField
         _occupied = new float[count];
         _visibility = new float[count];
         _rayTarget = new float[count];
+        _beamLight = new float[count];
+        _beamTarget = new float[count];
         uint random = unchecked((uint)seed);
         for (int i = 0; i < _noise.Length; i++)
         { random = random * 1664525u + 1013904223u; _noise[i] = (random >> 8) / 16777215f; }
@@ -57,15 +61,18 @@ internal sealed class NebulaFlowField
     internal float DensityAt(int x, int y) => _density[y * Width + x];
     internal float VisibilityAt(int x, int y) => _visibility[y * Width + x];
 
-    internal float Sample(Vector2 position)
+    internal float Sample(Vector2 position) => Sample(position, _density);
+    internal float SampleBeamLight(Vector2 position) => Sample(position, _beamLight);
+
+    private float Sample(Vector2 position, float[] values)
     {
         float x = Math.Clamp(position.X / _dx - .5f, 0, Width - 1.001f);
         float y = Math.Clamp(position.Y / _dy - .5f, 0, Height - 1.001f);
         int ix = (int)x, iy = (int)y;
         float fx = x - ix, fy = y - iy;
         int i = iy * Width + ix;
-        return MathHelper.Lerp(MathHelper.Lerp(_density[i], _density[i + 1], fx),
-            MathHelper.Lerp(_density[i + Width], _density[i + Width + 1], fx), fy);
+        return MathHelper.Lerp(MathHelper.Lerp(values[i], values[i + 1], fx),
+            MathHelper.Lerp(values[i + Width], values[i + Width + 1], fx), fy);
     }
 
     internal void Inherit(NebulaFlowField previous)
@@ -73,8 +80,17 @@ internal sealed class NebulaFlowField
         Time = previous.Time;
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
+            {
                 if (IsOpen(x, y))
-                    _density[y * Width + x] = previous.Sample(CellPosition(x, y));
+                {
+                    int i = y * Width + x;
+                    Vector2 position = CellPosition(x, y);
+                    _density[i] = previous.Sample(position);
+                    _visibility[i] = previous.Sample(position, previous._visibility);
+                    _beamLight[i] = previous.SampleBeamLight(position);
+                    HasBeamLight |= _beamLight[i] > 0;
+                }
+            }
     }
 
     internal void Step(float dt, ReadOnlySpan<NebulaInteractor> players, ReadOnlySpan<NebulaRay> rays,
@@ -87,12 +103,15 @@ internal sealed class NebulaFlowField
         Array.Clear(_pushY);
         Array.Clear(_occupied);
         Array.Fill(_rayTarget, 1f);
+        Array.Clear(_beamTarget);
         foreach (NebulaInteractor player in players)
             AddPlayer(player, dt);
         foreach (NebulaRay ray in rays)
             AddRay(ray);
         float speedLimit = Math.Min(11f, .85f / (dt * (1f / _dx + 1f / _dy)));
         float inertia = 1f - MathF.Exp(-dt * 3.8f), visibilityRate = 1f - MathF.Exp(-dt * 7f);
+        float lightRise = 1f - MathF.Exp(-dt * 26f), lightFall = 1f - MathF.Exp(-dt * 12f);
+        HasBeamLight = false;
         for (int y = 0; y < Height; y++)
             for (int x = 0; x < Width; x++)
             {
@@ -112,6 +131,9 @@ internal sealed class NebulaFlowField
                 _u[i] += (Math.Clamp(windX + _pushX[i], -speedLimit, speedLimit) - _u[i]) * inertia;
                 _v[i] += (Math.Clamp(windY + _pushY[i], -speedLimit, speedLimit) - _v[i]) * inertia;
                 _visibility[i] += (_rayTarget[i] - _visibility[i]) * visibilityRate;
+                float light = MathHelper.Lerp(_beamLight[i], _beamTarget[i], _beamTarget[i] > _beamLight[i] ? lightRise : lightFall);
+                _beamLight[i] = light >= 1f / 255f ? light : 0f;
+                HasBeamLight |= _beamLight[i] > 0;
             }
         // Compute each face flux once with equal/opposite changes on its neighbours.
         // The timestep/cell-size/velocity bounds keep outgoing fractions below one.
@@ -203,11 +225,12 @@ internal sealed class NebulaFlowField
 
     private void AddRay(NebulaRay ray)
     {
-        if (!Finite(ray.Origin) || !Finite(ray.Direction) || !float.IsFinite(ray.Length) || ray.Length <= 0)
+        if (!Finite(ray.Origin) || !Finite(ray.Direction) || !float.IsFinite(ray.Length) || ray.Length <= 0 ||
+            !float.IsFinite(ray.Width) || !float.IsFinite(ray.Strength) || !float.IsFinite(ray.Light))
             return;
         Vector2 dir = ray.Direction;
         float magnitude = dir.Length();
-        if (magnitude < .001f)
+        if (!float.IsFinite(magnitude) || magnitude < .001f)
             return;
         dir /= magnitude;
         float begin = 0, end = Math.Min(ray.Length, 500f);
@@ -215,21 +238,30 @@ internal sealed class NebulaFlowField
             !Clip(ray.Origin.Y, dir.Y, ArenaHeight, ref begin, ref end))
             return;
         float radius = Math.Clamp(ray.Width, 2f, 6f), strength = Math.Clamp(ray.Strength, 0, 1);
-        float stride = Math.Min(_dx, _dy) * .8f;
-        for (float t = begin; t <= end + stride; t += stride)
-        {
-            Vector2 p = ray.Origin + dir * Math.Min(t, end);
-            int cx = (int)(p.X / _dx), cy = (int)(p.Y / _dy);
-            int rx = (int)MathF.Ceiling(radius / _dx), ry = (int)MathF.Ceiling(radius / _dy);
-            for (int y = Math.Max(0, cy - ry); y <= Math.Min(Height - 1, cy + ry); y++)
-                for (int x = Math.Max(0, cx - rx); x <= Math.Min(Width - 1, cx + rx); x++)
-                {
-                    int i = y * Width + x;
-                    float distance = Vector2.Distance(CellPosition(x, y), p);
-                    float visibility = 1f - .83f * strength * Smooth((radius - distance) / radius);
-                    _rayTarget[i] = Math.Min(_rayTarget[i], visibility);
-                }
-        }
+        float light = Math.Clamp(ray.Light, 0f, 1f);
+        float reach = light > 0f ? radius * 2.8f : radius;
+        Vector2 start = ray.Origin + dir * begin, stop = ray.Origin + dir * end;
+        int x0 = Math.Max(0, (int)MathF.Floor((Math.Min(start.X, stop.X) - reach) / _dx));
+        int y0 = Math.Max(0, (int)MathF.Floor((Math.Min(start.Y, stop.Y) - reach) / _dy));
+        int x1 = Math.Min(Width - 1, (int)MathF.Floor((Math.Max(start.X, stop.X) + reach) / _dx));
+        int y1 = Math.Min(Height - 1, (int)MathF.Floor((Math.Max(start.Y, stop.Y) + reach) / _dy));
+        // The laser opens a narrow channel while lighting a wider mass of fog around it.
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++)
+            {
+                int i = y * Width + x;
+                if (!_open[i])
+                    continue;
+                Vector2 offset = CellPosition(x, y) - start;
+                float along = Math.Clamp(Vector2.Dot(offset, dir), 0f, end - begin);
+                float distanceSquared = (offset - dir * along).LengthSquared();
+                if (distanceSquared >= reach * reach)
+                    continue;
+                float distance = MathF.Sqrt(distanceSquared);
+                float visibility = 1f - .83f * strength * Smooth(1f - distance / radius);
+                _rayTarget[i] = Math.Min(_rayTarget[i], visibility);
+                _beamTarget[i] = Math.Max(_beamTarget[i], light * Smooth(1f - distance / reach));
+            }
     }
 
     private static bool Clip(float origin, float direction, float extent, ref float begin, ref float end)
