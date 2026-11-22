@@ -269,12 +269,22 @@ Mods: {
 			WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			BitterHook.DisplayName: Bitter Hook
+			FangFearSilk.DisplayName: Fang Fear Silk
 		}
+
+		ArmorSets.ForgedSteel.SetBonus:
+			'''
+			Set Bonus: press C to charge forward for 3 seconds (30 tiles/s)
+			You cannot steer while charging, but you can jump
+			Stops on hitting an enemy or a block, dealing 50 damage to the enemy
+			30 second cooldown
+			'''
 
 		Keybinds: {
 			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
 			VowroseMusic.DisplayName: Vowrose Music (play / next track)
+			ArmorSetBonus.DisplayName: Armor Set Bonus
 			RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 			FangTear.DisplayName: Tear Blood Membrane
 		}
@@ -2064,6 +2074,7 @@ Mods: {
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
 					Splash: Splash Screen
+					BossIntroductions: Boss Introductions Header
 				}
 
 				UseLuxcinderSplash: {

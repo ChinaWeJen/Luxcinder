@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics.Particles;
 using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.Effects;
@@ -16,7 +17,7 @@ public partial class NightmaresNucleus
     private const string NightmareFogCoreTexturePath = "Luxcinder/Assets/Textures/Particles/Particle_FusableBall";
     private const string NightmareFogTexturePath = "Luxcinder/Assets/Textures/Particles/Particle_SmokeAlt";
 
-    private int InfiniteNightmareVisualAge => InfiniteNightmareDurationTicks - _finalTransitionVisualTicks;
+    private int InfiniteNightmareVisualAge => InfiniteNightmareVisualDurationTicks - _finalTransitionVisualTicks;
 
     private Vector2 GetInfiniteNightmareEyeCenter()
     {
@@ -32,10 +33,6 @@ public partial class NightmaresNucleus
 
         int age = InfiniteNightmareVisualAge;
         Vector2 eyeCenter = GetInfiniteNightmareEyeCenter();
-        if (age == InfiniteNightmareSpawnTick)
-            EmitInfiniteNightmareBurst(eyeCenter);
-        if (VfxSystem.Settings.Intensity <= 0f)
-            return;
 
         if (age >= 54 && age < InfiniteNightmareSpawnTick && age % 3 == 0)
         {
@@ -53,6 +50,13 @@ public partial class NightmaresNucleus
                 Main.rand.NextFloat(MathHelper.TwoPi),
                 useAlt: true).SpawnToPriority();
         }
+
+        if (age == InfiniteNightmareSpawnTick)
+            EmitInfiniteNightmareBurst(eyeCenter);
+
+        // 爆发后持续把玩家往后推（直到雾气结束）
+        if (age > InfiniteNightmareSpawnTick && age <= InfiniteNightmareVisualDurationTicks)
+            PushPlayersAwayContinuous(eyeCenter);
 
         if (age > InfiniteNightmareSpawnTick && age <= InfiniteNightmareSpawnTick + 34 && age % 2 == 0)
         {
@@ -80,14 +84,17 @@ public partial class NightmaresNucleus
     {
         SoundEngine.PlaySound(NightmaresNucleusSounds.Roar with { Volume = 1.1f, Pitch = -0.18f }, eyeCenter);
         SoundEngine.PlaySound(SoundID.NPCDeath13 with { Volume = 0.85f, Pitch = -0.35f }, eyeCenter);
-        if (VfxSystem.Settings.Intensity <= 0f)
-            return;
-        ScreenShakeSystem.ShakeAt(eyeCenter, 4.8f * VfxSystem.Settings.FlashGain, 1500f);
+        ScreenShakeSystem.ShakeAt(eyeCenter, 11f, 2200f);
 
-        int particleCount = VfxSystem.Settings.ReducedFlashes ? 14 : 24;
-        for (int i = 0; i < particleCount; i++)
+        // 雾气爆发的演出：从这一帧才开始屏幕模糊 + 白闪 + 把玩家推后
+        BossPresentationSystem.Flash(new Color(235, 210, 255), ticks: 5, startAlpha: 0.45f);
+        // 模糊从爆发开始，持续到雾气结束（hold 包络：淡入 → 保持 → 末尾淡出）
+        BossPresentationSystem.Blur(9f, InfiniteNightmareVisualDurationTicks - InfiniteNightmareSpawnTick, hold: true);
+        PushPlayersAway(eyeCenter);
+
+        for (int i = 0; i < 36; i++)
         {
-            float angle = MathHelper.TwoPi * i / particleCount + Main.rand.NextFloat(-0.08f, 0.08f);
+            float angle = MathHelper.TwoPi * i / 36f + Main.rand.NextFloat(-0.08f, 0.08f);
             Vector2 direction = angle.ToRotationVector2();
             Color color = Color.Lerp(new Color(76, 12, 118), new Color(224, 68, 255), Main.rand.NextFloat());
             new SmokeParticle(
@@ -102,6 +109,58 @@ public partial class NightmaresNucleus
         }
     }
 
+    /// <summary>雾气爆发把玩家往外推（只推本机玩家，避免多人不同步）。</summary>
+    private static void PushPlayersAway(Vector2 center)
+    {
+        const float radius = 1000f;
+        const float maxPush = 17f;
+
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (!player.active || player.dead)
+                continue;
+            if (Main.netMode == NetmodeID.MultiplayerClient && player.whoAmI != Main.myPlayer)
+                continue;
+
+            Vector2 delta = player.Center - center;
+            float distance = delta.Length();
+            if (distance >= radius || distance < 1f)
+                continue;
+
+            float factor = 1f - distance / radius;
+            Vector2 dir = delta / distance;
+            dir.Y -= 0.18f; // 轻微上抬，避免贴地卡住
+            dir.SafeNormalize(Vector2.UnitY);
+            player.velocity += dir * (maxPush * factor);
+            player.fallStart = (int)(player.position.Y / 16f); // 不打断跳跃手感
+        }
+    }
+
+    /// <summary>爆发后每帧持续往外推（有速度上限，避免把玩家甩飞）。</summary>
+    private static void PushPlayersAwayContinuous(Vector2 center)
+    {
+        const float radius = 1100f;
+        const float maxOutwardSpeed = 6.5f;
+        const float acceleration = 0.32f;
+
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (!player.active || player.dead)
+                continue;
+            if (Main.netMode == NetmodeID.MultiplayerClient && player.whoAmI != Main.myPlayer)
+                continue;
+
+            Vector2 delta = player.Center - center;
+            float distance = delta.Length();
+            if (distance >= radius || distance < 1f)
+                continue;
+
+            Vector2 dir = delta / distance;
+            if (Vector2.Dot(player.velocity, dir) < maxOutwardSpeed)
+                player.velocity += dir * acceleration;
+        }
+    }
+
     private void DrawInfiniteNightmareFog(SpriteBatch spriteBatch, bool foreground)
     {
         if (_finalTransitionVisualTicks <= 0 || Main.dedServ)
@@ -109,14 +168,128 @@ public partial class NightmaresNucleus
 
         int age = InfiniteNightmareVisualAge;
         Vector2 eyeCenter = GetInfiniteNightmareEyeCenter() - Main.screenPosition;
+        float time = (float)Main.GlobalTimeWrappedHourly;
+
+        if (TryDrawDreamFogShader(age, eyeCenter, time, foreground))
+            return;
+
         Texture2D fogTexture = ModContent.Request<Texture2D>(NightmareFogTexturePath).Value;
         Texture2D coreTexture = ModContent.Request<Texture2D>(NightmareFogCoreTexturePath).Value;
-        float time = (float)Main.GlobalTimeWrappedHourly;
 
         if (!foreground)
             DrawInfiniteNightmareFogBack(fogTexture, coreTexture, eyeCenter, age, time);
         else
             DrawInfiniteNightmareFogFront(fogTexture, coreTexture, eyeCenter, age, time);
+    }
+
+    private static Texture2D _dreamFogPixel;
+
+    // 三层叠加参数：尺寸倍率 / 层透明度（边缘互相羽化，做柔和体积感）
+    private static readonly float[] FogLayerScale = { 1.00f, 1.34f, 0.72f };
+    private static readonly float[] FogLayerAlpha = { 0.58f, 0.26f, 0.22f };
+
+    /// <summary>
+    /// 「永夜之梦」雾爆的 shader 版（<c>NightmareDreamFog.fx</c>）：
+    /// 旋转烟团 + 三条放射气流 + 爆开冲击环 + 核心闪光，全部程序化，不依赖 16 帧烟贴图。
+    /// 返回 true 表示已走 shader 路径（贴图版仅作兜底）。
+    /// </summary>
+    private bool TryDrawDreamFogShader(int age, Vector2 screenCenter, float time, bool foreground)
+    {
+        Effect effect = LuxShader.NightmareDreamFog;
+        Texture2D noise = LuxNoiseTextures.Soft;
+        if (effect is null || effect.IsDisposed || noise is null || noise.IsDisposed)
+            return false;
+
+        if (_dreamFogPixel is null || _dreamFogPixel.IsDisposed)
+        {
+            _dreamFogPixel = new Texture2D(Main.instance.GraphicsDevice, 1, 1);
+            _dreamFogPixel.SetData(new[] { Color.White });
+        }
+
+        const int spawnTick = InfiniteNightmareSpawnTick;
+        bool bursting = age >= spawnTick;
+        float charge = MathHelper.Clamp(age / (float)spawnTick, 0f, 1f);
+        int burstAge = Math.Max(0, age - spawnTick);
+        float burstProgress = bursting ? MathHelper.Clamp(burstAge / 34f, 0f, 1f) : 0f;
+        float burst = bursting ? 1f - MathF.Pow(1f - burstProgress, 3f) : 0f;
+        float progress = MathHelper.Clamp(age / (float)InfiniteNightmareVisualDurationTicks, 0f, 1f);
+
+        float opacity;
+        float size;
+        if (!bursting)
+        {
+            opacity = 0.30f + charge * 0.44f;
+            size = MathHelper.Lerp(780f, 580f, charge);
+        }
+        else
+        {
+            float fade = 1f - MathHelper.Clamp((burstAge - 30f) / 200f, 0f, 1f);
+            opacity = fade;
+            size = MathHelper.Lerp(640f, 1500f, burst);
+        }
+
+        if (foreground)
+        {
+            // 前层只负责核心闪光与环，别把整团雾糊在眼睛前面
+            float flashFade = bursting
+                ? 1f - MathHelper.Clamp(burstAge / 18f, 0f, 1f)
+                : 0.35f + charge * 0.45f;
+            opacity *= 0.50f * flashFade;
+            size *= 0.62f;
+        }
+
+        if (opacity <= 0.003f)
+            return true;
+
+        Vector3 tintMain = new Color(64, 12, 104).ToVector3();
+        Vector3 tintSecondary = new Color(212, 96, 255).ToVector3();
+        Vector3 stream0 = new Vector3(GetInfiniteNightmareStreamDirection(0), 0f);
+        Vector3 stream1 = new Vector3(GetInfiniteNightmareStreamDirection(1), 0f);
+        Vector3 stream2 = new Vector3(GetInfiniteNightmareStreamDirection(2), 0f);
+
+        Vector2 zoom = Main.GameViewMatrix.Zoom;
+        Vector2 worldSize = new Vector2(size) * zoom;
+        Matrix view = Main.GameViewMatrix.TransformationMatrix;
+        Matrix projection = Matrix.CreateOrthographicOffCenter(
+            0f,
+            Main.instance.GraphicsDevice.Viewport.Width,
+            Main.instance.GraphicsDevice.Viewport.Height,
+            0f,
+            0f,
+            1f);
+
+        SpriteBatch sb = Main.spriteBatch;
+        sb.End();
+        sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap,
+            DepthStencilState.None, Main.Rasterizer, null, view);
+
+        bool configured = VfxMaterials.TryConfigureDreamFog(
+            effect,
+            new DreamFogMaterial(progress, charge, burst, opacity, worldSize, tintMain, tintSecondary,
+                stream0, stream1, stream2),
+            view * projection,
+            time);
+
+        if (configured)
+        {
+            effect.CurrentTechnique.Passes[0].Apply();
+            Main.instance.GraphicsDevice.Textures[1] = noise;
+            Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+
+            // 三层叠加（Infernum Gas 的 soft mask × multi-octave 思路）：
+            // 同一套 shader 用不同尺寸/透明度画三层，边缘互相羽化 → 不再"一坨硬"
+            for (int layer = 0; layer < FogLayerScale.Length; layer++)
+            {
+                Color layerColor = Color.White * FogLayerAlpha[layer];
+                sb.Draw(_dreamFogPixel, screenCenter, null, layerColor, 0f, new Vector2(0.5f),
+                    new Vector2(size) * FogLayerScale[layer], SpriteEffects.None, 0f);
+            }
+        }
+
+        sb.End();
+        sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+            DepthStencilState.None, Main.Rasterizer, null, view);
+        return configured;
     }
 
     private static void DrawInfiniteNightmareFogBack(
@@ -140,7 +313,7 @@ public partial class NightmaresNucleus
 
         int burstAge = age - InfiniteNightmareSpawnTick;
         float burstProgress = MathHelper.Clamp(burstAge / 32f, 0f, 1f);
-        float burstFade = 1f - MathHelper.Clamp((burstAge - 24f) / 70f, 0f, 1f);
+        float burstFade = 1f - MathHelper.Clamp((burstAge - 24f) / 200f, 0f, 1f);
         float easedBurst = 1f - MathF.Pow(1f - burstProgress, 3f);
 
         DrawFogCluster(fogTexture, center, new Vector2(MathHelper.Lerp(0.62f, 2.7f, easedBurst)),
@@ -151,17 +324,17 @@ public partial class NightmaresNucleus
             new Color(116, 22, 174, 0), burstFade * 0.34f);
 
         float streamGrowth = 1f - MathF.Pow(1f - MathHelper.Clamp(burstAge / 30f, 0f, 1f), 3f);
-        float streamFade = 1f - MathHelper.Clamp((burstAge - 42f) / 46f, 0f, 1f);
+        float streamFade = 1f - MathHelper.Clamp((burstAge - 42f) / 150f, 0f, 1f);
         for (int i = 0; i < 3; i++)
         {
             Vector2 direction = GetInfiniteNightmareStreamDirection(i);
-            float length = 265f * streamGrowth;
+            float length = 360f * streamGrowth;
             Vector2 streamCenter = center + direction * length * 0.42f;
             Vector2 scale = new Vector2(Math.Max(0.08f, length / 128f), 0.58f + i * 0.04f);
             DrawFogCluster(fogTexture, streamCenter, scale,
                 time * (0.68f + i * 0.09f) + i * 0.37f,
                 i == 1 ? new Color(117, 20, 172, 0) : new Color(147, 30, 198, 0),
-                streamFade * 0.31f, age + i * 4, 3, direction.ToRotation());
+                streamFade * 0.52f, age + i * 4, 3, direction.ToRotation());
         }
     }
 
@@ -184,9 +357,9 @@ public partial class NightmaresNucleus
         float flashFade = 1f - MathHelper.Clamp(burstAge / 18f, 0f, 1f);
         float coreFade = 1f - MathHelper.Clamp((burstAge - 28f) / 62f, 0f, 1f);
         DrawCoreGlow(coreTexture, center, 0.18f + burstAge * 0.011f,
-            new Color(245, 126, 255, 0), flashFade * 0.55f);
+            new Color(245, 126, 255, 0), flashFade * 0.95f);
         DrawFogCluster(fogTexture, center, new Vector2(0.42f + Math.Min(burstAge, 26) * 0.018f),
-            -time * 0.62f, new Color(178, 48, 232, 0), coreFade * 0.25f, age + 11, 3);
+            -time * 0.84f, new Color(178, 48, 232, 0), coreFade * 0.48f, age + 11, 3);
     }
 
     private static void DrawFogCluster(
@@ -200,13 +373,12 @@ public partial class NightmaresNucleus
         int layers,
         float baseRotation = 0f)
     {
-        opacity *= VfxSystem.Settings.Intensity * VfxSystem.Settings.FlashGain;
         if (opacity <= 0.001f)
             return;
 
         for (int i = 0; i < layers; i++)
         {
-            int frameIndex = Math.Abs(frameSeed / 5 + i * 5) % 16;
+            int frameIndex = Math.Abs(frameSeed + i * 5) % 16;
             Rectangle frame = texture.Frame(4, 4, frameIndex % 4, frameIndex / 4);
             float layerScale = 1f + i * 0.16f;
             float layerRotation = baseRotation + rotation * (i % 2 == 0 ? 1f : -0.72f) + i * 1.41f;
@@ -226,7 +398,6 @@ public partial class NightmaresNucleus
 
     private static void DrawCoreGlow(Texture2D texture, Vector2 position, float scale, Color color, float opacity)
     {
-        opacity *= VfxSystem.Settings.Intensity * VfxSystem.Settings.FlashGain;
         if (opacity <= 0.001f)
             return;
 

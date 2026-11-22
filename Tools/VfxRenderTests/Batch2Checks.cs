@@ -175,7 +175,7 @@ internal static class Batch2Checks
             Check(VfxMaterials.TryConfigurePrimitive(content.Load<Effect>(name),matrix,1),"legacy primitive contract: "+name);
         foreach (string name in new[]{"PortalOrbit","ManaAftermathBurst"})
             Check(VfxMaterials.TryConfigureSpriteField(content.Load<Effect>(name),new SpriteFieldMaterial(0.4f,new Vector2(180),Vector3.One,Vector3.One),matrix,1),"legacy sprite-field contract: "+name);
-        foreach (string name in new[]{"DazedGraspPortal","IceRiftPortal"})
+        foreach (string name in new[]{"IceRiftPortal"})
             Check(VfxMaterials.TryConfigurePortal(content.Load<Effect>(name),0.5f,matrix,1),"legacy portal contract: "+name);
         Check(VfxMaterials.TryConfigureText(content.Load<Effect>("FrozenRarity"),new TextFieldMaterial(Vector2.Zero,new Vector2(180,40)),matrix,1),"legacy frozen text contract");
         Check(VfxMaterials.TryConfigureText(content.Load<Effect>("VowroseName"),new TextFieldMaterial(Vector2.Zero,new Vector2(180,40),Vector3.One,Vector3.One),matrix,1,true),"legacy metallic text contract");

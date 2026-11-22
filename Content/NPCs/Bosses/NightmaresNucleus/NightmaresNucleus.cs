@@ -59,10 +59,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int LaserCooldownTicks = 360; // 6 seconds
         private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserTelegraphTicks = 60; // 1 second
-        private const int StaticLaserSwitchTicks = 52;
-        private const int StaticLaserSequenceTicks = 240;
+        private const int StaticLaserSwitchTicks = 24;
+        private const int StaticRotateTelegraphLead = 9;
+        private const int StaticLaserSequenceTicks = 180;
         private const int TwoFrontsDelayTicks = 120; // 2 seconds
-        private const float TwoFrontsRotateSpeedMultiplier = 0.42f;
+        private const float TwoFrontsRotateSpeedMultiplier = 0.45f;
         private const float TwoFrontsMinGapDegrees = 45f;
         private const float TwoFrontsStartSpreadDegrees = 115f; // total 230 degrees
         private const float TwoFrontsJointRotateDegrees = 180f;
@@ -80,16 +81,19 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float HitCircleOffsetX = 0f;
         private const float HitCircleOffsetY = -73f;
         private const float HitCircleRadius = 92.7f;
-        private const float BoundaryPhaseHealthRatio = 0.7f;
-        private const float ProliferationPhaseHealthRatio = 0.4f;
-        private const float FinalPhaseHealthRatio = 0.2f;
+
+        /// <summary>二阶段起始血线（新案：全程只有 2 个战斗阶段）。</summary>
+        private const float SecondPhaseHealthRatio = 0.5f;
 
         private const int BreathIntervalTicks = 220;
         private const float BreathSpeed = 7.2f;
         public const float BreathSpawnOffsetX = 0f;
         public const float BreathSpawnOffsetY = -52f;
-        private static int BreathDamage => NPCUtils.CalculateProjectileDamage(22, 40, 60);
-        private static int BeamDamage => NPCUtils.CalculateProjectileDamage(24, 40, 54);
+        private static int BreathDamage => NPCUtils.DifficultyValue(30, 45, 60);
+
+        /// <summary>激光行伤害基准（新案 80/90/100，明显高于弹幕）。</summary>
+        private static int LaserDamage => NPCUtils.DifficultyValue(80, 90, 100);
+
         private const float DecayedCrystalSpawnOffsetY = 120f;
         private const int DecayedStarfireMinTravelTicks = 60;
         private const int DecayedStarfireMaxTravelTicks = 180;
@@ -97,7 +101,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int DecayedStarfireMinCount = 1;
         private const int DecayedStarfireMaxCount = 3;
         private const float DecayedStarfireLaunchSpeed = 3.6f;
-        private static int DecayedStarfireDamage => NPCUtils.CalculateProjectileDamage(22, 36, 48);
+        private static int DecayedStarfireDamage => BreathDamage;
 
         private int _laserAnimCounter;
         private bool _laserInitialized;
@@ -111,6 +115,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _awakeningInitialized;
         private bool _awakeningStarted;
         private bool _awakeningComplete;
+
+        /// <summary>遭遇战危险阶段（新场地毒雾/危险视觉用）：苏醒完成且未进入死亡演出。</summary>
+        internal bool IsEncounterHazardActive => _awakeningComplete && !_deathSequenceStarted;
         private int _awakeningTicks;
         private int _awakeningJoltIndex;
         private float _pupilEmergence;
@@ -180,19 +187,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool IsStaticLaserActive => _staticLaserInitialized && _staticLaserState != StaticLaserState.Cooldown;
         private bool IsLaserVisualActive => IsLaserActive || IsStaticLaserActive || _specialLaserActive || _laserOutroTicks > 0;
         internal bool IsEyeAwake => _awakeningComplete;
-        internal bool IsEncounterHazardActive => _awakeningComplete && !_deathSequenceStarted;
         public bool IsAwakeningCinematicActive => NPC.active && _awakeningStarted && !_awakeningComplete;
 
         internal int CombatPhase => _combatPhase;
-        internal bool IsPastFirstCombatPhase => _combatPhase >= (int)NucleusPhase.BoundaryDisorder;
 
+        /// <summary>新案：战斗只有两个阶段（巢穴分离结束后进入一阶段，半血进二阶段）。</summary>
         private enum NucleusPhase
         {
             LairSeparation,
-            NightmareAwakening,
-            BoundaryDisorder,
-            CorruptedMemoryProliferation,
-            BeforeAwakening
+            FirstPhase,
+            SecondPhase
         }
         private Vector2 AnchorPosition
         {

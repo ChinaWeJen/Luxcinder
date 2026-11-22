@@ -101,18 +101,7 @@ public sealed class RottingFearPlayer : ModPlayer
 
     private void TriggerFinal(Projectile source)
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-        {
-            int bossId = NPC.FindFirstNPC(ModContent.NPCType<NightmaresNucleus>());
-            if (bossId >= 0)
-            {
-                var grasp = NPC.NewNPCDirect(Player.GetSource_FromThis(), source.Center,
-                    ModContent.NPCType<NightmaresNucleusGrasp>());
-                grasp.ai[0] = bossId;
-                grasp.netUpdate = true;
-            }
-        }
-
+        // 梦魇核触手（NightmaresNucleusGrasp）已移除：终段只结算真实伤害
         ApplyTrueDamage(20);
     }
 

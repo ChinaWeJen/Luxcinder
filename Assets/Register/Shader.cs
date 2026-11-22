@@ -18,7 +18,6 @@ namespace Luxcinder.Assets.Register
         public static Effect Pixelation { get; private set; }
         public static Effect StandardFlowShader { get; private set; }
         public static Effect BrightnessShader { get; private set; }
-        public static Effect DazedGraspPortal { get; private set; }
         public static Effect MaliceTrail { get; private set; }
         public static Effect RingTrail { get; private set; }
         public static Effect BloodSlashTrail { get; private set; }
@@ -36,8 +35,12 @@ namespace Luxcinder.Assets.Register
         public static Effect AquariusAbyssShockwave { get; private set; }
         public static Effect AquariusRefraction { get; private set; }
         public static Effect AquariusLightWalls { get; private set; }
+        public static Effect LaserBeam { get; private set; }
         public static Effect RadialPulse { get; private set; }
+        public static Effect NightmareDreamFog { get; private set; }
         public static Effect WhipSlamFog { get; private set; }
+        public static Effect NightmareVine { get; private set; }
+        public static Effect LaserScorch { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -52,7 +55,6 @@ namespace Luxcinder.Assets.Register
             Pixelation = _pixelationAsset.Value;
             StandardFlowShader = _standardFlowShaderAsset.Value;
             BrightnessShader = LoadShader(nameof(BrightnessShader));
-            DazedGraspPortal = LoadShader(nameof(DazedGraspPortal));
             MaliceTrail = LoadShader(nameof(MaliceTrail));
             RingTrail = LoadShader(nameof(RingTrail));
             try { BloodSlashTrail = LoadShader(nameof(BloodSlashTrail)); }
@@ -108,17 +110,41 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] ManaAftermathBurst asset missing, vowrose mana burst fx disabled: {aftermathEx.Message}");
                 ManaAftermathBurst = null;
             }
+            try { LaserBeam = LoadShader(nameof(LaserBeam)); }
+            catch (System.Exception laserEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] LaserBeam asset missing, nightmare laser falls back to sprites: {laserEx.Message}");
+                LaserBeam = null;
+            }
             try { RadialPulse = LoadShader(nameof(RadialPulse)); }
             catch (System.Exception pulseEx)
             {
                 Mod.Logger.Warn($"[LuxShader] RadialPulse asset missing, bombard telegraph falls back to rings: {pulseEx.Message}");
                 RadialPulse = null;
             }
+            try { NightmareDreamFog = LoadShader(nameof(NightmareDreamFog)); }
+            catch (System.Exception fogEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] NightmareDreamFog asset missing, InfiniteNightmare falls back to sprite fog: {fogEx.Message}");
+                NightmareDreamFog = null;
+            }
             try { WhipSlamFog = LoadShader(nameof(WhipSlamFog)); }
             catch (System.Exception whipFogEx)
             {
                 Mod.Logger.Warn($"[LuxShader] WhipSlamFog asset missing, bitter whip slam falls back to plain dust: {whipFogEx.Message}");
                 WhipSlamFog = null;
+            }
+            try { NightmareVine = LoadShader(nameof(NightmareVine)); }
+            catch (System.Exception vineEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] NightmareVine asset missing, flower vine falls back to bloom beads: {vineEx.Message}");
+                NightmareVine = null;
+            }
+            try { LaserScorch = LoadShader(nameof(LaserScorch)); }
+            catch (System.Exception scorchEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] LaserScorch asset missing, laser scorch trail disabled: {scorchEx.Message}");
+                LaserScorch = null;
             }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
@@ -133,7 +159,6 @@ namespace Luxcinder.Assets.Register
             Pixelation = null;
             StandardFlowShader = null;
             BrightnessShader = null;
-            DazedGraspPortal = null;
             MaliceTrail = null;
             RingTrail = null;
             BloodSlashTrail = null;
@@ -151,8 +176,12 @@ namespace Luxcinder.Assets.Register
             AquariusAbyssShockwave = null;
             AquariusRefraction = null;
             AquariusLightWalls = null;
+            LaserBeam = null;
             RadialPulse = null;
+            NightmareDreamFog = null;
             WhipSlamFog = null;
+            NightmareVine = null;
+            LaserScorch = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             FilthArrow = null;
