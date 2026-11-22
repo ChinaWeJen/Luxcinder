@@ -269,6 +269,7 @@ Mods: {
 			// WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			// WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			// BitterHook.DisplayName: Bitter Hook
+			// FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -2073,6 +2074,7 @@ Mods: {
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
 					Splash: 启动画面
+					// BossIntroductions: Boss Introductions Header
 				}
 
 				UseLuxcinderSplash: {

@@ -115,6 +115,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private bool _awakeningInitialized;
         private bool _awakeningStarted;
         private bool _awakeningComplete;
+
+        /// <summary>遭遇战危险阶段（新场地毒雾/危险视觉用）：苏醒完成且未进入死亡演出。</summary>
+        internal bool IsEncounterHazardActive => _awakeningComplete && !_deathSequenceStarted;
         private int _awakeningTicks;
         private int _awakeningJoltIndex;
         private float _pupilEmergence;

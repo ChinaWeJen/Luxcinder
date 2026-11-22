@@ -20,6 +20,12 @@ public partial class NightmaresNucleus
     /// <summary>花丛最大厚度（格）：贴建筑黑框的顶沿/底沿，厚度随该半场花血占比缩放。</summary>
     internal const float FlowerbedMaxThicknessTiles = 12f;
 
+    /// <summary>花丛最小厚度（格）：该半场还没花/花全灭时也留一条细带。</summary>
+    internal const float FlowerbedMinThicknessTiles = 4f;
+
+    /// <summary>入口侧/对面竖直花丛的宽度（格）。</summary>
+    internal const int SideFlowerbedWidthTiles = 14;
+
     /// <summary>触碰花丛挂的酸性毒液时长（0.5s）。</summary>
     internal const int FlowerbedVenomTicks = 30;
 
@@ -85,48 +91,165 @@ public partial class NightmaresNucleus
         => top ? flower.Center.Y < midY : flower.Center.Y >= midY;
 
     /// <summary>
-    /// 当前花丛的**世界矩形段列表**（贴建筑黑框内沿、只长在**空地**上，不跟屏幕走）：
-    /// 一阶段吊在房间天花下、二阶段铺在房间地面上，厚度 = <see cref="FlowerbedMaxThicknessTiles"/> 格 × 该半场存活花总血占比。
-    /// <para>
-    /// 两层修正（DxP 2026-11-19 截图）：
-    /// ① 黑框顶/底是建筑**外壳**，先 `FindRoomInteriorEdgeY` 找到真房间内沿；
-    /// ② 逐行只取**连续空格**——实心墙/地形（截图黄圈）上不长花丛。
-    /// </para>
+    /// 当前花丛的**世界矩形段列表**：
+    /// ① 水平带：一阶段贴天花、二阶段贴地面，厚度 = <see cref="FlowerbedMaxThicknessTiles"/> 格 × 该半场花血占比；
+    /// ② 竖直带（睁眼后常驻）：腔室入口侧 + 对面各一条，宽 <see cref="SideFlowerbedWidthTiles"/> 格、高 = 整个腔室高度。
+    /// 两段都只铺在空地上（实心墙/地形不铺）。
+    /// <paramref name="groups"/> 可选：输出每条带自己的包围盒，占位框按组描边，避免整个场地被一个红框套住。
     /// </summary>
-    internal void GetFlowerbedSegments(List<Rectangle> segments)
+    internal void GetFlowerbedSegments(List<Rectangle> segments, List<Rectangle> groups = null)
     {
         segments.Clear();
-        if (!NPC.active)
-            return;
-
-        bool top = FlowerbedTopActive;
-        bool bottom = FlowerbedBottomActive;
-        if (!top && !bottom)
+        groups?.Clear();
+        if (!NPC.active || _deathSequenceStarted || !IsEyeAwake)
             return;
 
         Rectangle bounds = NightmarePlaceCorruptionGen.BuildingBounds;
         if (bounds == Rectangle.Empty)
             return;
 
-        if (!TryGetFlowerbedRatio(top, out float ratio))
+        // 睁眼后整个阶段：上、下两条水平花丛 + 左、右两条竖直花丛（不再随阶段换位置）
+        AddFlowerbedBand(segments, groups, bounds, top: true);
+        AddFlowerbedBand(segments, groups, bounds, top: false);
+
+        Rectangle structure = NightmarePlaceCorruptionGen.StructureBounds;
+        bool entranceLeft = structure == Rectangle.Empty
+            || bounds.Left - structure.Left >= structure.Right - bounds.Right;
+        int leftX = entranceLeft ? bounds.Left : bounds.Right - SideFlowerbedWidthTiles;
+        int rightX = entranceLeft ? bounds.Right - SideFlowerbedWidthTiles : bounds.Left;
+        AddSideStrip(segments, groups, bounds, leftX);
+        AddSideStrip(segments, groups, bounds, rightX);
+    }
+
+    /// <summary>一条水平花丛：厚度 = 该半场花血占比 × 最大厚度（有下限，保证总有一条）。</summary>
+    private void AddFlowerbedBand(List<Rectangle> segments, List<Rectangle> groups, Rectangle bounds, bool top)
+    {
+        float ratio = TryGetFlowerbedRatio(top, out float halfRatio) ? halfRatio : 0f;
+        float thicknessPixels = MathF.Max(FlowerbedMinThicknessTiles, FlowerbedMaxThicknessTiles * ratio) * 16f;
+        int thicknessTiles = Math.Max(1, (int)(thicknessPixels + 15f) / 16);
+        int baseRow = FindRoomInteriorEdgeY(bounds, fromTop: top) / 16;
+
+        int startIndex = segments.Count;
+        AddHorizontalBand(segments, bounds, top, baseRow, thicknessTiles);
+        AddGroupBounds(groups, segments, startIndex);
+    }
+
+    /// <summary>
+    /// 水平带：核心带固定为「内沿行 + 厚度」的全局行区间（保证始终有），
+    /// 再逐列向真实天花板/地面延伸（只补带外的空地），覆盖蓝线勾出的凹凸。
+    /// </summary>
+    private static void AddHorizontalBand(List<Rectangle> segments, Rectangle bounds, bool top, int baseRow, int thicknessTiles)
+    {
+        int bandStart = top ? baseRow : baseRow - thicknessTiles + 1;
+        int bandEnd = top ? baseRow + thicknessTiles - 1 : baseRow;
+        bandStart = Math.Max(bandStart, bounds.Top + 1);
+        bandEnd = Math.Min(bandEnd, bounds.Bottom - 2);
+        if (bandEnd < bandStart)
             return;
 
-        int thickness = (int)(FlowerbedMaxThicknessTiles * 16f * ratio);
-        if (thickness < 4)
+        // 1) 核心带：全局行区间内所有空地（这层保证花丛不会整条消失）
+        AddOpenRuns(segments, bounds, bandStart, bandEnd, null, top);
+
+        // 2) 向真实天花板/地面延伸（只补核心带之外的区域）
+        int width = bounds.Width;
+        var ext = new int[width];
+        int extMin = bandStart;
+        int extMax = bandEnd;
+
+        for (int i = 0; i < width; i++)
+        {
+            int x = bounds.Left + i;
+            if (top)
+            {
+                int surface = bandStart;
+                for (int y = bandStart - 1; y >= bounds.Top + 1; y--)
+                {
+                    if (!IsOpenTileForBand(x, y))
+                    {
+                        surface = y + 1;
+                        break;
+                    }
+                }
+
+                ext[i] = surface;
+                extMin = Math.Min(extMin, surface);
+            }
+            else
+            {
+                int surface = bandEnd;
+                for (int y = bandEnd + 1; y <= bounds.Bottom - 2; y++)
+                {
+                    if (!IsOpenTileForBand(x, y))
+                    {
+                        surface = y - 1;
+                        break;
+                    }
+                }
+
+                ext[i] = surface;
+                extMax = Math.Max(extMax, surface);
+            }
+        }
+
+        if (top && extMin < bandStart)
+            AddOpenRuns(segments, bounds, extMin, bandStart - 1, ext, top: true);
+        else if (!top && extMax > bandEnd)
+            AddOpenRuns(segments, bounds, bandEnd + 1, extMax, ext, top: false);
+    }
+
+    private static void AddOpenRuns(List<Rectangle> segments, Rectangle bounds, int rowFrom, int rowTo, int[] ext, bool top)
+    {
+        if (rowTo < rowFrom)
             return;
 
-        int bandTop = top
-            ? FindRoomInteriorEdgeY(bounds, fromTop: true)
-            : FindRoomInteriorEdgeY(bounds, fromTop: false) - thickness;
-        int bandBottom = bandTop + thickness;
-
-        int rowStart = bandTop / 16;
-        int rowEnd = (bandBottom - 1) / 16;
-
-        for (int y = rowStart; y <= rowEnd; y++)
+        for (int y = rowFrom; y <= rowTo; y++)
         {
             int x = bounds.Left;
             while (x < bounds.Right)
+            {
+                if (!IsBandOpen(x, y, ext, bounds, top))
+                {
+                    x++;
+                    continue;
+                }
+
+                int runStart = x;
+                while (x < bounds.Right && IsBandOpen(x, y, ext, bounds, top))
+                    x++;
+
+                segments.Add(new Rectangle(runStart * 16, y * 16, (x - runStart) * 16, 16));
+            }
+        }
+    }
+
+    private static bool IsBandOpen(int x, int y, int[] ext, Rectangle bounds, bool top)
+    {
+        if (!IsOpenTileForBand(x, y))
+            return false;
+
+        if (ext is null)
+            return true;
+
+        int i = x - bounds.Left;
+        if (i < 0 || i >= ext.Length)
+            return false;
+
+        return top ? y >= ext[i] : y <= ext[i];
+    }
+
+    /// <summary>一条竖直花丛：在 [startX, startX+14) 内逐行取连续空地，高度覆盖整个腔室。</summary>
+    private static void AddSideStrip(List<Rectangle> segments, List<Rectangle> groups, Rectangle bounds, int startX)
+    {
+        int x0 = Math.Max(bounds.Left + 1, startX);
+        int x1 = Math.Min(bounds.Right - 1, startX + SideFlowerbedWidthTiles);
+        if (x1 <= x0)
+            return;
+
+        int startIndex = segments.Count;
+        for (int y = bounds.Top + 1; y <= bounds.Bottom - 2; y++)
+        {
+            int x = x0;
+            while (x < x1)
             {
                 if (!IsOpenTileForBand(x, y))
                 {
@@ -135,12 +258,25 @@ public partial class NightmaresNucleus
                 }
 
                 int runStart = x;
-                while (x < bounds.Right && IsOpenTileForBand(x, y))
+                while (x < x1 && IsOpenTileForBand(x, y))
                     x++;
 
                 segments.Add(new Rectangle(runStart * 16, y * 16, (x - runStart) * 16, 16));
             }
         }
+
+        AddGroupBounds(groups, segments, startIndex);
+    }
+
+    private static void AddGroupBounds(List<Rectangle> groups, List<Rectangle> segments, int startIndex)
+    {
+        if (groups is null || segments.Count <= startIndex)
+            return;
+
+        Rectangle union = segments[startIndex];
+        for (int i = startIndex + 1; i < segments.Count; i++)
+            union = Rectangle.Union(union, segments[i]);
+        groups.Add(union);
     }
 
     /// <summary>花丛只长在空地：无方块 / 制动器虚化 / 非实心贴图。</summary>

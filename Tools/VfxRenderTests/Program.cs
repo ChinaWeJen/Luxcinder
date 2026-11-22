@@ -39,6 +39,11 @@ internal static class Program
         Effect shader = content.Load<Effect>("LuxVfxProcedural");
         Effect beam = content.Load<Effect>("AquariusPrismBeam"), wave = content.Load<Effect>("AquariusAbyssShockwave");
         using var batch = new SpriteBatch(gd);
+        if (args.Contains("--laser"))
+        {
+            LaserCheck.Run(gd, content, original, args[2]);
+            return;
+        }
         if (args.Contains("--benchmark2") || args.Contains("--benchmark3") || args.Contains("--benchmark4"))
         {
             VfxBenchmark.RunExpanded(gd,batch,pixel,shader,content.Load<Effect>("LuxVfxComposite"),original.Load<Texture2D>("Images/Item_1"),args[2],args.Contains("--benchmark3"),args.Contains("--benchmark4"));

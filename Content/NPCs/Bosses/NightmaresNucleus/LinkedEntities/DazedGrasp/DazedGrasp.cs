@@ -149,7 +149,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             {
                 _entryStart = NPC.Center;
                 // 两只错开半圈，并在不同轨道面上
-                OrbitAngle = GraspSlot == 1 ? MathHelper.Pi : 0f;
+                OrbitAngle = GraspSlot == 1 ? 0f : MathHelper.Pi;
                 EmitTeleportArrival(NPC.Center);
             }
 

@@ -49,7 +49,6 @@ public partial class NightmaresNucleus
         // ── 2026-11-20 新案（替换旧攻击池）──
         SweepLaser,                 // 1-1 120° 加速扫射 + 花反击
         GraspSpiral,                // 1-2 恍惚之握螺旋外扩
-        VineTriplet,                // 1-3 三轮藤蔓（十字-X-十字）
         PhantomBombard,             // 2-1 虚影散开 + 3×7 点轰炸
         RelayInverse,               // 2-2 四角反向接力激光
         MandalaFlower               // 2-3 花引导弹 → 曼陀罗弹幕
@@ -58,12 +57,11 @@ public partial class NightmaresNucleus
     private static readonly DirectorAttack[][] PhasePatterns =
     {
         new DirectorAttack[0],
-        // 一阶段（新案）：扫射 / 握螺旋 / 藤蔓三轮
+        // 一阶段（新案）：扫射 / 握螺旋
         new[]
         {
             DirectorAttack.SweepLaser,
-            DirectorAttack.GraspSpiral,
-            DirectorAttack.VineTriplet
+            DirectorAttack.GraspSpiral
         },
         // 二阶段（新案）：虚影轰炸 / 四角反向接力 / 曼陀罗
         new[]
@@ -195,9 +193,6 @@ public partial class NightmaresNucleus
             case DirectorAttack.GraspSpiral:
                 FillDazedGraspsTo(2);
                 break;
-            case DirectorAttack.VineTriplet:
-                BeginVineTriplet();
-                break;
             case DirectorAttack.PhantomBombard:
                 BeginShadowBombardment();
                 break;
@@ -267,9 +262,6 @@ public partial class NightmaresNucleus
                 if (_directorTimer >= 150)
                     CompleteDirectorAttack();
                 break;
-            case DirectorAttack.VineTriplet:
-                UpdateVineTriplet();
-                break;
             case DirectorAttack.PhantomBombard:
                 UpdateShadowBombardment();
                 break;
@@ -305,12 +297,10 @@ public partial class NightmaresNucleus
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        Player target = NPCUtils.GetTargetPlayer(NPC.target);
-        Vector2 anchor = target?.Center ?? NPC.Center;
-
-        // 左右错开、高度拉开：两只从不同方向"掉下来"刺入环中
-        float side = slotIndex == 1 ? 200f : -200f;
-        Vector2 spawnPos = anchor + new Vector2(side, -620f);
+        // 眩晕之握改为在**本体左右**出现：0 号左、1 号右，贴着本体两侧闪现。
+        float side = slotIndex == 1 ? 1f : -1f;
+        float offsetX = NPC.width * 0.5f * NPC.scale + 170f;
+        Vector2 spawnPos = NPC.Center + new Vector2(side * offsetX, -30f);
 
         spawnPos.X = MathHelper.Clamp(spawnPos.X, 160f, (Main.maxTilesX - 10) * 16f);
         spawnPos.Y = MathHelper.Clamp(spawnPos.Y, 160f, (Main.maxTilesY - 80) * 16f);
@@ -325,7 +315,7 @@ public partial class NightmaresNucleus
         grasp.velocity = Vector2.Zero;
         grasp.ai[0] = slotIndex;
         grasp.ai[1] = NPC.whoAmI;
-        grasp.ai[2] = slotIndex == 1 ? MathHelper.Pi : 0f; // 环上错开半圈
+        grasp.ai[2] = slotIndex == 1 ? 0f : MathHelper.Pi; // 左生成→左侧轨道，右生成→右侧轨道
         grasp.ai[3] = 0f;
         grasp.netUpdate = true;
     }

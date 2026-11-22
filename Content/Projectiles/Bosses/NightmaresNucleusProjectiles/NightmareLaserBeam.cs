@@ -21,6 +21,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const int LaserGrowTicks = 45;
         private const float LaserMaxLength = 3600f;
         private const float BeamCollisionWidth = 18f;
+        /// <summary>光束**视觉本体**宽度：Calc 时按这个宽度采样，避免斜块/半砖把线埋进去。</summary>
+        private const float BeamStopWidth = 44f;
         private const float ConvergeSpeedMultiplier = 5.2f;
         private const float BaseConvergeSpeedMultiplier = 0.7f;
         private const float BaseRotateSpeedMultiplier = BaseConvergeSpeedMultiplier * 0.9f;
@@ -241,13 +243,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.localAI[1] = length;
 
             // 激光扫过的实心块留下紫色灼烧
-            ScorchTilesAlongBeam(Projectile.Center, unit, length);
+            // 沿光束末端丢大岩浆团（Infernum SCal 的做法）：靠重叠发光连成一条，不会出缝
+            LaserScorchSystem.TraceSweepPoint(Projectile.Center, unit, length);
 
             // 被挡反馈：命中点标记 + 火花/尘 + 嘶声
             bool blocked = length < desiredLength - 0.5f && desiredLength > 8f;
             Projectile.localAI[2] = blocked ? 1f : 0f;
             if (blocked)
+            {
                 EmitBlockedImpactFeedback(unit, length);
+                LaserScorchSystem.MeltImpact(Projectile.Center + unit * length, unit);
+            }
             else
                 _blockedSoundCooldown = 0;
 
@@ -269,18 +275,54 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 return;
 
             Vector2 hitPoint = Projectile.Center + unit * length;
+            Vector2 normal = unit.RotatedBy(MathHelper.PiOver2);
 
-            for (int i = 0; i < 2; i++)
+            // 反向飞溅 + 沿命中表面扩散（4 颗/帧，不再是单方向的圆形光点）
+            for (int i = 0; i < 4; i++)
             {
-                Vector2 velocity = (-unit).RotatedByRandom(0.9f) * Main.rand.NextFloat(1.6f, 4.8f);
+                float side = Main.rand.NextFloat(-1f, 1f);
+                Vector2 velocity = (-unit * Main.rand.NextFloat(1.2f, 4.2f))
+                    + normal * side * Main.rand.NextFloat(0.6f, 2.8f)
+                    + Main.rand.NextVector2Circular(0.5f, 0.5f);
+
                 Dust dust = Dust.NewDustPerfect(
-                    hitPoint + Main.rand.NextVector2Circular(6f, 6f),
-                    DustID.PurpleTorch,
+                    hitPoint + Main.rand.NextVector2Circular(5f, 5f),
+                    Main.rand.NextBool(4) ? DustID.PurpleTorch : DustID.Shadowflame,
                     velocity,
                     110,
                     default,
-                    Main.rand.NextFloat(0.85f, 1.35f));
+                    Main.rand.NextFloat(0.85f, 1.45f));
                 dust.noGravity = true;
+            }
+
+            // 火焰舌：沿命中面法线向上舔
+            for (int i = 0; i < 3; i++)
+            {
+                Vector2 flameVelocity = (-unit).RotatedByRandom(0.55f) * Main.rand.NextFloat(1.4f, 3.6f)
+                    - Vector2.UnitY * Main.rand.NextFloat(0.4f, 1.2f);
+                Dust flame = Dust.NewDustPerfect(
+                    hitPoint + Main.rand.NextVector2Circular(8f, 8f),
+                    Main.rand.NextBool(3) ? DustID.PurpleTorch : DustID.Shadowflame,
+                    flameVelocity,
+                    70,
+                    default,
+                    Main.rand.NextFloat(1.2f, 2.1f));
+                flame.noGravity = true;
+            }
+
+            // 贴面火星：沿命中面横飞
+            if (Main.rand.NextBool(3))
+            {
+                Vector2 emberVelocity = normal * Main.rand.NextFloat(-2.4f, 2.4f)
+                    - Vector2.UnitY * Main.rand.NextFloat(0.6f, 1.8f);
+                Dust ember = Dust.NewDustPerfect(
+                    hitPoint + Main.rand.NextVector2Circular(4f, 4f),
+                    DustID.Shadowflame,
+                    emberVelocity,
+                    100,
+                    default,
+                    Main.rand.NextFloat(0.6f, 1.0f));
+                ember.noGravity = true;
             }
 
             if (_blockedSoundCooldown > 0)
@@ -418,61 +460,38 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return boss.active && boss.type == ModContent.NPCType<NightmaresNucleus>();
         }
 
-        /// <summary>沿光束把经过的实心块登记为灼烧（平台/虚化块不烧）。</summary>
-        private static void ScorchTilesAlongBeam(Vector2 start, Vector2 unit, float length)
-        {
-            if (Main.dedServ || length <= 0f)
-                return;
-
-            const float step = 16f;
-            for (float dist = 0f; dist <= length; dist += step)
-            {
-                Vector2 point = start + unit * dist;
-                if (!IsSolidBlockAt(point))
-                    continue;
-
-                LaserScorchSystem.ScorchTile((int)(point.X / 16f), (int)(point.Y / 16f), start);
-            }
-        }
-
         /// <summary>
         /// 沿光束找第一块**普通实心物块**（非平台、未被制动器虚化）。
-        /// 平台与 <c>IsActuated</c> 的虚化块不挡；找不到就返回 maxLength。
+        /// 用一条 44×4 的横向采样盒按 <see cref="Collision.TileCollision"/> 前进——
+        /// 这条路径会处理**斜块/半砖的真实表面**；平台通过 fallThrough=true 忽略。
         /// </summary>
         internal static float GetSolidBlockLength(Vector2 start, Vector2 unit, float maxLength)
         {
-            const float step = 12f;
-            const float halfWidth = 10f;
-            Vector2 normal = unit.RotatedBy(MathHelper.PiOver2);
+            const float step = 8f;
+            const int boxWidth = (int)BeamStopWidth;
+            const int boxHeight = 4;
 
-            for (float dist = 0f; dist <= maxLength; dist += step)
+            Vector2 pos = start - new Vector2(boxWidth * 0.5f, boxHeight * 0.5f);
+            float traveled = 0f;
+
+            while (traveled < maxLength)
             {
-                Vector2 point = start + unit * dist;
-                if (IsSolidBlockAt(point)
-                    || IsSolidBlockAt(point + normal * halfWidth)
-                    || IsSolidBlockAt(point - normal * halfWidth))
-                    return MathF.Max(0f, dist - step * 0.5f);
+                Vector2 velocityStep = unit * step;
+                Vector2 adjusted = Collision.TileCollision(pos, velocityStep, boxWidth, boxHeight, true, true, 1);
+                float moved = adjusted.Length();
+
+                if (moved < velocityStep.Length() - 0.01f)
+                    return MathHelper.Clamp(traveled + moved - 2f, 0f, maxLength);
+
+                pos += adjusted;
+                traveled += moved;
             }
 
             return maxLength;
         }
 
-        internal static bool IsSolidBlockAt(Vector2 worldPosition)
+        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)
         {
-            int tileX = (int)(worldPosition.X / 16f);
-            int tileY = (int)(worldPosition.Y / 16f);
-            if (!WorldGen.InWorld(tileX, tileY, 1))
-                return false;
-
-            Tile tile = Main.tile[tileX, tileY];
-            if (!tile.HasTile || tile.IsActuated)
-                return false;
-
-            int type = tile.TileType;
-            return Main.tileSolid[type] && !TileID.Sets.Platforms[type];
-        }
-
-        public override bool? Colliding(Rectangle projHitbox, Rectangle targetHitbox)        {
             float length = Projectile.localAI[1];
             Vector2 unit = Projectile.rotation.ToRotationVector2();
             Vector2 start = Projectile.Center;
@@ -521,23 +540,93 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             // 被实心块挡住：命中点爆闪
             if (projectile.localAI[2] > 0.5f)
                 DrawBlockedImpact(projectile, start, unit, length);
+
+            // 末端过曝闪光：直接强行盖住"光柱平切 / 扫射留缝"这些接缝（观感优先，不管物理）
+            if (length > 8f)
+                DrawTipFlash(projectile, start, unit, length);
         }
 
-        /// <summary>被挡住的命中点：紫色外晕 + 白热芯（脉冲）。</summary>
+        /// <summary>
+        /// 末端过曝闪光：三层加法椭圆（沿光束方向拉长、横向压扁），把接缝糊住。
+        /// 旋转跟着 unit 走，所以椭圆长轴永远贴着光柱。
+        /// </summary>
+        private static void DrawTipFlash(Projectile projectile, Vector2 start, Vector2 unit, float length)
+        {
+            Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
+            if (bloom is null || bloom.IsDisposed)
+                return;
+
+            Vector2 tip = start + unit * length;
+            float scale = projectile.scale;
+            float pulse = 0.94f + 0.06f * MathF.Sin(Main.GlobalTimeWrappedHourly * 19f + projectile.identity);
+            Vector2 origin = bloom.Size() * 0.5f;
+            Vector2 texSize = bloom.Size();
+            float rotation = unit.ToRotation();
+
+            Main.spriteBatch.End();
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+
+            // 长轴沿光束、短轴压扁 ⇒ 明显的椭圆
+            Main.spriteBatch.Draw(bloom, tip, null, new Color(150, 70, 255) * pulse, rotation, origin,
+                new Vector2(1680f, 720f) * scale / texSize, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(bloom, tip, null, new Color(215, 130, 255) * pulse, rotation, origin,
+                new Vector2(990f, 430f) * scale / texSize, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(bloom, tip, null, Color.White * pulse, rotation, origin,
+                new Vector2(525f, 225f) * scale / texSize, SpriteEffects.None, 0f);
+
+            Main.spriteBatch.End();
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+        }
+
+        /// <summary>
+        /// 命中点：参考 Infernum SCal 的激光反馈——命中面糊一大团熔岩（外焰/中层/白热核三层加法），
+        /// 再加反向飞散的余烬火舌。不再用单个星芒，也不是圆形光点。
+        /// </summary>
         private static void DrawBlockedImpact(Projectile projectile, Vector2 start, Vector2 unit, float length)
         {
-            Texture2D bloom = ProceduralNoises.SoftBloomCircle;
+            Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
             if (bloom is null || bloom.IsDisposed)
                 return;
 
             Vector2 hit = start + unit * length;
-            float pulse = 0.9f + 0.1f * MathF.Sin(Main.GlobalTimeWrappedHourly * 17f + projectile.identity);
+            float rot = unit.ToRotation();
+            float pulse = 0.90f + 0.10f * MathF.Sin(Main.GlobalTimeWrappedHourly * 23f + projectile.identity);
+            float scale = projectile.scale;
+            Vector2 origin = bloom.Size() * 0.5f;
 
-            // 小尺寸柔光（太大像贴了个白圆）
-            Main.spriteBatch.Draw(bloom, hit, null, new Color(180, 70, 255) * 0.42f, 0f,
-                bloom.Size() * 0.5f, 0.17f * projectile.scale * pulse, SpriteEffects.None, 0f);
-            Main.spriteBatch.Draw(bloom, hit, null, new Color(255, 235, 255) * 0.62f, 0f,
-                bloom.Size() * 0.5f, 0.08f * projectile.scale * pulse, SpriteEffects.None, 0f);
+            // 尺寸按**像素**算：贴图是 512×512，直接传倍数会变成上千 px 的白团
+            Vector2 outerSize = new Vector2(560f, 420f) * scale / bloom.Size();
+            Vector2 midSize = new Vector2(340f, 250f) * scale / bloom.Size();
+            Vector2 coreSize = new Vector2(170f, 122f) * scale / bloom.Size();
+
+            Main.spriteBatch.End();
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+
+            // 熔岩团换成本 Boss 的紫罗兰：外焰 → 中层 → 白紫热核（这一团负责盖住焦痕段的空隙）
+            Main.spriteBatch.Draw(bloom, hit, null, new Color(104, 36, 200) * (0.78f * pulse), rot, origin,
+                outerSize, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(bloom, hit, null, new Color(196, 88, 255) * (0.70f * pulse), rot, origin,
+                midSize, SpriteEffects.None, 0f);
+            Main.spriteBatch.Draw(bloom, hit, null, new Color(250, 226, 255) * (0.80f * pulse), rot, origin,
+                coreSize, SpriteEffects.None, 0f);
+
+            // 反向飞散余烬：沿 -unit 拉长的火舌，越远越暗
+            for (int i = 0; i < 5; i++)
+            {
+                float spread = MathHelper.Lerp(-0.55f, 0.55f, i / 4f);
+                Vector2 dir = (-unit).RotatedBy(spread);
+                float distance = (18f + i * 11f) * scale;
+                float fade = 0.45f - i * 0.06f;
+                Main.spriteBatch.Draw(bloom, hit + dir * distance, null, new Color(176, 96, 255) * (fade * pulse),
+                    dir.ToRotation(), origin, new Vector2(110f, 34f) * scale / bloom.Size(), SpriteEffects.None, 0f);
+            }
+
+            Main.spriteBatch.End();
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
         }
 
         /// <summary>
@@ -548,14 +637,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         {
             Effect laserEffect = LuxShader.LaserBeam;
             Texture2D noise = LuxNoiseTextures.Soft;
-            if (laserEffect is not { IsDisposed: false } || noise is null || noise.IsDisposed || length <= 8f)
+            if (length <= 8f)
+                return false;
+
+            if (laserEffect is not { IsDisposed: false } || noise is null || noise.IsDisposed)
             {
                 if (!_loggedFallback)
                 {
                     _loggedFallback = true;
                     ModLoader.GetMod("Luxcinder")?.Logger.Warn(
                         $"[LaserBeam] shader fallback effect={(laserEffect is null ? "null" : laserEffect.IsDisposed ? "disposed" : "ok")} " +
-                        $"noise={(noise is null ? "null" : noise.IsDisposed ? "disposed" : "ok")} length={length:0}");
+                        $"noise={(noise is null ? "null" : noise.IsDisposed ? "disposed" : "ok")}");
                 }
                 return false;
             }
@@ -582,21 +674,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 * MathHelper.SmoothStep(0f, 1f, widthClosing);
 
             // 三层：外焰（暗紫）→ 主体（洋红）→ 热芯（热粉，不是纯白，避免加法削顶成白）
+            // 宽度/亮度沿全长保持不变（Infernum 的激光从头到尾同宽）
             var outer = new LuxPrimitiveTrail(
-                t => 38f * scale * widthEnv * MathHelper.Lerp(1f, 0.72f, t),
-                t => ApplyDistanceFade(new Color(110, 45, 200), t * length, length) * 0.50f,
+                t => 38f * scale * widthEnv,
+                t => new Color(110, 45, 200) * 0.50f,
                 laserEffect, 26, true);
             outer.Draw(points, -Main.screenPosition, noise, time);
 
             var body = new LuxPrimitiveTrail(
-                t => 21f * scale * widthEnv * MathHelper.Lerp(1f, 0.72f, t),
-                t => ApplyDistanceFade(new Color(205, 80, 255), t * length, length) * 0.60f,
+                t => 21f * scale * widthEnv,
+                t => new Color(205, 80, 255) * 0.60f,
                 laserEffect, 26, true);
             body.Draw(points, -Main.screenPosition, noise, time);
 
             var core = new LuxPrimitiveTrail(
-                t => 5f * scale * widthEnv * MathHelper.Lerp(1f, 0.70f, t),
-                t => ApplyDistanceFade(new Color(255, 150, 255), t * length, length) * 0.20f,
+                t => 5f * scale * widthEnv,
+                t => new Color(255, 150, 255) * 0.20f,
                 laserEffect, 26, true);
             core.Draw(points, -Main.screenPosition, noise, time);
 
@@ -609,10 +702,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
                 Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
                     DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+                Vector2 originGlow = new Vector2(96f, 96f) * scale / bloom.Size();
                 Main.spriteBatch.Draw(bloom, originScreen, null, new Color(190, 90, 255) * 0.35f, 0f,
-                    bloom.Size() * 0.5f, 0.80f * scale * pulse, SpriteEffects.None, 0f);
+                    bloom.Size() * 0.5f, originGlow, SpriteEffects.None, 0f);
                 Main.spriteBatch.Draw(bloom, originScreen, null, new Color(255, 230, 255) * 0.55f, 0f,
-                    bloom.Size() * 0.5f, 0.42f * scale * pulse, SpriteEffects.None, 0f);
+                    bloom.Size() * 0.5f, originGlow * 0.52f, SpriteEffects.None, 0f);
                 Main.spriteBatch.End();
             }
 

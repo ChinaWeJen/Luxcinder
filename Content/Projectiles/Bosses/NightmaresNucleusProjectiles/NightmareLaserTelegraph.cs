@@ -126,7 +126,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
         }
 
-        private float GetTelegraphAlpha()
+        internal float GetTelegraphAlpha()
         {
             int initialTimeLeft = Math.Max(1, _initialTimeLeft);
             float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);
@@ -142,7 +142,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return MathHelper.Lerp(0.05f, 1f, progress);
         }
 
-        private float GetTelegraphVisibleLength(float length)
+        internal float GetTelegraphVisibleLength(float length)
         {
             int initialTimeLeft = Math.Max(1, _initialTimeLeft);
             float age = Math.Max(0f, initialTimeLeft - Projectile.timeLeft);

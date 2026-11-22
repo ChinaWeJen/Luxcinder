@@ -97,6 +97,8 @@ namespace Luxcinder.Common.Graphics
             device.BlendState = BlendState.Additive;
             device.DepthStencilState = DepthStencilState.None;
             device.Textures[1] = noiseTexture;
+            // 噪声必须线性过滤：默认 SamplerStates[1] 是 Point，高频重复采样会出方块的"台阶"硬边
+            device.SamplerStates[1] = SamplerState.LinearWrap;
 
             _effect.CurrentTechnique.Passes[0].Apply();
 

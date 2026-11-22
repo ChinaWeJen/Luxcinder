@@ -39,6 +39,8 @@ namespace Luxcinder.Assets.Register
         public static Effect RadialPulse { get; private set; }
         public static Effect NightmareDreamFog { get; private set; }
         public static Effect WhipSlamFog { get; private set; }
+        public static Effect NightmareVine { get; private set; }
+        public static Effect LaserScorch { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -132,6 +134,18 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] WhipSlamFog asset missing, bitter whip slam falls back to plain dust: {whipFogEx.Message}");
                 WhipSlamFog = null;
             }
+            try { NightmareVine = LoadShader(nameof(NightmareVine)); }
+            catch (System.Exception vineEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] NightmareVine asset missing, flower vine falls back to bloom beads: {vineEx.Message}");
+                NightmareVine = null;
+            }
+            try { LaserScorch = LoadShader(nameof(LaserScorch)); }
+            catch (System.Exception scorchEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] LaserScorch asset missing, laser scorch trail disabled: {scorchEx.Message}");
+                LaserScorch = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -166,6 +180,8 @@ namespace Luxcinder.Assets.Register
             RadialPulse = null;
             NightmareDreamFog = null;
             WhipSlamFog = null;
+            NightmareVine = null;
+            LaserScorch = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             FilthArrow = null;
