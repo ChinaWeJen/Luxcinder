@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using Luxcinder.Common.Graphics.NightmareNebula;
 using Luxcinder.Common.Graphics.Vfx;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.Systems;
 using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
 namespace Luxcinder.Common.Systems;
@@ -121,9 +122,15 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
     {
         // This cache is visited before both direct and cached non-solid tiles, even when empty.
         // DrawNPCs(behindTiles:true) is too late: it follows platforms and can cover them.
-        if (ReferenceEquals(npcCache, self.DrawCacheNPCsBehindNonSolidTiles) && !Main.gameMenu &&
-            _wallFade > .001f && NightmarePlaceCorruptionGen.HasNebulaArena)
-            DrawAtmosphere();
+        if (ReferenceEquals(npcCache, self.DrawCacheNPCsBehindNonSolidTiles) && !Main.gameMenu)
+        {
+            // 花丛先画：墙壁之后、雾气之前 ⇒ 物块压住它、雾气也罩住它。
+            NightmareFlowerbedSystem.DrawUnderFog();
+
+            if (_wallFade > .001f && NightmarePlaceCorruptionGen.HasNebulaArena)
+                DrawAtmosphere();
+        }
+
         orig(self, npcCache, behindTiles);
     }
 

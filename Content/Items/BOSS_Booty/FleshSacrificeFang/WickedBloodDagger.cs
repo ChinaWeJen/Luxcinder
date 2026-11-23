@@ -47,6 +47,27 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 
 		public override bool AltFunctionUse(Player player) => true;
 
+		/// <summary>
+		/// 右键起手必须踏在实地：跳到空中 / 翅膀悬停 / 骑乘时一律不许起势（2026-11-22 DxP）。
+		/// </summary>
+		private static bool IsStandingOnGround(Player player)
+		{
+			if (player.velocity.Y != 0f || player.mount.Active)
+				return false;
+
+			Point feet = player.Bottom.ToTileCoordinates();
+			for (int x = feet.X - 1; x <= feet.X + 1; x++)
+			{
+				Tile tile = Framing.GetTileSafely(x, feet.Y);
+				if (!tile.HasTile)
+					continue;
+				if (Main.tileSolid[tile.TileType] || TileID.Sets.Platforms[tile.TileType])
+					return true;
+			}
+
+			return false;
+		}
+
 		public override bool CanUseItem(Player player)
 		{
 			var bp = player.GetModPlayer<WickedBloodDaggerPlayer>();
@@ -70,6 +91,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 					}
 					return false;
 				}
+
+				// 空中 / 翅膀悬停 / 骑乘：不许起势
+				if (!IsStandingOnGround(player))
+					return false;
 
 				if (bp.StartReady() && player.whoAmI == Main.myPlayer)
 				{

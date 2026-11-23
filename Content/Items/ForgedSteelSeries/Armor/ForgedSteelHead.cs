@@ -1,5 +1,6 @@
 using Luxcinder.Content.Tiles.Building;
 using Terraria;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.ForgedSteelSeries.Armor
@@ -19,6 +20,12 @@ namespace Luxcinder.Content.Items.ForgedSteelSeries.Armor
         public override bool IsArmorSet(Item head, Item body, Item legs)
         {
             return body.type == ModContent.ItemType<ForgedSteelBody>() && legs.type == ModContent.ItemType<ForgedSteelLegs>();
+        }
+
+        public override void UpdateArmorSet(Player player)
+        {
+            // 主动冲锋（逻辑在 ForgedSteelSetPlayer，键位 = 通用套装奖励键，默认 C）
+            player.setBonus = Language.GetTextValue("Mods.Luxcinder.ArmorSets.ForgedSteel.SetBonus");
         }
 
         public override void AddRecipes()

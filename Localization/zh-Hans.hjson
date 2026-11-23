@@ -272,11 +272,20 @@ Mods: {
 			// FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
+		ArmorSets.ForgedSteel.SetBonus:
+			'''
+			套装奖励：按 C 向前冲锋 3 秒（30 格/秒）
+			冲锋期间无法转向，但可以跳跃
+			撞上敌人或物块停下，撞击造成 50 点伤害
+			冷却 30 秒
+			'''
+
 		Keybinds: {
 			GloomMessengerMenu.DisplayName: 幽光行者菜单
 			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
 			VowroseMusic.DisplayName: 玫瑰音乐（播放 / 切歌）
+			ArmorSetBonus.DisplayName: 套装奖励
 			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
 			FangTear.DisplayName: 撕开血膜
 		}

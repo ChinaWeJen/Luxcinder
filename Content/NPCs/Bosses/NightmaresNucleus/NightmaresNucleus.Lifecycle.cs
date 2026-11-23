@@ -20,7 +20,7 @@ public partial class NightmaresNucleus
         ClearOwnedAttackProjectiles();
         ClearSummonedDevourers();
         ClearDazedGrasps();
-        ClearNightmareGrasps();
+        ClearPhantoms();
 
         int crystalType = ModContent.NPCType<DecayedCrystal>();
         if (!NPC.AnyNPCs(crystalType))
@@ -48,37 +48,8 @@ public partial class NightmaresNucleus
 
             foreach (NPC segment in Main.ActiveNPCs)
                 if (segment.ModNPC is NucleusDazedGraspBody && (int)segment.ai[3] == i)
-                    NightmaresNucleusGrasp.RetireIfAuthoritative(segment);
-            NightmaresNucleusGrasp.RetireIfAuthoritative(candidate);
-        }
-
-        int portalType = ModContent.ProjectileType<DazedGraspPortal>();
-        for (int i = 0; i < Main.maxProjectiles; i++)
-        {
-            Projectile candidate = Main.projectile[i];
-            if (!candidate.active || candidate.type != portalType || (int)candidate.ai[1] != NPC.whoAmI)
-                continue;
-
-            candidate.Kill();
-        }
-    }
-
-    private void ClearNightmareGrasps()
-    {
-        int type = ModContent.NPCType<NightmaresNucleusGrasp>();
-        for (int i = 0; i < Main.maxNPCs; i++)
-        {
-            NPC candidate = Main.npc[i];
-            if (!candidate.active || candidate.type != type || (int)candidate.ai[0] != NPC.whoAmI)
-                continue;
-
-            for (int segmentIndex = 0; segmentIndex < Main.maxNPCs; segmentIndex++)
-            {
-                NPC segment = Main.npc[segmentIndex];
-                if (segment.active && segment.ModNPC is NightmaresNucleusGraspBody && (int)segment.ai[0] == i)
-                    NightmaresNucleusGrasp.RetireIfAuthoritative(segment);
-            }
-            NightmaresNucleusGrasp.RetireIfAuthoritative(candidate);
+                    NPCUtils.RetireIfAuthoritative(segment);
+            NPCUtils.RetireIfAuthoritative(candidate);
         }
     }
 }

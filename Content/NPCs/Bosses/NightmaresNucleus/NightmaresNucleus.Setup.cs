@@ -12,15 +12,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private const int ClassicLifeMax = 5800;
-    private const int ExpertLifeMax = 7800;
-    private const int MasterLifeMax = 9800;
-    private const int ClassicContactDamage = 26;
-    private const int ExpertContactDamage = 38;
-    private const int MasterContactDamage = 50;
-    private const int ClassicDefense = 8;
-    private const int ExpertDefense = 10;
-    private const int MasterDefense = 12;
+    private const int ClassicLifeMax = 12000;
+    private const int ExpertLifeMax = 15000;
+    private const int MasterLifeMax = 18000;
+    private const int ClassicContactDamage = 40;
+    private const int ExpertContactDamage = 60;
+    private const int MasterContactDamage = 80;
+    private const int ClassicDefense = 20;
+    private const int ExpertDefense = 20;
+    private const int MasterDefense = 20;
 
     public override void Load()
     {

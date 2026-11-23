@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Content.Effects;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
@@ -13,26 +14,21 @@ public partial class NightmaresNucleus
     {
         if (!_isAnchored)
         {
-            if (Main.netMode == NetmodeID.MultiplayerClient)
-            {
-                // ai[0..1] belong to the server; an early spawn packet may not contain the anchor yet.
-                if (AnchorPosition == Vector2.Zero)
-                {
-                    NPC.velocity = Vector2.Zero;
-                    return;
-                }
-            }
-            else
-            {
-                AnchorPosition = NPC.Center;
-                NPC.netUpdate = true;
-            }
+            AnchorPosition = NPC.Center;
             _isAnchored = true;
+            NPC.netUpdate = true;
         }
 
         if (_deathSequenceStarted)
         {
             UpdateDeathSequence();
+            return;
+        }
+
+        // 演出停帧：冻结 Boss AI（玩家照常行动/输出）
+        if (BossPresentationSystem.IsFrozen(NPC))
+        {
+            NPC.velocity = Vector2.Zero;
             return;
         }
 
@@ -42,8 +38,10 @@ public partial class NightmaresNucleus
         TrySpawnRottenLair();
         UpdateCombatDialogue();
         UpdateCombatPhase();
+        UpdateDelayedDamage();
+        UpdateFlowerVines();
         UpdateAttackDirector();
-        UpdateDazedGraspCompanions();
+        UpdatePhantomCompanions();
 
         if (_devourerLockTicks > 0)
             _devourerLockTicks--;
@@ -77,13 +75,9 @@ public partial class NightmaresNucleus
         float ratio = NPC.lifeMax > 0 ? NPC.life / (float)NPC.lifeMax : 1f;
         int nextPhase = HasAliveRottenLair()
             ? (int)NucleusPhase.LairSeparation
-                : NPC.life <= FinalTransitionLife
-                ? (int)NucleusPhase.BeforeAwakening
-                : ratio <= ProliferationPhaseHealthRatio
-                    ? (int)NucleusPhase.CorruptedMemoryProliferation
-                    : ratio <= BoundaryPhaseHealthRatio
-                        ? (int)NucleusPhase.BoundaryDisorder
-                        : (int)NucleusPhase.NightmareAwakening;
+            : ratio <= SecondPhaseHealthRatio
+                ? (int)NucleusPhase.SecondPhase
+                : (int)NucleusPhase.FirstPhase;
 
         if (nextPhase == _combatPhase)
             return;

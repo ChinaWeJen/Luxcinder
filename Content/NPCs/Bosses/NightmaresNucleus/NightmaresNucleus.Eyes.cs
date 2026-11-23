@@ -233,6 +233,7 @@ public partial class NightmaresNucleus
 
         Vector2 dir = (NPC.Center - player.Center).SafeNormalize(Vector2.UnitX);
         _lastHitKickDir = dir;
+        QueueDelayedHit(damageDone, hit.HitDirection);
     }
 
     public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
@@ -246,6 +247,7 @@ public partial class NightmaresNucleus
             dir = projectile.velocity.SafeNormalize(Vector2.UnitX);
         }
         _lastHitKickDir = dir;
+        QueueDelayedHit(damageDone, hit.HitDirection);
     }
 
     private void UpdateEyeTracking()

@@ -180,7 +180,7 @@ public partial class NightmaresNucleus
         NPC.netUpdate = true;
     }
 
-    private void SpawnLaserTelegraph(Vector2 origin, float angle)
+    private void SpawnLaserTelegraph(Vector2 origin, float angle, bool isDecoy = false)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
@@ -195,13 +195,30 @@ public partial class NightmaresNucleus
         proj.ai[0] = angle;
         proj.timeLeft = LaserTelegraphTicks + 1;
         if (proj.ModProjectile is NightmareLaserTelegraph telegraph)
-            telegraph.BindToBoss(NPC.whoAmI);
+            telegraph.BindToBoss(NPC.whoAmI, isDecoy);
     }
 
-    private void SpawnTwoFrontsTelegraph(Vector2 origin, float firstAngle, float secondAngle)
+    /// <summary>扇形填充预警：在 from→to 之间铺 segments 条诱饵线，标出横扫覆盖区。</summary>
+    private void SpawnTelegraphFan(Vector2 origin, float fromAngle, float toAngle, int segments)
+    {
+        float delta = MathHelper.WrapAngle(toAngle - fromAngle);
+        for (int i = 1; i <= segments; i++)
+        {
+            float t = i / (float)(segments + 1);
+            SpawnLaserTelegraph(origin, fromAngle + delta * t, isDecoy: true);
+        }
+    }
+
+    private void SpawnTwoFrontsTelegraph(Vector2 origin, float firstAngle, float secondAngle,
+        float firstEndAngle = float.NaN, float secondEndAngle = float.NaN)
     {
         SpawnLaserTelegraph(origin, firstAngle);
         SpawnLaserTelegraph(origin, secondAngle);
+
+        if (!float.IsNaN(firstEndAngle))
+            SpawnTelegraphFan(origin, firstAngle, firstEndAngle, 6);
+        if (!float.IsNaN(secondEndAngle))
+            SpawnTelegraphFan(origin, secondAngle, secondEndAngle, 6);
     }
 
     private void StartTwoFronts()
@@ -216,7 +233,7 @@ public partial class NightmaresNucleus
         Vector2 toTarget = target != null ? (GetAdaptiveAimPosition(target) - origin).SafeNormalize(Vector2.UnitX) : Vector2.UnitX;
         float distance = target != null ? Vector2.Distance(target.Center, origin) : 500f;
         _twoFrontsSpeedMultiplier = CalculateTwoFrontsSpeedMultiplier(distance,
-            (NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening);
+            (NucleusPhase)_combatPhase == NucleusPhase.SecondPhase);
         float spread = MathHelper.ToRadians(TwoFrontsStartSpreadDegrees);
         float playerAngle = toTarget.ToRotation();
         float baseAngle = playerAngle;
@@ -240,12 +257,16 @@ public partial class NightmaresNucleus
         _twoFrontsApproachSpawned = false;
         _twoFrontsJointTelegraphSpawned = false;
         _twoFrontsJointSpawned = false;
-        SpawnTwoFrontsTelegraph(origin, _twoFrontsFirstStartAngle, _twoFrontsSecondStartAngle);
+        SpawnTwoFrontsTelegraph(origin, _twoFrontsFirstStartAngle, _twoFrontsSecondStartAngle,
+            _twoFrontsFirstJointStartAngle, _twoFrontsSecondJointStartAngle);
     }
 
     private void SetupTwoFrontsApproach()
     {
-        float gapRad = MathHelper.ToRadians(TwoFrontsMinGapDegrees);
+        float gapDegrees = (NucleusPhase)_combatPhase == NucleusPhase.SecondPhase
+            ? 34f
+            : TwoFrontsMinGapDegrees;
+        float gapRad = MathHelper.ToRadians(gapDegrees);
         float delta0 = MathHelper.WrapAngle(_twoFrontsFirstStartAngle - _twoFrontsSecondStartAngle);
         float dirSign = _twoFrontsDirectionSign;
         float deltaToPos = GetDirectedAngleDelta(delta0, gapRad, dirSign);
@@ -281,7 +302,9 @@ public partial class NightmaresNucleus
         if (!_twoFrontsJointTelegraphSpawned && t >= jointTelegraphStart)
         {
             Vector2 origin = GetLaserOrigin();
-            SpawnTwoFrontsTelegraph(origin, _twoFrontsFirstJointStartAngle, _twoFrontsSecondJointStartAngle);
+            SpawnTwoFrontsTelegraph(origin, _twoFrontsFirstJointStartAngle, _twoFrontsSecondJointStartAngle,
+                _twoFrontsFirstJointStartAngle + MathHelper.ToRadians(_twoFrontsDirectionSign * TwoFrontsJointRotateDegrees),
+                _twoFrontsSecondJointStartAngle + MathHelper.ToRadians(_twoFrontsDirectionSign * TwoFrontsJointRotateDegrees));
             _twoFrontsJointTelegraphSpawned = true;
             TriggerTwoFrontsDirectionPrompt();
         }
@@ -481,7 +504,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BeamDamage,
+            LaserDamage,
             0f);
         proj.ai[0] = targetAngle;
         proj.ai[1] = beamType;
@@ -501,7 +524,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BeamDamage,
+            LaserDamage,
             0f);
         proj.ai[0] = startAngle;
         proj.ai[1] = rotateDegrees;
@@ -567,15 +590,16 @@ public partial class NightmaresNucleus
                     ClearStaticLaserProjectiles();
                     NPC.netUpdate = true;
                 }
+                else if (_staticLaserTimer % StaticLaserSwitchTicks == StaticLaserSwitchTicks - StaticRotateTelegraphLead)
+                {
+                    // 45° 旋转换位前先铺一条预警线（原来完全没有）
+                    SpawnStaticRotationTelegraphs();
+                    NPC.netUpdate = true;
+                }
                 else if (_staticLaserTimer % StaticLaserSwitchTicks == 0)
                 {
                     RotateStaticBeamsToNextPattern();
                     NPC.netUpdate = true;
-                }
-                else if ((_staticLaserTimer + StaticLaserSwitchWarningTicks) % StaticLaserSwitchTicks == 0
-                    && _staticLaserTimer + StaticLaserSwitchWarningTicks < StaticLaserSequenceTicks)
-                {
-                    SpawnStaticTelegraphs(1 - _staticLaserMode, StaticLaserSwitchWarningTicks);
                 }
                 break;
         }
@@ -613,15 +637,13 @@ public partial class NightmaresNucleus
 
     private void SpawnStaticTelegraphs()
     {
-        SpawnStaticTelegraphs(_staticLaserMode, LaserTelegraphTicks);
-    }
-
-    private void SpawnStaticTelegraphs(int mode, int warningTicks)
-    {
+        ResetStaticLaserIds();
         Vector2 origin = GetLaserOrigin();
-        float[] angles = mode == 0 ? StaticCrossAngles : StaticXAngles;
-        for (int i = 0; i < angles.Length; i++)
-            _staticTelegraphIds[i] = SpawnStaticTelegraph(origin, angles[i], warningTicks);
+        for (int i = 0; i < StaticCrossAngles.Length; i++)
+        {
+            _staticTelegraphIds[i] = SpawnStaticTelegraph(origin, StaticCrossAngles[i]);
+            _staticTelegraphIds[i + StaticCrossAngles.Length] = SpawnStaticTelegraph(origin, StaticXAngles[i]);
+        }
     }
 
     private void SpawnStaticBeams()
@@ -659,7 +681,7 @@ public partial class NightmaresNucleus
         _staticLaserMode = nextMode;
     }
 
-    private int SpawnStaticTelegraph(Vector2 origin, float angle, int warningTicks)
+    private int SpawnStaticTelegraph(Vector2 origin, float angle, int? timeLeft = null, bool isDecoy = false)
     {
         var proj = Projectile.NewProjectileDirect(
             NPC.GetSource_FromAI(),
@@ -669,10 +691,20 @@ public partial class NightmaresNucleus
             0,
             0f);
         proj.ai[0] = angle;
-        proj.timeLeft = warningTicks + 1;
+        proj.timeLeft = timeLeft ?? (LaserTelegraphTicks + 1);
         if (proj.ModProjectile is NightmareLaserTelegraph telegraph)
-            telegraph.BindToBoss(NPC.whoAmI);
+            telegraph.BindToBoss(NPC.whoAmI, isDecoy);
         return proj.whoAmI;
+    }
+
+    /// <summary>静态激光 45° 换位前的短预警：按下一套图案铺线。</summary>
+    private void SpawnStaticRotationTelegraphs()
+    {
+        Vector2 origin = GetLaserOrigin();
+        int nextMode = 1 - _staticLaserMode;
+        float[] angles = nextMode == 0 ? StaticCrossAngles : StaticXAngles;
+        for (int i = 0; i < angles.Length; i++)
+            SpawnStaticTelegraph(origin, angles[i], StaticRotateTelegraphLead + 6, isDecoy: true);
     }
 
     private int SpawnStaticBeam(Vector2 origin, float angle, int beamIndex)
@@ -682,7 +714,7 @@ public partial class NightmaresNucleus
             origin,
             Vector2.Zero,
             ModContent.ProjectileType<NightmareLaserBeam>(),
-            BeamDamage,
+            LaserDamage,
             0f);
         proj.ai[0] = angle;
         proj.ai[1] = 0f;
@@ -692,7 +724,6 @@ public partial class NightmaresNucleus
             beam.BindToBoss(
                 NPC.whoAmI,
                 emitOriginRing: beamIndex == 0,
-                growTicksOverride: 16,
                 staticPatternBeam: true);
         return proj.whoAmI;
     }

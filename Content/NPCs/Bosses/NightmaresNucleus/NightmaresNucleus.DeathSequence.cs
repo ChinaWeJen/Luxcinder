@@ -28,12 +28,10 @@ public partial class NightmaresNucleus
     {
         if (_allowFinalDeath)
             return true;
-        if (!_finalTransitionCompleted)
-        {
-            NPC.life = FinalTransitionLife;
-            NPC.netUpdate = true;
+
+        // 幻痛延迟：这一击还压着没结算，先别死（血量由延迟结算那一刻再扣）
+        if (!_applyingDelayedDamage && HasPendingDelayedDamage)
             return false;
-        }
 
         if (!_deathSequenceStarted)
             StartDeathSequence();
@@ -46,6 +44,7 @@ public partial class NightmaresNucleus
     {
         _deathSequenceStarted = true;
         _deathSequenceTimer = 0;
+        _pendingHits.Clear();
         NPC.life = 1;
         NPC.dontTakeDamage = true;
         NPC.damage = 0;
@@ -68,7 +67,7 @@ public partial class NightmaresNucleus
             ClearOwnedAttackProjectiles();
             ClearSummonedDevourers();
             ClearDazedGrasps();
-            ClearNightmareGrasps();
+            ClearPhantoms();
             NPC.netUpdate = true;
         }
     }
@@ -215,10 +214,6 @@ public partial class NightmaresNucleus
         if (Main.netMode != NetmodeID.MultiplayerClient)
         {
             Projectile.NewProjectile(NPC.GetSource_Death(), eyeWorldPos, baseVelocity, ModContent.ProjectileType<Dead.DetachedEyeBallProjectile>(), 0, 0f, Main.myPlayer, 0f, 0f);
-
-            // 眼白尸块不再单独掉落：Boss 的所有“眼睛尸块”统一由可玩眼球代替。
-            Vector2 secondVelocity = new(Main.rand.NextFloat(-3.5f, 3.5f), Main.rand.NextFloat(-8f, -6f));
-            Projectile.NewProjectile(NPC.GetSource_Death(), eyeWorldPos, secondVelocity, ModContent.ProjectileType<Dead.DetachedEyeBallProjectile>(), 0, 0f, Main.myPlayer, 0f, 0f);
         }
         EmitDeathExplosion(0.48f, finalBurst: false);
     }

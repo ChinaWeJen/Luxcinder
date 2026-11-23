@@ -2,8 +2,10 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Common.Systems;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
@@ -51,9 +53,6 @@ public sealed class NightmaresNucleusSummon : ModNPC
 
     public override float SpawnChance(NPCSpawnInfo spawnInfo)
     {
-        if (global::Luxcinder.Common.Systems.NightmarePlaceCorruptionGen.HasNewArena)
-            return 0f;
-
         if (!spawnInfo.Player.ZoneCorrupt
             || !spawnInfo.Player.ZoneOverworldHeight
             || spawnInfo.PlayerSafe
@@ -74,6 +73,13 @@ public sealed class NightmaresNucleusSummon : ModNPC
         int bossType = ModContent.NPCType<NightmaresNucleus>();
         if (NPC.AnyNPCs(bossType))
             return;
+
+        // V2：只有站在建筑严格黑框内的玩家才允许召唤；框外（哪怕只有几格）直接拒之门外
+        if (!AnyPlayerInsideArena())
+        {
+            NotifySummonBlocked();
+            return;
+        }
 
         Vector2 corePos = NPC.Center;
         int lairType = ModContent.NPCType<global::Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities.RottenLair>();
@@ -98,6 +104,41 @@ public sealed class NightmaresNucleusSummon : ModNPC
         {
             NetMessage.SendData(MessageID.SyncNPC, number: lair.whoAmI);
             NetMessage.SendData(MessageID.SyncNPC, number: boss.whoAmI);
+        }
+    }
+
+    /// <summary>至少有一个活着的玩家站在建筑严格黑框内。</summary>
+    private static bool AnyPlayerInsideArena()
+    {
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            Player player = Main.player[i];
+            if (player is null || !player.active || player.dead)
+                continue;
+
+            if (NightmarePlaceCorruptionGen.IsInsideArena(player.Center))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>召唤被拒时只提示 100 格检测圈内的玩家，远处不该看到这条。</summary>
+    private void NotifySummonBlocked()
+    {
+        if (Main.dedServ)
+            return;
+
+        string text = Language.GetTextValue("Mods.Luxcinder.NightmaresNucleus.SummonBlocked");
+        for (int i = 0; i < Main.maxPlayers; i++)
+        {
+            Player player = Main.player[i];
+            if (player is null || !player.active || player.dead)
+                continue;
+            if (!NightmarePlaceCorruptionGen.IsWithinArenaHalo(player.Center))
+                continue;
+
+            CombatText.NewText(player.Hitbox, new Color(235, 210, 255), text, dramatic: true);
         }
     }
 }

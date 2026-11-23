@@ -17,6 +17,12 @@ namespace Luxcinder.Assets.Register
         public static Texture2D WavyBlotchNoise { get; private set; }
         public static Texture2D SoftCloudNoise { get; private set; }
         public static Texture2D SoftGasStrip { get; private set; }
+        /// <summary>
+        /// 沿长度**无缝**、只做横截面衰减的软带（premultiplied：RGB = 255*a）。
+        /// <see cref="SoftGasStrip"/> 是 straight alpha 且两头也衰减，拿去做光束焦痕会出现
+        /// "硬方块 / 段间空隙"，所以灼烧带一律用这张。
+        /// </summary>
+        public static Texture2D SoftStripPremultiplied { get; private set; }
         public static Texture2D SoftBloomCircle { get; private set; }
         /// <summary>加法（BlendState.Additive）专用：RGB = 径向衰减，A = 同一衰减（premultiplied）。</summary>
         public static Texture2D SoftBloomCircleAdditive { get; private set; }
@@ -45,6 +51,7 @@ namespace Luxcinder.Assets.Register
                 WavyBlotchNoise = CreateWavyBlotchNoise(512);
                 SoftCloudNoise = CreateSoftCloudNoise(512, 88888);
                 SoftGasStrip = CreateSoftGasStrip(512, 64);
+                SoftStripPremultiplied = CreateSoftStripPremultiplied(512, 64);
                 SoftBloomCircle = CreateSoftBloomCircle(512);
                 SoftBloomCircleAdditive = CreateSoftBloomCirclePremultiplied(512);                VowroseDiscOuter = CreateVowroseDisc(512, 2f, VowroseBandOuter);
                 VowroseDiscInner = CreateVowroseDisc(512, 2f, VowroseBandInner);
@@ -96,6 +103,7 @@ namespace Luxcinder.Assets.Register
             WavyBlotchNoise = null;
             SoftCloudNoise = null;
             SoftGasStrip = null;
+            SoftStripPremultiplied = null;
             SoftBloomCircle = null;
             SoftBloomCircleAdditive = null;
             VowroseDiscOuter = null;
@@ -349,6 +357,62 @@ namespace Luxcinder.Assets.Register
                     data[y * width + x] = new Color(255, 255, 255, alpha);
                 }
             }
+            tex.SetData(data);
+            return tex;
+        }
+
+        /// <summary>
+        /// 无缝软带（premultiplied）：横截面按 sin 曲线衰减到 0，长度方向只叠噪声、**不衰减**。
+        /// 多段拼接无缝、也不会像 straight-alpha 那样把整块 quad 铺成硬方块。
+        /// </summary>
+        private static Texture2D CreateSoftStripPremultiplied(int width, int height)
+        {
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, width, height);
+            var data = new Color[width * height];
+            var rng = new Random(91827);
+            const int latW = 48, latH = 8;
+            float[,] lattice = new float[latW, latH];
+            for (int y = 0; y < latH; y++)
+                for (int x = 0; x < latW; x++)
+                    lattice[x, y] = (float)rng.NextDouble();
+
+            static float SmoothInterp(float a, float b, float t)
+            {
+                t = t * t * (3f - 2f * t);
+                return a + (b - a) * t;
+            }
+
+            float ValueAt(float fx, float fy)
+            {
+                fx -= MathF.Floor(fx);
+                fy -= MathF.Floor(fy);
+                float gx = fx * latW;
+                float gy = fy * latH;
+                int x0 = (int)gx % latW;
+                int y0 = (int)gy % latH;
+                int x1 = (x0 + 1) % latW;
+                int y1 = (y0 + 1) % latH;
+                float tx = gx - (int)gx;
+                float ty = gy - (int)gy;
+                float top = SmoothInterp(lattice[x0, y0], lattice[x1, y0], tx);
+                float bottom = SmoothInterp(lattice[x0, y1], lattice[x1, y1], tx);
+                return SmoothInterp(top, bottom, ty);
+            }
+
+            for (int y = 0; y < height; y++)
+            {
+                float v = y / (float)(height - 1);
+                float profile = MathF.Pow(MathF.Sin(v * MathF.PI), 1.35f);
+                for (int x = 0; x < width; x++)
+                {
+                    float u = x / (float)width;
+                    float n = ValueAt(u * 2f, v * 1.6f) * 0.65f + ValueAt(u * 5f, v * 2.4f) * 0.35f;
+                    float a = MathHelper.Clamp(profile * (0.55f + 0.75f * n), 0f, 1f);
+                    byte value = (byte)(a * 255f);
+                    data[y * width + x] = new Color(value, value, value, value);
+                }
+            }
+
             tex.SetData(data);
             return tex;
         }

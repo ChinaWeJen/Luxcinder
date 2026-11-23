@@ -226,6 +226,36 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
     internal static Vector2 CoreSpawnPosition => (BuildingCenter.ToVector2() + new Vector2(HasNewArena ? 0f : 4f, 0f)) * 16f + new Vector2(8f);
     public static bool HasGate() => BuildingBounds != Rectangle.Empty;
 
+    /// <summary>召唤提示光晕半径（格）：框外但这个范围内才显示"不能在此召唤"。</summary>
+    private const float ArenaHaloTiles = 100f;
+
+    /// <summary>是否在建筑中心的召唤提示光晕内（用于提示文案，不作为召唤判据）。</summary>
+    public static bool IsWithinArenaHalo(Vector2 worldPosition)
+    {
+        if (BuildingBounds == Rectangle.Empty || BuildingCenter == Point.Zero)
+            return false;
+
+        Vector2 center = new(BuildingCenter.X * 16f + 8f, BuildingCenter.Y * 16f + 8f);
+        float radius = ArenaHaloTiles * 16f;
+        return Vector2.DistanceSquared(worldPosition, center) <= radius * radius;
+    }
+
+    /// <summary>
+    /// V2 兼容接口：玩家是否在建筑黑框内（含 tileMargin 格容差）。
+    /// 新场地仍以 <see cref="BuildingBounds"/> 为准，旧召唤/花圃逻辑直接复用这个判定。
+    /// </summary>
+    public static bool IsInsideArena(Vector2 worldPosition, float tileMargin = 2f)
+    {
+        Rectangle b = BuildingBounds;
+        if (b == Rectangle.Empty)
+            return false;
+
+        float tx = worldPosition.X / 16f;
+        float ty = worldPosition.Y / 16f;
+        return tx >= b.Left - tileMargin && tx <= b.Right + tileMargin
+            && ty >= b.Top - tileMargin && ty <= b.Bottom + tileMargin;
+    }
+
     public static List<Point> ScanSporePositions()
     {
         if (HasNewArena)

@@ -23,11 +23,15 @@ namespace Luxcinder
         /// <summary>玫瑰音乐键（默认 U）：播放导入的本地音乐 / 逐首切歌。</summary>
         public static ModKeybind VowroseMusicKeybind { get; private set; }
 
+        /// <summary>通用「套装奖励」键（默认 C）：装备套装的主动技能都挂这里。</summary>
+        public static ModKeybind ArmorSetBonusKeybind { get; private set; }
+
         public override void Load()
         {
             // tModLoader 会按需加载资源；不要在这里堆“看似加载、实际无引用”的代码。
             InspectKeybind = KeybindLoader.RegisterKeybind(this, "Inspect", "Y");
             VowroseMusicKeybind = KeybindLoader.RegisterKeybind(this, "VowroseMusic", "U");
+            ArmorSetBonusKeybind = KeybindLoader.RegisterKeybind(this, "ArmorSetBonus", "C");
 
             // 反编译访客彩蛋：日志留一行（对玩家无害，对拆包者友好问候）
             Common.Protection.DecompilerTaunts.GreetOnce();
@@ -57,6 +61,7 @@ namespace Luxcinder
             {
                 InspectKeybind = null;
                 VowroseMusicKeybind = null;
+                ArmorSetBonusKeybind = null;
             }
             catch (Exception ex)
             {
