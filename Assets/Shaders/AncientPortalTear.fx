@@ -24,6 +24,7 @@ float4 uStageA;
 float4 uStageB;
 float4 uCharacter;
 float4 uRebound; // Contact XY in the aperture, compression, release age + 1 (zero when inactive).
+float4 uCollapseWave; // Crystal position, shock radius and delayed dissolve progress.
 float4 uStoneSources[16]; // Actual stone/void contact XY and inward plane normal ZW.
 float4 uStoneColors[16]; // Stone face color sampled behind the atlas outlines.
 
@@ -76,6 +77,36 @@ float2 Local(PSInput input) { return input.Pixel - uPadding - uSize * 0.5; }
 float2 FieldUV(float2 pixel) { return (pixel + uFieldLayout.xy) / uFieldLayout.zw; }
 float3 BoundaryField(float2 pixel) { return tex2Dlod(uBoundary, float4(FieldUV(pixel), 0, 0)).rgb; }
 float InnerDistance(float2 pixel) { return (BoundaryField(pixel).r - 0.5) * 64; }
+float CollapsePower()
+{
+    return 1 - Ease(uCollapseWave.w);
+}
+
+float2 CollapseMotion(float2 pixel)
+{
+    float t = uCollapseWave.w;
+    float2 q = pixel - uSize * 0.5;
+    float2 p = pixel / float2(51, 68);
+    float2 eddies = float2(N3(float3(p + float2(t * 1.2, 0), 2.8)),
+        N3(float3(p + float2(9.5, -t * 1.55), 6.3))) - 0.5;
+    float2 turn = float2(-q.y, q.x) / (80 + length(q));
+    return (eddies * 52 + turn * 16) * Ease(t / 0.42);
+}
+
+float4 CollapseClip(PSInput input) : COLOR0
+{
+    float t = uCollapseWave.w;
+    if (t >= 1) return 0;
+    float2 pixel = input.Pixel - uPadding;
+    float2 q = pixel + CollapseMotion(pixel);
+    float broad = N3(float3(q / float2(54, 69), 3.7));
+    float detail = N3(float3(q / float2(22, 31), 11.2));
+    float grain = N3(float3(q / float2(9, 14) + float2(0, t), 5.1));
+    float field = saturate(0.5 + (broad * 0.66 + detail * 0.25 + grain * 0.09 - 0.5) * 1.5);
+    float threshold = lerp(-0.08, 1.08, t * (1.22 - 0.22 * t));
+    float coverage = smoothstep(threshold - 0.08, threshold + 0.08, field);
+    return float4(0, 0, 0, coverage * (1 - Ease((t - 0.68) / 0.32)));
+}
 float EdgeDistance(float2 q)
 {
     float2 uv = (q + uSize * 0.5 + uRevealLayout.xy) / uRevealLayout.zw;
@@ -123,6 +154,13 @@ float3 Twinkles(float2 pixel)
     return float3(0.61, 0.30, 0.88) * (center + rays * 0.30) * pulse * uReveal * 0.6;
 }
 
+float2 RotateSpace(float2 p, float angle)
+{
+    float s, c;
+    sincos(angle, s, c);
+    return float2(p.x * c - p.y * s, p.x * s + p.y * c);
+}
+
 float2 WarpSpace(float2 p, float depth)
 {
     float2 center = float2(sin(uTime * 0.13) * 0.055, cos(uTime * 0.17) * 0.035);
@@ -130,22 +168,82 @@ float2 WarpSpace(float2 p, float depth)
     float curl = N3(float3(relative * 4.7 + depth * 1.4, uTime * 0.09)) - 0.5;
     float twist = (0.10 * sin(uTime * 0.21 + depth * 1.8) + curl * 0.30) *
         exp(-dot(relative, relative) * 2.4);
-    float s = sin(twist), c = cos(twist);
-    return float2(relative.x * c - relative.y * s, relative.x * s + relative.y * c) + center;
+    return center + RotateSpace(relative, twist);
+}
+
+float2 IdleSpaceFlow(float2 p)
+{
+    float2 upper = float2(-0.10, -0.20) + float2(sin(uTime * 0.69), cos(uTime * 0.53)) * float2(0.13, 0.09);
+    float2 lower = float2(0.09, 0.21) + float2(cos(uTime * 0.57), sin(uTime * 0.77)) * float2(0.12, 0.08);
+
+    // Add the two displacements in the same domain so their shear does not compound.
+    float2 first = p - upper;
+    float2 second = p - lower;
+    float spinA = (0.88 + 0.24 * sin(uTime * 1.19)) * exp(-dot(first, first) * 9.0);
+    float spinB = (0.95 + 0.22 * cos(uTime * 0.91)) * exp(-dot(second, second) * 8.2);
+    float2 swirl = (RotateSpace(first, spinA) - first) + (RotateSpace(second, -spinB) - second);
+    float3 eddies = float3(p * 7.0 + uTime * float2(0.27, -0.21), uTime * 0.36);
+    float2 drift = float2(N3(eddies), N3(eddies + float3(9.2, 4.7, 5.8))) - 0.5;
+    return swirl * 0.51 + drift * 0.043;
+}
+
+float2 InwardEdgeFlow(float2 pixel, float2 planeScale)
+{
+    float2 offset = (pixel - uSize * 0.5) / planeScale;
+    float2 radial = offset / max(length(offset), 1);
+    float left = 1 - smoothstep(-0.22, 0.22, radial.x);
+    float inset = -InnerDistance(pixel);
+    float width = lerp(9, 28, left);
+    float falloff = smoothstep(0, 3, inset) * (1 - smoothstep(4, width, inset));
+    float angle = atan2(radial.y, radial.x);
+    float phase = angle * 5 - uTime * 1.35 + inset * 0.14;
+    float packet = 0.55 + 0.45 * sin(phase);
+    float pull = lerp(1.7, 6.5, left) * (0.65 + 0.35 * packet);
+    float curl = lerp(2.8, 10.5, left) * packet;
+    float2 tangent = float2(-radial.y, radial.x);
+    // Sampling outward moves the visible texture inward while the mask stays fixed.
+    return (radial * pull + tangent * curl) * planeScale * falloff;
 }
 
 float4 Depth(PSInput input) : COLOR0
 {
-    float2 membraneDelta = (input.Pixel - uRebound.xy) / float2(uView.x,1);
+    float2 planeScale = float2(uView.x, 1);
+    float2 membraneDelta = (input.Pixel - uRebound.xy) / planeScale;
     float contactRadius = length(membraneDelta);
-    float depression = exp(-dot(membraneDelta,membraneDelta) / 2600) * uRebound.z;
-    float releaseAge = max(uRebound.w - 1,0);
-    float released = step(.5,uRebound.w) * (1-saturate(releaseAge/54));
-    float membraneWave = sin(contactRadius*.10-releaseAge*.38) *
-        exp(-pow((contactRadius-releaseAge*3.6)/28,2)) * released;
-    float2 displaced = input.Pixel + membraneDelta * (depression*.30+membraneWave*.055);
-    float2 p = (displaced - uTextureCenter) / (uSize.y * float2(uView.x, 1));
-    float2 artUV = (displaced - uTextureCenter) / uTextureSize + 0.5;
+    float releaseAge = max(uRebound.w - 1, 0);
+    float released = step(0.5, uRebound.w);
+    float charge = max(uRebound.z, released * (1 - smoothstep(0, 13, releaseAge)));
+    float depression = exp(-dot(membraneDelta, membraneDelta) / 5100) * charge;
+    // Keep the compression continuous at release, then send a broad refraction wave across the aperture.
+    float waveLife = released * smoothstep(0, 6, releaseAge) * (1 - smoothstep(17, 58, releaseAge));
+    float waveFront = contactRadius - (12 + releaseAge * 4.0);
+    float band = exp(-pow(waveFront / (20 + releaseAge * 0.32), 2)) * waveLife;
+    float wave = sin(waveFront * 0.105) * band;
+    float2 radial = membraneDelta / max(14, contactRadius);
+    float2 displaced = input.Pixel + planeScale * (membraneDelta * depression * 0.94 + radial * wave * 17);
+    if (uCollapseWave.z >= 0)
+    {
+        float2 fromCrystal = input.Pixel - uCollapseWave.xy;
+        float distance = length(fromCrystal);
+        float front = (distance - uCollapseWave.z) / 11;
+        displaced += fromCrystal / max(1, distance) * (9 * exp(-front * front));
+    }
+    if (uCollapseWave.w > 0)
+        displaced += CollapseMotion(input.Pixel);
+    float2 pixelsPerUnit = uSize.y * planeScale;
+    float2 samplePixel = displaced;
+    float chaos = uTick < 0 ? 1 : smoothstep(uStageB.z + 16, uStageB.z + 90, uTick);
+    if (chaos > 0)
+    {
+        float2 domain = (displaced - uSize * 0.5) / pixelsPerUnit;
+        float contactDamping = 1 - 0.50 * max(depression, band);
+        float edgeDamping = 1 - 0.80 * smoothstep(0.37, 0.55, abs(domain.y));
+        float2 interiorFlow = IdleSpaceFlow(domain) * pixelsPerUnit * edgeDamping;
+        float2 edgeFlow = InwardEdgeFlow(input.Pixel, planeScale);
+        samplePixel += (interiorFlow + edgeFlow) * (chaos * contactDamping);
+    }
+    float2 p = (samplePixel - uTextureCenter) / pixelsPerUnit;
+    float2 artUV = (samplePixel - uTextureCenter) / uTextureSize + 0.5;
     float2 drift = float2(uTime * 0.06, -uTime * 0.085);
     float warp = Fbm(float3(p * 3 + drift, uTime * 0.12));
     float3 accum = 0;
@@ -166,18 +264,24 @@ float4 Depth(PSInput input) : COLOR0
     }
     float maturity = smoothstep(0.50, 0.98, uReveal);
     float2 refraction = float2(warp - 0.5, N3(float3(p * 4 - drift, uTime * 0.16)) - 0.5) * 0.011;
-    float2 artTwist = (WarpSpace(p, 0.85) - p) * uSize.y * float2(uView.x, 1) / uTextureSize;
-    float3 art = tex2D(uImage0, artUV + artTwist * 0.85 + refraction * float2(uView.x, 1)).rgb;
-    float3 tear = float3(0.004, 0.002, 0.018) + accum * 2.2;
+    float2 artTwist = (WarpSpace(p, 0.85) - p) * pixelsPerUnit / uTextureSize;
+    float2 artSample = artUV + artTwist * 0.85 + refraction * planeScale;
+    // A reflected overrun keeps strong bends from pinning to the texture's outermost texels.
+    if (chaos > 0) artSample = 1 - abs(frac(artSample * 0.5) * 2 - 1);
+    float3 art = tex2D(uImage0, artSample).rgb;
+    art = art * float3(0.74, 0.86, 0.94) + art.b * float3(0.0, 0.07, 0.0);
+    float3 tear = float3(0.004, 0.003, 0.021) + accum * 2.2;
     tear += art * (0.05 + maturity * 0.65);
     tear = lerp(tear, art, maturity * 0.52);
     float well = exp(-dot(p * float2(4.4, 3.1), p * float2(4.4, 3.1)));
     // A brief deepening of the center at full opening, followed by soft relief.
     // Only the material changes; character coverage never contracts.
     tear *= 1 - well * uLightBeats.z * 0.48;
-    tear *= 1 - depression*.38;
-    tear += float3(.23,.05,.38) * abs(membraneWave) * .35;
-    return float4(tear + Twinkles(input.Pixel - (uTextureCenter - uSize * 0.5) * 0.35), 1);
+    tear *= 1 - depression * 0.31;
+    tear += float3(0.075, 0.095, 0.21) * band * (0.28 + 0.72 * abs(wave));
+    float2 starPixel = lerp(displaced, samplePixel, 0.35) - (uTextureCenter - uSize * 0.5) * 0.35;
+    float vaporFade = 1 - 0.48 * Ease((uCollapseWave.w - 0.18) / 0.68);
+    return float4((tear + Twinkles(starPixel)) * vaporFade, 1);
 }
 
 float4 CharacterLight(PSInput input) : COLOR0
@@ -228,7 +332,7 @@ float4 NightGlow(PSInput input) : COLOR0
     color *= (0.80 + noise * 0.3) * (0.04 + uNightFactor * 0.96) * uFormation *
         breathing * (0.85 + intensity * 0.65) * canvasFeather * outerFade;
     // Additive radiance avoids tinting empty space with an opaque purple fog.
-    return float4(1 - exp(-color), 0);
+    return float4(1 - exp(-color), 0) * CollapsePower();
 }
 
 float4 ApertureClip(PSInput input) : COLOR0
@@ -271,7 +375,7 @@ float4 Rim(PSInput input) : COLOR0
     float width = 3.5 + billow * 5;
     float softBank = exp(-pow((signedDistance - 0.6) / width, 2));
     float brokenLight = smoothstep(0.29, 0.68, billow) * (0.22 + grazing * 0.78);
-    float3 diffuse = float3(0.38, 0.065, 0.59) * softBank * (0.16 + brokenLight * 0.73);
+    float3 diffuse = float3(0.25, 0.085, 0.47) * softBank * (0.10 + brokenLight * 0.82);
     diffuse += float3(0.14, 0.065, 0.30) * exp(-d * 0.13) * brokenLight * 0.28;
     float lip = exp(-pow((signedDistance + 3.2) / 3.7, 2)) * uEdgeState.x * 0.66;
     float fade = opening * uRimStrength;
@@ -336,8 +440,8 @@ float4 AtmosphereLayer(PSInput input, bool foreground)
     }
     return float4((accum * activity * 1.55 + softLight) * feather, opacity * 0.85);
 }
-float4 Atmosphere(PSInput input) : COLOR0 { return AtmosphereLayer(input, false); }
-float4 AtmosphereOutside(PSInput input) : COLOR0 { return AtmosphereLayer(input, true); }
+float4 Atmosphere(PSInput input) : COLOR0 { return AtmosphereLayer(input, false) * CollapsePower(); }
+float4 AtmosphereOutside(PSInput input) : COLOR0 { return AtmosphereLayer(input, true) * CollapsePower(); }
 
 float4 Architecture(PSInput input) : COLOR0
 {
@@ -370,7 +474,7 @@ float4 Architecture(PSInput input) : COLOR0
     float specular = pow(saturate(dot(normal, halfway)), 18) * irradiance * albedo.a;
     emission += float3(0.53, 0.24, 0.77) * specular * 0.065;
     float illumination = 1 + uNightFactor * 0.50 + uLightBeats.y * 0.22 + uLightBeats.z * 0.30;
-    return float4(emission * uFormation * illumination, shadow * uFormation);
+    return float4(emission * uFormation * illumination, shadow * uFormation) * CollapsePower();
 }
 
 float4 BoundaryLayer(PSInput input, bool foreground)
@@ -429,8 +533,8 @@ float4 BoundaryLayer(PSInput input, bool foreground)
     float shadow = shadowBand * innerPresence * openingVisibility * 0.30;
     return float4((color + float3(0.008, 0.002, 0.018) * shadow) * feather, shadow * feather);
 }
-float4 Boundary(PSInput input) : COLOR0 { return BoundaryLayer(input, false); }
-float4 BoundaryOutside(PSInput input) : COLOR0 { return BoundaryLayer(input, true); }
+float4 Boundary(PSInput input) : COLOR0 { return BoundaryLayer(input, false) * CollapsePower(); }
+float4 BoundaryOutside(PSInput input) : COLOR0 { return BoundaryLayer(input, true) * CollapsePower(); }
 
 float3 Filament(float2 q, float2 direction, float first, float last, float seed, float power, float width)
 {
@@ -464,7 +568,10 @@ float4 Energy(PSInput input) : COLOR0
     float cross = Ease((tick - uStageA.y) / 32);
     if(uCrossJoin.w>.5){needle=1;cross=uCrossJoin.y;}
     float axisFade = uEdgeState.y;
-    float flash = max(Impulse(tick, uStageA.z, 30), max(Impulse(tick, uStageA.w, 54), Impulse(tick, uStageB.z, 38)));
+    float cutFlash = Impulse(tick, uStageA.z, 24) * 0.30;
+    float tearFlash = Impulse(tick, uStageA.w, 48) * 0.62;
+    float exitFlash = Impulse(tick, uStageB.z, 38);
+    float flash = max(cutFlash, max(tearFlash, exitFlash));
     float activity = Activity();
     float horizontalPower=lerp(1,uCrossJoin.z,uCrossJoin.w);
     float verticalPower=lerp(1,uCrossJoin.z*(.35+.65*uCrossJoin.y),uCrossJoin.w);
@@ -480,13 +587,12 @@ float4 Energy(PSInput input) : COLOR0
     }
     if (axisFade > 0.001 && (uCrossJoin.w<.5 || uCrossJoin.y>.001))
     {
-        float first = -uSize.y * 0.68, last = lerp(first, uSize.y * 0.61, needle);
+        float first = -uSize.y * 0.50, last = lerp(first, uSize.y * 0.45, needle);
         first*=lerp(1,uCrossJoin.y,uCrossJoin.w);
         last*=lerp(1,uCrossJoin.y,uCrossJoin.w);
         float2 verticalAxis = normalize(float2(0.031*uCrossJoin.x, 1));
         float2 horizontalAxis = normalize(float2(1, -0.065*uCrossJoin.x));
-        float extentH=uSize.x*1.18*cross;
-        if(uCrossJoin.w>.5)extentH=uSize.x*1.18*uCrossJoin.y;
+        float extentH = uSize.x * 0.58 * cross;
         color += Filament(q, verticalAxis, first, last, 11, needle * axisFade * verticalPower, width);
         if (cross > 0.001)
             color += Filament(q, horizontalAxis, -extentH, extentH, 23, axisFade * horizontalPower, width);
@@ -497,8 +603,9 @@ float4 Energy(PSInput input) : COLOR0
         float capV = smoothstep(first, first + 8, alongV) * (1 - smoothstep(last - 8, last, alongV));
         float capH = (1 - smoothstep(max(extentH - 10, 0), max(extentH, 0.001), abs(alongH))) * cross;
         color += float3(0.34, 0.70, 1) * (exp(-acrossV * acrossV * 0.075) * nodesV * capV * verticalPower +
-            exp(-acrossH * acrossH * 0.075) * nodesH * capH * horizontalPower) * axisFade * 1.4;
+            exp(-acrossH * acrossH * 0.075) * nodesH * capH * horizontalPower) * axisFade * 0.80;
     }
+    color *= 1 - smoothstep(2, 18, InnerDistance(input.Pixel - uPadding));
     if (activity > 0.001)
     {
         float edge = EdgeDistance(q);
@@ -507,17 +614,17 @@ float4 Energy(PSInput input) : COLOR0
         float cracks = pow(saturate(1 - abs(field - 0.52) * 31), 5);
         float flicker = 0.35 + N3(float3(q.y * 0.08, uTime * 9, 17)) * 0.8;
         float hotEdge = pow(1 - uEdgeState.x, 2);
-        color += float3(0.25, 0.55, 1) * cracks * outer * activity * flicker * 1.4 * hotEdge;
-        color += float3(0.07, 0.16, 0.60) * cracks * outer * activity * 0.4 * hotEdge;
+        color += float3(0.25, 0.55, 1) * cracks * outer * activity * flicker * 0.90 * hotEdge;
+        color += float3(0.07, 0.16, 0.60) * cracks * outer * activity * 0.28 * hotEdge;
     }
     float groundY = uSize.y * 0.61;
-    float ground = exp(-pow((q.y - groundY) / 1.0, 2)) * exp(-q.x * q.x / 34000);
-    float groundHalo = exp(-pow((q.y - groundY) / 5, 2)) * exp(-q.x * q.x / 30000);
+    float ground = exp(-pow((q.y - groundY) / 1.0, 2)) * exp(-q.x * q.x / 3600);
+    float groundHalo = exp(-pow((q.y - groundY) / 5, 2)) * exp(-q.x * q.x / 6400);
     color += (float3(0.42, 0.67, 1) * ground + float3(0.06, 0.15, 0.55) * groundHalo) *
-        needle * (axisFade * 0.14 + flash * 0.65 + activity * (1 - uEdgeState.x) * 0.17) *
+        needle * (axisFade * 0.035 + flash * 0.35 + activity * (1 - uEdgeState.x) * 0.10) *
         lerp(1,smoothstep(.65,1,uCrossJoin.y),uCrossJoin.w);
     float center = exp(-dot(q, q) / 95);
-    float streak = exp(-q.y * q.y / 3) * exp(-q.x * q.x / 15000);
+    float streak = exp(-q.y * q.y / 3) * exp(-q.x * q.x / 4200);
     color += (float3(0.4, 0.68, 1) * center + float3(0.16, 0.36, 0.9) * streak) * flash;
     float2 border = min(input.Pixel, uSize + uPadding * 2 - input.Pixel);
     color *= smoothstep(0, 16, min(border.x, border.y));
@@ -598,8 +705,8 @@ float4 Sparks(PSInput input) : COLOR0
 {
     float activity = Activity();
     float tick = uTick;
-    float flash = max(max(uLightBeats.y * 0.35, uLightBeats.z * 0.50), max(
-        Impulse(tick, uStageA.z, 30), max(Impulse(tick, uStageA.w, 54), Impulse(tick, uStageB.z, 38))));
+    float flash = max(Impulse(tick, uStageA.w, 48) * 0.55, Impulse(tick, uStageB.z, 38));
+    float travel = saturate((tick - (tick >= uStageB.z ? uStageB.z : uStageA.w)) / 42);
     if (activity + flash < 0.001) return 0;
     float2 q = Local(input);
     float3 color = 0;
@@ -614,7 +721,6 @@ float4 Sparks(PSInput input) : COLOR0
         float visible = sin(age * 3.14159265) * activity;
         float3 tint = lerp(float3(0.22, 0.65, 1), float3(0.68, 0.13, 0.84), step(0.82, seed.y));
         color += tint * (exp(-d * d * 3) + exp(-d * 0.9) * 0.16) * visible * 0.7;
-        float travel = 1 - flash;
         float2 a = direction * (20 + travel * 105);
         float2 b = a + direction * (14 + seed.y * 65) * (0.5 + travel);
         float ray = SegmentDistance(q, a, b);
@@ -695,7 +801,7 @@ float4 Debris(PSInput input, bool foreground)
     return accum * smoothstep(0, 10, min(border.x, border.y));
 }
 float4 DebrisInside(PSInput input) : COLOR0 { return Debris(input, false); }
-float4 DebrisOutside(PSInput input) : COLOR0 { return Debris(input, true); }
+float4 DebrisOutside(PSInput input) : COLOR0 { return Debris(input, true) * CollapsePower(); }
 
 technique PortalDepth { pass DepthPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Depth(); } }
 technique PortalArchitecture { pass ArchitecturePass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Architecture(); } }
@@ -703,6 +809,7 @@ technique PortalStonefall { pass StonefallPass { VertexShader = compile vs_3_0 V
 technique PortalBoundary { pass BoundaryPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Boundary(); } }
 technique PortalRevealField { pass FieldPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 RevealField(); } }
 technique PortalClip { pass ClipPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 ApertureClip(); } }
+technique PortalCollapseClip { pass CollapseClipPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 CollapseClip(); } }
 technique PortalCharacterLight { pass CharacterLightPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 CharacterLight(); } }
 technique PortalRim { pass RimPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 Rim(); } }
 technique PortalNightGlow { pass NightGlowPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 NightGlow(); } }

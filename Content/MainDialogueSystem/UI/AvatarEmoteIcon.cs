@@ -5,14 +5,14 @@ using Luxcinder.Functions.UI.Core;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using ReLogic.Content;
+using ReLogic.Graphics;
 using Terraria;
+using Terraria.GameContent;
 
 namespace Luxcinder.Content.MainDialogueSystem.UI;
 
 public sealed class AvatarEmoteIcon : LuxUIContainer
 {
-    private Asset<Texture2D>? _texture;
     private float _elapsed;
 
     public float MasterAlpha { get; set; } = 1f;
@@ -26,16 +26,14 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
 
     public Color Color { get; set; } = Color.White;
 
-    public void Trigger(Asset<Texture2D> texture)
+    public void Trigger()
     {
-        _texture = texture;
         _elapsed = 0f;
         Visible = true;
     }
 
     public void Stop()
     {
-        _texture = null;
         _elapsed = 0f;
         Visible = false;
     }
@@ -46,7 +44,7 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
     {
         base.Update(gameTime);
 
-        if (!Visible || _texture == null)
+        if (!Visible)
             return;
 
         _elapsed += (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -58,7 +56,7 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
 
     protected override void DrawSelf(SpriteBatchX spriteBatch)
     {
-        if (!Visible || _texture == null || !_texture.IsLoaded)
+        if (!Visible)
             return;
 
         float lifetime = Math.Max(0.01f, LifetimeSeconds);
@@ -77,9 +75,10 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
         float driftT = UIEasing.SmootherStep(t);
         Vector2 drift = DriftPixels * driftT;
 
-        Texture2D tex = _texture.Value;
+        DynamicSpriteFont font = FontAssets.DeathText.Value;
+        Vector2 glyphSize = font.MeasureString("!");
         float target = Math.Max(1f, TargetSizePixels);
-        float baseScale = target / Math.Max(1f, Math.Max(tex.Width, tex.Height));
+        float baseScale = target / Math.Max(1f, glyphSize.Y);
         float scale = baseScale * (0.86f + 0.14f * appearEase);
 
         var dims = GetDimensions();
@@ -95,7 +94,8 @@ public sealed class AvatarEmoteIcon : LuxUIContainer
 
         try
         {
-            spriteBatch.Draw(tex, pos, null, Color * alpha, 0f, tex.Size() * 0.5f, scale, SpriteEffects.None, 0f);
+            Utils.DrawBorderStringFourWay(spriteBatch.WrappedSpriteBatch, font, "!", pos.X, pos.Y,
+                Color * alpha, Microsoft.Xna.Framework.Color.Black * alpha, glyphSize * .5f, scale);
         }
         finally
         {

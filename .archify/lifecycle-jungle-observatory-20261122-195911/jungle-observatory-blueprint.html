@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>丛林观测站 · 遗迹图纸</title>
+<style>
+:root {
+  color-scheme:dark; --bg:#101814; --panel:#17231d; --panel-deep:#111b16;
+  --line:#34453a; --text:#eff1df; --muted:#a8b5a4; --green:#caf09b;
+  --cyan:#94dbd3; --purple:#e3a9f6; --ochre:#eac27e;
+  font-family:"Microsoft YaHei UI","Noto Sans SC",sans-serif;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--text) }
+main { max-width:1510px; margin:auto; padding:40px clamp(16px,4vw,62px) 48px }
+body::before { content:""; display:block; height:4px; background:linear-gradient(90deg,#8ac483 0 17%,#536e52 17% 47%,#3b5040 47% 100%) }
+h1,h2,h3,p,figure { margin:0 }
+a { color:var(--cyan); text-underline-offset:4px }
+h1 { font-family:"Noto Serif SC","Songti SC","SimSun",serif; font-weight:700; font-size:clamp(42px,6vw,78px); line-height:1.08; letter-spacing:.075em }
+h2 { font-size:24px; line-height:1.35 }
+h3 { font-size:16px; line-height:1.4 }
+p,li,dd,td,th { line-height:1.65 }
+.eyebrow,.measure,.coord,.code { font-family:"IBM Plex Mono",Consolas,"Microsoft YaHei UI",monospace; font-variant-numeric:tabular-nums }
+.eyebrow { color:var(--green); font-size:13px; letter-spacing:.08em; margin-bottom:10px }
+.cover { display:flex; justify-content:space-between; align-items:end; gap:18px 42px; flex-wrap:wrap; padding-bottom:24px; border-bottom:1px solid var(--line) }
+.cover p { margin-top:12px; max-width:45em; color:var(--muted); font-size:15px }
+.cover aside { font-size:12px; color:var(--muted); display:grid; gap:4px; padding-left:13px; border-left:2px solid #557349 }
+.cover aside strong { font-size:16px; color:var(--text) }
+.controls { display:flex; align-items:center; gap:10px 16px; justify-content:space-between; flex-wrap:wrap; margin:20px 0 11px }
+.stages,.overlays { display:flex; gap:6px; flex-wrap:wrap }
+button { font:inherit; color:var(--muted); background:#18251e; border:1px solid var(--line); border-radius:4px; cursor:pointer }
+button:hover { color:var(--text); border-color:#728974 }
+button:focus-visible,a:focus-visible,summary:focus-visible { outline:2px solid var(--cyan); outline-offset:3px }
+.stages button { padding:8px 14px; font-size:14px }
+.stages button[aria-pressed="true"] { background:#d9ecc4; color:#172818; border-color:#d9ecc4; font-weight:700 }
+.overlays button { padding:7px 11px; font-size:12px }
+.overlays button[aria-pressed="true"] { color:var(--cyan); border-color:#5d8980 }
+.drawing { display:grid; grid-template-columns:minmax(0,1fr) minmax(255px,290px); gap:12px; align-items:start }
+.drawing figure,.inspection { background:var(--panel-deep); border:1px solid var(--line); border-radius:7px; overflow:hidden }
+.map-head,.map-foot { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 16px; padding:9px 13px; background:#19251e; font-size:12px; color:var(--muted) }
+.map-head strong { color:#f2f4df; font-size:13px }
+.viewport { width:100%; overflow:auto; overscroll-behavior-inline:contain; background:#101816 }
+.map { position:relative; width:100%; }
+.map.detail { width:145%; min-width:740px }
+canvas { width:100%; height:auto; display:block; image-rendering:pixelated }
+.marker { position:absolute; transform:translate(-50%,-50%); min-width:26px; height:25px; padding:0 4px;
+  border:1px solid #b2c6ae; border-radius:4px; background:#17241eee; color:#e1edda; font:700 11px Consolas,monospace;
+  box-shadow:0 1px 5px #0e1510; z-index:1 }
+.marker[data-kind="sample"] { color:#f1ccff; border-color:#ae7abf }
+.marker[data-kind="branch"] { color:#f2d497; border-color:#a08c60 }
+.marker[aria-pressed="true"] { background:#e0efb9; border-color:#fff6d2; color:#1d2920; z-index:2; box-shadow:0 0 0 2px #1c2a21,0 0 10px #e0efb970 }
+.map-foot { justify-content:flex-start; }
+.key { display:inline-flex; align-items:center; gap:7px; white-space:nowrap }
+.key::before { content:""; width:13px; height:3px; background:var(--key); border-radius:2px }
+.coord { margin-left:auto; min-width:11ch; text-align:right; color:var(--text) }
+.inspection { position:sticky; top:16px; padding:16px; display:flex; flex-direction:column; gap:15px; background:var(--panel) }
+.phase-card { padding:1px 0 14px; border-bottom:1px solid var(--line) }
+.phase-card h2 { color:var(--phase,#e3a9f6); font-size:18px; margin:0 0 6px }
+.phase-card p,.point p { color:var(--muted); font-size:13px }
+.point h3 { display:flex; gap:8px; align-items:center; margin-bottom:4px }
+.point-id { color:var(--green); font:700 14px Consolas,monospace; padding:3px 5px; border:1px solid #576f50; border-radius:3px }
+.point .measure { margin:0 0 9px; color:#cfdbc8; font-size:12px }
+.point .point-state { margin-top:10px; color:var(--text); border-left:2px solid var(--phase,#e3a9f6); padding-left:9px }
+.point-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px }
+.point-list button { padding:5px 3px; min-height:32px; font:700 12px Consolas,monospace }
+.point-list button[aria-pressed="true"] { color:var(--green); border-color:#8eae78 }
+.phase-links { font-size:12px; display:flex; flex-wrap:wrap; gap:6px 14px }
+.section { margin-top:34px }
+.section>header { display:flex; align-items:baseline; justify-content:space-between; gap:10px 22px; flex-wrap:wrap; padding-bottom:11px; border-bottom:1px solid var(--line) }
+.section>header p,.subtext { color:var(--muted); font-size:13px }
+.samples { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px }
+.sample,.spec { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:14px 15px }
+.sample h3 { color:var(--purple) }
+.sample p,.spec p,.spec li { margin-top:6px; font-size:13px; color:var(--muted) }
+.sample blockquote { margin:9px 0 0; color:#f0e5f2; font-size:14px; line-height:1.7 }
+.inference { margin-top:11px; padding:10px 13px; background:#211d29; border-left:3px solid #9e76b1; color:#e5d6ef; font-size:14px }
+.scroll-table { overflow:auto; margin-top:12px }
+table { width:100%; min-width:650px; border-collapse:collapse; font-size:13px; background:var(--panel) }
+th,td { text-align:left; vertical-align:top; padding:8px 11px; border-bottom:1px solid var(--line) }
+thead { background:#1f2c24 }
+tbody th { white-space:nowrap; font-size:13px; color:var(--text) }
+td { color:var(--muted) }
+td.measure { white-space:nowrap; color:#d8e4d0 }
+.specs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:12px }
+.spec ul { margin:6px 0 0; padding-left:19px }
+.spec h3 { color:var(--green) }
+details { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 13px }
+summary { cursor:pointer; color:var(--muted); width:fit-content; font-size:13px }
+details p { color:var(--muted); font-size:13px; margin-top:7px; overflow-wrap:anywhere }
+code { font-family:Consolas,monospace; color:#e2eecf }
+@media (max-width:870px) {
+  main { padding-top:25px }
+  .drawing { grid-template-columns:minmax(0,1fr) }
+  .inspection { position:static }
+  .samples { grid-template-columns:minmax(0,1fr) }
+}
+@media (max-width:580px) {
+  .specs { grid-template-columns:minmax(0,1fr) }
+  .marker { min-width:20px; height:20px; padding:0 2px; font-size:10px }
+  .cover { gap:10px }
+  .cover aside { font-size:11px }
+  .cover aside strong { font-size:13px }
+  .cover p { font-size:13px }
+  .coord { margin-left:0 }
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="cover">
+    <div>
+      <div class="eyebrow">Luxcinder / 遗迹 03</div>
+      <h1>丛林观测站</h1>
+      <p>肉山前打开竖井，进入地下丛林。肉山后沿受污染的根追查巨蠕。夺晶后回到同一扇窗，看晶斑停长，沿松脱的根封下到最深处。</p>
+    </div>
+    <aside><strong>微光引水站之后</strong><span>侧视剖面 · 1 格 = 1 地砖</span></aside>
+  </header>
+
+  <section aria-label="交互剖面">
+    <div class="controls">
+      <div class="stages" role="group" aria-label="预览剧情阶段">
+        <button type="button" data-phase="before" aria-pressed="false">肉山前</button>
+        <button type="button" data-phase="hard" aria-pressed="true">肉山后</button>
+        <button type="button" data-phase="after" aria-pressed="false">巨蠕战后</button>
+      </div>
+      <div class="overlays" role="group" aria-label="图层">
+        <button type="button" id="hatch" aria-pressed="true">井盖已开</button>
+        <button type="button" id="routes" aria-pressed="true">推荐动线</button>
+        <button type="button" id="grid" aria-pressed="false">地砖网格</button>
+        <button type="button" id="pins" aria-pressed="true">站点标记</button>
+        <button type="button" id="zoom" aria-pressed="false">放大剖面</button>
+      </div>
+    </div>
+    <div class="drawing">
+      <figure>
+        <div class="map-head"><strong>地表入口 → 地下丛林</strong><span class="measure">112 × (78 + N) 格 · 竖井省略 N 格</span></div>
+        <div class="viewport" tabindex="0" aria-label="剖面视图，放大时可滚动">
+          <div class="map" id="map">
+            <canvas id="blueprint" width="896" height="624" aria-label="丛林观测站侧视图，图中标记可打开站点说明">地表观测窗接竖井，井底短廊通往地下丛林。取样环线经过 S1、S2、S3，S3 下方为战后支道。</canvas>
+          </div>
+        </div>
+        <figcaption class="map-foot">
+          <span class="key" style="--key:#b8eda5">推荐动线</span>
+          <span class="key" style="--key:#d299f0">枯朽晶斑</span>
+          <span class="key" style="--key:#6cabb4">观察玻璃</span>
+          <span class="key" style="--key:#a28a69">根封／根系</span>
+          <output class="coord" id="coord">X — · Y —</output>
+        </figcaption>
+      </figure>
+      <aside class="inspection" aria-label="场景与站点说明">
+        <div class="phase-card" aria-live="polite">
+          <h2 id="phase-title">晶斑沿根生长</h2>
+          <p id="phase-description"></p>
+        </div>
+        <div class="point" aria-live="polite">
+          <h3><span class="point-id" id="point-id">A</span><span id="point-name">观测窗</span></h3>
+          <p class="measure" id="point-location"></p>
+          <p id="point-description"></p>
+          <p id="point-state" class="point-state"></p>
+        </div>
+        <div class="point-list" id="point-list" role="group" aria-label="站点编号"></div>
+        <nav class="phase-links" aria-label="图纸索引">
+          <a href="#build">地砖尺寸</a><a href="#sampling">取样记录</a><a href="jungle-observatory-states.html">状态切换图</a>
+        </nav>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="sampling">
+    <header><h2>取样记录</h2><p>互动一次记一条。三点可任意顺序调查，集齐后在记录簿合并结论。</p></header>
+    <div class="samples">
+      <article class="sample"><h3>S1 · 靠窗的老晶壳</h3><blockquote>“这根枝上靠窗的晶壳已经干透，底下还压着上次检修时刻的线。”</blockquote><p>先前就有过晶化。玻璃侧的划线和干燥晶壳给玩家一个较旧的对照。</p></article>
+      <article class="sample"><h3>S2 · 翻卷的断根</h3><blockquote>“断面还湿。折向洞口的根皮上，有一道连续的弧形刮痕。”</blockquote><p>新擦过的方向朝洞口。根皮翻向与弧形刮痕指向同一侧。</p></article>
+      <article class="sample"><h3>S3 · 菌泥上的新痕</h3><blockquote>“薄菌泥盖过旧晶壳。最上头的两道沟把泥刮到了洞口一侧。”</blockquote><p>新沟切穿覆盖层，确认这是最近一次路径。洞口转角外仍有短段痕迹。</p></article>
+    </div>
+    <p class="inference"><strong>记录簿结论</strong>　巨蠕最近沿断根往地下丛林深处钻去。它经过的根伤周围晶斑最密。夺晶剧情再揭晓晶化与巨蠕的关系。</p>
+  </section>
+
+  <section class="section" id="build">
+    <header><h2>地砖与构件</h2><p>左上为 (0,0)，X 向右，Y 向下。范围含两端，标注尺寸按净空计算。</p></header>
+    <div class="scroll-table" tabindex="0" aria-label="地砖规格，可横向滚动">
+      <table>
+        <thead><tr><th scope="col">构件</th><th scope="col">图纸定位</th><th scope="col">施工说明</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">边界与接驳</th><td class="measure">X 0–111 · Y 0–77</td><td>Y=33 为剖面折断线，在下方图段前插入 N 格竖井。下方所有 Y 坐标加 N。N 由地表与真实地下丛林洞口的高差决定。</td></tr>
+          <tr><th scope="row">A · 观测窗</th><td class="measure">X 20–35 · Y 15–22</td><td>16×8。左侧经 7 格高的敞口入窗。X 26–34、Y 16–20 为后景玻璃，X 30 附近设窗框立柱。(34,22) 放检修柄。</td></tr>
+          <tr><th scope="row">B · 竖井</th><td class="measure">X 36–42 · Y 20–62</td><td>7×(43+N)。Y=23 为 7 格宽井盖。X=39 连续铺绳到井底。上段首个平台在 Y=30，往下约每 8 格设 3 格宽单向平台。</td></tr>
+          <tr><th scope="row">S1 · 近窗取样室</th><td class="measure">X 43–62 · Y 37–44</td><td>20×8。(53,43) 设架。地板向右逐格下沉，接 S2 地板 Y=51。</td></tr>
+          <tr><th scope="row">S2 · 断根取样室</th><td class="measure">X 67–84 · Y 42–50</td><td>18×9。(75,49) 放断根样本。右端斜道逐格下沉至 Y=63，Y 48–62 一带的墙根保留刮痕。</td></tr>
+          <tr><th scope="row">S3 · 菌泥取样室</th><td class="measure">X 68–91 · Y 55–62</td><td>24×8。(79,61) 放样本。左接井底短廊，右接 X 92–111 的出洞通道。三段直廊以 Y=63 为地板。</td></tr>
+          <tr><th scope="row">R · 井底回廊</th><td class="measure">X 43–67 · Y 56–62</td><td>25×7。直通 S3 与洞口，串起完整取样回环。洞口至少留 5 格高，接到现有干燥地下丛林洞道。</td></tr>
+          <tr><th scope="row">G · 根封</th><td class="measure">X 76–81 · Y 64–65</td><td>6×2 的实心根塞。战后退至井壁，打开 X 76–81、Y 63–69 的支井，X=79 加返回绳。</td></tr>
+          <tr><th scope="row">D · 深层支道</th><td class="measure">X 76–99 · Y 69–75</td><td>24×7。尽头 (94,73) 的留样匣旁露出未晶化的新芽。深层房间从生成时就预留，战后开放入口。</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section" id="rules">
+    <header><h2>剧情接驳与场景规则</h2><p>窗口、样架与洞口采用同一套定位，三次来访沿用地形。</p></header>
+    <div class="specs">
+      <article class="spec"><h3>入站线索</h3><p>微光引水站之后，可由日志或旧检修牌留下短提示：“去丛林地表。观测窗夹在两道大树根中间。”站点顺序用于探索引导。井盖由窗边检修柄常开，三个阶段都能首次操作。</p></article>
+      <article class="spec"><h3>前景、后景和灯光</h3><p>外壳先铺泥岩和苔面，房内保留旧石砖立柱与铜边。窗后活根沿三处样架贯穿。玻璃、晶斑、刮痕使用后景或无碰撞装饰。肉山前使用浅绿灯。肉山后晶尖脉冲，晶斑从窗侧的小点过渡到近洞口的密簇。战后保留暗紫晶壳，露出窗后细根与深层新芽。</p></article>
+      <article class="spec"><h3>进度与多人同步</h3><p>场景按优先级取“夺晶剧情完成 → 战后”“<code>Main.hardMode</code> → 污染”“其余 → 活根”。夺晶剧情完成使用专用的世界进度。井盖常开独立存入世界，样本记录按角色和世界保存。服务端确认开井与战后开道，进站及重连时恢复同一结果。战败或撤退仍显示污染。</p></article>
+      <article class="spec"><h3>建造验收</h3><ul><li>生成时配对地表树根和地下丛林干洞，确认出口通路后再落位。避开受保护结构、蜂巢、丛林神庙及液体腔，找不到合适的一对就跳过该落点。</li><li>三阶段均能从窗边开井，并用绳和平台往返地表。取样环线允许正反走，井底短廊可直接出站。</li><li>验证乱序取样、跳过首访、战败后折返与多人重连。战后只有根封开放，井盖原有进度保留，深层可沿绳返回。</li></ul></article>
+    </div>
+  </section>
+  <details>
+    <summary>项目参考</summary>
+    <p>引水站提示以现有中文本地化为准。场地筛选可参考引水站的干洞与结构保护逻辑。世界状态可沿用 <code>LuxcinderWorld</code> 的存档与同步方式。</p>
+    <p><a href="../../Localization/zh-Hans_Mods.Luxcinder.ShimmerSluice.hjson">引水站提示</a> · <a href="../../Content/World/ShimmerSluice/ShimmerSluiceLayout.cs">引水站选址检查</a> · <a href="../../Content/World/LuxcinderWorld.cs">世界进度</a></p>
+  </details>
+</main>
+<script>
+"use strict";
+
+const phases = {
+  before: {
+    title:"活根与旧检修井",
+    text:"从树根间的敞口踏进观测窗，扳开检修柄。沿绳落到井底，走短廊即可抵达地下丛林。",
+    color:"#caf09b"
+  },
+  hard: {
+    title:"晶斑沿根生长",
+    text:"晶斑从玻璃后的根皮一路长到洞口。沿上层支廊走完三处取样点，即可在记录簿推断最近一次行进方向。",
+    color:"#e3a9f6"
+  },
+  after: {
+    title:"晶斑停长，根封松脱",
+    text:"玻璃后留着原位的暗晶壳。到 S3 下方沿绳穿过根封，深层新芽与外面的晶壳形成对照。",
+    color:"#a9e2c4"
+  }
+};
+
+const points = [
+  {id:"A",name:"观测窗",kind:"station",x:29,y:17,location:"X 20–35 · Y 15–22",
+    text:"入口藏在两道地表大根之间。左侧空窗格供玩家进出，右侧玻璃框后能看见一路伸向井壁的根。检修柄就在右手边。",
+    states:{before:"窗后根尖浅绿，检修柄卡在一圈苔里。",hard:"同一扇玻璃背面爬上第一批晶斑，根尖的光从窗角向下漏。",after:"晶斑留在原位，窗角停止闪烁，底下仍能看见两缕活根。"}},
+  {id:"B",name:"检修竖井",kind:"station",x:39,y:28,location:"X 36–42 · Y 20–62",
+    text:"中央连续绳，左侧交替落脚平台。井盖抬起后从观测窗直达地下丛林。横虚线处接入世界深度所需的井段。",
+    states:{before:"井底短廊可直接走到丛林洞口。",hard:"上层支廊入口的墙根长出晶斑，引向 S1。",after:"检修柄与绳索仍可正常使用。"}},
+  {id:"S1",name:"近窗取样室",kind:"sample",x:53,y:42,location:"样架 (53,43) · 下段 Y + N",
+    text:"旧标线刻在连通玻璃的根皮上，样架紧贴根弯。玩家下井后先看到这一处。",
+    states:{before:"只有编号和刻线。",hard:"取样得到较旧的干晶壳，作为后续对照。",after:"干晶壳仍留在架上，可补读记录。"}},
+  {id:"S2",name:"断根取样室",kind:"sample",x:75,y:47,location:"样架 (75,49) · 下段 Y + N",
+    text:"断根翻向丛林洞口。沿右侧的下坡能看到连续擦痕，并走到 S3。",
+    states:{before:"两支根从墙后交叠，没有现场样本。",hard:"翻卷处仍湿。刮痕和根皮朝向共同指出行进方向。",after:"断面结下暗哑的晶壳，刮痕保留。"}},
+  {id:"S3",name:"菌泥取样室",kind:"sample",x:73,y:58,location:"样架 (79,61) · 下段 Y + N",
+    text:"在出口前的低处留样。坑边的菌泥、旧晶壳与新擦沟叠在一起，旁边就是根封。",
+    states:{before:"低处积着薄菌泥，根封贴住地板。",hard:"擦沟切开薄泥，将最近一段路径指向出口。",after:"擦沟原样保留，往样架右下可下支井。"}},
+  {id:"R",name:"井底回廊",kind:"station",x:56,y:59,location:"X 43–67 · Y 56–62",
+    text:"从竖井底直接横穿到 S3。后期用作取样环线的返程，也让早期首次下井很快接上自然洞穴。",
+    states:{before:"从观测站前往地下丛林的主路。",hard:"走完 S3 可从这里回井。",after:"从深层房返回井口的捷径。"}},
+  {id:"E",name:"地下丛林出口",kind:"station",x:105,y:58,location:"X 92–111 · Y 56–62",
+    text:"出口对接一条真实丛林洞道。地面由齐平旧砖过渡到泥岩和丛林草。",
+    states:{before:"自然通行。",hard:"洞口外侧有一小段最后的擦痕，沿同一方向继续找巨蠕。",after:"余下浅沟，洞口仍然通行。"}},
+  {id:"G",name:"根封",kind:"branch",x:78,y:65,location:"根封 X 76–81 · Y 64–65",
+    text:"根封正对 S3 的样架。6×2 的实心根塞堵住通往下层的支井。",
+    states:{before:"紧绷的活根封住井口，只可隔缝看见铜边。",hard:"根塞上的晶斑最密，窄缝透出脉冲。",after:"根塞退到两壁，可沿绳下到留样匣 (94,73)，再顺原路返回。"}},
+  {id:"D",name:"深层支道",kind:"branch",x:88,y:72,location:"X 76–99 · Y 69–75",
+    text:"走到尽头可检查留样匣。靠着匣子的根尖还活着，没结晶的细芽贴着铜边探出。",
+    states:{before:"入口被活根封住。",hard:"根封后还没有通路。",after:"留样匣记一条收尾记录：“最深处的根尖仍有活色。扩散止在封口上方。”"}}
+];
+
+const view = {phase:"hard", point:"A", hatch:true, routes:true, grid:false, pins:true, zoom:false};
+const map = document.getElementById("map");
+const canvas = document.getElementById("blueprint");
+const ctx = canvas.getContext("2d");
+const width = 112, height = 78, tile = 8;
+const joinY = 33;
+const rooms = [
+  [20,15,16,8], [34,19,9,4], [36,20,7,43], [43,37,20,8], [67,42,18,9],
+  [43,56,25,7], [68,55,24,8], [92,56,20,7], [76,63,6,7], [76,69,24,7]
+];
+const inRect = (x,y,r) => x >= r[0] && y >= r[1] && x < r[0]+r[2] && y < r[1]+r[3];
+function approachFloor(x) {
+  return 14 + Math.floor((x-8)*.75);
+}
+function surface(x) {
+  const ripple = Math.round(Math.sin(x*.21)*1.5 + Math.sin(x*.53)*.85);
+  return x < 20 ? 14+ripple : 13 + ripple + (x>49 ? 2 : 0);
+}
+function isAir(x,y) {
+  if (rooms.some(r => inRect(x,y,r))) return true;
+  if (y < surface(x)) return true;
+  if (x >= 8 && x <= 20 && y < approachFloor(x)) return true;
+  if (x >= 61 && x <= 69) {
+    const floor = 45 + Math.floor((x-61)*.75);
+    if (y < floor && y >= floor-7) return true;
+  }
+  if (x >= 83 && x <= 95) {
+    const floor = 51+(x-83);
+    if (y < floor && y >= floor-7) return true;
+  }
+  return false;
+}
+function solidAt(x,y,options=view) {
+  const topGate = !options.hatch && inRect(x,y,[36,23,7,1]);
+  const lowerGate = options.phase !== "after" && inRect(x,y,[76,64,6,2]);
+  return !isAir(x,y) || topGate || lowerGate;
+}
+function noise(x,y) {
+  return ((Math.imul(x+23, 374761393) ^ Math.imul(y+47, 668265263)) >>> 6) % 101;
+}
+function rect(x,y,w,h,color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(x*tile,y*tile,w*tile,h*tile);
+}
+function trace(points,color,px,dash=[]) {
+  ctx.beginPath();
+  points.forEach(([x,y],i)=>i===0 ? ctx.moveTo(x*tile,y*tile) : ctx.lineTo(x*tile,y*tile));
+  ctx.strokeStyle=color;
+  ctx.lineWidth=px;
+  ctx.setLineDash(dash);
+  ctx.lineJoin="round";
+  ctx.lineCap="round";
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+function skyAndTerrain() {
+  const sky=ctx.createLinearGradient(0,0,0,128);
+  sky.addColorStop(0,"#243d38");
+  sky.addColorStop(1,"#6b8c70");
+  ctx.fillStyle=sky;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  for (let x=0;x<width;x++) {
+    const canopy=7+Math.round(2*Math.sin(x*.21)+Math.sin(x*.6)*2.2);
+    rect(x,canopy,1,Math.max(0,surface(x)-canopy),"#384f42");
+    if (x%13===6) rect(x,canopy-3,1,5,"#384f42");
+  }
+  for (let y=0;y<height;y++) {
+    for (let x=0;x<width;x++) {
+      const value=noise(x,y);
+      if (y < surface(x) && (x<20 || !rooms.some(r=>inRect(x,y,r)))) continue;
+      if (isAir(x,y)) {
+        const room = x>=20 && x<93 && y>14;
+        rect(x,y,1,1,room ? (value<23 ? "#222b24":"#1e2822") : "#182622");
+        if (room && value<13) rect(x+.12,y+.44,.55,.12,"#303b30");
+        continue;
+      }
+      const adjacent = [[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>isAir(x+dx,y+dy));
+      const masonry = adjacent && x>=19 && x<93 && y>=14 && value>24;
+      let color = value>56 ? "#22372c" : "#263a30";
+      if (x<15 || x>95 || y>66) color = value>53 ? "#20332a" : "#23382e";
+      if (adjacent) color = masonry ? (value>72 ? "#596957" : "#48584b") : "#475341";
+      rect(x,y,1,1,color);
+      if (masonry) {
+        rect(x,y,.88,.11,"#71806c");
+        rect(x+.07,y+.85,.88,.15,"#344339");
+      } else if (value>85) {
+        rect(x+.12,y+.2,.24,.18,"#3c4f3d");
+        rect(x+.55,y+.63,.26,.12,"#182c26");
+      }
+      if (y>7 && y<26 && isAir(x,y-1) && (x<23 || x>36)) {
+        rect(x,y,1,.21,value>47 ? "#7b9c51" : "#587e49");
+        if (value>64) rect(x+.15,y-.33,.15,.38,"#86a85a");
+      }
+    }
+  }
+}
+function glow(x,y,r,inner) {
+  const g=ctx.createRadialGradient(x*tile,y*tile,0,x*tile,y*tile,r*tile);
+  g.addColorStop(0,inner);
+  g.addColorStop(1,"transparent");
+  ctx.fillStyle=g;
+  ctx.fillRect((x-r)*tile,(y-r)*tile,r*tile*2,r*tile*2);
+}
+const mainRoots = [
+  [[16,4],[17,10],[20,13],[24,13],[28,17],[34,19],[40,22],[44,25],[47,32],[49,36],[52,40],[57,40],[60,37],[65,38],[69,41],[73,45],[79,45],[83,48],[87,52],[88,56],[84,58],[80,60],[79,64]],
+  [[29,3],[27,8],[27,14],[31,17],[36,18],[41,22],[41,27],[44,31],[46,38],[50,40],[53,43]],
+  [[32,2],[34,8],[37,12],[39,15],[43,15],[48,19],[50,23]],
+  [[16,7],[15,11],[12,14],[8,14],[5,16]],
+  [[87,55],[92,55],[96,58],[102,59],[108,60]],
+  [[80,59],[76,59],[71,55],[68,53],[65,53],[61,52]]
+];
+const crystalBeds = [
+  [29,17,1],[32,18,1],[34,19,1],[40,25,1],[44,35,2],[49,39,1],[52,41,3],[55,40,1],
+  [63,38,1],[69,42,2],[74,46,3],[76,45,2],[80,46,2],[85,49,1],[87,53,2],[86,58,3],
+  [82,58,2],[79,60,3],[77,62,2],[91,56,2],[95,58,3],[100,59,3],[108,60,2]
+];
+function drawRoot(points) {
+  trace(points,"#3e3027",8);
+  trace(points,"#7d6948",4);
+  trace(points.map(([x,y])=>[x-.12,y-.15]),"#a38b5a",1.45);
+}
+function drawRootNetwork() {
+  ctx.fillStyle="#516648";
+  ctx.fillRect(14.8*tile,0,4.1*tile,6.4*tile);
+  ctx.fillRect(27.2*tile,0,6.8*tile,4.9*tile);
+  trace([[15.4,0],[15.9,5],[17.8,9.5],[20.2,12.7]],"#4f4332",27);
+  trace([[15.4,0],[15.9,5],[17.8,9.5],[20.2,12.7]],"#6d5f3e",15);
+  trace([[31.1,0],[30.4,4.2],[28.05,8.5],[27,13.7]],"#4f4332",27);
+  trace([[31.1,0],[30.4,4.2],[28.05,8.5],[27,13.7]],"#6d5f3e",15);
+  for (const root of mainRoots.slice(1)) drawRoot(root);
+  const leadingRoot=mainRoots[0];
+  if (view.phase==="before") {
+    drawRoot(leadingRoot);
+    return;
+  }
+  drawRoot(leadingRoot.slice(0,16).concat([[75.45,44.6],[75.9,43.65]]));
+  drawRoot([[77.45,45.6],...leadingRoot.slice(16)]);
+  trace([[75.3,44.7],[75.88,43.65]],"#d0ae7d",2);
+}
+function drawTraces() {
+  trace([[74.7,61.63],[77.5,61.57],[81.1,61.65],[84.7,62.25]],"#5e6c47",4.5);
+  if (view.phase==="before") return;
+  for (const dy of [0,.43]) {
+    trace([[75.1,45.2+dy],[78.2,45.25+dy],[81.45,46.3+dy],[84.3,48.76+dy]],"#ac8c72",1.4);
+    trace([[79.6,61.49+dy],[81.8,61.42+dy],[84,61.66+dy],[86.65,61.38+dy]],"#bcad79",1.32);
+    trace([[99.2,59.2+dy],[104,59.8+dy],[110.4,60.57+dy]],"#a8906d",1.5);
+  }
+}
+function crystal(x,y,scale,isActive) {
+  const size=.42*scale;
+  ctx.beginPath();
+  ctx.moveTo(x*tile,(y+.43)*tile);
+  ctx.lineTo((x-size*.56)*tile,(y-.14)*tile);
+  ctx.lineTo((x-size*.22)*tile,(y-size)*tile);
+  ctx.lineTo((x+size*.51)*tile,(y-size*.52)*tile);
+  ctx.lineTo((x+size*.58)*tile,(y+.24)*tile);
+  ctx.closePath();
+  ctx.fillStyle = isActive ? "#bd79e0" : "#715783";
+  ctx.fill();
+  trace([[x-size*.16,y-size*.78],[x+size*.13,y-.15]],isActive?"#f4ccfb":"#aa8dbc",1.3);
+}
+function rope(x,top,bottom) {
+  for (let y=top;y<=bottom;y++) {
+    rect(x+.42,y,.18,1,"#b59958");
+    rect(x+.28,y+.24,.43,.14,"#dfbd6d");
+    rect(x+.29,y+.75,.42,.12,"#775837");
+  }
+}
+function brass(x,y,w) {
+  rect(x,y,w,.29,"#9e7d51");
+  rect(x,y-.11,w,.12,"#e2b16d");
+  for (let d=0;d<w;d++) rect(x+d+.66,y,.13,.15,"#4f4636");
+}
+function drawHardware() {
+  for (const [x,y,c] of [[21,19,"#c5dea0"],[35,21,"#e0bb6e"],[41,40,"#d3b773"],[54,41,"#cbac74"],[70,46,"#c8af7c"],[90,58,"#b6bf7b"]]) {
+    glow(x+.4,y+.25,5,c+"49");
+    rect(x,y,.77,.80,"#604e35");
+    rect(x+.2,y+.17,.38,.45,c);
+  }
+  for (let y=16;y<=20;y++) {
+    for (let x=26;x<=34;x++) rect(x,y,1,1,"#72c4bc22");
+  }
+  trace([[26,21],[26,16],[35,16],[35,21],[26,21]],"#b49b69",2);
+  trace([[30.5,16],[30.5,21]],"#b49b69",2);
+  trace([[27.2,18.5],[29,17]],"#abd9ce",1.1);
+  trace([[32.7,18.7],[34.3,17.3]],"#abd9ce",1.1);
+  trace([[20,22.9],[20,16.2],[24.7,16.2]],"#aa976e",4);
+  brass(20,22.8,15);
+  rect(34.15,22.0,.72,.71,"#bb9464");
+  trace([[34.42,22.26],[34.16,21.48]],"#e7ca86",2.4);
+  rope(39,24,61);
+  for (const y of [30,38,46,54]) brass(36,y,3);
+  if (view.hatch) {
+    rect(42.51,21.4,.38,2.69,"#a98a5f");
+    rect(42.52,21.4,.12,2.69,"#f1c278");
+  } else {
+    rect(36,23,7,1,"#75583f");
+    brass(36,23.1,7);
+  }
+  for (const [x,y] of [[53,43],[75,49],[79,61]]) {
+    brass(x-1,y+.5,3);
+    rect(x-.64,y+.75,.16,1.25,"#96724d");
+    rect(x+1.38,y+.75,.16,1.25,"#96724d");
+    if (view.phase!=="before") crystal(x+.6,y+.2,.77,view.phase==="hard");
+  }
+}
+
+function drawDeepBranch() {
+  if (view.phase==="after") {
+    drawRoot([[75,59],[76,63],[76,66],[74,68]]);
+    drawRoot([[83,60],[81.85,64],[81.8,67],[85,69],[91,69]]);
+    rope(79,63,74);
+    glow(94,74,6,"#9bd78454");
+    brass(92.8,74.4,2.7);
+    trace([[95.9,74.9],[95.8,73.8],[95.5,73.1]],"#c8ee92",2);
+    trace([[95.8,73.9],[96.3,73.35],[96.65,73.1]],"#9be57d",2);
+    return;
+  }
+  rect(76,66,6,3,"#11211bb8");
+  rect(76,69,24,7,"#101b17bb");
+  rect(76,64,6,2,"#5f4835");
+  for(let x=76;x<82;x++) {
+    trace([[x,64.1],[x+.7,64.65],[x+.15,65.6]],"#b18d5d",2.4);
+    if (view.phase==="hard") crystal(x+.4,64.5,1.1+(x%2)*.5,true);
+  }
+}
+
+function arrow(x,y,dx,dy) {
+  const n=Math.hypot(dx,dy);
+  const vx=dx/n, vy=dy/n;
+  const baseX=x-vx*.75, baseY=y-vy*.75;
+  trace([[baseX+vy*.4,baseY-vx*.4],[x,y],[baseX-vy*.4,baseY+vx*.4]],"#c5f1af",2.15);
+}
+const entry = [[3,12.5],[9,12.5],[14,15.4],[20,21.45],[35,21.45],[39,21.45]];
+const descend = [[39,21.45],[39,31.7],[39,35],[39,58.25]];
+const shortHall = [[39,58.25],[46,60.25],[64,60.25],[84,60.25],[95,60.25],[109,60.25]];
+const samples = [[39,40.2],[47,41.45],[53,41.45],[60,41.45],[68,46.45],[76,46.45],[83,48.25],[89,54.5],[87.6,57.25],[79,59.6]];
+const cave = [[79,59.6],[86,61.1],[96,61.1],[109,61.1]];
+const returnPath = [[78,61.5],[69,61.55],[48,61.55],[39,57.1]];
+const branch = [[72,60.25],[79,62.3],[79,73.15],[86,73.45],[94,73.45]];
+
+function path(parts, tips, color="#c5f1af") {
+  trace(parts,"#111c14bb",4.1,[6,5]);
+  trace(parts,color,2,[6,5]);
+  for (const [x,y,dx,dy] of tips) arrow(x,y,dx,dy);
+}
+function drawRoutes() {
+  if (!view.routes) return;
+  path(entry,[[19.1,20.56,1,1],[35.8,21.45,1,0]]);
+  if (view.hatch) {
+    if (view.phase==="hard") {
+      path(descend.slice(0,3).concat([[39,40.2]]),[[39,29.9,0,1]]);
+      path(samples,[[48,41.45,1,0],[68,46.45,1,0],[88.75,54.25,1,1]]);
+      path(cave,[[101,61.1,1,0]]);
+      path(returnPath,[[59,61.55,-1,0]],"#9abc9295");
+    } else {
+      path(descend,[[39,30,0,1],[39,53,0,1]]);
+      path(shortHall,[[61,60.25,1,0],[103,60.25,1,0]]);
+      if (view.phase==="after") path(branch,[[79,68.5,0,1],[91,73.45,1,0]]);
+    }
+  } else {
+    path([[39,21.45],[39,22.75]],[[39,22.75,0,1]]);
+  }
+}
+
+function annotations() {
+  if (view.grid) {
+    for (let x=0;x<=width;x++) trace([[x,0],[x,height]],x%10===0?"#c6e9d253":"#b4d7c01c",x%10===0?1:.7);
+    for (let y=0;y<=height;y++) trace([[0,y],[width,y]],y%10===0?"#c6e9d253":"#b4d7c01c",y%10===0?1:.7);
+  }
+  rect(2,joinY-1.1,33.5,2.5,"#192820d9");
+  trace([[2,joinY],[35,joinY]],"#a4b79f9c",1,[4,5]);
+  trace([[43,joinY],[69,joinY]],"#a4b79f9c",1,[4,5]);
+  trace([[37.3,joinY+.6],[40.2,joinY-.55]],"#c2d6b5",2.2);
+  trace([[37.3,joinY+1.23],[40.2,joinY+.08]],"#c2d6b5",2.2);
+  rect(43.5,joinY-2.7,22,2.3,"#1a2a23");
+  ctx.font='13px "Microsoft YaHei UI", sans-serif';
+  ctx.fillStyle="#c0d2b7";
+  ctx.fillText("竖井加长 N 格",44.4*tile,(joinY-.95)*tile);
+  trace([[5,70.5],[15,70.5]],"#ced9be",1.25);
+  for (const x of [5,10,15]) trace([[x,70.5],[x,69.75]],"#ced9be",1.25);
+  ctx.font="13px Consolas, monospace";
+  ctx.fillText("0",5*tile-.5,72.55*tile);
+  ctx.fillText("10 格",15*tile-15,72.55*tile);
+}
+function render() {
+  skyAndTerrain();
+  drawRootNetwork();
+  if (view.phase==="before") {
+    for (const [x,y] of [[28,17],[31,17],[52,41],[73,45],[87,56]]) {
+      glow(x,y,2.4,"#a6ed7355");
+      rect(x,y,.34,.25,"#afdb74");
+    }
+  } else {
+    for (const [x,y,scale] of crystalBeds) {
+      if (view.phase==="hard" && scale>=2) glow(x,y,4.2,"#be6ce858");
+      crystal(x,y,scale,view.phase==="hard");
+      if (scale===3) crystal(x+.68,y-.08,1.3,view.phase==="hard");
+    }
+  }
+  drawHardware();
+  drawDeepBranch();
+  drawTraces();
+  drawRoutes();
+  annotations();
+}
+
+function selectPoint(id) {
+  view.point=id;
+  const point=points.find(item=>item.id===id);
+  document.getElementById("point-id").textContent=point.id;
+  document.getElementById("point-name").textContent=point.name;
+  document.getElementById("point-location").textContent=point.location;
+  document.getElementById("point-description").textContent=point.text;
+  document.getElementById("point-state").textContent=point.states[view.phase];
+  document.querySelectorAll("[data-point]").forEach(button=>{
+    button.setAttribute("aria-pressed",String(button.dataset.point===id));
+  });
+}
+const pointList = document.getElementById("point-list");
+for (const point of points) {
+  const pin = document.createElement("button");
+  pin.className="marker";
+  pin.style.left=100*point.x/width+"%";
+  pin.style.top=100*point.y/height+"%";
+  const selector = document.createElement("button");
+  for (const button of [pin,selector]) {
+    button.type="button";
+    button.dataset.point=point.id;
+    button.dataset.kind=point.kind;
+    button.setAttribute("aria-label",point.id+" "+point.name);
+    button.title=point.name;
+    button.textContent=point.id;
+    button.addEventListener("click",()=>selectPoint(point.id));
+  }
+  map.append(pin);
+  pointList.append(selector);
+}
+const stageButtons=[...document.querySelectorAll("[data-phase]")];
+function selectPhase(phase) {
+  view.phase=phase;
+  stageButtons.forEach(button=>button.setAttribute("aria-pressed",String(button.dataset.phase===phase)));
+  const current=phases[phase];
+  document.querySelector(".inspection").style.setProperty("--phase",current.color);
+  document.getElementById("phase-title").textContent=current.title;
+  document.getElementById("phase-description").textContent=current.text;
+  selectPoint(view.point);
+  render();
+}
+stageButtons.forEach(button=>button.addEventListener("click",()=>selectPhase(button.dataset.phase)));
+for (const key of ["hatch","routes","grid","pins","zoom"]) {
+  const button=document.getElementById(key);
+  button.addEventListener("click",()=>{
+    view[key]=!view[key];
+    button.setAttribute("aria-pressed",String(view[key]));
+    if (key==="hatch") button.textContent=view.hatch?"井盖已开":"井盖关闭";
+    if (key==="zoom") map.classList.toggle("detail",view.zoom);
+    else if (key==="pins") map.querySelectorAll(".marker").forEach(pin=>{pin.hidden=!view.pins;});
+    else render();
+  });
+}
+const coord=document.getElementById("coord");
+canvas.addEventListener("pointermove",event=>{
+  const box=canvas.getBoundingClientRect();
+  const x=Math.floor((event.clientX-box.left)*width/box.width);
+  const y=Math.floor((event.clientY-box.top)*height/box.height);
+  coord.textContent="X "+x+" · Y "+y+(y>=joinY?"+N":"");
+});
+canvas.addEventListener("pointerleave",()=>{coord.textContent="X — · Y —";});
+selectPhase(view.phase);
+</script>
+</body>
+</html>
+

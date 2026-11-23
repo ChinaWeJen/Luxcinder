@@ -1,0 +1,63 @@
+Mods: {
+	Luxcinder: {
+		MuseLibrary: {
+			Sealed: 凹槽里的铜弦纹还很暗。击败血肉墙后，再来查阅馆藏。
+			Gate: 缪斯大图书馆 · 门铭
+			Record0: 「凡愿读者皆可入馆。」从琴徽正下方的竖井入馆，井壁东侧设有折返石阶。到下方拱廊后，向西可抵玻璃看台，向东可入书库。
+			Index: 总目编录台
+			Ledger: 九厅转存簿
+			Case: 送卷吊篮
+			Lectern: 穹厅诵读台
+			Before2: 这份总目按铜牌上的刻痕索引。先到上层书库领一枚索书牌。
+			Before3: 九厅的卷筒都走这道升降井。先查档案室的转存簿，核对卷号。
+			Before4: 诵读台正等着今夜的合唱谱。总目台可以查到卷号。
+			MissingFolio: 诵读台上的铜卡刻着「九歌」。把液池上方吊篮里的馆藏卷带来。
+			InventoryFull: 给卷物腾出一个背包格，再来取走它。
+			Record1: 铜索书牌背面刻着《九歌》的卷号。沿书库东侧的折返楼梯下到修复室，再从西门进入档案室查转存簿。
+			Record2: 今晚的借阅记录只有一行。「九厅合谱，送东侧修复室调湿。经沉池吊篮送回穹厅。」
+			Record3: 你打开吊篮上的密封铜筒。《九歌》卷首的纸边平整，九个声部用九种墨色写成。
+			Hoist: 送卷天平。左侧齿轨托起阅览盘，右侧齿轨带动配重。转动青铜轮，能听见棘齿逐格咬合。
+			Seal0: 卡利俄佩馆印 · 史诗。长诗分卷装筒，首卷总留一页空白，供下一位吟诵者续写。
+			Seal1: 克利俄馆印 · 历史。同一事件并存各城的纪年，抄录员不得替读者删去分歧。
+			Seal2: 厄剌托馆印 · 抒情诗。题献者的名字写在卷签背面，只让收信人看见。
+			Seal3: 欧忒耳佩馆印 · 音乐。每当日钟敲响，双管谱便从东桥送往穹厅排练。
+			Seal4: 墨尔波墨涅馆印 · 悲剧。边栏记声部入场的位置；台词旁的小点，是听众屏息的地方。
+			Seal5: 忒耳普西科瑞馆印 · 舞蹈。地面方格与谱上的九道足印相合，排练时请将卷面朝南。
+			Seal6: 波吕许谟尼亚馆印 · 颂歌。晨颂另抄一份细卷，钟响以前由吊篮送上东桥。
+			Seal7: 塔利亚馆印 · 喜剧。借阅簿允许读者添上新笑话。请把包袱写在翻页之后。
+			Seal8: 乌拉尼娅馆印 · 天文。星表依观测季节归架；穹厅铅条上九处标记，可校正读谱角度。
+			Record4: 你把《九歌》展开在诵读台上。铜弦从左到右依次和鸣，穹顶上的九枚弦徽逐一亮起。
+		}
+
+		Tiles: {
+			MuseFrieze.MapEntry: 石刻回纹砖带
+			MuseShelves.MapEntry: 藏卷木架
+			MuseWinch.MapEntry: 双桥送卷天平
+			MuseSconce.MapEntry: 乳玻璃铜盏
+			MuseDoricColumn.MapEntry: 门廊凹槽石柱
+			MusePediment.MapEntry: 月桂九弦琴山墙饰
+			MuseLiftRail.MapEntry: 送卷齿轨
+			MuseStairStringer.MapEntry: 石阶侧梁
+			MuseArchiveLintel.MapEntry: 档案室承重拱顶
+			MuseSeal.MapEntry: 九缪斯馆印
+		}
+
+		Walls: {
+			OculusGlass.MapEntry: 穹厅铅条玻璃
+			MuseGalleryGlass.MapEntry: 看台铅条玻璃
+			LibraryCaveWall.MapEntry: 深处的洞壁
+		}
+
+		Items: {
+			BronzeShelfmark: {
+				DisplayName: 铜索书牌
+				Tooltip: 「九歌」的下方深深划着一道转存记号
+			}
+
+			SalvagedFolio: {
+				DisplayName: 《九歌》馆藏卷
+				Tooltip: 九个声部用九种墨色誊写，铜筒的气味仍留在纸边
+			}
+		}
+	}
+}

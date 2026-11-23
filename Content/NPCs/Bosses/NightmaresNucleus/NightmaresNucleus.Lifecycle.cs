@@ -46,9 +46,10 @@ public partial class NightmaresNucleus
             if (!candidate.active || candidate.type != type || (int)candidate.ai[1] != NPC.whoAmI)
                 continue;
 
-            candidate.active = false;
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
+            foreach (NPC segment in Main.ActiveNPCs)
+                if (segment.ModNPC is NucleusDazedGraspBody && (int)segment.ai[3] == i)
+                    NightmaresNucleusGrasp.RetireIfAuthoritative(segment);
+            NightmaresNucleusGrasp.RetireIfAuthoritative(candidate);
         }
 
         int portalType = ModContent.ProjectileType<DazedGraspPortal>();
@@ -58,9 +59,7 @@ public partial class NightmaresNucleus
             if (!candidate.active || candidate.type != portalType || (int)candidate.ai[1] != NPC.whoAmI)
                 continue;
 
-            candidate.active = false;
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, i);
+            candidate.Kill();
         }
     }
 

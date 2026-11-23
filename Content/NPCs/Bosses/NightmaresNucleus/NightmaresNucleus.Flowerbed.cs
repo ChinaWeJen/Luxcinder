@@ -1,7 +1,6 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
-using Terraria.ModLoader;
 using Luxcinder.Common.Systems;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -16,10 +15,17 @@ public partial class NightmaresNucleus
     private const int FlowerDrThreshold = 5;
     private const float FlowerDrMultiplier = 0.7f;
 
-    private static void ApplyFlowerDamageReduction(ref NPC.HitModifiers modifiers)
+    private void ApplyFlowerDamageReduction(ref NPC.HitModifiers modifiers)
     {
-        if (RottenLair.CountAliveFlowers() >= FlowerDrThreshold)
-            modifiers.FinalDamage *= FlowerDrMultiplier;
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (npc.ModNPC is RottenLair && (int)npc.ai[1] == NPC.whoAmI
+                && RottenLair.CountAliveFlowers(npc.whoAmI) >= FlowerDrThreshold)
+            {
+                modifiers.FinalDamage *= FlowerDrMultiplier;
+                return;
+            }
+        }
     }
 
     /// <summary>
@@ -38,7 +44,7 @@ public partial class NightmaresNucleus
         for (int i = 0; i < Main.maxPlayers; i++)
         {
             Player player = Main.player[i];
-            if (player == null || !player.active || player.dead)
+            if (player == null || !player.active || player.dead || player.ghost)
                 continue;
 
             float tileX = player.Center.X / 16f;
@@ -51,8 +57,7 @@ public partial class NightmaresNucleus
         }
 
         // 脱战：本体直接消失（不算击杀），巢穴/花会在 HasAliveBoss 失效后自行清理
-        NPC.active = false;
-        NPC.netUpdate = true;
+        DespawnAfterPartyWipe();
         return true;
     }
 }

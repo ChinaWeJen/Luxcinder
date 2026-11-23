@@ -32,6 +32,8 @@ public partial class NightmaresNucleus
     private const int InfiniteNightmareSpawnTick = 90;
     private const int CorruptedStarJokeStartTick = 30;
     private const float EncounterPlayerRange = 3200f;
+    private static int CorruptedStarJokeDamage => NPCUtils.CalculateProjectileDamage(30, 48, 66);
+    private static int PainShroudDamage => NPCUtils.CalculateProjectileDamage(18, 32, 42);
 
     private readonly float[] _painShroudAngles = new float[PainShroudMaxShots];
     private readonly float[] _painShroudAngleBiases = new float[PainShroudMaxShots];
@@ -42,6 +44,7 @@ public partial class NightmaresNucleus
     private bool _specialLaserActive;
     private bool _infiniteGraspsSpawned;
     private bool _finalTransitionCompleted;
+    private bool _finalTransitionVisualReceived;
     private int _finalTransitionVisualTicks;
     private int _evilJokeStartTick;
     private int _evilJokeDecoyCount;
@@ -109,12 +112,11 @@ public partial class NightmaresNucleus
         {
             CaptureEvilJokeTelegraphAngle();
             ClearEvilJokeDecoys();
-            int damage = NPCUtils.CalculateProjectileDamage(30, 48, 66);
             SpawnFixedLaser(
                 _evilJokeTrueAngle,
                 EvilJokeBeamTicks,
                 emitOriginRing: true,
-                damage: damage,
+                damage: CorruptedStarJokeDamage,
                 empowered: true);
         }
         else if (elapsed >= fireTick + EvilJokeBeamTicks)
@@ -368,12 +370,11 @@ public partial class NightmaresNucleus
         while (_painShroudActiveBeams.Count >= maxActiveBeams)
             ClearLaserById(_painShroudActiveBeams.Dequeue());
 
-        int damage = NPCUtils.CalculateProjectileDamage(18, 32, 42);
         int beamId = SpawnFixedLaser(
             _painShroudAngles[shotIndex],
             PainShroudBeamLifetimeTicks,
             emitOriginRing: _painShroudActiveBeams.Count == 0,
-            damage: damage,
+            damage: PainShroudDamage,
             growTicksOverride: 16);
         _painShroudActiveBeams.Enqueue(beamId);
     }

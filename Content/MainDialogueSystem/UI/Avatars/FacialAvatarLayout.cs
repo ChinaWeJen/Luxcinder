@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 
@@ -27,6 +28,7 @@ public sealed class FacialAvatarExpression
 {
     public string Eyebrow { get; init; } = "Default";
     public string Mouth { get; init; } = "Default";
+    public string? SpeakingMouth { get; init; }
     public string EyePose { get; init; } = "Open";
     public string BlinkProfile { get; init; } = "Default";
     public bool AllowBlink { get; init; } = true;
@@ -77,6 +79,8 @@ public sealed class FacialAvatarLayout
     public int Width { get; init; } = 184;
     public int Height { get; init; } = 240;
     public int PixelStep { get; init; } = 2;
+    public int? GazePixelStep { get; init; }
+    internal int GazeStep => GazePixelStep ?? PixelStep;
     public FacialAvatarPart Base { get; init; } = new();
     public FacialAvatarPart EyeWhite { get; init; } = new();
     public FacialAvatarPart Iris { get; init; } = new();
@@ -96,13 +100,14 @@ public sealed class FacialAvatarLayout
     public void Validate()
     {
         Attention.Validate();
-        if (Width <= 0 || Height <= 0 || Width > 2048 || Height > 2048 || PixelStep <= 0 ||
+        if (Width <= 0 || Height <= 0 || Width > 2048 || Height > 2048 || PixelStep <= 0 || GazeStep <= 0 ||
             Eyes.Length != 2 || !Eyebrows.ContainsKey("Default") || !Mouths.ContainsKey("Default") ||
             !Expressions.ContainsKey("Default"))
             throw new InvalidOperationException("Facial avatar layout requires a valid canvas, two eyes and default parts.");
         foreach (var expression in Expressions.Values)
         {
             if (!Eyebrows.ContainsKey(expression.Eyebrow) || !Mouths.ContainsKey(expression.Mouth) ||
+                (expression.SpeakingMouth != null && !Mouths.ContainsKey(expression.SpeakingMouth)) ||
                 !HasEyePose(expression.EyePose) || (expression.AllowBlink && Blinks.Count > 0 &&
                 !string.IsNullOrEmpty(expression.BlinkProfile) && !Blinks.ContainsKey(expression.BlinkProfile)))
                 throw new InvalidOperationException("Facial avatar expression references an unknown part, eye pose or blink profile.");

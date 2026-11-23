@@ -15,6 +15,10 @@ internal static class RaniaArrivalTimeline
     internal const int RecoveryTicks = ImpactTicks + GroundedTicks + RisingTicks + SettlingTicks;
     internal const float LyingRotation = -MathF.PI / 2f;
     internal const int LandingLookaheadTicks = 14;
+    internal const float EjectionStartRotation = -0.31415927f;
+    private const float EjectionAngularSpeed = 0.38f;
+    private const float AirborneCruiseAngularSpeed = 0.20f;
+    private const float TurnAccelerationTicks = 12f;
 
     internal static float LandingProgress(int elapsed, int duration)
     {
@@ -58,8 +62,20 @@ internal static class RaniaArrivalTimeline
     {
         float fastTicks = Math.Clamp(ticks, 0, 60);
         // Accumulated angle, never wrapped/interpolated through a full turn.
-        return -0.31415927f - (0.50f * fastTicks - 0.0025f * fastTicks * fastTicks)
-            - Math.Max(0, ticks - 60) * 0.20f;
+        float slowdown = (EjectionAngularSpeed - AirborneCruiseAngularSpeed) / 120f;
+        return EjectionStartRotation - (EjectionAngularSpeed - slowdown * fastTicks) * fastTicks
+            - Math.Max(0, ticks - 60) * AirborneCruiseAngularSpeed;
+    }
+
+    internal static float PortalApproachRotation(float remainingTicks, float duration)
+    {
+        float remaining = Math.Clamp(remainingTicks, 0f, duration);
+        float turnProgress = Math.Clamp(remaining / TurnAccelerationTicks, 0f, 1f);
+        float launchTurn = EjectionAngularSpeed * TurnAccelerationTicks * turnProgress *
+            (1f - turnProgress * 0.5f);
+        float t = remaining / duration;
+        float driftTurn = MathF.Tau * 0.28f * t * t * (3f - 2f * t);
+        return EjectionStartRotation + driftTurn + launchTurn;
     }
 
     internal static float RiseProgress(int ticks)

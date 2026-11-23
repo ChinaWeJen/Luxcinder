@@ -94,15 +94,17 @@ public sealed class RottenLair : ModNPC
     {
         if (!HasAliveBoss())
         {
-            ClearFlowers();
-            NPC.active = false;
+            if (Main.netMode != NetmodeID.MultiplayerClient)
+                ClearFlowers();
+            NightmaresNucleusGrasp.RetireIfAuthoritative(NPC);
             return;
         }
 
+        NPC.Opacity = 1f;
         if (Main.netMode != NetmodeID.MultiplayerClient)
             EnsureFlowerSet();
 
-        bool allDead = AreAllFlowersDead();
+        bool allDead = CountAliveFlowers(NPC.whoAmI) == 0;
         // 软门控：巢穴本身不再因花存活而无敌，改由本体按存活花数吃 30% 减伤（见 NightmaresNucleus）
         NPC.dontTakeDamage = false;
 
@@ -134,20 +136,28 @@ public sealed class RottenLair : ModNPC
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)
     {
         // 只有花全灭之后才套半血锁；花还在时巢穴正常吃伤害（软门控）
-        if (!AreAllFlowersDead())
-            return;
-
         if (Stage == 0)
         {
             int threshold = GetStageThreshold(Stage);
             int allowed = NPC.life - threshold;
-            if (allowed <= 0)
-            {
-                modifiers.SetMaxDamage(0);
-                return;
-            }
-            modifiers.SetMaxDamage(allowed);
+            modifiers.SetMaxDamage(Math.Max(1, allowed));
         }
+    }
+
+    public override bool? CanBeHitByItem(Player player, Item item) => IsHeldAtHalfLife ? false : null;
+
+    public override bool? CanBeHitByProjectile(Projectile projectile) => IsHeldAtHalfLife ? false : null;
+
+    private bool IsHeldAtHalfLife => Stage == 0 && NPC.life <= GetStageThreshold(Stage);
+
+    public override bool CheckDead()
+    {
+        if (Stage != 0)
+            return true;
+
+        NPC.life = GetStageThreshold(Stage);
+        NPC.netUpdate = true;
+        return false;
     }
 
     public override void FindFrame(int frameHeight)
@@ -344,21 +354,19 @@ public sealed class RottenLair : ModNPC
     }
 
     /// <summary>存活花数（供本体计算 30% 减伤）。</summary>
-    internal static int CountAliveFlowers()
+    internal static int CountAliveFlowers(int lairId)
     {
         int type = ModContent.NPCType<NightmareFlower>();
         int count = 0;
         for (int i = 0; i < Main.maxNPCs; i++)
         {
             NPC npc = Main.npc[i];
-            if (npc.active && npc.type == type)
+            if (npc.active && npc.type == type && npc.life > 1 && (int)npc.ai[0] == lairId)
                 count++;
         }
 
         return count;
     }
-
-    private bool AreAllFlowersDead() => CountAliveFlowers() == 0;
 
     private void TryLockStageDamage()
     {

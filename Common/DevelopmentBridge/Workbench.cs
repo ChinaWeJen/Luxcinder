@@ -62,7 +62,7 @@ internal static class Workbench
         paragraph = DialogueAPI.CurrentParagraph?.Name ?? "—",
         stage = RaniaStoryFlow.SelectStage(Main.LocalPlayer)?.Id ?? "进行中",
         buildingTest = BuildingTestArea.Status,
-        codeReload = CodeReloadSystem.ReadStatus(),
+        codeReload = ModContent.GetInstance<CodeReloadSystem>().WorkbenchStatus(),
         preview = DevelopmentPreviewSystem.Kind,
         missions = MissionRegistry.AllMissionIds.Select(id => new { id, status = (MissionAPI.Get(id)?.Status ?? MissionStatus.NotAccepted).ToString() }),
     };
@@ -76,11 +76,18 @@ internal static class Workbench
         string id = Text("id");
         if (command == "workbench.status") return Status();
         if (command == "workbench.catalog") return Catalog(mod);
-        if (command == "workbench.boss-replay")
+        if (command == "workbench.code-rebuild")
+            return new { message = ModContent.GetInstance<CodeReloadSystem>().RequestRebuild() };
+        if (command == "workbench.code-replay-cancel")
+            return new { message = ModContent.GetInstance<CodeReloadSystem>().CancelReplay() };
+        if (command is "workbench.boss-replay" or "workbench.code-replay")
         {
             var boss = Main.npc.FirstOrDefault(n => n != null && n.active && n.ModNPC is Content.NPCs.Bosses.AquariusMirus.AquariusMirus);
             if (boss?.ModNPC is not Content.NPCs.Bosses.AquariusMirus.AquariusMirus aquarius)
                 throw new InvalidOperationException("请先召唤幽海神像。");
+            var reload = ModContent.GetInstance<CodeReloadSystem>();
+            if (command == "workbench.code-replay") return new { message = reload.QueueReplay(aquarius, id) };
+            reload.CancelReplay();
             return new { message = aquarius.DevelopmentReplay(id) };
         }
         if (command == "workbench.preview")

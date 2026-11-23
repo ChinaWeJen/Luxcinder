@@ -62,6 +62,7 @@ internal static class AncientDeepLightPortalActions
         TryConsumeRepairMaterials(player);
         LuxcinderWorld.portalRepaired = true;
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
+        PortalCollapseSystem.Reset();
         LuxcinderWorld.raniaArrived = false;
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
         LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;

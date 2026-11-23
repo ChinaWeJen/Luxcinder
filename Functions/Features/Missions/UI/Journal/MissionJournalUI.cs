@@ -1789,6 +1789,7 @@ private static readonly SoundStyle BlueprintSelectSound = new("Luxcinder/Assets/
 	}
 }
 
+[Autoload(false)]
 public class MissionJournalLayer : LuxUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPageFull";

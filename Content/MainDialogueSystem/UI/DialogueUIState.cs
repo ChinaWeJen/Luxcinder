@@ -56,7 +56,7 @@ public partial class DialogueUIState : LuxUIState
     private const float SlideDistance = 20f;
     private const float TypewriterCharsPerSecond = 25f;
 
-    private const int NextStepHoverFrames = 5;
+    private const int NextStepHoverFrames = 1;
     private const int NextStepFrameTime = 6;
     private const float NextStepFadeInDuration = 0.5f;
     private const float NextStepFadeOutDuration = 0.12f;
@@ -101,7 +101,6 @@ public partial class DialogueUIState : LuxUIState
     private LuxUIFramedImage _nextStepButton;
     private Asset<Texture2D> _textureNextStepHover;
     private AvatarPopupText _avatarPopupText;
-    private Asset<Texture2D> _textureExclamationMark;
     private int _lastExclamationEmoteParagraphIndex = -1;
     private string _lastExclamationEmoteScriptSourcePath = string.Empty;
 
@@ -391,16 +390,13 @@ public partial class DialogueUIState : LuxUIState
 
         _avatarPopupText = new AvatarPopupText();
 
-        _textureExclamationMark = ModContent.Request<Texture2D>(
-            DialogueAssetPaths.AvatarComponentsRoot + "/ExclamationMark1",
-            AssetRequestMode.ImmediateLoad);
         _avatarEmoteIcon = new AvatarEmoteIcon
         {
             IgnoresMouseInteraction = true,
             Visible = false,
         };
 
-        _textureNextStepHover = ModContent.Request<Texture2D>(DialogueAssetPaths.NextStepHover, AssetRequestMode.AsyncLoad);
+        _textureNextStepHover = ModContent.Request<Texture2D>(DialogueAssetPaths.NextStep, AssetRequestMode.AsyncLoad);
 
         _nextStepButton = new LuxUIFramedImage(_textureNextStepHover, NextStepHoverFrames, NextStepFrameTime);
 
@@ -566,7 +562,11 @@ public partial class DialogueUIState : LuxUIState
 
             if (useQuickFade)
                 _dialogueText.BeginQuickFadeFromCurrent(ParagraphFadeOutDuration, ParagraphFadeInDuration);
-            _typewriter.Reset(newText);
+            // A fully parenthesized line is a stage direction in the dialogue scripts.
+            ReadOnlySpan<char> line = newText.AsSpan().Trim();
+            bool stageDirection = line.Length >= 2 &&
+                (line[0] == '（' && line[^1] == '）' || line[0] == '(' && line[^1] == ')');
+            _typewriter.Reset(newText, animateMouth: !stageDirection);
             _typewriterSoundCooldown = 0f;
             _nextStepPromptVisible = false;
             _nextStepPromptProgress = 0f;
@@ -628,7 +628,7 @@ public partial class DialogueUIState : LuxUIState
             if (pIndex != _lastExclamationEmoteParagraphIndex ||
                 !string.Equals(scriptSourcePath, _lastExclamationEmoteScriptSourcePath, StringComparison.Ordinal))
             {
-                _avatarEmoteIcon.Trigger(_textureExclamationMark);
+                _avatarEmoteIcon.Trigger();
                 _lastExclamationEmoteParagraphIndex = pIndex;
                 _lastExclamationEmoteScriptSourcePath = scriptSourcePath ?? string.Empty;
             }
@@ -973,11 +973,13 @@ public partial class DialogueUIState : LuxUIState
 
         UpdateDragAndZoom(dt);
         UpdateLayout(animationDt);
-        Vector2 facePointer = LuxUI.ActiveInstance.MousePosition - _avatarClip.Translation;
+        Vector2 mouse = LuxUI.ActiveInstance.MousePosition;
+        Vector2 facePointer = mouse - _avatarClip.Translation;
         bool faceActive = _useLayeredAvatar && Main.hasFocus && !_fadeOutRequested &&
             (!_useEntryAnimation || _entryFrame.IsComplete);
         _layeredAvatar.UpdateFaceGaze(dt, facePointer,
-            faceActive && _panel.Visible && _panel.ContainsPoint(LuxUI.ActiveInstance.MousePosition), faceActive);
+            allowPointerTracking: !_isDragging && _avatarClip.Visible, animate: faceActive,
+            mouthOpen: _typewriter.IsMouthOpen);
 
         if (_targetNPC != null)
         {

@@ -14,7 +14,8 @@ internal sealed class AncientDeepLightPortalAmbientSoundSystem : ModSystem
 
     public override void PostUpdateEverything()
     {
-        if (Main.dedServ || !TryGetActivePortalPosition(out Vector2 portalPosition))
+        float gain = PortalCollapseSystem.AmbientGain;
+        if (Main.dedServ || gain <= 0f || !TryGetActivePortalPosition(out Vector2 portalPosition))
         {
             StopAmbientSound();
             return;
@@ -25,11 +26,12 @@ internal sealed class AncientDeepLightPortalAmbientSoundSystem : ModSystem
             activeSound != null)
         {
             activeSound.Position = portalPosition;
+            activeSound.Volume = AncientDeepLightPortalSounds.AmbientSound.Volume * gain;
             return;
         }
 
         _ambientSoundSlot = SoundEngine.PlaySound(
-            AncientDeepLightPortalSounds.AmbientSound,
+            AncientDeepLightPortalSounds.AmbientSound with { Volume = AncientDeepLightPortalSounds.AmbientSound.Volume * gain },
             portalPosition,
             sound =>
             {
@@ -62,7 +64,7 @@ internal sealed class AncientDeepLightPortalAmbientSoundSystem : ModSystem
     {
         position = default;
         if (Main.gameMenu ||
-            !LuxcinderWorld.ancientDeepLightPortalActivated ||
+            !PortalCollapseSystem.HasPower ||
             !LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int topLeftX, out int topLeftY))
         {
             return false;

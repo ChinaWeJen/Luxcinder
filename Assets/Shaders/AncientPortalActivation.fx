@@ -12,6 +12,7 @@ float4 uStages; // Shell start/end, emergence, conduction start.
 float4 uTiming; // Conduction end, handoff, crack start, lift end.
 float4 uLayout; // Aperture size XY and exterior padding ZW.
 float2 uFieldSize;
+float4 uCollapse; // Collapse age, crack tick, burst tick and remaining power.
 sampler uShell : register(s1);
 sampler uCore : register(s2);
 sampler uPieces : register(s3);
@@ -36,14 +37,81 @@ float Noise(float2 p)
 float2 GemOffset()
 {
     float arrived=uTick<0?1:Ease(uTick/uTiming.w);
+    float still = 1 - Ease((uCollapse.x + 1) / uCollapse.y);
     return float2(sin(uTime*1.7)*.55+sin(uTime*23)*uEnergy.y*uEnergy.x*.28,
-        sin(uTime*2.15)*1.15)*arrived;
+        sin(uTime*2.15)*1.15)*arrived*still;
+}
+
+static const float2 CrystalSeeds[6] = {
+    float2(-2,-14), float2(4,-8), float2(-4,-3),
+    float2(5,3), float2(-4,8), float2(1,14)
+};
+
+float4 CrystalPart(float2 p, out float nearestPart, out float seam)
+{
+    nearestPart = -1;
+    seam = 0;
+    float2 uv = (p + float2(9,18)) / float2(18,36);
+    if (any(uv < 0) || any(uv > 1)) return 0;
+    float best = 4096, next = 4096;
+    [unroll] for (int i=0; i<6; i++)
+    {
+        float2 d = p - CrystalSeeds[i];
+        float r = dot(d,d);
+        next = min(next, max(best,r));
+        if (r < best) nearestPart = i;
+        best = min(best,r);
+    }
+    seam = 1 - smoothstep(1, 12, next - best);
+    return tex2Dlod(uCore,float4(uv,0,0));
+}
+
+float4 CollapseCrystal(float2 q)
+{
+    float age = uCollapse.x;
+    if (age < uCollapse.z)
+    {
+        float part, seam;
+        float2 p = q / 1.12;
+        float4 core = CrystalPart(p, part, seam);
+        float crackAge = age - uCollapse.y;
+        float crackReach = 4 + 15 * Ease(crackAge / 20);
+        float crack = step(0, crackAge) * seam * (1 - smoothstep(crackReach, crackReach + 3, abs(p.y + 3)));
+        float glint = 0.42 + 0.58 * pow(saturate(1 - crackAge / 12), 2);
+        core.rgb = core.rgb * (0.84 - crack * 0.39) +
+            core.a * float3(0.64, 0.83, 0.98) * crack * glint;
+        return core;
+    }
+
+    float ageAfterBurst = age - uCollapse.z;
+    if (ageAfterBurst >= 44) return 0;
+    float fade = 1 - Ease((ageAfterBurst - 15) / 29);
+    float motion = ageAfterBurst * (1 - ageAfterBurst / 120);
+    float4 result = 0;
+    [unroll] for (int i=0; i<6; i++)
+    {
+        float2 seed = CrystalSeeds[i];
+        float2 direction = normalize(float2(seed.x * 2, seed.y) + float2(0.01,-1.5));
+        float2 travel = direction * (1.9 + Hash(i + 81).x * 1.55) * motion
+            + float2(0, ageAfterBurst * ageAfterBurst * 0.037);
+        float spin = (Hash(i + 34).y - 0.5) * ageAfterBurst * 0.14;
+        float2 p = seed + Rotate((q - travel) / 1.12 - seed, -spin);
+        float part, seam;
+        float4 core = CrystalPart(p, part, seam);
+        core.rgb *= 0.67 + 0.30 * saturate(1 - ageAfterBurst / 19);
+        core.rgb += core.a * float3(0.26, 0.53, 0.72) * seam * (0.32 + 0.68 * saturate(1 - ageAfterBurst / 12));
+        if (abs(part-i) < 0.25) result = Over(result, core * fade);
+    }
+    float flare = exp(-dot(q/float2(18,27),q/float2(18,27))*2) * pow(saturate(1 - ageAfterBurst / 7), 2);
+    result.rgb += float3(0.60,0.81,1) * flare * 0.64;
+    return result;
 }
 
 float4 Metamorphosis(PSIn input):COLOR0
 {
     float2 q=input.Pixel-uLayout.zw-uStone-GemOffset();
     if(max(abs(q.x),abs(q.y))>112) return 0;
+    if(uCollapse.x >= 0) return CollapseCrystal(q);
     float unlock=uTick<0?1:Ease((uTick-uStages.x)/(uStages.y-uStages.x));
     float tilt=sin(uTime*1.9)*.035+sin(uTime*19)*uEnergy.y*uEnergy.x*.018;
     float2 body=Rotate(q,-tilt)/lerp(1.45,1.12,unlock);
@@ -160,7 +228,7 @@ float4 FrameWake(PSIn input):COLOR0
     float column=exp(-pow(contact.x/13,2))*smoothstep(-1,3,contact.y)*(1-smoothstep(37,57,contact.y));
     color+=float3(.23,.075,.44)*uEnergy.x*(.15+.85*uEnergy.y)*stone.a*
         (pad*.75+column*(.065+seam*.15)*(.55+.45*sin(contact.y*.40-uTime*7)));
-    color+=Downstream(pixel);
+    if (uCollapse.x < uCollapse.z) color+=Downstream(pixel);
     // Transparent, layered potential bands are clipped against both the aperture
     // and actual opaque art: no rectangular fog and no new artificial inner wall.
     float opening=(1-smoothstep(-.6,.7,inner))*(1-stone.a);
@@ -186,7 +254,7 @@ float4 FrameWake(PSIn input):COLOR0
     float flash=exp(-dot(impact/float2(16,28),impact/float2(16,28))*2);
     color+=float3(.30,.16,.64)*(transverse*.65+flash*.25)*release*opening;
     float2 border=min(input.Pixel,uFieldSize-input.Pixel);
-    return float4(color*smoothstep(0,20,min(border.x,border.y)),0);
+    return float4(color*smoothstep(0,20,min(border.x,border.y))*uCollapse.w,0);
 }
 technique PortalMetamorphosis { pass P { VertexShader=compile vs_3_0 VSMain();PixelShader=compile ps_3_0 Metamorphosis(); } }
 technique PortalFrameWake { pass P { VertexShader=compile vs_3_0 VSMain();PixelShader=compile ps_3_0 FrameWake(); } }

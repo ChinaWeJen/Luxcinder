@@ -46,8 +46,8 @@ public sealed class FacialAvatarGaze
     public void MoveNormalized(float dt, float horizontal, float vertical, float duration)
     {
         if (!float.IsFinite(dt) || dt <= 0f || !float.IsFinite(duration) || duration <= 0f) return;
-        var left = FacialGazeDirections.PixelTarget(_layout.Eyes[0], _layout.PixelStep, horizontal, vertical);
-        var right = FacialGazeDirections.PixelTarget(_layout.Eyes[1], _layout.PixelStep, horizontal, vertical);
+        var left = FacialGazeDirections.PixelTarget(_layout.Eyes[0], _layout.GazeStep, horizontal, vertical);
+        var right = FacialGazeDirections.PixelTarget(_layout.Eyes[1], _layout.GazeStep, horizontal, vertical);
         bool changed = !_hasMoveTarget || left != _moveTargets[0] || right != _moveTargets[1];
         bool fasterInterruption = _hasMoveTarget && _moveElapsed < _moveDuration &&
             duration < _moveDuration - _moveElapsed;
@@ -86,11 +86,12 @@ public sealed class FacialAvatarGaze
 
     private int Snap(float value, int previous, int maximum)
     {
-        float threshold = _layout.PixelStep * 0.6f;
+        int step = _layout.GazeStep;
+        float threshold = step * 0.6f;
         if (MathF.Abs(value - previous) <= threshold)
             return previous;
-        int limit = maximum / _layout.PixelStep * _layout.PixelStep;
-        return Math.Clamp((int)MathF.Round(value / _layout.PixelStep) * _layout.PixelStep, -limit, limit);
+        int limit = maximum / step * step;
+        return Math.Clamp((int)MathF.Round(value / step) * step, -limit, limit);
     }
 
     public void Reset()

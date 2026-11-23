@@ -67,6 +67,16 @@ internal sealed class VfxPool
         _items[index].Position = position;
         return true;
     }
+    internal bool SetExternalAge(long id, int age)
+    {
+        int index = Find(id);
+        if (index < 0) return false;
+        ref VfxInstance item = ref _items[index];
+        item.ExternalAge = true;
+        item.Age = Math.Clamp(age, 0, item.Preset.DurationTicks);
+        return true;
+    }
+
     internal bool Stop(long id, int fadeTicks)
     {
         int index = Find(id);
@@ -90,7 +100,8 @@ internal sealed class VfxPool
         {
             ref VfxInstance item = ref _items[i];
             // Sustained effects settle at their final pose; shader time continues independently.
-            item.Age = Math.Min(item.Age + 1, item.Preset.DurationTicks);
+            if (!item.ExternalAge)
+                item.Age = Math.Min(item.Age + 1, item.Preset.DurationTicks);
             if (item.Options.Animation.LoopTicks>0) item.AnimationAge=(item.AnimationAge+1)%item.Options.Animation.LoopTicks;
             if (item.StopDuration > 0 && --item.StopRemaining <= 0
                 || !item.Sustained && item.Age >= item.Preset.DurationTicks) Remove(i);

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
+using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ModLoader;
@@ -34,6 +35,8 @@ public enum LuxPacketId : byte
     Memory_RequestRedeem = 45,
     Memory_SyncPlayer = 46,
     Ruins_RequestEncounter = 47,
+    Blueprint_RequestTrackedBuild = 48,
+    Blueprint_BuildResult = 49,
 
     // Mission (Client -> Server)
     Mission_RequestSyncAll = 50,
@@ -73,6 +76,11 @@ public enum LuxPacketId : byte
     Fang_Capture = 99,
     Portal_Rebound = 100,
     Fang_NestPull = 101,
+    SnowfieldRefuge_Repair = 102,
+    MemoryTablet_ProjectRequest = 103,
+    MemoryTablet_Projection = 104,
+    MemoryTablet_Beam = 105,
+    MemoryTablet_Removed = 106,
 }
 
 public static class LuxNet
@@ -187,22 +195,76 @@ public static class LuxNet
         p.Send();
     }
 
-    public static void RequestMemoryRedeem(Mod mod, string exchangeId, int tileX, int tileY)
+    internal static bool RequestTrackedBlueprintBuild(Mod mod, string blueprintId, int requestId)
     {
-        if (Main.netMode != NetmodeID.MultiplayerClient || mod == null || string.IsNullOrWhiteSpace(exchangeId))
-            return;
-        if (exchangeId.Length > MaxMemoryExchangeIdLength || tileX < short.MinValue || tileX > short.MaxValue || tileY < short.MinValue || tileY > short.MaxValue)
+        if (Main.netMode != NetmodeID.MultiplayerClient || string.IsNullOrWhiteSpace(blueprintId) ||
+            blueprintId.Length > MaxBlueprintIdLength || GetPacketSafe(mod) is not ModPacket packet)
+            return false;
+
+        packet.Write((byte)LuxPacketId.Blueprint_RequestTrackedBuild);
+        packet.Write(blueprintId);
+        packet.Write(requestId);
+        packet.Send();
+        return true;
+    }
+
+    internal static void SendBlueprintBuildResult(Mod mod, int client, int requestId, bool success)
+    {
+        if (Main.netMode != NetmodeID.Server || GetPacketSafe(mod) is not ModPacket packet)
             return;
 
+        packet.Write((byte)LuxPacketId.Blueprint_BuildResult);
+        packet.Write(requestId);
+        packet.Write(success);
+        packet.Send(client);
+    }
+
+    internal static void RequestTabletProjection(Mod mod, Point topLeft, int itemType)
+    {
+        if (Main.netMode != NetmodeID.MultiplayerClient ||
+            BeginTabletPacket(mod, LuxPacketId.MemoryTablet_ProjectRequest, topLeft) is not ModPacket packet)
+            return;
+
+        packet.Write(itemType);
+        packet.Send();
+    }
+
+    internal static void SendTabletProjection(Mod mod, Point topLeft, int slot, TabletClue clue, Vector2 source)
+    {
+        if (Main.netMode != NetmodeID.Server ||
+            BeginTabletPacket(mod, LuxPacketId.MemoryTablet_Projection, topLeft) is not ModPacket packet)
+            return;
+        packet.Write((byte)slot);
+        packet.Write((byte)clue);
+        packet.Write(source.X);
+        packet.Write(source.Y);
+        packet.Send();
+    }
+
+    internal static void SendTabletBeam(Mod mod, Point topLeft, int raniaIndex)
+    {
+        if (Main.netMode != NetmodeID.Server ||
+            BeginTabletPacket(mod, LuxPacketId.MemoryTablet_Beam, topLeft) is not ModPacket packet)
+            return;
+        packet.Write((short)raniaIndex);
+        packet.Send();
+    }
+
+    internal static void SendTabletRemoved(Mod mod, Point topLeft)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            BeginTabletPacket(mod, LuxPacketId.MemoryTablet_Removed, topLeft)?.Send();
+    }
+
+    private static ModPacket? BeginTabletPacket(Mod mod, LuxPacketId kind, Point topLeft)
+    {
         ModPacket? packet = GetPacketSafe(mod);
         if (packet == null)
-            return;
-
-        packet.Write((byte)LuxPacketId.Memory_RequestRedeem);
-        packet.Write(exchangeId);
-        packet.Write((short)tileX);
-        packet.Write((short)tileY);
-        packet.Send();
+            return null;
+        packet.Write((byte)kind);
+        packet.Write((short)topLeft.X);
+        packet.Write((short)topLeft.Y);
+        return packet;
     }
 
     internal static void SyncMemoryPlayerToServer(Mod mod, IReadOnlyCollection<string> reconstructedIds)
@@ -233,21 +295,6 @@ public static class LuxNet
         foreach (string id in validIds)
             packet.Write(id);
         packet.Send();
-    }
-
-    public static void SendMemoryRedeemResult(Mod mod, int toClient, string exchangeId, byte result)
-    {
-        if (Main.netMode != NetmodeID.Server || mod == null)
-            return;
-
-        ModPacket? packet = GetPacketSafe(mod);
-        if (packet == null)
-            return;
-
-        packet.Write((byte)LuxPacketId.Memory_RedeemResult);
-        packet.Write(exchangeId ?? string.Empty);
-        packet.Write(result);
-        packet.Send(toClient);
     }
 
     public static void SendDialogueStart(Mod mod, int toClient, int npcWhoAmI, string scriptPath)

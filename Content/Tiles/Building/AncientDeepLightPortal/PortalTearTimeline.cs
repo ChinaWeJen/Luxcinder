@@ -8,14 +8,14 @@ internal static class PortalTearTimeline
     internal const int NeedleStart = 20;
     internal const int CrossStart = 68;
     internal const int PunctureStart = 112;
-    internal const int TearBurst = 168;
-    internal const int SpreadStart = 246;
+    internal const int TearBurst = 188;
+    internal const int SpreadStart = 264;
     internal const int LiquidStart = 158;
     internal const int EdgeSoftenStart = TearBurst;
-    internal const int CrossFadeEnd = 224;
-    internal const int FillEnd = 600;
-    internal const int CharacterPreview = 144;
-    internal const int CharacterVisible = 162;
+    internal const int CrossFadeEnd = 246;
+    internal const int FillEnd = 570;
+    internal const int CharacterPreview = 276;
+    internal const int CharacterVisible = 300;
     internal const int Ejection = 660;
 
     internal static float Ease(float value)
@@ -57,7 +57,7 @@ internal static class PortalTearTimeline
     // world light, material, mist and glow; idle/reloaded portals have no burst.
     internal static (float Cut, float Fusion, float Opened, float Ejection) LightBeats(float tick)
         => tick < 0f ? (0f, 0f, 0f, 0f) : (
-            Impulse(tick, PunctureStart, 1f, 54f),
+            Impulse(tick, PunctureStart, 0.35f, 34f),
             SoftPulse(tick, SpreadStart, 14f, 110f),
             SoftPulse(tick, FillEnd, 18f, 100f),
             Impulse(tick, Ejection, 1f, 42f));
@@ -73,9 +73,9 @@ internal static class PortalTearTimeline
     }
 
     internal static float Shake(float tick) => Math.Max(
-        Impulse(tick, PunctureStart, 7f, 28f), Math.Max(
-        Impulse(tick, TearBurst, 13f, 48f),
-        Impulse(tick, Ejection, 20f, 48f)));
+        Impulse(tick, PunctureStart, 3f, 22f), Math.Max(
+        Impulse(tick, TearBurst, 9f, 42f),
+        Impulse(tick, Ejection, 15f, 44f)));
 }
 
 // Positions are in the portal plane, before the artwork's 28-degree projection.

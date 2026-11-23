@@ -67,7 +67,7 @@ internal sealed class FangTactics
                 ? Math.Min(orbitPressure + 1, 60) : Math.Max(0, orbitPressure - 2);
         }
         if (!chooseRoute || !target.HasValue) return false;
-        routeTicks--;
+        AdvanceRoute();
         if (routeTicks > 0) return false;
         Vector2 toward = target.Value - body.Center;
         if (toward.LengthSquared() < 1f) return false;
@@ -76,10 +76,11 @@ internal sealed class FangTactics
         float left = Danger(body.Center - tangent * 72f, 18f), right = Danger(body.Center + tangent * 72f, 18f);
         // Hold a useful side long enough for a visible lateral gait; quiet routes alternate deliberately.
         int next = MathF.Abs(left - right) > 0.10f ? (left < right ? -1 : 1) : -side;
-        bool changed = side != next;
         side = next; routeTicks = 42 + Clock % 19;
-        return changed;
+        return true;
     }
+
+    internal void AdvanceRoute() => routeTicks = Math.Max(0, routeTicks - 1);
 
     private float Danger(Vector2 point, float horizon)
     {
@@ -149,7 +150,9 @@ internal sealed class FangTactics
         Vector2 toward = offset / distance, tangent = new(toward.Y, -toward.X);
         float remaining = distance - FangEncounter.HeadReach(body.Scale) - goal;
         float radial = Math.Clamp(remaining * 0.045f, -3.5f, maximumSpeed);
-        float lateral = Math.Clamp(1f - MathF.Abs(remaining) / 600f, 0.25f, 1f) * 3.5f;
+        // Let the current step brake into its supports before choosing the next side.
+        float lateral = Math.Clamp(1f - MathF.Abs(remaining) / 600f, 0.25f, 1f) * 3.5f
+            * FangAttack.Smooth((routeTicks - 5f) / 14f);
         Vector2 requested = toward * radial + tangent * (side * lateral);
         return requested.Length() > maximumSpeed ? Vector2.Normalize(requested) * maximumSpeed : requested;
     }

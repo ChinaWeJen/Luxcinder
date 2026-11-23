@@ -57,7 +57,6 @@ namespace Luxcinder
             {
                 InspectKeybind = null;
                 VowroseMusicKeybind = null;
-                Content.Tiles.Building.DimLightStoneTabletA.DimLightStoneTablet.UnloadRuntimeResources();
             }
             catch (Exception ex)
             {

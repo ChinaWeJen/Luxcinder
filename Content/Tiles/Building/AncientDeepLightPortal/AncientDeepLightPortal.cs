@@ -185,6 +185,11 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
             if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.raniaArrived)
             {
+                if (PortalCollapseSystem.IsSpent)
+                {
+                    ShowInteractionMessage("CrystalSpent", "水晶已经碎裂，传送门沉寂了。", "The crystal has shattered. The portal is silent.");
+                    return true;
+                }
                 ShowInteractionMessage("AlreadyActivated", "传送门已经开启，奇异石不再引起回应。", "The portal is already open; the Strange Stone no longer responds.");
                 return true;
             }
@@ -237,7 +242,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out Point topLeft))
                 return true;
 
-            bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
+            bool usePortal2 = PortalCollapseSystem.HasPower ||
                 RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
 
             if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft ||

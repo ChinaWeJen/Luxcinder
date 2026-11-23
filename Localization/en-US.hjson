@@ -269,9 +269,11 @@ Mods: {
 			WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			BitterHook.DisplayName: Bitter Hook
+			FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
 		Keybinds: {
+			GloomMessengerMenu.DisplayName: Gloom Messenger Menu
 			Inspect.DisplayName: Inspect
 			IceDaggerInspect.DisplayName: Inspect
 			VowroseMusic.DisplayName: Vowrose Music (play / next track)
@@ -378,7 +380,7 @@ Mods: {
 
 				Descriptions: {
 					DimLightSanctuary: Dim Light Sanctuary: An alien sanctuary from another star domain. Its people need it to live and research. Vines and stems wrap the structure, and a strange, magnificent alien flower tree rises above the tent.
-					DimLightStoneTablet: Dim Light Stone Tablet: A strange tablet filled with mysterious power. It seems to require an enchantment or a sacred ritual to activate.
+					DimLightStoneTablet: Right-click the tablet with a memory clue to project it. With two distinct clues, the tablet responds when Rania comes near.
 					ExchangeA: Exchange Station: An otherworldly trading facility from Troy. Once its initial structure is built, further materials can be invested to upgrade it into a stable hub for interstellar exchange.
 					RestoredRuins1: Restore a nearby unresolved ruin and release the relic bound within it.
 				}
@@ -400,6 +402,11 @@ Mods: {
 			}
 
 			Construction: {
+				Back: Back to list
+				BuildPending: Waiting for server…
+				BuildAccepted: Confirmed
+				BuildFailed: Failed. Check requirements.
+				BuildTimeout: No server response
 				Title: Strange Construction
 				Empty: No constructions available.
 				Size: Size: {0}x{1}
@@ -435,6 +442,12 @@ Mods: {
 			}
 
 			Records: {
+				Track: Track mission
+				Untrack: Stop tracking
+				Close: Close
+				Latest: Jump to latest
+				Objectives: Requirements met by you: {0}/{1}
+				ReadyToTurnIn: Ready to turn in
 				ChatTitle: Chat Record
 				TasksTitle: Task Record
 				MemoriesTitle: Memories
@@ -580,7 +593,7 @@ Mods: {
 
 		GameTips: {
 			WorldGen01: Not sure where to start? Go find the town NPC Rania.
-			WorldGen02: Rania's three lost books lie in the Olympus Range depths, the left mountainside, and the sky sanctuary island.
+			WorldGen02: Rania's three lost books lie in hidden chambers on both sides of the Olympus Range and on the sky sanctuary island.
 			WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
 			WorldGen04: Before chasing that flash, prepare some basic gear and potions.
 			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
@@ -606,6 +619,8 @@ Mods: {
 				TouchRuins: You touch the broken portal ruins; a strange presence begins to gather.
 				HoldStrangeStone: Hold the Strange Stone to activate the portal.
 				AlreadyActivated: The portal is already open; the Strange Stone no longer responds.
+				CollapseWarning: An unstable surge of energy is coming from the portal.
+				CrystalSpent: The crystal has shattered. The portal is silent.
 				ActivationInProgress: The portal is opening. Please wait.
 				ArrivalPending: The portal is waiting for its visitor to cross. Please wait.
 				ActivationUnavailable: The portal is not responding. Try again shortly.
@@ -839,6 +854,8 @@ Mods: {
 			GloomSeaTrident.DisplayName: Gloom Sea Trident
 			FloatingStonePillar.DisplayName: Floating Stone Pillar
 			NightmareFlower.DisplayName: Nightmare Flower
+			FangBloodGate.DisplayName: Fang Blood Gate
+			FangBloodNerve.DisplayName: Fang Blood Nerve
 		}
 
 		Spy.DisplayName: Spy
@@ -1328,7 +1345,7 @@ Mods: {
 
 			EndlessFairytale: {
 				DisplayName: Endless Fairytale
-				Tooltip: The story ends just before the sky sanctuary fell, and its pages remain on that island.
+				Tooltip: The story ends just before the sky sanctuary fell. Its pages were left in a chamber on the right side of the mountains.
 			}
 
 			ReversedPrayer: {
@@ -1338,7 +1355,7 @@ Mods: {
 
 			StrandedLogbook: {
 				DisplayName: Stranded Logbook
-				Tooltip: Its pages are damp from the lower mountain depths, and no name appears within.
+				Tooltip: Its salt-stained pages washed up at the ruins on the sky sanctuary island. No name appears within.
 			}
 
 			AshPortal: {
@@ -1688,7 +1705,7 @@ Mods: {
 
 			DimLightStoneTabletItem: {
 				DisplayName: Dim Light Stone Tablet Item
-				Tooltip: ""
+				Tooltip: Right-click the placed tablet while holding a clue to project it.
 			}
 
 			AncientDeepLightPortalItem: {
@@ -2064,6 +2081,7 @@ Mods: {
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
 					Splash: Splash Screen
+					BossIntroductions: Boss Introductions Header
 				}
 
 				UseLuxcinderSplash: {
@@ -2497,8 +2515,8 @@ Mods: {
 					Description:
 						'''
 						Explore the Olympus Range and recover three scattered books:
-						Find the Authorless Logbook in the lower mountain, the Reversed Prayer in the left mountainside,
-						and the Unfinished Fairy Tale on the sky sanctuary island.
+						Find the Reversed Prayer in the statue hall on the left, and follow the winding passage on the right to recover the Endless Fairytale at the Roman gate.
+						The Stranded Logbook lies at the ruins on the sky sanctuary island.
 						'''
 				}
 

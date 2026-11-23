@@ -13,6 +13,13 @@ for (int tick = 0; tick < preset.DurationTicks - 1; tick++) pool.Update(24);
 Check(pool.Active(id), "burst survives until its declared last tick");
 pool.Update(24);
 Check(!pool.Active(id) && pool.Count == 0, "burst expires on schedule without retaining a slot");
+long timedWave = pool.Emit(preset with { Kind = VfxKind.PressureWave }, Vector2.Zero, options, 24);
+Check(pool.SetExternalAge(timedWave, 17), "a synchronized pressure wave can start mid-flight");
+pool.Update(24);
+Check(pool.Items[0].Age == 17, "pool updates leave the synchronized wave on its authoritative frame");
+pool.SetExternalAge(timedWave, preset.DurationTicks);
+pool.Update(24);
+Check(!pool.Active(timedWave), "a synchronized wave expires at the end of its timeline");
 long sustained = pool.Emit(VfxPresets.AetherCharge, Vector2.Zero, options, 24, sustained: true);
 for (int tick = 0; tick < 10000; tick++) pool.Update(24);
 Check(pool.Active(sustained) && pool.Items[0].Progress == 1f && pool.Items[0].Opacity == 1f,

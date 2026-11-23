@@ -7,7 +7,6 @@ public sealed class FacialAvatarAttentionSettings
 {
     public bool Enabled { get; init; }
     public float IdleDelaySeconds { get; init; } = 1.2f;
-    public float MouseAttentionSeconds { get; init; } = 0.9f;
     public float MinimumLookSeconds { get; init; } = 0.8f;
     public float MaximumLookSeconds { get; init; } = 1.8f;
     public float MinimumRestSeconds { get; init; } = 2.2f;
@@ -34,7 +33,7 @@ public sealed class FacialAvatarAttentionSettings
     {
         static bool AtLeast(float value, float minimum) => float.IsFinite(value) && value >= minimum;
         static bool Probability(float value) => float.IsFinite(value) && value >= 0f && value <= 1f;
-        if (!AtLeast(IdleDelaySeconds, 0f) || !AtLeast(MouseAttentionSeconds, 0f) ||
+        if (!AtLeast(IdleDelaySeconds, 0f) ||
             !AtLeast(MinimumLookSeconds, 0.1f) || !AtLeast(MaximumLookSeconds, MinimumLookSeconds) ||
             !AtLeast(MinimumRestSeconds, 0.2f) || !AtLeast(MaximumRestSeconds, MinimumRestSeconds) ||
             !AtLeast(MinimumGazeAmount, 0.01f) || !AtLeast(MaximumGazeAmount, MinimumGazeAmount) ||
@@ -55,7 +54,7 @@ public sealed class FacialAvatarAttentionSettings
 public enum FacialAttentionMode { Neutral, Inactive, Focused, MouseTracking, IdleDelay, Moving, Fixating, Returning, Resting }
 public enum FacialAttentionDebugMode { Auto, Focus, Idle, Up, UpRight, Right, DownRight, Down, DownLeft, Left, UpLeft }
 public readonly record struct FacialAttentionSnapshot(FacialAttentionMode Mode, FacialGazeDirection Direction,
-    float TargetX, float TargetY, float MoveDurationSeconds, float SecondsRemaining, float MouseInterestSeconds,
+    float TargetX, float TargetY, float MoveDurationSeconds, float SecondsRemaining,
     uint RandomState, int CompletedCycles, int GlanceId, FacialAttentionDebugMode DebugMode);
 
 /// <summary>Chooses one eight-way fixation per idle cycle, with explicit move, hold, return and rest phases.</summary>
@@ -65,8 +64,8 @@ public sealed class FacialAvatarAttention
     private readonly bool[] _supported = new bool[9];
     private uint _random;
     private int _completed, _glanceId;
-    private float _remaining, _mouseInterest, _pointerLock;
-    private bool _idleStarted, _wasPointerInside, _blinkRequested;
+    private float _remaining;
+    private bool _idleStarted, _blinkRequested;
     private FacialGazeDirection _lastDirection, _olderDirection;
     private FacialAttentionDebugMode _debugMode;
     public FacialAttentionDebugMode DebugMode
@@ -75,7 +74,7 @@ public sealed class FacialAvatarAttention
         set
         {
             if (_debugMode == value) return;
-            _debugMode = value; _idleStarted = false; _pointerLock = 0f; _blinkRequested = false;
+            _debugMode = value; _idleStarted = false; _blinkRequested = false;
         }
     }
     public FacialAttentionMode Mode { get; private set; } = FacialAttentionMode.Neutral;
@@ -84,7 +83,7 @@ public sealed class FacialAvatarAttention
     public float TargetY { get; private set; }
     public float MoveDurationSeconds { get; private set; }
     public FacialAttentionSnapshot Snapshot => new(Mode, Direction, TargetX, TargetY, MoveDurationSeconds,
-        _remaining, _mouseInterest, _random, _completed, _glanceId, DebugMode);
+        _remaining, _random, _completed, _glanceId, DebugMode);
 
     public FacialAvatarAttention(FacialAvatarAttentionSettings settings, uint seed = 1, FacialAvatarLayout? layout = null)
     {
@@ -99,7 +98,7 @@ public sealed class FacialAvatarAttention
             var vector = FacialGazeDirections.Vector((FacialGazeDirection)i);
             foreach (var eye in layout.Eyes)
             {
-                var target = FacialGazeDirections.PixelTarget(eye, layout.PixelStep, vector.X, vector.Y);
+                var target = FacialGazeDirections.PixelTarget(eye, layout.GazeStep, vector.X, vector.Y);
                 if ((vector.X != 0f && target.X == 0) || (vector.Y != 0f && target.Y == 0))
                     _supported[i] = false;
             }
@@ -109,8 +108,8 @@ public sealed class FacialAvatarAttention
     public void Reset(uint? seed = null)
     {
         if (seed.HasValue) _random = seed.Value == 0 ? 1u : seed.Value;
-        _completed = _glanceId = 0; _remaining = _mouseInterest = _pointerLock = 0f;
-        _idleStarted = _wasPointerInside = _blinkRequested = false;
+        _completed = _glanceId = 0; _remaining = 0f;
+        _idleStarted = _blinkRequested = false;
         _lastDirection = _olderDirection = FacialGazeDirection.Center;
         _debugMode = FacialAttentionDebugMode.Auto;
         SetTarget(FacialAttentionMode.Neutral, FacialGazeDirection.Center, 0f, _settings.FocusMoveSeconds);
@@ -122,19 +121,13 @@ public sealed class FacialAvatarAttention
         return requested;
     }
 
-    public void Update(float dt, bool speaking, bool pointerInside, bool pointerMoved,
+    public void Update(float dt, bool speaking, bool pointerInside,
         bool active = true, bool allowIdle = true, float pointerX = 0f, float pointerY = 0f)
     {
         if (!float.IsFinite(dt) || dt <= 0f) return;
         float elapsed = Math.Min(dt, 0.25f);
-        bool entered = pointerInside && !_wasPointerInside;
-        _wasPointerInside = pointerInside;
-        _pointerLock = Math.Max(0f, _pointerLock - elapsed);
-        _mouseInterest = pointerInside ? Math.Max(0f, _mouseInterest - elapsed) : 0f;
-        if (pointerInside && (entered || pointerMoved)) _mouseInterest = _settings.MouseAttentionSeconds;
         if (!active)
         {
-            _wasPointerInside = false; _mouseInterest = 0f;
             SetNonIdle(FacialAttentionMode.Inactive);
             return;
         }
@@ -150,7 +143,7 @@ public sealed class FacialAvatarAttention
         };
         if (forced != FacialGazeDirection.Center)
         {
-            _idleStarted = false; _remaining = _mouseInterest = 0f; _blinkRequested = false;
+            _idleStarted = false; _remaining = 0f; _blinkRequested = false;
             SetTarget(FacialAttentionMode.Fixating, _supported[(int)forced] ? forced : FacialGazeDirection.Center,
                 1f, _settings.FocusMoveSeconds);
             return;
@@ -160,28 +153,10 @@ public sealed class FacialAvatarAttention
             if (!_settings.Enabled)
             { SetNonIdle(pointerInside ? FacialAttentionMode.MouseTracking : FacialAttentionMode.Neutral); return; }
             if (speaking)
-            { _mouseInterest = 0f; SetNonIdle(FacialAttentionMode.Focused); return; }
-            // Finish a selected move/return before pointer activity can request another direction.
-            if (pointerInside && _mouseInterest > 0f &&
-                !(_idleStarted && (Mode is FacialAttentionMode.Moving or FacialAttentionMode.Returning)))
+            { SetNonIdle(FacialAttentionMode.Focused); return; }
+            if (pointerInside && float.IsFinite(pointerX) && float.IsFinite(pointerY))
             {
-                if (Mode != FacialAttentionMode.MouseTracking || (pointerMoved && _pointerLock <= 0f))
-                {
-                    var direction = FacialGazeDirections.Classify(pointerX, pointerY, _settings.MouseDeadZone,
-                        Mode == FacialAttentionMode.MouseTracking ? Direction : FacialGazeDirection.Center,
-                        _settings.MouseDirectionHysteresisDegrees);
-                    if (Mode != FacialAttentionMode.MouseTracking || direction != Direction)
-                    {
-                        if (direction != FacialGazeDirection.Center && !_supported[(int)direction])
-                            direction = FacialGazeDirection.Center;
-                        float amount = Math.Clamp(Math.Max(Math.Abs(pointerX), Math.Abs(pointerY)),
-                            _settings.MinimumGazeAmount, _settings.MaximumGazeAmount);
-                        if (!float.IsFinite(amount)) amount = _settings.MinimumGazeAmount;
-                        SetTarget(FacialAttentionMode.MouseTracking, direction, amount, _settings.MouseMoveSeconds);
-                        _pointerLock = _settings.MouseMoveSeconds;
-                    }
-                }
-                _idleStarted = false; _remaining = 0f; _blinkRequested = false;
+                SetMouseTarget(pointerX, pointerY);
                 return;
             }
             if (!allowIdle) { SetNonIdle(FacialAttentionMode.Neutral); return; }
@@ -189,6 +164,8 @@ public sealed class FacialAvatarAttention
         if (!_idleStarted)
         {
             _idleStarted = true; _remaining = _settings.IdleDelaySeconds;
+            if (Mode == FacialAttentionMode.MouseTracking)
+                _remaining = Math.Max(_remaining, ReturnDuration);
             SetTarget(FacialAttentionMode.IdleDelay, FacialGazeDirection.Center, 0f, ReturnDuration);
         }
         float budget = elapsed;
@@ -199,9 +176,24 @@ public sealed class FacialAvatarAttention
 
     private float ReturnDuration => (_settings.MinimumReturnSeconds + _settings.MaximumReturnSeconds) * 0.5f;
 
+    private void SetMouseTarget(float x, float y)
+    {
+        var direction = FacialGazeDirections.Classify(x, y, _settings.MouseDeadZone,
+            Mode == FacialAttentionMode.MouseTracking ? Direction : FacialGazeDirection.Center,
+            _settings.MouseDirectionHysteresisDegrees);
+        float extent = Math.Max(_settings.MaximumGazeAmount, Math.Max(Math.Abs(x), Math.Abs(y)));
+        float scale = direction == FacialGazeDirection.Center ? 0f : _settings.MaximumGazeAmount / extent;
+        Mode = FacialAttentionMode.MouseTracking;
+        Direction = direction;
+        TargetX = x * scale;
+        TargetY = y * scale;
+        MoveDurationSeconds = _settings.MouseMoveSeconds;
+        _idleStarted = false; _remaining = 0f; _blinkRequested = false;
+    }
+
     private void SetNonIdle(FacialAttentionMode mode)
     {
-        _idleStarted = false; _remaining = _pointerLock = 0f; _blinkRequested = false;
+        _idleStarted = false; _remaining = 0f; _blinkRequested = false;
         SetTarget(mode, FacialGazeDirection.Center, 0f,
             mode == FacialAttentionMode.Focused ? _settings.FocusMoveSeconds : ReturnDuration);
     }

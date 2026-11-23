@@ -1,0 +1,52 @@
+Mods: {
+	Luxcinder: {
+		Subworlds.TroySubworld.DisplayName: Troy · The Afterglow Capital
+		Tiles.TroyMechanism.MapEntry: Capital mechanism
+
+		Items: {
+			TroyGateSeal: {
+				DisplayName: Capital Gate Seal
+				Tooltip:
+					'''
+					Left-click while holding this seal in the main world to visit Troy
+					Right-click while holding it on Troy to return to your world
+					Reusable · Single-player playtest
+					'''
+			}
+		}
+
+		Troy: {
+			Generating: Laying out the capital beneath the setting sun…
+			Command: Enter the Troy single-player playtest or return to Terraria.
+			SinglePlayer: The Afterglow Capital playtest is available in single player.
+			Inside: Touch the seal at the west gate to return, or enter /luxtroy exit.
+			Busy: Use the west gate coordinates while alive in the main world.
+			Return: Touch the west gate seal to return
+			CallChariot: Ring the bridge bell to challenge the Solar Chariot
+			BridgeClear: The bell has fallen silent. The bridge is clear.
+			Uncover: Lift the three-bar service cover
+			OpenWell: The open hatch reveals a rope down to the cistern.
+			WellOpened: Someone answers below. Lamplight falls across the rope.
+			PullPin: Pull the east gate pin from the service gallery
+			FindWell: The pin is under load. Reach the residents through the market hatch first.
+			GateOpen: The east sluice is raised.
+			GateReleased: The shutter clears its groove. Two bearers lift the stretcher and follow the copper pipe east.
+			ReleaseWeight: Lower the counterweight and level the lift
+			FindPin: The east sluice is holding down the track. Pull its pin from the gallery.
+			Level: The lift deck is level.
+			DeckRepaired: The counterweight lands. The brass call at the lower station is ready.
+			Ascend: Ride the lift uphill
+			Descend: Ride the lift to the cistern
+			FindWeight: One rail is crooked. The counterweight still hangs above the service platform to the west.
+			LandingBlocked: Clear the landing before taking the lift.
+			Arrived: The stretcher has reached the hillside. Follow the golden steps east to meet the group at the court.
+			TerraDoor: Left door · Terraria evacuation gate
+			FarDoor: Right door · Distant prison
+			Hub: Inspect the chalice and the two conduits
+			TerraDetail: A stretcher fits through this threshold. A silver-green conduit connects the left gate to the chalice.
+			PrisonDetail: A barred window shows through the doorway. A second conduit runs back to the chalice.
+			EmptyCourt: Both channels meet beneath the chalice. The stretcher is still below.
+			Assembled: The cistern residents have gathered here. Both gates draw power from this point.
+		}
+	}
+}

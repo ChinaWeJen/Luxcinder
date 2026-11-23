@@ -8,7 +8,7 @@ public sealed class FacialAvatarAttentionTests
 {
     private static FacialAvatarAttentionSettings Settings(bool enabled = true, float blinkChance = 0) => new()
     {
-        Enabled = enabled, IdleDelaySeconds = 0.2f, MouseAttentionSeconds = 0.4f,
+        Enabled = enabled, IdleDelaySeconds = 0.2f,
         MinimumLookSeconds = 0.4f, MaximumLookSeconds = 0.4f,
         MinimumMoveSeconds = 0.12f, MaximumMoveSeconds = 0.12f,
         MinimumReturnSeconds = 0.16f, MaximumReturnSeconds = 0.16f,
@@ -22,12 +22,12 @@ public sealed class FacialAvatarAttentionTests
         Eyes = new[] { new FacialAvatarEye { MaxOffsetY = verticalLimit }, new FacialAvatarEye { MaxOffsetY = verticalLimit } }
     };
     private static void Advance(FacialAvatarAttention attention, float seconds, bool speaking = false,
-        bool inside = false, bool moved = false, bool active = true, bool allowIdle = true, float x = 1, float y = 0)
+        bool inside = false, bool active = true, bool allowIdle = true, float x = 1, float y = 0)
     {
         while (seconds > 0.00001f)
         {
             float dt = Math.Min(seconds, 0.01f);
-            attention.Update(dt, speaking, inside, moved, active, allowIdle, x, y);
+            attention.Update(dt, speaking, inside, active, allowIdle, x, y);
             seconds -= dt;
         }
     }
@@ -38,12 +38,12 @@ public sealed class FacialAvatarAttentionTests
         var attention = new FacialAvatarAttention(Settings(), 17);
         Advance(attention, 0.25f);
         Assert.Equal(FacialAttentionMode.Moving, attention.Mode);
-        Advance(attention, 1f, speaking: true, inside: true, moved: true);
+        Advance(attention, 1f, speaking: true, inside: true);
         Assert.Equal(FacialAttentionMode.Focused, attention.Mode);
         Assert.Equal((0f, 0f), (attention.TargetX, attention.TargetY));
-        Assert.Equal(0f, attention.Snapshot.MouseInterestSeconds);
         Advance(attention, 0.1f, inside: true);
-        Assert.Equal(FacialAttentionMode.IdleDelay, attention.Mode);
+        Assert.Equal(FacialAttentionMode.MouseTracking, attention.Mode);
+        Assert.Equal((1f, 0f), (attention.TargetX, attention.TargetY));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public sealed class FacialAvatarAttentionTests
         var last = FacialGazeDirection.Center;
         for (int i = 0; i < 60000; i++)
         {
-            attention.Update(0.02f, false, false, false);
+            attention.Update(0.02f, false, false);
             if (attention.Snapshot.GlanceId == lastId) continue;
             lastId = attention.Snapshot.GlanceId; total++;
             if (attention.Direction == last) repeats++;
@@ -93,34 +93,31 @@ public sealed class FacialAvatarAttentionTests
     }
 
     [Fact]
-    public void PointerActivity_DoesNotChangeAnIdleTargetWhileItIsMoving()
+    public void PointerNearPortrait_TakesPriorityOverAnIdleTransfer()
     {
         var attention = new FacialAvatarAttention(Settings(), 17);
         Advance(attention, 0.21f);
         var target = (attention.TargetX, attention.TargetY);
-        var direction = attention.Direction;
-        attention.Update(0.02f, false, true, true, pointerX: -target.TargetX, pointerY: -target.TargetY);
         Assert.Equal(FacialAttentionMode.Moving, attention.Mode);
-        Assert.Equal(direction, attention.Direction);
-        Assert.Equal(target, (attention.TargetX, attention.TargetY));
-        attention.Update(0.15f, false, true, true, pointerX: -target.TargetX, pointerY: -target.TargetY);
-        Assert.Equal(FacialAttentionMode.Fixating, attention.Mode);
-        attention.Update(0.01f, false, true, true, pointerX: -target.TargetX, pointerY: -target.TargetY);
+        attention.Update(0.02f, false, true, pointerX: -target.TargetX, pointerY: -target.TargetY);
         Assert.Equal(FacialAttentionMode.MouseTracking, attention.Mode);
-        Assert.NotEqual(direction, attention.Direction);
+        Assert.Equal((-target.TargetX, -target.TargetY), (attention.TargetX, attention.TargetY));
     }
 
     [Fact]
-    public void MouseTarget_IsEightWayAndLockedUntilArrivalThenCanRetarget()
+    public void MouseTarget_UsesBothPointerAxesAndPreservesSmallOffsets()
     {
         var attention = new FacialAvatarAttention(Settings());
-        attention.Update(0.01f, false, true, true, pointerX: 1f, pointerY: 0f);
+        attention.Update(0.01f, false, true, pointerX: 1f, pointerY: 0f);
         Assert.Equal(FacialGazeDirection.Right, attention.Direction);
-        attention.Update(0.02f, false, true, true, pointerX: -1f, pointerY: -1f);
+        attention.Update(0.02f, false, true, pointerX: 0.8f, pointerY: -0.2f);
         Assert.Equal(FacialGazeDirection.Right, attention.Direction);
-        Advance(attention, 0.2f, inside: true, moved: true, x: -1, y: -1);
+        Assert.Equal((0.8f, -0.2f), (attention.TargetX, attention.TargetY));
+        attention.Update(0.02f, false, true, pointerX: -2f, pointerY: -2f);
         Assert.Equal(FacialGazeDirection.UpLeft, attention.Direction);
-        Assert.Equal(attention.TargetX, attention.TargetY);
+        Assert.Equal((-1f, -1f), (attention.TargetX, attention.TargetY));
+        attention.Update(0.02f, false, true, pointerX: 0.25f);
+        Assert.Equal((0.25f, 0f), (attention.TargetX, attention.TargetY));
     }
 
     [Fact]
@@ -136,18 +133,32 @@ public sealed class FacialAvatarAttentionTests
     }
 
     [Fact]
-    public void StationaryCursor_ExpiresAndLeavingImmediatelyClearsInterest()
+    public void StationaryPointer_RemainsTrackedUntilItLeavesAndCanReturnImmediately()
     {
         var attention = new FacialAvatarAttention(Settings());
-        attention.Update(0.01f, false, true, false, pointerX: -1, pointerY: 1);
+        Advance(attention, 10f, inside: true, x: -1f, y: 1f);
+        Assert.Equal(FacialAttentionMode.MouseTracking, attention.Mode);
         Assert.Equal(FacialGazeDirection.DownLeft, attention.Direction);
-        Advance(attention, 0.43f, inside: true);
+        Advance(attention, 0.01f, x: -1f, y: 1f);
         Assert.Equal(FacialAttentionMode.IdleDelay, attention.Mode);
-        Advance(attention, 0.2f, inside: true);
-        Assert.Equal(FacialAttentionMode.Moving, attention.Mode);
-        Advance(attention, 0.2f, inside: true, moved: true);
-        attention.Update(0.01f, false, false, false);
-        Assert.Equal(0f, attention.Snapshot.MouseInterestSeconds);
+        Assert.Equal((0f, 0f), (attention.TargetX, attention.TargetY));
+        Advance(attention, 0.01f, inside: true);
+        Assert.Equal(FacialAttentionMode.MouseTracking, attention.Mode);
+    }
+
+    [Theory]
+    [InlineData(true, true, 1f, FacialAttentionMode.Focused)]
+    [InlineData(false, false, 1f, FacialAttentionMode.Neutral)]
+    [InlineData(false, true, 0f, FacialAttentionMode.MouseTracking)]
+    public void PointerNearCenterOrInterruptedTracking_TargetsNeutral(bool speaking, bool inside, float x,
+        FacialAttentionMode expectedMode)
+    {
+        var attention = new FacialAvatarAttention(Settings());
+        Advance(attention, 0.1f, inside: true, allowIdle: false);
+        Assert.Equal(FacialAttentionMode.MouseTracking, attention.Mode);
+        Advance(attention, 0.01f, speaking: speaking, inside: inside, allowIdle: false, x: x);
+        Assert.Equal(expectedMode, attention.Mode);
+        Assert.Equal((0f, 0f), (attention.TargetX, attention.TargetY));
     }
 
     [Fact]
@@ -156,11 +167,11 @@ public sealed class FacialAvatarAttentionTests
         var attention = new FacialAvatarAttention(Settings());
         Advance(attention, 0.25f);
         uint random = attention.Snapshot.RandomState;
-        Advance(attention, 20f, inside: true, moved: true, active: false);
+        Advance(attention, 20f, inside: true, active: false);
         Assert.Equal(FacialAttentionMode.Inactive, attention.Mode);
         Assert.Equal((0f, 0f), (attention.TargetX, attention.TargetY));
         Assert.Equal(random, attention.Snapshot.RandomState);
-        attention.Update(0.01f, false, false, false);
+        attention.Update(0.01f, false, false);
         Assert.Equal(FacialAttentionMode.IdleDelay, attention.Mode);
         Assert.InRange(attention.Snapshot.SecondsRemaining, 0.18f, 0.2f);
     }
@@ -170,8 +181,8 @@ public sealed class FacialAvatarAttentionTests
     {
         var slow = new FacialAvatarAttention(Settings(), 42);
         var fast = new FacialAvatarAttention(Settings(), 42);
-        for (int i = 0; i < 360; i++) slow.Update(1f / 30, false, false, false);
-        for (int i = 0; i < 720; i++) fast.Update(1f / 60, false, false, false);
+        for (int i = 0; i < 360; i++) slow.Update(1f / 30, false, false);
+        for (int i = 0; i < 720; i++) fast.Update(1f / 60, false, false);
         Assert.Equal(slow.Mode, fast.Mode);
         Assert.Equal((slow.TargetX, slow.TargetY), (fast.TargetX, fast.TargetY));
         Assert.Equal(slow.Snapshot.RandomState, fast.Snapshot.RandomState);
@@ -182,8 +193,8 @@ public sealed class FacialAvatarAttentionTests
         for (int i = 0; i < 600; i++)
         {
             bool speaking = i is >= 210 and < 260, pointer = i is >= 400 and < 470;
-            slow.Update(1f / 60, speaking, pointer, pointer);
-            fresh.Update(1f / 60, speaking, pointer, pointer);
+            slow.Update(1f / 60, speaking, pointer, pointerX: 1f);
+            fresh.Update(1f / 60, speaking, pointer, pointerX: 1f);
             Assert.Equal(fresh.Snapshot, slow.Snapshot);
         }
     }
@@ -195,7 +206,7 @@ public sealed class FacialAvatarAttentionTests
         int observed = 0, id = 0;
         for (int i = 0; i < 2000; i++)
         {
-            attention.Update(0.02f, false, false, false);
+            attention.Update(0.02f, false, false);
             if (attention.Snapshot.GlanceId == id) continue;
             id = attention.Snapshot.GlanceId; observed++;
             Assert.True(attention.Direction is FacialGazeDirection.Left or FacialGazeDirection.Right);
@@ -278,7 +289,7 @@ public sealed class FacialAvatarAttentionTests
         Assert.True(attention.ConsumeBlinkRequest());
         Assert.False(attention.ConsumeBlinkRequest());
         attention.Reset(1); Advance(attention, 0.25f);
-        attention.Update(0.01f, true, false, false);
+        attention.Update(0.01f, true, false);
         Assert.False(attention.ConsumeBlinkRequest());
     }
 

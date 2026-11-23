@@ -12,7 +12,6 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 public partial class Rania
 {
     internal const float PortalEjectionStartScale = 0.90f;
-    internal const float PortalEjectionStartRotation = -0.31415927f;
     internal static readonly Vector2 PortalEjectionVelocity = new(-9.2f, -8.4f);
 
     private RaniaArrivalPhase _arrivalPhase;
@@ -46,7 +45,7 @@ public partial class Rania
         NPC.noTileCollide = true;
         NPC.dontTakeDamage = true;
         NPC.scale = PortalEjectionStartScale;
-        NPC.rotation = PortalEjectionStartRotation;
+        NPC.rotation = RaniaArrivalTimeline.EjectionStartRotation;
         NPC.direction = -1;
         NPC.spriteDirection = 1;
         NPC.netUpdate = true;

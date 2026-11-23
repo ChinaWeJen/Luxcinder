@@ -16,7 +16,7 @@ using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Luxcinder;
 namespace Luxcinder.Content.World.OlympusRange
 {
-    public static class OlympusRangeWorldGen
+    public static partial class OlympusRangeWorldGen
     {
         private const string OlympusRangeNameKey = "Mods.Luxcinder.WorldGen.OlympusRange.Name";
         private const string ProgressMountainsKey = "Mods.Luxcinder.WorldGen.OlympusRange.ProgressMountains";
@@ -37,7 +37,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private const string PassTempleName = "Luxcinder_OlympusRange_Temple";
         private const string PassFinalCleanupName = "Luxcinder_OlympusRange_FinalCleanup";
         private const string PassValleyVegetationName = "Luxcinder_OlympusRange_ValleyVegetation";
-        private const int PortalFoundationRiseTiles = 15;
+        private const int PortalFoundationRiseTiles = 7;
         private const int DungeonAvoidMargin = 160;
         private const int DungeonFallbackHalfWidth = 90;
 
@@ -129,7 +129,7 @@ namespace Luxcinder.Content.World.OlympusRange
             {
                 SacredValleyProfile preview = ComputeSacredValleyProfile(context.Region.CenterX, context.BaseSurfaceY, context.Settings);
                 PreclearSacredValleyArea(preview);
-                BuildSacredValleyPlain(preview);
+                BuildSacredValleyPlain(preview, context.Settings);
                 BuildSacredSaddleApproaches(context.Region, preview, context.BaseSurfaceY, context.Settings);
                 SacredValleyProfile profile = preview;
                 context.ValleyProfile = profile;
@@ -152,7 +152,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 context.HasTempleProfile = true;
                 context.TempleBounds = profile.Bounds;
                 context.HasTempleBounds = true;
-                OlympusRangeWorldSystem.SetTempleBounds(profile.Bounds.Left, profile.Bounds.Right, profile.Bounds.Top, profile.Bounds.Bottom);
+                OlympusRangeWorldSystem.SetTempleBounds(profile.Bounds.Left, profile.Bounds.Right,
+                    Math.Min(profile.Bounds.Top, profile.PlateauTopY - SpeechlessSeaRuins.TileHeight), profile.Bounds.Bottom);
 
                 ClearBackgroundInRect(profile.Bounds.Left - 6, profile.Bounds.Right + 6, profile.Bounds.Top - 6, profile.Bounds.Bottom + 6);
 
@@ -187,7 +188,6 @@ namespace Luxcinder.Content.World.OlympusRange
             {
                 PlaceAncientDeepLightPortalInValley(context.ValleyProfile);
                 ClearPortalVegetation(context.ValleyProfile);
-                PlaceRootCaveChests(context.ValleyProfile, GetRootCaveDeepY(context.ValleyProfile));
             }
 
             ScanGreenLines(context, "phaseA");
@@ -208,8 +208,19 @@ namespace Luxcinder.Content.World.OlympusRange
             ScanGreenLines(context, "phaseB");
             ClearSkyExposedWalls(context);
             CoverMountainSurfaceWithGrass(context);
-            LogPrayerHandState("before-sites");
-            PlaceChapterOneBookCaches(context);
+            if (!TryGenerateRootCaveLayout(context, out RootCaveLandmarks landmarks))
+            {
+                landmarks = CarveSacredValleyRootCaves(context.ValleyProfile);
+                PlaceRootCaveChests(context.ValleyProfile, GetRootCaveDeepY(context.ValleyProfile));
+                PlaceRootCaveRuins(context.Region, landmarks);
+            }
+            DressRootCaveMouth(landmarks.LeftMouth, -1);
+            DressRootCaveMouth(landmarks.RightMouth, 1);
+            UpdateRootCaveBounds();
+            RootCaveCells.Clear();
+            if (context.HasTempleProfile && !TryPlaceSpeechlessSeaRuins(context.TempleProfile))
+                ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn(
+                    "[OlympusRange] Could not place SpeechlessSeaRuins at the center of the sanctuary island.");
             LogPrayerHandState("veg-end");
             EnsurePrayerHand("veg-end");
         }
@@ -1633,6 +1644,25 @@ namespace Luxcinder.Content.World.OlympusRange
                 float detailN = Fbm1D(noiseSeed + 101, x, DetailOctaves, 2f, 0.5f, DetailBaseFrequency) - 0.5f;
                 float detail = detailN * mountainHeight * DetailHeightFraction * (0.5f + 0.5f * edgeFade);
 
+                if (!innerEdgeOnRight && x < peakX)
+                {
+                    float ascent = (x - startX) / (float)Math.Max(1, peakX - startX);
+                    float shoulder = GetEastRidgeShoulder(ascent);
+                    targetYFloat = MathHelper.Lerp(targetYFloat, MathHelper.Lerp(saddleY, peakY, shoulder), 0.68f);
+                    wobble *= 0.43f;
+                    detail *= 0.38f;
+                }
+                else if (innerEdgeOnRight && x < peakX)
+                {
+                    float ascent = (x - startX) / (float)Math.Max(1, peakX - startX);
+                    detail += MathF.Sin(ascent * MathHelper.Pi) * (1f - Math.Abs(2f * ridgeN - 1f)) * 4f;
+                }
+
+                int outerDistance = innerEdgeOnRight ? x - startX : endX - x;
+                float foothillBlend = SmoothStep(outerDistance / Math.Max(18f, width * 0.16f));
+                targetYFloat = MathHelper.Lerp(columnBaseY - 1, targetYFloat, foothillBlend);
+                detail *= foothillBlend;
+
                 int targetSurfaceY = (int)Math.Round(targetYFloat - wobble - detail);
 
                 if (targetSurfaceY >= columnBaseY)
@@ -1663,7 +1693,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     (columnBaseY - targetSurfaceY) / (float)Math.Max(1, columnBaseY - peakY),
                     0f,
                     1f);
-                int fillDepth = (int)(settings.MountainFillDepth * (0.4f + 0.6f * heightT));
+                int fillDepth = (int)(settings.MountainFillDepth * (0.4f + 0.6f * heightT) * foothillBlend);
                 RaiseTerrainColumn(x, targetSurfaceY, columnBaseY, fillDepth, settings);
             }
         }
@@ -1824,11 +1854,14 @@ namespace Luxcinder.Content.World.OlympusRange
             if (useSnow && depth <= 8)
                 return TileID.SnowBlock;
 
-            float materialNoise = MathF.Sin(x * 0.047f + y * 0.019f) +
-                MathF.Sin(x * 0.016f - y * 0.053f) * 0.68f +
-                MathF.Sin((x + y) * 0.009f) * 0.42f;
-            float clayNoise = MathF.Sin(x * 0.026f - y * 0.034f + 1.7f) +
-                MathF.Sin(x * 0.011f + y * 0.061f) * 0.55f;
+            float foldedX = 0.27f * x + 18f * MathF.Sin(x * 0.021f);
+            float fracturedBed = y + foldedX + 7f * MathF.Sin(x * 0.055f);
+            float materialNoise = MathF.Sin(fracturedBed * 0.16f) * 0.82f +
+                MathF.Sin(fracturedBed * 0.061f + x * 0.027f) * 0.58f +
+                MathF.Sin(x * 0.093f + y * 0.077f) * 0.25f;
+            float clayNoise = MathF.Sin(fracturedBed * 0.11f + 1.7f) *
+                (0.58f + 0.40f * MathF.Sin(x * 0.084f + y * 0.028f)) +
+                0.43f * MathF.Sin(fracturedBed * 0.25f);
 
             if (depth <= settings.DirtDepth)
             {
@@ -2065,16 +2098,14 @@ namespace Luxcinder.Content.World.OlympusRange
         private readonly struct TempleProfile
         {
             public readonly int CenterX;
-            public readonly int CenterY;
             public readonly int IslandHalfWidth;
             public readonly int IslandHeight;
             public readonly int PlateauTopY;
             public readonly IslandBounds Bounds;
 
-            public TempleProfile(int centerX, int centerY, int islandHalfWidth, int islandHeight, int plateauTopY, IslandBounds bounds)
+            public TempleProfile(int centerX, int islandHalfWidth, int islandHeight, int plateauTopY, IslandBounds bounds)
             {
                 CenterX = centerX;
-                CenterY = centerY;
                 IslandHalfWidth = islandHalfWidth;
                 IslandHeight = islandHeight;
                 PlateauTopY = plateauTopY;
@@ -2151,30 +2182,27 @@ namespace Luxcinder.Content.World.OlympusRange
             return new SacredValleyProfile(centerX, top, plainHalfWidth, fillBottomY, bounds);
         }
 
-        private static void BuildSacredValleyPlain(SacredValleyProfile profile)
+        private static void BuildSacredValleyPlain(SacredValleyProfile profile, OlympusRangeSettings settings)
         {
             IslandBounds bounds = profile.Bounds;
             int centerX = profile.CenterX;
             int left = bounds.Left;
             int right = bounds.Right;
-            int flatHalfWidth = AncientDeepLightPortalShared.Width / 2 + 28;
+            int flatHalfWidth = ComputePortalFoundationProfile(profile).BottomRight - centerX;
 
             for (int x = left; x <= right; x++)
             {
                 int distanceFromCenter = Math.Abs(x - centerX);
-                float edgeFade = MathF.Sin(
-                    MathHelper.Pi * (x - left) / (float)Math.Max(1, right - left));
-                float rolling = MathF.Sin((x - centerX) * 0.075f) * 1.7f +
-                    MathF.Sin((x - centerX) * 0.031f + 1.2f) * 1.1f;
-                int surfaceY = distanceFromCenter <= flatHalfWidth
-                    ? profile.TopY
-                    : profile.TopY + (int)Math.Round(rolling * edgeFade * 0.6f);
+                float bank = MathHelper.Clamp((distanceFromCenter - flatHalfWidth) /
+                    (float)Math.Max(1, profile.PlainHalfWidth - flatHalfWidth), 0f, 1f);
+                float shoulder = MathF.Sin(MathHelper.Pi * bank);
+                float bankHeight = x < centerX ? 3.8f : 2.5f;
+                int surfaceY = profile.TopY - (int)MathF.Round(shoulder * bankHeight);
 
                 for (int y = surfaceY; y <= profile.FillBottomY; y++)
                 {
-                    ushort tileType = y == surfaceY
-                        ? TileID.Dirt
-                        : (y <= surfaceY + 6 ? TileID.Dirt : TileID.Stone);
+                    ushort tileType = y == surfaceY ? TileID.Grass : y <= surfaceY + 5 ? TileID.Dirt :
+                        SelectMountainBodyTile(x, y, surfaceY, false, settings);
                     SetTile(x, y, tileType);
                 }
             }
@@ -2246,7 +2274,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
             IslandBounds bounds = new IslandBounds(left, right, top, bottom);
             int plateauTopY = ClampInt(centerY - (int)Math.Round(islandHeight * 0.85f), top, centerY);
-            return new TempleProfile(centerX, centerY, islandHalfWidth, islandHeight, plateauTopY, bounds);
+            return new TempleProfile(centerX, islandHalfWidth, islandHeight, plateauTopY, bounds);
         }
 
         private static void BuildTempleSanctuaryIsland(int centerX, OlympusRangeSettings settings, out TempleProfile profile)
@@ -2259,43 +2287,17 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             IslandBounds bounds = profile.Bounds;
             int centerX = profile.CenterX;
-            int centerY = profile.CenterY;
-            int islandHalfWidth = profile.IslandHalfWidth;
-            int islandHeight = profile.IslandHeight;
-            int plateauTopY = profile.PlateauTopY;
             int left = bounds.Left;
             int right = bounds.Right;
-            int top = bounds.Top;
-            int bottom = bounds.Bottom;
 
             for (int x = left; x <= right; x++)
             {
-                float dx = (x - centerX) / (float)Math.Max(1, islandHalfWidth);
-                float dxAbs = Math.Abs(dx);
-                if (dxAbs > 1f)
-                    continue;
-
-                int colTop = plateauTopY;
-                int colBottom = GetTempleColumnBottom(centerX, centerY, islandHalfWidth, islandHeight, x, top, bottom);
-
+                GetSanctuaryIslandColumn(profile, x, out int colTop, out int colBottom);
                 for (int y = colTop; y <= colBottom; y++)
-                {
-                    ushort tileType;
-                    if (y <= colTop + 1)
-                        tileType = TileID.Grass;
-                    else if (y <= colTop + 5)
-                        tileType = TileID.Dirt;
-                    else
-                        tileType = TileID.Stone;
-
-                    SetTile(x, y, tileType);
-                }
+                    SetTile(x, y, GetSanctuaryIslandTile(profile, x, y, colTop, colBottom));
             }
 
-            // The sea ruin is the island's only building; reserve it before vegetation.
-            TryPlaceTempleRuinsSite(profile, RuinsSiteId.SpeechlessSeaRuins);
-
-            DecorateTempleSanctuaryIsland(left, right, top, bottom, plateauTopY);
+            DecorateTempleSanctuaryIsland(profile);
         }
 
         private static bool prayerHandSiteKnown;
@@ -2529,15 +2531,6 @@ namespace Luxcinder.Content.World.OlympusRange
             return true;
         }
 
-        private static void ClearSlabFoundation(int leftX, int rightX, int floorY)
-        {
-            for (int x = leftX; x <= rightX; x++)
-            {
-                ClearTile(x, floorY);
-                WorldGen.SquareTileFrame(x, floorY, true);
-            }
-        }
-
         private static void PreclearSacredValleyArea(SacredValleyProfile profile)
         {
             IslandBounds bounds = profile.Bounds;
@@ -2564,10 +2557,7 @@ namespace Luxcinder.Content.World.OlympusRange
             if (top < 10 || baseY > Main.maxTilesY - 10)
                 return;
 
-            int clearLeft = foundation.BottomLeft - 2;
-            int clearRight = foundation.BottomRight + 2;
-            int clearTop = top - 10;
-            ClearTilesAndWallsInRect(clearLeft, clearRight, clearTop, foundation.BottomY);
+            ClearTilesAndWallsInRect(left - 1, right + 1, top - 2, baseY - 1);
 
             BuildPortalFoundation(foundation);
 
@@ -2791,6 +2781,7 @@ namespace Luxcinder.Content.World.OlympusRange
             WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
 
             NaturalizeForestAroundValley(profile, radius);
+            DecorateForestAroundValley(profile, radius);
         }
 
         private static void NaturalizeForestAroundValley(SacredValleyProfile profile, int radius)
@@ -2856,15 +2847,13 @@ namespace Luxcinder.Content.World.OlympusRange
 
             WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
 
-            CarveSacredValleyRootCaves(profile);
-            DecorateForestAroundValley(profile, radius);
         }
 
         private const float RootCaveWidthScale = 0.80f;
         private const float RootCaveMinimumRadius = 1.08f;
         private const float RootCaveMaximumRadius = 6.72f;
 
-        private static void CarveSacredValleyRootCaves(SacredValleyProfile profile)
+        private static RootCaveLandmarks CarveSacredValleyRootCaves(SacredValleyProfile profile)
         {
             int leftEntranceX = ClampInt(
                 profile.Bounds.Left - WorldGen.genRand.Next(8, 16),
@@ -2907,6 +2896,8 @@ namespace Luxcinder.Content.World.OlympusRange
             CarveRootTunnel(rightEntrance, rightOuterTurn, 4.8f, 5.8f, 2.2f);
             CarveRootTunnel(rightOuterTurn, rightInnerTurn, 5.8f, 6.6f, 3.2f);
             CarveRootTunnel(rightInnerTurn, junction, 6.6f, 7.4f, 3.6f);
+            CarveRootCaveBrush(junction + new Vector2(-7f, -1f), 6.5f);
+            CarveRootCaveBrush(junction + new Vector2(6f, 1f), 6.5f);
 
             int deepY = GetRootCaveDeepY(profile);
             var trunkNodes = new List<Vector2> { junction };
@@ -2930,39 +2921,26 @@ namespace Luxcinder.Content.World.OlympusRange
 
             for (int i = 1; i < trunkNodes.Count; i++)
             {
-                int branchCount = WorldGen.genRand.Next(2, 5);
+                int branchCount = WorldGen.genRand.Next(1, 3);
                 for (int branch = 0; branch < branchCount; branch++)
                 {
                     int side = ((i + branch) & 1) == 0 ? 1 : -1;
                     Vector2 start = trunkNodes[i] + new Vector2(side * WorldGen.genRand.NextFloat(1f, 4f), 0f);
                     Vector2 end = start + new Vector2(
-                        side * WorldGen.genRand.NextFloat(52f, 124f),
-                        WorldGen.genRand.NextFloat(18f, 72f));
+                        side * WorldGen.genRand.NextFloat(42f, 108f),
+                        WorldGen.genRand.NextFloat(12f, 49f));
                     end.X = MathHelper.Clamp(end.X, 20f, Main.maxTilesX - 20f);
                     end.Y = MathHelper.Clamp(end.Y, profile.TopY + 80f, Main.maxTilesY - 240f);
                     CarveRootTunnel(start, end, 4.1f, 2.2f, 5.2f);
 
-                    int fineBranchCount = WorldGen.genRand.NextFloat() < 0.82f
-                        ? WorldGen.genRand.Next(1, 4)
-                        : 0;
-                    for (int fineBranch = 0; fineBranch < fineBranchCount; fineBranch++)
+                    if (WorldGen.genRand.NextFloat() < 0.40f)
                     {
                         Vector2 fineRoot = end + new Vector2(
-                            -side * WorldGen.genRand.NextFloat(24f, 72f),
-                            WorldGen.genRand.NextFloat(14f, 58f));
+                            -side * WorldGen.genRand.NextFloat(17f, 44f),
+                            WorldGen.genRand.NextFloat(8f, 30f));
                         fineRoot.X = MathHelper.Clamp(fineRoot.X, 20f, Main.maxTilesX - 20f);
                         fineRoot.Y = MathHelper.Clamp(fineRoot.Y, profile.TopY + 100f, Main.maxTilesY - 220f);
-                        CarveRootTunnel(end, fineRoot, 2.4f, 1.5f, 4.2f);
-
-                        if (WorldGen.genRand.NextFloat() < 0.46f)
-                        {
-                            Vector2 twig = fineRoot + new Vector2(
-                                side * WorldGen.genRand.NextFloat(16f, 42f),
-                                WorldGen.genRand.NextFloat(-8f, 32f));
-                            twig.X = MathHelper.Clamp(twig.X, 20f, Main.maxTilesX - 20f);
-                            twig.Y = MathHelper.Clamp(twig.Y, profile.TopY + 90f, Main.maxTilesY - 210f);
-                            CarveRootTunnel(fineRoot, twig, 1.7f, 1.35f, 3.1f);
-                        }
+                        CarveRootTunnel(end, fineRoot, 2.9f, 2.2f, 3.5f);
                     }
                 }
             }
@@ -2971,6 +2949,8 @@ namespace Luxcinder.Content.World.OlympusRange
             OpenRootCaveEntrance(rightEntranceX, rightSurfaceY);
             UpdateRootCaveBounds();
             DecorateRootCaves(profile, deepY);
+            return new RootCaveLandmarks(new Point(leftEntranceX, leftSurfaceY), new Point(rightEntranceX, rightSurfaceY),
+                leftOuterTurn.ToPoint(), rightOuterTurn.ToPoint());
         }
 
         private static void OpenRootCaveEntrance(int centerX, int surfaceY)
@@ -3373,7 +3353,6 @@ namespace Luxcinder.Content.World.OlympusRange
             else
                 mod.Logger.Info($"[OlympusRange] Root cave chests: placed {placed}/{targetCount}.");
 
-            RootCaveCells.Clear();
         }
 
         private static bool CanPlaceRootCaveChestAt(int leftX, int floorY)
@@ -3639,148 +3618,56 @@ namespace Luxcinder.Content.World.OlympusRange
             slot++;
         }
 
-        private static void PlaceChapterOneBookCaches(OlympusRangeContext context)
+        private static bool TryPlaceSpeechlessSeaRuins(TempleProfile profile)
         {
-            int leftMountainX = context.Region.StartX + (int)Math.Round(context.Region.Width * 0.28f);
-            int leftSurfaceY = GetMountainSurfaceTarget(context, leftMountainX);
-            int mountainBottomY = context.BaseSurfaceY + context.Settings.MountainFillDepth;
-            int leftRoomY = ClampInt(
-                (int)Math.Round(MathHelper.Lerp(leftSurfaceY, mountainBottomY, 0.52f)),
-                leftSurfaceY + 18,
-                mountainBottomY - 12);
-
-            bool logbookPlaced = context.HasTempleProfile && TryPlaceTempleRuinsSite(
-                context.TempleProfile,
-                RuinsSiteId.SpeechlessSeaRuins);
-            bool prayerPlaced = TryPlaceRuinsSite(
-                leftMountainX,
-                leftRoomY + FateEntrustedStatue.TileHeight / 2,
-                RuinsSiteId.FateEntrustedStatue,
-                WallID.StoneSlab);
-
-            global::Luxcinder.Luxcinder mod = ModContent.GetInstance<global::Luxcinder.Luxcinder>();
-            if (!logbookPlaced || !prayerPlaced)
-            {
-                mod.Logger.Warn(
-                    $"[OlympusRange] Chapter one book caches: logbook={logbookPlaced}, prayer={prayerPlaced}.");
-            }
-        }
-
-        private static int GetMountainSurfaceTarget(OlympusRangeContext context, int worldX)
-        {
-            int index = worldX - context.Region.StartX;
-            if (index >= 0 && index < context.MountainSurfaceTargets.Length &&
-                context.MountainSurfaceTargets[index] > 0)
-            {
-                return context.MountainSurfaceTargets[index];
-            }
-
-            return context.BaseSurfaceY;
-        }
-
-        private static bool TryPlaceTempleRuinsSite(TempleProfile profile, RuinsSiteId siteId)
-        {
-            if (RuinsRestorationWorldSystem.TryGetSite(siteId, out _))
-                return true;
-
-            RuinsSiteInfo info = RuinsBuildingShared.GetInfo(siteId);
-            bool centered = siteId == RuinsSiteId.SpeechlessSeaRuins;
-            int preferredX = centered ? profile.CenterX
-                : profile.CenterX + Math.Max(4, profile.IslandHalfWidth / 3);
-            // The sea ruin has a fixed central anchor; other sites may search the island.
-            int maxOffset = centered ? 0 : profile.IslandHalfWidth * 2;
-            for (int offset = 0; offset <= maxOffset; offset++)
-            {
-                int[] candidates = offset == 0
-                    ? new[] { preferredX }
-                    : new[] { preferredX - offset, preferredX + offset };
-                foreach (int centerX in candidates)
-                {
-                    int left = centerX - info.Width / 2;
-                    int right = left + info.Width - 1;
-                    if (left - 2 < profile.Bounds.Left || right + 2 > profile.Bounds.Right)
-                        continue;
-
-                    int floorY = profile.PlateauTopY;
-                    int top = floorY - info.Height;
-                    if (!WorldGen.InWorld(left - 2, top - 2, 12) ||
-                        !WorldGen.InWorld(right + 2, floorY + 2, 12))
-                        continue;
-
-                    bool usable = true;
-                    for (int x = left - 2; x <= right + 2 && usable; x++)
-                    {
-                        Tile floor = Main.tile[x, floorY];
-                        if (!floor.HasTile || !Main.tileSolid[floor.TileType])
-                        {
-                            usable = false;
-                            break;
-                        }
-                        for (int y = top - 2; y <= floorY; y++)
-                        {
-                            Tile tile = Main.tile[x, y];
-                            if (tile.HasTile && (Main.tileFrameImportant[tile.TileType] || IsDungeonTile(tile.TileType)))
-                            {
-                                usable = false;
-                                break;
-                            }
-                        }
-                    }
-                    if (!usable)
-                        continue;
-
-                    if (TryPlaceRuinsSite(centerX, floorY, siteId, WallID.None))
-                    {
-                        Rectangle reserved = new(left - 2, top - 2, info.Width + 4, info.Height + 5);
-                        GenVars.structures.AddProtectedStructure(reserved);
-                        ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Info(
-                            $"[OlympusRange] Island ruin {siteId}: topLeft=({left},{top}), size={info.Width}x{info.Height}, floorY={floorY}.");
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        private static bool TryPlaceRuinsSite(
-            int centerX,
-            int foundationY,
-            RuinsSiteId siteId,
-            ushort interiorWallType)
-        {
-            RuinsSiteInfo info = RuinsBuildingShared.GetInfo(siteId);
-            int left = centerX - info.Width / 2;
-            int top = foundationY - info.Height;
-            int right = left + info.Width - 1;
-            if (left < 12 || right >= Main.maxTilesX - 12 || top < 12 || foundationY >= Main.maxTilesY - 12)
+            const RuinsSiteId SiteId = RuinsSiteId.SpeechlessSeaRuins;
+            const int Width = SpeechlessSeaRuins.TileWidth;
+            const int Height = SpeechlessSeaRuins.TileHeight;
+            int left = profile.CenterX - Width / 2;
+            int right = left + Width - 1;
+            int floorY = profile.PlateauTopY;
+            int top = floorY - Height;
+            if (left - 2 < profile.Bounds.Left || right + 2 > profile.Bounds.Right ||
+                !WorldGen.InWorld(left - 2, top - 2, 12) ||
+                !WorldGen.InWorld(right + 2, floorY + 2, 12))
                 return false;
 
-            for (int x = left - 1; x <= right + 1; x++)
+            for (int x = left; x <= right; x++)
             {
-                for (int y = top - 1; y < foundationY; y++)
+                Tile floor = Main.tile[x, floorY];
+                if (!floor.HasTile || !Main.tileSolid[floor.TileType])
+                    return false;
+
+                for (int y = top; y <= floorY; y++)
                 {
-                    ClearTile(x, y);
-                    Tile tile = Framing.GetTileSafely(x, y);
-                    tile.LiquidAmount = 0;
-                    if (interiorWallType != WallID.None && x >= left && x <= right && y >= top)
-                    {
-                        tile.WallType = interiorWallType;
-                        tile.WallColor = 0;
-                    }
+                    Tile tile = Main.tile[x, y];
+                    if (tile.HasTile && (Main.tileFrameImportant[tile.TileType] || IsDungeonTile(tile.TileType)))
+                        return false;
                 }
             }
 
             for (int x = left; x <= right; x++)
-                SetTile(x, foundationY, TileID.StoneSlab);
+            {
+                for (int y = top; y < floorY; y++)
+                {
+                    ClearTile(x, y);
+                    Main.tile[x, y].LiquidAmount = 0;
+                }
+                SetTile(x, floorY, TileID.StoneSlab);
+            }
 
             Point topLeft = new(left, top);
-            if (!RuinsBuildingPlacement.TryPlacePreparedSite(siteId, topLeft))
+            if (!RuinsBuildingPlacement.TryPlacePreparedSite(SiteId, topLeft))
             {
-                ClearSlabFoundation(left, right, foundationY);
+                for (int x = left; x <= right; x++)
+                    SetTile(x, floorY, TileID.Grass);
                 return false;
             }
 
+            Rectangle reserved = new(left - 2, top - 2, Width + 4, Height + 5);
+            GenVars.structures.AddProtectedStructure(reserved);
+            ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Info(
+                $"[OlympusRange] Island ruin {SiteId}: topLeft=({left},{top}), size={Width}x{Height}, floorY={floorY}.");
             return true;
         }
 
@@ -3911,6 +3798,13 @@ namespace Luxcinder.Content.World.OlympusRange
             if (valleyProfile.HasValue)
                 maxBottom = Math.Min(maxBottom, valleyProfile.Value.TopY - 4);
 
+            int ruinTop = profile.PlateauTopY - SpeechlessSeaRuins.TileHeight;
+            if (ruinTop - 2 < bounds.Top - 6)
+            {
+                int ruinLeft = profile.CenterX - SpeechlessSeaRuins.TileWidth / 2;
+                ClearTilesAndWallsInRect(ruinLeft - 2, ruinLeft + SpeechlessSeaRuins.TileWidth + 1,
+                    ruinTop - 2, bounds.Top - 7);
+            }
             ClearTilesAndWallsInRect(bounds.Left - 6, bounds.Right + 6, bounds.Top - 6, maxBottom);
             ClearBackgroundInRect(bounds.Left - 10, bounds.Right + 10, bounds.Top - 8, maxBottom + 12);
         }
@@ -3922,64 +3816,17 @@ namespace Luxcinder.Content.World.OlympusRange
             int right = bounds.Right;
             int top = bounds.Top;
             int bottom = bounds.Bottom;
-            int centerX = profile.CenterX;
-            int centerY = profile.CenterY;
-            int islandHalfWidth = Math.Max(1, profile.IslandHalfWidth);
-            int islandHeight = Math.Max(1, profile.IslandHeight);
-            int plateauTopY = ClampInt(profile.PlateauTopY, top, bottom);
-
             for (int x = left; x <= right; x++)
             {
-                float dxAbs = Math.Abs((x - centerX) / (float)islandHalfWidth);
-                if (dxAbs > 1f)
-                    continue;
-
-                int colTop = plateauTopY;
-                int colBottom = GetTempleColumnBottom(centerX, centerY, islandHalfWidth, islandHeight, x, top, bottom);
-
+                GetSanctuaryIslandColumn(profile, x, out int colTop, out int colBottom);
                 for (int y = colTop; y <= colBottom; y++)
                 {
-                    Tile tile = Framing.GetTileSafely(x, y);
-                    if (tile.HasTile)
-                        continue;
-
-                    ushort tileType;
-                    if (y <= colTop + 1)
-                        tileType = TileID.Grass;
-                    else if (y <= colTop + 5)
-                        tileType = TileID.Dirt;
-                    else
-                        tileType = TileID.Stone;
-
-                    SetTile(x, y, tileType);
+                    if (!Main.tile[x, y].HasTile)
+                        SetTile(x, y, GetSanctuaryIslandTile(profile, x, y, colTop, colBottom));
                 }
             }
 
             WorldGen.RangeFrame(left - 1, top - 1, right + 1, bottom + 1);
-        }
-
-        private static int GetTempleColumnBottom(int centerX, int centerY, int islandHalfWidth, int islandHeight, int x, int top, int bottom)
-        {
-            float dxAbs = Math.Abs((x - centerX) / (float)Math.Max(1, islandHalfWidth));
-            if (dxAbs >= 1f)
-                return top;
-
-            const float BottomFlatRatio = 0.18f;
-            float t = dxAbs;
-            float flatT = MathHelper.Clamp((t - BottomFlatRatio) / Math.Max(0.0001f, 1f - BottomFlatRatio), 0f, 1f);
-            float heightFactor = 1f - flatT;
-            heightFactor = SmoothStep(heightFactor);
-
-            int height = (int)Math.Round(islandHeight * heightFactor);
-            if (t <= BottomFlatRatio)
-                height = islandHeight;
-
-            int colBottom = centerY + height;
-            if (colBottom < top + 2)
-                colBottom = top + 2;
-            if (colBottom > bottom)
-                colBottom = bottom;
-            return colBottom;
         }
 
         private static void ClearBackgroundBetweenIslands(IslandBounds lower, IslandBounds upper)
@@ -4059,21 +3906,22 @@ namespace Luxcinder.Content.World.OlympusRange
             WorldGen.RangeFrame(clampedLeft - 1, clampedTop - 1, clampedRight + 1, clampedBottom + 1);
         }
 
-        private static void DecorateTempleSanctuaryIsland(int left, int right, int top, int bottom, int plateauTopY)
+        private static void DecorateTempleSanctuaryIsland(TempleProfile profile)
         {
             const float PlantChance = 0.10f;
             const float SaplingChance = 0.08f;
+            IslandBounds bounds = profile.Bounds;
+            int ruinLeft = profile.CenterX - SpeechlessSeaRuins.TileWidth / 2;
+            int ruinRight = ruinLeft + SpeechlessSeaRuins.TileWidth - 1;
 
-            for (int x = left + 2; x <= right - 2; x++)
+            for (int x = bounds.Left + 2; x <= bounds.Right - 2; x++)
             {
                 float roll = WorldGen.genRand.NextFloat();
-                if (roll > (PlantChance + SaplingChance))
+                if (roll > (PlantChance + SaplingChance) || x >= ruinLeft - 2 && x <= ruinRight + 2)
                     continue;
 
-                int surfaceY = FindGrassSurfaceY(x, top, bottom);
-                if (surfaceY <= 0)
-                    continue;
-                if (surfaceY < plateauTopY - 2)
+                GetSanctuaryIslandColumn(profile, x, out int surfaceY, out _);
+                if (Main.tile[x, surfaceY].TileType != TileID.Grass)
                     continue;
 
                 Tile above = Main.tile[x, surfaceY - 1];
@@ -4569,9 +4417,10 @@ namespace Luxcinder.Content.World.OlympusRange
                 if (!HasTreeSpacing(x, profile.TopY - 28, profile.TopY + 4, 7))
                     continue;
 
-                SacredValleyTreeKind treeKind = WorldGen.genRand.NextFloat() < 0.60f
-                    ? SacredValleyTreeKind.YellowWillow
-                    : SacredValleyTreeKind.Sakura;
+                float sakuraChance = x < profile.CenterX ? 0.84f : 0.34f;
+                SacredValleyTreeKind treeKind = WorldGen.genRand.NextFloat() < sakuraChance
+                    ? SacredValleyTreeKind.Sakura
+                    : SacredValleyTreeKind.YellowWillow;
                 if (ForceGrowVanityTree(x, surfaceY, treeKind))
                     treesPlaced++;
             }
@@ -4697,7 +4546,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private static PortalFoundationProfile ComputePortalFoundationProfile(SacredValleyProfile profile)
         {
             int minimumTopHalfWidth = AncientDeepLightPortalShared.Width / 2 + 4;
-            int desiredTopHalfWidth = AncientDeepLightPortalShared.Width / 2 + 24;
+            int desiredTopHalfWidth = AncientDeepLightPortalShared.Width / 2 + 7;
             int availableBottomHalfWidth = Math.Max(
                 AncientDeepLightPortalShared.Width / 2 + 4,
                 profile.PlainHalfWidth - 4);
@@ -4706,7 +4555,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 Math.Max(minimumTopHalfWidth, availableBottomHalfWidth * 2 / 3));
             int bottomHalfWidth = Math.Min(
                 availableBottomHalfWidth,
-                (int)Math.Round(topHalfWidth * 1.5f));
+                topHalfWidth + 12);
             bottomHalfWidth = Math.Max(topHalfWidth, bottomHalfWidth);
 
             int height = PortalFoundationRiseTiles + 1;
@@ -4791,7 +4640,7 @@ namespace Luxcinder.Content.World.OlympusRange
             for (int depth = 0; depth < foundation.Height; depth++)
             {
                 int y = foundation.TopY + depth;
-                float expansionProgress = depth / (float)Math.Max(1, foundation.Height - 1);
+                float expansionProgress = depth < 2 ? 0f : depth < 5 ? 0.5f : 1f;
                 int halfWidth = (int)Math.Round(MathHelper.Lerp(
                     foundation.TopHalfWidth,
                     foundation.BottomHalfWidth,
@@ -4801,7 +4650,8 @@ namespace Luxcinder.Content.World.OlympusRange
 
                 for (int x = left; x <= right; x++)
                 {
-                    SetTile(x, y, TileID.StoneSlab);
+                    bool coping = depth is 0 or 2 or 5;
+                    SetTile(x, y, coping ? TileID.StoneSlab : TileID.GrayBrick);
                 }
             }
 

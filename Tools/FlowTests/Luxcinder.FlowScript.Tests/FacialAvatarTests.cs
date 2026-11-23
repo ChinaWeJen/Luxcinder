@@ -15,6 +15,51 @@ public sealed class FacialAvatarTests
     private static FacialAvatarImage Part(string name) => ReadPng(Path.Combine(Root, name + ".png"));
     private static FacialAvatarImage Reference() => ReadPng(Path.Combine(Root, "../RaniaAvatar01.png"));
 
+    [Theory]
+    [InlineData("Default", "NormalMood")]
+    [InlineData("Angry", "NormalMood")]
+    [InlineData("Sad", "NormalMood")]
+    [InlineData("GoodMood", "GoodMood")]
+    public void RaniaSpeakingMouth_ReplacesOnlyTheMouthAndRestoresTheExpression(string expression, string mood)
+    {
+        var layout = Layout();
+        var face = layout.Expressions[expression];
+        var restingPart = layout.Mouths[face.Mouth];
+        var speakingPart = layout.Mouths[Assert.IsType<string>(face.SpeakingMouth)];
+        Assert.Equal($"Rania_{mood}_Mouth", restingPart.Texture);
+        Assert.Equal($"Rania_{mood}_Mouth2", speakingPart.Texture);
+        layout.Expressions.Add("Silent", new FacialAvatarExpression { Eyebrow = face.Eyebrow, Mouth = face.Mouth });
+        var composer = new FacialAvatarComposer(layout, Part);
+        var closedMouth = Part(restingPart.Texture);
+        var openMouth = Part(speakingPart.Texture);
+        var faceBase = Part(layout.Base.Texture);
+
+        composer.Compose(expression, default, default, "Half");
+        var resting = (uint[])composer.Pixels.Clone();
+        var expected = (uint[])resting.Clone();
+        for (int y = 0; y < closedMouth.Height; y++)
+        {
+            int index = (restingPart.Y + y) * layout.Width + restingPart.X;
+            Array.Copy(faceBase.Pixels, index, expected, index, closedMouth.Width);
+        }
+        for (int y = 0; y < openMouth.Height; y++)
+            for (int x = 0; x < openMouth.Width; x++)
+            {
+                int index = (speakingPart.Y + y) * layout.Width + speakingPart.X + x;
+                uint pixel = openMouth.Pixels[y * openMouth.Width + x];
+                if (pixel >> 24 != 0)
+                    expected[index] = pixel;
+            }
+
+        composer.Compose(expression, default, default, "Half", mouthOpen: true);
+        Assert.Equal(expected, composer.Pixels);
+        composer.Compose(expression, default, default, "Half");
+        Assert.Equal(resting, composer.Pixels);
+
+        composer.Compose("Silent", default, default, "Half", mouthOpen: true);
+        Assert.Equal(resting, composer.Pixels);
+    }
+
     private static uint[] CorrectedReference()
     {
         uint[] expected = Reference().Pixels;
@@ -57,7 +102,7 @@ public sealed class FacialAvatarTests
         var layout = Layout();
         var composer = new FacialAvatarComposer(layout, Part);
         var skin = Part(layout.Base.Texture);
-        foreach (var offset in new[] { new FacialEyeOffset(0, 0), new(-4, -2), new(-4, 2), new(4, -2), new(4, 2) })
+        foreach (var offset in new[] { new FacialEyeOffset(0, 0), new(-6, -4), new(-6, 4), new(6, -4), new(6, 4) })
         {
             composer.Compose("Default", offset, offset);
             foreach (var (x, y) in new[] { (122, 112), (122, 116), (124, 120), (126, 104) })
@@ -127,11 +172,54 @@ public sealed class FacialAvatarTests
     {
         var gaze = new FacialAvatarGaze(Layout());
         gaze.Update(0.2f, true, 10000f, 10000f);
-        Assert.Equal(new FacialEyeOffset(4, 2), gaze.GetOffset(0));
-        Assert.Equal(new FacialEyeOffset(4, 2), gaze.GetOffset(1));
+        Assert.Equal(new FacialEyeOffset(6, 4), gaze.GetOffset(0));
+        Assert.Equal(new FacialEyeOffset(5, 3), gaze.GetOffset(1));
         gaze.Update(0.05f, false, 0f, 0f);
         Assert.True(gaze.GetOffset(0).X > 0);
         for (int i = 0; i < 120; i++) gaze.Update(1f / 60f, false, 0f, 0f);
+        Assert.Equal(default, gaze.GetOffset(0));
+        Assert.Equal(default, gaze.GetOffset(1));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void RaniaGaze_ReturnsThroughVisibleIntermediateOffsets(bool speaking, bool pointerInside)
+    {
+        const float dt = 1f / 60f;
+        var layout = Layout();
+        var attention = new FacialAvatarAttention(layout.Attention, layout: layout);
+        var gaze = new FacialAvatarGaze(layout);
+
+        void Update(bool isSpeaking, bool inside, float pointerX)
+        {
+            attention.Update(dt, isSpeaking, inside, pointerX: pointerX);
+            if (attention.Mode == FacialAttentionMode.MouseTracking)
+                gaze.UpdateNormalized(dt, attention.TargetX, attention.TargetY, MathF.Log(10f) / attention.MoveDurationSeconds);
+            else
+                gaze.MoveNormalized(dt, attention.TargetX, attention.TargetY, attention.MoveDurationSeconds);
+        }
+
+        for (int i = 0; i < 18; i++) Update(false, true, 1f);
+        Assert.Equal(new FacialEyeOffset(6, 0), gaze.GetOffset(0));
+        Assert.Equal(new FacialEyeOffset(5, 0), gaze.GetOffset(1));
+
+        var leftOffsets = new HashSet<int>();
+        var rightOffsets = new HashSet<int>();
+        for (int i = 0; i < 21; i++)
+        {
+            var left = gaze.GetOffset(0);
+            var right = gaze.GetOffset(1);
+            Update(speaking, pointerInside, 0f);
+            Assert.InRange(left.X - gaze.GetOffset(0).X, 0, 1);
+            Assert.InRange(right.X - gaze.GetOffset(1).X, 0, 1);
+            leftOffsets.Add(gaze.GetOffset(0).X);
+            rightOffsets.Add(gaze.GetOffset(1).X);
+        }
+
+        Assert.Contains(1, leftOffsets);
+        Assert.Contains(1, rightOffsets);
         Assert.Equal(default, gaze.GetOffset(0));
         Assert.Equal(default, gaze.GetOffset(1));
     }
@@ -140,10 +228,10 @@ public sealed class FacialAvatarTests
     public void Gaze_BothEyesUseTheirOwnCentersAndHysteresisPreventsBoundaryJitter()
     {
         var gaze = new FacialAvatarGaze(Layout());
-        gaze.Update(1f, true, 170f, 113f);
+        gaze.Update(1f, true, 154f, 113f);
         Assert.Equal(2, gaze.GetOffset(0).X);
         Assert.Equal(0, gaze.GetOffset(1).X);
-        // Once on the two-pixel step, nearby inputs do not flicker across its rounding boundary.
+        // The rounding boundary between positions 1 and 2 lies near pointer X=146.
         for (int i = 0; i < 100; i++)
         {
             gaze.Update(1f / 60f, true, 145f + (i % 2), 113f);
@@ -204,7 +292,7 @@ public sealed class FacialAvatarTests
         var composer = new FacialAvatarComposer(layout, Part);
         composer.Compose("Default", default, default, "Closed");
         var closed = composer.Pixels.ToArray();
-        foreach (var offset in new[] { new FacialEyeOffset(-4, -2), new(-4, 2), new(4, -2), new(4, 2) })
+        foreach (var offset in new[] { new FacialEyeOffset(-6, -4), new(-6, 4), new(6, -4), new(6, 4) })
         {
             composer.Compose("Default", offset, offset, "Closed");
             Assert.Equal(closed, composer.Pixels);
@@ -235,9 +323,10 @@ public sealed class FacialAvatarTests
                 ? new FacialAvatarImage(image.Width, image.Height, Enumerable.Repeat(red, image.Pixels.Length).ToArray())
                 : image;
         });
+        var limits = layout.Eyes[0];
         foreach (string pose in new[] { "Open", "Half", "Narrow", "Closed" })
-            for (int dx = -4; dx <= 4; dx += 2)
-                for (int dy = -2; dy <= 2; dy += 2)
+            for (int dx = -limits.MaxOffsetX; dx <= limits.MaxOffsetX; dx += layout.GazeStep)
+                for (int dy = -limits.MaxOffsetY; dy <= limits.MaxOffsetY; dy += layout.GazeStep)
                 {
                     composer.Compose("Default", new(dx, dy), new(dx, dy), pose);
                     for (int y = 0; y < layout.Height; y++)
@@ -313,10 +402,15 @@ public sealed class FacialAvatarTests
         Assert.False(layout.Attention.Enabled);
     }
 
-    [Fact]
-    public void BlinkEyebrows_FollowLidsAndRestoreWithoutLeavingOldPixels()
+    [Theory]
+    [InlineData("Default", "Rania_Eyebrow")]
+    [InlineData("Angry", "Eyebrow_Angry")]
+    [InlineData("Sad", "Eyebrow_Sad")]
+    public void BlinkEyebrows_FollowLidsAndRestoreWithoutLeavingOldPixels(string expression, string texture)
     {
         var layout = Layout();
+        var eyebrow = layout.Eyebrows[layout.Expressions[expression].Eyebrow];
+        Assert.Equal(texture, eyebrow.Texture);
         layout.Eyebrows.Add("Blank", new FacialAvatarPart { Texture = "BlankEyebrow", X = 56, Y = 88 });
         layout.Expressions.Add("NoBrow", new FacialAvatarExpression { Eyebrow = "Blank" });
         var composer = new FacialAvatarComposer(layout, name => name == "BlankEyebrow"
@@ -338,11 +432,12 @@ public sealed class FacialAvatarTests
                             expected[(part.Y + y + shift) * layout.Width + part.X + x] = pixel;
                     }
             }
-            Overlay(layout.Eyebrows["Default"], offset);
+            Overlay(eyebrow, offset);
             Overlay(layout.Foreground, 0);
-            composer.Compose("Default", default, default, pose);
+            composer.Compose(expression, default, default, pose);
             Assert.Equal(expected, composer.Pixels);
         }
+        composer.Compose("Default", default, default);
         Assert.Equal(CorrectedReference(), composer.Pixels);
     }
 

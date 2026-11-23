@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雪原避难所 · 冰层下的旧驿站</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    --paper: #eef3f2;
+    --panel: #f8faf7;
+    --ink: #172f37;
+    --muted: #425c63;
+    --rule: #bacbc8;
+    --accent: #984522;
+    --accent-tint: #f1e4d5;
+    --route: #285c60;
+    --sans: "Geist", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --serif: "Instrument Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+    --mono: "Geist Mono", Consolas, monospace;
+  }
+  body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.68 var(--sans); }
+  main { max-width: 1400px; margin: 0 auto; padding: 38px clamp(16px, 4vw, 56px) 56px; }
+  .heading { border-top: 4px solid var(--ink); padding: 22px 0 24px; }
+  .heading-line { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
+  .section-mark, .sheet-type, .figure-type, .spec { color: var(--muted); font-size: .82rem; }
+  .section-mark { font-weight: 700; letter-spacing: .14em; }
+  .sheet-type { margin: 0; }
+  h1 { font: 700 clamp(2.25rem, 5.6vw, 4.8rem)/1.13 var(--serif); margin: 12px 0 2px; letter-spacing: -.035em; }
+  .subtitle { margin: 0; color: var(--muted); font: 400 clamp(1.1rem, 2.4vw, 1.62rem)/1.45 var(--serif); letter-spacing: .09em; }
+  h2 { font: 700 1.55rem/1.25 var(--serif); margin: 0 0 12px; }
+  h3 { margin: 0 0 2px; font-size: 1.03rem; line-height: 1.45; }
+  p { margin: 0; }
+  .blueprint { background: var(--panel); border: 1px solid var(--rule); min-width: 0; }
+  .native-toggle { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    gap: 8px 20px; padding: 12px 16px; border-bottom: 1px solid var(--rule);
+  }
+  .figure-type { font-weight: 700; letter-spacing: .09em; }
+  .controls, .state-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .state-controls { gap: 0; padding: 3px; border: 1px solid var(--rule); }
+  .control {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    cursor: pointer; color: var(--muted); font-size: .86rem; line-height: 1.45;
+  }
+  .control:hover { background: #e4ece7; }
+  .control-square { width: .85em; height: .85em; border: 1px solid currentColor; }
+  #frozen:checked ~ .toolbar [for="frozen"],
+  #heated:checked ~ .toolbar [for="heated"] { background: var(--ink); color: var(--panel); }
+  #heated:checked ~ .toolbar [for="heated"] { background: var(--accent); }
+  #route:checked ~ .toolbar [for="route"] .control-square,
+  #grid:checked ~ .toolbar [for="grid"] .control-square { box-shadow: inset 0 0 0 2px var(--panel); background: var(--route); }
+  #frozen:focus-visible ~ .toolbar [for="frozen"],
+  #heated:focus-visible ~ .toolbar [for="heated"],
+  #route:focus-visible ~ .toolbar [for="route"],
+  #grid:focus-visible ~ .toolbar [for="grid"],
+  .diagram-container:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
+  .diagram-container { width: 100%; overflow-x: auto; }
+  .diagram-container svg { width: 100%; min-width: 1280px; display: block; }
+  .heated-only, .route-overlay, .grid-overlay { display: none; }
+  #heated:checked ~ .diagram-container .heated-only,
+  #route:checked ~ .diagram-container .route-overlay,
+  #grid:checked ~ .diagram-container .grid-overlay { display: inline; }
+  #heated:checked ~ .diagram-container .frozen-only { display: none; }
+  #heated:checked ~ .diagram-container .heat-run { stroke: #dc875b; }
+  #heated:checked ~ .diagram-container .radiator { fill: #bd754e; stroke: #f1c6a2; }
+  .map-frame { fill: none; stroke: #90a8a6; }
+  .ice { fill: url(#ice-strata); }
+  .masonry { fill: url(#station-masonry); stroke: #73908b; stroke-width: .15; }
+  .room { fill: url(#room-wall); }
+  .cave { fill: url(#cave-wall); stroke: #94bac0; stroke-width: .16; }
+  .detail { fill: none; stroke: #a4bcb9; stroke-width: .14; stroke-linecap: square; }
+  .heat-run { fill: none; stroke: #9dacaa; stroke-width: .29; stroke-linecap: square; stroke-linejoin: round; }
+  .radiator { fill: #617b7c; stroke: #acbed0; stroke-width: .13; }
+  .trail { fill: none; stroke: #aee6d1; stroke-width: .26; stroke-dasharray: .65 .54; stroke-linecap: round; stroke-linejoin: round; }
+  .surface-trail { stroke: #285c60; }
+  .map-label { fill: #f4faf5; font: 600 14px var(--sans); }
+  .map-tag { fill: #243e43; stroke: #77999a; }
+  .map-note { fill: #28454b; font: 600 12px var(--sans); }
+  .legend-text { fill: var(--ink); font: 12px var(--sans); }
+  .tick-label { fill: var(--muted); font: 11px var(--mono); }
+  .tick { fill: none; stroke: #698582; stroke-width: 1; }
+  .leader { fill: none; stroke: #527573; stroke-width: 1.2; }
+  .frozen-tag { fill: #d3e9ed; stroke: #6b9098; }
+  .open-tag { fill: #e6eddc; stroke: #799086; }
+  .status-row { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--rule); }
+  .status-row > div { padding: 12px 18px; }
+  .status-row > div + div { border-left: 1px solid var(--rule); }
+  .status-row strong { font-size: .93rem; }
+  .status-row p { color: var(--muted); font-size: .88rem; }
+  .below { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 26px 36px; margin-top: 32px; }
+  .section-rule { border-top: 2px solid var(--ink); padding-top: 14px; }
+  .room-list { list-style: none; margin: 0; padding: 0; }
+  .room-list li { display: grid; grid-template-columns: minmax(126px, .71fr) minmax(0, 1.7fr); gap: 14px; padding: 11px 0; border-top: 1px solid var(--rule); }
+  .coords { color: var(--muted); font: .84rem/1.45 var(--mono); }
+  .room-list p, .side-section p, .side-section li { font-size: .93rem; line-height: 1.64; }
+  .side-section ul, .side-section ol { padding-left: 1.25em; margin: 8px 0 0; }
+  .side-section li + li { margin-top: 6px; }
+  .side-section + .side-section { margin-top: 24px; }
+  .spec { margin: 0 0 9px; }
+  .story-note { padding: 10px 14px; border-left: 3px solid #9c603d; background: var(--accent-tint); }
+  .story-note + .story-note { margin-top: 8px; }
+  .story-note strong { display: block; margin-bottom: 2px; }
+  .handoff { grid-column: 1 / -1; }
+  .handoff ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  @media (max-width: 760px) {
+    main { padding-top: 22px; }
+    .heading { padding-bottom: 18px; }
+    .below { grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+    .handoff ul { grid-template-columns: 1fr; }
+    .room-list li { grid-template-columns: minmax(116px, .8fr) minmax(0, 1.7fr); gap: 10px; }
+    .status-row > div { padding: 10px; }
+  }
+  @media print {
+    @page { size: A4 landscape; margin: 10mm; }
+    body { background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    main { max-width: none; padding: 0; }
+    .heading { padding: 8px 0; }
+    h1 { font-size: 26pt; }
+    .subtitle { font-size: 13pt; }
+    .toolbar { padding: 5px 10px; }
+    .controls, .native-toggle { display: none; }
+    .diagram-container { overflow-x: visible; }
+    .diagram-container svg { width: auto; max-width: 100%; min-width: 0; height: 121mm; margin: 0 auto; }
+    h2 { font-size: 13pt; margin-bottom: 8px; }
+    h3 { font-size: 10pt; }
+    .room-list p, .side-section p, .side-section li { font-size: 9.5pt; line-height: 1.35; }
+    .status-row p { line-height: 1.4; }
+    .room-list li { padding: 7px 0; }
+    .side-section + .side-section { margin-top: 12px; }
+    .story-note { padding: 6px 10px; }
+    .blueprint { break-inside: avoid; }
+    .below { display: flex; flex-wrap: wrap; align-items: flex-start; break-before: page; margin-top: 0; gap: 12px 24px; }
+    .below > section:first-child { flex: 1.5; min-width: 0; }
+    .below > aside { flex: 1; min-width: 0; }
+    .handoff { flex: 0 0 100%; }
+    .handoff ul { grid-template-columns: 1fr 1fr; }
+    .room-list li, aside .side-section { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="heading">
+    <div class="heading-line">
+      <p class="section-mark">遗迹 02　／　雪原</p>
+      <p class="sheet-type">Luxcinder · 关卡设计图纸</p>
+    </div>
+    <h1>雪原避难所</h1>
+    <p class="subtitle">冰层下的旧驿站</p>
+  </header>
+
+  <section class="blueprint" aria-labelledby="section-plate">
+    <input class="native-toggle" type="radio" id="frozen" name="heat-state" checked>
+    <input class="native-toggle" type="radio" id="heated" name="heat-state">
+    <input class="native-toggle" type="checkbox" id="route">
+    <input class="native-toggle" type="checkbox" id="grid">
+    <div class="toolbar">
+      <span class="figure-type" id="section-plate">西—东侧剖面　／　140 × 60 格</span>
+      <div class="controls">
+        <div class="state-controls">
+          <label class="control" for="frozen">停供</label>
+          <label class="control" for="heated">恢复供热</label>
+        </div>
+        <label class="control" for="route"><span class="control-square" aria-hidden="true"></span>玩家路线</label>
+        <label class="control" for="grid"><span class="control-square" aria-hidden="true"></span>单格网格</label>
+      </div>
+    </div>
+    <div class="diagram-container" tabindex="0" aria-label="剖面图，可横向滚动">
+      <svg viewBox="0 0 1280 720" role="img" aria-labelledby="snowfield-refuge-title snowfield-refuge-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="snowfield-refuge-title">雪原避难所 · 地块侧剖面</title>
+        <desc id="snowfield-refuge-desc">雪地烟囱指向背风坡的入口，住宿区和锅炉在维修间以西，维修间下行可达西洞，恢复供热后东侧冰门打开，两条洞穴经下层连通。</desc>
+        <defs>
+          <pattern id="ice-strata" width="19" height="10" patternUnits="userSpaceOnUse">
+            <rect width="19" height="10" fill="#98b8bd"/>
+            <path d="M0 0H6V1H13V2H19 M3 5H8V6H15 M0 9H5V8H9 M14 4h2v1h3" fill="none" stroke="#bcd2d2" stroke-width=".23"/>
+            <path d="M2 3h1v1H2z M11 8h1v1h-1z M17 6h1v1h-1z" fill="#82a9b1"/>
+          </pattern>
+          <pattern id="station-masonry" width="4" height="2" patternUnits="userSpaceOnUse">
+            <rect width="4" height="2" fill="#526769"/>
+            <path d="M0 .03H4 M0 1H4 M1 0V1 M3 1V2" fill="none" stroke="#40585b" stroke-width=".1"/>
+            <path d="M1.15 .17h2.45 M.09 1.16h2.52" fill="none" stroke="#708585" stroke-width=".07"/>
+          </pattern>
+          <pattern id="room-wall" width="6" height="4" patternUnits="userSpaceOnUse">
+            <rect width="6" height="4" fill="#304a50"/>
+            <path d="M0 .04H6 M0 2H6 M2 0V2 M4 2V4" fill="none" stroke="#38565a" stroke-width=".1"/>
+          </pattern>
+          <pattern id="cave-wall" width="12" height="7" patternUnits="userSpaceOnUse">
+            <rect width="12" height="7" fill="#304f58"/>
+            <path d="M0 2h3v1h5m1 2h3m-7 1h3" fill="none" stroke="#40636b" stroke-width=".18"/>
+          </pattern>
+          <pattern id="tile-grid" width="1" height="1" patternUnits="userSpaceOnUse">
+            <path d="M0 1V0H1" fill="none" stroke="#c3ebe6" stroke-width=".095"/>
+          </pattern>
+          <linearGradient id="sky-wash" x2="0" y2="1">
+            <stop stop-color="#e6efea"/><stop offset="1" stop-color="#b9d2d1"/>
+          </linearGradient>
+          <linearGradient id="ice-depth" x2="0" y2="1">
+            <stop stop-color="#526e7b" stop-opacity="0"/><stop offset="1" stop-color="#456d7e" stop-opacity=".48"/>
+          </linearGradient>
+          <clipPath id="section-clip"><rect width="140" height="60"/></clipPath>
+          <path id="terrain-outline" d="M0 19H6V18H12V17H18V15H22V13H26V12H32V10H36V8H42V7H48V5H53V3H60V2H67V3H73V5H82V6H89V8H95V10H102V11H110V13H120V15H128V16H134V17H140V60H0Z"/>
+          <clipPath id="terrain-clip"><use href="#terrain-outline"/></clipPath>
+          <g id="fir">
+            <path d="M-.32 0v-1.9H-2.1l.8-1.25h-.52l1.05-1.42h-.51L0-6.5l1.28 1.93H.77l1.05 1.42H1.3l.8 1.25H.32V0Z" fill="#759499"/>
+            <path d="M-1.06-4.6H.55l.36.5h-2.26z M-1.33-3.15h2.4l.5.53H-1.7z" fill="#c3dbdc"/>
+          </g>
+          <g id="bunk">
+            <path d="M0 0v-1.85m4 1.85v-1.6" fill="none" stroke="#9c9380" stroke-width=".25"/>
+            <path d="M0-1.55h4v.75H0z" fill="#788c93" stroke="#aebbb8" stroke-width=".13"/>
+            <path d="M.18-1.78h1.05v.44H.18z" fill="#b5c5c7"/>
+          </g>
+          <g id="lamp">
+            <path d="M0 0v.35" stroke="#719292" stroke-width=".14"/>
+            <rect x="-.29" y=".33" width=".58" height=".73" fill="#f3c688" stroke="#b38358" stroke-width=".12"/>
+            <path d="M-.4.31H.4M-.4 1.1H.4" stroke="#a17b4d" stroke-width=".12"/>
+          </g>
+        </defs>
+        <rect width="1280" height="720" fill="#f8faf7"/>
+        <g transform="translate(80 112) scale(8)" clip-path="url(#section-clip)">
+          <!-- Snow surface and glacial strata -->
+          <rect width="140" height="60" fill="url(#sky-wash)"/>
+          <path d="M0 16V14H7V12H13V10H20V9H26V10H32V12H39V13H49V22H0Z M86 22V13H93V11H101V8H108V7H114V8H120V10H126V12H134V13H140V23Z" fill="#cadfdd"/>
+          <path d="M0 17H7V16H14V14H19V13H25V15H30V21H0Z M102 15H108V13H116V10H123V11H130V13H136V14H140V20H102Z" fill="#b5d0d0"/>
+          <use href="#fir" transform="translate(8 18) scale(1.2)"/>
+          <use href="#fir" transform="translate(15 17) scale(.73)"/>
+          <use href="#fir" transform="translate(106 11) scale(.73)"/>
+          <use href="#fir" transform="translate(117 14) scale(1.26)"/>
+          <use href="#fir" transform="translate(126 15) scale(.9)"/>
+          <use href="#fir" transform="translate(133 16) scale(1.35)"/>
+          <use href="#terrain-outline" class="ice"/>
+          <g clip-path="url(#terrain-clip)">
+            <path d="M-2 21H6V20H12V19H18V17H22V15H26V14H32V12H36V10H42V9H48V7H53V5H60V4H67V5H73V7H82V8H89V10H95V12H102V13H110V15H120V17H128V18H134V19H141" fill="none" stroke="#f0f5ee" stroke-width="4.05"/>
+            <path d="M-2 25H14V23H30V20H49V15H70V16H85V19H96V23H117V25H141
+                     M-2 36H9V35H20V33H36V30H58V26H79V28H90V31H106V34H122V36H141" fill="none" stroke="#d0e0df" stroke-width="1.35" opacity=".64"/>
+            <path d="M-2 29H12V28H24V25H37V23H55V19H73V21H89V23H104V27H124V30H141
+                     M-2 41H18V39H37V38H54V35H83V38H106V41H122V42H141
+                     M-2 57H17V55H38V56H54V57H80V59H108V58H123V56H141" fill="none" stroke="#729dab" stroke-width=".75" opacity=".64"/>
+            <rect y="12" width="140" height="48" fill="url(#ice-depth)"/>
+            <path d="M6 30h3v2h2v4h3 M19 23v3h-2v5 M122 23v4h-2v3h-3 M132 30h-2v2h-2v5 M14 40h3v2h3 M118 39v3h-2m-2-4v3" fill="none" stroke="#d8e6e3" stroke-width=".21" opacity=".72"/>
+          </g>
+          <!-- Excavations and structural shell -->
+          <path class="cave" d="M0 47H6V46H12V45H22V46H32V48H43V47H60V54H49V55H39V54H28V53H20V52H12V53H0Z"/>
+          <path class="cave" d="M113 47H120V46H130V44H140V51H135V52H128V53H121V54H113Z"/>
+          <path class="masonry" d="M23 24H102V45H113V56H58V45H90V41H23Z"/>
+          <path class="cave" d="M57 47H60V54H57" style="stroke: none"/>
+          <rect class="room" x="25" y="26" width="13" height="13"/>
+          <rect class="room" x="40" y="26" width="21" height="13"/>
+          <rect class="room" x="63" y="26" width="13" height="13"/>
+          <rect class="room" x="78" y="26" width="22" height="13"/>
+          <path class="room" d="M38 34H40V39H38Z M61 34H63V39H61Z M76 34H78V39H76Z M92 39H97V41H100V47H110V54H60V47H92Z"/>
+          <path d="M60 53.82H110 M25 38.82H92 M97 38.82H100" fill="none" stroke="#839c91" stroke-width=".16"/>
+          <!-- Entry shaft and separate flue -->
+          <path class="masonry" d="M26 13H33V26H26Z"/>
+          <path class="room" d="M27 12H32V27H27Z"/>
+          <path d="M26 12.75V11.45H32.8V12.75H31.8V12.02H27V12.75Z" fill="#597274" stroke="#b3cbc7" stroke-width=".13"/>
+          <path d="M27 12h1.55v.46H27zm3.35.35H32v.41h-1.65z" fill="#dce9e3"/>
+          <path d="M29.5 12.35V38.25M94.5 39.2V53.5" fill="none" stroke="#c4ab82" stroke-width=".19"/>
+          <path d="M29.22 12.6h.56m-.56 6.7h.56m-.56 7.5h.56m64.44 13h.56m-.56 6h.56m-.56 6h.56" stroke="#c4ab82" stroke-width=".16"/>
+          <path d="M96 42.35h4m-4 3.6h4" fill="none" stroke="#b1a184" stroke-width=".34"/>
+          <path class="masonry" d="M54 1H57V26H54Z"/>
+          <path d="M53.6 1h3.8v.55h-3.8z" fill="#415b62" stroke="#d1dfd9" stroke-width=".13"/>
+          <path d="M53.6 1h1.32v.21H53.6zm2.75.05h1.05v.22h-1.05z" fill="#eef4ec"/>
+          <path d="M55.5 1.55V28.6H69.4V34.3" fill="none" stroke="#203d45" stroke-width=".86" stroke-linejoin="round"/>
+          <path d="M55.5 1.55V28.6H69.4V34.3" fill="none" stroke="#81999b" stroke-width=".3" stroke-linejoin="round"/>
+          <!-- Background furniture and narrative props -->
+          <path d="M33 35.15h2.15v3.7H33z" fill="#4a676a" stroke="#a4bcb9" stroke-width=".12"/>
+          <path class="detail" d="M33.48 36.15H34.6m-1.12.68h.62"/>
+          <path d="M43 34.65h4.3V39H43z" fill="#647e7e" stroke="#bac9c3" stroke-width=".14"/>
+          <path d="M43.34 35h3.63v.9h-3.63zm0 1.16h3.63v.92h-3.63zm0 1.18h3.63v.93h-3.63z" fill="#405c60"/>
+          <path d="M43.65 35.7h.57v-.4h.44v.4h.65v-.4h.44v.4h.69 M43.65 36.87h.57v-.4h.44v.4h.65v-.4h.44v.4h.69 M43.65 38.04h.57v-.4h.44v.4h.65v-.4h.44v.4h.69" fill="none" stroke="#b9aa85" stroke-width=".19"/>
+          <use href="#bunk" x="49" y="39"/>
+          <use href="#bunk" x="55" y="39"/>
+          <path d="M55.2 37.1h2.3" stroke="#cab998" stroke-width=".16"/>
+          <path d="M56.1 36.25l.4.15v.4l-.4.3-.4-.3v-.4z" fill="#f0dcc0" stroke="#887b71" stroke-width=".1"/>
+          <path d="M56.1 36.42v.41m-.18-.25h.36" stroke="#52676a" stroke-width=".09"/>
+          <rect class="radiator" x="48.8" y="33.1" width="3.4" height="1.12" rx=".12"/>
+          <path class="detail" d="M49.46 33.3v.7m.7-.7v.7m.7-.7v.7m.7-.7v.7"/>
+          <path d="M67 39v-4.25l.85-.75h3.3l.85.75V39Z" fill="#5e7476" stroke="#bccac3" stroke-width=".17"/>
+          <rect x="67.67" y="35.7" width="3.63" height="2.43" rx=".25" fill="#233d45" stroke="#8da3a1" stroke-width=".14"/>
+          <path d="M68.5 36.82h1.96" stroke="#657d7b" stroke-width=".16"/>
+          <path class="heated-only" d="M68.4 37.55v-.57h.4v-.44h.34v-.38h.63v.38h.42v.44h.38v.57z" fill="#e3a172"/>
+          <path d="M81.15 39v-1.64h5.42V39m-6-1.64h6.62v-.34h-6.62z" fill="none" stroke="#a19782" stroke-width=".16"/>
+          <path d="M82.3 37v-.38h1.82V37m.37-.25h1.65" fill="none" stroke="#baad90" stroke-width=".17"/>
+          <path d="M99.82 36.2h-1.35v2.2h1.35" fill="#597377" stroke="#a8bcb9" stroke-width=".15"/>
+          <path d="M98.71 36.7h.76m-.76.52h.76m-.76.52h.76" stroke="#b6c5be" stroke-width=".13"/>
+          <path d="M69 53.95v-1.8h3.35v1.8m-3.35-.71h3.35" fill="#667d78" stroke="#b1bbb0" stroke-width=".12"/>
+          <path d="M77.5 53.95v-1.75h4.35v1.75m-4.35-1.38h4.35" fill="none" stroke="#ab9b81" stroke-width=".19"/>
+          <path d="M85 54v-2.3h2.25V54m-1.85-1.7h1.45" fill="#526e70" stroke="#96ada4" stroke-width=".13"/>
+          <g class="frozen-only" fill="#b8d9dc">
+            <path d="M40.12 26.18H43v.38h-.57v.93h-.38v-.54h-.55v.96h-.4v-.77h-.98z
+                     M57.1 26.17H61v2.45h-.43v-1.04h-.49v.64h-.44v-1.36h-.7v.55h-.41v-.86h-1.43z
+                     M40.14 39v-.82h1.28v.27h.95v.24h1.22V39z
+                     M56 39v-.35h2.3v-.31h1.05v-.33H61V39z"/>
+            <path d="M60 47.1h2.45v.44h-.74v.88h-.35v-.43h-.46v.74h-.39v-.51H60Z"/>
+          </g>
+          <!-- Heat line, service coupling and gate -->
+          <path class="heat-run" d="M50.5 33V31.75H71.2V35.1 M71.2 33.75H84.7 M87.1 33.75H98.4V44H107.5V49H110.25"/>
+          <path class="frozen-only" d="M85 33.3v.9m1.8-.9v.9" stroke="#dcc0a6" stroke-width=".26"/>
+          <path class="heated-only" d="M84.6 33.75h2.6" fill="none" stroke="#efd39a" stroke-width=".45"/>
+          <g class="frozen-only">
+            <rect x="110" y="47" width="3" height="7" fill="#a9d5df" stroke="#d3e9ed" stroke-width=".14"/>
+            <path d="M110.55 47.15v1h.77v1.23h.62v1.9h.52v2.55m-.52-2.55h-.63v.78h-.76v1.77m1.39-4.72h.56V47.2" fill="none" stroke="#568b9b" stroke-width=".2"/>
+            <path d="M108.5 52.8h.85v-.85h.65V54h-2v-.49h.5zm4.5-4.95h.8v1.45h-.8z" fill="#c2e2e5"/>
+          </g>
+          <g class="heated-only">
+            <rect class="room" x="110" y="47" width="3" height="7"/>
+            <path d="M110 46.15h3v.7h-3z" fill="#b98357" stroke="#e5c39c" stroke-width=".13"/>
+            <path d="M110 53.84h3" stroke="#9cb0a0" stroke-width=".16"/>
+            <use href="#lamp" x="34.75" y="32.5"/>
+            <use href="#lamp" x="58.7" y="33.4"/>
+            <use href="#lamp" x="74.1" y="33.7"/>
+            <use href="#lamp" x="74.3" y="49.8"/>
+            <use href="#lamp" x="83.8" y="49.8"/>
+          </g>
+          <rect class="grid-overlay" width="140" height="60" fill="url(#tile-grid)" opacity=".66"/>
+          <!-- Optional walking layer -->
+          <g class="route-overlay">
+            <path class="trail surface-trail" d="M4 16.8H6V15.8H12V14.8H18V12.8H22V10.8H26V9.8H29.5V12"/>
+            <path class="trail" d="M29.5 12.2V36.3H94.5V51.4"/>
+            <path class="trail frozen-only" d="M.9 50H43V51.4H109 M113.8 51.4H120V50H128V49H139.1"/>
+            <path class="trail heated-only" d="M.9 50H43V51.4H120V50H128V49H139.1"/>
+            <path class="frozen-only" d="M109.45 50.85v1.1m4.35-1.1v1.1" stroke="#f2e8c4" stroke-width=".24"/>
+            <path d="M.9 50l.65-.42v.84z M139.1 49l-.65-.42v.84z M94.5 51.4l-.42-.62h.84z" fill="#aee6d1"/>
+          </g>
+        </g>
+        <rect class="map-frame" x="80" y="112" width="1120" height="480"/>
+        <path class="tick" d="M80 73H1200"/>
+        <path class="tick" d="M80 67v9 M80 106v6"/><text class="tick-label" x="80" y="60" text-anchor="middle">0</text>
+        <path class="tick" d="M160 67v9 M160 106v6"/><text class="tick-label" x="160" y="60" text-anchor="middle">10</text>
+        <path class="tick" d="M240 67v9 M240 106v6"/><text class="tick-label" x="240" y="60" text-anchor="middle">20</text>
+        <path class="tick" d="M320 67v9 M320 106v6"/><text class="tick-label" x="320" y="60" text-anchor="middle">30</text>
+        <path class="tick" d="M400 67v9 M400 106v6"/><text class="tick-label" x="400" y="60" text-anchor="middle">40</text>
+        <path class="tick" d="M480 67v9 M480 106v6"/><text class="tick-label" x="480" y="60" text-anchor="middle">50</text>
+        <path class="tick" d="M560 67v9 M560 106v6"/><text class="tick-label" x="560" y="60" text-anchor="middle">60</text>
+        <path class="tick" d="M640 67v9 M640 106v6"/><text class="tick-label" x="640" y="60" text-anchor="middle">70</text>
+        <path class="tick" d="M720 67v9 M720 106v6"/><text class="tick-label" x="720" y="60" text-anchor="middle">80</text>
+        <path class="tick" d="M800 67v9 M800 106v6"/><text class="tick-label" x="800" y="60" text-anchor="middle">90</text>
+        <path class="tick" d="M880 67v9 M880 106v6"/><text class="tick-label" x="880" y="60" text-anchor="middle">100</text>
+        <path class="tick" d="M960 67v9 M960 106v6"/><text class="tick-label" x="960" y="60" text-anchor="middle">110</text>
+        <path class="tick" d="M1040 67v9 M1040 106v6"/><text class="tick-label" x="1040" y="60" text-anchor="middle">120</text>
+        <path class="tick" d="M1120 67v9 M1120 106v6"/><text class="tick-label" x="1120" y="60" text-anchor="middle">130</text>
+        <path class="tick" d="M1200 67v9 M1200 106v6"/><text class="tick-label" x="1200" y="60" text-anchor="middle">140</text>
+        <path class="tick" d="M72 112h8"/><text class="tick-label" x="66" y="116" text-anchor="end">0</text>
+        <path class="tick" d="M72 192h8"/><text class="tick-label" x="66" y="196" text-anchor="end">10</text>
+        <path class="tick" d="M72 272h8"/><text class="tick-label" x="66" y="276" text-anchor="end">20</text>
+        <path class="tick" d="M72 352h8"/><text class="tick-label" x="66" y="356" text-anchor="end">30</text>
+        <path class="tick" d="M72 432h8"/><text class="tick-label" x="66" y="436" text-anchor="end">40</text>
+        <path class="tick" d="M72 512h8"/><text class="tick-label" x="66" y="516" text-anchor="end">50</text>
+        <path class="tick" d="M72 592h8"/><text class="tick-label" x="66" y="596" text-anchor="end">60</text>
+        <text class="tick-label" x="1220" y="76">X</text>
+        <text class="tick-label" x="64" y="100">Y</text>
+        <text class="map-note" x="80" y="96">西</text>
+        <text class="map-note" x="1200" y="96" text-anchor="end">东</text>
+
+        <path class="leader" d="M576 132H550v-8h-17 M995 142H924m0 0 7-4m-7 4 7 4"/>
+        <rect x="576" y="120" width="96" height="24" rx="2" fill="#f8faf7" stroke="#9bb3ae"/>
+        <text class="map-note" x="588" y="136">外露烟囱</text>
+        <text class="map-note" x="1005" y="146">盛行东风</text>
+        <path class="leader" d="M266 204h18v10h18"/>
+        <g class="plate-label"><rect class="map-tag" x="162" y="190" width="104" height="28" rx="2"/><text class="map-label" x="174" y="209">背风坡入口</text></g>
+        <g class="plate-label"><rect class="map-tag" x="326" y="323" width="54" height="28" rx="2"/><text class="map-label" x="338" y="342">门厅</text></g>
+        <g class="frozen-only"><rect class="map-tag" x="433" y="323" width="102" height="28" rx="2"/><text class="map-label" x="445" y="342">冻住的住宿区</text></g>
+        <g class="heated-only"><rect class="map-tag" x="433" y="323" width="102" height="28" rx="2"/><text class="map-label" x="445" y="342">住宿区回暖</text></g>
+        <g class="plate-label"><rect class="map-tag" x="596" y="323" width="84" height="28" rx="2"/><text class="map-label" x="608" y="342">供热装置</text></g>
+        <g class="plate-label"><rect class="map-tag" x="724" y="323" width="112" height="28" rx="2"/><text class="map-label" x="736" y="342">维修间</text></g>
+        <g class="plate-label"><rect class="map-tag" x="202" y="477" width="86" height="24" rx="2"/><text class="map-label" x="214" y="494">西洞</text></g>
+        <g class="plate-label"><rect class="map-tag" x="634" y="488" width="144" height="24" rx="2"/><text class="map-label" x="646" y="505">下层廊道与落脚处</text></g>
+        <g class="plate-label"><rect class="map-tag" x="1080" y="478" width="104" height="20" rx="2"/><text class="map-label" x="1092" y="493">东洞</text></g>
+        <path d="M440 422v23 M529 409v36" fill="none" stroke="#d1e0d8" stroke-width="1.25"/>
+        <rect x="402" y="445" width="76" height="22" rx="2" fill="#e2eeea" stroke="#73908b"/>
+        <text class="map-note" x="440" y="460" text-anchor="middle">物资柜</text>
+        <rect x="485" y="445" width="88" height="22" rx="2" fill="#e2eeea" stroke="#73908b"/>
+        <text class="map-note" x="529" y="460" text-anchor="middle">凛冬族徽</text>
+        <g class="frozen-only">
+          <path class="leader" d="M972 544v25"/>
+          <rect class="frozen-tag" x="920" y="569" width="104" height="23" rx="2"/>
+          <text class="map-note" x="972" y="585" text-anchor="middle">冰封侧门</text>
+        </g>
+        <g class="heated-only">
+          <path class="leader" d="M972 544v25"/>
+          <rect class="open-tag" x="920" y="569" width="104" height="23" rx="2"/>
+          <text class="map-note" x="972" y="585" text-anchor="middle">侧门已开启</text>
+        </g>
+
+        <path class="tick" d="M80 638v-8h40v8m0-8h40v8"/>
+        <rect x="80" y="630" width="40" height="6" fill="#425c63"/>
+        <path class="tick" d="M80 636H160"/>
+        <text class="tick-label" x="80" y="650">0</text>
+        <text class="tick-label" x="120" y="650" text-anchor="middle">5</text>
+        <text class="tick-label" x="160" y="650" text-anchor="end">10</text>
+        <text class="legend-text" x="176" y="641">格</text>
+        <text class="legend-text" x="1200" y="641" text-anchor="end">原点在地块左上角，坐标向右、向下递增</text>
+        <path d="M80 662H1200" stroke="#bacbc8"/>
+        <rect x="80" y="678" width="18" height="12" fill="#a3c0c4" stroke="#688f95"/>
+        <text class="legend-text" x="108" y="689">雪与天然冰层</text>
+        <rect x="251" y="678" width="18" height="12" fill="#526769"/>
+        <text class="legend-text" x="279" y="689">驿站石砖</text>
+        <path d="M396 684h23" stroke="#52696e" stroke-width="6"/><path d="M396 684h23" stroke="#9aacad" stroke-width="2"/>
+        <text class="legend-text" x="429" y="689">烟道</text>
+        <path d="M527 684h10m5 0h10" stroke="#6f8484" stroke-width="2"/>
+        <text class="legend-text" x="562" y="689">停供管路</text>
+        <path d="M678 684h24" stroke="#984522" stroke-width="2"/>
+        <text class="legend-text" x="712" y="689">恢复供热后的管路</text>
+        <rect x="867" y="678" width="10" height="12" fill="#a9d5df" stroke="#568b9b"/>
+        <text class="legend-text" x="887" y="689">冰塞</text>
+        <path d="M984 684h25" stroke="#285c60" stroke-width="2" stroke-dasharray="5 4"/>
+        <text class="legend-text" x="1019" y="689">玩家路线</text>
+      </svg>
+    </div>
+    <div class="status-row">
+      <div><strong>停供</strong><p>从地表或西洞可到维修间。东洞从外侧可见冰门，驿站内的西—东通路中断。</p></div>
+      <div><strong>恢复供热</strong><p>石砖地面与房间结构保留，侧门开启，两洞可双向穿过，住宿区与下层落脚处亮起。</p></div>
+    </div>
+  </section>
+
+  <div class="below">
+    <section class="section-rule" aria-labelledby="locations">
+      <h2 id="locations">地块与布置</h2>
+      <p class="spec">尺寸为本稿建议值。坐标含左、上边界，止于右、下边界前一格。家具画在背景层。</p>
+      <ol class="room-list">
+        <li><div><h3>烟囱与背风入口</h3><div class="coords">X54–57 · Y1–26<br>X27–32 · Y12–26</div></div>
+          <p>烟囱在雪线上露约两格，压一圈矮雪帽。沿山脊西侧下到石门楣，入口与烟囱相距约 26 格。竖井净宽 5 格，绳索贯穿，下到门厅地面。</p></li>
+        <li><div><h3>门厅</h3><div class="coords">X25–38 · Y26–39</div></div>
+          <p>右边放低矮的换靴柜，留出落绳区。三个上层隔墙各厚 2 格，穿墙门洞统一留在 Y34–39，净高 5 格。</p></li>
+        <li><div><h3>住宿区</h3><div class="coords">X40–61 · Y26–39</div></div>
+          <p>入口一侧摆三层物资柜（X43–48），中央摆两个低床位，凛冬族徽落在第二张床的床头搁板（约 X56，Y36）。霜主要覆盖地角与天花板，主路一直可走。</p></li>
+        <li><div><h3>供热装置</h3><div class="coords">X63–76 · Y26–39</div></div>
+          <p>炉体底座占 5 × 5 格，落在 X67–72、Y34–39。粗烟道向上接地表烟囱，细供热管一支向左接暖片，一支向右伸进维修间，贴背墙画出可追踪的接头。</p></li>
+        <li><div><h3>维修间与下行口</h3><div class="coords">X78–100 · Y26–39<br>X92–97 · Y39–41</div></div>
+          <p>断开的接头设在工作台上方（X85–87，Y33），右墙留三道横栅的检修盖。由 5 格宽的下行口接绳索，右侧平台作上下行停靠点，竖井接入下层廊道。</p></li>
+        <li><div><h3>下层廊道与洞穴</h3><div class="coords">X60–110 · Y47–54<br>X110–113 · Y47–54</div></div>
+          <p>廊道净高 7 格。西侧和天然洞穴接平，X69–88 摆储物箱、长凳和灯作为落脚处。东侧 3 × 7 格冰塞融尽后，门板退入上方，洞口地面接至东洞。左右自然洞线继续延伸到地块边界之外。</p></li>
+      </ol>
+    </section>
+
+    <aside>
+      <section class="side-section section-rule" aria-labelledby="route-notes">
+        <h2 id="route-notes">探索与维修</h2>
+        <ol>
+          <li>玩家在雪面先看见露头的烟囱。背风坡的压雪台阶与深色石门楣把视线引到入口。玩家也可从西洞逆向进入。</li>
+          <li>从住宿区看见暗掉的暖片和锅炉，顺墙上的细管走向维修台。检查断口后，直接用台面上的备用卡箍重新接合。</li>
+          <li>先听见管道震响，紧接着暖片和壁灯亮起，最后侧门冰塞化开、门板升起。维修间的竖井把玩家带到新通路旁。</li>
+        </ol>
+      </section>
+      <section class="side-section section-rule" aria-labelledby="story-notes">
+        <h2 id="story-notes">逃难留下的痕迹</h2>
+        <div class="story-note"><strong>物资柜 · 三十份口粮</strong><p>三层抽屉各有“十份”的旧标签。柜角压着已划掉的领用日期，口粮还在原处。</p></div>
+        <div class="story-note"><strong>床头 · 一枚凛冬族徽</strong><p>第二个床头的徽章比四周干净，旁边留着一小块被压平的毯子。玩家在见到倪卡洛斯之前便能查看；遇见她时，可从她佩戴的同纹族徽认出这段联系。</p></div>
+      </section>
+      <section class="side-section section-rule" aria-labelledby="troy">
+        <h2 id="troy">特洛伊的回响</h2>
+        <p>复用矮帽烟囱、三道横栅的检修盖和贴墙细管。特洛伊的正入口塌闭，玩家先从烟囱认出避难所，再循横栅后传来的敲击声找到检修口。从外侧掀盖，沿贴墙细管进入等待室，从里面打开救援通路。</p>
+      </section>
+    </aside>
+    <section class="side-section section-rule handoff" aria-labelledby="review">
+      <h2 id="review">搭建验收</h2>
+      <ul>
+        <li>地表井口、三个上层门洞和下层绳井用基础移动能力通行，玩家可以从底部原路爬回。西洞全程畅通，东洞在冻结时走到门前即停止。</li>
+        <li>测试从地表与西洞进入，沿细管都能找到断口。维修完成后，从西洞步行穿越至东洞，再反向返回，确认门框、残冰和背景家具没有碰撞拦截。</li>
+        <li>建议按每座驿站保存维修状态。重复操作、重进世界与多人后加入时，炉光、照明和门洞都与状态一致。人工挖穿周边只改变地形，修复仍需在维修台完成。</li>
+        <li>在未遇见倪卡洛斯的进度下走查两处线索。玩家能在住宿区辨出“三十份”的规模和唯一族徽，也能在特洛伊重认烟囱轮廓与横栅。</li>
+      </ul>
+    </section>
+  </div>
+</main>
+</body>
+</html>

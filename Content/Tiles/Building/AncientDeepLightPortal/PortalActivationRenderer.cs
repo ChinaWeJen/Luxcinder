@@ -19,7 +19,8 @@ internal sealed class PortalActivationRenderer : IDisposable
     private Vector2 _stonePosition;
     private float _tick = -1f;
 
-    internal void Compose(SpriteBatch batch, GraphicsDevice device, float tick, Vector2 stone, float? time = null)
+    internal void Compose(SpriteBatch batch, GraphicsDevice device, float tick, Vector2 stone, float? time = null,
+        int collapseAge = -1)
     {
         _tick = -1f;
         _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/AncientPortalActivation", AssetRequestMode.ImmediateLoad);
@@ -55,6 +56,8 @@ internal sealed class PortalActivationRenderer : IDisposable
         effect.Parameters["uAltar"].SetValue(new Vector2(PortalActivationTimeline.AltarX, PortalActivationTimeline.AltarY));
         effect.Parameters["uImpactOrigin"].SetValue(new Vector2(PortalActivationTimeline.CrossSourceX, PortalActivationTimeline.CrossSourceY));
         effect.Parameters["uStone"].SetValue(stone);
+        effect.Parameters["uCollapse"].SetValue(new Vector4(collapseAge, PortalCollapseTimeline.Crack,
+            PortalCollapseTimeline.Burst, PortalCollapseTimeline.RemainingPower(collapseAge)));
         effect.Parameters["uView"].SetValue(new Vector2(.88294759f, .46947156f));
         effect.Parameters["uLayout"].SetValue(new Vector4(198,282,PaddingX,PaddingY));
         effect.Parameters["uFieldSize"].SetValue(new Vector2(Width,Height));

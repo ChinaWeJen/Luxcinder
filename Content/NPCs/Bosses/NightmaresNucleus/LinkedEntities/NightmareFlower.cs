@@ -66,11 +66,12 @@ public sealed class NightmareFlower : ModNPC
     {
         if (!HasAliveParent())
         {
-            NPC.active = false;
+            NightmaresNucleusGrasp.RetireIfAuthoritative(NPC);
             return;
         }
 
         NPC.velocity = Vector2.Zero;
+        NPC.Opacity = NPC.life <= 1 ? 0.42f : 1f;
 
         // 血降到 1：不死，无敌，30 秒后回满（b1.0 既定规则）
         if (NPC.life <= 1)
@@ -100,8 +101,22 @@ public sealed class NightmareFlower : ModNPC
         NPC.dontTakeDamage = false;
         ReviveTimer = 0;
 
-        float pulse = 0.6f + 0.25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + NPC.whoAmI);
-        Lighting.AddLight(NPC.Center, 0.45f * pulse, 0.12f * pulse, 0.62f * pulse);
+        if (!Main.dedServ)
+        {
+            float pulse = 0.6f + 0.25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + NPC.whoAmI);
+            Lighting.AddLight(NPC.Center, 0.45f * pulse, 0.12f * pulse, 0.62f * pulse);
+        }
+    }
+
+    public override bool CheckActive() => false;
+
+    public override bool CheckDead()
+    {
+        NPC.life = 1;
+        NPC.dontTakeDamage = true;
+        ReviveTimer = 0;
+        NPC.netUpdate = true;
+        return false;
     }
 
     public override void ModifyIncomingHit(ref NPC.HitModifiers modifiers)

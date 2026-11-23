@@ -24,6 +24,7 @@ public sealed class HotReloadSystem : ModSystem
     private Task _worker;
     private long _generation;
     private ModKeybind _refresh;
+    private const string RefreshBinding = "RefreshDevelopmentAssets";
     private string _last = "Not started";
     private int _successes, _failures;
     public sealed record ReloadEvent(string File, string Outcome, string Detail);
@@ -46,7 +47,7 @@ public sealed class HotReloadSystem : ModSystem
     public override void Load()
     {
         Instance = this;
-        if (!Main.dedServ) _refresh = KeybindLoader.RegisterKeybind(Mod, "RefreshDevelopmentAssets", "F8");
+        if (!Main.dedServ) _refresh = KeybindLoader.RegisterKeybind(Mod, RefreshBinding, "F8");
     }
 
     public override void PostSetupContent()
@@ -149,7 +150,7 @@ public sealed class HotReloadSystem : ModSystem
             }
             else Report(BridgeClient.Status, false);
         }
-        if (_refresh?.JustPressed == true)
+        if (_refresh != null && Terraria.GameInput.PlayerInput.Triggers.JustPressed.KeyStatus.GetValueOrDefault($"{Mod.Name}/{RefreshBinding}"))
             try { Refresh(); }
             catch (Exception ex) { Report(ex.GetBaseException().Message, true); }
         if (!Enabled) return;

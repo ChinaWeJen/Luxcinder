@@ -107,8 +107,8 @@ namespace Terraria
 namespace Terraria.ID
 {
     internal static class NetmodeID { internal const int SinglePlayer = 0, MultiplayerClient = 1, Server = 2; }
-        internal static class SoundID { internal static readonly Terraria.Audio.SoundStyle NPCHit1 = new(), NPCDeath1 = new(), Item1 = new(), Dig = new(); }
-        internal static class DustID { internal const int Blood = 5; }
+    internal static class SoundID { internal static readonly Terraria.Audio.SoundStyle NPCHit1 = new(), NPCDeath1 = new(), Item1 = new(), Item14 = new(), Dig = new(); }
+    internal static class DustID { internal const int Blood = 5, Stone = 1; }
     internal static class MusicID { internal const int Boss1 = 1; }
     internal static class MessageID { internal const int WorldData = 7, SyncNPC = 23; }
     internal static class NPCID
@@ -198,4 +198,5 @@ namespace Terraria
 }
 
 namespace Luxcinder { internal static class LuxcinderWorld { internal static bool downedFleshSacrificedFang; } }
+namespace Luxcinder.Content.Effects { internal static class ScreenShakeSystem { internal static void ShakeAt(Vector2 position, float strength, float radius) { } } }
 namespace Luxcinder.Content.NPCs.Bosses { internal static class BossContentAvailability { internal const bool FleshSacrificedFang = true; } }

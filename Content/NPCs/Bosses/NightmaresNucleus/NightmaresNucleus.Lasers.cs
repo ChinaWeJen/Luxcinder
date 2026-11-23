@@ -14,6 +14,7 @@ public partial class NightmaresNucleus
 {
     private const float StaticLaserRotationSpeedMultiplier = 1.15f;
     private const int StaticLaserSwitchWarningTicks = 20;
+    private float _twoFrontsSpeedMultiplier;
     private enum StaticLaserState
     {
         Cooldown,
@@ -213,6 +214,9 @@ public partial class NightmaresNucleus
         NPCUtils.TargetIfRequired(this);
         var target = NPCUtils.GetTargetPlayer(NPC.target);
         Vector2 toTarget = target != null ? (GetAdaptiveAimPosition(target) - origin).SafeNormalize(Vector2.UnitX) : Vector2.UnitX;
+        float distance = target != null ? Vector2.Distance(target.Center, origin) : 500f;
+        _twoFrontsSpeedMultiplier = CalculateTwoFrontsSpeedMultiplier(distance,
+            (NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening);
         float spread = MathHelper.ToRadians(TwoFrontsStartSpreadDegrees);
         float playerAngle = toTarget.ToRotation();
         float baseAngle = playerAngle;
@@ -229,7 +233,7 @@ public partial class NightmaresNucleus
         _twoFrontsSecondStartAngle = secondStart;
         _twoFrontsDirectionSign = GetTwoFrontsDirectionSign(_twoFrontsFirstStartAngle, _twoFrontsSecondStartAngle, playerAngle);
         SetupTwoFrontsApproach();
-        _twoFrontsJointRotateTicks = NightmareLaserBeam.GetRotationTicks(TwoFrontsJointRotateDegrees, GetTwoFrontsSpeedMultiplier());
+        _twoFrontsJointRotateTicks = NightmareLaserBeam.GetRotationTicks(TwoFrontsJointRotateDegrees, _twoFrontsSpeedMultiplier);
         _twoFrontsTotalTicks = LaserTelegraphTicks + _twoFrontsApproachTicks + LaserTelegraphTicks + _twoFrontsJointRotateTicks + TwoFrontsJointHoldTicks;
 
         ClearTwoFrontsBeams();
@@ -250,7 +254,7 @@ public partial class NightmaresNucleus
         float perBeamRad = relativeDelta * 0.5f;
 
         _twoFrontsApproachRotateDegrees = MathHelper.ToDegrees(perBeamRad);
-        _twoFrontsApproachTicks = NightmareLaserBeam.GetRotationTicks(_twoFrontsApproachRotateDegrees, GetTwoFrontsSpeedMultiplier());
+        _twoFrontsApproachTicks = NightmareLaserBeam.GetRotationTicks(_twoFrontsApproachRotateDegrees, _twoFrontsSpeedMultiplier);
         _twoFrontsFirstJointStartAngle = _twoFrontsFirstStartAngle + dirSign * perBeamRad;
         _twoFrontsSecondJointStartAngle = _twoFrontsSecondStartAngle - dirSign * perBeamRad;
     }
@@ -349,7 +353,7 @@ public partial class NightmaresNucleus
         if (proj.ModProjectile is not NightmareLaserBeam beam || !beam.IsOwnedBy(NPC.whoAmI))
             return false;
 
-        beam.ReconfigureRotation(startAngle, rotateDegrees, GetTwoFrontsSpeedMultiplier(), timeLeft);
+        beam.ReconfigureRotation(startAngle, rotateDegrees, _twoFrontsSpeedMultiplier, timeLeft);
         return true;
     }
 
@@ -501,18 +505,18 @@ public partial class NightmaresNucleus
             0f);
         proj.ai[0] = startAngle;
         proj.ai[1] = rotateDegrees;
-        proj.ai[2] = GetTwoFrontsSpeedMultiplier();
+        proj.ai[2] = _twoFrontsSpeedMultiplier;
         proj.timeLeft = Math.Max(2, timeLeft);
         if (proj.ModProjectile is NightmareLaserBeam beam)
             beam.BindToBoss(NPC.whoAmI, emitOriginRing);
         return proj.whoAmI;
     }
 
-    private float GetTwoFrontsSpeedMultiplier()
+    private static float CalculateTwoFrontsSpeedMultiplier(float distance, bool finalPhase)
     {
-        return (NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening
-            ? 0.46f
-            : TwoFrontsRotateSpeedMultiplier;
+        float baseSpeed = finalPhase ? 0.46f : TwoFrontsRotateSpeedMultiplier;
+        // Rotation carries players farther per frame at the outer platforms.
+        return baseSpeed * 500f / MathHelper.Clamp(distance, 500f, 850f);
     }
 
     private static Vector2 GetAdaptiveAimPosition(Player target)

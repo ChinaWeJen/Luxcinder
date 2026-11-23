@@ -5,6 +5,21 @@ namespace Luxcinder.FlowTests;
 
 public sealed class DialogueLayoutMathTests
 {
+    [Theory]
+    [InlineData(150f, 120f, true)]
+    [InlineData(85f, 120f, true)]
+    [InlineData(215f, 120f, true)]
+    [InlineData(150f, 85f, true)]
+    [InlineData(150f, 155f, true)]
+    [InlineData(84f, 120f, false)]
+    [InlineData(90f, 90f, true)]
+    [InlineData(88f, 88f, false)]
+    public void PortraitMargin_ExtendsAllSidesWithRoundedCorners(float x, float y, bool expected)
+    {
+        var portrait = new DialogueCompositionRect(100f, 100f, 100f, 40f);
+        Assert.Equal(expected, DialogueLayoutMath.IsWithinMargin(portrait, x, y, 15f));
+    }
+
     [Fact]
     public void ContentWidth_NeverFallsBelowVisibleTextRequirement()
     {

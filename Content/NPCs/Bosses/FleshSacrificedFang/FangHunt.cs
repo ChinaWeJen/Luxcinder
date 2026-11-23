@@ -106,7 +106,7 @@ internal sealed class FangHunt
         float t = Math.Clamp(Timer / (float)Math.Max(1, Duration), 0f, 1f);
         t = t * t * (3f - 2f * t);
         // Spend the planted feet's reach on forward travel when a player is fleeing quickly.
-        float curveWeight = Math.Clamp(1f - OutwardSpeed(body, target, targetVelocity) / 7.5f, 0.15f, 1f);
+        float curveWeight = Math.Clamp(1f - OutwardSpeed(body, target, targetVelocity) / 6.5f, 0.10f, 1f);
         return FangRig.Angle(toward) - MathHelper.PiOver2 + (offset + (endOffset - offset) * t) * curveWeight;
     }
 

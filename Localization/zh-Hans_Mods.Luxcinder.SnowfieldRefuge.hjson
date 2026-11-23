@@ -1,0 +1,14 @@
+Generating: 在雪原深处砌筑第三道门槛……
+RepairStock: 修门余料
+StationName: 雪原避难所
+GateName: 冰封侧门
+CouplingName: 供热接头
+CouplingAction: 装回备用卡箍
+CouplingWarming: 卡箍扣紧了。热量正沿着旧管道向下传。
+CouplingRestored: 管路已经热起来了。下层的侧门开着。
+RationsName: 物资柜
+RationsDetail: 三层抽屉都写着「十份」。领用日期被划掉了，三十份口粮还码在原处。
+BadgeName: 凛冬族徽
+BadgeDetail: 一枚凛冬族徽搁在床头。针扣已经弯了，隔壁那张床只剩叠好的毯子。
+HatchName: 横栅检修盖
+HatchDetail: 盖板上有三道横栅。贴墙的细管从下面穿过，掀开同样的盖板就能摸到管路。

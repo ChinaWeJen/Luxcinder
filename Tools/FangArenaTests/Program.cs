@@ -33,6 +33,18 @@ bool Connected(FangArenaLayout l, Point from, Point to)
     }
     return false;
 }
+
+void CheckPlatform(FangArenaLayout layout, int x, int y, int width)
+{
+    int first = x + layout.LateralOffset;
+    int row = y + layout.DepthOffset;
+    int[] gaps = Enumerable.Range(first, width).Where(i => layout[i, row] == FangArenaCell.Air).ToArray();
+    Check(gaps.Length is >= 1 and <= 3 && gaps[^1] - gaps[0] + 1 == gaps.Length,
+        $"Expected one small gap in platform at {x},{y}");
+    Check(layout[first, row] == FangArenaCell.Platform && layout[first + width - 1, row] == FangArenaCell.Platform,
+        $"Platform span shortened at {x},{y}");
+}
+
 for (int seed = 0; seed < 16; seed++)
     foreach (int depth in new[] { 0, 24, 48, 72 })
     foreach (int lateral in new[] { 0, 32, 64 })
@@ -43,28 +55,55 @@ for (int seed = 0; seed < 16; seed++)
         Check(Connected(l, new Point(132 + lateral, 311 + depth), FangArenaLayout.Mouth), "Return route is disconnected");
         for (int x = FangArenaLayout.CombatLane.Left; x < FangArenaLayout.CombatLane.Right; x++)
             for (int y = FangArenaLayout.CombatLane.Top; y < FangArenaLayout.CombatLane.Bottom; y++)
-                Check(l[x + lateral, y + depth] == FangArenaCell.Air, "Combat lane contains an obstacle");
-        for (int x = 76; x < 188; x++) Check(l[x + lateral, 312 + depth] == FangArenaCell.Platform, "Runway has a gap");
-        for (int y = 126; y <= 312; y += 6)
+                Check(l[x + lateral, y + depth] is FangArenaCell.Air or FangArenaCell.StairPlatform ||
+                    y == 130 && l[x + lateral, y + depth] == FangArenaCell.Platform, "Combat lane contains solid terrain or water");
+        Check(l.Platforms.All(p => l.ChamberBounds.Contains(p)), "Platform placed in the entrance passage");
+        Check(l.ChangedBounds.Contains(l.ChamberBounds), "Structure bounds do not cover the chamber");
+        int surface = FangArenaLayout.PoolSurfaceY + depth;
+        int poolWidth = 0, poolBottomWidth = 0;
+        for (int x = l.ChangedBounds.Left; x < l.ChangedBounds.Right; x++)
         {
-            Check(l.Platforms.Any(p => p.Y == y + depth && p.Left >= 76 + lateral && p.Right <= 93 + lateral), "Left ascent is missing a tread");
-            Check(l.Platforms.Any(p => p.Y == y - 3 + depth && p.Left >= 171 + lateral && p.Right <= 188 + lateral), "Right ascent is missing a tread");
-        }
-        HashSet<int> reached = new() { 0 };
-        Queue<int> route = new(); route.Enqueue(0);
-        while (route.Count > 0)
-        {
-            Rectangle pad = l.Platforms[route.Dequeue()];
-            for (int i = 0; i < l.Platforms.Count; i++)
+            if (l[x, surface] == FangArenaCell.Water)
             {
-                Rectangle next = l.Platforms[i];
-                // A coarse connectivity check; the native probe checks jump physics and clearance.
-                if (!reached.Contains(i) && Math.Abs(next.Y - pad.Y) <= 6 &&
-                    Math.Max(pad.Left, next.Left) - Math.Min(pad.Right, next.Right) <= 4)
-                { reached.Add(i); route.Enqueue(i); }
+                poolWidth++;
+                Check(l[x, surface - 1] == FangArenaCell.Air, "Water surface is obstructed");
             }
+            if (l[x, surface + 28] == FangArenaCell.Water) poolBottomWidth++;
+            for (int y = surface; y < l.ChangedBounds.Bottom; y++)
+                if (l[x, y] == FangArenaCell.Water)
+                    Check(l[x - 1, y] != FangArenaCell.Keep && l[x + 1, y] != FangArenaCell.Keep &&
+                        l[x, y + 1] != FangArenaCell.Keep, "Water basin opens into untouched terrain");
         }
-        Check(reached.Count == l.Platforms.Count, "Disconnected treads at depth " + depth + ": approach=" + string.Join(", ", l.Platforms.Where(p => p.Y >= 112 + depth && p.Y <= 128 + depth)) + "; missing=" + reached.Count + "/" + l.Platforms.Count);
+        Check(poolWidth > 40 && poolBottomWidth is > 0 and < 15, "Water basin does not taper to a narrow bottom");
+        Check(l[132 + lateral, 170 + depth] == FangArenaCell.StairPlatform, "Missing upper sloped stair");
+        CheckPlatform(l, 76, FangArenaLayout.RunwayY, 112);
+        CheckPlatform(l, 83, 318, 18);
+        CheckPlatform(l, 163, 318, 18);
+        CheckPlatform(l, 78, 120, 23);
+        CheckPlatform(l, 105, 130, 23);
+        CheckPlatform(l, 132, 130, 23);
+        CheckPlatform(l, 159, 120, 23);
+        Rectangle web = l.CanopyWebBounds;
+        for (int y = web.Top; y < web.Bottom; y++)
+            for (int x = web.Left; x < web.Right; x++)
+                Check(l[x, y] == FangArenaCell.Air && l.WallAt(x, y) == FangArenaWall.Stone,
+                    "Canopy web pocket is blocked by foreground or background decoration");
+        for (int y = 126, i = 0; y < FangArenaLayout.RunwayY; y += 6, i++)
+        {
+            int left = 76 + i % 2 * 3;
+            if (y == 132)
+            {
+                // At the entry deck the left spans overlap and the cave wall can trim the edge.
+                int start = Enumerable.Range(70, 23).First(x => l[x + lateral, y + depth] == FangArenaCell.Platform);
+                CheckPlatform(l, start, y, 93 - start);
+            }
+            else
+                CheckPlatform(l, left, y, 14);
+            CheckPlatform(l, 174 - i % 2 * 3, y - 3, 14);
+        }
+        CheckPlatform(l, 171, FangArenaLayout.RunwayY - 3, 14);
+        for (int x = l.EntranceFloor.Left; x < l.EntranceFloor.Right; x++)
+            Check(l[x, l.EntranceFloor.Y] == FangArenaCell.Rock && l[x, l.EntranceFloor.Y - 1] == FangArenaCell.Air, "Entrance rock ledge is interrupted");
         foreach (bool mirror in new[] { false, true })
         {
             var p = new FangArenaPlacement(new Point(800, 173), mirror);
@@ -110,8 +149,19 @@ Point boss = site.World(layout.BossAnchor);
 Check(Main.tile[boss.X, boss.Y].TileType == TileID.LihzahrdBrick, "Temporary solid mask missing");
 Check(generator.Finish(layout, site), "Finalization failed");
 Check(!Main.tile[boss.X, boss.Y].HasTile && Main.tile[boss.X, boss.Y].WallType != 0, "Boss pocket was not excavated or backed by a wall");
-Point runway = site.World(new Point(132, 312 + layout.DepthOffset));
-Check(Main.tile[runway.X, runway.Y].TileType == TileID.Platforms && Main.tile[runway.X, runway.Y].TileFrameY == 90, "Wrong platform style");
+foreach (Rectangle platform in layout.Platforms)
+{
+    Point p = site.World(new Point(platform.Left, platform.Y));
+    Tile tread = Main.tile[p.X, p.Y];
+    Check(tread.HasTile && tread.TileType == TileID.Platforms && tread.TileFrameY == 90 &&
+        tread.TileColor == PaintID.DeepRedPaint, "Wrong bloodstained platform material");
+}
+Point pool = site.World(new Point(130 + layout.LateralOffset, FangArenaLayout.PoolSurfaceY + layout.DepthOffset));
+Check(!Main.tile[pool.X, pool.Y].HasTile && Main.tile[pool.X, pool.Y].LiquidAmount == 255 &&
+    Main.tile[pool.X, pool.Y].LiquidType == LiquidID.Water, "Basin tile did not receive water");
+Point stair = site.World(new Point(94 + layout.LateralOffset, 162 + layout.DepthOffset));
+Check(Main.tile[stair.X, stair.Y].HasTile && Main.tile[stair.X, stair.Y].TileType == TileID.Platforms &&
+    Main.tile[stair.X, stair.Y].TileColor == PaintID.DeepRedPaint, "Sloped stair paint does not match the other platforms");
 
 bool[] valid = Enumerable.Repeat(true, 1024).ToArray();
 foreach (int type in new[] { (int)TileID.ShadowOrbs, TileID.DemonAltar, TileID.LihzahrdBrick, TileID.Count + 1, 21, 41 })

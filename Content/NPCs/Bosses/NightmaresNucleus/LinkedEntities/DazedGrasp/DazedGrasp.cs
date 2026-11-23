@@ -112,7 +112,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 return true;
             if ((following.type == ModContent.NPCType<NucleusDazedGraspBody>()
                 || following.type == ModContent.NPCType<NucleusDazedGraspTail>())
-                && following.realLife == self.realLife)
+                && following.ai[3] == self.ai[3])
                 return true;
             return false;
         }
@@ -176,6 +176,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             writer.Write(_sweepSide);
             writer.Write(_dashTimer);
             writer.Write(_heading);
+            writer.Write((ushort)Math.Min(_fadeTicks, ushort.MaxValue));
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -185,6 +186,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             _sweepSide = reader.ReadSingle();
             _dashTimer = reader.ReadInt32();
             _heading = reader.ReadSingle();
+            _fadeTicks = reader.ReadUInt16();
         }
 
         public override void AI()
@@ -193,7 +195,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             _fadeTicks++;
             if (!TryGetBoss(out NPC boss))
             {
-                NPC.active = false;
+                NightmaresNucleusGrasp.RetireIfAuthoritative(NPC);
                 return;
             }
 
@@ -201,7 +203,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 && nucleus.IsPastFirstCombatPhase
                 && State != MovementState.Burrow;
             NPC.dontTakeDamage = !vulnerable;
-            NPC.timeLeft = 10;
 
             float baseOpacity = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(_fadeTicks / 18f, 0f, 1f));
             if (State == MovementState.Burrow)
@@ -258,7 +259,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             }
 
             UpdateOrientation(_heading.ToRotationVector2());
-            Lighting.AddLight(NPC.Center, new Vector3(0.26f, 0.04f, 0.38f) * NPC.Opacity);
+            if (!Main.dedServ)
+                Lighting.AddLight(NPC.Center, new Vector3(0.26f, 0.04f, 0.38f) * NPC.Opacity);
         }
 
         private bool TryGetBoss(out NPC boss)
@@ -695,6 +697,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 if (!body.active)
                     Mod.Logger.Warn($"[NucleusDazedGrasp] Body segment {i} failed to spawn (NPC slots exhausted?)");
                 body.realLife = NPC.whoAmI;
+                body.ai[3] = NPC.whoAmI;
                 body.ai[2] = i;
                 body.localAI[0] = 8f;
                 body.localAI[1] = _heading;
@@ -712,6 +715,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             if (!tail.active)
                 Mod.Logger.Warn("[NucleusDazedGrasp] Tail segment failed to spawn (NPC slots exhausted?)");
             tail.realLife = NPC.whoAmI;
+            tail.ai[3] = NPC.whoAmI;
             tail.ai[2] = bodyCount;
             tail.localAI[0] = 8f;
             tail.localAI[1] = _heading;
@@ -731,7 +735,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             for (int i = 0; i < Main.maxNPCs; i++)
             {
                 NPC n = Main.npc[i];
-                if (!n.active || n.realLife != NPC.whoAmI)
+                if (!n.active || (int)n.ai[3] != NPC.whoAmI)
                     continue;
                 if (n.type != bodyType && n.type != tailType)
                     continue;
@@ -777,6 +781,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 int type = i == expectedTotal - 1 ? tailType : bodyType;
                 NPC seg = NPC.NewNPCDirect(NPC.GetSource_FromAI(), previous.Center, type, previous.whoAmI, previous.whoAmI);
                 seg.realLife = NPC.whoAmI;
+                seg.ai[3] = NPC.whoAmI;
                 seg.ai[2] = i;
                 seg.localAI[0] = 8f;
                 seg.localAI[1] = _heading;
@@ -813,6 +818,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return ContactActive;
         }
 
+        public override bool CheckActive() => false;
+
         public override bool? CanBeHitByItem(Player player, Item item)
             => NPC.dontTakeDamage ? false : null;
 
@@ -844,8 +851,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
         private const int LostFollowingGraceTicks = 60;
 
-        protected NPC Head => NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
-            ? Main.npc[NPC.realLife]
+        protected NPC Head => NPC.ai[3] >= 0 && NPC.ai[3] < Main.maxNPCs
+            ? Main.npc[(int)NPC.ai[3]]
             : null;
 
         private NPC FollowingSegment => NPC.ai[0] >= 0f && NPC.ai[0] < Main.maxNPCs
@@ -884,7 +891,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 || head.type != ModContent.NPCType<NucleusDazedGrasp>()
                 || head.ModNPC is not NucleusDazedGrasp grasp)
             {
-                NPC.active = false;
+                NightmaresNucleusGrasp.RetireIfAuthoritative(NPC);
                 return;
             }
 
@@ -892,21 +899,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             if (!NucleusDazedGrasp.IsValidFollowingNPC(following, NPC))
             {
                 _lostFollowingTicks++;
-                if (_lostFollowingTicks > LostFollowingGraceTicks)
+                if (Main.netMode != NetmodeID.MultiplayerClient && _lostFollowingTicks > LostFollowingGraceTicks)
                 {
-                    NPC.active = false;
+                    NightmaresNucleusGrasp.RetireIfAuthoritative(NPC);
                     return;
                 }
 
-                NPC.timeLeft = 10;
+                NPC.velocity = Vector2.Zero;
                 NPC.dontTakeDamage = true;
-                NPC.Opacity = head.Opacity * 0.85f;
+                NPC.Opacity = 0f;
                 return;
             }
 
             _lostFollowingTicks = 0;
 
-            NPC.timeLeft = 10;
+            NPC.realLife = head.whoAmI;
             NPC.dontTakeDamage = true;
             NPC.scale = head.scale;
 
@@ -950,7 +957,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.Opacity = head.Opacity * MathHelper.Clamp(NPC.localAI[0] / 8f, 0f, 1f);
             NPC.rotation = newHeading;
             NPC.spriteDirection = 1;
-            Lighting.AddLight(NPC.Center, new Vector3(0.17f, 0.025f, 0.25f) * NPC.Opacity);
+            if (!Main.dedServ)
+                Lighting.AddLight(NPC.Center, new Vector3(0.17f, 0.025f, 0.25f) * NPC.Opacity);
         }
 
         private void UpdateOrientation(Vector2 directionToHead)
@@ -966,6 +974,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         }
 
         public override bool? CanBeHitByItem(Player player, Item item) => false;
+
+        public override bool CheckActive() => false;
 
         public override bool? CanBeHitByProjectile(Projectile projectile) => false;
 

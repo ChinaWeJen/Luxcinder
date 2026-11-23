@@ -721,6 +721,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 
 }
 
+[Autoload(false)]
 public class MissionAcceptanceLayer : LuxUILayer
 {
 	public override string InterfaceLayerName => "Luxcinder.MissionSystem.MissionPage";

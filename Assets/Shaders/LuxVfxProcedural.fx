@@ -256,6 +256,21 @@ float4 ChargeMain(PSInput input) : COLOR0
     color += uPrimary * (Band(front, 0.07) * 0.4 + exp(-r * r / 0.1) * 0.18) * uQuality.z;
     return Finish(color, p);
 }
+
+float4 PressureWaveMain(PSInput input) : COLOR0
+{
+    float2 p = LocalSmooth(input.Pixel);
+    float t = saturate(uProgress);
+    float r = length(p);
+    float radius = lerp(0.025, 0.94, t);
+    float n = AquariusNoise(p * 11 + float2(14.5, uTime * 0.28));
+    float front = (r - radius) * uRadius + (n - 0.5) * 5 * uQuality.w;
+    float rim = Band(front, 2.0 + 2.2 * t);
+    float wake = Band(front + 8 + 7 * t, 8 + 10 * t);
+    float vents = lerp(0.42, 1, smoothstep(0.24, 0.72, n));
+    float3 light = (uPrimary * rim * 0.80 + uSecondary * wake * uQuality.z) * vents;
+    return float4(AquariusRadiance(light) * uOpacity, 1);
+}
 float4 RiftMain(PSInput input) : COLOR0
 {
     float2 p = Local(input.Pixel);
@@ -374,6 +389,7 @@ float4 SigilMain(PSInput input) : COLOR0
     return Finish(color,p);
 }
 technique Impact { pass VfxPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 ImpactMain(); } }
+technique PressureWave { pass VfxPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 PressureWaveMain(); } }
 technique Charge { pass VfxPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 ChargeMain(); } }
 technique Rift { pass VfxPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 RiftMain(); } }
 technique CurveBeam { pass VfxPass { VertexShader = compile vs_3_0 VSMain(); PixelShader = compile ps_3_0 CurveMain(); } }

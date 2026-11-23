@@ -159,11 +159,14 @@ public partial class FleshSacrificedFang
         NPC.dontTakeDamage = false;
         if (!Main.dedServ)
         {
-            byte feet = 0;
-            for (int i = 0; i < 8; i++) if (gait.IsStepping(i)) feet |= (byte)(1 << i);
+            byte feet = MovingFeet();
+            int landed = fearFeet & ~feet;
             if (fearFootSoundCooldown > 0) fearFootSoundCooldown--;
-            if ((fearFeet & ~feet) != 0 && fearFootSoundCooldown == 0 && motion > .5f)
-            { SoundEngine.PlaySound(SoundID.Dig with { Volume = .14f, Pitch = -.6f }, NPC.Center); fearFootSoundCooldown = 14; }
+            if (landed != 0 && fearFootSoundCooldown == 0 && motion > .5f)
+            {
+                SoundEngine.PlaySound(SoundID.Dig with { Volume = .22f, Pitch = -.62f }, FootfallPosition(landed));
+                fearFootSoundCooldown = 14;
+            }
             fearFeet = feet;
         }
         articulation.Update(BodyPose, NPC.velocity, player.Center, motion > .5f ? gait.LateralLoad : 0);

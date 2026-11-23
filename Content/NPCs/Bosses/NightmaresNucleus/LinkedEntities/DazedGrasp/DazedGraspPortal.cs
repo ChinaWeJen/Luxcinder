@@ -47,11 +47,26 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 int slotIndex = (int)Projectile.ai[0];
                 int bossId = (int)Projectile.ai[1];
                 Vector2 spawnPos = Projectile.Center + new Vector2(0f, 4f);
-                NPC grasp = NPC.NewNPCDirect(Projectile.GetSource_FromAI(), spawnPos, ModContent.NPCType<NucleusDazedGrasp>());
-                grasp.ai[0] = slotIndex;
-                grasp.ai[1] = bossId;
-                grasp.netUpdate = true;
+                int index = NPC.NewNPC(Projectile.GetSource_FromAI(), (int)spawnPos.X, (int)spawnPos.Y,
+                    ModContent.NPCType<NucleusDazedGrasp>(), ai0: slotIndex, ai1: bossId);
+                if (index < Main.maxNPCs)
+                {
+                    NPC grasp = Main.npc[index];
+                    grasp.Center = spawnPos;
+                    grasp.netUpdate = true;
+                }
+            }
 
+            if (timer >= TotalTicks)
+            {
+                Projectile.Kill();
+                return;
+            }
+            if (Main.dedServ)
+                return;
+
+            if (timer == OpenTicks)
+            {
                 for (int i = 0; i < 14; i++)
                 {
                     Dust dust = Dust.NewDustDirect(Projectile.Center + new Vector2(-52f, -12f), 104, 26, DustID.PurpleTorch);
@@ -60,7 +75,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     dust.fadeIn = 1.1f;
                 }
             }
-
             float glow = OpenProgress * FadeAlpha;
             Lighting.AddLight(Projectile.Center, new Vector3(0.42f, 0.14f, 0.62f) * glow);
 
@@ -75,8 +89,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 dust.alpha = 120;
             }
 
-            if (timer >= TotalTicks)
-                Projectile.active = false;
         }
 
         private float OpenProgress => MathHelper.Clamp(Timer / (float)OpenTicks, 0f, 1f);

@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.GameContent.Generation;
+using Terraria.ID;
+using Terraria.Localization;
+using Terraria.ModLoader;
+using Terraria.WorldBuilding;
+
+namespace Luxcinder.Content.World.SnowfieldRefuge;
+
+public sealed class SnowfieldRefugeWorldGen : ModSystem
+{
+    public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
+    {
+        // Survey the finished snowfield so traps, cabins, loot and settled water are all visible.
+        var build = new PassLegacy("Luxcinder: Snowfield Refuge", (progress, _) =>
+        {
+            progress.Message = Language.GetTextValue("Mods.Luxcinder.SnowfieldRefuge.Generating");
+            var survey = new Survey();
+            List<ThirdThresholdRoom> site = survey.FindSite(ThirdThresholdPlan.Read(Mod));
+            if (site == null || Main.chest.Count(chest => chest == null) < 3)
+            {
+                Mod.Logger.Warn($"[SnowfieldRefuge] No safe site or container slots. {survey.Summary}.");
+                return;
+            }
+            int platform = new Item(ItemID.FrozenPlatform).placeStyle;
+            foreach (var room in site)
+            {
+                room.Build(platform);
+                room.Furnish(Mod);
+                room.Reserve();
+                Mod.Logger.Info($"[SnowfieldRefuge] {room.Plan.Name} origin={room.Origin} door={room.Approach.Door} mouth={room.Approach.Mouth}.");
+            }
+        });
+        tasks.Add(build);
+        totalWeight += build.Weight;
+    }
+
+    private sealed class Survey
+    {
+        private readonly bool[] natural = new bool[TileLoader.TileCount];
+        private readonly bool[] anyTile = new bool[TileLoader.TileCount];
+        private readonly Dictionary<(int X, int Floor, int Out), bool> passages = [];
+        private readonly int[] fitted = new int[5];
+        private int candidatesTried;
+        private readonly Dictionary<string, int> rejected = [];
+        internal string Summary => $"snow entrances={candidatesTried}, successive pieces={string.Join("/", fitted)}, conflicts={string.Join(", ", rejected)}";
+
+        private bool Reject(string cause)
+        {
+            rejected.TryGetValue(cause, out int count);
+            rejected[cause] = count + 1;
+            return false;
+        }
+
+        internal Survey()
+        {
+            Array.Fill(anyTile, true);
+            for (int type = 0; type < TileID.Count; type++)
+                natural[type] = (!Main.tileFrameImportant[type] && !Main.tileDungeon[type] && TileID.Sets.GeneralPlacementTiles[type]) || Main.tileCut[type] ||
+                    TileID.Sets.BreakableWhenPlacing[type] || type is TileID.SnowBlock or TileID.IceBlock or TileID.BreakableIce or
+                    TileID.Trees or TileID.Slush or TileID.Stalactite or TileID.SmallPiles or TileID.LargePiles or TileID.LargePiles2 or
+                    TileID.Pots or TileID.ExposedGems or TileID.WaterDrip or TileID.Cobweb;
+        }
+
+        internal List<ThirdThresholdRoom> FindSite(List<ThirdThresholdPlan> plans)
+        {
+            int[] surface = new int[Main.maxTilesX];
+            int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
+            int high = Math.Min(Main.maxTilesY - 250, (int)Main.worldSurface + 35);
+            for (int x = 100; x < Main.maxTilesX - 100; x++)
+                for (int y = low; y <= high; y++)
+                {
+                    Tile t = Main.tile[x, y];
+                    if (!t.HasTile || !Main.tileSolid[t.TileType] || Main.tileSolidTop[t.TileType])
+                        continue;
+                    if (t.TileType is TileID.SnowBlock or TileID.IceBlock)
+                        surface[x] = y;
+                    break;
+                }
+
+            var candidates = new List<(Point Origin, int Rank)>();
+            ThirdThresholdPlan hall = plans[0];
+            int spawn = Main.spawnTileX > 0 ? Main.spawnTileX : Main.maxTilesX / 2;
+            for (int x = 104; x + 135 < Main.maxTilesX - 104; x += 2)
+            {
+                int entry = x + hall.Landing.X - 9;
+                int floor = surface[entry];
+                if (floor == 0 || Math.Abs(entry - spawn) < 85 || surface[entry - 2] == 0 ||
+                    Math.Abs(surface[entry - 2] - floor) > 3)
+                    continue;
+                int rank = 0, viable = 0;
+                for (int dx = 38; dx <= 122; dx += 7)
+                {
+                    int level = surface[x + dx];
+                    if (level == 0 || level > floor + 8 || level < floor - 36)
+                        rank += 900;
+                    else
+                    {
+                        viable++;
+                        rank += Math.Abs(level - floor + 4);
+                    }
+                }
+                if (viable >= 10)
+                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + WorldGen.genRand.Next(18)));
+            }
+            candidates.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+            candidatesTried = candidates.Count;
+            foreach (var candidate in candidates)
+            {
+                Point origin = candidate.Origin, door = origin + hall.Landing;
+                Point mouth = new(door.X - 9, door.Y);
+                var upper = new ThirdThresholdRoom(hall, origin, new(door, mouth, true));
+                if (!HasHeadroom(mouth.X, mouth.Y, -1) || !ClearPlan(hall, origin) || !ClearApproach(upper.Approach))
+                    continue;
+                fitted[0]++;
+                var chosen = new List<ThirdThresholdRoom> { upper };
+                for (int i = 1; i < plans.Count; i++)
+                {
+                    ThirdThresholdRoom chamber = FindChamber(plans[i], origin);
+                    if (chamber == null)
+                        break;
+                    fitted[i]++;
+                    chosen.Add(chamber);
+                }
+                if (chosen.Count == plans.Count)
+                    return chosen;
+            }
+            return null;
+        }
+
+        private ThirdThresholdRoom FindChamber(ThirdThresholdPlan plan, Point origin)
+        {
+            // Prefer short, open approaches. Only extend the search in sparsely cavernous seeds.
+            for (int pass = 0; pass < 2; pass++)
+                for (int shift = 0; shift <= (pass == 0 ? 8 : 20); shift++)
+                {
+                    int dx = ((shift + 1) / 2) * (shift % 2 == 0 ? 6 : -6);
+                    Point offset = origin + new Point(dx, 0), door = offset + plan.Landing;
+                    if (!SnowNear(offset.X + plan.Bounds.Center.X, door.Y) || !ClearPlan(plan, offset))
+                        continue;
+                    int outwards = plan.Outward;
+                    int first = Math.Max(6, outwards < 0 ? plan.Landing.X - plan.Bounds.Left + 2 : plan.Bounds.Right - plan.Landing.X + 2);
+                    for (int run = first; run <= (pass == 0 ? 38 : 84); run++)
+                    {
+                        int x = door.X + run * outwards;
+                        if (!WorldGen.InWorld(x, door.Y, 35))
+                            break;
+                        int vertical = Math.Min(12, (run - 2) / 2);
+                        for (int i = 0; i <= 2 * vertical; i++)
+                        {
+                            int y = door.Y + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
+                            if (!WorldGen.SolidTile(x, y) || !DryAir(x, y - 1) || !DryAir(x, y - 4))
+                                continue;
+                            var key = (x, y, outwards);
+                            if (!passages.TryGetValue(key, out bool open))
+                                passages[key] = open = HasNativePassage(x, y, outwards);
+                            if (!open)
+                                continue;
+                            var link = new RefugeApproach(door, new(x, y), false);
+                            if (ClearApproach(link))
+                                return new(plan, offset, link);
+                        }
+                    }
+                }
+            return null;
+        }
+
+        private static bool SnowNear(int x, int floor)
+        {
+            int ice = 0;
+            for (int dx = -18; dx <= 18; dx += 6)
+                for (int dy = -14; dy <= 16; dy += 6)
+                {
+                    Tile t = Main.tile[x + dx, floor + dy];
+                    if (t.HasTile && t.TileType is (TileID.SnowBlock or TileID.IceBlock or TileID.BreakableIce or TileID.Slush) && ++ice == 4)
+                        return true;
+                }
+            return false;
+        }
+
+        private bool ClearPlan(ThirdThresholdPlan plan, Point origin)
+        {
+            foreach (Rectangle local in plan.Footprint)
+            {
+                Rectangle r = local;
+                r.Offset(origin);
+                if (!Clear(r, true))
+                    return false;
+            }
+            return true;
+        }
+
+        private bool ClearApproach(RefugeApproach link)
+        {
+            if (!GenVars.structures.CanPlace(link.Bounds, anyTile, 1))
+                return false;
+            for (int x = link.Left; x <= link.Right; x++)
+            {
+                var (roof, floor) = link.Section(x);
+                int top = roof - (link.Surface ? 0 : 1);
+                if (!Clear(new(x, top, 1, floor - top + 2), false))
+                    return false;
+            }
+            return true;
+        }
+
+        private bool Clear(Rectangle rect, bool reserve)
+        {
+            if (!WorldGen.InWorld(rect.Left, rect.Top, 12) || !WorldGen.InWorld(rect.Right, rect.Bottom, 12) ||
+                reserve && !GenVars.structures.CanPlace(rect, anyTile, 1))
+                return Reject("reserved");
+            for (int x = rect.Left; x < rect.Right; x++)
+                for (int y = rect.Top; y < rect.Bottom; y++)
+                {
+                    Tile tile = Main.tile[x, y];
+                    if (tile.HasTile && !natural[tile.TileType])
+                        return Reject($"tile {tile.TileType}");
+                    if (tile.WallType >= WallID.Count ||
+                        Main.wallDungeon[tile.WallType] || Main.wallHouse[tile.WallType])
+                        return Reject($"wall {tile.WallType}");
+                    if (tile.RedWire || tile.BlueWire ||
+                        tile.GreenWire || tile.YellowWire || tile.HasActuator || tile.LiquidAmount > 0 && tile.LiquidType != LiquidID.Water)
+                        return Reject("wire or liquid");
+                }
+            return true;
+        }
+
+        private static bool DryAir(int x, int y)
+        {
+            Tile tile = Main.tile[x, y];
+            return tile.LiquidAmount == 0 && (!tile.HasTile || !Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType]);
+        }
+
+        private static bool HasHeadroom(int x, int floor, int direction)
+        {
+            for (int height = 1; height <= 4; height++)
+                if (!DryAir(x, floor - height) || !DryAir(x + direction, floor - height))
+                    return false;
+            return true;
+        }
+
+        // Search only outward from the untouched mouth. An isolated bubble cannot stand in for a cave.
+        private static bool HasNativePassage(int x, int floor, int direction)
+        {
+            if (!HasHeadroom(x, floor, direction))
+                return false;
+            var seen = new bool[16, 31];
+            var queue = new Queue<Point>();
+            queue.Enqueue(Point.Zero);
+            seen[0, 15] = true;
+            int count = 0;
+            bool extends = false;
+            while (queue.TryDequeue(out Point point))
+            {
+                count++;
+                extends |= point.X >= 9 || Math.Abs(point.Y) >= 10;
+                if (extends && count >= 24)
+                    return true;
+                Visit(point.X + 1, point.Y);
+                Visit(point.X - 1, point.Y);
+                Visit(point.X, point.Y + 1);
+                Visit(point.X, point.Y - 1);
+            }
+            return false;
+
+            void Visit(int a, int h)
+            {
+                if (a < 0 || a >= 16 || Math.Abs(h) > 15 || seen[a, h + 15])
+                    return;
+                seen[a, h + 15] = true;
+                if (HasHeadroom(x + a * direction, floor + h, direction))
+                    queue.Enqueue(new(a, h));
+            }
+        }
+    }
+}

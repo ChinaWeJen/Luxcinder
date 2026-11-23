@@ -1,0 +1,14 @@
+Generating: Carving the third threshold beneath the snow…
+RepairStock: Door Repair Stock
+StationName: Snowfield Refuge
+GateName: Icebound Side Door
+CouplingName: Heating Coupling
+CouplingAction: Fit the spare clamp
+CouplingWarming: The clamp has clicked shut. Heat is moving down the old pipe.
+CouplingRestored: The pipes are warm. The side door downstairs is open.
+RationsName: Ration Cabinet
+RationsDetail: Each of the three drawers is marked "Ten portions." The issue date is crossed out. All thirty rations are still stacked inside.
+BadgeName: Deepwinter Crest
+BadgeDetail: A single Deepwinter crest lies by the pillow. Its pin is bent. The next bunk holds only a folded blanket.
+HatchName: Barred Service Cover
+HatchDetail: Three horizontal bars mark the cover. The narrow wall pipe passes beneath it. Lift a cover like this to reach the pipe.

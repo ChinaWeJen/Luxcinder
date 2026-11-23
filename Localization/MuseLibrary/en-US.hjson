@@ -1,0 +1,63 @@
+Mods: {
+	Luxcinder: {
+		MuseLibrary: {
+			Sealed: The bronze strings are dark. Return to consult the collection after defeating the Wall of Flesh.
+			Gate: Grand Library inscription
+			Record0: All who wish to read may enter. Descend the well beneath the lyre. Stone steps wind along its east wall. In the arcade below, go west for the glazed overlook or east for the stacks.
+			Index: General catalogue desk
+			Ledger: Ledger of the Nine Halls
+			Case: Scroll sling
+			Lectern: Rotunda lectern
+			Before2: The ledger uses the notches on a bronze shelfmark. Request one in the stacks upstairs.
+			Before3: Scrolls from nine halls share this lift. Check the transfer ledger for the correct number.
+			Before4: The lectern awaits tonight’s ensemble score. Look up its number at the catalogue desk.
+			MissingFolio: The brass slip names Nine Songs. Bring the library score from the sling above the cistern.
+			InventoryFull: Free a slot in your inventory, then claim the record here.
+			Record1: The call number for Nine Songs is on the reverse of the bronze shelfmark. Take the eastern switchback down to conservation. The archive is through its west door.
+			Record2: Tonight’s loan reads: Nine Songs, ensemble score. Sent east for humidity conditioning. Return to the rotunda by the cistern sling.
+			Record3: You open the sealed bronze tube on the sling. The pages of Nine Songs lie flat. Each of its nine voices is written in a different ink.
+			Hoist: The scroll balance. The left rack carries the reading tray and the right guides the counterweight. Turn the bronze wheel to hear the ratchet engage.
+			Seal0: Calliope · Epic. Long poems travel in separate tubes. The first sheet is left blank for the next singer.
+			Seal1: Clio · History. Keep each city’s date for the same event. The reader may judge their differences.
+			Seal2: Erato · Lyric. The dedication goes on the reverse of the label, where only the recipient will see it.
+			Seal3: Euterpe · Music. At the sundial bell, the double-pipe score crosses the east bridge for rehearsal.
+			Seal4: Melpomene · Tragedy. The margin marks the chorus entrance. The dots mark where the audience held its breath.
+			Seal5: Terpsichore · Dance. The rehearsal grid follows the nine steps in the score. Face the scroll south.
+			Seal6: Polyhymnia · Hymns. Copy the morning hymn onto a narrow roll and send it up before the bell.
+			Seal7: Thalia · Comedy. Readers may add a joke to the register. Leave the last line on the next page.
+			Seal8: Urania · Astronomy. File star charts by observing season. Nine marks in the dome leadwork set the reading angle.
+			Record4: You unroll Nine Songs on the lectern. Bronze strings answer from left to right. Nine inlays in the dome light in turn.
+		}
+
+		Tiles: {
+			MuseFrieze.MapEntry: Carved stone meander
+			MuseShelves.MapEntry: Archive shelves
+			MuseWinch.MapEntry: Scroll balance
+			MuseSconce.MapEntry: Opal reading lamp
+			MuseDoricColumn.MapEntry: Fluted portico column
+			MusePediment.MapEntry: Laurel and lyre pediment
+			MuseLiftRail.MapEntry: Toothed lift guide
+			MuseStairStringer.MapEntry: Stone stair carriage
+			MuseArchiveLintel.MapEntry: Archive vault
+			MuseSeal.MapEntry: Seal of the Nine Halls
+		}
+
+		Walls: {
+			OculusGlass.MapEntry: Leaded rotunda glass
+			MuseGalleryGlass.MapEntry: Leaded gallery glass
+			LibraryCaveWall.MapEntry: Distant cave wall
+		}
+
+		Items: {
+			BronzeShelfmark: {
+				DisplayName: Bronze Shelfmark
+				Tooltip: A fresh transfer mark cuts across the title Nine Songs
+			}
+
+			SalvagedFolio: {
+				DisplayName: Folio of the Nine Songs
+				Tooltip: Old readers have filled its margins with harmonies
+			}
+		}
+	}
+}

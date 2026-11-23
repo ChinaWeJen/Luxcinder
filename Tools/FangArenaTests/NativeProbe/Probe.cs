@@ -80,41 +80,103 @@ public sealed class ZProbeSystem : ModSystem
 
     private static object Movement()
     {
-        Rectangle b = FangArenaSystem.ArenaBounds, s = FangArenaSystem.StructureBounds;
-        List<Rectangle> pads = new();
-        for (int y = s.Top; y < b.Bottom; y++)
+        var layout = new FangArenaLayout(FangArenaSystem.Seed, FangArenaSystem.DepthOffset, FangArenaSystem.LateralOffset);
+        Rectangle b = FangArenaSystem.ArenaBounds;
+        Point mouth = new(
+            FangArenaSystem.Mirrored
+                ? b.Right - 1 + layout.ChamberBounds.Left - FangArenaLayout.Mouth.X
+                : b.Left - layout.ChamberBounds.Left + FangArenaLayout.Mouth.X,
+            b.Top - layout.ChamberBounds.Top + FangArenaLayout.Mouth.Y);
+        var site = new FangArenaPlacement(mouth, FangArenaSystem.Mirrored);
+        int runwayY = b.Top + FangArenaLayout.RunwayY - FangArenaLayout.Arena.Top;
+        Rectangle bounds = FangArenaSystem.StructureBounds;
+        int outsidePlatforms = 0;
+        for (int y = bounds.Top; y < b.Top; y++)
+            for (int x = bounds.Left; x < bounds.Right; x++)
+                if (Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.Platforms)
+                    outsidePlatforms++;
+
+        bool darkPaint = true;
+        var pads = new List<Rectangle>();
+        foreach (Rectangle tread in layout.Platforms)
         {
+            Rectangle world = site.World(tread);
             int start = -1;
-            for (int x = s.Left; x <= s.Right; x++)
+            for (int x = world.Left; x <= world.Right; x++)
             {
-                bool safe = x < s.Right && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.Platforms &&
-                    !Collision.SolidCollision(new Vector2(x * 16 - 2, y * 16 - 42), 20, 42);
+                Tile tile = Main.tile[x, world.Y];
+                bool platform = x < world.Right && tile.HasTile && tile.TileType == TileID.Platforms;
+                if (x < world.Right) darkPaint &= platform && tile.TileColor == PaintID.DeepRedPaint;
+                bool safe = platform &&
+                    !Collision.SolidCollision(new Vector2(x * 16 - 2, world.Y * 16 - 42), 20, 42);
                 if (safe && start < 0) start = x;
-                if (!safe && start >= 0) { pads.Add(new Rectangle(start, y, x - start, 1)); start = -1; }
+                if (!safe && start >= 0)
+                {
+                    if (x - start >= 2) pads.Add(new Rectangle(start, world.Y, x - start, 1));
+                    start = -1;
+                }
             }
         }
-        int startIndex = pads.FindIndex(p => p.Y == b.Top + 208 && p.Width >= 100);
-        if (startIndex < 0) return new { complete = false, reason = "Missing runway" };
+        int runwayTiles = pads.Where(p => p.Y == runwayY).Sum(p => p.Width);
+        int startIndex = Enumerable.Range(0, pads.Count).Where(i => pads[i].Y == runwayY)
+            .OrderByDescending(i => pads[i].Width).DefaultIfEmpty(-1).First();
+        var reached = Reach(pads, startIndex);
+        bool leftAscent = reached.Any(i => pads[i].Y <= b.Top + 25 && pads[i].Center.X < b.Center.X);
+        bool rightAscent = reached.Any(i => pads[i].Y <= b.Top + 25 && pads[i].Center.X > b.Center.X);
+        int waterTiles = 0, stairTiles = 0;
+        bool waterIntact = true, stairsIntact = true;
+        for (int y = layout.ChangedBounds.Top; y < layout.ChangedBounds.Bottom; y++)
+            for (int x = layout.ChangedBounds.Left; x < layout.ChangedBounds.Right; x++)
+            {
+                FangArenaCell cell = layout[x, y];
+                if (cell is not (FangArenaCell.Water or FangArenaCell.StairPlatform)) continue;
+                Point p = site.World(new Point(x, y));
+                Tile tile = Main.tile[p.X, p.Y];
+                if (cell == FangArenaCell.Water)
+                {
+                    waterTiles++;
+                    waterIntact &= !tile.HasTile && tile.LiquidType == LiquidID.Water && tile.LiquidAmount == byte.MaxValue;
+                }
+                else
+                {
+                    stairTiles++;
+                    stairsIntact &= tile.HasTile && tile.TileType == TileID.Platforms && tile.TileColor == PaintID.DeepRedPaint;
+                }
+            }
+        Vector2 boss = FangArenaSystem.BossAnchor.ToVector2() * 16f + new Vector2(8f);
+        bool bossClear = !Collision.SolidCollision(boss - new Vector2(320f, 384f), 640, 768);
+        Rectangle web = site.World(layout.CanopyWebBounds);
+        bool webClear = true;
+        for (int y = web.Top; y < web.Bottom; y++)
+            for (int x = web.Left; x < web.Right; x++)
+                webClear &= !Main.tile[x, y].HasTile && Main.tile[x, y].WallType == WallID.CrimstoneUnsafe;
+        return new { complete = outsidePlatforms == 0 && darkPaint && runwayTiles is >= 109 and <= 111 &&
+            leftAscent && rightAscent && waterIntact && waterTiles > 0 && stairsIntact && stairTiles > 0 && bossClear && webClear,
+            outsidePlatforms, darkPaint, runwayTiles, leftAscent, rightAscent, waterTiles, waterIntact,
+            stairTiles, stairsIntact, bossClear, webClear, reached = reached.Count };
+    }
+
+    private static HashSet<int> Reach(List<Rectangle> pads, int startIndex)
+    {
+        if (startIndex < 0) return new();
         HashSet<int> reached = new() { startIndex }; Queue<int> q = new(); q.Enqueue(startIndex);
-        int trials = 0;
         while (q.Count > 0)
         {
-            Rectangle a = pads[q.Dequeue()];
+            int current = q.Dequeue();
+            Rectangle a = pads[current];
             for (int i = 0; i < pads.Count; i++)
             {
                 Rectangle target = pads[i]; int rise = a.Y - target.Y;
                 if (reached.Contains(i) || rise < -16 || rise > 6 ||
                     Math.Max(a.Left, target.Left) - Math.Min(a.Right, target.Right) > 5) continue;
-                trials++;
-                if (Jump(a, target)) { reached.Add(i); q.Enqueue(i); }
+                if (Jump(a, target, rise >= 0) || rise < 0 && Jump(a, target, true))
+                { reached.Add(i); q.Enqueue(i); }
             }
         }
-        var missing = pads.Where((_, i) => !reached.Contains(i)).ToArray();
-        return new { complete = missing.Length == 0, runs = pads.Count, reached = reached.Count, trials,
-            unreached = missing.Select(p => p.ToString()).ToArray(), topReached = reached.Min(i => pads[i].Top) - s.Top };
+        return reached;
     }
 
-    private static bool Jump(Rectangle from, Rectangle target)
+    private static bool Jump(Rectangle from, Rectangle target, bool jump)
     {
         int oldHeight = Player.jumpHeight; float oldSpeed = Player.jumpSpeed;
         try
@@ -133,15 +195,14 @@ public sealed class ZProbeSystem : ModSystem
                 if (p.velocity.Y == 0) break;
             }
             p.velocity = Vector2.Zero;
-            bool down = target.Y > from.Y;
-            p.controlJump = !down;
+            p.controlJump = jump;
             for (int tick = 0; tick < 100; tick++)
             {
                 p.JumpMovement();
                 p.velocity.X = Math.Clamp(tx - p.Center.X, -3f, 3f);
                 p.velocity.Y = Math.Min(10f, p.velocity.Y + .4f);
                 float vy = p.velocity.Y;
-                p.velocity = Collision.TileCollision(p.position, p.velocity, 20, 42, down && p.Bottom.Y <= from.Y * 16 + 8);
+                p.velocity = Collision.TileCollision(p.position, p.velocity, 20, 42, !jump && p.Bottom.Y <= from.Y * 16 + 8);
                 p.position += p.velocity;
                 if (tick > 3 && vy >= 0 && p.velocity.Y == 0)
                     return Math.Abs(p.Bottom.Y - target.Y * 16) < 1 && p.Center.X >= left - 1 && p.Center.X <= right + 1;

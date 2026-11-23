@@ -123,9 +123,10 @@ public partial class FleshSacrificedFang : ModNPC
 
         bool hunting = fight && encounter.Phase == FangEncounterPhase.Hunt;
         bool approaching = fight && encounter.Phase == FangEncounterPhase.Approach;
+        bool maneuvering = approaching || fight && encounter.Phase == FangEncounterPhase.Observe;
         bool planting = fight && encounter.Phase == FangEncounterPhase.Prepare;
         float acceleration = hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.Acceleration : FangHunt.Braking)
-            : approaching ? 0.30f : fight ? 0.65f : FangLocomotion.Acceleration;
+            : maneuvering ? 0.22f : fight ? 0.65f : FangLocomotion.Acceleration;
         if (fight && encounter.Committed)
         {
             NPC.velocity = encounter.Attack.Position(encounter.Phase, encounter.Timer) - NPC.Center;
@@ -138,11 +139,11 @@ public partial class FleshSacrificedFang : ModNPC
             FangMotionPlan plan = FangLocomotion.Plan(pose, NPC.velocity, angularVelocity, desired, facing, acceleration,
                 hunting ? FangHunt.TurnRate : fight ? FangEncounter.ApproachTurnRate : FangLocomotion.MaximumTurnRate,
                 hunting ? (encounter.Hunt.Stage == FangHuntStage.Sprint ? FangHunt.TurnAcceleration : FangHunt.BrakeTurnAcceleration)
-                    : planting ? 0.003f : fight ? FangEncounter.ApproachTurnAcceleration : FangLocomotion.TurnAcceleration,
-                approaching && encounter.Retreating, fight && !hunting);
+                    : planting ? 0.003f : maneuvering ? 0.00085f : fight ? FangEncounter.ApproachTurnAcceleration : FangLocomotion.TurnAcceleration,
+                approaching && encounter.Retreating, fight && !hunting, maneuvering);
             movementIntent = plan.Intent;
             gait.Update(pose, plan.Velocity(pose.Rotation), plan.Turn, movementIntent, fight ? encounter.Cadence : 1f,
-                hunting || approaching ? FangHunt.MaximumCadence : 4f);
+                hunting ? FangHunt.MaximumCadence : approaching ? 5.5f : 4f, maneuvering);
             float fraction = gait.LimitPlanMotion(pose, plan);
             NPC.velocity = plan.Velocity(pose.Rotation, fraction);
             angularVelocity = plan.Turn * fraction;

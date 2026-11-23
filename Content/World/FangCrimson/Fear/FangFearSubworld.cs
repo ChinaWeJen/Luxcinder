@@ -12,8 +12,9 @@ using Luxcinder.Content.NPCs.Bosses;
 
 namespace Luxcinder.Content.World.FangCrimson.Fear;
 
-public sealed class FangFearSubworld : Subworld
+public sealed class FangFearSubworld : StarflightSubworld
 {
+    internal override Color StarflightColor => new(206, 92, 116);
     private const string TransferKey = "Luxcinder.FangFear.Session.v1";
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
     public override int Width => FangPursuitRules.WorldWidth;

@@ -79,6 +79,9 @@ internal static partial class RuntimeChecks
                         for (int bone = 0; bone < 3; bone++)
                             Check(MathF.Abs(Vector2.Distance(leg.Joint(bone), leg.Joint(bone + 1)) - FangSkin.Segment(bone).Length) < 0.05f, "attack preserves all physical bone lengths");
                         if (hadFeet) maximumFootStep = Math.Max(maximumFootStep, Vector2.Distance(previousFeet[i], leg.Foot));
+                        int plantAge = encounter.Timer - FangAttack.PouncePlantTick(FangRig.Leg(i).Pair);
+                        if (kind == FangAttackKind.Pounce && encounter.Phase == FangEncounterPhase.Slide && plantAge is >= 1 and <= 4)
+                            Check(Vector2.Distance(leg.Foot, previousFeet[i]) < .05f, "pounce toes hold their support while the thorax slides");
                         previousFeet[i] = leg.Foot;
                         if (encounter.Phase == FangEncounterPhase.Windup)
                             Check(Vector2.Distance(leg.Foot, lockedFeet[i]) < 0.05f, "windup pins every toe while the torso recoils");
@@ -151,15 +154,42 @@ internal static partial class RuntimeChecks
             Check(slideFrames == encounter.Attack.SlideTicks && slideAdvance > 50f, "inertia carries the body forward before it stops");
             Check(recoveryFrames >= FangEncounter.RecoveryTicks, "a fleeing target cannot interrupt recovery with hunting");
             Check(maximumFootStep < 80f, $"attack joints have no one-frame pose teleport ({maximumFootStep:F1}px)");
-            if (kind == FangAttackKind.Pounce) Check(airFrames == encounter.Attack.FlightTicks && peakHeight > 47f, "pounce includes a full visible air arc");
+            if (kind == FangAttackKind.Pounce) Check(airFrames == encounter.Attack.FlightTicks && peakHeight is >= 24f and <= 32f, "pounce retains a low visible air arc");
             else Check(airFrames == 0 && peak >= 21.9f, "ground dash reaches burst speed without invulnerability");
             Console.WriteLine($"PASS {kind}: windup {windupFrames + 1}t, air {airFrames}t, recoil {encounter.Attack.Recoil:F1}px, peak {peak:F1}px/t, slide {slideAdvance:F0}px, maximum foot step {maximumFootStep:F1}px");
         }
         RunAmbushSnapshots();
         RunAmbushCancellation();
         RunAmbushBearings();
+        RunPounceSupports();
         RunAttackCollision();
         RunAttackDrawing();
+    }
+
+    private static void RunPounceSupports()
+    {
+        foreach (float distance in new[] { 220f, 500f, 760f })
+        foreach (float heading in new[] { 0f, MathHelper.PiOver2, -2.2f })
+        {
+            FangBodyPose body = new(new(5000f), heading, 1f);
+            var gait = new FangGait();
+            gait.Reset(body);
+            var attack = new FangAttack();
+            attack.Begin(body, gait, FangAttackKind.Pounce, body.Transform(new(0f, distance + FangEncounter.HeadReach(1f))));
+            for (int i = 0; i < FangRig.LegCount; i++)
+            {
+                int first = FangAttack.PouncePlantTick(FangRig.Leg(i).Pair);
+                Vector2 contact = ToeAt(first);
+                for (int t = first + 1; t <= first + 4; t++)
+                    Check(Vector2.Distance(ToeAt(t), contact) < .05f, "all pounce ranges retain the staggered pair contacts");
+
+                Vector2 ToeAt(int t)
+                {
+                    FangBodyPose root = new(attack.Position(FangEncounterPhase.Slide, t), heading, body.Scale);
+                    return attack.Leg(root, i, FangEncounterPhase.Slide, t).Foot;
+                }
+            }
+        }
     }
 
     private static void RunAmbushSnapshots()
@@ -266,7 +296,7 @@ internal static partial class RuntimeChecks
 
     private static void RunAttackDrawing()
     {
-        bool checkedAir = false, checkedWarning = false;
+        bool checkedAir = false, checkedWarning = false, checkedLoad = false;
         foreach (FangAttackKind kind in new[] { FangAttackKind.Pounce, FangAttackKind.Dash })
         {
             var boss = Windup(kind); var encounter = Field<FangEncounter>(boss, "encounter");
@@ -280,17 +310,32 @@ internal static partial class RuntimeChecks
                 var art = batch.Commands.Where(c => c.Texture.Path != "MagicPixel").ToArray();
                 if (encounter.Phase == FangEncounterPhase.Airborne && encounter.Timer == encounter.Attack.FlightTicks / 2)
                 {
-                    Check(art.Length == 108 && art.All(c => c.Scale.X > 1.07f && c.Scale.X < 1.09f), "air draws whole-rig enlargement plus three bounded blur taps"); checkedAir = true;
+                    Check(art.Length == 27 && art.All(c => c.Scale == Vector2.One), "the airborne rig has one native-scale silhouette");
+                    checkedAir = true;
                 }
                 if (encounter.Phase == FangEncounterPhase.Windup)
                 {
-                    Check(art.Length == 27 && art.All(c => c.Scale == Vector2.One), "ground rig retains its native 1:1 pixel scale"); checkedWarning = true;
+                    Check(art.Length == 27 && art.Where(c => !c.Texture.Path.EndsWith("SpiderAbdomen") && !c.Texture.Path.EndsWith("SpiderThorax"))
+                        .All(c => c.Scale == Vector2.One), "windup compression preserves limb and head scale");
+                    checkedWarning = true;
+                }
+                if (kind == FangAttackKind.Pounce && encounter.Phase == FangEncounterPhase.Slide)
+                {
+                    Check(batch.Commands.Any(c => c.Texture.Path == "MagicPixel") == encounter.CanDamage,
+                        "pounce corridor remains marked through every active slide frame");
+                    if (encounter.Timer == 6)
+                    {
+                        var thorax = art.Single(c => c.Texture.Path.EndsWith("SpiderThorax"));
+                        var abdomen = art.Single(c => c.Texture.Path.EndsWith("SpiderAbdomen"));
+                        Check(thorax.Scale.Y < abdomen.Scale.Y && thorax.Scale.Y < .97f, "thorax absorbs touchdown before the abdomen");
+                        checkedLoad = true;
+                    }
                 }
                 if (t % 2 == 0) CaptureDrawing(boss, kind.ToString(), t, batch);
             }
             boss.Unload();
         }
-        Check(checkedAir && checkedWarning, "actual PreDraw exercises air projection and ground telegraphs");
+        Check(checkedAir && checkedWarning && checkedLoad, "actual PreDraw exercises air projection, ground telegraphs and delayed load");
         Console.WriteLine("PASS continuous contact SAT, broad phase, immunity windows, full-rig draw commands and bounded warnings");
     }
 

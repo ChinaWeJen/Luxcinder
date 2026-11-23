@@ -45,6 +45,20 @@ internal static class OlympusRangeCaveEcology
         int top = Utils.Clamp(centerY - CaveWallSearchRadius, 10, Main.maxTilesY - 10);
         int bottom = Utils.Clamp(centerY + CaveWallSearchRadius, 10, Main.maxTilesY - 10);
 
+        // Masonry only identifies a chamber when the generated cave surrounds it.
+        ushort wall = Framing.GetTileSafely(centerX, centerY).WallType;
+        if (wall is WallID.StoneSlab or WallID.GrayBrick or WallID.LivingWood)
+        {
+            for (int offset = 1; offset <= 20 && centerY - offset >= caveTop; offset++)
+            {
+                Tile tile = Main.tile[centerX, centerY - offset];
+                if (tile.HasTile && Main.tileSolid[tile.TileType])
+                    break;
+                if (IsRootCaveWall(tile.WallType))
+                    return true;
+            }
+        }
+
         for (int x = left; x <= right; x++)
         {
             for (int y = top; y <= bottom; y++)

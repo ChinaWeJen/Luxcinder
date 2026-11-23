@@ -269,9 +269,11 @@ Mods: {
 			// WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			// WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			// BitterHook.DisplayName: Bitter Hook
+			// FangFearSilk.DisplayName: Fang Fear Silk
 		}
 
 		Keybinds: {
+			GloomMessengerMenu.DisplayName: 幽光行者菜单
 			Inspect.DisplayName: 检视
 			IceDaggerInspect.DisplayName: 检视
 			VowroseMusic.DisplayName: 玫瑰音乐（播放 / 切歌）
@@ -378,7 +380,7 @@ Mods: {
 
 				Descriptions: {
 					DimLightSanctuary: 幽光庇护所：来自其他星域种族的奇异庇护所，那里的族人需要这个东西来生存和研究，上面缠满了外形藤蔓和树茎，帐篷顶部还有一棵奇异且壮观的外星花树
-					DimLightStoneTablet: 暗光石碑：奇异的石碑，充满了神秘的力量，似乎需要什么东西来附魔或者神圣的仪式来激活使用他
+					DimLightStoneTablet: 手持记忆线索右键石碑，留下投影。集齐两件不同线索后，冉妮娅靠近时石碑会产生共鸣。
 					ExchangeA: 交换台：来自特洛伊星的异界交易设施。建成初始结构后，可继续投入材料逐步升级，为跨星域物资交换提供稳定的落脚点
 					RestoredRuins1: 修复附近尚未解锁的遗迹，并释放被束缚在其中的遗物。
 				}
@@ -400,6 +402,11 @@ Mods: {
 			}
 
 			Construction: {
+				Back: 返回构造列表
+				BuildPending: 等待服务器确认…
+				BuildAccepted: 操作已确认
+				BuildFailed: 操作失败，请重新检查条件
+				BuildTimeout: 未收到服务器确认
 				Title: 奇异构造
 				Empty: 暂无可用构造。
 				Size: 尺寸：{0}×{1}
@@ -435,6 +442,12 @@ Mods: {
 			}
 
 			Records: {
+				Track: 追踪任务
+				Untrack: 取消追踪
+				Close: 关闭
+				Latest: 回到最新
+				Objectives: 本人已满足 {0}/{1} 项条件
+				ReadyToTurnIn: 可交付
 				ChatTitle: 聊天记录
 				TasksTitle: 任务记录
 				MemoriesTitle: 回忆
@@ -580,7 +593,7 @@ Mods: {
 
 		GameTips: {
 			WorldGen01: 不知道先做什么？先去找城镇 NPC「冉妮娅 Rania」。
-			WorldGen02: 冉妮娅遗失的三本书散落在奥林匹斯山脉深部、左侧山体与空中圣殿岛屿。
+			WorldGen02: 冉妮娅遗失的三本书散落在奥林匹斯山脉左右两侧的密室和空中圣殿岛屿。
 			WorldGen03: 放置「深光之塔」后，圣光之塔的升级之路才会真正开始。
 			WorldGen04: 追逐那道“闪光”之前，先准备好基础装备与药水。
 			WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
@@ -606,6 +619,8 @@ Mods: {
 				TouchRuins: 你触碰了破损的传送门遗迹，一股异样的气息开始凝聚。
 				HoldStrangeStone: 需要手持奇异石才能激活传送门。
 				AlreadyActivated: 传送门已经开启，奇异石不再引起回应。
+				CollapseWarning: 传送门有一股不稳定能力波动
+				CrystalSpent: 水晶已经碎裂，传送门沉寂了。
 				ActivationInProgress: 传送门正在开启，请等待。
 				ArrivalPending: 传送门正在等待来客穿越，请等待。
 				ActivationUnavailable: 传送门暂时没有回应，请稍后再试。
@@ -839,6 +854,8 @@ Mods: {
 			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
 			// NightmareFlower.DisplayName: Nightmare Flower
+			// FangBloodGate.DisplayName: Fang Blood Gate
+			// FangBloodNerve.DisplayName: Fang Blood Nerve
 		}
 
 		Spy.DisplayName: 间谍
@@ -1328,7 +1345,7 @@ Mods: {
 
 			EndlessFairytale: {
 				DisplayName: 无尽童话
-				Tooltip: 故事停在空中圣殿坠落之前，书页仍留在那座岛上。
+				Tooltip: 故事停在空中圣殿坠落之前，书页留在右侧山体的密室里。
 			}
 
 			ReversedPrayer: {
@@ -1338,7 +1355,7 @@ Mods: {
 
 			StrandedLogbook: {
 				DisplayName: 搁浅日志
-				Tooltip: 纸页沾着山脉深部的潮气，没有任何署名。
+				Tooltip: 纸页带着盐渍，搁浅在空中圣殿岛屿的遗迹里。书中没有任何署名。
 			}
 
 			AshPortal: {
@@ -1688,7 +1705,7 @@ Mods: {
 
 			DimLightStoneTabletItem: {
 				DisplayName: 暗光石碑
-				// Tooltip: ""
+				Tooltip: 手持线索物品右键已放置的石碑，留下投影。
 			}
 
 			AncientDeepLightPortalItem: {
@@ -2064,6 +2081,7 @@ Mods: {
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
 					Splash: 启动画面
+					// BossIntroductions: Boss Introductions Header
 				}
 
 				UseLuxcinderSplash: {
@@ -2497,8 +2515,8 @@ Mods: {
 					Description:
 						'''
 						探索奥林匹斯山脉，找回三本散落的书：
-						山脉深部的《没有作者的航海日志》、左侧山体中的《倒写的祷文》，
-						以及空中圣殿岛屿上的《没有结尾的童话》。
+						到根穴左侧的雕像厅找回《倒写的祷文》。沿右侧的折返洞道去找古罗马门，取回《无尽童话》。
+						《搁浅日志》留在空中圣殿岛屿的遗迹里。
 						'''
 				}
 

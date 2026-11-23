@@ -21,6 +21,7 @@ internal sealed class DevPanel : UIState
     private JsonElement _catalog, _status, _paragraphs;
     private JsonElement _tuning, _fields, _boss;
     private bool _showParameters, _showHistory;
+    private bool _replayAfterCodeReload;
     private string _script = "", _building = "", _mission = "", _stage = "", _paragraph = "";
     private string _pending = "", _search = "", _preview = "";
     private bool _foundation, _leftSide, _drag, _resize, _pressed, _rightPressed, _wasLeft, _wasRight, _typing;
@@ -203,14 +204,33 @@ internal sealed class DevPanel : UIState
     {
         var reload = Reload.HotReloadSystem.Instance;
         Note(reload?.Summary ?? "热重载尚未初始化");
-        foreach (string line in Wrap(Value(_status, "codeReload"), _viewport.Width - 18)) Note(line);
+        if (_status.ValueKind == JsonValueKind.Object && _status.TryGetProperty("codeReload", out var code))
+        {
+            if (code.ValueKind == JsonValueKind.Object)
+            {
+                string message = Value(code, "message"), compiler = Value(code, "compiler"), replay = Value(code, "replay");
+                foreach (string line in Wrap(message, _viewport.Width - 18)) Note(line);
+                foreach (string line in Wrap(compiler, _viewport.Width - 18)) Note(line);
+                foreach (string line in Wrap(Value(code, "rebuild"), _viewport.Width - 18)) Note(line);
+                Row("重建模组并返回当前世界", () => { Request("workbench.code-rebuild"); Refresh(); }, IsTrue(code, "canRebuild"));
+                if (replay.Length > 0)
+                    foreach (string line in Wrap(replay, _viewport.Width - 18)) Note(line);
+                bool pending = IsTrue(code, "replayPending");
+                if (pending)
+                    Row("取消排队重演", () => { Request("workbench.code-replay-cancel"); Refresh(); });
+                Row(_replayAfterCodeReload ? "☑ 新差量应用后重演" : "☐ 新差量应用后重演",
+                    () => _replayAfterCodeReload = !_replayAfterCodeReload,
+                    _replayAfterCodeReload || IsTrue(code, "canQueue"));
+            }
+            else foreach (string line in Wrap(Value(_status, "codeReload"), _viewport.Width - 18)) Note(line);
+        }
         Pair("刷新全部资源 / F8", () => TryLocal(() => reload.Refresh()), "保存当前参数", () => TryLocal(() => reload.SaveCurrentTuning()));
         Pair("刷新目录", () => { _catalog = default; Refresh(); }, "恢复默认参数", () => SendTune("{}"));
         Note("幽海神像 · " + Value(_boss, "attack") + " · " + Value(_boss, "life") + " / " + Value(_boss, "lifeMax"));
-        Pair("召唤 Boss", () => BridgeAction("boss.spawn"), "重演当前攻击", () => Request("workbench.boss-replay", new { id = "current" }));
-        Pair("重演激光围栏", () => Request("workbench.boss-replay", new { id = "fence" }), "重演锁定激光", () => Request("workbench.boss-replay", new { id = "lock" }));
-        Pair("重演侧翼激光", () => Request("workbench.boss-replay", new { id = "side" }), "重演三叉戟", () => Request("workbench.boss-replay", new { id = "trident" }));
-        Pair("重演随机光路", () => Request("workbench.boss-replay", new { id = "ritual" }), "停止并清理攻击", () => Request("workbench.boss-replay", new { id = "stop" }));
+        Pair("召唤 Boss", () => BridgeAction("boss.spawn"), "重演当前攻击", () => Replay("current"));
+        Pair("重演激光围栏", () => Replay("fence"), "重演锁定激光", () => Replay("lock"));
+        Pair("重演侧翼激光", () => Replay("side"), "重演三叉戟", () => Replay("trident"));
+        Pair("重演随机光路", () => Replay("ritual"), "停止并清理攻击", () => Replay("stop"));
         Pair("恢复 Boss 血量", () => BridgeAction("boss.reset"), "恢复玩家状态", () => BridgeAction("player.restore"));
         Note("固定位置循环预览 · " + Value(_status, "preview"));
         Pair("冲击波", () => Preview("impact"), "蓄力光球", () => Preview("charge"));
@@ -237,6 +257,15 @@ internal sealed class DevPanel : UIState
             foreach (var entry in reload.Events)
             { Note(entry.Outcome + " · " + entry.File); foreach (string line in Wrap(entry.Detail, _viewport.Width - 18)) Note(line); }
     }
+    private static bool IsTrue(JsonElement data, string key) =>
+        data.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.True;
+
+    private void Replay(string id)
+    {
+        Request(_replayAfterCodeReload && id != "stop" ? "workbench.code-replay" : "workbench.boss-replay", new { id });
+        Refresh();
+    }
+
     private void Preview(string id) => Request("workbench.preview", new { id });
     private void TryLocal(Action action) { try { action(); } catch (Exception ex) { DevPanelSystem.Instance.Notify(ex.GetBaseException().Message); } }
     private void BridgeAction(string command)

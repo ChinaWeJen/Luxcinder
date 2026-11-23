@@ -13,7 +13,8 @@ internal static class FangLocomotion
 
     internal static FangMotionPlan Plan(FangBodyPose body, Vector2 velocity, float turnRate, Vector2 desiredVelocity,
         float? facing = null, float acceleration = Acceleration,
-        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration, bool allowReverse = false, bool allowStrafe = false)
+        float maximumTurnRate = MaximumTurnRate, float turnAcceleration = TurnAcceleration, bool allowReverse = false,
+        bool allowStrafe = false, bool weightPivot = false)
     {
         float error = facing.HasValue ? PhysicsMotion2D.WrapAngle(facing.Value - body.Rotation)
             : desiredVelocity.LengthSquared() > 0.001f
@@ -22,7 +23,11 @@ internal static class FangLocomotion
         float turn = turnRate + Math.Clamp(desiredTurn - turnRate, -turnAcceleration, turnAcceleration);
         if (allowStrafe)
         {
-            Vector2 requested = desiredVelocity * Math.Clamp(1f - MathF.Abs(error) / MathHelper.Pi, 0.20f, 1f);
+            float strafeWeight = Math.Clamp(1f - MathF.Abs(error) / MathHelper.Pi, 0.20f, 1f);
+            // Let the head lead a large turn while the supporting legs move the thorax around it.
+            if (weightPivot)
+                strafeWeight *= MathHelper.SmoothStep(1f, .20f, (MathF.Abs(error) - .35f) / 1.10f);
+            Vector2 requested = desiredVelocity * strafeWeight;
             Vector2 next = PhysicsMotion2D.MoveTowards(velocity, requested, acceleration);
             return new(FangRig.Rotate(next, -body.Rotation - turn), turn, requested);
         }

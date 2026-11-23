@@ -21,7 +21,9 @@ public partial class NightmaresNucleus
         writer.Write(_specialLaserActive);
         writer.Write(_directorPhaseSerial);
         writer.Write((byte)_combatPhase);
+        writer.Write((ushort)_awakeningTicks);
         writer.Write(_finalTransitionCompleted);
+        writer.Write((byte)_finalTransitionVisualTicks);
         writer.Write(_deathSequenceStarted);
         writer.Write(_deathSequenceTimer);
         writer.Write(_deathEyesDetached);
@@ -41,7 +43,9 @@ public partial class NightmaresNucleus
         _specialLaserActive = reader.ReadBoolean();
         _directorPhaseSerial = reader.ReadInt32();
         _combatPhase = reader.ReadByte();
+        int awakeningTick = reader.ReadUInt16();
         _finalTransitionCompleted = reader.ReadBoolean();
+        int finalTransitionTicks = reader.ReadByte();
         bool deathSequenceStarted = reader.ReadBoolean();
         int deathSequenceTimer = reader.ReadInt32();
         bool deathEyesDetached = reader.ReadBoolean();
@@ -51,6 +55,9 @@ public partial class NightmaresNucleus
         _deathEyesDetached = deathEyesDetached;
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
+
+        if (Main.netMode == NetmodeID.MultiplayerClient && (NucleusPhase)_combatPhase != NucleusPhase.LairSeparation)
+            ReceiveAwakeningProgress(awakeningTick);
 
         if (deathSequenceJustStarted)
         {
@@ -86,8 +93,20 @@ public partial class NightmaresNucleus
         {
             _lastDirectorPhaseSerial = _directorPhaseSerial;
             ShowDirectorPhaseName((NucleusPhase)_combatPhase);
-            if ((NucleusPhase)_combatPhase == NucleusPhase.BeforeAwakening && !_finalTransitionCompleted && !_deathSequenceStarted)
-                StartFinalTransitionVisual();
+        }
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            if (_finalTransitionCompleted || _deathSequenceStarted)
+                _finalTransitionVisualTicks = 0;
+            else if (finalTransitionTicks > 0 && !_finalTransitionVisualReceived)
+            {
+                _finalTransitionVisualReceived = true;
+                _finalTransitionVisualTicks = finalTransitionTicks;
+                StartPupilFullAnimation();
+                if (finalTransitionTicks >= InfiniteNightmareDurationTicks - 6)
+                    SoundEngine.PlaySound(NightmaresNucleusSounds.Roar, NPC.Center);
+            }
         }
     }
 }

@@ -82,7 +82,7 @@ namespace Terraria.ID
     }
     public static class WallID { public const ushort CrimstoneUnsafe = 83, Flesh = 77, Spider = 236, CrimsonUnsafe3 = 194; }
     public static class PaintID { public const byte ShadowPaint = 29, DeepRedPaint = 13, BrownPaint = 28; }
-    public static class LiquidID { public const byte Lava = 1; }
+    public static class LiquidID { public const byte Water = 0, Lava = 1; }
 }
 namespace Terraria.WorldBuilding
 {

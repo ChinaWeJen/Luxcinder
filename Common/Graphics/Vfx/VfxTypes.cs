@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 namespace Luxcinder.Common.Graphics.Vfx;
 
 public enum VfxQuality { Low, Balanced, High, Cinematic }
-public enum VfxKind { Impact, Charge, Rift, CurveBeam, ForkBeam, Dissolve, Reassemble, Barrier, Sigil }
+public enum VfxKind { Impact, Charge, Rift, CurveBeam, ForkBeam, Dissolve, Reassemble, Barrier, Sigil, PressureWave }
 public enum VfxLayer { AfterTiles, OverWorld }
 public enum VfxMaskShape { None, Ellipse, Rectangle }
 
@@ -85,6 +85,7 @@ internal struct VfxInstance
     internal Vector2 Position;
     internal int Age;
     internal int AnimationAge;
+    internal bool ExternalAge;
     internal bool Sustained;
     internal int StopRemaining;
     internal int StopDuration;

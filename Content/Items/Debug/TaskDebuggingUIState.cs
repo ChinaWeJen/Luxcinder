@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
+using Luxcinder.Content.MainDialogueSystem.UI;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
-using Luxcinder.Functions.Features.Missions.UI;
 using Luxcinder.Functions.Networking;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.UI.Runtime;
@@ -54,7 +54,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     public override void OnInitialize()
     {
-        _panelTexture = ModContent.Request<Texture2D>(MissionAssetPaths.MissionBorder, AssetRequestMode.ImmediateLoad);
+        _panelTexture = ModContent.Request<Texture2D>(DialogueAssetPaths.DialoguePanel, AssetRequestMode.ImmediateLoad);
 
         _panel = new LuxUIPanel(_panelTexture, 32, 32, 32, 32);
         _panel.Width.Set(720, 0f);
@@ -327,8 +327,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     private void CloseMissionUIs()
     {
-        LuxUIManagerSystem.SetActive<MissionAcceptanceLayer>(false);
-        LuxUIManagerSystem.SetActive<MissionJournalLayer>(false);
+        global::Luxcinder.Functions.Features.GloomMessenger.GloomMessengerSystem.CloseRecordPanel();
     }
 
     private void ResetMissionsOnly()
