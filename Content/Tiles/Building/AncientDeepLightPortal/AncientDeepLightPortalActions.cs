@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Items.Mission;
+using Luxcinder.Functions.Networking;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
@@ -59,7 +60,8 @@ internal static class AncientDeepLightPortalActions
         }
 
         // 只有成功放置后才消耗材料，避免放置失败也扣材料的糟糕体验。
-        TryConsumeRepairMaterials(player);
+        LuxNet.ConsumeInventoryItems(player, ItemID.StoneBlock, AncientDeepLightPortalShared.RequiredStone);
+        LuxNet.ConsumeInventoryItems(player, ItemID.Wood, AncientDeepLightPortalShared.RequiredWood);
         LuxcinderWorld.portalRepaired = true;
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
         PortalCollapseSystem.Reset();
@@ -85,35 +87,6 @@ internal static class AncientDeepLightPortalActions
 
         return missingStone <= 0 && missingWood <= 0;
     }
-
-    private static void TryConsumeRepairMaterials(Player player)
-    {
-        // 材料消耗：直接遍历背包扣 stack（不包含猪猪存钱罐/保险箱等容器）。
-        ConsumeItemStack(player, ItemID.StoneBlock, AncientDeepLightPortalShared.RequiredStone);
-        ConsumeItemStack(player, ItemID.Wood, AncientDeepLightPortalShared.RequiredWood);
-    }
-
-    private static void ConsumeItemStack(Player player, int itemType, int amount)
-    {
-        // 这个扣除逻辑假设：修复材料来自玩家背包（player.inventory）。
-        int remaining = amount;
-        for (int i = 0; i < player.inventory.Length && remaining > 0; i++)
-        {
-            Item item = player.inventory[i];
-            if (item == null || item.type != itemType || item.stack <= 0)
-                continue;
-
-                int take = remaining < item.stack ? remaining : item.stack;
-                item.stack -= take;
-                remaining -= take;
-
-                if (item.stack <= 0)
-                    item.TurnToAir();
-
-                if (Main.netMode == NetmodeID.Server)
-                    NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, i);
-            }
-        }
 
     private static void ClearArea(Point topLeft)
     {

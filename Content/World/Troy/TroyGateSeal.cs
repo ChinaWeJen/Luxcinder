@@ -26,7 +26,9 @@ public sealed class TroyGateSeal : ModItem
 
     public override bool CanUseItem(Player player) => TroySubworld.CanTravel(player, returning: player.altFunctionUse == 2);
 
-    public override bool? UseItem(Player player) => TroySubworld.TryTravel(player, returning: player.altFunctionUse == 2);
+    public override bool? UseItem(Player player) => player.altFunctionUse == 2
+        ? TroySubworld.TryTravel(player, returning: true)
+        : TroySubworld.CanTravel(player, returning: false) && ModContent.GetInstance<TroyDepartureSystem>().TryStart(player);
 
     public override void AddRecipes()
     {

@@ -49,7 +49,11 @@ internal static class ResidentChecks
         Main.player[0].active = false; system.PostUpdateNPCs();
         check(resident.active, "Resident manager must not remove an ongoing fight");
         resident.active = false; Main.player[0].active = true; global::Luxcinder.LuxcinderWorld.downedFleshSacrificedFang = true;
-        system.PostUpdateNPCs(); check(FangArenaSystem.Resident == null, "Victory must not automatically populate another boss");
+        Main.player[0].Center = FangArenaSystem.EntryAnchor.ToVector2() * 16f + new Vector2(8f);
+        system.PostUpdateNPCs(); check(FangArenaSystem.Resident == null, "Victory keeps the nest empty away from the knot");
+        Main.player[0].Center = FangArenaSystem.KnotWorld;
+        system.PostUpdateNPCs(); resident = FangArenaSystem.Resident;
+        check(FangArenaSystem.CanPull(Main.player[0], resident), "Returning to the knot enables a new harmless resident after victory");
         global::Luxcinder.LuxcinderWorld.downedFleshSacrificedFang = false;
         foreach (NPC npc in Main.npc) npc.active = true;
         check(FangArenaSystem.EnsureResident(Main.player[0]) == Main.npc[0], "Existing boss must be reused before allocating a second one");

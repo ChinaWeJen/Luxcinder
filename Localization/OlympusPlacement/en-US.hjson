@@ -1,0 +1,19 @@
+Mods: {
+	Luxcinder: {
+		Tiles: {
+			OlympusCrimsonEdgeRock.MapEntry: Crimson Foothill Rock
+			OlympusCorruptEdgeRock.MapEntry: Violet Foothill Rock
+			OlympusHallowEdgeRock.MapEntry: Pearlescent Foothill Rock
+		}
+
+		OlympusPlacement: {
+			Conflict: World generation conflict. Seed {0}, {1}x{2}, Olympus scale {3}. {4} Mods: {5}
+			NoSite: No complete mountain fits. Widths tried (tiles) {0}. Widest eligible surface run {1}, candidates {2}, spawn x={3}. Conflicts: {4}. Native biomes: {5}. {6}
+			Contacts: Sample obstructions: {0}.
+			EntireMap: The mountain needs {0} columns. The main world was reserved by {1} at {2}.
+			LateReservation: A later generator reserved {0} after the mountain was complete. The new world could not be saved safely.
+			LateWrite: A later generator changed the completed mountain around x={0} before the first save.
+			MissingMap: The main world's structure protection map is unavailable.
+		}
+	}
+}

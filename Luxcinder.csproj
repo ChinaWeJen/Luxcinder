@@ -56,7 +56,7 @@
           </Reference>
         </ItemGroup>
 
-        <!-- 反反编译：Obfuscar 混淆（重命名 + 字符串藏匿），构建出的 DLL 自动混淆 -->
+        <!-- Obfuscar renames types and members in the compiled DLL. -->
         <ItemGroup>
           <PackageReference Include="Obfuscar" Version="2.2.50" ExcludeAssets="runtime" />
         </ItemGroup>

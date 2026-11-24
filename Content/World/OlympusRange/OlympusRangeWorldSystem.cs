@@ -33,7 +33,17 @@ namespace Luxcinder.Content.World.OlympusRange
         private static int _rootCaveCleanupVersion;
         private static bool _rootCaveCleanupPending;
 
-        public override void OnWorldLoad()
+        public override void Load()
+        {
+            if (ModLoader.HasMod("Remnants"))
+                On_NetMessage.SendTileSquare_int_int_int_int_int_TileChangeType += OlympusRangeWorldGen.RemnantsWorldGenTileSquare;
+            On_WorldGen.GenerateWorld += OlympusRangeWorldGen.GenerateWorld;
+            Terraria.IO.On_WorldFile.SaveWorld_bool_bool += OlympusRangeWorldGen.BeforeSave;
+            Terraria.WorldBuilding.On_StructureMap.AddProtectedStructure += OlympusRangeWorldGen.RecordStructure;
+            Terraria.WorldBuilding.On_StructureMap.Reset += OlympusRangeWorldGen.ResetStructures;
+        }
+
+        public override void ClearWorld()
         {
             _hasRegion = false;
             _regionStartX = 0;

@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using Luxcinder.Content.Effects;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -61,11 +62,12 @@ public partial class FleshSacrificedFang
         if (height > 0f) DrawShadow(spriteBatch, screenPos, body, height);
         DrawAttackWarning(spriteBatch, screenPos, body);
         DrawFearCues(spriteBatch, screenPos);
-        DrawRig(spriteBatch, screenPos + new Vector2(0f, height), body, drawColor, attacking);
+        float nestLight = NestLightWeight(body.Center);
+        DrawRig(spriteBatch, screenPos + new Vector2(0f, height), body, drawColor, attacking, nestLight);
         return false;
     }
 
-    private void DrawRig(SpriteBatch batch, Vector2 screenPos, FangBodyPose root, Color color, bool attacking)
+    private void DrawRig(SpriteBatch batch, Vector2 screenPos, FangBodyPose root, Color color, bool attacking, float nestLight)
     {
         foreach (FangDrawPart part in FangRig.DrawOrder)
         {
@@ -80,8 +82,14 @@ public partial class FleshSacrificedFang
                         float breath = MathF.Sin((float)Main.GlobalTimeWrappedHourly * 1.2f) * .008f * rest;
                         pose = new FangBodyPartPose(pose.Position, pose.Rotation, pose.Scale * (1f + breath), pose.Binding);
                     }
-                    Color tint = i == 2 && !UsesFearController && Mode == FangMode.Fight
-                        ? Color.Lerp(color, new Color(255, 110, 80), encounter.Warning * 0.65f) : color;
+                    Color tint = color;
+                    if (nestLight > 0f)
+                    {
+                        Color minimum = i == 2 ? new Color(173, 148, 137) : new Color(148, 127, 122);
+                        tint = Color.Lerp(color, LightFloor(SceneLight(pose.CenterPose.Center), minimum), nestLight);
+                    }
+                    if (i == 2 && !UsesFearController && Mode == FangMode.Fight)
+                        tint = Color.Lerp(tint, new Color(255, 110, 80), encounter.Warning * 0.65f);
                     ApplyFearBodyLight(pose.Position, i, ref tint);
                     if (IsNestPassive)
                     {
@@ -102,7 +110,13 @@ public partial class FleshSacrificedFang
                 FangLegPose pose = drawLegs[part.Leg];
                 FangSegmentBinding binding = FangSkin.Segment(part.Segment);
                 Vector2 start = pose.Joint(part.Segment), sample = (start + pose.Joint(part.Segment + 1)) * 0.5f;
-                Color tint = NPC.GetAlpha(Lighting.GetColor((int)(sample.X / 16f), (int)(sample.Y / 16f)));
+                Color tint = SceneLight(sample);
+                if (nestLight > 0f)
+                {
+                    Color minimum = part.Segment == 2 ? new Color(110, 91, 86) : new Color(132, 113, 110);
+                    tint = Color.Lerp(tint, LightFloor(tint, minimum), nestLight);
+                }
+                tint = NPC.GetAlpha(tint);
                 bool strikingLeg = !UsesFearController && encounter.Committed && encounter.Attack.IsStrikingLeg(part.Leg);
                 if (Mode == FangMode.Fight && strikingLeg)
                     tint = Color.Lerp(tint, new Color(255, 150, 105),
@@ -123,6 +137,22 @@ public partial class FleshSacrificedFang
 
     private float NestShade(int reveal)
         => IsNestDormant ? 1f : 1f - FangAttack.Smooth((NestWakeTick - reveal) / 34f);
+
+    private static Color SceneLight(Vector2 world)
+        => Lighting.GetColor((int)(world.X / 16f), (int)(world.Y / 16f));
+
+    private float NestLightWeight(Vector2 world)
+    {
+        if (UsesFearController || !FangArenaSystem.HasArena) return 0f;
+        Rectangle bounds = FangArenaSystem.ArenaBounds;
+        Vector2 tile = world / 16f;
+        float outsideX = Math.Max(bounds.Left - tile.X, tile.X - bounds.Right);
+        float outsideY = Math.Max(bounds.Top - tile.Y, tile.Y - bounds.Bottom);
+        return 1f - FangAttack.Smooth(Math.Max(outsideX, outsideY) / 12f);
+    }
+
+    private static Color LightFloor(Color light, Color minimum)
+        => new(Math.Max(light.R, minimum.R), Math.Max(light.G, minimum.G), Math.Max(light.B, minimum.B), light.A);
 
     private byte MovingFeet()
     {

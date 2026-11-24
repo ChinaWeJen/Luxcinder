@@ -66,11 +66,10 @@ internal static class TroyLayout
         return Profile[^1].Y;
     }
 
+    internal static int AvenueDeck(int x) => Surface(x)-Math.Min(14,Math.Min((x-458)/2,(723-x)/2));
+
     private static void SurfaceArchitecture()
     {
-        Portal(207, 220, 21, WallID.MarbleBlock, WallID.CopperPlating);
-        WallBox(206, 215, 3, 5, WallID.SandstoneBrick);
-        BellFrame();
         for (int x = 250; x < 432; x += 30)
         {
             // The bridge deck spans real voids between its load-bearing piers.
@@ -79,49 +78,22 @@ internal static class TroyLayout
                 int top = 227 + (int)(7 * Math.Pow((dx - 11.5) / 12, 2));
                 for (int y = top; y < 251; y++) Air(x + dx, y);
             }
-            WallBox(x-2, 217, 3, 3, WallID.SandstoneBrick);
-            Lamp(x-1, 217);
         }
         Station(WestAnchor);
         Station(BridgeBell);
-        for (int x = 448; x < 715; x += 24)
-        {
-            int y = Surface(x);
-            Column(x, y, x % 5 == 0 ? 8 : 16, WallID.MarbleBlock);
-        }
         // The roof route descends in short drops; the open channel is continuous underneath.
         for (int x = 458; x < 723; x++)
         {
-            int clearance = Math.Min(14, Math.Min((x - 458) / 2, (723 - x) / 2));
             int floor = Surface(x);
-            if ((x - 458) % 52 < 48 && clearance > 0) Solid(x, floor - clearance, TileID.Platforms);
+            int deck = AvenueDeck(x);
+            if ((x - 458) % 52 < 48 && deck < floor) Solid(x, deck, TileID.Platforms);
             if (x > 535 && (x + 9) % 17 < 11) Solid(x, floor, TileID.GraniteBlock);
         }
-        foreach (int x in new[] { 772, 812, 851, 878, 921, 951, 982 })
-        {
-            int y = Surface(x);
-            int tint = x % 3;
-            WallBox(x, y-7, 1, 7, WallID.Planked);
-            WallBox(x+11, y-7, 1, 7, WallID.Planked);
-            for (int dx = -1; dx <= 12; dx++)
-            {
-                int roof = y - 7 - Math.Min(dx + 1, 12 - dx) / 3;
-                WallBox(x+dx, roof, 1, 2, tint == 0 ? WallID.BlueDungeonSlab : WallID.RedBrick);
-            }
-            Furniture(x+3, y, ItemID.WorkBench);
-        }
-        // The inspection chimney and its copper riser repeat the refugee shelter's profile.
-        WallBox(WellX-10, MarketFloor-5, 3, 5, WallID.GrayBrick);
-        WallBox(WellX-11, MarketFloor-6, 5, 2, WallID.StoneSlab);
-        WallBox(WellX+4, MarketFloor-5, 4, 5, WallID.SandstoneBrick);
-        WallBox(WellX+4, MarketFloor-5, 1, 5, WallID.CopperPlating);
-        for (int x = 1165; x < 1404; x += 34)
-        {
-            int y = Surface(x);
-            Column(x, y, 11 + (x % 4) * 2, WallID.SmoothSandstone);
-            WallBox(x, y-5, 2, 1, WallID.GoldBrick);
-        }
+        foreach (int x in MarketStalls)
+            Furniture(x+3, Surface(x), ItemID.WorkBench);
     }
+
+    internal static readonly int[] MarketStalls = [772, 812, 851, 878, 921, 951, 982];
 
     private static void Cistern()
     {
@@ -144,8 +116,6 @@ internal static class TroyLayout
         for (int y = MarketFloor+1; y < CisternFloor; y++) Solid(WellX-1, y, TileID.Rope);
         for (int y = MarketFloor+8; y < CisternFloor-4; y += 9)
             for (int x = WellX+1; x <= WellX+3; x++) Solid(x, y, TileID.Platforms);
-        WallBox(WellX-4, MarketFloor-3, 1, 5, WallID.CopperPlating);
-        WallBox(WellX+3, MarketFloor-3, 1, 3, WallID.CopperPlating);
 
         // The shutter closes the entire lower passage. Its release pin is on the far side,
         // reached by climbing the western service gallery.
@@ -157,11 +127,6 @@ internal static class TroyLayout
         Furniture(872, CisternFloor, ItemID.Bed);
         Furniture(879, CisternFloor, ItemID.WorkBench);
         Furniture(884, CisternFloor, ItemID.WoodenChair);
-        foreach (int x in new[] { 858, 884, 913, 940, 967, 993, 1016, 1040, 1066, 1091 })
-        {
-            WallBox(x-1, 351, 3, 6, WallID.CopperPlating);
-            Lamp(x, 354);
-        }
         for (int y = GalleryY-5; y < CisternFloor; y += 9) Lamp(WellX+2, y);
         for (int y = MarketFloor+7; y < GalleryY-5; y += 9) Lamp(WellX+2, y);
 
@@ -184,7 +149,6 @@ internal static class TroyLayout
         for (int y = Counterweight.Y+1; y < CisternFloor; y++) Solid(1102, y, TileID.Rope);
         foreach (int x in new[] { 1105, 1125, 1148 }) Lamp(x, 362);
         for (int y = LandingY+8; y < 343; y += 12) Lamp(LiftX+3, y);
-        for (int x = WellX-6; x <= WellX+6; x++) Wall(x, MarketFloor-1, WallID.TinPlating);
         Station(Hatch);
         Station(EastPin);
         Station(Counterweight);
@@ -194,22 +158,6 @@ internal static class TroyLayout
 
     private static void Court()
     {
-        for (int x = 1430; x < 1667; x += 39) Column(x, CourtFloor, 36, WallID.MarbleBlock);
-        for (int x = CourtCentre-31; x <= CourtCentre+31; x++)
-        {
-            double ratio = (x - CourtCentre) / 32.0;
-            int roof = (int)(CourtFloor - 40 - 19 * Math.Sqrt(1 - ratio * ratio));
-            if (x - CourtCentre is < 8 or > 13) WallBox(x,roof,1,3,WallID.GoldBrick);
-        }
-        Portal(WestDoor.X, CourtFloor, 14, WallID.MarbleBlock, WallID.CopperPlating);
-        Portal(PrisonDoor.X, CourtFloor, 14, WallID.GraniteBlock, WallID.BlueDungeonSlab);
-        for (int x = PrisonDoor.X-2; x <= PrisonDoor.X+2; x += 2)
-            WallBox(x, CourtFloor-9, 1, 5, WallID.TinPlating);
-        for (int x = WestDoor.X; x <= PrisonDoor.X; x++)
-            Wall(x, CourtFloor-1, x < CourtCentre ? WallID.TinPlating : WallID.GoldBrick);
-        WallBox(CourtCentre-2, CourtFloor-2, 5, 2, WallID.CopperPlating);
-        WallBox(CourtCentre-2, CourtFloor-5, 5, 1, WallID.GoldBrick);
-        WallBox(CourtCentre, CourtFloor-4, 1, 3, WallID.GoldBrick);
         Station(WestDoor); Station(Chalice); Station(PrisonDoor);
     }
 
@@ -260,32 +208,11 @@ internal static class TroyLayout
         Main.tile[p.X,p.Y].TileFrameY = 0;
     }
 
-    private static void BellFrame()
-    {
-        int x = BridgeBell.X, floor = 220;
-        WallBox(x-2, floor-8, 1, 8, WallID.Planked);
-        WallBox(x+2, floor-8, 1, 8, WallID.Planked);
-        WallBox(x-3, floor-9, 7, 2, WallID.SandstoneBrick);
-        WallBox(x, floor-7, 1, 2, WallID.TinPlating);
-        WallBox(x-1, floor-5, 3, 2, WallID.CopperPlating);
-        WallBox(x-2, floor-3, 5, 1, WallID.CopperPlating);
-    }
-
     private static void Column(int x, int floor, int height, ushort wall)
     {
         WallBox(x-1, floor-height, 5, 2, wall);
         WallBox(x, floor-height+2, 3, height-4, wall);
         WallBox(x-1, floor-2, 5, 2, wall);
-    }
-
-    private static void Portal(int x, int floor, int height, ushort stone, ushort trim)
-    {
-        for (int side = -1; side <= 1; side += 2) Column(x+side*6-1, floor, height-4, stone);
-        for (int dx = -7; dx <= 7; dx++)
-        {
-            int roof = floor-height+dx*dx/13;
-            WallBox(x+dx, roof, 1, 2, trim);
-        }
     }
 
     private static void Furniture(int left, int floor, int itemType)

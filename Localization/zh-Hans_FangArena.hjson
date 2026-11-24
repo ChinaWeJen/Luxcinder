@@ -2,12 +2,19 @@ Mods: {
 	Luxcinder: {
 		WorldGen.FangArena.Progress: 血腥地下的血织竖巢正在成形……
 
+		Items: {
+			FangSilkCocoon: {
+				DisplayName: 血织骨茧
+				Tooltip: 在没有血织竖巢的世界召唤血肉祭牙，可重复使用
+			}
+		}
+
 		FangArena: {
 			KnotHint: 按住右键，扯动茧结
 			KnotPulling: 茧丝正在绷紧……松手可取消
 			KnotOccupied: 有人正在扯动茧结……
 			CommandDescription: 前往血腥蜘蛛巢；加上 fight 开始测试战斗。
-			Missing: 本世界没有记录蜘蛛巢。请使用开发版新建血腥世界；载入旧世界不会自动开挖。
+			Missing: 本世界没有记录蜘蛛巢。可在新建血腥世界找到竖巢，也可在本世界使用血织骨茧召唤。
 			BossActive: 血肉祭牙已在场，请结束当前战斗后再前往巢室。
 			Obstructed: 入口或 Boss 点位被物块阻挡，指令不会清除玩家建筑。
 			Arrived: 已进入血织竖巢。靠近入口侧的低悬茧结，按住右键唤醒蜘蛛；/luxfangarena fight 可跳过演出测试战斗。

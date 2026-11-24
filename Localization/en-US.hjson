@@ -2008,6 +2008,7 @@ Mods: {
 			UnknownDamageClass.DisplayName: Unknown Damage Class
 			cX.DisplayName: c X
 			Db.DisplayName: Db
+			cv.DisplayName: cv
 		}
 
 		Tiles: {

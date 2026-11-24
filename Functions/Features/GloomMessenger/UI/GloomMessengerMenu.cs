@@ -59,8 +59,10 @@ internal sealed class GloomMessengerMenu
     internal void Unload()
     {
         _shader = null;
-        _glyphMask?.Dispose();
+        RenderTarget2D glyphMask = _glyphMask;
         _glyphMask = null;
+        if (glyphMask != null)
+            Main.QueueMainThreadAction(glyphMask.Dispose);
         _maskFont = null;
         Array.Clear(_maskLabels);
     }
@@ -102,8 +104,9 @@ internal sealed class GloomMessengerMenu
 
         Option option = Options[_released];
         _releaseProgress = Math.Max(_progress, .01f);
+        float reveal = Math.Max(.42f, GloomMessengerMenuLayout.Reveal(_released, _progress));
         return new(option.Page, layout.Center(_released), layout.Scale, option.Color,
-            _released, _focus[_released], GloomMessengerMenuLayout.Reveal(_released, _progress));
+            _released, _focus[_released], reveal);
     }
 
     internal void Cancel()

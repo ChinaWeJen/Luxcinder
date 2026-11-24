@@ -23,7 +23,9 @@
   <Var name="HidePrivateApi" value="true" />
   <Var name="RenameProperties" value="true" />
   <Var name="RenameEvents" value="true" />
-  <Var name="HideStrings" value="true" />
+  <!-- Obfuscar 2.2.50 assigns a separate namespace to its nested string-data type.
+       tModLoader resolves nested types by full name, which fails for that metadata. -->
+  <Var name="HideStrings" value="false" />
   <!-- 不能开 UseUnicodeNames：tML 的 TypeNameParser 解析不了 Unicode 类型名（实测 Load 即 GetLoadableTypesException） -->
   <Var name="UseUnicodeNames" value="false" />
   <Var name="ReuseNames" value="false" />
@@ -37,6 +39,8 @@
 
   <Module file="@INPATH@\Luxcinder.dll">
     <SkipType name="Luxcinder.Content.*" />
+    <!-- System.Text.Json binds the bundled dialogue font metadata by property name. -->
+    <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.DialogueFontSystem/AtlasMetadata" skipProperties="true" />
     <SkipType name="Luxcinder.Functions.Features.Missions.Core.*" />
     <SkipNamespace name="Luxcinder.Configs" />
     <!-- Stable public VFX material and playback API, including serialized quality enum names. -->

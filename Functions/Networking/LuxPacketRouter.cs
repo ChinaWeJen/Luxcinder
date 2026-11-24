@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.Players;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.World.SnowfieldRefuge;
 using Luxcinder.Functions.Features.Blueprints;
@@ -49,6 +50,10 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Inventory_Consume:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    LuxNet.ApplyInventoryConsumption(reader);
+                return;
             case LuxPacketId.SnowfieldRefuge_Repair:
                 if (Main.netMode == NetmodeID.Server && (uint)whoAmI < Main.maxPlayers &&
                     reader.BaseStream.Length - reader.BaseStream.Position >= 4)
@@ -62,6 +67,9 @@ public static class LuxPacketRouter
                 return;
             case LuxPacketId.Fang_NestPull:
                 global::Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.FleshSacrificedFang.ReceiveNestPull(reader, whoAmI);
+                return;
+            case LuxPacketId.Fang_Summon:
+                global::Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang.FangSilkCocoon.ReceiveSummon(whoAmI);
                 return;
             case LuxPacketId.Ruins_RestorationBlocked:
                 if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -695,7 +703,7 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.Portal_SummonBoss:
-                if (Main.netMode != NetmodeID.Server)
+                if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers)
                     return;
                 {
                     short summonTileX = reader.ReadInt16();
@@ -705,20 +713,8 @@ public static class LuxPacketRouter
                     if (summonPlayer == null || !summonPlayer.active)
                         return;
 
-                    int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
-                    if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
-                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
-                        return;
-
-                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()) ||
-                        Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.IsActive)
-                        return;
-
-                    if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.DistanceToBounds(summonTopLeft, summonPlayer.Center)
-                        > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
-                        return;
-
-                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.TryBegin(summonPlayer, summonTopLeft);
+                    if (AncientDeepLightPortalAwakeningSequence.TryGetSummoningPortal(summonTileX, summonTileY, out var summonTopLeft))
+                        AncientDeepLightPortalAwakeningSequence.TryBegin(summonPlayer, summonTopLeft);
                 }
                 return;
 

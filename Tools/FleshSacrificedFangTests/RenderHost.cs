@@ -50,7 +50,8 @@ namespace Terraria
 {
     internal static class Lighting
     {
-        internal static Color GetColor(int x, int y) => Color.White;
+        internal static Color Ambient = Color.White;
+        internal static Color GetColor(int x, int y) => Ambient;
         internal static void AddLight(Vector2 position, float r, float g, float b) { }
     }
 }

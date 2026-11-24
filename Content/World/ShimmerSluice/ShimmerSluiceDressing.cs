@@ -71,7 +71,7 @@ internal static class ShimmerSluiceDressing
     private static void FitGates(ShimmerSluiceLayout site)
     {
         // Vanilla's late wire cleanup also removes actuators. Fit every gate cell after that pass.
-        for (int x = ShimmerSluicePlan.Left; x <= ShimmerSluicePlan.Right; x++)
+        for (int x = ShimmerSluicePlan.Left; x <= site.Plan.Right; x++)
         {
             var span = site.Plan.Span(x);
             for (int y = span.Top; y <= span.Bottom; y++)
@@ -105,14 +105,18 @@ internal static class ShimmerSluiceDressing
         }
     }
 
-    private static bool PlaceObject(ShimmerSluiceLayout site, int left, int floor, int itemID)
+    private static bool PlaceObject(ShimmerSluiceLayout site, int left, int floor, int itemID, string stock = null, int facing = 1)
     {
+        if (itemID < 0)
+            return BuildingModFurniture.Place(itemID, site.ToWorld(left, floor), facing, site.Inward);
         var item = new Item(itemID);
         TileObjectData data = TileObjectData.GetTileData(item.createTile, item.placeStyle);
         if (data == null) return false;
         Point p = site.ToWorld(site.Inward == 1 ? left : left + data.Width - 1, floor - data.Height);
+        if (item.createTile is TileID.Containers or TileID.Containers2)
+            return BuildingChest.Place(new Point(p.X, p.Y + data.Height - 1), item, stock);
         return WorldGen.PlaceObject(p.X + data.Origin.X, p.Y + data.Origin.Y, item.createTile,
-            mute: true, style: item.placeStyle, random: 0, direction: site.Inward);
+            mute: true, style: item.placeStyle, random: 0, direction: site.Inward * facing);
     }
 
     private static bool PlaceSign(ShimmerSluiceLayout site, int left, int floor, string textKey)

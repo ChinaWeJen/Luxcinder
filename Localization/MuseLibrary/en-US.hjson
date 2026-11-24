@@ -40,12 +40,17 @@ Mods: {
 			MuseStairStringer.MapEntry: Stone stair carriage
 			MuseArchiveLintel.MapEntry: Archive vault
 			MuseSeal.MapEntry: Seal of the Nine Halls
+			MuseStoaBanner.MapEntry: Brocade portico banner
+			MusePendant.MapEntry: Three-flame pendant
+			MuseGardenPlant.MapEntry: Spring garden plants
 		}
 
 		Walls: {
 			OculusGlass.MapEntry: Leaded rotunda glass
 			MuseGalleryGlass.MapEntry: Leaded gallery glass
 			LibraryCaveWall.MapEntry: Distant cave wall
+			MuseSpringGallery.MapEntry: Spring gallery arcade
+			MuseInlaidWall.MapEntry: Inlaid library masonry
 		}
 
 		Items: {
@@ -57,6 +62,11 @@ Mods: {
 			SalvagedFolio: {
 				DisplayName: Folio of the Nine Songs
 				Tooltip: Old readers have filled its margins with harmonies
+			}
+
+			FangSilkCocoon: {
+				DisplayName: Fang Silk Cocoon
+				Tooltip: ""
 			}
 		}
 	}

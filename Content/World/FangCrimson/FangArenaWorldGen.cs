@@ -186,6 +186,7 @@ internal sealed class FangArenaWorldGen
             return false;
         }
         WriteTiles(layout, site);
+        BuildingStudioIntegrations.Apply("FangArena", new(site.Origin.X, site.Origin.Y, FangArenaLayout.Width, FangArenaLayout.Height), site.Mirrored);
         reservedTiles.Clear();
         return true;
     }

@@ -33,27 +33,20 @@ internal static class ObservatoryDressing
     {
         foreach (var fitting in site.Plan.Fittings)
         {
+            if (fitting.Item < 0)
+            {
+                BuildingModFurniture.Place(fitting.Item, site.At(fitting.Left, fitting.Floor), fitting.Facing, site.Direction);
+                continue;
+            }
             Item item = new(fitting.Item);
             TileObjectData data = TileObjectData.GetTileData(item.createTile, item.placeStyle);
             int left = site.Direction == 1 ? fitting.Left : fitting.Left + data.Width - 1;
             Point top = site.At(left, fitting.Floor - data.Height);
             Point anchor = new(top.X + data.Origin.X, top.Y + data.Origin.Y);
-            if (item.createTile is TileID.Containers or TileID.Dressers)
+            if (item.createTile is TileID.Containers or TileID.Containers2 or TileID.Dressers)
             {
                 int index = WorldGen.PlaceChest(anchor.X, anchor.Y, (ushort)item.createTile, style: item.placeStyle);
-                if (index >= 0 && fitting.Supplies)
-                {
-                    Chest chest = Main.chest[index];
-                    Stock(chest.item[0], ItemID.RichMahoganyPlatform, 12);
-                    Stock(chest.item[1], ItemID.Torch, 12);
-                    Stock(chest.item[2], ItemID.RecallPotion, 2);
-                    Stock(chest.item[3], ItemID.BottledWater, 4);
-                }
-                else if (index >= 0 && loot.TryDequeue(out var generated))
-                {
-                    Main.chest[index].item = generated.Chest.item;
-                    Main.chest[index].name = generated.Chest.name;
-                }
+                if (index >= 0) FillChest(Main.chest[index], fitting.Supplies, loot);
             }
             else
                 WorldGen.PlaceObject(anchor.X, anchor.Y, item.createTile, mute: true, style: item.placeStyle,
@@ -78,9 +71,27 @@ internal static class ObservatoryDressing
         }
     }
 
-    private static void Stock(Item slot, int type, int count)
+    private static void FillChest(Chest chest, BuildingChest.Stock stock, Queue<GeneratedChest> loot)
     {
-        slot.SetDefaults(type);
-        slot.stack = count;
+        var supplies = stock.Resolve(chest);
+        // Keep displaced vanilla inventories intact, including their prefixes and custom names.
+        if (loot.TryPeek(out var generated) && generated.Chest.item.Count(slot => slot is null || slot.IsAir) >= supplies.Count(s => s.Item != 0))
+        {
+            loot.Dequeue();
+            chest.item = generated.Chest.item;
+            chest.name = generated.Chest.name;
+        }
+        int next = 0;
+        for (int i = 0; i < supplies.Length; i++)
+        {
+            var supply = supplies[i];
+            if (supply.Item == 0) continue;
+            if (chest.item[i] is { IsAir: false } existing)
+            {
+                while ((next < supplies.Length && supplies[next].Item != 0) || chest.item[next] is { IsAir: false }) next++;
+                chest.item[next++] = existing;
+            }
+            chest.item[i] = new Item(supply.Item, supply.Stack);
+        }
     }
 }

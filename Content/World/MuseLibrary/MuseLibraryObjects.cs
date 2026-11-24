@@ -5,7 +5,6 @@ using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 using Terraria.ObjectData;
 using Terraria.DataStructures;
-using Terraria.GameContent;
 
 namespace Luxcinder.Content.World.MuseLibrary;
 
@@ -242,6 +241,72 @@ public sealed class MuseSeal : ModTile
     }
 }
 
+public abstract class MuseHangingFitting : ModTile
+{
+    protected abstract int Rows { get; }
+    public override void SetStaticDefaults()
+    {
+        Main.tileFrameImportant[Type] = true;
+        Main.tileNoAttach[Type] = true;
+        TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);
+        TileObjectData.newTile.Width = 5;
+        TileObjectData.newTile.Height = Rows;
+        TileObjectData.newTile.CoordinateHeights = Enumerable.Repeat(16, Rows).ToArray();
+        TileObjectData.newTile.StyleHorizontal = true;
+        TileObjectData.newTile.AnchorBottom = AnchorData.Empty;
+        TileObjectData.newTile.AnchorWall = true;
+        TileObjectData.addTile(Type);
+        AddMapEntry(new Color(161, 136, 85));
+    }
+}
+
+public sealed class MuseStoaBanner : MuseHangingFitting
+{
+    protected override int Rows => 11;
+    public override void SetStaticDefaults()
+    {
+        base.SetStaticDefaults();
+        DustType = DustID.Silk;
+    }
+}
+
+public sealed class MusePendant : MuseHangingFitting
+{
+    protected override int Rows => 9;
+    public override void SetStaticDefaults()
+    {
+        base.SetStaticDefaults();
+        Main.tileLighted[Type] = true;
+        DustType = DustID.Glass;
+    }
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        Tile tile = Main.tile[i, j];
+        if (tile.TileFrameY == 6 * 18 && tile.TileFrameX == 2 * 18)
+        {
+            r = 1.25f;
+            g = 1.02f;
+            b = .66f;
+        }
+    }
+}
+
+public sealed class MuseGardenPlant : ModTile
+{
+    public override void SetStaticDefaults()
+    {
+        Main.tileFrameImportant[Type] = true;
+        Main.tileNoAttach[Type] = true;
+        TileObjectData.newTile.CopyFrom(TileObjectData.Style3x4);
+        TileObjectData.newTile.StyleHorizontal = true;
+        TileObjectData.newTile.StyleWrapLimit = 0;
+        TileObjectData.newTile.CoordinateHeights = [16, 16, 16, 16];
+        TileObjectData.addTile(Type);
+        AddMapEntry(new Color(109, 151, 121));
+        DustType = DustID.Grass;
+    }
+}
+
 public sealed class MuseDoricColumn : ModTile
 {
     public override void SetStaticDefaults()
@@ -341,18 +406,6 @@ public sealed class MuseFrieze : ModTile
     }
 }
 
-// Transient solid used only inside individual vanilla world-generation passes.
-public sealed class MuseSurveyRock : ModTile
-{
-    public override string Texture => "Terraria/Images/Tiles_" + TileID.Stone;
-    public override void SetStaticDefaults()
-    {
-        Main.tileSolid[Type] = true;
-        TileID.Sets.GeneralPlacementTiles[Type] = false;
-        TileID.Sets.CanBeClearedDuringGeneration[Type] = false;
-    }
-}
-
 // Each wall occupies an ordinary, non-solid Terraria wall cell. Adjoining cells share
 // one continuous rock face or curved glass pane instead of repeating one 16-pixel stamp.
 public abstract class LibraryBackdrop : ModWall
@@ -384,9 +437,19 @@ public abstract class LibraryBackdrop : ModWall
 
 public sealed class OculusGlass : LibraryBackdrop
 {
+    private const int InlaySize = 21;
+    private Asset<Texture2D> inlays;
     protected override string Surface => "DomePanes";
     protected override Point Offset => new(118, 121);
     protected override int PixelsPerTile => 8;
+
+    public override void Load()
+    {
+        base.Load();
+        if (!Main.dedServ)
+            inlays = Mod.Assets.Request<Texture2D>("Content/World/MuseLibrary/CanticleInlays");
+    }
+
     // These nine inlays are part of the glass, high enough to read from the lectern.
     // Their cadence is personal, so each reader can finish the collection at their own pace.
     public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
@@ -398,20 +461,10 @@ public sealed class OculusGlass : LibraryBackdrop
             return;
         var reader = Main.LocalPlayer.GetModPlayer<LibraryReader>();
         bool lit = reader.Stage >= 4 && (reader.CanticleAge < 0 || reader.CanticleAge >= 20 * index);
-        Color edge = lit ? new Color(193, 170, 107) : new Color(90, 102, 91);
-        Color core = lit ? new Color(245, 218, 148) : new Color(123, 136, 119);
         Vector2 pos = new Vector2(i * 16 + 8, j * 16 + 8) - Main.screenPosition + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange));
-        var dot = TextureAssets.MagicPixel.Value;
-        for (int row = -5; row <= 5; row++)
-        {
-            int half = 5 - Math.Abs(row);
-            spriteBatch.Draw(dot, new Rectangle((int)pos.X - half, (int)pos.Y + row, half * 2 + 1, 1), Math.Abs(row) <= 2 ? core : edge);
-        }
-        if (lit)
-        {
-            spriteBatch.Draw(dot, new Rectangle((int)pos.X - 9, (int)pos.Y, 19, 1), edge);
-            spriteBatch.Draw(dot, new Rectangle((int)pos.X, (int)pos.Y - 10, 1, 21), core);
-        }
+        Rectangle frame = new(lit ? InlaySize : 0, 0, InlaySize, InlaySize);
+        Rectangle bounds = new((int)pos.X - InlaySize / 2, (int)pos.Y - InlaySize / 2, InlaySize, InlaySize);
+        spriteBatch.Draw(inlays.Value, bounds, frame, Color.White);
     }
     public override void SetStaticDefaults()
     {
@@ -421,16 +474,16 @@ public sealed class OculusGlass : LibraryBackdrop
     }
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
     {
-        r = Math.Max(r, .70f);
-        g = Math.Max(g, .77f);
-        b = Math.Max(b, .79f);
+        r = .83f;
+        g = .86f;
+        b = .91f;
     }
 }
 
 public sealed class LibraryCaveWall : LibraryBackdrop
 {
     protected override string Surface => "CavernDepth";
-    protected override Point Offset => Point.Zero;
+    protected override Point Offset => new(-MuseCavernPlan.WestExtension, 0);
     protected override int PixelsPerTile => 4;
     public override void SetStaticDefaults()
     {
@@ -439,17 +492,17 @@ public sealed class LibraryCaveWall : LibraryBackdrop
     }
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
     {
-        r = Math.Max(r, .36f);
-        g = Math.Max(g, .46f);
-        b = Math.Max(b, .50f);
+        r = .56f;
+        g = .66f;
+        b = .73f;
     }
 }
 
 public sealed class MuseGalleryGlass : LibraryBackdrop
 {
-    protected override string Surface => "CavernDepth";
-    protected override Point Offset => Point.Zero;
-    protected override int PixelsPerTile => 4;
+    protected override string Surface => "GalleryPanes";
+    protected override Point Offset => new(230, 142);
+    protected override int PixelsPerTile => 8;
     public override void SetStaticDefaults()
     {
         Main.wallLight[Type] = true;
@@ -458,25 +511,44 @@ public sealed class MuseGalleryGlass : LibraryBackdrop
     }
     public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
     {
-        r = .62f;
-        g = .73f;
-        b = .73f;
+        r = .78f;
+        g = .84f;
+        b = .86f;
     }
-    public override void PostDraw(int i, int j, SpriteBatch spriteBatch)
+}
+
+public sealed class MuseSpringGallery : LibraryBackdrop
+{
+    protected override string Surface => "SpringLoggia";
+    protected override Point Offset => new(64, 204);
+    protected override int PixelsPerTile => 8;
+    public override void SetStaticDefaults()
     {
-        if (MuseLibraryWorld.Origin is not Point origin)
-            return;
-        Point at = new(i - origin.X, j - origin.Y);
-        Vector2 pos = new Vector2(i * 16, j * 16) - Main.screenPosition + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange));
-        var brush = TextureAssets.MagicPixel.Value;
-        var pane = new Rectangle((int)pos.X, (int)pos.Y, 16, 16);
-        spriteBatch.Draw(brush, pane, new Color(56, 91, 85) * .67f);
-        int joint = (at.X + 812) % 8;
-        if (joint == 0)
-            spriteBatch.Draw(brush, new Rectangle(pane.X, pane.Y, 2, 16), new Color(114, 135, 118));
-        if ((at.Y + 2) % 7 == 0)
-            spriteBatch.Draw(brush, new Rectangle(pane.X, pane.Y, 16, 2), new Color(99, 119, 108));
-        if ((at.X * 13 + at.Y * 7) % 23 == 0)
-            spriteBatch.Draw(brush, new Rectangle(pane.X + 5, pane.Y + 4, 4, 1), new Color(113, 148, 139));
+        Main.wallLight[Type] = true;
+        AddMapEntry(new Color(98, 136, 139));
+    }
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        r = .74f;
+        g = .80f;
+        b = .82f;
+    }
+}
+
+public sealed class MuseInlaidWall : LibraryBackdrop
+{
+    protected override string Surface => "InlaidHalls";
+    protected override Point Offset => new(210, 96);
+    protected override int PixelsPerTile => 8;
+    public override void SetStaticDefaults()
+    {
+        Main.wallLight[Type] = true;
+        AddMapEntry(new Color(108, 96, 90));
+    }
+    public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
+    {
+        r = .66f;
+        g = .63f;
+        b = .63f;
     }
 }

@@ -1,4 +1,3 @@
-using Luxcinder.Functions.Networking;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -36,58 +35,16 @@ public sealed class SnowfieldRefugePropTile : ModTile
     private static RefugeProp Kind(int i, int j)
         => (RefugeProp)(Main.tile[i, j].TileFrameX / (SnowfieldRefugeFittings.StyleWidth * SnowfieldRefugeFittings.FrameSize));
 
-    private static bool IsInteractive(RefugeProp prop)
-        => prop is RefugeProp.Coupling or RefugeProp.Rations or RefugeProp.Badge or RefugeProp.Hatch;
+    private static bool CanRepair(int i, int j) =>
+        Kind(i, j) == RefugeProp.Coupling && !ModContent.GetInstance<SnowfieldRefugeSystem>().Repaired;
 
-    public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) => IsInteractive(Kind(i, j));
-
-    public override void MouseOver(int i, int j)
-    {
-        string key = Kind(i, j) switch
-        {
-            RefugeProp.Coupling => ModContent.GetInstance<SnowfieldRefugeSystem>().Repaired ? "CouplingName" : "CouplingAction",
-            RefugeProp.Rations => "RationsName",
-            RefugeProp.Badge => "BadgeName",
-            RefugeProp.Hatch => "HatchName",
-            _ => null
-        };
-        if (key == null)
-            return;
-        Main.LocalPlayer.cursorItemIconEnabled = true;
-        Main.LocalPlayer.cursorItemIconID = -1;
-        Main.LocalPlayer.cursorItemIconText = Language.GetTextValue(TextPrefix + key);
-    }
+    public override bool HasSmartInteract(int i, int j, SmartInteractScanSettings settings) => CanRepair(i, j);
 
     public override bool RightClick(int i, int j)
     {
-        RefugeProp prop = Kind(i, j);
-        if (!IsInteractive(prop))
+        if (!CanRepair(i, j))
             return false;
-
-        SnowfieldRefugeSystem refuge = ModContent.GetInstance<SnowfieldRefugeSystem>();
-        if (prop != RefugeProp.Coupling || refuge.Repaired)
-        {
-            string key = prop switch
-            {
-                RefugeProp.Rations => "RationsDetail",
-                RefugeProp.Badge => "BadgeDetail",
-                RefugeProp.Hatch => "HatchDetail",
-                _ => refuge.GateOpen ? "CouplingRestored" : "CouplingWarming"
-            };
-            Main.NewText(Language.GetTextValue(TextPrefix + key), new Color(180, 225, 232));
-            return true;
-        }
-
-        if (Main.netMode == NetmodeID.MultiplayerClient)
-        {
-            ModPacket packet = Mod.GetPacket();
-            packet.Write((byte)LuxPacketId.SnowfieldRefuge_Repair);
-            packet.Write((short)i);
-            packet.Write((short)j);
-            packet.Send();
-        }
-        else
-            refuge.TryRepair(Main.LocalPlayer, i, j);
+        ModContent.GetInstance<SnowfieldRefugeSystem>().RequestRepair(i, j);
         return true;
     }
 

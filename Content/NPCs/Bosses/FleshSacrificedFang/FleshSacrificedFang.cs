@@ -13,6 +13,7 @@ internal enum FangMode { Fight, Pose, Crawl, Nest, Awakening }
 [AutoloadBossHead]
 public partial class FleshSacrificedFang : ModNPC
 {
+    internal const int ClassicLife = 6800, ClassicDamage = 30, ClassicDefense = 12;
     private readonly FangGait gait = new();
     private readonly FangBodyArticulation articulation = new();
     private readonly FangEncounter encounter = new();
@@ -37,9 +38,9 @@ public partial class FleshSacrificedFang : ModNPC
     {
         NPC.width = (int)MathF.Ceiling(FangRig.BodySize.X * FangRig.WorldScale);
         NPC.height = (int)MathF.Ceiling(FangRig.BodySize.Y * FangRig.WorldScale);
-        NPC.damage = 40;
-        NPC.defense = 20;
-        NPC.lifeMax = 40000;
+        NPC.damage = NPC.defDamage = ClassicDamage;
+        NPC.defense = ClassicDefense;
+        NPC.lifeMax = ClassicLife;
         NPC.HitSound = SoundID.NPCHit1;
         NPC.DeathSound = SoundID.NPCDeath1;
         NPC.knockBackResist = 0f;
@@ -61,6 +62,17 @@ public partial class FleshSacrificedFang : ModNPC
         ResetNest();
         encounter.Reset((uint)Main.rand.Next(1, int.MaxValue));
         articulation.Reset(0f, Vector2.Zero);
+    }
+
+    public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
+    {
+        int life = Main.masterMode ? 10500 : Main.expertMode ? 8600 : ClassicLife;
+        int damage = Main.masterMode ? 48 : Main.expertMode ? 40 : ClassicDamage;
+        float party = 1f + Math.Clamp(numPlayers - 1, 0, 7) * .40f;
+        NPC.lifeMax = (int)MathF.Round(life * party);
+        NPC.defense = Main.masterMode ? 16 : Main.expertMode ? 14 : ClassicDefense;
+        NPC.defDamage = damage;
+        NPC.damage = IsNestPassive ? 0 : damage;
     }
 
     public override void AI()
@@ -245,6 +257,11 @@ public partial class FleshSacrificedFang : ModNPC
     public override bool? CanCollideWithPlayerMeleeAttack(Player player, Item item, Rectangle meleeAttackHitbox)
         => articulation.Intersects(BodyPose, meleeAttackHitbox) ? null : false;
 
+    public override void BossHeadSlot(ref int index)
+    {
+        if (IsNestPassive) index = -1;
+    }
+
     public override void BossHeadRotation(ref float rotation) => rotation = NPC.rotation + articulation.HeadAngle;
 
     internal void SetMode(FangMode mode, bool preservePose = false)
@@ -258,7 +275,7 @@ public partial class FleshSacrificedFang : ModNPC
         angularVelocity = 0f;
         movementIntent = Vector2.Zero;
         NPC.boss = !IsNestPassive;
-        NPC.damage = IsNestPassive ? 0 : 40;
+        NPC.damage = IsNestPassive ? 0 : NPC.defDamage;
         NPC.dontTakeDamage = IsNestPassive;
         NPC.dontCountMe = IsNestPassive;
         NPC.chaseable = !IsNestPassive;
@@ -320,7 +337,7 @@ public partial class FleshSacrificedFang : ModNPC
         articulation.Read(reader);
         nestWake.Read(reader);
         NPC.boss = !IsNestPassive;
-        NPC.damage = IsNestPassive ? 0 : 40;
+        NPC.damage = IsNestPassive ? 0 : NPC.defDamage;
         NPC.dontCountMe = IsNestPassive;
         NPC.chaseable = !IsNestPassive;
         Music = IsNestPassive ? -1 : MusicID.Boss1;

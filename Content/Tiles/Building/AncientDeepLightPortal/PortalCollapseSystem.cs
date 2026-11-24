@@ -58,7 +58,8 @@ public sealed class PortalCollapseSystem : ModSystem
         }
     }
 
-    public override void OnWorldLoad() => Reset();
+    public override void ClearWorld() => Reset();
+    public override void OnWorldLoad() => ClearWorld();
     public override void OnWorldUnload() => Reset();
 
     internal static void Reset()

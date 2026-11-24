@@ -4,34 +4,43 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace Luxcinder.Common.Graphics.Starflight;
 
-internal readonly record struct StarflightFrame(Vector4 Flight, Vector4 Camera, float Exposure)
+internal readonly record struct StarflightFrame(Vector4 Flight, Vector4 Pilot, float Roll, float Exposure)
 {
-    internal const double ArrivalDuration = .68;
+    internal const double LaunchDuration = .94;
+    internal const double ArrivalDuration = .88;
+    internal Vector4 Atmosphere { get; init; } = new(1, 1, 0, 0);
+    internal Vector4 AirLight { get; init; }
 
     internal static StarflightFrame At(double flightSeconds, double arrivalSeconds)
     {
-        const double launchSpeed = .064, cruiseSpeed = .29, rampTime = .92, landingSpeed = .026;
+        const double launchSpeed = .27, cruiseSpeed = 1.16, rampTime = .29, landingSpeed = .18;
         double ramp = 1 - Math.Exp(-flightSeconds / rampTime);
         double speed = launchSpeed + (cruiseSpeed - launchSpeed) * ramp;
         double distance = cruiseSpeed * flightSeconds - (cruiseSpeed - launchSpeed) * rampTime * ramp;
         double landing = Math.Clamp(arrivalSeconds / ArrivalDuration, 0, 1);
-        // Integrate the velocity on both sides of the handoff. A slow load can cruise
-        // indefinitely, and starting the landing never rewinds a star or its wake.
         double coast = 1 - landing;
         distance += ArrivalDuration * (landingSpeed * landing + (speed - landingSpeed) * (1 - coast * coast * coast) / 3);
         speed = landingSpeed + (speed - landingSpeed) * coast * coast;
-        float s = (float)distance;
+
         float time = (float)(flightSeconds + arrivalSeconds);
-        Vector4 camera = new(.054f + .033f * MathF.Sin(s * .93f), -.012f + .017f * MathF.Sin(s * .81f),
-            .052f * MathF.Sin(s * .71f), .034f * MathF.Sin(s * .59f));
-        return new(new Vector4(s, time, (float)speed, (float)landing), camera,
-            MathHelper.SmoothStep(.40f, 1f, Math.Min(time / .48f, 1f)));
+        float launch = Math.Clamp(time / (float)LaunchDuration, 0, 1);
+        float exit = (float)landing;
+        float cruise = Math.Max(0, time - (float)LaunchDuration);
+        float x = MathHelper.SmoothStep(-.085f, .60f, launch) + .095f * (1 - MathF.Exp(-cruise * .7f));
+        x = MathHelper.Lerp(x, 1.18f, exit * exit * (3 - 2 * exit));
+        float y = .495f + .105f * (1 - launch) + .033f * MathF.Sin(time * 4.6f) - .075f * exit;
+        float roll = -.42f - MathHelper.TwoPi * (time * 1.08f + .23f * launch + .27f * exit * exit);
+        float visibility = MathHelper.SmoothStep(0, 1, Math.Clamp((x + .015f) / .14f, 0, 1));
+        visibility *= 1 - MathHelper.SmoothStep(0, 1, Math.Clamp((exit - .56f) / .24f, 0, 1));
+        return new(new Vector4((float)distance, time, (float)speed, exit),
+            new Vector4(x, y, visibility, .85f + .18f * launch - .20f * exit),
+            roll, MathHelper.SmoothStep(.56f, 1f, Math.Min(time / .38f, 1f)));
     }
 }
 
 internal sealed class StarflightRenderer : IDisposable
 {
-    private const int StarCount = 6400;
+    private const int StarCount = 3200;
     private static readonly VertexPositionColorTexture[] Sky =
     {
         new(new Vector3(-1,  1, 0), Color.White, Vector2.Zero),
@@ -57,11 +66,11 @@ internal sealed class StarflightRenderer : IDisposable
         for (int i = 0; i < StarCount; i++)
         {
             float depth = random.NextSingle();
-            float x = (random.NextSingle() - .5f) * 3.8f;
-            float y = (random.NextSingle() - .5f) * 1.85f;
-            // An overdensity in the galactic plane runs through the more evenly scattered field stars.
+            float x = random.NextSingle();
+            float y = random.NextSingle() - .5f;
+            // Leave the flight lane quieter than the light scattered along its banks.
             if (i % 3 == 0)
-                y = -.36f * x + .080f * MathF.Sin(x * 3.4f) + y * .57f;
+                y = (y < 0 ? -.24f : .24f) + y * .47f;
             Vector3 center = new(x, y, depth);
             Color star = spectra[random.Next(random.NextSingle() < .56f ? 5 : spectra.Length)];
             star.A = (byte)random.Next(256);
@@ -95,13 +104,15 @@ internal sealed class StarflightRenderer : IDisposable
             MathF.Round(viewport.Height * .837f / pitch) * pitch, pitch);
     }
 
-    // Both passes draw into the caller's active viewport. No scene copy or offscreen target is needed.
-    internal void Draw(GraphicsDevice device, Effect shader, Texture2D noise, StarflightFrame frame, float flareGain, Color destinationColor)
+    internal void Draw(GraphicsDevice device, Effect shader, Texture2D noise, Texture2D avatar, StarflightFrame frame,
+        float flareGain, Color destinationColor)
     {
         var viewport = device.Viewport;
         shader.Parameters["uView"].SetValue(new Vector4(viewport.AspectRatio, viewport.Height, flareGain, frame.Exposure));
         shader.Parameters["uFlight"].SetValue(frame.Flight);
-        shader.Parameters["uCamera"].SetValue(frame.Camera);
+        shader.Parameters["uPilot"].SetValue(frame.Pilot);
+        shader.Parameters["uAtmosphere"].SetValue(frame.Atmosphere);
+        shader.Parameters["uAirLight"].SetValue(frame.AirLight);
         shader.Parameters["uMark"].SetValue(DestinationMark(viewport));
         shader.Parameters["uDestination"].SetValue(destinationColor.ToVector3());
         device.BlendState = BlendState.AlphaBlend;
@@ -118,6 +129,15 @@ internal sealed class StarflightRenderer : IDisposable
         shader.CurrentTechnique = shader.Techniques["PassingStars"];
         shader.CurrentTechnique.Passes[0].Apply();
         device.DrawIndexedPrimitives(PrimitiveType.TriangleList, 0, 0, StarCount * 4, 0, StarCount * 2);
+
+        if (avatar == null || frame.Pilot.Z <= 0) return;
+        float scale = MathHelper.Clamp(viewport.Height / 390f, 1.1f, 3.75f) * frame.Pilot.W / viewport.Height;
+        shader.Parameters["uAvatar"].SetValue(new Vector4(1f / avatar.Width, 1f / avatar.Height, scale, frame.Roll));
+        device.Textures[0] = avatar;
+        device.SamplerStates[0] = SamplerState.PointClamp;
+        shader.CurrentTechnique = shader.Techniques["Traveler"];
+        shader.CurrentTechnique.Passes[0].Apply();
+        device.DrawUserPrimitives(PrimitiveType.TriangleStrip, Sky, 0, 2);
     }
 
     public void Dispose()

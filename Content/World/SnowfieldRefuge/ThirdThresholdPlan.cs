@@ -15,8 +15,12 @@ internal sealed class ThirdThresholdPlan
     private const string Asset = "Content/World/SnowfieldRefuge/ThirdThreshold.plan";
     internal readonly record struct Finish(ushort Type, byte Paint, SlopeType Slope);
     internal readonly record struct Block(Point Position, Finish Tile, Finish Wall);
-    internal readonly record struct Fitting(int Item, int Left, int Floor, int Direction);
+    internal readonly record struct Fitting(int Item, int Left, int Floor, int Direction, string StockName, BuildingChest.Stock Stock)
+    {
+        internal bool IsContainer => Item >= 0 && ContentSamples.ItemsByType[Item].createTile is TileID.Containers or TileID.Containers2 or TileID.Dressers;
+    }
 
+    internal Dictionary<Point, BuildingCellFinish> Finishes { get; private set; }
     internal string Name { get; }
     internal Rectangle Bounds { get; }
     internal Point Landing { get; }
@@ -51,21 +55,32 @@ internal sealed class ThirdThresholdPlan
             if (header.Length != 9 || header[0] != "[room]")
                 throw new InvalidDataException(line);
             var room = new ThirdThresholdPlan(header);
+            room.Finishes = BuildingCellFinish.Read(mod, Asset, "snow/" + room.Name);
             string[] front = room.ReadRows(reader, "[tiles]");
             string[] back = room.ReadRows(reader, "[walls]");
             room.ReadCells(front, back, tiles, walls);
             Require(reader.ReadLine(), "[furniture]");
             while ((line = reader.ReadLine()) != "[end]")
             {
-                string[] fields = line?.Split(' ');
-                if (fields?.Length != 4)
-                    throw new InvalidDataException($"Invalid furniture in {room.Name}.");
-                room.Furniture.Add(new(ItemID.Search.GetId(fields[0]), int.Parse(fields[1]), int.Parse(fields[2]), int.Parse(fields[3])));
+                room.Furniture.Add(ReadFitting(line, room.Name));
             }
             rooms.Add(room);
             line = reader.ReadLine();
         }
         return rooms;
+    }
+
+    private static Fitting ReadFitting(string line, string room)
+    {
+        string[] fields = line?.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (fields == null || fields.Length < 4 || fields.Length > 5 + Chest.maxItems)
+            throw new InvalidDataException($"Invalid furniture or stock list in {room}: {line}");
+        var stock = BuildingChest.ReadStock(fields.AsSpan(Math.Min(5, fields.Length)), '*');
+        var fitting = new Fitting(fields[0].Contains('/') ? BuildingModFurniture.Resolve(fields[0]) : ItemID.Search.GetId(fields[0]), int.Parse(fields[1]), int.Parse(fields[2]),
+            int.Parse(fields[3]), fields.Length >= 5 ? fields[4] : null, stock);
+        if (fitting.StockName != null && !fitting.IsContainer)
+            throw new InvalidDataException($"Only a container can hold supplies in {room}: {line}");
+        return fitting;
     }
 
     private static Dictionary<char, Finish> ReadPalette(StreamReader reader, IdDictionary ids, out string line)

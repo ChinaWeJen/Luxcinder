@@ -2,6 +2,7 @@ Mods: {
 	Luxcinder: {
 		Subworlds.TroySubworld.DisplayName: Troy · The Afterglow Capital
 		Tiles.TroyMechanism.MapEntry: Capital mechanism
+		Walls.TroySceneryWall.MapEntry: Capital masonry
 
 		Items: {
 			TroyGateSeal: {

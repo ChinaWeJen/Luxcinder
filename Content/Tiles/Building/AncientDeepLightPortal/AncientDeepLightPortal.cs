@@ -208,7 +208,12 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
             if (player.HeldItem == null || player.HeldItem.type != ModContent.ItemType<StrangeStone>() || player.HeldItem.stack <= 0)
             {
-                ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
+                if (player.HasItem(ModContent.ItemType<StrangeStone>()))
+                    ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
+                else if (Main.netMode == NetmodeID.MultiplayerClient)
+                    LuxNet.RequestPortalSummonBoss(Mod, i, j);
+                else
+                    AncientDeepLightPortalAwakeningSequence.TryBegin(player, topLeft);
                 return true;
             }
 

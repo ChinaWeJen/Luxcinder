@@ -194,6 +194,7 @@ internal static class NightmareArenaWorldGen
                 }
             }
         WriteTiles(layout, site);
+        BuildingStudioIntegrations.Apply("NightmareArena", new(site.Origin.X, site.Origin.Y, NightmareArenaLayout.Width, NightmareArenaLayout.Height), site.Mirrored);
         ReservedTiles.Clear();
         return true;
     }

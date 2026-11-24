@@ -97,25 +97,34 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
-        private static bool TryGenerateRootCaveLayout(OlympusRangeContext context, out RootCaveLandmarks landmarks)
-        {
-            return TryGenerateRootCaveLayout(context, 0, out landmarks) ||
-                TryGenerateRootCaveLayout(context, 12, out landmarks) ||
-                TryGenerateRootCaveLayout(context, 24, out landmarks);
-        }
+        private sealed record CavePlan(RootCaveLayout Layout, RootCaveLandmarks Mouths, CaveRoom Statue,
+            CaveRoom Basin, CaveRoom Crossing, CaveRoom Gate, CaveRoom Cache, Point RightTurn, Point LowTurn);
 
-        private static bool TryGenerateRootCaveLayout(OlympusRangeContext context, int depthOffset, out RootCaveLandmarks landmarks)
+        private static CavePlan PlanRootCave(OlympusRangeContext context, int depthOffset, int horizontalOffset,
+            bool followPeaks, bool easternReturn, bool compact = false)
         {
             SacredValleyProfile valley = context.ValleyProfile;
-            int center = valley.CenterX;
-            int halfRange = context.Region.Width / 2;
+            // The entrances stay in the valley. The rooms and connecting switchbacks
+            // can shift together to pass beside an existing underground structure.
+            int center = valley.CenterX + horizontalOffset;
+            // Shortening the outer slopes must not scale the rooms or their offsets from the valley.
+            int halfRange = context.Settings.RegionWidth / 2;
             int side = valley.PlainHalfWidth;
-            float depthScale = MathHelper.Clamp(halfRange / 357f, 0.70f, 1f);
-            Point leftMouth = FindRootCaveMouth(valley.Bounds.Left + 4, valley.TopY);
-            Point rightMouth = FindRootCaveMouth(valley.Bounds.Right - 4, valley.TopY);
+            float depthScale = compact ? 0.48f : MathHelper.Clamp(halfRange / 357f, 0.70f, 1f);
+            Point leftMouth = new(valley.Bounds.Left + 4, context.MountainSurfaceTargets[valley.Bounds.Left + 4 - context.Region.StartX]);
+            Point rightMouth = new(valley.Bounds.Right - 4, context.MountainSurfaceTargets[valley.Bounds.Right - 4 - context.Region.StartX]);
             int statueX = center - Math.Max(side + 49, halfRange * 48 / 100);
             int foldX = center + Math.Max(side + 65, halfRange * 67 / 100);
             int gateX = center + Math.Max(side + 31, halfRange * 46 / 100);
+            if (followPeaks)
+            {
+                // Turn back under the two ridges instead of descending through the outer foothills.
+                statueX = Math.Clamp(context.LeftPeak + horizontalOffset, statueX, center - side - 49);
+                foldX = Math.Clamp(context.RightPeak + horizontalOffset + 16, center + side + 65, foldX);
+                gateX = Math.Clamp(foldX - 55, center + side + 31, gateX);
+            }
+            if (statueX - 22 < context.Region.StartX || foldX + 4 > context.Region.EndX ||
+                statueX + 22 >= leftMouth.X - 13 || foldX - 21 <= rightMouth.X + 12) return null;
             int leftRoof = GetCaveRoofLimit(context, statueX - 22, statueX + 22, valley.TopY + 12);
             int rightRoof = GetCaveRoofLimit(context, rightMouth.X + 1, foldX + 4, valley.TopY);
             int statueFloor = Math.Max(valley.TopY + 31, leftRoof + 37) + depthOffset;
@@ -127,18 +136,19 @@ namespace Luxcinder.Content.World.OlympusRange
             var crossing = new CaveRoom(new Point(center, hallFloor), 11, 11);
             var gate = new CaveRoom(new Point(gateX, hallFloor + (int)MathF.Round(63 * depthScale)), 25, 27);
             int lowFloor = gate.Floor.Y + (int)MathF.Round(51 * depthScale);
-            var lowTurn = new Point(center - 34, lowFloor);
+            var lowTurn = new Point(compact ? gate.Right + 3 : easternReturn ? (center + gateX) / 2 + 12 : center - 34, lowFloor);
             var rightTurn = new Point(foldX, foldFloor);
-            landmarks = new RootCaveLandmarks(leftMouth, rightMouth, statue.Floor, gate.Floor);
+            var landmarks = new RootCaveLandmarks(leftMouth, rightMouth, statue.Floor, gate.Floor);
 
             var layout = new RootCaveLayout();
             layout.AddPassage(8, leftMouth, new Point(leftMouth.X - 13, valley.TopY + 14),
                 new Point(statue.Right, statue.Floor.Y));
             layout.AddRoom(statue, 9);
+            int bend = compact ? 8 : easternReturn ? 11 : 25;
             layout.AddPassage(9, new Point(statue.Left, statue.Floor.Y),
-                new Point(statue.Left - 12, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.18f)),
-                new Point(statue.Left - 25, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.50f)),
-                new Point(statue.Left - 13, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.71f)),
+                new Point(statue.Left - bend / 2, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.18f)),
+                new Point(statue.Left - bend, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.50f)),
+                new Point(statue.Left - (bend + 1) / 2, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.71f)),
                 new Point(basin.Left, basin.Floor.Y));
             layout.AddPassage(9, new Point(basin.Right, basin.Floor.Y),
                 new Point(LerpInt(basin.Right, crossing.Left, 0.47f), hallFloor - 1),
@@ -155,33 +165,58 @@ namespace Luxcinder.Content.World.OlympusRange
                 new Point(center + 41, hallFloor + 23), new Point(gate.Left - 17, gate.Floor.Y - 4),
                 new Point(gate.Left, gate.Floor.Y));
             layout.AddRoom(gate, 10);
-            layout.AddPassage(8, new Point(gate.Right, gate.Floor.Y),
-                new Point(gate.Right + 16, gate.Floor.Y + 17), new Point(gate.Right + 6, lowFloor - 11),
-                new Point(center + 88, lowFloor + 7), new Point(center + 47, lowFloor - 5),
-                new Point(center + 10, lowFloor + 1), lowTurn);
-            layout.AddPassage(8, lowTurn, new Point(center - 56, LerpInt(hallFloor, lowFloor, 0.78f)),
-                new Point(center - 77, LerpInt(hallFloor, lowFloor, 0.59f)),
-                new Point(center - 68, LerpInt(hallFloor, lowFloor, 0.36f)),
-                new Point(crossing.Left - 13, hallFloor + 10), new Point(crossing.Left - 4, hallFloor + 1),
-                new Point(crossing.Left, hallFloor));
             int cacheFloor = lowFloor + (int)MathF.Round(53 * depthScale);
-            var cache = new CaveRoom(new Point(center - 101, cacheFloor), 9, 10);
-            layout.AddPassage(7, lowTurn, new Point(center - 64, LerpInt(lowFloor, cacheFloor, 0.55f)),
-                new Point(cache.Right, cacheFloor));
+            var cache = new CaveRoom(new Point(easternReturn || compact ? gateX : center - 101, cacheFloor), 9, 10);
+            if (compact)
+            {
+                layout.AddPassage(8, new Point(gate.Right - 2, gate.Floor.Y),
+                    lowTurn, new Point(cache.Right, cacheFloor));
+            }
+            else if (easternReturn)
+            {
+                // Keep the two landmark rooms and both mouths in place. Fold the scenic return
+                // and treasure alcove under the gate when the western run crosses a structure.
+                layout.AddPassage(8, new Point(gate.Right, gate.Floor.Y),
+                    new Point(gate.Right + 16, gate.Floor.Y + 17), new Point(gate.Right + 6, lowFloor - 11),
+                    new Point(gateX - 18, lowFloor + 4), lowTurn);
+                layout.AddPassage(8, lowTurn, new Point(lowTurn.X - 9, LerpInt(hallFloor, lowFloor, 0.72f)),
+                    new Point(lowTurn.X - 18, LerpInt(hallFloor, lowFloor, 0.46f)),
+                    new Point(crossing.Right + 19, hallFloor + 12), new Point(crossing.Right, hallFloor));
+                layout.AddPassage(7, lowTurn, new Point(lowTurn.X + 23, LerpInt(lowFloor, cacheFloor, 0.55f)),
+                    new Point(cache.Left, cacheFloor));
+            }
+            else
+            {
+                layout.AddPassage(8, new Point(gate.Right, gate.Floor.Y),
+                    new Point(gate.Right + 16, gate.Floor.Y + 17), new Point(gate.Right + 6, lowFloor - 11),
+                    new Point(center + 88, lowFloor + 7), new Point(center + 47, lowFloor - 5),
+                    new Point(center + 10, lowFloor + 1), lowTurn);
+                layout.AddPassage(8, lowTurn, new Point(center - 56, LerpInt(hallFloor, lowFloor, 0.78f)),
+                    new Point(center - 77, LerpInt(hallFloor, lowFloor, 0.59f)),
+                    new Point(center - 68, LerpInt(hallFloor, lowFloor, 0.36f)),
+                    new Point(crossing.Left - 13, hallFloor + 10), new Point(crossing.Left - 4, hallFloor + 1),
+                    new Point(crossing.Left, hallFloor));
+                layout.AddPassage(7, lowTurn, new Point(center - 64, LerpInt(lowFloor, cacheFloor, 0.55f)),
+                    new Point(cache.Right, cacheFloor));
+            }
             layout.AddRoom(cache, 6);
 
             AddRootCavePool(layout, basin, deep: true);
             AddRootCavePool(layout, crossing, deep: false);
 
-            if (!SealRootCavePools(layout) || !CanWriteRootCaveLayout(context, layout, statue, gate, leftMouth, rightMouth))
-                return false;
+            if (!SealRootCavePools(layout)) return null;
+            return new CavePlan(layout, landmarks, statue, basin, crossing, gate, cache, rightTurn, lowTurn);
+        }
 
-            ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Info(
-                $"[OlympusRange] Root cave layout: mouths={leftMouth}/{rightMouth}, statue={statue.Floor}, hall={crossing.Floor}, fold={rightTurn}, gate={gate.Floor}, loop={lowTurn}.");
+        private static void BuildRootCave(OlympusRangeContext context, CavePlan plan)
+        {
+            var (layout, mouths, statue, basin, crossing, gate, cache, rightTurn, lowTurn) = plan;
+            Point leftMouth = mouths.LeftMouth, rightMouth = mouths.RightMouth;
+            var valley = context.ValleyProfile;
             WriteRootCaveLayout(layout);
             OpenRootCaveEntrance(leftMouth.X, leftMouth.Y);
             OpenRootCaveEntrance(rightMouth.X, rightMouth.Y);
-            UpdateRootCaveBounds();
+
 
             PlaceRootCaveHall(statue, RuinsSiteId.FateEntrustedStatue);
             PlaceRootCaveHall(gate, RuinsSiteId.AncientRomanGate);
@@ -190,22 +225,13 @@ namespace Luxcinder.Content.World.OlympusRange
             LightRootCaveFloor(basin.Left + 2, basin.Floor.Y);
             LightRootCaveFloor(crossing.Left - 2, crossing.Floor.Y);
             LightRootCaveFloor(crossing.Right + 2, crossing.Floor.Y);
-            LightRootCaveFloor(foldX + 10, foldFloor + 20);
+            LightRootCaveFloor(rightTurn.X + 10, rightTurn.Y + 20);
             LightRootCaveFloor(lowTurn.X, lowTurn.Y);
             TryPlaceRootCaveChest(new Point(basin.Right - 4, basin.Floor.Y), notNearOtherChests: false);
             TryPlaceRootCaveChest(new Point(cache.Floor.X, cache.Floor.Y), notNearOtherChests: false);
             DressWetRootCave(layout, basin, crossing, statue, gate, rightTurn, cache);
-            return true;
-        }
-
-        private static Point FindRootCaveMouth(int x, int valleyY)
-        {
-            for (int y = valleyY - 8; y <= valleyY + 10; y++)
-            {
-                if (IsRootRuinRock(Main.tile[x, y]))
-                    return new Point(x, y);
-            }
-            return new Point(x, valleyY);
+            DressRootCaveMouth(leftMouth, -1);
+            DressRootCaveMouth(rightMouth, 1);
         }
 
         private static int GetCaveRoofLimit(OlympusRangeContext context, int left, int right, int minimumY)
@@ -220,63 +246,8 @@ namespace Luxcinder.Content.World.OlympusRange
             return roof;
         }
 
-        private static bool CanWriteRootCaveLayout(OlympusRangeContext context, RootCaveLayout layout,
-            CaveRoom statue, CaveRoom gate, Point leftMouth, Point rightMouth)
-        {
-            foreach (Point cell in layout.Air.Concat(layout.Floor))
-            {
-                if (!WorldGen.InWorld(cell.X, cell.Y, 14) || cell.X < context.Region.StartX + 6 ||
-                    cell.X > context.Region.EndX - 6)
-                    return RejectRootCaveLayout("world bounds", cell);
-
-                Tile tile = Main.tile[cell.X, cell.Y];
-                if (tile.HasTile && IsProtectedRootCaveTile(tile.TileType) && !CanClearRootCaveObstacle(tile.TileType))
-                    return RejectRootCaveLayout($"protected tile {tile.TileType}", cell);
-
-                int target = context.MountainSurfaceTargets[cell.X - context.Region.StartX];
-                bool besideMouth = Math.Abs(cell.X - leftMouth.X) <= 20 || Math.Abs(cell.X - rightMouth.X) <= 20;
-                if (!besideMouth && target > 0 && cell.Y < target + 6)
-                    return RejectRootCaveLayout($"mountain shell {target}", cell);
-            }
-
-            return HasRootRoomRoof(layout, statue) && HasRootRoomRoof(layout, gate);
-        }
-
-        private static bool CanClearRootCaveObstacle(ushort tileType)
-            => IsVanillaEcologyDecoration(tileType) || tileType is TileID.PlantDetritus or TileID.LilyPad or
-                TileID.Cattail or TileID.FallenLog or TileID.ImmatureHerbs or TileID.MatureHerbs or TileID.BloomingHerbs or
-                TileID.WaterDrip or TileID.LavaDrip or TileID.HoneyDrip or TileID.SandDrip or
-                TileID.PressurePlates or TileID.Traps or TileID.Boulder or TileID.BeeHive;
-
-        private static bool HasRootRoomRoof(RootCaveLayout layout, CaveRoom room)
-        {
-            for (int x = room.Floor.X - 11; x <= room.Floor.X + 11; x++)
-            {
-                int y = room.Floor.Y - 1;
-                while (layout.Air.Contains(new Point(x, y)))
-                    y--;
-                for (int layer = 0; layer < 3; layer++)
-                {
-                    if (!IsRootRuinRock(Main.tile[x, y - layer]))
-                        return RejectRootCaveLayout("room roof", new Point(x, y - layer));
-                }
-            }
-            return true;
-        }
-
-        private static bool RejectRootCaveLayout(string reason, Point cell)
-        {
-            ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn(
-                $"[OlympusRange] Root cave layout rejected at {cell}: {reason}.");
-            return false;
-        }
-
         private static void WriteRootCaveLayout(RootCaveLayout layout)
         {
-            int left = layout.Air.Min(cell => cell.X);
-            int right = layout.Air.Max(cell => cell.X);
-            int top = layout.Air.Min(cell => cell.Y);
-            int bottom = layout.Floor.Max(cell => cell.Y);
             foreach (Point cell in layout.Air)
             {
                 ClearTile(cell.X, cell.Y);
@@ -302,7 +273,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 tile.LiquidType = LiquidID.Water;
                 tile.LiquidAmount = byte.MaxValue;
             }
-            WorldGen.RangeFrame(left - 2, top - 2, right + 2, bottom + 2);
+
         }
 
         private static void ClearRootCaveWiring(Tile tile)
@@ -341,15 +312,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     SetTile(x, floor, TileID.StoneSlab);
             }
             Point topLeft = new(center - halfRuin, floor - info.Height);
-            if (RuinsBuildingPlacement.TryPlacePreparedSite(siteId, topLeft))
-            {
-                GenVars.structures.AddProtectedStructure(new Rectangle(room.Left, floor - room.Height - 2,
-                    room.HalfWidth * 2 + 1, room.Height + 4));
-            }
-            else
-            {
-                ModContent.GetInstance<global::Luxcinder.Luxcinder>().Logger.Warn($"[OlympusRange] Could not place {siteId} at {topLeft}.");
-            }
+            RuinsBuildingPlacement.TryPlacePreparedSite(siteId, topLeft, register: false);
             LightRootCaveFloor(center - halfRuin - 5, floor);
             LightRootCaveFloor(center + halfRuin + 5, floor);
         }
@@ -366,5 +329,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
             }
         }
+        private static bool IsRootRuinRock(Tile tile)
+            => tile.HasTile && Main.tileSolid[tile.TileType] && !Main.tileSolidTop[tile.TileType] &&
+                !IsProtectedRootCaveTile(tile.TileType);
     }
 }

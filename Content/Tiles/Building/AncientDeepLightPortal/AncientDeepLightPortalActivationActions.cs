@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.Functions.Networking;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
@@ -71,11 +72,14 @@ internal static class AncientDeepLightPortalActivationActions
         }
 
         LuxcinderWorld.portalRepaired = true;
-        ConsumeHeldKey(player);
+        LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
+        LuxNet.ConsumeInventorySlot(player, player.selectedItem, 1);
+        LuxcinderWorld.MarkRaniaArrivalPending();
 
         if (Main.netMode == NetmodeID.Server)
         {
-            NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, player.selectedItem);
             if (projId >= 0)
                 NetMessage.SendData(MessageID.SyncProjectile, -1, -1, null, projId);
         }
@@ -83,14 +87,4 @@ internal static class AncientDeepLightPortalActivationActions
         return true;
     }
 
-    private static void ConsumeHeldKey(Player player)
-    {
-        Item held = player.HeldItem;
-        if (held == null || held.stack <= 0)
-            return;
-
-        held.stack--;
-        if (held.stack <= 0)
-            held.TurnToAir();
-    }
 }

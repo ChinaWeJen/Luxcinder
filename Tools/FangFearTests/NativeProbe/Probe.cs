@@ -201,7 +201,7 @@ public sealed class Probe : ModSystem
             int i = NPC.NewNPC(new EntitySource_Misc("FangFearAutomaticTriggerProbe"), (int)p.Center.X, (int)p.Center.Y - 300,
                 ModContent.NPCType<FleshSacrificedFang>());
             var fang = (FleshSacrificedFang)Main.npc[i].ModNPC;
-            fang.SetMode(FangMode.Fight); fang.NPC.life = 12000;
+            fang.SetMode(FangMode.Fight); fang.NPC.life = fang.NPC.lifeMax * 3 / 10;
             stage = 3; ticks = 0;
         }
         else if (stage == 3)

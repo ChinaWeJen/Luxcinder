@@ -118,7 +118,9 @@ public static class RuinsBuildingShared
 
 public static class RuinsBuildingPlacement
 {
-    public static bool TryPlacePreparedSite(RuinsSiteId id, Point topLeft)
+    public static bool TryPlacePreparedSite(RuinsSiteId id, Point topLeft) => TryPlacePreparedSite(id, topLeft, register: true);
+
+    internal static bool TryPlacePreparedSite(RuinsSiteId id, Point topLeft, bool register)
     {
         RuinsSiteInfo info = RuinsBuildingShared.GetInfo(id);
         if (!FitsInWorld(topLeft, info))
@@ -132,8 +134,10 @@ public static class RuinsBuildingPlacement
 
         if (!IsCompleteSite(info, topLeft))
             return false;
+        global::Luxcinder.Content.World.BuildingStudioIntegrations.Apply(id.ToString(), new(topLeft.X - 3, topLeft.Y - 3, info.Width + 6, info.Height + 6));
 
-        RuinsRestorationWorldSystem.RegisterGeneratedSite(id, topLeft);
+        if (register)
+            RuinsRestorationWorldSystem.RegisterGeneratedSite(id, topLeft);
         WorldGen.RangeFrame(
             topLeft.X - 2,
             topLeft.Y - 2,
@@ -224,7 +228,7 @@ public static class RuinsBuildingPlacement
             tile.TileFrameX == 0 && tile.TileFrameY == 0;
     }
 
-    private static bool IsCompleteSite(RuinsSiteInfo info, Point topLeft)
+    internal static bool IsCompleteSite(RuinsSiteInfo info, Point topLeft)
     {
         if (!WorldGen.InWorld(topLeft.X, topLeft.Y, 1) ||
             !WorldGen.InWorld(topLeft.X + info.Width - 1, topLeft.Y + info.Height - 1, 1))

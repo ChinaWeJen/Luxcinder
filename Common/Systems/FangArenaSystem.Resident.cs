@@ -9,6 +9,8 @@ namespace Luxcinder.Common.Systems;
 
 public sealed partial class FangArenaSystem
 {
+    private const float RematchKnotRange = 15f * 16f;
+
     internal static NPC Resident
     {
         get
@@ -51,7 +53,9 @@ public sealed partial class FangArenaSystem
         if (!HasArena || Main.netMode == NetmodeID.MultiplayerClient || Main.GameUpdateCount % 60 != 0) return;
         Player observer = null;
         for (int i = 0; i < Main.maxPlayers; i++)
-            if (Main.player[i].active && !Main.player[i].dead && Contains(Main.player[i], 48))
+            if (Main.player[i].active && !Main.player[i].dead && Contains(Main.player[i], 48)
+                && (!LuxcinderWorld.downedFleshSacrificedFang
+                    || Vector2.DistanceSquared(Main.player[i].Center, KnotWorld) <= RematchKnotRange * RematchKnotRange))
             { observer = Main.player[i]; break; }
         NPC resident = Resident;
         if (resident != null)
@@ -63,6 +67,6 @@ public sealed partial class FangArenaSystem
             }
             return;
         }
-        if (observer != null && !LuxcinderWorld.downedFleshSacrificedFang) EnsureResident(observer);
+        if (observer != null) EnsureResident(observer);
     }
 }

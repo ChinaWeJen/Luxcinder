@@ -4,6 +4,7 @@ using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 
 int checks = 0;
 void Check(bool value, string name) { if (!value) throw new Exception(name); checks++; }
+FangFearTerrainChecks.Run(Check);
 var random = new Random(917235);
 for (int n = 0; n < 10000; n++)
 {
@@ -33,18 +34,43 @@ for (int segment = 1; segment < 4; segment++)
 }
 Check(combinedWidth == 43 * 16, "narrowed shaft is 43 tiles wide");
 Check(FangPursuitRules.GateBounds(0, 1, 0).Contains((int)FangPursuitRules.SpawnX, FangPursuitRules.GateStartY * 16), "spawn avoids a segment boundary");
-for (int i = 0; i < 360; i++) Check(motor.Tick(275, false) <= FangPursuitRules.ChaseSpeed + .001f, "bounded close chase speed");
+motor.Reset();
+var crawl = new FangBodyPose(new Vector2(FangPursuitRules.Axis, 10000), 0, 1);
+var crawlGait = new FangGait(); crawlGait.Reset(crawl);
+for (int tick = 1; tick <= 60 * 60; tick++)
+{
+    float last = motor.Speed;
+    float speed = motor.Tick(tick % 2 == 0 ? 275 : 750, 1f);
+    float expectedStep = tick <= 1200 ? .8f / 1200 : tick <= 2700 ? 3.4f / 1500 : 0f;
+    Check(Math.Abs(speed - last - expectedStep) < .00001f, "cruise accelerates steadily across the old distance thresholds");
+    Vector2 velocity = new(0, speed);
+    crawlGait.FollowFearDescent(crawl, velocity);
+    if (tick > 4)
+        Check(crawlGait.LimitMotion(crawl, velocity, 0) == 1f, $"fear crawl supports full descent speed at tick {tick}");
+    crawl = new FangBodyPose(crawl.Center + velocity, crawl.Rotation, crawl.Scale);
+    if (tick is 1 or 600 or 1200 or 1800 or 2400 or 2700 or 3600)
+        Console.WriteLine($"CRUISE time={(tick == 1 ? 0 : tick / 60)}s, speed={speed:0.00}px/tick");
+}
+Check(motor.Speed == 9f, "pursuit holds full speed after 45 seconds");
 motor.Recoil();
-for (int i = 0; i < 33; i++) motor.Tick(450, false);
-Check(motor.Speed < .04f, "breaking a gate arrests pursuit");
+for (int i = 0; i < FangPursuitRules.GateRecoilTicks; i++)
+    Check(motor.Tick(450, 1f) == 0f, "breaking a nearby gate arrests pursuit");
 Check(motor.RecoilTicks == 0, "recoil has a bounded duration");
+Check(motor.Tick(450, 1f) is > 0f and <= .35f, "pursuit resumes smoothly after recoil");
+for (int i = 0; i < 30; i++) motor.Tick(450, 1f);
+Check(motor.Speed == 9f, "recoil does not reset the acceleration schedule");
+Check(motor.Tick(80, 1f) < 2f && motor.Tick(72, 1f) == 0f, "close pursuit brakes proportionally and preserves the mouth gap");
+motor.Reset();
+for (int i = 0; i < 1100; i++) motor.Tick(450, 1f);
+Check(motor.Tick(450, 0f) == 0f, "committed attack phases can stop descent");
 using var stream = new MemoryStream();
 motor.Write(new BinaryWriter(stream)); stream.Position = 0;
 var restored = new FangPursuitMotor(); restored.Read(new BinaryReader(stream));
 for (int i = 0; i < 1000; i++)
 {
-    bool frozen = i % 107 < 33; float gap = i % 900;
-    Check(motor.Tick(gap, frozen) == restored.Tick(gap, frozen), "serialized motor remains deterministic");
+    float motion = i % 107 < 33 ? 0f : i % 2 == 0 ? .8f : 1f;
+    float gap = i % 900;
+    Check(motor.Tick(gap, motion) == restored.Tick(gap, motion), "serialized motor remains deterministic");
 }
 using var invalid = new MemoryStream();
 var writer = new BinaryWriter(invalid); writer.Write(float.NaN); writer.Write(0); writer.Write(0); invalid.Position = 0;
@@ -53,10 +79,11 @@ catch (InvalidDataException) { checks++; }
 // Include the boss's catch-up speed: a competent player may recover wall-breaking time.
 float playerY = 0, bossY = -480, nextGate = 1024, minimumGap = float.MaxValue;
 int stall = 0, broken = 0; motor = new();
+motor.Reset();
 for (int tick = 0; tick < 60 * 180; tick++)
 {
     float gap = playerY - bossY - FangFearEncounter.MouthReach;
-    bossY += motor.Tick(gap, false);
+    bossY += motor.Tick(gap, 1f);
     if (stall > 0)
     {
         if (--stall == 0) {
@@ -72,11 +99,12 @@ Check(broken > 40 && minimumGap > 200, "48-tick weapon clear is sustainable rath
 foreach (float fall in new[] { 6f, 8.5f })
     foreach (int clearTicks in new[] { 24, 48, 84 })
     {
-        float py = 0, by = -480, gate = 1024, widest = 0; int stopped = 0;
+        float py = 0, by = -480, gate = 1024, widest = 0, lateGap = 0; int stopped = 0;
         var chaseMotor = new FangPursuitMotor();
+        chaseMotor.Reset();
         for (int tick = 0; tick < 60 * 180; tick++)
         {
-            by += chaseMotor.Tick(py - by - FangFearEncounter.MouthReach, false);
+            by += chaseMotor.Tick(py - by - FangFearEncounter.MouthReach, 1f);
             if (stopped > 0) {
                 if (--stopped == 0) {
                     if (FangPursuitRules.ControlsMembrane(by + FangFearEncounter.MouthReach, gate)) chaseMotor.Recoil();
@@ -85,11 +113,13 @@ foreach (float fall in new[] { 6f, 8.5f })
             }
             else py += fall;
             if (stopped == 0 && py >= gate) { py = gate; stopped = clearTicks; }
-            widest = Math.Max(widest, py - by - FangFearEncounter.MouthReach);
-            Check(py - by > 200, "normal and fast-fall clears preserve physical mouth braking");
+            float gap = py - by - FangFearEncounter.MouthReach;
+            widest = Math.Max(widest, gap);
+            if (tick >= 90 * 60) lateGap = Math.Max(lateGap, gap);
+            Check(gap >= 72f, "normal and fast-fall clears preserve the physical mouth gap");
         }
-        Check(widest < 1100, "fast-fall cannot accumulate an unbounded gap through distant rupture stuns");
-        Console.WriteLine($"PACE fall={fall}, clear={clearTicks}t: maximum mouth gap {widest:0}px in 180s");
+        Check(lateGap < 1100, "full-speed pursuit recovers the lead gained during the slow opening");
+        Console.WriteLine($"PACE fall={fall}, clear={clearTicks}t: peak gap {widest:0}px, after 90s at most {lateGap:0}px");
     }
 var body = new FangBodyPose(new Vector2(5128, 10000), 0, 1);
 var gait = new FangGait(); gait.Reset(body);

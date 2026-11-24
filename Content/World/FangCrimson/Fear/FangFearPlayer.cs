@@ -110,7 +110,13 @@ public sealed class FangFearPlayer : ModPlayer
             if (Player.Top.Y < web)
             {
                 if (Player.Center.Y < previousCenter.Y - 96) FangFearSystem.Exit();
-                else { Player.position.Y = web; Player.velocity.Y = Math.Max(0, Player.velocity.Y); }
+                else
+                {
+                    Vector2 belowWeb = new(Player.position.X, web);
+                    Player.position = Collision.SolidCollision(belowWeb, Player.width, Player.height)
+                        ? previousCenter - Player.Size * .5f : belowWeb;
+                    Player.velocity.Y = Math.Max(0, Player.velocity.Y);
+                }
             }
             foreach (Projectile hook in Main.ActiveProjectiles)
                 if (hook.owner == Player.whoAmI && hook.aiStyle == ProjAIStyleID.Hook && hook.Center.Y < web) hook.Kill();
@@ -134,10 +140,24 @@ public sealed class FangFearPlayer : ModPlayer
                 else { tearTarget = -1; tearTicks = 0; }
             }
             else { tearTarget = -1; tearTicks = 0; }
+            CheckBloodVent();
             // Long upward recall is a retreat, not a way to skip the pursuing spider.
             if (FangFearSystem.Clock > 120 && (Player.Center.Y < previousCenter.Y - 640 ||
                 Vector2.DistanceSquared(Player.Center, previousCenter) > 3000f * 3000f)) FangFearSystem.Exit();
         }
+    }
+
+    private void CheckBloodVent()
+    {
+        if (Player.immune) return;
+        int row = FangFearTerrain.RowTop((int)(Player.Center.Y / 16));
+        Rectangle vent = FangFearTerrain.VentBounds(row);
+        if (!vent.Intersects(Player.Hitbox) ||
+            FangFearTerrain.VentPhase(row, FangFearSystem.ShiftPixels, FangFearSystem.Clock) != FangFearVentPhase.Firing) return;
+
+        int damage = Main.masterMode ? 96 : Main.expertMode ? 76 : 58;
+        int direction = Player.Center.X < vent.Center.X ? -1 : 1;
+        Player.Hurt(PlayerDeathReason.ByCustomReason(NetworkText.FromKey("Mods.Luxcinder.FangFear.VentDeath", Player.name)), damage, direction);
     }
     public override void ModifyScreenPosition()
     {

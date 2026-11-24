@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Remove="NativeProbe/**/*.cs" />
     <Compile Include="../../Content/World/FangCrimson/Fear/FangPursuitRules.cs" Link="FangPursuitRules.cs" />
+    <Compile Include="../../Content/World/FangCrimson/Fear/FangFearTerrain.cs" Link="FangFearTerrain.cs" />
     <Compile Include="../../Content/World/FangCrimson/Fear/FangFearEncounter.cs" Link="FangFearEncounter.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangRig.cs" Link="FangRig.cs" />
     <Compile Include="../../Content/NPCs/Bosses/FleshSacrificedFang/FangSkin.cs" Link="FangSkin.cs" />

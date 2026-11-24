@@ -137,8 +137,6 @@ namespace Luxcinder.Content.World.OlympusRange
             PlantRootCaveWaterline(layout, basin, -7, reeds: true);
             PlantRootCaveWaterline(layout, basin, 2, reeds: false);
             PlantRootCaveWaterline(layout, crossing, 2, reeds: false);
-            WorldGen.RangeFrame(layout.Air.Min(cell => cell.X) - 2, layout.Air.Min(cell => cell.Y) - 2,
-                layout.Air.Max(cell => cell.X) + 2, layout.Floor.Max(cell => cell.Y) + 2);
         }
 
         private static void GrowRootCaveCurtain(RootCaveLayout layout, Point nearFloor, int lean, int length)

@@ -12,7 +12,7 @@ namespace Luxcinder.Content.Items.Debug;
 /// <summary>Visit the generated nest or start a deliberate test fight; never carve an existing world.</summary>
 public sealed class FangArenaCommand : ModCommand
 {
-    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFangDebug;
     public override string Command => "luxfangarena";
     public override CommandType Type => CommandType.World;
     public override string Usage => "/luxfangarena [fight]";

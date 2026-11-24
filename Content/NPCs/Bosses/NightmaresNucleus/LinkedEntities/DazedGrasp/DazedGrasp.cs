@@ -695,11 +695,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         public override bool? CanBeHitByProjectile(Projectile projectile)
             => Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive ? null : false;
 
-        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-            => ForwardDamageToHead(damageDone);
-
-        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-            => ForwardDamageToHead(damageDone);
+        public override void HitEffect(NPC.HitInfo hit)
+        {
+            base.HitEffect(hit);
+            ForwardDamageToHead((int)hit.Damage);
+        }
 
         /// <summary>
         /// 体节只是碰撞墙：命中数值全部扣到头部（握本体）的血池上，体节自己靠每帧回满不死。

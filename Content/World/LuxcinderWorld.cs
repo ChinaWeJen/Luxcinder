@@ -64,30 +64,46 @@ namespace Luxcinder
         public static bool strangeStoneDefeated = false;
         public static bool raniaArrivalPending = false;
 
-        public override void OnWorldLoad()
+        public override void ClearWorld()
         {
+            // World generation saves these flags before LoadWorldData runs.
+            luxWorldTicks = 0;
+            downedFrostBitingWorm = false;
+            downedEndDemon = false;
+            downedFleshSacrificedFang = false;
+            downedGoddessDimLight = false;
+            downedLightEclipseEye = false;
+            downedNightmareCore = false;
+            downedNightmaresNucleus = false;
+            downedSolarChariot = false;
             downedAquariusMirus = false;
-            OlympusRangeWorldGen.Reset();
-
-            _scannedAncientDeepLightPortal = false;
-            _scannedDimLightSanctuary = false;
-        }
-
-        public override void OnWorldUnload()
-        {
-            downedAquariusMirus = false;
-            raniaHelpBookEncyclopediaTurnedIn = false;
-            raniaHelpBookScienceTechTurnedIn = false;
-            raniaHelpBookSurvivalGuideTurnedIn = false;
-            raniaPhase1FollowupSeen = false;
+            deepLightTowerPlaced = false;
             dimLightSanctuaryPlaced = false;
             dimLightSanctuaryHasAnchor = false;
             dimLightSanctuaryAnchorTileX = 0;
             dimLightSanctuaryAnchorTileY = 0;
-            _scannedDimLightSanctuary = false;
+            raniaHelpBookEncyclopediaTurnedIn = false;
+            raniaHelpBookScienceTechTurnedIn = false;
+            raniaHelpBookSurvivalGuideTurnedIn = false;
+            raniaPhase1FollowupSeen = false;
+            raniyaGuideHandbookIssued = false;
+            raniaSummonDebugActivated = false;
+            ancientDeepLightPortalActivated = false;
+            raniaArrived = false;
+            raniaArrivalPending = false;
+            ancientDeepLightPortalFirstContactSeen = false;
+            ancientDeepLightPortalHasTopLeft = false;
+            ancientDeepLightPortalTopLeftX = 0;
+            ancientDeepLightPortalTopLeftY = 0;
+            portalRepaired = false;
+            strangeStoneDefeated = false;
+            OlympusRangeWorldGen.Reset();
             _scannedAncientDeepLightPortal = false;
+            _scannedDimLightSanctuary = false;
             global::Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaShimmerPurificationCondition.ClearShimmerTicks();
         }
+
+        public override void OnWorldUnload() => ClearWorld();
 
         private static bool _scannedDimLightSanctuary;
         private static bool _scannedAncientDeepLightPortal;
@@ -542,69 +558,6 @@ namespace Luxcinder
         {
             WrapVanillaJungleChestsPass(tasks);
 
-            int earlyIslandIndex = FindWorldGenIndex(tasks, "Floating Islands", "Floating Island Houses", "Floating Islands Houses");
-            int terrainIndex = FindWorldGenIndex(tasks, "Caves", "Mount Caves", "Dirt", "Terrain");
-            int prepareIndex = earlyIslandIndex >= 0
-                ? earlyIslandIndex
-                : terrainIndex >= 0
-                    ? terrainIndex + 1
-                    : FindWorldGenIndex(tasks, "Final Cleanup", "Final Cleanup 2", "Final Cleanup 3");
-            if (prepareIndex < 0)
-                prepareIndex = tasks.Count;
-
-            Mod.Logger.Info($"[OlympusRange] WorldGen anchors: mountains inserted before task[{prepareIndex}], island scratch wrap at task[{earlyIslandIndex}].");
-
-            WrapVanillaFloatingIslandsPass(tasks, earlyIslandIndex);
-            // 原版 "Floating Island Houses" 在多个后续 pass 中凭 "Floating Islands" 阶段记录的
-            // GenVars.floatingIslandHouseX/Y 坐标补盖天域砖房（含箱子/家具）。
-            // 若不跟包，山脉附近的岛屿会被清理但房子又凭旧坐标生成回来（生成顺序老 bug）。
-            WrapVanillaFloatingIslandsPass(tasks, FindWorldGenIndex(tasks, "Floating Island Houses"));
-            WrapVanillaDungeonPass(tasks);
-
-            OlympusRangeWorldGen.InsertTasks(tasks, prepareIndex);
-
-            OlympusRangeWorldGen.InsertMountainPasses(tasks, prepareIndex + 1);
-
-            OlympusRangeWorldGen.InsertCleanupPasses(tasks);
-        }
-
-        private void WrapVanillaFloatingIslandsPass(List<GenPass> tasks, int passIndex)
-        {
-            if (passIndex < 0 || passIndex >= tasks.Count)
-                return;
-
-            GenPass originalPass = tasks[passIndex];
-            if (!originalPass.Enabled)
-                return;
-
-            tasks[passIndex] = new PassLegacy(
-                originalPass.Name,
-                (progress, configuration) =>
-                {
-                    originalPass.Apply(progress, configuration);
-                    OlympusRangeWorldGen.PunishSkyIslandsNearOlympus();
-                },
-                originalPass.Weight);
-        }
-
-        private void WrapVanillaDungeonPass(List<GenPass> tasks)
-        {
-            int passIndex = FindWorldGenIndex(tasks, "Dungeon", "Dungeons");
-            if (passIndex < 0)
-                return;
-
-            GenPass originalPass = tasks[passIndex];
-            if (!originalPass.Enabled)
-                return;
-
-            tasks[passIndex] = new PassLegacy(
-                originalPass.Name,
-                (progress, configuration) =>
-                {
-                    originalPass.Apply(progress, configuration);
-                    OlympusRangeWorldGen.LogIfDungeonOverlapsRange();
-                },
-                originalPass.Weight);
         }
 
         private void WrapVanillaJungleChestsPass(List<GenPass> tasks)

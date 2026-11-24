@@ -34,9 +34,11 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
     private static int _missingSiteScanTimer;
     private static int _missingSiteScanAge;
 
-    public override void OnWorldLoad() => Clear();
+    public override void ClearWorld() => Clear();
 
-    public override void OnWorldUnload() => Clear();
+    public override void OnWorldLoad() => ClearWorld();
+
+    public override void OnWorldUnload() => ClearWorld();
 
     public override void SaveWorldData(TagCompound tag)
     {

@@ -1,4 +1,3 @@
-using Terraria.GameContent.Generation;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
@@ -9,37 +8,70 @@ public sealed class JungleObservatoryWorldGen : ModSystem
 {
     private static readonly int[] DeckOffsets = [0, -3, 3, -6, 6, -10, 10, -15, 15, -20, 20, -26, 26, -30, 30, -34, 34];
 
-    public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
+    internal void BuildFinal()
     {
-        ObservatoryLayout site = null;
-        var reserve = new PassLegacy("Luxcinder: Observatory site", (_, _) =>
+        var plan = ObservatoryPlan.Read(Mod);
+        Point? preference = BuildingSitePreference.Read(Mod, "station");
+        ObservatoryLayout natural = FindSite(plan, new ObservatorySurvey(plan), preference);
+        if (natural != null && TryBuild(natural, null)) return;
+
+        Point target = preference ?? new(GenVars.jungleOriginX, (int)Main.worldSurface - ObservatoryPlan.BridgeFloor);
+        var ground = new int[Main.maxTilesX];
+        var cover = new int[Main.maxTilesX];
+        ObservatoryLayout At(Point origin) => new(plan, origin, 1,
+            origin + new Point(-10, ObservatoryPlan.BridgeFloor), origin + new Point(ObservatoryPlan.EastBank + 11, 18),
+            origin + new Point(ObservatoryPlan.ExitX + 14, ObservatoryPlan.ExitFloor), ground, cover);
+        Rectangle[] Landings(ObservatoryLayout site) => [FinalStructurePlacement.Landing(site.WestBank, -1),
+            FinalStructurePlacement.Landing(site.FarBank, 1), FinalStructurePlacement.Landing(site.Cave, 1)];
+
+        var prototype = At(new Point(32, 0));
+        var pieces = prototype.Footprint().Concat(Landings(prototype)).Select(area =>
         {
-            var plan = ObservatoryPlan.Read(Mod);
-            if (Main.chest.Count(c => c == null) < plan.Containers)
+            area.Offset(-prototype.Origin.X, 0);
+            area.Inflate(2, 2);
+            return area;
+        }).Distinct().ToArray();
+        var footprint = pieces.Aggregate(Rectangle.Union);
+        var survey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
+        foreach (Point origin in survey.Find(pieces, target, SurfaceOrigin)
+                     .Concat(survey.Find(footprint, target)).Concat(survey.Find(pieces, target)).Distinct().Take(16))
+        {
+            ObservatoryLayout site = At(origin);
+            if (TryBuild(site, Landings(site))) return;
+        }
+        Mod.Logger.Warn("[JungleObservatory] No safe footprint for the Buried Entrance.");
+
+        static int? SurfaceOrigin(int x)
+        {
+            int? west = FinalStructurePlacement.SurfaceAt(x - 10);
+            int? east = FinalStructurePlacement.SurfaceAt(x + ObservatoryPlan.EastBank + 11);
+            if (west is int a && east is int b && Math.Abs(a - b) <= 12)
+                return Math.Min(a, b) - ObservatoryPlan.BridgeFloor;
+            return null;
+        }
+
+        bool TryBuild(ObservatoryLayout site, Rectangle[] landings)
+        {
+            var areas = site.Footprint().Concat(landings ?? []).ToArray();
+            if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
+            // Vanilla and other mods have already placed their containers. Leave their supports intact.
+            if (Main.chest.Any(chest => chest != null && areas.Any(area => area.Intersects(new(chest.x - 1, chest.y - 1, 5, 5)))))
+                return false;
+            if (!FinalStructurePlacement.TryBuild(Mod, "JungleObservatory", areas, () =>
             {
-                Mod.Logger.Warn("[JungleObservatory] Insufficient container slots.");
-                return;
-            }
-            site = FindSite(plan, new ObservatorySurvey());
-            if (site == null)
-                Mod.Logger.Warn("[JungleObservatory] No safe jungle site with a dry cave outlet.");
-            else
-                site.Reserve();
-        });
-        // Liquids have settled and both natural shores exist before treasure and traps are placed.
-        int index = tasks.FindIndex(pass => pass.Name == "Life Crystals");
-        tasks.Insert(index < 0 ? tasks.Count : index, reserve);
-        var build = new PassLegacy("Luxcinder: Buried jungle observatory", (_, _) =>
-        {
-            if (site == null) return;
-            site.Build();
-            Mod.Logger.Info($"[JungleObservatory] Buried Entrance origin={site.Origin}, direction={site.Direction}, mouth={site.Cave}.");
-        });
-        tasks.Add(build);
-        totalWeight += reserve.Weight + build.Weight;
+                if (landings != null)
+                    for (int i = 0; i < landings.Length; i++) FinalStructurePlacement.OpenLanding(landings[i], TileID.Mud, surface: i < 2);
+                site.Build();
+            })) return false;
+            site.Reserve();
+            if (landings != null)
+                foreach (var landing in landings) GenVars.structures.AddProtectedStructure(landing, 1);
+            Mod.Logger.Info($"[JungleObservatory] Buried Entrance origin={site.Origin}, direction={site.Direction}, mouth={site.Cave}, excavated={landings != null}.");
+            return true;
+        }
     }
 
-    private ObservatoryLayout FindSite(ObservatoryPlan plan, ObservatorySurvey survey)
+    private ObservatoryLayout FindSite(ObservatoryPlan plan, ObservatorySurvey survey, Point? target)
     {
         var candidates = new List<(int Rank, Point Origin, int Direction)>();
         for (int center = survey.JungleLeft; center <= survey.JungleRight; center++)
@@ -58,9 +90,9 @@ public sealed class JungleObservatoryWorldGen : ModSystem
                     int deck = average + adjust;
                     if (Math.Abs(deck-ground)>36 || Math.Abs(left-deck)>60 || Math.Abs(right-deck)>60) continue;
                     var origin = new Point(x,deck-ObservatoryPlan.BridgeFloor);
-                    if (origin.Y < 51 || origin.Y+ObservatoryPlan.Height >= Main.UnderworldLayer-8) continue;
+                    if (origin.Y < 51 || origin.Y+plan.Height >= Main.UnderworldLayer-8) continue;
                     int rank = 3*Math.Abs(left-deck)+3*Math.Abs(right-deck)+Math.Abs(ground-deck)*2+
-                        Math.Abs(center-GenVars.jungleOriginX)/18 + margin * 8;
+                        Math.Abs(center-GenVars.jungleOriginX)/18 + margin * 8 + 8 * BuildingSitePreference.Distance(target, center, deck);
                     candidates.Add((rank,origin,dir));
                 }
             }
@@ -75,7 +107,7 @@ public sealed class JungleObservatoryWorldGen : ModSystem
                 survey.Bank(origin.X+dir*ObservatoryPlan.EastBank,origin.Y+18,dir) is not { } far) continue;
             banks++;
             var site = new ObservatoryLayout(plan, origin, dir, west, far,
-                new Point(edge + dir, origin.Y + ObservatoryPlan.ExitFloor), survey.Ground);
+                new Point(edge + dir, origin.Y + ObservatoryPlan.ExitFloor), survey.Ground, survey.SurfaceCoverTop);
             if (!site.Fits(survey, false)) continue;
             terrain++;
             if (survey.Cave(edge,origin.Y+ObservatoryPlan.ExitFloor,dir) is not { } cave) continue;

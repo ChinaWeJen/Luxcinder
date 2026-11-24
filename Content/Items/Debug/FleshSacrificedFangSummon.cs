@@ -13,7 +13,7 @@ namespace Luxcinder.Content.Items.Debug
     /// </summary>
     public class FleshSacrificedFangSummon : ModItem
     {
-        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
+        public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFangDebug;
 
         public override string Texture => "Terraria/Images/Item_" + ItemID.SpiderEgg;
 

@@ -89,6 +89,9 @@ public sealed class NightmarePhantom : ModNPC
         if (ScatterTicksLeft > 0f)
             ScatterTicksLeft -= 1f;
 
+        if (NPC.ai[2] > 0f)
+            NPC.ai[2]--;
+
         // 纯表现分身：无血无防、不可被选中；血条数值直接镜像本体（"共享血量"只是设定层面的对齐）
         NPC.lifeMax = boss.lifeMax;
         NPC.life = boss.life;
@@ -156,13 +159,13 @@ public sealed class NightmarePhantom : ModNPC
 
     public override bool CheckDead() => false;
 
-    /// <summary>受击窗是否开启（ai[2] 存结束帧）。</summary>
-    public bool IsHitWindowOpen => NPC.ai[2] > Main.GameUpdateCount;
+    /// <summary>受击窗剩余帧由本体同步，客户端不再使用各自的全局帧计数。</summary>
+    public bool IsHitWindowOpen => NPC.ai[2] > 0f;
 
     /// <summary>开启 5 秒受击窗（由本体在攻击结束后调用）。</summary>
     public void OpenHitWindow(int ticks)
     {
-        NPC.ai[2] = Main.GameUpdateCount + Math.Max(1, ticks);
+        NPC.ai[2] = Math.Max(1, ticks);
         NPC.netUpdate = true;
     }
 
@@ -170,11 +173,11 @@ public sealed class NightmarePhantom : ModNPC
 
     public override bool? CanBeHitByItem(Player player, Item item) => IsHitWindowOpen;
 
-    public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-        => ApplyPhantomDamage(damageDone);
-
-    public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-        => ApplyPhantomDamage(damageDone);
+    public override void HitEffect(NPC.HitInfo hit)
+    {
+        base.HitEffect(hit);
+        ApplyPhantomDamage((int)hit.Damage);
+    }
 
     /// <summary>虚影受击只承受 30% 伤害，并把这份伤害转给本体。</summary>
     private void ApplyPhantomDamage(int damage)

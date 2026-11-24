@@ -9,6 +9,8 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
 {
     private readonly ushort glass = (ushort)WallType<OculusGlass>();
     private readonly ushort cavern = (ushort)WallType<LibraryCaveWall>();
+    private readonly ushort interior = (ushort)WallType<MuseInlaidWall>();
+    private readonly ushort spring = (ushort)WallType<MuseSpringGallery>();
     private readonly ushort frieze = (ushort)TileType<MuseFrieze>();
     private readonly int stonePlatform = ContentSamples.ItemsByType[ItemID.StonePlatform].placeStyle;
     private Tile At(int x, int y) => Main.tile[origin.X + x, origin.Y + y];
@@ -24,9 +26,27 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
                     WorldTileSnapshot.ClearNativeData(t);
                     switch (cell)
                     {
+                        case '.': break;
                         case 'r':
                             Stone(x, y, TileID.Stone);
                             t.WallType = WallID.CaveUnsafe;
+                            break;
+                        case 'K' or 'D' or 'N' or '~':
+                            Stone(x, y, cell switch { 'D' or '~' => TileID.Marble, 'N' => TileID.Granite, _ => TileID.Stone });
+                            t.IsHalfBlock = cell == '~';
+                            t.WallType = WallID.CaveUnsafe;
+                            break;
+                        case 'u':
+                            t.LiquidType = LiquidID.Water;
+                            t.LiquidAmount = 255;
+                            t.WallType = cavern;
+                            break;
+                        case 'A':
+                            Stone(x, y, TileID.StoneSlab);
+                            t.WallType = WallID.GrayBrick;
+                            break;
+                        case 'e':
+                            t.WallType = spring;
                             break;
                         case 'G':
                             Stone(x, y, TileID.Glass);
@@ -63,13 +83,11 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
                         case 'w':
                             t.LiquidType = LiquidID.Water;
                             t.LiquidAmount = 255;
-                            t.WallType = WallID.GrayBrick;
+                            t.WallType = interior;
                             break;
                         case 's':
-                            Back(x, y, WallID.GrayBrick, PaintID.GrayPaint);
-                            break;
                         case 'b' or 'a' or 'h' or 'l' or 't':
-                            t.WallType = WallID.GrayBrick;
+                            t.WallType = interior;
                             break;
                         default:
                             throw new InvalidDataException($"Unknown library cell '{cell}'.");
@@ -87,10 +105,58 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
                     Stone(lx, ly, TileID.Stone);
             }
         FitArchitecture();
+        foreach (var (cell, symbol) in plan.Foreground)
+            SetForeground(cell.X - MuseCavernPlan.WestExtension, cell.Y, symbol);
+        foreach (var (cell, finish) in plan.Finishes)
+        {
+            Tile tile = At(cell.X - MuseCavernPlan.WestExtension, cell.Y);
+            ushort underlying = tile.WallType;
+            finish.Apply(tile);
+            if (finish.Wall == 0 && Terraria.ModLoader.WallLoader.GetWall(underlying) is LibraryBackdrop)
+                tile.WallType = underlying;
+        }
+        foreach (var (cell, art) in plan.Artwork)
+        {
+            Tile tile = At(cell.X - MuseCavernPlan.WestExtension, cell.Y);
+            if (plan.Finishes.TryGetValue(cell, out var finish) && finish.Wall > 0) continue;
+            if (tile.WallType != 0 && Terraria.ModLoader.WallLoader.GetWall(tile.WallType) is not LibraryBackdrop) continue;
+            tile.WallType = art switch
+            {
+                "CavernDepth" => cavern, "DomePanes" => glass, "GalleryPanes" => (ushort)WallType<MuseGalleryGlass>(),
+                "SpringLoggia" => spring, "InlaidHalls" => interior, "None" => 0, _ => throw new System.IO.InvalidDataException(art)
+            };
+        }
         foreach (Rectangle run in plan.Spans)
             WorldGen.RangeFrame(origin.X + run.Left - 1, origin.Y + run.Top - 1, origin.X + run.Right + 1, origin.Y + run.Bottom + 1);
         WorldGen.RangeFrame(tunnel.Left - 1, tunnel.Top - 1, tunnel.Right + 1, tunnel.Bottom + 1);
         Furnish();
+    }
+
+    private void SetForeground(int x, int y, char symbol)
+    {
+        Tile tile = At(x, y);
+        switch (symbol)
+        {
+            case '.': tile.ClearTile(); break;
+            case 'p': Platform(x, y); break;
+            case 'm':
+                ushort wall = tile.WallType;
+                Masonry(x, y);
+                tile.WallType = wall;
+                break;
+            default:
+                ushort type = symbol switch
+                {
+                    'r' or 'K' => TileID.Stone, 'D' or '~' => TileID.Marble, 'N' => TileID.Granite,
+                    'A' => TileID.StoneSlab, 'G' or 'g' => TileID.Glass,
+                    'q' => (ushort)TileType<MuseArchiveLintel>(), 'f' => frieze,
+                    _ => throw new InvalidDataException("Unknown foreground")
+                };
+                Stone(x, y, type);
+                tile.IsHalfBlock = symbol == '~';
+                if (symbol == 'f') tile.TileFrameX = (short)(x % 4 * 18);
+                break;
+        }
     }
 
     private void Stone(int x, int y, ushort type, byte paint = 0)
@@ -130,16 +196,6 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
         Tile t = At(x, y);
         t.WallType = wall;
         t.WallColor = paint;
-    }
-    private void Arch(int center, int top, int spring, int bottom, int radius, char room)
-    {
-        for (int dx = -radius; dx <= radius; dx++)
-        {
-            int roof = spring - (int)Math.Round((spring - top) * Math.Sqrt(1 - dx * dx / (double)(radius * radius)));
-            for (int y = roof; y < bottom; y++)
-                if (plan[center + dx, y] == room)
-                    Back(center + dx, y, WallID.GrayBrick, y == roof || Math.Abs(dx) == radius ? PaintID.WhitePaint : PaintID.GrayPaint);
-        }
     }
     private void Landing(int x1, int x2, int y)
     {
@@ -237,6 +293,9 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
         Flight(264, 204, 1, 13);
         Flight(277, 217, -1, 13);
         Landing(259, 266, 230);
+        // The listening gallery descends from the rotunda to a dry seat beside the falls.
+        Flight(117, 231, -1, 13);
+        Flight(98, 244, -1, 8);
         // These treads meet every library balcony at walking height.
         Flight(379, 164, -1, 18);
         Flight(361, 182, 1, 18);
@@ -287,24 +346,13 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
     {
         // Two facing book galleries overlook a tall, open delivery hall. The bridges
         // occupy alternate levels so a reader below can see the hoist and the upper loggia.
-        foreach (int x in new[] { 287, 306, 355, 375 })
-            Arch(x, 170, 180, 252, 8, 'b');
         foreach (int y in new[] { 182, 200, 218, 236 })
         {
             Balcony(280 + (y > 220 ? 10 : 0), 318, y);
             Balcony(348, 360, y);
         }
         foreach (int y in new[] { 182, 218 })
-        {
             Gallery(319, 347, y);
-            for (int x = 319; x <= 347; x++)
-            {
-                Back(x, y - 3, WallID.GrayBrick, PaintID.WhitePaint);
-                if ((x - 319) % 7 == 0)
-                    for (int yy = y - 2; yy < y; yy++)
-                        Back(x, yy, WallID.GrayBrick, PaintID.WhitePaint);
-            }
-        }
         // A continuous stone arch transfers the hoist load to both sides of the room.
         for (int dx = -16; dx <= 16; dx++)
         {
@@ -323,21 +371,8 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
             Platform(x, 246);
         for (int x = 337; x <= 341; x++)
             Platform(x, 204);
-        for (int x = 336; x <= 342; x++)
-            Back(x, 204, WallID.GrayBrick, PaintID.GrayPaint);
-        for (int y = 196; y < 204; y++)
-            for (int x = 338; x <= 340; x++)
-                Back(x, y, WallID.GrayBrick, PaintID.WhitePaint);
-
-        // Nine bays share the same spring line. The upper gallery lets players read
-        // the catalogue seals while the transfer ledger stays on the floor below.
-        for (int i = 0; i < 9; i++)
-            Arch(218 + i * 10, 255, 262, 294, 4, 'a');
         for (int x = 214; x <= 302; x++)
             Platform(x, 276);
-
-        foreach (int x in new[] { 318, 336, 352 })
-            Arch(x, 261, 268, 294, 6, 'l');
         for (int x = 313; x <= 342; x++)
             Stone(x, 321, TileID.GrayBrick);
 
@@ -347,24 +382,27 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
                 Stone(x, y, (ushort)TileType<MuseLiftRail>());
         for (int x = 313; x <= 327; x++)
             Platform(x, 320);
-        for (int y = 199; y < 231; y++)
-            foreach (int x in new[] { 138, 151 })
-                Back(x, y, WallID.GrayBrick);
-        for (int x = 138; x <= 151; x++)
-            Back(x, 199, WallID.GrayBrick);
         Promenade();
     }
 
-    private bool Object(int left, int floor, int type, int style)
+    private bool Object(int left, int floor, int type, int style, int? direction = null)
     {
         var d = TileObjectData.GetTileData(type, style);
         return d != null && WorldGen.PlaceObject(origin.X + left + d.Origin.X, origin.Y + floor - d.Height + d.Origin.Y,
-            type, mute: true, style: style);
+            type, mute: true, style: style, direction: direction ?? -1);
     }
-    private void Furniture(int left, int floor, int itemId, byte paint = 0)
+    private void Furniture(int left, int floor, int itemId, byte paint = 0, string stock = null, int? facing = null)
     {
+        if (itemId < 0)
+        {
+            BuildingModFurniture.Place(itemId, origin + new Point(left, floor), facing ?? -1);
+            return;
+        }
         Item item = ContentSamples.ItemsByType[itemId];
-        if (!Object(left, floor, item.createTile, item.placeStyle) || paint == 0)
+        bool placed = item.createTile is TileID.Containers or TileID.Containers2
+            ? BuildingChest.Place(new Point(origin.X + left, origin.Y + floor - 1), item, stock)
+            : Object(left, floor, item.createTile, item.placeStyle, facing);
+        if (!placed || paint == 0)
             return;
         var d = TileObjectData.GetTileData(item.createTile, item.placeStyle);
         for (int x = left; x < left + d.Width; x++)
@@ -409,6 +447,20 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
             throw new InvalidOperationException("Missing lyre above the entrance.");
         if (!Object(328, 200, TileType<MuseWinch>(), 0))
             throw new InvalidOperationException("Missing scroll hoist in the catalogue atrium.");
+        Object(315, 128, TileType<MuseStoaBanner>(), 0);
+        Object(334, 128, TileType<MuseStoaBanner>(), 1);
+        foreach (var (left, top) in new[] { (79, 221), (97, 252), (162, 248), (161, 178), (225, 178),
+            (320, 183), (342, 183), (320, 260) })
+            Object(left, top + 9, TileType<MusePendant>(), 0);
+        foreach (var (left, floor, style) in new[] { (17, 137, 0), (22, 169, 1), (35, 201, 0), (44, 238, 1),
+            (74, 289, 1), (303, 137, 2), (348, 137, 2), (208, 231, 2), (71, 252, 2) })
+            Object(left, floor, TileType<MuseGardenPlant>(), style);
+        Furniture(75, 252, ItemID.Bench, PaintID.BrownPaint);
+        Furniture(79, 252, ItemID.RichMahoganyTable, PaintID.BrownPaint);
+        Furniture(80, 250, ItemID.Book);
+        Furniture(83, 252, ItemID.Bench, PaintID.BrownPaint);
+        Light(100, 237);
+        Light(127, 226);
         foreach (int y in new[] { 182, 200, 218, 236 })
         {
             Bank(y > 220 ? 294 : 283, 312, y, 2);
@@ -427,8 +479,8 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
         Furniture(259, 294, ItemID.Book);
         foreach (int x in new[] { 314, 352 })
         {
-            Furniture(x, 295, ItemID.RichMahoganyWorkBench, PaintID.BrownPaint);
-            Furniture(x + 1, 294, ItemID.Bottle);
+            Furniture(x, 296, ItemID.RichMahoganyWorkBench, PaintID.BrownPaint);
+            Furniture(x + 1, 295, ItemID.Bottle);
         }
         foreach (int x in new[] { 182, 190, 200 })
             Furniture(x, 231, ItemID.Bench, PaintID.BrownPaint);

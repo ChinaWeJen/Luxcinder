@@ -68,6 +68,13 @@ internal sealed class FangGait
         Initialized = true;
     }
 
+    internal void FollowFearDescent(FangBodyPose body, Vector2 velocity)
+    {
+        // Shorten the support waves as the descent reaches sprint speed.
+        float cadence = velocity.Y >= 7.5f ? 11f : velocity.Y > 0f ? 7.5f : 4f;
+        Update(body, velocity, 0f, cadence: cadence, maximumCadence: 11f);
+    }
+
     internal void Update(FangBodyPose body, Vector2 velocity, float turn, Vector2? movementIntent = null,
         float cadence = 1f, float maximumCadence = 4f, bool leadTurn = false)
     {

@@ -7,21 +7,20 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.World.ShimmerSluice;
 
-internal sealed class ShimmerSluicePlan
+internal sealed class ShimmerSluicePlan(int width, int height)
 {
     internal const int Left = 8;
     internal const int Top = 5;
-    internal const int Right = 139;
-    internal const int Bottom = 67;
-    private const int Width = Right - Left + 1;
-    private const int Height = Bottom - Top + 1;
+    internal int Right => Left + width - 1;
+    internal int Bottom => Top + height - 1;
     private const string Asset = "Content/World/ShimmerSluice/CrescentWheelHall.plan";
 
     internal readonly record struct Material(ushort Id, byte Paint);
     internal readonly record struct Cell(Material Tile, Material Wall, char Shape);
     internal readonly record struct Column(int Top, int Bottom);
-    private readonly Cell[,] _cells = new Cell[Width, Height];
-    private readonly Column[] _columns = new Column[Width];
+    internal Dictionary<Point, BuildingCellFinish> Finishes { get; private set; }
+    private readonly Cell[,] _cells = new Cell[width, height];
+    private readonly Column[] _columns = new Column[width];
     internal Cell At(int x, int y) => _cells[x - Left, y - Top];
     internal Column Span(int x) => _columns[x - Left];
 
@@ -30,19 +29,22 @@ internal sealed class ShimmerSluicePlan
         using var reader = new StreamReader(mod.GetFileStream(Asset, false));
         string line;
         do line = reader.ReadLine(); while (line != null && line.StartsWith('#'));
-        if (line != $"{Left} {Top} {Width} {Height}" || reader.ReadLine() != "[tile palette]")
+        string[] dims = line?.Split(' ') ?? [];
+        if (dims.Length != 4 || dims[0] != Left.ToString() || dims[1] != Top.ToString() ||
+            !int.TryParse(dims[2], out int width) || !int.TryParse(dims[3], out int height) ||
+            width < 132 || height < 63 || (long)width * height > 1000000 || reader.ReadLine() != "[tile palette]")
             throw new InvalidDataException($"Invalid dimensions or tile palette in {Asset}.");
 
         var tiles = ReadPalette(reader, TileID.Search, "[wall palette]");
         var walls = ReadPalette(reader, WallID.Search, "[tiles]");
-        string[] foreground = ReadRows(reader);
+        var plan = new ShimmerSluicePlan(width, height) { Finishes = BuildingCellFinish.Read(mod, Asset, "wheel") };
+        string[] foreground = plan.ReadRows(reader);
         if (reader.ReadLine() != "[walls]") throw new InvalidDataException($"Missing wall rows in {Asset}.");
-        string[] background = ReadRows(reader);
-        var plan = new ShimmerSluicePlan();
-        for (int x = 0; x < Width; x++)
+        string[] background = plan.ReadRows(reader);
+        for (int x = 0; x < width; x++)
         {
-            int top = Height, bottom = -1;
-            for (int y = 0; y < Height; y++)
+            int top = height, bottom = -1;
+            for (int y = 0; y < height; y++)
             {
                 char shape = foreground[y][x], wall = background[y][x];
                 if ((shape == ' ') != (wall == ' ')) throw new InvalidDataException($"Mismatched footprint at {x}, {y}.");
@@ -73,14 +75,14 @@ internal sealed class ShimmerSluicePlan
         throw new InvalidDataException($"Missing section {nextSection} in {Asset}.");
     }
 
-    private static string[] ReadRows(StreamReader reader)
+    private string[] ReadRows(StreamReader reader)
     {
-        var rows = new string[Height];
-        for (int i = 0; i < Height; i++)
+        var rows = new string[height];
+        for (int i = 0; i < height; i++)
         {
             string line = reader.ReadLine() ?? throw new EndOfStreamException(Asset);
-            if (line.Length > Width) throw new InvalidDataException($"Row {i} is too wide in {Asset}.");
-            rows[i] = line.PadRight(Width);
+            if (line.Length > width) throw new InvalidDataException($"Row {i} is too wide in {Asset}.");
+            rows[i] = line.PadRight(width);
         }
         return rows;
     }

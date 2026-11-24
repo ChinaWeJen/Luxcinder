@@ -7,10 +7,13 @@ using Terraria.WorldBuilding;
 namespace Luxcinder.Content.World.ShimmerSluice;
 
 internal readonly record struct ShimmerSluiceLayout(
-    ShimmerSluicePlan Plan, Point Origin, int Inward, Point Inlet, Point Outlet)
+    ShimmerSluicePlan Plan, Point Origin, int Inward, Point Inlet, Point Outlet,
+    int[] CaveFloors = null, int[] ShoreFloors = null)
 {
     internal const int ApproachFloor = 32;
     internal const int ExitFloor = 44;
+    // Five empty rows under the roof keep two adjacent columns traversable on consecutive one-tile steps.
+    internal const int GalleryRoof = 6;
     internal const int StoreChestX = 15, StoreFloor = 51;
     internal const int ArchiveChestX = 52, ArchiveFloor = 26;
     internal const int LeverX = 112, LeverFloor = 60;
@@ -21,17 +24,20 @@ internal readonly record struct ShimmerSluiceLayout(
 
     private ShimmerSluicePlan.Column Span(int x)
     {
-        if (x >= ShimmerSluicePlan.Left && x <= ShimmerSluicePlan.Right) return Plan.Span(x);
+        if (x >= ShimmerSluicePlan.Left && x <= Plan.Right) return Plan.Span(x);
         int floor = JoinFloor(x);
-        return new(floor - 5, floor + 1);
+        return new(floor - (ShoreFloors == null ? 5 : GalleryRoof), floor + 1);
     }
 
     private int JoinFloor(int x)
     {
         if (x == ShimmerSluicePlan.Left) return ApproachFloor;
-        if (x == ShimmerSluicePlan.Right) return ExitFloor;
+        if (x == Plan.Right) return ExitFloor;
         bool entrance = x < ShimmerSluicePlan.Left;
-        int start = entrance ? InletX : ShimmerSluicePlan.Right;
+        var floors = entrance ? CaveFloors : ShoreFloors;
+        if (floors != null)
+            return floors[entrance ? ShimmerSluicePlan.Left - x : x - Plan.Right] - Origin.Y;
+        int start = entrance ? InletX : Plan.Right;
         int end = entrance ? ShimmerSluicePlan.Left : OutletX;
         int firstY = entrance ? Inlet.Y - Origin.Y : ExitFloor;
         int lastY = entrance ? ApproachFloor : Outlet.Y - Origin.Y;
@@ -85,13 +91,10 @@ internal readonly record struct ShimmerSluiceLayout(
 
     internal void Build()
     {
-        int top = int.MaxValue, bottom = int.MinValue;
         for (int x = InletX + 1; x < OutletX; x++)
         {
             var span = Span(x);
-            top = Math.Min(top, Origin.Y + span.Top);
-            bottom = Math.Max(bottom, Origin.Y + span.Bottom);
-            bool station = x >= ShimmerSluicePlan.Left && x <= ShimmerSluicePlan.Right;
+            bool station = x >= ShimmerSluicePlan.Left && x <= Plan.Right;
             for (int y = span.Top; y <= span.Bottom; y++)
             {
                 var p = ToWorld(x, y);
@@ -102,9 +105,32 @@ internal readonly record struct ShimmerSluiceLayout(
             }
         }
 
-        var bounds = new Rectangle(Math.Min(Inlet.X, Outlet.X) + 1, top, OutletX - InletX - 1, bottom - top + 1);
-        WorldGen.RangeFrame(bounds.Left - 1, bounds.Top - 1, bounds.Right + 1, bounds.Bottom + 1);
-        GenVars.structures.AddProtectedStructure(bounds, 2);
+        foreach (var (cell, finish) in Plan.Finishes)
+            finish.Apply(Main.tile[ToWorld(cell.X + ShimmerSluicePlan.Left, cell.Y + ShimmerSluicePlan.Top)], Inward < 0);
+        foreach (Rectangle bounds in Footprint())
+            WorldGen.RangeFrame(bounds.Left - 1, bounds.Top - 1, bounds.Right, bounds.Bottom);
+    }
+
+    internal IEnumerable<Rectangle> Footprint()
+    {
+        // Follow the galleries so long ramps don't claim the caverns above or below them.
+        for (int x = InletX + 1; x < ShimmerSluicePlan.Left; x += 12)
+            yield return Bounds(x, Math.Min(x + 11, ShimmerSluicePlan.Left - 1));
+        yield return Bounds(ShimmerSluicePlan.Left, Plan.Right);
+        for (int x = Plan.Right + 1; x < OutletX; x += 12)
+            yield return Bounds(x, Math.Min(x + 11, OutletX - 1));
+    }
+
+    private Rectangle Bounds(int first, int last)
+    {
+        int top = int.MaxValue, bottom = int.MinValue;
+        for (int x = first; x <= last; x++)
+        {
+            var span = Span(x);
+            top = Math.Min(top, Origin.Y + span.Top);
+            bottom = Math.Max(bottom, Origin.Y + span.Bottom);
+        }
+        return new Rectangle(ToWorld(Inward > 0 ? first : last, 0).X, top, last - first + 1, bottom - top + 1);
     }
 
     internal void DrainLakePassage()
@@ -112,7 +138,7 @@ internal readonly record struct ShimmerSluiceLayout(
         // Liquid settling happens after the Aether pass. Empty only the masonry-lined inspection passage.
         for (int x = 116; x < OutletX; x++)
         {
-            int floor = x < 136 ? 43 : x <= ShimmerSluicePlan.Right ? ExitFloor : JoinFloor(x);
+            int floor = x < 136 ? 43 : x <= Plan.Right ? ExitFloor : JoinFloor(x);
             for (int y = floor - 5; y < floor; y++)
             {
                 Tile tile = Main.tile[ToWorld(x, y)];
@@ -141,6 +167,12 @@ internal readonly record struct ShimmerSluiceLayout(
         int floor = JoinFloor(x);
         int distance = x < ShimmerSluicePlan.Left ? x - InletX : OutletX - x;
         tile.WallType = distance < 4 ? WallID.CaveUnsafe : WallID.StoneSlab;
+        if (ShoreFloors != null && y == floor - GalleryRoof)
+        {
+            tile.HasTile = true;
+            tile.TileType = TileID.GrayBrick;
+            return;
+        }
         if (y < floor) return;
         tile.HasTile = true;
         tile.TileType = y == floor ? TileID.StoneSlab : TileID.GrayBrick;

@@ -14,7 +14,7 @@ public sealed class FangFearSilk : ModProjectile
     public override void SetDefaults()
     {
         Projectile.width = Projectile.height = 24;
-        Projectile.hostile = true; Projectile.friendly = false; Projectile.tileCollide = false;
+        Projectile.hostile = true; Projectile.friendly = false; Projectile.tileCollide = true;
         Projectile.ignoreWater = true; Projectile.penetrate = 1; Projectile.timeLeft = 100;
     }
     public override void AI()

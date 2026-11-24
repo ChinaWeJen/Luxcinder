@@ -1,0 +1,361 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "奥林匹斯山主世界生成方案",
+    "locale": "zh-CN",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-olympus-range-20261123-201631/olympus-range-placement.html",
+    "repository": {
+      "url": "https://github.com/ChinaWeJen/Luxcinder.git",
+      "revision": "774d0e5e8120f9f679c841e7f11d5a5e8ffb498d",
+      "link_mode": "local-only"
+    },
+    "legend": {
+      "mode": "auto",
+      "entries": {
+        "backend": {
+          "label": "生成步骤"
+        },
+        "database": {
+          "label": "地形与占地"
+        },
+        "security": {
+          "label": "检查与冲突"
+        }
+      }
+    }
+  },
+  "lanes": [
+    {
+      "id": "terrain",
+      "label": "原生地形与遗迹"
+    },
+    {
+      "id": "placement",
+      "label": "主世界选址与施工"
+    },
+    {
+      "id": "result",
+      "label": "建图结果"
+    }
+  ],
+  "mainPath": [
+    "survey",
+    "ruins",
+    "shape",
+    "rank",
+    "probe",
+    "build",
+    "audit",
+    "ready"
+  ],
+  "nodes": [
+    {
+      "id": "survey",
+      "lane": "terrain",
+      "col": 0,
+      "type": "database",
+      "icon": "start",
+      "label": "识别地形与重要区域",
+      "sublabel": "地表、地下和空域",
+      "sources": [
+        {
+          "path": "Content/World/LuxcinderWorld.cs",
+          "line": 545,
+          "end_line": 568,
+          "label": "现有生成顺序"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 1188,
+          "end_line": 1198,
+          "label": "现有采样范围"
+        }
+      ]
+    },
+    {
+      "id": "ruins",
+      "lane": "terrain",
+      "col": 1,
+      "type": "security",
+      "icon": "security",
+      "label": "丛林和雪原遗迹先定址",
+      "sublabel": "保留房间、入口和天然出口",
+      "sources": [
+        {
+          "path": "Content/World/JungleObservatory/ObservatoryLayout.cs",
+          "line": 47,
+          "end_line": 69,
+          "label": "观测站桥岸及通路占地"
+        },
+        {
+          "path": "Content/World/SnowfieldRefuge/ThirdThresholdRoom.cs",
+          "line": 65,
+          "end_line": 74,
+          "label": "避难所房间及连接道"
+        },
+        {
+          "path": "Content/World/SnowfieldRefuge/SnowfieldRefugeWorldGen.cs",
+          "line": 16,
+          "end_line": 39,
+          "label": "现有雪原勘测时机"
+        }
+      ]
+    },
+    {
+      "id": "shape",
+      "lane": "terrain",
+      "col": 2,
+      "type": "database",
+      "icon": "active",
+      "label": "排出完整山形",
+      "sublabel": "从圣殿净空排到最深根洞",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 1385,
+          "end_line": 1439,
+          "label": "现有左右双峰"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs",
+          "line": 107,
+          "end_line": 135,
+          "label": "现有根洞布局"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 3793,
+          "end_line": 3809,
+          "label": "现有圣殿清理范围"
+        }
+      ]
+    },
+    {
+      "id": "rank",
+      "lane": "placement",
+      "col": 2,
+      "type": "backend",
+      "icon": "decision",
+      "label": "全图按三档取地",
+      "sublabel": "中性陆地优先，边缘按档递补",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 621,
+          "end_line": 648,
+          "label": "拟扩大的选址范围"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 1262,
+          "end_line": 1292,
+          "label": "拟替换的群系评分"
+        }
+      ]
+    },
+    {
+      "id": "probe",
+      "lane": "placement",
+      "col": 3,
+      "type": "security",
+      "icon": "decision",
+      "label": "逐个复核候选",
+      "sublabel": "遇冲突就查下一个位置",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 669,
+          "end_line": 695,
+          "label": "现有候选过滤"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs",
+          "line": 223,
+          "end_line": 243,
+          "label": "现有洞室预检"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "lane": "placement",
+      "col": 4,
+      "type": "backend",
+      "icon": "active",
+      "label": "按获准范围造山",
+      "sublabel": "两峰、两坡和根洞一并落地",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 110,
+          "end_line": 139,
+          "label": "现有山体与山谷施工"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 198,
+          "end_line": 223,
+          "label": "现有收尾与洞室"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 1806,
+          "end_line": 1829,
+          "label": "现有山体深填范围"
+        }
+      ]
+    },
+    {
+      "id": "audit",
+      "lane": "result",
+      "col": 4,
+      "type": "security",
+      "icon": "decision",
+      "label": "首存前验收",
+      "sublabel": "山形、遗迹、通路与三本书",
+      "sources": [
+        {
+          "path": "Functions/Features/StoryRuins/RuinsBuildingShared.cs",
+          "line": 119,
+          "end_line": 142,
+          "label": "现有遗迹完整性判定"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs",
+          "line": 337,
+          "end_line": 352,
+          "label": "现有山中遗迹登记"
+        }
+      ]
+    },
+    {
+      "id": "ready",
+      "lane": "result",
+      "col": 5,
+      "type": "backend",
+      "icon": "success",
+      "label": "主世界建图成功",
+      "sublabel": "恰有一座完整可探索的山",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldSystem.cs",
+          "line": 62,
+          "end_line": 94,
+          "label": "复用现有山体存档字段"
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "lane": "result",
+      "col": 3,
+      "type": "security",
+      "icon": "failure",
+      "label": "报告建图冲突",
+      "sublabel": "种子、位置及受影响内容",
+      "sources": [
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 713,
+          "end_line": 732,
+          "label": "拟替换的冲突降级"
+        },
+        {
+          "path": "Content/World/OlympusRange/OlympusRangeWorldGen.cs",
+          "line": 743,
+          "end_line": 769,
+          "label": "拟替换的强制落点"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "survey-ruins",
+      "from": "survey",
+      "to": "ruins",
+      "variant": "default"
+    },
+    {
+      "id": "ruins-shape",
+      "from": "ruins",
+      "to": "shape",
+      "variant": "default"
+    },
+    {
+      "id": "shape-rank",
+      "from": "shape",
+      "to": "rank",
+      "variant": "default"
+    },
+    {
+      "id": "rank-probe",
+      "from": "rank",
+      "to": "probe",
+      "variant": "emphasis"
+    },
+    {
+      "id": "probe-build",
+      "from": "probe",
+      "to": "build",
+      "variant": "emphasis",
+      "label": "合格"
+    },
+    {
+      "id": "build-audit",
+      "from": "build",
+      "to": "audit",
+      "variant": "emphasis"
+    },
+    {
+      "id": "audit-ready",
+      "from": "audit",
+      "to": "ready",
+      "variant": "emphasis",
+      "label": "通过"
+    },
+    {
+      "id": "probe-conflict",
+      "from": "probe",
+      "to": "conflict",
+      "variant": "security",
+      "label": "候选耗尽",
+      "role": "error"
+    },
+    {
+      "id": "audit-conflict",
+      "from": "audit",
+      "to": "conflict",
+      "variant": "security",
+      "label": "无法恢复",
+      "role": "error"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "先找完全避让的陆地",
+      "items": [
+        "按配置保留山宽、双峰高差和完整坡脚。出生区、海岸、腐化地、重要结构及通路均为禁区。"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "允许借用的山脚用地",
+      "items": [
+        "沙漠与血腥地边缘同档，优先实际改动最少的一处。下一档是雪原与丛林边缘，只允许浅层接坡。",
+        "首选窄边。沙漠与血腥地取 36 格与原生宽度 10% 中较小值，雪原与丛林取 24 格与 5% 中较小值。同档仍无解时，逐格复核实测更宽的混合表层，到原生核心、遗迹或主入口即止。"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "完整性决定能否建档",
+      "items": [
+        "保住左右根洞、谷中传送门和空中圣殿，分别核对三处遗迹的取书交互。保护范围从房间延伸到原生洞口。",
+        "本图为新方案。节点来源指向现有实现的改动位置。联测需覆盖灾厄、瑟银，以及重写生成顺序的 Remnants。"
+      ]
+    }
+  ]
+}

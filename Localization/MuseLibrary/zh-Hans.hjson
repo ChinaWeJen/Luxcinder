@@ -40,12 +40,17 @@ Mods: {
 			MuseStairStringer.MapEntry: 石阶侧梁
 			MuseArchiveLintel.MapEntry: 档案室承重拱顶
 			MuseSeal.MapEntry: 九缪斯馆印
+			MuseStoaBanner.MapEntry: 门廊织金幡
+			MusePendant.MapEntry: 三盏悬灯
+			MuseGardenPlant.MapEntry: 泉畔草木
 		}
 
 		Walls: {
 			OculusGlass.MapEntry: 穹厅铅条玻璃
 			MuseGalleryGlass.MapEntry: 看台铅条玻璃
 			LibraryCaveWall.MapEntry: 深处的洞壁
+			MuseSpringGallery.MapEntry: 听泉廊券窗
+			MuseInlaidWall.MapEntry: 书馆镶嵌石壁
 		}
 
 		Items: {
@@ -57,6 +62,11 @@ Mods: {
 			SalvagedFolio: {
 				DisplayName: 《九歌》馆藏卷
 				Tooltip: 九个声部用九种墨色誊写，铜筒的气味仍留在纸边
+			}
+
+			FangSilkCocoon: {
+				// DisplayName: Fang Silk Cocoon
+				// Tooltip: ""
 			}
 		}
 	}

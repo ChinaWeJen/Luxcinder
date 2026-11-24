@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.GameContent.Generation;
 using Terraria.ID;
-using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
 
@@ -13,30 +11,60 @@ namespace Luxcinder.Content.World.SnowfieldRefuge;
 
 public sealed class SnowfieldRefugeWorldGen : ModSystem
 {
-    public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
+    internal void BuildFinal()
     {
-        // Survey the finished snowfield so traps, cabins, loot and settled water are all visible.
-        var build = new PassLegacy("Luxcinder: Snowfield Refuge", (progress, _) =>
+        var plans = ThirdThresholdPlan.Read(Mod);
+        Point? preference = BuildingSitePreference.Read(Mod, "snow");
+        var survey = new Survey();
+        var native = survey.FindSite(plans, preference);
+        if (native != null && TryBuild(native, false)) return;
+
+        ThirdThresholdRoom[] At(Point origin) => plans.Select((plan, index) =>
         {
-            progress.Message = Language.GetTextValue("Mods.Luxcinder.SnowfieldRefuge.Generating");
-            var survey = new Survey();
-            List<ThirdThresholdRoom> site = survey.FindSite(ThirdThresholdPlan.Read(Mod));
-            if (site == null || Main.chest.Count(chest => chest == null) < 3)
-            {
-                Mod.Logger.Warn($"[SnowfieldRefuge] No safe site or container slots. {survey.Summary}.");
-                return;
-            }
+            Point door = origin + plan.Landing;
+            int edge = plan.Outward < 0 ? plan.Bounds.Left : plan.Bounds.Right;
+            Point mouth = new(origin.X + edge + 8 * plan.Outward, door.Y);
+            return new ThirdThresholdRoom(plan, origin, new(door, mouth, index == 0));
+        }).ToArray();
+        Rectangle[] Areas(IEnumerable<ThirdThresholdRoom> rooms, bool excavate) => rooms.SelectMany(room =>
+            room.Plan.Footprint.Select(room.World).Append(room.Approach.Bounds)
+                .Concat(excavate ? [FinalStructurePlacement.Landing(room.Approach.Mouth, room.Plan.Outward)] : Array.Empty<Rectangle>())).ToArray();
+
+        var pieces = Areas(At(Point.Zero), true).Select(area => { area.Inflate(2, 2); return area; }).ToArray();
+        var footprint = pieces.Aggregate(Rectangle.Union);
+        var fallback = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
+        Point target = preference ?? new(Main.maxTilesX / 3, (int)Main.worldSurface - plans[0].Landing.Y);
+        foreach (Point origin in fallback.Find(pieces, target,
+                     x => FinalStructurePlacement.SurfaceAt(x + plans[0].Bounds.Left - 8) - plans[0].Landing.Y)
+                     .Concat(fallback.Find(footprint, target)).Concat(fallback.Find(pieces, target)).Distinct().Take(16))
+            if (TryBuild(At(origin), true)) return;
+        Mod.Logger.Warn($"[SnowfieldRefuge] No safe footprint for the Third Threshold. {survey.Summary}.");
+
+        bool TryBuild(IReadOnlyList<ThirdThresholdRoom> site, bool excavate)
+        {
+            var areas = Areas(site, excavate);
+            if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
+            var containers = new List<Chest>();
             int platform = new Item(ItemID.FrozenPlatform).placeStyle;
+            if (!FinalStructurePlacement.TryBuild(Mod, "SnowfieldRefuge", areas, () =>
+            {
+                foreach (var room in site)
+                {
+                    if (excavate) FinalStructurePlacement.OpenLanding(FinalStructurePlacement.Landing(room.Approach.Mouth,
+                        room.Plan.Outward), TileID.IceBlock, room.Approach.Surface);
+                    room.Build(platform);
+                    room.Furnish(Mod, containers);
+                }
+            })) return false;
+            foreach (Chest chest in containers) ModContent.GetInstance<SnowfieldRefugeStorage>().Register(chest);
             foreach (var room in site)
             {
-                room.Build(platform);
-                room.Furnish(Mod);
                 room.Reserve();
-                Mod.Logger.Info($"[SnowfieldRefuge] {room.Plan.Name} origin={room.Origin} door={room.Approach.Door} mouth={room.Approach.Mouth}.");
+                if (excavate) GenVars.structures.AddProtectedStructure(FinalStructurePlacement.Landing(room.Approach.Mouth, room.Plan.Outward), 2);
+                Mod.Logger.Info($"[SnowfieldRefuge] {room.Plan.Name} origin={room.Origin} door={room.Approach.Door} mouth={room.Approach.Mouth}, excavated={excavate}.");
             }
-        });
-        tasks.Add(build);
-        totalWeight += build.Weight;
+            return true;
+        }
     }
 
     private sealed class Survey
@@ -66,7 +94,7 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     TileID.Pots or TileID.ExposedGems or TileID.WaterDrip or TileID.Cobweb;
         }
 
-        internal List<ThirdThresholdRoom> FindSite(List<ThirdThresholdPlan> plans)
+        internal List<ThirdThresholdRoom> FindSite(List<ThirdThresholdPlan> plans, Point? target)
         {
             int[] surface = new int[Main.maxTilesX];
             int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
@@ -105,7 +133,7 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     }
                 }
                 if (viable >= 10)
-                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + WorldGen.genRand.Next(18)));
+                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + WorldGen.genRand.Next(18) + 8 * BuildingSitePreference.Distance(target, x + hall.Bounds.Center.X, floor)));
             }
             candidates.Sort((a, b) => a.Rank.CompareTo(b.Rank));
             candidatesTried = candidates.Count;

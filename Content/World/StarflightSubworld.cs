@@ -33,8 +33,11 @@ public sealed class SubworldStarflightSystem : ModSystem
     private Asset<Effect> _shader;
     private Asset<Texture2D> _noise;
     private StarflightRenderer _renderer;
+    private RenderTarget2D _avatar;
+    private bool _hasAvatar;
     private StarflightSubworld _destination;
     private long _departedAt;
+    private long _earliestArrival;
     // Zero while loading, positive during the reveal, negative once the world is fully visible.
     private long _arrivedAt;
 
@@ -44,8 +47,14 @@ public sealed class SubworldStarflightSystem : ModSystem
     {
         On_Main.Draw -= DrawArrival;
         StarflightRenderer renderer = _renderer;
-        Main.QueueMainThreadAction(() => renderer?.Dispose());
+        RenderTarget2D avatar = _avatar;
+        Main.QueueMainThreadAction(() =>
+        {
+            renderer?.Dispose();
+            avatar?.Dispose();
+        });
         _renderer = null;
+        _avatar = null;
         _shader = null;
         _noise = null;
         _destination = null;
@@ -55,6 +64,19 @@ public sealed class SubworldStarflightSystem : ModSystem
     {
         _destination = world;
         _departedAt = now;
+        _earliestArrival = now + (long)(StarflightFrame.LaunchDuration * Stopwatch.Frequency);
+        _arrivedAt = 0;
+        _hasAvatar = false;
+    }
+
+    internal void ResetDepartureAvatar() => _hasAvatar = false;
+
+    internal void ContinueDeparture(StarflightSubworld world, double flightSeconds)
+    {
+        long now = Stopwatch.GetTimestamp();
+        _destination = world;
+        _departedAt = now - (long)(flightSeconds * Stopwatch.Frequency);
+        _earliestArrival = now + (long)(.32 * Stopwatch.Frequency);
         _arrivedAt = 0;
     }
 
@@ -64,40 +86,46 @@ public sealed class SubworldStarflightSystem : ModSystem
         if (_destination != world || _arrivedAt != 0)
             Depart(world, now);
         var frame = StarflightFrame.At(Stopwatch.GetElapsedTime(_departedAt, now).TotalSeconds, 0);
-        DrawSky(frame);
+        DrawDeparture(frame, world.StarflightColor);
         // The library owns this UI batch and draws its cursor after DrawMenu returns.
         DrawCaption(frame, Main.statusText);
     }
 
-    public override void PostUpdateEverything()
+    private void DrawArrival(On_Main.orig_Draw original, Main game, GameTime gameTime)
     {
-        if (Main.gameMenu) return;
-        if (SubworldSystem.Current is not StarflightSubworld world)
+        if (SubworldSystem.Current is StarflightSubworld pending)
+        {
+            if (_destination != pending)
+                Depart(pending, Stopwatch.GetTimestamp());
+            if (_arrivedAt >= 0)
+                CaptureAvatar();
+        }
+        else if (_destination != null)
         {
             _destination = null;
             _arrivedAt = 0;
-            return;
+            _hasAvatar = false;
         }
-        if (_destination == world && _arrivedAt != 0) return;
 
-        long now = Stopwatch.GetTimestamp();
-        if (_destination != world)
-            Depart(world, now); // A cached world can finish loading between two draws.
-        _arrivedAt = now;
-    }
-
-    private void DrawArrival(On_Main.orig_Draw original, Main game, GameTime gameTime)
-    {
-        original(game, gameTime);
+        bool hideInterface = !Main.gameMenu && _destination != null && _arrivedAt >= 0 &&
+            (_arrivedAt == 0 || Stopwatch.GetElapsedTime(_arrivedAt).TotalSeconds < StarflightFrame.ArrivalDuration);
+        bool previousHideUI = Main.hideUI;
+        if (hideInterface) Main.hideUI = true;
+        try { original(game, gameTime); }
+        finally
+        {
+            if (hideInterface) Main.hideUI = previousHideUI;
+        }
         if (Main.gameMenu || SubworldSystem.Current is not StarflightSubworld world) return;
         if (_destination == world && _arrivedAt < 0) return;
 
         long now = Stopwatch.GetTimestamp();
         if (_destination != world)
             Depart(world, now);
-        // SpawnPlayer can close the loading menu before the first world update. Terraria
-        // has early-return draw paths here, including ones that skip Main.OnPostDraw.
-        long handoff = _arrivedAt == 0 ? now : _arrivedAt;
+        // Keep the launch readable when a cached world skips the loading menu.
+        if (_arrivedAt == 0)
+            _arrivedAt = Math.Max(now, _earliestArrival);
+        long handoff = Math.Min(_arrivedAt, now);
         double landing = Stopwatch.GetElapsedTime(handoff, now).TotalSeconds;
         if (landing >= StarflightFrame.ArrivalDuration)
         {
@@ -105,14 +133,68 @@ public sealed class SubworldStarflightSystem : ModSystem
             return;
         }
         var frame = StarflightFrame.At(Stopwatch.GetElapsedTime(_departedAt, handoff).TotalSeconds, landing);
-        DrawSky(frame);
+        DrawDeparture(frame, world.StarflightColor);
         Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.UIScaleMatrix);
         try { DrawCaption(frame, null); }
         finally { Main.spriteBatch.End(); }
     }
 
-    private void DrawSky(StarflightFrame frame)
+    internal void CaptureAvatar(bool fullbright = false)
+    {
+        GraphicsDevice device = Main.instance.GraphicsDevice;
+        if (_hasAvatar && _avatar is { IsDisposed: false, IsContentLost: false } && _avatar.GraphicsDevice == device)
+            return;
+        Player source = Main.ActivePlayerFileData?.Player ?? Main.LocalPlayer;
+        if (source == null || !source.active && string.IsNullOrEmpty(source.name))
+            return;
+
+        const int size = 160;
+        using var state = new VfxDeviceState(device, targets: true);
+        if (_avatar is not { IsDisposed: false } || _avatar.GraphicsDevice != device)
+        {
+            _avatar?.Dispose();
+            _avatar = new RenderTarget2D(device, size, size, false, SurfaceFormat.Color, DepthFormat.None, 0,
+                RenderTargetUsage.PreserveContents);
+        }
+        // Prepare the same vanity and dyes as the character-select portrait on a separate player.
+        var traveler = new Player();
+        traveler.CopyVisuals(source);
+        traveler.direction = 1;
+        traveler.gravDir = 1;
+        traveler.velocity = new Vector2(2f, -.1f);
+        traveler.inventory[traveler.selectedItem] = new Item();
+        using var player = new Main.CurrentPlayerOverride(traveler);
+        traveler.ResetEffects();
+        traveler.ResetVisibleAccessories();
+        traveler.UpdateDyes();
+        traveler.PlayerFrame();
+        traveler.bodyFrame.Y = traveler.headFrame.Y = 0;
+        traveler.legFrame.Y = traveler.legFrame.Height * 5;
+        traveler.heldProj = -1;
+
+        device.SetRenderTarget(_avatar);
+        device.Clear(Color.Transparent);
+        Main.spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
+            DepthStencilState.None, RasterizerState.CullNone);
+        if (fullbright) On_Lighting.GetColorClamped += AvatarLight;
+        try
+        {
+            Vector2 position = Main.screenPosition + new Vector2(size - traveler.width, size - traveler.height) * .5f;
+            Main.PlayerRenderer.DrawPlayer(Main.Camera, traveler, position, 0, Vector2.Zero);
+        }
+        finally
+        {
+            if (fullbright) On_Lighting.GetColorClamped -= AvatarLight;
+            Main.spriteBatch.End();
+        }
+        _hasAvatar = true;
+    }
+
+    private static Color AvatarLight(On_Lighting.orig_GetColorClamped original, int x, int y, Color color)
+        => Program.IsMainThread ? color : original(x, y, color);
+
+    internal void DrawDeparture(StarflightFrame frame, Color destinationColor)
     {
         GraphicsDevice device = Main.instance.GraphicsDevice;
         _shader ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/SubworldStarflight", AssetRequestMode.ImmediateLoad);
@@ -123,7 +205,8 @@ public sealed class SubworldStarflightSystem : ModSystem
             _renderer?.Dispose();
             _renderer = new StarflightRenderer(device);
         }
-        _renderer.Draw(device, _shader.Value, _noise.Value, frame, VfxSystem.Settings.FlashGain, _destination.StarflightColor);
+        _renderer.Draw(device, _shader.Value, _noise.Value, _hasAvatar ? _avatar : null, frame,
+            VfxSystem.Settings.FlashGain, destinationColor);
     }
 
     private void DrawCaption(StarflightFrame frame, string status)

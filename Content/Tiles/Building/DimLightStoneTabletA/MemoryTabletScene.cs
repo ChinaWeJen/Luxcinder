@@ -180,7 +180,8 @@ internal sealed class MemoryTabletScene : ModSystem
             LuxNet.SendTabletRemoved(ModContent.GetInstance<global::Luxcinder.Luxcinder>(), topLeft);
     }
 
-    public override void OnWorldLoad() => Placed.Clear();
+    public override void ClearWorld() => Placed.Clear();
+    public override void OnWorldLoad() => ClearWorld();
     public override void OnWorldUnload() => Placed.Clear();
 
     public override void SaveWorldData(TagCompound tag)

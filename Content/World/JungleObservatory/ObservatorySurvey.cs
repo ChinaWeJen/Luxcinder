@@ -10,13 +10,15 @@ internal sealed class ObservatorySurvey
     private readonly int[,] blocked;
     private readonly bool[] allTiles = new bool[TileLoader.TileCount];
     internal readonly int[] Ground = new int[Main.maxTilesX];
+    internal readonly int[] SurfaceCoverTop = new int[Main.maxTilesX];
+    private const int SurfaceOverhangClearance = 72;
     internal readonly int[] DistanceToJungle = new int[Main.maxTilesX];
     internal int West => area.Left;
     internal int East => area.Right - 1;
     internal int JungleLeft { get; }
     internal int JungleRight { get; }
 
-    internal ObservatorySurvey()
+    internal ObservatorySurvey(ObservatoryPlan plan)
     {
         // Vanilla only records the final jungle bounds when it spreads grass. The mud body
         // and its generation origin already exist when the site is first reserved.
@@ -24,9 +26,9 @@ internal sealed class ObservatorySurvey
         bool known = GenVars.jungleMaxX - GenVars.jungleMinX > ObservatoryPlan.EastBank;
         JungleLeft = Math.Max(170, (known ? GenVars.jungleMinX : GenVars.jungleOriginX - radius) - 80);
         JungleRight = Math.Min(Main.maxTilesX - 170, (known ? GenVars.jungleMaxX : GenVars.jungleOriginX + radius) + 80);
-        int left = Math.Max(50, JungleLeft - 210), right = Math.Min(Main.maxTilesX - 50, JungleRight + 210);
+        int left = Math.Max(50, JungleLeft - Math.Max(210, plan.Width)), right = Math.Min(Main.maxTilesX - 50, JungleRight + Math.Max(210, plan.Width));
         int top = Math.Max(10, (int)GenVars.worldSurfaceLow - 100);
-        int bottom = Math.Min(Main.UnderworldLayer - 4, (int)Main.worldSurface + ObservatoryPlan.Height + 50);
+        int bottom = Math.Min(Main.UnderworldLayer - 4, (int)Main.worldSurface + plan.Height + 50);
         area = new Rectangle(left, top, Math.Max(1, right - left + 1), Math.Max(1, bottom - top + 1));
         blocked = new int[area.Width, area.Height + 1];
         int landHeight = Math.Min(area.Height, (int)Main.worldSurface + 65 - top);
@@ -49,9 +51,11 @@ internal sealed class ObservatorySurvey
             {
                 int y = top + j;
                 Tile t = Main.tile[x,y];
-                if (j < landHeight && t.HasTile && Main.tileSolid[t.TileType] &&
-                    !Main.tileSolidTop[t.TileType] && t.TileType is not (TileID.LivingMahogany or TileID.LivingMahoganyLeaves or TileID.LeafBlock or TileID.Cloud or TileID.RainCloud))
-                    land[i,j] = true;
+                if (j < landHeight)
+                {
+                    land[i,j] = t.HasTile && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType] &&
+                        t.TileType is not (TileID.LivingMahogany or TileID.LivingMahoganyLeaves or TileID.LeafBlock or TileID.Cloud or TileID.RainCloud);
+                }
                 int wall = t.WallType;
                 if (t.HasTile && !natural[t.TileType] || wall >= WallID.Count || Main.wallDungeon[wall] || Main.wallHouse[wall] ||
                     wall is WallID.Hive or WallID.HiveUnsafe or WallID.LihzahrdBrick or WallID.LihzahrdBrickUnsafe ||
@@ -60,7 +64,24 @@ internal sealed class ObservatorySurvey
                 blocked[i,j + 1] = total;
             }
         }
-        FindMainland(land);
+        FindMainland(land, Ground, area.Left, area.Top, (int)Main.worldSurface + 29);
+        // Floating trees and stone shelves are disconnected from the mainland, so a
+        // flood-fill of surface terrain cannot discover them. Survey each column from
+        // just above its native ground to catch those overhangs and their attached walls.
+        for (int i = 0; i < area.Width; i++)
+        {
+            int x = area.Left + i;
+            int ground = Ground[x];
+            if (ground == 0) continue;
+            int start = Math.Max(area.Top, ground - SurfaceOverhangClearance);
+            for (int y = start; y < ground && y < area.Bottom; y++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (!tile.HasTile && tile.WallType == WallID.None && tile.LiquidAmount == 0) continue;
+                SurfaceCoverTop[x] = y;
+                break;
+            }
+        }
         // Either pond can meet the jungle edge if another structure occupies its center.
         int distance = Main.maxTilesX;
         for (int x = JungleLeft; x <= JungleRight; x++)
@@ -71,11 +92,11 @@ internal sealed class ObservatorySurvey
 
     // Follow contiguous terrain up from below the surface. A sky island above a shore
     // must not become the assumed elevation of that end of the bridge.
-    private void FindMainland(bool[,] land)
+    internal static void FindMainland(bool[,] land, int[] ground, int left, int top, int ceilingLimit)
     {
-        int height = land.GetLength(1);
+        int width = land.GetLength(0), height = land.GetLength(1);
         var frontier = new Queue<Point>();
-        for (int x = 0; x < area.Width; x++) Visit(x, height - 1);
+        for (int x = 0; x < width; x++) Visit(x, height - 1);
         while (frontier.TryDequeue(out var p))
         {
             Visit(p.X - 1, p.Y);
@@ -86,10 +107,10 @@ internal sealed class ObservatorySurvey
 
         void Visit(int x, int y)
         {
-            if ((uint)x >= area.Width || (uint)y >= height || !land[x, y]) return;
+            if ((uint)x >= width || (uint)y >= height || !land[x, y]) return;
             land[x, y] = false;
-            int wx = area.Left + x, wy = area.Top + y;
-            if (wy < Main.worldSurface + 29 && (Ground[wx] == 0 || Ground[wx] > wy)) Ground[wx] = wy;
+            int wx = left + x, wy = top + y;
+            if (wy < ceilingLimit && (ground[wx] == 0 || ground[wx] > wy)) ground[wx] = wy;
             frontier.Enqueue(new Point(x, y));
         }
     }

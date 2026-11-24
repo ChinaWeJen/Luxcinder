@@ -1,4 +1,5 @@
 using System.IO;
+using Luxcinder.Functions.Networking;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
@@ -85,6 +86,20 @@ public sealed class SnowfieldRefugeSystem : ModSystem
 
         Origin = location;
         heatTicks = System.Math.Clamp(ticks, 0, OpenTick);
+    }
+
+    internal void RequestRepair(int x, int y)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            ModPacket packet = Mod.GetPacket();
+            packet.Write((byte)LuxPacketId.SnowfieldRefuge_Repair);
+            packet.Write((short)x);
+            packet.Write((short)y);
+            packet.Send();
+        }
+        else
+            TryRepair(Main.LocalPlayer, x, y);
     }
 
     internal bool TryRepair(Player player, int x, int y)

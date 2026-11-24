@@ -43,6 +43,7 @@ public sealed class TroySubworld : StarflightSubworld
     {
         progress.Message = Text("Generating");
         TroyLayout.Generate();
+        BuildingStudioIntegrations.Apply("Troy", new(160, 120, 1530, 385));
     })];
 
     public override void OnLoad()
@@ -52,6 +53,7 @@ public sealed class TroySubworld : StarflightSubworld
         Main.raining = false;
         Main.cloudAlpha = 0f;
         TroyLayout.RestoreRoute();
+        ModContent.GetInstance<TroySceneryInstallation>().Install();
     }
 }
 

@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using System.IO;
+using Luxcinder.Functions.Features.LockedItems;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Functions.Features.Missions.Core;
@@ -81,6 +82,8 @@ public enum LuxPacketId : byte
     MemoryTablet_Projection = 104,
     MemoryTablet_Beam = 105,
     MemoryTablet_Removed = 106,
+    Inventory_Consume = 107,
+    Fang_Summon = 108,
 }
 
 public static class LuxNet
@@ -100,6 +103,96 @@ public static class LuxNet
     public const int MaxMemoryExchangeIdLength = 128;
     public const byte MaxMemoryPlayerSyncCount = 128;
     public const int MaxMissionIdLength = 128;
+
+    internal static int ConsumeInventoryItems(Player player, int itemType, int amount)
+    {
+        if (player == null || itemType <= 0 || amount <= 0 || Main.netMode == NetmodeID.MultiplayerClient)
+            return 0;
+
+        int remaining = amount;
+        for (int slot = 0; slot < player.inventory.Length && remaining > 0; slot++)
+        {
+            if (player.inventory[slot].type == itemType)
+                remaining -= ConsumeInventorySlot(player, slot, remaining);
+        }
+        return amount - remaining;
+    }
+
+    internal static int ConsumeInventorySlot(Player player, int slot, int amount)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient || (uint)slot >= (uint)player.inventory.Length || amount <= 0)
+            return 0;
+
+        Item item = player.inventory[slot];
+        if (item == null || item.IsAir)
+            return 0;
+
+        int consumed = System.Math.Min(item.stack, amount);
+        int itemType = item.type;
+        int prefix = item.prefix;
+        LuxLockedItem.TryGetInstanceId(item, out string instanceId);
+        RemoveFromStack(item, consumed);
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            // Client-owned characters ignore ordinary equipment updates for their own slots.
+            NetMessage.SendData(MessageID.SyncEquipment, -1, Main.ServerSideCharacter ? -1 : player.whoAmI,
+                null, player.whoAmI, slot);
+            if (!Main.ServerSideCharacter && GetPacketSafe(ModContent.GetInstance<Luxcinder>()) is ModPacket packet)
+            {
+                packet.Write((byte)LuxPacketId.Inventory_Consume);
+                packet.Write((byte)slot);
+                packet.Write(itemType);
+                packet.Write(prefix);
+                packet.Write(consumed);
+                packet.Write(instanceId ?? string.Empty);
+                packet.Send(player.whoAmI);
+            }
+        }
+        return consumed;
+    }
+
+    internal static void ApplyInventoryConsumption(BinaryReader reader)
+    {
+        int originalSlot = reader.ReadByte();
+        int itemType = reader.ReadInt32();
+        int prefix = reader.ReadInt32();
+        int remaining = reader.ReadInt32();
+        string instanceId = reader.ReadString();
+        Player player = Main.LocalPlayer;
+        if (!player.active || originalSlot >= player.inventory.Length || itemType <= 0 || remaining <= 0)
+            return;
+
+        ConsumeMatchingSlot(originalSlot);
+        // The player may move or split the stack while the server validates the action.
+        for (int slot = 0; slot < player.inventory.Length && remaining > 0; slot++)
+        {
+            if (slot != originalSlot)
+                ConsumeMatchingSlot(slot);
+        }
+        Recipe.FindRecipes(canDelayCheck: true);
+
+        void ConsumeMatchingSlot(int slot)
+        {
+            Item item = player.inventory[slot];
+            if (item.IsAir || item.type != itemType || item.prefix != prefix ||
+                (instanceId.Length > 0 && (!LuxLockedItem.TryGetInstanceId(item, out string localId) || localId != instanceId)))
+                return;
+
+            int consumed = System.Math.Min(item.stack, remaining);
+            RemoveFromStack(item, consumed);
+            remaining -= consumed;
+            if (Main.clientPlayer?.inventory != null && slot < Main.clientPlayer.inventory.Length)
+                Main.clientPlayer.inventory[slot] = item.Clone();
+        }
+    }
+
+    private static void RemoveFromStack(Item item, int amount)
+    {
+        item.stack -= amount;
+        if (item.stack <= 0)
+            item.TurnToAir();
+    }
 
     public static void SendUiOpenMissionAcceptance(Mod mod, int toClient)
     {

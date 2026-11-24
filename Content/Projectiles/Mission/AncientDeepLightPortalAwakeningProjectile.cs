@@ -63,7 +63,7 @@ public sealed class AncientDeepLightPortalAwakeningProjectile : ModProjectile
 
         if (Projectile.timeLeft == BossSummonTimeLeft &&
             Main.netMode != NetmodeID.MultiplayerClient &&
-            AncientDeepLightPortalAwakeningSequence.IsBrokenPortalAt(PortalTopLeft))
+            AncientDeepLightPortalAwakeningSequence.CanSummonAt(PortalTopLeft))
         {
             AncientDeepLightPortalBossBattle.TrySpawnAfterAwakening(player, PortalTopLeft);
         }

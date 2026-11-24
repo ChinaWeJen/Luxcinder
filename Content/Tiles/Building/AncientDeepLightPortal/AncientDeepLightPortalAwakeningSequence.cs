@@ -1,5 +1,6 @@
 #nullable enable
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion;
+using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Projectiles.Mission;
 using Luxcinder.Functions.Features.Missions.Runtime;
 using Microsoft.Xna.Framework;
@@ -32,7 +33,9 @@ internal static class AncientDeepLightPortalAwakeningSequence
         if (player == null || !player.active || Main.netMode == NetmodeID.MultiplayerClient)
             return false;
 
-        if (NPC.AnyNPCs(ModContent.NPCType<GolemScorpion>()) || IsActive || !IsBrokenPortalAt(topLeft))
+        if (NPC.AnyNPCs(ModContent.NPCType<GolemScorpion>()) || IsActive || !CanSummonAt(topLeft) ||
+            AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels ||
+            player.HasItem(ModContent.ItemType<StrangeStone>()))
             return false;
 
         bool firstContact = !LuxcinderWorld.ancientDeepLightPortalFirstContactSeen;
@@ -68,15 +71,18 @@ internal static class AncientDeepLightPortalAwakeningSequence
         return true;
     }
 
-    public static bool IsBrokenPortalAt(Point topLeft)
+    internal static bool TryGetSummoningPortal(int x, int y, out Point topLeft)
+        => AncientDeepLightPortalShared.TryGetTopLeft(x, y, AncientDeepLightPortalShared.BrokenTileType, out topLeft) ||
+           AncientDeepLightPortalShared.TryGetTopLeft(x, y, AncientDeepLightPortalShared.RepairedTileType, out topLeft);
+
+    public static bool CanSummonAt(Point topLeft)
     {
-        if (topLeft.X < 0 || topLeft.X >= Main.maxTilesX || topLeft.Y < 0 || topLeft.Y >= Main.maxTilesY)
+        if (!TryGetSummoningPortal(topLeft.X, topLeft.Y, out Point actualTopLeft) || actualTopLeft != topLeft)
             return false;
 
-        Tile tile = Main.tile[topLeft.X, topLeft.Y];
-        if (tile == null || !tile.HasTile)
-            return false;
-
-        return tile.TileType == AncientDeepLightPortalShared.BrokenTileType;
+        return Main.tile[topLeft.X, topLeft.Y].TileType == AncientDeepLightPortalShared.BrokenTileType ||
+            (Main.tile[topLeft.X, topLeft.Y].TileType == AncientDeepLightPortalShared.RepairedTileType &&
+             !LuxcinderWorld.ancientDeepLightPortalActivated && !LuxcinderWorld.raniaArrived &&
+             !LuxcinderWorld.IsRaniaArrivalPending && !AncientDeepLightPortalActivationSystem.IsAnimating(topLeft));
     }
 }

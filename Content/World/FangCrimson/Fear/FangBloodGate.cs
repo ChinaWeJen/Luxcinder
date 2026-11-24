@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Content.NPCs.Bosses;
+using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -79,7 +80,8 @@ public sealed class FangBloodNerve : ModNPC
     public override void SetStaticDefaults() { NPCID.Sets.NPCBestiaryDrawOffset.Add(Type, new() { Hide = true }); }
     public override void SetDefaults()
     {
-        NPC.width = 56; NPC.height = 320; NPC.damage = 0; NPC.defense = 20; NPC.lifeMax = 40000;
+        NPC.width = 56; NPC.height = 320; NPC.damage = 0;
+        NPC.defense = FleshSacrificedFang.ClassicDefense; NPC.lifeMax = FleshSacrificedFang.ClassicLife;
         NPC.noGravity = NPC.noTileCollide = true; NPC.knockBackResist = 0; NPC.aiStyle = -1;
         NPC.npcSlots = 0; NPC.dontCountMe = true; NPC.value = 0;
     }
@@ -88,7 +90,8 @@ public sealed class FangBloodNerve : ModNPC
         NPC.realLife = (int)NPC.ai[0]; NPC.velocity = Vector2.Zero;
         if (!FangFearSystem.Running || (uint)NPC.realLife >= Main.maxNPCs || !Main.npc[NPC.realLife].active || ++NPC.ai[1] > 132)
         { NPC.active = false; return; }
-        NPC.life = Main.npc[NPC.realLife].life; NPC.lifeMax = Main.npc[NPC.realLife].lifeMax; NPC.timeLeft = 600;
+        NPC boss = Main.npc[NPC.realLife];
+        NPC.life = boss.life; NPC.lifeMax = boss.lifeMax; NPC.defense = boss.defense; NPC.timeLeft = 600;
     }
     public override bool CanHitPlayer(Player target, ref int cooldownSlot) => false;
     public override bool? CanBeHitByProjectile(Projectile projectile) => FangFearSystem.SharedHit(projectile) ? null : false;

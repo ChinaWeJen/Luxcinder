@@ -68,28 +68,22 @@ internal sealed record ThirdThresholdRoom(ThirdThresholdPlan Plan, Point Origin,
 
     internal void Reserve()
     {
+        Point mouth = Approach.Mouth;
+        OlympusRange.OlympusRangeWorldGen.RegisterExclusion(new(mouth.X - 6, mouth.Y - 8, 13, 12), "Snowfield Refuge entrance");
         foreach (Rectangle span in Plan.Footprint)
-            GenVars.structures.AddProtectedStructure(World(span), 2);
-        GenVars.structures.AddProtectedStructure(Approach.Bounds, 2);
+            Protect(World(span));
+        Protect(Approach.Bounds);
+
+        static void Protect(Rectangle area)
+        {
+            GenVars.structures.AddProtectedStructure(area, 2);
+            area.Inflate(2, 2);
+            OlympusRange.OlympusRangeWorldGen.RegisterExclusion(area, "Snowfield Refuge");
+        }
     }
 
     internal void Build(int platformStyle)
     {
-        if (Approach.Surface)
-        {
-            // Remove intersecting pines at the trunk so no treetop hangs above a cut in the roof.
-            foreach (var block in Plan.Blocks)
-            {
-                Point p = Origin + block.Position;
-                ClearPine(p.X, p.Y);
-            }
-            for (int x = Approach.Left; x <= Approach.Right; x++)
-            {
-                var (roof, floor) = Approach.Section(x);
-                for (int y = roof; y <= floor + 1; y++)
-                    ClearPine(x, y);
-            }
-        }
         foreach (var block in Plan.Blocks)
         {
             Tile tile = Main.tile[Origin + block.Position];
@@ -105,30 +99,27 @@ internal sealed record ThirdThresholdRoom(ThirdThresholdPlan Plan, Point Origin,
             if (tile.TileType == TileID.Platforms)
                 tile.TileFrameY = (short)(platformStyle * 18);
         }
+        foreach (var (cell, finish) in Plan.Finishes)
+            finish.Apply(Main.tile[Origin + Plan.Bounds.Location + cell]);
         Approach.Build();
-        Rectangle bounds = Rectangle.Union(World(Plan.Bounds), Approach.Bounds);
-        WorldGen.RangeFrame(bounds.Left - 1, bounds.Top - 1, bounds.Right + 1, bounds.Bottom + 1);
+        foreach (Rectangle span in Plan.Footprint.Select(World).Append(Approach.Bounds))
+            WorldGen.RangeFrame(span.Left - 1, span.Top - 1, span.Right, span.Bottom);
     }
 
-    private static void ClearPine(int x, int y)
-    {
-        Tile t = Main.tile[x, y];
-        if (!t.HasTile || t.TileType != TileID.Trees)
-            return;
-        WorldGen.GetTreeBottom(x, y, out int rootX, out int groundY);
-        if (Main.tile[rootX, groundY - 1].HasTile && Main.tile[rootX, groundY - 1].TileType == TileID.Trees)
-            WorldGen.KillTile(rootX, groundY - 1, noItem: true);
-    }
-
-    internal void Furnish(Mod mod)
+    internal void Furnish(Mod mod, List<Chest> containers)
     {
         foreach (var fitting in Plan.Furniture)
         {
+            if (fitting.Item < 0)
+            {
+                BuildingModFurniture.Place(fitting.Item, Origin + new Point(fitting.Left, fitting.Floor), fitting.Direction);
+                continue;
+            }
             var item = new Item(fitting.Item);
             var data = TileObjectData.GetTileData(item.createTile, item.placeStyle);
             Point topLeft = Origin + new Point(fitting.Left, fitting.Floor - data.Height);
             int x = topLeft.X + data.Origin.X, y = topLeft.Y + data.Origin.Y;
-            if (item.createTile is TileID.Containers or TileID.Dressers)
+            if (fitting.IsContainer)
             {
                 int index = WorldGen.PlaceChest(x, y, (ushort)item.createTile, style: item.placeStyle);
                 if (index < 0 && fitting.Item == ItemID.IceChest)
@@ -146,18 +137,12 @@ internal sealed record ThirdThresholdRoom(ThirdThresholdPlan Plan, Point Origin,
                     mod.Logger.Warn($"[SnowfieldRefuge] Cannot place {item.Name} at {topLeft}.");
                     continue;
                 }
-                if (fitting.Item == ItemID.IceChest)
+                Chest chest = Main.chest[index];
+                containers.Add(chest);
+                if (fitting.StockName != null)
                 {
-                    Chest chest = Main.chest[index];
-                    chest.name = Language.GetTextValue("Mods.Luxcinder.SnowfieldRefuge.RepairStock");
-                    chest.item[0].SetDefaults(ItemID.IceBlock);
-                    chest.item[0].stack = 48;
-                    chest.item[1].SetDefaults(ItemID.SnowBlock);
-                    chest.item[1].stack = 24;
-                    chest.item[2].SetDefaults(ItemID.IceBrick);
-                    chest.item[2].stack = 16;
-                    chest.item[3].SetDefaults(ItemID.SnowBrick);
-                    chest.item[3].stack = 8;
+                    if (fitting.StockName != "-") chest.name = Language.GetTextValue($"Mods.Luxcinder.SnowfieldRefuge.{fitting.StockName}");
+                    BuildingChest.Fill(chest, fitting.Stock);
                 }
             }
             else

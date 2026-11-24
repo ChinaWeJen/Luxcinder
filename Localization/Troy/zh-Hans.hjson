@@ -2,6 +2,7 @@ Mods: {
 	Luxcinder: {
 		Subworlds.TroySubworld.DisplayName: 特洛伊星 · 余晖王都
 		Tiles.TroyMechanism.MapEntry: 王都机关
+		Walls.TroySceneryWall.MapEntry: 王都建筑遗迹
 
 		Items: {
 			TroyGateSeal: {

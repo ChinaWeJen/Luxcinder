@@ -4,7 +4,6 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
-using Terraria.GameContent;
 using Terraria.GameContent.ObjectInteractions;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -130,23 +129,15 @@ public sealed class TroyMechanism : ModTile
 
     public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
     {
-        Tile tile = Main.tile[i,j];
-        var pos = (new Vector2(i,j)*16 - Main.screenPosition + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange))).ToPoint();
-        bool set = tile.TileFrameX == 18;
-        var brass = new Color(211,164,102);
-        void Bar(int x, int y, int width, int height, Color color) =>
-            spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(pos.X+x,pos.Y+y,width,height), new Rectangle(0,0,1,1), color);
-        Bar(0,1,16,14,new Color(55,48,55));
-        Bar(1,2,14,1,brass); Bar(1,13,14,1,brass);
-        if (i == TroyLayout.Hatch.X && j == TroyLayout.Hatch.Y)
-        {
-            for (int n = 0; n < 3; n++) Bar(3,4+3*n,10,2,set ? new Color(94,184,151) : brass);
-        }
-        else
-        {
-            Bar(4,8,8,3,new Color(124,96,74));
-            Bar(set ? 9 : 4,5,3,5,set ? new Color(114,230,178) : new Color(255,219,134));
-        }
+        Point point=new(i,j);
+        int face=point==TroyLayout.WestAnchor ? 0 : point==TroyLayout.BridgeBell ? 1 :
+            point==TroyLayout.Hatch ? 2 : point==TroyLayout.EastPin ? 3 :
+            point==TroyLayout.Counterweight ? 4 : point==TroyLayout.LowerCall ? 5 :
+            point==TroyLayout.UpperCall ? 6 : point==TroyLayout.Chalice ? 7 : 8;
+        int row=TroyLayout.IsSet(point) ? 1 : 0;
+        int pad=Main.drawToScreen ? 0 : Main.offScreenRange;
+        var dest=new Rectangle(i*16-(int)Main.screenPosition.X+pad,j*16-(int)Main.screenPosition.Y+pad,16,16);
+        spriteBatch.Draw(TroyDressing.Texture(TroyArt.Fittings),dest,new Rectangle(face*16,row*16,16,16),Color.White);
         return false;
     }
 }

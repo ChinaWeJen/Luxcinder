@@ -4,7 +4,7 @@ using Terraria.WorldBuilding;
 namespace Luxcinder.Content.World.JungleObservatory;
 
 internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int Direction,
-    Point WestBank, Point FarBank, Point Cave, int[] Ground)
+    Point WestBank, Point FarBank, Point Cave, int[] Ground, int[] SurfaceCoverTop)
 {
     internal Point At(int x, int y) => new(Origin.X + Direction * x, Origin.Y + y);
     private int LocalX(Point world) => (world.X - Origin.X) * Direction;
@@ -36,12 +36,22 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
     private IEnumerable<Rectangle> ExtraCuts()
     {
         for (int x = 1; x <= ObservatoryPlan.EastBank; x++)
-            yield return new(x, -36, 1, Plan.SurfaceTop[x] + 36);
+        {
+            int top = SurfaceCutTop(x, Plan.SurfaceTop[x]);
+            yield return new(x, top, 1, Plan.SurfaceTop[x] - top);
+        }
         foreach (var (x, floor, surface) in Joins())
         {
-            int top = surface ? -36 : floor - 6;
+            int top = surface ? SurfaceCutTop(x, floor - 6) : floor - 6;
             yield return new(x, top, 1, Foundation(x, floor, surface) - top + 1);
         }
+    }
+
+    private int SurfaceCutTop(int x, int ceiling)
+    {
+        int top = Math.Min(ObservatoryPlan.Top - 4, ceiling);
+        int cover = SurfaceCoverTop[At(x, 0).X];
+        return cover == 0 ? top : Math.Min(top, cover - Origin.Y - 1);
     }
 
     internal bool Fits(ObservatorySurvey terrain, bool checkReservations)
@@ -58,27 +68,26 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
         return true;
     }
 
-    internal void Reserve()
+    internal IEnumerable<Rectangle> Footprint()
     {
         foreach (Rectangle local in Plan.Spans.Concat(ExtraCuts()))
+            if (local.Height > 0) yield return World(local);
+        Point root = Direction > 0 ? Plan.RightTreeRoot : Plan.LeftTreeRoot;
+        Point soil = At(root.X, root.Y);
+        foreach (var part in Plan.Tree)
         {
-            Rectangle area = World(local);
-            GenVars.structures.AddProtectedStructure(area, 1);
-            Seal(area);
+            Point position = soil + part.Offset;
+            yield return new(position.X, position.Y, 1, 1);
         }
     }
 
-    // Some vanilla decoration passes ignore StructureMap. Keep the future interiors solid
-    // until the last pass so they cannot become treasure, traps, trees or flooded caves.
-    private static void Seal(Rectangle area)
+    internal void Reserve()
     {
-        for (int x = area.Left; x < area.Right; x++)
-        for (int y = area.Top; y < area.Bottom; y++)
+        foreach (Point landing in new[] { WestBank, FarBank, Cave })
+            OlympusRange.OlympusRangeWorldGen.RegisterExclusion(new(landing.X - 6, landing.Y - 7, 13, 10), "Jungle Observatory landing");
+        foreach (Rectangle area in Footprint())
         {
-            Tile tile = Main.tile[x, y];
-            tile.ClearEverything();
-            tile.HasTile = true;
-            tile.TileType = TileID.StoneSlab;
+            GenVars.structures.AddProtectedStructure(area, 1);
         }
     }
 
@@ -95,12 +104,14 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
                 Main.tile[area.X, y].ClearEverything();
         }
         int platform = new Item(ItemID.RichMahoganyPlatform).placeStyle;
+        var coins = new List<(Point Position, ushort Tile)>();
         foreach (Rectangle run in Plan.Spans)
         for (int y = run.Top; y < run.Bottom; y++)
         for (int x = run.Left; x < run.Right; x++)
         {
             var cell = Plan.CellAt(x, y);
-            Tile t = Main.tile[At(x,y)];
+            Point position = At(x, y);
+            Tile t = Main.tile[position];
             t.ClearEverything();
             t.WallType = cell.Wall;
             if (cell.Water)
@@ -109,6 +120,11 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
                 t.LiquidAmount = byte.MaxValue;
             }
             if (cell.Tile == 0) continue;
+            if (cell.Tile is TileID.SilverCoinPile or TileID.GoldCoinPile)
+            {
+                coins.Add((position, cell.Tile));
+                continue;
+            }
             t.HasTile = true;
             t.TileType = cell.Tile;
             if (cell.Tile == TileID.Platforms)
@@ -132,11 +148,15 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
                 t.TileType = surface && y == floor ? TileID.JungleGrass : y == floor ? TileID.StoneSlab : TileID.Mud;
             }
         }
+        foreach (var (cell, finish) in Plan.Finishes)
+            finish.Apply(Main.tile[At(cell.X, cell.Y + ObservatoryPlan.Top)], Direction < 0);
         BuildTree();
-        Rectangle range = World(new(LocalX(WestBank), -37, Math.Max(LocalX(Cave), LocalX(FarBank)) - LocalX(WestBank) + 1,
-            ObservatoryPlan.Height + 38));
-        WorldGen.RangeFrame(range.Left - 1, range.Top - 1, range.Right + 1, range.Bottom + 1);
+        foreach (Rectangle area in Footprint())
+            WorldGen.RangeFrame(area.Left - 1, area.Top - 1, area.Right, area.Bottom);
         ObservatoryDressing.Place(this, loot);
+        // Coins need their table or the lower coin in the same stack as a support.
+        foreach (var (position, tile) in coins.OrderByDescending(coin => coin.Position.Y))
+            WorldGen.PlaceTile(position.X, position.Y, tile, mute: true, forced: true);
     }
 
     private void BuildTree()
@@ -146,16 +166,20 @@ internal sealed record ObservatoryLayout(ObservatoryPlan Plan, Point Origin, int
         Point soil = At(root.X, root.Y);
         foreach (var part in Plan.Tree)
         {
-            Tile tile = Main.tile[soil + part.Offset];
+            Point position = soil + part.Offset;
+            if (!WorldGen.InWorld(position.X, position.Y, 2)) continue;
+            Tile tile = Main.tile[position];
             // Keep the room behind the retaining wall free for its furniture.
             if (tile.LiquidAmount != 0 || tile.WallType != WallID.None) continue;
             if (tile.HasTile && tile.TileType is not (TileID.Mud or TileID.JungleGrass or
                 TileID.JunglePlants or TileID.JunglePlants2 or TileID.JungleVines)) continue;
+            if (part.Tile == 0) { part.Finish?.Apply(tile); continue; }
             tile.ClearTile();
             tile.HasTile = true;
             tile.TileType = part.Tile;
             tile.HasActuator = part.Actuated;
             tile.IsActuated = part.Actuated;
+            part.Finish?.Apply(tile);
         }
     }
 }
