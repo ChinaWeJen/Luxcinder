@@ -24,6 +24,23 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private static readonly Color RimColor = new(228, 196, 255);
         private static readonly Color HealColor = new(96, 226, 140);
 
+        /// <summary>三种爆炸花纹的主/辅色（0=环爆 1=星芒 2=涡旋）。</summary>
+        private static readonly Color[] PatternPrimary =
+        {
+            new(224, 132, 255),
+            new(255, 96, 224),
+            new(120, 180, 255)
+        };
+
+        private static readonly Color[] PatternSecondary =
+        {
+            new(120, 60, 200),
+            new(255, 170, 255),
+            new(80, 220, 255)
+        };
+
+        private int PatternIndex => Math.Clamp((int)Projectile.ai[2], 0, 2);
+
         // 全程自绘（PreDraw 返回 false），这里只是给 tML 一个存在的贴图锚点
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -48,12 +65,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             {
                 float radius = Projectile.ai[0] > 0f ? Projectile.ai[0] : ShadowBombardStrike.RadiusPx;
                 int healedFlowers = (int)Projectile.ai[1];
-                EmitBurstDust(radius, healedFlowers);
+                int pattern = PatternIndex;
+                EmitBurstDust(radius, healedFlowers, pattern);
 
                 if (!Main.dedServ)
                 {
                     SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.42f, PitchVariance = 0.16f }, Projectile.Center);
-                    ScreenShakeSystem.ShakeAt(Projectile.Center, 3.2f, 900f);
+                    ScreenShakeSystem.ShakeAt(Projectile.Center, 2.8f + pattern * 0.8f, 900f);
                 }
             }
 
@@ -140,30 +158,49 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return true;
         }
 
-        private void EmitBurstDust(float radius, int healedFlowers)
+        private void EmitBurstDust(float radius, int healedFlowers, int pattern)
         {
             if (Main.dedServ)
                 return;
 
-            for (int i = 0; i < 18; i++)
+            // 主爆碎屑：数量按花纹略变
+            int count = pattern == 1 ? 30 : 26;
+            for (int i = 0; i < count; i++)
             {
                 Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
-                Vector2 pos = Projectile.Center + dir * Main.rand.NextFloat(radius * 0.15f, radius);
-                Vector2 vel = dir * Main.rand.NextFloat(1.2f, 4.2f) + new Vector2(0f, -1.4f);
-                int type = Main.rand.NextBool(3) ? DustID.Corruption : DustID.PurpleTorch;
-                Dust dust = Dust.NewDustPerfect(pos, type, vel, 90, default, Main.rand.NextFloat(0.8f, 1.4f));
+                Vector2 pos = Projectile.Center + dir * Main.rand.NextFloat(radius * 0.12f, radius * 0.95f);
+                Vector2 vel = dir * Main.rand.NextFloat(1.4f, 5.2f) + new Vector2(0f, -1.6f);
+
+                int type = pattern switch
+                {
+                    1 => Main.rand.NextBool(3) ? DustID.Shadowflame : DustID.PurpleTorch,
+                    2 => Main.rand.NextBool(4) ? DustID.Corruption : DustID.PurpleTorch,
+                    _ => Main.rand.NextBool(3) ? DustID.Corruption : DustID.PurpleTorch
+                };
+
+                Dust dust = Dust.NewDustPerfect(pos, type, vel, 90, default, Main.rand.NextFloat(0.9f, 1.55f));
+                dust.noGravity = true;
+            }
+
+            // 慢速余烬：更大、更飘
+            for (int i = 0; i < 10; i++)
+            {
+                Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
+                Vector2 pos = Projectile.Center + dir * Main.rand.NextFloat(radius * 0.3f, radius * 1.05f);
+                Vector2 vel = dir * Main.rand.NextFloat(0.5f, 1.6f) + new Vector2(0f, -0.8f);
+                Dust dust = Dust.NewDustPerfect(pos, DustID.Shadowflame, vel, 70, default, Main.rand.NextFloat(1.1f, 1.8f));
                 dust.noGravity = true;
             }
 
             if (healedFlowers <= 0)
                 return;
 
-            for (int i = 0; i < 10; i++)
+            for (int i = 0; i < 14; i++)
             {
                 Vector2 dir = Main.rand.NextFloat(MathHelper.TwoPi).ToRotationVector2();
-                Vector2 pos = Projectile.Center + dir * Main.rand.NextFloat(radius * 0.6f, radius * 1.1f);
-                Vector2 vel = dir * Main.rand.NextFloat(0.6f, 1.8f) + new Vector2(0f, -1.1f);
-                Dust dust = Dust.NewDustPerfect(pos, DustID.GreenTorch, vel, 70, default, Main.rand.NextFloat(0.7f, 1.15f));
+                Vector2 pos = Projectile.Center + dir * Main.rand.NextFloat(radius * 0.55f, radius * 1.15f);
+                Vector2 vel = dir * Main.rand.NextFloat(0.6f, 2.0f) + new Vector2(0f, -1.2f);
+                Dust dust = Dust.NewDustPerfect(pos, DustID.GreenTorch, vel, 70, default, Main.rand.NextFloat(0.8f, 1.3f));
                 dust.noGravity = true;
             }
         }
@@ -180,7 +217,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             return false;
         }
 
-        /// <summary>每发爆炸的"碎屑 + 白闪 + 细环"：让 3×7 个落点不完全一样。</summary>
+        /// <summary>每发爆炸的花纹：0=环爆、1=星芒、2=涡旋；由轮次决定。</summary>
         private void DrawExtras(float radius, int healedFlowers)
         {
             float t = Progress;
@@ -191,6 +228,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
             Texture2D pixel = ProceduralNoises.PixelationNoise;
             Texture2D star = KiraStar;
+            if (bloom is not { IsDisposed: false } || pixel is not { IsDisposed: false })
+                return;
+
+            int pattern = PatternIndex;
+            Color primary = healedFlowers > 0 ? HealColor : PatternPrimary[pattern];
+            Color secondary = healedFlowers > 0 ? new Color(190, 255, 210) : PatternSecondary[pattern];
 
             Vector2 screen = Projectile.Center - Main.screenPosition;
             SpriteBatch spriteBatch = Main.spriteBatch;
@@ -200,53 +243,166 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
                 DepthStencilState.None, Main.Rasterizer, null, view);
 
-            // 白闪：前 ~30% 寿命
-            float flash = MathHelper.Clamp(1f - t * 3.5f, 0f, 1f);
-            if (flash > 0.01f && bloom is { IsDisposed: false })
+            // 公共白热核
+            float flash = MathHelper.Clamp(1f - t * 3.2f, 0f, 1f);
+            if (flash > 0.01f)
             {
-                float scale = radius * 0.62f / bloom.Width;
-                spriteBatch.Draw(bloom, screen, null, Color.White * (0.8f * flash), 0f,
-                    bloom.Size() * 0.5f, scale, SpriteEffects.None, 0f);
+                spriteBatch.Draw(bloom, screen, null, Color.White * (0.85f * flash), 0f,
+                    bloom.Size() * 0.5f, radius * 0.55f / bloom.Width, SpriteEffects.None, 0f);
+                spriteBatch.Draw(bloom, screen, null, primary * (0.45f * flash), 0f,
+                    bloom.Size() * 0.5f, radius * 1.35f / bloom.Width, SpriteEffects.None, 0f);
             }
 
-            // 星芒碎屑：每发用 identity 做种子，方向和大小不同
-            if (star is { IsDisposed: false })
+            switch (pattern)
             {
-                int seed = Projectile.identity;
-                float distEase = 1f - MathF.Pow(1f - t, 2.2f);
-                for (int i = 0; i < 10; i++)
-                {
-                    float angle = MathHelper.TwoPi * i / 10f + seed * 0.73f;
-                    Vector2 dir = angle.ToRotationVector2();
-                    Vector2 pos = screen + dir * (radius * (0.30f + 0.85f * distEase));
-                    float scale = (0.14f + 0.10f * (i % 3)) * (1f - t * 0.45f);
-                    Color color = healedFlowers > 0 ? HealColor : (i % 2 == 0 ? RimColor : CoreColor);
-                    spriteBatch.Draw(star, pos, null, color * (fade * 0.95f), angle + t * 2.2f,
-                        star.Size() * 0.5f, scale, SpriteEffects.None, 0f);
-                }
-
-                // 速度线：短、细、只在前半段
-                for (int i = 0; i < 4; i++)
-                {
-                    float angle = MathHelper.TwoPi * i / 4f + seed * 1.31f;
-                    Vector2 dir = angle.ToRotationVector2();
-                    Vector2 start = screen + dir * radius * (0.25f + 0.5f * distEase);
-                    float len = radius * (0.5f + 0.3f * (1f - t));
-                    spriteBatch.Draw(pixel, start, null, RimColor * (fade * 0.55f), angle,
-                        new Vector2(0.5f), new Vector2(len, 1.6f), SpriteEffects.None, 0f);
-                }
-            }
-
-            // 第二道细环：相位/半径按 identity 抖动
-            if (pixel is { IsDisposed: false })
-            {
-                float wobble = 1.08f + 0.10f * MathF.Sin(Projectile.identity * 1.7f);
-                PrimitiveRings.DrawCircle(pixel, screen, radius * wobble, RimColor * (fade * 0.45f), 1.1f);
+                case 0:
+                    DrawRingPattern(spriteBatch, pixel, star, screen, radius, t, fade, primary, secondary);
+                    break;
+                case 1:
+                    DrawRayPattern(spriteBatch, bloom, pixel, star, screen, radius, t, fade, primary, secondary);
+                    break;
+                default:
+                    DrawVortexPattern(spriteBatch, pixel, star, screen, radius, t, fade, primary, secondary);
+                    break;
             }
 
             spriteBatch.End();
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, view);
+        }
+
+        private static float EaseOut(float t, float power)
+            => 1f - MathF.Pow(1f - MathHelper.Clamp(t, 0f, 1f), power);
+
+        /// <summary>花纹 0：多重收缩环 + 星屑 + 速度线。</summary>
+        private void DrawRingPattern(SpriteBatch sb, Texture2D pixel, Texture2D star, Vector2 screen,
+            float radius, float t, float fade, Color primary, Color secondary)
+        {
+            int seed = Projectile.identity;
+            float ease = EaseOut(t, 2.4f);
+
+            for (int i = 0; i < 3; i++)
+            {
+                float phase = MathHelper.Clamp(ease - i * 0.14f, 0f, 1f);
+                float r = MathHelper.Lerp(radius * 0.22f, radius * (1.05f + i * 0.20f), phase);
+                float a = (1f - phase) * (0.62f - i * 0.12f) * fade;
+                if (a <= 0.01f)
+                    continue;
+                PrimitiveRings.DrawCircle(pixel, screen, r, secondary * a, MathHelper.Lerp(3.4f, 0.8f, phase));
+            }
+
+            if (star is { IsDisposed: false })
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    float angle = MathHelper.TwoPi * i / 12f + seed * 0.73f + t * 0.5f;
+                    Vector2 pos = screen + angle.ToRotationVector2() * radius * (0.35f + 0.95f * ease);
+                    float scale = (0.11f + 0.05f * (i % 3)) * (1f - t * 0.35f);
+                    sb.Draw(star, pos, null, (i % 2 == 0 ? primary : secondary) * (fade * 0.9f),
+                        angle + t * 2.2f, star.Size() * 0.5f, scale, SpriteEffects.None, 0f);
+                }
+            }
+
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = MathHelper.TwoPi * i / 4f + seed * 1.31f;
+                Vector2 dir = angle.ToRotationVector2();
+                Vector2 start = screen + dir * radius * (0.25f + 0.5f * ease);
+                DrawLine(sb, pixel, start, start + dir * radius * (0.45f + 0.25f * (1f - t)),
+                    secondary * (fade * 0.5f), 1.6f);
+            }
+        }
+
+        /// <summary>花纹 1：长星芒 + 两道主耀斑 + 环。</summary>
+        private void DrawRayPattern(SpriteBatch sb, Texture2D bloom, Texture2D pixel, Texture2D star,
+            Vector2 screen, float radius, float t, float fade, Color primary, Color secondary)
+        {
+            int seed = Projectile.identity;
+            float ease = EaseOut(t, 2.0f);
+
+            for (int k = 0; k < 2; k++)
+            {
+                float flareAngle = seed * 0.11f + k * MathHelper.PiOver2;
+                float flareLen = radius * (2.0f + 0.35f * ease);
+                sb.Draw(bloom, screen, null, primary * (fade * 0.35f), flareAngle,
+                    bloom.Size() * 0.5f, new Vector2(flareLen, radius * 0.30f) / bloom.Size(),
+                    SpriteEffects.None, 0f);
+            }
+
+            int rays = 18;
+            for (int i = 0; i < rays; i++)
+            {
+                float angle = MathHelper.TwoPi * i / rays + seed * 0.37f;
+                Vector2 dir = angle.ToRotationVector2();
+                Vector2 start = screen + dir * (radius * 0.14f);
+                Vector2 end = screen + dir * radius * (0.85f + 0.55f * (i % 3)) * (0.45f + 0.55f * ease);
+                Color col = (i % 3 == 0 ? primary : secondary) * (fade * 0.8f);
+                DrawLine(sb, pixel, start, end, col, i % 3 == 0 ? 2.6f : 1.4f);
+            }
+
+            if (star is { IsDisposed: false })
+            {
+                for (int i = 0; i < 10; i++)
+                {
+                    float angle = MathHelper.TwoPi * i / 10f + seed * 0.91f;
+                    Vector2 tip = screen + angle.ToRotationVector2()
+                        * radius * (1.1f + 0.4f * (i % 2)) * (0.5f + 0.5f * ease);
+                    sb.Draw(star, tip, null, primary * (fade * 0.85f), angle + t * 3.1f,
+                        star.Size() * 0.5f, 0.16f + 0.05f * (i % 3), SpriteEffects.None, 0f);
+                }
+            }
+
+            PrimitiveRings.DrawCircle(pixel, screen, radius * MathHelper.Lerp(0.7f, 1.25f, ease),
+                secondary * (fade * 0.5f), 1.4f);
+        }
+
+        /// <summary>花纹 2：三臂旋涡 + 双环 + 旋转星。</summary>
+        private void DrawVortexPattern(SpriteBatch sb, Texture2D pixel, Texture2D star, Vector2 screen,
+            float radius, float t, float fade, Color primary, Color secondary)
+        {
+            int seed = Projectile.identity;
+            float ease = EaseOut(t, 2.2f);
+
+            for (int arm = 0; arm < 3; arm++)
+            {
+                for (int seg = 0; seg < 8; seg++)
+                {
+                    float a1 = arm * MathHelper.TwoPi / 3f + seg * 0.26f + t * 2.4f;
+                    float r = radius * (0.16f + 0.12f * seg) * (0.45f + 0.55f * ease);
+                    Vector2 p1 = screen + a1.ToRotationVector2() * r;
+                    float a2 = a1 + 0.22f;
+                    Vector2 p2 = screen + a2.ToRotationVector2() * (r + radius * 0.10f);
+                    Color col = (seg % 2 == 0 ? secondary : primary) * (fade * 0.55f);
+                    DrawLine(sb, pixel, p1, p2, col, 2.4f);
+
+                    if (star is { IsDisposed: false } && seg % 3 == 0)
+                    {
+                        sb.Draw(star, p2, null, primary * (fade * 0.55f), a2,
+                            star.Size() * 0.5f, 0.08f + 0.02f * (seg % 3), SpriteEffects.None, 0f);
+                    }
+                }
+            }
+
+            float ringR = radius * MathHelper.Lerp(0.55f, 1.15f, ease);
+            PrimitiveRings.DrawCircle(pixel, screen, ringR, secondary * (fade * 0.55f), 2.0f);
+            PrimitiveRings.DrawCircle(pixel, screen, ringR * 0.62f, primary * (fade * 0.42f), 1.2f);
+
+            if (star is { IsDisposed: false })
+            {
+                float spin = t * 4.5f + seed * 0.4f;
+                sb.Draw(star, screen, null, Color.White * (fade * 0.85f), spin,
+                    star.Size() * 0.5f, 0.30f + 0.18f * fade, SpriteEffects.None, 0f);
+            }
+        }
+
+        private static void DrawLine(SpriteBatch sb, Texture2D pixel, Vector2 a, Vector2 b, Color color, float thickness)
+        {
+            Vector2 diff = b - a;
+            if (diff.LengthSquared() < 0.01f)
+                return;
+
+            sb.Draw(pixel, a, null, color, diff.ToRotation(), new Vector2(0f, 0.5f),
+                new Vector2(diff.Length(), thickness), SpriteEffects.None, 0f);
         }
 
         private void DrawFallbackBurst(float radius, int healedFlowers)

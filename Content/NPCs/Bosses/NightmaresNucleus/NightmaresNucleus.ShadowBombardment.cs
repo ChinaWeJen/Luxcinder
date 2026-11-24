@@ -12,7 +12,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 /// <summary>
 /// N3 腐影轰击（设计案 §2-一 / §9.2-14）：
-/// 屏幕 20f 预警 → 3 轮，每轮 7 个点，r=3 格（48px）圆形判定；伤害沿用弹幕行基准，命中花圃里的花回 100 血。
+/// 屏幕 60f 预警 → 3 轮，每轮 7 个点，r=3 格（48px）圆形判定；伤害沿用弹幕行基准，命中花圃里的花回 100 血。
 /// 落点策略（2026-11-18 按实测反馈改）：2 发带预判压在玩家身上逼走位，剩下 5 发把场地按 X 分带铺开，
 /// 不再「随机列 + 全部贴地板」——那种选法会挤成一排、且玩家离地时完全打不到。
 /// 注：设计案里的「本体 + 4 虚影散开」依赖 N4 的虚影实体，虚影落地后挂在这里的 Begin 里即可。
@@ -22,7 +22,9 @@ public partial class NightmaresNucleus
     private const int ShadowBombardRounds = 3;
     private const int ShadowBombardPointsPerRound = 7;
     private const int ShadowBombardAimedPointsPerRound = 2;
-    private const int ShadowBombardRoundIntervalTicks = 46;
+
+    /// <summary>每轮间隔 = 预警 60f + 尾焰 26f；保持 3 轮预警不互相叠在一起。</summary>
+    private const int ShadowBombardRoundIntervalTicks = 86;
     private const int ShadowBombardTailTicks = 26;
     private const float ShadowBombardAimLeadTicks = 8f;
     private const float ShadowBombardAimJitterTiles = 1.25f;
@@ -108,6 +110,9 @@ public partial class NightmaresNucleus
 
         for (int i = 0; i < points.Count; i++)
         {
+            // 同一轮内每发爆炸随机花纹（同一轮也会混合）
+            int pattern = Main.rand.Next(3);
+
             Projectile.NewProjectileDirect(
                 NPC.GetSource_FromAI(),
                 points[i],
@@ -115,6 +120,7 @@ public partial class NightmaresNucleus
                 ShadowBombardStrikeType,
                 damage,
                 0f,
+                ai0: pattern,   // 爆炸花纹：0=环爆 1=星芒 2=涡旋
                 ai2: NPC.whoAmI + 1);
         }
 

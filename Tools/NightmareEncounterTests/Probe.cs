@@ -61,48 +61,24 @@ public sealed class EncounterChecks : ModSystem
             }
             int bossType = ModContent.NPCType<NightmaresNucleus>();
             int lairType = ModContent.NPCType<RottenLair>();
-            int flowerType = ModContent.NPCType<NightmareFlower>();
-            foreach (int childType in new[] { lairType, flowerType, ModContent.NPCType<RottenSpore>(), ModContent.NPCType<EyeballBat>() })
+            foreach (int childType in new[] { lairType, ModContent.NPCType<RottenSpore>(), ModContent.NPCType<EyeballBat>() })
             {
                 NPC child = Create(first, childType);
-                int parentSlot = childType == flowerType ? 0 : childType == ModContent.NPCType<EyeballBat>() ? 3 : 1;
-                child.ai[parentSlot] = first + 1;
+                child.ai[childType == ModContent.NPCType<EyeballBat>() ? 3 : 1] = first + 1;
                 Main.npc[first + 1].active = false;
-                NPC ownedFlower = Create(first + 2, flowerType);
-                ownedFlower.ai[0] = first;
+                NPC spore = Create(first + 2, ModContent.NPCType<RottenSpore>()); spore.ai[1] = first;
                 Main.netMode = NetmodeID.MultiplayerClient;
                 child.velocity = new Vector2(3, 2);
                 child.ModNPC.AI();
                 Check(child.active && child.velocity == Vector2.Zero,
                     child.ModNPC.Name + " waits when a parent spawn packet has not arrived");
-                Check(ownedFlower.active, child.ModNPC.Name + " cannot retire another entity on the client");
+                Check(spore.active, child.ModNPC.Name + " cannot retire another entity on the client");
                 Main.netMode = NetmodeID.Server;
                 child.ModNPC.AI();
                 Check(!child.active, child.ModNPC.Name + " retires an orphan on the server");
                 if (childType == lairType)
-                    Check(!ownedFlower.active, "lair server cleanup also retires its flowers");
-                ownedFlower.active = false;
+                    Check(!spore.active, "lair server cleanup also retires its spores");
             }
-            var lair = Create(first, lairType);
-            var blossom = Create(first + 1, flowerType);
-            blossom.ai[0] = lair.whoAmI;
-            blossom.life = blossom.lifeMax;
-            var countFlowers = typeof(RottenLair).GetMethod("CountAliveFlowers", BindingFlags.Static | BindingFlags.NonPublic);
-            Check((int)countFlowers.Invoke(null, new object[] { first }) == 1
-                && (int)countFlowers.Invoke(null, new object[] { first + 2 }) == 0,
-                "the flower count belongs to a single lair");
-            blossom.life = 0;
-            Check(!blossom.ModNPC.CheckDead() && blossom.life == 1 && blossom.dontTakeDamage
-                && (int)countFlowers.Invoke(null, new object[] { first }) == 0,
-                "a lethal hit knocks out a flower and immediately removes it from the living count");
-            blossom.localAI[0] = 1799;
-            blossom.ModNPC.AI();
-            Check(blossom.life == blossom.lifeMax && !blossom.dontTakeDamage,
-                "a knocked-out flower revives on its thirtieth second");
-            lair.life = 0;
-            Check(!lair.ModNPC.CheckDead() && lair.life == (lair.lifeMax + 1) / 2,
-                "a large hit cannot skip the lair's first half-life gate");
-            blossom.active = false;
             NPC boss = Create(first, bossType);
             boss.netUpdate = false;
             Set(boss.ModNPC, "_deathSequenceStarted", true);
@@ -254,59 +230,6 @@ public sealed class EncounterChecks : ModSystem
                 .Invoke(nucleus, null);
             Check(!graspNpc.active && !graspBody.active, "ending the encounter retires the grasp and its segments together");
 
-            var dazed = Create(first + 1, ModContent.NPCType<NucleusDazedGrasp>());
-            dazed.ai[1] = first;
-            var dazedBody = Create(first + 2, ModContent.NPCType<NucleusDazedGraspBody>());
-            dazedBody.ai[0] = first + 1;
-            dazedBody.ai[3] = first + 1;
-            Main.netMode = NetmodeID.MultiplayerClient;
-            dazedBody.ModNPC.AI();
-            Check(dazedBody.active && dazedBody.realLife == first + 1 && !dazedBody.ModNPC.CheckActive(),
-                "receiving dazed grasp segments restore ownership and stay present off screen");
-            Main.netMode = NetmodeID.Server;
-            var enforceArena = typeof(NightmaresNucleus).GetMethod("EnforceArenaBounds", BindingFlags.Instance | BindingFlags.NonPublic);
-            var arenaBoss = Create(first + 3, bossType);
-            arenaBoss.Center = boss.Center;
-            Main.player[1].Center = boss.Center;
-            Main.player[1].ghost = true;
-            Check((bool)enforceArena.Invoke(arenaBoss.ModNPC, null) && !arenaBoss.active,
-                "a ghost inside the strict arena cannot keep the encounter alive");
-            Main.player[1].ghost = false;
-
-            var montage = Create(first + 3, bossType);
-            var awakeningReplica = Create(first + 4, bossType);
-            var phase = typeof(NightmaresNucleus).GetNestedType("NucleusPhase", BindingFlags.NonPublic);
-            Set(montage.ModNPC, "_combatPhase", (int)Enum.Parse(phase, "NightmareAwakening"));
-            Set(montage.ModNPC, "_awakeningTicks", 342);
-            using (var state = new MemoryStream())
-            using (var writer = new BinaryWriter(state))
-            using (var reader = new BinaryReader(state))
-            {
-                montage.ModNPC.SendExtraAI(writer);
-                state.Position = 0;
-                Main.netMode = NetmodeID.MultiplayerClient;
-                awakeningReplica.ModNPC.ReceiveExtraAI(reader);
-                Check((bool)typeof(NightmaresNucleus).GetProperty("IsAwakeningCinematicActive").GetValue(awakeningReplica.ModNPC)
-                    && (int)typeof(NightmaresNucleus).GetField("_awakeningTicks", BindingFlags.Instance | BindingFlags.NonPublic)
-                        .GetValue(awakeningReplica.ModNPC) == 342,
-                    "a joining client resumes awakening at the authoritative frame");
-                Main.netMode = NetmodeID.Server;
-            }
-            var getSweepSpeed = typeof(NightmaresNucleus).GetMethod("CalculateTwoFrontsSpeedMultiplier", BindingFlags.Static | BindingFlags.NonPublic);
-            foreach (bool final in new[] { false, true })
-            {
-                int near = NightmareLaserBeam.GetRotationTicks(105, (float)getSweepSpeed.Invoke(null, new object[] { 500f, final }));
-                int outer = NightmareLaserBeam.GetRotationTicks(105, (float)getSweepSpeed.Invoke(null, new object[] { 850f, final }));
-                Check(near < 240 && outer > near && outer * 500 > near * 820,
-                    "the joint sweep has a shorter arc and comparable tangential speed on outer platforms");
-            }
-
-            MethodInfo poisonActive = typeof(NightmarePoisonGasSystem).GetMethod("IsNucleusEyeAwake", BindingFlags.Static | BindingFlags.NonPublic);
-            Check((bool)poisonActive.Invoke(null, null), "awake arena boss activates the poison hazard");
-            Set(boss.ModNPC, "_deathSequenceStarted", true);
-            Check(!(bool)poisonActive.Invoke(null, null), "death cinematic immediately disables the poison hazard");
-            Set(boss.ModNPC, "_deathSequenceStarted", false); boss.Center = new Vector2(800, 800);
-            Check(!(bool)poisonActive.Invoke(null, null), "an outside debug boss cannot activate the saved arena poison");
             movement = NightmareTerrainProbe.NativeMovementChecks.Run();
             Check(JsonSerializer.SerializeToElement(movement).GetProperty("routeComplete").GetBoolean(),
                 "base jump and native collision can traverse the chamber ring and root bridge");

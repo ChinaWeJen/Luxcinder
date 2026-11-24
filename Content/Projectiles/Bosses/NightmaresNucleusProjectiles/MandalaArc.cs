@@ -8,6 +8,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 /// <summary>2-3 曼陀罗弹幕：5 发扇形散射，越靠外弧度越大（近似 a√x 的弧形轨迹）。</summary>
 public sealed class MandalaArc : ModProjectile
 {
+    /// <summary>前向加速：出膛慢 → 逐渐压上来（场地大，最终速度要够）。</summary>
+    private const float Acceleration = 0.55f;
+    private const float MaxSpeed = 26f;
+
     public override string Texture => "Luxcinder/Assets/Textures/Particles/Particle_DiamondBloom";
 
     public override void SetDefaults()
@@ -32,7 +36,9 @@ public sealed class MandalaArc : ModProjectile
         if (sign == 0f)
             sign = 1f;
 
-        Projectile.velocity += perpendicular * (sign * 0.05f * MathF.Abs(curve));
+        // 慢 → 快：前向加速，封顶 MaxSpeed；横向分量保留原来的弧线
+        float speed = MathF.Min(MaxSpeed, Projectile.velocity.Length() + Acceleration);
+        Projectile.velocity = dir * speed + perpendicular * (sign * 0.05f * MathF.Abs(curve));
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
         Lighting.AddLight(Projectile.Center, 0.32f, 0.05f, 0.42f);

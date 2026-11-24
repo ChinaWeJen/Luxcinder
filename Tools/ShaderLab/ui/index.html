@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <title>ShaderLab · Luxcinder</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <span class="logo">ShaderLab</span>
+    <span class="hint">FNA 真实渲染 · 与游戏同一份 xnb · 存盘自动重编</span>
+  </header>
+
+  <main>
+    <aside id="list">
+      <h2>Shaders</h2>
+      <ul id="shaderList"></ul>
+    </aside>
+
+    <section id="stage">
+      <div class="canvas-wrap" id="wrap">
+        <div class="ab" id="abBox">
+          <figure><img id="previewA" alt="A"><figcaption>A</figcaption></figure>
+          <figure><img id="preview" alt="B"><figcaption>B</figcaption></figure>
+        </div>
+        <div id="busy" class="busy">rendering…</div>
+      </div>
+
+      <div class="row">
+        <label>形状</label>
+        <select id="shape">
+          <option value="full">全屏（filter）</option>
+          <option value="strip">长条（拖尾）</option>
+          <option value="circle">圆（光环）</option>
+          <option value="quad">平面 quad</option>
+        </select>
+
+        <label>合成</label>
+        <select id="blend">
+          <option value="">自动</option>
+          <option value="additive">Additive</option>
+          <option value="alpha">AlphaBlend</option>
+          <option value="nonpremultiplied">NonPremultiplied</option>
+        </select>
+
+        <label>贴图</label>
+        <select id="texture"></select>
+      </div>
+
+      <div class="row">
+        <button id="reload">重编 .fx</button>
+        <label><input type="checkbox" id="autoReload" checked> 存盘自动重编</label>
+        <button id="snapA">拍 A</button>
+        <label><input type="checkbox" id="abToggle"> A/B</label>
+        <button id="export">导出条带(8帧)</button>
+      </div>
+
+      <div class="row">
+        <label>预设</label>
+        <select id="presetList"></select>
+        <button id="presetSave">保存</button>
+        <button id="presetDel">删除</button>
+      </div>
+    </section>
+
+    <aside id="params">
+      <h2>参数 <button id="reset" class="mini">重置</button></h2>
+      <div id="paramList" class="params"></div>
+      <p class="tip">拖滑条实时重渲；改名 <code>Assets/Shaders/&lt;名&gt;.fx</code> 存盘会自动重编。</p>
+    </aside>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

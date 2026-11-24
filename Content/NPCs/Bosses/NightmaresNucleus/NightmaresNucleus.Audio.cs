@@ -108,7 +108,7 @@ public partial class NightmaresNucleus
             if (!projectile.active || projectile.type != laserType)
                 continue;
 
-            if (projectile.ModProjectile is NightmareLaserBeam beam && beam.IsOwnedBy(NPC.whoAmI))
+            if (projectile.ModProjectile is NightmareLaserBeam beam && beam.IsOwnedBy(NPC.whoAmI) && !beam.IsPreview)
                 return true;
         }
 

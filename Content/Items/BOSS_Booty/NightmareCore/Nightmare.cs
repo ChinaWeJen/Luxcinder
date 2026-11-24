@@ -59,6 +59,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             // 专家模式额外掉落
             if (Main.expertMode)
             {
+                player.QuickSpawnItem(source, ModContent.ItemType<DreamcoreFragment>());
                 player.QuickSpawnItem(source, ItemID.GoldCoin, Main.rand.Next(5, 10));
             }
         }

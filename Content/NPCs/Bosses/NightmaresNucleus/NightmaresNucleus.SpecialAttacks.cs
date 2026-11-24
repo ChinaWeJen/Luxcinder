@@ -35,8 +35,6 @@ public partial class NightmaresNucleus
     private const int InfiniteNightmareSpawnTick = 90;
     private const int CorruptedStarJokeStartTick = 30;
     private const float EncounterPlayerRange = 3200f;
-    private static int CorruptedStarJokeDamage => NPCUtils.CalculateProjectileDamage(30, 48, 66);
-    private static int PainShroudDamage => NPCUtils.CalculateProjectileDamage(18, 32, 42);
 
     private readonly float[] _painShroudAngles = new float[PainShroudMaxShots];
     private readonly float[] _painShroudAngleBiases = new float[PainShroudMaxShots];
@@ -111,11 +109,12 @@ public partial class NightmaresNucleus
         {
             CaptureEvilJokeTelegraphAngle();
             ClearEvilJokeDecoys();
+            int damage = (int)System.MathF.Round(LaserDamage * EvilJokeDamageMultiplier);
             SpawnFixedLaser(
                 _evilJokeTrueAngle,
                 EvilJokeBeamTicks,
                 emitOriginRing: true,
-                damage: CorruptedStarJokeDamage,
+                damage: damage,
                 empowered: true);
         }
         else if (elapsed >= fireTick + EvilJokeBeamTicks)
@@ -366,12 +365,13 @@ public partial class NightmaresNucleus
         while (_painShroudActiveBeams.Count >= PainShroudMaxActiveBeams)
             ClearLaserById(_painShroudActiveBeams.Dequeue());
 
+        int damage = (int)System.MathF.Round(LaserDamage * PainShroudDamageMultiplier);
         int beamId = SpawnFixedLaser(
             _painShroudAngles[shotIndex],
             PainShroudBeamLifetimeTicks,
             emitOriginRing: _painShroudActiveBeams.Count == 0,
-            damage: PainShroudDamage,
-            growTicksOverride: 16);
+            damage: damage,
+            growTicksOverride: 10);
         _painShroudActiveBeams.Enqueue(beamId);
     }
 

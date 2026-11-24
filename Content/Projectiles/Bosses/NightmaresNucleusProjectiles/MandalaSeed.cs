@@ -78,7 +78,7 @@ public sealed class MandalaSeed : ModProjectile
             var arc = Projectile.NewProjectileDirect(
                 Projectile.GetSource_FromAI(),
                 flower.Center,
-                angle.ToRotationVector2() * 4.4f,
+                angle.ToRotationVector2() * 5f,   // 初速很慢，后面由 MandalaArc 逐帧加速到上限
                 ModContent.ProjectileType<MandalaArc>(),
                 damage,
                 0f);
