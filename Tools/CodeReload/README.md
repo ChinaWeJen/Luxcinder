@@ -1,6 +1,6 @@
-# C# method-body hot reload (experimental)
+# C# hot reload
 
-This development-only workflow compiles Roslyn metadata/IL/PDB deltas and applies them to the already-loaded Luxcinder assembly on the game thread. It does not reload the world or replace the mod DLL in place. Production builds exclude the bridge.
+The development launcher watches the full Luxcinder C# project and the independent LuxcinderDevTools project. Compatible edits are applied as Roslyn deltas on the game thread. Other edits use the same launcher's full build and restart workflow. Production builds exclude the bridge.
 
 ## Start
 
@@ -12,20 +12,27 @@ Save and close tModLoader once, then run from the Luxcinder repository:
 
 Use your own tModLoader install path. Keep this terminal running for the entire game session. The script stages the matching baseline and tool packages in a unique session directory, backs up and installs them through the existing installer, and launches tModLoader with a session-local runtime configuration and background delta compiler. It does not modify the Steam runtimeconfig or persist environment changes. Use `-SavePath` with a separate save directory to test with a separate set of local worlds, players and mods.
 
-Enter a single-player world. F10 → 实时调试 shows C# session status. Edit and save the body of an existing ordinary method. After successful compilation, the next invocation uses the new implementation. Replay the attack/paragraph, re-place the building, or recreate the object when the edited code only runs during initialization. Existing field values, static initialization and SetDefaults are not automatically rerun.
+Enter a single-player world. F10 → 实时调试 shows the latest applied generation and compiler status. After a compatible edit is applied, the next invocation uses the new implementation. Replay an attack or paragraph, re-place the building, or recreate the object that runs the edited initialization code. Existing object values are preserved by a delta.
 
-## Supported first-version scope
+To enter a test world directly, use an existing test player and world in an isolated save directory. Use display names that are distinct from your Steam Cloud saves, which tModLoader also lists.
 
-- Existing non-async method bodies, including block bodies and expression bodies.
-- Existing AI, drawing, UI handler and generation methods within that scope.
-- Compilation or structural errors preserve the running implementation. The next save retries the pending edits together.
-- Exact module MVID and sequential generation acknowledgement are required. A normal mod rebuild invalidates the session baseline.
+```powershell
+.\Tools\CodeReload\Start.ps1 -TmlInstall 'G:\SteamLibrary\steamapps\common\tModLoader' -SavePath 'C:\TerrariaTests' -SkipSelect 'ReloadTester:ReloadSmoke'
+```
 
-This version deliberately rejects changed declarations, constructors, properties, fields, type registration, and edits involving lambdas, local functions, async or iterators. New files are not automatically added to the compilation. These changes require restarting the development session or using an IDE debugger's broader Edit and Continue implementation. It is not an arbitrary-C# replacement engine.
+Enable **新差量应用后重演** in the workbench, choose an attack, then save the C# change. The queue belongs to that boss and executes once after the next acknowledged update. A compile error leaves the attack queued for a corrected save. Use **取消排队重演** or **停止并清理攻击** to clear the queue. The normal attack replay checks still apply.
 
-If the runtime rejects a delta, stop and restart the session. Do not apply subsequent generations to a partially advanced module. Never use this workflow in multiplayer. Closing the launcher terminal stops delta generation; it does not save or close the game for you.
+## Apply or rebuild
 
-Logs and compiler status are under `bin/CodeSessions/<session>/`. For each applied generation, `ack.json` and the game log record the result of calling the development probe in the loaded assembly. `-PrepareOnly` checks baseline compilation/packaging without installing or launching the game. Its compiler stops on completion.
+- Existing ordinary methods, property and indexer accessors, and operator bodies can apply in place when their declarations are unchanged.
+- New or removed source files, declarations, fields, constructors, registration and load hooks, lambdas, local functions, iterators, async methods, and edits to LuxcinderDevTools use a full build.
+- Compile errors leave the running version in place. Fixing the source retries pending compatible edits.
+
+Choose **重建模组并返回当前世界** in F10 → 实时调试 for structural changes. The launcher builds and packages both projects in the background. Once the package is ready, the client saves and exits, the launcher installs the new packages, and the new client opens the same local player and world by file path. Failed builds appear in the workbench and leave the current world open. The rebuild button is available in local single-player main worlds. For cloud saves and subworlds, return to a local main world or use the regular save, exit, and launch workflow.
+
+If the runtime rejects a delta, rebuild to start a fresh baseline. The running session requires an exact module MVID and sequential acknowledgements for deltas. Closing the launcher terminal stops delta generation.
+
+Logs and compiler status are under `bin/CodeSessions/<session>/`. The compiler coalesces file events from the baseline sources and scans periodically for missed changes. The compiler log reports time from the latest source write to detection and from detection to delta generation. The game log reports time from delta generation to application. For each applied generation, `ack.json` records the game-side application time and the result of the development probe. `-PrepareOnly` checks baseline compilation/packaging without installing or launching the game. Its compiler stops on completion.
 
 ## Verification
 
@@ -35,4 +42,4 @@ dotnet run --project Tools/CodeReload -p:TmlInstall='G:/SteamLibrary/steamapps/c
 .\Tools\CodeReload\Test.ps1 -TmlInstall 'G:\SteamLibrary\steamapps\common\tModLoader'
 ```
 
-The probe applies real metadata deltas in a collectible AssemblyLoadContext and verifies the same object returns new values. The full test runs with the development runtime configuration and verifies compilation-error recovery, structural rejection, and two updates to a loaded Luxcinder assembly. It edits copied test sources without installing packages or opening a world. Only a real game session can confirm UI and encounter behavior.
+The full test uses the development runtime to verify compilation-error recovery, source inventory changes, and updates to methods, properties, indexers, and operators in the loaded Luxcinder assembly. It uses copied test sources without installing packages or opening a world.

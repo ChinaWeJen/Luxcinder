@@ -17,7 +17,7 @@ internal sealed class AncientDeepLightPortalSceneEffect : ModSceneEffect
     {
         if (Main.dedServ || Main.gameMenu || player == null || !player.active || player.dead ||
             !AncientDeepLightPortalMusicSystem.IsPlaybackWindowActive ||
-            !LuxcinderWorld.ancientDeepLightPortalActivated ||
+            !PortalCollapseSystem.HasPower ||
             !LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int topLeftX, out int topLeftY))
         {
             _playerWasInRange = false;

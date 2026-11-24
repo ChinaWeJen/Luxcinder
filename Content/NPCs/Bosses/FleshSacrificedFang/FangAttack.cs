@@ -13,7 +13,8 @@ internal sealed class FangAttack
     internal const int PounceWindupTicks = 32, DashWindupTicks = 20, LaunchTicks = 4, DashTicks = 12, AimLockTicks = 12;
     internal const int GrabWindupTicks = 18, GrabCloseTicks = 10, GrabHoldTicks = 54, GrabPullTicks = 14;
     internal const int KickWindupTicks = 14, SideKickWindupTicks = 12, KickTicks = 8, ReplantTicks = 28;
-    internal const float DashSpeed = 26f;
+    internal const float DashSpeed = 26f, PounceHeight = 28f;
+    internal const int PounceDamageTicks = 8;
     private readonly Vector2[] contacts = new Vector2[FangRig.LegCount];
     private readonly float[] angles = new float[FangRig.LegCount];
     private readonly Vector2[] replantFeet = new Vector2[FangRig.LegCount], gripFeet = new Vector2[2];
@@ -168,8 +169,34 @@ internal sealed class FangAttack
         return point + FangRig.Rotate(new Vector2(wave * 12f, -MathF.Abs(wave) * 5f) * root.Scale, root.Rotation);
     }
     internal float Elevation(FangEncounterPhase phase, int timer)
-        => phase == FangEncounterPhase.Airborne ? 48f * Math.Max(0f, MathF.Sin(MathF.PI * Math.Clamp(timer / (float)FlightTicks, 0f, 1f))) : 0f;
-    internal float VisualScale(FangEncounterPhase phase, int timer) => 1f + Elevation(phase, timer) / 48f * 0.08f;
+        => phase == FangEncounterPhase.Airborne ? PounceHeight * Math.Max(0f, MathF.Sin(MathF.PI * Math.Clamp(timer / (float)FlightTicks, 0f, 1f))) : 0f;
+
+    internal float PounceLoad(FangEncounterPhase phase, int timer, int bodyPart)
+    {
+        if (Kind != FangAttackKind.Pounce || bodyPart == 2) return 0f;
+        int lag = bodyPart == 0 ? 4 : 0;
+        return phase switch
+        {
+            FangEncounterPhase.Windup => .65f * Smooth((timer - lag) / 18f),
+            FangEncounterPhase.Launch => .65f * (1f - Smooth(timer / (float)LaunchTicks)),
+            FangEncounterPhase.Slide => Smooth((timer - lag) / 5f) * (1f - Smooth((timer - lag - 6f) / 13f)),
+            _ => 0f
+        };
+    }
+
+    internal static int PouncePlantTick(int pair) => pair * 2;
+
+    private Vector2 PounceLandingFoot(FangBodyPose root, FangLegDefinition leg, Vector2 free, int tick)
+    {
+        int plant = PouncePlantTick(leg.Pair);
+        float reach = Smooth((tick - plant + 5f) / 5f);
+        float release = Smooth((tick - plant - 4f) / 12f);
+        Vector2 midpoint = Position(FangEncounterPhase.Slide, plant + 2);
+        // Choose a slightly flexed contact at the midpoint of the support window.
+        Vector2 local = Vector2.Lerp(leg.Hip, leg.Foot, .87f);
+        Vector2 pinned = midpoint + FangRig.Rotate(local * root.Scale, Heading);
+        return Vector2.Lerp(free, pinned, reach * (1f - release));
+    }
 
     private static FangLegPose Reach(FangBodyPose root, int index, Vector2 foot, float angle)
     {
@@ -252,11 +279,9 @@ internal sealed class FangAttack
                 if (timer == 0) return Reach(root, index, foot, angles[index]);
             }
         }
-        else if (phase == FangEncounterPhase.Slide)
+        else if (phase == FangEncounterPhase.Slide && Kind != FangAttackKind.Pounce)
         {
-            float contactTime = Math.Max(0f, timer - leg.Pair * 0.75f);
-            float pulse = contactTime / 3f * MathF.Exp(1f - contactTime / 3f) * (1f - Smooth((timer - 10f) / 8f));
-            fold = Kind != FangAttackKind.Pounce ? 0.45f * (1f - Smooth(timer / 8f)) : 0.20f * pulse;
+            fold = 0.45f * (1f - Smooth(timer / 8f));
             foot -= Direction * (MathF.Sin(MathF.PI * Math.Clamp(timer / (float)SlideTicks, 0f, 1f)) * (leg.Pair < 2 ? 12f : 7f) * root.Scale);
         }
         if (fold > 0f)
@@ -264,6 +289,8 @@ internal sealed class FangAttack
             foot = Vector2.Lerp(foot, root.Transform(leg.Hip + (leg.Foot - leg.Hip) * 0.48f + new Vector2(0f, 18f)), fold);
             angle -= leg.BendSign * fold * 0.35f;
         }
+        if (Kind == FangAttackKind.Pounce && phase is FangEncounterPhase.Airborne or FangEncounterPhase.Slide)
+            foot = PounceLandingFoot(root, leg, foot, phase == FangEncounterPhase.Airborne ? timer - FlightTicks : timer);
         return Kind == FangAttackKind.Grab && index < 2 ? Reach(root, index, foot, angle) : FangRig.Solve(root, index, foot, angle);
     }
 

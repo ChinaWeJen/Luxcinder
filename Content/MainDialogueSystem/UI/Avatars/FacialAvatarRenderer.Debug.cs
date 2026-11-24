@@ -69,7 +69,7 @@ internal sealed partial class FacialAvatarRenderer
             $"Face={_expression}; pose={_eyePose}; phase={state.Phase}; frame={state.FrameIndex + 1}; remaining={state.SecondsRemaining:0.000}s; paused={state.Paused}; speed={state.Speed:0.##}; rng={state.RandomState}; completed={state.CompletedBlinks}; masks={_showMasks}.") +
             " Eye mask=" + (poseLayout?.Mask.Texture ?? Layout.EyeWhite.Texture) +
             "; eyebrow offset Y=" + (poseLayout?.EyebrowOffsetY ?? 0).ToString(CultureInfo.InvariantCulture) + "px; " +
-            FormattableString.Invariant($"gaze={attention.Mode}/{attention.Direction}; target=({attention.TargetX:0.##},{attention.TargetY:0.##}); move={attention.MoveDurationSeconds:0.000}s/{_gaze.MoveProgress:P0}; remaining={attention.SecondsRemaining:0.00}s; mouse interest={attention.MouseInterestSeconds:0.00}s; glance={attention.GlanceId}; gaze debug={attention.DebugMode}.");
+            FormattableString.Invariant($"gaze={attention.Mode}/{attention.Direction}; target=({attention.TargetX:0.##},{attention.TargetY:0.##}); move={attention.MoveDurationSeconds:0.000}s/{_gaze.MoveProgress:P0}; remaining={attention.SecondsRemaining:0.00}s; glance={attention.GlanceId}; gaze debug={attention.DebugMode}.");
         return true;
     }
 }

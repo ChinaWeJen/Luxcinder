@@ -89,8 +89,42 @@ public sealed class FangFearArt : ModSystem
                     new Color(164, 94, 83) * (1 - t), 2);
             }
         }
+        DrawBloodVents(fromY, toY);
         orig(self);
     }
+
+    private static void DrawBloodVents(int fromY, int toY)
+    {
+        if (!FangFearSystem.Running) return;
+        for (int row = FangFearTerrain.RowTop(fromY); row < toY; row += FangPursuitRules.GateSpacing)
+        {
+            Rectangle vent = FangFearTerrain.VentBounds(row);
+            if (vent.IsEmpty) continue;
+            var phase = FangFearTerrain.VentPhase(row, FangFearSystem.ShiftPixels, FangFearSystem.Clock);
+            bool firing = phase == FangFearVentPhase.Firing;
+            Color vein = firing ? new Color(246, 92, 112) : phase == FangFearVentPhase.Warning
+                ? new Color(234, 156, 91) : new Color(93, 44, 54);
+
+            Vector2 mouth = new(vent.Center.X, vent.Top + 4);
+            Line(Main.spriteBatch, new Vector2(vent.Left, vent.Top), mouth + new Vector2(0, 10), vein, 3);
+            Line(Main.spriteBatch, mouth + new Vector2(0, 10), new Vector2(vent.Right, vent.Top), vein, 3);
+            if (phase == FangFearVentPhase.Resting) continue;
+
+            Rectangle screen = vent;
+            screen.Offset(-(int)Main.screenPosition.X, -(int)Main.screenPosition.Y);
+            Main.spriteBatch.Draw(TextureAssets.MagicPixel.Value, screen, new Rectangle(0, 0, 1, 1), vein * (firing ? .34f : .10f));
+            for (int x = vent.Left; x <= vent.Right; x += vent.Width)
+                Line(Main.spriteBatch, new Vector2(x, vent.Top), new Vector2(x, vent.Bottom), vein * .72f, 2);
+            int stream = FangFearSystem.Clock * 4 % 44;
+            for (int y = vent.Top + stream; y < vent.Bottom - 12; y += 44)
+            {
+                Vector2 tip = new(vent.Center.X, y + 12);
+                Line(Main.spriteBatch, tip + new Vector2(-12, -8), tip, vein, 2);
+                Line(Main.spriteBatch, tip + new Vector2(12, -8), tip, vein, 2);
+            }
+        }
+    }
+
     private static void Line(SpriteBatch batch, Vector2 from, Vector2 to, Color color, float width)
     {
         Vector2 delta = to - from;
@@ -118,8 +152,16 @@ public sealed class FangFearBackgroundWall : GlobalWall
 {
     public override void ModifyLight(int i, int j, int type, ref float r, ref float g, ref float b)
     {
-        if (!FangFearSystem.Active || (i != FangPursuitRules.ShaftLeft - 1 && i != FangPursuitRules.ShaftLeft + FangPursuitRules.ShaftWidth)) return;
-        r = System.Math.Max(r, .16f); g = System.Math.Max(g, .045f); b = System.Math.Max(b, .055f);
+        if (!FangFearSystem.Active) return;
+        int x = i - FangPursuitRules.ShaftLeft;
+        if (x == -1 || x == FangPursuitRules.ShaftWidth)
+        {
+            r = Math.Max(r, .16f); g = Math.Max(g, .045f); b = Math.Max(b, .055f);
+        }
+        else if ((uint)x < FangPursuitRules.ShaftWidth && j + 1 < Main.maxTilesY && !Main.tile[i, j].HasTile && Main.tile[i, j + 1].HasTile)
+        {
+            r = Math.Max(r, .26f); g = Math.Max(g, .085f); b = Math.Max(b, .10f);
+        }
     }
     public override bool PreDraw(int i, int j, int type, SpriteBatch spriteBatch)
         => !FangFearSystem.Active || i < FangPursuitRules.ShaftLeft || i >= FangPursuitRules.ShaftLeft + FangPursuitRules.ShaftWidth;

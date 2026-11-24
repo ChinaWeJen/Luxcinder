@@ -8,6 +8,7 @@ namespace Terraria
     internal static class Main
     {
         internal static int netMode;
+        internal static bool expertMode, masterMode;
         internal static double GlobalTimeWrappedHourly;
         internal static ulong GameUpdateCount;
         internal static int myPlayer;
@@ -79,7 +80,7 @@ namespace Terraria
     public sealed class NPC
     {
         internal Vector2 position, velocity;
-        internal int width, height, damage, defense, lifeMax, life, aiStyle, target = -1, timeLeft = 750, whoAmI;
+        internal int width, height, damage, defDamage, defense, lifeMax, life, aiStyle, target = -1, timeLeft = 750, whoAmI;
         internal float rotation, scale = 1f, knockBackResist, npcSlots, value;
         internal bool noGravity, noTileCollide, boss, netUpdate, dontTakeDamage, dontCountMe, chaseable = true;
         internal bool active = true;
@@ -107,8 +108,8 @@ namespace Terraria
 namespace Terraria.ID
 {
     internal static class NetmodeID { internal const int SinglePlayer = 0, MultiplayerClient = 1, Server = 2; }
-        internal static class SoundID { internal static readonly Terraria.Audio.SoundStyle NPCHit1 = new(), NPCDeath1 = new(), Item1 = new(), Dig = new(); }
-        internal static class DustID { internal const int Blood = 5; }
+    internal static class SoundID { internal static readonly Terraria.Audio.SoundStyle NPCHit1 = new(), NPCDeath1 = new(), Item1 = new(), Item14 = new(), Dig = new(); }
+    internal static class DustID { internal const int Blood = 5, Stone = 1; }
     internal static class MusicID { internal const int Boss1 = 1; }
     internal static class MessageID { internal const int WorldData = 7, SyncNPC = 23; }
     internal static class NPCID
@@ -139,6 +140,7 @@ namespace Terraria.ModLoader
         public virtual bool IsLoadingEnabled(Mod mod) => true;
         public virtual void SetStaticDefaults() { }
         public virtual void SetDefaults() { }
+        public virtual void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment) { }
         public virtual void OnSpawn(Terraria.DataStructures.IEntitySource source) { }
         public virtual bool CheckActive() => true;
         public virtual void AI() { }
@@ -152,6 +154,7 @@ namespace Terraria.ModLoader
         public virtual void ModifyHitPlayer(Terraria.Player player, ref Terraria.Player.HurtModifiers modifiers) { }
         public virtual void OnHitPlayer(Terraria.Player player, Terraria.Player.HurtInfo info) { }
         public virtual bool? CanCollideWithPlayerMeleeAttack(Terraria.Player player, Terraria.Item item, Rectangle box) => null;
+        public virtual void BossHeadSlot(ref int index) { }
         public virtual void BossHeadRotation(ref float rotation) { }
         public virtual void OnKill() { }
         public virtual void OnHitByItem(Terraria.Player player, Terraria.Item item, Terraria.NPC.HitInfo hit, int damage) { }
@@ -198,4 +201,5 @@ namespace Terraria
 }
 
 namespace Luxcinder { internal static class LuxcinderWorld { internal static bool downedFleshSacrificedFang; } }
+namespace Luxcinder.Content.Effects { internal static class ScreenShakeSystem { internal static void ShakeAt(Vector2 position, float strength, float radius) { } } }
 namespace Luxcinder.Content.NPCs.Bosses { internal static class BossContentAvailability { internal const bool FleshSacrificedFang = true; } }

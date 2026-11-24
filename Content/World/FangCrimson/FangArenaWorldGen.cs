@@ -186,6 +186,7 @@ internal sealed class FangArenaWorldGen
             return false;
         }
         WriteTiles(layout, site);
+        BuildingStudioIntegrations.Apply("FangArena", new(site.Origin.X, site.Origin.Y, FangArenaLayout.Width, FangArenaLayout.Height), site.Mirrored);
         reservedTiles.Clear();
         return true;
     }
@@ -209,17 +210,30 @@ internal sealed class FangArenaWorldGen
                         FangArenaWall.Silk => WallID.Spider,
                         _ => WallID.CrimstoneUnsafe
                     };
-                    tile.WallColor = wall == FangArenaWall.Silk ? PaintID.BrownPaint : wall == FangArenaWall.Stone ? (byte)0 : PaintID.DeepRedPaint;
+                    tile.WallColor = wall switch {
+                        FangArenaWall.Silk => PaintID.BrownPaint,
+                        FangArenaWall.Vein or FangArenaWall.Cocoon => PaintID.DeepRedPaint,
+                        _ => 0
+                    };
+                }
+                if (cell == FangArenaCell.Water)
+                {
+                    tile.LiquidType = LiquidID.Water;
+                    tile.LiquidAmount = byte.MaxValue;
+                    continue;
                 }
                 if (cell == FangArenaCell.Air) continue;
                 tile.HasTile = true;
                 tile.TileType = cell switch {
-                    FangArenaCell.Platform => TileID.Platforms,
+                    FangArenaCell.Platform or FangArenaCell.StairPlatform => TileID.Platforms,
                     FangArenaCell.Web => TileID.Cobweb,
                     _ => wall == FangArenaWall.Vein ? TileID.FleshBlock : TileID.Crimstone
                 };
-                if (cell == FangArenaCell.Platform)
-                { tile.TileFrameY = 5 * 18; tile.TileColor = PaintID.BrownPaint; } // Shadewood.
+                if (FangArenaLayout.IsPlatform(cell))
+                {
+                    tile.TileFrameY = 5 * 18; // Shadewood.
+                    tile.TileColor = PaintID.DeepRedPaint;
+                }
                 else if (cell == FangArenaCell.Rock && wall == FangArenaWall.Vein) tile.TileColor = PaintID.DeepRedPaint;
             }
         // Framing reads neighbours, so perform it only after the whole blueprint has been written.

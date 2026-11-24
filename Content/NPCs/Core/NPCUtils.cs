@@ -8,6 +8,17 @@ namespace Luxcinder.Content.NPCs
 {
     internal class NPCUtils
     {
+        internal static void RetireIfAuthoritative(NPC npc)
+        {
+            npc.velocity = Microsoft.Xna.Framework.Vector2.Zero;
+            npc.Opacity = 0f;
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            npc.active = false;
+            ForceSyncNPC(npc.whoAmI);
+        }
+
         /// <summary>
         /// 强制同步 NPC 数据（仅服务器端）
         /// </summary>

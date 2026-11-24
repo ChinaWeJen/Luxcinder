@@ -60,7 +60,7 @@ public sealed class MissionWorldSystem : ModSystem
     /// </summary>
     public static bool BroadcastTurnInConsumptionDetails = true;
 
-    public override void OnWorldLoad()
+    public override void ClearWorld()
     {
         _missions.Clear();
         _rewardClaims.Clear();
@@ -68,12 +68,14 @@ public sealed class MissionWorldSystem : ModSystem
         HasStartedStory = false;
     }
 
+    public override void OnWorldLoad()
+    {
+        ClearWorld();
+    }
+
     public override void OnWorldUnload()
     {
-        _missions.Clear();
-        _rewardClaims.Clear();
-        _recalcTimer = 0;
-        HasStartedStory = false;
+        ClearWorld();
     }
 
     public override void SaveWorldData(TagCompound tag)
@@ -815,28 +817,7 @@ public sealed class MissionWorldSystem : ModSystem
 
     private static int ConsumeItemFromPlayerInventoryCount(Player player, int itemType, int amount)
     {
-        if (player == null || amount <= 0 || itemType <= 0)
-            return 0;
-
-        int remaining = amount;
-        for (int i = 0; i < player.inventory.Length && remaining > 0; i++)
-        {
-            var item = player.inventory[i];
-            if (item == null || item.type != itemType || item.stack <= 0)
-                continue;
-
-            int take = remaining <= item.stack ? remaining : item.stack;
-            item.stack -= take;
-            remaining -= take;
-
-            if (item.stack <= 0)
-                item.TurnToAir();
-
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, i);
-        }
-
-        return amount - remaining;
+        return LuxNet.ConsumeInventoryItems(player, itemType, amount);
     }
 
     private static void BroadcastTurnInConsumed(string consumptionSummary)
@@ -873,25 +854,7 @@ public sealed class MissionWorldSystem : ModSystem
 
     private static void ConsumeItemFromPlayerInventory(Player player, int itemType, int amount)
     {
-        if (player == null || amount <= 0 || itemType <= 0)
-            return;
-
-        int remaining = amount;
-
-        // 只扫描主背包（inventory），不动装备/猪猪存钱罐等，避免误删
-        for (int i = 0; i < player.inventory.Length && remaining > 0; i++)
-        {
-            var item = player.inventory[i];
-            if (item == null || item.type != itemType || item.stack <= 0)
-                continue;
-
-            int take = remaining <= item.stack ? remaining : item.stack;
-            item.stack -= take;
-            remaining -= take;
-
-            if (item.stack <= 0)
-                item.TurnToAir();
-        }
+        LuxNet.ConsumeInventoryItems(player, itemType, amount);
     }
 
     private static int CountItemInInventory(Player player, int itemType)

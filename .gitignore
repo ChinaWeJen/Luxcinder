@@ -7,6 +7,7 @@ obj/
 .rules    
 .docs/
 AGENTS.md
+!/AGENTS.md
 docs/agents/
 ~$*
 **/bin/

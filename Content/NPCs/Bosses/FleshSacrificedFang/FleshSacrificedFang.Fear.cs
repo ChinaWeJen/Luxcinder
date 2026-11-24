@@ -34,7 +34,7 @@ public partial class FleshSacrificedFang
         fearPursuit = fearAttempted = true;
         NPC.scale = 1.0f; NPC.rotation = 0; NPC.velocity = Vector2.Zero; angularVelocity = 0;
         movementIntent = Vector2.Zero; NPC.ai[0] = 0; NPC.ai[1] = (float)FangMode.Fight;
-        articulation.Reset(0, Vector2.Zero); gait.Reset(BodyPose); fearEncounter.Reset();
+        articulation.Reset(0, Vector2.Zero); gait.Reset(BodyPose); fearEncounter.Reset(); fearMotor.Reset();
         NPC.lifeMax = maximumLife; NPC.life = Math.Clamp(life, 1, maximumLife);
         NPC.dontTakeDamage = false; NPC.netUpdate = true;
     }
@@ -84,6 +84,7 @@ public partial class FleshSacrificedFang
         NPC.ai[0]++;
         NPC.target = Main.myPlayer; NPC.DiscourageDespawn(600);
         Player player = Main.LocalPlayer;
+        NPC.rotation = angularVelocity = 0;
         FangBodyPose pose = BodyPose;
         if (!gait.Initialized) gait.Reset(pose);
         var victim = player.GetModPlayer<FangFearPlayer>();
@@ -136,34 +137,28 @@ public partial class FleshSacrificedFang
         }
         float motion = fearEncounter.MotionScale;
         float gap = player.Center.Y - (NPC.Center.Y + FangFearEncounter.MouthReach * pose.Scale);
-        float speed = fearMotor.Tick(gap, motion <= 0) * motion;
-        if (motion <= 0)
+        float speed = fearMotor.Tick(gap, motion);
+        float lateralSpeed = speed > 0 ? Math.Clamp((FangPursuitRules.Axis - NPC.Center.X) * .035f, -.6f, .6f) : 0f;
+        // Planted legs follow the shaft descent instead of governing the root speed.
+        NPC.velocity = new Vector2(lateralSpeed, speed);
+        gait.FollowFearDescent(pose, NPC.velocity);
+        if (motion > 0)
         {
-            NPC.velocity = Vector2.Zero; angularVelocity = 0;
-            gait.Update(pose, Vector2.Zero, 0, Vector2.Zero, 4f, 8f);
-        }
-        else
-        {
-            Vector2 intent = new(Math.Clamp((FangPursuitRules.Axis - NPC.Center.X) * .035f, -.6f, .6f), speed);
-            FangMotionPlan plan = FangLocomotion.Plan(pose, NPC.velocity, angularVelocity, intent, 0, .35f, .012f, .001f, false, true);
-            movementIntent = plan.Intent;
-            gait.Update(pose, plan.Velocity(pose.Rotation), plan.Turn, movementIntent, 4f, 8f);
             for (int i = 0; i < 2; i++)
                 if (fearEncounter.AnimatedLeg(i))
                 { FangLegPose leg = fearEncounter.Leg(pose, i, fearEncounter.Timer); gait.Adopt(i, leg.Foot, FangRig.Angle(leg.Foot - leg.Ankle)); }
-            float fraction = gait.LimitPlanMotion(pose, plan);
-            NPC.velocity = plan.Velocity(pose.Rotation, fraction);
-            angularVelocity = plan.Turn * fraction;
-            NPC.rotation = Math.Clamp(pose.Rotation + angularVelocity, -.10f, .10f);
         }
         NPC.dontTakeDamage = false;
         if (!Main.dedServ)
         {
-            byte feet = 0;
-            for (int i = 0; i < 8; i++) if (gait.IsStepping(i)) feet |= (byte)(1 << i);
+            byte feet = MovingFeet();
+            int landed = fearFeet & ~feet;
             if (fearFootSoundCooldown > 0) fearFootSoundCooldown--;
-            if ((fearFeet & ~feet) != 0 && fearFootSoundCooldown == 0 && motion > .5f)
-            { SoundEngine.PlaySound(SoundID.Dig with { Volume = .14f, Pitch = -.6f }, NPC.Center); fearFootSoundCooldown = 14; }
+            if (landed != 0 && fearFootSoundCooldown == 0 && motion > .5f)
+            {
+                SoundEngine.PlaySound(SoundID.Dig with { Volume = .22f, Pitch = -.62f }, FootfallPosition(landed));
+                fearFootSoundCooldown = 14;
+            }
             fearFeet = feet;
         }
         articulation.Update(BodyPose, NPC.velocity, player.Center, motion > .5f ? gait.LateralLoad : 0);

@@ -48,6 +48,57 @@ public sealed class TypewriterSessionTests
     }
 
     [Fact]
+    public void MouthAnimation_FollowsRevealsAndReturnsToRestAtPausesAndCompletion()
+    {
+        var settings = new DialogueTypewriterSettings(enablePunctuationPauses: true, commaPauseSeconds: 0.2f);
+        var session = new DialogueTypewriterSession();
+        session.Reset("冉，妮");
+
+        Assert.False(session.IsMouthOpen);
+        session.Update(0.05f, 20f, settings);
+        Assert.True(session.IsMouthOpen);
+        session.Update(0.05f, 20f, settings);
+        Assert.False(session.IsMouthOpen);
+        session.Update(0.18f, 20f, settings);
+        Assert.False(session.IsMouthOpen);
+        session.Update(0.07f, 20f, settings);
+        Assert.True(session.IsComplete);
+        Assert.True(session.IsMouthOpen);
+        session.Update(0.07f, 20f, settings);
+        Assert.False(session.IsMouthOpen);
+    }
+
+    [Fact]
+    public void MouthAnimation_LeavesAClosedIntervalDuringFastTextAndStopsOnSkip()
+    {
+        var session = new DialogueTypewriterSession();
+        session.Reset("abcdefghijklmno");
+
+        session.Update(0.01f, 100f, DialogueTypewriterSettings.Default);
+        Assert.True(session.IsMouthOpen);
+        session.Update(0.07f, 100f, DialogueTypewriterSettings.Default);
+        Assert.False(session.IsMouthOpen);
+        session.Update(0.05f, 100f, DialogueTypewriterSettings.Default);
+        Assert.True(session.IsMouthOpen);
+        session.Skip();
+        Assert.False(session.IsMouthOpen);
+    }
+
+    [Theory]
+    [InlineData("…… [i:1]", true)]
+    [InlineData("（她环顾四周。）", false)]
+    public void MouthAnimation_StaysAtRestForNonSpeakingText(string text, bool animateMouth)
+    {
+        var session = new DialogueTypewriterSession();
+        session.Reset(text, animateMouth);
+        while (!session.IsComplete)
+        {
+            session.Update(0.05f, 20f, DialogueTypewriterSettings.Default);
+            Assert.False(session.IsMouthOpen);
+        }
+    }
+
+    [Fact]
     public void Skip_CompletesImmediately()
     {
         var session = new DialogueTypewriterSession();

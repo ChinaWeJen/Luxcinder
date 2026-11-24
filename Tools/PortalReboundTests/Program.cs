@@ -1,4 +1,6 @@
 using System.IO;
+using System.Diagnostics;
+using System.Reflection;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -18,26 +20,38 @@ static Player Fresh(int mode = 0)
     Main.netMode = mode; Main.GameUpdateCount = 0; Main.dayTime = true;
     Main.player = Enumerable.Range(0, Main.maxPlayers).Select(i => new Player { whoAmI = i, name = "Player" + i }).ToArray();
     Collision.Blocked = _ => false; AncientDeepLightPortalShared.Valid = true;
+    PortalCollapseSystem.Reset();
     AncientDeepLightPortalActivationSystem.Animating = false; Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated = true;
     ModContent.GetInstance<PortalReboundSystem>().OnWorldLoad(); ModPacket.Sent.Clear();
     return Main.player[0];
 }
 static void Packet(byte[] bytes)
 { using var reader = new BinaryReader(new MemoryStream(bytes)); reader.ReadByte(); PortalReboundPlayer.Receive(reader); }
+static PortalCollapseSystem Collapse() => ModContent.GetInstance<PortalCollapseSystem>();
+static void RestorePreBurst(Point portal, int age = 0)
+{
+    Collapse().LoadWorldData(new TagCompound
+    {
+        ["portalPowerPhase"] = 2,
+        ["portalPowerX"] = portal.X,
+        ["portalPowerY"] = portal.Y,
+        ["portalPowerAge"] = age,
+    });
+}
+static void AdvanceRealTime(double seconds)
+{
+    FieldInfo timestamp = typeof(PortalCollapseSystem).GetField("_lastTimestamp", BindingFlags.NonPublic | BindingFlags.Static)!;
+    timestamp.SetValue(null, Stopwatch.GetTimestamp() - (long)(seconds * Stopwatch.Frequency));
+    Collapse().PostUpdateEverything();
+}
 Point portal = new(20, 30);
 Vector2 center = AncientDeepLightPortalShared.GetApertureWorldCenter(portal);
-var ledger = new PortalReboundDailyLedger(); ledger.ObserveClock(true);
-Check(ledger.TryUse("a") && !ledger.TryUse("a") && ledger.TryUse("b"), "Daily use must be individual");
-ledger.ObserveClock(false); Check(!ledger.TryUse("a"), "Sunset renewed charge");
-var saved = ledger.Used.ToArray(); ledger.Restore(saved); ledger.ObserveClock(false);
-Check(!ledger.TryUse("a"), "Reload renewed charge"); ledger.ObserveClock(true);
-Check(ledger.TryUse("a"), "Dawn failed to renew charge");
 Check(PortalReboundRules.CrossesCore(-30, 0, -20, 0, 10, 21, 0, 0), "Normal approach missed");
 Check(!PortalReboundRules.CrossesCore(-20, 0, -30, 0, 10, 21, 0, 0), "Reverse crossing caught");
 Check(!PortalReboundRules.CrossesCore(-30, 0, -30, 0, 10, 21, 0, 0), "Stationary player caught");
 Check(!PortalReboundRules.CrossesCore(-90, 0, 5, 0, 10, 21, 0, 0), "Teleport caught");
 Check(!PortalReboundRules.CrossesCore(-30, -160, -20, -160, 10, 21, 0, 0), "Above-aperture crossing caught");
-Console.WriteLine("PASS: directional swept contact; per-player day ledger; sunset/reload/dawn.");
+Console.WriteLine("PASS: directional swept contact.");
 
 Player player = Fresh(); var state = player.GetModPlayer<PortalReboundPlayer>();
 player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
@@ -49,25 +63,41 @@ while (state.Holding) Tick(player);
 Check(player.velocity.X < -23 && player.velocity.Y < -9 && player.noFallDmg, "Release lacked impulse or protection");
 Check(PortalReboundSystem.Membrane(portal).W > 0, "Material did not receive release ripple");
 Tick(player, 20); Check(Math.Abs(player.fullRotation) > 0, "Launch pose missing");
+Check(!state.CanCatchAt(portal), "Rearmed before rebound recovery finished");
 Tick(player, 20); Check(player.fullRotation == 0, "Pose not restored");
 player.velocity = Vector2.Zero; Tick(player, 60); Check(!state.Active, "Grounded recovery retained control lease");
 player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
-Check(!state.Active, "Second attempt same day caught player");
-var worldSave = new TagCompound(); var system = ModContent.GetInstance<PortalReboundSystem>(); system.SaveWorldData(worldSave);
-system.OnWorldUnload(); system.LoadWorldData(worldSave);
-state.OnEnterWorld();
-player.Center = center + new Vector2(-35, 100); Tick(player, 2); Check(!state.Active, "Reload bypassed cooldown");
-Main.dayTime = false; system.PostUpdateTime(); Main.dayTime = true; system.PostUpdateTime();
-player.Center = center + new Vector2(-35, 100); Tick(player, 2); Check(state.Holding, "Next day did not permit contact");
-Console.WriteLine("PASS: actual player capture, material pulse, launch, pose recovery, saved cooldown.");
+Check(state.Holding, "A fresh approach after a full rebound failed on the same day");
+Console.WriteLine("PASS: capture, material pulse, launch, pose recovery and repeat use.");
 
-foreach (string scenario in new[] { "closed", "opening", "solid", "mounted" })
+player = Fresh(); state = player.GetModPlayer<PortalReboundPlayer>();
+player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
+Vector2 firstAnchor = state.Anchor;
+Collision.Blocked = _ => true; Tick(player);
+Collision.Blocked = _ => false;
+Check(!state.Active && !state.CanCatchAt(portal), "Interrupted hold rearmed beside the portal");
+player.Center = firstAnchor - new Vector2(PortalReboundRules.RearmDistance - 1f, 0);
+Tick(player);
+player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
+Check(!state.Active, "An approach without enough retreat triggered another hold");
+Player other = Main.player[1];
+other.name = player.name;
+other.Center = center + new Vector2(-35, 100); other.velocity = new(5, 0); Tick(other, 2);
+Check(other.GetModPlayer<PortalReboundPlayer>().Holding, "One player's retreat requirement blocked another player");
+player.velocity = Vector2.Zero;
+player.Center = firstAnchor - new Vector2(PortalReboundRules.RearmDistance, 0); Tick(player);
+player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
+Check(state.Holding, "Full retreat followed by a new crossing failed to rearm");
+Console.WriteLine("PASS: six-tile retreat rearm, threshold boundary and independent players.");
+
+foreach (string scenario in new[] { "closed", "opening", "solid", "mounted", "collapsing" })
 {
     player = Fresh(); state = player.GetModPlayer<PortalReboundPlayer>();
     if (scenario == "closed") Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated = false;
     if (scenario == "opening") AncientDeepLightPortalActivationSystem.Animating = true;
     if (scenario == "solid") Collision.Blocked = _ => true;
     if (scenario == "mounted") player.mount.Active = true;
+    if (scenario == "collapsing") RestorePreBurst(portal);
     player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
     Check(!state.Active, scenario + " allowed capture");
 }
@@ -76,6 +106,61 @@ player.Center = center; state.Begin(1, portal, center, center, center, 0); Tick(
 AncientDeepLightPortalShared.Valid = false; Tick(player);
 Check(!state.Active && player.fullRotation == 0, "Deleted source left capture or pose");
 Console.WriteLine("PASS: closed/opening/solid/mounted gates; source removal releases player.");
+
+player = Fresh(NetmodeID.Server); state = player.GetModPlayer<PortalReboundPlayer>();
+player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);
+Check(state.Holding, "Collapse fixture did not catch player");
+RestorePreBurst(portal);
+Tick(player);
+Check(!state.Active && player.fullRotation == 0 && ModPacket.Sent.Count == 2,
+    "Collapse did not cancel and replicate the hold");
+Console.WriteLine("PASS: collapse prevents new rebounds and releases an attached player.");
+
+player = Fresh();
+player.Center = center;
+Main.ChatLog.Clear();
+Terraria.Audio.SoundEngine.Plays = 0;
+Main.dayRate = PortalCollapseTimeline.WorldDay - 1;
+Collapse().PostUpdateTime();
+Check(Main.ChatLog.Count == 0, "Warning started before one world day passed");
+Main.dayRate = 1;
+Collapse().PostUpdateTime();
+Collapse().PostUpdateTime();
+Check(Main.ChatLog.Count == 1 && Main.ChatLog[0].EndsWith(".CollapseWarning"), "World-day warning did not fire exactly once");
+AdvanceRealTime(30);
+var warningSave = new TagCompound();
+Collapse().SaveWorldData(warningSave);
+Collapse().OnWorldLoad();
+Collapse().LoadWorldData(warningSave);
+Main.dayRate = 86400;
+Collapse().PostUpdateTime();
+AdvanceRealTime(28);
+Check(!PortalCollapseSystem.IsCollapsing && Main.ChatLog.Count == 1, "Reload or sleep shortened/replayed the warning");
+AdvanceRealTime(1.5);
+Check(PortalCollapseSystem.IsCollapsing && PortalCollapseSystem.AgeAt(portal) < PortalCollapseTimeline.Burst,
+    "The final second did not start the fracture before the burst");
+AdvanceRealTime(0.53);
+Check(Terraria.Audio.SoundEngine.Plays == 3, "Fracture and burst did not play on their separate beats");
+Check(PortalCollapseTimeline.DissolveProgress(PortalCollapseTimeline.Burst + 1) == 0f &&
+    PortalCollapseTimeline.RemainingPower(PortalCollapseTimeline.DissolveStart) == 1f,
+    "The wave started dissolving the powered portal before the delay ended");
+int middle = (PortalCollapseTimeline.DissolveStart + PortalCollapseTimeline.DissolveEnd) / 2;
+RestorePreBurst(portal, middle);
+Check(PortalCollapseTimeline.DissolveProgress(PortalCollapseSystem.AgeAt(portal)) is > 0 and < 1 &&
+    PortalCollapseSystem.AmbientGain is > 0 and < 0.24f &&
+    PortalCollapseTimeline.RemainingPower(PortalCollapseTimeline.DissolveEnd) == 0f,
+    "The restored portal did not resume its partial dissolve and ambience fade");
+AdvanceRealTime((PortalCollapseTimeline.End - middle + 2) / 60.0);
+Check(PortalCollapseSystem.IsSpent && !PortalCollapseSystem.HasPower && PortalCollapseSystem.AmbientGain == 0 &&
+    Luxcinder.LuxcinderWorld.ancientDeepLightPortalActivated, "Collapse did not persist silence independently of story progress");
+var spentSave = new TagCompound();
+Collapse().SaveWorldData(spentSave);
+Collapse().OnWorldLoad();
+Collapse().LoadWorldData(spentSave);
+Collapse().PostUpdateEverything();
+Check(PortalCollapseSystem.IsSpent && Terraria.Audio.SoundEngine.Plays == 3,
+    "Reload reopened the spent portal or replayed the blast");
+Console.WriteLine("PASS: a world day, a persistent real-time warning, distinct crack and burst beats, and permanent silence.");
 
 player = Fresh(NetmodeID.MultiplayerClient); state = player.GetModPlayer<PortalReboundPlayer>();
 player.Center = center + new Vector2(-35, 100); player.velocity = new(5, 0); Tick(player, 2);

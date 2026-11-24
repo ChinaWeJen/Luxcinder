@@ -34,18 +34,21 @@ internal sealed class PortalTearRenderer : IDisposable
     private static readonly (Vector4[] Sources, Vector4[] Colors) StoneData = CreateStoneData();
     private float _effectTime;
     private Vector4 _membrane;
+    private Vector4 _collapseWave;
     private bool _pointIntro;
     private bool _hasPreparedExterior;
     private float _preparedExteriorTick = -1f;
 
     // Call with no batch active, before clearing/drawing the interior target.
     internal void Prepare(SpriteBatch batch, GraphicsDevice device, int width, int height, float tick,
-        float? effectTime = null, float nightFactor = 0f, bool pointIntro = false, Vector4 membrane = default)
+        float? effectTime = null, float nightFactor = 0f, bool pointIntro = false, Vector4 membrane = default,
+        Vector4? collapseWave = null)
     {
         if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         _effectTime = effectTime ?? Math.Max(tick, 0f) / 60f;
         _pointIntro = pointIntro;
         _membrane = membrane;
+        _collapseWave = collapseWave ?? new Vector4(0f, 0f, -1f, 0f);
         // These small, cached resources are consumed in this call. AsyncLoad's
         // default texture is not the real field and must never be size-checked.
         _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/AncientPortalTear", AssetRequestMode.ImmediateLoad);
@@ -129,6 +132,9 @@ internal sealed class PortalTearRenderer : IDisposable
     internal Effect ClipEffect(GraphicsDevice device, float tick)
         => ConfigureEffect(device, tick, "PortalClip");
 
+    internal Effect CollapseClipEffect(GraphicsDevice device, float tick)
+        => ConfigureEffect(device, tick, "PortalCollapseClip");
+
     internal Effect DebrisEffect(GraphicsDevice device, float tick)
         => ConfigureEffect(device, tick, "PortalDebrisInside");
 
@@ -176,6 +182,7 @@ internal sealed class PortalTearRenderer : IDisposable
         effect.Parameters["uView"].SetValue(PortalView);
         effect.Parameters["uTime"].SetValue(_effectTime);
         effect.Parameters["uRebound"].SetValue(_membrane);
+        effect.Parameters["uCollapseWave"].SetValue(_collapseWave);
         effect.Parameters["uTick"].SetValue(tick);
         Vector4 join = new(1f, 1f, 1f, 0f);
         if (_pointIntro && tick >= 0f && tick < PortalActivationTimeline.CrossIntroEndTick)

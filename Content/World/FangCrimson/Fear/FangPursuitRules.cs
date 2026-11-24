@@ -13,7 +13,7 @@ internal static class FangPursuitRules
     internal const int Segments = 4, GateThickness = 3;
     internal const int RecenterY = 1664, RecenterTiles = 960;
     internal const int GateRecoilTicks = 33, TellTicks = 54, ControlImmunityTicks = 180;
-    internal const float PlayerFallSpeed = 6f, FastFallSpeed = 8.5f, ChaseSpeed = 5.2f;
+    internal const float PlayerFallSpeed = 6f, FastFallSpeed = 8.5f;
     internal static float Axis => ShaftLeft * 16f + ShaftWidth * 8f;
     internal static float SpawnX => GateBounds(0, 1, 0).Center.X;
 
@@ -43,26 +43,44 @@ internal static class FangPursuitRules
 
 internal sealed class FangPursuitMotor
 {
+    private const int EscalationTick = 20 * 60, FullSpeedTick = 45 * 60;
+    private const float OpeningSpeed = 4.8f, EscalationSpeed = 5.6f, FullSpeed = 9f;
+    private const float MinimumMouthGap = 72f, ResumeAcceleration = .35f;
+
     internal float Speed { get; private set; }
     internal int RecoilTicks { get; private set; }
     internal int Clock { get; private set; }
-    internal void Recoil() => RecoilTicks = Math.Max(RecoilTicks, FangPursuitRules.GateRecoilTicks);
-    internal float Tick(float gap, bool frozen)
+
+    internal void Reset()
     {
-        Clock = Math.Min(Clock + 1, int.MaxValue - 1);
-        bool recoil = RecoilTicks > 0;
-        if (recoil) RecoilTicks--;
-        float desired = frozen || recoil || gap < 72f ? 0f : gap > 448f ? 7.8f : gap > 320f ? 6.2f : FangPursuitRules.ChaseSpeed;
-        Speed = MathHelper.Lerp(Speed, desired, desired < Speed ? .26f : .045f);
-        if (Speed < .03f) Speed = 0f;
-        return Speed;
+        Speed = OpeningSpeed;
+        Clock = RecoilTicks = 0;
+    }
+
+    internal void Recoil() => RecoilTicks = Math.Max(RecoilTicks, FangPursuitRules.GateRecoilTicks);
+
+    internal float Tick(float gap, float motionScale)
+    {
+        Clock = Math.Min(Clock + 1, FullSpeedTick);
+        if (RecoilTicks > 0)
+        {
+            RecoilTicks--;
+            return Speed = 0f;
+        }
+
+        float cruise = Clock <= EscalationTick
+            ? MathHelper.Lerp(OpeningSpeed, EscalationSpeed, Clock / (float)EscalationTick)
+            : MathHelper.Lerp(EscalationSpeed, FullSpeed, (Clock - EscalationTick) / (float)(FullSpeedTick - EscalationTick));
+        // Brake proportionally near the mouth so fast pursuit can settle without overshooting the player.
+        float desired = Math.Clamp((gap - MinimumMouthGap) * .2f, 0f, cruise * motionScale);
+        return Speed = Math.Min(desired, Speed + ResumeAcceleration);
     }
     internal void Write(BinaryWriter writer) { writer.Write(Speed); writer.Write(RecoilTicks); writer.Write(Clock); }
     internal void Read(BinaryReader reader)
     {
         float speed = reader.ReadSingle(); int recoil = reader.ReadInt32(), clock = reader.ReadInt32();
-        if (!float.IsFinite(speed) || speed < 0 || speed > 7.9f || recoil < 0 || recoil > 120 || clock < 0)
+        if (!float.IsFinite(speed) || speed < 0 || speed > FullSpeed || recoil < 0 || recoil > 120 || clock < 0)
             throw new InvalidDataException("Invalid Fang pursuit motor.");
-        Speed = speed; RecoilTicks = recoil; Clock = clock;
+        Speed = speed; RecoilTicks = recoil; Clock = Math.Min(clock, FullSpeedTick);
     }
 }

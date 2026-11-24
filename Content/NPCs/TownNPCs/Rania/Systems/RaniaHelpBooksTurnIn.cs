@@ -70,7 +70,7 @@ internal static class RaniaHelpBooksTurnIn
         if (alreadyTurnedIn)
             return false;
 
-        int removed = ConsumeItemFromInventory(player, itemType, 1);
+        int removed = global::Luxcinder.Functions.Networking.LuxNet.ConsumeInventoryItems(player, itemType, 1);
         if (removed <= 0)
             return false;
 
@@ -94,31 +94,6 @@ internal static class RaniaHelpBooksTurnIn
 
         if (Main.netMode == NetmodeID.SinglePlayer)
             MissionAPI.Complete(RaniaMissions.Help);
-    }
-
-    private static int ConsumeItemFromInventory(Player player, int itemType, int amount)
-    {
-        if (player == null || amount <= 0)
-            return 0;
-
-        int remaining = amount;
-        for (int i = 0; i < player.inventory.Length && remaining > 0; i++)
-        {
-            Item item = player.inventory[i];
-            if (item == null || item.IsAir || item.type != itemType)
-                continue;
-
-            int take = remaining <= item.stack ? remaining : item.stack;
-            item.stack -= take;
-            remaining -= take;
-            if (item.stack <= 0)
-                item.TurnToAir();
-
-            if (Main.netMode == NetmodeID.Server)
-                NetMessage.SendData(MessageID.SyncEquipment, -1, -1, null, player.whoAmI, i);
-        }
-
-        return amount - remaining;
     }
 
     private static string GetItemNameSafe(int itemType)

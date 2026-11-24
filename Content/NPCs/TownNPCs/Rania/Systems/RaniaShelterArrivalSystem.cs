@@ -56,7 +56,8 @@ internal sealed class RaniaShelterArrivalSystem : ModSystem
             return;
 
         // The active cinematic owns the visible launch. This system only recovers pending arrivals.
-        if (RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft))
+        if (AncientDeepLightPortalActivationSystem.IsAnimating(topLeft) ||
+            AncientDeepLightPortalActivationStoneProjectile.TryGet(topLeft, out _))
             return;
 
         int raniaType = ModContent.NPCType<Rania>();
@@ -69,7 +70,10 @@ internal sealed class RaniaShelterArrivalSystem : ModSystem
         }
 
         if (IsAnyPlayerWithinRange(apertureCenter, RequiredPlayerDistancePixels))
+        {
+            RaniaArrivalService.BeginPortalArrival(topLeft);
             return;
+        }
 
         if (!RaniaArrivalService.SpawnEjectedRania(topLeft, apertureCenter))
             return;

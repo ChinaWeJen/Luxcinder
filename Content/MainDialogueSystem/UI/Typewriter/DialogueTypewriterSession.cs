@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Text;
 
 namespace Luxcinder.Content.MainDialogueSystem.UI.Typewriter;
 
@@ -11,8 +12,13 @@ public readonly record struct DialogueTypewriterAdvance(
 
 public sealed class DialogueTypewriterSession
 {
+    private const double MouthOpenSeconds = 0.065d;
+    private const double MouthCycleSeconds = 0.11d;
     private double _characterRemainder;
     private double _pauseRemaining;
+    private double _playbackSeconds;
+    private double _mouthOpenedAt = double.NegativeInfinity;
+    private bool _animateMouth;
     private DialogueTypewriterDocument _document = DialogueTypewriterDocument.Empty;
     private int _cachedLookaheadBase = -1;
     private int _cachedLookaheadCount = -1;
@@ -24,9 +30,10 @@ public sealed class DialogueTypewriterSession
     public string VisibleText { get; private set; } = string.Empty;
     public bool IsTyping { get; private set; }
     public bool IsComplete => DisplayedTextElements >= TotalTextElements;
+    public bool IsMouthOpen => _playbackSeconds - _mouthOpenedAt < MouthOpenSeconds;
     public DialoguePunctuationPlan Punctuation { get; private set; } = DialoguePunctuationPlan.Empty;
 
-    public void Reset(string? text)
+    public void Reset(string? text, bool animateMouth = true)
     {
         Text = text ?? string.Empty;
         _document = DialogueTypewriterDocument.Parse(Text);
@@ -34,6 +41,9 @@ public sealed class DialogueTypewriterSession
         DisplayedTextElements = 0;
         VisibleText = string.Empty;
         IsTyping = TotalTextElements > 0;
+        _playbackSeconds = 0d;
+        _mouthOpenedAt = double.NegativeInfinity;
+        _animateMouth = animateMouth;
         InvalidateLookaheadCache();
         ClearTimingState();
     }
@@ -45,6 +55,7 @@ public sealed class DialogueTypewriterSession
         DisplayedTextElements = TotalTextElements;
         VisibleText = Text;
         IsTyping = false;
+        _mouthOpenedAt = double.NegativeInfinity;
         InvalidateLookaheadCache();
         ClearTimingState();
     }
@@ -69,8 +80,11 @@ public sealed class DialogueTypewriterSession
         float charactersPerSecond,
         DialogueTypewriterSettings settings)
     {
+        if (!float.IsFinite(elapsedSeconds) || elapsedSeconds <= 0f)
+            return default;
+
+        _playbackSeconds += elapsedSeconds;
         if (!IsTyping || IsComplete ||
-            !float.IsFinite(elapsedSeconds) || elapsedSeconds <= 0f ||
             !float.IsFinite(charactersPerSecond) || charactersPerSecond <= 0f)
             return default;
 
@@ -103,6 +117,17 @@ public sealed class DialogueTypewriterSession
             DisplayedTextElements++;
             containsNonWhitespace |= ContainsNonWhitespace(Text, element.TextStart, element.TextEnd);
             _pauseRemaining = Punctuation.GetPauseSeconds(elementIndex, settings);
+
+            if (_animateMouth)
+            {
+                // Timestamp the reveal inside this update so a slow frame does not replay stale mouth poses.
+                double revealedAt = _playbackSeconds - remainingSeconds;
+                if (_pauseRemaining > 0d)
+                    _mouthOpenedAt = double.NegativeInfinity;
+                else if (revealedAt - _mouthOpenedAt >= MouthCycleSeconds &&
+                    Rune.TryGetRuneAt(Text, element.TextStart, out var rune) && Rune.IsLetterOrDigit(rune))
+                    _mouthOpenedAt = revealedAt;
+            }
         }
 
         if (DisplayedTextElements == startElement)

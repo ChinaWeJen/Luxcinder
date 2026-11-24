@@ -20,6 +20,7 @@ internal sealed partial class FacialAvatarRenderer
     private string _eyePose = "Open";
     private string? _heldPose;
     private bool _showMasks;
+    private bool _mouthOpen;
     private FacialEyeOffset _left, _right;
     public FacialAvatarLayout Layout { get; }
     public Texture2D Texture { get; }
@@ -45,28 +46,34 @@ internal sealed partial class FacialAvatarRenderer
         Layout.Blinks.TryGetValue(expressionLayout.BlinkProfile, out var profile);
         _blink.SetProfile(expressionLayout.AllowBlink ? profile : null);
         _eyePose = ResolveEyePose();
+        _mouthOpen = false;
         Upload();
     }
 
     public void Update(float dt, bool following, float sourceX, float sourceY, bool animate = true,
-        bool speaking = false, bool pointerMoved = false)
+        bool speaking = false, bool mouthOpen = false)
     {
         var expression = Layout.Expressions[_expression];
-        float pointerX = (sourceX - (Layout.Eyes[0].CenterX + Layout.Eyes[1].CenterX) * 0.5f) / (Layout.Width * 1.5f);
-        float pointerY = (sourceY - (Layout.Eyes[0].CenterY + Layout.Eyes[1].CenterY) * 0.5f) / (Layout.Height * 0.25f);
-        _attention.Update(dt, speaking || expression.FocusGaze, following, pointerMoved, animate,
+        float pointerX = (sourceX - (Layout.Eyes[0].CenterX + Layout.Eyes[1].CenterX) * 0.5f) / (Layout.Width * 0.65f);
+        float pointerY = (sourceY - (Layout.Eyes[0].CenterY + Layout.Eyes[1].CenterY) * 0.5f) / (Layout.Width * 0.65f);
+        _attention.Update(dt, speaking || expression.FocusGaze, following, animate,
             expression.AllowIdleGaze, pointerX, pointerY);
         if (!Layout.Attention.Enabled && _attention.DebugMode == FacialAttentionDebugMode.Auto)
             _gaze.Update(dt, _attention.Mode == FacialAttentionMode.MouseTracking, sourceX, sourceY, Layout.Attention.MouseResponse);
+        else if (_attention.Mode == FacialAttentionMode.MouseTracking)
+            _gaze.UpdateNormalized(dt, _attention.TargetX, _attention.TargetY,
+                MathF.Log(10f) / _attention.MoveDurationSeconds);
         else
             _gaze.MoveNormalized(dt, _attention.TargetX, _attention.TargetY, _attention.MoveDurationSeconds);
         _blink.TryPlayGlanceBlink(_attention.ConsumeBlinkRequest() && expression.AllowBlink && _heldPose == null);
         _blink.Update(dt, animate);
         var left = _gaze.GetOffset(0); var right = _gaze.GetOffset(1);
         string eyePose = ResolveEyePose();
-        if (left == _left && right == _right && eyePose == _eyePose) return;
+        bool useSpeakingMouth = animate && mouthOpen && expression.SpeakingMouth != null;
+        if (left == _left && right == _right && eyePose == _eyePose && useSpeakingMouth == _mouthOpen) return;
         _left = left; _right = right;
         _eyePose = eyePose;
+        _mouthOpen = useSpeakingMouth;
         Upload();
     }
 
@@ -75,9 +82,10 @@ internal sealed partial class FacialAvatarRenderer
         _gaze.Reset();
         _blink.Reset();
         _attention.Reset();
-        bool changed = _left != default || _right != default || _showMasks ||
+        bool changed = _left != default || _right != default || _showMasks || _mouthOpen ||
             _eyePose != Layout.Expressions[_expression].EyePose;
         _heldPose = null; _showMasks = false;
+        _mouthOpen = false;
         _eyePose = ResolveEyePose();
         _left = _right = default;
         if (changed) Upload();
@@ -88,7 +96,7 @@ internal sealed partial class FacialAvatarRenderer
 
     private void Upload()
     {
-        _composer.Compose(_expression, _left, _right, _eyePose, _showMasks);
+        _composer.Compose(_expression, _left, _right, _eyePose, _showMasks, _mouthOpen);
         Texture.SetData(_composer.Pixels);
     }
 }

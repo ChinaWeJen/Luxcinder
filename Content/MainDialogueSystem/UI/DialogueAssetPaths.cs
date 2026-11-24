@@ -4,18 +4,9 @@ namespace Luxcinder.Content.MainDialogueSystem.UI;
 
 public static class DialogueAssetPaths
 {
-    public const string Root = "Luxcinder/Assets/Textures/UI/Dialogue";
-
-    public const string AvatarComponentsRoot = Root + "/AvatarComponents";
-    public const string AvatarOuterFrameRoot = Root + "/AvatarOuterFrame";
-
-    public const string AvatarOuterFrameComponents1 = AvatarOuterFrameRoot + "/AvatarComponents1";
-
-    public const string DialoguePanel = Root + "/DialoguePanel";
-    public const string PlayerSelectionBox = Root + "/PlayerSelectionBox";
-    public const string NameFrame = Root + "/NameFrame";
-    public const string NextStepHover = Root + "/NextStep_Hover";
-    public const string TopicNotSelected = Root + "/TopicNotSelected";
-    public const string TopicSelected = Root + "/TopicSelected";
+    public const string DialoguePanel = "Luxcinder/Assets/Textures/UI/GloomMessenger/GloomMessengerDialogue";
+    public const string NextStep = "Luxcinder/Assets/Textures/UI/BuildingHints/Tick";
+    public const string TopicNotSelected = "Luxcinder/Assets/Textures/UI/Framework/CheckBox";
+    public const string TopicSelected = "Luxcinder/Assets/Textures/UI/Framework/CheckMark";
 
 }

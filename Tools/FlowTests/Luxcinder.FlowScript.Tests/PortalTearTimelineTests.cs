@@ -110,22 +110,22 @@ public sealed class PortalTearTimelineTests
     }
 
     [Fact]
-    public void CharacterAppearsAfterPunctureWhileTearIsStillExpanding()
+    public void CharacterAppearsAfterTheTearFlashWhileTheApertureIsStillExpanding()
     {
-        Assert.True(PortalTearTimeline.CharacterVisible > PortalTearTimeline.PunctureStart);
-        Assert.True(PortalTearTimeline.CharacterVisible < PortalTearTimeline.SpreadStart);
-        Assert.True(PortalTearTimeline.CharacterVisible < PortalTearTimeline.TearBurst);
-        Assert.True(PortalTearTimeline.LiquidStart < PortalTearTimeline.CharacterVisible);
+        Assert.True(PortalTearTimeline.CharacterPreview > PortalTearTimeline.CrossFadeEnd);
+        Assert.True(PortalTearTimeline.CharacterVisible > PortalTearTimeline.CharacterPreview);
+        Assert.True(PortalTearTimeline.CharacterVisible < PortalTearTimeline.FillEnd);
+        Assert.Equal(0f, PortalTearTimeline.Shake(PortalTearTimeline.CharacterPreview));
     }
 
     [Fact]
     public void CameraImpulsesAreBoundedAndSettleBetweenMajorBeats()
     {
         Assert.Equal(0f, PortalTearTimeline.Shake(PortalTearTimeline.PunctureStart - 1));
-        Assert.Equal(7f, PortalTearTimeline.Shake(PortalTearTimeline.PunctureStart));
-        Assert.Equal(13f, PortalTearTimeline.Shake(PortalTearTimeline.TearBurst));
+        Assert.Equal(3f, PortalTearTimeline.Shake(PortalTearTimeline.PunctureStart));
+        Assert.Equal(9f, PortalTearTimeline.Shake(PortalTearTimeline.TearBurst));
         Assert.Equal(0f, PortalTearTimeline.Shake(PortalTearTimeline.SpreadStart));
-        Assert.Equal(20f, PortalTearTimeline.Shake(PortalTearTimeline.Ejection));
+        Assert.Equal(15f, PortalTearTimeline.Shake(PortalTearTimeline.Ejection));
         Assert.Equal(0f, PortalTearTimeline.Shake(PortalTearTimeline.Ejection + 60));
     }
 }

@@ -66,8 +66,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float TwoFrontsRotateSpeedMultiplier = 0.45f;
         private const float TwoFrontsMinGapDegrees = 45f;
         private const float TwoFrontsStartSpreadDegrees = 115f; // total 230 degrees
-        private const float TwoFrontsJointRotateDegrees = 180f;
-        private const int TwoFrontsJointHoldTicks = 120; // 2 seconds
+        private const float TwoFrontsJointRotateDegrees = 105f;
+        private const int TwoFrontsJointHoldTicks = 54;
         private const int LaserAttackFrameCount = 11;
         private const int LaserAttackFrameTicks = 5;
         private const string LaserAttackTexturePath = "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/NightmareCoreLaserAttack";
@@ -110,7 +110,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private int _reviveEyeFrame;
         private bool _reviveEyeOpened;
         private int _blinkEyeFrame;
-        private int _blinkEyeFrameCounter;
         private bool _blinkEyeOpened;
         private bool _awakeningInitialized;
         private bool _awakeningStarted;

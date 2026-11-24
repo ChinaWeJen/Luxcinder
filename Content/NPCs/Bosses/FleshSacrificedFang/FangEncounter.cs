@@ -34,7 +34,7 @@ internal sealed class FangEncounter
     internal bool CanDamage => Phase == FangEncounterPhase.Hunt && Hunt.Stage != FangHuntStage.Pause
         || Phase is FangEncounterPhase.Dash or FangEncounterPhase.KickStrike
         || Phase == FangEncounterPhase.Launch && Attack.Kind == FangAttackKind.Dash && Timer >= 2
-        || Phase == FangEncounterPhase.Slide && Timer < (Attack.Kind == FangAttackKind.Pounce ? 8 : 3);
+        || Phase == FangEncounterPhase.Slide && Timer < (Attack.Kind == FangAttackKind.Pounce ? FangAttack.PounceDamageTicks : 3);
     internal float DamageMultiplier => Attack.Kind switch { FangAttackKind.Pounce => 2.35f, FangAttackKind.Dash => 1.95f, FangAttackKind.Grab => 1.5f, FangAttackKind.SideKick => 1.05f, _ => 1.15f };
     internal float Warning => Phase == FangEncounterPhase.Windup ? Math.Clamp(Timer / (float)Attack.WindupTicks, 0f, 1f) : 0f;
     internal float Cadence => Phase == FangEncounterPhase.Hunt ? Hunt.Cadence : Phase is FangEncounterPhase.Prepare or FangEncounterPhase.Recovery ? 3f : 1f;
@@ -164,6 +164,7 @@ internal sealed class FangEncounter
     internal void PredictTimer(Vector2? target = null, Vector2 velocity = default, float scale = 1f, FangBodyPose? body = null)
     {
         Timer = Math.Min(Timer + 1, 60000); if (Phase == FangEncounterPhase.Hunt) Hunt.PredictTimer();
+        if (target.HasValue && Phase is FangEncounterPhase.Observe or FangEncounterPhase.Approach) Tactics.AdvanceRoute();
         FangBodyPose root = body ?? new FangBodyPose(Attack.Position(Phase, Math.Max(0, Timer - 1)), Attack.Heading, scale);
         TrackAim(root, target, velocity); AdvanceAttack(root);
     }

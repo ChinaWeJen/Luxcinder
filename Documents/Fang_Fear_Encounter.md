@@ -5,10 +5,11 @@ The low-health phase uses a real, temporary SubworldLibrary world. It currently 
 ## Play loop
 
 - Once a living fighting boss reaches 30% HP and finishes its committed attack, enter the fear world with its remaining HP. A lethal hit can finish the normal encounter before this transition.
-- The 43-tile shaft is approximately one third narrower than the original 64-tile prototype. Boss art remains at native size; the boss pursues down the central axis.
-- Blood membranes appear every 64 tiles. Four weapon-damageable sections, 10/11 tiles wide and 3 tiles thick, cover the shaft without gaps. Destroy one section to descend. Damage states are visible; sections do not drop loot or count as boss damage.
+- The 43-tile shaft repeats a 15-chamber course. Alternating rib ledges require lateral movement, cartilage islands split the route, and opposing jaws constrict the descent. Staggered shelves and offset islands offer differently aligned routes. Three landing chambers provide a break from vent hazards. The boss pursues down the central axis at native sprite size.
+- Blood membranes divide each chamber into four sections, each 10/11 tiles wide and 3 tiles thick. Eight chambers have an offset pre-existing opening. Taking it saves the time spent breaking a section, while breaking a membrane can expose a nerve and interrupt pursuit. Damage states remain visible. Sections do not drop loot or count as boss damage.
+- Twelve chambers contain blood jets. The orange bounds warn for 44 ticks before the jet deals damage for 40 ticks. Jets are staggered by logical chamber index and can be bypassed using the available clear passage while firing. Solid ribs also intercept silk needles.
 - The first opening in each row exposes one 320-pixel blood nerve for 132 ticks. If the membrane is connected to the nearby mouth (up to 448 pixels below it), this interrupts an unlaunched warning and triggers recoil. A distant opening preserves pursuit instead of repeatedly stunning an offscreen boss. A committed strike finishes before the queued recoil; opening more sections in the same row does not stack recoil or nerves. The nerve is a real shared-life extension of the boss with a damage multiplier, providing a reachable counterattack for melee weapons. Shared projectile immunity prevents multiplying beam damage through overlapping proxies.
-- Normal downward velocity is capped at 6 pixels per tick; holding Down permits 8.5. The pursuing motor normally targets 5.2, with bounded catch-up and braking above the player. The gait still governs actual movement.
+- Normal downward velocity is capped at 6 pixels per tick, and holding Down permits 8.5. The boss starts at 4.8 pixels per tick and climbs steadily to 5.6 at 20 seconds. It accelerates faster after 20 seconds and holds 9 from 45 seconds onward. It brakes near the player and observes attack and recoil stops. The wall gait follows the actual descent speed.
 - The director selects one independent attack: a 48-tick single-foot thrust tell at a blocked membrane, a 54-tick silk needle tell while continuing to crawl, or a 54-tick physical pincer tell after prolonged close-range stopping. Aim locks for the final 18 ticks. Only the active foreleg sweep damages during a thrust; ordinary support feet remain harmless.
 - Silk pulls horizontally for 24 ticks and grants a 72-tick capture exclusion window. Capture releases after one damaging bite and grants a three-second protection period. Closed membranes obstruct the capture path.
 - Rows alternate preferred central openings and use a relief row every third membrane. An intact residual membrane visibly crumbles when the boss reaches it. A visible web ceiling behind the mouth stops upward passage and clears hooks above it without adding damage; a large upward teleport exits to the parent world.
@@ -20,17 +21,17 @@ The low-health phase uses a real, temporary SubworldLibrary world. It currently 
 
 The low-health handoff reads whether the ordinary encounter has committed an attack before entering the child world. After entry the new boss does not advance or serialize the ordinary controller. Network snapshots select one controller with an explicit discriminator. Rendering, attack effects, contact hurt hooks and hit feedback likewise select the active controller; fear never borrows the ordinary attack warning or injury bookkeeping.
 
-Shared infrastructure is the rig/IK solver, art bindings, planted walking gait, body articulation and root locomotion. These provide motion and rendering, not skill selection. Changes to normal-world pounces, kicks, grab timings or tactics do not retune fear skills.
+Shared infrastructure includes the rig/IK solver, art bindings, planted walking gait and body articulation. The fear pursuit motor drives the root along the shaft axis, and the fear gait adapts to that motion. Changes to normal-world pounces, kicks, grab timings or tactics do not retune fear skills.
 
 ## Lighting
 
-The backdrop is opaque and tinted in tile-sized patches using vanilla `Lighting.GetColor`; there is no full-white backdrop pass or uniform subworld light override. Only the two side-wall columns introduce a faint red wall light through normal light propagation. Torches and projectiles continue to illuminate their local area normally.
+The backdrop is opaque and tinted in tile-sized patches using vanilla `Lighting.GetColor`. The two side-wall columns and the exposed tops of solid ledges emit faint red light so the route can be read in the dark. Vent telegraphs are drawn at their actual damage bounds. Torches and projectiles continue to illuminate their local area normally.
 
 The fear renderer gives the boss's head/body and required weapon targets a minimum sprite tint. This is a material/readability floor, not a world light source: the shaft behind the boss remains dark. Walking limbs remain darker; active forelegs retain their short attack cue.
 
 ## World lifetime and persistence
 
-The 640×2400 physical world is temporary and does not roll back the player save. At the recenter threshold, player, boss, planted feet, membrane proxies, projectiles, trails and items translate together by 960 tiles. Gate sequences remain in logical coordinates. Recenter waits until the capture/tell is over. The shift is a whole number of gate and backdrop periods.
+The 640×2400 physical world is temporary and does not roll back the player save. At the recenter threshold, player, boss, planted feet, membrane proxies, projectiles, trails and items translate together by 960 tiles. Terrain repeats at that exact interval. Gate sequences and jet phases use logical coordinates and stay aligned during the shift. Recenter waits until the capture/tell is over.
 
 The character stores the parent world UUID, return position, live combat state, encounter receipt, unclaimed rewards and death-item escrow. On victory, the parent world rolls the existing NPC loot once and stores unclaimed items on the character. Replaying a completed return does not roll again. Overflow remains claimable rather than being discarded.
 
@@ -52,6 +53,7 @@ All fear artwork draws at `scale = 1.0f`. `FangFearSprites` crops and repeats na
 ## Source map
 
 - `FangPursuitRules`: geometry, membrane partitioning and deterministic chase motor.
+- `FangFearTerrain`: periodic rib and cartilage layouts, natural membrane slits and jet timing.
 - `FangFearSubworld`: actual subworld generation and copy callbacks.
 - `FangFearSystem`: session, gate streaming, recenter, shared immunity, return and reward receipts.
 - `FangFearEncounter`: independent fear skill phases, capture geometry and limb choreography.

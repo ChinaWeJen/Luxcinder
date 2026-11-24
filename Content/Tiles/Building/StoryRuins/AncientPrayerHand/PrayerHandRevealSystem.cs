@@ -18,11 +18,13 @@ public sealed class PrayerHandRevealSystem : ModSystem
     private static bool _revealed;
     private static bool _pendingWorldScan = true;
 
-    public override void OnWorldLoad()
+    public override void ClearWorld()
     {
         Clear();
         _pendingWorldScan = true;
     }
+
+    public override void OnWorldLoad() => ClearWorld();
 
     public override void PostUpdateWorld()
     {

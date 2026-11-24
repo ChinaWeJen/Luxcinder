@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "diagram_type": "lifecycle",
+  "meta": {
+    "title": "丛林观测站 · 场景状态",
+    "output": ".archify/lifecycle-jungle-observatory-20261122-195911/jungle-observatory-states.html",
+    "locale": "zh-CN",
+    "quality_profile": "showcase"
+  },
+  "mainPath": [
+    "quiet",
+    "tainted",
+    "settled"
+  ],
+  "states": [
+    {
+      "id": "quiet",
+      "type": "start",
+      "label": "肉山前",
+      "sublabel": "窗后是活根",
+      "tag": "开放竖井"
+    },
+    {
+      "id": "tainted",
+      "type": "active",
+      "label": "肉山后",
+      "sublabel": "晶斑沿根生长",
+      "tag": "调查三处取样点"
+    },
+    {
+      "id": "settled",
+      "type": "success",
+      "label": "巨蠕战后",
+      "sublabel": "晶斑停长",
+      "tag": "深层支道可通行"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "wall-falls",
+      "from": "quiet",
+      "to": "tainted",
+      "label": "击败血肉墙",
+      "variant": "emphasis"
+    },
+    {
+      "id": "worm-resolved",
+      "from": "tainted",
+      "to": "settled",
+      "label": "夺晶剧情完成",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "窗边检修柄",
+      "items": [
+        "三阶段均可第一次开启井盖。开启进度保存到世界存档。",
+        "开放后井盖保持抬起。井底短廊和丛林出口持续可用。"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "三处取样",
+      "items": [
+        "玻璃冷凝、断根翻卷与菌泥盖层构成相对时序。",
+        "取样顺序自由。读完三条后，记录簿标出丛林出口的行进方向。"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "夺晶后的现场",
+      "items": [
+        "由夺晶剧情收束确认结果。战斗失败或退场继续保留污染状态。",
+        "窗、取样点和深层支道共享同一套根系。战后保留晶壳，根封退到井壁。"
+      ]
+    }
+  ]
+}

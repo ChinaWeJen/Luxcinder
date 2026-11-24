@@ -68,8 +68,15 @@ internal sealed class FangGait
         Initialized = true;
     }
 
+    internal void FollowFearDescent(FangBodyPose body, Vector2 velocity)
+    {
+        // Shorten the support waves as the descent reaches sprint speed.
+        float cadence = velocity.Y >= 7.5f ? 11f : velocity.Y > 0f ? 7.5f : 4f;
+        Update(body, velocity, 0f, cadence: cadence, maximumCadence: 11f);
+    }
+
     internal void Update(FangBodyPose body, Vector2 velocity, float turn, Vector2? movementIntent = null,
-        float cadence = 1f, float maximumCadence = 4f)
+        float cadence = 1f, float maximumCadence = 4f, bool leadTurn = false)
     {
         if (!Initialized)
             Reset(body);
@@ -141,6 +148,7 @@ internal sealed class FangGait
         bool reverse = Vector2.Dot(velocity, FangRig.Direction(body.Rotation + MathHelper.PiOver2)) < -0.1f;
         Vector2 localMotion = FangRig.Rotate(velocity, -body.Rotation);
         bool lateral = MathF.Abs(localMotion.X) > MathF.Abs(localMotion.Y) * 1.2f;
+        bool pivot = leadTurn && velocity.Length() < MathF.Abs(turn) * body.Scale * 110f;
         for (int i = 0; i < legs.Length; i++)
         {
             FangLegDefinition leg = FangRig.Leg(i);
@@ -148,6 +156,7 @@ internal sealed class FangGait
                 continue;
             int rank = reverse ? leg.Pair : FangRig.PairCount - 1 - leg.Pair;
             if (lateral) rank = (leg.Right == (localMotion.X > 0f) ? 0 : 2) + (leg.Pair >= 2 ? 1 : 0);
+            if (pivot) rank = (leg.Right == (turn < 0f) ? 0 : 2) + (leg.Pair is 1 or 2 ? 0 : 1);
             // At sprint cadence, adjacent opposite-side legs lift in pairs rather than waiting a full tick per leg.
             int minimumDelay = cadence > 4f ? 0 : rank;
             legs[i].Delay = (byte)Math.Max(minimumDelay, MathF.Round(rank * StaggerTicks / cadence));

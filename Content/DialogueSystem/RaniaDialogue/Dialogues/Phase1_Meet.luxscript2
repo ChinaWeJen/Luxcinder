@@ -99,7 +99,7 @@ say
   en: (Rania tries to sense the portal again, but nothing answers. She looks anxious and deeply frustrated.)
 
 === 无法激活 ===
-avatar Stranger
+avatar Face.Angry
 say
   zh: 为什么，为什么，我为什么一点都激活不了这个传送门？
   en: Why? Why can I not activate this portal at all?
@@ -141,7 +141,7 @@ say
   en: This is terrible.
 
 === 哥哥 ===
-avatar Stranger
+avatar Face.Sad
 say
   zh: 如果哥哥现在在我身边就好了……
   en: If only my brother were here with me...

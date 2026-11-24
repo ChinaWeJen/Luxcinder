@@ -4,15 +4,16 @@ using System.Collections.Generic;
 using System.IO;
 using Luxcinder.Content.Items.Debug;
 using Luxcinder.Content.Players;
-using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA.UI;
+using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
+using Luxcinder.Content.World.SnowfieldRefuge;
 using Luxcinder.Functions.Features.Blueprints;
+using Luxcinder.Functions.Features.GloomMessenger.UI;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Multiplayer;
 using Luxcinder.Functions.Features.Missions.Runtime;
 using Luxcinder.Functions.Features.Missions.UI;
-using Luxcinder.Functions.Features.MemoryExchange;
-using Luxcinder.Functions.Features.MemoryExchange.UI;
 using Luxcinder.Functions.AuthoritySkill;
 using Luxcinder.Functions.UI.Runtime;
 using Microsoft.Xna.Framework;
@@ -49,6 +50,15 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Inventory_Consume:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    LuxNet.ApplyInventoryConsumption(reader);
+                return;
+            case LuxPacketId.SnowfieldRefuge_Repair:
+                if (Main.netMode == NetmodeID.Server && (uint)whoAmI < Main.maxPlayers &&
+                    reader.BaseStream.Length - reader.BaseStream.Position >= 4)
+                    ModContent.GetInstance<SnowfieldRefugeSystem>().TryRepair(Main.player[whoAmI], reader.ReadInt16(), reader.ReadInt16());
+                return;
             case LuxPacketId.Portal_Rebound:
                 global::Luxcinder.Content.Tiles.Building.AncientDeepLightPortal.PortalReboundPlayer.Receive(reader);
                 return;
@@ -57,6 +67,9 @@ public static class LuxPacketRouter
                 return;
             case LuxPacketId.Fang_NestPull:
                 global::Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.FleshSacrificedFang.ReceiveNestPull(reader, whoAmI);
+                return;
+            case LuxPacketId.Fang_Summon:
+                global::Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang.FangSilkCocoon.ReceiveSummon(whoAmI);
                 return;
             case LuxPacketId.Ruins_RestorationBlocked:
                 if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -113,18 +126,6 @@ public static class LuxPacketRouter
                         return;
 
                     BlueprintWorldSystem.ShowUnlockAnnouncement(blueprintId);
-                }
-                return;
-
-            case LuxPacketId.Memory_RedeemResult:
-                if (Main.netMode == NetmodeID.Server)
-                    return;
-                {
-                    string exchangeId = reader.ReadString();
-                    var result = (MemoryRedeemResult)reader.ReadByte();
-                    if (result is MemoryRedeemResult.Success or MemoryRedeemResult.AlreadyRedeemed)
-                        Main.LocalPlayer.GetModPlayer<RaniaMemoryPlayer>().MarkReconstructed(exchangeId);
-                    LuxUIManagerSystem.GetUI<StoneTabletMemoryLayer>().ShowResult(exchangeId, result);
                 }
                 return;
 
@@ -216,6 +217,7 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.Blueprint_RequestBuild:
+            case LuxPacketId.Blueprint_RequestTrackedBuild:
                 if (Main.netMode != NetmodeID.Server)
                     return;
                 {
@@ -229,25 +231,59 @@ public static class LuxPacketRouter
                     if (player == null || !player.active)
                         return;
 
-                    BlueprintPlacementService.TryBuild(player, blueprintId);
+                    bool tracked = id == LuxPacketId.Blueprint_RequestTrackedBuild;
+                    int requestId = tracked ? reader.ReadInt32() : 0;
+                    bool built = BlueprintPlacementService.TryBuild(player, blueprintId);
+                    if (tracked)
+                        LuxNet.SendBlueprintBuildResult(mod, whoAmI, requestId, built);
                 }
                 return;
 
+            case LuxPacketId.Blueprint_BuildResult:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                    GloomMessengerConstructionPanel.ReceiveBuildResult(reader.ReadInt32(), reader.ReadBoolean());
+                return;
+
+            case LuxPacketId.Memory_RedeemResult:
             case LuxPacketId.Memory_RequestRedeem:
-                if (Main.netMode != NetmodeID.Server)
+                return;
+
+            case LuxPacketId.MemoryTablet_ProjectRequest:
+                if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers)
                     return;
                 {
-                    string exchangeId = reader.ReadString();
-                    short tileX = reader.ReadInt16();
-                    short tileY = reader.ReadInt16();
-                    if (string.IsNullOrWhiteSpace(exchangeId) || exchangeId.Length > LuxNet.MaxMemoryExchangeIdLength)
-                        return;
-                    if (whoAmI < 0 || whoAmI >= Main.maxPlayers)
-                        return;
-
+                    Point topLeft = new(reader.ReadInt16(), reader.ReadInt16());
+                    int itemType = reader.ReadInt32();
                     Player player = Main.player[whoAmI];
-                    MemoryRedeemResult result = MemoryExchangeService.TryRedeem(player, exchangeId, tileX, tileY);
-                    LuxNet.SendMemoryRedeemResult(mod, whoAmI, exchangeId, (byte)result);
+                    Main.QueueMainThreadAction(() => MemoryTabletScene.TryProject(player, topLeft, itemType));
+                }
+                return;
+
+            case LuxPacketId.MemoryTablet_Projection:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                {
+                    Point topLeft = new(reader.ReadInt16(), reader.ReadInt16());
+                    int slot = reader.ReadByte();
+                    TabletClue clue = (TabletClue)reader.ReadByte();
+                    Vector2 source = new(reader.ReadSingle(), reader.ReadSingle());
+                    Main.QueueMainThreadAction(() => MemoryTabletScene.ApplyProjection(topLeft, slot, clue, source));
+                }
+                return;
+
+            case LuxPacketId.MemoryTablet_Beam:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                {
+                    Point topLeft = new(reader.ReadInt16(), reader.ReadInt16());
+                    int raniaIndex = reader.ReadInt16();
+                    Main.QueueMainThreadAction(() => MemoryTabletScene.ApplyBeam(topLeft, raniaIndex));
+                }
+                return;
+
+            case LuxPacketId.MemoryTablet_Removed:
+                if (Main.netMode == NetmodeID.MultiplayerClient)
+                {
+                    Point topLeft = new(reader.ReadInt16(), reader.ReadInt16());
+                    Main.QueueMainThreadAction(() => MemoryTabletScene.Remove(topLeft));
                 }
                 return;
 
@@ -667,7 +703,7 @@ public static class LuxPacketRouter
                 return;
 
             case LuxPacketId.Portal_SummonBoss:
-                if (Main.netMode != NetmodeID.Server)
+                if (Main.netMode != NetmodeID.Server || (uint)whoAmI >= Main.maxPlayers)
                     return;
                 {
                     short summonTileX = reader.ReadInt16();
@@ -677,20 +713,8 @@ public static class LuxPacketRouter
                     if (summonPlayer == null || !summonPlayer.active)
                         return;
 
-                    int brokenType = Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.BrokenTileType;
-                    if (!Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.TryGetTopLeft(
-                            summonTileX, summonTileY, brokenType, out var summonTopLeft))
-                        return;
-
-                    if (NPC.AnyNPCs(ModContent.NPCType<Content.NPCs.Bosses.GolemScorpion.GolemScorpion>()) ||
-                        Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.IsActive)
-                        return;
-
-                    if (Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.DistanceToBounds(summonTopLeft, summonPlayer.Center)
-                        > Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalShared.InteractionRangePixels)
-                        return;
-
-                    Content.Tiles.Building.AncientDeepLightPortal.AncientDeepLightPortalAwakeningSequence.TryBegin(summonPlayer, summonTopLeft);
+                    if (AncientDeepLightPortalAwakeningSequence.TryGetSummoningPortal(summonTileX, summonTileY, out var summonTopLeft))
+                        AncientDeepLightPortalAwakeningSequence.TryBegin(summonPlayer, summonTopLeft);
                 }
                 return;
 

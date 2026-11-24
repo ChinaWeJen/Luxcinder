@@ -12,7 +12,8 @@ FangFear: {
 	EnterFailed: The fear world could not be entered; the current world was preserved.
 	ReturnWon: The bloodwoven nightmare breaks. Returned to the original world.
 	Returned: Returned from the bloodwoven descent. Use /luxfangfear recover to retrieve death drops.
-	Hud: Break a membrane section to descend. Strike upward or hit the exposed nerve. Hold the Tear key (default V) if out of resources.
+	Hud: Follow the gaps between the ribs and avoid glowing vents. Break membranes to expose nerves. Hold Tear (default V) if out of resources.
+	VentDeath: "{0} was swallowed by a blood jet in the Bloodwoven Descent."
 	Tearing: Tearing membrane: {0}%
 	CaptureWarning: The forelegs are closing. Break through and descend!
 	ThrustWarning: A foreleg is aiming. Sidestep or rupture the membrane!

@@ -2,12 +2,19 @@ Mods: {
 	Luxcinder: {
 		WorldGen.FangArena.Progress: A bloodwoven nest takes shape beneath the crimson...
 
+		Items: {
+			FangSilkCocoon: {
+				DisplayName: Bloodwoven Bone Cocoon
+				Tooltip: Reusably summons the Flesh Sacrificed Fang in worlds without a bloodwoven nest
+			}
+		}
+
 		FangArena: {
 			KnotHint: Hold right-click to pull the cocoon knot
 			KnotPulling: The silk tightens... Release to cancel
 			KnotOccupied: Someone is pulling the cocoon knot...
 			CommandDescription: Visit the crimson spider nest; add fight to start a test encounter.
-			Missing: No spider nest is recorded in this world. Generate a new crimson world with the development build; existing worlds are never excavated on load.
+			Missing: No spider nest is recorded in this world. Find a nest in a new Crimson world or summon the boss here with a Bloodwoven Bone Cocoon.
 			BossActive: A Flesh Sacrificed Fang is already active. Finish the encounter before visiting the nest.
 			Obstructed: The entry or boss position is obstructed. The command will not remove player-built tiles.
 			Arrived: Entered the bloodwoven nest. Hold right-click on the low cocoon knot near the entry to awaken the spider; /luxfangarena fight skips the awakening for testing.

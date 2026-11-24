@@ -185,6 +185,11 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
             if (LuxcinderWorld.ancientDeepLightPortalActivated || LuxcinderWorld.raniaArrived)
             {
+                if (PortalCollapseSystem.IsSpent)
+                {
+                    ShowInteractionMessage("CrystalSpent", "水晶已经碎裂，传送门沉寂了。", "The crystal has shattered. The portal is silent.");
+                    return true;
+                }
                 ShowInteractionMessage("AlreadyActivated", "传送门已经开启，奇异石不再引起回应。", "The portal is already open; the Strange Stone no longer responds.");
                 return true;
             }
@@ -203,7 +208,12 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
             if (player.HeldItem == null || player.HeldItem.type != ModContent.ItemType<StrangeStone>() || player.HeldItem.stack <= 0)
             {
-                ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
+                if (player.HasItem(ModContent.ItemType<StrangeStone>()))
+                    ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
+                else if (Main.netMode == NetmodeID.MultiplayerClient)
+                    LuxNet.RequestPortalSummonBoss(Mod, i, j);
+                else
+                    AncientDeepLightPortalAwakeningSequence.TryBegin(player, topLeft);
                 return true;
             }
 
@@ -237,7 +247,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out Point topLeft))
                 return true;
 
-            bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
+            bool usePortal2 = PortalCollapseSystem.HasPower ||
                 RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
 
             if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft ||

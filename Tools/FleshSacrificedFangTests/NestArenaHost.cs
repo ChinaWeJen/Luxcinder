@@ -6,6 +6,7 @@ namespace Luxcinder.Common.Systems;
 internal static class FangArenaSystem
 {
     internal static bool HasArena, Mirrored, Witness = true;
+    internal static Rectangle ArenaBounds = new(250, 250, 200, 200);
     internal static Vector2 KnotWorld = new(5500f, 5700f);
     internal static Vector2 CocoonWorld => KnotWorld + new Vector2(Mirrored ? -128f : 128f, -16f);
     internal static NPC Resident => Main.npc[7];

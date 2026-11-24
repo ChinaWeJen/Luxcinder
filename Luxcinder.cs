@@ -62,7 +62,7 @@ namespace Luxcinder
                 InspectKeybind = null;
                 VowroseMusicKeybind = null;
                 ArmorSetBonusKeybind = null;
-                Content.Tiles.Building.DimLightStoneTabletA.DimLightStoneTablet.UnloadRuntimeResources();
+                // 石板记忆场景已由 MemoryTabletScene 自己 OnWorldUnload 清理（上游重构）
             }
             catch (Exception ex)
             {

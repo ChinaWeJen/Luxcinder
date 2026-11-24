@@ -6,6 +6,15 @@ namespace Luxcinder.Content.MainDialogueSystem.UI;
 
 public static class DialogueLayoutMath
 {
+    public static bool IsWithinMargin(DialogueCompositionRect bounds, float x, float y, float margin)
+    {
+        if (bounds.Width <= 0f || bounds.Height <= 0f || margin < 0f)
+            return false;
+        float dx = x - Math.Clamp(x, bounds.X, bounds.Right);
+        float dy = y - Math.Clamp(y, bounds.Y, bounds.Bottom);
+        return dx * dx + dy * dy <= margin * margin;
+    }
+
     public static float CalculateFixedPanelWidth(
         float screenWidth,
         float panelLeftScreenPercent,

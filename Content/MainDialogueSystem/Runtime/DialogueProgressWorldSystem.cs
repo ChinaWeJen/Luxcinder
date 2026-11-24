@@ -12,14 +12,16 @@ internal sealed class DialogueProgressWorldSystem : ModSystem
 
     private readonly Dictionary<string, DialogueProgressSnapshot> _snapshots = new(StringComparer.Ordinal);
 
+    public override void ClearWorld() => _snapshots.Clear();
+
     public override void OnWorldLoad()
     {
-        _snapshots.Clear();
+        ClearWorld();
     }
 
     public override void OnWorldUnload()
     {
-        _snapshots.Clear();
+        ClearWorld();
     }
 
     public override void SaveWorldData(TagCompound tag)

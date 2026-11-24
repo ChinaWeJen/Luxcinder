@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
-using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.MainDialogueSystem.UI.Avatars;
@@ -11,8 +10,7 @@ namespace Luxcinder.Content.MainDialogueSystem.UI.Avatars;
 public sealed partial class LayeredSpriteSheetDialogueAvatar
 {
     private readonly Dictionary<string, FacialAvatarRenderer?> _faces = new(StringComparer.Ordinal);
-    private Vector2 _lastFacePointer;
-    private bool _facePointerInside;
+    private const float FacePointerMarginRatio = 0.25f;
 
     private void PrepareFace(in DialogueAvatarStyle style)
     {
@@ -39,12 +37,8 @@ public sealed partial class LayeredSpriteSheetDialogueAvatar
         return true;
     }
 
-    public void UpdateFaceGaze(float dt, Vector2 pointer, bool following, bool animate = true)
+    public void UpdateFaceGaze(float dt, Vector2 pointer, bool allowPointerTracking, bool animate = true, bool mouthOpen = false)
     {
-        // Raw mouse coordinates keep portrait breathing/dragging from pretending the player moved the cursor.
-        var screenPointer = new Vector2(Main.mouseX, Main.mouseY);
-        bool pointerMoved = following && (!_facePointerInside || screenPointer != _lastFacePointer);
-        _lastFacePointer = screenPointer; _facePointerInside = following;
         FacialAvatarResources.ActiveRenderer = null;
         if (!_hasStyle || _style.FacialLayoutPath == null ||
             !_faces.TryGetValue(_style.FacialLayoutPath, out var face) || face == null)
@@ -64,14 +58,16 @@ public sealed partial class LayeredSpriteSheetDialogueAvatar
             left = MathF.Round(left); top = MathF.Round(top);
             width = Math.Max(1f, MathF.Round(width)); height = Math.Max(1f, MathF.Round(height));
         }
+        var portrait = new DialogueCompositionRect(left, top, width, height);
+        bool following = animate && allowPointerTracking && Visible &&
+            DialogueLayoutMath.IsWithinMargin(portrait, pointer.X, pointer.Y, width * FacePointerMarginRatio);
         face.Update(dt, following, (pointer.X - left) / Math.Max(1f, width) * face.Layout.Width,
-            (pointer.Y - top) / Math.Max(1f, height) * face.Layout.Height, animate, _isTyping, pointerMoved);
+            (pointer.Y - top) / Math.Max(1f, height) * face.Layout.Height, animate, _isTyping, mouthOpen);
     }
 
     public void ResetFaceGaze()
     {
         foreach (var face in _faces.Values) face?.Reset();
-        _facePointerInside = false;
         FacialAvatarResources.ActiveRenderer = null;
     }
 }

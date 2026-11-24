@@ -10,7 +10,7 @@ namespace Luxcinder.Content.Items.Debug;
 /// <summary>World-authoritative visual and locomotion inspection for the eight-legged crawler.</summary>
 public sealed class FleshSacrificedFangTestCommand : ModCommand
 {
-    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFangDebug;
     public override string Command => "luxfang";
     public override CommandType Type => CommandType.World;
     public override string Usage => "/luxfang [pose|crawl|fight|grab|kick|sidekick]";

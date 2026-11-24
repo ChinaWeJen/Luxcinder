@@ -6,14 +6,14 @@ using Terraria.GameContent.Generation;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using Terraria.Utilities;
 using Terraria.WorldBuilding;
 using Luxcinder.Content.NPCs.Bosses;
 
 namespace Luxcinder.Content.World.FangCrimson.Fear;
 
-public sealed class FangFearSubworld : Subworld
+public sealed class FangFearSubworld : StarflightSubworld
 {
+    internal override Color StarflightColor => new(206, 92, 116);
     private const string TransferKey = "Luxcinder.FangFear.Session.v1";
     public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
     public override int Width => FangPursuitRules.WorldWidth;
@@ -53,13 +53,19 @@ public sealed class FangFearSubworld : Subworld
             {
                 Tile tile = Main.tile[x, y];
                 tile.ClearEverything();
-                tile.WallType = (x + y / 11) % 17 < 3 ? WallID.Flesh : WallID.CrimstoneUnsafe;
+                int localX = x - left;
+                int bandY = y % FangPursuitRules.RecenterTiles;
+                tile.WallType = (localX * 2 + bandY / 6) % 23 < 6 ? WallID.Flesh : WallID.CrimstoneUnsafe;
                 tile.WallColor = PaintID.DeepRedPaint;
-                if (x < left || x >= right || y >= FangPursuitRules.WorldHeight - 96)
-                { tile.HasTile = true; tile.TileType = TileID.Crimstone; tile.TileColor = PaintID.DeepRedPaint; }
+                FangFearTerrainTile material = y >= FangPursuitRules.WorldHeight - 96
+                    ? FangFearTerrainTile.Rib : FangFearTerrain.TileAt(localX, y);
+                if (material == FangFearTerrainTile.Air) continue;
+                tile.HasTile = true;
+                tile.TileType = material == FangFearTerrainTile.Flesh ? TileID.FleshBlock : TileID.Crimstone;
+                tile.TileColor = material == FangFearTerrainTile.Flesh ? PaintID.DeepRedPaint : PaintID.None;
             }
         for (int x = left - 1; x <= right; x++)
-            for (int y = 81; y < FangPursuitRules.WorldHeight - 96; y++)
-                if (x <= left || x >= right - 1) WorldGen.SquareTileFrame(x, y, true);
+            for (int y = 81; y <= FangPursuitRules.WorldHeight - 96; y++)
+                if (Main.tile[x, y].HasTile) WorldGen.TileFrame(x, y, true);
     }
 }

@@ -1,0 +1,53 @@
+Mods: {
+	Luxcinder: {
+		Subworlds.TroySubworld.DisplayName: 特洛伊星 · 余晖王都
+		Tiles.TroyMechanism.MapEntry: 王都机关
+		Walls.TroySceneryWall.MapEntry: 王都建筑遗迹
+
+		Items: {
+			TroyGateSeal: {
+				DisplayName: 王都门印
+				Tooltip:
+					'''
+					手持门印，在主世界按左键前往特洛伊星
+					在特洛伊星按右键返回原世界
+					可重复使用 · 单人试玩
+					'''
+			}
+		}
+
+		Troy: {
+			Generating: 在余晖下铺开王都的山谷……
+			Command: 进入特洛伊星单人试玩，或从城内返回泰拉。
+			SinglePlayer: 余晖王都的试玩入口在单人世界开放。
+			Inside: 西门的铜印可以返回泰拉，也可输入 /luxtroy exit。
+			Busy: 回到主世界并复活后，就能使用西门坐标。
+			Return: 触碰西门铜印，返回泰拉
+			CallChariot: 敲响桥钟 · 迎战太阳神车
+			BridgeClear: 铜钟已静，干渠桥恢复通行。
+			Uncover: 掀开三道横栅的检修盖
+			OpenWell: 井盖已推开，绳索通到水窖。
+			WellOpened: 井底传来应答，灯影落在井绳上。
+			PullPin: 抽出检修廊的东闸横销
+			FindWell: 横销仍受力。先从市集检修口接应井下的人。
+			GateOpen: 东闸已经提起。
+			GateReleased: 闸底离开石槽。下方两人抬起担架，沿着铜管向东走去。
+			ReleaseWeight: 放下配重，校平货台
+			FindPin: 东闸压着货轨，先从检修廊抽出横销。
+			Level: 货台已经校平。
+			DeckRepaired: 配重就位，斜板落平。货台下站的铜扣可以用了。
+			Ascend: 乘抬升台上山
+			Descend: 乘抬升台下井
+			FindWeight: 一边货轨还歪着。西侧检修台上的配重悬在半空。
+			LandingBlocked: 到站处被占住了，先清出落脚的位置。
+			Arrived: 担架已上山。沿金阶向东，队伍会在神庭门廊集合。
+			TerraDoor: 左门 · 泰拉撤离门
+			FarDoor: 右门 · 远方监狱
+			Hub: 察看极致圣杯与两侧导光渠
+			TerraDetail: 门槛宽得容下一副担架。银绿导光线从左门接回中央圣杯。
+			PrisonDetail: 门内露出牢窗的影子，脚下另一条供能线通往圣杯。
+			EmptyCourt: 两条刻槽在圣杯下汇合。山下的担架还没有到。
+			Assembled: 蓄水城的人已经到齐，两扇门的供能线都汇在这里。
+		}
+	}
+}

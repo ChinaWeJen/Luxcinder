@@ -32,6 +32,8 @@ public sealed class RaniaPersistenceSystem : ModSystem
     private bool _currentWorldInitialized;
     private bool _hasPersistedWorldRecord;
 
+    public override void ClearWorld() => ResetRuntimeState();
+
     public override void OnWorldLoad()
     {
         ResetRuntimeState();

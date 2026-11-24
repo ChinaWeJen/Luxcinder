@@ -90,7 +90,8 @@ public sealed class FacialAvatarComposer
     public bool IsInEyeOpening(int eye, int x, int y, string pose = "Open") =>
         x >= 0 && y >= 0 && x < _layout.Width && y < _layout.Height && GetPose(pose).Masks[eye][y * _layout.Width + x];
 
-    public void Compose(string expression, FacialEyeOffset left, FacialEyeOffset right, string? eyePose = null, bool showMasks = false)
+    public void Compose(string expression, FacialEyeOffset left, FacialEyeOffset right, string? eyePose = null,
+        bool showMasks = false, bool mouthOpen = false)
     {
         var face = _layout.ResolveExpression(expression);
         var pose = GetPose(eyePose ?? face.EyePose);
@@ -98,7 +99,8 @@ public sealed class FacialAvatarComposer
         DrawEye(0, left, pose); DrawEye(1, right, pose);
         DrawPart(pose.Eyelash, Pixels);
         DrawPart(_layout.Eyebrows[face.Eyebrow], Pixels, pose.EyebrowOffsetY);
-        DrawPart(_layout.Mouths[face.Mouth], Pixels);
+        string mouth = mouthOpen ? face.SpeakingMouth ?? face.Mouth : face.Mouth;
+        DrawPart(_layout.Mouths[mouth], Pixels);
         DrawPart(_layout.Foreground, Pixels);
         if (showMasks)
             for (int i = 0; i < Pixels.Length; i++)

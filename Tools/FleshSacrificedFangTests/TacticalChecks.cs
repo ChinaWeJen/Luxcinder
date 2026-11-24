@@ -284,7 +284,49 @@ internal static partial class RuntimeChecks
             Check(supports >= 4 && MathF.Abs(root.Rotation) < 0.001f, "crab gait translates while maintaining its body facing");
         }
         Check(distance > 500f, "sideways movement has useful actual travel instead of support stalls");
+        RunPivotSupports();
         Console.WriteLine($"PASS incoming-fire route choice and connected crab gait: {distance:F0}px traveled in 6s");
+    }
+
+    private static void RunPivotSupports()
+    {
+        foreach (int side in new[] { -1, 1 })
+        {
+            FangBodyPose root = new(Vector2.Zero, 0f, 1f);
+            var gait = new FangGait();
+            gait.Reset(root);
+            Vector2 velocity = Vector2.Zero;
+            float heading = side * MathHelper.PiOver2, turn = 0f;
+            Vector2 desired = FangRig.Direction(heading + MathHelper.PiOver2) * 3.5f;
+            bool firstStep = true;
+            for (int t = 0; t < 270 && MathF.Abs(heading - root.Rotation) >= .04f; t++)
+            {
+                var plan = FangLocomotion.Plan(root, velocity, turn, desired, heading, .22f,
+                    FangEncounter.ApproachTurnRate, .00085f, allowStrafe: true, weightPivot: true);
+                gait.Update(root, plan.Velocity(root.Rotation), plan.Turn, plan.Intent, 1f, 5.5f, leadTurn: true);
+                float fraction = gait.LimitPlanMotion(root, plan);
+                velocity = plan.Velocity(root.Rotation, fraction);
+                turn = plan.Turn * fraction;
+                root = new(root.Center + velocity, root.Rotation + turn, root.Scale);
+                int supports = 0;
+                for (int i = 0; i < FangRig.LegCount; i++)
+                {
+                    if (!gait.IsStepping(i))
+                    {
+                        supports++;
+                        Check(FangRig.CanReach(root, i, gait.Foot(i), gait.TipAngle(i)), "pivot supports stay reachable");
+                    }
+                    else if (firstStep)
+                    {
+                        Check(FangRig.Leg(i).Right == (side < 0), "pivot leads on the turning side");
+                        firstStep = false;
+                    }
+                }
+                Check(supports >= FangRig.MinimumSupport, "pivot preserves four supports");
+                if (t == 14) Check(root.Center.Length() < 15f, "initial quarter-turn restrains lateral travel");
+            }
+            Check(!firstStep && MathF.Abs(heading - root.Rotation) < .04f, $"quarter-turn reaches {heading:F2} radians ({root.Rotation:F2} actual, {root.Center.Length():F0}px travel)");
+        }
     }
 
     private static void RunPreciseStrikes()

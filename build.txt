@@ -7,4 +7,4 @@ buildVersion = 1.5002
 buildNum = 3
 build = 170056
 buildDate = 2020-10-13T06:28:20+08:00
-buildIgnore = lib/SubworldLibrary.dll, lib/SubworldLibrary.REFERENCE.md, Tools/**, Documents/**, 设计方案/**, plans/**, **/obj/**, **/bin/**, **/*.bak, README.md, Dev.ps1, debug-*.log, .editorconfig, .gitattributes, .gitignore, .vscode/**, .vs/**, Luxcinder.sln, tmodproject.json, Assets/Music/Beach.ogg, Assets/Music/Menu/MainMenuBackgroundMusic.ogg, Assets/Sounds/Menu/WindSound.ogg
+buildIgnore = Content/Buildings/*.luxbase, lib/SubworldLibrary.dll, lib/SubworldLibrary.REFERENCE.md, Tools/**, Documents/**, 设计方案/**, plans/**, **/obj/**, **/bin/**, **/*.bak, README.md, AGENTS.md, Dev.ps1, debug-*.log, .editorconfig, .gitattributes, .gitignore, .vscode/**, .vs/**, Luxcinder.sln, tmodproject.json, Assets/Music/Beach.ogg, Assets/Music/Menu/MainMenuBackgroundMusic.ogg, Assets/Sounds/Menu/WindSound.ogg

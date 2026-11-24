@@ -57,6 +57,19 @@ public sealed class RaniaArrivalTimelineTests
     }
 
     [Fact]
+    public void PortalApproachContinuesIntoAirborneRotation()
+    {
+        const float duration = 360f;
+        float before = RaniaArrivalTimeline.PortalApproachRotation(1f, duration);
+        float exit = RaniaArrivalTimeline.AirborneRotation(0);
+        float after = RaniaArrivalTimeline.AirborneRotation(1);
+
+        Assert.Equal(exit, RaniaArrivalTimeline.PortalApproachRotation(0f, duration));
+        Assert.True(before > exit && exit > after);
+        Assert.InRange(MathF.Abs((before - exit) - (exit - after)), 0f, 0.03f);
+    }
+
+    [Fact]
     public void RecoveryStartsLyingAndEndsUprightWithoutOvershoot()
     {
         Assert.Equal(-MathF.PI / 2f, RaniaArrivalTimeline.GroundRotation(RaniaArrivalPhase.Impact, 0));

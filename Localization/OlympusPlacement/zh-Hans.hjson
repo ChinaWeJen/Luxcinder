@@ -1,0 +1,19 @@
+Mods: {
+	Luxcinder: {
+		Tiles: {
+			OlympusCrimsonEdgeRock.MapEntry: 绯红山麓岩
+			OlympusCorruptEdgeRock.MapEntry: 紫蚀山麓岩
+			OlympusHallowEdgeRock.MapEntry: 珠光山麓岩
+		}
+
+		OlympusPlacement: {
+			Conflict: 奥林匹斯山主世界建图冲突。种子 {0}，世界 {1}×{2}，山体规模 {3}。{4} 已加载模组：{5}
+			NoSite: 没有能容下完整山体的安全位置。已尝试山宽（格）{0}。最长初筛地表 {1} 格，进入复核的候选有 {2} 个，出生点 x={3}。冲突统计：{4}。原生群系：{5}。{6}
+			Contacts: 部分实际阻挡位置为 {0}。
+			EntireMap: 山体需要 {0} 格。{1} 在 {2} 登记的保护范围覆盖了整张主世界。
+			LateReservation: 山体完工后，有生成器在 {0} 新登记了保护区，已中止本次新世界保存。
+			LateWrite: 山体完工后，有生成器在首次保存前改写了 x={0} 附近的山体，已中止本次新世界保存。
+			MissingMap: 主世界的结构保护信息尚未就绪。
+		}
+	}
+}

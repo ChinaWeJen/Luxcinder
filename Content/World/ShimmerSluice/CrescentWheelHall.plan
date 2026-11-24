@@ -1,0 +1,220 @@
+#finish wheel 47 21 0 -
+#finish wheel 56 12 2 -
+#finish wheel 86 13 0 -
+#finish wheel 85 12 1 -
+#finish wheel 89 14 0 -
+#finish wheel 88 13 1 -
+#finish wheel 91 15 0 -
+#finish wheel 90 14 1 -
+#finish wheel 92 15 1 -
+#finish wheel 94 17 0 -
+#finish wheel 96 18 0 -
+#finish wheel 95 17 1 -
+#finish wheel 100 9 2 -
+#finish wheel 85 3 5 -
+#finish wheel 84 9 5 -
+#finish wheel 60 1 5 -
+#finish wheel 61 1 5 -
+#finish wheel 62 1 5 -
+#finish wheel 63 1 5 -
+#finish wheel 64 1 5 -
+#finish wheel 65 1 5 -
+#finish wheel 66 1 5 -
+#finish wheel 67 1 5 -
+#finish wheel 68 1 5 -
+#finish wheel 69 1 5 -
+#finish wheel 70 1 5 -
+#finish wheel 71 1 5 -
+#finish wheel 72 1 5 -
+#finish wheel 73 1 5 -
+#finish wheel 74 1 5 -
+#finish wheel 75 1 5 -
+#finish wheel 56 2 5 -
+#finish wheel 57 2 5 -
+#finish wheel 54 3 5 -
+#finish wheel 52 4 5 -
+#finish wheel 50 5 5 -
+#finish wheel 48 6 5 -
+#finish wheel 46 7 5 -
+#finish wheel 45 8 5 -
+#finish wheel 44 9 5 -
+#finish wheel 43 10 5 -
+#finish wheel 47 7 5 -
+#finish wheel 51 4 5 -
+#finish wheel 36 8 5 -
+# Crescent Wheel Hall. Side elevation in tiles, with its original drawing coordinates.
+# Each row runs from the outer cave toward the lake. A space preserves terrain, a dot clears the layer.
+# Tile and wall palettes use vanilla names. Landings and furniture are placed in code.
+8 5 132 63
+[tile palette]
+s Stone
+b GrayBrick
+a GrayBrick GrayPaint
+k StoneSlab
+c StoneSlab GrayPaint
+g GreenMossBrick
+m BrownMossBrick
+i IronBrick
+f GrateClosed
+d BorealWood
+p Platforms
+r Rope
+l Chain
+j WoodenBeam
+h GrateClosed
+/ Platforms
+\ Platforms
+< StoneSlab
+> StoneSlab
+v Vines
+o Cobweb
+[wall palette]
+b GrayBrick
+s StoneSlab
+z GrayBrick BlackPaint
+a StoneSlab GrayPaint
+x CaveUnsafe
+m IronBrick
+w BorealWood
+W BorealWood BrownPaint
+C CopperPlating
+c CopperPlating BrownPaint
+y CopperPlating DeepYellowPaint
+t CopperPlating DeepTealPaint
+o CopperBrick BrownPaint
+g Glass SkyBluePaint
+f IronFence
+q CogWall
+h GrayBrick GrayPaint
+I TinPlating
+S StoneSlab WhitePaint
+v LivingWood
+p Planked
+[tiles]
+                                                            ...................
+                                                        ....kkkkkbbbkkbbbkkk........
+                                                      ..kkkkbbbbbbbbkkbbbggggbg.......
+                                                    ..kkbbkgggkkkkkkkkkkkkkkbbbg.....k.                   ..........
+                                                  .kkbbbkkkkkkkolvvvvvvvv..kkk..g....kk..               ...cccccc.......
+                                                ..kbbbbkkkk.oooolvvvvvv.vv......v....kbk..             ...cbbbbbbcc........
+                                               .kbbggkkklv..oooolvv.............v....kbbgk.          ...ccb.vvvvvbb........
+                                  ....       .kkbbbkkvvvlv.oooool...............v....bg..bkk        ..ccbb....vv..v...ggccc
+                                ....c....  ..kbbbbkvvvvvlv.oooool..o............v....bgg.bbbk       ccbb......v...v...gbabb
+                              ....ccbcc.....kkbbkkvvvvvvl.oooooolo.o............v...bbvv.kgggk.    .bb.a.c...r.....l..lsscv
+                            ....ccbb.bbc...kbbbkvvvvvvvvl....ooolooooo..............ggvv.lsggkk.  .....b.....r.....l..lss.v
+                          ....ccbb........kkbbkvvvvvvvv.l.....oooooo................v.vv.l.k.kbk. .....b.....r.....l..lbsb.
+                         ....cbb........okkcbkvvvvvv....ppppppppppppppppppppppppppppppvv.l..oobbk......b.....r.....l..lbss.
+                         ..ccb..........kkbbccvvvv...../.............................v\ppl...ooobk.....b.c...r.....l..lbsc.
+                        ..cab...........kkbkbcc......./..............................v...\p..ooooo...........r.....l..lsbc.
+                       ...ba...........kkkbkvcb....../...............................v.....\p.oooo...........r.....l..lbbc.
+                       ....a...........kbbkv......../................................v.......\oooo...........r.....l..lbbc.
+                   ....................vvvv......../.................................v........\poo...........r.....l..lbbc..
+         ........................................./.............................................\pkkkkkkkkkkhhhhkkkkkkkbbc..
+.......................jr.j....................../...............................................kbbkbbb.....r.....l..lbba..
+.......................jr.j...................../................................................kb.bbbb.....r.....l..lbba..
+.......................jr.j.pppccgggggcccccpkkk/..................................................bbbbcb.c...r........cbac..
+........................r.......ddddddddddd........................................................bbbcb.c...r........caac..
+.......................jr.j.........bbbbbbb......................................................bbbbbcb.c...r........caac..
+.......................jr.j.........cccccccc...................................................cccccc.cb.c...r........cbbc..
+....g........ggg......cjr.jc.....ck..bbbbbb.....................................................bbbbbbcb.c..prp.......cbbc..
+...<kkkkkkkkkgggkkkkkkbjr.jbkkkkkbb..bbbbbb.....................................................bbbbbbcb.c...r........cbbc..
+.ggbbkkkkkbbbbcgsbkkkkkjr.jbcbbkkko..ccccccc...................................................cccgggggb.....r.........ggg..
+ccbbbbvvvkkbbbcsbkkkvvkjr.jbcgkk.koo.b.cccb.....................................................bcccagab.....r.........sss..
+bcbkbvvvvvvkbbcbkkvvvvvjr.jgckk..loo..ccccb.....................................................bcscgbcb.c...r........cssc......
+bckv..v.vvvvkbskkvv..vv.r..bck...looob.cccb.....................................................bcccbbcb.c...r........kkskkkkkkkkkk
+scv.....vvvvvbckvv...vvjr.jbc....looog.cccg.....................................................bsccbbcb.c...r........bbbbbbbbbbbbb
+sc........vv.ksv.......jr.jbc.....ooobccccs.....................................................bcccbbcb.c..prp.......vvv.hvvv.vvvv
+sc...........vcv.......jr.jkc.....ooobccccg.....................................................bcscbbcg.c...r..........v.hvv..vvvv.
+sc...........vcv.......jr.j.c....oooobccccb.....................................................bcccbacs.c...r............h.v...vv..
+sc......o....vcv.......jr.j.c...ooooobccccb.....................................................bcccbass.....r............h.v.......
+sco....oo.....c........jr.j.c..oooooobccccb.....................................................acccbbag.....r............h.........
+sc.....oo.....c........jr.j.c..oooooobccccg.....................................................acccbbcb.c...r............h.........
+sc.j..ooo.....cj........r...c....oooobccccb.....................................................acccbbcb.ccc.r..ccccccccccggggg.....
+sc.j.ooo......cj.......jr.j.c....oooobccccb.....................................................acccbbcb.cbb.r..bbbbbgsg.bbaaaackkkk
+sc.joooo......cj.......jr.j.c......o.b....b.....................................................v....bcb.c...r........aiabgbassabbbb
+s..joooo.......j.......jr.j.j...................................................................v....bcb.c...r......ffaiabbbbsssaaab
+s.ojoooo.......j.......jr.j.j........................................................................v.......r......ffaiabbbbsssaas.
+s.ojooooo......j.......jr.j.j........................................................................v......prp.....ffaia.b...s.bb..
+soojooooo......j........r...j........................................................................v.......r......ffaia.b...s.bb..
+soooooooo......j.......jr.j.j..................oo...............................................oo...........r......ffaia.b...s.bb..
+scccscskkgggccscccccccccccccccccccccc.........ooo...............................................ooo..........r......ffaia.b...s.bb..
+sbbbbbbbgssggaassgbbgbbbbbbbbbbbbbsscckkkkk..ooooo.oo...........................................oooo.........r......ffaia.b...s.bg.
+   ss........aa............aa.......saabbbbkkkkkkkkkkkipppccppppccppppccppppccppi...........o...oooo...ppp...r......ffaia.b...s.bg
+        .....aa............aa........aabbbabbbbbbbbbbbi.........................ic>........oo..ooooo.........r......ffaia.b...s...
+             aa............aa........aacaaaabbbaabbbbbi........c..........c.....ibbc>......oooooooo..........r......ffaia.b...s..
+                                     cccaaaa.....bbbcaisssssssssssssssssssssssssiaabbc>.......ooooo..o.......r......ffaia.b...s.
+                                     aacccc........bcaaa........bcaas........acaaaabbbb>.....oooooo..o.......r......ffaiabbbbss
+                                      acaaa........bcccc........bcccc........accaa.b.bbbc>..ooooooo.oo.......r......ffaiabbbbss
+                                      acaas........bcaas........bcass........acacc.....gbbc.ooooooo.ooo......r......ffaiabbbbs
+                                       caaa.........csss.........cssa.........caaa......sgb.ppppppppoccckkc..r...s.sffaiabbbs
+                                       caaa.........cass.........ssaa.........caaa......cag..oooo...sssssgbcccccccccccaiabb
+                                        scc.........caaa.........ssaa.........caaa......caas....oo..ssasssaaaaaaaaaaaaaaa
+                                        saa.........cccc.........cccc.........ccaa......ccagssssssssaaaaaaaaaaaaaaassgs
+                                          sgg.......caaa.........caaa.........cacc......cacbbbbbba             aaasss
+                                               .....caaa.........caaa.........caaassss.
+                                                  gscaaa.......sscaaa.........cass
+
+[walls]
+                                                            ...................
+                                                        ............................
+                                                      ................................
+                                                    ...................................                   ..........
+                                                  .............bssss.w.ssss...WW.........               ................
+                                                ...........bsssssss..w..sssssss.WW........             ....................
+                                               .........sbbs...sss...w..gss...ss...........          .bbbbbCCCsmsssCCCbbbbs
+                                  ....       ........ssssbb.....ss...w.g.s....gs.....v.v....        ..bbbbCoooCswwCooobbsss
+                                .........  ........ssssssbs.....ss...wg..s...g.ss....Wv.v....       ..mmmmCoqoCmmmCoqommmms
+                              ....................sssssssss....gss...w...s..g..ssx...v.W.......    ...mbmbCoooCsssCoooCmsss
+                            ........b...........sssss..gsas...g.ss..gw...s.g...sx....v...v......  ...mbbmbwCCCssswsCCCmssss
+                          ........bbbbb........sssss..g.f.......f...................v...v.g.s.... ....bbmbwb..bssw..ssmssss
+                         .......wwwwwbbbp.....bsssss.g...ss.g...sbssssssbs.....sssssas...g.sss........bbmbww..wssw..wsmssss
+                         .....wwwgggwwwbppb..bbsssssg....swsssswsbsppppsbssssxx.........g..sbsss......bbmbww..wssw..wsmsssb
+                        .....wggwgggwggwppbbbbbsssas.....sssbCbbbbsyppyssbxxx..........g...sssssss....bbmsww..wssw..wsmsssb
+                       ....bbwggwgggwggwppbbbbsssass.....ssCCppttttCCCCCybbx..........g..w.ssssssss...bsmsww..wssw..wsmsbbb
+                       ...bbbwggwgggwggwppbbbbb..sss....zzzppptttttCooCCoozzs.......ss.....ssssssss...bsmsww..wssw..wsmbbbb
+                   .......bbbwwwwwwwwwssssbbbbb.g.ss...z.zzzpCttoooCoCCoozzzx.......as.....sss.sssssfffffffmsbbbbwmmmmmmmmbb
+         ...........wmwwwmwmbbbbppbbbbssssbbbbbg..ss..z.cmyyCCCotttowWoozzzx........za....gss.w.....bbbbmswsbbbbbwbbbbmbbbbb
+......................ww..bbbbbbppbbbsssspbbbbb...waazcccyCoCCCotooowWooozx........xzaassssss...s...bbbbmswbbbbbbwbbbbmbbbbb
+........................wwbbbbbbppbbbsssspbbbbb...scmcCpzyooCCoooozzwWozzzx.......xzzzassssss...s..xbbbbmbwbmbbmbwbbbbmbbbbb
+..........................ww.............bxxs...ccczzzCpyCCCCWoozzzzwWozzzx.......xzzzzasssss..gsx..bbbbmbwbmbbmbwbcmmcbbbbb
+.......................m..m..www........ssbxsccm..azzCppCCoCwWWzzzzzwWozzxxx.....xszzzzasssss.g.ssx.bbbbmbwbbbbbbwbcmmcbbbbb
+........................................ssscc....azzzzpyCCCoowWWzzzzwWozxxxxx....szzzzzzassssg..xs..bbbbmbwbbbbbbwbcmmcbbbbb
+........................................sssssssssazzzzyCCCoooxwWWzzzwWoxxxxxxs...xzzzzzzasbbssssss..bxbbmbwbbbbbbwbcmmcbbbbb
+....f...............................x...sssassssaazzzzyCoCooxxxwWWzzwWoxxxxxxx...xzzzzzzaasbssasss..bbbbmbwbmbbmbwbcmmcbbbbb
+..................................ww....ssssxCssazzzzzyCoCooxxxxwWWCtCoxxxxxxzs...zzzzzzzassssssss..bbbbmbwbmbbmbwbcmmcbbbbb
+.s............s.............s......wx.z.sssssCIsazzzzzCCoooxxxxxzwCotCoxxxxxzzx..xCCzzzzzassssssss..bbbbmbwbbbbbbwbcmmcbbbbb
+.s....sss.....s.....ss......s...ss..w.z.ssssxCssazzzpyCCCooxxxxxzCoCCooxxxxzzzx.oCCCypzzzassssssss..bbbbmbwbbbbbbwbcmmcssxsb
+.s..sssssss...s...sssss.....s..ssss..xz.sssssCIsazzsppCooWWWWWWWWCCCqozCCwwwwwwwwooCppaszassssssss..bbbbmbwbbbbbbwssssmssssb....
+.s.sss...sss..s.ssss..smssm.s.ss..ss..z.xxbxsCssazzsppCoCwwwwwwwwCCCqqCCCWWWWWWWWoCCpposzasssssbbb..bbbbmbwbmbbmmwmmmmmmmmsb.......
+.sss.......ss.s.ss......ss..sss....ss.z.xxxSSySSaaaapyCCCooooooooCoCCCCoCooooooooCCCyposzasssssbbb..bbbbmbwbmbbmswssssmssssb.......
+.ss.........s.sss........s..ss......s.z.xxxxxCbsazzsazCCoooxxzzzzWttCCoCwozzzzzzooCCooaszasssssbbb..bbbbmbwbbbbbswssssszzzzzzzzxxxx
+.s...........sss............s........sz.xxxbbCIsazzsazyCotozzzzzWWwCCCCWWwzzzzzzCoCyozaszassssssss..bbssmswbbbbbbwsssszzzzzzzzsxxxx.
+.s....sxxxxssss............ss........sz.xbbbbCbsaazsazytottzzzzWWwWwWwooWWwzzzzoCoCyozasaassssssss..bsssmswsbbbbbwsssssszzzzzzxxssss
+.s.ssssxxxsssssbbb.........ss.......s.z.bbbbbCIssazsazyCCzoozzWWwWwzWwozWWWwzzzoCCCyozasasssssssss..bsssmswsmbbmbwssssssszzzzxxzxxxx
+.sssssssssbbssssbbb........sss......ssz.bbbSSySSaaaaaapyCCCozWWwWwzzWwozzWWWwzoCCCypozasasssssssss..bsssmswbmbbmbwssssszzzzzzzxxxxxx
+xszsssssssssssszssxb.......ssz......ssz.xxbbbCIsssasaCppCCCCWWwoWwzzWwozzWwWWwCoCCppCzassssssszsss..bbssmswbbbbbbwbssssszzzxxxxxxxxx
+pszsssssssssssszsxxbb..m..mssz......ssz.xxbbbCssssasazCppCCoowoWwzzhWwozzzWwWooCCypCooasssssssssss..bbbbmbwbbbbbbwbsssmssbbb...xxxxx
+pszxxxsssssxxsszsxxbb......ssz......ssz.xbbbbCIsssssazCpotooCtthzzzzWwozzzzoCoCCyopCohassssszsssss..bbbbmbwbbbbbbwbbssmsmbbb........
+psssssssssxxxsssxxxbb......sss.......szzzzsssCssssssazzzzttCthtttzzzWwozzooCCCCCyozzzaassssssszzzzzzbbmmmmwmmmmmmwmmmmmmmmbb........
+psspsssssssxxsssxxxbb......sss.......szzzzzSSySSaaaaaccccctttttttCooWwooCCoCCCyyoozzzaassssssszzzzzzbbbbmbwbmbbmbwbbbbmbbbbb........
+pssppsssssxxxsssxxsbb......sss.......szzzzzssCbbsssscazzzzzottttoooCooCoooCCCpooozzzasassssszszzzzzzbbbbsswssbbbbwbbbbmbbbbb........
+pssppssssxxxxssssssbb......sss......sszzzzzssCIbbssscsaxxzzpppttCCCCoCCCCCCyoppcccccccccccszzszzzzzzbbsssswssobbbwbbbbmbmmmmmmmmmmm.
+pssppbbbbbbbbsssbbbbb..m..msss.......szzzzzscCccccccccsaaxzCCppyyyCCCCCCyyyppCCwzaasssasscsssszzzzzzbssssswsoooCywbbbbmbmmbzzz.zxxz.
+sssspbbbbbbbbssssbbbb......ssss......szzzzzssCIbbbbsacbsaazWwCozoooyppyoooooCcWwaassssasscssszzzccccbssssswsooCCyobbbbmbmmbmmm.zxxz.
+.....................................zzzzzzsssbbbbbsacbbWWWWWWWWWWWppppWWWWWWWWWWsssssazscssszzzzzzzsssssswsoCCCoobbbbmbmmbmgm.zxxz.
+.....xx....................xx........zzzzzzssssbbbbbbbbbbxssaaazzzzzxooxxzzaaasssssssssszcsszzzzzzzzssssswwooCCypCbbbbmbmmbmgm.zxxz
+   ..x.x.................xxxx...........sssssssssssbbbbbbxxssbbbbxxxxbxxxxbsssssfssssssszccccccccczzsssssWoooCCppobbbbbbmmbmmm.zxx
+        xx...............xxxx...........ssssssssssssbbbzzzzzzzzzzzzzzzzzzzzzzzzzsssssszszzzsszzzzzzzsssssoooCCypCobbbbbbmmbzzz.zzz
+             x....xxx....xx............................aaaaaaaaaaaaaaaaaaaaaaaaa....sssz...zzzzzzzzzssssooCCCyombobbbbbbmmbzzz.zz
+                                     .......zzzzz.........zzzz.........zzzz...........sszz....zzzzzzsooooCCCybombbbbbbbsmmmmmmmm
+                                     ......zzzzszzz.....zzzzzzzz.....zzzzzzzz..........sszz...zzzzzzsoooCCCyoobbbbbbbsssssbbxxx
+                                      .....ssssssss.....zsssssss.....zsssssss............zzzzzzzzzzzssCCCCypobbbbbbbssssssbbx..
+                                      .....s............s............s...............zz....szzzzzzzzsCCCyppCbbbbbbbbssssssbb..
+                                       ..xx.........................................zzzz...zzzzzzzzzzyyoopCombbmbbbbsssssbbb.
+                                       .............................................zzzzz..zzzzzzzzzzz.o...o.........x.....
+                                        .............................................zzzzz.zzzzzzzzzzz..........xx.......
+                                        .....x...x..............x.x................xx..zzzz.......................xx...
+                                          ...xx.x................x.........xx..xx.xxxxx.zzz...xx..             ...xx.
+                                               .................xx........x.xxxx......x
+                                                  ...............x...x.........x..
+

@@ -21,9 +21,15 @@ public sealed class BlueprintWorldSystem : ModSystem
     public static int Revision { get; private set; }
     public static bool HasAnyUnlocked => UnlockedIds.Count > 0;
 
-    public override void OnWorldLoad() => Clear();
+    public override void ClearWorld()
+    {
+        UnlockedIds.Clear();
+        Revision++;
+    }
 
-    public override void OnWorldUnload() => Clear();
+    public override void OnWorldLoad() => ClearWorld();
+
+    public override void OnWorldUnload() => ClearWorld();
 
     public override void SaveWorldData(TagCompound tag)
     {

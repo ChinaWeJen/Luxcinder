@@ -5,5 +5,9 @@
     <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundRules.cs" Link="PortalReboundRules.cs" />
     <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundPlayer.cs" Link="PortalReboundPlayer.cs" />
     <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalReboundSystem.cs" Link="PortalReboundSystem.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalCollapseSystem.cs" Link="PortalCollapseSystem.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalCollapseTimeline.cs" Link="PortalCollapseTimeline.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalActivationTimeline.cs" Link="PortalActivationTimeline.cs" />
+    <Compile Include="../../Content/Tiles/Building/AncientDeepLightPortal/PortalTearTimeline.cs" Link="PortalTearTimeline.cs" />
   </ItemGroup>
 </Project>

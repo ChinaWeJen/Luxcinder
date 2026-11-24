@@ -51,6 +51,7 @@ public sealed class PortalResetDebugItem : ModItem
                 projectile.Kill();
         }
         AncientDeepLightPortalActivationSystem.ResetAll();
+        PortalCollapseSystem.Reset();
 
         LuxcinderWorld.ancientDeepLightPortalActivated = false;
         LuxcinderWorld.ancientDeepLightPortalHasTopLeft = false;

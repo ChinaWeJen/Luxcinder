@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
@@ -9,6 +8,7 @@ internal static class PortalReboundRules
     internal const int DrivenFlightTicks = 18;
     internal const int VisualTicks = 66;
     internal const int FallProtectionTicks = 360;
+    internal const float RearmDistance = 6f * 16f;
     internal const float LaunchX = -23.5f;
     internal const float LaunchY = -9.5f;
 
@@ -37,22 +37,4 @@ internal static class PortalReboundRules
         float t = Math.Clamp(tick / HoldTicks, 0f, 1f);
         return t * t * (3f - 2f * t);
     }
-}
-
-// World-owned daily ledger: reconnecting cannot renew a charge. Sunset is not a new day.
-internal sealed class PortalReboundDailyLedger
-{
-    private readonly HashSet<string> _used = new(StringComparer.Ordinal);
-    private bool _clockReady, _wasDay;
-    internal IEnumerable<string> Used => _used;
-    internal void Clear() { _used.Clear(); _clockReady = false; }
-    internal void Restore(IEnumerable<string> players) { Clear(); foreach (string player in players) _used.Add(player); }
-    internal void ObserveClock(bool day)
-    {
-        if (_clockReady && day && !_wasDay) _used.Clear();
-        _clockReady = true;
-        _wasDay = day;
-    }
-    internal bool TryUse(string player) => _used.Add(player);
-    internal bool HasUsed(string player) => _used.Contains(player);
 }

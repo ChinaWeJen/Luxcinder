@@ -144,7 +144,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
         float opacity = AncientDeepLightPortalActivationSystem.GetLightEffectOpacity(topLeft);
         bool arrivalActive = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float cinematicTick);
-        bool isOpen = LuxcinderWorld.ancientDeepLightPortalActivated || arrivalActive;
+        int collapseAge = PortalCollapseSystem.AgeAt(topLeft);
+        bool isOpen = PortalCollapseSystem.HasPower || arrivalActive;
+        float remainingPower = PortalCollapseTimeline.RemainingPower(collapseAge);
         if (isOpen)
         {
             float breathing = 0.90f + MathF.Sin(Main.GlobalTimeWrappedHourly * 1.35f) * 0.10f;
@@ -154,10 +156,11 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             float altarTick = PortalActivationTimeline.ActivationTickFromArrival(arrivalActive ? cinematicTick : -1f);
             float charge = PortalActivationTimeline.ElectricalEnvelope(altarTick) *
                 (.20f + PortalActivationTimeline.ElectricalPulse(Main.GlobalTimeWrappedHourly) * .80f);
-            Lighting.AddLight(altarOrigin + new Vector2(PortalActivationTimeline.HoverX, PortalActivationTimeline.HoverY),
-                new Vector3(.08f,.16f,.30f) * (.12f + charge * .50f));
-            Lighting.AddLight(altarOrigin + new Vector2(PortalActivationTimeline.AltarX, PortalActivationTimeline.AltarY),
-                new Vector3(.23f,.06f,.40f) * charge * .38f);
+            Vector2 stone = altarOrigin + PortalCollapseSystem.CrystalLocal;
+            Vector2 altar = altarOrigin + new Vector2(PortalActivationTimeline.AltarX, PortalActivationTimeline.AltarY);
+            if (collapseAge < PortalCollapseTimeline.Burst)
+                Lighting.AddLight(stone, new Vector3(.08f,.16f,.30f) * (.12f + charge * .50f));
+            Lighting.AddLight(altar, new Vector3(.23f,.06f,.40f) * (charge * .38f * remainingPower));
         }
 
         if (opacity <= 0.001f)
@@ -171,19 +174,15 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         var beats = PortalTearTimeline.LightBeats(arrivalActive ? cinematicTick : -1f);
         float burst = Math.Max(beats.Cut, Math.Max(beats.Fusion * 0.55f, Math.Max(beats.Opened * 0.75f, beats.Ejection)));
         float strength = opacity * AncientDeepLightPortalActivationSystem.AmbientLightStrength * pulse * nightBoost *
-            (1f + burst * 0.65f);
+            (1f + burst * 0.65f) * remainingPower;
         float violet = arrivalActive ? PortalTearTimeline.EdgeSoftness(cinematicTick) : 1f;
         if (arrivalActive)
             strength *= 0.05f + 0.95f * PortalTearTimeline.Ease((cinematicTick - PortalTearTimeline.NeedleStart) / 120f);
         Vector3 centerLight = Vector3.Lerp(new(0.22f, 0.28f, 1f), new(0.44f, 0.065f, 0.76f), violet);
         Vector3 verticalLight = Vector3.Lerp(new(0.18f, 0.10f, 0.61f), new(0.29f, 0.035f, 0.49f), violet);
         Lighting.AddLight(center, centerLight * (strength * 1.18f));
-        Lighting.AddLight(
-            center - Vector2.UnitY * verticalOffset,
-            verticalLight * strength);
-        Lighting.AddLight(
-            center + Vector2.UnitY * verticalOffset,
-            verticalLight * strength);
+        Lighting.AddLight(center - Vector2.UnitY * verticalOffset, verticalLight * strength);
+        Lighting.AddLight(center + Vector2.UnitY * verticalOffset, verticalLight * strength);
         float horizontalOffset = AncientDeepLightPortalShared.InteriorWidth * 0.34f;
         Vector3 sideLight = Vector3.Lerp(new(0.11f, 0.14f, 0.46f), new(0.26f, 0.035f, 0.42f), violet) * strength;
         Lighting.AddLight(center - Vector2.UnitX * horizontalOffset, sideLight);
@@ -273,7 +272,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (!LuxcinderWorld.ancientDeepLightPortalHasTopLeft && !LuxcinderWorld.ancientDeepLightPortalActivated) return;
         if (!TryResolveTopLeft(out Point topLeft) || !IsInDrawRange(topLeft, ResolveTileDrawOffset(device))) return;
         bool arriving = RaniaPortalArrivalProjectile.TryGetCinematicTick(topLeft, out float arrivalTick);
-        if (!arriving && !LuxcinderWorld.ancientDeepLightPortalActivated) return;
+        if (!arriving && !PortalCollapseSystem.HasPower) return;
         if (_maskBatch == null || !ReferenceEquals(_maskBatch.GraphicsDevice, device))
         { TryDispose(_maskBatch); _maskBatch = new SpriteBatch(device); }
         CompositorDeviceState idleState = CompositorDeviceState.Capture(device);
@@ -281,7 +280,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         {
             _preparedActivationTick = PortalActivationTimeline.ActivationTickFromArrival(arriving ? arrivalTick : -1f);
             _activationRenderer.Compose(_maskBatch, device, _preparedActivationTick,
-                new Vector2(PortalActivationTimeline.HoverX, PortalActivationTimeline.HoverY), Main.GlobalTimeWrappedHourly);
+                PortalCollapseSystem.CrystalLocal, Main.GlobalTimeWrappedHourly, PortalCollapseSystem.AgeAt(topLeft));
             _preparedAltarTopLeft = topLeft;
             _preparedActivation = -2;
         }
@@ -324,7 +323,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         if (!TryResolveTopLeft(out Point topLeft))
             return;
 
-        bool usePortal2 = LuxcinderWorld.ancientDeepLightPortalActivated ||
+        bool usePortal2 = PortalCollapseSystem.HasPower ||
             RaniaPortalArrivalProjectile.IsActiveForPortal(topLeft);
         if (!usePortal2)
             return;
@@ -516,7 +515,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
             spaceTexture,
             spaceReveal,
             cinematicTick,
-            PortalReboundSystem.Membrane(topLeft));
+            PortalReboundSystem.Membrane(topLeft),
+            AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft),
+            PortalCollapseSystem.AgeAt(topLeft));
         _preparedTopLeft = topLeft;
         _hasPreparedFrame = _interiorTarget != null;
     }
@@ -627,7 +628,9 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         Texture2D spaceTexture,
         float spaceReveal,
         float cinematicTick,
-        Vector4 membrane)
+        Vector4 membrane,
+        Vector2 apertureCenter,
+        int collapseAge)
     {
         EnsureCompositorResources(device, maskTexture.Width, maskTexture.Height);
         if (_interiorTarget == null || _maskMultiplyBlend == null)
@@ -646,8 +649,11 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         try
         {
             // Build the shared liquid field before touching interior contents.
+            float dissolve = PortalCollapseTimeline.DissolveProgress(collapseAge);
+            Vector2 crystal = PortalCollapseSystem.CrystalLocal;
             _tearRenderer.Prepare(spriteBatch, device, maskTexture.Width, maskTexture.Height,
-                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor(), pointIntro: true, membrane: membrane);
+                cinematicTick, Main.GlobalTimeWrappedHourly, GetNightFactor(), pointIntro: true, membrane: membrane,
+                collapseWave: new Vector4(crystal, PortalCollapseTimeline.Radius(collapseAge), dissolve));
             device.SetRenderTarget(_interiorTarget);
             device.Clear(Color.Transparent);
 
@@ -716,7 +722,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 spriteBatch,
                 maskTexture.Width,
                 maskTexture.Height,
-                cinematicTick);
+                cinematicTick,
+                Lighting.GetColor((int)((apertureCenter.X - 8f) / 16f), (int)((apertureCenter.Y + 2f) / 16f)));
 
             spriteBatch.End();
             batchBegun = false;
@@ -740,6 +747,17 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
                 spriteBatch.Begin(SpriteSortMode.Deferred, _maskMultiplyBlend,
                     SamplerState.LinearClamp, DepthStencilState.None,
                     RasterizerState.CullNone, clipEffect, Matrix.Identity);
+                batchBegun = true;
+                _tearRenderer.Clip(spriteBatch);
+                spriteBatch.End();
+                batchBegun = false;
+            }
+
+            if (dissolve > 0f)
+            {
+                spriteBatch.Begin(SpriteSortMode.Deferred, _maskMultiplyBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, RasterizerState.CullNone,
+                    _tearRenderer.CollapseClipEffect(device, cinematicTick), Matrix.Identity);
                 batchBegun = true;
                 _tearRenderer.Clip(spriteBatch);
                 spriteBatch.End();
@@ -876,7 +894,8 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         SpriteBatch spriteBatch,
         int targetWidth,
         int targetHeight,
-        float tick)
+        float tick,
+        Color exitColor)
     {
         if (tick < RaniaPortalArrivalProjectile.RaniaPreviewStartTick ||
             tick >= RaniaPortalArrivalProjectile.LaunchTick)
@@ -938,24 +957,23 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
         }
         float scale = MathHelper.Lerp(0.06f, Rania.PortalEjectionStartScale, SmootherStep(appearance));
         float opacity = SmootherStep(MathHelper.Clamp(appearance / 0.12f, 0f, 1f));
-        float rotationProgress = SmootherStep(appearance);
-        float rotation = MathHelper.Lerp(
-            Rania.PortalEjectionStartRotation - MathHelper.TwoPi * 0.85f,
-            Rania.PortalEjectionStartRotation,
-            rotationProgress);
-        float colorProgress = SmootherStep(MathHelper.Clamp((appearance - 0.22f) / 0.78f, 0f, 1f));
+        float rotation = RaniaArrivalTimeline.PortalApproachRotation(totalTicks + 1f - elapsedTicks, totalTicks + 1f);
+        float colorProgress = SmootherStep((appearance - 0.12f) / 0.55f);
+        float exitBlend = SmootherStep((elapsedTicks - approachTicks + 8f) / (EjectionHandoffTicks + 8f));
+        Color depthColor = Color.Lerp(new Color(18, 12, 37), new Color(154, 171, 206), colorProgress);
+        Color color = Color.Lerp(depthColor, exitColor, exitBlend);
 
         spriteBatch.Draw(
             texture,
             position,
             frame,
-            Color.Lerp(new Color(12, 8, 31), new Color(224, 233, 255), colorProgress) * opacity,
+            color * opacity,
             rotation,
             origin,
             scale,
             SpriteEffects.FlipHorizontally,
             0f);
-        return (position, SmootherStep(appearance / 0.18f) * 0.42f, MathHelper.Lerp(7f, 18f, appearance));
+        return (position, SmootherStep(appearance / 0.18f) * 0.22f * (1f - exitBlend), MathHelper.Lerp(7f, 18f, appearance));
     }
 
     private static Vector2 CubicBezier(

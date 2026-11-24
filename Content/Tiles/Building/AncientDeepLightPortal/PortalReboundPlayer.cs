@@ -16,6 +16,7 @@ public sealed class PortalReboundPlayer : ModPlayer
     private ulong _startTick;
     private int _initialAge;
     private bool _active, _launched, _sweepReady, _driveFlight;
+    private bool _needsRetreat;
     private Vector2 _start, _previous, _flightVelocity;
     private bool _posed;
     private float _oldRotation;
@@ -29,14 +30,18 @@ public sealed class PortalReboundPlayer : ModPlayer
     internal bool Holding => _active && !_launched;
     internal bool Visible => _active && Age < PortalReboundRules.HoldTicks + PortalReboundRules.VisualTicks;
 
-    public override void OnEnterWorld() { Cancel(); _session = 0; _sweepReady = false; }
-    public override void UpdateDead() { Cancel(); _sweepReady = false; }
+    public override void OnEnterWorld() { Cancel(); _session = 0; _sweepReady = false; _needsRetreat = false; }
+    public override void UpdateDead() { Cancel(); _sweepReady = false; _needsRetreat = false; }
+
+    internal bool CanCatchAt(Point portal) => !_active && (!_needsRetreat || Portal != portal);
+
     internal void Begin(uint session, Point portal, Vector2 start, Vector2 anchor, Vector2 contact, int age)
     {
         if (session <= _session) return;
         RestorePose();
         _session = session; Portal = portal; _start = start; Anchor = anchor; Contact = contact;
         _initialAge = age; _startTick = Main.GameUpdateCount; _active = true;
+        _needsRetreat = true;
         // A late-join snapshot displays the remaining wave without relaunching a player.
         _launched = age >= PortalReboundRules.HoldTicks;
         _driveFlight = false;
@@ -104,6 +109,9 @@ public sealed class PortalReboundPlayer : ModPlayer
     }
     public override void PostUpdate()
     {
+        if (_needsRetreat && !Holding && Player.Center.X <= Anchor.X - PortalReboundRules.RearmDistance)
+            _needsRetreat = false;
+
         if (!_active)
         {
             if (_sweepReady) PortalReboundSystem.TryCatch(this, _previous);

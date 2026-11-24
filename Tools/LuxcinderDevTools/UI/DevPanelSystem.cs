@@ -14,6 +14,7 @@ public sealed class DevPanelSystem : ModSystem
     private UserInterface _interface;
     private DevPanel _panel;
     private ModKeybind _toggle;
+    private const string ToggleBinding = "ToggleDevelopmentPanel";
     private MonoMod.RuntimeDetour.Hook _inputHook, _layerHook;
     internal bool Visible { get; private set; }
     internal bool CapturesInput => !Main.gameMenu && (Visible || _releaseGuard);
@@ -28,7 +29,7 @@ public sealed class DevPanelSystem : ModSystem
         _inputHook = new MonoMod.RuntimeDetour.Hook(typeof(UserInterface).GetMethod(nameof(UserInterface.Update)), (Action<Action<UserInterface, GameTime>, UserInterface, GameTime>)GuardInterface);
         _layerHook = new MonoMod.RuntimeDetour.Hook(typeof(LegacyGameInterfaceLayer).GetMethod("DrawSelf", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic),
             (Func<Func<LegacyGameInterfaceLayer, bool>, LegacyGameInterfaceLayer, bool>)GuardLayer);
-        if (!Main.dedServ) _toggle = KeybindLoader.RegisterKeybind(Mod, "ToggleDevelopmentPanel", "F10");
+        if (!Main.dedServ) _toggle = KeybindLoader.RegisterKeybind(Mod, ToggleBinding, "F10");
     }
 
     public override void PostSetupContent()
@@ -93,7 +94,7 @@ public sealed class DevPanelSystem : ModSystem
     public override void UpdateUI(GameTime gameTime)
     {
         if (Main.dedServ) return;
-        if (_toggle?.JustPressed == true) Toggle();
+        if (_toggle != null && Terraria.GameInput.PlayerInput.Triggers.JustPressed.KeyStatus.GetValueOrDefault($"{Mod.Name}/{ToggleBinding}")) Toggle();
         if (Visible && Main.keyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape)
             && !Main.oldKeyState.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape)) Visible = false;
         if (CapturesInput) CaptureControls();

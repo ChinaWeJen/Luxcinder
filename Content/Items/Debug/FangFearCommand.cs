@@ -10,7 +10,7 @@ namespace Luxcinder.Content.Items.Debug;
 
 public sealed class FangFearCommand : ModCommand
 {
-    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFang;
+    public override bool IsLoadingEnabled(Mod mod) => BossContentAvailability.FleshSacrificedFangDebug;
     public override string Command => "luxfangfear";
     public override CommandType Type => CommandType.Chat;
     public override string Usage => "/luxfangfear [exit|recover]";

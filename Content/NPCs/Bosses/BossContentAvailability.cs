@@ -11,11 +11,11 @@ internal static class BossContentAvailability
     public const bool AquariusMirus = true;
 
     public const bool EndDemon = false;
-#if LUXCINDER_PRODUCTION
-    public const bool FleshSacrificedFang = false;
-#else
-    // Eight-legged melee encounter is available for development playtesting.
     public const bool FleshSacrificedFang = true;
+#if LUXCINDER_PRODUCTION
+    public const bool FleshSacrificedFangDebug = false;
+#else
+    public const bool FleshSacrificedFangDebug = true;
 #endif
 #if LUXCINDER_PRODUCTION
     public const bool GoddessDimLight = false;

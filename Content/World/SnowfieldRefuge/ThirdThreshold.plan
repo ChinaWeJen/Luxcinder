@@ -1,0 +1,349 @@
+# Third Threshold, side elevation in tiles. Coordinates share the original section datum.
+# Spaces preserve terrain; dots clear a layer. Each chamber meets its own terrain-dependent approach.
+# Tile palette: symbol, vanilla tile, paint, slope. Platforms use the Frozen Platform style.
+# Furniture positions are the left column and floor below the object. The two lanterns hang from the cell above.
+# A container row can end with its localization key and Item*stack supplies in slot order.
+[tile palette]
+b IceBrick - 0
+a IceBrick GrayPaint 0
+w IceBrick WhitePaint 0
+n SnowBrick - 0
+s SnowBlock - 0
+i IceBlock - 0
+g IceBlock GrayPaint 0
+p Platforms - 0
+o CopperCoinPile - 0
+v SilverCoinPile - 0
+k GoldCoinPile - 0
+A IceBlock - 2
+B IceBlock - 1
+C IceBrick GrayPaint 2
+D IceBrick GrayPaint 1
+E IceBlock - 3
+F IceBlock - 4
+G Demonite -
+H Copper -
+I Iron -
+J Gold -
+[wall palette]
+b IceBrick -
+r IceBrick GrayPaint
+w SnowBrick -
+t SnowBrick GrayPaint
+c IceEcho -
+g IceEcho GrayPaint
+i IceUnsafe -
+d IceUnsafe ShadowPaint
+s SnowWallUnsafe -
+[room] Hall 16 11 122 66 32 50 -1
+[tiles]
+                                                   ssssssss
+                                              ssssssssssssssss
+                                           sssssssaaaaaaaaaassss.
+                                         ssssaaaaaannnnnnnbaaaas...
+                                       sssaaaannbbn........bnnaaa..s
+                                      ssaaannn................nn...as
+                                    ssaaann........................aass
+                                   ssaabn..........................naass
+                                  saaab.............................baass
+                                 saann...............................bnais
+                                saan...................................nsis
+                               saan.....................................isi
+                              saan......................................iiss
+                             saan........................................iii.
+                             san..........................................isis
+                            san............................................isi
+                           .ab.............................................iiss
+                           sb...............................................iii
+                          .ab......................................s.........iss
+                         .an.......................................ss.........ia
+                         ab........................................ss.........ibs
+                        .an...................................aaawwww..a.......bas
+                        an....................................ppp...............ba
+                       ab.......................................................nas
+                       an...................................ppp..................ba
+                      ab.........................................................naa
+                      an.............................o....ppp.....................ba
+                     ab.............................oo............................ba
+                     ab......................aaaaawwwwwaaaa.......................ba
+                     ab...........................................................naa
+                    ab......................ppp....................................ba
+                    ab.............................................................ba
+                   ab.....................ppp......................................baa
+               sssssb...............................................................ba
+               nnnnnn...................ppp.......................................A.ba
+                ..............................................................s.ssi.ba
+                .............aaaaawwwwwaaaa...................................ssiii.baa
+                .............ppp.....................ss.........sss........ssssiiii..ba
+                .......o.o..........................ssiss.....ssssssss..ssssiiiiiii..ba
+            ssbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbsssiiisssbbbbbinniibbbbbbbbbbbbbbbbaa
+             ssssssssggggggaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabnnnnnbgaaaaaaaaaaaaaaa
+                                                              gbnnnnnbg
+                                                              gbinnnnbg
+                                                              gbnnnnnbg
+                                                              gbnnnnnbg
+                                                              gbnnnnnbg
+                                                              gnn...nng
+                                                              gb.....bg
+                                                              gb.....bg
+                                                          aaaaab...ppbg
+                                    aaaa             aaaaaabbbbbn....bgaa
+                              aaaaaaabbaaaaaaa   aaaaabbbbb..........bbbaaaaa
+                          aaaaabbbbbb..bbbbbbaaaaabbbb..........pp......bbbbaaa
+                    aaaaaaabbbb..............bbbbb..........................bbaaa      aaaaaaaaaa
+               aaaaaabbbbbb...................................................bbaaaaaaaabbbbbbbbaaaaaaaa
+         aaaaaaabbbbb.......................................b......pp...........bbbbbbbb........bbbbbbbaaaaaa
+     aaaaabbbbbb.......................................................................................bbbbbaaaaaaa
+   aaabbbb..................................................................................................bbbbbbaaaaaa
+  aabb..........................................................pp................................................bbbbbaa
+ aab...................................................................................................................baa
+aab..............................................................................................................D......ba
+ab.......DC.................................oo.................................................................DCa......ba
+aab.....CaaD...............................oooo.o.............................................................Caaa.....baa
+ aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbiiiiibbbbbbbbbbbbbbbbbiiiiibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..bbaa
+  aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbaaa
+                                                                                                                  aaaa
+[walls]
+                                                   ........
+                                              ................
+                                           ......................
+                                         ..........................
+                                       ............gggggggg.........
+                                      ........gggggbbbbbbbbggg.......
+                                    .......gggbbbbbggggggggbbbggg......
+                                   ......ggbbbggggggggggggggggbbb.......
+                                  .....ggbbgggtgggg....gggg..tgg.........
+                                 .....gbbggttttgg.....ggggg...t..g........
+                                ....ggbggttttttg...ggggggg..g...ttt...g....
+                               ....gbbgtttttttt...bbbbbttgggggtttttt...c...
+                              ....gbggtttttttt...bgggggbbttttttttbbgg...t...
+                             ....gbgttttttttt...gggwwwgggbttttttbgggg....t...
+                             ...gbgttttttttt...ggwwcccwwggtttttbggwgig....t...
+                            ...gbgtttttttttt..bgwcccccccwgbttttggwiiii........
+                           ...gbgtttttttttt...ggcccccccccggtttbgwiiiiii....t...
+                           ..gbgttttttttttt..tggcccccccccggtttbgwiiiiii.....t..
+                          ...bgtttttttttttt..tgwcccccccccwgtttbgwiiiiii......t..
+                         ...ggtttttttttttt..ttgwcccccccccwgtttbgwiiiiiic.....c..
+                         ..gbttttttttttttt..ttgwcccccccccwgtttbbwiiiiigcc....ct..
+                        ...bgtttttttttttt..tttgwcccccccccwgtttbbggggggbgbt...cc...
+                        ..ggtt...tbbbbbt..ttttgwcccc.cc.cwgttttbdbdbdbbttt..tccg..
+                       ..gbtt....bgggggbbtttttgwccccc...cwgttttdtdtdtttttt..gccb...
+                       ..bgt....ggwwwwwggbttttgwcccccc..cwgtttttttttttttg.gggtcgg..
+                      ..ggt....ggw.iiiiwggbtttgwccccc...cwgttttttttttttg..ggggctb...
+                      ..bt....ggwi..iiiiwggtttgwcc......cwgtttttttttgggg.gggggctgg..
+                     ..gg....tgwii.i.iiiiwgtttbwcccc.....bgtttttgggggggg..gggttttb..
+                     ..bt....tgwii.iiiiiiwgtttbggggggggggbgttttgggggggggg....ttttg..
+                     ..g....tbgwi.iiiiiiiwgbttbdbdbbbbbbbbttttgggggggg...gg..ttttt...
+                    ..tt...ttbgwiiiiiiiiiwgbtgdgdtttttttttttttggggggg..gggg....tttg..
+                    ..t....ttbgwiiiiiiiiiwgbtggggtttttttttttttggggggggggggg.ttttttb..
+                   ..tt....wwwgwiiiiiiiiiwgbtgggggtttttttttttgggggggggggggggttttttg...
+               rrrrr.tt..t.t..gwiiiiiiiiiwgbttggggggttttttttggggggggggggggggtttttttt..
+               rrrrrrttttt...bgwiiiiiiiiiwgbttggggggggttgggggggggggggggggggttttttttt..
+                bggggggbggg...bwiiiiiiiiibgbttgggggggggggggggggg.gggggggggtttttttttt..
+                bggggggbgggggbbggggggggggbgbttggggggggggwwwg....ggggggggtttttttttttt...
+                bggggggbggggggbdbbbbbbbbbbttww......ggggggg....ggggggggtttttttttttttt..
+                bggggggbgggrrrdrrrrrrrrrrrrrrrr...rrrrrrrrrrrrrrrrrrrrrrrrrrttttttttg..
+            rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+             rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                              rrrrrrrrr
+                                                          rrrrrrrrrrrrr
+                                    rrrr             rrrrrrrrrrrrrrrrrrrr
+                              rrrrrrrrrrrrrrrr   rrrrrrrrrrrgggggggrrrrrrrrrr
+                          rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggggggggggrrrrrrr
+                    rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggggggggggrrrrrrrrr      rrrrrrrrrr
+               rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrgggggggggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+         rrrrrrrrrrrrrrrrrrrrrrrrrrrrbbbbbrrrrrrrrrrrrrrrrrbbbbbgggggggggrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+     rrrrrrrrrrrrrrrrrrrrrrrrrwwwrrbbgggggbbrrrrrrrrrwwwrbbgggggbbgggggggrrrrrrwwwbgggggbbrrrrrrrrrrwwcrrrrrrrrrrrr
+   rrrrrrrrrrrbbbbbbbrrrrrrrrrrbrrbgggggggggbgrrrgrrrrbrbgggggggggbgggggggrrrrrrbgggggggggbrrrrrrrrrrbrcccccrrrrrrrrrrrr
+  rrrrrrrrrrbbgggggggbbrrrrrrrrbrbgggggggggggbgggggrrrbbgggggggggggbgggggggrrrrbbggggggggggbrrrrrrrrrbrbcccccccccbrrrrrrr
+ rrrrrrrrrrbgggggggggggbrbbbbbbbrbgggggggggggbbbbbbbbbrbgggggggggggbgggggbbbbbbbgggggggggggbrrrrrrrrrrbgggggccggggbrrrrrrr
+rrrrrrrrrrrbgggggggggggbrbbbbbbbrbgggggggggggbbbbbbbbbrbgggggggggggbgggggbbbbbbbgggggggggggbrrrrrrrrrrbgggggggggggbrrrrrrr
+rrrrrrrrrrrbgggggggggggbrbbbbbbbrbgggggggggggbbbbbbbbbrbgggggggggggbgggggbbbbbbbgggggggggggbrrrrrrrrrrbgggggggggggbrrrrrrr
+rrrrrrrrrrrbgggggggggggbrrrrrrrrrbgggggggggggbrrrrrrrrrbgggggggggggbgggggrrrrrrbgggggggggggbrrrrrrrrrrbgggggggggggbrrrrrrr
+ rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+  rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+                                                                                                                  rrrr
+[furniture]
+FrozenTable 50 74 -1
+FrozenChair 54 74 -1
+FrozenDresser 66 74 -1 HallStock Rope*50 Glowstick*16 LesserHealingPotion*4 RecallPotion*2
+FrozenWorkBench 101 74 -1
+FrozenLantern 76 69 -1
+IceChest 81 32 1 - IceTorch*18 RestorationPotion*1 InvisibilityPotion*1
+FrozenBed 127 74 1
+FrozenBed 120 74 1
+FrozenBed 113 74 1
+FrozenBed 106 74 1
+FrozenSofa 98 74 1
+FrozenTable 110 74 1
+FrozenTable 117 74 1
+FrozenTable 124 74 1
+FrozenChandelier 76 65 1
+FrozenChandelier 55 67 1
+FrozenChandelier 39 69 1
+FrozenChandelier 101 70 1
+FrozenChandelier 116 70 1
+FrozenPiano 90 74 1
+FrozenBookcase 33 74 1
+FrozenBookcase 29 74 1
+FrozenBookcase 25 74 1
+FrozenChair 49 74 1
+FrozenClock 72 74 1
+FrozenLantern 84 35 1
+FrozenLantern 70 42 1
+IceChest 21 74 1 - - - - - - - - - LesserHealingPotion*6 - - - SilverBar*6 - - - - - Shuriken*65 - - - CloudinaBottle*1 - - - - - - - - - - - - - WoodenArrow*11
+WoodenCrate 133 74 1
+WoodenCrate 131 75 1
+WoodenCrate 131 73 1
+[end]
+[room] Gauge 16 96 52 12 24 106 -1
+[tiles]
+                        gaaaaaaaaaaaaaggggggggg
+             gaaaaaaaaaaabbbbbbbbbbbbbgggHggHHHggg
+ gaaaaaaaaaaaabbbbbbbbbbb.....................gHggg
+gabbbbbbbbbbbb..................................HHa
+ii..............................................HHHH
+  ...............................................HHa
+  ...............................................HHg
+    ..........................................AHHig
+      ..............v.....b....v..........iiiHHHig
+       ............ooo..bbbbb.ovv.........iHHHiig
+       bbbbbbbbbbbbbbbbbgbgggbbbbbbbbbiiiiiiiiig
+      iiaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaggggi
+[walls]
+                        rrrrrrrrrrrrrrrrrrrrrrr
+             rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+ rrrrrrrrrrrrrrrrrrrrrrrrbbbbbrrrrrrcccccccccrrrrrr
+rrrrrrrrrrrrrrrrrrbbbggggggggwwwwwrrrrccccccrrrrrrr
+rrrrrrrrrrrrrrrrrbgggggggggggdgdgdrrrrrrrrrrrrrrrrrr
+  rrrrrrrrrrrrrrrgggggwwwwwgggggggrrrrrrrrrrrrrrrrrr
+  rrrrrrrrrrrrrrbgggggdgdgggggggggbrrrrrrrrrrrrrrrrr
+    rrrrrrrrrrrwwwwwggggggggggggggbrrrrrrrrrrrrrrrr
+      rrrrrrrrrdbgggggggggggggggggbrrrrrrrrrrrrrrr
+       rrrrrrrrrbgggggggggggggggggbrrrrrrrrrrrrrr
+       rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+      rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+[furniture]
+FrozenWorkBench 29 106 -1
+FrozenDresser 55 106 -1 GaugeStock FrozenPlatform*30 IronBar*6 MiningPotion*2 Snowball*40
+FrozenCandelabra 58 104 1
+FrozenChandelier 31 102 1
+FrozenChandelier 44 101 1
+FrozenBookcase 26 106 1
+[end]
+[room] Bridge 56 125 101 15 150 138 1
+[tiles]
+                                         gggg      gggIIggggg
+                                      gggi..iiiggggabIIIIbbbaiiiiiiii
+                 ggggggggggggggggggiiiiii....Ibbbbbb........bbbbbgggggggggggg
+             ggggabbbbiiiiiiiiiiiibbbbbb.......ibbb..............ii.ggggggggggggggggg
+          gggiiiii...........iiiiibbi............bb..............i...ii.iiiiggggggggggggggggggg
+     gggggiiiii....................b..............i..............E....F..Ei..ii.iiiigbbbbbbbbiiggg
+   ggabIiii...i....................i..............i.......................F..i....F..b........iiiii
+  gaII.........................................................................................iib
+ IIII.....................................w......................................................i
+iaII......................................i........................................................
+ibII............i.........................ii.w.......i.............................................
+iaIII.C........iib................i......wiiiiw....wwii................................v...........
+ iabbIbD.....iiibbii.............iii.....iiibii....iibbbb....o...v....o....iiiiiii....vvv.........  i
+  ggggaIIbbbbbbbbiiiiwwwwwwwwiibbbbbiIIIibbbbiiwiiiibbbbbbbbbbbiiiiiiiiiiiIIIiiiiiiiibbiiiiiiiiiiiii
+      ggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+[walls]
+                                         ....      rrrrrrrrrr
+                                      ...rrrrrrrrrrrrrrrrrrrrrrrrrrrr
+                 rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+             rrrrrrrrrrrrrrrrrrrrrrrrrrrrriiiiiiiiiirrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+          rrrrrrrrrrrrrriiiiiiiiiiiiirrrrrriiiiiiiiirrrrrrrrrrrrrrrrrrccccccrrrrrrrrrrrrrrrrrrr
+     rrrrrrrrrirrrrrrrrrrrrirrrriiiiirrrrrirrrriiiiiirrrrrrrrirrrrrrrrccccccccccccccrrrrrrrrrrrrrr
+   rrrrrrrririiiiiirrrrrrrigggggrriiirrrriiiiiirriiiiirrrrrrigggrgrrrrrccccccccccrrrcrrrrrrrrirrrrr
+  rrrrriiiiiiiiiiiiiirrrrgggggggggiiiirriiiiiiiiiiiiiiirrrrrgggrrgggrrrrrccccccrrirrrrrrrrrrrriiir
+ rrrrrriiiiriiiiiiiiirrrrgggggggggriiiiriiiiiiiiirriiiiiiirggrrrrrggrrrrrrrrcrrriiiiiirrrrrrrrrrrr
+rrrrrrrriiiriiiiiiiiiwwwwggggggggwwwwiiriiiiwwwwirriiiiiiirggrggrrggrrrrrrrrrrrciiiiiiiirrrrrrrrrrr
+rrrrrrrrrririiiiiiiiirbbrgggggggggbbiiiriiiiibbiiriiiiiiiirggggrrgggrrrrrrrrrrccciiiiiiirrrrrrrrrrr
+rrrrrrrrrrrriiiiiiiiirbbrgggggggggbbrririiiiibbiiriiiiiiiirgggggggggrrrrrrrrrrcccciiiiiirrrrrriiirr
+ rrrrrrrrrrriiiiiiiiirbbrgggggggggbbrrrriiiiibbiiriiiiiiiirgggggggggrrrrrrrrrrriiiiiiiiirrrrriiiii  r
+  rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+      rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+[furniture]
+FrozenLantern 145 133 -1
+FrozenClock 81 138 1
+FrozenTable 94 138 1
+FrozenLantern 82 131 1
+[end]
+[room] Berth 18 165 87 15 26 178 -1
+[tiles]
+                                                        gggggg  ggggggggggggg
+                                    ggggggggggggggggggggiiiiggggiiiiiiiiibbbaggJgg
+                      ggggggggggggggabggggbbbbbggggiiiiii.ii.ggii.ii..i.....bJbJiigg
+                iiiiggiiiiiibbbbbbbbb.ii..iibbbi..ii..ii...E..ii..i.............iJiigg
+       iiiiiiiiiabbbbii...............Fi..i.bb.E..Fi..i.......Fi..F.............iJJiJig
+    iiiabbbbbbbbb......................E..F..b.....E..F........E................JJiiJJg
+     ibb.....................................b...................................JJJJJJ
+     ............................................................................J.JJJg
+  ..................................................................A...........AJ..JJg
+  ...........................................b.....................BiB.........Bi...Jbg
+  ...................................BA......b...................BAiiiA......BAii...Jbg
+ii  ....C....o......................AiiD..............b....J....AiiiJiJBA....iiii..Jbag
+ iiib   aD..ooo.................vv.DJiiaC..Jbbb.....bbbbb.JJ..C.ibiJJJiii.A..iiii..bag
+   giiiiiiiibbbbiiiiiiiiJiiiiiiiiibbbbiiiiiibbbbJJibbbbbbbiiiiiiiiiiiJJbbbbiiibbbJbag
+        gggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggggg
+[walls]
+                                                        rrrrrr  rrrrrrrrrrrrr
+                                    rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+                      rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrriiccrrrricccccciiiirrrrrrrr
+                rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrriiccccciiiiccciiiiiiiciiiiiiiiirrrrr
+       rrrrrrrrrrrrrrrriiiiiiirrrrrrrrrriiirrrrrrriiiiiiiiiiicciiiiiiiiiiiiiiiiiiiirrrr
+    rrrrrrrrrrrrrrriiiiirriiiirrdrrrrriicccccccrrriiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiirr
+     rrrrrrrrrrrrriiiirrgggggrdrrrrrricccccccccccriiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiirr
+     rrrrrrrriiiiiiiirggggggdggrirrrrccccccccccccciiiiiiiiiiiiiiiiiiiiiiiiiirrrrrrrirrr
+  rrrrrrrrrrriiiiiiiigggggggggggiiirrcccccccccccccriiiiiiiiiiiiiiiiiiiiiiiiirrrrrrrrrrr
+  rrrrrrrrrrriiiiiiirgggggggggggriiircccccccccccccriiiiiiiiiiiiiiiiiiiiiiiirrrrrrrrrrrr
+  rrrrrrrrrrrriiiiiirgggggggggggriiircccccccccccccriiiiiiiiiiiiiiiiiiiiiiirrrrrrrrrrrrr
+rr  rrrrrrrrrrriiiiirgggggggggggriiircdddddcccccccriiiiiiiiiiiiiiiiiiiiirrrrrrrrrrrrrrr
+ rrrr   irrrrrriiiiirgggggggggggriiircccccccccccccriiiiiiiiiiiiiiiiiiiiirrrrrrrrrrrrrr
+   rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+        rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+[furniture]
+FrozenDresser 37 178 -1 BerthStock CookedFish*2 WarmthPotion*2 ShinePotion*2
+FrozenBed 42 178 -1
+FrozenChair 48 178 -1
+[end]
+[room] Cache 57 213 66 13 115 224 1
+[tiles]
+                      ggggggggiiiiiiiiiii
+                iiiggiiiiiiiiiggggggbbbbaiiiiiiiiiiiiggg
+           gggiigggiiiii..ii..ii..ii....bbbbiiiiiiiggggiggggg
+       iiggiiiiGG.ii.GGi..i....F..Ei...........i..ii..igiiiiiiig
+    iiiiiiii..iGG..F..GF..E........F...........i..i....i..ii  iii
+  iiiiii..ii..iG..G...G........................F..E....F..Ei... ii
+ giii.iiDCEi..EG.GGG.......................................F....
+gaii...FaaBFB....GGG....D.......................................
+gbi...BiaaiiiC.G.GGG.GBCaA......................................
+gbi..AiiaaiiGaDGGGGG.GGaaiBA....B.........vk....DC.............
+gaE..iiiaaiiGGGGGGGGGGGGaiiiD..AiC.......ovvko..aa.A.C........
+ giiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiwwwwwwwwwiiiiiiiiiiiiiiiiiii
+  ggggggggggggggggggggggggggggggggggbgggbgggggggggggggggggggggg
+[walls]
+                      rrrrrrrrrrrrrrrrrrr
+                rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+           rrrrrrrrrrrrcciicccccirrcrriirrrrrrrrrrrrrrrrrrrrr
+       rrrrrrrrrrciiccciiiiiiiiicriirriiiiiiiiiiccccciirrrrrrrrr
+    rrrrrrrricccciiiiiiiiiiiiiiicriirriiiiiiiiiiiiiiiiricccc  rrr
+  rrrrrrcccciiiiiiiiiiiiiiiiiiiicriirriiiiiiiiiiiiiiiiriiiiiiii rr
+ rrrricciicciiiiiiiiiiiiiiiiiiiicriirrrrriiiiiiiiiiiiiriiiiiiiii
+rrrciiiiicciiiiiiiiiiiiiiiiiiiirriiirrrrrrriddiiiiiiiriiiiiiiiii
+rrciiiiiiiciiiiiiiiiiiiiiiiiiiirriiirrrrrrdrrriiiiiiiiiiiiiiiiii
+rriiiiiiiiiiiiiiiiiiiiiiiiiiiiirriiirrrrdrrrrriiiiiiiiiiiiiiiii
+rrriiiiiiiiiiiiiiiiiiiiiiiiiiiirriiirrrrrrriiiiiiiiiiiiiiiiiii
+ rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+  rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+[furniture]
+IceChest 94 224 -1 RepairStock IceBlock*48 - - - - - IceSkates*1 - - - SnowBlock*24 - LifeCrystal*1 - - - - LesserHealingPotion*6 - - - - - - - - - SnowBrick*8 - - IceBrick*16
+[end]

@@ -54,7 +54,8 @@ public sealed class FangFearSystem : ModSystem
         if (Main.netMode != NetmodeID.SinglePlayer || SubworldSystem.AnyActive() || player.dead || player.difficulty == 2) return false;
         var record = new FangFearSession {
             ParentWorld = Main.ActiveWorldFileData.UniqueId.ToString(), ReturnCenter = player.Center,
-            Life = Math.Max(1, boss?.life ?? 12000), MaximumLife = Math.Max(1, boss?.lifeMax ?? 40000),
+            Life = Math.Max(1, boss?.life ?? FleshSacrificedFang.ClassicLife * 3 / 10),
+            MaximumLife = Math.Max(1, boss?.lifeMax ?? FleshSacrificedFang.ClassicLife),
             Seed = Main.rand.Next(), Preview = preview
         };
         Session = record;
@@ -118,14 +119,14 @@ public sealed class FangFearSystem : ModSystem
             Recenter(player, fang);
     }
 
-    private static long SegmentKey(int sequence, int segment) => (long)sequence * 4 + segment;
+    private static long SegmentKey(int sequence, int segment) => (long)sequence * FangPursuitRules.Segments + segment;
     private static void EnsureGates(Player player)
     {
         int first = FangPursuitRules.FirstGate(player.Center.Y - 96f, ShiftPixels);
         for (int sequence = first; sequence <= first + 2; sequence++)
-            for (int segment = 0; segment < 4; segment++)
+            for (int segment = 0; segment < FangPursuitRules.Segments; segment++)
             {
-                if (OpenSegments.Contains(SegmentKey(sequence, segment))) continue;
+                if (!FangFearTerrain.HasMembrane(sequence, segment) || OpenSegments.Contains(SegmentKey(sequence, segment))) continue;
                 bool exists = false;
                 foreach (NPC existing in Main.ActiveNPCs)
                     if (existing.ModNPC is FangBloodGate gate && gate.Sequence == sequence && gate.Segment == segment)
@@ -140,7 +141,7 @@ public sealed class FangFearSystem : ModSystem
             }
         foreach (NPC npc in Main.ActiveNPCs)
             if ((npc.ModNPC is FangBloodGate || npc.ModNPC is FangBloodNerve) && npc.Bottom.Y < player.Center.Y - 1200) npc.active = false;
-        if (OpenSegments.Count > 256) OpenSegments.RemoveWhere(key => key / 4 < first - 8);
+        if (OpenSegments.Count > 256) OpenSegments.RemoveWhere(key => key / FangPursuitRules.Segments < first - 8);
         if (BreachedRows.Count > 64) BreachedRows.RemoveWhere(row => row < first - 8);
     }
 

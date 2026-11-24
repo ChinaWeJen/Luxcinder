@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using Terraria;
+using System;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -50,19 +51,7 @@ public partial class NightmaresNucleus
         _awakeningTicks++;
         int t = _awakeningTicks;
 
-        _reviveEyeOpened = t >= AwakeningTextureSwapEnd;
-        if (t > AwakeningShriekTicks && !_blinkEyeOpened)
-        {
-            _blinkEyeFrameCounter++;
-            if (_blinkEyeFrameCounter >= BlinkEyeFrameTicks)
-            {
-                _blinkEyeFrameCounter = 0;
-                if (_blinkEyeFrame >= BlinkEyeFrameCount - 1)
-                    _blinkEyeOpened = true;
-                else
-                    _blinkEyeFrame++;
-            }
-        }
+        ApplyAwakeningPose(t);
 
         while (_awakeningJoltIndex < AwakeningJolts.Length && t >= AwakeningJolts[_awakeningJoltIndex].Tick)
         {
@@ -71,22 +60,43 @@ public partial class NightmaresNucleus
             TriggerLidJolt(joltTick >= AwakeningTextureSwapEnd, strength);
         }
 
-        if (t >= AwakeningPupilStart)
-            _pupilEmergence = MathHelper.Clamp(
-                (t - AwakeningPupilStart) / (float)(AwakeningTotalTicks - AwakeningPupilStart), 0f, 1f);
-
         if (t == AwakeningTotalTicks)
             TriggerPupilPop();
 
         if (t >= AwakeningTotalTicks)
         {
-            _awakeningComplete = true;
-            _pupilEmergence = 1f;
-            _reviveEyeOpened = true;
-            _blinkEyeOpened = true;
-            _blinkEyeFrame = BlinkEyeFrameCount - 1;
-            _reviveEyeFrame = ReviveEyeFrameCount - 1;
+            FastForwardAwakeningSequence();
+            if (Main.netMode == NetmodeID.Server)
+                NPC.netUpdate = true;
         }
+    }
+
+    private void ApplyAwakeningPose(int tick)
+    {
+        _reviveEyeOpened = tick >= AwakeningTextureSwapEnd;
+        int blinkProgress = Math.Max(0, tick - AwakeningShriekTicks) / BlinkEyeFrameTicks;
+        _blinkEyeOpened = blinkProgress >= BlinkEyeFrameCount;
+        _blinkEyeFrame = Math.Min(blinkProgress, BlinkEyeFrameCount - 1);
+        _pupilEmergence = MathHelper.Clamp(
+            (tick - AwakeningPupilStart) / (float)(AwakeningTotalTicks - AwakeningPupilStart), 0f, 1f);
+    }
+
+    private void ReceiveAwakeningProgress(int serverTick)
+    {
+        if (serverTick >= AwakeningTotalTicks)
+        {
+            FastForwardAwakeningSequence();
+            return;
+        }
+        if (serverTick <= 0 || serverTick <= _awakeningTicks)
+            return;
+
+        _awakeningInitialized = true;
+        _awakeningStarted = true;
+        _awakeningTicks = serverTick;
+        ApplyAwakeningPose(serverTick);
+        while (_awakeningJoltIndex < AwakeningJolts.Length && AwakeningJolts[_awakeningJoltIndex].Tick <= serverTick)
+            _awakeningJoltIndex++;
     }
 
     private void ResetAwakeningSequence()
@@ -97,7 +107,6 @@ public partial class NightmaresNucleus
         _awakeningTicks = 0;
         _awakeningJoltIndex = 0;
         _blinkEyeFrame = 0;
-        _blinkEyeFrameCounter = 0;
         _pupilEmergence = 0f;
         _reviveEyeFrame = 0;
         _reviveEyeOpened = false;

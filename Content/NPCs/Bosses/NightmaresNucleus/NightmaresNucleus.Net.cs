@@ -21,6 +21,8 @@ public partial class NightmaresNucleus
         writer.Write(_specialLaserActive);
         writer.Write(_directorPhaseSerial);
         writer.Write((byte)_combatPhase);
+        // 觉醒演出进度：中途加入的客户端要能接着演，而不是从第 0 帧重放（北巷子侧改动）
+        writer.Write((ushort)_awakeningTicks);
         writer.Write(_deathSequenceStarted);
         writer.Write(_deathSequenceTimer);
         writer.Write(_deathEyesDetached);
@@ -40,6 +42,7 @@ public partial class NightmaresNucleus
         _specialLaserActive = reader.ReadBoolean();
         _directorPhaseSerial = reader.ReadInt32();
         _combatPhase = reader.ReadByte();
+        int awakeningTick = reader.ReadUInt16();
         bool deathSequenceStarted = reader.ReadBoolean();
         int deathSequenceTimer = reader.ReadInt32();
         bool deathEyesDetached = reader.ReadBoolean();
@@ -49,6 +52,9 @@ public partial class NightmaresNucleus
         _deathEyesDetached = deathEyesDetached;
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
+
+        if (Main.netMode == NetmodeID.MultiplayerClient && (NucleusPhase)_combatPhase != NucleusPhase.LairSeparation)
+            ReceiveAwakeningProgress(awakeningTick);
 
         if (deathSequenceJustStarted)
         {

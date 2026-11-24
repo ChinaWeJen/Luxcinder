@@ -74,6 +74,7 @@ public static class LuxVfx
             : new VfxHandle(VfxSystem.Instance.Pool.Emit(preset, position, options, VfxSystem.Settings.Budget, sustained));
     internal static bool IsActive(VfxHandle handle) => Available && VfxSystem.Instance.Pool.Active(handle.Id);
     internal static bool Move(VfxHandle handle, Vector2 position) => Available && VfxSystem.Instance.Pool.Move(handle.Id, position);
+    internal static bool SetExternalAge(VfxHandle handle, int age) => Available && VfxSystem.Instance.Pool.SetExternalAge(handle.Id, age);
     internal static bool Stop(VfxHandle handle, int fadeTicks) => Available && VfxSystem.Instance.Pool.Stop(handle.Id, fadeTicks);
     internal static bool Update(VfxHandle handle,VfxUpdate update) => Available && VfxSystem.Instance.Pool.Patch(handle.Id,update);
     internal static bool TryGet(VfxHandle handle,out VfxState state)

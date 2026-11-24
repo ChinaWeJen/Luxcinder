@@ -88,7 +88,7 @@ internal sealed class ProceduralVfxMaterial
                 "uOpacity", "uPrimary", "uSecondary", "uFlow", "uQuality", "uFlash",
                 "uMask", "uMaskFeather", "uPath", "uPathEnd", "uBeamShape", "uSpriteSize", "uSourceUV", "uSprite",
                 "uSurfaceA", "uSurfaceB", "uSurfaceFlow", "uHighlight", "uArt" },
-            new[] { "Impact", "Charge", "Rift", "CurveBeam", "ForkBeam", "Dissolve", "Reassemble", "Barrier", "Sigil" });
+            new[] { "Impact", "Charge", "Rift", "CurveBeam", "ForkBeam", "Dissolve", "Reassemble", "Barrier", "Sigil", "PressureWave" });
         if (!_binding.Valid) throw new InvalidOperationException("LuxVfxProcedural has an incompatible material contract. Rebuild its XNB.");
     }
     internal void Configure(in VfxInstance item, Vector2 origin, float screenScale, Matrix projection,

@@ -12,13 +12,15 @@ New-Item -ItemType Directory -Path $test -Force | Out-Null
 $source = Join-Path $root 'Common/DevelopmentBridge/CodeReloadProbe.cs'
 $copy = Join-Path $test 'Probe.cs'
 Copy-Item -LiteralPath $source -Destination $copy
+$sources = Join-Path $test 'Sources'
+New-Item -ItemType Directory -Path $sources | Out-Null
 $auxiliary = Join-Path $test 'Auxiliary.cs'
-'internal static class AuxiliaryProbe { internal static int Value() => 10; }' | Set-Content -LiteralPath $auxiliary -Encoding utf8
+[IO.File]::WriteAllText($auxiliary, 'internal static class AuxiliaryProbe { internal static int Value() => 10; internal static int Computed => 30; internal static int Block { get { return 50; } } } internal class MemberProbe { public int this[int index] => index + 70; public static int operator +(MemberProbe a, MemberProbe b) => 90; }')
 $lines = Get-Content (Join-Path $prepared 'compile.rsp')
 $lines = $lines | ForEach-Object { if ($_.Replace('\','/').Trim('"') -match '(^|/)Common/DevelopmentBridge/CodeReloadProbe.cs$') { '"' + $copy + '"' } else { $_ } }
 $response = Join-Path $test 'compile.rsp'
 ($lines + ('"' + $auxiliary + '"')) | Set-Content -LiteralPath $response -Encoding utf8
-$worker = Start-Process dotnet -ArgumentList @('"' + $helper + '"', 'watch', '"' + $response + '"', '"' + $root + '"', '"' + $test + '"') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $test 'compiler.log') -RedirectStandardError (Join-Path $test 'compiler-error.log')
+$worker = Start-Process dotnet -ArgumentList @('"' + $helper + '"', 'watch', '"' + $response + '"', '"' + $root + '"', '"' + $test + '"', '"' + $sources + '"', '"' + $source + '"') -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $test 'compiler.log') -RedirectStandardError (Join-Path $test 'compiler-error.log')
 try {
     $deadline = [DateTime]::UtcNow.AddSeconds(45)
     while (!(Test-Path (Join-Path $test 'baseline.json'))) {
