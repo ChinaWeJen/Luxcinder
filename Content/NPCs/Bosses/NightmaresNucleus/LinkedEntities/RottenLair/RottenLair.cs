@@ -41,8 +41,14 @@ public sealed class RottenLair : ModNPC
     /// <summary>一个花位：安装面 + 该面内的相对位置（0~1）。</summary>
     private readonly record struct FlowerSlot(NightmareFlowerMount Mount, float Fraction);
 
-    /// <summary>花面必须朝向的空位格数：用来跳过墙体内部的溶洞，只贴真正朝战斗区的那一面。</summary>
-    private const int MinOpenClearance = 8;
+    /// <summary>
+    /// 花面必须朝向的空位格数：只用来挡掉"贴墙就是实心死角"的位置。
+    /// 现在的扫描从**场地中心往外**走，第一面实心墙就是房间内壁——不会再落到黑框外的天然洞穴里。
+    /// </summary>
+    private const int MinOpenClearance = 2;
+
+    /// <summary>只接受离黑框边缘这么近的落点（格）：避免花长到房间内部的岩台/枝条上。</summary>
+    private const int MaxEdgeBandTiles = 24;
 
     private int _spawnTimer;
     private int _frameCounter;
@@ -232,8 +238,14 @@ public sealed class RottenLair : ModNPC
             {
                 if (spawned >= FlowerCount)
                     break;
+
                 if (!TryResolveSlot(bounds, slot, out Vector2 anchor, out Point tile))
-                    continue;
+                {
+                    // 兜底：仍然贴建筑黑框边缘，绝不落到场地中央（除非连黑框都没有）
+                    anchor = GetEdgeFallbackAnchor(bounds, slot);
+                    tile = new Point((int)(anchor.X / 16f), (int)(anchor.Y / 16f));
+                }
+
                 if (!TryReserve(used, tile))
                     continue;
 
@@ -271,34 +283,62 @@ public sealed class RottenLair : ModNPC
     }
 
     /// <summary>
-    /// 花位解析：从建筑黑框的对应边界往内扫，找到「朝向战斗区开阔面」的那一格。
-    /// 两档严格度：先要求朝开的空位 ≥8 格（跳过墙体内部的溶洞），不行再放宽到 3 格。
+    /// 花位解析：**从场地中心往外扫**，取第一面朝房间内壁的实心面。
+    /// 从中心出发保证不会落到黑框外的天然洞穴/墙体空腔里；再用 <see cref="MaxEdgeBandTiles"/>
+    /// 限制"必须离黑框边缘足够近"，避免停在房间内部的岩台/枝条上。
     /// </summary>
     private static bool TryResolveSlot(Rectangle bounds, FlowerSlot slot, out Vector2 anchor, out Point tile)
     {
-        return TryScanSlot(bounds, slot, MinOpenClearance, out anchor, out tile)
-            || TryScanSlot(bounds, slot, 3, out anchor, out tile);
+        return TryScanSlot(bounds, slot, MinOpenClearance, out anchor, out tile);
     }
 
     /// <summary>
-    /// 从边界往内扫，取第一个「实心面 + 内侧空出 <paramref name="clearance"/> 格」的位置。
-    /// 因为是从边界出发，墙体内的小溶洞（空位不够）会被跳过，最后停在真正朝战斗区的那一面。
+    /// 极端兜底：直接把花钉在建筑黑框的对应边上（不做地形扫描）。
+    /// 旧版会退到场地中央的孢子标记/巢穴附近，视觉上就是"花长在场地中间"。
+    /// </summary>
+    private static Vector2 GetEdgeFallbackAnchor(Rectangle bounds, FlowerSlot slot)
+    {
+        float x = Math.Clamp(bounds.X + bounds.Width * slot.Fraction, bounds.Left, bounds.Right - 1);
+        float y = Math.Clamp(bounds.Y + bounds.Height * slot.Fraction, bounds.Top, bounds.Bottom - 1);
+
+        return slot.Mount switch
+        {
+            NightmareFlowerMount.Ceiling => new Vector2(x * 16f + 8f, (bounds.Y + 1) * 16f),
+            NightmareFlowerMount.LeftWall => new Vector2((bounds.X + 1) * 16f, y * 16f + 8f),
+            NightmareFlowerMount.RightWall => new Vector2((bounds.Right - 1) * 16f, y * 16f + 8f),
+            _ => new Vector2(x * 16f + 8f, (bounds.Bottom - 1) * 16f)
+        };
+    }
+
+    /// <summary>
+    /// 从场地中心往外扫，取第一面「实心面 + 朝中心空出 <paramref name="clearance"/> 格」的位置；
+    /// 只接受离黑框边缘 ≤ <see cref="MaxEdgeBandTiles"/> 格的候选（太靠内的岩台直接跳过）。
     /// </summary>
     private static bool TryScanSlot(Rectangle bounds, FlowerSlot slot, int clearance, out Vector2 anchor, out Point tile)
     {
         anchor = Vector2.Zero;
         tile = Point.Zero;
 
+        int cx = NightmarePlaceCorruptionGen.BuildingCenter.X;
+        int cy = NightmarePlaceCorruptionGen.BuildingCenter.Y;
+        if (!bounds.Contains(new Point(cx, cy)))
+        {
+            cx = bounds.X + bounds.Width / 2;
+            cy = bounds.Y + bounds.Height / 2;
+        }
+
         switch (slot.Mount)
         {
             case NightmareFlowerMount.Floor:
             {
-                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.X, bounds.Right - 1);
-                for (int y = bounds.Bottom - 1; y >= bounds.Y; y--)
+                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.Left + 1, bounds.Right - 2);
+                for (int y = cy; y < bounds.Bottom; y++)
                 {
                     if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x, y - 1, 4))
                         continue;
                     if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x, y - 1]))
+                        continue;
+                    if (bounds.Bottom - y > MaxEdgeBandTiles)
                         continue;
                     if (FreeRun(x, y - 1, 0, -1, clearance) < clearance)
                         continue;
@@ -311,12 +351,14 @@ public sealed class RottenLair : ModNPC
             }
             case NightmareFlowerMount.Ceiling:
             {
-                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.X, bounds.Right - 1);
-                for (int y = bounds.Y; y < bounds.Bottom; y++)
+                int x = Math.Clamp((int)(bounds.X + bounds.Width * slot.Fraction), bounds.Left + 1, bounds.Right - 2);
+                for (int y = cy; y >= bounds.Top; y--)
                 {
                     if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x, y + 1, 4))
                         continue;
                     if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x, y + 1]))
+                        continue;
+                    if (y - bounds.Top > MaxEdgeBandTiles)
                         continue;
                     if (FreeRun(x, y + 1, 0, 1, clearance) < clearance)
                         continue;
@@ -329,12 +371,14 @@ public sealed class RottenLair : ModNPC
             }
             case NightmareFlowerMount.LeftWall:
             {
-                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Y, bounds.Bottom - 1);
-                for (int x = bounds.X; x < bounds.Right; x++)
+                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Top + 1, bounds.Bottom - 2);
+                for (int x = cx; x >= bounds.Left; x--)
                 {
                     if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x + 1, y, 4))
                         continue;
                     if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x + 1, y]))
+                        continue;
+                    if (x - bounds.Left > MaxEdgeBandTiles)
                         continue;
                     if (FreeRun(x + 1, y, 1, 0, clearance) < clearance)
                         continue;
@@ -347,12 +391,14 @@ public sealed class RottenLair : ModNPC
             }
             case NightmareFlowerMount.RightWall:
             {
-                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Y, bounds.Bottom - 1);
-                for (int x = bounds.Right - 1; x >= bounds.X; x--)
+                int y = Math.Clamp((int)(bounds.Y + bounds.Height * slot.Fraction), bounds.Top + 1, bounds.Bottom - 2);
+                for (int x = cx; x < bounds.Right; x++)
                 {
                     if (!WorldGen.InWorld(x, y, 4) || !WorldGen.InWorld(x - 1, y, 4))
                         continue;
                     if (!IsMountBlock(Main.tile[x, y]) || IsMountBlock(Main.tile[x - 1, y]))
+                        continue;
+                    if (bounds.Right - x > MaxEdgeBandTiles)
                         continue;
                     if (FreeRun(x - 1, y, -1, 0, clearance) < clearance)
                         continue;

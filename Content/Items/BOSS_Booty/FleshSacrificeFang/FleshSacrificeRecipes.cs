@@ -22,5 +22,7 @@ public sealed class FleshSacrificeRecipes : ModSystem
             .AddIngredient<FleshCrystal>(12).AddIngredient<Bloodfang>(8).AddTile(TileID.Anvils).Register();
         Recipe.Create(ModContent.ItemType<CarnageGloves>())
             .AddIngredient<EvilBlood>(12).AddIngredient<Bloodfang>(8).AddTile(TileID.Anvils).Register();
+        Recipe.Create(ModContent.ItemType<RotfangDagger>())
+            .AddIngredient<Bloodfang>(10).AddIngredient<EvilBlood>(8).AddTile(TileID.Anvils).Register();
     }
 }

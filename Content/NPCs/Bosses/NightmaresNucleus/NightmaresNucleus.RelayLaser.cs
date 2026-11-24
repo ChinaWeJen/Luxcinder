@@ -31,7 +31,7 @@ public partial class NightmaresNucleus
     private const float RelaySweepSpeedMultiplier = 0.64f;
 
     private const float RelayFallbackRadiusPx = 430f;
-    private const float RelayCornerInsetTiles = 5f;
+    private const float RelayCornerInsetTiles = 9f;   // 5 -> 9：离墙 144px，激光 44 宽判定盒扫射时也不会一出来就被墙挡
     private const int RelayHideFadeTicks = 24;
 
     private enum RelayPhase
@@ -50,6 +50,9 @@ public partial class NightmaresNucleus
     private float _relayHideLevel;
     private bool _relayInverse;
     private readonly float[] _relayQuadrantOffsets = new float[4];
+
+    /// <summary>预警时锁定的瞄准角：光束必须按这根线打，不能跟着玩家实时改。</summary>
+    private readonly float[] _relayLockedAim = new float[4];
 
     /// <summary>接力激光进行中（本体不可受击，虚影守角）。</summary>
     internal bool IsRelayLaserActive => _relayPhase != RelayPhase.None;
@@ -254,6 +257,7 @@ public partial class NightmaresNucleus
 
         Vector2 corner = GetRelayGuardCorner(NPC, order);
         float aim = GetRelayAimAngle(corner);
+        _relayLockedAim[order] = aim;   // 锁定预警方向，正式光束不再跟玩家改
         float half = MathHelper.ToRadians(RelaySweepDegrees * 0.5f);
         float sign = GetRelaySweepSign(order);
 
@@ -284,7 +288,7 @@ public partial class NightmaresNucleus
             return;
 
         Vector2 corner = GetRelayGuardCorner(NPC, order);
-        float aim = GetRelayAimAngle(corner);
+        float aim = _relayLockedAim[order];   // 用预警时锁定的方向，不再实时追玩家
         float half = MathHelper.ToRadians(RelaySweepDegrees * 0.5f);
         float sign = GetRelaySweepSign(order);
         float startAngle = aim - sign * half;
@@ -310,10 +314,32 @@ public partial class NightmaresNucleus
 
     private static float GetRelaySweepSign(int order) => order % 2 == 0 ? 1f : -1f;
 
+    /// <summary>本体当前目标（越界/死亡的 target 索引一律回退本机玩家）。</summary>
+    private Player GetRelayTargetPlayer()
+    {
+        int index = NPC.target;
+        if (index >= 0 && index < Main.maxPlayers)
+        {
+            Player candidate = Main.player[index];
+            if (candidate is { active: true })
+                return candidate;
+        }
+
+        return Main.LocalPlayer is { active: true } local ? local : null;
+    }
+
     private float GetRelayAimAngle(Vector2 from)
     {
         Vector2 center = GetRelayArenaCenter();
-        float aim = (center - from).SafeNormalize(Vector2.UnitX).ToRotation();
+
+        // 原来只朝场地中心 → 玩家站一侧时，对面那两条光束全在视野外（要 zoom 拉远才看得见）。
+        // 现在主要朝玩家，留 20% 向中心收，±15° 扫射仍在。
+        Vector2 aimAt = center;
+        Player target = GetRelayTargetPlayer();
+        if (target is { active: true })
+            aimAt = Vector2.Lerp(center, target.Center, 0.8f);
+
+        float aim = (aimAt - from).SafeNormalize(Vector2.UnitX).ToRotation();
 
         if (_relayInverse)
         {

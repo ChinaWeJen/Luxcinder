@@ -11,16 +11,17 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 /// <summary>
 /// 梦魇核心 V2 · 花圃被动：
-/// 1 阶段在上方生成花丛、2 阶段在下方生成花丛；占屏高度 ∝ 该半场存活花的总血量。
+/// 一阶段花丛压在场地**上半**、二阶段压在**下半**（另一侧不生成），
+/// 厚度随时间从最小蔓延到「场地高度的一半」；该半场花血越少 → 带越薄。
 /// 玩家触碰不掉血但持续挂 0.5s 酸性毒液（直接复用 <see cref="BuffID.Venom"/>）。
 /// 场地严格边界：玩家全部离开建筑黑框即脱战。
 /// </summary>
 public partial class NightmaresNucleus
 {
-    /// <summary>花丛最大厚度（格）：贴建筑黑框的顶沿/底沿，厚度随该半场花血占比缩放。</summary>
-    internal const float FlowerbedMaxThicknessTiles = 12f;
+    /// <summary>花丛最大厚度 = 场地黑框高度 × 该比例（半屏）。</summary>
+    internal const float FlowerbedMaxThicknessRatio = 0.5f;
 
-    /// <summary>花丛最小厚度（格）：该半场还没花/花全灭时也留一条细带。</summary>
+    /// <summary>花丛最小厚度（格）：刚进阶段 / 该半场花全灭时也留一条细带。</summary>
     internal const float FlowerbedMinThicknessTiles = 4f;
 
     /// <summary>入口侧/对面竖直花丛的宽度（格）。</summary>
@@ -92,12 +93,15 @@ public partial class NightmaresNucleus
 
     /// <summary>
     /// 当前花丛的**世界矩形段列表**：
-    /// ① 水平带：一阶段贴天花、二阶段贴地面，厚度 = <see cref="FlowerbedMaxThicknessTiles"/> 格 × 该半场花血占比；
+    /// ① 水平带：**只生成当前阶段那一侧**（一阶段上半 / 二阶段下半），
+    ///    厚度 = 最小厚度 → <see cref="FlowerbedMaxThicknessRatio"/> × 场地高度，
+    ///    由 <paramref name="growth"/>（0~1 蔓延进度）与该半场花血占比共同决定；
     /// ② 竖直带（睁眼后常驻）：腔室入口侧 + 对面各一条，宽 <see cref="SideFlowerbedWidthTiles"/> 格、高 = 整个腔室高度。
     /// 两段都只铺在空地上（实心墙/地形不铺）。
     /// <paramref name="groups"/> 可选：输出每条带自己的包围盒，占位框按组描边，避免整个场地被一个红框套住。
     /// </summary>
-    internal void GetFlowerbedSegments(List<Rectangle> segments, List<Rectangle> groups = null)
+    /// <param name="growth">该阶段花丛的蔓延进度（0 = 刚进阶段，1 = 已长满半屏）。</param>
+    internal void GetFlowerbedSegments(List<Rectangle> segments, List<Rectangle> groups = null, float growth = 1f)
     {
         segments.Clear();
         groups?.Clear();
@@ -108,9 +112,11 @@ public partial class NightmaresNucleus
         if (bounds == Rectangle.Empty)
             return;
 
-        // 睁眼后整个阶段：上、下两条水平花丛 + 左、右两条竖直花丛（不再随阶段换位置）
-        AddFlowerbedBand(segments, groups, bounds, top: true);
-        AddFlowerbedBand(segments, groups, bounds, top: false);
+        // 分阶段：一阶段只长上半、二阶段只长下半（另一侧完全不生成）
+        if (FlowerbedTopActive)
+            AddFlowerbedBand(segments, groups, bounds, top: true, growth);
+        if (FlowerbedBottomActive)
+            AddFlowerbedBand(segments, groups, bounds, top: false, growth);
 
         Rectangle structure = NightmarePlaceCorruptionGen.StructureBounds;
         bool entranceLeft = structure == Rectangle.Empty
@@ -121,11 +127,17 @@ public partial class NightmaresNucleus
         AddSideStrip(segments, groups, bounds, rightX);
     }
 
-    /// <summary>一条水平花丛：厚度 = 该半场花血占比 × 最大厚度（有下限，保证总有一条）。</summary>
-    private void AddFlowerbedBand(List<Rectangle> segments, List<Rectangle> groups, Rectangle bounds, bool top)
+    /// <summary>
+    /// 一条水平花丛：厚度 = 最小厚度 → 半场高，按「蔓延进度 × 该半场花血占比」插值。
+    /// 进度 1 + 花满血 = 半屏；花被打掉越多，带越薄；全灭时回到最小厚度。
+    /// </summary>
+    private void AddFlowerbedBand(List<Rectangle> segments, List<Rectangle> groups, Rectangle bounds, bool top, float growth)
     {
         float ratio = TryGetFlowerbedRatio(top, out float halfRatio) ? halfRatio : 0f;
-        float thicknessPixels = MathF.Max(FlowerbedMinThicknessTiles, FlowerbedMaxThicknessTiles * ratio) * 16f;
+        float maxThickness = bounds.Height * FlowerbedMaxThicknessRatio;
+        float spread = MathHelper.Clamp(growth, 0f, 1f) * ratio;
+        float thickness = MathHelper.Lerp(FlowerbedMinThicknessTiles, maxThickness, spread);
+        float thicknessPixels = MathF.Max(FlowerbedMinThicknessTiles, thickness) * 16f;
         int thicknessTiles = Math.Max(1, (int)(thicknessPixels + 15f) / 16);
         int baseRow = FindRoomInteriorEdgeY(bounds, fromTop: top) / 16;
 

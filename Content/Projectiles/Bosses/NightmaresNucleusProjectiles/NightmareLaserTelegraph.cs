@@ -30,6 +30,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public override void SetStaticDefaults()
         {
             ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
+            ProjectileID.Sets.DrawScreenCheckFluff[Type] = 4000;   // 预警线从屏幕外的角落射进来时也要画
         }
 
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;

@@ -230,12 +230,6 @@ public sealed class EncounterChecks : ModSystem
                 .Invoke(nucleus, null);
             Check(!graspNpc.active && !graspBody.active, "ending the encounter retires the grasp and its segments together");
 
-            MethodInfo poisonActive = typeof(NightmarePoisonGasSystem).GetMethod("IsNucleusEyeAwake", BindingFlags.Static | BindingFlags.NonPublic);
-            Check((bool)poisonActive.Invoke(null, null), "awake arena boss activates the poison hazard");
-            Set(boss.ModNPC, "_deathSequenceStarted", true);
-            Check(!(bool)poisonActive.Invoke(null, null), "death cinematic immediately disables the poison hazard");
-            Set(boss.ModNPC, "_deathSequenceStarted", false); boss.Center = new Vector2(800, 800);
-            Check(!(bool)poisonActive.Invoke(null, null), "an outside debug boss cannot activate the saved arena poison");
             movement = NightmareTerrainProbe.NativeMovementChecks.Run();
             Check(JsonSerializer.SerializeToElement(movement).GetProperty("routeComplete").GetBoolean(),
                 "base jump and native collision can traverse the chamber ring and root bridge");

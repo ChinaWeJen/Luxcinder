@@ -22,7 +22,6 @@ namespace Luxcinder.Assets.Register
         public static Effect RingTrail { get; private set; }
         public static Effect BloodSlashTrail { get; private set; }
         public static Effect BloodWave { get; private set; }
-        public static Effect NightmarePoisonGas { get; private set; }
         public static Effect StrangeConstruction { get; private set; }
         public static Effect IceCrackTrail { get; private set; }
         public static Effect MuzzleSpark { get; private set; }
@@ -36,7 +35,13 @@ namespace Luxcinder.Assets.Register
         public static Effect AquariusRefraction { get; private set; }
         public static Effect AquariusLightWalls { get; private set; }
         public static Effect LaserBeam { get; private set; }
+        public static Effect LaserOriginVeil { get; private set; }
+        public static Effect WarningSector { get; private set; }
+        public static Effect SweepCharge { get; private set; }
         public static Effect RadialPulse { get; private set; }
+        public static Effect RotfangCharge { get; private set; }
+        public static Effect RotfangBlink { get; private set; }
+        public static Effect DreamcoreHalo { get; private set; }
         public static Effect NightmareDreamFog { get; private set; }
         public static Effect WhipSlamFog { get; private set; }
         public static Effect NightmareVine { get; private set; }
@@ -71,7 +76,6 @@ namespace Luxcinder.Assets.Register
                 BloodWave = null;
             }
             Mod.Logger.Info($"[LuxShader] BloodWave: {(BloodWave is null ? "missing (sprite fallback)" : "loaded")}");
-            NightmarePoisonGas = LoadShader(nameof(NightmarePoisonGas));
             StrangeConstruction = LoadShader(nameof(StrangeConstruction));
             IceCrackTrail = LoadShader(nameof(IceCrackTrail));
             MuzzleSpark = LoadShader(nameof(MuzzleSpark));
@@ -116,11 +120,47 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] LaserBeam asset missing, nightmare laser falls back to sprites: {laserEx.Message}");
                 LaserBeam = null;
             }
+            try { SweepCharge = LoadShader(nameof(SweepCharge)); }
+            catch (System.Exception sweepEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] SweepCharge asset missing, 120° sweep charge telegraph falls back to dust: {sweepEx.Message}");
+                SweepCharge = null;
+            }
+            try { LaserOriginVeil = LoadShader(nameof(LaserOriginVeil)); }
+            catch (System.Exception veilEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] LaserOriginVeil asset missing, laser origin veil disabled: {veilEx.Message}");
+                LaserOriginVeil = null;
+            }
+            try { WarningSector = LoadShader(nameof(WarningSector)); }
+            catch (System.Exception sectorEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] WarningSector asset missing, 360° warning sector disabled: {sectorEx.Message}");
+                WarningSector = null;
+            }
             try { RadialPulse = LoadShader(nameof(RadialPulse)); }
             catch (System.Exception pulseEx)
             {
                 Mod.Logger.Warn($"[LuxShader] RadialPulse asset missing, bombard telegraph falls back to rings: {pulseEx.Message}");
                 RadialPulse = null;
+            }
+            try { RotfangCharge = LoadShader(nameof(RotfangCharge)); }
+            catch (System.Exception rotfangEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] RotfangCharge asset missing, dagger charge falls back to rings: {rotfangEx.Message}");
+                RotfangCharge = null;
+            }
+            try { RotfangBlink = LoadShader(nameof(RotfangBlink)); }
+            catch (System.Exception blinkEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] RotfangBlink asset missing, execution blink falls back to dust: {blinkEx.Message}");
+                RotfangBlink = null;
+            }
+            try { DreamcoreHalo = LoadShader(nameof(DreamcoreHalo)); }
+            catch (System.Exception haloEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] DreamcoreHalo asset missing, inventory glow disabled: {haloEx.Message}");
+                DreamcoreHalo = null;
             }
             try { NightmareDreamFog = LoadShader(nameof(NightmareDreamFog)); }
             catch (System.Exception fogEx)
@@ -163,7 +203,6 @@ namespace Luxcinder.Assets.Register
             RingTrail = null;
             BloodSlashTrail = null;
             BloodWave = null;
-            NightmarePoisonGas = null;
             StrangeConstruction = null;
             IceCrackTrail = null;
             MuzzleSpark = null;
@@ -177,7 +216,13 @@ namespace Luxcinder.Assets.Register
             AquariusRefraction = null;
             AquariusLightWalls = null;
             LaserBeam = null;
+            LaserOriginVeil = null;
+            WarningSector = null;
+            SweepCharge = null;
             RadialPulse = null;
+            RotfangCharge = null;
+            RotfangBlink = null;
+            DreamcoreHalo = null;
             NightmareDreamFog = null;
             WhipSlamFog = null;
             NightmareVine = null;

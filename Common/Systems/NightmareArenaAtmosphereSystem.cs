@@ -124,9 +124,6 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
         // DrawNPCs(behindTiles:true) is too late: it follows platforms and can cover them.
         if (ReferenceEquals(npcCache, self.DrawCacheNPCsBehindNonSolidTiles) && !Main.gameMenu)
         {
-            // 花丛先画：墙壁之后、雾气之前 ⇒ 物块压住它、雾气也罩住它。
-            NightmareFlowerbedSystem.DrawUnderFog();
-
             if (_wallFade > .001f && NightmarePlaceCorruptionGen.HasNebulaArena)
                 DrawAtmosphere();
         }
@@ -278,7 +275,8 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
 
     private void Prepare(GameTime time)
     {
-        if (Main.gameMenu || _wallFade <= .001f || Main.instance?.GraphicsDevice == null || !NightmarePlaceCorruptionGen.HasNebulaArena)
+        // 开背包/暂停时不碰任何 RenderTarget（否则会黑一帧）
+    if (Main.gameMenu || Main.gamePaused || Main.playerInventory || _wallFade <= .001f || Main.instance?.GraphicsDevice == null || !NightmarePlaceCorruptionGen.HasNebulaArena)
             return;
         try
         {
@@ -293,7 +291,7 @@ public sealed class NightmareArenaAtmosphereSystem : ModSystem
             {
                 _effect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/NightmareNebula", AssetRequestMode.ImmediateLoad);
                 _renderer.Prepare(Main.instance.GraphicsDevice, Main.spriteBatch, _effect.Value,
-                    _field, _quality, _eye, _attackVisibility, NightmarePoisonGasSystem.VisualOpacity);
+                    _field, _quality, _eye, _attackVisibility, 1f);   // 毒雾系统已移除，这里给中性值
             }
             _environmentEffect ??= ModContent.Request<Effect>("Luxcinder/Assets/Shaders/NightmareEnvironment", AssetRequestMode.ImmediateLoad);
             bool mirrored = NightmarePlaceCorruptionGen.BuildingCenter.X - b.X == 99;

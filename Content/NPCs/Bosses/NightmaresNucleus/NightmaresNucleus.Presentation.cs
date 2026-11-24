@@ -19,6 +19,7 @@ public partial class NightmaresNucleus
         BossPresentationSystem.Flash(new Color(235, 210, 255), ticks: 6, startAlpha: 0.55f);
         BossPresentationSystem.Vignette(0.45f, ticks: 90);
         BossPresentationSystem.HitStop(NPC, ticks: 5);
-        ScreenShatterSystem.Shatter(NPC.Center, strength: 1.15f, ticks: 46, shakePower: 9f);
+        // 碎屏整套已删；转场只保留震屏
+        ScreenShakeSystem.ShakeAt(NPC.Center, 9f, 1600f);
     }
 }
