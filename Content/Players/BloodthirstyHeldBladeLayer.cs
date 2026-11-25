@@ -73,7 +73,9 @@ namespace Luxcinder.Content.Players
 
 			Color light = Lighting.GetColor((int)(hand.X / 16f), (int)(hand.Y / 16f));
 			Color body = Color.Lerp(light, Color.White, 0.22f) * alpha;
-			float rotation = angle + rotationOffset;
+
+			// 拖地时用玩家侧算好的旋转（刀尖正好压在地面上）
+			float rotation = bp.DragActive ? bp.DragBladeRotation : angle + rotationOffset;
 
 			// 血色底辉：同一张图放大一圈、压暗红（AlphaBlend 下不会削顶成白）
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,

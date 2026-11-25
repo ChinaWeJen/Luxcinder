@@ -289,6 +289,7 @@ Mods: {
 			DreamRumorGraspBody.DisplayName: Dream Rumor Grasp Body
 			SweepChargeTelegraph.DisplayName: Sweep Charge Telegraph
 			FlowerNeedleTelegraph.DisplayName: Flower Needle Telegraph
+			RelaySectorWarning.DisplayName: Relay Sector Warning
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:

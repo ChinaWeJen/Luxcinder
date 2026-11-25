@@ -1,8 +1,6 @@
 Subworlds.FangFearSubworld.DisplayName: Bloodwoven Descent
 
 NPCs: {
-	FangBloodNerve.DisplayName: Fang Blood Nerve
-	FangBloodGate.DisplayName: Fang Blood Gate
 }
 
 FangFear: {

@@ -39,6 +39,8 @@ namespace Luxcinder.Assets.Register
         public static Effect WarningSector { get; private set; }
         public static Effect SweepCharge { get; private set; }
         public static Effect RadialPulse { get; private set; }
+        /// <summary>腐影轰击爆点：白热核 + 双圈串珠 + 火星（BombardBurst.fx）。</summary>
+        public static Effect BombardBurst { get; private set; }
         public static Effect RotfangCharge { get; private set; }
         public static Effect RotfangBlink { get; private set; }
         public static Effect DreamcoreHalo { get; private set; }
@@ -144,6 +146,12 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] RadialPulse asset missing, bombard telegraph falls back to rings: {pulseEx.Message}");
                 RadialPulse = null;
             }
+            try { BombardBurst = LoadShader(nameof(BombardBurst)); }
+            catch (System.Exception burstEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] BombardBurst asset missing, bombard explosion falls back to sprites: {burstEx.Message}");
+                BombardBurst = null;
+            }
             try { RotfangCharge = LoadShader(nameof(RotfangCharge)); }
             catch (System.Exception rotfangEx)
             {
@@ -220,6 +228,7 @@ namespace Luxcinder.Assets.Register
             WarningSector = null;
             SweepCharge = null;
             RadialPulse = null;
+            BombardBurst = null;
             RotfangCharge = null;
             RotfangBlink = null;
             DreamcoreHalo = null;
