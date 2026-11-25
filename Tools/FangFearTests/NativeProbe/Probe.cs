@@ -20,9 +20,9 @@ namespace FangFearNativeProbe;
 public sealed class FangFearNativeProbe : Mod { }
 public sealed class Probe : ModSystem
 {
-    private bool enabled, contentReady, started, shot, damaged, opened, nerveHit, shifted, returning, finished, heldOnce, warningCaptured;
+    private bool enabled, contentReady, started, shot, damaged, opened, nerveHit, crushed, finished, heldOnce, warningCaptured;
     private int rewardAmount;
-    private int lastMotionTick = -1, motionFrames, meleeWindowTicks;
+    private Vector2 captureTarget;
     private long coinBaseline, expectedCoinLoss;
     private int menuTicks;
     private int ticks, stage;
@@ -35,7 +35,8 @@ public sealed class Probe : ModSystem
     {
         enabled = Environment.GetCommandLineArgs().Contains("-fangfearprobe");
         if (!enabled) return;
-        if (!File.Exists(Path.Combine(Main.SavePath, "FANG_FEAR_ISOLATED_TEST")))
+        if (Program.LaunchParameters.ContainsKey("-skipselect") ||
+            !File.Exists(Path.Combine(Main.SavePath, "FANG_FEAR_ISOLATED_TEST")))
             throw new InvalidOperationException("This probe requires an isolated savedirectory fixture marker.");
         Directory.CreateDirectory(Folder); Main.OnPostDraw += Draw; On_Main.Update += Update;
     }
@@ -87,7 +88,10 @@ public sealed class Probe : ModSystem
     private void Step()
     {
         Player p = Main.LocalPlayer;
-        if (stage != 3) { p.immune = true; p.immuneTime = 120; p.immuneNoBlink = true; }
+        if (Main.ActivePlayerFileData.IsCloudSave || Main.ActiveWorldFileData.IsCloudSave ||
+            !string.Equals(p.name, "FangFearFixture", StringComparison.Ordinal))
+            throw new InvalidOperationException("The probe refuses to run against an existing player or cloud save.");
+        if (stage is not (1 or 3)) { p.immune = true; p.immuneTime = 120; p.immuneNoBlink = true; }
         if (stage == 0)
         {
             if (++ticks < 60) return;
@@ -104,44 +108,49 @@ public sealed class Probe : ModSystem
             p.controlLeft = p.controlRight = p.controlUp = p.controlJump = false;
             p.controlDown = false;
             if (p.velocity.Y > 6.01f) throw new Exception("Native fall speed exceeded six pixels per tick");
+            var chase = (FleshSacrificedFang)boss.ModNPC;
             if (ticks == 1)
             {
                 if (Main.maxTilesX != 640 || Main.maxTilesY != 2400) throw new Exception("Unexpected subworld size");
-                Note("Entered generated 640x2400 fear subworld; retained boss HP " + boss.life);
+                float gap = p.Center.Y - boss.Center.Y - FangFearEncounter.MouthReach;
+                if (Math.Abs(gap - FangPursuitRules.StartingGap) > 12) throw new Exception("Unexpected opening gap: " + gap);
+                p.Center = new Vector2(FangPursuitRules.Axis, FangPursuitRules.GateStartY * 16 - p.height * .5f - 1);
+                p.velocity = Vector2.Zero;
+                p.GetModPlayer<FangFearPlayer>().ResetSweep();
+                p.immune = false; p.immuneTime = 0;
+                Note("Real subworld spawned the spider 80 tiles above the player");
             }
-            if (ticks % 15 == 0) frames.Add(new { ticks, player = new[] { p.Center.X, p.Center.Y }, boss = new[] { boss.Center.X, boss.Center.Y }, speed = boss.velocity.Y, epoch = FangFearSystem.Epoch });
-            var chase = (FleshSacrificedFang)boss.ModNPC;
-            if (!warningCaptured && chase.FearPhase == FangFearPhase.Warning && chase.FearSkill == FangFearSkill.Thrust && chase.FearSkillTimer >= 10)
-            { capture = "06-thrust-warning"; warningCaptured = true; }
-            if (!shot && chase.FearPhase == FangFearPhase.Warning && chase.FearSkill == FangFearSkill.Thrust && chase.FearSkillTimer >= 20)
+            if (!chase.FearAtEnd && ticks > 1 && Math.Abs(boss.velocity.Y - FangPursuitRules.CrawlSpeed) > .01f)
+                throw new Exception($"Chase speed changed under pressure: {boss.velocity.Y}, phase={chase.FearPhase}");
+            if (ticks % 15 == 0)
+                frames.Add(new { ticks, player = p.Center.ToString(), boss = boss.Center.ToString(), speed = boss.velocity.Y, phase = chase.FearPhase.ToString() });
+
+            FangBloodGate under = Main.npc.Where(n => n.active).Select(n => n.ModNPC).OfType<FangBloodGate>()
+                .FirstOrDefault(g => g.Sequence == 0 && FangPursuitRules.Axis >= g.NPC.Left.X && FangPursuitRules.Axis < g.NPC.Right.X);
+            if (ticks > 4 && !shot && under != null)
             {
-                capture = "06-thrust-warning";
-                Fire(new Vector2(p.Center.X, p.Bottom.Y - 3), new Vector2(0, 12), 40);
+                Fire(under.NPC.Center, Vector2.Zero, 40);
                 shot = true;
+                if (under.NPC.life >= under.NPC.lifeMax) throw new Exception("Native gunshot missed the blood membrane");
+                damaged = true; Note("A native projectile damaged the blood membrane without changing the spider's patrol speed");
             }
-            FangBloodGate under = null;
-            foreach (NPC n in Main.ActiveNPCs)
-                if (n.ModNPC is FangBloodGate g && g.Sequence == 0 && p.Center.X >= n.Left.X && p.Center.X < n.Right.X) under = g;
-            if (shot && !damaged && under != null && under.NPC.life < under.NPC.lifeMax)
+            if (!warningCaptured && chase.FearPhase == FangFearPhase.Warning && chase.FearSkill == FangFearSkill.Crush)
             {
-                damaged = true; capture = "02-wall-damaged";
-                Note("Native friendly projectile damaged blood gate to " + under.NPC.life);
+                warningCaptured = true; capture = "01-crush-warning";
+                Note("Sustained center-lane occupancy triggered the crush warning while the spider kept crawling");
             }
-            if (damaged && !opened && under != null && chase.FearPhase == FangFearPhase.Warning && chase.FearSkillTimer >= 30)
+            if (!crushed && p.GetModPlayer<FangFearPlayer>().CaptureImmune)
+            {
+                if (!warningCaptured || p.statLife >= p.statLifeMax2 || p.GetModPlayer<FangFearPlayer>().Held)
+                    throw new Exception("Crush did not deliver a single unheld hit");
+                crushed = true; capture = "02-crush-hit";
+                Note("Crush damaged and released the lane blocker at fixed cruise speed");
+            }
+            if (crushed && !opened && under != null)
+            {
                 Fire(under.NPC.Center, Vector2.Zero, 500);
-            if (!opened && under == null && shot)
-            {
-                opened = true; capture = "03-breach";
-                if (chase.FearInterruptions != 1) throw new Exception("Native rupture did not interrupt the committed wall windup");
-                Note("Native weapon breach interrupted the single-foot windup and opened the player path");
-                foreach (NPC n in Main.ActiveNPCs)
-                    if (n.ModNPC is FangBloodGate g && g.Sequence == 0) { Fire(n.Center, Vector2.Zero, 500); break; }
-                if (chase.FearGateBreaks != 1) throw new Exception("A second section stacked another row recoil");
-                Note("Breaking a second section in the same row did not stack recoil");
+                opened = !under.NPC.active;
             }
-            foreach (NPC n in Main.ActiveNPCs)
-                if (n.ModNPC is FangBloodNerve && Math.Abs(n.Center.X - p.Center.X) < 90 &&
-                    p.Bottom.Y + 48 >= n.Top.Y && p.Top.Y - 48 <= n.Bottom.Y) meleeWindowTicks++;
             if (opened && !nerveHit)
             {
                 foreach (NPC n in Main.ActiveNPCs)
@@ -149,47 +158,41 @@ public sealed class Probe : ModSystem
                     {
                         int before = boss.life;
                         Fire(n.Center, Vector2.Zero, 100);
-                        if (boss.life < before) { nerveHit = true; Note("Exposed nerve forwarded weapon damage to boss: " + (before - boss.life)); }
+                        if (boss.life < before) { nerveHit = true; Note("Breach opened a nerve that forwarded projectile damage"); }
                         break;
                     }
             }
-            if (ticks == 320) CheckSharedTargets(boss);
-            if (ticks == 330)
+            if (damaged && nerveHit && ticks < 1000)
             {
-                NPC distant = null;
-                foreach (NPC n in Main.ActiveNPCs)
-                    if (n.ModNPC is FangBloodGate && n.Top.Y > boss.Center.Y + FangFearEncounter.MouthReach + 800)
-                    { distant = n; break; }
-                if (distant == null) throw new Exception("Distant membrane fixture missing");
-                int recoil = chase.FearRecoil, rows = chase.FearGateBreaks;
-                FangFearPhase phase = chase.FearPhase;
-                Fire(distant.Center, Vector2.Zero, 500);
-                if (chase.FearRecoil != recoil || chase.FearPhase != phase || chase.FearGateBreaks != rows + 1)
-                    throw new Exception("A distant unconnected opening interrupted the catching-up pursuer");
-                Note("Native distant membrane opening preserved pursuit without stacking an offscreen stun");
+                CheckSharedTargets(boss);
+                float dy = FangPursuitRules.TerminalBossY(0) - boss.Center.Y - 94;
+                chase.OffsetFear(new Vector2(0, dy));
+                p.Bottom = new Vector2(FangPursuitRules.Axis + 215, FangPursuitRules.TerminalFloorY * 16);
+                p.oldPosition = p.position;
+                p.velocity = Vector2.Zero;
+                p.GetModPlayer<FangFearPlayer>().ResetSweep();
+                ticks = 1000;
             }
-            if (ticks == 350)
+            if (chase.FearAtEnd && ticks > 1030)
             {
-                if (!damaged || !opened || !nerveHit) throw new Exception($"Weapon path incomplete: damage={damaged}, opened={opened}, nerve={nerveHit}");
-                if (Math.Abs(boss.Center.X - FangPursuitRules.Axis) > 64 || boss.velocity.Y < 0) throw new Exception("Pursuer left its downward central axis");
-                Note("Pursuer remained on central downward axis");
-                if (meleeWindowTicks < 54) throw new Exception("Expanded nerve did not provide a 0.9-second reachable melee counter window");
-                Note("Native nerve geometry provided a reachable melee window of " + meleeWindowTicks + " ticks");
-                float dy = FangPursuitRules.RecenterY * 16 + 20 - p.Center.Y;
-                p.position.Y += dy; p.oldPosition = p.position;
-                ((FleshSacrificedFang)boss.ModNPC).OffsetFear(new Vector2(0, dy));
+                if (boss.velocity.Y != 0 || Main.tile[(int)(p.Center.X / 16), FangPursuitRules.TerminalFloorY].HasTile == false)
+                    throw new Exception("Final chamber did not retain an exact stop and solid floor");
+                if (p.GetModPlayer<FangFearPlayer>().Held) throw new Exception("Safe side ledge triggered capture");
+                if (ticks == 1031)
+                {
+                    capture = "03-terminal";
+                    Note("Spider stopped at the finite terminal position and the floor held a player beside it");
+                }
+                if (ticks > 1045)
+                {
+                    p.inventory[0].stack = 70; p.statLife = 321; p.statMana = 40;
+                    boss.StrikeNPC(new NPC.HitInfo { Damage = 999999, HitDirection = 0 });
+                    if (!FangFearSystem.Session.Won) throw new Exception("Boss lethal hit did not resolve encounter");
+                    stage = 2; Note("Native lethal boss hit requested victory return");
+                }
             }
-            if (!shifted && FangFearSystem.Epoch > 0)
-            { shifted = true; Note("Native endless-shaft recenter completed"); capture = "04-recenter"; }
-            if (ticks > 460 && shifted && !returning)
-            {
-                if (!shifted) throw new Exception("Recenter did not run");
-                p.inventory[0].stack = 70; p.statLife = 321; p.statMana = 40;
-                boss.StrikeNPC(new NPC.HitInfo { Damage = 999999, HitDirection = 0 });
-                if (!FangFearSystem.Session.Won) throw new Exception("Boss lethal hit did not resolve encounter");
-                returning = true; stage = 2; Note("Native lethal boss hit requested victory return");
-            }
-            if (ticks > 1000) throw new Exception("Probe exceeded child-world tick budget");
+            if (ticks == 850 || ticks > 1100) throw new Exception($"Chase fixture timed out: crush={crushed}, breach={opened}, nerve={nerveHit}, phase={chase.FearPhase}.");
+
         }
         else if (stage == 2 && !FangFearSystem.Active)
         {
@@ -217,16 +220,28 @@ public sealed class Probe : ModSystem
             var captureState = p.GetModPlayer<FangFearPlayer>();
             if (p.GetModPlayer<FangCapturePlayer>().Held) throw new Exception("Fear encounter acquired a main-world capture lease");
             CheckControllerIsolation(boss);
-            // Keep the geometry fixture alive without bypassing vanilla hit immunity each frame.
-            p.statLife = p.statLifeMax2;
-            if (ticks == 0) { p.immune = false; p.immuneTime = 0; }
+            if (ticks == 0)
+            {
+                var chase = (FleshSacrificedFang)boss.ModNPC;
+                chase.OffsetFear(new Vector2(0, (FangPursuitRules.TerminalStartY + 3) * 16 - boss.Center.Y));
+                captureTarget = boss.Center + new Vector2(84, 326);
+                p.immune = false; p.immuneTime = 0; p.statLife = p.statLifeMax2;
+            }
             if (!heldOnce && !captureState.Held)
             {
-                p.Center = boss.Center + new Vector2(0, 255); p.velocity = Vector2.Zero;
+                p.Center = captureTarget;
+                p.oldPosition = p.position;
+                p.velocity = Vector2.Zero;
+                captureState.ResetSweep();
             }
-            if (captureState.Held && !heldOnce) { heldOnce = true; Note("Native forelegs captured a stationary player after visible warning"); capture = "05-grab"; }
-            if (ticks % 120 == 0) File.WriteAllText(Path.Combine(Folder, "capture-state.txt"),
-                $"tick={ticks}; held={captureState.Held}; heldOnce={heldOnce}; protected={p.GetModPlayer<FangFearPlayer>().CaptureImmune}; dead={p.dead}");
+            if (captureState.Held && !heldOnce)
+            {
+                if (boss.velocity.Y != FangPursuitRules.ChargeSpeed || p.statLife >= p.statLifeMax2)
+                    throw new Exception("Capture failed to start its single damaging rush");
+                heldOnce = true;
+                Note("Native forelegs caught the player and changed to the bounded charge speed");
+                capture = "04-capture-charge";
+            }
             if (heldOnce && !captureState.Held && p.GetModPlayer<FangFearPlayer>().CaptureImmune)
             {
                 Note("Capture released with a bounded protection window; main-world skill and capture states remained untouched");
@@ -365,20 +380,13 @@ public sealed class Probe : ModSystem
     }
     private void Draw(GameTime time)
     {
-        bool motion = stage == 1 && ticks >= 110 && ticks <= 285 && ticks % 6 == 0 && ticks != lastMotionTick;
-        if (!enabled || capture == null && !motion) return;
+        if (!enabled || capture == null) return;
         var device = Main.instance.GraphicsDevice;
         int w = device.PresentationParameters.BackBufferWidth, h = device.PresentationParameters.BackBufferHeight;
         var colors = new Color[w * h]; device.GetBackBufferData(colors);
         using var texture = new Texture2D(device, w, h); texture.SetData(colors);
-        if (capture != null)
-        { using var file = File.Create(Path.Combine(Folder, capture + ".png")); texture.SaveAsPng(file, w, h); }
-        if (motion)
-        {
-            Directory.CreateDirectory(Path.Combine(Folder, "Motion"));
-            using var file = File.Create(Path.Combine(Folder, "Motion", (++motionFrames).ToString("D3") + ".png"));
-            texture.SaveAsPng(file, w, h); lastMotionTick = ticks;
-        }
+        using var file = File.Create(Path.Combine(Folder, capture + ".png"));
+        texture.SaveAsPng(file, w, h);
         capture = null;
     }
     private void Fail(Exception ex)

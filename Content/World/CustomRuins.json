@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "ruins": {
+    "building/NewBuilding": {
+      "enabled": true,
+      "mode": "region",
+      "terrain": "underground",
+      "depth": "underground",
+      "x": 50,
+      "y": 55,
+      "radius": 0,
+      "left": 20,
+      "right": 81,
+      "count": 5,
+      "spacing": 200,
+      "mirror": "mirrored"
+    }
+  }
+}

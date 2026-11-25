@@ -1,0 +1,923 @@
+{
+  "version": 1,
+  "width": 48,
+  "height": 30,
+  "tiles": {
+    "18,10": "Platinum",
+    "18,19": "Platinum",
+    "18,18": "ActiveStoneBlock",
+    "18,17": "ActiveStoneBlock",
+    "18,16": "Copper",
+    "18,15": "Copper",
+    "18,14": "Copper",
+    "18,13": "Amethyst",
+    "18,12": "ActiveStoneBlock",
+    "18,11": "Platinum",
+    "19,10": "Platinum",
+    "20,10": "Amethyst",
+    "21,10": "ActiveStoneBlock",
+    "22,10": "Copper",
+    "23,10": "Copper",
+    "24,10": "ActiveStoneBlock",
+    "25,10": "Platinum",
+    "26,10": "Platinum",
+    "27,10": "Platinum",
+    "28,10": "ActiveStoneBlock",
+    "28,11": "ActiveStoneBlock",
+    "28,12": "ActiveStoneBlock",
+    "28,13": "Platinum",
+    "28,14": "Copper",
+    "28,15": "ActiveStoneBlock",
+    "28,16": "ActiveStoneBlock",
+    "28,17": "ActiveStoneBlock",
+    "28,18": "ActiveStoneBlock",
+    "28,19": "Copper",
+    "27,19": "Amethyst",
+    "26,19": "ActiveStoneBlock",
+    "25,19": "ActiveStoneBlock",
+    "24,19": "ActiveStoneBlock",
+    "23,19": "ActiveStoneBlock",
+    "22,19": "Amethyst",
+    "21,19": "ActiveStoneBlock",
+    "20,19": "Copper",
+    "19,19": "ActiveStoneBlock",
+    "27,11": "Platinum",
+    "27,18": "ActiveStoneBlock",
+    "19,18": "ActiveStoneBlock",
+    "19,11": "ActiveStoneBlock",
+    "27,9": "ActiveStoneBlock",
+    "26,9": "ActiveStoneBlock",
+    "25,9": "Amethyst",
+    "24,9": "Copper",
+    "23,9": "Copper",
+    "22,9": "Copper",
+    "21,9": "Copper",
+    "17,14": "Copper",
+    "17,15": "Copper",
+    "17,16": "Platinum",
+    "17,17": "Platinum",
+    "19,20": "ActiveStoneBlock",
+    "20,20": "ActiveStoneBlock",
+    "21,20": "ActiveStoneBlock",
+    "22,20": "ActiveStoneBlock",
+    "23,20": "ActiveStoneBlock",
+    "29,13": "ActiveStoneBlock",
+    "29,14": "ActiveStoneBlock",
+    "29,15": "ActiveStoneBlock",
+    "29,16": "ActiveStoneBlock",
+    "29,17": "ActiveStoneBlock",
+    "27,12": "ActiveStoneBlock",
+    "27,13": "ActiveStoneBlock",
+    "26,12": "ActiveStoneBlock",
+    "26,11": "Platinum",
+    "20,11": "ActiveStoneBlock",
+    "21,11": "ActiveStoneBlock",
+    "19,12": "ActiveStoneBlock",
+    "19,9": "Platinum",
+    "18,9": "ActiveStoneBlock",
+    "17,10": "ActiveStoneBlock",
+    "17,9": "ActiveStoneBlock",
+    "16,8": "ActiveStoneBlock",
+    "29,18": "ActiveStoneBlock",
+    "30,19": "ActiveStoneBlock",
+    "27,20": "ActiveStoneBlock",
+    "28,20": "ActiveStoneBlock",
+    "29,10": "ActiveStoneBlock",
+    "29,9": "ActiveStoneBlock",
+    "30,9": "ActiveStoneBlock",
+    "18,20": "ActiveStoneBlock",
+    "17,20": "ActiveStoneBlock",
+    "18,21": "ActiveStoneBlock",
+    "19,21": "ActiveStoneBlock",
+    "20,21": "ActiveStoneBlock",
+    "23,21": "ActiveStoneBlock",
+    "24,21": "ActiveStoneBlock",
+    "25,20": "ActiveStoneBlock",
+    "25,8": "ActiveStoneBlock",
+    "24,8": "ActiveStoneBlock",
+    "23,8": "ActiveStoneBlock",
+    "22,8": "ActiveStoneBlock",
+    "21,8": "ActiveStoneBlock",
+    "20,9": "ActiveStoneBlock",
+    "17,11": "ActiveStoneBlock",
+    "16,12": "ActiveStoneBlock",
+    "16,13": "ActiveStoneBlock",
+    "15,14": "ActiveStoneBlock",
+    "15,15": "ActiveStoneBlock",
+    "15,16": "ActiveStoneBlock",
+    "15,17": "ActiveStoneBlock",
+    "16,17": "ActiveStoneBlock",
+    "16,18": "ActiveStoneBlock",
+    "31,11": "ActiveStoneBlock",
+    "30,14": "ActiveStoneBlock",
+    "30,15": "ActiveStoneBlock",
+    "30,16": "ActiveStoneBlock",
+    "31,16": "ActiveStoneBlock",
+    "29,19": "ActiveStoneBlock",
+    "27,21": "ActiveStoneBlock",
+    "26,21": "ActiveStoneBlock",
+    "25,21": "ActiveStoneBlock",
+    "23,22": "ActiveStoneBlock",
+    "21,22": "ActiveStoneBlock",
+    "20,22": "ActiveStoneBlock",
+    "18,22": "ActiveStoneBlock",
+    "14,11": "ActiveStoneBlock",
+    "17,8": "ActiveStoneBlock",
+    "18,8": "ActiveStoneBlock",
+    "20,6": "ActiveStoneBlock",
+    "21,6": "ActiveStoneBlock",
+    "23,6": "ActiveStoneBlock",
+    "24,6": "ActiveStoneBlock",
+    "26,6": "ActiveStoneBlock",
+    "22,14": "Diamond",
+    "23,14": "Diamond",
+    "24,14": "Diamond",
+    "22,15": "Gold",
+    "23,15": "Diamond",
+    "24,15": "Diamond",
+    "22,16": "Gold",
+    "23,16": "Diamond",
+    "24,16": "Gold",
+    "23,13": "Gold",
+    "22,13": "Diamond",
+    "21,14": "ActiveStoneBlock",
+    "21,15": "Gold",
+    "23,17": "Gold",
+    "25,15": "ActiveStoneBlock",
+    "21,16": "Diamond",
+    "20,15": "ActiveStoneBlock",
+    "23,12": "ActiveStoneBlock",
+    "22,12": "ActiveStoneBlock",
+    "24,13": "ActiveStoneBlock",
+    "22,17": "ActiveStoneBlock",
+    "26,17": "ActiveStoneBlock",
+    "27,14": "ActiveStoneBlock",
+    "26,14": "ActiveStoneBlock",
+    "24,11": "ActiveStoneBlock",
+    "20,13": "ActiveStoneBlock",
+    "19,17": "ActiveStoneBlock"
+  },
+  "walls": {
+    "22,11": "Stone",
+    "21,12": "Stone",
+    "20,12": "Stone",
+    "19,13": "Stone",
+    "18,13": "Stone",
+    "20,11": "Stone",
+    "21,11": "Stone",
+    "22,12": "Stone",
+    "20,13": "Stone",
+    "21,13": "Stone",
+    "22,13": "Stone",
+    "19,11": "Stone",
+    "19,12": "Stone",
+    "18,12": "Stone",
+    "18,14": "Stone",
+    "19,14": "Stone",
+    "20,14": "Stone",
+    "18,15": "Stone",
+    "19,15": "Stone",
+    "20,15": "Stone",
+    "18,16": "Stone",
+    "19,16": "Stone",
+    "20,16": "Stone",
+    "18,17": "Stone",
+    "19,17": "Stone",
+    "20,17": "Stone",
+    "18,18": "Stone",
+    "19,18": "Stone",
+    "20,18": "Stone",
+    "21,17": "Stone",
+    "21,18": "Stone",
+    "19,19": "Stone",
+    "20,19": "Stone",
+    "21,19": "Stone",
+    "22,17": "Stone",
+    "22,18": "Stone",
+    "22,19": "Stone",
+    "21,16": "Stone",
+    "22,16": "Stone",
+    "23,16": "Stone",
+    "23,17": "Stone",
+    "23,18": "Stone",
+    "22,15": "Stone",
+    "23,15": "Stone",
+    "24,15": "Stone",
+    "24,16": "Stone",
+    "24,17": "Stone",
+    "22,14": "Stone",
+    "23,14": "Stone",
+    "24,14": "Stone",
+    "25,14": "Stone",
+    "25,15": "Stone",
+    "25,16": "Stone",
+    "23,13": "Stone",
+    "24,13": "Stone",
+    "25,13": "Stone",
+    "23,12": "Stone",
+    "24,12": "Stone",
+    "25,12": "Stone",
+    "23,11": "Stone",
+    "24,11": "Stone",
+    "25,11": "Stone",
+    "22,10": "Stone",
+    "23,10": "Stone",
+    "24,10": "Stone",
+    "21,10": "Stone",
+    "20,10": "Stone",
+    "19,10": "Stone",
+    "18,11": "Stone",
+    "21,15": "Stone",
+    "21,14": "Stone",
+    "26,13": "Stone",
+    "26,14": "Stone",
+    "26,15": "Stone",
+    "27,13": "Stone",
+    "27,14": "Stone",
+    "27,15": "Stone",
+    "26,16": "Stone",
+    "27,16": "Stone",
+    "28,14": "Stone",
+    "28,15": "Stone",
+    "28,16": "Stone",
+    "29,14": "Stone",
+    "29,15": "Stone",
+    "29,16": "Stone",
+    "28,13": "Stone",
+    "29,13": "Stone",
+    "27,12": "Stone",
+    "28,12": "Stone",
+    "29,12": "Stone",
+    "26,17": "Stone",
+    "27,17": "Stone",
+    "28,17": "Stone",
+    "26,18": "Stone",
+    "27,18": "Stone",
+    "28,18": "Stone",
+    "25,17": "Stone",
+    "25,18": "Stone",
+    "25,19": "Stone",
+    "26,19": "Stone",
+    "27,19": "Stone",
+    "24,18": "Stone",
+    "24,19": "Stone",
+    "23,19": "Stone",
+    "26,12": "Stone",
+    "26,11": "Stone",
+    "27,11": "Stone",
+    "25,10": "Stone",
+    "26,10": "Stone",
+    "27,10": "Stone",
+    "25,9": "Stone",
+    "26,9": "Stone",
+    "27,9": "Stone",
+    "25,8": "Stone",
+    "26,8": "Stone",
+    "27,8": "Stone",
+    "24,8": "Stone",
+    "24,9": "Stone",
+    "23,8": "Stone",
+    "23,9": "Stone",
+    "22,8": "Stone",
+    "22,9": "Stone",
+    "21,8": "Stone",
+    "21,9": "Stone",
+    "20,8": "Stone",
+    "20,9": "Stone",
+    "19,8": "Stone",
+    "19,9": "Stone",
+    "18,9": "Stone",
+    "18,10": "Stone",
+    "17,10": "Stone",
+    "17,11": "Stone",
+    "17,12": "Stone",
+    "17,13": "Stone",
+    "16,11": "Stone",
+    "16,12": "Stone",
+    "16,13": "Stone",
+    "16,14": "Stone",
+    "17,14": "Stone",
+    "15,12": "Stone",
+    "15,13": "Stone",
+    "15,14": "Stone",
+    "15,15": "Stone",
+    "16,15": "Stone",
+    "17,15": "Stone",
+    "15,16": "Stone",
+    "16,16": "Stone",
+    "17,16": "Stone",
+    "15,17": "Stone",
+    "16,17": "Stone",
+    "17,17": "Stone",
+    "16,18": "Stone",
+    "17,18": "Stone",
+    "16,19": "Stone",
+    "17,19": "Stone",
+    "18,19": "Stone",
+    "18,20": "Stone",
+    "19,20": "Stone",
+    "20,20": "Stone",
+    "21,20": "Stone",
+    "19,21": "Stone",
+    "20,21": "Stone",
+    "21,21": "Stone",
+    "22,20": "Stone",
+    "22,21": "Stone",
+    "23,20": "Stone",
+    "23,21": "Stone",
+    "24,20": "Stone",
+    "25,20": "Stone",
+    "26,20": "Stone",
+    "27,20": "Stone",
+    "28,19": "Stone",
+    "28,20": "Stone",
+    "26,21": "Stone",
+    "27,21": "Stone",
+    "28,21": "Stone",
+    "29,19": "Stone",
+    "29,20": "Stone",
+    "29,21": "Stone",
+    "30,14": "Stone",
+    "31,14": "Stone",
+    "30,15": "Stone",
+    "31,15": "Stone",
+    "30,16": "Stone",
+    "31,16": "Stone",
+    "30,13": "Stone",
+    "31,13": "Stone",
+    "29,9": "Stone",
+    "30,9": "Stone",
+    "31,9": "Stone",
+    "29,10": "Stone",
+    "30,10": "Stone",
+    "31,10": "Stone",
+    "29,11": "Stone",
+    "30,11": "Stone",
+    "31,11": "Stone",
+    "29,8": "Stone",
+    "30,8": "Stone",
+    "31,8": "Stone",
+    "28,8": "Stone",
+    "28,9": "Stone",
+    "28,10": "Stone",
+    "23,6": "Stone",
+    "24,6": "Stone",
+    "25,6": "Stone",
+    "23,7": "Stone",
+    "24,7": "Stone",
+    "25,7": "Stone",
+    "22,6": "Stone",
+    "22,7": "Stone",
+    "20,5": "Stone",
+    "21,5": "Stone",
+    "22,5": "Stone",
+    "20,6": "Stone",
+    "21,6": "Stone",
+    "20,7": "Stone",
+    "21,7": "Stone",
+    "19,5": "Stone",
+    "19,6": "Stone",
+    "19,7": "Stone",
+    "15,11": "Stone",
+    "13,8": "Stone",
+    "14,8": "Stone",
+    "15,8": "Stone",
+    "13,9": "Stone",
+    "14,9": "Stone",
+    "15,9": "Stone",
+    "13,10": "Stone",
+    "14,10": "Stone",
+    "15,10": "Stone",
+    "13,7": "Stone",
+    "14,7": "Stone",
+    "15,7": "Stone",
+    "16,7": "Stone",
+    "16,8": "Stone",
+    "16,9": "Stone",
+    "16,6": "Stone",
+    "17,6": "Stone",
+    "18,6": "Stone",
+    "17,7": "Stone",
+    "18,7": "Stone",
+    "17,8": "Stone",
+    "18,8": "Stone",
+    "17,9": "Stone",
+    "13,14": "Stone",
+    "14,14": "Stone",
+    "13,15": "Stone",
+    "14,15": "Stone",
+    "13,16": "Stone",
+    "14,16": "Stone",
+    "13,17": "Stone",
+    "14,17": "Stone",
+    "13,18": "Stone",
+    "14,18": "Stone",
+    "15,18": "Stone",
+    "17,20": "Stone",
+    "17,21": "Stone",
+    "18,21": "Stone",
+    "17,22": "Stone",
+    "18,22": "Stone",
+    "19,22": "Stone",
+    "24,22": "Stone",
+    "25,22": "Stone",
+    "26,22": "Stone",
+    "24,23": "Stone",
+    "25,23": "Stone",
+    "26,23": "Stone",
+    "24,24": "Stone",
+    "25,24": "Stone",
+    "26,24": "Stone",
+    "27,22": "Stone",
+    "28,22": "Stone",
+    "29,22": "Stone",
+    "27,23": "Stone",
+    "28,23": "Stone",
+    "29,23": "Stone",
+    "29,18": "Stone",
+    "30,18": "Stone",
+    "31,18": "Stone",
+    "30,19": "Stone",
+    "31,19": "Stone",
+    "30,20": "Stone",
+    "31,20": "Stone",
+    "14,19": "Stone",
+    "15,19": "Stone",
+    "14,20": "Stone",
+    "15,20": "Stone",
+    "16,20": "Stone",
+    "14,21": "Stone",
+    "15,21": "Stone",
+    "16,21": "Stone",
+    "13,19": "Stone",
+    "13,20": "Stone",
+    "16,22": "Stone",
+    "16,23": "Stone",
+    "17,23": "Stone",
+    "18,23": "Stone",
+    "16,24": "Stone",
+    "17,24": "Stone",
+    "18,24": "Stone",
+    "20,22": "Stone",
+    "21,22": "Stone",
+    "19,23": "Stone",
+    "20,23": "Stone",
+    "21,23": "Stone",
+    "19,24": "Stone",
+    "20,24": "Stone",
+    "21,24": "Stone",
+    "22,22": "Stone",
+    "22,23": "Stone",
+    "22,24": "Stone",
+    "23,22": "Stone",
+    "23,23": "Stone",
+    "23,24": "Stone",
+    "32,13": "Stone",
+    "32,14": "Stone",
+    "32,15": "Stone"
+  },
+  "finishes": {},
+  "liquids": {
+    "27,16": [
+      "Water",
+      255
+    ],
+    "26,16": [
+      "Water",
+      255
+    ],
+    "25,16": [
+      "Water",
+      255
+    ],
+    "26,15": [
+      "Water",
+      255
+    ],
+    "26,17": [
+      "Water",
+      255
+    ],
+    "24,16": [
+      "Water",
+      255
+    ],
+    "25,15": [
+      "Water",
+      255
+    ],
+    "25,17": [
+      "Water",
+      255
+    ],
+    "27,15": [
+      "Water",
+      255
+    ],
+    "26,14": [
+      "Water",
+      255
+    ],
+    "27,17": [
+      "Water",
+      255
+    ],
+    "26,18": [
+      "Water",
+      255
+    ],
+    "23,16": [
+      "Water",
+      255
+    ],
+    "24,15": [
+      "Water",
+      255
+    ],
+    "24,17": [
+      "Water",
+      255
+    ],
+    "25,14": [
+      "Water",
+      255
+    ],
+    "25,18": [
+      "Water",
+      255
+    ],
+    "28,15": [
+      "Water",
+      255
+    ],
+    "27,14": [
+      "Water",
+      255
+    ],
+    "26,13": [
+      "Water",
+      255
+    ],
+    "28,17": [
+      "Water",
+      255
+    ],
+    "27,18": [
+      "Water",
+      255
+    ],
+    "26,19": [
+      "Water",
+      255
+    ],
+    "22,16": [
+      "Water",
+      255
+    ],
+    "23,15": [
+      "Water",
+      255
+    ],
+    "23,17": [
+      "Water",
+      255
+    ],
+    "24,14": [
+      "Water",
+      255
+    ],
+    "24,18": [
+      "Water",
+      255
+    ],
+    "25,13": [
+      "Water",
+      255
+    ],
+    "25,19": [
+      "Water",
+      255
+    ],
+    "28,14": [
+      "Water",
+      255
+    ],
+    "28,16": [
+      "Water",
+      255
+    ],
+    "27,13": [
+      "Water",
+      255
+    ],
+    "26,12": [
+      "Water",
+      255
+    ],
+    "28,18": [
+      "Water",
+      255
+    ],
+    "27,19": [
+      "Water",
+      255
+    ],
+    "21,16": [
+      "Water",
+      255
+    ],
+    "22,15": [
+      "Water",
+      255
+    ],
+    "22,17": [
+      "Water",
+      255
+    ],
+    "23,14": [
+      "Water",
+      255
+    ],
+    "23,18": [
+      "Water",
+      255
+    ],
+    "24,13": [
+      "Water",
+      255
+    ],
+    "24,19": [
+      "Water",
+      255
+    ],
+    "25,12": [
+      "Water",
+      255
+    ],
+    "28,13": [
+      "Water",
+      255
+    ],
+    "27,12": [
+      "Water",
+      255
+    ],
+    "26,11": [
+      "Water",
+      255
+    ],
+    "28,19": [
+      "Water",
+      255
+    ],
+    "20,16": [
+      "Water",
+      255
+    ],
+    "21,15": [
+      "Water",
+      255
+    ],
+    "21,17": [
+      "Water",
+      255
+    ],
+    "22,14": [
+      "Water",
+      255
+    ],
+    "22,18": [
+      "Water",
+      255
+    ],
+    "23,13": [
+      "Water",
+      255
+    ],
+    "23,19": [
+      "Water",
+      255
+    ],
+    "24,12": [
+      "Water",
+      255
+    ],
+    "25,11": [
+      "Water",
+      255
+    ],
+    "28,12": [
+      "Water",
+      255
+    ],
+    "27,11": [
+      "Water",
+      255
+    ],
+    "26,10": [
+      "Water",
+      255
+    ],
+    "19,16": [
+      "Water",
+      255
+    ],
+    "20,15": [
+      "Water",
+      255
+    ],
+    "20,17": [
+      "Water",
+      255
+    ],
+    "21,14": [
+      "Water",
+      255
+    ],
+    "21,18": [
+      "Water",
+      255
+    ],
+    "22,13": [
+      "Water",
+      255
+    ],
+    "22,19": [
+      "Water",
+      255
+    ],
+    "23,12": [
+      "Water",
+      255
+    ],
+    "24,11": [
+      "Water",
+      255
+    ],
+    "25,10": [
+      "Water",
+      255
+    ],
+    "28,11": [
+      "Water",
+      255
+    ],
+    "27,10": [
+      "Water",
+      255
+    ],
+    "18,16": [
+      "Water",
+      255
+    ],
+    "19,15": [
+      "Water",
+      255
+    ],
+    "19,17": [
+      "Water",
+      255
+    ],
+    "20,14": [
+      "Water",
+      255
+    ],
+    "20,18": [
+      "Water",
+      255
+    ],
+    "21,13": [
+      "Water",
+      255
+    ],
+    "21,19": [
+      "Water",
+      255
+    ],
+    "22,12": [
+      "Water",
+      255
+    ],
+    "23,11": [
+      "Water",
+      255
+    ],
+    "24,10": [
+      "Water",
+      255
+    ],
+    "28,10": [
+      "Water",
+      255
+    ],
+    "18,15": [
+      "Water",
+      255
+    ],
+    "18,17": [
+      "Water",
+      255
+    ],
+    "19,14": [
+      "Water",
+      255
+    ],
+    "19,18": [
+      "Water",
+      255
+    ],
+    "20,13": [
+      "Water",
+      255
+    ],
+    "20,19": [
+      "Water",
+      255
+    ],
+    "21,12": [
+      "Water",
+      255
+    ],
+    "22,11": [
+      "Water",
+      255
+    ],
+    "23,10": [
+      "Water",
+      255
+    ],
+    "18,14": [
+      "Water",
+      255
+    ],
+    "18,18": [
+      "Water",
+      255
+    ],
+    "19,13": [
+      "Water",
+      255
+    ],
+    "19,19": [
+      "Water",
+      255
+    ],
+    "20,12": [
+      "Water",
+      255
+    ],
+    "21,11": [
+      "Water",
+      255
+    ],
+    "22,10": [
+      "Water",
+      255
+    ],
+    "18,13": [
+      "Water",
+      255
+    ],
+    "18,19": [
+      "Water",
+      255
+    ],
+    "19,12": [
+      "Water",
+      255
+    ],
+    "20,11": [
+      "Water",
+      255
+    ],
+    "21,10": [
+      "Water",
+      255
+    ],
+    "18,12": [
+      "Water",
+      255
+    ],
+    "19,11": [
+      "Water",
+      255
+    ],
+    "20,10": [
+      "Water",
+      255
+    ],
+    "18,11": [
+      "Water",
+      255
+    ],
+    "19,10": [
+      "Water",
+      255
+    ],
+    "18,10": [
+      "Water",
+      255
+    ]
+  },
+  "title": "矿堆"
+}

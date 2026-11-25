@@ -52,6 +52,31 @@ internal static class FangFearTerrainChecks
                     blocked[x, y] = onVent || tile != FangFearTerrainTile.Air;
                 }
 
+            bool hasNarrowPassage = false;
+            for (int y = 9; y < Height - 4 && !hasNarrowPassage; y++)
+            {
+                int widestGap = 0, clearRun = 0;
+                for (int x = 0; x < Width; x++)
+                {
+                    clearRun = FangFearTerrain.TileAt(x, row + y) == FangFearTerrainTile.Air ? clearRun + 1 : 0;
+                    widestGap = Math.Max(widestGap, clearRun);
+                }
+                hasNarrowPassage = widestGap is >= 2 and <= 14;
+            }
+            check(hasNarrowPassage, $"{FangFearTerrain.ChamberName(row)} forces a narrow obstacle route");
+            // The final layout also serves as the pre-course entrance and preserves the spawn lane.
+            if (sequence < rows - 1)
+            {
+                for (int x = 0; x < Width - 1; x++)
+                {
+                    bool intersectsTerrain = false;
+                    for (int y = 9; y < Height && !intersectsTerrain; y++)
+                        intersectsTerrain = FangFearTerrain.TileAt(x, row + y) != FangFearTerrainTile.Air ||
+                            FangFearTerrain.TileAt(x + 1, row + y) != FangFearTerrainTile.Air;
+                    check(intersectsTerrain, $"{FangFearTerrain.ChamberName(row)} blocks a straight descent at column {x}");
+                }
+            }
+
             for (int segment = 0; segment < FangPursuitRules.Segments; segment++)
             {
                 bool hasMembrane = FangFearTerrain.HasMembrane(sequence, segment);
@@ -61,7 +86,7 @@ internal static class FangFearTerrainChecks
                 check(CanDescend(blocked, startX), $"{FangFearTerrain.ChamberName(row)} offers a route from segment {segment} with the vent firing");
             }
         }
-        check(shapes.Count == 6 && bypasses == 8 && vents == 12, "a full loop includes six layouts, eight bypasses and three calm chambers");
+        check(shapes.Count == 7 && bypasses == 8 && vents == 12, "a full loop includes seven layouts, eight bypasses and three calm chambers");
 
         int spawn = (int)FangPursuitRules.SpawnX / TileSize - FangPursuitRules.ShaftLeft;
         for (int y = FangPursuitRules.StartY - 2; y < FangPursuitRules.GateStartY; y++)

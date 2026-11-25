@@ -14,36 +14,25 @@ namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 public partial class FleshSacrificedFang
 {
     private bool fearPursuit, fearAttempted;
-    private readonly FangPursuitMotor fearMotor = new();
     private readonly FangFearEncounter fearEncounter = new();
     private byte fearFeet;
     private int fearFootSoundCooldown;
     internal bool CanShiftFear => fearPursuit && fearEncounter.CanShift;
     internal int FearWarningTicks => fearEncounter.WarningTicks;
-    internal int FearRecoil => fearMotor.RecoilTicks;
     internal FangFearPhase FearPhase => fearEncounter.Phase;
     internal FangFearSkill FearSkill => fearEncounter.Skill;
-    internal int FearInterruptions => fearEncounter.Interruptions;
-    internal int FearGateBreaks => fearEncounter.GateBreaks;
     internal int FearSkillTimer => fearEncounter.Timer;
-    internal Vector2 FearAim => fearEncounter.AimPoint;
-    internal string FearWarningKey => fearEncounter.Skill == FangFearSkill.Thrust ? "ThrustWarning" : fearEncounter.Skill == FangFearSkill.Needle ? "SilkWarning" : "CaptureWarning";
+    internal string FearWarningKey => fearEncounter.Skill == FangFearSkill.Crush ? "CrushWarning" : "CaptureWarning";
+    internal bool FearAtEnd => NPC.Center.Y >= FangPursuitRules.TerminalBossY(FangFearSystem.ShiftPixels) - .1f;
 
     internal void BeginFear(int life, int maximumLife)
     {
         fearPursuit = fearAttempted = true;
         NPC.scale = 1.0f; NPC.rotation = 0; NPC.velocity = Vector2.Zero; angularVelocity = 0;
         movementIntent = Vector2.Zero; NPC.ai[0] = 0; NPC.ai[1] = (float)FangMode.Fight;
-        articulation.Reset(0, Vector2.Zero); gait.Reset(BodyPose); fearEncounter.Reset(); fearMotor.Reset();
+        articulation.Reset(0, Vector2.Zero); gait.Reset(BodyPose); fearEncounter.Reset();
         NPC.lifeMax = maximumLife; NPC.life = Math.Clamp(life, 1, maximumLife);
         NPC.dontTakeDamage = false; NPC.netUpdate = true;
-    }
-    internal void FearGateRecoil(float membraneY)
-    {
-        bool connected = FangPursuitRules.ControlsMembrane(NPC.Center.Y + FangFearEncounter.MouthReach, membraneY);
-        fearEncounter.Breach(BodyPose, gait, connected);
-        if (connected) fearMotor.Recoil();
-        NPC.netUpdate = true;
     }
     internal void OffsetFear(Vector2 delta)
     {
@@ -88,82 +77,79 @@ public partial class FleshSacrificedFang
         FangBodyPose pose = BodyPose;
         if (!gait.Initialized) gait.Reset(pose);
         var victim = player.GetModPlayer<FangFearPlayer>();
-        int previousCaptive = fearEncounter.CapturedPlayer;
+        bool wasHolding = fearEncounter.Charging;
         FangFearPhase previousPhase = fearEncounter.Phase;
-        fearEncounter.Update(pose, player.Center, !victim.CaptureImmune && !player.immune, gait,
-            victim.StandingOnGate, victim.BlockingRow, player.velocity.Y, NPC.life / (float)NPC.lifeMax);
-        if (fearEncounter.Finished)
-            for (int i = 0; i < 2; i++)
-                if (fearEncounter.Skill != FangFearSkill.Needle) gait.Adopt(i, fearEncounter.RestFoot(i), fearEncounter.RestAngle(i));
-        if (!player.immune && fearEncounter.ThrustHits(pose, player.Hitbox))
-        {
-            fearEncounter.NoteThrustHit();
-            player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, 0);
-        }
-        if (fearEncounter.Phase == FangFearPhase.Closing && !player.immune && !victim.Held && !victim.CaptureImmune &&
-            fearEncounter.CanCapture(pose, player.Hitbox) && FangFearPlayer.ClearGripPath(player, player.Center))
+        bool vulnerable = !victim.CaptureImmune && !player.immune;
+        bool occupying = MathF.Abs(player.velocity.X) < 1.6f && MathF.Abs(player.velocity.Y) < 1.6f;
+        fearEncounter.Update(pose, player.Hitbox, occupying, vulnerable, gait, FearAtEnd);
+        if (vulnerable && fearEncounter.CanCapture(pose, player.Hitbox) && FearContactClear(player, pose))
         {
             fearEncounter.Capture(pose, player.whoAmI, player.Center);
             victim.Hold(NPC.whoAmI, fearEncounter.AttackId);
+            player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), (int)(NPC.damage * 1.5f), 0);
+            if (!Main.dedServ) SoundEngine.PlaySound(SoundID.NPCHit1 with { Volume = .8f, Pitch = -.65f }, NPC.Center);
         }
-        if (fearEncounter.Phase == FangFearPhase.Holding)
+        float speed = FangPursuitRules.DescentSpeed(pose.Center.Y, FangFearSystem.ShiftPixels, fearEncounter.Charging);
+        if (fearEncounter.Charging)
         {
-            if (!victim.Held || !FangFearPlayer.ClearGripPath(player, fearEncounter.GripPoint(pose)))
+            Vector2 nextGrip = fearEncounter.GripPoint(pose) + new Vector2(0, speed);
+            if (!victim.Held || player.dead || speed == 0f || !FangFearPlayer.ClearGripPath(player, nextGrip))
+            {
                 ReleaseFearCapture();
-            else if (fearEncounter.Hurt)
-                player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), (int)(NPC.damage * 1.5f), 0);
+                speed = FangPursuitRules.DescentSpeed(pose.Center.Y, FangFearSystem.ShiftPixels, false);
+            }
         }
-        if (previousCaptive >= 0 && fearEncounter.CapturedPlayer < 0)
-        { victim.ReleaseHold(); victim.ProtectAfterCapture(); fearMotor.Recoil(); }
-        if (fearEncounter.ShootSilk)
+        if (wasHolding && !fearEncounter.Charging)
+            victim.ReleaseHold();
+        if (vulnerable && fearEncounter.CrushHits(pose, player.Hitbox) && FearContactClear(player, pose))
         {
-            Vector2 mouth = NPC.Center + new Vector2(0, FangFearEncounter.MouthReach * pose.Scale);
-            Vector2 direction = fearEncounter.AimPoint - mouth;
-            if (direction.LengthSquared() > 1) direction.Normalize(); else direction = Vector2.UnitY;
-            Projectile.NewProjectile(new EntitySource_Parent(NPC), mouth, direction * 10.5f,
-                Terraria.ModLoader.ModContent.ProjectileType<FangFearSilk>(), Math.Max(1, NPC.damage / 2), 0, Main.myPlayer);
+            fearEncounter.NoteCrushHit();
+            int side = player.Center.X < pose.Center.X ? -1 : 1;
+            if (!FangFearPlayer.ClearGripPath(player, player.Center + new Vector2(side * 28, 0)) &&
+                FangFearPlayer.ClearGripPath(player, player.Center - new Vector2(side * 28, 0)))
+                side = -side;
+            player.Hurt(PlayerDeathReason.ByNPC(NPC.whoAmI), NPC.damage, side);
+            victim.ProtectAfterCapture();
         }
         if (fearEncounter.Phase != previousPhase)
         {
             NPC.netUpdate = true;
             if (!Main.dedServ && fearEncounter.Phase == FangFearPhase.Warning)
-            {
-                if (fearEncounter.Skill == FangFearSkill.Needle) SoundEngine.PlaySound(SoundID.Item17 with { Volume = .45f, Pitch = -.3f }, NPC.Center);
-                else if (fearEncounter.Skill == FangFearSkill.Thrust) SoundEngine.PlaySound(SoundID.Item1 with { Volume = .5f, Pitch = -.45f }, NPC.Center);
-                else SoundEngine.PlaySound(SoundID.NPCHit1 with { Volume = .6f, Pitch = -.5f }, NPC.Center);
-            }
-            if (!Main.dedServ && fearEncounter.Phase is FangFearPhase.Striking or FangFearPhase.Closing)
-                SoundEngine.PlaySound(SoundID.Item1 with { Volume = .5f, Pitch = .1f }, NPC.Center);
+                SoundEngine.PlaySound(fearEncounter.Skill == FangFearSkill.Crush
+                    ? SoundID.Dig with { Volume = .8f, Pitch = -.82f }
+                    : SoundID.Item1 with { Volume = .55f, Pitch = -.45f }, NPC.Center);
         }
-        float motion = fearEncounter.MotionScale;
-        float gap = player.Center.Y - (NPC.Center.Y + FangFearEncounter.MouthReach * pose.Scale);
-        float speed = fearMotor.Tick(gap, motion);
-        float lateralSpeed = speed > 0 ? Math.Clamp((FangPursuitRules.Axis - NPC.Center.X) * .035f, -.6f, .6f) : 0f;
-        // Planted legs follow the shaft descent instead of governing the root speed.
-        NPC.velocity = new Vector2(lateralSpeed, speed);
+        NPC.velocity = new Vector2(0, speed);
         gait.FollowFearDescent(pose, NPC.velocity);
-        if (motion > 0)
-        {
-            for (int i = 0; i < 2; i++)
-                if (fearEncounter.AnimatedLeg(i))
-                { FangLegPose leg = fearEncounter.Leg(pose, i, fearEncounter.Timer); gait.Adopt(i, leg.Foot, FangRig.Angle(leg.Foot - leg.Ankle)); }
-        }
+        for (int i = 0; i < 2; i++)
+            if (fearEncounter.AnimatedLeg(i))
+            {
+                FangLegPose leg = fearEncounter.Leg(pose, i, fearEncounter.Timer);
+                gait.Adopt(i, leg.Foot, FangRig.Angle(leg.Foot - leg.Ankle));
+            }
         NPC.dontTakeDamage = false;
         if (!Main.dedServ)
         {
             byte feet = MovingFeet();
             int landed = fearFeet & ~feet;
             if (fearFootSoundCooldown > 0) fearFootSoundCooldown--;
-            if (landed != 0 && fearFootSoundCooldown == 0 && motion > .5f)
+            if (landed != 0 && fearFootSoundCooldown == 0 && speed > 0)
             {
                 SoundEngine.PlaySound(SoundID.Dig with { Volume = .22f, Pitch = -.62f }, FootfallPosition(landed));
                 fearFootSoundCooldown = 14;
             }
             fearFeet = feet;
         }
-        articulation.Update(BodyPose, NPC.velocity, player.Center, motion > .5f ? gait.LateralLoad : 0);
+        articulation.Update(BodyPose, NPC.velocity, player.Center, speed > 0 ? gait.LateralLoad : 0);
         UpdateBodyBounds();
         if (FangFearSystem.Session != null) FangFearSystem.Session.Life = Math.Max(1, NPC.life);
+    }
+
+    private static bool FearContactClear(Player player, FangBodyPose pose)
+    {
+        Vector2 mouth = pose.Transform(new Vector2(0, FangFearEncounter.MouthReach));
+        return FangFearPlayer.ClearGripPath(player, player.Center) &&
+            Collision.CanHitLine(mouth - new Vector2(2), 4, 4, player.position, player.width, player.height);
     }
     partial void DrawFearLegs(FangBodyPose pose, ref bool handled)
     {
@@ -178,7 +164,7 @@ public partial class FleshSacrificedFang
         if (!fearPursuit) return;
         tint = FangFearLighting.Body(position, part);
         if (part == 2 && fearEncounter.Phase == FangFearPhase.Warning)
-            tint = Color.Lerp(tint, new Color(195, 133, 108), .35f * (1 - FearWarningTicks / (float)FangPursuitRules.TellTicks));
+            tint = Color.Lerp(tint, new Color(195, 133, 108), .35f * fearEncounter.Warning);
     }
     partial void ApplyFearLegLight(int leg, ref Color tint)
     {
@@ -186,7 +172,7 @@ public partial class FleshSacrificedFang
         tint = new Color(Math.Max(tint.R, (byte)61), Math.Max(tint.G, (byte)48), Math.Max(tint.B, (byte)48));
         if (fearEncounter.AnimatedLeg(leg))
         {
-            float active = fearEncounter.Phase is FangFearPhase.Striking or FangFearPhase.Closing or FangFearPhase.Holding ? .7f : fearEncounter.Warning * .5f;
+            float active = fearEncounter.Phase is FangFearPhase.Crushing or FangFearPhase.Closing or FangFearPhase.Holding ? .7f : fearEncounter.Warning * .5f;
             tint = Color.Lerp(tint, new Color(174, 100, 85), active);
         }
     }
@@ -201,24 +187,25 @@ public partial class FleshSacrificedFang
                 FearLine(batch, new Vector2(wall, foot.Y - 9), foot, new Color(42, 28, 31), 1, screenPos);
             }
         if (fearEncounter.Phase != FangFearPhase.Warning) return;
-        Vector2 aim = fearEncounter.AimPoint;
-        Color warning = new Color(185, 124, 100) * (.32f + .35f * fearEncounter.Warning);
-        if (fearEncounter.Skill == FangFearSkill.Thrust)
+        Vector2 aim = fearEncounter.AimPoint(BodyPose);
+        Color warning = new Color(226, 157, 111) * (.32f + .55f * fearEncounter.Warning);
+        if (fearEncounter.Skill == FangFearSkill.Crush)
         {
-            float side = fearEncounter.ActiveLeg == 0 ? -1 : 1;
-            Vector2 start = NPC.Center + new Vector2(side * 45, 95);
-            for (int i = 0; i < 6; i++)
-                FearLine(batch, Vector2.Lerp(start, aim, i / 6f), Vector2.Lerp(start, aim, (i + .45f) / 6f), warning * .65f, 1, screenPos);
-            FearLine(batch, aim + new Vector2(-20, 10), aim + new Vector2(-20, -3), warning, 2, screenPos);
-            FearLine(batch, aim + new Vector2(20, 10), aim + new Vector2(20, -3), warning, 2, screenPos);
-            FearLine(batch, aim + new Vector2(-20, 10), aim + new Vector2(20, 10), warning, 1, screenPos);
+            float y = 22f * (1 - fearEncounter.Warning) + 46;
+            float half = FangFearEncounter.CrushHalfWidth;
+            FearLine(batch, aim + new Vector2(-half, -14), aim + new Vector2(-half, y + 54), warning, 2, screenPos);
+            FearLine(batch, aim + new Vector2(half, -14), aim + new Vector2(half, y + 54), warning, 2, screenPos);
+            FearLine(batch, aim + new Vector2(-half, y + 38), aim + new Vector2(0, y + 54), warning, 2, screenPos);
+            FearLine(batch, aim + new Vector2(0, y + 54), aim + new Vector2(half, y + 38), warning, 2, screenPos);
         }
-        else if (fearEncounter.Skill == FangFearSkill.Needle)
+        else
         {
-            Vector2 mouth = NPC.Center + new Vector2(0, FangFearEncounter.MouthReach);
-            Vector2 direction = aim - mouth;
-            if (direction.LengthSquared() > 1) direction.Normalize();
-            FearLine(batch, mouth, mouth + direction * 55, warning, 1.5f, screenPos);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float reach = 44 - 22 * fearEncounter.Warning;
+                FearLine(batch, aim + new Vector2(side * reach, -13), aim + new Vector2(side * (reach - 12), 0), warning, 2, screenPos);
+                FearLine(batch, aim + new Vector2(side * (reach - 12), 0), aim + new Vector2(side * reach, 13), warning, 2, screenPos);
+            }
         }
     }
     private static void FearLine(SpriteBatch batch, Vector2 from, Vector2 to, Color color, float width, Vector2 screenPos)
@@ -243,7 +230,7 @@ public partial class FleshSacrificedFang
     {
         writer.Write(NPC.Center.X); writer.Write(NPC.Center.Y); writer.Write(NPC.rotation);
         writer.Write(NPC.velocity.X); writer.Write(NPC.velocity.Y); writer.Write(angularVelocity);
-        fearMotor.Write(writer); fearEncounter.Write(writer); gait.Write(writer); articulation.Write(writer);
+        fearEncounter.Write(writer); gait.Write(writer); articulation.Write(writer);
     }
     partial void ReadFearState(BinaryReader reader)
     {
@@ -252,7 +239,7 @@ public partial class FleshSacrificedFang
         NPC.velocity = new(reader.ReadSingle(), reader.ReadSingle()); angularVelocity = reader.ReadSingle();
         if (!FangPursuitRules.ValidPosition(center) || !FangPursuitRules.ValidPosition(NPC.velocity) ||
             !float.IsFinite(NPC.rotation) || !float.IsFinite(angularVelocity)) throw new InvalidDataException("Invalid fear root snapshot.");
-        fearMotor.Read(reader); fearEncounter.Read(reader); gait.Read(reader); articulation.Read(reader);
+        fearEncounter.Read(reader); gait.Read(reader); articulation.Read(reader);
         NPC.dontTakeDamage = false; UpdateBodyBounds(); NPC.Center = center;
     }
 }

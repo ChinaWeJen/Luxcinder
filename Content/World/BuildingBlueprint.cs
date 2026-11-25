@@ -68,7 +68,13 @@ public static class BuildingBlueprint
         JsonSerializer.Serialize(output, new { version = 1, width = area.Width, height = area.Height, tiles, walls, finishes, liquids });
     }
 
-    public static void Apply(Mod owner, string asset, Point origin, bool mirror = false)
+    public static void Apply(Mod owner, string asset, Point origin, bool mirror = false) =>
+        Apply(owner, asset, origin, mirror, strict: false);
+
+    internal static void ApplyStrict(Mod owner, string asset, Point origin, bool mirror) =>
+        Apply(owner, asset, origin, mirror, strict: true);
+
+    private static void Apply(Mod owner, string asset, Point origin, bool mirror, bool strict)
     {
         using var stream = owner.GetFileStream(asset, newFileStream: true);
         using var json = JsonDocument.Parse(stream);
@@ -188,11 +194,18 @@ public static class BuildingBlueprint
                                 break;
                             }
                 }
-                else owner.Logger.Warn($"Could not place building chest at {p} in {asset}.");
+                else PlacementFailed("chest", p);
             }
             else if (!WorldGen.PlaceObject(p.X + f.Data.Origin.X, p.Y + f.Data.Origin.Y, f.Type,
                          mute:true, style:f.Style, direction:mirror ? -f.Facing : f.Facing))
-                owner.Logger.Warn($"Could not place building furniture at {p} in {asset}.");
+                PlacementFailed("furniture", p);
+        }
+
+        void PlacementFailed(string kind, Point position)
+        {
+            string message = $"Could not place building {kind} at {position} in {asset}.";
+            if (strict) throw new InvalidDataException(message);
+            owner.Logger.Warn(message);
         }
 
         Point World(int x, int y) => new(origin.X + (mirror ? width - 1 - x : x), origin.Y + y);
