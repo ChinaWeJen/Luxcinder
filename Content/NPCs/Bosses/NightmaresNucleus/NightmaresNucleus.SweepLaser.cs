@@ -233,7 +233,7 @@ public partial class NightmaresNucleus
         var seed = Projectile.NewProjectileDirect(
             NPC.GetSource_FromAI(),
             origin,
-            (Main.npc[targetId].Center - origin).SafeNormalize(Vector2.UnitX) * 3.0f,
+            (Main.npc[targetId].Center - origin).SafeNormalize(Vector2.UnitX) * 9f,
             ModContent.ProjectileType<MandalaSeed>(),
             0,
             0f);

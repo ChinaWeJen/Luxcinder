@@ -55,12 +55,16 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const float RingSpinDegreesPerTick = 0.30f;
         /// <summary>呼吸压扁的周期（tick）：100 多帧一次"侧视↔俯视"。</summary>
         private const float BreathPeriodTicks = 120f;
-        /// <summary>一阶段螺旋外扩：斐波那契半径基数、安全上限与离场半径。</summary>
+        /// <summary>黄金比 φ（斐波那契数列相邻项比值的极限）。</summary>
+        private const float GoldenRatio = 1.61803398875f;
+
+        /// <summary>一阶段螺旋外扩：斐波那契半径基数、安全上限、转速与离场半径。</summary>
         private const float SpiralBaseRadius = 9f;
-        private const float SpiralMaxRadius = 2400f;
-        private const float SpiralAngularSpeed = 0.045f;
-        /// <summary>一阶段螺旋到这么远就离场（环绕是二阶段专属，不能停在环上）。</summary>
-        private const float SpiralDespawnRadius = 1500f;
+        private const float SpiralMaxRadius = 2800f;
+        /// <summary>角速度：0.030 rad/t ⇒ 每 90° 约 52t，扫满半个场地约 10 秒（原来 0.045 太快）。</summary>
+        private const float SpiralAngularSpeed = 0.030f;
+        /// <summary>场地尺寸取不到时的兜底离场半径。</summary>
+        private const float SpiralFallbackDespawnRadius = 1500f;
         /// <summary>呼吸压扁系数范围：越小越接近侧视一条线。</summary>
         private const float FlattenMin = 0.30f;
         private const float FlattenMax = 0.62f;
@@ -192,12 +196,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.Center = targetPos;
             NPC.velocity = Vector2.Zero;
 
-            // 一阶段的螺旋是「一次性外扩」：飞到一定距离就离场；
+            // 一阶段的螺旋是「一次性外扩」：**先把整个场地扫一遍**再离场；
             // 环绕（小行星环）只属于二阶段，不能停在外圈继续转。
             if (Entered
                 && boss.ModNPC is NightmaresNucleus nucleus
                 && nucleus.IsFirstPhase
-                && _orbitRadius >= SpiralDespawnRadius)
+                && _orbitRadius >= GetSpiralDespawnRadius(boss))
             {
                 if (Main.netMode != NetmodeID.MultiplayerClient)
                 {
@@ -249,14 +253,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             float ringAngle = OrbitAngle;
             if (spiral)
             {
-                // 斐波那契半径做连续插值，避免每 16t 跳一档造成"抽搐"
-                float fibAge = age / 16f;
-                int fibIndex = (int)fibAge;
-                float fibLerp = fibAge - fibIndex;
-                float fibA = Fibonacci(Math.Clamp(fibIndex + 2, 2, 14));
-                float fibB = Fibonacci(Math.Clamp(fibIndex + 3, 2, 14));
-                radius = MathF.Min(SpiralMaxRadius, SpiralBaseRadius * MathHelper.Lerp(fibA, fibB, fibLerp));
-                ringAngle = MathHelper.WrapAngle(OrbitAngle + age * SpiralAngularSpeed);
+                // 黄金螺旋（斐波那契方块里接四分之一圆）：每转 90° 半径 ×φ
+                float swept = age * SpiralAngularSpeed;
+                radius = MathF.Min(SpiralMaxRadius, GoldenSpiralRadius(swept, SpiralBaseRadius));
+                ringAngle = MathHelper.WrapAngle(OrbitAngle + swept);
             }
 
             Vector2 ringPoint = new Vector2(radius, 0f).RotatedBy(ringAngle);
@@ -272,17 +272,37 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return boss.Center + projected + new Vector2(0f, OrbitVerticalOffset);
         }
 
-        private static float Fibonacci(int n)
+        /// <summary>
+        /// 黄金螺旋半径：<c>r(θ) = R0 · φ^(θ / (π/2))</c>——每转 90° 半径乘 φ，
+        /// 对应斐波那契方块里逐块内接的四分之一圆（φ 是相邻项比值极限）。
+        /// </summary>
+        /// <summary>
+        /// 离场半径 = 场地包围盒四个角里离本体最远的那个距离（再留 5% 余量），
+        /// 保证螺旋先把整个场地扫一遍；取不到场地尺寸时退回 1500。
+        /// </summary>
+        private static float GetSpiralDespawnRadius(NPC boss)
         {
-            float a = 1f, b = 1f;
-            for (int i = 2; i < n; i++)
-            {
-                float next = a + b;
-                a = b;
-                b = next;
-            }
-            return b;
+            Rectangle bounds = Common.Systems.NightmarePlaceCorruptionGen.BuildingBounds;
+            if (bounds == Rectangle.Empty || bounds.Width <= 8 || bounds.Height <= 8)
+                return SpiralFallbackDespawnRadius;
+
+            Vector2 center = boss.Center;
+            float left = bounds.Left * 16f;
+            float right = bounds.Right * 16f;
+            float top = bounds.Top * 16f;
+            float bottom = bounds.Bottom * 16f;
+
+            float max = 0f;
+            max = MathF.Max(max, Vector2.Distance(center, new Vector2(left, top)));
+            max = MathF.Max(max, Vector2.Distance(center, new Vector2(right, top)));
+            max = MathF.Max(max, Vector2.Distance(center, new Vector2(right, bottom)));
+            max = MathF.Max(max, Vector2.Distance(center, new Vector2(left, bottom)));
+
+            return MathHelper.Clamp(max * 1.05f, 900f, SpiralMaxRadius);
         }
+
+        private static float GoldenSpiralRadius(float sweptAngle, float baseRadius)
+            => baseRadius * MathF.Pow(GoldenRatio, sweptAngle / MathHelper.PiOver2);
 
         /// <summary>深度 → 缩放 / 透明度；远侧更小更暗（配合 <see cref="DrawBehind"/> 换层）。</summary>
         private void UpdatePseudoDepth()
@@ -572,10 +592,32 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
         public override void DrawBehind(int index)
         {
-            // 两只都要看得见：不再把远侧塞进"本体后面"的层（会被高大的本体整只挡住），
-            // 伪 3D 只靠 scale/透明度表达。
+            // 一阶段：跑到本体的图层后面（先用"物块之后"的层画，正常 NPC 层的本体自然盖住它）
+            // 二阶段：保持原样，画在弹幕层最前面，避免被高大的本体整只挡住
+            if (IsFirstPhaseBoss(BossId))
+            {
+                Main.instance.DrawCacheNPCsBehindNonSolidTiles.Add(index);
+                return;
+            }
+
             Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
+
+        /// <summary>本体是否处在一阶段（取不到本体就当二阶段处理）。</summary>
+        internal static bool IsFirstPhaseBoss(int bossId)
+        {
+            if (bossId < 0 || bossId >= Main.maxNPCs)
+                return false;
+
+            NPC boss = Main.npc[bossId];
+            return boss.active
+                && boss.type == ModContent.NPCType<NightmaresNucleus>()
+                && boss.ModNPC is NightmaresNucleus nucleus
+                && nucleus.IsFirstPhase;
+        }
+
+        /// <summary>本头所属本体是否处于一阶段（体节用自己的 realLife 找头再问这里）。</summary>
+        internal bool IsFirstPhaseOwner => IsFirstPhaseBoss(BossId);
 
         /// <summary>
         /// 头部血池归零时整条握一起消失——消失前先在链条上炸出一串尸块，
@@ -831,7 +873,17 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
         public override void DrawBehind(int index)
         {
-            // 与头一致：体节也全部画在前层，避免远侧整条被本体挡住
+            // 与头一致：一阶段跟着到头后面，二阶段画在前层避免被本体挡住
+            bool firstPhase = NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
+                && Main.npc[NPC.realLife].ModNPC is NucleusDazedGrasp head
+                && head.IsFirstPhaseOwner;
+
+            if (firstPhase)
+            {
+                Main.instance.DrawCacheNPCsBehindNonSolidTiles.Add(index);
+                return;
+            }
+
             Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
     }

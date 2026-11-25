@@ -277,6 +277,7 @@ Mods: {
 			WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			BitterHook.DisplayName: Bitter Hook
+			FangFearSilk.DisplayName: Fang Fear Silk
 			RotfangDaggerHold.DisplayName: Rotfang Dagger Hold
 			RotfangDaggerThrust.DisplayName: Rotfang Dagger Thrust
 			RotfangExecutionSlash.DisplayName: Rotfang Execution Slash
@@ -288,6 +289,7 @@ Mods: {
 			DreamRumorGraspBody.DisplayName: Dream Rumor Grasp Body
 			SweepChargeTelegraph.DisplayName: Sweep Charge Telegraph
 			FlowerNeedleTelegraph.DisplayName: Flower Needle Telegraph
+			RelaySectorWarning.DisplayName: Relay Sector Warning
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:

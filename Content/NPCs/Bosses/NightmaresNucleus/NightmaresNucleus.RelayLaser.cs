@@ -24,7 +24,8 @@ public partial class NightmaresNucleus
     private const int RelayGatherTicks = 40;
     private const int RelayTelegraphTicks = 30;
     private const int RelayFireTicks = 40;
-    private const int RelayGapTicks = 10;
+    /// <summary>相邻两角的间隔：预警 30 + 光束 40 + 间隔 80 = 150f ≈ 2.5 秒一拍。</summary>
+    private const int RelayGapTicks = 80;
     private const float RelaySweepDegrees = 30f;
 
     /// <summary>让 30° 恰好在 <see cref="RelayFireTicks"/> 内扫完的速度乘子（与 NightmareLaserBeam 的基准转速对齐）。</summary>
@@ -260,6 +261,21 @@ public partial class NightmaresNucleus
         _relayLockedAim[order] = aim;   // 锁定预警方向，正式光束不再跟玩家改
         float half = MathHelper.ToRadians(RelaySweepDegrees * 0.5f);
         float sign = GetRelaySweepSign(order);
+        float startAngle = aim - sign * half;
+
+        // 先在扇面里铺一层紫色填充（比光束先生成 ⇒ 画在光束下面）
+        Projectile sector = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            corner,
+            Vector2.Zero,
+            ModContent.ProjectileType<RelaySectorWarning>(),
+            0,
+            0f);
+        if (sector.ModProjectile is RelaySectorWarning sectorWarning)
+        {
+            sectorWarning.Bind(startAngle, sign * RelaySweepDegrees,
+                RelayTelegraphTicks, RelayFireTicks);
+        }
 
         // 两条预警线分别标出扇形起点与终点，玩家能看出会被扫过哪一片
         for (int k = 0; k < 2; k++)
