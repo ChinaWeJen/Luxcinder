@@ -1,6 +1,8 @@
 Subworlds.FangFearSubworld.DisplayName: 血织坠井
 
 NPCs: {
+	// FangBloodNerve.DisplayName: Fang Blood Nerve
+	// FangBloodGate.DisplayName: Fang Blood Gate
 }
 
 FangFear: {

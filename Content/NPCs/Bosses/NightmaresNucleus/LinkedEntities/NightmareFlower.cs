@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -6,6 +7,8 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics.Vfx;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -43,6 +46,9 @@ public sealed class NightmareFlower : ModNPC
     private const int ReviveTicks = 30 * 60;
 
     private const string TextureRoot = "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/LinkedEntities/Flowers/";
+
+    /// <summary>花的世界尺寸倍率（贴图本身很小，直接 1:1 画会像贴纸）。</summary>
+    internal const float FlowerScale = 3f;
 
     /// <summary>三种花贴图（33×27 / 16×13 / 31×25，已从 2 倍放大图缩回 1:1）。</summary>
     private static readonly string[] FlowerTextures =
@@ -104,6 +110,25 @@ public sealed class NightmareFlower : ModNPC
         set => NPC.localAI[0] = value;
     }
 
+    /// <summary>被扫射扫过后的白闪 / 抖动参数。</summary>
+    private const int SweepShakeTicks = 20;
+    private const int SweepFlashTicks = 12;
+    private const float SweepShakePixels = 4.5f;
+
+    /// <summary>扫射信号的结束帧（服务器写、客户端读，用 GameUpdateCount 对齐）。</summary>
+    private int _sweepSignalEnd;
+
+    /// <summary>被 120° 扫射扫到：立刻进入白闪 + 抖动，弹幕仍按原有的 30f 延迟发射。</summary>
+    internal void NotifySwept()
+    {
+        _sweepSignalEnd = (int)Main.GameUpdateCount + SweepShakeTicks;
+        NPC.netUpdate = true;
+    }
+
+    public override void SendExtraAI(BinaryWriter writer) => writer.Write(_sweepSignalEnd);
+
+    public override void ReceiveExtraAI(BinaryReader reader) => _sweepSignalEnd = reader.ReadInt32();
+
     public override void SetStaticDefaults()
     {
         Main.npcFrameCount[Type] = 1;
@@ -148,10 +173,11 @@ public sealed class NightmareFlower : ModNPC
         Texture2D tex = asset.Value;
 
         NPC.frame = new Rectangle(0, 0, tex.Width, tex.Height);
+        NPC.scale = FlowerScale;
 
         bool sideways = Mount is NightmareFlowerMount.LeftWall or NightmareFlowerMount.RightWall;
-        int width = sideways ? tex.Height : tex.Width;
-        int height = sideways ? tex.Width : tex.Height;
+        int width = (int)MathF.Round((sideways ? tex.Height : tex.Width) * FlowerScale);
+        int height = (int)MathF.Round((sideways ? tex.Width : tex.Height) * FlowerScale);
         if (NPC.width == width && NPC.height == height)
             return;
 
@@ -217,12 +243,11 @@ public sealed class NightmareFlower : ModNPC
     {
         if (!HasAliveParent())
         {
-            NPCUtils.RetireIfAuthoritative(NPC);
+            NPC.active = false;
             return;
         }
 
         NPC.velocity = Vector2.Zero;
-        NPC.Opacity = NPC.life <= 1 ? 0.42f : 1f;
 
         // 网络同步 / 先出生后写 ai[1]、ai[2] 的顺序问题：尺寸每帧对一次（相等时零开销）
         ApplyVariantSize();
@@ -256,23 +281,24 @@ public sealed class NightmareFlower : ModNPC
         NPC.dontTakeDamage = false;
         ReviveTimer = 0;
 
-        if (!Main.dedServ)
-        {
-            float pulse = 0.6f + 0.25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + NPC.whoAmI);
-            Lighting.AddLight(NPC.Center, 0.45f * pulse, 0.12f * pulse, 0.62f * pulse);
-        }
+        float pulse = 0.6f + 0.25f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.4f + NPC.whoAmI);
+        Lighting.AddLight(NPC.Center, 0.45f * pulse, 0.12f * pulse, 0.62f * pulse);
     }
 
-    public override bool CheckActive() => false;
+    /// <summary>绘制用的白色描边半径（世界像素）与 8 方向偏移。</summary>
+    private const float OutlineThicknessPx = 1f;
 
-    public override bool CheckDead()
+    private static readonly Vector2[] OutlineOffsets =
     {
-        NPC.life = 1;
-        NPC.dontTakeDamage = true;
-        ReviveTimer = 0;
-        NPC.netUpdate = true;
-        return false;
-    }
+        new Vector2(1f, 0f),
+        new Vector2(-1f, 0f),
+        new Vector2(0f, 1f),
+        new Vector2(0f, -1f),
+        new Vector2(0.7071f, 0.7071f),
+        new Vector2(0.7071f, -0.7071f),
+        new Vector2(-0.7071f, 0.7071f),
+        new Vector2(-0.7071f, -0.7071f)
+    };
 
     /// <summary>按安装面旋转绘制（原版 NPC 绘制不吃我们的贴墙旋转，必须自己画）。</summary>
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
@@ -288,8 +314,53 @@ public sealed class NightmareFlower : ModNPC
 
         Vector2 origin = frame.Size() * 0.5f;
         Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY);
+
+        // 被扫射扫到：整朵抖动（幅度随剩余帧衰减）
+        int remaining = _sweepSignalEnd - (int)Main.GameUpdateCount;
+        if (remaining > 0)
+        {
+            float shake = remaining / (float)SweepShakeTicks;
+            float phase = Main.GameUpdateCount * 1.9f + NPC.whoAmI * 1.37f;
+            pos += new Vector2(MathF.Sin(phase) * SweepShakePixels * shake,
+                MathF.Cos(phase * 1.3f) * SweepShakePixels * shake);
+        }
+
+        // 白色描边：8 方向偏移各画一次（不吃场景光，暗场里也能看清轮廓）
+        Color outlineColor = Color.White * (0.92f * NPC.Opacity);
+        foreach (Vector2 direction in OutlineOffsets)
+        {
+            spriteBatch.Draw(texture, pos + direction * OutlineThicknessPx, frame, outlineColor,
+                MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);
+        }
+
         spriteBatch.Draw(texture, pos, frame, NPC.GetAlpha(drawColor), MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);
+
+        // 被扫射扫到：整朵白闪（画在本体之上，随剩余帧淡出）
+        if (remaining > 0)
+            DrawSweepFlash(spriteBatch, texture, frame, pos, origin, remaining);
+
         return false;
+    }
+
+    /// <summary>白闪：用 BrightnessShader 把本体 RGB 拉爆到纯白，透明度随剩余帧淡出。</summary>
+    private void DrawSweepFlash(SpriteBatch spriteBatch, Texture2D texture, Rectangle frame, Vector2 pos, Vector2 origin, int remaining)
+    {
+        Effect brightness = LuxShader.BrightnessShader;
+        if (brightness is not { IsDisposed: false })
+            return;
+
+        float flash = MathHelper.Clamp(remaining / (float)SweepFlashTicks, 0f, 1f);
+        if (flash <= 0f)
+            return;
+
+        spriteBatch.End();
+        spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
+            DepthStencilState.None, Main.Rasterizer, brightness, Main.GameViewMatrix.TransformationMatrix);
+        VfxMaterials.TryConfigureBrightness(brightness, 4f, 1f);
+        spriteBatch.Draw(texture, pos, frame, Color.White * flash, MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);
+        spriteBatch.End();
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+            DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
     }
 
     /// <summary>
@@ -411,6 +482,23 @@ public sealed class NightmareFlower : ModNPC
         }
 
         return healed;
+    }
+
+    /// <summary>按最大生命比例回血；1 血封印状态会被解除并清回血计时（激光扫过花时使用）。</summary>
+    internal void HealByRatio(float ratio)
+    {
+        if (ratio <= 0f)
+            return;
+
+        if (NPC.life <= 1)
+        {
+            NPC.dontTakeDamage = false;
+            NPC.localAI[0] = 0f;
+        }
+
+        int amount = Math.Max(1, (int)MathF.Round(NPC.lifeMax * ratio));
+        NPC.life = Math.Min(NPC.lifeMax, NPC.life + amount);
+        NPC.netUpdate = true;
     }
 
     private bool HasAliveParent()

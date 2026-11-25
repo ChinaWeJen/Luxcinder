@@ -21,8 +21,12 @@ public partial class NightmaresNucleus
 
     private int _sweepAge;
     private float _sweepStartAngle;
-    private readonly Dictionary<int, int> _pendingNeedleFlowers = new();
+    private bool _sweepBeamSpawned;
+    private readonly Dictionary<int, PendingFlowerNeedle> _pendingNeedleFlowers = new();
     private readonly List<int> _needleScratch = new();
+
+    /// <summary>被扫到的花：30f 后朝锁定方向射 8 发（米字），方向在扫到那一刻锁定，预警线与弹幕一致。</summary>
+    private readonly record struct PendingFlowerNeedle(int FireTick, float Aim);
 
     private void BeginSweepLaser()
     {
@@ -39,8 +43,21 @@ public partial class NightmaresNucleus
         // 单向扫：从玩家左侧 60° 顺时针扫到右侧 60°
         _sweepStartAngle = aim - MathHelper.ToRadians(SweepAimOffsetDegrees);
         _sweepAge = 0;
+        _sweepBeamSpawned = false;
         _pendingNeedleFlowers.Clear();
-        SpawnSweepLaser(_sweepStartAngle, SweepTotalDegrees, SweepDurationTicks);
+
+        // 先出「长条粒子蓄力」（无伤害），蓄满后才生成真正的扫射光束
+        var telegraph = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            origin,
+            Vector2.Zero,
+            ModContent.ProjectileType<SweepChargeTelegraph>(),
+            0,
+            0f);
+        telegraph.ai[0] = _sweepStartAngle;
+        telegraph.ai[1] = NPC.whoAmI;
+        telegraph.timeLeft = SweepChargeTelegraph.TelegraphTicks;
+        telegraph.netUpdate = true;
     }
 
     private int SpawnSweepLaser(float startAngle, float totalDegrees, int duration)
@@ -63,15 +80,27 @@ public partial class NightmaresNucleus
     private void UpdateSweepLaser()
     {
         _sweepAge++;
-        float t = MathHelper.Clamp(_sweepAge / (float)SweepDurationTicks, 0f, 1f);
+
+        // 蓄力结束：生成正式扫射光束（角度/时长与蓄力条完全对齐）
+        if (!_sweepBeamSpawned && _sweepAge >= SweepChargeTelegraph.TelegraphTicks)
+        {
+            _sweepBeamSpawned = true;
+            SpawnSweepLaser(_sweepStartAngle, SweepTotalDegrees, SweepDurationTicks);
+        }
+
+        if (!_sweepBeamSpawned)
+            return;
+
+        int sweepAge = _sweepAge - SweepChargeTelegraph.TelegraphTicks;
+        float t = MathHelper.Clamp(sweepAge / (float)SweepDurationTicks, 0f, 1f);
         float angle = _sweepStartAngle + MathHelper.ToRadians(SweepTotalDegrees) * t * t * t;
 
-        if (_sweepAge <= SweepDurationTicks)
+        if (sweepAge <= SweepDurationTicks)
             MarkFlowersInSweep(angle);
 
         FirePendingNeedles();
 
-        if (_sweepAge >= SweepDurationTicks + SweepNeedleDelayTicks + 10)
+        if (sweepAge >= SweepDurationTicks + SweepNeedleDelayTicks + 10)
             CompleteDirectorAttack();
     }
 
@@ -93,9 +122,43 @@ public partial class NightmaresNucleus
             if (Math.Abs(MathHelper.WrapAngle(delta.ToRotation() - angle)) > halfAngle)
                 continue;
 
-            if (!_pendingNeedleFlowers.ContainsKey(npc.whoAmI))
-                _pendingNeedleFlowers[npc.whoAmI] = _sweepAge + SweepNeedleDelayTicks;
+            if (_pendingNeedleFlowers.ContainsKey(npc.whoAmI))
+                continue;
+
+            float aim = GetAimFrom(npc.Center);
+            _pendingNeedleFlowers[npc.whoAmI] = new PendingFlowerNeedle(_sweepAge + SweepNeedleDelayTicks, aim);
+            SpawnNeedleTelegraph(npc.Center, aim);
+            if (npc.ModNPC is NightmareFlower flower)
+            {
+                flower.HealByRatio(0.2f);   // 被激光扫过：回复 20% 最大生命
+                flower.NotifySwept();
+            }
         }
+    }
+
+    /// <summary>从某个点朝玩家方向的瞄准角（找不到玩家就用向右）。</summary>
+    private float GetAimFrom(Vector2 origin)
+    {
+        NPCUtils.TargetIfRequired(this);
+        Player target = NPCUtils.GetTargetPlayer(NPC.target);
+        return target is not null
+            ? (target.Center - origin).SafeNormalize(Vector2.UnitX).ToRotation()
+            : 0f;
+    }
+
+    /// <summary>0.5s 预警：8 条紫色射线（米字），与之后的弹幕方向完全一致。</summary>
+    private void SpawnNeedleTelegraph(Vector2 center, float aim)
+    {
+        var telegraph = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            center,
+            Vector2.Zero,
+            ModContent.ProjectileType<FlowerNeedleTelegraph>(),
+            0,
+            0f);
+        telegraph.ai[0] = aim;
+        telegraph.timeLeft = FlowerNeedleTelegraph.TelegraphTicks;
+        telegraph.netUpdate = true;
     }
 
     private void FirePendingNeedles()
@@ -106,14 +169,14 @@ public partial class NightmaresNucleus
         _needleScratch.Clear();
         int flowerType = ModContent.NPCType<NightmareFlower>();
 
-        foreach (KeyValuePair<int, int> pair in _pendingNeedleFlowers)
+        foreach (KeyValuePair<int, PendingFlowerNeedle> pair in _pendingNeedleFlowers)
         {
-            if (_sweepAge < pair.Value)
+            if (_sweepAge < pair.Value.FireTick)
                 continue;
 
             NPC flower = Main.npc[pair.Key];
             if (flower is { active: true } && flower.type == flowerType)
-                SpawnFlowerNeedles(flower);
+                SpawnFlowerNeedles(flower, pair.Value.Aim);
 
             _needleScratch.Add(pair.Key);
         }
@@ -122,23 +185,17 @@ public partial class NightmaresNucleus
             _pendingNeedleFlowers.Remove(id);
     }
 
-    /// <summary>花被扫过后 30f：以玩家方向为轴，X 形散射 4 枚针形弹。</summary>
-    private void SpawnFlowerNeedles(NPC flower)
+    /// <summary>花被扫过后 30f：以锁定的方向为轴射 8 枚针形弹（米字），可穿物块。</summary>
+    private void SpawnFlowerNeedles(NPC flower, float aim)
     {
-        NPCUtils.TargetIfRequired(this);
-        Player target = NPCUtils.GetTargetPlayer(NPC.target);
-        float aim = target is not null
-            ? (target.Center - flower.Center).SafeNormalize(Vector2.UnitX).ToRotation()
-            : 0f;
-
         int damage = NPCUtils.DifficultyValue(30, 45, 60);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 8; i++)
         {
-            float angle = aim + MathHelper.PiOver4 + MathHelper.PiOver2 * i;
+            float angle = aim + MathHelper.PiOver4 * i;
             Projectile.NewProjectileDirect(
                 NPC.GetSource_FromAI(),
                 flower.Center,
-                angle.ToRotationVector2() * 6.5f,
+                angle.ToRotationVector2() * 30f,   // 场地 3200px 宽：30 ≈ 1800px/s
                 ModContent.ProjectileType<NightmareNeedle>(),
                 damage,
                 0f);

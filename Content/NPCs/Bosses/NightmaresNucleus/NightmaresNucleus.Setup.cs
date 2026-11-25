@@ -56,6 +56,7 @@ public partial class NightmaresNucleus
 
         NPC.width = FrameWidth;
         NPC.height = FrameHeight;
+        NPC.scale = 1.5f;   // 本体放大 50%（伤害圈 HitCircle 同步缩放）
         NPC.aiStyle = -1;
         NPC.noGravity = true;
         NPC.noTileCollide = true;

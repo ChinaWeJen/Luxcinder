@@ -46,10 +46,9 @@ public partial class NightmaresNucleus
             if (!candidate.active || candidate.type != type || (int)candidate.ai[1] != NPC.whoAmI)
                 continue;
 
-            foreach (NPC segment in Main.ActiveNPCs)
-                if (segment.ModNPC is NucleusDazedGraspBody && (int)segment.ai[3] == i)
-                    NPCUtils.RetireIfAuthoritative(segment);
-            NPCUtils.RetireIfAuthoritative(candidate);
+            candidate.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, -1, -1, null, i);
         }
     }
 }

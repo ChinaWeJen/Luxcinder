@@ -18,6 +18,16 @@ Mods: {
 				Description: Cannot move; damage reduction lowered by 10%.
 			}
 
+			ArmorCrush: {
+				DisplayName: Armor Crush
+				Description: Defense reduced by 10.
+			}
+
+			DeepWound: {
+				DisplayName: Deep Wound
+				Description: Loses 8 life per second.
+			}
+
 			EchoTag: {
 				DisplayName: Echo Tag
 				Description: Mods.Luxcinder.Buffs.EchoTag.Description
@@ -228,8 +238,6 @@ Mods: {
 			NightmareFragmentProjectile.DisplayName: Nightmare Fragment Projectile
 			NightmareFragmentCrystal.DisplayName: Nightmare Fragment Crystal
 			NightmareFragmentSubProjectile.DisplayName: Nightmare Fragment Sub Projectile
-			RumourTrappedInDreamCrack.DisplayName: Rumour Trapped In Dream Crack
-			RumourTrappedInDreamProj.DisplayName: Rumour Trapped In Dream Proj
 			BadOmenHand.DisplayName: Bad Omen Hand
 			EclipseCrownNode.DisplayName: Eclipse Crown Node
 			EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
@@ -269,6 +277,17 @@ Mods: {
 			WickedDaggerSwing.DisplayName: Wicked Dagger Swing
 			WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
 			BitterHook.DisplayName: Bitter Hook
+			RotfangDaggerHold.DisplayName: Rotfang Dagger Hold
+			RotfangDaggerThrust.DisplayName: Rotfang Dagger Thrust
+			RotfangExecutionSlash.DisplayName: Rotfang Execution Slash
+			DreamRumorBolt.DisplayName: Dream Rumor Bolt
+			DreamRumorGrasp.DisplayName: Dream Rumor Grasp
+			DreamRumorRift.DisplayName: Dream Rumor Rift
+			RotfangBlinkFx.DisplayName: Rotfang Blink Fx
+			DreamRumorGraspTail.DisplayName: Dream Rumor Grasp Tail
+			DreamRumorGraspBody.DisplayName: Dream Rumor Grasp Body
+			SweepChargeTelegraph.DisplayName: Sweep Charge Telegraph
+			FlowerNeedleTelegraph.DisplayName: Flower Needle Telegraph
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -1138,6 +1157,29 @@ Mods: {
 					'''
 			}
 
+			DreamcoreFragment: {
+				DisplayName: Dreamcore Fragment
+				Tooltip:
+					'''
+					A red house from a vision chart that never quite comes into focus.
+					The lower your health, the more phantoms appear around you (bottom-left, bottom-right, top-right, top-left).
+					When struck, negate that hit and blink to the phantom furthest from your cursor.
+					A used phantom shatters and reforms after 10 seconds. Blinking grants no invincibility frames.
+					"We accept no liability for any uncontrollable effects this test has on your brain!"
+					'''
+			}
+
+			DreamRumorStaff: {
+				DisplayName: Dream Rumor
+				Tooltip:
+					'''
+					A rumour about dreams, nailed into a staff.
+					Using it drains all of your mana: every 25 mana tears one rift around you (up to 8).
+					Each rift spits 3 homing dream-whispers, and may drag out a Dazed Grasp to lunge at your enemies.
+					"Don't listen. If you listen, you will dream."
+					'''
+			}
+
 			Bloodfang: {
 				DisplayName: Bloodfang
 				Tooltip:
@@ -1273,6 +1315,19 @@ Mods: {
 				Pouncing: Pouncing: left-click to strike
 				Success: Thrust landed
 				Failed: Pounce failed
+			}
+
+			RotfangDagger: {
+				DisplayName: Rotfang Dagger
+				Tooltip:
+					'''
+					Its edge never closes.
+					Hold left-click to conceal: -10% move speed, -4 defense and +50% damage per charge (up to 5).
+					Release before full charge to thrust toward the cursor; reach grows with charge.
+					At 5 charges: execute, blink behind the target, guaranteed crit, apply Armor Crush and Deep Wound.
+					Attack speed does not speed up swings; each 1% becomes 1.5% crit damage.
+					'''
+				Charge: Concealed: {0}/{1} charges
 			}
 
 			MeatminCeshell: {
@@ -1797,11 +1852,6 @@ Mods: {
 
 			NightmareFragment: {
 				DisplayName: Nightmare Fragment
-				Tooltip: ""
-			}
-
-			RumourTrappedInDream: {
-				DisplayName: Rumour Trapped In Dream
 				Tooltip: ""
 			}
 

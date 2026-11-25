@@ -15,13 +15,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     /// <summary>
     /// 腐影轰击的落点（设计案 §2-一 / §9.2-14）：
-    /// 20f 圆环预警 → 半径 48px（3 格）圆形判定 → 命中花圃里的花回 100 血。
+    /// 60f 圆环预警 → 半径 48px（3 格）圆形判定 → 命中花圃里的花回 100 血。
     /// 伤害不走 Projectile 的矩形碰撞，自己按圆算（含玩家碰撞箱最近点），服务器结算。
     /// </summary>
     public class ShadowBombardStrike : ModProjectile, INightmaresNucleusOwnedProjectile
     {
-        public const int TelegraphTicks = 20;
-        public const float RadiusPx = 48f;
+        // 20f 太短（玩家反应不过来）；60f ≈ 1 秒，配合收缩环/刻度能看到锁定过程
+        public const int TelegraphTicks = 60;
+        /// <summary>判定半径：策划要求覆盖面积 ×4 ⇒ 半径 ×2（48 → 96px ≈ 6 格）。</summary>
+        public const float RadiusPx = 96f;
         public const int FlowerHealAmount = 100;
 
         private static readonly Color CoreColor = new(148, 92, 238);
@@ -197,7 +199,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 0,
                 0f,
                 ai0: RadiusPx,
-                ai1: healedFlowers);
+                ai1: healedFlowers,
+                ai2: (int)Projectile.ai[0]);
         }
 
         public override bool PreDraw(ref Color lightColor)

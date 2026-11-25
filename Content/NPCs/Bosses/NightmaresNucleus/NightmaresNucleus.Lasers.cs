@@ -12,8 +12,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private const float StaticLaserRotationSpeedMultiplier = 1.15f;
-    private const int StaticLaserSwitchWarningTicks = 20;
+    private const float StaticLaserRotationSpeedMultiplier = 2f;
     private float _twoFrontsSpeedMultiplier;
     private enum StaticLaserState
     {
@@ -198,7 +197,7 @@ public partial class NightmaresNucleus
             telegraph.BindToBoss(NPC.whoAmI, isDecoy);
     }
 
-    /// <summary>扇形填充预警：在 from→to 之间铺 segments 条诱饵线，标出横扫覆盖区。</summary>
+    /// <summary>?�形填�?预警：在 from?�to 之间??segments ?�诱饵线，�??�横?��??�区??/summary>
     private void SpawnTelegraphFan(Vector2 origin, float fromAngle, float toAngle, int segments)
     {
         float delta = MathHelper.WrapAngle(toAngle - fromAngle);
@@ -231,6 +230,7 @@ public partial class NightmaresNucleus
         NPCUtils.TargetIfRequired(this);
         var target = NPCUtils.GetTargetPlayer(NPC.target);
         Vector2 toTarget = target != null ? (GetAdaptiveAimPosition(target) - origin).SafeNormalize(Vector2.UnitX) : Vector2.UnitX;
+        // ?��?角速度?�玩家到激?��??��?距离补偿：�??�平?�转?�样?��?走�??��?，慢一?��??�平
         float distance = target != null ? Vector2.Distance(target.Center, origin) : 500f;
         _twoFrontsSpeedMultiplier = CalculateTwoFrontsSpeedMultiplier(distance,
             (NucleusPhase)_combatPhase == NucleusPhase.SecondPhase);
@@ -250,7 +250,7 @@ public partial class NightmaresNucleus
         _twoFrontsSecondStartAngle = secondStart;
         _twoFrontsDirectionSign = GetTwoFrontsDirectionSign(_twoFrontsFirstStartAngle, _twoFrontsSecondStartAngle, playerAngle);
         SetupTwoFrontsApproach();
-        _twoFrontsJointRotateTicks = NightmareLaserBeam.GetRotationTicks(TwoFrontsJointRotateDegrees, _twoFrontsSpeedMultiplier);
+        _twoFrontsJointRotateTicks = NightmareLaserBeam.GetRotationTicks(TwoFrontsJointRotateDegrees, TwoFrontsSpeedMultiplier);
         _twoFrontsTotalTicks = LaserTelegraphTicks + _twoFrontsApproachTicks + LaserTelegraphTicks + _twoFrontsJointRotateTicks + TwoFrontsJointHoldTicks;
 
         ClearTwoFrontsBeams();
@@ -275,7 +275,7 @@ public partial class NightmaresNucleus
         float perBeamRad = relativeDelta * 0.5f;
 
         _twoFrontsApproachRotateDegrees = MathHelper.ToDegrees(perBeamRad);
-        _twoFrontsApproachTicks = NightmareLaserBeam.GetRotationTicks(_twoFrontsApproachRotateDegrees, _twoFrontsSpeedMultiplier);
+        _twoFrontsApproachTicks = NightmareLaserBeam.GetRotationTicks(_twoFrontsApproachRotateDegrees, TwoFrontsSpeedMultiplier);
         _twoFrontsFirstJointStartAngle = _twoFrontsFirstStartAngle + dirSign * perBeamRad;
         _twoFrontsSecondJointStartAngle = _twoFrontsSecondStartAngle - dirSign * perBeamRad;
     }
@@ -376,7 +376,7 @@ public partial class NightmaresNucleus
         if (proj.ModProjectile is not NightmareLaserBeam beam || !beam.IsOwnedBy(NPC.whoAmI))
             return false;
 
-        beam.ReconfigureRotation(startAngle, rotateDegrees, _twoFrontsSpeedMultiplier, timeLeft);
+        beam.ReconfigureRotation(startAngle, rotateDegrees, TwoFrontsSpeedMultiplier, timeLeft);
         return true;
     }
 
@@ -528,19 +528,30 @@ public partial class NightmaresNucleus
             0f);
         proj.ai[0] = startAngle;
         proj.ai[1] = rotateDegrees;
-        proj.ai[2] = _twoFrontsSpeedMultiplier;
+        proj.ai[2] = TwoFrontsSpeedMultiplier;
         proj.timeLeft = Math.Max(2, timeLeft);
         if (proj.ModProjectile is NightmareLaserBeam beam)
             beam.BindToBoss(NPC.whoAmI, emitOriginRing);
         return proj.whoAmI;
     }
 
+    /// <summary>
+    /// 二阶段扫射角速度：基础值再按玩家到原点的距离补偿（越远角速度越低），
+    /// 让外圈站位的切向速度不至于翻倍。
+    /// </summary>
     private static float CalculateTwoFrontsSpeedMultiplier(float distance, bool finalPhase)
     {
         float baseSpeed = finalPhase ? 0.46f : TwoFrontsRotateSpeedMultiplier;
-        // Rotation carries players farther per frame at the outer platforms.
         return baseSpeed * 500f / MathHelper.Clamp(distance, 500f, 850f);
     }
+
+    /// <summary>
+    /// 使用缓存的扫射角速度；未经历 Begin（重连/中途同步）时按默认距离兜底，
+    /// 避免取到 0 导致激光完全不转。
+    /// </summary>
+    private float TwoFrontsSpeedMultiplier => _twoFrontsSpeedMultiplier > 0f
+        ? _twoFrontsSpeedMultiplier
+        : CalculateTwoFrontsSpeedMultiplier(600f, (NucleusPhase)_combatPhase == NucleusPhase.SecondPhase);
 
     private static Vector2 GetAdaptiveAimPosition(Player target)
     {
@@ -592,7 +603,7 @@ public partial class NightmaresNucleus
                 }
                 else if (_staticLaserTimer % StaticLaserSwitchTicks == StaticLaserSwitchTicks - StaticRotateTelegraphLead)
                 {
-                    // 45° 旋转换位前先铺一条预警线（原来完全没有）
+                    // 45° ?�转?��??��??��??��?警线（�??��??�没?��?
                     SpawnStaticRotationTelegraphs();
                     NPC.netUpdate = true;
                 }
@@ -697,7 +708,7 @@ public partial class NightmaresNucleus
         return proj.whoAmI;
     }
 
-    /// <summary>静态激光 45° 换位前的短预警：按下一套图案铺线。</summary>
+    /// <summary>?�态�???45° ?��??��??��?警�??��?一套图案铺线�?/summary>
     private void SpawnStaticRotationTelegraphs()
     {
         Vector2 origin = GetLaserOrigin();

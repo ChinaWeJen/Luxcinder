@@ -43,6 +43,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         private int _sourceBossId = -1;
         private static bool _loggedFallback;
+        private bool _preview;
+        private bool _originVeil;
+        private float _previewStrength = 1f;
+        private float _previewAlphaOverride = -1f;
+        private bool _previewTrail;
         private bool _emitOriginRing;
         private bool _empowered;
         private bool _staticPatternBeam;
@@ -50,12 +55,18 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private int _growTicksOverride;
         private int _rotationStartTimeLeft;
         private int _blockedSoundCooldown;
+        private float _sweepPower = 3f;
+        private float _safeTailRadians = -1f;
+        private float _safeTailAlpha = 0.4f;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
         public override void SetStaticDefaults()
         {
             ProjectileID.Sets.DontAttachHideToAlpha[Type] = true;
+            // 长激光的“原点”可能远在屏幕外，但光柱本身会横穿屏幕：
+            // 原版 DrawProj 只用 Hitbox 和相机矩形求交做剔除，必须放宽检查范围。
+            ProjectileID.Sets.DrawScreenCheckFluff[Type] = 4000;
         }
 
         private int BeamIndex => (int)Projectile.ai[1];
@@ -64,6 +75,36 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private bool IsSweepMode => (int)Projectile.ai[2] == FixedSweepMode;
 
         public bool IsOwnedBy(int bossId) => _sourceBossId == bossId;
+
+        /// <summary>预警用的「假激光」：无伤害、更细更淡，且不留焦痕/火花。</summary>
+        public bool IsPreview => _preview;
+
+        /// <summary>预警亮度档位：1 = 重色（真激光会扫），低值 = 淡色（安全区）。</summary>
+        public float PreviewStrength => _previewStrength;
+
+        /// <summary>&gt;=0 时直接指定预览 alpha（安全区激光固定 0.8）。</summary>
+        public float PreviewAlphaOverride => _previewAlphaOverride;
+
+        /// <summary>360° 预警：要按象限留下自绘残影。</summary>
+        public bool PreviewTrail => _previewTrail;
+
+        /// <summary>起点遮罩：在光束起点画一层紫黑涡流（虚影激光用）。</summary>
+        public void BindOriginVeil()
+        {
+            _originVeil = true;
+            Projectile.netUpdate = true;
+        }
+
+        public void BindPreview(float alphaOverride = -1f, bool trail = false)
+        {
+            _preview = true;
+            _previewAlphaOverride = alphaOverride;
+            _previewTrail = trail;
+            Projectile.hostile = false;
+            Projectile.friendly = false;
+            Projectile.damage = 0;
+            Projectile.netUpdate = true;
+        }
 
         public bool IsStaticBeam => IsStaticMode || _staticPatternBeam;
         public bool IsEmpowered => _empowered;
@@ -85,18 +126,44 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.netUpdate = true;
         }
 
-        /// <summary>120° 加速扫射（角速度 ω ∝ t²，即角度 ∝ t³）。totalDegrees 带方向符号。</summary>
-        public void BindSweep(float startAngle, float totalDegrees, int durationTicks)
+        /// <summary>加速扫射：角度 ∝ t^curvePower（默认 3；越小峰值速度越低、曲线越平缓）。totalDegrees 带方向符号。</summary>
+        public void BindSweep(float startAngle, float totalDegrees, int durationTicks, float curvePower = 3f)
         {
             Projectile.ai[0] = startAngle;
             Projectile.ai[1] = totalDegrees;
             Projectile.ai[2] = FixedSweepMode;
+            _sweepPower = MathHelper.Clamp(curvePower, 0.1f, 8f);
             Projectile.timeLeft = Math.Max(10, durationTicks);
             _rotationStartTimeLeft = Projectile.timeLeft;
             Projectile.netUpdate = true;
         }
 
-        public void ReconfigureRotation(float startAngle, float rotateDegrees, float speedMultiplier, int timeLeft)        {
+        /// <summary>
+        /// 安全尾巴：扫过 <paramref name="afterDegrees"/> 后进入无伤、alpha 降低的“安全区”，
+        /// 但仍然是同一条光束（避免同时出现两条激光）。</summary>
+        public void BindSafeTail(float afterDegrees, float alpha = 0.4f)
+        {
+            _safeTailRadians = MathHelper.ToRadians(Math.Max(0f, afterDegrees));
+            _safeTailAlpha = MathHelper.Clamp(alpha, 0f, 1f);
+            Projectile.netUpdate = true;
+        }
+
+        public bool IsSafeTailActive(float rotation)
+        {
+            if (_safeTailRadians < 0f)
+                return false;
+
+            float swept = MathHelper.WrapAngle(rotation - Projectile.ai[0]);
+            if (swept < 0f)
+                swept += MathHelper.TwoPi;
+
+            return swept >= _safeTailRadians;
+        }
+
+        public float SafeTailAlpha => _safeTailAlpha;
+
+        public void ReconfigureRotation(float startAngle, float rotateDegrees, float speedMultiplier, int timeLeft)
+        {
             Projectile.ai[0] = startAngle;
             Projectile.ai[1] = rotateDegrees;
             Projectile.ai[2] = speedMultiplier;
@@ -140,6 +207,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             writer.Write(_staticPatternBeam);
             writer.Write((byte)Math.Clamp(_growTicksOverride, 0, byte.MaxValue));
             writer.Write(_rotationStartTimeLeft);
+            writer.Write(_preview);
+            writer.Write(_originVeil);
+            writer.Write(_previewAlphaOverride);
+            writer.Write(_previewTrail);
+            writer.Write(_sweepPower);
+            writer.Write(_safeTailRadians);
+            writer.Write(_safeTailAlpha);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -151,6 +225,19 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             _growTicksOverride = reader.ReadByte();
             Projectile.scale = _empowered ? 1.25f : 1f;
             _rotationStartTimeLeft = reader.ReadInt32();
+            _preview = reader.ReadBoolean();
+            _originVeil = reader.ReadBoolean();
+            _previewAlphaOverride = reader.ReadSingle();
+            _previewTrail = reader.ReadBoolean();
+            _sweepPower = reader.ReadSingle();
+            _safeTailRadians = reader.ReadSingle();
+            _safeTailAlpha = reader.ReadSingle();
+            if (_preview)
+            {
+                Projectile.hostile = false;
+                Projectile.friendly = false;
+                Projectile.damage = 0;
+            }
         }
 
         public override bool ShouldUpdatePosition() => false;
@@ -161,6 +248,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             {
                 Projectile.Kill();
                 return;
+            }
+
+            if (_preview)
+            {
+                Projectile.hostile = false;
+                Projectile.friendly = false;
+                Projectile.damage = 0;
             }
 
             PlayEmpoweredOpeningEffects();
@@ -175,7 +269,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 float ageTicks = Math.Max(0f, _rotationStartTimeLeft - Projectile.timeLeft);
                 float duration = Math.Max(1f, _rotationStartTimeLeft);
                 float t = MathHelper.Clamp(ageTicks / duration, 0f, 1f);
-                rotation = Projectile.ai[0] + MathHelper.ToRadians(Projectile.ai[1]) * t * t * t;
+                rotation = Projectile.ai[0] + MathHelper.ToRadians(Projectile.ai[1]) * MathF.Pow(t, _sweepPower);
                 age = (int)ageTicks;
             }
             else if (rotateMode)
@@ -230,6 +324,25 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             Projectile.rotation = rotation;
 
+            if (IsSafeTailActive(rotation))
+            {
+                // 后半段进入安全区：不再伤害，只保留 80% alpha 的光束
+                Projectile.damage = 0;
+                Projectile.hostile = false;
+                Projectile.friendly = false;
+            }
+
+            if (_preview)
+            {
+                // 以正上方为起点，每 90° 为一个象限：前 45° 重色（真激光会扫），后 45° 淡色（安全区）
+                float rel = MathHelper.WrapAngle(rotation + MathHelper.PiOver2);
+                if (rel < 0f)
+                    rel += MathHelper.TwoPi;
+
+                float sector = rel % MathHelper.PiOver2;
+                _previewStrength = sector < MathHelper.PiOver4 ? 1f : 0.32f;
+            }
+
             Vector2 unit = Projectile.rotation.ToRotationVector2();
             int growTicks = _growTicksOverride > 0
                 ? _growTicksOverride
@@ -242,12 +355,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             length = MathF.Min(length, GetSolidBlockLength(Projectile.Center, unit, length));
             Projectile.localAI[1] = length;
 
-            // 激光扫过的实心块留下紫色灼烧
-            // 沿光束末端丢大岩浆团（Infernum SCal 的做法）：靠重叠发光连成一条，不会出缝
-            LaserScorchSystem.TraceSweepPoint(Projectile.Center, unit, length);
+            // 激光扫过的实心块留下紫色灼烧（预警假激光不留痕）
+            if (!_preview)
+                LaserScorchSystem.TraceSweepPoint(Projectile.Center, unit, length);
 
             // 被挡反馈：命中点标记 + 火花/尘 + 嘶声
-            bool blocked = length < desiredLength - 0.5f && desiredLength > 8f;
+            bool blocked = !_preview && length < desiredLength - 0.5f && desiredLength > 8f;
             Projectile.localAI[2] = blocked ? 1f : 0f;
             if (blocked)
             {
@@ -264,8 +377,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Projectile.frame = (Projectile.frame + 1) % TailFrameCount;
             }
 
-            EmitLaserVfx(unit, length);
-            EmitOriginRingVfx();
+            if (!_preview)
+            {
+                EmitLaserVfx(unit, length);
+                EmitOriginRingVfx();
+            }
         }
 
         /// <summary>激光被实心块挡住时的反馈：命中点火花 + 嘶声（每 16t 一次）。</summary>
@@ -516,6 +632,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         {
             Texture2D tailTexture = ModContent.Request<Texture2D>(TailTexturePath).Value;
 
+            bool preview = projectile.ModProjectile is NightmareLaserBeam previewBeam && previewBeam.IsPreview;
             float length = projectile.localAI[1];
             Vector2 unit = projectile.rotation.ToRotationVector2();
             Vector2 startWorld = projectile.Center;
@@ -527,7 +644,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 DrawSpriteBody(projectile, lightColor, start, unit, drawRotation, length);
 
             // 尾焰贴图：两条路径共用；被实心块挡住时不画（否则火焰会插进墙里）
-            if (projectile.localAI[2] < 0.5f)
+            if (!preview && projectile.localAI[2] < 0.5f)
             {
                 int tailFrameWidth = tailTexture.Width / TailFrameCount;
                 Rectangle tailRect = new Rectangle(tailFrameWidth * projectile.frame, 0, tailFrameWidth, tailTexture.Height);
@@ -542,8 +659,55 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 DrawBlockedImpact(projectile, start, unit, length);
 
             // 末端过曝闪光：直接强行盖住"光柱平切 / 扫射留缝"这些接缝（观感优先，不管物理）
-            if (length > 8f)
+            if (!preview && length > 8f)
                 DrawTipFlash(projectile, start, unit, length);
+        }
+
+        /// <summary>在光束起点画一层 shader 涡流（LaserOriginVeil.fx），遮住生硬的截断。</summary>
+        private static void DrawOriginVeil(Projectile projectile, Vector2 startWorld)
+        {
+            Effect effect = LuxShader.LaserOriginVeil;
+            Texture2D noise = LuxNoiseTextures.Soft;
+            Texture2D pixel = TextureAssets.MagicPixel.Value;
+            if (effect is not { IsDisposed: false } || noise is null || noise.IsDisposed
+                || pixel is null || pixel.IsDisposed)
+                return;
+
+            float time = Main.GlobalTimeWrappedHourly;
+            float sizePx = 190f * projectile.scale;
+            Vector2 drawPos = startWorld - Main.screenPosition;
+            Vector2 zoom = Main.GameViewMatrix.Zoom;
+            Vector2 worldSize = new Vector2(sizePx) * zoom;
+            Matrix view = Main.GameViewMatrix.TransformationMatrix;
+            Matrix projection = Matrix.CreateOrthographicOffCenter(
+                0f, Main.instance.GraphicsDevice.Viewport.Width,
+                Main.instance.GraphicsDevice.Viewport.Height, 0f, 0f, 1f);
+
+            Vector3 main = new Color(28, 10, 46).ToVector3();
+            Vector3 secondary = new Color(150, 62, 232).ToVector3();
+            float progress = 0.90f + 0.10f * MathF.Sin(time * 6.5f + projectile.identity);
+
+            SpriteBatch spriteBatch = Main.spriteBatch;
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                DepthStencilState.None, Main.Rasterizer, null, view);
+
+            if (VfxMaterials.TryConfigureSpriteField(
+                    effect,
+                    new SpriteFieldMaterial(progress, worldSize, main, secondary),
+                    view * projection,
+                    time))
+            {
+                effect.CurrentTechnique.Passes[0].Apply();
+                Main.instance.GraphicsDevice.Textures[1] = noise;
+                Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+                spriteBatch.Draw(pixel, drawPos, null, Color.White, 0f, new Vector2(0.5f),
+                    new Vector2(sizePx), SpriteEffects.None, 0f);
+            }
+
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, view);
         }
 
         /// <summary>
@@ -630,6 +794,64 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         /// <summary>
+        /// 360° 预警的自绘残影：只保留**当前象限**的扫过区域（进入下一象限自动清掉上一象限）。
+        /// 重色 = 真激光会扫的 45°（品红），淡色 = 安全区 45°（冷蓝）；宽度统一取重色宽度。
+        /// 另在象限起点与 45° 分界各拉一条亮边界线，让安全/攻击区一眼能分。
+        /// </summary>
+        private static void DrawPreviewGhosts(Projectile projectile, Vector2 startWorld, float length,
+            Effect effect, Texture2D noise, float time, float scale, float widthEnv)
+        {
+            float start = projectile.ai[0];
+            float rel = MathHelper.WrapAngle(projectile.rotation - start);
+            if (rel < 0f)
+                rel += MathHelper.TwoPi;
+
+            float quadrantStart = MathF.Floor(rel / MathHelper.PiOver2) * MathHelper.PiOver2;
+            float local = rel - quadrantStart;
+
+            // 象限起点 / 攻击区与安全区的分界：两条亮线
+            DrawPreviewRay(startWorld, start + quadrantStart, length,
+                new Color(255, 170, 255) * 0.30f, effect, noise, time, scale, widthEnv);
+            DrawPreviewRay(startWorld, start + quadrantStart + MathHelper.PiOver4, length,
+                new Color(255, 210, 255) * 0.55f, effect, noise, time, scale, widthEnv);
+
+            if (local <= 0.001f)
+                return;
+
+            const int GhostCount = 16;
+            var heavyColor = new Color(255, 92, 255);
+            var lightColor = new Color(80, 140, 255);
+
+            for (int i = 0; i < GhostCount; i++)
+            {
+                float t = (i + 1f) / GhostCount;
+                float ghostRel = MathHelper.Lerp(quadrantStart, rel, t);
+                float angle = start + ghostRel;
+                bool heavy = ghostRel - quadrantStart < MathHelper.PiOver4;
+                float alpha = (heavy ? 0.40f : 0.08f) * (0.25f + 0.75f * t);
+                DrawPreviewRay(startWorld, angle, length, (heavy ? heavyColor : lightColor) * alpha,
+                    effect, noise, time, scale, widthEnv);
+            }
+        }
+
+        /// <summary>一条预览光线（重色宽度）。</summary>
+        private static void DrawPreviewRay(Vector2 startWorld, float angle, float length, Color color,
+            Effect effect, Texture2D noise, float time, float scale, float widthEnv)
+        {
+            Vector2 dir = angle.ToRotationVector2();
+            var points = new Vector2[3];
+            points[0] = startWorld;
+            points[1] = startWorld + dir * (length * 0.5f);
+            points[2] = startWorld + dir * length;
+
+            var trail = new LuxPrimitiveTrail(
+                _ => 21f * scale * widthEnv * 0.50f,
+                _ => color,
+                effect, 26, false);
+            trail.Draw(points, -Main.screenPosition, noise, time);
+        }
+
+        /// <summary>
         /// Shader 版光束（LaserBeam.fx，primitive 带）：外层紫光 + 内层白芯。
         /// 失败（xnb 缺失/长度过短）返回 false，由贴图版兜底。
         /// </summary>
@@ -664,6 +886,21 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             float time = Main.GlobalTimeWrappedHourly;
             float scale = projectile.scale;
+            NightmareLaserBeam previewBeam = projectile.ModProjectile as NightmareLaserBeam;
+            bool preview = previewBeam != null && previewBeam.IsPreview;
+            float previewStrength = preview ? previewBeam.PreviewStrength : 1f;
+            float previewAlpha = preview ? previewBeam.PreviewAlphaOverride : -1f;
+            bool previewTrail = preview && previewBeam.PreviewTrail;
+            float widthScale = preview
+                ? (previewTrail ? 0.50f : (previewAlpha >= 0f ? 0.5f : MathHelper.Lerp(0.30f, 0.50f, previewStrength)))
+                : 1f;
+            float alphaScale = preview
+                ? (previewTrail ? 0.55f : (previewAlpha >= 0f ? previewAlpha : MathHelper.Lerp(0.16f, 0.55f, previewStrength)))
+                : 1f;
+
+            NightmareLaserBeam tailBeam = projectile.ModProjectile as NightmareLaserBeam;
+            bool safeTail = tailBeam != null && tailBeam.IsSafeTailActive(projectile.rotation);
+            float safeAlphaScale = safeTail ? tailBeam.SafeTailAlpha : 1f;
 
             // 宽度成长包络：释放时细→宽（20t），结束时宽→细（最后 26t）
             int visualAge = (int)projectile.localAI[0];
@@ -676,26 +913,26 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             // 三层：外焰（暗紫）→ 主体（洋红）→ 热芯（热粉，不是纯白，避免加法削顶成白）
             // 宽度/亮度沿全长保持不变（Infernum 的激光从头到尾同宽）
             var outer = new LuxPrimitiveTrail(
-                t => 38f * scale * widthEnv,
-                t => new Color(110, 45, 200) * 0.50f,
+                t => 38f * scale * widthEnv * widthScale,
+                t => new Color(110, 45, 200) * (0.50f * alphaScale * safeAlphaScale),
                 laserEffect, 26, true);
             outer.Draw(points, -Main.screenPosition, noise, time);
 
             var body = new LuxPrimitiveTrail(
-                t => 21f * scale * widthEnv,
-                t => new Color(205, 80, 255) * 0.60f,
+                t => 21f * scale * widthEnv * widthScale,
+                t => new Color(205, 80, 255) * (0.60f * alphaScale * safeAlphaScale),
                 laserEffect, 26, true);
             body.Draw(points, -Main.screenPosition, noise, time);
 
             var core = new LuxPrimitiveTrail(
-                t => 5f * scale * widthEnv,
-                t => new Color(255, 150, 255) * 0.20f,
+                t => 5f * scale * widthEnv * widthScale,
+                t => new Color(255, 150, 255) * (0.20f * alphaScale * safeAlphaScale),
                 laserEffect, 26, true);
             core.Draw(points, -Main.screenPosition, noise, time);
 
-            // 源点白热光球（参考图里的那颗发光球）
+            // 源点白热光球（参考图里的那颗发光球；预警假激光不画）
             Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
-            if (bloom is { IsDisposed: false })
+            if (!preview && bloom is { IsDisposed: false })
             {
                 float pulse = 0.85f + 0.15f * MathF.Sin(time * 9f + projectile.identity);
                 Vector2 originScreen = startWorld - Main.screenPosition;

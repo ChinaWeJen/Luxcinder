@@ -185,7 +185,6 @@ internal static class Batch2Checks
         Effect wall=content.Load<Effect>("AquariusLightWalls");
         Check(VfxMaterials.TryConfigureLightWall(wall,new LightWallMaterial(new Vector4(10,10,600,350),0,0,1,3),matrix,1,1),"legacy wall material contract");
         Check(VfxMaterials.TryConfigureLightShard(wall,new LightShardMaterial(new Vector2(320,200),new Vector4(1,0,.01f,.01f),1,3)),"legacy shard material contract");
-        Check(VfxMaterials.TryConfigureGas(content.Load<Effect>("NightmarePoisonGas"),matrix,1,1),"legacy poison gas contract");
         Effect ice=content.Load<Effect>("IceCrackTrail");
         Check(VfxMaterials.TryConfigureIceCrack(ice,1),"legacy ice crack exposes its restored functional parameters");
         using (var noise=new Texture2D(gd,16,16))

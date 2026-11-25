@@ -42,18 +42,25 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         // ---- 小行星环式伪 3D 轨道（参考 Catalyst · Astrageldon 的 AstraRock）----
         /// <summary>环上角速度（弧度/tick）。0.0165 ≈ 6.4 秒一圈。</summary>
         private const float OrbitAngularSpeed = 0.0165f;
-        /// <summary>环半径（像素）——两只握错开半圈。</summary>
-        private const float OrbitRadius = 320f;
+        /// <summary>
+        /// 环半径（像素）——两只握错开半圈。
+        /// 原来是 320，几乎贴着 474px 高的本体，起不到弹幕墙的作用；
+        /// 改成 640（40 格）后整圈明显包在本体外面。
+        /// 上限受场地限制：本体锚点离场地底约 45 格（720px），再大椭圆转到竖直时会顶进地板。
+        /// </summary>
+        private const float OrbitRadius = 640f;
         /// <summary>环面在屏幕上的基础倾角（度）。</summary>
         private const float OrbitTiltDegrees = 18f;
         /// <summary>环面慢旋速度（度/tick），让椭圆长轴缓缓转。</summary>
         private const float RingSpinDegreesPerTick = 0.30f;
         /// <summary>呼吸压扁的周期（tick）：100 多帧一次"侧视↔俯视"。</summary>
         private const float BreathPeriodTicks = 120f;
-        /// <summary>一阶段螺旋外扩：斐波那契半径基数与上限。</summary>
+        /// <summary>一阶段螺旋外扩：斐波那契半径基数、安全上限与离场半径。</summary>
         private const float SpiralBaseRadius = 9f;
-        private const float SpiralMaxRadius = 560f;
+        private const float SpiralMaxRadius = 2400f;
         private const float SpiralAngularSpeed = 0.045f;
+        /// <summary>一阶段螺旋到这么远就离场（环绕是二阶段专属，不能停在环上）。</summary>
+        private const float SpiralDespawnRadius = 1500f;
         /// <summary>呼吸压扁系数范围：越小越接近侧视一条线。</summary>
         private const float FlattenMin = 0.30f;
         private const float FlattenMax = 0.62f;
@@ -67,6 +74,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private int _fadeTicks;
         private float _heading = -MathHelper.PiOver2;
         private float _orbitDepth;
+        private float _orbitRadius;
         private Vector2 _entryStart;
 
         internal float ChainHeading => _heading;
@@ -98,7 +106,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 return true;
             if ((following.type == ModContent.NPCType<NucleusDazedGraspBody>()
                 || following.type == ModContent.NPCType<NucleusDazedGraspTail>())
-                && following.ai[3] == self.ai[3])
+                && following.realLife == self.realLife)
                 return true;
             return false;
         }
@@ -141,7 +149,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
             if (!TryGetBoss(out NPC boss))
             {
-                NPCUtils.RetireIfAuthoritative(NPC);
+                NPC.active = false;
                 return;
             }
 
@@ -184,6 +192,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.Center = targetPos;
             NPC.velocity = Vector2.Zero;
 
+            // 一阶段的螺旋是「一次性外扩」：飞到一定距离就离场；
+            // 环绕（小行星环）只属于二阶段，不能停在外圈继续转。
+            if (Entered
+                && boss.ModNPC is NightmaresNucleus nucleus
+                && nucleus.IsFirstPhase
+                && _orbitRadius >= SpiralDespawnRadius)
+            {
+                if (Main.netMode != NetmodeID.MultiplayerClient)
+                {
+                    NPC.active = false;
+                    NPC.netUpdate = true;
+                }
+                return;
+            }
+
             if (!Entered)
                 EmitTeleportThrustTrail(previousCenter, targetPos);
 
@@ -202,8 +225,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             }
 
             UpdateOrientation(_heading.ToRotationVector2());
-            if (!Main.dedServ)
-                Lighting.AddLight(NPC.Center, new Vector3(0.26f, 0.04f, 0.38f) * NPC.Opacity);
+            Lighting.AddLight(NPC.Center, new Vector3(0.26f, 0.04f, 0.38f) * NPC.Opacity);
         }
 
         /// <summary>
@@ -238,6 +260,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             }
 
             Vector2 ringPoint = new Vector2(radius, 0f).RotatedBy(ringAngle);
+            _orbitRadius = radius;
             _orbitDepth = MathHelper.Clamp(ringPoint.Y / Math.Max(radius, 1f), -1f, 1f);
 
             float breathe = 0.5f + 0.5f * MathF.Cos(age / BreathPeriodTicks * MathHelper.Pi);
@@ -414,7 +437,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                     previousId);
                 if (!body.active)
                     Mod.Logger.Warn($"[NucleusDazedGrasp] Body segment {i} failed to spawn (NPC slots exhausted?)");
-                body.ai[3] = NPC.whoAmI;
+                body.realLife = NPC.whoAmI;
                 body.ai[2] = i;
                 body.localAI[0] = 8f;
                 body.localAI[1] = _heading;
@@ -431,7 +454,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 previousId);
             if (!tail.active)
                 Mod.Logger.Warn("[NucleusDazedGrasp] Tail segment failed to spawn (NPC slots exhausted?)");
-            tail.ai[3] = NPC.whoAmI;
+            tail.realLife = NPC.whoAmI;
             tail.ai[2] = bodyCount;
             tail.localAI[0] = 8f;
             tail.localAI[1] = _heading;
@@ -451,7 +474,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             for (int i = 0; i < Main.maxNPCs; i++)
             {
                 NPC n = Main.npc[i];
-                if (!n.active || (int)n.ai[3] != NPC.whoAmI)
+                if (!n.active || n.realLife != NPC.whoAmI)
                     continue;
                 if (n.type != bodyType && n.type != tailType)
                     continue;
@@ -496,7 +519,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
                 int type = i == expectedTotal - 1 ? tailType : bodyType;
                 NPC seg = NPC.NewNPCDirect(NPC.GetSource_FromAI(), previous.Center, type, previous.whoAmI, previous.whoAmI);
-                seg.ai[3] = NPC.whoAmI;
+                seg.realLife = NPC.whoAmI;
                 seg.ai[2] = i;
                 seg.localAI[0] = 8f;
                 seg.localAI[1] = _heading;
@@ -533,8 +556,6 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return ContactActive;
         }
 
-        public override bool CheckActive() => false;
-
         public override bool? CanBeHitByItem(Player player, Item item)
             => NPC.dontTakeDamage ? false : null;
 
@@ -556,6 +577,87 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             Main.instance.DrawCacheNPCProjectiles.Add(index);
         }
 
+        /// <summary>
+        /// 头部血池归零时整条握一起消失——消失前先在链条上炸出一串尸块，
+        /// 否则这只 800 HP 的弹幕墙死得像"凭空蒸发"。
+        /// </summary>
+        public override void OnKill()
+        {
+            if (Main.netMode == NetmodeID.MultiplayerClient)
+                return;
+
+            EmitDeathGibs();
+        }
+
+        private void EmitDeathGibs()
+        {
+            int headGore = ModContent.GoreType<Dead.DazedGraspHeadGore>();
+            int bodyGore = ModContent.GoreType<Dead.DazedGraspBodyGore>();
+            int tailGore = ModContent.GoreType<Dead.DazedGraspTailGore>();
+
+            int bodyType = ModContent.NPCType<NucleusDazedGraspBody>();
+            int tailType = ModContent.NPCType<NucleusDazedGraspTail>();
+
+            // 头（整只手）先掉一块
+            SpawnGib(NPC.Center, headGore, 1f + Main.rand.NextFloat(0.15f));
+
+            for (int i = 0; i < Main.maxNPCs; i++)
+            {
+                NPC segment = Main.npc[i];
+                if (!segment.active || segment.realLife != NPC.whoAmI)
+                    continue;
+                if (segment.type != bodyType && segment.type != tailType)
+                    continue;
+
+                int goreType = segment.type == tailType ? tailGore : bodyGore;
+                SpawnGib(segment.Center, goreType, 0.92f + Main.rand.NextFloat(0.22f));
+
+                // 每节再补一小块碎肉（同贴图缩小），让爆散密度够
+                if (Main.rand.NextBool(2))
+                {
+                    SpawnGib(segment.Center + Main.rand.NextVector2Circular(12f, 12f),
+                        bodyGore, 0.55f + Main.rand.NextFloat(0.22f));
+                }
+            }
+
+            // 虚空血雾：暗影焰 + 传送火花
+            for (int i = 0; i < 26; i++)
+            {
+                Vector2 dir = Main.rand.NextVector2Circular(1f, 1f);
+                Vector2 pos = NPC.Center + dir * Main.rand.NextFloat(10f, 70f);
+                Vector2 vel = dir * Main.rand.NextFloat(1.6f, 4.6f) + new Vector2(0f, -1.2f);
+                Dust dust = Dust.NewDustPerfect(pos, DustID.Shadowflame, vel, 90, default,
+                    Main.rand.NextFloat(1.0f, 1.7f));
+                dust.noGravity = true;
+            }
+
+            for (int i = 0; i < 18; i++)
+            {
+                Vector2 dir = Main.rand.NextVector2Circular(1f, 1f);
+                Vector2 pos = NPC.Center + dir * Main.rand.NextFloat(6f, 54f);
+                Dust spark = Dust.NewDustPerfect(pos, DustID.PortalBoltTrail,
+                    dir * Main.rand.NextFloat(1.2f, 3.2f), 0, new Color(196, 132, 255),
+                    Main.rand.NextFloat(0.9f, 1.5f));
+                spark.noGravity = true;
+                spark.noLight = true;
+            }
+
+            SoundEngine.PlaySound(SoundID.NPCDeath1 with { Volume = 0.9f, Pitch = -0.12f }, NPC.Center);
+        }
+
+        private void SpawnGib(Vector2 position, int goreType, float scale)
+        {
+            Vector2 velocity = Main.rand.NextVector2Circular(4.2f, 4.2f);
+            velocity.Y -= Main.rand.NextFloat(1.4f, 3.4f);
+
+            int id = Gore.NewGore(NPC.GetSource_Death(), position, velocity, goreType, scale);
+            if ((uint)id < (uint)Main.maxGore)
+            {
+                Main.gore[id].timeLeft = 420;
+                Main.gore[id].rotation = Main.rand.NextFloat(MathHelper.TwoPi);
+            }
+        }
+
         protected override int BodySegmentCount => Main.masterMode ? SegmentCountMaster : Main.expertMode ? SegmentCountExpert : SegmentCountNormal;
         protected override int BodyType => ModContent.NPCType<NucleusDazedGraspBody>();
         protected override int TailType => ModContent.NPCType<NucleusDazedGraspTail>();
@@ -568,8 +670,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
 
         private const int LostFollowingGraceTicks = 60;
 
-        protected NPC Head => NPC.ai[3] >= 0 && NPC.ai[3] < Main.maxNPCs
-            ? Main.npc[(int)NPC.ai[3]]
+        protected NPC Head => NPC.realLife >= 0 && NPC.realLife < Main.maxNPCs
+            ? Main.npc[NPC.realLife]
             : null;
 
         private NPC FollowingSegment => NPC.ai[0] >= 0f && NPC.ai[0] < Main.maxNPCs
@@ -611,7 +713,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
                 || head.type != ModContent.NPCType<NucleusDazedGrasp>()
                 || head.ModNPC is not NucleusDazedGrasp grasp)
             {
-                NPCUtils.RetireIfAuthoritative(NPC);
+                NPC.active = false;
                 return;
             }
 
@@ -619,15 +721,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             if (!NucleusDazedGrasp.IsValidFollowingNPC(following, NPC))
             {
                 _lostFollowingTicks++;
-                if (Main.netMode != NetmodeID.MultiplayerClient && _lostFollowingTicks > LostFollowingGraceTicks)
+                if (_lostFollowingTicks > LostFollowingGraceTicks)
                 {
-                    NPCUtils.RetireIfAuthoritative(NPC);
+                    NPC.active = false;
                     return;
                 }
 
-                NPC.velocity = Vector2.Zero;
+                NPC.timeLeft = 10;
                 NPC.dontTakeDamage = true;
-                NPC.Opacity = 0f;
+                NPC.Opacity = head.Opacity * 0.85f;
                 return;
             }
 
@@ -679,8 +781,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.Opacity = head.Opacity * MathHelper.Clamp(NPC.localAI[0] / 8f, 0f, 1f);
             NPC.rotation = newHeading;
             NPC.spriteDirection = 1;
-            if (!Main.dedServ)
-                Lighting.AddLight(NPC.Center, new Vector3(0.17f, 0.025f, 0.25f) * NPC.Opacity);
+            Lighting.AddLight(NPC.Center, new Vector3(0.17f, 0.025f, 0.25f) * NPC.Opacity);
         }
 
         public override bool CanHitPlayer(Player target, ref int cooldownSlot)
@@ -695,11 +796,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         public override bool? CanBeHitByProjectile(Projectile projectile)
             => Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive ? null : false;
 
-        public override void HitEffect(NPC.HitInfo hit)
-        {
-            base.HitEffect(hit);
-            ForwardDamageToHead((int)hit.Damage);
-        }
+        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+            => ForwardDamageToHead(damageDone);
+
+        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+            => ForwardDamageToHead(damageDone);
 
         /// <summary>
         /// 体节只是碰撞墙：命中数值全部扣到头部（握本体）的血池上，体节自己靠每帧回满不死。

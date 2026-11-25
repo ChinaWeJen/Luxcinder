@@ -51,7 +51,8 @@ public partial class NightmaresNucleus
         GraspSpiral,                // 1-2 恍惚之握螺旋外扩
         PhantomBombard,             // 2-1 虚影散开 + 3×7 点轰炸
         RelayInverse,               // 2-2 四角反向接力激光
-        MandalaFlower               // 2-3 花引导弹 → 曼陀罗弹幕
+        MandalaFlower,              // 2-3 花引导弹 → 曼陀罗弹幕
+        EclipseSweep                // 二阶段本体激光：360° 假激光预警 → 45° 正式扫射
     }
 
     private static readonly DirectorAttack[][] PhasePatterns =
@@ -63,12 +64,13 @@ public partial class NightmaresNucleus
             DirectorAttack.SweepLaser,
             DirectorAttack.GraspSpiral
         },
-        // 二阶段（新案）：虚影轰炸 / 四角反向接力 / 曼陀罗
+        // 二阶段（新案）：虚影轰炸 / 四角反向接力 / 曼陀罗 / 本体 360° 预警 + 45° 扫射
         new[]
         {
             DirectorAttack.PhantomBombard,
             DirectorAttack.RelayInverse,
-            DirectorAttack.MandalaFlower
+            DirectorAttack.MandalaFlower,
+            DirectorAttack.EclipseSweep
         }
     };
 
@@ -202,6 +204,9 @@ public partial class NightmaresNucleus
             case DirectorAttack.MandalaFlower:
                 BeginMandalaFlower();
                 break;
+            case DirectorAttack.EclipseSweep:
+                BeginEclipseLaser();
+                break;
         }
     }
 
@@ -272,6 +277,9 @@ public partial class NightmaresNucleus
                 break;
             case DirectorAttack.MandalaFlower:
                 UpdateMandalaFlower();
+                break;
+            case DirectorAttack.EclipseSweep:
+                UpdateEclipseLaser();
                 break;
         }
     }
@@ -386,6 +394,8 @@ public partial class NightmaresNucleus
         StopSpecialLaserAttack();
         // 接力激光可能被中断（掉目标/换阶段）：先还原本体 alpha、虚影归位与光束
         StopRelayLaser();
+        // 象限激光可能被中断：把临时去四角的虚影收回本体
+        RestorePhantomEclipseAnchor();
         NPC.dontTakeDamage = false;
 
         // 新案：虚影轰炸 / 反向接力结束后给 5 秒受击窗
