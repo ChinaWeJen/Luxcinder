@@ -57,28 +57,6 @@ public sealed class FangFearArt : ModSystem
                 Main.spriteBatch.Draw(texture, new Vector2(x * 16, y * 16) - Main.screenPosition, source, light,
                     0, Vector2.Zero, 1.0f, SpriteEffects.None, 0);
             }
-        if (FangFearSystem.Boss is NPC boss)
-        {
-            Vector2 mouth = boss.Center + new Vector2(0, FangFearEncounter.MouthReach);
-            float ceiling = mouth.Y + 12;
-            Color silk = new Color(105, 77, 77) * .42f;
-            float left = FangPursuitRules.ShaftLeft * 16f, right = left + FangPursuitRules.ShaftWidth * 16;
-            for (float x = left; x < right; x += 32)
-            {
-                Vector2 from = new(x, ceiling + 6), to = new(Math.Min(x + 32, right), ceiling + (x / 32 % 2 < 1 ? -5 : 9));
-                Line(Main.spriteBatch, from, to, silk, 1.3f);
-                Line(Main.spriteBatch, from + new Vector2(0, -14), to + new Vector2(0, 10), silk * .7f, 1);
-            }
-            NPC nearest = null;
-            foreach (NPC npc in Main.ActiveNPCs)
-                if (npc.ModNPC is FangBloodGate gate && !gate.Crumbling && npc.Top.Y >= Main.LocalPlayer.Bottom.Y - 8 &&
-                    npc.Top.Y < Main.LocalPlayer.Bottom.Y + 600 && (nearest == null || npc.Top.Y < nearest.Top.Y)) nearest = npc;
-            if (nearest != null && FangPursuitRules.ControlsMembrane(mouth.Y, nearest.Top.Y))
-            {
-                Line(Main.spriteBatch, mouth, nearest.Top + new Vector2(-40, 0), new Color(50, 28, 33), 1);
-                Line(Main.spriteBatch, mouth, nearest.Top + new Vector2(40, 0), new Color(50, 28, 33), 1);
-            }
-        }
         foreach (var rupture in ruptures)
         {
             float t = rupture.age / 26f;
@@ -98,7 +76,7 @@ public sealed class FangFearArt : ModSystem
         if (!FangFearSystem.Running) return;
         for (int row = FangFearTerrain.RowTop(fromY); row < toY; row += FangPursuitRules.GateSpacing)
         {
-            Rectangle vent = FangFearTerrain.VentBounds(row);
+            Rectangle vent = FangFearTerrain.CourseVentBounds(row);
             if (vent.IsEmpty) continue;
             var phase = FangFearTerrain.VentPhase(row, FangFearSystem.ShiftPixels, FangFearSystem.Clock);
             bool firing = phase == FangFearVentPhase.Firing;
@@ -135,7 +113,8 @@ public sealed class FangFearArt : ModSystem
     {
         if (!FangFearSystem.Active) return;
         var state = Main.LocalPlayer.GetModPlayer<FangFearPlayer>();
-        string text = Language.GetTextValue("Mods.Luxcinder.FangFear.Hud");
+        bool atEnd = Main.LocalPlayer.Center.Y >= FangPursuitRules.TerminalStartY * 16f;
+        string text = Language.GetTextValue(atEnd ? "Mods.Luxcinder.FangFear.TerminalHud" : "Mods.Luxcinder.FangFear.Hud");
         Utils.DrawBorderString(spriteBatch, text, new Vector2(24, Main.screenHeight - 86), new Color(232, 218, 203), .86f);
         if (state.TearProgress > 0)
             Utils.DrawBorderString(spriteBatch, Language.GetTextValue("Mods.Luxcinder.FangFear.Tearing", (int)(state.TearProgress * 100)),

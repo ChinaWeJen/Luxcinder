@@ -20,15 +20,13 @@ public sealed class FangFearPlayer : ModPlayer
     private float previousBottom, originalGravity = 1;
     private Vector2 previousCenter;
     private bool sweepReady, inFear, tearing;
-    private int tearTarget = -1, tearTicks, controlImmunity, tetherTicks;
+    private int tearTarget = -1, tearTicks, controlImmunity;
     private int gripNpc = -1, gripTicks;
     private uint gripAttack;
     private bool gripPosed;
     private float gripRotation;
     private Vector2 gripOrigin;
     internal bool Held => gripTicks > 0;
-    internal bool StandingOnGate { get; private set; }
-    internal int BlockingRow { get; private set; } = -1;
 
     public override void SaveData(TagCompound tag)
     {
@@ -72,22 +70,19 @@ public sealed class FangFearPlayer : ModPlayer
         Player.noFallDmg = true; Player.gravDir = 1f;
         Player.maxFallSpeed = Player.controlDown ? FangPursuitRules.FastFallSpeed : FangPursuitRules.PlayerFallSpeed;
         Player.velocity.Y = Math.Min(Player.velocity.Y, Player.maxFallSpeed);
-        if (tetherTicks > 0 && !Held)
-            Player.velocity.X = MathHelper.Lerp(Player.velocity.X, Math.Clamp((FangPursuitRules.Axis - Player.Center.X) * .025f, -2f, 2f), .18f);
         if (!FangFearSystem.Running) Player.velocity *= .75f;
     }
     public override void PostUpdate()
     {
-        StandingOnGate = false; BlockingRow = FangFearSystem.Active ? FangPursuitRules.FirstGate(Player.Center.Y, FangFearSystem.ShiftPixels) : -1;
         if (controlImmunity > 0) controlImmunity--;
-        if (tetherTicks > 0) tetherTicks--;
         if (!FangFearSystem.Active)
         {
-            if (inFear) { Player.gravDir = originalGravity; Player.fullRotation = 0; inFear = false; tetherTicks = 0; ReleaseHold(); }
+            if (inFear) { Player.gravDir = originalGravity; Player.fullRotation = 0; inFear = false; ReleaseHold(); }
             if (!Player.dead && Main.netMode == NetmodeID.SinglePlayer && Main.GameUpdateCount % 120 == 0) Claim(RewardItems);
             return;
         }
         if (Player.dead || Main.netMode != NetmodeID.SinglePlayer) return;
+        Lighting.AddLight(Player.Center, .50f, .27f, .24f);
         Player.noFallDmg = true; Player.fallStart = (int)(Player.position.Y / 16f);
         if (Held)
         {
@@ -104,23 +99,6 @@ public sealed class FangFearPlayer : ModPlayer
         float maximum = (FangPursuitRules.ShaftLeft + FangPursuitRules.ShaftWidth) * 16 - Player.width * .5f - 2;
         if (Player.Center.X < minimum || Player.Center.X > maximum)
         { Player.Center = new Vector2(Math.Clamp(Player.Center.X, minimum, maximum), Player.Center.Y); Player.velocity.X = 0; }
-        if (!Held && FangFearSystem.Boss is NPC pursuer)
-        {
-            float web = pursuer.Center.Y + FangFearEncounter.MouthReach + 12;
-            if (Player.Top.Y < web)
-            {
-                if (Player.Center.Y < previousCenter.Y - 96) FangFearSystem.Exit();
-                else
-                {
-                    Vector2 belowWeb = new(Player.position.X, web);
-                    Player.position = Collision.SolidCollision(belowWeb, Player.width, Player.height)
-                        ? previousCenter - Player.Size * .5f : belowWeb;
-                    Player.velocity.Y = Math.Max(0, Player.velocity.Y);
-                }
-            }
-            foreach (Projectile hook in Main.ActiveProjectiles)
-                if (hook.owner == Player.whoAmI && hook.aiStyle == ProjAIStyleID.Hook && hook.Center.Y < web) hook.Kill();
-        }
         if (sweepReady && FangFearSystem.Running && !Held)
         {
             FangBloodGate blocking = null;
@@ -129,7 +107,6 @@ public sealed class FangFearPlayer : ModPlayer
                     && (blocking == null || npc.Top.Y < blocking.NPC.Top.Y)) blocking = gate;
             if (blocking != null)
             {
-                StandingOnGate = true; BlockingRow = blocking.Sequence;
                 Player.position.Y = blocking.NPC.Top.Y - Player.height;
                 Player.velocity.Y = 0;
                 if (tearing)
@@ -151,7 +128,7 @@ public sealed class FangFearPlayer : ModPlayer
     {
         if (Player.immune) return;
         int row = FangFearTerrain.RowTop((int)(Player.Center.Y / 16));
-        Rectangle vent = FangFearTerrain.VentBounds(row);
+        Rectangle vent = FangFearTerrain.CourseVentBounds(row);
         if (!vent.Intersects(Player.Hitbox) ||
             FangFearTerrain.VentPhase(row, FangFearSystem.ShiftPixels, FangFearSystem.Clock) != FangFearVentPhase.Firing) return;
 
@@ -166,13 +143,7 @@ public sealed class FangFearPlayer : ModPlayer
         Main.screenPosition.Y -= Main.screenHeight * .10f;
     }
     internal bool CaptureImmune => controlImmunity > 0;
-    internal void ProtectAfterCapture() { controlImmunity = FangPursuitRules.ControlImmunityTicks; tetherTicks = 0; }
-    internal void SilkHit()
-    {
-        if (!CaptureImmune) tetherTicks = 24;
-        controlImmunity = Math.Max(controlImmunity, 72);
-    }
-    internal bool Tethered => tetherTicks > 0;
+    internal void ProtectAfterCapture() => controlImmunity = FangPursuitRules.ControlImmunityTicks;
     internal void Hold(int npc, uint attack)
     { gripNpc = npc; gripAttack = attack; gripTicks = FangFearEncounter.HoldTicks + 3; }
     internal void ReleaseHold()

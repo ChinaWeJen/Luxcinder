@@ -13,7 +13,7 @@ FangFear: {
 	Hud: Follow the gaps between the ribs and avoid glowing vents. Break membranes to expose nerves. Hold Tear (default V) if out of resources.
 	VentDeath: "{0} was swallowed by a blood jet in the Bloodwoven Descent."
 	Tearing: Tearing membrane: {0}%
-	CaptureWarning: The forelegs are closing. Break through and descend!
-	ThrustWarning: A foreleg is aiming. Sidestep or rupture the membrane!
-	SilkWarning: A silk needle is locking on. Leave your old position!
+	CaptureWarning: The forelegs are closing. Sidestep!
+	CrushWarning: It's pushing through. Clear the center lane!
+	TerminalHud: The shaft ends here. Use the side ledges to defeat Flesh Sacrificed Fang.
 }

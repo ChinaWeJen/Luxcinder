@@ -57,8 +57,7 @@ public sealed class FangFearSubworld : StarflightSubworld
                 int bandY = y % FangPursuitRules.RecenterTiles;
                 tile.WallType = (localX * 2 + bandY / 6) % 23 < 6 ? WallID.Flesh : WallID.CrimstoneUnsafe;
                 tile.WallColor = PaintID.DeepRedPaint;
-                FangFearTerrainTile material = y >= FangPursuitRules.WorldHeight - 96
-                    ? FangFearTerrainTile.Rib : FangFearTerrain.TileAt(localX, y);
+                FangFearTerrainTile material = FangFearTerrain.CourseTileAt(localX, y);
                 if (material == FangFearTerrainTile.Air) continue;
                 tile.HasTile = true;
                 tile.TileType = material == FangFearTerrainTile.Flesh ? TileID.FleshBlock : TileID.Crimstone;
