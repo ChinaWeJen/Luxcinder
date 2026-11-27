@@ -43,12 +43,26 @@ namespace Terraria.ModLoader.IO
     public class TagCompound : Dictionary<string, object>
     {
         public int GetInt(string key) => TryGetValue(key, out var value) ? Convert.ToInt32(value) : 0;
+        public T Get<T>(string key) => TryGet<T>(key, out var value) ? value : default;
+        public IList<T> GetList<T>(string key) => Get<IList<T>>(key) ?? Array.Empty<T>();
+        public bool TryGet<T>(string key, out T result)
+        {
+            if (TryGetValue(key, out var value) && value is T typed)
+            {
+                result = typed;
+                return true;
+            }
+            result = default;
+            return false;
+        }
     }
 }
 namespace Terraria.ModLoader
 {
     public class ModSystem
     {
+        public virtual void ClearWorld() { }
+        public virtual void PostUpdateNPCs() { }
         public virtual void OnWorldLoad() { } public virtual void OnWorldUnload() { }
         public virtual void PostUpdateWorld() { }
         public virtual void SaveWorldData(IO.TagCompound tag) { } public virtual void LoadWorldData(IO.TagCompound tag) { }
@@ -148,7 +162,6 @@ namespace Luxcinder.Content.MainDialogueSystem.UI
 namespace Luxcinder.Content.Tiles.Building.StoryRuins
 {
     using Microsoft.Xna.Framework;
-    public enum RuinsSiteId : byte { AncientRomanGate, FateEntrustedStatue, SpeechlessSeaRuins }
     public readonly record struct RuinsSiteInfo(RuinsSiteId Id, int TileType, int Width, int Height, int RewardItemType);
     public static class RuinsRewardBeamTimeline { public const int RewardTick = 260; }
     public static class RuinsBuildingShared
@@ -161,9 +174,12 @@ namespace Luxcinder.Content.Tiles.Building.StoryRuins
         { topLeft = new(x, y); return Terraria.Main.tile[x,y]?.TileType == info.TileType; }
         public static Rectangle GetWorldBounds(Point p, RuinsSiteInfo info) => new(p.X*16, p.Y*16, info.Width*16, info.Height*16);
         public static Vector2 GetRewardLandingPosition(Point p, RuinsSiteInfo info) => new(p.X*16, p.Y*16);
+        public static Vector2 GetGroundImpactPosition(Point p, RuinsSiteInfo info) => new(p.X*16 + info.Width*8, (p.Y + info.Height)*16);
     }
     public static class RuinsBuildingPlacement
     {
+        public static bool IsCompleteSite(RuinsSiteInfo info, Point p)
+            => Terraria.Main.tile[p.X,p.Y] is { HasTile: true } tile && tile.TileType == info.TileType;
         public static bool TryFindNearbySite(RuinsSiteId id, Point p, int radius, out Point result)
         { result = p; return Terraria.Main.tile[p.X,p.Y]?.TileType == RuinsBuildingShared.GetInfo(id).TileType; }
     }

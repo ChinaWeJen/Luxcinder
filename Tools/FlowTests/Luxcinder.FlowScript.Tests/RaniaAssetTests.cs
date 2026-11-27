@@ -20,17 +20,13 @@ public sealed class RaniaAssetTests
     }
 
     [Theory]
-    [InlineData("DialoguePanel.png", 200, 58)]
-    [InlineData("PlayerSelectionBox.png", 79, 42)]
     [InlineData("AvatarFrame.png", 314, 246)]
     [InlineData("DialogueBox.png", 858, 208)]
     [InlineData("NameBar.png", 374, 112)]
     [InlineData("OptionBox.png", 272, 66)]
     public void DialogueTexture_MatchesConfiguredPixelSize(string fileName, int expectedWidth, int expectedHeight)
     {
-        string path = fileName is "AvatarFrame.png" or "DialogueBox.png" or "NameBar.png" or "OptionBox.png"
-            ? InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "UI", fileName)
-            : InRepo("Assets", "Textures", "UI", "Dialogue", fileName);
+        string path = InRepo("Content", "DialogueSystem", "RaniaDialogue", "Assets", "UI", fileName);
 
         Assert.Equal((expectedWidth, expectedHeight), ReadPngSize(path));
     }

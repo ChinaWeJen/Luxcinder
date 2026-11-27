@@ -7,6 +7,7 @@ using Terraria.ModLoader.IO;
 
 namespace Luxcinder.Functions.Features.LockedItems;
 
+[LegacyName("bN")]
 public sealed class LuxLockedItemPlayer : ModPlayer
 {
     private const string DeathRestoreSaveKey = "LuxLockedItemsPendingDeathRestore";

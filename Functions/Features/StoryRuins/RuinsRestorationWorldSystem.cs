@@ -66,25 +66,57 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
         foreach (RuinsSiteId id in RuinsBuildingShared.RestorationSites)
         {
             string key = GetSaveKey(id);
-            if (!tag.ContainsKey(key + "X") || !tag.ContainsKey(key + "Y"))
-                continue;
-
-            Point topLeft = new(tag.GetInt(key + "X"), tag.GetInt(key + "Y"));
-            if (!WorldGen.InWorld(topLeft.X, topLeft.Y, 1))
-                continue;
-
-            int phaseValue = ReadIntValue(tag, key + "Phase");
-            RuinsRestorationPhase phase = phaseValue >= (int)RuinsRestorationPhase.Locked &&
-                phaseValue <= (int)RuinsRestorationPhase.RewardClaimed
-                ? (RuinsRestorationPhase)phaseValue
-                : RuinsRestorationPhase.Locked;
-            int timer = phase == RuinsRestorationPhase.Restoring
-                ? Utils.Clamp(tag.GetInt(key + "Timer"), 0, RewardReleaseTicks - 1)
-                : 0;
-            Vector2 origin = tag.ContainsKey(key + "RepairOrigin") ? tag.Get<Vector2>(key + "RepairOrigin")
-                : RuinsBuildingShared.GetGroundImpactPosition(topLeft, RuinsBuildingShared.GetInfo(id));
-            Sites[(int)id] = new RuinsSiteState(true, topLeft, phase, timer, origin);
+            if (TryReadLocation(tag, key, out Point topLeft))
+                Sites[(int)id] = ReadSite(tag, key, id, topLeft);
         }
+
+        // Earlier production builds saved enum member names after obfuscation.
+        // Recover the original identity from the placed tiles, so the saved phase follows its own ruin.
+        foreach (var entry in tag)
+        {
+            string coordinateKey = entry.Key;
+            if (!coordinateKey.StartsWith(SavePrefix, System.StringComparison.Ordinal) ||
+                !coordinateKey.EndsWith("X", System.StringComparison.Ordinal))
+                continue;
+
+            string key = coordinateKey[..^1];
+            if (!tag.ContainsKey(key + "Phase") || !TryReadLocation(tag, key, out Point topLeft))
+                continue;
+
+            Tile tile = Main.tile[topLeft.X, topLeft.Y];
+            if (tile is not { HasTile: true } || !RuinsBuildingShared.TryGetSiteId(tile.TileType, out RuinsSiteId id) ||
+                Sites[(int)id].HasLocation || key == GetSaveKey(id) ||
+                !RuinsBuildingPlacement.IsCompleteSite(RuinsBuildingShared.GetInfo(id), topLeft))
+                continue;
+
+            Sites[(int)id] = ReadSite(tag, key, id, topLeft);
+        }
+    }
+
+    private static bool TryReadLocation(TagCompound tag, string key, out Point topLeft)
+    {
+        topLeft = default;
+        if (!tag.TryGet<int>(key + "X", out int x) || !tag.TryGet<int>(key + "Y", out int y) ||
+            !WorldGen.InWorld(x, y, 1))
+            return false;
+
+        topLeft = new Point(x, y);
+        return true;
+    }
+
+    private static RuinsSiteState ReadSite(TagCompound tag, string key, RuinsSiteId id, Point topLeft)
+    {
+        int phaseValue = ReadIntValue(tag, key + "Phase");
+        RuinsRestorationPhase phase = phaseValue >= (int)RuinsRestorationPhase.Locked &&
+            phaseValue <= (int)RuinsRestorationPhase.RewardClaimed
+            ? (RuinsRestorationPhase)phaseValue
+            : RuinsRestorationPhase.Locked;
+        int timer = phase == RuinsRestorationPhase.Restoring
+            ? Utils.Clamp(tag.GetInt(key + "Timer"), 0, RewardReleaseTicks - 1)
+            : 0;
+        Vector2 origin = tag.ContainsKey(key + "RepairOrigin") ? tag.Get<Vector2>(key + "RepairOrigin")
+            : RuinsBuildingShared.GetGroundImpactPosition(topLeft, RuinsBuildingShared.GetInfo(id));
+        return new RuinsSiteState(true, topLeft, phase, timer, origin);
     }
 
     public override void NetSend(BinaryWriter writer)
@@ -446,7 +478,7 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
         return Vector2.Distance(point, new Vector2(x, y));
     }
 
-    private static string GetSaveKey(RuinsSiteId id) => SavePrefix + id;
+    private static string GetSaveKey(RuinsSiteId id) => SavePrefix + RuinsSiteIdentity.GetStableName(id);
 
     private static int ReadIntValue(TagCompound tag, string key)
     {

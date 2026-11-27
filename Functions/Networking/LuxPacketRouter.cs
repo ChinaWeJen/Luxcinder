@@ -71,6 +71,9 @@ public static class LuxPacketRouter
             case LuxPacketId.Fang_Summon:
                 global::Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang.FangSilkCocoon.ReceiveSummon(whoAmI);
                 return;
+            case LuxPacketId.Nightmare_RequestFallbackSummon:
+                global::Luxcinder.Content.Items.BOSS_Booty.NightmareCore.Rottencrystals.ReceiveFallbackSummon(whoAmI);
+                return;
             case LuxPacketId.Ruins_RestorationBlocked:
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                     global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterSystem.ShowRestorationBlocked(Main.LocalPlayer);

@@ -84,6 +84,7 @@ public enum LuxPacketId : byte
     MemoryTablet_Removed = 106,
     Inventory_Consume = 107,
     Fang_Summon = 108,
+    Nightmare_RequestFallbackSummon = 109,
 }
 
 public static class LuxNet

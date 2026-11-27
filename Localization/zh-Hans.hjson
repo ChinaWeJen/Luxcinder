@@ -622,9 +622,9 @@ Mods: {
 		RecipeGroups.CopperOrTinBars: 铜锭或锡锭
 
 		GameTips: {
-			WorldGen01: 不知道先做什么？先去找城镇 NPC「冉妮娅 Rania」。
-			WorldGen02: 冉妮娅遗失的三本书散落在奥林匹斯山脉左右两侧的密室和空中圣殿岛屿。
-			WorldGen03: 放置「深光之塔」后，圣光之塔的升级之路才会真正开始。
+			WorldGen01: 进世界后，手持《蚀光挽歌》右键阅读。远古深光传送门就在奥林匹斯山脉。
+			WorldGen02: 第三本书留在空岛。击败幽海神像后，记得修复无言之海遗迹。
+			WorldGen03: 交齐三本书后，可用蓝图建造幽光庇护所。
 			WorldGen04: 追逐那道“闪光”之前，先准备好基础装备与药水。
 			WorldGen05: 「失落古坠」别急着处理——它和“微光”有关。
 		}
@@ -1468,8 +1468,17 @@ Mods: {
 
 			LuxMysticScroll: {
 				DisplayName: 蚀光挽歌
-				Tooltip: 一封神秘且充满无限力量的上古卷轴
+				Tooltip: 手持时右键阅读。去奥林匹斯山脉找远古深光传送门。
 				Viewed: 已翻阅
+				PortalEast: 远古深光传送门在你东边约 {0} 格。
+				PortalWest: 远古深光传送门在你西边约 {0} 格。
+				PortalAligned: 你在远古深光传送门的正上方或正下方。
+				PortalNearby: 远古深光传送门就在附近。
+				PortalUnmapped: 当前世界找不到远古深光传送门的位置。
+				PortalInvestigate: 右键调查传送门。
+				PortalRepair: 带着奇异石，使用 {0} 石块和 {1} 木材右键修复传送门。
+				PortalActivate: 手持奇异石，右键激活传送门。
+				PortalFindStone: 传送门已修复。如果丢了奇异石，背包里没有奇异石时可以右键传送门，再次唤醒守卫。
 			}
 
 			WitheredStrangePlant: {
@@ -2503,6 +2512,8 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			FallbackEncounterHint: 这个世界没有梦魇洞窟。到开阔的腐化地表击碎腐化梦魇核心，或在祭坛用 15 个腐肉和 5 个魔矿锭制作腐烂水晶。
+			FallbackRecipeCondition: 这个腐化世界没有梦魇洞窟
 			PoisonGasDeath: "{0} 在梦魇毒雾中窒息了。"
 
 			TwoFrontsDirection: {
@@ -2578,7 +2589,7 @@ Mods: {
 						'''
 						探索奥林匹斯山脉，找回三本散落的书：
 						到根穴左侧的雕像厅找回《倒写的祷文》。沿右侧的折返洞道去找古罗马门，取回《无尽童话》。
-						《搁浅日志》留在空中圣殿岛屿的遗迹里。
+						在每处遗迹旁打开「奇异构造」，选择「修复旧址」。空岛的无言之海遗迹要先右键触碰并击败幽海神像，再修复取《搁浅日志》。
 						'''
 				}
 
@@ -2596,7 +2607,7 @@ Mods: {
 
 				Shimmer: {
 					Title: 微光净化
-					Description: 携带失落古坠进入微光区域完成净化，再把吊坠交给冉妮娅。
+					Description: 将失落古坠丢入微光。待吊坠被弹出后捡回，再带给冉妮娅。
 				}
 			}
 		}

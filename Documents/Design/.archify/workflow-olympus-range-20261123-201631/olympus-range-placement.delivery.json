@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "e811a390-750c-4cab-842b-c4ff714d2a23",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\Erina\\Documents\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\Documents\\Design\\.archify\\workflow-olympus-range-20261123-201631\\candidate.json",
+  "output": "G:\\用户数据迁移\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\Documents\\Design\\.archify\\workflow-olympus-range-20261123-201631\\olympus-range-placement.html",
+  "specification": {
+    "sha256": "09686a0903af17445a430f475392e26301258e41d2f023f5e33d07bfdf279f53",
+    "bytes": 9484
+  },
+  "artifact": {
+    "sha256": "a5c6ec334133fd15549286a4684f34026a2526e0c9044d607631e449d70bb9a3",
+    "bytes": 823488
+  }
+}

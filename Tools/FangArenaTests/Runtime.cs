@@ -116,6 +116,10 @@ namespace Terraria.ModLoader.IO
 }
 namespace Terraria.ModLoader
 {
+    public sealed class LegacyNameAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
     public sealed class FakeLogger { public void Info(string text) => Console.WriteLine(text); public void Warn(string text) => Console.WriteLine(text); }
     public sealed class Mod { public FakeLogger Logger = new(); }
     public abstract class ModSystem
@@ -131,5 +135,12 @@ namespace Terraria.ModLoader
         public virtual void LoadWorldData(IO.TagCompound tag) { }
         public virtual void NetSend(BinaryWriter writer) { }
         public virtual void NetReceive(BinaryReader reader) { }
+    }
+}
+namespace Luxcinder.Content.World
+{
+    internal static class BuildingStudioIntegrations
+    {
+        internal static void Apply(string name, Microsoft.Xna.Framework.Rectangle area, bool mirrored = false) { }
     }
 }

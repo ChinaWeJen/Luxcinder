@@ -20,49 +20,62 @@ internal static class NightmareArenaWorldGen
         ReservedTiles.Clear();
         if (WorldGen.crimson)
             return false;
-        List<(Point mouth, int score)> candidates = FindEntrances();
-        if (candidates.Count == 0)
-        {
-            LastFailureSummary = "No horizontal corruption cave with a continuous rock roof was found.";
-            return false;
-        }
+        List<(Point mouth, int score)> natural = FindEntrances(requireRockRoof: true);
         int seed = WorldGen.genRand.Next();
-        // Check reservations against the actual excavation, then validate materials below.
         bool[] validTiles = new bool[Main.tileSolid.Length];
         Array.Fill(validTiles, true);
         Dictionary<string, int> failures = new();
-        foreach (int depth in new[] { 0, 24, 48, 72, 96 })
+        if (TryReserve(natural, seed, validTiles, failures, out layout, out placement))
+            return true;
+
+        // Keep the same cave and protection rules. A natural opening in the corruption floor
+        // can lead into it when all enclosed lateral caves overlap vanilla landmarks.
+        List<(Point mouth, int score)> openings = FindEntrances(requireRockRoof: false);
+        if (TryReserve(openings, seed, validTiles, failures, out layout, out placement))
+            return true;
+
+        List<string> summary = new();
+        foreach (var reason in failures)
+            summary.Add($"{reason.Key}={reason.Value}");
+        LastFailureSummary = summary.Count > 0 ? string.Join("; ", summary) : "No open corruption approach was found.";
+        return false;
+    }
+
+    private static bool TryReserve(List<(Point mouth, int score)> candidates, int seed, bool[] validTiles,
+        Dictionary<string, int> failures, out NightmareArenaLayout layout, out NightmareArenaPlacement placement)
+    {
+        if (candidates.Count != 0)
         {
-            layout = new NightmareArenaLayout(seed, depth);
-            foreach (var candidate in candidates)
+            foreach (int depth in new[] { 0, 24, 48, 72, 96 })
             {
-                // Prefer growing away from the centre of the world; try the other side before giving up.
-                bool preferred = candidate.mouth.X < Main.maxTilesX / 2;
-                for (int attempt = 0; attempt < 2; attempt++)
+                var candidateLayout = new NightmareArenaLayout(seed, depth);
+                foreach (var candidate in candidates)
                 {
-                    var site = new NightmareArenaPlacement(candidate.mouth, attempt == 0 ? preferred : !preferred);
-                    if (!CanPlace(layout, site, validTiles))
+                    bool preferred = candidate.mouth.X < Main.maxTilesX / 2;
+                    for (int attempt = 0; attempt < 2; attempt++)
                     {
-                        string reason = $"depth {depth}: {_rejection}";
-                        failures[reason] = failures.TryGetValue(reason, out int count) ? count + 1 : 1;
-                        continue;
+                        var site = new NightmareArenaPlacement(candidate.mouth, attempt == 0 ? preferred : !preferred);
+                        if (!CanPlace(candidateLayout, site, validTiles))
+                        {
+                            string reason = $"depth {depth}: {_rejection}";
+                            failures[reason] = failures.TryGetValue(reason, out int count) ? count + 1 : 1;
+                            continue;
+                        }
+                        ReserveTiles(candidateLayout, site);
+                        GenVars.structures.AddProtectedStructure(site.World(candidateLayout.ChangedBounds), 8);
+                        layout = candidateLayout;
+                        placement = site;
+                        return true;
                     }
-                    ReserveTiles(layout, site);
-                    GenVars.structures.AddProtectedStructure(site.World(layout.ChangedBounds), 8);
-                    placement = site;
-                    return true;
                 }
             }
         }
         layout = null;
-        List<string> summary = new();
-        foreach (var reason in failures)
-            summary.Add($"{reason.Key}={reason.Value}");
-        LastFailureSummary = string.Join("; ", summary);
+        placement = default;
         return false;
     }
 
-    private static List<(Point mouth, int score)> FindEntrances()
+    private static List<(Point mouth, int score)> FindEntrances(bool requireRockRoof)
     {
         List<(Point mouth, int score)> result = new();
         HashSet<Point> buckets = new();
@@ -72,15 +85,14 @@ internal static class NightmareArenaWorldGen
         for (int x = 180; x < Main.maxTilesX - 180; x += 6)
             for (int y = top; y < bottom; y += 4)
             {
-                if (!ClearBox(x - 3, y - 3, 7, 6))
-                    continue;
-                if (!HasRockRoof(x, y))
-                    continue;
                 int floor = 0;
                 for (int dy = 3; dy <= 11; dy++)
                     if (IsCorruption(Main.tile[x, y + dy]))
-                    { floor = y + dy; break; }
-                if (floor == 0)
+                    {
+                        floor = y + dy;
+                        break;
+                    }
+                if (floor == 0 || !ClearBox(x - 3, y - 3, 7, 6) || HasRockRoof(x, y) != requireRockRoof)
                     continue;
                 int corrupt = 0;
                 for (int dx = -6; dx <= 6; dx++)

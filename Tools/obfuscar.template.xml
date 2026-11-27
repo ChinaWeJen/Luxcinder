@@ -42,6 +42,10 @@
     <!-- System.Text.Json binds the bundled dialogue font metadata by property name. -->
     <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.DialogueFontSystem/AtlasMetadata" skipProperties="true" />
     <SkipType name="Luxcinder.Functions.Features.Missions.Core.*" />
+    <!-- tModLoader uses registered type names for save records. Keep the whole
+         lookup family stable so a regenerated name cannot occupy a legacy alias. -->
+    <SkipType name="Luxcinder.*" typeinherits="Terraria.ModLoader.ModSystem" />
+    <SkipType name="Luxcinder.*" typeinherits="Terraria.ModLoader.ModPlayer" />
     <SkipNamespace name="Luxcinder.Configs" />
     <!-- Stable public VFX material and playback API, including serialized quality enum names. -->
     <SkipNamespace name="Luxcinder.Common.Graphics.Vfx" />

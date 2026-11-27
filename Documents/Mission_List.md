@@ -1,69 +1,30 @@
-# 游戏任务列表 (Game Mission List)
+# 游戏任务列表
 
-本文档列出了 `Luxcinder` 模组中当前设计的所有任务。
+第一章有四个任务。开局手持《蚀光挽歌》右键阅读，前往奥林匹斯山脉的远古深光传送门。击败石蝎神像取奇异石，带 50 石块和 30 木材修复传送门，再手持奇异石右键激活。冉妮娅登场后，和她交谈接取第一项任务。
 
-> **相关文档**:
-> - [Mission_System_Documentation.md](Mission_System_Documentation.md) - 任务系统的技术 API 文档
-> - [Rania_System_Documentation.md](Rania_System_Documentation.md) - 主要任务线 NPC Rania 的详细文档
+任务 ID、接受条件和奖励以 [RaniaMissions.cs](../Content/NPCs/TownNPCs/Rania/Systems/RaniaMissions.cs) 和 [RaniaStoryFlow.cs](../Content/DialogueSystem/RaniaDialogue/RaniaStoryFlow.cs) 为准。
 
-## 第一章
+## 1. 异乡异途
 
-第一章包含四个按剧情顺序推进的任务，章节进度由已完成任务数实时计算。
+- `Rania_Help` · 冉妮娅初见后发布。接取后解锁「修复旧址」奇异构造。
+- 到根穴左侧雕像厅修复命运托付者雕像，取《倒写的祷文》。沿根穴右侧的折返洞道到古罗马门，修复后取《无尽童话》。
+- 到空岛右键无言之海遗迹，打赢幽海神像，再修复旧址取《搁浅日志》。
+- 和冉妮娅交谈以提交书本。三个交付标记由世界共享。三本齐全后，继续和她谈庇护所。
 
-### 1. 异乡异途
+## 2. 幽光庇护所
 
-*   **任务 ID**: `Rania_Help`（常量 `RaniaMissions.Help`）
-*   **标题**: 异乡异途
-*   **发布者**: NPC Rania (Phase 1)
-*   **简述**: 探索奥林匹斯山脉，找回三本从冉妮娅故乡散落而来的书。
-*   **完成条件**:
-    1. **空中圣殿岛屿的无言之海遗迹**：[搁浅日志](../Content/Items/Mission/One/StrandedLogbook.cs) x1
-    2. **根穴左上雕像厅的命运托付者雕像**：[倒写的祷文](../Content/Items/Mission/One/ReversedPrayer.cs) x1
-    3. **根穴右下石厅的古罗马门**：[无尽童话](../Content/Items/Mission/One/EndlessFairytale.cs) x1
-*   **遗迹修复**: 接取任务后解锁「修复旧址」奇异构造。站在遗迹旁执行修复，遗物会解除束缚并掉落。
-*   **交付方式**: 与冉妮娅交谈时逐本自动交付，交付进度为世界共享。
-*   **奖励**:
-    *   推进 Rania 对话至 Phase 2。
+- `Rania_Tower` · 交齐三本书后发布，并解锁幽光庇护所蓝图。
+- 放置幽光庇护所，随后与冉妮娅交谈完成任务。完成时领取冰匕首，开启下一段调查。
 
-### 2. 建造供奉之台 (Build the Sanctuary Tower)
+## 3. 异常读数
 
-*   **任务 ID**: `Rania_Tower` (常量 `M_TOWER`)
-*   **标题**: 建造供奉之台
-*   **发布者**: NPC Rania (Phase 2)
-*   **简述**: 按照图纸建造一个供奉之台，作为临时居住和研究的地方。
-*   **描述**:
-    > "按照图纸建造一个供奉之台，作为临时居住和研究的地方。"
-*   **接受时获得**:
-    *   [DeepLightTower (供奉之台)](../Content/Items/Placement/DeepLightTower.cs) (作为蓝图/建造项)
-*   **完成条件**:
-    1.  **世界标记**: `deepLightTowerPlaced` (需在世界中放置供奉之台)
-*   **奖励**:
-    *   推进 Rania 对话至 Phase 3。
+- `Rania_ChaseFlash` · 庇护所建成后发布。
+- 腐化世界击败梦魇之核，猩红世界击败血肉祭牙。
+- 拾取失落古坠并带回找冉妮娅。对话完成本段调查，开启微光净化。
 
-### 3. 追逐闪光 (Chasing the Flash)
+## 4. 微光净化
 
-*   **任务 ID**: `Rania_ChaseFlash` (常量 `M_CHASE`)
-*   **标题**: 追逐闪光
-*   **发布者**: NPC Rania (Phase 3)
-*   **简述**: 在周围地形中寻找产生的共鸣，可能与某种强大的生物有关。
-*   **描述**:
-    > "在周围地形中寻找产生的共鸣，可能与某种强大的生物有关。"
-*   **接受时获得**:
-    *   [Ice Dagger (冰匕首)](../Content/Items/Mission/IceDagger.cs)
-*   **完成条件**:
-    1.  **世界标记**: `downedNightmareCorruption` (击败梦魇核心 BOSS)
-*   **奖励**:
-    *   推进 Rania 对话至 Phase 4。
+- `Rania_Shimmer` · 邪恶之地调查完成后发布。接取后解锁暗光石碑蓝图。
+- 把失落古坠丢入微光，待它弹出后拾回。带着净化完成的古坠与冉妮娅交谈，结束第一章。
 
-### 4. 前往寻找微光湖 (Search for Shimmer)
-
-*   **任务 ID**: `Rania_Shimmer` (常量 `M_SHIMMER`)
-*   **标题**: 前往寻找微光湖
-*   **发布者**: NPC Rania (Phase 4)
-*   **简述**: 寻找传说中的微光湖，净化古老的吊坠。
-*   **描述**:
-    > "寻找传说中的微光湖，净化古老的吊坠。"
-*   **完成条件**:
-    1.  **生物群落**: 进入微光 (Shimmer) 生物群落。
-*   **奖励**:
-    *   推进 Rania 对话至 Phase 5 (解锁归还吊坠对话)。
+技术实现见 [任务系统文档](Mission_System_Documentation.md)。

@@ -19,7 +19,8 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissi
 
     private bool _purified;
     private int _requiredItemType;
-    private static readonly Dictionary<int, ulong> _soakStartTicks = new();
+    private readonly record struct Soak(Item Entity, ModItem? ModEntity, ulong StartedAt, ulong LastSeenAt);
+    private static readonly Dictionary<int, Soak> Soaks = new();
 
     public RaniaShimmerPurificationCondition()
         : base("Shimmer")
@@ -36,84 +37,73 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissi
 
     public static void ClearShimmerTicks()
     {
-        _soakStartTicks.Clear();
+        Soaks.Clear();
     }
 
     public override bool IsAccomplished(Player player) => _purified;
 
     public void UpdateWorld()
     {
-        if (_purified)
+        if (_purified || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        // 兜底：经 Activator 无参构造重建（MissionPlayer 反序列化路径）时类型会丢成 0。
+        // An older save can construct the condition before resolving its required item.
         if (_requiredItemType <= 0)
             _requiredItemType = ModContent.ItemType<Lostancientpendant>();
 
         ulong now = Main.GameUpdateCount;
-        for (int i = 0; i < Main.maxItems; i++)
+        for (int slot = 0; slot < Main.maxItems; slot++)
         {
-            Item it = Main.item[i];
-            if (it.active && it.type == _requiredItemType)
-                LogDiag(i, it, now);
-            if (!it.active || it.type != _requiredItemType || it.stack <= 0)
-                continue;
-
-            if (it.shimmerWet)
+            Item item = Main.item[slot];
+            if (!item.active || item.type != _requiredItemType || item.stack <= 0 ||
+                !Collision.WetCollision(item.position, item.width, item.height) || !Collision.shimmer)
             {
-                if (!_soakStartTicks.TryGetValue(i, out ulong start))
-                {
-                    _soakStartTicks[i] = now;
-                }
-                else if (now - start >= SoakTicksRequired)
-                {
-                    _purified = true;
-                    _soakStartTicks.Remove(i);
-                    ModContent.GetInstance<Luxcinder>().Logger.Info(
-                        $"[PendantDiag] PURIFIED after {now - start} ticks (idx={i})");
-                    LaunchPurifiedPendant(it);
-                    return;
-                }
+                Soaks.Remove(slot);
+                continue;
             }
+
+            ModItem? modItem = item.ModItem;
+            if (!Soaks.TryGetValue(slot, out Soak soak) ||
+                !ReferenceEquals(item, soak.Entity) || !ReferenceEquals(modItem, soak.ModEntity) ||
+                now - soak.LastSeenAt > 1)
+            {
+                Soaks[slot] = new Soak(item, modItem, now, now);
+                continue;
+            }
+
+            if (now - soak.StartedAt < SoakTicksRequired)
+            {
+                Soaks[slot] = soak with { LastSeenAt = now };
+                continue;
+            }
+
+            _purified = true;
+            Soaks.Clear();
+            LaunchPurifiedPendant(item, slot);
+            return;
         }
-        List<int> keys = new(_soakStartTicks.Keys);
-        for (int k = 0; k < keys.Count; k++)
+    }
+
+    private static void LaunchPurifiedPendant(Item item, int slot)
+    {
+        Vector2 effectPosition = item.Center;
+        EmergeFromShimmer(item);
+        item.noGrabDelay = 30;
+
+        if (Main.netMode == NetmodeID.Server)
         {
-            int key = keys[k];
-            if (key < 0 || key >= Main.maxItems || !Main.item[key].active || Main.item[key].type != _requiredItemType || !Main.item[key].shimmerWet)
-                _soakStartTicks.Remove(key);
+            NetMessage.SendData(MessageID.SyncItemsWithShimmer, number: slot);
+            NetMessage.SendData(MessageID.ShimmerActions, number: 0,
+                number2: effectPosition.X, number3: effectPosition.Y);
+            return;
         }
-    }
-
-    // 诊断：临时打点，定位「丢进微光不完成」；定案后删除。
-    private static ulong _diagLastTick;
-
-    private void LogDiag(int index, Item it, ulong now)
-    {
-        if (now - _diagLastTick < 60)
-            return;
-        _diagLastTick = now;
-
-        long soak = _soakStartTicks.TryGetValue(index, out ulong s) ? (long)(now - s) : -1;
-        ModContent.GetInstance<Luxcinder>().Logger.Info(
-            $"[PendantDiag] t={now} idx={index} type={it.type} want={_requiredItemType} wet={it.wet} " +
-            $"shimmerWet={it.shimmerWet} shimmered={it.shimmered} vel={it.velocity} center={it.Center} soak={soak}");
-    }
-
-    private static void LaunchPurifiedPendant(Item item)
-    {
-        if (item == null || !item.active)
-            return;
 
         for (int d = 0; d < 8; d++)
         {
-            Dust.NewDustPerfect(item.Center, DustID.ShimmerSpark,
+            Dust.NewDustPerfect(effectPosition, DustID.ShimmerSpark,
                 new Vector2(Main.rand.NextFloat(-1f, 1f), Main.rand.NextFloat(-2.5f, -0.5f)), 0, default, 1.2f);
         }
-        SoundEngine.PlaySound(SoundID.ShimmerWeak1 with { Pitch = 0.15f }, item.Center);
-
-        EmergeFromShimmer(item);
-        item.noGrabDelay = 30;
+        SoundEngine.PlaySound(SoundID.ShimmerWeak1 with { Pitch = 0.15f }, effectPosition);
     }
 
     /// <summary>

@@ -4,9 +4,12 @@ namespace Terraria {
     public static class Main {
         public static bool[] buffNoSave = new bool[4096], buffNoTimeDisplay = new bool[4096], projPet = new bool[4096];
         public static int myPlayer, maxNPCs = 4;
+        public static uint GameUpdateCount;
         public static Vector2 MouseWorld;
         public static Player[] player = [new()];
         public static NPC[] npc = [new(), new(), new(), new()];
+        public static Projectile[] projectile = [];
+        public static int maxProjectiles => projectile.Length;
     }
     public class Item {
         public int ResearchUnlockCount, width, height, maxStack, rare, value, defense, useTime, useAnimation, damage, mana, useStyle, shoot, buffType;
@@ -38,7 +41,7 @@ namespace Terraria {
         public bool CanBeChasedBy() => active;
     }
     public class Projectile {
-        public int owner,width,height,penetrate,timeLeft,localNPCHitCooldown,type,minionPos,originalDamage;
+        public int owner,width,height,penetrate,timeLeft,localNPCHitCooldown,type,minionPos,originalDamage,whoAmI;
         public bool friendly,minion,tileCollide,ignoreWater,usesLocalNPCImmunity,netUpdate,netImportant,active=true;
         public float minionSlots, rotation;
         public float[] ai = new float[3];
@@ -57,6 +60,7 @@ namespace Terraria {
     public static class VectorExtensions {
         public static Vector2 SafeNormalize(this Vector2 value,Vector2 fallback) => value.LengthSquared()>0 ? Vector2.Normalize(value) : fallback;
         public static float ToRotation(this Vector2 value) => MathF.Atan2(value.Y,value.X);
+        public static Vector2 ToRotationVector2(this float radians) => new(MathF.Cos(radians), MathF.Sin(radians));
     }
     public class Recipe {
         public static List<Recipe> Registered=[];
@@ -132,7 +136,9 @@ namespace Terraria.GameContent.ItemDropRules {
 namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang {
     public class Bloodfang {} public class EvilBlood {} public class FleshCrystal {}
     public class BloodfangAxe {} public class BloodiedBoneBow {} public class BloodthirstyBlade {} public class WickedBloodDagger {}
+    public class RotfangDagger {}
 }
+namespace Luxcinder.Content.Items.Mission { public sealed class Lostancientpendant { } }
 namespace Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang {
     public class ModNPC { public virtual void ModifyNPCLoot(Terraria.GameContent.ItemDropRules.NPCLoot loot) {} }
     public partial class FleshSacrificedFang : ModNPC {}

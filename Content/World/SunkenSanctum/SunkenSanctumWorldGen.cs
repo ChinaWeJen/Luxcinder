@@ -89,6 +89,7 @@ internal static class SunkenSanctumWorldGen
             WorldGen.SquareTileFrame(x, y);
             WorldGen.SquareWallFrame(x, y);
         }
+        BuildingStudioIntegrations.Apply("SunkenSanctum", area);
         GenVars.structures.AddProtectedStructure(area, 2);
         mod.Logger.Info($"[SunkenSanctum] Placed at {area.Center}.");
     }

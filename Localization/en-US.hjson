@@ -622,9 +622,9 @@ Mods: {
 		RecipeGroups.CopperOrTinBars: Copper or Tin Bar
 
 		GameTips: {
-			WorldGen01: Not sure where to start? Go find the town NPC Rania.
-			WorldGen02: Rania's three lost books lie in hidden chambers on both sides of the Olympus Range and on the sky sanctuary island.
-			WorldGen03: Place the Deep Light Tower, and the path to upgrading the Holy Light Tower truly begins.
+			WorldGen01: Hold the Eclipsed Light Elegy and right-click to read it. Look for the Ancient Deep Light Portal in the Olympus Range.
+			WorldGen02: Rania's third book is on the sky island. Defeat Aquarius Mirus, then restore the Speechless Sea Ruins to recover it.
+			WorldGen03: Return all three books to unlock the blueprint for the Dim Light Sanctuary.
 			WorldGen04: Before chasing that flash, prepare some basic gear and potions.
 			WorldGen05: Don't rush to deal with the Lost Ancient Pendant - it's tied to Shimmer.
 		}
@@ -1468,8 +1468,17 @@ Mods: {
 
 			LuxMysticScroll: {
 				DisplayName: Eclipsed Light Elegy
-				Tooltip: An ancient scroll shrouded in mystery and filled with boundless power
+				Tooltip: Hold and right-click to read. Look for the Ancient Deep Light Portal in the Olympus Range.
 				Viewed: Viewed
+				PortalEast: The Ancient Deep Light Portal is about {0} tiles east of here.
+				PortalWest: The Ancient Deep Light Portal is about {0} tiles west of here.
+				PortalAligned: You are directly above or below the Ancient Deep Light Portal.
+				PortalNearby: The Ancient Deep Light Portal is nearby.
+				PortalUnmapped: The location of the Ancient Deep Light Portal is unknown in this world.
+				PortalInvestigate: Right-click the portal to investigate it.
+				PortalRepair: With the Strange Stone in your inventory, right-click the portal to repair it using {0} Stone Blocks and {1} Wood.
+				PortalActivate: Hold the Strange Stone and right-click to activate the portal.
+				PortalFindStone: The portal is repaired. If you lost the Strange Stone, right-click the portal with no Strange Stone in your inventory to call its guardian again.
 			}
 
 			WitheredStrangePlant: {
@@ -2069,7 +2078,7 @@ Mods: {
 			QuencheBrickFrameDiagram.MapEntry: Quenche Brick Frame Diagram
 			QuenchedTile.MapEntry: Quenched Tile
 			AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
-			AncientDeepLightPortal_Broken.MapEntry: Ancient Deep Light Portal_ Broken
+			AncientDeepLightPortal_Broken.MapEntry: Broken Ancient Deep Light Portal
 			DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
 			DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
 			DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
@@ -2503,6 +2512,8 @@ Mods: {
 		}
 
 		NightmaresNucleus: {
+			FallbackEncounterHint: No Nightmare Cavern formed here. Shatter a Corrupted Nightmare Core in open surface Corruption, or craft Rotten Crystals at an altar with 15 Rotten Chunks and 5 Demonite Bars.
+			FallbackRecipeCondition: This Corruption world has no Nightmare Cavern
 			PoisonGasDeath: "{0} suffocated in the nightmare fog."
 
 			TwoFrontsDirection: {
@@ -2578,7 +2589,7 @@ Mods: {
 						'''
 						Explore the Olympus Range and recover three scattered books:
 						Find the Reversed Prayer in the statue hall on the left, and follow the winding passage on the right to recover the Endless Fairytale at the Roman gate.
-						The Stranded Logbook lies at the ruins on the sky sanctuary island.
+						Open Strange Construction beside each ruin and choose Restore Ruins. On the sky island, right-click the Speechless Sea Ruins and defeat Aquarius Mirus before restoring the site to recover the Stranded Logbook.
 						'''
 				}
 
@@ -2596,7 +2607,7 @@ Mods: {
 
 				Shimmer: {
 					Title: Shimmer Cleansing
-					Description: Carry the Lost Ancient Pendant into the Shimmer, then return the cleansed pendant to Rania.
+					Description: Drop the Lost Ancient Pendant into Shimmer. Wait for it to pop back out, pick it up, and return it to Rania.
 				}
 			}
 		}

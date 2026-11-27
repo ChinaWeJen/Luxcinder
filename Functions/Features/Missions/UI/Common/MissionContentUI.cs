@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using Luxcinder.Common.Systems;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.UI.Core;
 using Luxcinder.Functions.UI.Components;
@@ -109,7 +111,6 @@ public class MissionContentUI : LuxUIContainer
 		else
 		{
 			_missionName.SetText($"\u3010{mission.Name.Value}\u3011");
-			_missionDescription.SetText(NormalizeText(mission.Description.Value));
 
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
 			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
@@ -136,6 +137,16 @@ public class MissionContentUI : LuxUIContainer
 	{
 		if (_mission == null)
 			return;
+
+		string description = NormalizeText(_mission.Description.Value);
+		if (_mission.Id == RaniaMissions.Chase && _mission.Status == MissionStatus.InProgress &&
+			NightmarePlaceCorruptionGen.UsesSurfaceFallback)
+		{
+			description += "\n\n" + Language.GetTextValue("Mods.Luxcinder.NightmaresNucleus.FallbackEncounterHint");
+		}
+
+		if (_missionDescription.Text != description)
+			_missionDescription.SetText(description);
 
 		if (force)
 		{

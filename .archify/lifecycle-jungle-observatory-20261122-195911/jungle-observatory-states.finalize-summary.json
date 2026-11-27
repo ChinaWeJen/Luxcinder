@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "lifecycle",
+  "quality": "showcase",
+  "specification": {
+    "path": "C:\\Users\\Erina\\Documents\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\candidate.json",
+    "sha256": "e2a23e077f88fdff1b34e1b27d0861d602179feebd007f88ed3d3d642b60cc6b",
+    "bytes": 2010
+  },
+  "artifact": {
+    "path": "C:\\Users\\Erina\\Documents\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\jungle-observatory-states.html",
+    "sha256": "c8d672330dbdc1ec4e4ea80dcb84609e22f8c529c65bb60deeffd731b5a1c574",
+    "bytes": 805971
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "G:\\用户数据迁移\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\jungle-observatory-states.finalize.json",
+    "summaryReceipt": "G:\\用户数据迁移\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\jungle-observatory-states.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Users\\Erina\\Documents\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\jungle-observatory-states.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-22T11:59:33.665Z",
+    "source": "network",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3628,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -87,10 +87,26 @@ namespace Luxcinder
         public static bool ancientDeepLightPortalActivated,ancientDeepLightPortalHasTopLeft,raniaArrived,raniaSummonDebugActivated,ancientDeepLightPortalFirstContactSeen,raniaArrivalPending,portalRepaired;
         public static int ancientDeepLightPortalTopLeftX,ancientDeepLightPortalTopLeftY;
         public static bool IsRaniaArrivalPending=>raniaArrivalPending&&!raniaArrived;
+        public static void MarkRaniaArrivalPending()=>raniaArrivalPending=true;
         public static void ClearRaniaArrivalPending()=>raniaArrivalPending=false;
     }
 }
 namespace Luxcinder.Content.Items.Mission { public sealed class StrangeStone { } public sealed class WitheredStrangePlant { } }
+namespace Luxcinder.Functions.Networking
+{
+    internal static class LuxNet
+    {
+        internal static bool ConsumeInventorySlot(Terraria.Player player, int slot, int count)
+        {
+            if (slot != player.selectedItem || player.HeldItem.stack < count)
+                return false;
+            player.HeldItem.stack -= count;
+            if (player.HeldItem.stack == 0)
+                player.HeldItem.TurnToAir();
+            return true;
+        }
+    }
+}
 namespace Luxcinder.Content.Projectiles.Mission { public sealed class AncientDeepLightPortalActivationStoneProjectile { } public sealed class RaniaPortalArrivalProjectile { } }
 namespace Luxcinder.Functions.Features.GloomMessenger { public sealed class GloomMessengerPlayer { public void DebugResetGloomMessenger() { } } }
 namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
@@ -107,6 +123,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Busy=true; return true;
         }
     }
+    internal static class PortalCollapseSystem { internal static void Reset() { } }
     public sealed class AncientDeepLightPortalMaskSystem
     {
         public static readonly AncientDeepLightPortalMaskSystem Instance=new();
