@@ -1,6 +1,8 @@
 Subworlds.FangFearSubworld.DisplayName: 血织坠井
 
 NPCs: {
+	// FangBloodNerve.DisplayName: Fang Blood Nerve
+	// FangBloodGate.DisplayName: Fang Blood Gate
 }
 
 FangFear: {
@@ -13,7 +15,7 @@ FangFear: {
 	Hud: 沿肋台找缺口，避开亮起的喷口。打穿血膜后可攻击血筋，资源耗尽时长按撕膜键（默认 V）。
 	VentDeath: "{0} 被血织坠井的喷流吞没了。"
 	Tearing: 撕开血膜：{0}%
-	CaptureWarning: 前足正在收拢，打穿血壁继续下降！
-	ThrustWarning: 单足下探——横移，或破膜打断！
-	SilkWarning: 丝钉正在锁定，移开旧位置！
+	CaptureWarning: 前足正在合拢，侧移躲开！
+	CrushWarning: 它要碾过来了，让开中路！
+	TerminalHud: 坠井已到底。利用两侧肋台，击败血肉祭牙。
 }

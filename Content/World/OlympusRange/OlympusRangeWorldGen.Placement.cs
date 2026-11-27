@@ -87,6 +87,8 @@ public static partial class OlympusRangeWorldGen
                 Build("ShimmerSluice", () => ModContent.GetInstance<ShimmerSluice.ShimmerSluiceWorldGen>().BuildFinal());
                 Build("SnowfieldRefuge", () => ModContent.GetInstance<SnowfieldRefuge.SnowfieldRefugeWorldGen>().BuildFinal());
                 if (buildOlympus) Build("OlympusRuins", () => BuildMissingRuins(seed));
+                Build("SunkenSanctum", SunkenSanctumWorldGen.Build);
+                Build("CustomRuins", () => CustomRuinWorldGen.Build(ModContent.GetInstance<Luxcinder>(), seed));
             }
             finally
             {
@@ -593,6 +595,12 @@ public static partial class OlympusRangeWorldGen
             int required = toe ? 0 : 3;
             if (Math.Abs(x - ctx.ValleyProfile.CenterX) <= AncientDeepLightPortalShared.Width / 2 + 4) required = 36;
             if (Math.Abs(Math.Abs(x - ctx.ValleyProfile.CenterX) - (ctx.ValleyProfile.PlainHalfWidth - 4)) <= 13) required = 17;
+            int courtOffset = x - ctx.ValleyProfile.CenterX;
+            if (Math.Abs(courtOffset) <= AositingHalfWidth + 1)
+            {
+                int courtFloor = ctx.ValleyProfile.TopY - PortalFoundationRiseTiles;
+                required = Math.Max(required, target - courtFloor + AositingClearance(courtOffset));
+            }
             ctx.SurfaceAirTop[i] = toe ? target : Math.Min(target - required, survey.AvailableTop(x, target));
             yield return new(x, ctx.SurfaceAirTop[i], SurfaceBottom(ctx, i));
         }

@@ -88,7 +88,7 @@ public sealed class FangFearSystem : ModSystem
         if (Boss == null)
         {
             if (BossIndex >= 0) { PreparePlayerReturn(); endTicks = 30; return; }
-            Vector2 spawn = player.Center - new Vector2(0, 655f);
+            Vector2 spawn = player.Center - new Vector2(0, FangFearEncounter.MouthReach + FangPursuitRules.StartingGap);
             int index = NPC.NewNPC(new EntitySource_Misc("FangFear"), (int)FangPursuitRules.Axis, (int)spawn.Y,
                 ModContent.NPCType<FleshSacrificedFang>(), Target: player.whoAmI);
             if ((uint)index >= Main.maxNPCs) { PreparePlayerReturn(); endTicks = 2; return; }
@@ -123,7 +123,7 @@ public sealed class FangFearSystem : ModSystem
     private static void EnsureGates(Player player)
     {
         int first = FangPursuitRules.FirstGate(player.Center.Y - 96f, ShiftPixels);
-        for (int sequence = first; sequence <= first + 2; sequence++)
+        for (int sequence = first; sequence <= first + 2 && sequence < FangPursuitRules.ChaseChambers; sequence++)
             for (int segment = 0; segment < FangPursuitRules.Segments; segment++)
             {
                 if (!FangFearTerrain.HasMembrane(sequence, segment) || OpenSegments.Contains(SegmentKey(sequence, segment))) continue;
@@ -150,7 +150,6 @@ public sealed class FangFearSystem : ModSystem
         if (!Running || !OpenSegments.Add(SegmentKey(gate.Sequence, gate.Segment))) return;
         Rectangle box = FangPursuitRules.GateBounds(gate.Sequence, gate.Segment, ShiftPixels);
         bool first = BreachedRows.Add(gate.Sequence);
-        if (first && Boss?.ModNPC is FleshSacrificedFang fang) fang.FearGateRecoil(box.Top);
         if (first) FangFearArt.Rupture(new Vector2(box.Center.X, box.Top));
         if (first || PendingNerves.ContainsKey(gate.Sequence))
             if (!PendingNerves.TryGetValue(gate.Sequence, out Rectangle previous) || Math.Abs(box.Center.X - Main.LocalPlayer.Center.X) < Math.Abs(previous.Center.X - Main.LocalPlayer.Center.X))

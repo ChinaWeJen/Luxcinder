@@ -807,6 +807,8 @@ namespace Luxcinder.Content.World.OlympusRange
             if (!placed)
                 return;
 
+            BuildAositing(foundation);
+
             for (int x = left; x <= right; x++)
             {
                 for (int y = top; y <= baseY + 1; y++)
@@ -1632,8 +1634,8 @@ namespace Luxcinder.Content.World.OlympusRange
             PortalFoundationProfile foundation = ComputePortalFoundationProfile(profile);
             int topLeftY = foundation.TopY - AncientDeepLightPortalShared.OriginY;
 
-            left = foundation.BottomLeft - 2;
-            right = foundation.BottomRight + 2;
+            left = profile.CenterX - AositingHalfWidth - 2;
+            right = profile.CenterX + AositingHalfWidth + 2;
             top = topLeftY - 3;
             bottom = foundation.BottomY + 2;
         }

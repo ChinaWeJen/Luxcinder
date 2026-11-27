@@ -31,13 +31,9 @@ internal static class ShimmerSluiceDressing
         PlaceObject(site, 40, 26, ItemID.WoodenTable);
         PlaceObject(site, 41, 24, ItemID.Book);
         PlaceObject(site, 42, 24, ItemID.Candle);
-        PlaceObject(site, 49, 26, ItemID.Bookcase);
         PlaceSign(site, 44, 26, "Ledger");
 
-        PlaceObject(site, 61, 53, ItemID.InletPump);
-        PlaceObject(site, 86, 53, ItemID.OutletPump);
-        PlaceObject(site, 66, 53, ItemID.WoodenTable);
-        PlaceObject(site, 70, 53, ItemID.SharpeningStation);
+        PlaceObject(site, 17, 51, ItemID.SharpeningStation);
         PlaceObject(site, 108, 60, ItemID.WoodenCrate);
         PlaceObject(site, 122, 43, ItemID.WoodenChair);
         if (!PlaceSign(site, 22, 30, "ChannelHint")) PlaceWallSign(site, 22, 28, "ChannelHint");
