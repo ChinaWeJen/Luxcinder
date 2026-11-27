@@ -66,7 +66,12 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
         rgb *= 1.0 - darkness * 0.96;
     }
 
-    float alpha = color.a * lerp(0.95, 0.45, darkness);
+    // 渐变一律指数化，并让边界在二维空间里扭曲（顶点 alpha 当线性参数，shader 里重新塑形）
+    float edgeNoise = tex2D(uNoise, wp * 2.6f + float2(0.13f, -t * 0.05f)).r;
+    float grad = saturate(color.a + (edgeNoise - 0.5f) * 0.45f);
+    float shaped = pow(grad, 2.4f);
+
+    float alpha = shaped * lerp(0.95f, 0.45f, darkness);
     alpha *= 0.94 + 0.06 * sin(t * 2.6 + wp.x * 3.0 + wp.y * 2.0);
 
     return float4(rgb * alpha * 1.05, 1.0);

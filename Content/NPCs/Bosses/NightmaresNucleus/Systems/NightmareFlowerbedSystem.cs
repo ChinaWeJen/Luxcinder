@@ -612,31 +612,29 @@ public sealed class NightmareFlowerbedSystem : ModSystem
             const float SolidDepth = 2000f;
             // 蔓延时内沿一格的过渡带：让新长出来的那一行从 0 渐入，而不是整行突然出现
             const float GrowthFade = 16f;
+            // 实心核心厚度：再往外改为指数衰减到 0，避免出现一块方形硬边
+            const float SolidCore = 130f;
+            // 实心/渐变交界重叠量：让两段互相压进去，避免出现一条平直分界
+            const float SeamBlend = 46f;
 
             if (horizontal)
             {
-                float uL = (group.Left - minX) / UvScale;
-                float uR = (group.Right - minX) / UvScale;
-                float halfSolid = SolidDepth * 0.5f;
                 float innerBottom = group.Bottom + GrowthFade;
                 float innerTop = group.Top - GrowthFade;
-                float halfBandTop = MathF.Max(4f, (innerBottom - group.Top) * 0.5f);
-                float halfBandBottom = MathF.Max(4f, (group.Bottom - innerTop) * 0.5f);
+                const float EndFade = 90f;   // 带子两端的横向羽化，去掉直角
 
                 if (!outwardPositive)
                 {
-                    // 外侧在上：实心块挂在带的上沿之外，带内由外向内渐隐（内沿多铺 16px 做渐入）
-                    AddQuad(verts, indices, group.Left, group.Right,
-                        group.Top - SolidDepth, group.Top, uL, uR, halfSolid, solidColor, solidColor);
-                    AddQuad(verts, indices, group.Left, group.Right,
-                        group.Top, innerBottom, uL, uR, halfBandTop, solidColor, clearColor);
+                    // 只保留「带内渐变」（实心长方格已移除）
+                    AddQuadFaded(verts, indices, group.Left, group.Right,
+                        group.Top - SeamBlend, innerBottom,
+                        MathF.Max(4f, (innerBottom - (group.Top - SeamBlend)) * 0.5f), solidColor, clearColor, EndFade);
                 }
                 else
                 {
-                    AddQuad(verts, indices, group.Left, group.Right,
-                        group.Bottom, group.Bottom + SolidDepth, uL, uR, halfSolid, solidColor, solidColor);
-                    AddQuad(verts, indices, group.Left, group.Right,
-                        innerTop, group.Bottom, uL, uR, halfBandBottom, clearColor, solidColor);
+                    AddQuadFaded(verts, indices, group.Left, group.Right,
+                        innerTop, group.Bottom + SeamBlend,
+                        MathF.Max(4f, (group.Bottom + SeamBlend - innerTop) * 0.5f), clearColor, solidColor, EndFade);
                 }
             }
             else
@@ -655,19 +653,18 @@ public sealed class NightmareFlowerbedSystem : ModSystem
 
                 if (!outwardPositive)
                 {
-                    AddQuadV(verts, indices, group.Left - SolidDepth, group.Left,
-                        vTop, vBottom, uTop, uBottom, halfSolid, solidColor, solidColor);
+                    // 竖带也只保留渐变（实心块已移除）
                     AddQuadV(verts, indices,
-                        group.Left, innerRight, vTop, vBottom,
-                        uTop, uBottom, halfBandLeft, solidColor, clearColor);
+                        group.Left - SeamBlend, innerRight, vTop, vBottom,
+                        uTop, uBottom, MathF.Max(4f, (innerRight - (group.Left - SeamBlend)) * 0.5f),
+                        solidColor, clearColor);
                 }
                 else
                 {
-                    AddQuadV(verts, indices, group.Right, group.Right + SolidDepth,
-                        vTop, vBottom, uTop, uBottom, halfSolid, solidColor, solidColor);
                     AddQuadV(verts, indices,
-                        innerLeft, group.Right, vTop, vBottom,
-                        uTop, uBottom, halfBandRight, clearColor, solidColor);
+                        innerLeft, group.Right + SeamBlend, vTop, vBottom,
+                        uTop, uBottom, MathF.Max(4f, (group.Right + SeamBlend - innerLeft) * 0.5f),
+                        clearColor, solidColor);
                 }
             }
         }
@@ -712,7 +709,6 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         List<short> indices, float left, float right, float top, float bottom,
         float uL, float uR, float half, Color topColor, Color bottomColor)
     {
-        // uv 直接吃世界坐标（uL/uR 参数保留只为兼容调用签名）
         float uvL = left / FlameUvScale;
         float uvR = right / FlameUvScale;
         float uvT = top / FlameUvScale;
@@ -724,6 +720,57 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         verts.Add(new(new Vector2(left, bottom), bottomColor, new Vector2(uvL, uvB), stamp));
         verts.Add(new(new Vector2(right, top), topColor, new Vector2(uvR, uvT), stamp));
         verts.Add(new(new Vector2(right, bottom), bottomColor, new Vector2(uvR, uvB), stamp));
+
+        indices.Add(i0);
+        indices.Add((short)(i0 + 1));
+        indices.Add((short)(i0 + 2));
+        indices.Add((short)(i0 + 2));
+        indices.Add((short)(i0 + 1));
+        indices.Add((short)(i0 + 3));
+    }
+
+    private static Color ScaleAlpha(Color c, float a)
+        => new(c.R, c.G, c.B, (int)MathHelper.Clamp(c.A * a, 0f, 255f));
+
+    /// <summary>
+    /// 横向两端羽化：把长带拆成「左渐入 / 中段 / 右渐出」，消除带子两端的直角硬边（紫色长方格）。
+    /// </summary>
+    private static void AddQuadFaded(List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts,
+        List<short> indices, float left, float right, float top, float bottom,
+        float half, Color topColor, Color bottomColor, float fadePx)
+    {
+        if (right - left <= fadePx * 2f + 8f)
+        {
+            AddQuad(verts, indices, left, right, top, bottom, 0f, 0f, half, topColor, bottomColor);
+            return;
+        }
+
+        float l2 = left + fadePx;
+        float r2 = right - fadePx;
+
+        AddQuadC(verts, indices, left, l2, top, bottom, half,
+            ScaleAlpha(topColor, 0f), ScaleAlpha(bottomColor, 0f), topColor, bottomColor);
+        AddQuadC(verts, indices, l2, r2, top, bottom, half,
+            topColor, bottomColor, topColor, bottomColor);
+        AddQuadC(verts, indices, r2, right, top, bottom, half,
+            topColor, bottomColor, ScaleAlpha(topColor, 0f), ScaleAlpha(bottomColor, 0f));
+    }
+
+    /// <summary>四角逐个给色的 quad。</summary>
+    private static void AddQuadC(List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts,
+        List<short> indices, float left, float right, float top, float bottom, float half,
+        Color cLT, Color cLB, Color cRT, Color cRB)
+    {
+        float uvL = left / FlameUvScale;
+        float uvR = right / FlameUvScale;
+        float uvT = top / FlameUvScale;
+        float uvB = bottom / FlameUvScale;
+
+        short i0 = (short)verts.Count;
+        verts.Add(new(new Vector2(left, top), cLT, new Vector2(uvL, uvT), half));
+        verts.Add(new(new Vector2(left, bottom), cLB, new Vector2(uvL, uvB), half));
+        verts.Add(new(new Vector2(right, top), cRT, new Vector2(uvR, uvT), half));
+        verts.Add(new(new Vector2(right, bottom), cRB, new Vector2(uvR, uvB), half));
 
         indices.Add(i0);
         indices.Add((short)(i0 + 1));
