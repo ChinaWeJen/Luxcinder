@@ -28,7 +28,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 		public override void SetDefaults()
 		{
 			Item.width = 25;
-			Item.height = 26;
+			Item.height = 29;
 
 			Item.damage = 42;
 			Item.DamageType = DamageClass.Magic;

@@ -36,6 +36,8 @@ namespace Luxcinder.Assets.Register
         public static Texture2D TooltipMistStreak { get; private set; }
         public static Texture2D TooltipSparkle { get; private set; }
         public static Texture2D CrtStaticNoise { get; private set; }
+        /// <summary>精神污染纹理：同心环 + 螺旋 + 血管脊 + 眼窝暗斑（RGB 灰度，A=255）。</summary>
+        public static Texture2D EldritchNoise { get; private set; }
 
         public override void Load()
         {
@@ -58,6 +60,7 @@ namespace Luxcinder.Assets.Register
                 TooltipMistStreak = CreateTooltipMistStreak(256, 64);
                 TooltipSparkle = CreateTooltipSparkle(64);
                 CrtStaticNoise = CreateCrtStaticNoise(256, 77777);
+                EldritchNoise = CreateEldritchNoise(512, 4242);
                 try
                 {
                     string dir = Path.Combine(ModLoader.ModPath, "..", "ModSources", "Luxcinder", "Assets", "Textures", "Procedural");
@@ -75,6 +78,7 @@ namespace Luxcinder.Assets.Register
                     SaveAsPng(VowroseDiscOuter, Path.Combine(dir, "VowroseDiscOuter.png"));
                     SaveAsPng(VowroseDiscInner, Path.Combine(dir, "VowroseDiscInner.png"));
                     SaveAsPng(TooltipMistStreak, Path.Combine(dir, "TooltipMistStreak.png"));
+                    SaveAsPng(EldritchNoise, Path.Combine(dir, "EldritchNoise.png"));
                     SaveAsPng(TooltipSparkle, Path.Combine(dir, "TooltipSparkle.png"));
                     SaveAsPng(CrtStaticNoise, Path.Combine(dir, "CrtStaticNoise.png"));
                 }
@@ -111,6 +115,7 @@ namespace Luxcinder.Assets.Register
             TooltipMistStreak = null;
             TooltipSparkle = null;
             CrtStaticNoise = null;
+            EldritchNoise = null;
         }
 
         private static Texture2D CreatePixelationNoise()
@@ -198,6 +203,118 @@ namespace Luxcinder.Assets.Register
                     data[y * size + x] = new Color(255, 255, 255, alpha);
                 }
             }
+            tex.SetData(data);
+            return tex;
+        }
+
+        /// <summary>
+        /// 精神污染纹理：域扭曲 fBm 打底，叠同心环 + 螺旋 + 脊状"血管"，再挖 7×7 网格的眼窝
+        /// （黑洞瞳 + 亮虹膜）。RGB 灰度、A=255（shader 读 .r 必须能拿到变化）。
+        /// </summary>
+        private static Texture2D CreateEldritchNoise(int size, int seed)
+        {
+            var tex = new Texture2D(Main.graphics.GraphicsDevice, size, size);
+            var data = new Color[size * size];
+            var rng = new Random(seed);
+
+            const int Lattice = 32;
+            float[,] lattice = new float[Lattice, Lattice];
+            for (int y = 0; y < Lattice; y++)
+                for (int x = 0; x < Lattice; x++)
+                    lattice[x, y] = (float)rng.NextDouble();
+
+            float Sample(float fx, float fy)
+            {
+                int x0 = (int)MathF.Floor(fx), y0 = (int)MathF.Floor(fy);
+                float tx = fx - x0, ty = fy - y0;
+                tx = tx * tx * (3f - 2f * tx);
+                ty = ty * ty * (3f - 2f * ty);
+
+                int x1 = ((x0 + 1) % Lattice + Lattice) % Lattice;
+                int y1 = ((y0 + 1) % Lattice + Lattice) % Lattice;
+                x0 = (x0 % Lattice + Lattice) % Lattice;
+                y0 = (y0 % Lattice + Lattice) % Lattice;
+
+                float a = MathHelper.Lerp(lattice[x0, y0], lattice[x1, y0], tx);
+                float b = MathHelper.Lerp(lattice[x0, y1], lattice[x1, y1], tx);
+                return MathHelper.Lerp(a, b, ty);
+            }
+
+            float Fbm(float fx, float fy, int octaves)
+            {
+                float sum = 0f, amp = 1f, norm = 0f, f = 1f;
+                for (int o = 0; o < octaves; o++)
+                {
+                    sum += Sample(fx * f, fy * f) * amp;
+                    norm += amp;
+                    amp *= 0.5f;
+                    f *= 2f;
+                }
+                return sum / norm;
+            }
+
+            static float Hash01(float x, float y, int salt)
+            {
+                float h = MathF.Sin(x * 127.1f + y * 311.7f + salt * 74.7f) * 43758.5453f;
+                return h - MathF.Floor(h);
+            }
+
+            const int Cells = 7;
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    float v = y / (float)size;
+                    float px = (u - 0.5f) * 2f;
+                    float py = (v - 0.5f) * 2f;
+                    float r = MathF.Sqrt(px * px + py * py);
+                    float ang = MathF.Atan2(py, px);
+
+                    // 域扭曲：让所有图案都"长歪"，不像机械图案
+                    float wx = Fbm(u * 6f + 1.7f, v * 6f + 5.3f, 4) - 0.5f;
+                    float wy = Fbm(u * 6f + 9.1f, v * 6f + 2.9f, 4) - 0.5f;
+                    float qx = u + wx * 0.18f;
+                    float qy = v + wy * 0.18f;
+
+                    // 同心环 + 五臂螺旋（催眠感）
+                    float rings = 0.5f + 0.5f * MathF.Sin(r * 42f + Fbm(qx * 8f, qy * 8f, 3) * 12f);
+                    float spiral = 0.5f + 0.5f * MathF.Sin(ang * 5f + r * 26f - Fbm(qx * 5f, qy * 5f, 3) * 9f);
+
+                    // 脊状"血管/触须"
+                    float ridge = 1f - MathF.Abs(Fbm(qx * 9f + 3.1f, qy * 9f + 7.7f, 4) * 2f - 1f);
+                    ridge = MathF.Pow(MathHelper.Clamp(ridge, 0f, 1f), 3f);
+
+                    float value = 0.28f + 0.44f * ridge + 0.18f * rings * spiral;
+
+                    // 眼窝：每格一只，随机位置与大小；亮虹膜 + 黑洞瞳
+                    float cx = MathF.Floor(u * Cells);
+                    float cy = MathF.Floor(v * Cells);
+                    float h1 = Hash01(cx, cy, 1);
+                    float h2 = Hash01(cx, cy, 2);
+                    float h3 = Hash01(cx, cy, 3);
+
+                    float ex = (cx + 0.25f + 0.5f * h1) / Cells;
+                    float ey = (cy + 0.25f + 0.5f * h2) / Cells;
+                    float er = 0.014f + 0.020f * h3;
+
+                    float dx = u - ex;
+                    float dy = v - ey;
+                    float d = MathF.Sqrt(dx * dx + dy * dy);
+
+                    float iris = MathHelper.Clamp(1f - MathF.Abs(d - er) / (er * 0.55f), 0f, 1f);
+                    float pupil = MathHelper.Clamp(1f - d / (er * 0.85f), 0f, 1f);
+
+                    value += iris * iris * 0.60f;
+                    value *= 1f - pupil * 0.85f;
+
+                    value = MathHelper.Clamp(value * 1.18f - 0.06f, 0f, 1f);
+                    byte b = (byte)(value * 255f);
+                    data[y * size + x] = new Color(b, b, b);
+                }
+            }
+
             tex.SetData(data);
             return tex;
         }
