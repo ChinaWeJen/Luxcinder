@@ -12,7 +12,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public sealed class NightmaresNucleusSummon : ModNPC
 {
     private const float NaturalSpawnChance = 0.02f;
-    private const float BossSpawnOffsetY = 450f;
+    private const int SurfaceCoreGroundSearchTiles = 12;
+    private const float SurfaceParticipantRange = 100 * 16f;
 
     public override string Texture => "Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/NightmareShard";
 
@@ -62,7 +63,28 @@ public sealed class NightmaresNucleusSummon : ModNPC
             return 0f;
         }
 
-        return NaturalSpawnChance;
+        Vector2 ground = new(spawnInfo.SpawnTileX * 16f + 8f, spawnInfo.SpawnTileY * 16f);
+        return NightmarePlaceCorruptionGen.UsesSurfaceFallback && HasSurfaceClearance(ground)
+            ? NaturalSpawnChance : 0f;
+    }
+
+    internal static bool IsSurfaceParticipant(Player player) =>
+        player is { active: true, dead: false, ghost: false, ZoneCorrupt: true, ZoneOverworldHeight: true };
+
+    internal static bool TryFindSurfaceCoreGround(Player player, out Vector2 ground)
+    {
+        ground = default;
+        return IsSurfaceParticipant(player)
+            && GroundSnapper.TryFindGroundBelow(player.Center, SurfaceCoreGroundSearchTiles, out ground)
+            && HasSurfaceClearance(ground);
+    }
+
+    private static bool HasSurfaceClearance(Vector2 ground)
+    {
+        // The boss anchors above the core. An overhang would put its eye behind solid tiles.
+        Vector2 topLeft = ground - new Vector2(9 * 16f, 36 * 16f);
+        return WorldGen.InWorld((int)(ground.X / 16f), (int)(ground.Y / 16f), 44)
+            && !Collision.SolidCollision(topLeft, 18 * 16, 35 * 16);
     }
 
     public override void OnKill()
@@ -74,8 +96,7 @@ public sealed class NightmaresNucleusSummon : ModNPC
         if (NPC.AnyNPCs(bossType))
             return;
 
-        // V2：只有站在建筑严格黑框内的玩家才允许召唤；框外（哪怕只有几格）直接拒之门外
-        if (!AnyPlayerInsideArena())
+        if (!AnyPlayerCanAwakenCore())
         {
             NotifySummonBlocked();
             return;
@@ -107,19 +128,20 @@ public sealed class NightmaresNucleusSummon : ModNPC
         }
     }
 
-    /// <summary>至少有一个活着的玩家站在建筑严格黑框内。</summary>
-    private static bool AnyPlayerInsideArena()
+    private bool AnyPlayerCanAwakenCore()
     {
+        bool surface = NightmarePlaceCorruptionGen.UsesSurfaceFallback;
         for (int i = 0; i < Main.maxPlayers; i++)
         {
             Player player = Main.player[i];
-            if (player is null || !player.active || player.dead)
+            if (player is not { active: true, dead: false, ghost: false })
                 continue;
 
-            if (NightmarePlaceCorruptionGen.IsInsideArena(player.Center))
+            if (surface
+                ? IsSurfaceParticipant(player) && Vector2.DistanceSquared(player.Center, NPC.Center) <= SurfaceParticipantRange * SurfaceParticipantRange
+                : NightmarePlaceCorruptionGen.IsInsideArena(player.Center))
                 return true;
         }
-
         return false;
     }
 

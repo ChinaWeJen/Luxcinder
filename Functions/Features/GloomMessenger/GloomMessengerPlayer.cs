@@ -5,6 +5,7 @@ using Terraria.ModLoader.IO;
 namespace Luxcinder.Functions.Features.GloomMessenger;
 
 [LegacyName("GuidePlayer")]
+[LegacyName("bQ")]
 public sealed class GloomMessengerPlayer : ModPlayer
 {
     private const string SeenMessageIdsKey = "seenGloomMessengerMessages";

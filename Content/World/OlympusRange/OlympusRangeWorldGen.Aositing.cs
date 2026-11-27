@@ -71,22 +71,57 @@ public static partial class OlympusRangeWorldGen
             }
         }
 
-        for (int dx = foundation.TopHalfWidth; dx <= AositingHalfWidth; dx++)
+        // The eastern half of the ring has fallen out of its crown and now rests on the approach.
+        // Its intrados descends toward the valley floor, forming a broad walkable broken arch.
+        for (int dx = 29; dx <= 51; dx++)
         {
-            int rise = Math.Min((dx - foundation.TopHalfWidth) / 2, AositingHalfWidth - dx - PortalFoundationRiseTiles);
-            int surface = floor - rise;
+            int progress = dx - 29;
+            int drop = (progress * progress + 44) / 45;
+            int surface = floor - 23 + drop;
+            int thickness = dx < 34 ? 7 : dx < 43 ? 6 : 5;
+            int x = cx + dx;
+
+            for (int y = surface; y < surface + thickness; y++)
+            {
+                int course = y - surface;
+                bool joint = (dx + course / 2) % 6 == 0;
+                bool bronze = course == 1 && !joint && dx is not (>= 37 and <= 40);
+                ushort material = course == thickness - 1
+                    ? TileID.Stone
+                    : bronze ? TileID.CopperBrick
+                    : joint || course == 0 ? TileID.GrayBrick : TileID.MarbleBlock;
+                if (course == 0 && dx >= 48)
+                    material = TileID.GreenMoss;
+                SetTile(x, y, material);
+            }
+
+            if (dx % 3 == 0)
+                Main.tile[x, surface + thickness].WallType = WallID.MarbleBlock;
+        }
+
+        // Fractured masonry ties the fallen springing into the east edge of the portal plinth.
+        for (int dx = foundation.TopHalfWidth; dx < 33; dx++)
+        {
+            int x = cx + dx;
+            int surface = floor - 23;
             for (int y = surface; y <= foundation.BottomY; y++)
             {
                 int layer = y - surface;
-                bool joint = (dx + layer / 2) % 7 == 0;
-                ushort material = layer switch
-                {
-                    0 when dx is 43 or 44 or >= 50 => TileID.GreenMoss,
-                    1 when !joint && dx < 48 => TileID.CopperBrick,
-                    < 4 when !joint => TileID.MarbleBlock,
-                    _ => y >= floor + 4 ? TileID.Stone : TileID.GrayBrick
-                };
-                SetTile(cx + dx, y, material);
+                ushort material = layer == 1 && dx % 4 != 0 ? TileID.CopperBrick :
+                    layer < 4 ? TileID.MarbleBlock : TileID.GrayBrick;
+                SetTile(x, y, material);
+            }
+        }
+
+        // Scattered stones key the fallen springing into the valley floor.
+        for (int dx = 48; dx <= 54; dx++)
+        {
+            int x = cx + dx;
+            int top = floor - 23 + ((dx - 29) * (dx - 29) + 44) / 45;
+            for (int y = top + 3; y <= foundation.BottomY + 2; y++)
+            {
+                if ((dx + y) % 5 == 0)
+                    SetTile(x, y, y > floor + 3 ? TileID.Stone : TileID.GrayBrick);
             }
         }
 
@@ -102,6 +137,6 @@ public static partial class OlympusRangeWorldGen
             }
         }
 
-        WorldGen.RangeFrame(cx - AositingHalfWidth - 1, floor - 42, cx + AositingHalfWidth + 1, foundation.BottomY + 1);
+        WorldGen.RangeFrame(cx - AositingHalfWidth - 1, floor - 42, cx + AositingHalfWidth + 3, foundation.BottomY + 1);
     }
 }

@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.Localization;
+using Luxcinder.Functions.Networking;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.Audio;
@@ -29,17 +33,34 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override bool CanUseItem(Player player)
         {
-            // V2：必须站在梦魇建筑严格黑框内才能召唤（框外哪怕贴脸也不行）
-            return NightmarePlaceCorruptionGen.IsInsideArena(player.Center)
-                && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleusSummon>())
-                && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleus>());
+            if (!NoEncounterActive())
+                return false;
+
+            return NightmarePlaceCorruptionGen.UsesSurfaceFallback
+                ? NightmaresNucleusSummon.TryFindSurfaceCoreGround(player, out _)
+                : NightmarePlaceCorruptionGen.IsInsideArena(player.Center);
         }
+
+        private static bool NoEncounterActive() =>
+            !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleusSummon>())
+            && !NPC.AnyNPCs(ModContent.NPCType<NightmaresNucleus>());
+
+        public override bool ConsumeItem(Player player) => !NightmarePlaceCorruptionGen.UsesSurfaceFallback;
 
         public override bool? UseItem(Player player)
         {
             if (player.whoAmI == Main.myPlayer)
             {
-                NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmaresNucleusSummon>());
+                if (!NightmarePlaceCorruptionGen.UsesSurfaceFallback)
+                    NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<NightmaresNucleusSummon>());
+                else if (Main.netMode == NetmodeID.MultiplayerClient)
+                {
+                    ModPacket packet = Mod.GetPacket();
+                    packet.Write((byte)LuxPacketId.Nightmare_RequestFallbackSummon);
+                    packet.Send();
+                }
+                else if (!TrySummonFallback(player))
+                    return false;
 
                 // 瑙嗚鏁堟灉鍜岄煶鏁?
                 SoundEngine.PlaySound(SoundID.Roar, player.position);
@@ -53,8 +74,52 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             return true;
         }
 
+        internal static void ReceiveFallbackSummon(int sender)
+        {
+            if (Main.netMode == NetmodeID.Server && (uint)sender < Main.maxPlayers)
+                TrySummonFallback(Main.player[sender]);
+        }
+
+        private static bool TrySummonFallback(Player player)
+        {
+            if (!NightmarePlaceCorruptionGen.UsesSurfaceFallback || !NoEncounterActive()
+                || !NightmaresNucleusSummon.TryFindSurfaceCoreGround(player, out Vector2 ground))
+                return false;
+
+            int slot = player.selectedItem;
+            int itemType = ModContent.ItemType<Rottencrystals>();
+            if ((uint)slot >= player.inventory.Length || player.inventory[slot] is not { stack: > 0 } item
+                || item.type != itemType)
+                return false;
+
+            int index = NPC.NewNPC(player.GetSource_ItemUse(item), (int)ground.X, (int)ground.Y,
+                ModContent.NPCType<NightmaresNucleusSummon>(), Target: player.whoAmI);
+            if ((uint)index >= Main.maxNPCs)
+                return false;
+
+            LuxNet.ConsumeInventorySlot(player, slot, 1);
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, number: index);
+            return true;
+        }
+
+        public override void ModifyTooltips(List<TooltipLine> tooltips)
+        {
+            if (NightmarePlaceCorruptionGen.UsesSurfaceFallback)
+                tooltips.Add(new TooltipLine(Mod, "FallbackEncounter",
+                    Language.GetTextValue("Mods.Luxcinder.NightmaresNucleus.FallbackEncounterHint")));
+        }
+
         public override void AddRecipes()
         {
+            CreateRecipe()
+                .AddIngredient(ItemID.RottenChunk, 15)
+                .AddIngredient(ItemID.DemoniteBar, 5)
+                .AddTile(TileID.DemonAltar)
+                .AddCondition(Language.GetText("Mods.Luxcinder.NightmaresNucleus.FallbackRecipeCondition"),
+                    () => NightmarePlaceCorruptionGen.UsesSurfaceFallback)
+                .Register();
+
             CreateRecipe()
                 .AddIngredient(ItemID.CrystalShard, 10)
                 .AddIngredient(ItemID.RottenChunk, 15)

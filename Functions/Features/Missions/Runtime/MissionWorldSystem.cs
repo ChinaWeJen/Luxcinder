@@ -23,6 +23,7 @@ namespace Luxcinder.Functions.Features.Missions.Runtime;
 /// - 客户端不直接改任务：客户端只发请求，服务器校验后广播同步。
 /// - “可提交”状态由服务器评估：避免客户端因本地库存/不同步数据导致剧情分叉。
 /// </summary>
+[LegacyName("bH")]
 public sealed class MissionWorldSystem : ModSystem
 {
     // 世界存档 Key：保存“已接取/可提交/已完成”的任务列表与条件进度
@@ -164,17 +165,19 @@ public sealed class MissionWorldSystem : ModSystem
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        _recalcTimer++;
-        if (_recalcTimer < CanCompleteRecalcIntervalTicks)
-            return;
-
-        _recalcTimer = 0;
+        // Tick world objectives every frame, even between eligibility refreshes.
         foreach (var mission in _missions.Values)
         {
             if (mission.Status is not (MissionStatus.InProgress or MissionStatus.CanComplete)) continue;
             foreach (var condition in mission.Conditions)
                 if (condition is IMissionWorldObjective objective) objective.UpdateWorld();
         }
+
+        _recalcTimer++;
+        if (_recalcTimer < CanCompleteRecalcIntervalTicks)
+            return;
+
+        _recalcTimer = 0;
         RecalculateAndSyncCanComplete();
         GrantPendingRewardsToOnlinePlayers();
     }

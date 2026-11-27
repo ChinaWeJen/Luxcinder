@@ -15,6 +15,7 @@ using Luxcinder.Content.World.NightmareCorruption;
 namespace Luxcinder.Common.Systems;
 
 /// <summary>Versioned encounter anchors. Legacy worlds keep their terrain; only new worlds use the cavern generator.</summary>
+[LegacyName("Dc")]
 public sealed class NightmarePlaceCorruptionGen : ModSystem
 {
     internal const int CurrentTerrainVersion = 3;
@@ -225,6 +226,9 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
             : Vector2.DistanceSquared(player.Center, BuildingCenter.ToVector2() * 16f + new Vector2(8f)) <= 80f * 16f * 80f * 16f;
     internal static Vector2 CoreSpawnPosition => (BuildingCenter.ToVector2() + new Vector2(HasNewArena ? 0f : 4f, 0f)) * 16f + new Vector2(8f);
     public static bool HasGate() => BuildingBounds != Rectangle.Empty;
+
+    internal static bool UsesSurfaceFallback =>
+        !WorldGen.crimson && !HasGate() && SubworldLibrary.SubworldSystem.Current == null;
 
     /// <summary>召唤提示光晕半径（格）：框外但这个范围内才显示"不能在此召唤"。</summary>
     private const float ArenaHaloTiles = 100f;

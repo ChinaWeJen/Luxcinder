@@ -4,6 +4,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.GameContent.ItemDropRules;
 using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
+using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Projectiles.FleshSacrificeFang;
 using Luxcinder.Content.Buffs;
 using FangBoss=Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang.FleshSacrificedFang;
@@ -12,7 +13,10 @@ int checks=0;
 void Check(bool condition,string name) { if (!condition) throw new Exception(name); checks++; }
 var npcLoot=new NPCLoot();
 new FangBoss().ModifyNPCLoot(npcLoot);
-Check(npcLoot.Rules.Count==2 && npcLoot.Rules.OfType<Drop>().Single().Bag,"Expert bag and conditional normal rewards are separate");
+Check(npcLoot.Rules.Count==3 && npcLoot.Rules.OfType<Drop>().Count(rule => rule.Bag)==1,"Expert bag and conditional normal rewards are separate");
+Check(npcLoot.Rules.OfType<Drop>().Any(rule => !rule.Bag && rule.Chance==1 &&
+    rule.Items.SequenceEqual(new[] { ModContent.ItemType<Lostancientpendant>() })),
+    "The quest pendant is guaranteed outside the expert bag");
 var normal=npcLoot.Rules.OfType<LeadingConditionRule>().Single().Rules.Cast<Drop>().ToList();
 var bag=new FleshSacrificeTreasureChest(); bag.SetDefaults();
 var bagLoot=new ItemLoot(); bag.ModifyItemLoot(bagLoot);
@@ -72,7 +76,7 @@ string repo=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../../
 foreach(string locale in new[] { "en-US","zh-Hans" }) {
     string text=File.ReadAllText(Path.Combine(repo,"Localization",locale+".hjson"));
     var json=Hjson.HjsonValue.Parse(text);
-    Check(json["Mods"]["Luxcinder"]["Buffs.BloodboneFangBuff"]["DisplayName"].ToString().Length>0,"Localized minion buff is reachable");
+    Check(json["Mods"]["Luxcinder"]["Buffs"]["BloodboneFangBuff"]["DisplayName"].ToString().Length>0,"Localized minion buff is reachable");
     Check(json["Mods"]["Luxcinder"]["Items"]["BloodiedBoneBow"]["Tooltip"].ToString().Contains("25%"),"Bow mechanics are localized");
 }
 Console.WriteLine($"Passed {checks} reward, crafting, accessory, minion, network-marker and localization checks.");

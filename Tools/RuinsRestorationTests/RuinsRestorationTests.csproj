@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Functions/Features/StoryRuins/RuinsRestorationWorldSystem.cs" Link="RuinsRestorationWorldSystem.cs" />
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsSiteId.cs" Link="RuinsSiteId.cs" />
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsEncounterStateSystem.cs" Link="RuinsEncounterStateSystem.cs" />
     <Compile Include="../../Functions/Features/StoryRuins/RuinsEncounterSystem.cs" Link="RuinsEncounterSystem.cs" />
     <Compile Include="../../Functions/Features/Blueprints/BlueprintBuildAction.cs" Link="BlueprintBuildAction.cs" />
     <Compile Include="../../Content/NPCs/Bosses/AquariusMirus/AquariusMirus.Pillars.cs" Link="AquariusMirus.Pillars.cs" />

@@ -127,6 +127,10 @@ namespace Terraria.ModLoader.IO
 }
 namespace Terraria.ModLoader
 {
+    public sealed class LegacyNameAttribute(string name) : Attribute
+    {
+        public string Name { get; } = name;
+    }
     public sealed class FakeLogger { public void Info(string text) => Console.WriteLine(text); public void Warn(string text) => Console.WriteLine(text); }
     public sealed class Mod { public FakeLogger Logger = new(); }
     public abstract class ModSystem
@@ -146,3 +150,15 @@ namespace Terraria.ModLoader
     public static class ModContent { public static int NPCType<T>() => typeof(T).Name.EndsWith("Summon") ? 1 : 2; }
 }
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus { public sealed class NightmaresNucleusSummon { } public sealed class NightmaresNucleus { } }
+namespace Luxcinder.Content.World
+{
+    internal static class BuildingStudioIntegrations
+    {
+        internal static void Apply(string name, Microsoft.Xna.Framework.Rectangle area, bool mirrored = false) { }
+    }
+}
+
+namespace SubworldLibrary
+{
+    public static class SubworldSystem { public static object Current; }
+}

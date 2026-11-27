@@ -13,6 +13,7 @@ using Luxcinder.Content.World.FangCrimson;
 namespace Luxcinder.Common.Systems;
 
 /// <summary>Versioned crimson nest anchors; loading an existing world never excavates tiles.</summary>
+[LegacyName("cZ")]
 public sealed partial class FangArenaSystem : ModSystem
 {
     internal const int CurrentVersion = 1;

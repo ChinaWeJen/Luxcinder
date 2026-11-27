@@ -9,13 +9,6 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Tiles.Building.StoryRuins;
 
-public enum RuinsSiteId : byte
-{
-    AncientRomanGate,
-    FateEntrustedStatue,
-    SpeechlessSeaRuins,
-}
-
 public readonly record struct RuinsSiteInfo(
     RuinsSiteId Id,
     int TileType,
@@ -134,7 +127,8 @@ public static class RuinsBuildingPlacement
 
         if (!IsCompleteSite(info, topLeft))
             return false;
-        global::Luxcinder.Content.World.BuildingStudioIntegrations.Apply(id.ToString(), new(topLeft.X - 3, topLeft.Y - 3, info.Width + 6, info.Height + 6));
+        global::Luxcinder.Content.World.BuildingStudioIntegrations.Apply(RuinsSiteIdentity.GetStableName(id),
+            new(topLeft.X - 3, topLeft.Y - 3, info.Width + 6, info.Height + 6));
 
         if (register)
             RuinsRestorationWorldSystem.RegisterGeneratedSite(id, topLeft);

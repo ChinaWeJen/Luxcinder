@@ -49,8 +49,8 @@ s SnowWallUnsafe -
                                  saann...............................bnais
                                 saan...................................nsis
                                saan.....................................isi
-                              saan......................................iiss
-                             saan........................................iii.
+                              saan.b....................................iiss
+                             saan.b......................................iii.
                              san..........................................isis
                             san............................................isi
                            .ab.............................................iiss
@@ -58,14 +58,14 @@ s SnowWallUnsafe -
                           .ab......................................s.........iss
                          .an.......................................ss.........ia
                          ab........................................ss.........ibs
-                        .an...................................aaawwww..a.......bas
+                        .an...................................aaabbww..a.......bas
                         an....................................ppp...............ba
                        ab.......................................................nas
                        an...................................ppp..................ba
                       ab.........................................................naa
                       an.............................o....ppp.....................ba
-                     ab.............................oo............................ba
-                     ab......................aaaaawwwwwaaaa.......................ba
+                     ab...........................v.ovv...........................ba
+                     ab......................aaaaawbbwwaaaa.......................ba
                      ab...........................................................naa
                     ab......................ppp....................................ba
                     ab.............................................................ba
@@ -73,7 +73,7 @@ s SnowWallUnsafe -
                sssssb...............................................................ba
                nnnnnn...................ppp.......................................A.ba
                 ..............................................................s.ssi.ba
-                .............aaaaawwwwwaaaa...................................ssiii.baa
+                .............aaaaabbwwwaaaa...................................ssiii.baa
                 .............ppp.....................ss.........sss........ssssiiii..ba
                 .......o.o..........................ssiss.....ssssssss..ssssiiiiiii..ba
             ssbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbsssiiisssbbbbbinniibbbbbbbbbbbbbbbbaa
@@ -97,10 +97,10 @@ s SnowWallUnsafe -
    aaabbbb..................................................................................................bbbbbbaaaaaa
   aabb..........................................................pp................................................bbbbbaa
  aab...................................................................................................................baa
-aab..............................................................................................................D......ba
-ab.......DC.................................oo.................................................................DCa......ba
-aab.....CaaD...............................oooo.o.............................................................Caaa.....baa
- aabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbiiiiibbbbbbbbbbbbbbbbbiiiiibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..bbaa
+aab...............................................................b..............................................D......ba
+ab.......DC..............bb.................oo..................iiii............b..............................DCa......ba
+aab.....CaaD.........iibbbbbbii........ibbioooo.o.....ii....ibbibbbbbibi.......ii.............................Caaa.....baa
+ aabbbbbbbbbbbbbbbbbbbbbbiiiibbbbbbbbbbbbbbbbiiiiibbbbbbbbbiiiiibbbiiiiibbbbbbbiiibbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb..bbaa
   aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbaaa
                                                                                                                   aaaa
 [walls]
@@ -176,7 +176,7 @@ FrozenChair 54 74 -1
 FrozenDresser 66 74 -1 HallStock Rope*50 Glowstick*16 LesserHealingPotion*4 RecallPotion*2
 FrozenWorkBench 101 74 -1
 FrozenLantern 76 69 -1
-IceChest 81 32 1 - IceTorch*18 RestorationPotion*1 InvisibilityPotion*1
+IceChest 81 32 1 - IceTorch*18 RestorationPotion*1 InvisibilityPotion*1 FrozenCrate*1
 FrozenBed 127 74 1
 FrozenBed 120 74 1
 FrozenBed 113 74 1

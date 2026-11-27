@@ -12,6 +12,7 @@ using Terraria.ModLoader.IO;
 
 namespace Luxcinder.Functions.Features.Blueprints;
 
+[LegacyName("Cm")]
 public sealed class BlueprintWorldSystem : ModSystem
 {
     private const string SaveKey = "unlockedBlueprints";

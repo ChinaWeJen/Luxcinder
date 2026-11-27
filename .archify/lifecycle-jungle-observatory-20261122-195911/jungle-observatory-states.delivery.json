@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "269ac6ab-26ab-4c55-b5ca-09c49eab6f38",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "C:\\Users\\Erina\\Documents\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\candidate.json",
+  "output": "G:\\用户数据迁移\\My Games\\Terraria\\tModLoader\\ModSources\\Luxcinder\\.archify\\lifecycle-jungle-observatory-20261122-195911\\jungle-observatory-states.html",
+  "specification": {
+    "sha256": "e2a23e077f88fdff1b34e1b27d0861d602179feebd007f88ed3d3d642b60cc6b",
+    "bytes": 2010
+  },
+  "artifact": {
+    "sha256": "c8d672330dbdc1ec4e4ea80dcb84609e22f8c529c65bb60deeffd731b5a1c574",
+    "bytes": 805971
+  }
+}

@@ -13,6 +13,7 @@ using Terraria.ModLoader.IO;
 using Luxcinder.Functions.Networking;
 
 namespace Luxcinder.Functions.Features.Missions.Runtime;
+[LegacyName("bg")]
 public class MissionPlayer : ModPlayer
 {
     private static string GetLocalizedOrFallback(string key, string fallbackZh, string fallbackEn, params object[] args)

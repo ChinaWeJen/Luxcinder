@@ -84,6 +84,20 @@ public static class BuildingBlueprint
             !WorldGen.InWorld(origin.X, origin.Y, 1) || !WorldGen.InWorld(origin.X + width - 1, origin.Y + height - 1, 1))
             throw new InvalidDataException($"Invalid building bounds: {asset}");
 
+        bool terrainOnly = document.TryGetProperty("terrainOnly", out var terrain) && terrain.GetBoolean();
+        var protectedAreas = new List<Rectangle>();
+        if (document.TryGetProperty("protectedAreas", out var areas))
+            foreach (var area in areas.EnumerateArray())
+            {
+                var rect = new Rectangle(area[0].GetInt32(), area[1].GetInt32(), area[2].GetInt32(), area[3].GetInt32());
+                if (rect.X < 0 || rect.Y < 0 || rect.Width <= 0 || rect.Height <= 0 ||
+                    (long)rect.X + rect.Width > width || (long)rect.Y + rect.Height > height)
+                    throw new InvalidDataException("Invalid protected building area.");
+                protectedAreas.Add(rect);
+            }
+        if (terrainOnly && document.TryGetProperty("furniture", out var objectsInTerrain) && objectsInTerrain.GetArrayLength() != 0)
+            throw new InvalidDataException("Terrain overlays cannot place furniture.");
+
         var editCells = new Dictionary<Point, CellEdit>();
         var furniture = new List<Furniture>();
         ReadCells("tiles", (c, v) =>
@@ -140,9 +154,12 @@ public static class BuildingBlueprint
 
         foreach (var (point, edit) in editCells)
         {
-            if (edit.Block is null) continue;
             Point p = World(point.X, point.Y);
             Tile tile = Main.tile[p.X, p.Y];
+            if (terrainOnly && (tile.RedWire || tile.BlueWire || tile.GreenWire || tile.YellowWire || tile.HasActuator ||
+                tile.HasTile && Main.tileFrameImportant[tile.TileType]))
+                throw new InvalidDataException($"Cell {point} contains a protected tile or wire.");
+            if (edit.Block is null) continue;
             if (tile.HasTile && Main.tileFrameImportant[tile.TileType])
                 throw new InvalidDataException($"Cell {point} contains framed furniture or a mechanism.");
         }
@@ -218,6 +235,8 @@ public static class BuildingBlueprint
                 if (fields.Length != 2 || !int.TryParse(fields[0], out int x) || !int.TryParse(fields[1], out int y) ||
                     (uint)x >= width || (uint)y >= height) throw new InvalidDataException($"Invalid building cell: {record.Name}");
                 var point = new Point(x, y);
+                if (protectedAreas.Any(area => area.Contains(point)))
+                    throw new InvalidDataException($"Cell {point} is protected.");
                 if (!editCells.TryGetValue(point, out var edit)) editCells.Add(point, edit = new CellEdit());
                 read(edit, record.Value);
             }

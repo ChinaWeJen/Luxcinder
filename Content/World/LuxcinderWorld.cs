@@ -129,15 +129,10 @@ namespace Luxcinder
                     dimLightSanctuaryAnchorTileY = 0;
                 }
             }
-            if (!_scannedAncientDeepLightPortal && Main.netMode != NetmodeID.MultiplayerClient && !ancientDeepLightPortalHasTopLeft)
+            if (!_scannedAncientDeepLightPortal && Main.netMode != NetmodeID.MultiplayerClient)
             {
                 _scannedAncientDeepLightPortal = true;
-                if (TryScanAncientDeepLightPortalTopLeft(out Microsoft.Xna.Framework.Point portalTopLeft))
-                {
-                    ancientDeepLightPortalHasTopLeft = true;
-                    ancientDeepLightPortalTopLeftX = portalTopLeft.X;
-                    ancientDeepLightPortalTopLeftY = portalTopLeft.Y;
-                }
+                RecoverAncientDeepLightPortalAnchor();
             }
         }
 
@@ -775,33 +770,99 @@ namespace Luxcinder
 
         internal static bool IsRaniaArrivalPending => raniaArrivalPending && !raniaArrived;
 
-        private static bool TryScanAncientDeepLightPortalTopLeft(out Microsoft.Xna.Framework.Point topLeft)
+        private static void RecoverAncientDeepLightPortalAnchor()
         {
-            topLeft = default;
+            bool validAnchor = TryGetAncientDeepLightPortalTopLeft(out int x, out int y) &&
+                TryGetAncientDeepLightPortalRepairState(x, y, out _);
+            if (!validAnchor)
+            {
+                ancientDeepLightPortalHasTopLeft = TryScanAncientDeepLightPortalTopLeft(out Point topLeft);
+                ancientDeepLightPortalTopLeftX = x = topLeft.X;
+                ancientDeepLightPortalTopLeftY = y = topLeft.Y;
+            }
 
-            int tileType = ModContent.TileType<AncientDeepLightPortal>();
-            if (tileType <= 0)
+            if (ancientDeepLightPortalHasTopLeft && TryGetAncientDeepLightPortalRepairState(x, y, out bool repaired))
+            {
+                bool repairChanged = !ancientDeepLightPortalActivated && !raniaArrived && portalRepaired != repaired;
+                if (repairChanged)
+                {
+                    portalRepaired = repaired;
+                    NormalizeAncientPortalStoryState();
+                }
+
+                if ((!validAnchor || repairChanged) && Main.netMode == NetmodeID.Server)
+                    NetMessage.SendData(MessageID.WorldData);
+            }
+        }
+
+        internal static bool TryGetAncientDeepLightPortalRepairState(int x, int y, out bool repaired)
+        {
+            repaired = false;
+            if (!WorldGen.InWorld(x, y))
                 return false;
 
-            try
+            Tile tile = Main.tile[x, y];
+            int tileType = tile.TileType;
+            if (!tile.HasTile || (tileType != AncientDeepLightPortalShared.RepairedTileType && tileType != AncientDeepLightPortalShared.BrokenTileType) ||
+                !IsAncientDeepLightPortalTopLeft(x, y, tileType))
+                return false;
+
+            repaired = tileType == AncientDeepLightPortalShared.RepairedTileType;
+            return true;
+        }
+
+        private static bool TryScanAncientDeepLightPortalTopLeft(out Point topLeft)
+        {
+            topLeft = default;
+            int repairedType = AncientDeepLightPortalShared.RepairedTileType;
+            int brokenType = AncientDeepLightPortalShared.BrokenTileType;
+            bool hasOlympus = OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX);
+            Point? brokenSite = null;
+            bool ambiguousBrokenSite = false;
+
+            for (int x = 0; x < Main.maxTilesX; x++)
             {
-                for (int x = 0; x < Main.maxTilesX; x++)
+                bool searchBroken = hasOlympus && !ambiguousBrokenSite && x >= startX &&
+                    x + AncientDeepLightPortalShared.Width - 1 <= endX;
+                for (int y = 0; y < Main.maxTilesY; y++)
                 {
-                    for (int y = 0; y < Main.maxTilesY; y++)
+                    Tile tile = Main.tile[x, y];
+                    if (!tile.HasTile)
+                        continue;
+
+                    if (tile.TileType == repairedType && IsAncientDeepLightPortalTopLeft(x, y, repairedType))
                     {
-                        Tile t = Main.tile[x, y];
-                        if (t != null && t.HasTile && t.TileType == tileType &&
-                            AncientDeepLightPortalShared.TryGetTopLeft(x, y, tileType, out topLeft))
-                            return true;
+                        topLeft = new Point(x, y);
+                        return true;
+                    }
+
+                    // Placed portal items share the same tile type as generated ruins.
+                    if (searchBroken && !ambiguousBrokenSite && tile.TileType == brokenType &&
+                        IsAncientDeepLightPortalTopLeft(x, y, brokenType))
+                    {
+                        ambiguousBrokenSite = brokenSite.HasValue;
+                        brokenSite = new Point(x, y);
                     }
                 }
             }
-            catch
-            {
-                return false;
-            }
 
-            return false;
+            if (!brokenSite.HasValue || ambiguousBrokenSite)
+                return false;
+
+            topLeft = brokenSite.Value;
+            return true;
+        }
+
+        private static bool IsAncientDeepLightPortalTopLeft(int x, int y, int tileType)
+        {
+            if (!AncientDeepLightPortalShared.TryGetTopLeft(x, y, tileType, out Point topLeft) ||
+                topLeft.X != x || topLeft.Y != y)
+                return false;
+
+            int right = x + AncientDeepLightPortalShared.Width - 1;
+            int bottom = y + AncientDeepLightPortalShared.Height - 1;
+            return AncientDeepLightPortalShared.TryGetTopLeft(right, bottom, tileType, out Point farCorner) &&
+                farCorner == topLeft;
         }
 
         private static bool TryFindSurfaceY(int x, out int surfaceY)

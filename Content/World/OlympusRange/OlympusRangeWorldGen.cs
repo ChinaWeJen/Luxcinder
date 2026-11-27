@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -808,6 +808,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
 
             BuildAositing(foundation);
+            BuildingStudioIntegrations.Apply("Aositing",
+                new(centerX - AositingHalfWidth, baseY - 42, 2 * AositingHalfWidth + 3, foundation.Height + 44));
 
             for (int x = left; x <= right; x++)
             {
