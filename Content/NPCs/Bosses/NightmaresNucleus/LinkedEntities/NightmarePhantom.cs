@@ -41,7 +41,7 @@ public sealed class NightmarePhantom : ModNPC
     private const float RelayFollowLerp = 0.16f;
     private const float BodyScale = 1.5f;         // 与放大后的本体同尺寸
     private const float GuardBodyScale = 0.55f;   // 四角守角哨兵仍用较小尺寸
-    private const float BodyTint = 0.42f;         // 身体基础亮度（太低会只剩眼睛）
+    private const float BodyTint = 0.462f;         // 身体基础亮度（太低会只剩眼睛）
 
     /// <summary>接触伤害：散开（ScatterTicksLeft &gt; 0）期间关闭。</summary>
     private static int ContactDamage => Main.masterMode ? 40 : Main.expertMode ? 30 : 20;

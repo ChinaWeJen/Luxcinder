@@ -97,10 +97,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
         }
 
-        /// <summary>Shader 版爆炸（复用 ManaAftermathBurst.fx）：外扩冲击环 + 放射噪声丝 + 中心闪光。</summary>
+        /// <summary>Shader 版爆炸（BombardBurst.fx）：白热核 + 双圈串珠 + 火星。</summary>
         private bool TryDrawShaderBurst(float progress, float radius, int healedFlowers)
         {
-            Effect effect = LuxShader.ManaAftermathBurst;
+            Effect effect = LuxShader.BombardBurst;
             Texture2D noise = LuxNoiseTextures.Soft;
             if (effect is null || effect.IsDisposed || noise is null || noise.IsDisposed)
                 return false;
@@ -111,8 +111,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 _whitePixel.SetData(new[] { Color.White });
             }
 
-            const float margin = 90f;
-            float sizePx = radius * 2.6f + margin;
+            const float margin = 40f;
+            // 1.5 倍余量：shader 里的外圈珠 + 火星必须落在四边形内，否则边缘会切出直边
+            float sizePx = (radius * 2.05f + margin) * 1.5f;
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
             Vector2 zoom = Main.GameViewMatrix.Zoom;
             Vector2 worldSize = new Vector2(sizePx) * zoom;
@@ -127,11 +128,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 1f);
 
             Vector3 main = healedFlowers > 0
-                ? new Color(24, 80, 44).ToVector3()
-                : new Color(56, 20, 86).ToVector3();
+                ? new Color(150, 255, 180).ToVector3()
+                : new Color(224, 132, 255).ToVector3();
             Vector3 secondary = healedFlowers > 0
-                ? new Color(120, 255, 150).ToVector3()
-                : new Color(224, 150, 255).ToVector3();
+                ? new Color(40, 160, 90).ToVector3()
+                : new Color(122, 62, 200).ToVector3();
             float time = Main.GlobalTimeWrappedHourly;
 
             SpriteBatch sb = Main.spriteBatch;
@@ -210,15 +211,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             float radius = Projectile.ai[0] > 0f ? Projectile.ai[0] : ShadowBombardStrike.RadiusPx;
             int healedFlowers = (int)Projectile.ai[1];
 
-            if (!TryDrawShaderBurst(Progress, radius, healedFlowers))
+            // shader 版负责「白热核 + 双圈串珠」；拿不到 shader 时才退回贴图拼的珠环
+            bool shaderDrawn = TryDrawShaderBurst(Progress, radius, healedFlowers);
+            if (!shaderDrawn)
                 DrawFallbackBurst(radius, healedFlowers);
 
-            DrawExtras(radius, healedFlowers);
+            DrawExtras(radius, healedFlowers, shaderDrawn);
             return false;
         }
 
         /// <summary>每发爆炸的花纹：0=环爆、1=星芒、2=涡旋；由轮次决定。</summary>
-        private void DrawExtras(float radius, int healedFlowers)
+        private void DrawExtras(float radius, int healedFlowers, bool skipRings)
         {
             float t = Progress;
             float fade = 1f - t;
@@ -243,26 +246,30 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
                 DepthStencilState.None, Main.Rasterizer, null, view);
 
-            // 公共白热核
+            // 公共白热核：大晕 → 中核 → 极亮小核（shader 已画核，这里只在兜底时补）
             float flash = MathHelper.Clamp(1f - t * 3.2f, 0f, 1f);
-            if (flash > 0.01f)
+            if (!skipRings && flash > 0.01f)
             {
-                spriteBatch.Draw(bloom, screen, null, Color.White * (0.85f * flash), 0f,
-                    bloom.Size() * 0.5f, radius * 0.55f / bloom.Width, SpriteEffects.None, 0f);
                 spriteBatch.Draw(bloom, screen, null, primary * (0.45f * flash), 0f,
                     bloom.Size() * 0.5f, radius * 1.35f / bloom.Width, SpriteEffects.None, 0f);
+                spriteBatch.Draw(bloom, screen, null, Color.White * (0.85f * flash), 0f,
+                    bloom.Size() * 0.5f, radius * 0.55f / bloom.Width, SpriteEffects.None, 0f);
+                spriteBatch.Draw(bloom, screen, null, Color.White * (0.95f * flash), 0f,
+                    bloom.Size() * 0.5f, radius * 0.24f / bloom.Width, SpriteEffects.None, 0f);
             }
+
+            float time = Main.GlobalTimeWrappedHourly;
 
             switch (pattern)
             {
                 case 0:
-                    DrawRingPattern(spriteBatch, pixel, star, screen, radius, t, fade, primary, secondary);
+                    DrawRingPattern(spriteBatch, bloom, pixel, star, screen, radius, t, fade, primary, secondary, time, skipRings);
                     break;
                 case 1:
-                    DrawRayPattern(spriteBatch, bloom, pixel, star, screen, radius, t, fade, primary, secondary);
+                    DrawRayPattern(spriteBatch, bloom, pixel, star, screen, radius, t, fade, primary, secondary, time, skipRings);
                     break;
                 default:
-                    DrawVortexPattern(spriteBatch, pixel, star, screen, radius, t, fade, primary, secondary);
+                    DrawVortexPattern(spriteBatch, bloom, pixel, star, screen, radius, t, fade, primary, secondary, time, skipRings);
                     break;
             }
 
@@ -274,21 +281,59 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private static float EaseOut(float t, float power)
             => 1f - MathF.Pow(1f - MathHelper.Clamp(t, 0f, 1f), power);
 
-        /// <summary>花纹 0：多重收缩环 + 星屑 + 速度线。</summary>
-        private void DrawRingPattern(SpriteBatch sb, Texture2D pixel, Texture2D star, Vector2 screen,
-            float radius, float t, float fade, Color primary, Color secondary)
+        /// <summary>
+        /// 串珠光环：一圈大小不一、各自呼吸发亮的珠子（外晕 + 白热珠 + 偶发星芒），
+        /// 参考图里那种"圆不是线，是一串光点"的爆点轮廓。
+        /// </summary>
+        private static void DrawBeadRing(SpriteBatch sb, Texture2D bloom, Texture2D star, Vector2 center,
+            float radius, int count, float beadPx, Color glowColor, Color coreColor, float alpha,
+            float time, int seed, float spin, float jitter)
+        {
+            if (count <= 2 || beadPx <= 0.2f || alpha <= 0.01f)
+                return;
+
+            Vector2 bloomOrigin = bloom.Size() * 0.5f;
+            for (int i = 0; i < count; i++)
+            {
+                float angle = MathHelper.TwoPi * i / count + spin;
+                float wobble = MathF.Sin(time * 9.3f + i * 2.37f + seed * 0.7f) * jitter;
+                Vector2 pos = center + angle.ToRotationVector2() * (radius + wobble);
+
+                float pulse = 0.72f + 0.28f * MathF.Sin(time * 11f + i * 1.73f + seed);
+                float bead = beadPx * pulse;
+
+                sb.Draw(bloom, pos, null, glowColor * (alpha * 0.55f), 0f, bloomOrigin,
+                    bead * 2.8f / bloom.Width, SpriteEffects.None, 0f);
+                sb.Draw(bloom, pos, null, coreColor * (alpha * 0.95f), 0f, bloomOrigin,
+                    bead / bloom.Width, SpriteEffects.None, 0f);
+
+                if (star is { IsDisposed: false } && i % 5 == 0)
+                {
+                    sb.Draw(star, pos, null, coreColor * (alpha * 0.55f), angle + time * 1.6f,
+                        star.Size() * 0.5f, bead * 2.2f / star.Width, SpriteEffects.None, 0f);
+                }
+            }
+        }
+
+        /// <summary>花纹 0：多重收缩珠环（shader 在时改由 shader 画）+ 星屑 + 速度线。</summary>
+        private void DrawRingPattern(SpriteBatch sb, Texture2D bloom, Texture2D pixel, Texture2D star, Vector2 screen,
+            float radius, float t, float fade, Color primary, Color secondary, float time, bool skipRings)
         {
             int seed = Projectile.identity;
             float ease = EaseOut(t, 2.4f);
 
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 3 && !skipRings; i++)
             {
                 float phase = MathHelper.Clamp(ease - i * 0.14f, 0f, 1f);
                 float r = MathHelper.Lerp(radius * 0.22f, radius * (1.05f + i * 0.20f), phase);
                 float a = (1f - phase) * (0.62f - i * 0.12f) * fade;
                 if (a <= 0.01f)
                     continue;
-                PrimitiveRings.DrawCircle(pixel, screen, r, secondary * a, MathHelper.Lerp(3.4f, 0.8f, phase));
+
+                int beads = i == 0 ? 40 : i == 1 ? 30 : 22;
+                float beadPx = MathHelper.Lerp(5.4f, 2.4f, phase) * (i == 0 ? 1f : 0.78f);
+                DrawBeadRing(sb, bloom, star, screen, r, beads, beadPx,
+                    secondary, Color.White, a, time, seed, t * 1.1f + i * 0.35f, 1.8f);
             }
 
             if (star is { IsDisposed: false })
@@ -313,9 +358,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
         }
 
-        /// <summary>花纹 1：长星芒 + 两道主耀斑 + 环。</summary>
+        /// <summary>花纹 1：长星芒 + 两道主耀斑 + 一道珠环（shader 在时珠子交给 shader）。</summary>
         private void DrawRayPattern(SpriteBatch sb, Texture2D bloom, Texture2D pixel, Texture2D star,
-            Vector2 screen, float radius, float t, float fade, Color primary, Color secondary)
+            Vector2 screen, float radius, float t, float fade, Color primary, Color secondary, float time,
+            bool skipRings)
         {
             int seed = Projectile.identity;
             float ease = EaseOut(t, 2.0f);
@@ -352,13 +398,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 }
             }
 
-            PrimitiveRings.DrawCircle(pixel, screen, radius * MathHelper.Lerp(0.7f, 1.25f, ease),
-                secondary * (fade * 0.5f), 1.4f);
+            if (!skipRings)
+            {
+                DrawBeadRing(sb, bloom, star, screen,
+                    radius * MathHelper.Lerp(0.7f, 1.25f, ease), 34, 4.2f * (1f - ease * 0.35f),
+                    secondary, Color.White, fade * 0.75f, time, seed, t * 1.4f, 1.6f);
+            }
         }
 
-        /// <summary>花纹 2：三臂旋涡 + 双环 + 旋转星。</summary>
-        private void DrawVortexPattern(SpriteBatch sb, Texture2D pixel, Texture2D star, Vector2 screen,
-            float radius, float t, float fade, Color primary, Color secondary)
+        /// <summary>花纹 2：三臂旋涡 + 双珠环（shader 在时珠子交给 shader）+ 旋转星。</summary>
+        private void DrawVortexPattern(SpriteBatch sb, Texture2D bloom, Texture2D pixel, Texture2D star, Vector2 screen,
+            float radius, float t, float fade, Color primary, Color secondary, float time, bool skipRings)
         {
             int seed = Projectile.identity;
             float ease = EaseOut(t, 2.2f);
@@ -383,9 +433,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 }
             }
 
-            float ringR = radius * MathHelper.Lerp(0.55f, 1.15f, ease);
-            PrimitiveRings.DrawCircle(pixel, screen, ringR, secondary * (fade * 0.55f), 2.0f);
-            PrimitiveRings.DrawCircle(pixel, screen, ringR * 0.62f, primary * (fade * 0.42f), 1.2f);
+            if (!skipRings)
+            {
+                float ringR = radius * MathHelper.Lerp(0.55f, 1.15f, ease);
+                DrawBeadRing(sb, bloom, star, screen, ringR, 36, 4.4f * (1f - ease * 0.3f),
+                    secondary, Color.White, fade * 0.8f, time, seed, -t * 1.6f, 1.7f);
+                DrawBeadRing(sb, bloom, star, screen, ringR * 0.62f, 24, 3.0f * (1f - ease * 0.3f),
+                    primary, Color.White, fade * 0.6f, time, seed + 7, t * 1.2f, 1.2f);
+            }
+        }
 
             if (star is { IsDisposed: false })
             {

@@ -6,10 +6,16 @@ using Luxcinder.Content.NPCs;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
-/// <summary>2-3 曼陀罗：慢速引导弹，命中「花」后让花发射 5 发弧形弹幕。</summary>
+/// <summary>2-3 曼陀罗：引导弹，命中「花」后让花发射 5 发弧形弹幕。</summary>
 public sealed class MandalaSeed : ModProjectile
 {
     public override string Texture => "Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb";
+
+    /// <summary>追踪速度（px/t）。原来 ~3.2 太慢，场地大时 280t 的攻击窗口内根本飞不到花。</summary>
+    private const float HomingSpeed = 10f;
+
+    /// <summary>转向柔度：越大越快贴住花的方向。</summary>
+    private const float Steering = 0.12f;
 
     public override void SetDefaults()
     {
@@ -20,7 +26,7 @@ public sealed class MandalaSeed : ModProjectile
         Projectile.tileCollide = false;
         Projectile.ignoreWater = true;
         Projectile.penetrate = -1;
-        Projectile.timeLeft = 300;
+        Projectile.timeLeft = 600;
         Projectile.aiStyle = -1;
     }
 
@@ -48,8 +54,14 @@ public sealed class MandalaSeed : ModProjectile
             return;
         }
 
-        Vector2 desired = toFlower.SafeNormalize(Vector2.UnitX) * 3.2f;
-        Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, 0.045f);
+        Vector2 desired = toFlower.SafeNormalize(Vector2.UnitX) * HomingSpeed;
+        Projectile.velocity = Vector2.Lerp(Projectile.velocity, desired, Steering);
+
+        // 兜底：转向被挤慢时直接补到巡航速度，保证能在攻击窗口内到达
+        float speed = Projectile.velocity.Length();
+        if (speed < HomingSpeed * 0.75f)
+            Projectile.velocity = Projectile.velocity.SafeNormalize(desired) * HomingSpeed;
+
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
         Lighting.AddLight(Projectile.Center, 0.35f, 0.06f, 0.45f);

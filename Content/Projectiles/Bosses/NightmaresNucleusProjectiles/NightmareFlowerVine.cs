@@ -23,12 +23,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
     public class NightmareFlowerVine : ModProjectile, INightmaresNucleusOwnedProjectile
     {
         public const int TelegraphTicks = 40;
+        /// <summary>核心藤蔓（本体发射）用的预警时长：30f。</summary>
+        public const int CoreTelegraphTicks = 30;
         private const int ExtendTicks = 14;
         private const int HoldTicks = 5;
         private const int RetractTicks = 12;
 
         private const float HitRadius = 13f;
         private const float ReachPadding = 96f;
+
+        /// <summary>
+        /// 本体藤蔓模式：ai[0] = 基准角度，ai[1] = 扫过角度（有符号，正 = 顺时针），
+        /// localAI[1] = 固定长度。花藤仍走"追踪玩家 → 40f 锁定"的老路。
+        /// </summary>
+        private bool CoreMode => Projectile.ai[1] != 0f;
+
+        private int TelegraphDuration => CoreMode ? CoreTelegraphTicks : TelegraphTicks;
 
         private static readonly Color BaseColor = new(96, 52, 168);
         private static readonly Color LeafColor = new(120, 210, 150);
@@ -48,11 +58,49 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.netUpdate = true;
         }
 
+        /// <summary>藤长与当前长度不属于 ai，需要单独同步（本体藤蔓的长度由 Boss 一次性写入）。</summary>
+        public override void SendExtraAI(System.IO.BinaryWriter writer)
+        {
+            writer.Write(Projectile.localAI[1]);
+        }
+
+        public override void ReceiveExtraAI(System.IO.BinaryReader reader)
+        {
+            Projectile.localAI[1] = reader.ReadSingle();
+        }
+
         private int Timer => (int)Projectile.localAI[0];
         private float MaxLength => Projectile.localAI[1];
         private float CurrentLength => Projectile.localAI[2];
 
         private static int TotalTicks => TelegraphTicks + ExtendTicks + HoldTicks + RetractTicks;
+
+        /// <summary>本体藤蔓：由 Boss 在生成时一次性写入角度/扫角/长度。</summary>
+        public void BindCoreVine(int bossId, float baseAngle, float sweepRadians, float maxLength)
+        {
+            Projectile.ai[0] = baseAngle;
+            Projectile.ai[1] = sweepRadians;
+            Projectile.ai[2] = bossId + 1;
+            Projectile.localAI[1] = maxLength;
+
+            // 本体藤蔓要画在本体图层后面（走 DrawBehind 的物块之后缓存）
+            Projectile.hide = true;
+
+            Vector2 dir = baseAngle.ToRotationVector2();
+            Projectile.velocity = dir;
+            Projectile.rotation = baseAngle;
+            Projectile.timeLeft = CoreTelegraphTicks + ExtendTicks + HoldTicks + RetractTicks + 10;
+            Projectile.netUpdate = true;
+        }
+
+        public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles,
+            System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles,
+            System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
+        {
+            // 只有本体藤蔓换层；花藤保持默认（画在花前面）
+            if (CoreMode)
+                behindNPCsAndTiles.Add(index);
+        }
 
         public override void SetDefaults()
         {
@@ -81,22 +129,48 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 return;
             }
 
-            if (timer < TelegraphTicks)
+            if (timer < TelegraphDuration)
             {
-                UpdateTelegraph();
+                if (CoreMode)
+                {
+                    // 本体藤蔓：预警期方向固定，不追玩家
+                    Projectile.rotation = Projectile.ai[0];
+                    Projectile.velocity = Projectile.ai[0].ToRotationVector2();
+                }
+                else
+                {
+                    UpdateTelegraph();
+                }
+
                 EmitChargeDust(timer);
                 return;
             }
 
-            if (timer == TelegraphTicks)
-                LockAim();
+            if (timer == TelegraphDuration)
+            {
+                if (CoreMode)
+                    LockCoreAim();
+                else
+                    LockAim();
+            }
+
+            if (CoreMode)
+            {
+                // 抽长期间整排藤沿 sweep 方向旋转（正 = 顺时针）
+                int sinceFire = timer - TelegraphDuration;
+                float spinT = MathHelper.Clamp(sinceFire / (float)ExtendTicks, 0f, 1f);
+                float eased = 1f - MathF.Pow(1f - spinT, 2.2f);
+                float angle = Projectile.ai[0] + Projectile.ai[1] * eased;
+                Projectile.rotation = angle;
+                Projectile.velocity = angle.ToRotationVector2();
+            }
 
             Projectile.localAI[2] = EvaluateLength(timer);
 
             if (Main.netMode != NetmodeID.MultiplayerClient && IsDamageActive(timer))
                 DamagePlayers();
 
-            if (timer >= TotalTicks)
+            if (timer >= TelegraphDuration + ExtendTicks + HoldTicks + RetractTicks)
                 Projectile.Kill();
         }
 
@@ -137,9 +211,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
         }
 
+        /// <summary>本体藤蔓 30f 到点：方向与长度在生成时已固定，这里只做一次自检。</summary>
+        private void LockCoreAim()
+        {
+            Projectile.rotation = Projectile.ai[0];
+            Projectile.velocity = Projectile.ai[0].ToRotationVector2();
+            Projectile.netUpdate = true;
+        }
+
         private float EvaluateLength(int timer)
         {
-            int sinceFire = timer - TelegraphTicks;
+            int sinceFire = timer - TelegraphDuration;
             if (sinceFire < 0)
                 return 0f;
 
@@ -159,7 +241,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         private bool IsDamageActive(int timer)
         {
-            int sinceFire = timer - TelegraphTicks;
+            int sinceFire = timer - TelegraphDuration;
             return sinceFire >= 0 && sinceFire < ExtendTicks + HoldTicks;
         }
 
@@ -236,7 +318,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (Main.dedServ || !Main.rand.NextBool(3))
                 return;
 
-            float progress = MathHelper.Clamp(timer / (float)TelegraphTicks, 0f, 1f);
+            float progress = MathHelper.Clamp(timer / (float)TelegraphDuration, 0f, 1f);
             Vector2 dir = AimDirection;
             Vector2 spawn = Projectile.Center + dir * Main.rand.NextFloat(6f, 26f) + Main.rand.NextVector2Circular(12f, 12f);
 
@@ -259,8 +341,22 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             SpriteBatch spriteBatch = Main.spriteBatch;
             Matrix view = Main.GameViewMatrix.TransformationMatrix;
 
-            if (timer < TelegraphTicks)
+            if (timer < TelegraphDuration)
             {
+                Texture2D strip = ProceduralNoises.SoftStripPremultiplied;
+                if (CoreMode && strip is { IsDisposed: false })
+                {
+                    // 本体藤蔓：扇形危险区 + 充能粗线 + 尖端落点标记
+                    spriteBatch.End();
+                    spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp,
+                        DepthStencilState.None, Main.Rasterizer, null, view);
+                    DrawCoreTelegraph(spriteBatch, bloom, strip, origin, timer, time);
+                    spriteBatch.End();
+                    spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                        DepthStencilState.None, Main.Rasterizer, null, view);
+                    return false;
+                }
+
                 if (!bloomReady)
                     return false;
 
@@ -282,16 +378,96 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         /// <summary>
+        /// 本体藤蔓预警（30f）：一根会扫过 15° 的危险区，用"扇形填充 + 充能粗线 + 落点光"表达，
+        /// 不再用细珠链（细线在花丛/雾里根本看不清）。
+        /// </summary>
+        private void DrawCoreTelegraph(SpriteBatch spriteBatch, Texture2D bloom, Texture2D strip,
+            Vector2 origin, int timer, float time)
+        {
+            float progress = MathHelper.Clamp(timer / (float)TelegraphDuration, 0f, 1f);
+            float length = Projectile.localAI[1];
+            float baseAngle = Projectile.ai[0];
+            float sweep = Projectile.ai[1];
+
+            // 1) 会扫过的扇形：从内半径开始铺，避免四根藤在核心处叠成一坨白
+            const float innerRadius = 30f;
+            float fanAlpha = 0.10f + 0.34f * progress;
+            DrawFan(spriteBatch, strip, origin, baseAngle, baseAngle + sweep, innerRadius, length, fanAlpha);
+
+            // 2) 主轴充能：越接近发射越粗越亮
+            float width = MathHelper.Lerp(3.5f, 15f, progress * progress);
+            DrawBar(spriteBatch, strip, origin, baseAngle, innerRadius, length, width,
+                Color.Lerp(BaseColor, LeafColor, progress) * (0.28f + 0.55f * progress));
+            DrawBar(spriteBatch, strip, origin, baseAngle, innerRadius, length, width * 0.34f,
+                TipColor * (0.16f + 0.5f * progress));
+
+            // 3) 落点光：告诉玩家藤会伸到哪里
+            Vector2 tip = origin + baseAngle.ToRotationVector2() * length;
+            float pulse = 0.75f + 0.25f * MathF.Sin(time * 14f);
+            spriteBatch.Draw(bloom, tip, null, TipColor * ((0.20f + 0.55f * progress) * pulse), 0f,
+                bloom.Size() * 0.5f, (14f + 30f * progress) / bloom.Width, SpriteEffects.None, 0f);
+            spriteBatch.Draw(bloom, tip, null, Color.White * ((0.10f + 0.40f * progress) * pulse), 0f,
+                bloom.Size() * 0.5f, (6f + 12f * progress) / bloom.Width, SpriteEffects.None, 0f);
+
+            // 4) 核心蓄能环（四根共用同一个起点，只在第一根上画一次由 alpha 抖动掩盖重叠）
+            float ringRadius = MathHelper.Lerp(40f, 18f, progress);
+            const int ringSteps = 22;
+            for (int i = 0; i < ringSteps; i++)
+            {
+                Vector2 p = origin + (MathHelper.TwoPi * i / ringSteps).ToRotationVector2() * ringRadius;
+                spriteBatch.Draw(bloom, p, null, BaseColor * (0.12f + 0.45f * progress), 0f,
+                    bloom.Size() * 0.5f, 0.045f, SpriteEffects.None, 0f);
+            }
+        }
+
+        /// <summary>扇面：软带切片（软带横截面自带羽化，重叠后是连续填充）。</summary>
+        private static void DrawFan(SpriteBatch spriteBatch, Texture2D strip, Vector2 origin,
+            float fromAngle, float toAngle, float innerRadius, float outerRadius, float alpha)
+        {
+            float span = toAngle - fromAngle;
+            if (alpha <= 0.004f || MathF.Abs(span) < 0.001f)
+                return;
+
+            int slices = Math.Max(3, (int)(MathF.Abs(span) / 0.0175f));   // ≈1° 一片
+            float step = span / slices;
+            float barLength = MathF.Max(4f, outerRadius - innerRadius);
+            float sliceWidth = MathF.Abs(step) * outerRadius * 1.5f;
+            Vector2 texOrigin = new(0f, strip.Height * 0.5f);
+            Vector2 scale = new(barLength / strip.Width, sliceWidth / strip.Height);
+
+            for (int i = 0; i < slices; i++)
+            {
+                float angle = fromAngle + step * (i + 0.5f);
+                Vector2 start = origin + angle.ToRotationVector2() * innerRadius;
+                spriteBatch.Draw(strip, start, null, BaseColor * alpha, angle, texOrigin, scale,
+                    SpriteEffects.None, 0f);
+            }
+        }
+
+        /// <summary>一根沿 angle 的软带（充能线用）。</summary>
+        private static void DrawBar(SpriteBatch spriteBatch, Texture2D strip, Vector2 origin,
+            float angle, float innerRadius, float outerRadius, float width, Color color)
+        {
+            float barLength = MathF.Max(4f, outerRadius - innerRadius);
+            Vector2 start = origin + angle.ToRotationVector2() * innerRadius;
+            Vector2 texOrigin = new(0f, strip.Height * 0.5f);
+            Vector2 scale = new(barLength / strip.Width, width / strip.Height);
+            spriteBatch.Draw(strip, start, null, color, angle, texOrigin, scale, SpriteEffects.None, 0f);
+        }
+
+        /// <summary>
         /// 预警期：一条「扫描珠链」瞄准线 + 花心蓄能。
         /// 刻意只用柔光圆做珠链，不画任何拉伸像素/旋转四边形（避免斜线在特定缩放下被拉成一片）。
         /// </summary>
         private void DrawTelegraph(SpriteBatch spriteBatch, Texture2D bloom,
             Vector2 origin, Vector2 dir, int timer, float time)
         {
-            float progress = MathHelper.Clamp(timer / (float)TelegraphTicks, 0f, 1f);
+            float progress = MathHelper.Clamp(timer / (float)TelegraphDuration, 0f, 1f);
 
-            Player target = FindTarget();
-            float lineLength = target is null ? 0f : Vector2.Distance(Projectile.Center, target.Center);
+            Player target = CoreMode ? null : FindTarget();
+            float lineLength = CoreMode
+                ? Projectile.localAI[1]
+                : target is null ? 0f : Vector2.Distance(Projectile.Center, target.Center);
             int steps = Math.Max(2, (int)(lineLength / 14f));
             for (int i = 1; i <= steps; i++)
             {

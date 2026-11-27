@@ -27,7 +27,7 @@ namespace Luxcinder.Content.Players
 		public const float EnrageThreshold = 50f;
 
 		private const float RagePerHit = 4f;
-		private const int NoHitZeroFrames = 120; // 2 秒未命中 → 狂暴值归零
+		private const int NoHitZeroFrames = 360; // 6 秒未命中 → 狂暴值归零
 		private const float LeanMaxRadians = 10f * (MathF.PI / 180f);
 		private const float LeanEaseStep = 1f / 12f;
 		private const float IdleBladeEaseStep = 1f / 10f;
@@ -93,6 +93,24 @@ namespace Luxcinder.Content.Players
 				return LeanAmount * LeanMaxRadians * dir + twitch;
 			}
 		}
+
+		/// <summary>贴图从握把(7,65)到刀尖(57,0)的像素长度。</summary>
+		private const float BladeSpriteLength = 82f;
+
+		/// <summary>贴图局部轴向（握把→刀尖，(50,-65) / 翻转后 (-50,-65)）。</summary>
+		private const float BladeAxisRight = -0.9151f;
+		private const float BladeAxisLeft = -2.2265f;
+
+		/// <summary>狂暴待机时刀尖是否正拖在地上。</summary>
+		public bool DragActive { get; private set; }
+
+		/// <summary>拖地刀尖的世界坐标（火花从这里溅）。</summary>
+		public Vector2 DragTipPosition { get; private set; }
+
+		/// <summary>拖地姿态下直接可用的贴图旋转（已扣掉前倾补偿）。</summary>
+		public float DragBladeRotation { get; private set; }
+
+		private int _dragSparkTimer;
 
 		/// <summary>待机手部角度（右手前下 35°，左手镜像）。</summary>
 		public float IdleHandAngle => Player.direction >= 0
@@ -165,10 +183,94 @@ namespace Luxcinder.Content.Players
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
 					IdleHandAngle - MathHelper.PiOver2);
 
+			UpdateDragBlade(swinging);
+
 			if (enraged && Main.rand.NextBool(4))
 				SpawnRageDust();
 
 			UpdateAfterimages(enraged);
+		}
+
+		/// <summary>
+		/// 狂暴待机：刀尖贴地拖着走。手在高处够不到地时不启用（跳跃/被击飞）。
+		/// 旋转已经扣掉前倾补偿，绘制层直接可用。
+		/// </summary>
+		private void UpdateDragBlade(bool swinging)
+		{
+			DragActive = false;
+			if (!Enraged || swinging || Player.itemAnimation > 0 || IdleBladeFade < 0.5f)
+			{
+				_dragSparkTimer = 0;
+				return;
+			}
+
+			Vector2 hand = IdleBladeHandPosition;
+			Vector2 handLean = ApplyLean(hand);
+			float groundY = FindGroundBelow(handLean);
+			float drop = groundY - handLean.Y;
+			if (drop <= 1f || drop >= BladeSpriteLength * 0.97f)
+			{
+				_dragSparkTimer = 0;
+				return;
+			}
+
+			float facing = Player.direction >= 0 ? 1f : -1f;
+			float horizontal = MathF.Sqrt(MathF.Max(1f, BladeSpriteLength * BladeSpriteLength - drop * drop));
+
+			// 刀尖落在身后一点：负 facing 方向（和原待机刀向一致），只带一点下压
+			float axis = MathF.Atan2(drop, -facing * horizontal);
+			float localAxis = facing >= 0 ? BladeAxisRight : BladeAxisLeft;
+
+			DragBladeRotation = axis - localAxis - LeanRadians;
+			DragTipPosition = handLean + axis.ToRotationVector2() * BladeSpriteLength;
+			DragActive = true;
+
+			EmitDragSparks(facing);
+		}
+
+		/// <summary>拖地火花：移动时密、站住时稀疏。</summary>
+		private void EmitDragSparks(float facing)
+		{
+			if (Main.dedServ || Player.whoAmI != Main.myPlayer)
+				return;
+
+			bool moving = MathF.Abs(Player.velocity.X) > 0.8f || MathF.Abs(Player.velocity.Y) > 3.5f;
+			int interval = moving ? 2 : 7;
+			if (++_dragSparkTimer < interval)
+				return;
+
+			_dragSparkTimer = 0;
+			int count = moving ? 2 : 1;
+			for (int i = 0; i < count; i++)
+			{
+				Vector2 position = DragTipPosition + Main.rand.NextVector2Circular(5f, 3f);
+				Vector2 velocity = new(
+					-facing * Main.rand.NextFloat(0.5f, 2.6f),
+					-Main.rand.NextFloat(0.7f, 2.4f));
+
+				Dust spark = Dust.NewDustPerfect(position,
+					Main.rand.NextBool(5) ? BloodDust.Type : DustID.Torch,
+					velocity, 100, default, Main.rand.NextFloat(0.75f, 1.2f));
+				spark.noGravity = true;
+			}
+		}
+
+		/// <summary>从手下方找第一块实心物块的地面高度；找不到就用脚底。</summary>
+		private float FindGroundBelow(Vector2 world)
+		{
+			int tx = (int)(world.X / 16f);
+			int ty = (int)(world.Y / 16f);
+			for (int y = ty; y < ty + 20; y++)
+			{
+				if (!WorldGen.InWorld(tx, y, 1))
+					break;
+
+				Tile tile = Main.tile[tx, y];
+				if (tile.HasTile && Main.tileSolid[tile.TileType] && !tile.IsActuated)
+					return y * 16f;
+			}
+
+			return Player.Bottom.Y + Player.gfxOffY + 2f;
 		}
 
 		private void UpdateAfterimages(bool enraged)

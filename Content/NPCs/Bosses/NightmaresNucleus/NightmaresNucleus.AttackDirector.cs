@@ -52,17 +52,19 @@ public partial class NightmaresNucleus
         PhantomBombard,             // 2-1 虚影散开 + 3×7 点轰炸
         RelayInverse,               // 2-2 四角反向接力激光
         MandalaFlower,              // 2-3 花引导弹 → 曼陀罗弹幕
+        CoreVines,                  // 2-4 十字/X/十字 三连藤蔓（30f 预警，顺逆顺偏转 15°）
         EclipseSweep                // 二阶段本体激光：360° 假激光预警 → 45° 正式扫射
     }
 
     private static readonly DirectorAttack[][] PhasePatterns =
     {
         new DirectorAttack[0],
-        // 一阶段（新案）：扫射 / 握螺旋
+        // 一阶段（新案）：扫射 / 握螺旋 / 十字藤蔓三连轮
         new[]
         {
             DirectorAttack.SweepLaser,
-            DirectorAttack.GraspSpiral
+            DirectorAttack.GraspSpiral,
+            DirectorAttack.CoreVines
         },
         // 二阶段（新案）：虚影轰炸 / 四角反向接力 / 曼陀罗 / 本体 360° 预警 + 45° 扫射
         new[]
@@ -204,6 +206,9 @@ public partial class NightmaresNucleus
             case DirectorAttack.MandalaFlower:
                 BeginMandalaFlower();
                 break;
+            case DirectorAttack.CoreVines:
+                BeginCoreVines();
+                break;
             case DirectorAttack.EclipseSweep:
                 BeginEclipseLaser();
                 break;
@@ -277,6 +282,9 @@ public partial class NightmaresNucleus
                 break;
             case DirectorAttack.MandalaFlower:
                 UpdateMandalaFlower();
+                break;
+            case DirectorAttack.CoreVines:
+                UpdateCoreVines();
                 break;
             case DirectorAttack.EclipseSweep:
                 UpdateEclipseLaser();
@@ -396,6 +404,8 @@ public partial class NightmaresNucleus
         StopRelayLaser();
         // 象限激光可能被中断：把临时去四角的虚影收回本体
         RestorePhantomEclipseAnchor();
+        // 核心藤蔓可能还在抽长/停驻：直接收回
+        ClearCoreVines();
         NPC.dontTakeDamage = false;
 
         // 新案：虚影轰炸 / 反向接力结束后给 5 秒受击窗

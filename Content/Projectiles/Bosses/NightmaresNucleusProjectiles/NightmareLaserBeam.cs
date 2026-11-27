@@ -184,7 +184,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             int ticks = (int)Math.Ceiling(totalRad / speed);
             return Math.Max(1, ticks);
         }
-
+ 
         public override void SetDefaults()
         {
             Projectile.width = 32;
