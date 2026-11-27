@@ -7,6 +7,8 @@ namespace Luxcinder.Content.World.MuseLibrary;
 
 internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
 {
+    private const int ScrollSlingFloor = 312;
+
     private readonly ushort glass = (ushort)WallType<OculusGlass>();
     private readonly ushort cavern = (ushort)WallType<LibraryCaveWall>();
     private readonly ushort interior = (ushort)WallType<MuseInlaidWall>();
@@ -376,12 +378,12 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
         for (int x = 313; x <= 342; x++)
             Stone(x, 321, TileID.GrayBrick);
 
-        // Two parallel falls carry a horizontal sling above the working waterline.
+        // The rails carry the scroll sling above the cistern's lava surface.
         for (int y = 297; y < 320; y++)
             foreach (int x in new[] { 315, 325 })
                 Stone(x, y, (ushort)TileType<MuseLiftRail>());
         for (int x = 313; x <= 327; x++)
-            Platform(x, 320);
+            Platform(x, ScrollSlingFloor);
         Promenade();
     }
 
@@ -431,7 +433,7 @@ internal sealed class MuseLibraryRoom(MuseCavernPlan plan, Point origin)
 
     private void Furnish()
     {
-        foreach (var (x, y, style) in new[] { (318, 137, 0), (316, 253, 1), (246, 296, 2), (318, 321, 3), (165, 231, 4) })
+        foreach (var (x, y, style) in new[] { (318, 137, 0), (316, 253, 1), (246, 296, 2), (318, ScrollSlingFloor, 3), (165, 231, 4) })
         {
             for (int dx = -1; dx <= 1; dx++)
             {

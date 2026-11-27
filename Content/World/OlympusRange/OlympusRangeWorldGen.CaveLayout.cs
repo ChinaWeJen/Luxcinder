@@ -101,7 +101,7 @@ namespace Luxcinder.Content.World.OlympusRange
             CaveRoom Basin, CaveRoom Crossing, CaveRoom Gate, CaveRoom Cache, Point RightTurn, Point LowTurn);
 
         private static CavePlan PlanRootCave(OlympusRangeContext context, int depthOffset, int horizontalOffset,
-            bool followPeaks, bool easternReturn, bool compact = false)
+            bool followPeaks, bool easternReturn, bool compact = false, int westExtension = 0)
         {
             SacredValleyProfile valley = context.ValleyProfile;
             // The entrances stay in the valley. The rooms and connecting switchbacks
@@ -131,8 +131,26 @@ namespace Luxcinder.Content.World.OlympusRange
             int foldFloor = Math.Max(valley.TopY + 19, rightRoof + 16) + depthOffset;
             int hallFloor = Math.Max(Math.Max(statueFloor + (int)MathF.Round(64 * depthScale),
                 foldFloor + (int)MathF.Round(69 * depthScale)), valley.TopY + (int)MathF.Round(101 * depthScale));
+            int basinFloor = hallFloor + (int)MathF.Round(26 * depthScale);
+            int bend = compact ? 8 : easternReturn ? 11 : 25;
+            bool extendWest = westExtension > 0;
+            int westTurnCover = int.MinValue;
+            if (extendWest)
+            {
+                // Keep the crossing, eastern branch and lower return at their original elevations.
+                // The new westward path descends as needed under the outside slope.
+                statueX -= westExtension;
+                int westTurnX = statueX - 22 - bend;
+                if (westTurnX - 2 < context.Region.StartX) return null;
+                leftRoof = GetCaveRoofLimit(context, statueX - 22, statueX + 22, valley.TopY + 12);
+                statueFloor = Math.Max(valley.TopY + 31, leftRoof + 37) + depthOffset;
+                westTurnCover = GetCaveRoofLimit(context, westTurnX, statueX - 22, 0) + 20;
+                int basinCover = GetCaveRoofLimit(context, statueX + 20, statueX + 44, 0) + 22;
+                int minimumBasinFloor = Math.Max(westTurnCover + 12, statueFloor + (int)MathF.Round(56 * depthScale));
+                basinFloor = Math.Max(basinFloor, Math.Max(basinCover, minimumBasinFloor));
+            }
             var statue = new CaveRoom(new Point(statueX, statueFloor), 22, 26);
-            var basin = new CaveRoom(new Point(statueX + 32, hallFloor + (int)MathF.Round(26 * depthScale)), 12, 13);
+            var basin = new CaveRoom(new Point(statueX + 32, basinFloor), 12, 13);
             var crossing = new CaveRoom(new Point(center, hallFloor), 11, 11);
             var gate = new CaveRoom(new Point(gateX, hallFloor + (int)MathF.Round(63 * depthScale)), 25, 27);
             int lowFloor = gate.Floor.Y + (int)MathF.Round(51 * depthScale);
@@ -141,16 +159,21 @@ namespace Luxcinder.Content.World.OlympusRange
             var landmarks = new RootCaveLandmarks(leftMouth, rightMouth, statue.Floor, gate.Floor);
 
             var layout = new RootCaveLayout();
-            layout.AddPassage(8, leftMouth, new Point(leftMouth.X - 13, valley.TopY + 14),
+            var western = extendWest ? new RootCaveLayout() : layout;
+            western.AddPassage(8, leftMouth, new Point(leftMouth.X - 13, valley.TopY + 14),
                 new Point(statue.Right, statue.Floor.Y));
-            layout.AddRoom(statue, 9);
-            int bend = compact ? 8 : easternReturn ? 11 : 25;
-            layout.AddPassage(9, new Point(statue.Left, statue.Floor.Y),
-                new Point(statue.Left - bend / 2, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.18f)),
-                new Point(statue.Left - bend, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.50f)),
-                new Point(statue.Left - (bend + 1) / 2, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.71f)),
+            western.AddRoom(statue, 9);
+            int turnY = Math.Max(westTurnCover, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.50f));
+            int beforeTurn = extendWest ? LerpInt(statue.Floor.Y, turnY, 0.36f) :
+                LerpInt(statue.Floor.Y, basin.Floor.Y, 0.18f);
+            int afterTurn = extendWest ? LerpInt(turnY, basin.Floor.Y, 0.42f) :
+                LerpInt(statue.Floor.Y, basin.Floor.Y, 0.71f);
+            western.AddPassage(9, new Point(statue.Left, statue.Floor.Y),
+                new Point(statue.Left - bend / 2, beforeTurn),
+                new Point(statue.Left - bend, turnY),
+                new Point(statue.Left - (bend + 1) / 2, afterTurn),
                 new Point(basin.Left, basin.Floor.Y));
-            layout.AddPassage(9, new Point(basin.Right, basin.Floor.Y),
+            western.AddPassage(9, new Point(basin.Right, basin.Floor.Y),
                 new Point(LerpInt(basin.Right, crossing.Left, 0.47f), hallFloor - 1),
                 new Point(crossing.Left, hallFloor));
 
@@ -201,11 +224,34 @@ namespace Luxcinder.Content.World.OlympusRange
             }
             layout.AddRoom(cache, 6);
 
-            AddRootCavePool(layout, basin, deep: true);
+            AddRootCavePool(western, basin, deep: true);
             AddRootCavePool(layout, crossing, deep: false);
 
+            if (extendWest)
+            {
+                if (!HasWestBranchSeparation(western, layout, crossing)) return null;
+                layout.Air.UnionWith(western.Air);
+                layout.Floor.UnionWith(western.Floor);
+                layout.Ropes.UnionWith(western.Ropes);
+                layout.Water.UnionWith(western.Water);
+            }
             if (!SealRootCavePools(layout)) return null;
             return new CavePlan(layout, landmarks, statue, basin, crossing, gate, cache, rightTurn, lowTurn);
+        }
+
+        private static bool HasWestBranchSeparation(RootCaveLayout western, RootCaveLayout eastern, CaveRoom crossing)
+        {
+            const int RockGap = 3;
+            int westLimit = eastern.Air.Min(p => p.X) - RockGap;
+            foreach (Point cell in western.Air)
+            {
+                if (cell.X < westLimit || cell.X >= crossing.Left - 16 && Math.Abs(cell.Y - crossing.Floor.Y) <= 14)
+                    continue;
+                for (int dx = -RockGap; dx <= RockGap; dx++)
+                    for (int dy = Math.Abs(dx) - RockGap; dy <= RockGap - Math.Abs(dx); dy++)
+                        if (eastern.Air.Contains(new Point(cell.X + dx, cell.Y + dy))) return false;
+            }
+            return true;
         }
 
         private static void BuildRootCave(OlympusRangeContext context, CavePlan plan)

@@ -5,7 +5,7 @@ namespace Luxcinder.Content.World;
 
 internal static class BuildingStudioIntegrations
 {
-    internal static void Apply(string name, Rectangle area, bool mirrored = false)
+    internal static void Apply(string name, Rectangle area, bool mirrored = false, Func<Point, bool> preserveBlock = null)
     {
         Mod mod = ModContent.GetInstance<Luxcinder>();
         string asset = $"Content/Buildings/{name}.luxbuilding";
@@ -19,7 +19,7 @@ internal static class BuildingStudioIntegrations
                 Directory.CreateDirectory(previewDirectory);
                 BuildingBlueprint.CapturePreview(Path.Combine(previewDirectory, name + ".luxbase"), area, mirrored);
             }
-            BuildingBlueprint.Apply(mod, asset, area.Location, mirrored);
+            BuildingBlueprint.Apply(mod, asset, area.Location, mirrored, preserveBlock);
         }
         catch (Exception exception) when (exception is IOException or ArgumentException or KeyNotFoundException or
             InvalidDataException or FormatException or OverflowException or System.Text.Json.JsonException)

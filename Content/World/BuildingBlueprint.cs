@@ -71,10 +71,13 @@ public static class BuildingBlueprint
     public static void Apply(Mod owner, string asset, Point origin, bool mirror = false) =>
         Apply(owner, asset, origin, mirror, strict: false);
 
+    internal static void Apply(Mod owner, string asset, Point origin, bool mirror, Func<Point, bool> preserveBlock) =>
+        Apply(owner, asset, origin, mirror, strict: false, preserveBlock);
+
     internal static void ApplyStrict(Mod owner, string asset, Point origin, bool mirror) =>
         Apply(owner, asset, origin, mirror, strict: true);
 
-    private static void Apply(Mod owner, string asset, Point origin, bool mirror, bool strict)
+    private static void Apply(Mod owner, string asset, Point origin, bool mirror, bool strict, Func<Point, bool> preserveBlock = null)
     {
         using var stream = owner.GetFileStream(asset, newFileStream: true);
         using var json = JsonDocument.Parse(stream);
@@ -167,7 +170,7 @@ public static class BuildingBlueprint
         {
             Point p = World(point.X, point.Y);
             Tile tile = Main.tile[p.X, p.Y];
-            if (edit.Block is int block)
+            if (edit.Block is int block && (block >= 0 || preserveBlock?.Invoke(p) != true))
             {
                 tile.ClearTile();
                 if (block >= 0) { tile.HasTile = true; tile.TileType = (ushort)block; }

@@ -13,7 +13,8 @@ namespace Luxcinder.Content.World.OlympusRange;
 public static partial class OlympusRangeWorldGen
 {
     private readonly record struct Candidate(int Left, int LeftToe, int RightToe, int Tier, int Extension, int Cost, uint Tie);
-    private readonly record struct LayoutChoice(Candidate Site, int SaddleOffset, Point PeakOffset, bool FitTerrain);
+    private readonly record struct LayoutChoice(Candidate Site, int SaddleOffset, Point PeakOffset);
+    private readonly record struct CaveChoice(int Horizontal, int Depth, bool FollowPeaks, bool EasternReturn, int WestExtension = 0);
     private readonly record struct Column(int X, int Top, int Bottom)
     {
         internal Rectangle Area => new(X, Top, 1, Bottom - Top + 1);
@@ -43,6 +44,7 @@ public static partial class OlympusRangeWorldGen
     private static readonly Point[] PeakOffsets = { new(0, 0), new(-1, -1), new(1, 1), new(-1, 1), new(1, -1) };
     private static readonly int[] CaveOffsets = { 0, 12, 24, -8, -16, 6, 18, 30 };
     private static readonly int[] FittedCaveOffsets = { 0, -16, 16, -32, 32, -48, 48, -64, 64 };
+    private static readonly int[] WestCaveExtensions = { 64, 48, 32, 16 };
     private static readonly Point[] Neighbors = { new(-1, 0), new(1, 0), new(0, -1), new(0, 1) };
     private static (Site Site, ulong Fingerprint)? pendingAudit;
 
@@ -192,117 +194,103 @@ public static partial class OlympusRangeWorldGen
         }
         int[] gaps = new int[original.Ground.Length + 1];
         for (int i = 0; i < original.Ground.Length; i++) gaps[i + 1] = gaps[i] + (original.Ground[i] == 0 ? 1 : 0);
-        bool mediumWorld = Main.maxTilesX == 6400 && Main.maxTilesY == 1800;
         int fullWidth = settings.RegionWidth;
-        int[] widths = mediumWorld ? [fullWidth, fullWidth * 9 / 10, fullWidth * 8 / 10, fullWidth * 7 / 10] : [fullWidth];
-        PlacementSurvey flexible = null, forced = null, excavation = null;
-        int[] compactWidths = [Math.Max(420, fullWidth * 4 / 5), Math.Max(420, fullWidth * 7 / 10)];
-        int[] fittedWidths = [Math.Max(420, fullWidth * 3 / 5), Math.Max(420, fullWidth / 2), 420];
+        int[] widths = [fullWidth, CompactWidth(9), CompactWidth(8), CompactWidth(7)];
+        int[] compactWidths = [CompactWidth(8), CompactWidth(7)];
+        int[] fittedWidths = [CompactWidth(6), CompactWidth(5), 420];
         int[] excavationWidths = [420, 384, 360];
-        foreach (int alignment in deepAlignments)
-            if (TryPlacement(alignment) || TryFittedPlacement(alignment)) return;
-        if (TryPlacement(null) || TryFittedPlacement(null)) return;
-        foreach (int alignment in deepAlignments)
-            if (TryFittedPlacement(alignment, excavate: true)) return;
-        if (TryFittedPlacement(null, excavate: true)) return;
-        foreach (int alignment in deepAlignments)
-            if (TryFittedPlacement(alignment, excavate: true, surfaceOnly: true)) return;
-        if (TryFittedPlacement(null, excavate: true, surfaceOnly: true)) return;
+        PlacementSurvey flexible = null, forced = null, excavation = null;
+
+        foreach (int width in widths.Distinct())
+            if (TryStandardWidth(width)) return;
+        foreach (int width in compactWidths.Distinct())
+            if (TryOpenWidth(width, "compact", adjustHeight: [0, 96])) return;
+        foreach (int width in fittedWidths.Distinct())
+            if (TryOpenWidth(width, "fitted", adjustHeight: [0, 48, 84], lowerSummits: true)) return;
+        foreach (int width in excavationWidths)
+            if (TryOpenWidth(width, "excavation", adjustHeight: [0, 48, 84], lowerSummits: true, excavate: true)) return;
+        foreach (int width in excavationWidths)
+            if (TryOpenWidth(width, "surface only", adjustHeight: [0, 48, 84], lowerSummits: true, excavate: true, surfaceOnly: true)) return;
+
         ModContent.GetInstance<Luxcinder>().Logger.Warn("[OlympusRange] Checking standalone ruin sites. " + Text("NoSite", string.Join(", ", widths.Concat(compactWidths).Concat(fittedWidths).Concat(excavationWidths).Distinct()), widest, candidateCount, Main.spawnTileX,
             string.Join(", ", conflicts.Select(kv => $"{kv.Key} {kv.Value}")),
             string.Join(" ", original.Bands.Select(b => $"{b.Kind}[{b.First}..{b.Last}]")),
             contacts.Count == 0 ? "" : Text("Contacts", string.Join(" / ", contacts.Values))));
 
-        bool TryPlacement(int? align)
-        {
-            layoutsChecked = cavesChecked = 0;
-            foreach (int width in widths)
-            {
-                if (BudgetExhausted()) break;
-                var candidates = new List<Candidate>();
-                for (int left = original.West + 3; left + width + 2 <= original.East; left++)
-                {
-                    int right = left + width - 1;
-                    if (align is int x && (x < left || x > right)) continue;
-                    if (left <= Main.spawnTileX + 64 && right >= Main.spawnTileX - 64) { Miss("spawn"); continue; }
-                    if (gaps[right + 1] != gaps[left]) { Miss("surface void"); continue; }
-                    if (Rank(original, left, right, seed, out var candidate, out string reason)) candidates.Add(candidate);
-                    else Miss(reason);
-                }
-                candidateCount += candidates.Count;
-                if (candidates.Count == 0) continue;
-                if (width == fullWidth && TryLayouts(original, width, candidates, false, align: align)) return true;
-                if (!mediumWorld) continue;
-                if (TryLayouts(original, width, candidates, true, align: align)) return true;
-                flexible ??= new PlacementSurvey(islands, allowLooseChests: true);
-                if (flexible.LooseChests.Count > 0 && TryLayouts(flexible, width, candidates, true, align: align)) return true;
-            }
+        int CompactWidth(int tenths) => Math.Max(420, fullWidth * tenths / 10);
 
-            // Try the adapted mountain footprint around the same deep site before opening
-            // the rest of the mainland. Existing surface structures remain excluded.
-            forced ??= new PlacementSurvey(islands, allowLooseChests: true, forced: true);
-            var openSites = compactWidths.Distinct()
-                .SelectMany(w => forced.OpenSites(w, seed, original).Select(site => (Width: w, Site: site)))
-                .Where(site => !align.HasValue || align.Value >= site.Site.Left && align.Value < site.Site.Left + site.Width)
-                .OrderBy(site => align is int x ? Math.Abs(site.Site.Left + site.Width / 2 - x) : 0)
-                .ThenBy(site => site.Site.Tier).ThenBy(site => site.Site.Cost).ThenByDescending(site => site.Width)
-                .ThenBy(site => site.Site.Tie).ToList();
-            candidateCount += openSites.Count;
-            layoutsChecked = cavesChecked = 0;
-            foreach (var (width, location) in SpreadSites(openSites))
+        bool TryStandardWidth(int width)
+        {
+            var profile = new OlympusRangeSettings(scale, width);
+            var candidates = new List<Candidate>();
+            for (int left = original.West + 3; left + width + 2 <= original.East; left++)
             {
-                if (BudgetExhausted()) { Miss("layout search budget"); break; }
-                foreach (int lift in new[] { 0, 96 })
-                    if (TryLayouts(forced, width, [location], true, true, lift, align)) return true;
+                int right = left + width - 1;
+                if (left <= Main.spawnTileX + 64 && right >= Main.spawnTileX - 64) { Miss("spawn"); continue; }
+                if (gaps[right + 1] != gaps[left]) { Miss("surface void"); continue; }
+                if (Rank(original, left, right, seed, out var candidate, out string reason)) candidates.Add(candidate);
+                else Miss(reason);
             }
-            return false;
+            candidateCount += candidates.Count;
+            if (candidates.Count == 0)
+            {
+                ModContent.GetInstance<Luxcinder>().Logger.Debug($"[OlympusRange] No standard site at width={width}/{fullWidth}.");
+                return false;
+            }
+            if (Search(original, profile, candidates, "standard", fitTerrain: false)) return true;
+            if (Search(original, profile, candidates, "adapted", fitTerrain: true)) return true;
+            flexible ??= new PlacementSurvey(islands, allowLooseChests: true);
+            return flexible.LooseChests.Count > 0 &&
+                Search(flexible, profile, candidates, "adapted with loose chests", fitTerrain: true);
         }
 
-        bool TryFittedPlacement(int? align, bool excavate = false, bool surfaceOnly = false)
+        bool TryOpenWidth(int width, string phase, int[] adjustHeight, bool lowerSummits = false,
+            bool excavate = false, bool surfaceOnly = false)
         {
             var survey = excavate
                 ? excavation ??= new PlacementSurvey(islands, allowLooseChests: true, forced: true, excavate: true)
                 : forced ??= new PlacementSurvey(islands, allowLooseChests: true, forced: true);
-            int[] candidates = excavate ? excavationWidths : fittedWidths;
-            var sites = candidates.Distinct()
-                .SelectMany(w => survey.OpenSites(w, seed, original).Select(site => (Width: w, Site: site)))
-                .Where(site => !align.HasValue || align.Value >= site.Site.Left && align.Value < site.Site.Left + site.Width)
-                .OrderBy(site => align is int x ? Math.Abs(site.Site.Left + site.Width / 2 - x) : 0)
-                .ThenByDescending(site => site.Width).ThenBy(site => site.Site.Tier)
-                .ThenBy(site => site.Site.Cost).ThenBy(site => site.Site.Tie).ToList();
-            candidateCount += sites.Count;
-            foreach (int lowerSummits in new[] { 0, 48, 84 })
+            var candidates = survey.OpenSites(width, seed, original);
+            candidateCount += candidates.Count;
+            foreach (int height in adjustHeight)
             {
-                layoutsChecked = cavesChecked = 0;
-                foreach (var (width, location) in SpreadSites(sites))
-                {
-                    if (BudgetExhausted()) break;
-                    var profile = new OlympusRangeSettings(scale, width, lowerSummits);
-                    if (TryLayouts(survey, width, [location], true, true, align: align, fitted: profile,
-                        spreadCaves: true, compactCave: excavate, surfaceOnly: surfaceOnly)) return true;
-                }
+                var profile = new OlympusRangeSettings(scale, width, lowerSummits ? height : 0);
+                if (Search(survey, profile, candidates, phase, fitTerrain: true, lift: lowerSummits ? 0 : height,
+                    compactCave: excavate, surfaceOnly: surfaceOnly)) return true;
             }
             return false;
         }
 
-        static IEnumerable<(int Width, Candidate Site)> SpreadSites(List<(int Width, Candidate Site)> sites)
+        bool Search(PlacementSurvey survey, OlympusRangeSettings profile, List<Candidate> candidates, string phase,
+            bool fitTerrain, int lift = 0, bool compactCave = false, bool surfaceOnly = false)
         {
-            // Closely spaced origins tend to fail against the same protected feature.
-            return sites.GroupBy(item => (item.Width, item.Site.Left / 64))
-                .SelectMany(group => group.Select((item, rank) => (item, rank)))
-                .OrderBy(candidate => candidate.rank).Select(candidate => candidate.item);
+            layoutsChecked = cavesChecked = 0;
+            var failures = new Dictionary<string, int>();
+            var failureContacts = new Dictionary<string, string>();
+            bool built = TryLayouts(survey, profile, candidates, phase, fitTerrain, lift, compactCave, surfaceOnly,
+                failures, failureContacts);
+            if (!built)
+            {
+                string summary = string.Join(", ", failures.OrderByDescending(p => p.Value).Take(4).Select(p => $"{p.Key}={p.Value}"));
+                ModContent.GetInstance<Luxcinder>().Logger.Debug($"[OlympusRange] Search exhausted phase={phase} " +
+                    $"width={profile.RegionWidth}/{fullWidth} peakTarget={profile.PeakTargetY} lift={lift} sites={candidates.Count} " +
+                    $"layouts={layoutsChecked} caves={cavesChecked} budget={BudgetExhausted()} {summary} " +
+                    string.Join(" / ", failureContacts.Values));
+            }
+            return built;
         }
 
-        bool TryLayouts(PlacementSurvey survey, int width, List<Candidate> candidates, bool adaptShoulders, bool lastResort = false, int lift = 0, int? align = null,
-            OlympusRangeSettings? fitted = null, bool spreadCaves = false, bool compactCave = false, bool surfaceOnly = false)
+        bool TryLayouts(PlacementSurvey survey, OlympusRangeSettings profile, List<Candidate> candidates, string phase,
+            bool fitTerrain, int lift, bool compactCave, bool surfaceOnly, Dictionary<string, int> failures,
+            Dictionary<string, string> failureContacts)
         {
-            var profile = fitted ?? settings;
-            foreach (var (choice, saddleOffset, offset, fitTerrain) in Layouts(candidates, width, align))
+            int width = profile.RegionWidth;
+            var caveOptions = surfaceOnly ? [default] : CaveLayouts(fitTerrain, compactCave).ToArray();
+            if (fitTerrain) survey.MeasureSlopeClearance();
+            foreach (var (choice, saddleOffset, offset) in Layouts(candidates, width, deepAlignments, fitTerrain))
             {
-                if (!fitTerrain && adaptShoulders && width == fullWidth && survey == original) continue;
                 if (BudgetExhausted()) return false;
                 layoutsChecked++;
-                if (fitTerrain) survey.MeasureSlopeClearance();
                 var region = new OlympusRangeRegion(choice.Left, choice.Left + width - 1, saddleOffset);
                 int[] floors = survey.Ground[region.StartX..(region.EndX + 1)];
                 int grade = AverageSurfaceY(floors, region.CenterX - region.StartX, 6);
@@ -312,74 +300,92 @@ public static partial class OlympusRangeWorldGen
                 ctx.ValleyProfile = ComputeSacredValleyProfile(region.CenterX, ctx.BaseSurfaceY, profile);
                 ctx.TempleProfile = ComputeTempleProfile(region.CenterX, profile);
                 ComputePeakSpan(region, profile, offset, out ctx.LeftPeak, out ctx.RightPeak);
-                if (fitTerrain && !FindClearSummits(ctx, survey, adaptShoulders)) { Miss("summit clearance"); continue; }
+                if (fitTerrain && !FindClearSummits(ctx, survey)) { Reject("summit clearance"); continue; }
                 PlanMountainSlopes(region, floors, ctx.BaseSurfaceY, profile, ctx.MountainSurfaceTargets,
                     (int)(choice.Tie & 0x7ffff), ctx.LeftPeak, ctx.RightPeak);
                 PlanSaddleAndToes(ctx, survey);
                 var flanks = PlanOuterSlopes(ctx, survey, seed);
-                if (fitTerrain && !FitMountainSlopes(ctx, survey, adaptShoulders)) { Miss("ridge clearance"); continue; }
+                if (fitTerrain && !FitMountainSlopes(ctx, survey)) { Reject("ridge clearance"); continue; }
                 var surface = SurfaceFootprint(ctx, survey, fitTerrain).ToArray();
                 if (!Fits(surface, survey, out Point hit))
                 {
-                    Miss("surface/sky obstruction", survey.Describe(hit), hit);
+                    Reject("surface/sky obstruction", survey.Describe(hit), hit);
                     continue;
                 }
-                var caves = surfaceOnly ? [(0, 0, false, false)] : CaveLayouts(fitTerrain, adaptShoulders);
-                if (spreadCaves && !surfaceOnly)
-                    caves = caves.Where(c => Math.Abs(c.Horizontal) <= 16 && (c.Depth is 0 or 24 || compactCave && c.Depth == 12))
-                        .OrderBy(c => Math.Abs(c.Horizontal)).Take(24);
-                foreach (var (horizontal, depth, followPeaks, easternReturn) in caves)
+                string westRejection = null;
+                foreach (var (horizontal, depth, followPeaks, easternReturn, westExtension) in caveOptions)
                 {
                     CavePlan cave = null;
                     if (!surfaceOnly)
                     {
                         if (cavesChecked >= MaxCaveChecks) return false;
                         cavesChecked++;
-                        cave = PlanRootCave(ctx, depth, horizontal, followPeaks, easternReturn, compactCave);
-                        if (cave == null || !HasMountainShell(ctx, cave)) { Miss("cave roof"); continue; }
+                        cave = PlanRootCave(ctx, depth, horizontal, followPeaks, easternReturn, compactCave, westExtension);
+                        if (cave == null)
+                        {
+                            Reject("cave layout", $"westExtension={westExtension} region={region.StartX}..{region.EndX}");
+                            if (westExtension > 0) westRejection ??= $"{westExtension}:layout";
+                            continue;
+                        }
+                        if (!HasMountainShell(ctx, cave, out Point exposed))
+                        {
+                            Reject("cave roof", $"westExtension={westExtension}", exposed);
+                            if (westExtension > 0) westRejection ??= $"{westExtension}:roof at {exposed}";
+                            continue;
+                        }
                     }
                     var footprint = Merge(cave == null ? surface : surface.Concat(CaveFootprint(cave))).ToArray();
                     if (cave != null && !Fits(footprint, survey, out hit))
-                    { Miss("root cave obstruction", survey.Describe(hit), hit); continue; }
+                    {
+                        string obstacle = survey.Describe(hit);
+                        Reject("root cave obstruction", obstacle, hit);
+                        if (westExtension > 0) westRejection ??= $"{westExtension}:{obstacle} at {hit}";
+                        continue;
+                    }
                     var chests = survey.LooseChests.FindAll(c => c.Touches(footprint));
                     if (chests.Count > 0)
                     {
                         // A cut through one corner still moves the whole 2x2 object. Include
                         // every original cell in protection, rollback and the final reservation.
                         footprint = Merge(footprint.Concat(chests.SelectMany(c => c.Columns()))).ToArray();
-                        if (!Fits(footprint, survey, out hit)) { Miss("protected chest", survey.Describe(hit), hit); continue; }
+                        if (!Fits(footprint, survey, out hit)) { Reject("protected chest", survey.Describe(hit), hit); continue; }
                     }
                     // Check the live public map as well. This catches providers that registered without going through the hook.
                     if (compactCave)
                     {
                         if (!FinalStructurePlacement.AreUnreserved(footprint.Select(c => c.Area).ToArray(), 0, allowVanillaMinorStructures: true))
-                        { Miss("live reservation"); continue; }
+                        { Reject("live reservation"); continue; }
                     }
                     else
                     {
                         var denied = footprint.FirstOrDefault(c => !GenVars.structures.CanPlace(c.Area, survey.ValidTiles));
-                        if (denied != default) { Miss("live reservation", denied.ToString()); continue; }
+                        if (denied != default) { Reject("live reservation", denied.ToString()); continue; }
                     }
 
                     var plants = PlanForestPlants(survey, ctx, footprint);
-                    if (plants == null) { Miss("protected Remnants plant"); continue; }
+                    if (plants == null) { Reject("protected Remnants plant"); continue; }
                     Site site;
                     lock (reservationLock)
                     {
-                        if (survey.HasNewConflict(footprint)) { Miss("late reservation"); continue; }
+                        if (survey.HasNewConflict(footprint)) { Reject("late reservation"); continue; }
                         if (!TryPlanIslandMoves(survey, region, footprint, out var moves))
                         {
-                            Miss("no safe sky island relocation");
+                            Reject("no safe sky island relocation");
                             break;
                         }
                         site = new Site(ctx, cave, footprint, PlanFoothillSoil(ctx, flanks), plants, chests, moves);
                         try
                         {
-                            if (!TryBuild(site, progress, out string failure)) { Miss("construction", failure); continue; }
+                            if (!TryBuild(site, progress, out string failure))
+                            {
+                                Reject("construction", failure);
+                                if (westExtension > 0) westRejection ??= $"{westExtension}:{failure}";
+                                continue;
+                            }
                         }
                         catch (Exception exception)
                         {
-                            Miss("construction exception", exception.Message);
+                            Reject("construction exception", exception.Message);
                             ModContent.GetInstance<Luxcinder>().Logger.Warn($"[OlympusRange] Candidate at {region.StartX} failed and was rolled back. Trying another safe site.", exception);
                             continue;
                         }
@@ -389,13 +395,23 @@ public static partial class OlympusRangeWorldGen
                     foreach (var move in site.IslandMoves)
                         ModContent.GetInstance<Luxcinder>().Logger.Info($"[OlympusRange] Relocated sky island {move.Island.Bounds} to {move.Destination}; chests={move.Chests.Length}.");
                     ModContent.GetInstance<Luxcinder>().Logger.Info($"[OlympusRange] Complete seed={seed} range={region.StartX}..{region.EndX} " +
-                        $"width={width}/{settings.RegionWidth} forced={lastResort} score={choice.Cost} lift={lift} tier={choice.Tier} borrowedColumns={choice.LeftToe}+{choice.RightToe} extension={choice.Extension} " +
+                        $"width={width}/{settings.RegionWidth} phase={phase} forced={survey.Forced} score={choice.Cost} lift={lift} tier={choice.Tier} borrowedColumns={choice.LeftToe}+{choice.RightToe} extension={choice.Extension} " +
                         $"looseChests={chests.Count} rehoused={site.RehousedChests} " +
-                        $"transplantedNightglow={site.Plants.Count} base={ctx.BaseSurfaceY} peaks={ctx.LeftPeak},{ctx.RightPeak} saddle={region.CenterX} terrainFit={fitTerrain} rootCave={!surfaceOnly} followPeaks={followPeaks} easternReturn={easternReturn} caveOffset=({horizontal},{depth}) nativeBands={string.Join(" ", survey.Bands.Where(b => b.First <= region.EndX && b.Last >= region.StartX))}.");
+                        $"transplantedNightglow={site.Plants.Count} base={ctx.BaseSurfaceY} peaks={ctx.LeftPeak},{ctx.RightPeak} saddle={region.CenterX} terrainFit={fitTerrain} rootCave={!surfaceOnly} followPeaks={followPeaks} easternReturn={easternReturn} caveOffset=({horizontal},{depth}) " +
+                        $"westExtension={westExtension} statue={cave?.Statue.Floor} basin={cave?.Basin.Floor} " +
+                        $"gate={cave?.Gate.Floor} firstWestRejection={westRejection ?? "none"} layouts={layoutsChecked} caves={cavesChecked} nativeBands={string.Join(" ", survey.Bands.Where(b => b.First <= region.EndX && b.Last >= region.StartX))}.");
                     return true;
                 }
             }
             return false;
+
+            void Reject(string reason, string detail = "", Point? location = null)
+            {
+                Miss(reason, detail, location);
+                failures[reason] = failures.GetValueOrDefault(reason) + 1;
+                if (detail.Length > 0 && failureContacts.Count < 3)
+                    failureContacts.TryAdd(reason, location is { } p ? $"{reason}: {p} {detail}" : $"{reason}: {detail}");
+            }
         }
     }
 
@@ -430,27 +446,41 @@ public static partial class OlympusRangeWorldGen
 
     private static int ToeRise(int distance, int tier) => Math.Min(tier == 1 ? 8 : 6, distance / 3);
 
-    private static IEnumerable<LayoutChoice> Layouts(List<Candidate> candidates, int width, int? align)
+    private static IEnumerable<LayoutChoice> Layouts(List<Candidate> candidates, int width, IReadOnlyList<int> alignments, bool fitTerrain)
     {
-        var ranked = candidates.OrderBy(c => align is int x ? Math.Abs(c.Left + width / 2 - x) : 0).ThenBy(c => c.Tier).ThenBy(c => c.Extension).ThenBy(c => c.Cost).ThenBy(c => c.Tie);
-        int[] offsets = { 0, -width / 12, width / 12, -width / 6, width / 6, -width / 5, width / 5 };
-        // Exhaust each habitat tier before borrowing from a more sensitive biome.
-        foreach (var group in ranked.GroupBy(c => (c.Tier, c.Extension)))
+        int[] saddleOffsets = [0, -width / 12, width / 12, -width / 6, width / 6, -width / 5, width / 5];
+        int variantCount = fitTerrain ? saddleOffsets.Length : PeakOffsets.Length;
+        var ranked = candidates.OrderBy(c => c.Tier).ThenBy(c => c.Extension)
+            .ThenBy(AlignmentDistance).ThenBy(c => c.Cost).ThenBy(c => c.Tie).ThenBy(c => c.Left);
+        foreach (var tier in ranked.GroupBy(c => (c.Tier, c.Extension)))
         {
-            foreach (var candidate in group)
-                foreach (var peaks in PeakOffsets)
-                    yield return new(candidate, 0, peaks, false);
-            foreach (var candidate in group)
-                foreach (int saddle in offsets)
-                    yield return new(candidate, saddle, Point.Zero, true);
+            // Spend early checks across the map, then try nearby origins and alternate shapes.
+            var byArea = tier.GroupBy(c => c.Left / 64)
+                .SelectMany(area => area.Select((site, rank) => (site, rank)));
+            var byRound = byArea.SelectMany(entry => Enumerable.Range(0, variantCount)
+                    .Select(variant => (entry.site, variant, round: entry.rank + variant)))
+                .OrderBy(entry => entry.round).ThenBy(entry => entry.variant);
+            foreach (var (site, variant, _) in byRound)
+                yield return fitTerrain ? new(site, saddleOffsets[variant], Point.Zero)
+                    : new(site, 0, PeakOffsets[variant]);
+        }
+
+        int AlignmentDistance(Candidate candidate)
+        {
+            int distance = int.MaxValue;
+            int center = candidate.Left + width / 2;
+            foreach (int alignment in alignments)
+                if (alignment >= candidate.Left && alignment < candidate.Left + width)
+                    distance = Math.Min(distance, Math.Abs(center - alignment));
+            return distance;
         }
     }
 
-    private static bool FindClearSummits(OlympusRangeContext ctx, PlacementSurvey survey, bool adaptShoulders)
+    private static bool FindClearSummits(OlympusRangeContext ctx, PlacementSurvey survey)
     {
         var valley = ctx.ValleyProfile;
-        int margin = adaptShoulders ? Math.Max(22, ctx.Region.Width / 24) : Math.Max(28, ctx.Region.Width / 20);
-        int headroom = adaptShoulders ? 3 : SummitRadius * MaxApproachRise;
+        int margin = Math.Max(22, ctx.Region.Width / 24);
+        const int Headroom = 3;
         int peakY = Math.Min(ctx.Settings.PeakTargetY, ctx.BaseSurfaceY - 30);
         int rightY = peakY + (int)Math.Round((ctx.BaseSurfaceY - peakY) * (1f - ctx.Settings.RightPeakHeightFactor));
         ctx.LeftPeak = Nearest(ctx.LeftPeak, ctx.Region.StartX + margin, valley.Bounds.Left - margin, peakY);
@@ -461,7 +491,7 @@ public static partial class OlympusRangeWorldGen
         {
             int closest = -1, distance = int.MaxValue;
             for (int x = start; x <= end; x++)
-                if (Math.Abs(x - preferred) < distance && survey.MinimumSlopeY[x] <= height - headroom)
+                if (Math.Abs(x - preferred) < distance && survey.MinimumSlopeY[x] <= height - Headroom)
                 {
                     closest = x;
                     distance = Math.Abs(x - preferred);
@@ -470,21 +500,24 @@ public static partial class OlympusRangeWorldGen
         }
     }
 
-    private static bool FitMountainSlopes(OlympusRangeContext ctx, PlacementSurvey survey, bool adaptShoulders)
+    private static bool FitMountainSlopes(OlympusRangeContext ctx, PlacementSurvey survey)
     {
-        int crown = adaptShoulders ? 2 : SummitRadius;
-        int west = ctx.LeftPeak - crown, east = ctx.RightPeak + crown;
+        const int Crown = 2;
+        const int MaxSaddleDip = 24;
+        int west = ctx.LeftPeak - Crown, east = ctx.RightPeak + Crown;
         for (int x = west; x <= east; x++)
         {
             int i = x - ctx.Region.StartX;
             int target = ctx.MountainSurfaceTargets[i];
             int minimum = Math.Min(ctx.SurfaceCache[i], survey.MinimumSlopeY[x]);
             if (!survey.NativeLandings[x] && target >= minimum) continue;
-            if (!adaptShoulders || x <= ctx.LeftPeak + crown || x >= ctx.RightPeak - crown) return false;
+            if (x <= ctx.LeftPeak + Crown || x >= ctx.RightPeak - Crown) return false;
             // Keep the courtyard and both cave mouths at their designed height. Their actual
             // air and foundations are checked in SurfaceFootprint, including the gap to the island.
             if (x >= ctx.ValleyProfile.Bounds.Left - 3 && x <= ctx.ValleyProfile.Bounds.Right + 3) continue;
-            // Follow the graded clearance under the overhang, leaving occupied landings intact.
+            // Leave occupied landings intact. A dip below the saddle that would split an
+            // inner slope should move the summit or the range to another candidate.
+            if (minimum > ctx.ValleyProfile.TopY + MaxSaddleDip) return false;
             ctx.MountainSurfaceTargets[i] = minimum;
             if (minimum == ctx.SurfaceCache[i]) ctx.NativeToe[i] = true;
         }
@@ -515,15 +548,27 @@ public static partial class OlympusRangeWorldGen
         }
     }
 
-    private static IEnumerable<(int Horizontal, int Depth, bool FollowPeaks, bool EasternReturn)> CaveLayouts(bool fitTerrain, bool adaptShoulders)
+    private static IEnumerable<CaveChoice> CaveLayouts(bool fitTerrain, bool compact)
     {
-        for (int route = 0; route <= (adaptShoulders ? 1 : 0); route++)
-            foreach (int horizontal in FittedCaveOffsets)
-            {
-                foreach (int depth in CaveOffsets) yield return (horizontal, depth, false, route == 1);
-                if (!fitTerrain) break;
-                foreach (int depth in CaveOffsets) yield return (horizontal, depth, true, route == 1);
-            }
+        // Try the west branch by itself before shifting or shortening the whole cave.
+        if (!compact)
+            foreach (int extension in WestCaveExtensions)
+                yield return new(0, 0, false, false, extension);
+
+        yield return default;
+        if (fitTerrain)
+        {
+            yield return new(0, 0, true, false);
+            yield return new(0, 0, false, true);
+            yield return new(0, 0, true, true);
+            yield return new(0, 24, false, false);
+            yield return new(0, 24, true, true);
+            foreach (int horizontal in FittedCaveOffsets.Skip(1))
+                yield return new(horizontal, 0, true, false);
+        }
+
+        foreach (int depth in CaveOffsets.Skip(1))
+            yield return new(0, depth, false, false);
     }
 
     private static void PlanSaddleAndToes(OlympusRangeContext ctx, PlacementSurvey survey)
@@ -618,14 +663,17 @@ public static partial class OlympusRangeWorldGen
         }
     }
 
-    private static bool HasMountainShell(OlympusRangeContext ctx, CavePlan plan)
+    private static bool HasMountainShell(OlympusRangeContext ctx, CavePlan plan, out Point exposed)
     {
         foreach (Point p in plan.Layout.Air)
         {
-            if (p.X - 2 < ctx.Region.StartX || p.X + 2 > ctx.Region.EndX) return false;
-            if (Math.Abs(p.X - plan.Mouths.LeftMouth.X) > 20 && Math.Abs(p.X - plan.Mouths.RightMouth.X) > 20 &&
-                p.Y < ctx.MountainSurfaceTargets[p.X - ctx.Region.StartX] + 6) return false;
+            if (p.X - 2 >= ctx.Region.StartX && p.X + 2 <= ctx.Region.EndX &&
+                (Math.Abs(p.X - plan.Mouths.LeftMouth.X) <= 20 || Math.Abs(p.X - plan.Mouths.RightMouth.X) <= 20 ||
+                 p.Y >= ctx.MountainSurfaceTargets[p.X - ctx.Region.StartX] + 6)) continue;
+            exposed = p;
+            return false;
         }
+        exposed = default;
         return true;
     }
 
@@ -860,8 +908,11 @@ public static partial class OlympusRangeWorldGen
                 Point next = p + delta;
                 if (!seen.Contains(next) && Open(next)) { seen.Add(next); queue.Enqueue(next); }
             }
-        return seen.Contains(cave.Gate.Floor - new Point(0, 2)) && Reaches(cave.Mouths.LeftMouth) && Reaches(cave.Mouths.RightMouth);
+        return ReachesRoom(cave.Gate) && ReachesRoom(cave.Crossing) && ReachesRoom(cave.Basin) && ReachesRoom(cave.Cache) &&
+            Reaches(cave.Mouths.LeftMouth) && Reaches(cave.Mouths.RightMouth);
 
+        bool ReachesRoom(CaveRoom room) => seen.Any(p => Math.Abs(p.X - room.Floor.X) <= room.HalfWidth / 2 &&
+            p.Y >= room.Floor.Y - room.Height / 2 && p.Y < room.Floor.Y);
         bool Reaches(Point mouth) => seen.Any(p => Math.Abs(p.X - mouth.X) <= 3 && p.Y >= mouth.Y - 5 && p.Y <= mouth.Y + 1);
     }
 

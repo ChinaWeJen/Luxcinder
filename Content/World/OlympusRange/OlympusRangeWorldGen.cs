@@ -809,7 +809,9 @@ namespace Luxcinder.Content.World.OlympusRange
 
             BuildAositing(foundation);
             BuildingStudioIntegrations.Apply("Aositing",
-                new(centerX - AositingHalfWidth, baseY - 42, 2 * AositingHalfWidth + 3, foundation.Height + 44));
+                new(centerX - AositingHalfWidth, baseY - 42, 2 * AositingHalfWidth + 3, foundation.Height + 44),
+                // The imported terrace was authored against a different saddle grade.
+                preserveBlock: p => p.Y >= _context.MountainSurfaceTargets[p.X - _context.Region.StartX]);
 
             for (int x = left; x <= right; x++)
             {

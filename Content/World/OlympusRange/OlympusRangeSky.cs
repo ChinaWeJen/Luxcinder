@@ -22,30 +22,31 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float FadeOutStep = 0.016f;
         private const float TwilightFraction = 0.12f;
         private const float DeepNightBrightness = 0.72f;
-        private const float SkyScrollSpeed = 7.2f;
         private const float CloudScrollSpeed = 2.875f;
         private const float CloudJitterAmplitude = 3f;
         private const float CloudJitterSpeed = 0.55f;
-        private const float CloudDownshiftMaxRatio = 0.22f;
-        private const float CloudDownshiftStartHeightT = 0.70f;
-        private const float CloudDownshiftEndHeightT = 1.00f;
-        private const float CloudDownshiftLerp = 0.20f;
-        private const float LayerDownshiftStartHeightT = 0.45f;
+        private const float HeightLerp = 0.20f;
+        private const float Layer5DownshiftMaxRatio = 0.28f;
+        private const float PeakDownshiftMaxRatio = 0.22f;
+        private const float Layer3DownshiftMaxRatio = 0.26f;
+        private const float PeakDownshiftStartHeightT = 0.58f;
+        private const float PeakDownshiftEndHeightT = 0.98f;
+        private const float LayerDownshiftStartHeightT = 0.40f;
         private const float LayerDownshiftEndHeightT = 0.90f;
         private const float Layer2DownshiftMaxRatio = 0.28f;
         private const float Layer1DownshiftMaxRatio = 0.32f;
-        private const float LayerDownshiftLerp = 0.28f;
-        private const float Layer2Parallax = 0.12f;
-        private const float Layer1Parallax = 0.16f;
+        private const float Layer5HorizontalRatio = 0.05f;
+        private const float Layer4HorizontalRatio = 0.09f;
+        private const float Layer2HorizontalRatio = 0.18f;
+        private const float Layer1HorizontalRatio = 0.24f;
 
         private Asset<Texture2D> _layer1Asset;
         private Asset<Texture2D> _layer2Asset;
         private Asset<Texture2D> _layer3Asset;
         private Asset<Texture2D> _layer4Asset;
         private Asset<Texture2D> _layer5Asset;
-        private float _cloudDownshift;
-        private float _layer2Downshift;
-        private float _layer1Downshift;
+        private float _heightRatio;
+        private float _horizontalRatio;
         private float _opacity;
         private bool _requested;
 
@@ -55,9 +56,8 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             _opacity = 0f;
             _requested = false;
-            _cloudDownshift = 0f;
-            _layer2Downshift = 0f;
-            _layer1Downshift = 0f;
+            _heightRatio = 0f;
+            _horizontalRatio = 0f;
         }
 
         public override void Activate(Vector2 position, params object[] args)
@@ -75,8 +75,17 @@ namespace Luxcinder.Content.World.OlympusRange
         public override void Update(GameTime gameTime)
         {
             float target = 0f;
-            if (_requested && !Main.gameMenu && Main.LocalPlayer != null && Main.LocalPlayer.active)
-                target = OlympusRangeSceneEffect.CalculateTargetBlend(Main.LocalPlayer);
+            if (!Main.gameMenu && Main.LocalPlayer is { active: true } player)
+            {
+                float heightRatio = GetMountainHeightRatio(player);
+                _heightRatio = _opacity <= 0.001f
+                    ? heightRatio
+                    : MathHelper.Lerp(_heightRatio, heightRatio, HeightLerp);
+                _horizontalRatio = GetMountainHorizontalRatio(player);
+
+                if (_requested)
+                    target = OlympusRangeSceneEffect.CalculateTargetBlend(player);
+            }
 
             float step = target > _opacity ? FadeInStep : FadeOutStep;
             _opacity = MoveTowards(_opacity, target, step);
@@ -89,6 +98,32 @@ namespace Luxcinder.Content.World.OlympusRange
             if (maxDepth < 0f || minDepth >= 0f)
                 return;
 
+            if (!OlympusRangeSkySystem.IsDrawingWorldBackground)
+            {
+                DrawLayers(spriteBatch, Main.screenWidth, Main.screenHeight, pixelPerfect: false);
+                return;
+            }
+
+            // Main.DrawBG uses this matrix for its linear-filtered background batch.
+            Matrix transform = Main.CurrentFrameFlags.Hacks.CurrentBackgroundMatrixForCreditsRoll;
+            Viewport viewport = spriteBatch.GraphicsDevice.Viewport;
+            spriteBatch.End();
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                DepthStencilState.None, Main.Rasterizer, null, Main.BackgroundViewMatrix.EffectMatrix);
+            try
+            {
+                DrawLayers(spriteBatch, viewport.Width, viewport.Height, pixelPerfect: true);
+            }
+            finally
+            {
+                spriteBatch.End();
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, Main.Rasterizer, null, transform);
+            }
+        }
+
+        private void DrawLayers(SpriteBatch spriteBatch, int width, int height, bool pixelPerfect)
+        {
             Texture2D layer5 = GetLayerTexture(5);
             Texture2D layer4 = GetLayerTexture(4);
             Texture2D layer3 = GetLayerTexture(3);
@@ -99,61 +134,53 @@ namespace Luxcinder.Content.World.OlympusRange
 
             Color sceneTint = GetSceneTint();
 
-            float heightT = GetMountainHeightRatio();
-            float layer1Fade = 1f - SmoothStep01((heightT - 0.50f) / 0.15f);
-            float layer2Fade = 1f - SmoothStep01((heightT - 0.80f) / 0.10f);
-            float cloudShiftT = SmoothStep01(
-                (heightT - CloudDownshiftStartHeightT) /
-                Math.Max(0.0001f, CloudDownshiftEndHeightT - CloudDownshiftStartHeightT));
+            float layer1Fade = 1f - SmoothStep01((_heightRatio - 0.50f) / (0.72f - 0.50f));
+            float layer2Fade = 1f - SmoothStep01((_heightRatio - 0.70f) / (0.94f - 0.70f));
+            float peakShiftT = SmoothStep01(
+                (_heightRatio - PeakDownshiftStartHeightT) /
+                (PeakDownshiftEndHeightT - PeakDownshiftStartHeightT));
             float layerShiftT = SmoothStep01(
-                (heightT - LayerDownshiftStartHeightT) /
-                Math.Max(0.0001f, LayerDownshiftEndHeightT - LayerDownshiftStartHeightT));
+                (_heightRatio - LayerDownshiftStartHeightT) /
+                (LayerDownshiftEndHeightT - LayerDownshiftStartHeightT));
 
-            float targetCloudShift = Main.screenHeight * CloudDownshiftMaxRatio * cloudShiftT;
-            float targetLayer2Shift = Main.screenHeight * Layer2DownshiftMaxRatio * layerShiftT;
-            float targetLayer1Shift = Main.screenHeight * Layer1DownshiftMaxRatio * layerShiftT;
-            _cloudDownshift = MathHelper.Lerp(_cloudDownshift, targetCloudShift, CloudDownshiftLerp);
-            _layer2Downshift = MathHelper.Lerp(_layer2Downshift, targetLayer2Shift, LayerDownshiftLerp);
-            _layer1Downshift = MathHelper.Lerp(_layer1Downshift, targetLayer1Shift, LayerDownshiftLerp);
+            float horizontalShift = -_horizontalRatio * width;
+            float peakX = horizontalShift * Layer4HorizontalRatio;
+            float mountainY = height * peakShiftT;
+            float foregroundY = height * layerShiftT;
+            double time = Main.GameUpdateCount / 60.0;
+            float cloudDrift = (float)(time * CloudScrollSpeed +
+                Math.Sin(time * CloudJitterSpeed) * CloudJitterAmplitude) * (width / (float)Main.screenWidth);
 
             DrawLayer(
                 spriteBatch,
                 layer5,
                 GetLayerTint(sceneTint, 5, _opacity),
-                0.03f,
-                0f,
-                SkyScrollSpeed,
-                0f,
-                0f);
+                width, height, pixelPerfect,
+                horizontalShift * Layer5HorizontalRatio,
+                mountainY * Layer5DownshiftMaxRatio);
             DrawLayer(
                 spriteBatch,
                 layer4,
                 GetLayerTint(sceneTint, 4, _opacity),
-                0.06f,
-                0f,
-                0f,
-                0f,
-                0f);
+                width, height, pixelPerfect,
+                peakX,
+                mountainY * PeakDownshiftMaxRatio);
             DrawLayer(
                 spriteBatch,
                 layer3,
                 GetLayerTint(sceneTint, 3, _opacity),
-                0.10f,
-                _cloudDownshift,
-                CloudScrollSpeed,
-                CloudJitterAmplitude,
-                CloudJitterSpeed);
+                width, height, pixelPerfect,
+                peakX + cloudDrift,
+                mountainY * Layer3DownshiftMaxRatio);
             if (layer2Fade > 0.001f)
             {
                 DrawLayer(
                     spriteBatch,
                     layer2,
                     GetLayerTint(sceneTint, 2, _opacity * layer2Fade),
-                    Layer2Parallax,
-                    _layer2Downshift,
-                    0f,
-                    0f,
-                    0f);
+                    width, height, pixelPerfect,
+                    horizontalShift * Layer2HorizontalRatio,
+                    foregroundY * Layer2DownshiftMaxRatio);
             }
             if (layer1Fade > 0.001f)
             {
@@ -161,11 +188,9 @@ namespace Luxcinder.Content.World.OlympusRange
                     spriteBatch,
                     layer1,
                     GetLayerTint(sceneTint, 1, _opacity * layer1Fade),
-                    Layer1Parallax,
-                    _layer1Downshift,
-                    0f,
-                    0f,
-                    0f);
+                    width, height, pixelPerfect,
+                    horizontalShift * Layer1HorizontalRatio,
+                    foregroundY * Layer1DownshiftMaxRatio);
             }
         }
 
@@ -173,51 +198,30 @@ namespace Luxcinder.Content.World.OlympusRange
             SpriteBatch spriteBatch,
             Texture2D texture,
             Color tint,
-            float parallax,
-            float yOffset,
-            float scrollSpeed,
-            float jitterAmplitude,
-            float jitterSpeed)
+            int width,
+            int height,
+            bool pixelPerfect,
+            float xOffset,
+            float yOffset)
         {
             float scale = Math.Max(
-                Main.screenWidth / (float)texture.Width,
-                Main.screenHeight / (float)texture.Height);
-            float scaledWidth = texture.Width * scale;
-            float scaledHeight = texture.Height * scale;
-            if (scaledWidth <= 1f || scaledHeight <= 1f)
+                width / (float)texture.Width,
+                height / (float)texture.Height);
+            if (pixelPerfect)
+                scale = MathF.Ceiling(scale);
+
+            int scaledWidth = (int)MathF.Round(texture.Width * scale);
+            int scaledHeight = (int)MathF.Round(texture.Height * scale);
+            if (scaledWidth <= 1 || scaledHeight <= 1)
                 return;
 
-            float scrollOffset = Math.Abs(scrollSpeed) > 0.001f
-                ? (float)(Main.GlobalTimeWrappedHourly * scrollSpeed)
-                : 0f;
-            float jitterX = 0f;
-            float jitterY = 0f;
-            if (Math.Abs(jitterAmplitude) > 0.001f && Math.Abs(jitterSpeed) > 0.001f)
-            {
-                double time = Main.GlobalTimeWrappedHourly * jitterSpeed;
-                jitterX = (float)Math.Sin(time) * jitterAmplitude;
-                jitterY = (float)Math.Cos(time * 0.9f) * jitterAmplitude * 0.6f;
-            }
-
-            float startX = ((float)(-Main.screenPosition.X * parallax) + scrollOffset + jitterX) % scaledWidth;
-            if (startX > 0f)
+            int startX = (int)MathF.Round((width - scaledWidth) * 0.5f + xOffset) % scaledWidth;
+            if (startX > 0)
                 startX -= scaledWidth;
-            float startY = Main.screenHeight - scaledHeight + yOffset + jitterY;
+            int startY = height - scaledHeight + (int)MathF.Round(yOffset);
 
-            int loops = (int)Math.Ceiling(Main.screenWidth / scaledWidth) + 2;
-            for (int i = 0; i < loops; i++)
-            {
-                spriteBatch.Draw(
-                    texture,
-                    new Vector2(startX + scaledWidth * i, startY),
-                    null,
-                    tint,
-                    0f,
-                    Vector2.Zero,
-                    scale,
-                    SpriteEffects.None,
-                    0f);
-            }
+            for (int x = startX; x < width; x += scaledWidth)
+                spriteBatch.Draw(texture, new Rectangle(x, startY, scaledWidth, scaledHeight), tint);
         }
 
         private Texture2D GetLayerTexture(int layerIndex)
@@ -251,12 +255,18 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
-        private static float GetMountainHeightRatio()
+        private static float GetMountainHorizontalRatio(Player player)
         {
-            Player player = Main.LocalPlayer;
-            if (player == null)
+            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
                 return 0f;
 
+            float halfWidth = (endX - startX) * 0.5f;
+            float centerX = startX + halfWidth;
+            return MathHelper.Clamp((player.Center.X / 16f - centerX) / halfWidth, -1f, 1f);
+        }
+
+        private static float GetMountainHeightRatio(Player player)
+        {
             float playerY = player.Center.Y / 16f;
             if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out int peakY, out int rangeBaseY))
             {
