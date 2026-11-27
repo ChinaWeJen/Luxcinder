@@ -441,7 +441,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 DrawBeadRing(sb, bloom, star, screen, ringR * 0.62f, 24, 3.0f * (1f - ease * 0.3f),
                     primary, Color.White, fade * 0.6f, time, seed + 7, t * 1.2f, 1.2f);
             }
-        }
 
             if (star is { IsDisposed: false })
             {

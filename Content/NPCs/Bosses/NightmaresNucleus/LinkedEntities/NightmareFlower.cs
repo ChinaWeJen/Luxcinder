@@ -149,6 +149,8 @@ public sealed class NightmareFlower : ModNPC
         NPC.noGravity = true;
         NPC.noTileCollide = true;
         NPC.aiStyle = -1;
+        NPC.netAlways = true;      // 不参与原版离屏清场
+        NPC.timeLeft = 10;
         NPC.HitSound = SoundID.NPCHit1;
         NPC.DeathSound = SoundID.NPCDeath1;
         NPC.buffImmune[BuffID.Poisoned] = true;
@@ -248,6 +250,10 @@ public sealed class NightmareFlower : ModNPC
         }
 
         NPC.velocity = Vector2.Zero;
+
+        // 花是场地的一部分：不许原版"离屏太久就清场"把远处的花刷掉
+        NPC.timeLeft = 10;
+        NPC.netAlways = true;
 
         // 网络同步 / 先出生后写 ai[1]、ai[2] 的顺序问题：尺寸每帧对一次（相等时零开销）
         ApplyVariantSize();
