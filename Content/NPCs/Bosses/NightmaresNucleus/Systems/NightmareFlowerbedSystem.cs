@@ -609,32 +609,33 @@ public sealed class NightmareFlowerbedSystem : ModSystem
             Color clearColor = new(rimColor.R, rimColor.G, rimColor.B, 0);
 
             // 实心带往外铺很远：外面那一圈本来被墙体/背景吃掉，靠大范围实心块才看得见
-            const float SolidDepth = 2000f;
+            const float SolidDepth = 4000f;   // 实心带铺到屏幕外，硬边永远看不见
             // 蔓延时内沿一格的过渡带：让新长出来的那一行从 0 渐入，而不是整行突然出现
             const float GrowthFade = 16f;
             // 实心核心厚度：再往外改为指数衰减到 0，避免出现一块方形硬边
             const float SolidCore = 130f;
             // 实心/渐变交界重叠量：让两段互相压进去，避免出现一条平直分界
-            const float SeamBlend = 46f;
+            const float SeamBlend = 140f;     // 实心/渐变交界重叠（更大 = 更糊）
+            // 端部羽化（横带沿 X、竖带沿 Y）
+            const float EndFade = 420f;
+            // 内沿渐变带宽度：固定宽度，随蔓延整体内移（不再把整条厚度当渐变）
+            const float InnerFade = 420f;   // 端部羽化拉到极限：方块边界看不见为止
 
             if (horizontal)
             {
                 float innerBottom = group.Bottom + GrowthFade;
                 float innerTop = group.Top - GrowthFade;
-                const float EndFade = 90f;   // 带子两端的横向羽化，去掉直角
 
                 if (!outwardPositive)
                 {
-                    // 只保留「带内渐变」（实心长方格已移除）
-                    AddQuadFaded(verts, indices, group.Left, group.Right,
-                        group.Top - SeamBlend, innerBottom,
-                        MathF.Max(4f, (innerBottom - (group.Top - SeamBlend)) * 0.5f), solidColor, clearColor, EndFade);
+                    // 单层：外沿(实心) → 带沿(实心) → 渐变起点(实心) → 内沿(0)
+                    AddFlowStrip(verts, indices, true, group,
+                        group.Top - SolidDepth, group.Top, innerBottom - InnerFade, innerBottom, EndFade, solidColor);
                 }
                 else
                 {
-                    AddQuadFaded(verts, indices, group.Left, group.Right,
-                        innerTop, group.Bottom + SeamBlend,
-                        MathF.Max(4f, (group.Bottom + SeamBlend - innerTop) * 0.5f), clearColor, solidColor, EndFade);
+                    AddFlowStrip(verts, indices, true, group,
+                        group.Bottom + SolidDepth, group.Bottom, innerTop + InnerFade, innerTop, EndFade, solidColor);
                 }
             }
             else
@@ -653,18 +654,14 @@ public sealed class NightmareFlowerbedSystem : ModSystem
 
                 if (!outwardPositive)
                 {
-                    // 竖带也只保留渐变（实心块已移除）
-                    AddQuadV(verts, indices,
-                        group.Left - SeamBlend, innerRight, vTop, vBottom,
-                        uTop, uBottom, MathF.Max(4f, (innerRight - (group.Left - SeamBlend)) * 0.5f),
-                        solidColor, clearColor);
+                    // 竖带同样单层
+                    AddFlowStrip(verts, indices, false, group,
+                        group.Left - SolidDepth, group.Left, innerRight - InnerFade, innerRight, EndFade, solidColor);
                 }
                 else
                 {
-                    AddQuadV(verts, indices,
-                        innerLeft, group.Right + SeamBlend, vTop, vBottom,
-                        uTop, uBottom, MathF.Max(4f, (group.Right + SeamBlend - innerLeft) * 0.5f),
-                        clearColor, solidColor);
+                    AddFlowStrip(verts, indices, false, group,
+                        group.Right + SolidDepth, group.Right, innerLeft + InnerFade, innerLeft, EndFade, solidColor);
                 }
             }
         }
@@ -754,6 +751,86 @@ public sealed class NightmareFlowerbedSystem : ModSystem
             topColor, bottomColor, topColor, bottomColor);
         AddQuadC(verts, indices, r2, right, top, bottom, half,
             topColor, bottomColor, ScaleAlpha(topColor, 0f), ScaleAlpha(bottomColor, 0f));
+    }
+
+    /// <summary>竖向两端羽化（竖带用）：把长条拆成「上渐入 / 中段 / 下渐出」。</summary>
+    private static void AddQuadVFaded(List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts,
+        List<short> indices, float left, float right, float top, float bottom,
+        float half, Color leftColor, Color rightColor, float fadePx)
+    {
+        if (bottom - top <= fadePx * 2f + 8f)
+        {
+            AddQuadV(verts, indices, left, right, top, bottom, 0f, 0f, half, leftColor, rightColor);
+            return;
+        }
+
+        float t2 = top + fadePx;
+        float b2 = bottom - fadePx;
+
+        AddQuadC(verts, indices, left, right, top, t2, half,
+            ScaleAlpha(leftColor, 0f), leftColor, ScaleAlpha(rightColor, 0f), rightColor);
+        AddQuadC(verts, indices, left, right, t2, b2, half,
+            leftColor, leftColor, rightColor, rightColor);
+        AddQuadC(verts, indices, left, right, b2, bottom, half,
+            leftColor, ScaleAlpha(leftColor, 0f), rightColor, ScaleAlpha(rightColor, 0f));
+    }
+
+    /// <summary>
+    /// 单层"实心→渐变"连续带：4 列 × 3 行顶点（外沿 / 带沿 / 内沿），
+    /// 实心段 alpha 锁 1，渐变段由 1 线性降到 0；两端 90px 内再乘 X 方向羽化。
+    /// </summary>
+    private static void AddFlowStrip(List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts,
+        List<short> indices, bool horizontal, Rectangle group,
+        float farEdge, float bandEdge, float fadeEdge, float innerEdge, float fadePx,
+        Color baseColor)
+    {
+        // 行（横截面）：外沿 α=1 → 带沿 α=1 → 渐变起点 α=1 → 内沿 α=0
+        float[] rows = { farEdge, bandEdge, fadeEdge, innerEdge };
+        float[] rowAlpha = { 1f, 1f, 1f, 0f };
+
+        // 4 列（沿线方向），两端羽化
+        float l0 = horizontal ? group.Left : group.Top;
+        float l1 = horizontal ? group.Right : group.Bottom;
+        float step = MathF.Min(fadePx, (l1 - l0) * 0.45f);
+        float[] cols = { l0, l0 + step, l1 - step, l1 };
+        float[] colFade = { 0f, 1f, 1f, 0f };
+
+        short baseIndex = (short)verts.Count;
+
+        for (int r = 0; r < rows.Length; r++)
+        {
+            for (int c = 0; c < 4; c++)
+            {
+                float alpha = baseColor.A / 255f * rowAlpha[r] * colFade[c];
+                Color col = new(baseColor.R, baseColor.G, baseColor.B,
+                    (int)MathHelper.Clamp(alpha * 255f, 0f, 255f));
+
+                Vector2 pos = horizontal
+                    ? new Vector2(cols[c], rows[r])
+                    : new Vector2(rows[r], cols[c]);
+
+                verts.Add(new(pos, col, new Vector2(pos.X / FlameUvScale, pos.Y / FlameUvScale), 8f));
+            }
+        }
+
+        // (rows-1) 行带 × 3 段
+        for (int r = 0; r < rows.Length - 1; r++)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                short i0 = (short)(baseIndex + r * 4 + c);
+                short i1 = (short)(i0 + 1);
+                short i2 = (short)(i0 + 4);
+                short i3 = (short)(i0 + 5);
+
+                indices.Add(i0);
+                indices.Add(i2);
+                indices.Add(i1);
+                indices.Add(i1);
+                indices.Add(i2);
+                indices.Add(i3);
+            }
+        }
     }
 
     /// <summary>四角逐个给色的 quad。</summary>

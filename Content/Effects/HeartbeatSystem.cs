@@ -29,6 +29,7 @@ public sealed class HeartbeatSystem : ModSystem
     private const float MaxVolume = 0.95f;
 
     private static int _timer;
+    private static int _graceTicks;
 
     public override void PostUpdateEverything()
     {
@@ -54,10 +55,20 @@ public sealed class HeartbeatSystem : ModSystem
         }
 
         // 必须站在花丛里（与紫雾 / 低血叠层同一判据），且本体在场
+        // 被打中那一帧可能读到 0 深度，给 8 tick 宽限避免心跳断拍
         if (!AnyBossActive() || NightmareFlowerbedSystem.GetFlowerbedDepth(player.Center) <= 0.02f)
         {
-            _timer = 0;
-            return;
+            if (_graceTicks > 0)
+                _graceTicks--;
+            else
+            {
+                _timer = 0;
+                return;
+            }
+        }
+        else
+        {
+            _graceTicks = 8;
         }
 
         // 0 = 正好 50%，1 = 濒死

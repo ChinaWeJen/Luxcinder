@@ -39,12 +39,15 @@ public sealed class TinnitusSystem : ModSystem
     };
 
     private const float HealthThreshold = 0.70f;
-    private const int LoopStartTicks = 17 * 60;   // starts 播到 17 秒换成循环段
+    private const int LoopStartTicks = 17 * 60;
+    private const int GraceTicks = 8;   // 条件闪断的宽限   // starts 播到 17 秒换成循环段
 
     private static int _activeTicks;
     private static SlotId _loopSlot;
+    private static SlotId _startSlot;
     private static bool _looping;
     private static bool _wasActive;
+    private static int _graceTicks;
 
     public override void PostUpdateEverything()
     {
@@ -60,6 +63,17 @@ public sealed class TinnitusSystem : ModSystem
             && AnyBossActive()
             && NightmareFlowerbedSystem.GetFlowerbedDepth(player.Center) > 0.02f;
 
+        // 被别的伤害打中的那一帧可能读不到花丛/血量，给 8 tick 宽限，避免音效闪断
+        if (!active && _wasActive && _graceTicks > 0)
+        {
+            _graceTicks--;
+            active = true;
+        }
+        else if (active)
+        {
+            _graceTicks = GraceTicks;
+        }
+
         if (active)
         {
             if (!_wasActive)
@@ -67,7 +81,7 @@ public sealed class TinnitusSystem : ModSystem
                 // 刚进状态：从头播
                 _activeTicks = 0;
                 _looping = false;
-                SoundEngine.PlaySound(Starts, player.Center);
+                _startSlot = SoundEngine.PlaySound(Starts, player.Center);
             }
 
             _activeTicks++;
@@ -80,8 +94,9 @@ public sealed class TinnitusSystem : ModSystem
         }
         else if (_wasActive)
         {
-            // 退出状态：停循环 + 放收尾音（音量按血量：70% = 默认最小，越低越响）
+            // 退出状态：停循环 + 掐掉没播完的 starts + 放收尾音
             StopLoop();
+            StopStart();
             if (!inMenu)
             {
                 int max = Math.Max(1, player.statLifeMax2);
@@ -95,10 +110,22 @@ public sealed class TinnitusSystem : ModSystem
         else
         {
             StopLoop();
+            StopStart();
             _activeTicks = 0;
         }
 
         _wasActive = active;
+    }
+
+    /// <summary>离开花丛时把还没播完的 starts 也掐掉（否则会和 ends 叠在一起）。</summary>
+    private static void StopStart()
+    {
+        try
+        {
+            if (SoundEngine.TryGetActiveSound(_startSlot, out ActiveSound startSound))
+                startSound?.Stop();
+        }
+        catch { }
     }
 
     private static void StopLoop()

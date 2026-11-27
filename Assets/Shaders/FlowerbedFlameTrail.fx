@@ -63,15 +63,20 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
     }
     else
     {
-        rgb *= 1.0 - darkness * 0.96;
+        // 不再压成纯黑（黑洞会和背景形成强反差，把方形轮廓暴露出来）
+        // 改成朝「深紫 / 深蓝」过渡，明度差收敛，轮廓自然融进场景
+        rgb = lerp(rgb, uAccent * 0.55f, darkness * 0.85f);
     }
 
-    // 渐变一律指数化，并让边界在二维空间里扭曲（顶点 alpha 当线性参数，shader 里重新塑形）
+    // 渐变线性 + 边界被噪声推挤
     float edgeNoise = tex2D(uNoise, wp * 2.6f + float2(0.13f, -t * 0.05f)).r;
     float grad = saturate(color.a + (edgeNoise - 0.5f) * 0.45f);
-    float shaped = pow(grad, 2.4f);
 
-    float alpha = shaped * lerp(0.95f, 0.45f, darkness);
+    // 噪声遮罩：把实心区的边界和内部"啃"出洞，不再是规整的填色块
+    float maskN = tex2D(uNoise, wp * 4.20f + float2(0.0f, t * 0.02f)).r;
+    float mask = lerp(0.30f, 1.25f, smoothstep(0.42f, 0.60f, maskN));
+
+    float alpha = grad * mask * lerp(0.95f, 0.45f, darkness);
     alpha *= 0.94 + 0.06 * sin(t * 2.6 + wp.x * 3.0 + wp.y * 2.0);
 
     return float4(rgb * alpha * 1.05, 1.0);
