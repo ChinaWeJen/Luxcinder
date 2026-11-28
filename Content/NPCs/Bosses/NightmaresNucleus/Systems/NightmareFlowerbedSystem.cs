@@ -630,12 +630,12 @@ public sealed class NightmareFlowerbedSystem : ModSystem
                 {
                     // 单层：外沿(实心) → 带沿(实心) → 渐变起点(实心) → 内沿(0)
                     AddFlowStrip(verts, indices, true, group,
-                        group.Top - SolidDepth, group.Top, innerBottom - InnerFade, innerBottom, EndFade, solidColor);
+                        group.Top - SolidDepth, group.Top, innerBottom, EndFade, solidColor);
                 }
                 else
                 {
                     AddFlowStrip(verts, indices, true, group,
-                        group.Bottom + SolidDepth, group.Bottom, innerTop + InnerFade, innerTop, EndFade, solidColor);
+                        group.Bottom + SolidDepth, group.Bottom, innerTop, EndFade, solidColor);
                 }
             }
             else
@@ -656,12 +656,12 @@ public sealed class NightmareFlowerbedSystem : ModSystem
                 {
                     // 竖带同样单层
                     AddFlowStrip(verts, indices, false, group,
-                        group.Left - SolidDepth, group.Left, innerRight - InnerFade, innerRight, EndFade, solidColor);
+                        group.Left - SolidDepth, group.Left, innerRight, EndFade, solidColor);
                 }
                 else
                 {
                     AddFlowStrip(verts, indices, false, group,
-                        group.Right + SolidDepth, group.Right, innerLeft + InnerFade, innerLeft, EndFade, solidColor);
+                        group.Right + SolidDepth, group.Right, innerLeft, EndFade, solidColor);
                 }
             }
         }
@@ -781,12 +781,11 @@ public sealed class NightmareFlowerbedSystem : ModSystem
     /// </summary>
     private static void AddFlowStrip(List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts,
         List<short> indices, bool horizontal, Rectangle group,
-        float farEdge, float bandEdge, float fadeEdge, float innerEdge, float fadePx,
-        Color baseColor)
+        float farEdge, float bandEdge, float innerEdge, float fadePx, Color baseColor)
     {
-        // 行（横截面）：外沿 α=1 → 带沿 α=1 → 渐变起点 α=1 → 内沿 α=0
-        float[] rows = { farEdge, bandEdge, fadeEdge, innerEdge };
-        float[] rowAlpha = { 1f, 1f, 1f, 0f };
+        // 4 列 × 3 行：外沿(实心 α=1) → 带沿(实心 α=1) → 内沿(α=0)
+        float[] rows = { farEdge, bandEdge, innerEdge };
+        float[] rowAlpha = { 1f, 1f, 0f };
 
         // 4 列（沿线方向），两端羽化
         float l0 = horizontal ? group.Left : group.Top;
