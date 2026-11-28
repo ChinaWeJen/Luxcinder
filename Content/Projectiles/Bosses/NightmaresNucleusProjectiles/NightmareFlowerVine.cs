@@ -331,7 +331,6 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public override bool PreDraw(ref Color lightColor)
         {
             Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
-            bool bloomReady = bloom is { IsDisposed: false };
 
             int timer = Timer;
             float time = Main.GlobalTimeWrappedHourly;
@@ -357,7 +356,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                     return false;
                 }
 
-                if (!bloomReady)
+                if (strip is not { IsDisposed: false } && bloom is not { IsDisposed: false })
                     return false;
 
                 spriteBatch.End();
@@ -456,41 +455,61 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         /// <summary>
-        /// 预警期：一条「扫描珠链」瞄准线 + 花心蓄能。
-        /// 刻意只用柔光圆做珠链，不画任何拉伸像素/旋转四边形（避免斜线在特定缩放下被拉成一片）。
+        /// 花藤预警（40f）：和本体藤蔓同一套可读性表达——「充能光带 + 落点光 + 花心蓄能环」。
+        /// 光带走 <see cref="ProceduralNoises.SoftStripPremultiplied"/>（柔边软带，斜着也不会被拉成一片），
+        /// 长度取"到玩家距离 + ReachPadding"，方向每帧跟随玩家，和发射瞬间锁定的方向一致。
         /// </summary>
         private void DrawTelegraph(SpriteBatch spriteBatch, Texture2D bloom,
             Vector2 origin, Vector2 dir, int timer, float time)
         {
             float progress = MathHelper.Clamp(timer / (float)TelegraphDuration, 0f, 1f);
 
-            Player target = CoreMode ? null : FindTarget();
-            float lineLength = CoreMode
-                ? Projectile.localAI[1]
-                : target is null ? 0f : Vector2.Distance(Projectile.Center, target.Center);
-            int steps = Math.Max(2, (int)(lineLength / 14f));
-            for (int i = 1; i <= steps; i++)
+            Player target = FindTarget();
+            float lineLength = target is null
+                ? 0f
+                : Vector2.Distance(Projectile.Center, target.Center) + ReachPadding;
+
+            Texture2D strip = ProceduralNoises.SoftStripPremultiplied;
+            bool stripReady = strip is { IsDisposed: false };
+            if (stripReady && lineLength > 24f)
             {
-                float t = i / (float)steps;
-                Vector2 p = origin + dir * (lineLength * t);
-                float wave = 0.5f + 0.5f * MathF.Sin(t * 26f - time * 10f);
-                float alpha = (0.10f + 0.35f * progress) * (0.35f + 0.65f * wave);
-                spriteBatch.Draw(bloom, p, null, LeafColor * alpha, 0f,
-                    bloom.Size() * 0.5f, 0.030f, SpriteEffects.None, 0f);
+                float angle = dir.ToRotation();
+                const float innerRadius = 10f;
+
+                // 1) 危险区光带：越接近发射越宽越亮
+                float width = MathHelper.Lerp(4f, 14f, progress * progress);
+                DrawBar(spriteBatch, strip, origin, angle, innerRadius, lineLength, width,
+                    Color.Lerp(BaseColor, LeafColor, progress) * (0.16f + 0.36f * progress));
+
+                // 2) 中轴亮线：给出精确的命中线
+                DrawBar(spriteBatch, strip, origin, angle, innerRadius, lineLength, width * 0.32f,
+                    TipColor * (0.10f + 0.34f * progress));
+
+                // 3) 落点光：藤会伸到哪，一眼能看出来
+                if (bloom is { IsDisposed: false })
+                {
+                    Vector2 tip = origin + dir * lineLength;
+                    float pulse = 0.72f + 0.28f * MathF.Sin(time * 14f);
+                    spriteBatch.Draw(bloom, tip, null, TipColor * ((0.18f + 0.50f * progress) * pulse), 0f,
+                        bloom.Size() * 0.5f, (10f + 24f * progress) / bloom.Width, SpriteEffects.None, 0f);
+                }
             }
 
-            // 花心蓄能：柔光填充 + 一圈珠链环
-            float fillRadius = MathHelper.Lerp(6f, 18f, progress);
-            spriteBatch.Draw(bloom, origin, null, BaseColor * (0.30f + 0.45f * progress), 0f,
+            if (bloom is not { IsDisposed: false })
+                return;
+
+            // 4) 花心蓄能：柔光填充 + 一圈珠链环（收缩 = 即将发射）
+            float fillRadius = MathHelper.Lerp(6f, 20f, progress);
+            spriteBatch.Draw(bloom, origin, null, BaseColor * (0.34f + 0.50f * progress), 0f,
                 bloom.Size() * 0.5f, fillRadius * 2f / bloom.Width, SpriteEffects.None, 0f);
 
-            float ringRadius = MathHelper.Lerp(34f, 12f, progress);
+            float ringRadius = MathHelper.Lerp(38f, 14f, progress);
             const int RingSteps = 24;
             for (int i = 0; i < RingSteps; i++)
             {
                 Vector2 p = origin + (MathHelper.TwoPi * i / RingSteps).ToRotationVector2() * ringRadius;
-                spriteBatch.Draw(bloom, p, null, TipColor * (0.10f + 0.35f * progress), 0f,
-                    bloom.Size() * 0.5f, 0.040f, SpriteEffects.None, 0f);
+                spriteBatch.Draw(bloom, p, null, TipColor * (0.12f + 0.38f * progress), 0f,
+                    bloom.Size() * 0.5f, 0.045f, SpriteEffects.None, 0f);
             }
         }
 

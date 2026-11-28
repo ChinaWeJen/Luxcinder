@@ -26,6 +26,8 @@ public partial class NightmaresNucleus
         writer.Write(_deathSequenceStarted);
         writer.Write(_deathSequenceTimer);
         writer.Write(_deathEyesDetached);
+        writer.Write(_mandalaRecoilStart);
+        writer.Write(_mandalaRecoilDir);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -46,10 +48,14 @@ public partial class NightmaresNucleus
         bool deathSequenceStarted = reader.ReadBoolean();
         int deathSequenceTimer = reader.ReadInt32();
         bool deathEyesDetached = reader.ReadBoolean();
+        int mandalaRecoilStart = reader.ReadInt32();
+        sbyte mandalaRecoilDir = reader.ReadSByte();
         bool deathSequenceJustStarted = deathSequenceStarted && !_deathSequenceStarted;
         _deathSequenceStarted = deathSequenceStarted;
         _deathSequenceTimer = deathSequenceTimer;
         _deathEyesDetached = deathEyesDetached;
+        _mandalaRecoilStart = mandalaRecoilStart;
+        _mandalaRecoilDir = mandalaRecoilDir;
         _rangedAttackSyncId = syncId;
         _rangedAttackWasDecayed = wasDecayed;
 

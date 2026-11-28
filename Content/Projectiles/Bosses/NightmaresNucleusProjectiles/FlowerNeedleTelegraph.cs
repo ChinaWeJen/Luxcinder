@@ -8,6 +8,7 @@ using Terraria.ModLoader;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Common.Graphics.Vfx;
+using Luxcinder.Common.Systems;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
@@ -18,7 +19,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
     public class FlowerNeedleTelegraph : ModProjectile
     {
         public const int TelegraphTicks = 30;
-        private const float LineLength = 1100f;
+
+        /// <summary>找不到建筑边界时的兜底长度（= 半个 3200px 场地）。</summary>
+        private const float DefaultHalfArenaLength = 1600f;
+
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -56,7 +60,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 return false;
 
             float aim = Projectile.ai[0];
-            float length = LineLength * MathHelper.Lerp(0.55f, 1f, progress);
+            float length = ResolveLineLength() * MathHelper.Lerp(0.55f, 1f, progress);
             Vector2 center = Projectile.Center;
             float time = Main.GlobalTimeWrappedHourly;
 
@@ -65,6 +69,16 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             DrawPixelFallback(center, aim, length, alpha, time);
             return false;
+        }
+
+        /// <summary>预警线长度：半个建筑场地（tiles → px），建筑边界缺失时用 1600px 兜底。</summary>
+        private static float ResolveLineLength()
+        {
+            Rectangle bounds = NightmarePlaceCorruptionGen.BuildingBounds;
+            if (bounds == Rectangle.Empty || bounds.Width <= 8)
+                return DefaultHalfArenaLength;
+
+            return MathF.Max(600f, bounds.Width * 8f);   // 8px = 半个 tile 宽度 → 半个场地
         }
 
         /// <summary>8 条紫色射线走 LaserBeam.fx（软边 + 流动噪声 + 两端收尖），不再用 MagicPixel 硬矩形。</summary>
@@ -87,7 +101,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
                 var trail = new LuxPrimitiveTrail(
                     t => MathHelper.Lerp(4.2f, 1.4f, t),
-                    t => new Color(178, 96, 255) * (alpha * 0.85f * (1f - 0.35f * t)),
+                    t => new Color(178, 96, 255) * (alpha * 0.52f * (1f - 0.35f * t)),
                     effect, 26, false);
                 trail.Draw(points, -Main.screenPosition, noise, time);
             }
@@ -121,9 +135,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 float rotation = direction.ToRotation();
                 Vector2 mid = center + direction * (length * 0.5f);
 
-                spriteBatch.Draw(pixel, mid, null, new Color(96, 36, 176) * (0.26f * alpha * pulse),
+                spriteBatch.Draw(pixel, mid, null, new Color(96, 36, 176) * (0.15f * alpha * pulse),
                     rotation, origin, new Vector2(length, 7f), SpriteEffects.None, 0f);
-                spriteBatch.Draw(pixel, mid, null, new Color(212, 128, 255) * (0.78f * alpha * pulse),
+                spriteBatch.Draw(pixel, mid, null, new Color(212, 128, 255) * (0.48f * alpha * pulse),
                     rotation, origin, new Vector2(length, 2.2f), SpriteEffects.None, 0f);
             }
 

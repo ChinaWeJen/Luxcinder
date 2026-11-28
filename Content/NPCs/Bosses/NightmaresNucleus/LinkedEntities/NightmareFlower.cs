@@ -37,9 +37,9 @@ public enum NightmareFlowerMount
 /// </summary>
 public sealed class NightmareFlower : ModNPC
 {
-    private const int ClassicLifeMax = 500;
-    private const int ExpertLifeMax = 750;
-    private const int MasterLifeMax = 1000;
+    private const int ClassicLifeMax = 200;
+    private const int ExpertLifeMax = 200;
+    private const int MasterLifeMax = 200;
     private const int ClassicDefense = 20;
     private const int ExpertDefense = 30;
     private const int MasterDefense = 40;
@@ -345,7 +345,29 @@ public sealed class NightmareFlower : ModNPC
         if (remaining > 0)
             DrawSweepFlash(spriteBatch, texture, frame, pos, origin, remaining);
 
+        DrawFlowerHealthBar();
+
         return false;
+    }
+
+    /// <summary>
+    /// 原版风格小血条：画在花**朝场内**的那一侧（地板花在上、天花在下、墙花在侧面），
+    /// 让玩家知道这朵花还要打几下（1 血无敌锁时也能直接看出已经打到底）。
+    /// </summary>
+    private void DrawFlowerHealthBar()
+    {
+        if (NPC.life <= 0 || NPC.lifeMax <= 0 || NPC.Opacity <= 0.05f)
+            return;
+
+        Vector2 anchor = Mount switch
+        {
+            NightmareFlowerMount.Ceiling => new Vector2(NPC.Center.X, NPC.Center.Y + NPC.height * 0.5f + 12f),
+            NightmareFlowerMount.LeftWall => new Vector2(NPC.Center.X + NPC.width * 0.5f + 12f, NPC.Center.Y),
+            NightmareFlowerMount.RightWall => new Vector2(NPC.Center.X - NPC.width * 0.5f - 12f, NPC.Center.Y),
+            _ => new Vector2(NPC.Center.X, NPC.Center.Y - NPC.height * 0.5f - 12f)
+        };
+
+        Main.instance.DrawHealthBar(anchor.X, anchor.Y, NPC.life, NPC.lifeMax, NPC.Opacity, 0.85f);
     }
 
     /// <summary>白闪：用 BrightnessShader 把本体 RGB 拉爆到纯白，透明度随剩余帧淡出。</summary>
