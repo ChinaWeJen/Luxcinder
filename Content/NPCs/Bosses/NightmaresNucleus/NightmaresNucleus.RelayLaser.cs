@@ -328,7 +328,11 @@ public partial class NightmaresNucleus
         }
     }
 
-    private static float GetRelaySweepSign(int order) => order % 2 == 0 ? 1f : -1f;
+    /// <summary>
+    /// 四道光束统一**顺时针**起扫（屏幕空间正角 = 顺时针）。
+    /// 原来是 order%2 交替（顺/逆/顺/逆），现在全部同一方向。
+    /// </summary>
+    private static float GetRelaySweepSign(int order) => 1f;
 
     /// <summary>本体当前目标（越界/死亡的 target 索引一律回退本机玩家）。</summary>
     private Player GetRelayTargetPlayer()

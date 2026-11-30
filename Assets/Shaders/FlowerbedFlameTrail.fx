@@ -74,7 +74,7 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
 
     // 噪声遮罩：把实心区的边界和内部"啃"出洞，不再是规整的填色块
     float maskN = tex2D(uNoise, wp * 4.20f + float2(0.0f, t * 0.02f)).r;
-    float mask = lerp(0.30f, 1.25f, smoothstep(0.42f, 0.60f, maskN));
+    float mask = lerp(0.04f, 1.45f, smoothstep(0.46f, 0.56f, maskN));
 
     float alpha = grad * mask * lerp(0.95f, 0.45f, darkness);
     alpha *= 0.94 + 0.06 * sin(t * 2.6 + wp.x * 3.0 + wp.y * 2.0);

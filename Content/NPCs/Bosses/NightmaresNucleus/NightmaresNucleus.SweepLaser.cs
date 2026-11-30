@@ -203,12 +203,23 @@ public partial class NightmaresNucleus
     }
 
     // ── 2-3 花引导弹 → 曼陀罗弹幕 ─────────────────────────────
+    private const int MandalaWindupTicks = MandalaCharge.WindupTicks;   // 45f 聚能前摇
+    private const int MandalaRecoilTicks = 16;                          // 发射后坐
+    private const float MandalaRecoilPixels = 24f;
+
     private int _mandalaTimer;
+    private int _mandalaTargetId = -1;
+    private bool _mandalaSeedFired;
+    private int _mandalaRecoilStart = -1;
+    private sbyte _mandalaRecoilDir;
     private readonly List<int> _mandalaCandidates = new();
 
     private void BeginMandalaFlower()
     {
         _mandalaTimer = 0;
+        _mandalaTargetId = -1;
+        _mandalaSeedFired = false;
+        _mandalaRecoilStart = -1;
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
@@ -228,23 +239,66 @@ public partial class NightmaresNucleus
         if (_mandalaCandidates.Count == 0)
             return;
 
-        int targetId = _mandalaCandidates[Main.rand.Next(_mandalaCandidates.Count)];
-        Vector2 origin = GetLaserOrigin();
-        var seed = Projectile.NewProjectileDirect(
+        _mandalaTargetId = _mandalaCandidates[Main.rand.Next(_mandalaCandidates.Count)];
+
+        // 前摇：本体聚能（纯表现弹幕，结束时本体才真正发射）
+        var charge = Projectile.NewProjectileDirect(
             NPC.GetSource_FromAI(),
-            origin,
-            (Main.npc[targetId].Center - origin).SafeNormalize(Vector2.UnitX) * 9f,
-            ModContent.ProjectileType<MandalaSeed>(),
+            GetLaserOrigin(),
+            Vector2.Zero,
+            ModContent.ProjectileType<MandalaCharge>(),
             0,
             0f);
-        seed.ai[0] = targetId;
-        seed.netUpdate = true;
+        charge.ai[1] = NPC.whoAmI + 1;
+        charge.timeLeft = MandalaWindupTicks;
+        charge.netUpdate = true;
+        NPC.netUpdate = true;
     }
 
     private void UpdateMandalaFlower()
     {
+        _mandalaTimer++;
+
+        if (!_mandalaSeedFired && _mandalaTimer >= MandalaWindupTicks)
+        {
+            _mandalaSeedFired = true;
+            FireMandalaSeed();
+        }
+
         // 引导弹命中后由种子自行发射 5 发弧弹；这里只负责收尾
-        if (++_mandalaTimer >= 280)
+        if (_mandalaTimer >= 280)
             CompleteDirectorAttack();
+    }
+
+    /// <summary>前摇结束：本体射出引导弹，并写入一次后坐（方向取发射朝向的反向）。</summary>
+    private void FireMandalaSeed()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        if (_mandalaTargetId < 0 || _mandalaTargetId >= Main.maxNPCs)
+            return;
+
+        NPC flower = Main.npc[_mandalaTargetId];
+        if (!flower.active || flower.type != ModContent.NPCType<NightmareFlower>())
+            return;
+
+        Vector2 origin = GetLaserOrigin();
+        Vector2 toFlower = (flower.Center - origin).SafeNormalize(Vector2.UnitX);
+
+        var seed = Projectile.NewProjectileDirect(
+            NPC.GetSource_FromAI(),
+            origin,
+            toFlower * 9f,
+            ModContent.ProjectileType<MandalaSeed>(),
+            0,
+            0f);
+        seed.ai[0] = _mandalaTargetId;
+        seed.netUpdate = true;
+
+        // 后坐：往发射方向的反侧弹一下，再由 Render 平滑回位
+        _mandalaRecoilStart = (int)Main.GameUpdateCount;
+        _mandalaRecoilDir = toFlower.X >= 0f ? (sbyte)1 : (sbyte)-1;
+        NPC.netUpdate = true;
     }
 }
