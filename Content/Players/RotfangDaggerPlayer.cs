@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Phantom;
 using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
 using Luxcinder.Content.Projectiles.FleshSacrificeFang;
 using Microsoft.Xna.Framework;
@@ -33,6 +34,9 @@ namespace Luxcinder.Content.Players
 
 		public const int ArmorCrushDuration = 480;     // 8 秒
 		public const int DeepWoundDuration = 360;      // 6 秒
+
+		/// <summary>处决时是否顺带把屏幕劈开（回滚开关：改 false 只保留刀路撕裂）。</summary>
+		private const bool ExecuteScreenShatter = true;
 
 		public bool Concealed { get; private set; }
 		public int ChargeLayers { get; private set; }
@@ -178,6 +182,14 @@ namespace Luxcinder.Content.Players
 			float travelLength = Vector2.Distance(oldCenter, dest);
 			Projectile.NewProjectile(source, mid, Vector2.Zero, ModContent.ProjectileType<RotfangBlinkFx>(),
 				0, 0f, Player.whoAmI, travelAngle, travelLength);
+
+			// 处决顺带把屏幕劈开：开裂点就是被处决的目标本身，碎片从它身上向外崩
+			if (ExecuteScreenShatter && !Main.dedServ)
+			{
+				ScreenShatterSystem.CreateAtFocal(target.Center - Main.screenPosition,
+					sliceUpdatesPerFrame: 1,
+					slowDurationFrames: 18);   // 0.3 秒（60fps）碎片完全停滞，然后才炸开
+			}
 
 			SpawnExecuteDust(oldCenter, 24, DustID.Shadowflame);
 			SpawnExecuteDust(target.Center, 32, DustID.Blood);
