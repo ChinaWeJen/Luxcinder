@@ -25,6 +25,7 @@ public sealed class EldritchNoiseOverlaySystem : ModSystem
     private const float HealthThreshold = 0.70f;
     private const int FrameTicks = 30;      // 0.5 秒
     private const int FrameCount = 8;
+    private const int GraceTicks = 8;   // 条件闪断时的宽限，避免滤镜一帧熄灭
 
     private static Asset<Effect> _asset;
     private static int _frameTimer;
@@ -32,6 +33,7 @@ public sealed class EldritchNoiseOverlaySystem : ModSystem
     private static float _seed;
     private static float _amount;
     private static bool _ready;
+    private static int _graceTicks;
 
     public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
@@ -86,17 +88,24 @@ public sealed class EldritchNoiseOverlaySystem : ModSystem
         }
 
         // 只在战斗中生效：没有 Boss 就不显示（不然平时残血也会糊满屏）
-        if (!AnyBossActive())
-        {
-            ForceOff();
-            return;
-        }
+        // 注意：玩家被别的伤害打中那一帧，原版会在某些流程里短暂改写状态，
+        // 直接 ForceOff 会导致滤镜/音效"闪断一帧" ⇒ 给 8 tick 宽限。
+        bool inField = AnyBossActive()
+            && NightmareFlowerbedSystem.GetFlowerbedDepth(player.Center) > 0.02f;
 
-        // 而且必须站在花丛里（和紫雾同一判据）
-        if (NightmareFlowerbedSystem.GetFlowerbedDepth(player.Center) <= 0.02f)
+        if (!inField)
         {
-            ForceOff();
-            return;
+            if (_graceTicks <= 0)
+            {
+                ForceOff();
+                return;
+            }
+
+            _graceTicks--;
+        }
+        else
+        {
+            _graceTicks = GraceTicks;
         }
 
         int max = Math.Max(1, player.statLifeMax2);
