@@ -47,6 +47,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private static readonly Color TintRoot = new(198, 170, 255);
         private static readonly Color TintTip = new(226, 255, 222);
 
+        /// <summary>复用控制点数组，避免每帧 new。</summary>
+        private readonly Vector2[] _vinePoints = new Vector2[10];
+
         // 全程自绘（PreDraw 返回 false），贴图只当 tML 的锚点
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -533,25 +536,26 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
 
             const int ControlPoints = 10;
-            var points = new Vector2[ControlPoints];
+            Vector2[] points = _vinePoints;
             for (int i = 0; i < ControlPoints; i++)
                 points[i] = VinePoint(i / (ControlPoints - 1f), time);
 
             Main.spriteBatch.End();
 
-            // 外圈柔光（同一个 shader 放大减暗，仍带噪声纹理）
-            var glow = new LuxPrimitiveTrail(
+            // 外圈柔光 + 藤身本体：同一 Effect，合并成一次 draw call
+            LuxTrailBridge.Begin(effect, noise, time);
+
+            LuxTrailBridge.Draw(points, -Main.screenPosition,
                 t => MathHelper.Lerp(22f, 6f, t),
                 t => Color.Lerp(BaseColor, LeafColor, t) * (0.20f * MathHelper.Lerp(0.45f, 1f, t)),
-                effect, 26, true);
-            glow.Draw(points, -Main.screenPosition, noise, time);
+                effect, noise, time, 26, true);
 
-            // 藤身本体
-            var body = new LuxPrimitiveTrail(
+            LuxTrailBridge.Draw(points, -Main.screenPosition,
                 t => MathHelper.Lerp(8.5f, 1.9f, t),
                 t => Color.Lerp(TintRoot, TintTip, t),
-                effect, 26, true);
-            body.Draw(points, -Main.screenPosition, noise, time);
+                effect, noise, time, 26, true);
+
+            LuxTrailBridge.End();
 
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);

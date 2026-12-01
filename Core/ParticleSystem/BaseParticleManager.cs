@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using Microsoft.Xna.Framework;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Core.ParticleSystem
@@ -13,6 +12,7 @@ namespace Luxcinder.Core.ParticleSystem
         public static int NonPremult = 1;
         public static int Additive = 2;
     }
+
     public partial class BaseParticleManager : ModSystem
     {
         public static readonly List<BaseParticle> ActiveParticlesAlpha = [];
@@ -24,9 +24,15 @@ namespace Luxcinder.Core.ParticleSystem
         public static readonly List<BaseParticle> PriorityActiveParticlesAdditive = [];
 
         public int TotalDust;
-        /// <summary>
-        /// 清除世界状态时调用（例如退出世界时）。
-        /// </summary>
+
+        /// <summary>容量上限：超过后一次性踢掉最老的一批，避免每次 spawn 都 O(n) 搬数组。</summary>
+        internal const int MaxParticlesPerList = 10000;
+        internal const int TrimBatch = 512;
+
+        /// <summary>剔除边距（像素）：屏幕外再远一点的粒子既不更新也不绘制。</summary>
+        private const float CullMargin = 384f;
+
+        /// <summary>清除世界状态时调用（例如退出世界时）。</summary>
         public override void ClearWorld()
         {
             ActiveParticlesAlpha.Clear();
@@ -42,73 +48,56 @@ namespace Luxcinder.Core.ParticleSystem
         {
             UpdatePriorityParticles();
             UpdateParticles();
-            TotalDust = ActiveParticlesAlpha.Count + ActiveParticlesNonPremultiplied.Count + ActiveParticlesAdditive.Count + PriorityActiveParticlesAlpha.Count + PriorityActiveParticlesNonPremultiplied.Count + PriorityActiveParticlesAdditive.Count;
+            TotalDust = ActiveParticlesAlpha.Count + ActiveParticlesNonPremultiplied.Count + ActiveParticlesAdditive.Count
+                + PriorityActiveParticlesAlpha.Count + PriorityActiveParticlesNonPremultiplied.Count + PriorityActiveParticlesAdditive.Count;
         }
+
+        internal static void TrimIfNeeded(List<BaseParticle> particles)
+        {
+            if (particles.Count > MaxParticlesPerList)
+                particles.RemoveRange(0, Math.Min(TrimBatch, particles.Count - MaxParticlesPerList + TrimBatch));
+        }
+
+        /// <summary>屏幕外剔除：Important 粒子永远保留。</summary>
+        internal static bool IsOffscreen(BaseParticle particle)
+        {
+            Vector2 screen = particle.Position - Main.screenPosition;
+            float margin = CullMargin + particle.Scale * 64f;
+            return screen.X < -margin || screen.Y < -margin
+                || screen.X > Main.screenWidth + margin || screen.Y > Main.screenHeight + margin;
+        }
+
+        private static void DrawList(List<BaseParticle> particles, BlendState blend, SamplerState sampler)
+        {
+            if (particles.Count == 0)
+                return;
+
+            Main.spriteBatch.Begin(SpriteSortMode.Deferred, blend, sampler, DepthStencilState.None,
+                Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+            for (int i = 0; i < particles.Count; i++)
+            {
+                BaseParticle particle = particles[i];
+                if (!particle.Important && IsOffscreen(particle))
+                    continue;
+
+                particle.Draw(Main.spriteBatch);
+            }
+            Main.spriteBatch.End();
+        }
+
         // 绘制粒子
         public static void DrawParticles(On_Main.orig_DrawDust orig, Main self)
         {
             // 调用源
             orig(self);
-            #region 渲染粒子
-            #region 渲染优先粒子
-            if (PriorityActiveParticlesAlpha.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < PriorityActiveParticlesAlpha.Count; i++)
-                {
-                    PriorityActiveParticlesAlpha[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            if (PriorityActiveParticlesAdditive.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < PriorityActiveParticlesAdditive.Count; i++)
-                {
-                    PriorityActiveParticlesAdditive[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            if (PriorityActiveParticlesNonPremultiplied.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < PriorityActiveParticlesNonPremultiplied.Count; i++)
-                {
-                    PriorityActiveParticlesNonPremultiplied[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            #endregion
-            #region 渲染常规粒子
-            if (ActiveParticlesAlpha.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < ActiveParticlesAlpha.Count; i++)
-                {
-                    ActiveParticlesAlpha[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            if (ActiveParticlesAdditive.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < ActiveParticlesAdditive.Count; i++)
-                {
-                    ActiveParticlesAdditive[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            if (ActiveParticlesNonPremultiplied.Count != 0)
-            {
-                Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.PointClamp, DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
-                for (int i = 0; i < ActiveParticlesNonPremultiplied.Count; i++)
-                {
-                    ActiveParticlesNonPremultiplied[i].Draw(Main.spriteBatch);
-                }
-                Main.spriteBatch.End();
-            }
-            #endregion
-            #endregion
+
+            DrawList(PriorityActiveParticlesAlpha, BlendState.AlphaBlend, SamplerState.PointClamp);
+            DrawList(PriorityActiveParticlesAdditive, BlendState.Additive, SamplerState.PointClamp);
+            DrawList(PriorityActiveParticlesNonPremultiplied, BlendState.NonPremultiplied, SamplerState.PointClamp);
+
+            DrawList(ActiveParticlesAlpha, BlendState.AlphaBlend, SamplerState.PointClamp);
+            DrawList(ActiveParticlesAdditive, BlendState.Additive, SamplerState.PointClamp);
+            DrawList(ActiveParticlesNonPremultiplied, BlendState.NonPremultiplied, SamplerState.PointClamp);
         }
     }
 }

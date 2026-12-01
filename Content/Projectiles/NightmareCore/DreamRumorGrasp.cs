@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.NightmareCore
 {
@@ -224,7 +225,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 
 		public override bool PreDraw(ref Color lightColor)
 		{
-			Texture2D head = ModContent.Request<Texture2D>(Texture, ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
+			Texture2D head = TextureCache.Get(Texture);
 			if (head is null || head.IsDisposed)
 				return false;
 
@@ -301,7 +302,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 
 		public override bool PreDraw(ref Color lightColor)
 		{
-			Texture2D texture = ModContent.Request<Texture2D>(Texture, ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
+			Texture2D texture = TextureCache.Get(Texture);
 			if (texture is null || texture.IsDisposed)
 				return false;
 
@@ -342,7 +343,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 
 		public override bool PreDraw(ref Color lightColor)
 		{
-			Texture2D texture = ModContent.Request<Texture2D>(Texture, ReLogic.Content.AssetRequestMode.ImmediateLoad).Value;
+			Texture2D texture = TextureCache.Get(Texture);
 			if (texture is null || texture.IsDisposed)
 				return false;
 

@@ -878,13 +878,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             float local = rel - quadrantStart;
 
             // 象限起点 / 攻击区与安全区的分界：两条亮线
+            LuxTrailBridge.Begin(effect, noise, time);
             DrawPreviewRay(startWorld, start + quadrantStart, length,
                 new Color(255, 170, 255) * (0.30f * alphaMul), effect, noise, time, scale, widthEnv);
             DrawPreviewRay(startWorld, start + quadrantStart + MathHelper.PiOver4, length,
                 new Color(255, 210, 255) * (0.55f * alphaMul), effect, noise, time, scale, widthEnv);
 
             if (local <= 0.001f)
+            {
+                LuxTrailBridge.End();
                 return;
+            }
 
             const int GhostCount = 16;
             var heavyColor = new Color(255, 92, 255);
@@ -900,6 +904,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 DrawPreviewRay(startWorld, angle, length, (heavy ? heavyColor : lightColor) * alpha,
                     effect, noise, time, scale, widthEnv);
             }
+
+            LuxTrailBridge.End();
         }
 
         /// <summary>一条预览光线（重色宽度）。</summary>
@@ -907,17 +913,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Effect effect, Texture2D noise, float time, float scale, float widthEnv)
         {
             Vector2 dir = angle.ToRotationVector2();
-            var points = new Vector2[3];
-            points[0] = startWorld;
-            points[1] = startWorld + dir * (length * 0.5f);
-            points[2] = startWorld + dir * length;
+            _previewRayPoints[0] = startWorld;
+            _previewRayPoints[1] = startWorld + dir * (length * 0.5f);
+            _previewRayPoints[2] = startWorld + dir * length;
 
-            var trail = new LuxPrimitiveTrail(
-                _ => 21f * scale * widthEnv * 0.50f,
-                _ => color,
-                effect, 26, false);
-            trail.Draw(points, -Main.screenPosition, noise, time);
+            float halfWidth = 21f * scale * widthEnv * 0.50f;
+            LuxTrailBridge.DrawLinear(_previewRayPoints, -Main.screenPosition,
+                halfWidth, halfWidth, color, color, effect, noise, time, 26, false);
         }
+
+        private static readonly Vector2[] _previewRayPoints = new Vector2[3];
+        private static readonly Vector2[] _samplePoints = new Vector2[5];
 
         /// <summary>
         /// Shader 版光束（LaserBeam.fx，primitive 带）：外层紫光 + 内层白芯。
@@ -943,7 +949,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             }
 
             const int SampleCount = 5;
-            var points = new Vector2[SampleCount];
+            Vector2[] points = _samplePoints;
             for (int i = 0; i < SampleCount; i++)
             {
                 float t = i / (float)(SampleCount - 1);
@@ -1001,23 +1007,25 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             // 三层：外焰（暗紫）→ 主体（洋红）→ 热芯（热粉，不是纯白，避免加法削顶成白）
             // 宽度/亮度沿全长保持不变（Infernum 的激光从头到尾同宽）
-            var outer = new LuxPrimitiveTrail(
-                t => 38f * scale * widthEnv * widthScale,
-                t => new Color(110, 45, 200) * (0.50f * alphaScale * safeAlphaScale),
-                laserEffect, 26, true);
-            outer.Draw(points, -Main.screenPosition, noise, time);
+            // 同一 Effect/噪声 → 合并成一次 draw call（LuxSR 无分配批次）
+            float layerWidth = widthEnv * widthScale;
+            Vector2 offset = -Main.screenPosition;
 
-            var body = new LuxPrimitiveTrail(
-                t => 21f * scale * widthEnv * widthScale,
-                t => new Color(205, 80, 255) * (0.60f * alphaScale * safeAlphaScale),
-                laserEffect, 26, true);
-            body.Draw(points, -Main.screenPosition, noise, time);
+            LuxTrailBridge.Begin(laserEffect, noise, time);
 
-            var core = new LuxPrimitiveTrail(
-                t => 5f * scale * widthEnv * widthScale,
-                t => new Color(255, 150, 255) * (0.20f * alphaScale * safeAlphaScale),
-                laserEffect, 26, true);
-            core.Draw(points, -Main.screenPosition, noise, time);
+            Color outerColor = new Color(110, 45, 200) * (0.50f * alphaScale * safeAlphaScale);
+            LuxTrailBridge.DrawLinear(points, offset, 38f * scale * layerWidth, 38f * scale * layerWidth,
+                outerColor, outerColor, laserEffect, noise, time, 26, true);
+
+            Color bodyColor = new Color(205, 80, 255) * (0.60f * alphaScale * safeAlphaScale);
+            LuxTrailBridge.DrawLinear(points, offset, 21f * scale * layerWidth, 21f * scale * layerWidth,
+                bodyColor, bodyColor, laserEffect, noise, time, 26, true);
+
+            Color coreColor = new Color(255, 150, 255) * (0.20f * alphaScale * safeAlphaScale);
+            LuxTrailBridge.DrawLinear(points, offset, 5f * scale * layerWidth, 5f * scale * layerWidth,
+                coreColor, coreColor, laserEffect, noise, time, 26, true);
+
+            LuxTrailBridge.End();
 
             // 源点白热光球（参考图里的那颗发光球；预警假激光不画）
             Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;

@@ -2,6 +2,7 @@ displayName = Luxcinder
 author = Luxcinder Team
 dllReferences = StructureHelper
 modReferences = SubworldLibrary@2.3.0.1
+weakReferences = LuxSR
 version = 1.5002
 buildVersion = 1.5002
 buildNum = 3

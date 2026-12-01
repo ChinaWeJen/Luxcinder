@@ -29,6 +29,8 @@ public sealed class MenuHaloEffect : ModSystem
         _pulseSpeed = 0.5f + _intensity * 0.3f;
     }
 
+    private static Texture2D _noise;
+
     public override void PostDrawInterface(SpriteBatch spriteBatch)
     {
         if (Main.dedServ || !Main.gameMenu || Main.menuMode != 0 || _intensity <= 0.1f)
@@ -36,7 +38,7 @@ public sealed class MenuHaloEffect : ModSystem
 
         try
         {
-            Texture2D noise = ModContent.Request<Texture2D>("Terraria/Images/Misc/noise").Value;
+            Texture2D noise = _noise ??= ModContent.Request<Texture2D>("Terraria/Images/Misc/noise").Value;
             float pulse = 0.82f + MathF.Sin(Main.GlobalTimeWrappedHourly * _pulseSpeed) * 0.18f;
             float uiScale = Main.UIScale <= 0f ? 1f : Main.UIScale;
             var destination = new Rectangle(

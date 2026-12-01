@@ -66,20 +66,17 @@ namespace Luxcinder.Core.ParticleSystem
                 return this;
             if (UseBlendStateID == BlendStateID.Alpha)
             {
-                if (!Important && BaseParticleManager.ActiveParticlesAlpha.Count > 10000)
-                    BaseParticleManager.ActiveParticlesAlpha.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.ActiveParticlesAlpha);
                 BaseParticleManager.ActiveParticlesAlpha.Add(this);
             }
             else if (UseBlendStateID == BlendStateID.Additive)
             {
-                if (!Important && BaseParticleManager.ActiveParticlesAdditive.Count > 10000)
-                    BaseParticleManager.ActiveParticlesAdditive.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.ActiveParticlesAdditive);
                 BaseParticleManager.ActiveParticlesAdditive.Add(this);
             }
             else
             {
-                if (!Important && BaseParticleManager.ActiveParticlesNonPremultiplied.Count > 10000)
-                    BaseParticleManager.ActiveParticlesNonPremultiplied.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.ActiveParticlesNonPremultiplied);
                 BaseParticleManager.ActiveParticlesNonPremultiplied.Add(this);
             }
             OnSpawn();
@@ -95,20 +92,17 @@ namespace Luxcinder.Core.ParticleSystem
                 return this;
             if (UseBlendStateID == BlendStateID.Alpha)
             {
-                if (!Important && BaseParticleManager.PriorityActiveParticlesAlpha.Count > 10000)
-                    BaseParticleManager.PriorityActiveParticlesAlpha.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.PriorityActiveParticlesAlpha);
                 BaseParticleManager.PriorityActiveParticlesAlpha.Add(this);
             }
             else if (UseBlendStateID == BlendStateID.Additive)
             {
-                if (!Important && BaseParticleManager.PriorityActiveParticlesAdditive.Count > 10000)
-                    BaseParticleManager.PriorityActiveParticlesAdditive.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.PriorityActiveParticlesAdditive);
                 BaseParticleManager.PriorityActiveParticlesAdditive.Add(this);
             }
             else
             {
-                if (!Important && BaseParticleManager.PriorityActiveParticlesNonPremultiplied.Count > 10000)
-                    BaseParticleManager.PriorityActiveParticlesNonPremultiplied.RemoveAt(0);
+                BaseParticleManager.TrimIfNeeded(BaseParticleManager.PriorityActiveParticlesNonPremultiplied);
                 BaseParticleManager.PriorityActiveParticlesNonPremultiplied.Add(this);
             }
             OnSpawn();
@@ -120,8 +114,7 @@ namespace Luxcinder.Core.ParticleSystem
                 return this;
             // 初始化时间
             Time = 0;
-            if (!Important && BaseParticleManager.PriorityActiveParticlesNonPremultiplied.Count > 10000)
-                BaseParticleManager.PriorityActiveParticlesNonPremultiplied.RemoveAt(0);
+            BaseParticleManager.TrimIfNeeded(BaseParticleManager.PriorityActiveParticlesNonPremultiplied);
             BaseParticleManager.PriorityActiveParticlesNonPremultiplied.Add(this);
             OnSpawn();
             return this;
@@ -132,8 +125,7 @@ namespace Luxcinder.Core.ParticleSystem
                 return this;
             // 初始化时间
             Time = 0;
-            if (!Important && BaseParticleManager.ActiveParticlesNonPremultiplied.Count > 10000)
-                BaseParticleManager.ActiveParticlesNonPremultiplied.RemoveAt(0);
+            BaseParticleManager.TrimIfNeeded(BaseParticleManager.ActiveParticlesNonPremultiplied);
             BaseParticleManager.ActiveParticlesNonPremultiplied.Add(this);
             OnSpawn();
             return this;
@@ -164,9 +156,14 @@ namespace Luxcinder.Core.ParticleSystem
         /// <summary>
         /// 覆写这个就可以自定义绘制
         /// </summary>
+        private Texture2D _cachedTexture;
+
+        /// <summary>缓存贴图引用：避免每个粒子每帧做一次 Request 查询。</summary>
+        protected Texture2D ParticleTexture => _cachedTexture ??= ModContent.Request<Texture2D>(Texture).Value;
+
         public virtual void Draw(SpriteBatch spriteBatch)
         {
-            Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
+            Texture2D texture = ParticleTexture;
             spriteBatch.Draw(texture, Position - Main.screenPosition, null, DrawColor * Opacity, Rotation, texture.Size() / 2, Scale, SpriteEffects.None, 0);
         }
     }

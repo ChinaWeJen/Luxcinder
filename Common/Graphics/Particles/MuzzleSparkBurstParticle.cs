@@ -100,13 +100,16 @@ namespace Luxcinder.Common.Graphics.Particles
             base.Update();
         }
 
+        private static Texture2D _sharedNoise;
+        private static Texture2D SharedNoise => _sharedNoise ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+
         public override void Draw(SpriteBatch spriteBatch)
         {
             Effect effect = LuxShader.MuzzleSpark;
             if (effect is null || effect.IsDisposed)
                 return;
 
-            Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            Texture2D noise = SharedNoise;
 
             spriteBatch.End();
             try

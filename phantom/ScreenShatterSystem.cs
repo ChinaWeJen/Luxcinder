@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Assets.Register;
-using Luxcinder.Common.Diagnostics;
 using Luxcinder.Common.Graphics.Vfx;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -252,16 +251,13 @@ namespace Luxcinder.Phantom
 				// 铁律：EndCapture 返回时批次必须是关闭状态（原版紧接着会自己 Begin）。
 				// 探针报告「还有 Begin 没 End」时说明别的绘制路径漏开了批次，这一帧直接放弃快照，
 				// 绝不拿 End() 去试探状态（那会在 hook 链上抛 End-without-Begin）。
-				if (!SpriteBatchLeakProbe.BatchOpen)
-				{
-					batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp,
-						DepthStencilState.None, RasterizerState.CullNone);
-					batchBegan = true;
-					batch.Draw(screenTarget1, Vector2.Zero, Color.White);
-					batch.End();
-					batchBegan = false;
-					captured = true;
-				}
+				batch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp,
+					DepthStencilState.None, RasterizerState.CullNone);
+				batchBegan = true;
+				batch.Draw(screenTarget1, Vector2.Zero, Color.White);
+				batch.End();
+				batchBegan = false;
+				captured = true;
 			}
 			finally
 			{

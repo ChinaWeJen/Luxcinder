@@ -1,8 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Core.ParticleSystem
@@ -16,67 +12,12 @@ namespace Luxcinder.Core.ParticleSystem
             UpdateNonPremultipliedPriorityParticles();
             UpdateAdditivePriorityParticles();
         }
-        public static void UpdateAlphaPriorityParticles()
-        {
-            if (PriorityActiveParticlesAlpha.Count == 0)
-                return;
-            for (int i = 0; i < PriorityActiveParticlesAlpha.Count; i++)
-            {
-                PriorityActiveParticlesAlpha[i].Update();
-                PriorityActiveParticlesAlpha[i].Move();
-                PriorityActiveParticlesAlpha[i].Time++;
-            }
-            PriorityActiveParticlesAlpha.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
-        public static void UpdateNonPremultipliedPriorityParticles()
-        {
-            if (PriorityActiveParticlesNonPremultiplied.Count == 0)
-                return;
-            for (int i = 0; i < PriorityActiveParticlesNonPremultiplied.Count; i++)
-            {
-                PriorityActiveParticlesNonPremultiplied[i].Update();
-                PriorityActiveParticlesNonPremultiplied[i].Move();
-                PriorityActiveParticlesNonPremultiplied[i].Time++;
-            }
-            PriorityActiveParticlesNonPremultiplied.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
-        public static void UpdateAdditivePriorityParticles()
-        {
-            if (PriorityActiveParticlesAdditive.Count == 0)
-                return;
-            for (int i = 0; i < PriorityActiveParticlesAdditive.Count; i++)
-            {
-                PriorityActiveParticlesAdditive[i].Update();
-                PriorityActiveParticlesAdditive[i].Move();
-                PriorityActiveParticlesAdditive[i].Time++;
-            }
-            PriorityActiveParticlesAdditive.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
+
+        public static void UpdateAlphaPriorityParticles() => UpdateList(PriorityActiveParticlesAlpha);
+        public static void UpdateNonPremultipliedPriorityParticles() => UpdateList(PriorityActiveParticlesNonPremultiplied);
+        public static void UpdateAdditivePriorityParticles() => UpdateList(PriorityActiveParticlesAdditive);
         #endregion
+
         #region 更新常规粒子
         public static void UpdateParticles()
         {
@@ -84,66 +25,46 @@ namespace Luxcinder.Core.ParticleSystem
             UpdateNonPremultipliedParticles();
             UpdateAdditiveParticles();
         }
-        public static void UpdateAlphaParticles()
-        {
-            if (ActiveParticlesAlpha.Count == 0)
-                return;
-            for (int i = 0; i < ActiveParticlesAlpha.Count; i++)
-            {
-                ActiveParticlesAlpha[i].Update();
-                ActiveParticlesAlpha[i].Move();
-                ActiveParticlesAlpha[i].Time++;
-            }
-            ActiveParticlesAlpha.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
-        public static void UpdateNonPremultipliedParticles()
-        {
-            if (ActiveParticlesNonPremultiplied.Count == 0)
-                return;
-            for (int i = 0; i < ActiveParticlesNonPremultiplied.Count; i++)
-            {
-                ActiveParticlesNonPremultiplied[i].Update();
-                ActiveParticlesNonPremultiplied[i].Move();
-                ActiveParticlesNonPremultiplied[i].Time++;
-            }
-            ActiveParticlesNonPremultiplied.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
-        public static void UpdateAdditiveParticles()
-        {
-            if (ActiveParticlesAdditive.Count == 0)
-                return;
-            for (int i = 0; i < ActiveParticlesAdditive.Count; i++)
-            {
-                ActiveParticlesAdditive[i].Update();
-                ActiveParticlesAdditive[i].Move();
-                ActiveParticlesAdditive[i].Time++;
-            }
-            ActiveParticlesAdditive.RemoveAll(particle =>
-            {
-                if (particle.Time >= particle.Lifetime)
-                {
-                    particle.OnKill();
-                    return true;
-                }
-                return false;
-            });
-        }
+
+        public static void UpdateAlphaParticles() => UpdateList(ActiveParticlesAlpha);
+        public static void UpdateNonPremultipliedParticles() => UpdateList(ActiveParticlesNonPremultiplied);
+        public static void UpdateAdditiveParticles() => UpdateList(ActiveParticlesAdditive);
         #endregion
+
+        /// <summary>
+        /// 统一更新循环：
+        /// 1) 屏幕外粒子只推进寿命，不跑 Update/Move（大量粒子时这是主要收益）；
+        /// 2) 死亡粒子一次性 RemoveRange 清理，避免 RemoveAll 的委托与搬移开销。
+        /// </summary>
+        private static void UpdateList(List<BaseParticle> particles)
+        {
+            if (particles.Count == 0)
+                return;
+
+            int write = 0;
+            for (int i = 0; i < particles.Count; i++)
+            {
+                BaseParticle particle = particles[i];
+
+                if (!particle.Important && !IsOffscreen(particle))
+                {
+                    particle.Update();
+                    particle.Move();
+                }
+
+                particle.Time++;
+
+                if (particle.Time >= particle.Lifetime)
+                {
+                    particle.OnKill();
+                    continue;
+                }
+
+                particles[write++] = particle;
+            }
+
+            if (write < particles.Count)
+                particles.RemoveRange(write, particles.Count - write);
+        }
     }
 }

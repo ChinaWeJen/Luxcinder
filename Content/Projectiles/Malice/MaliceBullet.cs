@@ -80,7 +80,7 @@ namespace Luxcinder.Content.Projectiles.Malice
             if (trailEffect is null || trailEffect.IsDisposed)
                 return true;
 
-            Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
             float age = 300f - Projectile.timeLeft;
             float enter = Utils.GetLerpValue(0f, 12f, age, true);
             LuxPrimitiveTrail trail = new(

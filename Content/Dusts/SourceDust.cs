@@ -17,10 +17,13 @@ public class SourceDust : ModDust
 		return false;
 	}
 
+	private static Texture2D _sourceTexture;
+	private static Texture2D _glowTexture;
+
 	public override bool PreDraw(Dust dust)
 	{
-		Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
-		Texture2D texture2 = ModContent.Request<Texture2D>("Luxcinder/Content/Dusts/SourceDust2").Value;
+		Texture2D texture = _sourceTexture ??= ModContent.Request<Texture2D>(Texture).Value;
+		Texture2D texture2 = _glowTexture ??= ModContent.Request<Texture2D>("Luxcinder/Content/Dusts/SourceDust2").Value;
 		Color drawColor = new Color(153, 50, 204, 255);
 
 		Main.EntitySpriteDraw(texture2, dust.position - Main.screenPosition, null, Color.White, 0, texture2.Size() / 2, 0.08f * dust.scale, 0, 0f);
