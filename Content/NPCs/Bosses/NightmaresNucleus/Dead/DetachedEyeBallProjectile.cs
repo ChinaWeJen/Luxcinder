@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.Dead;
 
@@ -104,8 +105,8 @@ public sealed class DetachedEyeBallProjectile : ModProjectile
 
     public override bool PreDraw(ref Color lightColor)
     {
-        Texture2D eyeTex = ModContent.Request<Texture2D>(Texture).Value;
-        Texture2D pupilTex = ModContent.Request<Texture2D>("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/Dead/PupilGore").Value;
+        Texture2D eyeTex = TextureCache.Get(Texture);
+        Texture2D pupilTex = TextureCache.Get("Luxcinder/Content/NPCs/Bosses/NightmaresNucleus/Dead/PupilGore");
         Vector2 pos = Projectile.Center - Main.screenPosition;
         Vector2 eyeOrigin = new(94.5f, 189.5f);
         Vector2 pupilOrigin = new(94.5f, 189.5f);

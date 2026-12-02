@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Luxcinder.Assets.Register;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Core.ParticleSystem
 {
@@ -159,7 +160,7 @@ namespace Luxcinder.Core.ParticleSystem
         private Texture2D _cachedTexture;
 
         /// <summary>缓存贴图引用：避免每个粒子每帧做一次 Request 查询。</summary>
-        protected Texture2D ParticleTexture => _cachedTexture ??= ModContent.Request<Texture2D>(Texture).Value;
+        protected Texture2D ParticleTexture => _cachedTexture ??= TextureCache.Get(Texture);
 
         public virtual void Draw(SpriteBatch spriteBatch)
         {

@@ -52,7 +52,7 @@ namespace Luxcinder.Common.Graphics.Particles
         }
 
         private static Texture2D _sharedNoise;
-        private static Texture2D SharedNoise => _sharedNoise ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+        private static Texture2D SharedNoise => _sharedNoise ??= TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
         public override void Draw(SpriteBatch spriteBatch)
         {

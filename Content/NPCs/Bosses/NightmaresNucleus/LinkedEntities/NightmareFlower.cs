@@ -7,6 +7,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics.Vfx;
 
@@ -319,7 +320,8 @@ public sealed class NightmareFlower : ModNPC
             : new Rectangle(0, 0, texture.Width, texture.Height);
 
         Vector2 origin = frame.Size() * 0.5f;
-        Vector2 pos = NPC.Center - screenPos + new Vector2(0f, NPC.gfxOffY);
+        Vector2 worldOffset = new(0f, NPC.gfxOffY);
+        Vector2 pos = NPC.Center - screenPos + worldOffset;
 
         // 被扫射扫到：整朵抖动（幅度随剩余帧衰减）
         int remaining = _sweepSignalEnd - (int)Main.GameUpdateCount;
@@ -327,16 +329,32 @@ public sealed class NightmareFlower : ModNPC
         {
             float shake = remaining / (float)SweepShakeTicks;
             float phase = Main.GameUpdateCount * 1.9f + NPC.whoAmI * 1.37f;
-            pos += new Vector2(MathF.Sin(phase) * SweepShakePixels * shake,
+            Vector2 shakeOffset = new(MathF.Sin(phase) * SweepShakePixels * shake,
                 MathF.Cos(phase * 1.3f) * SweepShakePixels * shake);
+            pos += shakeOffset;
+            worldOffset += shakeOffset;
         }
 
-        // 白色描边：8 方向偏移各画一次（不吃场景光，暗场里也能看清轮廓）
+        // 白色描边：优先走 LuxSR 的距离场（一次 draw call），没装库则退回 8 方向偏移
         Color outlineColor = Color.White * (0.92f * NPC.Opacity);
-        foreach (Vector2 direction in OutlineOffsets)
+        float outlineThickness = MathF.Max(1.2f, OutlineThicknessPx * 1.6f / MathF.Max(NPC.scale, 0.001f));
+        bool drewSdfOutline = false;
+        if (SdfOutlineBridge.Available)
         {
-            spriteBatch.Draw(texture, pos + direction * OutlineThicknessPx, frame, outlineColor,
-                MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);
+            spriteBatch.End();
+            drewSdfOutline = SdfOutlineBridge.TryDraw(texture, NPC.Center + worldOffset, MountRotation, NPC.scale,
+                outlineColor, Color.Transparent, outlineThickness, Main.GlobalTimeWrappedHourly);
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+                DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
+        }
+
+        if (!drewSdfOutline)
+        {
+            foreach (Vector2 direction in OutlineOffsets)
+            {
+                spriteBatch.Draw(texture, pos + direction * OutlineThicknessPx, frame, outlineColor,
+                    MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);
+            }
         }
 
         spriteBatch.Draw(texture, pos, frame, NPC.GetAlpha(drawColor), MountRotation, origin, NPC.scale, SpriteEffects.None, 0f);

@@ -6,6 +6,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using ReLogic.Content;
 using Luxcinder.Assets.Register;
 
@@ -116,17 +117,17 @@ namespace Luxcinder.Content.Projectiles.Mission
                 _whitePixel.SetData(new[] { Color.White });
             }
             if (_underglow is null)
-                _underglow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Procedural/SoftGasBlob").Value;
+                _underglow = TextureCache.Get("Luxcinder/Assets/Textures/Procedural/SoftGasBlob");
             if (_softRing is null)
-                _softRing = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_Ring").Value;
+                _softRing = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_Ring");
             if (_hardRing is null)
-                _hardRing = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_RingHard").Value;
+                _hardRing = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_RingHard");
             if (_softOrb is null)
-                _softOrb = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
+                _softOrb = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb");
             if (_hardOrb is null)
-                _hardOrb = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard").Value;
+                _hardOrb = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard");
             if (_coreGlow is null)
-                _coreGlow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
+                _coreGlow = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_FusableBall");
 
             Texture2D pixel = _whitePixel;
             float progress = Progress;

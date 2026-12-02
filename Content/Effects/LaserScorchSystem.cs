@@ -298,6 +298,27 @@ public sealed class LaserScorchSystem : ModSystem
     }
 
     /// <summary>shader 版焦痕（<c>LaserScorch.fx</c>）：贴在贴图版之上叠细节，失败就静默跳过。</summary>
+    private static LuxPrimitiveTrail.VertexPosition2DColorTexture[] _shaderVertices = new LuxPrimitiveTrail.VertexPosition2DColorTexture[128];
+    private static short[] _shaderIndices = new short[192];
+
+    private static void EnsureScorchCapacity(int vertices, int indices)
+    {
+        if (_shaderVertices.Length < vertices)
+        {
+            int size = _shaderVertices.Length;
+            while (size < vertices)
+                size *= 2;
+            Array.Resize(ref _shaderVertices, size);
+        }
+
+        if (_shaderIndices.Length < indices)
+        {
+            int size = _shaderIndices.Length;
+            while (size < indices)
+                size *= 2;
+            Array.Resize(ref _shaderIndices, size);
+        }
+    }
     private static void DrawShaderScorch()
     {
         Effect effect = LuxShader.LaserScorch;
@@ -306,8 +327,10 @@ public sealed class LaserScorchSystem : ModSystem
             return;
 
         uint now = Main.GameUpdateCount;
-        var vertices = new List<LuxPrimitiveTrail.VertexPosition2DColorTexture>();
-        var indices = new List<short>();
+        var vertices = _shaderVertices;
+        var indices = _shaderIndices;
+        int vertexCount = 0;
+        int indexCount = 0;
 
         foreach (SweepSegment sweep in Sweeps)
         {
@@ -323,26 +346,29 @@ public sealed class LaserScorchSystem : ModSystem
             Vector2 normal = new Vector2(-delta.Y, delta.X) / length;
             float half = sweep.Width * 0.5f;
             Color color = Color.White * fade;
-            short baseIndex = (short)vertices.Count;
+            EnsureScorchCapacity(vertexCount + 4, indexCount + 6);
+            vertices = _shaderVertices;
+            indices = _shaderIndices;
+            short baseIndex = (short)vertexCount;
 
-            vertices.Add(new LuxPrimitiveTrail.VertexPosition2DColorTexture(
-                sweep.Start - normal * half, color, new Vector2(0f, 0.5f - half * 0.5f), half));
-            vertices.Add(new LuxPrimitiveTrail.VertexPosition2DColorTexture(
-                sweep.Start + normal * half, color, new Vector2(0f, 0.5f + half * 0.5f), half));
-            vertices.Add(new LuxPrimitiveTrail.VertexPosition2DColorTexture(
-                sweep.End - normal * half, color, new Vector2(1f, 0.5f - half * 0.5f), half));
-            vertices.Add(new LuxPrimitiveTrail.VertexPosition2DColorTexture(
-                sweep.End + normal * half, color, new Vector2(1f, 0.5f + half * 0.5f), half));
+            vertices[vertexCount++] = new LuxPrimitiveTrail.VertexPosition2DColorTexture(
+                sweep.Start - normal * half, color, new Vector2(0f, 0.5f - half * 0.5f), half);
+            vertices[vertexCount++] = new LuxPrimitiveTrail.VertexPosition2DColorTexture(
+                sweep.Start + normal * half, color, new Vector2(0f, 0.5f + half * 0.5f), half);
+            vertices[vertexCount++] = new LuxPrimitiveTrail.VertexPosition2DColorTexture(
+                sweep.End - normal * half, color, new Vector2(1f, 0.5f - half * 0.5f), half);
+            vertices[vertexCount++] = new LuxPrimitiveTrail.VertexPosition2DColorTexture(
+                sweep.End + normal * half, color, new Vector2(1f, 0.5f + half * 0.5f), half);
 
-            indices.Add(baseIndex);
-            indices.Add((short)(baseIndex + 1));
-            indices.Add((short)(baseIndex + 2));
-            indices.Add((short)(baseIndex + 2));
-            indices.Add((short)(baseIndex + 1));
-            indices.Add((short)(baseIndex + 3));
+            indices[indexCount++] = baseIndex;
+            indices[indexCount++] = (short)(baseIndex + 1);
+            indices[indexCount++] = (short)(baseIndex + 2);
+            indices[indexCount++] = (short)(baseIndex + 2);
+            indices[indexCount++] = (short)(baseIndex + 1);
+            indices[indexCount++] = (short)(baseIndex + 3);
         }
 
-        if (indices.Count < 3)
+        if (indexCount < 3)
             return;
 
         GraphicsDevice device = Main.instance.GraphicsDevice;
@@ -376,8 +402,8 @@ public sealed class LaserScorchSystem : ModSystem
             device.Textures[1] = noise;
             device.SamplerStates[1] = SamplerState.LinearWrap;
             effect.CurrentTechnique.Passes[0].Apply();
-            device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vertices.ToArray(), 0, vertices.Count,
-                indices.ToArray(), 0, indices.Count / 3);
+            device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, vertices, 0, vertexCount,
+                indices, 0, indexCount / 3);
             Main.pixelShader.CurrentTechnique.Passes[0].Apply();
         }
     }

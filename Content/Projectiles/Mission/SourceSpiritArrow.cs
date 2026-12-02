@@ -165,8 +165,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             Effect trailEffect = LuxShader.FilthArrow;
             if (trailEffect is { IsDisposed: false })
             {
-                Texture2D noise = ModContent.Request<Texture2D>(
-                    "Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+                Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
                 LuxPrimitiveTrail trail = new(
                     completionRatio => MathHelper.SmoothStep(11f, 2f, completionRatio) * (0.25f + 0.75f * enter) * (0.8f + 0.5f * ratio),

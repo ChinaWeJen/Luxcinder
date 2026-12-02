@@ -9,6 +9,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.Mission;
 
@@ -19,10 +20,10 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
     private static Texture2D _hardOrbTex;
     private static Texture2D _hardRingTex;
 
-    private static Texture2D RingTex => _ringTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_Ring").Value;
-    private static Texture2D SoftOrbTex => _softOrbTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
-    private static Texture2D HardOrbTex => _hardOrbTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard").Value;
-    private static Texture2D HardRingTex => _hardRingTex ??= ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_RingHard").Value;
+    private static Texture2D RingTex => _ringTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_Ring");
+    private static Texture2D SoftOrbTex => _softOrbTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_FusableBall");
+    private static Texture2D HardOrbTex => _hardOrbTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard");
+    private static Texture2D HardRingTex => _hardRingTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_RingHard");
     internal const int CameraEnterEndTick = 60;
     internal const int EffectStartTick = 20;
     internal const int OpeningShakeEndTick = 180;

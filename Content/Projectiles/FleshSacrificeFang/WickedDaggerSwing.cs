@@ -275,8 +275,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			if (points.Count <= 2)
 				return;
 
-			Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise",
-				AssetRequestMode.ImmediateLoad).Value;
+			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
 			var trail = new LuxPrimitiveTrail(
 				completion =>

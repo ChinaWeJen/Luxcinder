@@ -1,4 +1,5 @@
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Dusts;
 public class SourceDust : ModDust
@@ -22,8 +23,8 @@ public class SourceDust : ModDust
 
 	public override bool PreDraw(Dust dust)
 	{
-		Texture2D texture = _sourceTexture ??= ModContent.Request<Texture2D>(Texture).Value;
-		Texture2D texture2 = _glowTexture ??= ModContent.Request<Texture2D>("Luxcinder/Content/Dusts/SourceDust2").Value;
+		Texture2D texture = _sourceTexture ??= TextureCache.Get(Texture);
+		Texture2D texture2 = _glowTexture ??= TextureCache.Get("Luxcinder/Content/Dusts/SourceDust2");
 		Color drawColor = new Color(153, 50, 204, 255);
 
 		Main.EntitySpriteDraw(texture2, dust.position - Main.screenPosition, null, Color.White, 0, texture2.Size() / 2, 0.08f * dust.scale, 0, 0f);

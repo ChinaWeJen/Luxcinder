@@ -15,7 +15,7 @@ public class ImmediateDrawCommandExecutor : IDrawCommandExecutor, IDrawCommandVi
 			return;
 
 		ApplyPipelineState(command.PipelineStateObject);
-		_graphicsDevice.DrawUserPrimitives(command.PrimitiveType, command.Vertices.ToArray(), command.Offset, command.GeometryCount);
+		_graphicsDevice.DrawUserPrimitives(command.PrimitiveType, CopyVertices(command.Vertices), command.Offset, command.GeometryCount);
 	}
 
 	public void Visit<T>(DrawIndexedMesh<T> command) where T : struct, IVertexType
@@ -26,14 +26,42 @@ public class ImmediateDrawCommandExecutor : IDrawCommandExecutor, IDrawCommandVi
 		ApplyPipelineState(command.PipelineStateObject);
 		_graphicsDevice.DrawUserIndexedPrimitives(
 			command.PrimitiveType,
-			command.Vertices.ToArray(),
+			CopyVertices(command.Vertices),
 			command.VertexStart,
 			command.VertexCount,
-			command.Indices.ToArray(),
+			CopyIndices(command.Indices),
 			command.IndexStart,
 			command.GeometryCount);
 	}
 
+	private static class VertexCache<T> where T : struct
+	{
+		public static T[] Buffer = System.Array.Empty<T>();
+	}
+
+	private static T[] CopyVertices<T>(System.Collections.Generic.List<T> source) where T : struct
+	{
+		T[] buffer = VertexCache<T>.Buffer;
+		if (buffer.Length < source.Count)
+		{
+			buffer = new T[System.Math.Max(source.Count, System.Math.Max(16, buffer.Length * 2))];
+			VertexCache<T>.Buffer = buffer;
+		}
+
+		source.CopyTo(buffer);
+		return buffer;
+	}
+
+	private static int[] _indexBuffer = System.Array.Empty<int>();
+
+	private static int[] CopyIndices(System.Collections.Generic.List<int> source)
+	{
+		if (_indexBuffer.Length < source.Count)
+			_indexBuffer = new int[System.Math.Max(source.Count, System.Math.Max(16, _indexBuffer.Length * 2))];
+
+		source.CopyTo(_indexBuffer);
+		return _indexBuffer;
+	}
 	private void ApplyPipelineState(PipelineStateObject pipelineState)
 	{
 		_graphicsDevice.RasterizerState = IsUsable(pipelineState.RasterizerState)

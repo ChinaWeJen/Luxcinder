@@ -16,7 +16,7 @@ using Terraria.DataStructures;
 namespace Luxcinder.Content.Projectiles.Malice
 {
     public class MaliceBullet : ModProjectile
-    {
+{
         public const float Speed = 25f;
         public const float MaxDetectRadius = 600f;
         public const float HomingLerpBase = 0.04f;

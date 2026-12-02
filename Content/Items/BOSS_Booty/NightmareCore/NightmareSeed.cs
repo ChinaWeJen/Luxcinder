@@ -9,6 +9,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
@@ -623,8 +624,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
 
             Texture2D texture = TextureAssets.Projectile[Type].Value;
-            Texture2D tailTexture = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/NightmareCore/NightmareSeedMinionAttackTail").Value;
-            Texture2D subTailTexture = ModContent.Request<Texture2D>("Luxcinder/Content/Items/BOSS_Booty/NightmareCore/NightmareSeedMinionAttackSubTail").Value;
+            Texture2D tailTexture = TextureCache.Get("Luxcinder/Content/Items/BOSS_Booty/NightmareCore/NightmareSeedMinionAttackTail");
+            Texture2D subTailTexture = TextureCache.Get("Luxcinder/Content/Items/BOSS_Booty/NightmareCore/NightmareSeedMinionAttackSubTail");
 
             Vector2 drawOrigin = new Vector2(texture.Width * 0.5f, Projectile.height * 0.5f);
 

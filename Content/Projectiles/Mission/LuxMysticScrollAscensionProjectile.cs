@@ -10,6 +10,7 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.Mission;
 
@@ -124,7 +125,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 
         bool showReward = Projectile.owner == Main.myPlayer && _ownerCinematicObserved;
         Texture2D displayedItem = showReward
-            ? ModContent.Request<Texture2D>("Luxcinder/Content/Items/Mission/Zero/WitheredStrangePlant").Value
+            ? TextureCache.Get("Luxcinder/Content/Items/Mission/Zero/WitheredStrangePlant")
             : TextureAssets.Projectile[Type].Value;
         if (_returnCompletedVisual)
         {
@@ -132,7 +133,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
                 1f,
                 DroppedItemVisualMaxPixels / Math.Max(1f, Math.Max(displayedItem.Width, displayedItem.Height)));
         }
-        Texture2D glow = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow").Value;
+        Texture2D glow = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_CrossGlow");
         Vector2 displayedItemOrigin = displayedItem.Size() * 0.5f;
         Vector2 glowOrigin = glow.Size() * 0.5f;
         Color gold = new(255, 198, 72, 0);

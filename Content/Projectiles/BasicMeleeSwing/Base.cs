@@ -8,6 +8,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.BasicMeleeSwing
 {
@@ -191,7 +192,7 @@ namespace Luxcinder.Content.Projectiles.BasicMeleeSwing
 
         public override bool PreDraw(ref Color lightColor)
         {
-            Texture2D tex = ModContent.Request<Texture2D>(Texture).Value;
+            Texture2D tex = TextureCache.Get(Texture);
             Vector2 origin = tex.Size() / 2f;
 
             Player player = Main.player[Projectile.owner];

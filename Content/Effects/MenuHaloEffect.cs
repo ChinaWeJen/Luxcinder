@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Effects;
 
@@ -38,7 +39,7 @@ public sealed class MenuHaloEffect : ModSystem
 
         try
         {
-            Texture2D noise = _noise ??= ModContent.Request<Texture2D>("Terraria/Images/Misc/noise").Value;
+            Texture2D noise = _noise ??= TextureCache.Get("Terraria/Images/Misc/noise");
             float pulse = 0.82f + MathF.Sin(Main.GlobalTimeWrappedHourly * _pulseSpeed) * 0.18f;
             float uiScale = Main.UIScale <= 0f ? 1f : Main.UIScale;
             var destination = new Rectangle(

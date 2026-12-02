@@ -7,6 +7,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 {
@@ -122,8 +123,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			Effect fx = LuxShader.BloodWave;
 			if (fx is not null && !fx.IsDisposed)
 			{
-				Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise",
-					AssetRequestMode.ImmediateLoad).Value;
+				Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
 				SpriteBatch sb = Main.spriteBatch;
 				sb.End();

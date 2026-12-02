@@ -46,7 +46,7 @@ namespace Luxcinder.Content.Projectiles
             if(FAtraileffect is null || FAtraileffect.IsDisposed)
                 return true;
             
-            var noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            var noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
             float age = 600f - Projectile.timeLeft;
             float enter = Utils.GetLerpValue(0f, 12f ,age, true);
             var trail = new LuxPrimitiveTrail(

@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Content.Items.Mission;
 
 namespace Luxcinder.Content.Projectiles.Mission
@@ -89,7 +90,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             if (Projectile.localAI[1] == 0f)
             {
                 Projectile.localAI[1] = 1f;
-                _chargeTex = ModContent.Request<Texture2D>("Luxcinder/Content/Dynamic/WeaponsDynamic/IceDaggerDynamic").Value;
+                _chargeTex = TextureCache.Get("Luxcinder/Content/Dynamic/WeaponsDynamic/IceDaggerDynamic");
                 _aimDir = new Vector2(MathF.Cos(Projectile.ai[0]), MathF.Sin(Projectile.ai[0]));
                 _lockedDir = Projectile.ai[1] >= 0f ? 1 : -1;
 
