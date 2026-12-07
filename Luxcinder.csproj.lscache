@@ -1,4 +1,4 @@
-version=1
+version=2.3
 
 # This file caches language service data to improve the performance of C# Dev Kit.
 # It is not intended for manual editing. It can safely be deleted and will be
@@ -8,21 +8,26 @@ version=1
 #   "dotnet.projectsystem.cacheInProjectFolder": true
 
 [project]
+project=Luxcinder.csproj
 language=C#
 primary
 lastDtbSucceeded
 
 [properties]
 AssemblyName=Luxcinder
-CommandLineArgsForDesignTimeEvaluation=-langversion:12.0 -define:TRACE;JETBRAINS_ANNOTATIONS;TML_2026_06
-CompilerGeneratedFilesOutputPath=
+BaseIntermediateOutputPath=obj/
+BaseOutputPath=bin/
+DebugSymbols=true
+HotReloadBrowserToolsEnabled=false
+IntermediateOutputPath=obj/Debug/net8.0/
 MaxSupportedLangVersion=12.0
+Optimize=false
+OutputType=Library
 ProjectAssetsFile=<PATH>obj/project.assets.json
 RootNamespace=Luxcinder
-RunAnalyzers=
-RunAnalyzersDuringLiveAnalysis=
-SolutionPath=<PATH>Luxcinder.sln
+TargetFramework=net8.0
 TargetFrameworkIdentifier=.NETCoreApp
+TargetFrameworkVersion=v8.0
 TargetPath=<PATH>bin/Debug/net8.0/Luxcinder.dll
 TargetRefPath=<PATH>obj/Debug/net8.0/ref/Luxcinder.dll
 TemporaryDependencyNodeTargetIdentifier=net8.0
@@ -31,20 +36,19 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 /noconfig
 /unsafe-
 /checked-
-/nowarn:1701,1702,1701,1702
+/nowarn:1701,1702,1701,1702,8002
 /fullpaths
 /nostdlib+
-/platform:AnyCPU
 /errorreport:prompt
 /warn:8
-/define:TRACE;JETBRAINS_ANNOTATIONS;TML_2026_06;DEBUG;NET;NET8_0;NETCOREAPP;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP1_0_OR_GREATER;NETCOREAPP1_1_OR_GREATER;NETCOREAPP2_0_OR_GREATER;NETCOREAPP2_1_OR_GREATER;NETCOREAPP2_2_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER
+/define:TRACE;JETBRAINS_ANNOTATIONS;TML_2026_10;DEBUG;NET;NET8_0;NETCOREAPP;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP1_0_OR_GREATER;NETCOREAPP1_1_OR_GREATER;NETCOREAPP2_0_OR_GREATER;NETCOREAPP2_1_OR_GREATER;NETCOREAPP2_2_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER
 /highentropyva+
 /debug+
 /debug:portable
 /filealign:512
 /optimize-
-/out:obj\Debug\net8.0\Luxcinder.dll
-/refout:obj\Debug\net8.0\refint\Luxcinder.dll
+/out:obj/Debug/net8.0/Luxcinder.dll
+/refout:obj/Debug/net8.0/refint/Luxcinder.dll
 /target:library
 /warnaserror-
 /utf8output
@@ -54,116 +58,235 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [sourceFiles]
 Assets/Register/
+ ProceduralNoises.cs
  Shader.cs
  Texture.cs
 Common/
- BossChecklistIntegration.cs
- ContentPathConventions.cs
+ DevelopmentBridge/
+  BuildingTestArea.cs
+  CodeReloadProbe.cs
+  CodeReloadRebuild.cs
+  CodeReloadSystem.cs
+  DevelopmentPreviewSystem.cs
+  DevEndpoint.cs
+  DevEntry.cs
+  RitualAccess.cs
+  ToolboxActions.cs
+  Workbench.cs
  Enums/DrawLayer.cs
  GlobalInstances/Items/
   General.cs
   RecipeGroup.cs
  Graphics/
-  LuxPrimitiveTrail.cs
+  NightmareNebula/
+   NebulaFlowField.cs
+   NebulaRenderer.cs
+   NightmareBackdropDefinition.cs
+   NightmareEnvironmentMap.cs
+   NightmareEnvironmentRenderer.cs
+   NightmareLivingWall.cs
   Particles/
    CrossGlow.cs
    EmptyRing.cs
    HRShinyOrb.cs
    KiraStar.cs
+   MaliceHitImpactParticle.cs
+   MuzzleSparkBurstParticle.cs
+   PhantomSquareParticle.cs
    ReloadFlyParticle.cs
    ShinyCrossStar.cs
    ShinyOrbParticle.cs
    SmokeParticle.cs
- GroundSnapper.cs
+   StarBurstDiamond.cs
+   StarDustParticle.cs
+  Starflight/StarflightRenderer.cs
+  Vfx/
+   Development/
+    VfxEditorSystem.cs
+    VfxPreviewCommand.cs
+    VfxServerProbe.cs
+   LuxNoiseTextures.cs
+   LuxVfx.cs
+   VfxAnimation.cs
+   VfxExternalApi.cs
+   VfxGeometry.cs
+   VfxLegacyMaterials.cs
+   VfxMaterials.cs
+   VfxPool.cs
+   VfxPostProcessor.cs
+   VfxRecipes.cs
+   VfxRenderer.cs
+   VfxSurface.cs
+   VfxSystem.cs
+   VfxTypes.cs
+  FlowTrailGeometry.cs
+  FlowTrailRenderer.cs
+  GpuBurstBridge.cs
+  GpuBurstSystem.cs
+  LaserOriginVeilFx.cs
+  LuxPrimitiveTrail.cs
+  LuxTrailBridge.cs
+  PrimitiveRings.cs
+  RuinsRewardGlow.cs
+  SdfOutlineBridge.cs
+  StandardFlowEffect.cs
+  TextureCache.cs
+  TooltipInkProbeSystem.cs
+  TooltipNameFX.cs
+  WarningSectorFx.cs
  Hooking/MonoModHookLifecycle.cs
+ Protection/DecompilerTaunts.cs
+ Rendering/LuxDrawFrameCounterSystem.cs
+ Systems/
+  FangArenaAtmosphereSystem.cs
+  FangArenaCanopySystem.cs
+  FangArenaSystem.cs
+  FangArenaSystem.Knot.cs
+  FangArenaSystem.Resident.cs
+  FangArenaWaterSystem.cs
+  FangNestKnotSystem.cs
+  NightmareArenaAtmosphereSystem.cs
+  NightmareArenaSpawnBlocker.cs
+  NightmareAudioWarmupSystem.cs
+  NightmareBuildingMusicSystem.cs
+  NightmareBuildingSceneEffect.cs
+  NightmareCoreProximitySystem.cs
+  NightmarePlaceCorruptionGen.cs
+  SplashResourcePackSync.cs
+ BossChecklistIntegration.cs
+ ContentPathConventions.cs
+ DevShaderHotReload.cs
+ GroundSnapper.cs
  LuxGNPC.cs
  LuxGProj.cs
  LuxModPlayer.cs
- Rendering/LuxDrawFrameCounterSystem.cs
+ RotfangDebuffGlobalNPC.cs
  UnknownDamageClass.cs
 Configs/
+ DialogueAnimationPreset.cs
+ DialogueFontPreset.cs
  LuxcinderClientConfig.cs
+ LuxcinderVfxConfig.cs
  LuxcinderWorldGenConfig.cs
-Content/Buffs/
- EchoTag.cs
- Frostbite.cs
- GloomHaven.cs
- IceSlow.cs
- RottingFear/
-  RottingFearBuffDraw.cs
-  RottingFearBuffs.cs
 Content/
+ Buffs/
+  RottingFear/
+   RottingFearBuffDraw.cs
+   RottingFearBuffs.cs
+  Vowrose/VowroseBuffs.cs
+  ArmorCrush.cs
+  BloodboneFangBuff.cs
+  DeepWound.cs
+  EchoTag.cs
+  Frostbite.cs
+  GloomHaven.cs
+  IceSlow.cs
+  MadnessStun.cs
+  WickedBleed.cs
+ DialogueSystem/RaniaDialogue/
+  RaniaAssetPaths.cs
+  RaniaDialogueLayoutEditor.cs
+  RaniaDialogueSelector.cs
+  RaniaDialogueService.cs
+  RaniaDialogueUIProfileSystem.cs
+  RaniaStoryFlow.cs
+  RaniaThoughtPopupSystem.cs
  Dusts/SourceDust.cs
  Effects/
+  BossPresentationSystem.cs
+  EldritchNoiseOverlaySystem.cs
   GolemScorpionSummonEffectSystem.cs
+  HeartbeatSystem.cs
+  LaserScorchSystem.cs
   MenuHaloEffect.cs
   NightmareAwakeningCinematicSystem.cs
-  ScreenShakeSystem.cs
   RaniaPortalArrivalCinematicSystem.cs
- Items/BOSS_Booty/FleshSacrificeFang/
-  Bloodfang.cs
-  BloodfangAxe.cs
-  BloodiedBoneBow.cs
-  BloodInvokingBoneStaff.cs
-  BloodMangledBones.cs
-  BloodthirstyBlade.cs
-  CarnageGloves.cs
-  EvilBlood.cs
-  FleshCrystal.cs
-  FleshSacrifice.cs
-  WickedBloodDagger.cs
- Items/BOSS_Booty/
-  FleshSacrificeFang2/BadOmen.cs
-  GolemScorpionItems/GolemScorpionTreasureBag.cs
-  LightEclipseEyeItems/
-   CelestialFragment.cs
-   HolyEmblem.cs
-   LightEclipseBag.cs
-   LightEclipseSigil.cs
-   SacredLight.cs
-   SolarWings.cs
-  NightmareCore/
-   Bitter.cs
-   CorruptedFilthArrow.cs
-   Decayedcrystal.cs
-   DecayedFragments.cs
-   DecayedNightEye.cs
-   ErosionTooltipHelper.cs
-   MaliceWhisperBow.cs
-   MeatminCeshell.cs
-   Nightmare.cs
-   NightmareContract.cs
-   NightmareEssence.cs
-   NightmareFragment.cs
-   NightmarePickAxe.cs
-   NightmareSeed.cs
-   ReasonTrappedDreams.cs
-   Rottencrystals.cs
-   RottingToxin.cs
-   RumourTrappedInDream.cs
-   SwordContract.cs
+  ScreenShakeSystem.cs
+  TinnitusSystem.cs
  Items/
+  BOSS_Booty/
+   FleshSacrificeFang/
+    Bloodfang.cs
+    BloodfangAxe.cs
+    BloodiedBoneBow.cs
+    BloodInvokingBoneStaff.cs
+    BloodMangledBones.cs
+    BloodthirstyBlade.cs
+    CarnageGloves.cs
+    EvilBlood.cs
+    FangSilkCocoon.cs
+    FleshCrystal.cs
+    FleshSacrificeLoot.cs
+    FleshSacrificeRecipes.cs
+    FleshSacrificeTreasureChest.cs
+    RotfangDagger.cs
+    WickedBloodDagger.cs
+   FleshSacrificeFang2/BadOmen.cs
+   GoddessDimLightItem/GoddessDimLightTreasureChest.cs
+   GolemScorpionItems/GolemScorpionTreasureBag.cs
+   LightEclipseEye/LightEclipseEyeTreasureChest.cs
+   LightEclipseEyeItems/
+    CelestialFragment.cs
+    HolyEmblem.cs
+    LightEclipseBag.cs
+    LightEclipseSigil.cs
+    SacredLight.cs
+    SolarWings.cs
+   NightmareCore/
+    Bitter.cs
+    CorruptedFilthArrow.cs
+    Decayedcrystal.cs
+    DecayedFragments.cs
+    DecayedNightEye.cs
+    DreamcoreFragment.cs
+    DreamRumorStaff.cs
+    ErosionTooltipHelper.cs
+    MaliceWhisperBow.cs
+    MeatminCeshell.cs
+    Nightmare.cs
+    NightmareContract.cs
+    NightmareEssence.cs
+    NightmareFragment.cs
+    NightmarePickAxe.cs
+    NightmareSeed.cs
+    ReasonTrappedDreams.cs
+    Rottencrystals.cs
+    RottingToxin.cs
+    StinkyEye.cs
+    SwordContract.cs
   CompoundAccessories/InitialEmbers.cs
   Debug/
-   AiiwaDebugPickaxe.cs
-   DamageDebugger.cs
    Dialogue/
     DebugDialogueLayer.cs
     DebugDialogueUIState.cs
     DialogueScriptDebugger.cs
+    RaniaFaceCommand.cs
+   AiiwaDebugPickaxe.cs
+   BossIntroPreviewCommand.cs
+   DamageDebugger.cs
+   FangArenaCommand.cs
+   FangFearCommand.cs
    FleshSacrificedFangSummon.cs
+   FleshSacrificedFangTestCommand.cs
+   GoddessPhysicsTestCommand.cs
+   LightEclipseEyeTestCommand.cs
    PortalResetDebugItem.cs
+   RuinsBuildingDebugPlacer.cs
+   RuinsBuildingPickerSystem.cs
+   RuinsPickerInputGate.cs
    SkeletonDebugTool.cs
+   SolarChariotTestCommand.cs
    StiltSpiderPrototypeSummon.cs
+   StoryDiagnosticsCommand.cs
    TaskDebugActions.cs
    TaskDebuggingLayer.cs
    TaskDebuggingTool.cs
    TaskDebuggingUIState.cs
-  ForgedSteelSeries/Armor/
-   ForgedSteelBody.cs
-   ForgedSteelHead.cs
-   ForgedSteelLegs.cs
   ForgedSteelSeries/
+   Armor/
+    ForgedSteelBody.cs
+    ForgedSteelHead.cs
+    ForgedSteelLegs.cs
    ForgedSteelAxe.cs
    ForgedSteelBow.cs
    ForgedSteelBrick.cs
@@ -174,20 +297,22 @@ Content/
    ForgedSteelSword.cs
   GoldenGuardsItems/NonferrousMetals.cs
   Mission/
-   FrozenTear.cs
-   IceDagger.cs
-   Lostancientpendant.cs
    One/
-    Encyclopedia.cs
-    ScienceTechnologyANDInnovation.cs
-    SurvivalGuide.cs
-   SourceSpiritBow.cs
-   Storyfragments.cs
-   Vowrose.cs
+    EndlessFairytale.cs
+    ReversedPrayer.cs
+    StrandedLogbook.cs
    Zero/
     LuxMysticScroll.cs
     StrangeStone.cs
     WitheredStrangePlant.cs
+   FrozenTear.cs
+   IceDagger.cs
+   IceDaggerInspectDrawLayer.cs
+   Lostancientpendant.cs
+   SourceSpiritBow.cs
+   SourceSpiritBowInspectDrawLayer.cs
+   Storyfragments.cs
+   Vowrose.cs
   Placement/
    AncientDeepLightPortalItem.cs
    BlueprintFoundationItem.cs
@@ -209,12 +334,107 @@ Content/
   Weapons/
    DeadStone.cs
    Malice.cs
+ MainDialogueSystem/
+  Core/
+   DialogueAction.cs
+   DialogueOption.cs
+   DialogueParagraph.cs
+   DialogueScript.cs
+   LocalizedText.cs
+  Runtime/
+   DialogueActionRegistry.cs
+   DialogueAPI.cs
+   DialogueBindingsSystem.cs
+   DialogueLockPlayer.cs
+   DialogueProgressSnapshot.cs
+   DialogueProgressSystem.cs
+   DialogueProgressWorldSystem.cs
+   DialogueState.cs
+   DialogueTextFormatter.cs
+   DialogueUISystem.cs
+   DialogueZoomSystem.cs
+   NpcOverheadThoughtText.cs
+  Scripting/
+   DialogueScriptLexer.cs
+   DialogueScriptLoader.cs
+   DialogueScriptParser.cs
+   DialogueScriptToken.cs
+  UI/
+   Avatars/
+    DialogueAvatarStyle.cs
+    DialogueSpriteSheetLayout.cs
+    FacialAvatarAttention.cs
+    FacialAvatarBlink.cs
+    FacialAvatarComposer.cs
+    FacialAvatarGaze.cs
+    FacialAvatarLayout.cs
+    FacialAvatarRenderer.cs
+    FacialAvatarRenderer.Debug.cs
+    FacialGazeDirection.cs
+    LayeredSpriteSheetDialogueAvatar.cs
+    LayeredSpriteSheetDialogueAvatar.Face.cs
+   Layout/
+    DialogueLayoutMath.cs
+    DialogueReferenceComposition.cs
+   Portraits/
+    DialogueHeaderStyle.cs
+    DialogueHistorySettings.cs
+    DialogueLayoutEditTarget.cs
+    DialogueLayoutStyle.cs
+    DialoguePortraitProfile.cs
+    IDialogueLayoutEditStrategy.cs
+    PortraitProfileRegistry.cs
+    PortraitProfileRegistrySystem.cs
+    PortraitResolver.cs
+   Typewriter/
+    DialoguePunctuationPlan.cs
+    DialogueTypewriterDocument.cs
+    DialogueTypewriterEngine.cs
+    DialogueTypewriterKind.cs
+    DialogueTypewriterSession.cs
+    DialogueTypewriterSettings.cs
+   AnimatedAvatar.cs
+   AvatarEmoteIcon.cs
+   AvatarPopupText.cs
+   DialogueAnimatedText.cs
+   DialogueAnimationTiming.cs
+   DialogueAssetPaths.cs
+   DialogueDismissInput.cs
+   DialogueElasticDrag.cs
+   DialogueEntranceAnimation.cs
+   DialogueExitAnimation.cs
+   DialogueFontSystem.cs
+   DialogueGlyphEntranceAnimation.cs
+   DialogueGlyphLayout.cs
+   DialogueHistoryView.cs
+   DialogueHorizontalSlide.cs
+   DialogueIdleAnimation.cs
+   DialogueOptionEntranceAnimation.cs
+   DialoguePunctuationMotion.cs
+   DialogueTextSizing.cs
+   DialogueTopicIcon.cs
+   DialogueUILayer.cs
+   DialogueUIState.cs
+   DialogueUIState.Exit.cs
+   DialogueUIState.Input.cs
+   DialogueUIState.Layout.cs
+   DialogueUIState.Options.cs
+   DialogueUIState.ReferenceComposition.cs
+   PlayerOptionSpeechPopupSystem.cs
  Menu/
   CharacterCreationNameTipSystem.cs
   LuxcinderMenu.cs
   MainMenuTeamTipSystem.cs
   MainMenuUpdateLogOverlay.cs
+  ModListIconGlowSystem.ActionButtonDrawing.cs
+  ModListIconGlowSystem.ActionButtons.cs
+  ModListIconGlowSystem.Backdrop.cs
   ModListIconGlowSystem.cs
+  ModListIconGlowSystem.Diagnostics.cs
+  ModListIconGlowSystem.Drawing.cs
+  ModListIconGlowSystem.Textures.cs
+  ModListIconGlowSystem.Title.cs
+  ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
   TearTransition.cs
   WorldGenGameTipsOverrideSystem.cs
@@ -222,153 +442,240 @@ Content/
   WorldGenTransitionArmerSystem.cs
   WorldGenWallpaperLayerSystem.cs
   WorldStoryProgressIndicatorSystem.cs
- NPCs/Bosses/
-  BossContentAvailability.cs
-  EndDemon/EndDemon.cs
-  FleshSacrificedFang/FleshSacrificedFang.cs
-  GoddessDimLight/
-   GoddessDimLight.cs
-   LinkedEntities/FrostBitingGiantWorm/
-    FrostBitingGiantWormBody.cs
-    FrostBitingGiantWormHead.cs
-    FrostBitingGiantWormTail.cs
-  GolemScorpion/
-   Dead/GolemScorpionDeathGore.cs
-   GolemScorpion.Combat.cs
-   GolemScorpion.Common.cs
-   GolemScorpion.cs
-   GolemScorpion.Death.cs
-   GolemScorpion.Loot.cs
-   GolemScorpion.NetSync.cs
-   GolemScorpion.State.cs
-   GolemScorpion.Tuning.cs
-   Skills/
-    GolemScorpion.Skill.BurrowStrike.cs
-    GolemScorpion.Skill.DashLeap.cs
-    GolemScorpion.Skill.Director.cs
-    GolemScorpion.Skill.GiantBoulder.cs
-    GolemScorpion.Skill.HeavySmash.cs
-    GolemScorpion.Skill.JumpMotion.cs
-    GolemScorpion.Skill.LongArcDash.cs
-    GolemScorpion.Skill.MountainScoop.cs
-    GolemScorpion.Skill.OverheadBarrage.cs
-    GolemScorpion.Skill.RageHeal.cs
-    GolemScorpion.Skill.RageHop.cs
-    GolemScorpion.Skill.Runtime.cs
-    GolemScorpion.Skill.SkyShatter.cs
-   Systems/GolemScorpionMusicFadeSystem.cs
-   UI/GolemScorpionIntroDialogueSystem.cs
-  LightEclipseEye/
-   LightEclipseEye.AttackDirector.cs
-   LightEclipseEye.Attacks.cs
-   LightEclipseEye.cs
-   LightEclipseEye.Network.cs
-   LightEclipseEye_Loot.cs
-  NightmaresNucleus/Dead/
-   DetachedEyeBallProjectile.cs
-   NightmaresNucleusDeathGore.cs
-  NightmaresNucleus/LinkedEntities/DazedGrasp/
-   DazedGrasp.cs
-   DazedGraspPortal.cs
-  NightmaresNucleus/LinkedEntities/
-   DecayedCrystal/DecayedCrystal.cs
-   NucleusGrasp/NightmaresNucleusGrasp.cs
-   RottenLair/
-    EyeballBat.cs
-    RottenLair.cs
-    RottenSpore.cs
-  NightmaresNucleus/
-   NightmaresNucleus.AI.cs
-   NightmaresNucleus.AttackDirector.cs
-   NightmaresNucleus.Audio.cs
-   NightmaresNucleus.cs
-   NightmaresNucleus.DeathSequence.cs
-   NightmaresNucleus.Dialogue.cs
-   NightmaresNucleus.Eyes.cs
-   NightmaresNucleus.Hitbox.cs
-   NightmaresNucleus.InfiniteNightmareVisuals.cs
-   NightmaresNucleus.Lasers.cs
-   NightmaresNucleus.Lifecycle.cs
-   NightmaresNucleus.Net.cs
-   NightmaresNucleus.Ranged.cs
-   NightmaresNucleus.Render.cs
-   NightmaresNucleus.Setup.cs
-   NightmaresNucleus.SpecialAttacks.cs
-   NightmaresNucleusSounds.cs
-   NightmaresNucleusSummon.cs
+ NPCs/
+  Bosses/
+   AquariusMirus/
+    AquariusIntroCameraSystem.cs
+    AquariusIntroTimeline.cs
+    AquariusLaserFence.cs
+    AquariusLockRay.cs
+    AquariusMirus.AttackCycle.cs
+    AquariusMirus.Combat.cs
+    AquariusMirus.cs
+    AquariusMirus.Development.cs
+    AquariusMirus.FencePuzzle.cs
+    AquariusMirus.GuidePuzzle.cs
+    AquariusMirus.Intro.cs
+    AquariusMirus.LaserFence.cs
+    AquariusMirus.LaserLock.cs
+    AquariusMirus.PhaseTransition.cs
+    AquariusMirus.Pillars.cs
+    AquariusMirus.PuzzlePresentation.cs
+    AquariusMirus.Puzzles.cs
+    AquariusMirus.SideLaser.cs
+    AquariusMirus.Trident.cs
+    AquariusMirusSounds.cs
+    AquariusPhaseTimeline.cs
+    AquariusPuzzleRules.cs
+    AquariusSmokeRenderer.cs
+    FloatingStonePillar.cs
+    GloomSeaTrident.Attacks.cs
+    GloomSeaTrident.cs
+    GloomSeaTrident.Visuals.cs
+    GloomSeaTridentHazard.cs
+    GloomSeaTridentTimeline.cs
+    LaserFenceRenderer.cs
+    LaserFenceRules.cs
+    LaserLockRules.cs
+    SideLaserRules.cs
+    TridentAttackRules.cs
+    TridentShaderRenderer.cs
+   EndDemon/EndDemon.cs
+   FleshSacrificedFang/
+    FangAttack.cs
+    FangBodyArticulation.cs
+    FangCapturePlayer.cs
+    FangEncounter.cs
+    FangGait.cs
+    FangHunt.cs
+    FangImpactPlayer.cs
+    FangLocomotion.cs
+    FangNestAwakening.cs
+    FangNestPull.cs
+    FangRig.cs
+    FangSkin.cs
+    FangTactics.cs
+    FleshSacrificedFang.cs
+    FleshSacrificedFang.Fear.cs
+    FleshSacrificedFang.Loot.cs
+    FleshSacrificedFang.Nest.cs
+    FleshSacrificedFang.Render.cs
+   GoddessDimLight/
+    LinkedEntities/FrostBitingGiantWorm/
+     FrostBitingGiantWormBody.cs
+     FrostBitingGiantWormHead.cs
+     FrostBitingGiantWormHead.Locomotion.cs
+     FrostBitingGiantWormHead.Network.cs
+     FrostBitingGiantWormHead.Presentation.cs
+     FrostBitingGiantWormTail.cs
+     FrostWormAttackProfile.cs
+    GoddessDimLight.cs
+    GoddessDimLight.Motion.cs
+   GolemScorpion/
+    Dead/GolemScorpionDeathGore.cs
+    Skills/
+     GolemScorpion.Skill.BurrowStrike.cs
+     GolemScorpion.Skill.DashLeap.cs
+     GolemScorpion.Skill.Director.cs
+     GolemScorpion.Skill.GiantBoulder.cs
+     GolemScorpion.Skill.HeavySmash.cs
+     GolemScorpion.Skill.JumpMotion.cs
+     GolemScorpion.Skill.LongArcDash.cs
+     GolemScorpion.Skill.MountainScoop.cs
+     GolemScorpion.Skill.OverheadBarrage.cs
+     GolemScorpion.Skill.RageHeal.cs
+     GolemScorpion.Skill.RageHop.cs
+     GolemScorpion.Skill.Runtime.cs
+     GolemScorpion.Skill.SkyShatter.cs
+    Systems/GolemScorpionMusicFadeSystem.cs
+    UI/GolemScorpionIntroDialogueSystem.cs
+    GolemScorpion.Combat.cs
+    GolemScorpion.Common.cs
+    GolemScorpion.cs
+    GolemScorpion.Death.cs
+    GolemScorpion.Loot.cs
+    GolemScorpion.NetSync.cs
+    GolemScorpion.State.cs
+    GolemScorpion.Tuning.cs
+   LightEclipseEye/
+    LightEclipseEye.AttackDirector.cs
+    LightEclipseEye.Attacks.cs
+    LightEclipseEye.cs
+    LightEclipseEye.Loot.cs
+    LightEclipseEye.Motion.cs
+    LightEclipseEye.Network.cs
+    LightEclipseEye_Loot.cs
+   NightmaresNucleus/
+    Dead/
+     DazedGraspDeathGore.cs
+     DetachedEyeBallProjectile.cs
+     NightmaresNucleusDeathGore.cs
+    LinkedEntities/
+     DazedGrasp/DazedGrasp.cs
+     DecayedCrystal/DecayedCrystal.cs
+     RottenLair/
+      EyeballBat.cs
+      RottenLair.cs
+      RottenSpore.cs
+     GraspDraw.cs
+     NightmareFlower.cs
+     NightmarePhantom.cs
+    Systems/
+     EaterOfSoulsGrowGlobalNPC.cs
+     FlowerbedCrackSystem.cs
+     FlowerbedHazeSystem.cs
+     NightmareFlowerbedSystem.cs
+     NightmaresNucleusDialogueProfileSystem.cs
+    UI/NightmaresNucleusCombatDialogueSystem.cs
+    NightmaresNucleus.AI.cs
+    NightmaresNucleus.AttackDirector.cs
+    NightmaresNucleus.Audio.cs
+    NightmaresNucleus.CoreVines.cs
+    NightmaresNucleus.cs
+    NightmaresNucleus.DamageDelay.cs
+    NightmaresNucleus.DeathSequence.cs
+    NightmaresNucleus.Dialogue.cs
+    NightmaresNucleus.EclipseLaser.cs
+    NightmaresNucleus.Eyes.cs
+    NightmaresNucleus.Flowerbed.cs
+    NightmaresNucleus.Hitbox.cs
+    NightmaresNucleus.InfiniteNightmareVisuals.cs
+    NightmaresNucleus.Lasers.cs
+    NightmaresNucleus.Lifecycle.cs
+    NightmaresNucleus.Lighting.cs
+    NightmaresNucleus.Net.cs
+    NightmaresNucleus.Phantoms.cs
+    NightmaresNucleus.Presentation.cs
+    NightmaresNucleus.Ranged.cs
+    NightmaresNucleus.RelayLaser.cs
+    NightmaresNucleus.Render.cs
+    NightmaresNucleus.Setup.cs
+    NightmaresNucleus.ShadowBombardment.cs
+    NightmaresNucleus.SpecialAttacks.cs
+    NightmaresNucleus.SweepLaser.cs
+    NightmaresNucleusPenetrationRule.cs
+    NightmaresNucleusSounds.cs
+    NightmaresNucleusSummon.cs
+   SolarChariot/
+    LinkedEntities/
+     RadiantSunFrigateA.cs
+     RadiantSunFrigateB.cs
+     RadiantSunFrigateBase.cs
+     RadiantSunFrigateC.cs
+     SolarChariotA.cs
+    ChariotFlight.cs
+    ChariotHull.cs
+    SolarChariot.Combat.cs
+    SolarChariot.cs
+    SolarChariot.Network.cs
+    SolarChariot.Presentation.cs
+   StiltSpiderPrototype/StiltSpiderPrototype.cs
+   BossContentAvailability.cs
+  Core/
+   BossBase/
+    Animation.cs
+    BossBase.cs
+    Movement.cs
+    Projectile.cs
+    Summon.cs
+   BossPhysics/
+    BossFlightProfile.cs
+    BossFluidPhysics.cs
+    BossMotion.cs
+   EnemyBase.cs
+   NPCUtils.cs
+  Enemies/GoldenGuards/
+   GoldenGuardTargeting.cs
+   Guard.cs
+   GuardDeathGore.cs
+   HolyRelicDome.cs
+   MechanicalFly.cs
+  LinkedEntities/BaseWorm.cs
+  TownNPCs/Rania/
    Systems/
-    EaterOfSoulsGrowGlobalNPC.cs
-    NightmaresNucleusDialogueProfileSystem.cs
-   UI/NightmaresNucleusCombatDialogueSystem.cs
-  SolarChariot/LinkedEntities/
-   RadiantSunFrigateA.cs
-   RadiantSunFrigateB.cs
-   RadiantSunFrigateBase.cs
-   RadiantSunFrigateC.cs
-   SolarChariotA.cs
-  SolarChariot/
-   SolarChariot.Combat.cs
-   SolarChariot.cs
-   SolarChariot.Network.cs
-  StiltSpiderPrototype/StiltSpiderPrototype.cs
- NPCs/Core/BossBase/
-  Animation.cs
-  BossBase.cs
-  Movement.cs
-  Projectile.cs
-  Summon.cs
- NPCs/Core/BossPhysics/
-  BossFlightProfile.cs
-  BossMotion.cs
- NPCs/Core/
-  EnemyBase.cs
-  NPCUtils.cs
- NPCs/Enemies/GoldenGuards/
-  GoldenGuardTargeting.cs
-  Guard.cs
-  GuardDeathGore.cs
-  HolyRelicDome.cs
-  MechanicalFly.cs
- NPCs/TownNPCs/Rania/
-  Rania.cs
-  Systems/
-   RaniaArrivalService.cs
-   RaniaAssetPaths.cs
-   RaniaDialogueSelector.cs
-   RaniaHelpBooksTurnIn.cs
-   RaniaMissions.cs
-   RaniaPersistenceSystem.cs
-   RaniaSanctuaryHomeGlobalNPC.cs
-   RaniaShimmerPurificationCondition.cs
-   RaniaSpawnUtil.cs
-   RaniaThoughtPopupSystem.cs
-  UI/
-   RaniaDialogueUIProfileSystem.cs
- NPCs/Vanilla/GuideDialogueGlobalNPC.cs
+    RaniaArrivalService.cs
+    RaniaArrivalTimeline.cs
+    RaniaHelpBooksTurnIn.cs
+    RaniaMissions.cs
+    RaniaPersistenceSystem.cs
+    RaniaSanctuaryHomeGlobalNPC.cs
+    RaniaShelterArrivalSystem.cs
+    RaniaShimmerPurificationCondition.cs
+    RaniaSpawnUtil.cs
+   Rania.Arrival.cs
+   Rania.ArrivalDrawing.cs
+   Rania.cs
+  Vanilla/GuideDialogueGlobalNPC.cs
  Players/
+  BitterWhipPlayer.cs
+  BloodthirstyAfterimageLayer.cs
+  BloodthirstyBladePlayer.cs
+  BloodthirstyHeldBladeLayer.cs
+  DreamcoreFragmentPlayer.cs
+  DreamcorePhantomLayer.cs
+  ForgedSteelSetPlayer.cs
   GloomHavenPlayer.cs
-  IceDaggerPlayer.cs
+  IceDaggerDashAfterimageLayer.cs
   LuxcinderPlayer.cs
   LuxMysticScrollPlayer.cs
-  RottingFearPlayer.cs
   RaniaMemoryPlayer.cs
   RaniaPortalArrivalCinematicPlayer.cs
+  RotfangDaggerPlayer.cs
+  RottingFearPlayer.cs
+  SourceSpiritFocusPlayer.cs
+  WickedBloodDaggerPlayer.cs
+  WickedBloodDaggerTrajectorySystem.cs
+  WickedDaggerMouthLayer.cs
  Projectiles/
-  AlloyBallProjectile.cs
-  AlloyFire.cs
   BasicMeleeSwing/
    Base.cs
    ReverseBase.cs
    TransparentBase.cs
   Bosses/
-   GoddessDimLightAttack.cs
    GolemScorpionProjectiles/
     GiantBoulderImpact.cs
     OrbitingStoneShard.cs
     StoneDebisBarrage.cs
-   HomingIceShard.cs
-   IceDomain.cs
-   IceWall.cs
    LightEclipseEyeProjectiles/
     EclipseCrownNode.cs
     EclipseEnergyBolt.cs
@@ -380,22 +687,48 @@ Content/
     DecayedProjectile1.cs
     DecayedProjectile2.cs
     DecayedProjectileExplosionEffect.cs
+    FlowerbedFlameHost.cs
+    FlowerNeedleTelegraph.cs
     INightmaresNucleusOwnedProjectile.cs
     IRottingFearLaser.cs
+    MandalaArc.cs
+    MandalaCharge.cs
+    MandalaSeed.cs
+    NightmareFlowerVine.cs
     NightmareLaserBeam.cs
     NightmareLaserTelegraph.cs
+    NightmareNeedle.cs
     NightmaresBreath.cs
+    RelaySectorWarning.cs
+    ShadowBombardExplosion.cs
+    ShadowBombardStrike.cs
+    SweepChargeTelegraph.cs
    SolarChariot/
     PA.cs
     PB.cs
-  CorruptedFilthArrowProjectile.cs
-  CorruptedOrb.cs
-  EnhancedCorruptedFilthArrow.cs
-  ForgedSteelSwordArrow.cs
-  GoldenLaser.cs
+   GoddessDimLightAttack.cs
+   HomingIceShard.cs
+   IceDomain.cs
+   IceWall.cs
+  FleshSacrificeFang/
+   BloodboneFang.cs
+   BloodDust.cs
+   BloodiedArrow.cs
+   BloodiedThornDamage.cs
+   BloodMistParticle.cs
+   BloodTendril.cs
+   BloodThirstWave.cs
+   BloodthirstySwing.cs
+   RotfangBlinkFx.cs
+   RotfangDaggerHold.cs
+   RotfangDaggerThrust.cs
+   RotfangExecutionSlash.cs
+   WickedDaggerSwing.cs
+   WickedDaggerThrust.cs
   LightEclipseEye/LightEclipseBolt.cs
   Malice/
    MaliceBullet.cs
+   MaliceHitStar.cs
    MaliceMotherBullet.cs
    MaliceMotherBulletRoll.cs
    MaliceSplitBullet.cs
@@ -408,54 +741,144 @@ Content/
    AncientDeepLightPortalActivationStoneProjectile.cs
    AncientDeepLightPortalAwakeningProjectile.cs
    IceDaggerBolt.cs
+   IceDaggerHitStar.cs
+   IceDaggerTear.cs
+   IceDaggerThrown.cs
+   IceDaggerVerticalSwing.cs
+   IceRiftPortalFx.cs
    LuxMysticScrollAscensionProjectile.cs
    RaniaPortalArrivalProjectile.cs
-  NightmareBolt.cs
+   SourceSpiritArrow.cs
+   SourceSpiritCharge.cs
+   SourceSpiritInspectShot.cs
+   SourceSpiritInspectVfx.cs
+   SourceSpiritOrbitRing.cs
   NightmareCore/
-   DecaySystem.cs
    Weapon/
     BitterEcho.cs
+    BitterHook.cs
     BitterProjectile.cs
+    BitterWhipDraw.cs
+    BitterWhipFx.cs
+   DecaySystem.cs
+   DreamRumorBolt.cs
+   DreamRumorGrasp.cs
+   DreamRumorRift.cs
+  SeaAttack/SeaWave.cs
+  Vowrose/VowroseManaBurst.cs
+  AlloyBallProjectile.cs
+  AlloyFire.cs
+  CorruptedFilthArrowProjectile.cs
+  CorruptedOrb.cs
+  EnhancedCorruptedFilthArrow.cs
+  ForgedSteelSwordArrow.cs
+  GoldenLaser.cs
+  NightmareBolt.cs
+  PoisonFogCloud.cs
   RottingFearGlobalProjectile.cs
   SacredBeam.cs
-  SeaAttack/SeaWave.cs
- Tiles/Block/
-  BlueprintFoundation1.cs
-  ForgedSteelBrickFrameDiagram.cs
-  QuencheBrickFrameDiagram.cs
-  QuenchedTile.cs
- Tiles/Building/AncientDeepLightPortal/
-  AncientDeepLightPortal.cs
-  AncientDeepLightPortalActions.cs
-  AncientDeepLightPortalActivationActions.cs
-  AncientDeepLightPortalActivationSystem.cs
-  AncientDeepLightPortalAmbientSoundSystem.cs
-  AncientDeepLightPortalAwakeningSequence.cs
-  AncientDeepLightPortalBossBattle.cs
-  AncientDeepLightPortalMaskSystem.cs
-  AncientDeepLightPortalMusicSystem.cs
-  AncientDeepLightPortalSceneEffect.cs
-  AncientDeepLightPortalShared.cs
-  AncientDeepLightPortalSounds.cs
-  AncientDeepLightPortal_Broken.cs
- Tiles/Building/DeepLightTowerA/
-  DeepLightTower.cs
-  DeepLightTowerBuildHintRegistrationSystem.cs
-  DeepLightTowerShared.cs
- Tiles/Building/
-  DimLightSanctuary/DimLightSanctuary.cs
-  DimLightStoneTabletA/
-   DimLightStoneTablet.cs
-   UI/StoneTabletMemoryLayer.cs
-  ExchangeA/
-   ExchangeA.cs
-   ExchangeABuildHintRegistrationSystem.cs
-   ExchangeAShared.cs
-  ForgedSteelAnvil.cs
-  StoneBlastFurnaceTile.cs
+  StinkyEyeProjectile.cs
+ Rarities/
+  FrozenRarity.cs
+  INameStyledRarity.cs
+  SourceSpiritRarity.cs
+  VowroseRarity.cs
+ Tiles/
+  Block/
+   BlueprintFoundation1.cs
+   ForgedSteelBrickFrameDiagram.cs
+   QuencheBrickFrameDiagram.cs
+   QuenchedTile.cs
+  Building/
+   AncientDeepLightPortal/
+    AncientDeepLightPortal.cs
+    AncientDeepLightPortalActions.cs
+    AncientDeepLightPortalActivationActions.cs
+    AncientDeepLightPortalActivationSystem.cs
+    AncientDeepLightPortalAmbientSoundSystem.cs
+    AncientDeepLightPortalAwakeningSequence.cs
+    AncientDeepLightPortalBossBattle.cs
+    AncientDeepLightPortalMaskSystem.cs
+    AncientDeepLightPortalMusicSystem.cs
+    AncientDeepLightPortalSceneEffect.cs
+    AncientDeepLightPortalShared.cs
+    AncientDeepLightPortalSounds.cs
+    AncientDeepLightPortal_Broken.cs
+    PortalActivationRenderer.cs
+    PortalActivationTimeline.cs
+    PortalCollapseSystem.cs
+    PortalCollapseTimeline.cs
+    PortalReboundPlayer.cs
+    PortalReboundRules.cs
+    PortalReboundSystem.cs
+    PortalReboundVisualSystem.cs
+    PortalStoneSources.cs
+    PortalTearRenderer.cs
+    PortalTearTimeline.cs
+   DeepLightTowerA/
+    DeepLightTower.cs
+    DeepLightTowerBuildHintRegistrationSystem.cs
+    DeepLightTowerShared.cs
+   DimLightSanctuary/DimLightSanctuary.cs
+   DimLightStoneTabletA/
+    DimLightStoneTablet.cs
+    MemoryTabletScene.cs
+    MemoryTabletSceneVisuals.cs
+   ExchangeA/
+    ExchangeA.cs
+    ExchangeABuildHintRegistrationSystem.cs
+    ExchangeAShared.cs
+   StoryRuins/
+    AncientPrayerHand/
+     AncientPrayerHandTile.cs
+     PrayerHandLockedGlobalTile.cs
+     PrayerHandRevealSystem.cs
+    AncientRomanGate/AncientRomanGate.cs
+    FateEntrustedStatue/FateEntrustedStatue.cs
+    SpeechlessSeaRuins/SpeechlessSeaRuins.cs
+   ForgedSteelAnvil.cs
+   StoneBlastFurnaceTile.cs
  World/
-  LuxcinderWorld.cs
+  FangCrimson/
+   Fear/
+    FangBloodGate.cs
+    FangFearArt.cs
+    FangFearEncounter.cs
+    FangFearFog.cs
+    FangFearLighting.cs
+    FangFearPlayer.cs
+    FangFearProjectileIdentity.cs
+    FangFearSession.cs
+    FangFearSprites.cs
+    FangFearSubworld.cs
+    FangFearSystem.cs
+    FangFearTerrain.cs
+    FangFearTestAccess.cs
+    FangPursuitRules.cs
+   FangArenaLayout.cs
+   FangArenaPlacement.cs
+   FangArenaTileSnapshot.cs
+   FangArenaWorldGen.cs
+   FangNestInteractionPlayer.cs
+  JungleObservatory/
+   JungleObservatoryWorldGen.cs
+   ObservatoryDressing.cs
+   ObservatoryLayout.cs
+   ObservatoryPlan.cs
+   ObservatorySurvey.cs
+  MuseLibrary/
+   MuseCavernExcavation.cs
+   MuseCavernRim.cs
+   MuseLibraryObjects.cs
+   MuseLibraryRoom.cs
+   MuseLibraryWorld.cs
+  NightmareCorruption/
+   NightmareArenaLayout.cs
+   NightmareArenaMaintenance.cs
+   NightmareArenaPlacement.cs
+   NightmareArenaWorldGen.cs
   OlympusRange/
+   OlympusFoothills.cs
    OlympusRangeCaveEcology.cs
    OlympusRangeMusicSystem.cs
    OlympusRangePlayer.cs
@@ -464,21 +887,81 @@ Content/
    OlympusRangeSkySystem.cs
    OlympusRangeSpawnGlobalNPC.cs
    OlympusRangeTitleSystem.cs
+   OlympusRangeWorldGen.Aositing.cs
+   OlympusRangeWorldGen.CaveLayout.cs
+   OlympusRangeWorldGen.Chests.cs
    OlympusRangeWorldGen.cs
+   OlympusRangeWorldGen.Foothills.cs
+   OlympusRangeWorldGen.Landforms.cs
+   OlympusRangeWorldGen.Placement.cs
+   OlympusRangeWorldGen.Remnants.cs
+   OlympusRangeWorldGen.SkyIslands.cs
+   OlympusRangeWorldGen.Survey.cs
+   OlympusRangeWorldGen.WetCaves.cs
    OlympusRangeWorldSystem.cs
+  ShimmerSluice/
+   ShimmerSluiceChannel.cs
+   ShimmerSluiceDressing.cs
+   ShimmerSluiceLayout.cs
+   ShimmerSluiceLoot.cs
+   ShimmerSluicePassages.cs
+   ShimmerSluicePlan.cs
+   ShimmerSluiceSurvey.cs
+   ShimmerSluiceWorldGen.cs
+  SnowfieldRefuge/
+   SnowfieldRefugeFittings.cs
+   SnowfieldRefugeIceGate.cs
+   SnowfieldRefugeInteraction.cs
+   SnowfieldRefugeLayout.cs
+   SnowfieldRefugePropTile.cs
+   SnowfieldRefugeStorage.cs
+   SnowfieldRefugeSystem.cs
+   SnowfieldRefugeWorldGen.cs
+   ThirdThresholdPlan.cs
+   ThirdThresholdRoom.cs
+  SunkenSanctum/SunkenSanctumWorldGen.cs
+  Troy/
+   TroyDepartureSystem.cs
+   TroyDressing.cs
+   TroyGateSeal.cs
+   TroyLayout.cs
+   TroyMechanism.cs
+   TroyScene.cs
+   TroySceneryWall.cs
+   TroySubworld.cs
+   TroySurfaceMaterials.cs
+  BuildingBlueprint.cs
+  BuildingCellFinish.cs
+  BuildingChest.cs
+  BuildingModFurniture.cs
+  BuildingSitePreference.cs
+  BuildingStudioIntegrations.cs
+  CustomRuinWorldGen.cs
+  FinalStructurePlacement.cs
+  LuxcinderWorld.cs
+  StarflightSubworld.cs
 Core/
- AnimationCurve.cs
- BehaviorTree.cs
- DrawLayerManager.cs
  Handlers/EasingHandler.cs
- LuxDebugConstants.cs
- LuxTileSets.cs
- LuxUnbreakableBuilding.cs
  ParticleSystem/
   BaseParticle.cs
   BaseParticleManager.cs
   ParticleUtilities.cs
   UpdateParticle.cs
+ Physics/
+  DampedSpring2D.cs
+  PhysicsChainLink2D.cs
+  PhysicsCollision2D.cs
+  PhysicsDistanceTrail2D.cs
+  PhysicsMotion2D.cs
+  PhysicsParticle.cs
+  PhysicsPath2D.cs
+  PhysicsPose2D.cs
+  PhysicsProfile2D.cs
+  PhysicsProjectile2D.cs
+  PhysicsSteering2D.cs
+  PhysicsSweep2D.cs
+  PhysicsTrajectory2D.cs
+  PhysicsTurn2D.cs
  PixelatedRender/
   IPixelatedRenderer.cs
   PixelatedRenderManger.cs
@@ -487,780 +970,748 @@ Core/
   TrailRender.cs
   VertexPositionColorTexture2D.cs
  Renderer/SpriteBatchX.cs
+ Tiles/
+  LuxcinderGlobalTile.cs
+  LuxcinderGlobalWall.cs
+ AnimationCurve.cs
+ BehaviorTree.cs
+ DrawLayerManager.cs
+ LuxDebugConstants.cs
+ LuxTileSets.cs
+ LuxUnbreakableBuilding.cs
  SecondOrderDynamics.cs
- Tiles/LuxcinderGlobalTile.cs
 Extensions/AssetExtensions.cs
-Functions/Animation/Skeletal/Loading/
- SpineAtlasTextureLoader.cs
- SpineSkeletonLoader.cs
-Functions/Animation/Skeletal/Rendering/Commands/
- DrawCommand.cs
- DrawCommandList.cs
- IDrawCommandExecutor.cs
- ImmediateDrawCommandExecutor.cs
- PipelineStateObject.cs
-Functions/Animation/Skeletal/Rendering/
- DebugGeometryBuffer.cs
- SpineSkeletonDebugRenderer.cs
- SpineSkeletonRenderer.cs
- Vertices/
-  Vertex2D.cs
-  Vertex3D.cs
-  VertexExtensions.cs
-Functions/Animation/Skeletal/
- Runtime/SpineSkeleton.cs
- ThirdParty/SpineRuntime/
-  Animation.cs
-  AnimationState.cs
-  AnimationStateData.cs
-  Atlas.cs
-  Attachments/
-   AtlasAttachmentLoader.cs
-   Attachment.cs
-   AttachmentLoader.cs
-   AttachmentType.cs
-   BoundingBoxAttachment.cs
-   ClippingAttachment.cs
-   MeshAttachment.cs
-   PathAttachment.cs
-   PointAttachment.cs
-   RegionAttachment.cs
-   VertexAttachment.cs
-  BlendMode.cs
-  Bone.cs
-  BoneData.cs
-  Collections/OrderedDictionary.cs
-  ConstraintData.cs
-  Event.cs
-  EventData.cs
-  ExposedList.cs
-  IkConstraint.cs
-  IkConstraintData.cs
-  IUpdatable.cs
-  Json.cs
-  MathUtils.cs
-  PathConstraint.cs
-  PathConstraintData.cs
-  Skeleton.cs
-  SkeletonBinary.cs
-  SkeletonBounds.cs
-  SkeletonClipping.cs
-  SkeletonData.cs
-  SkeletonJson.cs
-  Skin.cs
-  Slot.cs
-  SlotData.cs
-  TransformConstraint.cs
-  TransformConstraintData.cs
-  Triangulator.cs
-Functions/Definitions/
- DefinitionPaths.cs
- NpcDefinition.cs
- NpcDefinitionStore.cs
-Functions/Features/Blueprints/
- BlueprintAPI.cs
- BlueprintDefinition.cs
- BlueprintIds.cs
- BlueprintPlacementService.cs
- BlueprintRegistrationSystem.cs
- BlueprintRegistry.cs
- BlueprintWorldSystem.cs
-Functions/Features/BuildingHints/
- LuxBuildHintDefinition.cs
- LuxBuildHintRegistry.cs
- LuxBuildHintRequirement.cs
- LuxBuildHintSystem.cs
- LuxBuildHintTuning.cs
-Functions/Features/Cinematics/MysticScroll/
- LuxMysticScrollCinematicPlayer.cs
- LuxMysticScrollCinematicSystem.cs
- LuxMysticScrollSceneEffect.cs
-Functions/Features/Dialogue/Core/
- DialogueAction.cs
- DialogueOption.cs
- DialogueParagraph.cs
- DialogueScript.cs
- LocalizedText.cs
-Functions/Features/Dialogue/Runtime/
- DialogueActionRegistry.cs
- DialogueAPI.cs
- DialogueBindingsSystem.cs
- DialogueProgressSnapshot.cs
- DialogueProgressSystem.cs
- DialogueProgressWorldSystem.cs
- DialogueState.cs
- DialogueTextFormatter.cs
- DialogueUISystem.cs
- NpcOverheadThoughtText.cs
-Functions/Features/Dialogue/Scripting/
- DialogueScriptLexer.cs
- DialogueScriptLoader.cs
- DialogueScriptParser.cs
- DialogueScriptToken.cs
-Functions/Features/Dialogue/UI/
- AnimatedAvatar.cs
- AvatarEmoteIcon.cs
- AvatarPopupText.cs
- Avatars/
-  DialogueAvatarStyle.cs
-  LayeredSpriteSheetDialogueAvatar.cs
- DialogueAssetPaths.cs
- DialogueTopicIcon.cs
- DialogueUILayer.cs
- DialogueUIState.cs
- PlayerOptionSpeechPopupSystem.cs
- Portraits/
-  DialogueHeaderStyle.cs
-  DialoguePortraitProfile.cs
-  PortraitProfileRegistry.cs
-  PortraitProfileRegistrySystem.cs
-  PortraitResolver.cs
- Typewriter/
-  DialogueTypewriterEngine.cs
-  DialogueTypewriterKind.cs
-Functions/Features/Guidance/
- GuideAPI.cs
- GuideChatEntry.cs
- GuideMessage.cs
- GuidePlayer.cs
- GuideSystem.cs
- Story/
-  GuideStoryDialogue.cs
-  GuideStoryDialogueCatalog.cs
+Functions/
+ Animation/Skeletal/
+  Loading/
+   SpineAtlasTextureLoader.cs
+   SpineSkeletonLoader.cs
+  Rendering/
+   Commands/
+    DrawCommand.cs
+    DrawCommandList.cs
+    IDrawCommandExecutor.cs
+    ImmediateDrawCommandExecutor.cs
+    PipelineStateObject.cs
+   Vertices/
+    Vertex2D.cs
+    Vertex3D.cs
+    VertexExtensions.cs
+   DebugGeometryBuffer.cs
+   SpineSkeletonDebugRenderer.cs
+   SpineSkeletonRenderer.cs
+  Runtime/SpineSkeleton.cs
+  ThirdParty/SpineRuntime/
+   Attachments/
+    AtlasAttachmentLoader.cs
+    Attachment.cs
+    AttachmentLoader.cs
+    AttachmentType.cs
+    BoundingBoxAttachment.cs
+    ClippingAttachment.cs
+    MeshAttachment.cs
+    PathAttachment.cs
+    PointAttachment.cs
+    RegionAttachment.cs
+    VertexAttachment.cs
+   Collections/OrderedDictionary.cs
+   Animation.cs
+   AnimationState.cs
+   AnimationStateData.cs
+   Atlas.cs
+   BlendMode.cs
+   Bone.cs
+   BoneData.cs
+   ConstraintData.cs
+   Event.cs
+   EventData.cs
+   ExposedList.cs
+   IkConstraint.cs
+   IkConstraintData.cs
+   IUpdatable.cs
+   Json.cs
+   MathUtils.cs
+   PathConstraint.cs
+   PathConstraintData.cs
+   Skeleton.cs
+   SkeletonBinary.cs
+   SkeletonBounds.cs
+   SkeletonClipping.cs
+   SkeletonData.cs
+   SkeletonJson.cs
+   Skin.cs
+   Slot.cs
+   SlotData.cs
+   TransformConstraint.cs
+   TransformConstraintData.cs
+   Triangulator.cs
+ AuthoritySkill/
+  AquariusTuning.cs
+  AuthoritySkillPlayer.cs
+  AuthoritySkillSystem.Audio.cs
+  AuthoritySkillSystem.cs
+  AuthoritySkillSystem.Dialogue.cs
+  AuthoritySkillSystem.Rendering.cs
+  AuthoritySkillSystem.Walls.cs
+  LightConnectionArena.cs
+  LightConnectionInteraction.cs
+  LightConnectionSchedule.cs
+  RitualSession.cs
+  RitualVisualTimeline.cs
+ Definitions/
+  DefinitionPaths.cs
+  NpcDefinition.cs
+  NpcDefinitionStore.cs
+ Features/
+  Blueprints/
+   BlueprintAPI.cs
+   BlueprintBuildAction.cs
+   BlueprintDefinition.cs
+   BlueprintIds.cs
+   BlueprintPlacementService.cs
+   BlueprintRegistrationSystem.cs
+   BlueprintRegistry.cs
+   BlueprintWorldSystem.cs
+   FoundationBlueprintBuildAction.cs
+   RuinsRestorationBlueprintAction.cs
+   StrangeConstructionAnimationSystem.cs
+   StrangeConstructionGlobalTile.cs
+  BossIntroductions/
+   BossIntroCaptureProbe.cs
+   BossIntroGeometry.cs
+   BossIntroGlobalNPC.cs
+   BossIntroProfile.cs
+   BossIntroRenderer.cs
+   BossIntroSystem.cs
+   BossIntroTimeline.cs
+  BuildingHints/
+   LuxBuildHintDefinition.cs
+   LuxBuildHintRegistry.cs
+   LuxBuildHintRequirement.cs
+   LuxBuildHintSystem.cs
+   LuxBuildHintTuning.cs
+  Cinematics/MysticScroll/
+   LuxMysticScrollCinematicPlayer.cs
+   LuxMysticScrollCinematicSystem.cs
+   LuxMysticScrollSceneEffect.cs
+  GloomMessenger/
+   Story/
+    GloomMessengerStoryDialogue.cs
+    GloomMessengerStoryDialogueCatalog.cs
+   UI/
+    GloomMessengerConstructionPanel.cs
+    GloomMessengerMenu.cs
+    GloomMessengerMenuGesture.cs
+    GloomMessengerMenuLayout.cs
+    GloomMessengerPanelEntrance.cs
+    GloomMessengerTracker.cs
+    GloomMessengerUILayout.cs
+   GloomMessengerAPI.cs
+   GloomMessengerChatEntry.cs
+   GloomMessengerMessage.cs
+   GloomMessengerPlayer.cs
+   GloomMessengerSystem.cs
+   GloomMessengerSystem.Input.cs
+   GloomMessengerSystem.RecordPanel.cs
+  LockedItems/
+   ILuxLockedItem.cs
+   LuxLockedItem.cs
+   LuxLockedItemIdentityGlobalItem.cs
+   LuxLockedItemPlayer.cs
+   LuxLockedSlotSystem.cs
+  Missions/
+   Announcements/MissionAnnouncementSystem.cs
+   API/MissionAPI.cs
+   Core/
+    IMissionWorldObjective.cs
+    Mission.cs
+    MissionBuilder.cs
+    MissionChapter.cs
+    MissionCondition.cs
+    MissionIds.cs
+    MissionOperationResult.cs
+    MissionRegistry.cs
+    StoryFlowDefinition.cs
+   Multiplayer/MissionTeamProgressCache.cs
+   Runtime/
+    MissionLifecycleSystem.cs
+    MissionOperationFeedback.cs
+    MissionPlayer.cs
+    MissionWorldSystem.cs
+   UI/
+    Acceptance/
+     MissionAcceptanceEvents.cs
+     MissionAcceptanceUI.cs
+    Common/
+     MissionContentUI.cs
+     MissionListUI.cs
+    HUD/
+     MissionButtonUI.cs
+     MissionPromptToastSystem.cs
+     MissionTeamProgressUI.cs
+    Journal/
+     MissionJournalLayer.cs
+     MissionJournalUI.cs
+     MissionJournalUIState.Blueprints.cs
+     MissionJournalUIState.Elements.cs
+    MissionAssetPaths.cs
+  StoryRuins/
+   RuinsAtmosphereSystem.cs
+   RuinsBuildingShared.cs
+   RuinsCoordinates.cs
+   RuinsCorruptionEffect.cs
+   RuinsEncounterStateSystem.cs
+   RuinsEncounterSystem.cs
+   RuinsRestorationVisualSystem.cs
+   RuinsRestorationWorldSystem.cs
+   RuinsRewardBeamTimeline.cs
+   RuinsSiteId.cs
+   StoryRuinsTile.cs
+  WorldInteraction/
+   WorldAnchoredUITransition.cs
+   WorldBuildingHoverSystem.cs
+   WorldBuildingInteractionRegistry.cs
+ Networking/
+  LuxNet.cs
+  LuxNetLog.cs
+  LuxPacketRouter.cs
+ Scripting/
+  Flow/
+   Boss/
+    BossLuxScriptActionInvoker.cs
+    BossLuxScriptConditionEvaluator.cs
+    BossScriptDriver.cs
+    BossScriptService.cs
+    IBossScriptHost.cs
+   FlowScriptLoader.cs
+   FlowScriptPaths.cs
+  LuxScript/
+   ILuxScriptActionInvoker.cs
+   ILuxScriptConditionEvaluator.cs
+   LuxScriptContext.cs
+   LuxScriptRunner.cs
+   LuxScriptRuntime.cs
  UI/
-  GuideConstructionPanel.cs
-  GuideUILayout.cs
-Functions/Features/LockedItems/
- ILuxLockedItem.cs
- LuxLockedItem.cs
- LuxLockedItemIdentityGlobalItem.cs
- LuxLockedItemPlayer.cs
- LuxLockedSlotSystem.cs
-Functions/Features/MemoryExchange/
- MemoryExchangeDefinition.cs
- MemoryExchangeIds.cs
- MemoryExchangeRegistrationSystem.cs
- MemoryExchangeRegistry.cs
- MemoryExchangeService.cs
- MemoryExchangeWorldSystem.cs
- UI/MemoryTabletUI.cs
-Functions/Features/Missions/
- Announcements/MissionAnnouncementSystem.cs
- API/MissionAPI.cs
- Core/
-  Mission.cs
-  MissionBuilder.cs
-  MissionCondition.cs
-  MissionIds.cs
-  MissionRegistry.cs
- Multiplayer/MissionTeamProgressCache.cs
- Runtime/
-  MissionLifecycleSystem.cs
-  MissionPlayer.cs
-  MissionWorldSystem.cs
- UI/Acceptance/
-  MissionAcceptanceEvents.cs
-  MissionAcceptanceUI.cs
- UI/Common/
-  MissionContentUI.cs
-  MissionListUI.cs
- UI/HUD/
-  MissionButtonUI.cs
-  MissionPromptToastSystem.cs
-  MissionTeamProgressUI.cs
- UI/
-  Journal/MissionJournalUI.cs
-  MissionAssetPaths.cs
-Functions/Features/WorldInteraction/
- WorldAnchoredUITransition.cs
- WorldBuildingHoverSystem.cs
- WorldBuildingInteractionRegistry.cs
-Functions/Networking/
- LuxNet.cs
- LuxNetLog.cs
- LuxPacketRouter.cs
-Functions/Scripting/Flow/Boss/
- BossLuxScriptActionInvoker.cs
- BossLuxScriptConditionEvaluator.cs
- BossScriptDriver.cs
- BossScriptService.cs
- IBossScriptHost.cs
-Functions/Scripting/Flow/
- FlowScriptLoader.cs
- FlowScriptPaths.cs
-Functions/Scripting/LuxScript/
- ILuxScriptActionInvoker.cs
- ILuxScriptConditionEvaluator.cs
- LuxScriptContext.cs
- LuxScriptRunner.cs
- LuxScriptRuntime.cs
-Functions/UI/
- Assets/UITextureAssets.cs
- Components/
-  LuxUICheckBox.cs
-  LuxUIFramedImage.cs
-  LuxUIImage.cs
-  LuxUIItemSlot.cs
-  LuxUIPanel.cs
-  LuxUIPlayerPortrait.cs
-  LuxUIText.cs
- Core/
-  DependencyProperty.cs
-  LuxUI.cs
-  LuxUIContainer.cs
-  LuxUIElement.cs
-  LuxUIEvents.cs
-  LuxUIScaleMode.cs
-  LuxUIState.cs
- Layout/
-  LuxUIAnchor.cs
-  LuxUIFlexContainer.cs
-  LuxUIHorizontalAlign.cs
-  LuxUIHorizontalSplit.cs
-  LuxUIRow.cs
-  LuxUIScrollView.cs
-  LuxUISmoothHeight.cs
-  LuxUISplit4Container.cs
-  LuxUIVerticalAlign.cs
- Runtime/
-  LuxUILayer.cs
-  LuxUIManagerSystem.cs
-Functions/Utilities/Drawing/RenderingExtensions.cs
-Luxcinder.cs
-LuxVFXLibrary/UIsEffect/Advanced/
- UIBrightnessShaderEffect.cs
- UIFlowShaderEffect.cs
- UIPixelationShaderEffect.cs
- UIShaderEffectUtility.cs
-LuxVFXLibrary/UIsEffect/Animation/
- UIEasing.cs
- UIErrorShakeAnimation.cs
- UIExponentialApproach.cs
- UIFadeTimeline.cs
- UIHoverPressAnimation.cs
- UINumberTweenAnimation.cs
- UIPopupAnimation.cs
- UIScaleFadeTransition.cs
- UISlideFadeTransition.cs
- UISpringAnimation.cs
- UIStaggerAnimation.cs
- UITabIndicatorAnimation.cs
- UITextRevealAnimation.cs
-LuxVFXLibrary/UIsEffect/Composition/
- UIElementTreeFadeEffect.cs
- UITextCrossFadeEffect.cs
-LuxVFXLibrary/UIsEffect/Drawing/
- UICheckmarkEffect.cs
- UIClickRippleEffect.cs
- UIEdgeFadeEffect.cs
- UIFocusRingEffect.cs
- UIHighlightSweepEffect.cs
- UIHorizontalRevealEffect.cs
- UIIndeterminateProgressEffect.cs
- UIOrbitingMeteorEffect.cs
- UIPulseEffect.cs
- UIShimmerEffect.cs
- UISoftCenterGlowEffect.cs
- UIStretchBoxEffect.cs
- UITextureTearRevealEffect.cs
-MathFix.cs
+  Assets/UITextureAssets.cs
+  Components/
+   LuxUICheckBox.cs
+   LuxUIFramedImage.cs
+   LuxUIImage.cs
+   LuxUIItemSlot.cs
+   LuxUIPanel.cs
+   LuxUIPlayerPortrait.cs
+   LuxUIText.cs
+  Core/
+   DependencyProperty.cs
+   LuxUI.cs
+   LuxUIContainer.cs
+   LuxUIElement.cs
+   LuxUIEvents.cs
+   LuxUIScaleMode.cs
+   LuxUIState.cs
+  Layout/
+   HorizontalTextureStretch.cs
+   LuxUIAnchor.cs
+   LuxUIFlexContainer.cs
+   LuxUIHorizontalAlign.cs
+   LuxUIHorizontalSplit.cs
+   LuxUIRow.cs
+   LuxUIScrollView.cs
+   LuxUISmoothHeight.cs
+   LuxUISplit4Container.cs
+   LuxUIVerticalAlign.cs
+  Runtime/
+   LuxUILayer.cs
+   LuxUIManagerSystem.cs
+ Utilities/Drawing/RenderingExtensions.cs
+LuxVFXLibrary/UIsEffect/
+ Advanced/
+  UIBrightnessShaderEffect.cs
+  UIFlowShaderEffect.cs
+  UIPixelationShaderEffect.cs
+  UIShaderEffectUtility.cs
+ Animation/
+  UIEasing.cs
+  UIErrorShakeAnimation.cs
+  UIExponentialApproach.cs
+  UIFadeTimeline.cs
+  UIHoverPressAnimation.cs
+  UINumberTweenAnimation.cs
+  UIPopupAnimation.cs
+  UIScaleFadeTransition.cs
+  UISlideFadeTransition.cs
+  UISpringAnimation.cs
+  UIStaggerAnimation.cs
+  UITabIndicatorAnimation.cs
+  UITextRevealAnimation.cs
+ Composition/
+  UIElementTreeFadeEffect.cs
+  UITextCrossFadeEffect.cs
+ Drawing/
+  UICheckmarkEffect.cs
+  UIClickRippleEffect.cs
+  UIEdgeFadeEffect.cs
+  UIFocusRingEffect.cs
+  UIHighlightSweepEffect.cs
+  UIHorizontalRevealEffect.cs
+  UIIndeterminateProgressEffect.cs
+  UIOrbitingMeteorEffect.cs
+  UIPulseEffect.cs
+  UIShimmerEffect.cs
+  UISoftCenterGlowEffect.cs
+  UIStretchBoxEffect.cs
+  UITextureTearRevealEffect.cs
 obj/Debug/net8.0/
  .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
  Luxcinder.AssemblyInfo.cs
-RecipeSystem.cs
+phantom/ScreenShatterSystem.cs
 Shared/LuxScriptCore/
  LuxScriptAst.cs
  LuxScriptIds.cs
  LuxScriptParser.cs
  LuxScriptRichTextScanner.cs
  LuxScriptValidator.cs
+Systems/
+ Audio/FnaAudioAssertGuard.cs
+ Vowrose/
+  IVowroseBullseyeAnchor.cs
+  VowroseAudioTrack.cs
+  VowroseAuraRules.cs
+  VowroseAuraSystem.cs
+  VowroseAuraSystem.Rendering.cs
+  VowroseGNPC.cs
+  VowroseMusicPlayer.cs
+  VowrosePlayer.cs
+Luxcinder.cs
+MathFix.cs
+VfxModCall.cs
+
+[frameworkPacks]
+Microsoft.NETCore.App.Ref
 
 [metadataReferences]
-<DOTNET>/packs/Microsoft.NETCore.App.Ref/8.0.27/ref/net8.0/
- Microsoft.CSharp.dll
- Microsoft.VisualBasic.Core.dll
- Microsoft.VisualBasic.dll
- Microsoft.Win32.Primitives.dll
- Microsoft.Win32.Registry.dll
- mscorlib.dll
- netstandard.dll
- System.AppContext.dll
- System.Buffers.dll
- System.Collections.Concurrent.dll
- System.Collections.dll
- System.Collections.Immutable.dll
- System.Collections.NonGeneric.dll
- System.Collections.Specialized.dll
- System.ComponentModel.Annotations.dll
- System.ComponentModel.DataAnnotations.dll
- System.ComponentModel.dll
- System.ComponentModel.EventBasedAsync.dll
- System.ComponentModel.Primitives.dll
- System.ComponentModel.TypeConverter.dll
- System.Configuration.dll
- System.Console.dll
- System.Core.dll
- System.Data.Common.dll
- System.Data.DataSetExtensions.dll
- System.Data.dll
- System.Diagnostics.Contracts.dll
- System.Diagnostics.Debug.dll
- System.Diagnostics.DiagnosticSource.dll
- System.Diagnostics.FileVersionInfo.dll
- System.Diagnostics.Process.dll
- System.Diagnostics.StackTrace.dll
- System.Diagnostics.TextWriterTraceListener.dll
- System.Diagnostics.Tools.dll
- System.Diagnostics.TraceSource.dll
- System.Diagnostics.Tracing.dll
- System.dll
- System.Drawing.dll
- System.Drawing.Primitives.dll
- System.Dynamic.Runtime.dll
- System.Formats.Asn1.dll
- System.Formats.Tar.dll
- System.Globalization.Calendars.dll
- System.Globalization.dll
- System.Globalization.Extensions.dll
- System.IO.Compression.Brotli.dll
- System.IO.Compression.dll
- System.IO.Compression.FileSystem.dll
- System.IO.Compression.ZipFile.dll
- System.IO.dll
- System.IO.FileSystem.AccessControl.dll
- System.IO.FileSystem.dll
- System.IO.FileSystem.DriveInfo.dll
- System.IO.FileSystem.Primitives.dll
- System.IO.FileSystem.Watcher.dll
- System.IO.IsolatedStorage.dll
- System.IO.MemoryMappedFiles.dll
- System.IO.Pipes.AccessControl.dll
- System.IO.Pipes.dll
- System.IO.UnmanagedMemoryStream.dll
- System.Linq.dll
- System.Linq.Expressions.dll
- System.Linq.Parallel.dll
- System.Linq.Queryable.dll
- System.Memory.dll
- System.Net.dll
- System.Net.Http.dll
- System.Net.Http.Json.dll
- System.Net.HttpListener.dll
- System.Net.Mail.dll
- System.Net.NameResolution.dll
- System.Net.NetworkInformation.dll
- System.Net.Ping.dll
- System.Net.Primitives.dll
- System.Net.Quic.dll
- System.Net.Requests.dll
- System.Net.Security.dll
- System.Net.ServicePoint.dll
- System.Net.Sockets.dll
- System.Net.WebClient.dll
- System.Net.WebHeaderCollection.dll
- System.Net.WebProxy.dll
- System.Net.WebSockets.Client.dll
- System.Net.WebSockets.dll
- System.Numerics.dll
- System.Numerics.Vectors.dll
- System.ObjectModel.dll
- System.Reflection.DispatchProxy.dll
- System.Reflection.dll
- System.Reflection.Emit.dll
- System.Reflection.Emit.ILGeneration.dll
- System.Reflection.Emit.Lightweight.dll
- System.Reflection.Extensions.dll
- System.Reflection.Metadata.dll
- System.Reflection.Primitives.dll
- System.Reflection.TypeExtensions.dll
- System.Resources.Reader.dll
- System.Resources.ResourceManager.dll
- System.Resources.Writer.dll
- System.Runtime.CompilerServices.Unsafe.dll
- System.Runtime.CompilerServices.VisualC.dll
- System.Runtime.dll
- System.Runtime.Extensions.dll
- System.Runtime.Handles.dll
- System.Runtime.InteropServices.dll
- System.Runtime.InteropServices.JavaScript.dll
- System.Runtime.InteropServices.RuntimeInformation.dll
- System.Runtime.Intrinsics.dll
- System.Runtime.Loader.dll
- System.Runtime.Numerics.dll
- System.Runtime.Serialization.dll
- System.Runtime.Serialization.Formatters.dll
- System.Runtime.Serialization.Json.dll
- System.Runtime.Serialization.Primitives.dll
- System.Runtime.Serialization.Xml.dll
- System.Security.AccessControl.dll
- System.Security.Claims.dll
- System.Security.Cryptography.Algorithms.dll
- System.Security.Cryptography.Cng.dll
- System.Security.Cryptography.Csp.dll
- System.Security.Cryptography.dll
- System.Security.Cryptography.Encoding.dll
- System.Security.Cryptography.OpenSsl.dll
- System.Security.Cryptography.Primitives.dll
- System.Security.Cryptography.X509Certificates.dll
- System.Security.dll
- System.Security.Principal.dll
- System.Security.Principal.Windows.dll
- System.Security.SecureString.dll
- System.ServiceModel.Web.dll
- System.ServiceProcess.dll
- System.Text.Encoding.CodePages.dll
- System.Text.Encoding.dll
- System.Text.Encoding.Extensions.dll
- System.Text.Encodings.Web.dll
- System.Text.Json.dll
- System.Text.RegularExpressions.dll
- System.Threading.Channels.dll
- System.Threading.dll
- System.Threading.Overlapped.dll
- System.Threading.Tasks.Dataflow.dll
- System.Threading.Tasks.dll
- System.Threading.Tasks.Extensions.dll
- System.Threading.Tasks.Parallel.dll
- System.Threading.Thread.dll
- System.Threading.ThreadPool.dll
- System.Threading.Timer.dll
- System.Transactions.dll
- System.Transactions.Local.dll
- System.ValueTuple.dll
- System.Web.dll
- System.Web.HttpUtility.dll
- System.Windows.dll
- System.Xml.dll
- System.Xml.Linq.dll
- System.Xml.ReaderWriter.dll
- System.Xml.Serialization.dll
- System.Xml.XDocument.dll
- System.Xml.XmlDocument.dll
- System.Xml.XmlSerializer.dll
- System.Xml.XPath.dll
- System.Xml.XPath.XDocument.dll
- WindowsBase.dll
-D:/Steam/steamapps/common/tModLoader/Libraries/
- basic.reference.assemblies.net80/1.5.0/lib/netstandard2.0/Basic.Reference.Assemblies.Net80.dll
- CsvHelper/2.0.0.0/CsvHelper.dll
- dotnetzip/1.16.0/lib/netstandard2.0/DotNetZip.dll
- FNA/1.0.0/FNA.dll
- hjson/3.0.0/lib/netstandard1.3/Hjson.dll
- humanizer.core/2.14.1/lib/net6.0/Humanizer.dll
- jetbrains.annotations/2025.2.4/lib/netstandard2.0/JetBrains.Annotations.dll
- log4net/2.0.8.0/log4net.dll
- microsoft.build.framework/17.7.2/lib/net7.0/Microsoft.Build.Framework.dll
- microsoft.build.locator/1.7.8/lib/net6.0/Microsoft.Build.Locator.dll
- microsoft.build.tasks.core/17.7.2/lib/net7.0/Microsoft.Build.Tasks.Core.dll
- microsoft.build.utilities.core/17.7.2/lib/net7.0/Microsoft.Build.Utilities.Core.dll
- microsoft.build/17.7.2/lib/net7.0/Microsoft.Build.dll
- microsoft.codeanalysis.common/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.dll
- microsoft.codeanalysis.csharp.workspaces/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.CSharp.Workspaces.dll
- microsoft.codeanalysis.csharp/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.CSharp.dll
- microsoft.codeanalysis.flowanalysis.utilities/2.9.6/lib/netstandard1.3/Microsoft.CodeAnalysis.FlowAnalysis.Utilities.dll
- microsoft.codeanalysis.workspaces.common/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.Workspaces.dll
- microsoft.codeanalysis.workspaces.msbuild/4.12.0/BuildHost-netcore/
-  Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll
-  System.CommandLine.dll
- microsoft.codeanalysis.workspaces.msbuild/4.12.0/lib/net8.0/
-  Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
-  Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
- microsoft.extensions.dependencyinjection.abstractions/8.0.0/lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll
- microsoft.extensions.dependencyinjection/8.0.0/lib/net8.0/Microsoft.Extensions.DependencyInjection.dll
- microsoft.extensions.logging.abstractions/8.0.0/lib/net8.0/Microsoft.Extensions.Logging.Abstractions.dll
- microsoft.extensions.logging/8.0.0/lib/net8.0/Microsoft.Extensions.Logging.dll
- microsoft.extensions.options/8.0.0/lib/net8.0/Microsoft.Extensions.Options.dll
- microsoft.extensions.primitives/8.0.0/lib/net8.0/Microsoft.Extensions.Primitives.dll
- microsoft.net.stringtools/17.7.2/lib/net7.0/Microsoft.NET.StringTools.dll
- microsoft.visualstudio.setup.configuration.interop/3.2.2146/lib/netstandard2.1/Microsoft.VisualStudio.Setup.Configuration.Interop.dll
- mono.cecil/0.11.6/lib/netstandard2.0/
-  Mono.Cecil.dll
-  Mono.Cecil.Mdb.dll
-  Mono.Cecil.Pdb.dll
-  Mono.Cecil.Rocks.dll
- monomod.backports/1.1.2/lib/net8.0/MonoMod.Backports.dll
- monomod.core/1.3.2/lib/net8.0/
-  MonoMod.Core.dll
-  MonoMod.Iced.dll
- monomod.ilhelpers/1.1.0/lib/net8.0/MonoMod.ILHelpers.dll
- monomod.runtimedetour/25.3.2/lib/net8.0/MonoMod.RuntimeDetour.dll
- monomod.utils/25.0.10/lib/net8.0/MonoMod.Utils.dll
- MP3Sharp/1.0.0.0/MP3Sharp.dll
- newtonsoft.json/13.0.3/lib/net6.0/Newtonsoft.Json.dll
- NVorbis/0.10.0.3/NVorbis.dll
- RailSDK.Net/1.0.0.0/RailSDK.Net.dll
- ReLogic/1.0.0/ReLogic.dll
- steamworks.net.anycpu/2025.162.4/lib/net8.0/Steamworks.NET.dll
- SteelSeriesEngineWrapper/1.0.0.0/SteelSeriesEngineWrapper.dll
- stubble.core/1.10.8/lib/netstandard2.0/Stubble.Core.dll
- system.codedom/7.0.0/lib/net7.0/System.CodeDom.dll
- system.composition.attributedmodel/8.0.0/lib/net8.0/System.Composition.AttributedModel.dll
- system.composition.convention/8.0.0/lib/net8.0/System.Composition.Convention.dll
- system.composition.hosting/8.0.0/lib/net8.0/System.Composition.Hosting.dll
- system.composition.runtime/8.0.0/lib/net8.0/System.Composition.Runtime.dll
- system.composition.typedparts/8.0.0/lib/net8.0/System.Composition.TypedParts.dll
- system.configuration.configurationmanager/8.0.0/lib/net8.0/System.Configuration.ConfigurationManager.dll
- system.diagnostics.eventlog/8.0.0/lib/net8.0/System.Diagnostics.EventLog.dll
- system.io.pipelines/8.0.0/lib/net8.0/System.IO.Pipelines.dll
- system.reflection.metadataloadcontext/8.0.0/lib/net8.0/System.Reflection.MetadataLoadContext.dll
- system.resources.extensions/8.0.0/lib/net8.0/System.Resources.Extensions.dll
- system.security.cryptography.pkcs/7.0.2/lib/net7.0/System.Security.Cryptography.Pkcs.dll
- system.security.cryptography.protecteddata/8.0.0/lib/net8.0/System.Security.Cryptography.ProtectedData.dll
- system.security.cryptography.xml/7.0.1/lib/net7.0/System.Security.Cryptography.Xml.dll
- system.security.permissions/8.0.0/lib/net8.0/System.Security.Permissions.dll
- system.windows.extensions/8.0.0/lib/net8.0/System.Windows.Extensions.dll
- TerrariaHooks/0.0.0.0/TerrariaHooks.dll
- tModPorter/1.0.0/tModPorter.dll
- utf.unknown/2.5.0/lib/netcoreapp3.0/UtfUnknown.dll
-D:/Steam/steamapps/common/tModLoader/tModLoader.dll
+../../../../../../Desktop/Steam01/steamapps/common/tModLoader/
+ Libraries/
+  basic.reference.assemblies.net80/1.5.0/lib/netstandard2.0/Basic.Reference.Assemblies.Net80.dll
+  CsvHelper/2.0.0.0/CsvHelper.dll
+  dotnetzip/1.16.0/lib/netstandard2.0/DotNetZip.dll
+  FNA/1.0.0/FNA.dll
+  hjson/3.0.0/lib/netstandard1.3/Hjson.dll
+  humanizer.core/2.14.1/lib/net6.0/Humanizer.dll
+  jetbrains.annotations/2025.2.4/lib/netstandard2.0/JetBrains.Annotations.dll
+  log4net/2.0.8.0/log4net.dll
+  microsoft.build.framework/17.7.2/lib/net7.0/Microsoft.Build.Framework.dll
+  microsoft.build.locator/1.7.8/lib/net6.0/Microsoft.Build.Locator.dll
+  microsoft.build.tasks.core/17.7.2/lib/net7.0/Microsoft.Build.Tasks.Core.dll
+  microsoft.build.utilities.core/17.7.2/lib/net7.0/Microsoft.Build.Utilities.Core.dll
+  microsoft.build/17.7.2/lib/net7.0/Microsoft.Build.dll
+  microsoft.codeanalysis.common/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.dll
+  microsoft.codeanalysis.csharp.workspaces/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.CSharp.Workspaces.dll
+  microsoft.codeanalysis.csharp/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.CSharp.dll
+  microsoft.codeanalysis.flowanalysis.utilities/2.9.6/lib/netstandard1.3/Microsoft.CodeAnalysis.FlowAnalysis.Utilities.dll
+  microsoft.codeanalysis.workspaces.common/4.12.0/lib/net8.0/Microsoft.CodeAnalysis.Workspaces.dll
+  microsoft.codeanalysis.workspaces.msbuild/4.12.0/
+   BuildHost-netcore/
+    Microsoft.CodeAnalysis.Workspaces.MSBuild.BuildHost.dll
+    System.CommandLine.dll
+   lib/net8.0/
+    Microsoft.CodeAnalysis.ExternalAccess.RazorCompiler.dll
+    Microsoft.CodeAnalysis.Workspaces.MSBuild.dll
+  microsoft.extensions.dependencyinjection.abstractions/8.0.0/lib/net8.0/Microsoft.Extensions.DependencyInjection.Abstractions.dll
+  microsoft.extensions.dependencyinjection/8.0.0/lib/net8.0/Microsoft.Extensions.DependencyInjection.dll
+  microsoft.extensions.logging.abstractions/8.0.0/lib/net8.0/Microsoft.Extensions.Logging.Abstractions.dll
+  microsoft.extensions.logging/8.0.0/lib/net8.0/Microsoft.Extensions.Logging.dll
+  microsoft.extensions.options/8.0.0/lib/net8.0/Microsoft.Extensions.Options.dll
+  microsoft.extensions.primitives/8.0.0/lib/net8.0/Microsoft.Extensions.Primitives.dll
+  microsoft.net.stringtools/17.7.2/lib/net7.0/Microsoft.NET.StringTools.dll
+  microsoft.visualstudio.setup.configuration.interop/3.2.2146/lib/netstandard2.1/Microsoft.VisualStudio.Setup.Configuration.Interop.dll
+  mono.cecil/0.11.6/lib/netstandard2.0/
+   Mono.Cecil.dll
+   Mono.Cecil.Mdb.dll
+   Mono.Cecil.Pdb.dll
+   Mono.Cecil.Rocks.dll
+  monomod.backports/1.1.2/lib/net8.0/MonoMod.Backports.dll
+  monomod.core/1.3.2/lib/net8.0/
+   MonoMod.Core.dll
+   MonoMod.Iced.dll
+  monomod.ilhelpers/1.1.0/lib/net8.0/MonoMod.ILHelpers.dll
+  monomod.runtimedetour/25.3.2/lib/net8.0/MonoMod.RuntimeDetour.dll
+  monomod.utils/25.0.10/lib/net8.0/MonoMod.Utils.dll
+  MP3Sharp/1.0.0.0/MP3Sharp.dll
+  Newtonsoft.Json/13.0.3/lib/net6.0/Newtonsoft.Json.dll
+  NVorbis/0.10.0.3/NVorbis.dll
+  RailSDK.Net/1.0.0.0/RailSDK.Net.dll
+  ReLogic/1.0.0/ReLogic.dll
+  steamworks.net.anycpu/2025.162.4/lib/net8.0/Steamworks.NET.dll
+  SteelSeriesEngineWrapper/1.0.0.0/SteelSeriesEngineWrapper.dll
+  stubble.core/1.10.8/lib/netstandard2.0/Stubble.Core.dll
+  system.codedom/7.0.0/lib/net7.0/System.CodeDom.dll
+  system.composition.attributedmodel/8.0.0/lib/net8.0/System.Composition.AttributedModel.dll
+  system.composition.convention/8.0.0/lib/net8.0/System.Composition.Convention.dll
+  system.composition.hosting/8.0.0/lib/net8.0/System.Composition.Hosting.dll
+  system.composition.runtime/8.0.0/lib/net8.0/System.Composition.Runtime.dll
+  system.composition.typedparts/8.0.0/lib/net8.0/System.Composition.TypedParts.dll
+  system.configuration.configurationmanager/8.0.0/lib/net8.0/System.Configuration.ConfigurationManager.dll
+  system.diagnostics.eventlog/8.0.0/lib/net8.0/System.Diagnostics.EventLog.dll
+  system.io.pipelines/8.0.0/lib/net8.0/System.IO.Pipelines.dll
+  system.reflection.metadataloadcontext/8.0.0/lib/net8.0/System.Reflection.MetadataLoadContext.dll
+  system.resources.extensions/8.0.0/lib/net8.0/System.Resources.Extensions.dll
+  system.security.cryptography.pkcs/7.0.2/lib/net7.0/System.Security.Cryptography.Pkcs.dll
+  system.security.cryptography.protecteddata/8.0.0/lib/net8.0/System.Security.Cryptography.ProtectedData.dll
+  system.security.cryptography.xml/7.0.1/lib/net7.0/System.Security.Cryptography.Xml.dll
+  system.security.permissions/8.0.0/lib/net8.0/System.Security.Permissions.dll
+  system.windows.extensions/8.0.0/lib/net8.0/System.Windows.Extensions.dll
+  TerrariaHooks/0.0.0.0/TerrariaHooks.dll
+  tModPorter/1.0.0/tModPorter.dll
+  utf.unknown/2.5.0/lib/netcoreapp3.0/UtfUnknown.dll
+ tModLoader.dll
+lib/
+ LuxSR.dll
+ StructureHelper.dll
+ SubworldLibrary.dll
 
 [analyzerReferences]
-<DOTNET>/packs/Microsoft.NETCore.App.Ref/8.0.27/analyzers/dotnet/cs/
- Microsoft.Interop.ComInterfaceGenerator.dll
- Microsoft.Interop.JavaScript.JSImportGenerator.dll
- Microsoft.Interop.LibraryImportGenerator.dll
- Microsoft.Interop.SourceGeneration.dll
- System.Text.Json.SourceGeneration.dll
- System.Text.RegularExpressions.Generator.dll
-<DOTNET>/sdk/8.0.421/Sdks/Microsoft.NET.Sdk/analyzers/
- Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
- Microsoft.CodeAnalysis.NetAnalyzers.dll
-D:/Steam/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
+../../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
  tModCodeAssist.CodeFixes.dll
  tModCodeAssist.dll
+<NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/
+ Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
+ Microsoft.CodeAnalysis.NetAnalyzers.dll
+
+[sdkAnalyzerConfigPolicy]
+Microsoft.NET.Sdk/analyzers
 
 [analyzerConfigFiles]
-.editorconfig
-<DOTNET>/sdk/8.0.421/Sdks/Microsoft.NET.Sdk/analyzers/build/config/analysislevel_8_default.globalconfig
 obj/Debug/net8.0/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
+.editorconfig
 
 [additionalFiles]
-Assets/Shaders/
- BrightnessShader.fx
- DazedGraspPortal.fx
- MaliceTrail.fx
- Pixelation.fx
- StandardFlowShader.fx
-Assets/Textures/
- CracksNoise.png
- General/
-  InvisProj.png
-  Trail_ManaStreak.png
- Particles/
-  Particle_CrossGlow.png
-  Particle_DaggerArc.png
-  Particle_FusableBall.png
-  Particle_HRShinyOrb.png
-  Particle_KiraStar.png
-  Particle_Ring.png
-  Particle_RingHard.png
-  Particle_SharpTearClean.png
-  Particle_ShinyOrb.png
-  Particle_ShinyOrbHard.png
-  Particle_Smoke.png
-  Particle_SmokeAlt.png
- SoftNoise.png
- Tiles/
-  PortalDistortion.png
-  PortalEffect.png
- UI/BuildingHints/
-  ClickToBuild.png
-  ClickToBuild01.png
-  ClickToBuild02.png
-  Tick.png
-  Tip.png
- UI/Dialogue/AvatarComponents/
-  ExclamationMark1.png
-  NormalAndCalmState.png
-  RaniaCharacterImage1.png
-  SpeakingMoments.png
-  StrangerStateNormal.png
-  StrangerStateSpeaking.png
- UI/Dialogue/AvatarOuterFrame/
-  AvatarComponents1.png
-  AvatarComponents2.png
-  AvatarComponents3.png
-  AvatarComponents4.png
- UI/Dialogue/
-  DialoguePanel.png
-  DialoguePanel9x/
-   1.png
+Assets/
+ Shaders/
+  Archive/LaserBeamGraphic.fx
+  AncientPortalActivation.fx
+  AncientPortalRebound.fx
+  AncientPortalTear.fx
+  AquariusAbyssShockwave.fx
+  AquariusLightWalls.fx
+  AquariusPrismBeam.fx
+  AquariusPuzzle.fx
+  AquariusRefraction.fx
+  AquariusRuinSmoke.fx
+  BloodSlashTrail.fx
+  BloodWave.fx
+  BombardBurst.fx
+  BossIntroVeil.fx
+  BrightnessShader.fx
+  DreamcoreHalo.fx
+  EldritchScreen.fx
+  FangFearFog.fx
+  FilthArrow.fx
+  FlowerbedFlame.fx
+  FlowerbedFlameTrail.fx
+  FlowerbedHaze.fx
+  FrozenRarity.fx
+  GloomMessengerMenu.fx
+  GloomSeaTrident.fx
+  IceCrackTrail.fx
+  IceRiftPortal.fx
+  LaserBeam.fx
+  LaserOriginVeil.fx
+  LaserScorch.fx
+  LuxVfxComposite.fx
+  LuxVfxProcedural.fx
+  LuxVfxRefraction.fx
+  MaliceTrail.fx
+  ManaAftermathBurst.fx
+  MuzzleSpark.fx
+  NightmareDreamFog.fx
+  NightmareEnvironment.fx
+  NightmareNebula.fx
+  NightmareVine.fx
+  Pixelation.fx
+  PortalOrbit.fx
+  RadialPulse.fx
+  RingTrail.fx
+  RotfangBlink.fx
+  RotfangCharge.fx
+  RuinsAtmosphere.fx
+  RuinsCorruption.fx
+  ScreenBlur.fx
+  StandardFlowShader.fx
+  StrangeConstruction.fx
+  SubworldStarflight.fx
+  SweepCharge.fx
+  VowroseName.fx
+  WarningSector.fx
+  WhipSlamFog.fx
+ Textures/
+  AquariusMirusAuthoritySkill/
+   BackgroundPanel.png
+   PhantomStone0.png
+   PhantomStone1.png
+   PhantomStone2.png
+   PhantomStone3.png
+   PhantomStone4.png
+   TimerBar0.png
+   TimerBar1.png
+  Buffs/VowrosePlaceholder.png
+  FangFear/
+   BloodGate.png
+   BloodNerve.png
+   ShaftBackdrop.png
+  Font/
+   DialogueOrangeAtlas.png
+   DialoguePixelAtlas.png
+  General/
+   InvisProj.png
+   Trail_ManaStreak.png
+  NightmareArena/
+   Backdrop/
+    BaseWall.png
+    CoreMembrane.png
+    FineDetails.png
+    FleshMasses.png
+    Remains.png
+    Tentacles.png
+    TornMembranes.png
+    VeinPulse.png
+    Veins.png
+   FlowerbedThicket.png
+   LivingWall.png
+   LivingWallPulse.png
+   Nebula1.png
+   Nebula2.png
+   Nebula3.png
+   RimGrowth.png
+  Particles/
+   Particle_CrossGlow.png
+   Particle_DaggerArc.png
+   Particle_DiamondBloom.png
+   Particle_FusableBall.png
+   Particle_HRShinyOrb.png
+   Particle_KiraStar.png
+   Particle_Ring.png
+   Particle_RingHard.png
+   Particle_SharpTearClean.png
+   Particle_ShinyOrb.png
+   Particle_ShinyOrbHard.png
+   Particle_Smoke.png
+   Particle_SmokeAlt.png
+   TooltipSparkle.png
+  Procedural/
+   ChromaticBurstNoise.png
+   CrtStaticNoise.png
+   DendriticNoise.png
+   EldritchNoise.png
+   MetaballEdgeNoise.png
+   PixelationNoise.png
+   PortalArchitectureAlbedo.png
+   PortalBoundaryField.png
+   PortalStoneShell.png
+   PortalSurfaceField.png
+   PortalVolumeNoise.png
+   ScreenShatterNoise.png
+   ShineFlareNoise.png
+   SoftBloomCircle.png
+   SoftCloudNoise.png
+   SoftGasBlob.png
+   SoftGasStrip.png
+   TooltipMistStreak.png
+   TooltipSparkle.png
+   TurbulentNoise.png
+   VowroseDisc.png
+   VowroseDiscInner.png
+   VowroseDiscOuter.png
+   WavyBlotchNoise.png
+  Tiles/
+   PortalDistortion.png
+   PortalEffect.png
+  UI/
+   BuildingHints/
+    ClickToBuild.png
+    ClickToBuild01.png
+    ClickToBuild02.png
+    Tick.png
+    Tip.png
+   Framework/
+    CheckBox.png
+    CheckMark.png
+   GloomMessenger/
+    FruitlessFlower.png
+    FruitlessFlower2.png
+    FruitlessFlower3.png
+    GloomMessengerDialogue.png
+    GloomMessengerDialogue2.png
+    GloomMessengerDialogue3.png
+    LuxLock.png
+   PlotSection/
+    PlotFragment1.png
+    PlotFragment2.png
+    PlotFragment3.png
+    PlotFragment4.png
+    PlotFragment5.png
+    PlotFragment6.png
+   StrangeConstructSystem/
+    GloomSanctuaryIcon1.png
+    GloomSanctuaryIcon2.png
+    GloomSteleIcon1.png
+    GloomSteleIcon2.png
+    RestoredRuins1.png
+    RestoredRuins2.png
+   Z1.png
+  SoftNoise.png
+Common/Empty.png
+Content/
+ Backgrounds/MountOlympus/
+  MountOlympusBackground1.png
+  MountOlympusBackground2.png
+  MountOlympusBackground3.png
+  MountOlympusBackground4.png
+  MountOlympusBackground5.png
+ Buffs/
+  RottingFear/
+   RottingFear1.png
+   RottingFear2.png
+   RottingFear3.png
+  BloodboneFangBuff.png
+  Frostbite.png
+  GloomHaven.png
+ DialogueSystem/RaniaDialogue/Assets/
+  Avatar/
+   Rania/
+    Eyebrow_Angry.png
+    Eyebrow_Sad.png
+    Rania_BlinkClosed_Eyelash.png
+    Rania_BlinkClosed_Mask.png
+    Rania_BlinkHalf_Eyelash.png
+    Rania_BlinkHalf_Mask.png
+    Rania_BlinkNarrow_Eyelash.png
+    Rania_BlinkNarrow_Mask.png
+    Rania_CharacterBaseLayer.png
+    Rania_Eyeball.png
+    Rania_Eyebrow.png
+    Rania_Eyelash.png
+    Rania_EyeWhite.png
+    Rania_Foreground.png
+    Rania_GoodMood_Mouth.png
+    Rania_GoodMood_Mouth2.png
+    Rania_NormalMood_Mouth.png
+    Rania_NormalMood_Mouth2.png
+   RaniaAvatar01.png
+  UI/
+   AvatarFrame.png
+   DialogueBox.png
+   NameBar.png
+   NormalAndCalmState.png
+   OptionBox.png
+   RaniaBreathBoneAction.png
+   RaniaCharacterImage1.png
+   RaniaPortrait_Still.png
+   SpeakingMoments.png
+   StrangerStateNormal.png
+   StrangerStateSpeaking.png
+ Dusts/
+  SourceDust.png
+  SourceDust2.png
+ Dynamic/WeaponsDynamic/IceDaggerDynamic.png
+ Items/
+  BOSS_Booty/
+   FleshSacrificeFang/
+    Bloodfang.png
+    BloodfangAxe.png
+    BloodiedBoneBow.png
+    BloodInvokingBoneStaff.png
+    BloodMangledBones.png
+    BloodthirstyBlade.png
+    CarnageGloves.png
+    EvilBlood.png
+    FleshCrystal.png
+    FleshSacrificeTreasureChest.png
+    RotfangDagger.png
+    WickedBloodDagger.png
+   FleshSacrificeFang2/
+    BadOmen.png
+    BadOmenHand.png
+   GoddessDimLightItem/GoddessDimLightTreasureChest.png
+   GolemScorpionItems/GolemScorpionTreasureBag.png
+   LightEclipseEye/LightEclipseEyeTreasureChest.png
+   LightEclipseEyeItems/
+    CelestialFragment.png
+    HolyEmblem.png
+    SacredLight.png
+   NightmareCore/
+    Bitter.png
+    CorruptedFilthArrow.png
+    Decayedcrystal.png
+    DecayedFragments.png
+    DecayedNightEye.png
+    DreamcoreFragment.png
+    DreamRumorStaff.png
+    MaliceWhisperBow.png
+    MeatminCeshell.png
+    Nightmare.png
+    NightmareAxe.png
+    NightmareContract.png
+    NightmareEssence.png
+    NightmareFragment.png
+    NightmareFragmentCrystal.png
+    NightmareFragmentProjectile.png
+    NightmareFragmentSubProjectile.png
+    NightmarePickAxe.png
+    NightmareSeed.png
+    NightmareSeedMinion.png
+    NightmareSeedMinionAttack.png
+    NightmareSeedMinionAttackSubTail.png
+    NightmareSeedMinionAttackTail.png
+    NightmareSeedMinionBuff.png
+    NightmareSeedMinionLaser.png
+    NightmareSeedMinionLaserer.png
+    ReasonTrappedDreams.png
+    Rottencrystals.png
+    RottingToxin.png
+    SwordContract.png
+   SAI2_20261120_095539_431_x2_ade2f6a2.png
+  CompoundAccessories/
    2.png
    3.png
-   4.png
-   5.png
-   6.png
-   7.png
-   8.png
-   9.png
-  NameFrame.png
-  NextStep.png
-  NextStep_Hover.png
-  TopicNotSelected.png
-  TopicSelected.png
- UI/Framework/
-  CheckBox.png
-  CheckMark.png
- UI/LuxGuide/
-  FruitlessFlower.png
-  FruitlessFlower2.png
-  FruitlessFlower3.png
-  GuideDialogue.png
-  GuideDialogue2.png
-  GuideDialogue3.png
-  LuxLock.png
- UI/Mission/Acceptance/
-  TaskButtonClick.png
-  TaskButtonNormal.png
-  TaskButtonSelected.png
- UI/Mission/Common/
-  MissionBorder.png
-  MissionBorder_Code.png
- UI/Mission/HUD/
-  MainLinePromptNormal.png
-  MainLinePromptSelected.png
-  Mission.png
-  MissionPrompt.png
-  Mission_Active.png
-  Mission_Hover.png
- UI/Mission/Journal/Blueprint/
-  ArchitecturalDrawingDisplayUI.png
-  BlueprintButton.png
-  BlueprintInterface.png
-  BlueprintSelectionButton.png
-  BlueprintSelectionButtonSelected.png
- UI/Mission/Journal/
-  Return.png
-  Return2.png
-  TaskVisualBar.png
-  TaskVisualBar02.png
- UI/PlotSection/
-  PlotFragment1.png
-  PlotFragment2.png
-  PlotFragment3.png
-  PlotFragment4.png
-  PlotFragment5.png
-  PlotFragment6.png
- UI/StrangeConstructSystem/
-  GloomSanctuaryIcon1.png
-  GloomSanctuaryIcon2.png
-  GloomSteleIcon1.png
-  GloomSteleIcon2.png
- UI/Z1.png
-build.txt
-Common/Empty.png
-Content/Backgrounds/MountOlympus/
- MountOlympusBackground1.png
- MountOlympusBackground2.png
- MountOlympusBackground3.png
- MountOlympusBackground4.png
- MountOlympusBackground5.png
-Content/Buffs/
- Frostbite.png
- GloomHaven.png
- RottingFear/
-  RottingFear1.png
-  RottingFear2.png
-  RottingFear3.png
-Content/Dusts/
- SourceDust.png
- SourceDust2.png
-Content/
- Dynamic/WeaponsDynamic/IceDaggerDynamic.png
- Items/BOSS_Booty/FleshSacrificeFang/
-  Bloodfang.png
-  BloodfangAxe.png
-  BloodiedBoneBow.png
-  BloodInvokingBoneStaff.png
-  BloodMangledBones.png
-  BloodthirstyBlade.png
-  CarnageGloves.png
-  EvilBlood.png
-  FleshCrystal.png
-  FleshSacrifice.png
-  WickedBloodDagger.png
- Items/BOSS_Booty/FleshSacrificeFang2/
-  BadOmen.png
-  BadOmenHand.png
- Items/BOSS_Booty/
-  GolemScorpionItems/GolemScorpionTreasureBag.png
-  LightEclipseEyeItems/
-   CelestialFragment.png
-   HolyEmblem.png
-   SacredLight.png
-  NightmareCore/
-   Bitter.png
-   CorruptedFilthArrow.png
-   Decayedcrystal.png
-   DecayedFragments.png
-   DecayedNightEye.png
-   MaliceWhisperBow.png
-   MeatminCeshell.png
-   Nightmare.png
-   NightmareAxe.png
-   NightmareContract.png
-   NightmareEssence.png
-   NightmareFragment.png
-   NightmareFragmentCrystal.png
-   NightmareFragmentProjectile.png
-   NightmareFragmentSubProjectile.png
-   NightmarePickAxe.png
-   NightmareSeed.png
-   NightmareSeedMinion.png
-   NightmareSeedMinionAttack.png
-   NightmareSeedMinionAttackSubTail.png
-   NightmareSeedMinionAttackTail.png
-   NightmareSeedMinionBuff.png
-   NightmareSeedMinionLaser.png
-   NightmareSeedMinionLaserer.png
-   ReasonTrappedDreams.png
-   Rottencrystals.png
-   RottingToxin.png
-   RumourTrappedInDream.png
-   RumourTrappedInDreamCrack.png
-   RumourTrappedInDreamProj.png
-   SwordContract.png
- Items/CompoundAccessories/
-  2.png
-  3.png
-  InitialEmbers.png
- Items/Debug/
-  AIIWA.png
-  SkeletonDebugTool.png
-  TaskDebugging.png
- Items/ForgedSteelSeries/Armor/
-  ForgedSteelBody.png
-  ForgedSteelBody_Body.png
-  ForgedSteelHead.png
-  ForgedSteelHead_Head.png
-  ForgedSteelLegs.png
-  ForgedSteelLegs_Legs.png
-  ForgedSteel_Head.png
- Items/ForgedSteelSeries/
-  ForgedSteelAxe.png
-  ForgedSteelBow.png
-  ForgedSteelBrick.png
-  ForgedSteelHammer.png
-  ForgedSteelIngot.png
-  ForgedSteelPickAxe.png
-  ForgedSteelShield.png
-  ForgedSteelSword.png
- Items/
+   InitialEmbers.png
+  Debug/
+   AIIWA.png
+   SkeletonDebugTool.png
+   TaskDebugging.png
+  ForgedSteelSeries/
+   Armor/
+    ForgedSteelBody.png
+    ForgedSteelBody_Body.png
+    ForgedSteelHead.png
+    ForgedSteelHead_Head.png
+    ForgedSteelLegs.png
+    ForgedSteelLegs_Legs.png
+    ForgedSteel_Head.png
+   ForgedSteelAxe.png
+   ForgedSteelBow.png
+   ForgedSteelBrick.png
+   ForgedSteelHammer.png
+   ForgedSteelIngot.png
+   ForgedSteelPickAxe.png
+   ForgedSteelShield.png
+   ForgedSteelSword.png
   GoldenGuardsItems/NonferrousMetals.png
   Mission/
-   IceDagger.png
-   Lostancientpendant.png
    One/
-    Encyclopedia.png
-    ScienceTechnologyANDInnovation.png
-    SurvivalGuide.png
-   SourceSpiritBow.png
-   Storyfragments.png
-   Vowrose.png
+    EndlessFairytale.png
+    ReversedPrayer.png
+    StrandedLogbook.png
    Zero/
     LuxMysticScroll.png
     StrangeStone.png
+    StrangeStone2.png
     WitheredStrangePlant.png
+   IceDagger.png
+   Lostancientpendant.png
+   SourceSpiritBow.png
+   Storyfragments.png
+   Vowrose.png
   Placement/
    AncientDeepLightPortalItem.png
    BlueprintFoundationItem.png
@@ -1284,13 +1735,17 @@ Content/
   Weapons/
    DeadStone.png
    Malice.png
- Menu/Backgrounds/
-  EmptyPixel.png
-  TransparentPixel.png
- Menu/MainMenuUI/
-  InterfaceMode01.png
-  InterfaceMode02.png
  Menu/
+  Backgrounds/
+   EmptyPixel.png
+   TransparentPixel.png
+  MainMenuUI/
+   InterfaceMode01.png
+   InterfaceMode02.png
+  ModManagementTextures/
+   Help.png
+   ModHasBeenDisabled.png
+   ModHasBeenEnabled.png
   MenuBackground1.png
   MenuBackground2.png
   MenuParticle1.png
@@ -1300,109 +1755,124 @@ Content/
   MenuTitle.png
   MenuTitle2.png
   MenuTitle3.png
-  ModManagementTextures/
-   Help.png
-   ModHasBeenDisabled.png
-   ModHasBeenEnabled.png
- NPCs/Bosses/
-  EndDemon/EndDemon.png
-  FleshSacrificedFang/
-   Dialogue/FleshSacrificedFangDialogueBox.png
-   FleshSacrificedFang.png
-   FleshSacrificedFang_Head_Boss.png
-   Leg1_Base_Jnt_left_first.png
-   Leg1_Base_Jnt_left_last.png
-   Leg1_Base_Jnt_left_middle.png
-   Leg1_Base_Jnt_right_first.png
-   Leg1_Base_Jnt_right_last.png
-   Leg1_Base_Jnt_right_middle.png
-   Leg1_Hip_Jnt_left_first.png
-   Leg1_Hip_Jnt_left_last.png
-   Leg1_Hip_Jnt_left_middle.png
-   Leg1_Hip_Jnt_right_first.png
-   Leg1_Hip_Jnt_right_last.png
-   Leg1_Hip_Jnt_right_middle.png
-  GoddessDimLight/
-   GoddessDimLight.png
-   LinkedEntities/FrostBitingGiantWorm/
-    FrostBitingGiantWormBody.png
-    FrostBitingGiantWormHead.png
-    FrostBitingGiantWormHead_Head_Boss.png
-    FrostBitingGiantWormTail.png
-  GolemScorpion/Dead/
-   DeathDebris1.png
-   DeathDebris2.png
-   DeathDebris3.png
-   DeathDebris4.png
-   DeathDebris5.png
-   DeathDebris6.png
-  GolemScorpion/Dialogue/
-   DialogueBar.png
-   DialogueBarAvatar.png
-  GolemScorpion/
-   GolemScorpion.png
-   GolemScorpion_Head_Boss.png
-  LightEclipseEye/LightEclipseEye.png
-  NightmaresNucleus/Dead/
-   EyeGore.png
-   PupilGore.png
-  NightmaresNucleus/
-   Dialogue/NightmareCoreDialogueBox.png
-   EyeBall.png
-   LinkedEntities/DazedGrasp/
-    NucleusDazedGrasp.png
-    NucleusDazedGraspBody.png
-    NucleusDazedGraspTail.png
-   LinkedEntities/
-    DecayedCrystal/DecayedCrystalAppears.png
-    RottenLair/
-     EyeballBat.png
-     RottenLair.png
-     RottenSpore1.png
-     RottenSpore2.png
-   NightmareCoreBlink.png
-   NightmareCoreLaserAttack.png
-   NightmareCoreRevive.png
-   NightmareShard.png
-   NightmaresNucleus.png
-   NightmaresNucleusHead.png
-   Pupil.png
-   UndersideOfTheEye.png
-   WormholePupil.png
-  SolarChariot/LinkedEntities/
-   RadiantSunFrigateA.png
-   RadiantSunFrigateB.png
-   RadiantSunFrigateC.png
-   SolarChariotA.png
-  SolarChariot/SolarChariot.png
- NPCs/Enemies/GoldenGuards/Assets/GuardDeathFragments/
-  1.png
-  2.png
-  3.png
-  4.png
-  5.png
- NPCs/Enemies/GoldenGuards/
-  Guard.png
-  HolyRelicDome.png
-  MechanicalFly.png
- NPCs/TownNPCs/Rania/
-  Assets/UI/RaniaPortrait_Still.png
-  Rania.png
-  RaniaHead.png
-  RaniaHead_Flip.png
+ NPCs/
+  Bosses/
+   AquariusMirus/
+    AquariusMirus.png
+    AquariusMirusDialogueBar.png
+    FloatingStonePillar.png
+    GloomSeaTrident.png
+   EndDemon/EndDemon.png
+   FleshSacrificedFang/
+    Dialogue/FleshSacrificedFangDialogueBox.png
+    Limbs/
+     Spider appendage segments1.png
+     Spider appendage segments12.png
+     Spider appendage segments3.png
+     SpiderAbdomen.png
+     SpiderHead.png
+     SpiderThorax.png
+    FleshSacrificedFang.png
+    FleshSacrificedFang_Body2x.png
+    FleshSacrificedFang_Head_Boss.png
+    Leg1_Base_Jnt_left_first.png
+    Leg1_Base_Jnt_left_last.png
+    Leg1_Base_Jnt_left_middle.png
+    Leg1_Base_Jnt_right_first.png
+    Leg1_Base_Jnt_right_last.png
+    Leg1_Base_Jnt_right_middle.png
+    Leg1_Hip_Jnt_left_first.png
+    Leg1_Hip_Jnt_left_last.png
+    Leg1_Hip_Jnt_left_middle.png
+    Leg1_Hip_Jnt_right_first.png
+    Leg1_Hip_Jnt_right_last.png
+    Leg1_Hip_Jnt_right_middle.png
+   GoddessDimLight/
+    LinkedEntities/FrostBitingGiantWorm/
+     FrostBitingGiantWormBody.png
+     FrostBitingGiantWormHead.png
+     FrostBitingGiantWormHead_Head_Boss.png
+     FrostBitingGiantWormTail.png
+    GoddessDimLight.png
+   GolemScorpion/
+    Dead/
+     DeathDebris1.png
+     DeathDebris2.png
+     DeathDebris3.png
+     DeathDebris4.png
+     DeathDebris5.png
+     DeathDebris6.png
+    Dialogue/
+     DialogueBar.png
+     DialogueBarAvatar.png
+    GolemScorpion.png
+    GolemScorpion_Head_Boss.png
+   LightEclipseEye/LightEclipseEye.png
+   NightmaresNucleus/
+    Dead/
+     EyeGore.png
+     NightmaresNucleus_Chunk1.png
+     NightmaresNucleus_Chunk2.png
+     NightmaresNucleus_Chunk3.png
+     NightmaresNucleus_Chunk4.png
+     NightmaresNucleus_Chunk5.png
+     NightmaresNucleus_Chunk6.png
+     NightmaresNucleus_Chunk7.png
+     PupilGore.png
+    Dialogue/NightmareCoreDialogueBox.png
+    LinkedEntities/
+     DazedGrasp/
+      NucleusDazedGrasp.png
+      NucleusDazedGraspBody.png
+      NucleusDazedGraspTail.png
+     DecayedCrystal/DecayedCrystalAppears.png
+     Flowers/
+      NightmareFlower1.png
+      NightmareFlower2.png
+      NightmareFlower3.png
+     RottenLair/
+      EyeballBat.png
+      RottenLair.png
+      RottenSpore1.png
+      RottenSpore2.png
+    EyeBall.png
+    NightmareCoreBlink.png
+    NightmareCoreLaserAttack.png
+    NightmareCoreRevive.png
+    NightmareShard.png
+    NightmaresNucleus.png
+    NightmaresNucleusHead.png
+    Pupil.png
+    UndersideOfTheEye.png
+    WormholePupil.png
+   SolarChariot/
+    LinkedEntities/
+     RadiantSunFrigateA.png
+     RadiantSunFrigateB.png
+     RadiantSunFrigateC.png
+     SolarChariotA.png
+    SolarChariot.png
+  Enemies/GoldenGuards/
+   Assets/GuardDeathFragments/
+    1.png
+    2.png
+    3.png
+    4.png
+    5.png
+   Guard.png
+   HolyRelicDome.png
+   MechanicalFly.png
+  TownNPCs/Rania/
+   Rania.png
+   RaniaHead.png
+   RaniaHead_Flip.png
  Page/StorPage01.png
  Projectiles/
-  AlloyBallProjectile.png
-  AlloyFire.png
   Bosses/
-   GoddessDimLightAttack.png
    GolemScorpionProjectiles/
     StoneDebisBarrage1.png
     StoneDebisBarrage2.png
     StoneDebisBarrage3.png
-   HomingIceShard.png
-   IceDomain.png
-   IceWall.png
    LightEclipseEyeProjectiles/
     EclipseEnd.png
     EclipseMid.png
@@ -1419,10 +1889,10 @@ Content/
    SolarChariot/
     PA.png
     PB.png
-  CorruptedFilthArrowProjectile.png
-  CorruptedOrb.png
-  ForgedSteelSwordArrow.png
-  GoldenLaser.png
+   GoddessDimLightAttack.png
+   HomingIceShard.png
+   IceDomain.png
+   IceWall.png
   LightEclipseEye/
    LightEclipseBolt.png
    LightEclipseBolt2.png
@@ -1431,53 +1901,723 @@ Content/
    MaliceMotherBullet.png
    MaliceSplitBullet.png
   MeleeSwing/SwordContract_Weapon/SwordContractWave.png
-  NightmareBolt.png
   NightmareCore/Weapon/
    BitterEcho.png
    BitterProjectile.png
   SeaAttack/SeaWave.png
- Tiles/Block/
-  BlueprintFoundation1.png
-  ForgedSteelBrickFrameDiagram.png
-  QuencheBrickFrameDiagram.png
-  QuenchedTile.png
- Tiles/Building/AncientDeepLightPortal/
-  AncientDeepLightPortal.png
-  AncientDeepLightPortal2.png
-  AncientDeepLightPortalActivationAnimation1-13.png
-  AncientDeepLightPortalActivationAnimation14-26.png
-  AncientDeepLightPortalLightEffect.png
-  AncientDeepLightPortalLightEffect2.png
-  AncientDeepLightPortal_Broken.png
-  Space.png
-  SpaceBasicGreenScreen.png
-  Star00.png
-  Star01.png
- Tiles/Building/DeepLightTowerA/
-  DeepLightTowerPhase01.png
-  DeepLightTowerPhase02.png
-  DeepLightTowerPhase03.png
-  DeepLightTowerPhase04.png
- Tiles/Building/
-  DimLightSanctuary/DimLightSanctuary.png
-  DimLightStoneTabletA/DimLightStoneTablet.png
-  ExchangeA/
-   ExchangeA01.png
-   ExchangeA02.png
-   ExchangeA03.png
-   ExchangeA04.png
-  ForgedSteelAnvil.png
-  StoneBlastFurnaceTile.png
+  AlloyBallProjectile.png
+  AlloyFire.png
+  CorruptedFilthArrowProjectile.png
+  CorruptedOrb.png
+  ForgedSteelSwordArrow.png
+  GoldenLaser.png
+  NightmareBolt.png
+ Tiles/
+  Block/
+   BlueprintFoundation1.png
+   ForgedSteelBrickFrameDiagram.png
+   QuencheBrickFrameDiagram.png
+   QuenchedTile.png
+  Building/
+   AncientDeepLightPortal/
+    AncientDeepLightPortal.png
+    AncientDeepLightPortal2.png
+    AncientDeepLightPortalActivationAnimation1-13.png
+    AncientDeepLightPortalActivationAnimation14-26.png
+    AncientDeepLightPortalLightEffect.png
+    AncientDeepLightPortalLightEffect2.png
+    AncientDeepLightPortal_Broken.png
+    Space.png
+    SpaceBasicGreenScreen.png
+    SpaceRift.png
+    Star00.png
+    Star01.png
+   DeepLightTowerA/
+    DeepLightTowerPhase01.png
+    DeepLightTowerPhase02.png
+    DeepLightTowerPhase03.png
+    DeepLightTowerPhase04.png
+   DimLightSanctuary/DimLightSanctuary.png
+   DimLightStoneTabletA/DimLightStoneTablet.png
+   ExchangeA/
+    ExchangeA01.png
+    ExchangeA02.png
+    ExchangeA03.png
+    ExchangeA04.png
+   StoryRuins/
+    AncientPrayerHand/AncientPrayerHandTile.png
+    AncientRomanGate/AncientRomanGate.png
+    FateEntrustedStatue/FateEntrustedStatue.png
+    SpeechlessSeaRuins/SpeechlessSeaRuins.png
+   ForgedSteelAnvil.png
+   StoneBlastFurnaceTile.png
+ World/
+  MuseLibrary/
+   BronzeShelfmark.png
+   CanticleInlays.png
+   CavernDepth.png
+   DomePanes.png
+   DomePanes1.png
+   GalleryPanes.png
+   InlaidHalls.png
+   LibraryStation.png
+   LibraryStation_Highlight.png
+   MuseDoricColumn.png
+   MuseFrieze.png
+   MuseGardenPlant.png
+   MuseLiftRail.png
+   MusePediment.png
+   MusePendant.png
+   MuseSconce.png
+   MuseSeal.png
+   MuseShelves.png
+   MuseStairStringer.png
+   MuseStoaBanner.png
+   MuseWinch.png
+   SalvagedFolio.png
+   SpringLoggia.png
+  SnowfieldRefuge/
+   SnowfieldRefugeIceGate.png
+   SnowfieldRefugePropTile.png
+  SunkenSanctum/Layout.txt
+  Troy/
+   Scenery/
+    Aqueduct.png
+    Arcade.png
+    Bearers.png
+    Bluff.png
+    BridgeBell.png
+    BrokenPillar.png
+    Chalice.png
+    Clouds.png
+    Counterweight.png
+    CourtFrieze.png
+    CourtPillar.png
+    Diadem.png
+    Dock.png
+    EngineHouse.png
+    FarCourt.png
+    Fittings.png
+    Gallery.png
+    Hatch.png
+    Lamp.png
+    LampLight.png
+    Market.png
+    Olive.png
+    Parapet.png
+    Paving.png
+    Pillar.png
+    PitchChannel.png
+    PrisonDoor.png
+    RaisedHatch.png
+    RaisedShutter.png
+    Reservoir.png
+    SanctuaryDoor.png
+    Shaft.png
+    Shelter.png
+    Shutter.png
+    Terraces.png
+    Viaduct.png
+    WaterBearer.png
+    Waystone.png
+    Wellhead.png
+    WellRim.png
+    WestGate.png
+    Winch.png
+   TroyGateSeal.png
+Documents/
+ Archive/LegacyNightmareCore/Content/NPCs/Bosses/NightmareCore/
+  LinkedEntities/
+   DazedGrasp.png
+   DazedGraspBody.png
+   DazedGraspTail.png
+  NightmareCore.png
+  NightmareCore_Head_Boss.png
+ Design/
+  MuseLibraryReview/
+   SpringGallery/panorama.png
+   arcade-elevation.png
+   glass-overlook.png
+   portico.png
+   whole-library.png
+  troy-art/
+   cistern.png
+   mechanisms.png
+   runtime-districts.png
+   runtime-materials.png
+   runtime-mechanisms.png
+   west-gate.png
+  WinterEnvoy/
+   WinterEnvoy_Avatar.png
+   WinterEnvoy_HalfBody.png
+   WinterEnvoy_Preview.png
+  desert-sun-sanctum-concept.png
+  desert-sun-sanctum-layout.png
+  jungle-observatory-buried-entrance.png
+  muse-grand-library-arcade.png
+  muse-grand-library-archive-roof.png
+  muse-grand-library-archive.png
+  muse-grand-library-canticle.png
+  muse-grand-library-east-wall.png
+  muse-grand-library-entrance.png
+  muse-grand-library-entry-gallery.png
+  muse-grand-library-ingame.png
+  muse-grand-library-lookout.png
+  muse-grand-library-stacks.png
+  muse-library-west-cavern-preview.png
+  olympus-foothill-jungle-comparison.png
+  olympus-foothill-transitions.png
+  olympus-range-generated.png
+  olympus-range-jungle-edge.png
+  olympus-seed-1320670176.png
+  olympus-seed-293871238.png
+  olympus-seed-507320773.png
+  snowfield-refuge-preview.png
+  subworld-starflight-detail.png
+  troy-departure-detail.png
+  troy-subworld-section.png
+  微光引水站-缺月轮厅-场景剖面.png
+  微光引水站-缺月轮厅-施工与探索图.png
+ Design_NightmareCore_V2_arena.png
+Localization/
+ MuseLibrary/
+  en-US.hjson
+  zh-Hans.hjson
+ OlympusPlacement/
+  en-US.hjson
+  zh-Hans.hjson
+ Troy/
+  en-US.hjson
+  zh-Hans.hjson
+ en-US.hjson
+ en-US_FangArena.hjson
+ en-US_Mods.Luxcinder.hjson
+ en-US_Mods.Luxcinder.ShimmerSluice.hjson
+ en-US_Mods.Luxcinder.SnowfieldRefuge.hjson
+ en-US_Vfx.hjson
+ zh-Hans.hjson
+ zh-Hans_FangArena.hjson
+ zh-Hans_Mods.Luxcinder.hjson
+ zh-Hans_Mods.Luxcinder.ShimmerSluice.hjson
+ zh-Hans_Mods.Luxcinder.SnowfieldRefuge.hjson
+ zh-Hans_Vfx.hjson
+phantom/ScreenShatterShard.fx
+Tools/
+ Art/MuseLibrary/原画/
+  01_地下洞窟/
+   岩柱/
+    石灰岩峰-018.png
+    石灰岩峰-049.png
+    石灰岩峰-084.png
+    石灰岩峰-141.png
+    石灰岩峰-276.png
+    石灰岩峰-303.png
+    石灰岩峰-371.png
+   矿脉/
+    光点-025.png
+    光点-049.png
+    光点-079.png
+    光点-087.png
+    光点-104.png
+    光点-118.png
+    光点-177.png
+    光点-295.png
+   远景水道/
+    亭顶-053.png
+    亭顶-097.png
+    亭顶-137.png
+    亭顶-193.png
+    连拱桥身.png
+   中岸岩层.png
+   前岸岩层.png
+   天隙光束.png
+   洞顶近层.png
+   洞顶远层.png
+   湖面反光.png
+   湖面底色.png
+   西岸伏流.png
+   近岸岩层.png
+   远岸岩层.png
+   雾色与远光.png
+  02_星盘穹厅/
+   九瓣星盘/
+    中央日轮.png
+    盘身与刻度.png
+    花瓣-01-刻线.png
+    花瓣-01.png
+    花瓣-02-刻线.png
+    花瓣-02.png
+    花瓣-03-刻线.png
+    花瓣-03.png
+    花瓣-04-刻线.png
+    花瓣-04.png
+    花瓣-05-刻线.png
+    花瓣-05.png
+    花瓣-06-刻线.png
+    花瓣-06.png
+    花瓣-07-刻线.png
+    花瓣-07.png
+    花瓣-08-刻线.png
+    花瓣-08.png
+    花瓣-09-刻线.png
+    花瓣-09.png
+    黄铜轨环-1.png
+    黄铜轨环-2.png
+   嵌边/
+    菱带-1.png
+    菱带-2.png
+   弦徽座/
+    串线.png
+    镶座-01.png
+    镶座-02.png
+    镶座-03.png
+    镶座-04.png
+    镶座-05.png
+    镶座-06.png
+    镶座-07.png
+    镶座-08.png
+    镶座-09.png
+   星座/
+    星图-135.png
+    星图-149.png
+    星图-153.png
+    星图-155.png
+    星图-208.png
+    星图-210.png
+    星图-232.png
+   月桂/
+    枝叶-1.png
+    枝叶-2.png
+   灯臂/
+    侧悬索-163.png
+    侧悬索-227.png
+    星盘主悬索.png
+   穹冠/
+    垂饰-01.png
+    垂饰-02.png
+    垂饰-03.png
+    垂饰-04.png
+    垂饰-05.png
+    垂饰-06.png
+    垂饰-07.png
+    垂饰-08.png
+    垂饰-09.png
+    垂饰-10.png
+   菱面玻璃/
+    经01-纬01.png
+    经01-纬02.png
+    经01-纬03.png
+    经01-纬04.png
+    经01-纬05.png
+    经01-纬06.png
+    经01-纬07.png
+    经01-纬08.png
+    经01-纬09.png
+    经02-纬01.png
+    经02-纬02.png
+    经02-纬03.png
+    经02-纬04.png
+    经02-纬05.png
+    经02-纬06.png
+    经02-纬07.png
+    经02-纬08.png
+    经02-纬09.png
+    经03-纬01.png
+    经03-纬02.png
+    经03-纬03.png
+    经03-纬04.png
+    经03-纬05.png
+    经03-纬06.png
+    经03-纬07.png
+    经03-纬08.png
+    经03-纬09.png
+    经04-纬01.png
+    经04-纬02.png
+    经04-纬03.png
+    经04-纬04.png
+    经04-纬05.png
+    经04-纬06.png
+    经04-纬07.png
+    经04-纬08.png
+    经04-纬09.png
+    经05-纬01.png
+    经05-纬02.png
+    经05-纬03.png
+    经05-纬04.png
+    经05-纬05.png
+    经05-纬06.png
+    经05-纬07.png
+    经05-纬08.png
+    经05-纬09.png
+    经06-纬01.png
+    经06-纬02.png
+    经06-纬03.png
+    经06-纬04.png
+    经06-纬05.png
+    经06-纬06.png
+    经06-纬07.png
+    经06-纬08.png
+    经06-纬09.png
+    经07-纬01.png
+    经07-纬02.png
+    经07-纬03.png
+    经07-纬04.png
+    经07-纬05.png
+    经07-纬06.png
+    经07-纬07.png
+    经07-纬08.png
+    经07-纬09.png
+    经08-纬01.png
+    经08-纬02.png
+    经08-纬03.png
+    经08-纬04.png
+    经08-纬05.png
+    经08-纬06.png
+    经08-纬07.png
+    经08-纬08.png
+    经08-纬09.png
+    经09-纬01.png
+    经09-纬02.png
+    经09-纬03.png
+    经09-纬04.png
+    经09-纬05.png
+    经09-纬06.png
+    经09-纬07.png
+    经09-纬08.png
+    经09-纬09.png
+    经10-纬01.png
+    经10-纬02.png
+    经10-纬03.png
+    经10-纬04.png
+    经10-纬05.png
+    经10-纬06.png
+    经10-纬07.png
+    经10-纬08.png
+    经10-纬09.png
+   铅条/
+    纬线-01.png
+    纬线-02.png
+    纬线-03.png
+    纬线-04.png
+    纬线-05.png
+    纬线-06.png
+    纬线-07.png
+    纬线-08.png
+    经线-01.png
+    经线-02.png
+    经线-03.png
+    经线-04.png
+    经线-05.png
+    经线-06.png
+    经线-07.png
+    经线-08.png
+    经线-09.png
+    经线-10.png
+    经线-11.png
+   玻璃划光.png
+   玻璃底色.png
+   窗台回纹.png
+  03_玻璃看台/
+   券窗/
+    扇形花饰-255.png
+    扇形花饰-291.png
+    扇形花饰-316.png
+    扇形花饰-346.png
+    扇形花饰-365.png
+    窗格-255.png
+    窗格-291.png
+    窗格-316.png
+    窗格-346.png
+    窗格-365.png
+   玻璃底色.png
+  04_听泉廊/
+   窗券/
+    石券-101.png
+    石券-114.png
+    石券-126.png
+    石券-75.png
+    石券-88.png
+   窗台/
+    石托-101.png
+    石托-114.png
+    石托-126.png
+    石托-75.png
+    石托-88.png
+   窗棂/
+    铅条-101.png
+    铅条-114.png
+    铅条-126.png
+    铅条-75.png
+    铅条-88.png
+   窗玻璃/
+    窗景-101-开口.png
+    窗景-101.png
+    窗景-114-开口.png
+    窗景-114.png
+    窗景-126-开口.png
+    窗景-126.png
+    窗景-75-开口.png
+    窗景-75.png
+    窗景-88-开口.png
+    窗景-88.png
+   砌石底墙.png
+   长椅后墙菱饰.png
+  05_琴徽门廊/
+   回廊檐带-157.png
+   回廊檐带-184.png
+   回廊檐带-201.png
+   回廊檐带-217.png
+   回廊石壁.png
+   回廊铜钉.png
+   山墙月桂-1.png
+   山墙月桂-2.png
+   山墙檐口.png
+   山墙石料.png
+   门井嵌线.png
+   门井石壁.png
+  06_主书库/
+   嵌壁书架/
+    卷架-1-1-1.png
+    卷架-1-1-3.png
+    卷架-1-1-4.png
+    卷架-1-1-5.png
+    卷架-1-2-2.png
+    卷架-1-2-3.png
+    卷架-1-2-4.png
+    卷架-1-3-1.png
+    卷架-1-3-2.png
+    卷架-1-3-3.png
+    卷架-1-3-5.png
+    卷架-1-4-1.png
+    卷架-1-4-2.png
+    卷架-1-5-1.png
+    卷架-1-5-3.png
+    卷架-2-2-1.png
+    卷架-2-3-1.png
+    卷架-2-4-1.png
+   护壁/
+    开间-287-楼面-182.png
+    开间-287-楼面-200.png
+    开间-287-楼面-218.png
+    开间-287-楼面-236.png
+    开间-287-楼面-252.png
+    开间-305-楼面-182.png
+    开间-305-楼面-200.png
+    开间-305-楼面-218.png
+    开间-305-楼面-236.png
+    开间-305-楼面-252.png
+    开间-355-楼面-182.png
+    开间-355-楼面-200.png
+    开间-355-楼面-218.png
+    开间-355-楼面-236.png
+    开间-355-楼面-252.png
+    开间-374-楼面-182.png
+    开间-374-楼面-200.png
+    开间-374-楼面-218.png
+    开间-374-楼面-236.png
+    开间-374-楼面-252.png
+   拱跨/
+    高窗-287.png
+    高窗-305.png
+    高窗-355.png
+    高窗-374.png
+   楼层牌/
+    书脊牌-1.png
+    书脊牌-2.png
+    书脊牌-3.png
+    书脊牌-4.png
+    书脊牌-5.png
+   送卷井/
+    井壁砌体.png
+    承重石拱.png
+    桥栏-182.png
+    桥栏-218.png
+    石配重与铜夹.png
+    轴承表盘.png
+    铜边柱-319.png
+    铜边柱-347.png
+   书库石壁.png
+  07_九印档案室/
+   上层拱窗/
+    01-卡利俄佩.png
+    02-克利俄.png
+    03-厄剌托.png
+    04-欧忒耳佩.png
+    05-墨尔波墨涅.png
+    06-忒耳普西科瑞.png
+    07-波吕许谟尼亚.png
+    08-塔利亚.png
+    09-乌拉尼娅.png
+   下层壁龛/
+    01-卡利俄佩.png
+    02-克利俄.png
+    03-厄剌托.png
+    04-欧忒耳佩.png
+    05-墨尔波墨涅.png
+    06-忒耳普西科瑞.png
+    07-波吕许谟尼亚.png
+    08-塔利亚.png
+    09-乌拉尼娅.png
+   滴饰/
+    01-卡利俄佩.png
+    02-克利俄.png
+    03-厄剌托.png
+    04-欧忒耳佩.png
+    05-墨尔波墨涅.png
+    06-忒耳普西科瑞.png
+    07-波吕许谟尼亚.png
+    08-塔利亚.png
+    09-乌拉尼娅.png
+   窗徽/
+    01-卡利俄佩.png
+    02-克利俄.png
+    03-厄剌托.png
+    04-欧忒耳佩.png
+    05-墨尔波墨涅.png
+    06-忒耳普西科瑞.png
+    07-波吕许谟尼亚.png
+    08-塔利亚.png
+    09-乌拉尼娅.png
+   档案室石壁.png
+   贯通檐带.png
+  08_修复室与沉池/
+   修复室/
+    工具架-317.png
+    工具架-336.png
+    工具架-351.png
+    拱窗-318.png
+    拱窗-336.png
+    拱窗-354.png
+    拱窗-398.png
+    拱窗水纹-318.png
+    拱窗水纹-336.png
+    拱窗水纹-354.png
+    拱窗水纹-398.png
+    檐口组.png
+    陶壶-315.png
+    陶壶-320.png
+    陶壶-332.png
+    陶壶-351.png
+   沉池/
+    水下纹饰.png
+    水位刻度.png
+    水位波纹.png
+    水平铜条-304.png
+    水平铜条-317.png
+    水平铜条-332.png
+    水平铜条-349.png
+    水平铜条-366.png
+    石壁.png
+    竖向铜条-312.png
+    竖向铜条-344.png
+    竖向铜条-353.png
+   修复室石壁.png
+  09_馆体底材/镶嵌石壁底色.png
+  10_馆藏与借阅/
+   交互台/
+    九厅转存簿.png
+    总目编录台.png
+    穹厅诵读台.png
+    送卷吊篮.png
+    门铭.png
+   交互高亮/
+    九厅转存簿-轮廓.png
+    总目编录台-轮廓.png
+    穹厅诵读台-轮廓.png
+    送卷吊篮-轮廓.png
+    门铭-轮廓.png
+   可交互馆印/
+    01-卡利俄佩.png
+    02-克利俄.png
+    03-厄剌托.png
+    04-欧忒耳佩.png
+    05-墨尔波墨涅.png
+    06-忒耳普西科瑞.png
+    07-波吕许谟尼亚.png
+    08-塔利亚.png
+    09-乌拉尼娅.png
+   九歌馆藏卷.png
+   铜索书牌.png
+  11_书馆陈设/
+   织金幡/
+    红底星盘.png
+    蓝底竖琴.png
+   草木/
+    泉畔花穗.png
+    泉畔蕨叶.png
+    陶盆月桂.png
+   藏卷木架/
+    卷筒格架.png
+    横叠藏书.png
+    立排书脊.png
+   三盏悬灯.png
+   乳玻璃铜盏.png
+  12_建筑构件/
+   凹槽石柱/
+    01-柱顶横板.png
+    02-柱头.png
+    03-柱身.png
+    04-柱身接缝.png
+    05-柱脚.png
+    06-柱座.png
+   石刻回纹带/
+    砖段-01.png
+    砖段-02.png
+    砖段-03.png
+    砖段-04.png
+   石阶侧梁/
+    向右下.png
+    向左下.png
+   月桂九弦琴浮雕.png
+   送卷齿轨.png
+  13_送卷天平动画/
+   绞盘-00.png
+   绞盘-01.png
+   绞盘-02.png
+   绞盘-03.png
+   绞盘-04.png
+   绞盘-05.png
+   绞盘-06.png
+   绞盘-07.png
+   绞盘-08.png
+   绞盘-09.png
+   绞盘-10.png
+   绞盘-11.png
+  14_诵读光效/
+   弦徽-点亮.png
+   弦徽-静息.png
+ FangArenaTests/NativeProbe/build.txt
+ FangFearTests/NativeProbe/build.txt
+ FleshSacrificedFangTests/
+  References8Legs/
+   Reference1.png
+   Reference2.png
+   Reference3.png
+  Reference.png
+ LuxcinderDevTools/
+  Localization/
+   en-US.hjson
+   en-US_Mods.LuxcinderDevTools.hjson
+   zh-Hans.hjson
+   zh-Hans_Mods.LuxcinderDevTools.hjson
+  obj/DevToolsBuild/Development/Debug/LuxcinderDevTools.csproj.FileListAbsolute.txt
+  Tools/HotReloadTests/obj/Debug/net8.0/HotReloadTests.csproj.FileListAbsolute.txt
+  build.txt
+  description.txt
+ NightmareArenaTests/NativeProbe/build.txt
+ NightmareEncounterTests/
+  Localization/en-US_Mods.NightmareEncounterTests.hjson
+  build.txt
+ ShaderLab/obj/Release/net8.0/ShaderLab.csproj.FileListAbsolute.txt
+ VfxRenderTests/obj/Release/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
+build.txt
 description.txt
-Documents/Archive/LegacyNightmareCore/Content/NPCs/Bosses/NightmareCore/LinkedEntities/
- DazedGrasp.png
- DazedGraspBody.png
- DazedGraspTail.png
-Documents/Archive/LegacyNightmareCore/Content/NPCs/Bosses/NightmareCore/
- NightmareCore.png
- NightmareCore_Head_Boss.png
 icon.png
 icon_workshop.png
-Localization/
- en-US.hjson
- zh-Hans.hjson
+
+[projectReferences]
+
+[capabilities]
+NativeAOT
+Pack
+SupportsHotReload

@@ -46,8 +46,16 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 			Item.noMelee = true;
 			Item.UseSound = SoundID.Item43;
 
+			// 让它按「法杖」握在手里（否则 Shoot 风格会当成枪械/横握）
+			Item.staff[Item.type] = true;
+
 			Item.shoot = ModContent.ProjectileType<DreamRumorRift>();
 		}
+
+		/// <summary>
+		/// 手持偏移。25×29 的贴图，相对原点 (12,14) 像素。
+		/// </summary>
+		public override Vector2? HoldoutOffset() => new Vector2(-10f, 12f);
 
 		public override bool CanUseItem(Player player)
 		{

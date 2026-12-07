@@ -17,3 +17,4 @@ docs/agents/
 *.bak
 *.bak[0-9]*
 Systems/Audio/FnaAudioAssertGuard.cs
+-Directory

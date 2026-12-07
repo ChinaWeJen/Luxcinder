@@ -40,6 +40,13 @@ namespace Luxcinder.Content.Players
 		public const int BleedDuration = 240;          // 4 秒
 		public const int ComboWindow = 90;
 
+		/// <summary>
+		/// 猛扑飞行速度倍率（1 = 原速）。
+		/// 实现方式是「滞空帧数 ÷ 倍率」：水平距离与弧线高度都不变，
+		/// 所以弹道形状、落点、预览完全一致，只是整体飞得更快。
+		/// </summary>
+		public const float PounceSpeedScale = 1.5f;
+
 		public MadnessPhase Phase { get; private set; }
 		public int Cooldown;
 		public int ReadyTimer;
@@ -63,6 +70,7 @@ namespace Luxcinder.Content.Players
 		private int _pounceApexFrame;
 		private int _pounceFlightFrames;
 		private int _pounceMaxFrames;
+		private int _pounceStallFrames;
 		private bool _chargeArmed;
 
 		public bool InMadnessPose => Phase is MadnessPhase.Ready or MadnessPhase.Pouncing;
@@ -236,6 +244,9 @@ namespace Luxcinder.Content.Players
 				PounceFlightFrames * (distance / PounceMaxDistancePixels));
 			int framesFromApex = (int)MathF.Ceiling(4f * apex / PounceMaxRiseSpeed);
 			frames = Math.Clamp(Math.Max(framesFromDistance, framesFromApex), 16, PounceMaxFlightFrames);
+
+			// 速度倍率：帧数 ÷ 倍率。距离/弧高不变 ⇒ 弹道形状不变，整体更快。
+			frames = Math.Max(10, (int)MathF.Round(frames / PounceSpeedScale));
 		}
 
 		/// <summary>松手起跳：水平距离吃蓄力，弹道高度吃光标高度。</summary>
@@ -265,6 +276,7 @@ namespace Luxcinder.Content.Players
 
 			_pounceAirborne = false;
 			_pounceFalling = false;
+			_pounceStallFrames = 0;
 			PounceTimer = 0;
 			PounceHit = false;
 			PounceStruck = false;
@@ -296,11 +308,35 @@ namespace Luxcinder.Content.Players
 			if (!_pounceAirborne && Player.velocity.Y != 0f)
 				_pounceAirborne = true;
 
-			// 落地：过了顶点、竖直速度被地面吃掉（原版碰撞会把 velocity.Y 归零）
-			if (PounceTimer > _pounceApexFrame && Player.velocity.Y == 0f)
+			// 落地：过了顶点、竖直速度被地面吃掉（原版碰撞会把 velocity.Y 归零）。
+			//
+			// 但**低弧线 + 远距离**时，浅平的弹道会在半途就蹭到地面，
+			// 如果这里立刻收势，玩家根本飞不到目标距离。
+			// 所以只有在「接近弧线终点」时才真正落地；中途蹭地就让它贴着地面滑行，
+			// 靠每帧重新赋 velocity 把水平速度维持住。
+			bool descending = PounceTimer > _pounceApexFrame;
+			bool nearEnd = PounceTimer >= _pounceFlightFrames - 4;
+			bool stalled = MathF.Abs(Player.velocity.X) < MathF.Abs(_pounceSpeedX) * 0.35f;
+
+			if (descending && Player.velocity.Y == 0f)
 			{
-				LandPounce();
-				return;
+				if (nearEnd)
+				{
+					LandPounce();
+					return;
+				}
+
+				// 撞墙/卡住（水平速度掉太多）连续 12 帧才收势，避免原地滑到超时
+				_pounceStallFrames = stalled ? _pounceStallFrames + 1 : 0;
+				if (_pounceStallFrames >= 12)
+				{
+					LandPounce();
+					return;
+				}
+			}
+			else
+			{
+				_pounceStallFrames = 0;
 			}
 
 			// 抛物线走完（回到起跳高度）也收势；地形更低时由上面那条件兜底
