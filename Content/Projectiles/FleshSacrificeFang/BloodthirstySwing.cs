@@ -460,8 +460,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				ModLoader.GetMod("Luxcinder")?.Logger.Info($"[BloodthirstySwing] trail active (manual buffer), points={points.Count}");
 			}
 
-			Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise",
-				AssetRequestMode.ImmediateLoad).Value;
+			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
 			var trail = new LuxPrimitiveTrail(
 				completion =>

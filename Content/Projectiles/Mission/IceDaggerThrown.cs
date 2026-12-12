@@ -255,7 +255,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             if (eff == null || eff.IsDisposed) eff = LuxShader.MaliceTrail;
             if (eff == null || eff.IsDisposed) return;
             Texture2D noise = ProceduralNoises.TurbulentNoise;
-            if (noise == null || noise.IsDisposed) noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise").Value;
+            if (noise == null || noise.IsDisposed) noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
             if (noise == null || noise.IsDisposed) noise = Terraria.GameContent.TextureAssets.MagicPixel.Value;
             int segs = 64;
             float baseRadius = 30f * 16f;

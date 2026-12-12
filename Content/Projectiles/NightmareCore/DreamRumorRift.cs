@@ -55,7 +55,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 				if (!Main.dedServ && Projectile.owner == Main.myPlayer)
 					SoundEngine.PlaySound(SoundID.Item103 with { Volume = 0.45f, Pitch = 0.15f }, Projectile.Center);
 
-				if (Projectile.ai[1] >= 0.5f && Projectile.owner == Main.myPlayer)
+				if (Projectile.ai[1] >= 0.5f && Projectile.owner == Main.myPlayer && !AnyGraspAlive(Projectile.owner))
 					Projectile.NewProjectile(Projectile.GetSource_FromThis(), Projectile.Center, Vector2.Zero,
 						ModContent.ProjectileType<DreamRumorGrasp>(), Projectile.damage, Projectile.knockBack,
 						Projectile.owner);
@@ -74,6 +74,20 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 					-Main.rand.NextFloat(0.4f, 1.6f), -Main.rand.NextFloat(0.4f, 1.6f), 100, default, 0.95f);
 				dust.noGravity = true;
 			}
+		}
+
+		/// <summary>同一玩家同时只允许存在一只恍惚之握（自动连发时别叠出第二只来）。</summary>
+		private static bool AnyGraspAlive(int owner)
+		{
+			int graspType = ModContent.ProjectileType<DreamRumorGrasp>();
+			for (int i = 0; i < Main.maxProjectiles; i++)
+			{
+				Projectile other = Main.projectile[i];
+				if (other.active && other.type == graspType && other.owner == owner)
+					return true;
+			}
+
+			return false;
 		}
 
 		private void FireBolt(int index)

@@ -92,7 +92,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             get
             {
                 if (_kiraStar is null || _kiraStar.IsDisposed)
-                    _kiraStar = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_KiraStar").Value;
+                    _kiraStar = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_KiraStar");
                 return _kiraStar;
             }
         }

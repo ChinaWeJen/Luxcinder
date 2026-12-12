@@ -92,6 +92,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Main.spriteBatch.End();
 
             var points = new Vector2[3];
+            LuxTrailBridge.Begin(effect, noise, time);
             for (int i = 0; i < 8; i++)
             {
                 Vector2 direction = (aim + MathHelper.PiOver4 * i).ToRotationVector2();
@@ -99,12 +100,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 points[1] = center + direction * (length * 0.5f);
                 points[2] = center + direction * length;
 
-                var trail = new LuxPrimitiveTrail(
+                LuxTrailBridge.Draw(points, -Main.screenPosition,
                     t => MathHelper.Lerp(4.2f, 1.4f, t),
                     t => new Color(178, 96, 255) * (alpha * 0.52f * (1f - 0.35f * t)),
-                    effect, 26, false);
-                trail.Draw(points, -Main.screenPosition, noise, time);
+                    effect, noise, time, 26, false);
             }
+            LuxTrailBridge.End();
 
             Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
                 DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);

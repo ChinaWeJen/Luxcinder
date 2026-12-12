@@ -6,6 +6,7 @@ using Terraria.DataStructures;
 using Terraria.GameContent.Creative;
 using Terraria.GameInput;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Items.Weapons;
 public class DeadStone : ModItem
@@ -213,7 +214,7 @@ public class DeadStoneHeldProj : ModProjectile
 
 	public override bool PreDraw(ref Color lightColor)
 	{
-		Texture2D texture = ModContent.Request<Texture2D>("Luxcinder/Content/Items/Weapons/DeadStone").Value;
+		Texture2D texture = TextureCache.Get("Luxcinder/Content/Items/Weapons/DeadStone");
 		Owner.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, Projectile.rotation - MathHelper.ToRadians(135f));
 
 		Main.EntitySpriteDraw(
@@ -317,8 +318,8 @@ public class DeadStoneEffectProj : ModProjectile
 
 	public override bool PreDraw(ref Color lightColor)
 	{
-		Texture2D texture = ModContent.Request<Texture2D>("Luxcinder/Content/Dusts/SourceDust").Value;
-		Texture2D texture2 = ModContent.Request<Texture2D>("Luxcinder/Content/Dusts/SourceDust2").Value;
+		Texture2D texture = TextureCache.Get("Luxcinder/Content/Dusts/SourceDust");
+		Texture2D texture2 = TextureCache.Get("Luxcinder/Content/Dusts/SourceDust2");
 
 		Color drawColor = new Color(153, 50, 204, 255);
 

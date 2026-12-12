@@ -20,7 +20,7 @@ namespace Luxcinder.Systems.Vowrose
 				return;
 			Texture2D noise = ProceduralNoises.TurbulentNoise;
 			if (noise == null || noise.IsDisposed)
-				noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise").Value;
+				noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 			if (noise == null || noise.IsDisposed)
 				noise = Terraria.GameContent.TextureAssets.MagicPixel.Value;
 
@@ -517,18 +517,19 @@ namespace Luxcinder.Systems.Vowrose
 			return new Color((int)(baseColor.R * brightness), (int)(baseColor.G * brightness), (int)(baseColor.B * brightness), 255);
 		}
 
-		/// <summary>64 段闭合成环的角度采样点（屏幕坐标 +Y 向下，正角向下）。</summary>
-		private static System.Collections.Generic.List<Vector2> BuildRingPoints(Vector2 center, float radius)
+		/// <summary>64 段闭合成环的角度采样点（屏幕坐标 +Y 向下，正角向下）。复用静态缓冲，避免每帧分配。</summary>
+		private static readonly Vector2[] RingBuffer = new Vector2[65];
+
+		private static Vector2[] BuildRingPoints(Vector2 center, float radius)
 		{
 			const int Segs = 64;
-			var list = new System.Collections.Generic.List<Vector2>(Segs + 1);
 			for (int i = 0; i < Segs; i++)
 			{
 				float a = i / (float)Segs * MathHelper.TwoPi;
-				list.Add(center + a.ToRotationVector2() * radius);
+				RingBuffer[i] = center + a.ToRotationVector2() * radius;
 			}
-			list.Add(list[0]);
-			return list;
+			RingBuffer[Segs] = RingBuffer[0];
+			return RingBuffer;
 		}
 	}
 }

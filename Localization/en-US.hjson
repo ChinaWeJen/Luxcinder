@@ -2071,7 +2071,6 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
-					Splash: Splash Screen
 					MainMenu: Main Menu
 					BossIntroductions: Boss Introductions Header
 				}
@@ -2079,15 +2078,6 @@ Mods: {
 				UseSplitMainMenu: {
 					Label: Two-column main menu
 					Tooltip: Places the Luxcinder logo between two columns of buttons. Narrow windows use the standard layout.
-				}
-
-				UseLuxcinderSplash: {
-					Label: Use Luxcinder Splash Screen
-					Tooltip:
-						'''
-						When enabled, the Luxcinder custom splash screen is shown; disable to restore the vanilla Terraria splash.
-						The splash is drawn before mods load, so the change applies on the next game launch.
-						'''
 				}
 
 				LuxUiScale: {

@@ -1,5 +1,6 @@
 using Terraria;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.Audio;
@@ -62,7 +63,7 @@ namespace Luxcinder.Content.Projectiles.SeaAttack
         public override bool PreDraw(ref Color lightColor)
         {
             // 自定义绘制
-            Texture2D texture = ModContent.Request<Texture2D>("Luxcinder/Content/Projectiles/SeaAttack/SeaWave").Value;
+            Texture2D texture = TextureCache.Get("Luxcinder/Content/Projectiles/SeaAttack/SeaWave");
             Rectangle frame = texture.Frame(1, Main.projFrames[Projectile.type], 0, Projectile.frame);
             
             Main.EntitySpriteDraw(texture, Projectile.Center - Main.screenPosition, 

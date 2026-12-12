@@ -181,18 +181,12 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DefaultValue(false)]
 	public bool RaniaResetLayout { get; set; }
 
-	[Header("Splash")]
-	[DefaultValue(true)]
-	public bool UseLuxcinderSplash { get; set; } = true;
-
 	[Header("MainMenu")]
 	[DefaultValue(false)]
 	public bool UseSplitMainMenu { get; set; }
 
 	public override void OnChanged()
 	{
-		// splash 在模组加载前绘制：这里改的是资源包开关，落盘后于下次启动生效。
-		Common.Systems.SplashResourcePackSync.Apply();
 		if (RaniaResetLayout)
 		{
 			RaniaCompositionScale = 1f;

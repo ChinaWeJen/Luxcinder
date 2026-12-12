@@ -9,6 +9,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
 {
@@ -194,8 +195,8 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.SwordContract_Weapon
         }
         public override bool PreDraw(ref Color lightColor)
         {
-            Texture2D tex = ModContent.Request<Texture2D>(Texture).Value;
-            Texture2D tailTex = ModContent.Request<Texture2D>("Luxcinder/Content/Projectiles/BasicMeleeSwing/Base").Value;
+            Texture2D tex = TextureCache.Get(Texture);
+            Texture2D tailTex = TextureCache.Get("Luxcinder/Content/Projectiles/BasicMeleeSwing/Base");
             Vector2 origin = tex.Size() / 2f;
 
             Player player = Main.player[Projectile.owner];

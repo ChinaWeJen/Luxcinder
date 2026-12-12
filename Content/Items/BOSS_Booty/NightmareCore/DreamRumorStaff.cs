@@ -23,13 +23,14 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 		public const int MaxRifts = 8;
 		public const float RiftRadius = 54f;
 		public const float GraspChancePerRift = 0.05f;
-		public const int MaxGraspsPerCast = 2;
+		/// <summary>一次施法最多拖出几只恍惚之握（超过一只同时扑上去会看成重影）。</summary>
+		public const int MaxGraspsPerCast = 1;
 
 		public override void SetDefaults()
 		{
 			Item.width = 25;
 			Item.height = 29;
-
+			Item.scale = 1.5f;
 			Item.damage = 42;
 			Item.DamageType = DamageClass.Magic;
 			Item.useTime = 35;
@@ -46,8 +47,23 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 			Item.noMelee = true;
 			Item.UseSound = SoundID.Item43;
 
+			// 让它按「法杖」握在手里（否则 Shoot 风格会当成枪械/横握）
+			Item.staff[Item.type] = true;
+
 			Item.shoot = ModContent.ProjectileType<DreamRumorRift>();
 		}
+
+		/// <summary>
+		/// 法杖握点（25×29 贴图）。
+		/// <para>
+		/// 注意：法杖（<c>Item.staff[]</c> + useStyle 5）**不吃 <c>HoldoutOffset</c>**——那个只对
+		/// 非法杖的 useStyle 5 生效，所以之前调它不会有任何变化。法杖用的是 <c>HoldoutOrigin</c>：
+		/// 实际旋转原点 = 贴图底角，这里给的是**相对底角的偏移**（X 向右、Y 向上为正，
+		/// tML 会按朝向/重力自动镜像）。贴图左下角是 (0,29)，握把在 (4,25) 附近 ⇒ (4,4)。
+		/// 放大后手和杖之间还露缝就微调这两个数（往右移加 X、往上移加 Y）。
+		/// </para>
+		/// </summary>
+		public override Vector2? HoldoutOrigin() => new Vector2(4f, 4f);
 
 		public override bool CanUseItem(Player player)
 		{

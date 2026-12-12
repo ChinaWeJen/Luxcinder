@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Content.NPCs.LinkedEntities;
 using Luxcinder.Core.Physics;
 
@@ -187,7 +188,7 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
+        Texture2D texture = TextureCache.Get(Texture);
         Rectangle frame = NPC.frame.Width > 0 && NPC.frame.Height > 0
             ? NPC.frame
             : new Rectangle(0, 0, texture.Width, texture.Height);

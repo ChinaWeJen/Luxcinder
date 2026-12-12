@@ -51,6 +51,9 @@ namespace Luxcinder.Common.Graphics.Particles
             base.Update();
         }
 
+        private static Texture2D _sharedNoise;
+        private static Texture2D SharedNoise => _sharedNoise ??= TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+
         public override void Draw(SpriteBatch spriteBatch)
         {
             Effect ringEffect = LuxShader.RingTrail;
@@ -58,7 +61,7 @@ namespace Luxcinder.Common.Graphics.Particles
             if (ringEffect is null || ringEffect.IsDisposed || sparkEffect is null || sparkEffect.IsDisposed)
                 return;
 
-            Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise", AssetRequestMode.ImmediateLoad).Value;
+            Texture2D noise = SharedNoise;
 
             float t = MathHelper.Clamp(Time / (float)Lifetime, 0f, 1f);
             float inv = 1f - t;

@@ -9,11 +9,21 @@ using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.Projectiles.Mission;
 
 public sealed class RaniaPortalArrivalProjectile : ModProjectile
 {
+    private static Texture2D _ringTex;
+    private static Texture2D _softOrbTex;
+    private static Texture2D _hardOrbTex;
+    private static Texture2D _hardRingTex;
+
+    private static Texture2D RingTex => _ringTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_Ring");
+    private static Texture2D SoftOrbTex => _softOrbTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_FusableBall");
+    private static Texture2D HardOrbTex => _hardOrbTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard");
+    private static Texture2D HardRingTex => _hardRingTex ??= TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_RingHard");
     internal const int CameraEnterEndTick = 60;
     internal const int EffectStartTick = 20;
     internal const int OpeningShakeEndTick = 180;
@@ -266,9 +276,9 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
 
         float nightBoost = Main.dayTime ? 1f : 1.42f;
 
-        Texture2D ring = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_Ring").Value;
-        Texture2D softOrb = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
-        Texture2D hardOrb = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard").Value;
+        Texture2D ring = RingTex;
+        Texture2D softOrb = SoftOrbTex;
+        Texture2D hardOrb = HardOrbTex;
         DrawCenterOutOrbStream(
             spriteBatch,
             softOrb,
@@ -404,10 +414,8 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
                 out float nightBoost))
             return;
 
-        Texture2D softOrb = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
-        Texture2D hardOrb = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_ShinyOrbHard").Value;
+        Texture2D softOrb = SoftOrbTex;
+        Texture2D hardOrb = HardOrbTex;
 
         float elapsed = Math.Max(0f, tick - SpaceRevealStartTick);
         float revealScale = SmootherStep(MathHelper.Clamp(spaceReveal, 0f, 1f));
@@ -506,8 +514,7 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
                 out float nightBoost))
             return;
 
-        Texture2D softOrb = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
+        Texture2D softOrb = SoftOrbTex;
         Texture2D pixel = TextureAssets.MagicPixel.Value;
         Vector2 glowScale = new(
             halfSize.X * 2.55f / Math.Max(1f, softOrb.Width),
@@ -553,10 +560,8 @@ public sealed class RaniaPortalArrivalProjectile : ModProjectile
                 out float nightBoost))
             return;
 
-        Texture2D ring = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_RingHard").Value;
-        Texture2D softRing = ModContent.Request<Texture2D>(
-            "Luxcinder/Assets/Textures/Particles/Particle_Ring").Value;
+        Texture2D ring = HardRingTex;
+        Texture2D softRing = RingTex;
         float pulse = 1f + MathF.Sin(tick * 0.041f) * 0.018f;
         Vector2 hardScale = new(
             halfSize.X * 2.04f * pulse / Math.Max(1f, ring.Width),
