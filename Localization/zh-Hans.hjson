@@ -2152,17 +2152,7 @@ Mods: {
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
-					Splash: 启动画面
 					// BossIntroductions: Boss Introductions Header
-				}
-
-				UseLuxcinderSplash: {
-					Label: 使用 Luxcinder 启动画面
-					Tooltip:
-						'''
-						开启时使用 Luxcinder 的自定义 splash 画面；关闭后恢复泰拉瑞亚原版 splash。
-						启动画面在模组加载前绘制，改动在下次启动游戏时生效。
-						'''
 				}
 
 				LuxUiScale: {
