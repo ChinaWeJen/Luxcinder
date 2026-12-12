@@ -2152,17 +2152,7 @@ Mods: {
 					GloomMessenger: Gloom Messenger
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
-					Splash: Splash Screen
 					BossIntroductions: Boss Introductions Header
-				}
-
-				UseLuxcinderSplash: {
-					Label: Use Luxcinder Splash Screen
-					Tooltip:
-						'''
-						When enabled, the Luxcinder custom splash screen is shown; disable to restore the vanilla Terraria splash.
-						The splash is drawn before mods load, so the change applies on the next game launch.
-						'''
 				}
 
 				LuxUiScale: {
