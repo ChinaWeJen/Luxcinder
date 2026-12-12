@@ -2,6 +2,7 @@ using System;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.DataStructures;
@@ -168,7 +169,6 @@ namespace Luxcinder.Content.Items.Weapons
             Color gasDeep = new Color(170, 60, 255);
             for (int i = 0; i < 18; i++)
             {
-
                 Vector2 coneVel = direction * Main.rand.NextFloat(-1f, 2f) + Main.rand.NextVector2Circular(1f, 1f) * Main.rand.NextFloat(4f, 8f);
                 Vector2 gasPos = muzzle + Main.rand.NextVector2Circular(9f, 9f);
                 Color gasColor = Main.rand.NextBool() ? gasBright : gasDeep;

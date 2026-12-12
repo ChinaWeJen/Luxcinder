@@ -4,6 +4,7 @@ using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 
 namespace Luxcinder.Content.NPCs.Bosses.SolarChariot.LinkedEntities;
 
@@ -99,7 +100,7 @@ public sealed class SolarChariotA : ModNPC
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
-        Texture2D texture = ModContent.Request<Texture2D>(Texture).Value;
+        Texture2D texture = TextureCache.Get(Texture);
         Vector2 drawOrigin = texture.Size() * 0.5f;
         Main.EntitySpriteDraw(
             texture,

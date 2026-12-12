@@ -4,6 +4,7 @@ using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Content.Buffs;
 using Luxcinder.Content.Players;
+using Luxcinder.Phantom;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -72,6 +73,14 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			target.AddBuff(ModContent.BuffType<ArmorCrush>(), RotfangDaggerPlayer.ArmorCrushDuration);
 			target.AddBuff(ModContent.BuffType<DeepWound>(), RotfangDaggerPlayer.DeepWoundDuration);
 
+			// 只有真正击杀时才碎屏（非致命处决只保留斩击表现）
+			if (target.life <= 0 && RotfangDaggerPlayer.ExecuteScreenShatter && !Main.dedServ)
+			{
+				ScreenShatterSystem.CreateAtFocal(target.Center - Main.screenPosition,
+					sliceUpdatesPerFrame: 1,
+					slowDurationFrames: 18);
+			}
+
 			for (int i = 0; i < 8; i++)
 			{
 				Vector2 velocity = Main.rand.NextVector2Circular(4.5f, 4.5f);
@@ -107,8 +116,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				points.Add(center + angle.ToRotationVector2() * radius);
 			}
 
-			Texture2D noise = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/SoftNoise",
-				AssetRequestMode.ImmediateLoad).Value;
+			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
 			var trail = new LuxPrimitiveTrail(
 				completion =>

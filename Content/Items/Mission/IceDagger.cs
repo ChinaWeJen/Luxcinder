@@ -313,7 +313,7 @@ namespace Luxcinder.Content.Items.Mission
                 SpriteBatch sb = Main.spriteBatch;
                 sb.End();
                 if (_glowFlareTex is null)
-                    _glowFlareTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
+                    _glowFlareTex = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_FusableBall");
                 Vector2 haloCenter = pos + textSize * 0.5f;
                 haloCenter.Y -= 5f;
                 float pulse = 1f + MathF.Sin(time * 3f) * 0.08f;
@@ -346,7 +346,7 @@ namespace Luxcinder.Content.Items.Mission
         private static void DrawFrozenDrips(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
         {
             if (_frozenDropTex is null)
-                _frozenDropTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
+                _frozenDropTex = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb");
 
             const float Period = 2.6f;
             float[] fracs = { 0.22f, 0.48f, 0.74f };
@@ -414,7 +414,7 @@ namespace Luxcinder.Content.Items.Mission
         private static void DrawNameSideSparkles(SpriteBatch sb, Vector2 textMin, Vector2 textSize, float time)
         {
             if (_sideSparkStarTex is null)
-                _sideSparkStarTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_KiraStar").Value;
+                _sideSparkStarTex = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_KiraStar");
             float cy = textMin.Y + textSize.Y * 0.5f;
             for (int i = 0; i < 4; i++)
             {

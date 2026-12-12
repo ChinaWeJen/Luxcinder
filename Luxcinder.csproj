@@ -54,6 +54,11 @@
             <HintPath>lib\SubworldLibrary.dll</HintPath>
             <Private>false</Private>
           </Reference>
+          <!-- LuxSR：强引用库。lib 里是可编译的副本，运行时由 modReferences 从已安装模组加载 -->
+          <Reference Include="LuxSR">
+            <HintPath>lib\LuxSR.dll</HintPath>
+            <Private>false</Private>
+          </Reference>
         </ItemGroup>
 
         <!-- Obfuscar renames types and members in the compiled DLL. -->

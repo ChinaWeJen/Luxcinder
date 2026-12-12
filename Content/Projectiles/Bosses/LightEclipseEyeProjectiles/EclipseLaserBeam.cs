@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Graphics;
 using LightEclipseEyeBoss = Luxcinder.Content.NPCs.Bosses.LightEclipseEye.LightEclipseEye;
 
 namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
@@ -220,8 +221,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
             DrawLine(pixel, start, purple, 5f + readiness * 12f);
             DrawLine(pixel, start, gold, 2f + readiness * 5f);
 
-            Texture2D startTexture = ModContent.Request<Texture2D>(
-                "Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseStart").Value;
+            Texture2D startTexture = TextureCache.Get("Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseStart");
             float chargeScale = MathHelper.Lerp(0.35f, 1.35f, readiness) * (0.9f + pulse * 0.15f);
             Vector2 origin = Projectile.Center - Main.screenPosition;
             Main.EntitySpriteDraw(startTexture, origin, StartSource, purple, Projectile.rotation, StartSource.Size() * 0.5f, chargeScale * 1.35f, SpriteEffects.None);
@@ -243,11 +243,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.LightEclipseEyeProjectiles
 
         private void DrawThreePartBeam(Vector2 direction, Color color, float widthScale, Vector2 offset = default)
         {
-            Texture2D startTexture = ModContent.Request<Texture2D>(
-                "Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseStart").Value;
+            Texture2D startTexture = TextureCache.Get("Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseStart");
             Texture2D middleTexture = TextureAssets.Projectile[Type].Value;
-            Texture2D endTexture = ModContent.Request<Texture2D>(
-                "Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseEnd").Value;
+            Texture2D endTexture = TextureCache.Get("Luxcinder/Content/Projectiles/Bosses/LightEclipseEyeProjectiles/EclipseEnd");
 
             float startLength = StartSource.Width * BeamScale;
             float middleLength = MiddleSource.Width * BeamScale;

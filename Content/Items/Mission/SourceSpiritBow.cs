@@ -222,7 +222,7 @@ namespace Luxcinder.Content.Items.Mission
         private static void DrawGoldHalo(SpriteBatch sb, Vector2 textMin, Vector2 textSize, Rectangle inkBox, float time)
         {
             if (_haloTex is null || _haloTex.IsDisposed)
-                _haloTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_FusableBall").Value;
+                _haloTex = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_FusableBall");
 
             float pulse = 1f + MathF.Sin(time * 3f) * 0.08f;
             Vector2 center = textMin + new Vector2(inkBox.X + inkBox.Width * 0.5f, inkBox.Y + inkBox.Height * 0.5f);
@@ -246,7 +246,7 @@ namespace Luxcinder.Content.Items.Mission
         private static void DrawRisingGoldDust(SpriteBatch sb, Vector2 textMin, Vector2 textSize, Rectangle inkBox, float time)
         {
             if (_dustTex is null || _dustTex.IsDisposed)
-                _dustTex = ModContent.Request<Texture2D>("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb").Value;
+                _dustTex = TextureCache.Get("Luxcinder/Assets/Textures/Particles/Particle_ShinyOrb");
 
             const float Period = 3.0f;
             float[] fracs = { 0.18f, 0.38f, 0.58f, 0.78f, 0.92f };
