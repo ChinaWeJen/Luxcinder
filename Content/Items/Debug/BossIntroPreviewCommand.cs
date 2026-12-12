@@ -12,7 +12,7 @@ public sealed class BossIntroPreviewCommand : ModCommand
     public override string Command => "luxintro";
     public override CommandType Type => CommandType.Chat;
     public override string Usage => "/luxintro [NPC internal name] [seconds] | /luxintro stop";
-    public override string Description => "Preview the boss entrance; optional seconds hold a presentation frame.";
+    public override string Description => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.BossIntroPreview.Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -26,7 +26,7 @@ public sealed class BossIntroPreviewCommand : ModCommand
         {
             if (!float.TryParse(args[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float value)
                 || !float.IsFinite(value) || value < 0 || value >= BossIntroTimeline.Duration)
-            { caller.Reply($"Seconds must be at least 0 and below {BossIntroTimeline.Duration:0.0}."); return; }
+            { caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.BossIntroPreview.InvalidSeconds", BossIntroTimeline.Duration)); return; }
             time = value;
         }
         if (Mod.TryFind<ModNPC>(name, out ModNPC npc)) name = npc.DisplayName.Value;

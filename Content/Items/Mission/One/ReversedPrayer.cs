@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.Mission.One
 {
-    public class ReversedPrayer : ModItem
+    public class ReversedPrayer : RuinsQuestBook
     {
         public override void SetDefaults()
         {
@@ -16,11 +16,11 @@ namespace Luxcinder.Content.Items.Mission.One
             Item.height = 24;
             Item.maxStack = 1;
             Item.rare = ItemRarityID.Cyan;
-            Item.value = Item.buyPrice(0, 20, 0, 0);
         }
 
         public override void UpdateInventory(Player player)
         {
+            base.UpdateInventory(player);
             if (Main.rand.NextBool(10))
             {
                 Vector2 position = player.Center + new Vector2(Main.rand.Next(-40, 40), Main.rand.Next(-40, 40));
@@ -43,10 +43,5 @@ namespace Luxcinder.Content.Items.Mission.One
             Lighting.AddLight(Item.Center, new Vector3(0.22f, 0.16f, 0.32f));
         }
 
-        public override bool OnPickup(Player player)
-        {
-            RuinsRestorationWorldSystem.MarkRewardClaimed(Type);
-            return true;
-        }
     }
 }

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using System.Reflection;
 using Luxcinder.Common.Hooking;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -73,7 +74,7 @@ public sealed class WorldStoryProgressIndicatorSystem : ModSystem
         if (string.IsNullOrWhiteSpace(text) ||
             string.Equals(text, "Mods.Luxcinder.UI.WorldSelect.StoryInProgress", StringComparison.Ordinal))
         {
-            text = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+            text = LuxcinderLanguageSystem.CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
                 ? "正在经历故事发展"
                 : "Story in Progress";
         }

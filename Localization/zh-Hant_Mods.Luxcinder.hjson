@@ -1,0 +1,15 @@
+{
+	"FangFear.CaptureWarning": "前足正在合攏，側移躲開！",
+	"FangFear.Command": "單機恐懼追獵預覽；exit 返回，recover 取回死亡掉落。",
+	"FangFear.CrushWarning": "它要碾過來了，讓開中路！",
+	"FangFear.EnterFailed": "暫時無法進入恐懼空間，當前世界未被改動。",
+	"FangFear.Hardcore": "硬核角色保留原有戰鬥。恐懼空間的返回與回收流程目前支持軟核、中核角色。",
+	"FangFear.Hud": "沿肋臺找缺口，避開亮起的噴口。打穿血膜后可攻擊血筋，資源耗盡時長按撕膜鍵（預設 V）。",
+	"FangFear.ReturnWon": "血織夢魘破碎，你已返回原來的世界。",
+	"FangFear.Returned": "已離開血織墜井。使用 /luxfangfear recover 取回死亡掉落。",
+	"FangFear.SinglePlayer": "恐懼空間當前先開放單機測試。多人保留原有戰鬥，不進行世界切換。",
+	"FangFear.Tearing": "撕開血膜：{0}%",
+	"FangFear.TerminalHud": "墜井已到底。利用兩側肋臺，擊敗血肉祭牙。",
+	"FangFear.VentDeath": "{0} 被血織墜井的噴流吞沒了。",
+	"Subworlds.FangFearSubworld.DisplayName": "血織墜井"
+}

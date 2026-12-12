@@ -80,6 +80,7 @@ public static partial class OlympusRangeWorldGen
                     IReadOnlyList<int> deepAlignments = [];
                     Build("MuseLibrarySurvey", () => deepAlignments = library.FindDeepAlignments());
                     Build("OlympusRange", () => SelectAndBuild(seed, progress, deepAlignments));
+                    Build("OlympusPortal", BuildMissingPortal);
                     Build("MuseLibrary", library.BuildAtOlympus);
                     OlympusRangeActive = false;
                 }
@@ -855,10 +856,7 @@ public static partial class OlympusRangeWorldGen
         foreach (var (id, top) in site.Ruins())
             if (!RuinsBuildingPlacement.IsCompleteSite(RuinsBuildingShared.GetInfo(id), top)) { failure = $"{id} {top}"; return false; }
         var portal = site.Portal;
-        for (int x = 0; x < AncientDeepLightPortalShared.Width; x++)
-            for (int y = 0; y < AncientDeepLightPortalShared.Height; y++)
-                if (!AncientDeepLightPortalShared.TryGetTopLeft(portal.X + x, portal.Y + y, AncientDeepLightPortalShared.BrokenTileType, out Point found) ||
-                    found != portal) { failure = $"valley portal {portal}"; return false; }
+        if (!HasCompleteBrokenPortal(portal)) { failure = $"valley portal {portal}"; return false; }
         for (int i = 0; i < ctx.Region.Width; i++)
         {
             int x = ctx.Region.StartX + i;
@@ -941,11 +939,86 @@ public static partial class OlympusRangeWorldGen
         if (site.Cave != null) UpdateRootCaveBounds();
         OlympusFoothills.Attach(site.Edges);
         foreach (var (id, top) in site.Ruins()) RuinsRestorationWorldSystem.RegisterGeneratedSite(id, top);
-        LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
-        LuxcinderWorld.ancientDeepLightPortalTopLeftX = site.Portal.X;
-        LuxcinderWorld.ancientDeepLightPortalTopLeftY = site.Portal.Y;
+        RecordPortal(site.Portal);
         foreach (var span in site.Footprint) GenVars.structures.AddProtectedStructure(span.Area);
         foreach (var move in site.IslandMoves) GenVars.structures.AddProtectedStructure(move.Destination, IslandClearance);
+    }
+
+    private static bool HasCompleteBrokenPortal(Point topLeft)
+    {
+        for (int x = 0; x < AncientDeepLightPortalShared.Width; x++)
+            for (int y = 0; y < AncientDeepLightPortalShared.Height; y++)
+                if (!AncientDeepLightPortalShared.TryGetTopLeft(topLeft.X + x, topLeft.Y + y,
+                        AncientDeepLightPortalShared.BrokenTileType, out Point found) || found != topLeft)
+                    return false;
+        return true;
+    }
+
+    private static void RecordPortal(Point topLeft)
+    {
+        LuxcinderWorld.ancientDeepLightPortalHasTopLeft = true;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftX = topLeft.X;
+        LuxcinderWorld.ancientDeepLightPortalTopLeftY = topLeft.Y;
+    }
+
+    private static void BuildMissingPortal()
+    {
+        if (LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int x, out int y) &&
+            HasCompleteBrokenPortal(new Point(x, y)))
+            return;
+
+        var mod = ModContent.GetInstance<Luxcinder>();
+        const int apron = 9;
+        const int foundation = 3;
+        int height = AncientDeepLightPortalShared.Height;
+        int west = AncientDeepLightPortalShared.OriginX + apron;
+        int width = AncientDeepLightPortalShared.Width + 2 * apron;
+        var bounds = new Rectangle(80, 12, Main.maxTilesX - 160,
+            Math.Min(Main.UnderworldLayer - 12, (int)Main.worldSurface + 86) - 12);
+        var survey = new FinalStructurePlacement(bounds, (_, tile) =>
+            FinalStructurePlacement.IsImportant(tile) || tile.LiquidAmount >= 64);
+        var footprint = new Rectangle(-west, -height - 2, width, height + 2 + foundation);
+        foreach (Point floor in survey.Find(footprint, new Point(Main.spawnTileX, Main.spawnTileY), FindAccessibleSurface).Take(24))
+        {
+            Rectangle terrace = footprint;
+            terrace.Offset(floor);
+            Point portal = new(floor.X - AncientDeepLightPortalShared.OriginX, floor.Y - height);
+            if (!FinalStructurePlacement.TryBuild(mod, "OlympusPortal", [terrace], () =>
+            {
+                for (int tileX = terrace.Left; tileX < terrace.Right; tileX++)
+                    for (int tileY = terrace.Top; tileY < terrace.Bottom; tileY++)
+                    {
+                        FangArenaTileSnapshot.ClearNativeData(Main.tile[tileX, tileY]);
+                        if (tileY >= floor.Y)
+                            SetTile(tileX, tileY, TileID.StoneSlab);
+                    }
+                if (!WorldGen.PlaceObject(floor.X, floor.Y - 1, AncientDeepLightPortalShared.BrokenTileType))
+                    throw new InvalidOperationException($"Incomplete standalone portal at {portal}.");
+                WorldGen.RangeFrame(terrace.Left - 1, terrace.Top - 1, terrace.Right + 1, terrace.Bottom + 1);
+                if (!HasCompleteBrokenPortal(portal))
+                    throw new InvalidOperationException($"Standalone portal did not survive framing at {portal}.");
+            }))
+                continue;
+
+            GenVars.structures.AddProtectedStructure(terrace, 2);
+            RecordPortal(portal);
+            mod.Logger.Info($"[OlympusPortal] Standalone portal at {portal}.");
+            return;
+        }
+
+        mod.Logger.Warn("[OlympusPortal] No safe accessible surface could be found for the standalone story portal.");
+
+        int? FindAccessibleSurface(int center)
+        {
+            if (center - west - 2 < bounds.Left || center - west + width + 2 >= bounds.Right)
+                return null;
+            if (FinalStructurePlacement.SurfaceAt(center) is not int middle ||
+                FinalStructurePlacement.SurfaceAt(center - west - 2) is not int left ||
+                FinalStructurePlacement.SurfaceAt(center - west + width + 2) is not int right ||
+                Math.Abs(left - middle) > 4 || Math.Abs(right - middle) > 4)
+                return null;
+            return Math.Min(middle, Math.Min(left, right));
+        }
     }
 
     private static void BuildMissingRuins(int seed)

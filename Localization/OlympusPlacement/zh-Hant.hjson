@@ -1,0 +1,12 @@
+{
+	"Mods.Luxcinder.OlympusPlacement.Conflict": "奧林匹斯山主世界建圖沖突。種子 {0}，世界 {1}×{2}，山體規模 {3}。{4} 已加載模組：{5}",
+	"Mods.Luxcinder.OlympusPlacement.Contacts": "部分實際阻擋位置為 {0}。",
+	"Mods.Luxcinder.OlympusPlacement.EntireMap": "山體需要 {0} 格。{1} 在 {2} 登記的保護范圍覆蓋了整張主世界。",
+	"Mods.Luxcinder.OlympusPlacement.LateReservation": "山體完工后，有生成器在 {0} 新登記了保護區，已中止本次新世界保存。",
+	"Mods.Luxcinder.OlympusPlacement.LateWrite": "山體完工后，有生成器在首次保存前改寫了 x={0} 附近的山體，已中止本次新世界保存。",
+	"Mods.Luxcinder.OlympusPlacement.MissingMap": "主世界的結構保護信息尚未就緒。",
+	"Mods.Luxcinder.OlympusPlacement.NoSite": "沒有能容下完整山體的安全位置。已嘗試山寬（格）{0}。最長初篩地表 {1} 格，進入復核的候選有 {2} 個，出生點 x={3}。沖突統計：{4}。原生群系：{5}。{6}",
+	"Mods.Luxcinder.Tiles.OlympusCorruptEdgeRock.MapEntry": "紫蝕山麓巖",
+	"Mods.Luxcinder.Tiles.OlympusCrimsonEdgeRock.MapEntry": "緋紅山麓巖",
+	"Mods.Luxcinder.Tiles.OlympusHallowEdgeRock.MapEntry": "珠光山麓巖"
+}

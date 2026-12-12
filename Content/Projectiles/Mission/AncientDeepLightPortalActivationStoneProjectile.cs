@@ -3,7 +3,6 @@ using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
-using Terraria.Audio;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Effects;
@@ -16,7 +15,7 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
 {
     private bool _initialized, _completed, _arrivalStarted;
     private Vector2 _start;
-    private int _lastSoundTick = -1;
+    private int _lastVisualTick = -1;
     public override string Texture => "Luxcinder/Content/Items/Mission/Zero/StrangeStone";
 
     public override void SetDefaults()
@@ -69,18 +68,11 @@ public sealed class AncientDeepLightPortalActivationStoneProjectile : ModProject
 
         if(Main.netMode!=NetmodeID.Server)
         {
-            if(tick>_lastSoundTick)
+            if(tick>_lastVisualTick)
             {
-                foreach(int beat in new[]{PortalActivationTimeline.ShellStart,PortalActivationTimeline.ShellStart+30,
-                    PortalActivationTimeline.ShellStart+60})
-                    if(_lastSoundTick<beat && tick>=beat)
-                        SoundEngine.PlaySound(SoundID.Tink with {Volume=.40f,Pitch=-.35f},Projectile.Center);
-                if(_lastSoundTick<PortalActivationTimeline.Emergence && tick>=PortalActivationTimeline.Emergence)
-                {
-                    AncientDeepLightPortalSounds.PlayActivation(topLeft);
+                if(_lastVisualTick<PortalActivationTimeline.Emergence && tick>=PortalActivationTimeline.Emergence)
                     ScreenShakeSystem.ShakeAt(Projectile.Center,4f,980f);
-                }
-                _lastSoundTick=tick;
+                _lastVisualTick=tick;
             }
             float energy=PortalActivationTimeline.ElectricalEnvelope(tick);
             float pulse=PortalActivationTimeline.ElectricalPulse(Main.GlobalTimeWrappedHourly);

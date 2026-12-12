@@ -1,26 +1,36 @@
-# 冉妮娅 - 第一阶段：接受任务后的告别
-# 触发条件：已接受 Rania_Help，且本段尚未触发
+# 冉妮娅 - 接下异乡异途后的首次回访
 
 avatar FullBody
 begin 告别
 
 === 告别 ===
 say
-  zh: 不开玩笑了，我过去有点远，在传送中也受了点伤，我先处理一下。
-  en: Joking aside, I came a long way and was hurt during the passage. I need to tend to that first.
-option -> 离开
-  zh: （离开，前往奥林匹斯山脉。）
-  en: (Leave for the Olympus Range.)
+  zh: 你来得正好。我刚才试着写了几个字，手已经能使上力了。
+  en: Good timing. I tried writing a few words. I've got some strength back in my hand.
+  zh-Hant: 你來得正好。我剛才試著寫了幾個字，手已經能使上力了。
+  ja-JP: ちょうどよかった。さっき字をいくつか書いてみたの。もう手に力が入るよ。
 option -> 询问伤势
-  zh: 严重吗？需要我帮你……
-  en: Is it serious? Do you need my help...?
-
-=== 离开 ===
-say
-  zh: （你动身前往奥林匹斯山脉。）
-  en: (You set out for the Olympus Range.)
+  zh: 手还疼吗？
+  en: Does it still hurt?
+  zh-Hant: 手還疼嗎？
+  ja-JP: 手はまだ痛む？
+option -> 离开
+  zh: 那我先去找书。
+  en: Then I'll go look for the books.
+  zh-Hant: 那我先去找書。
+  ja-JP: じゃあ、本を捜してくる。
 
 === 询问伤势 ===
 say
-  zh: 快去快去，多大点事。
-  en: Go on, go on. It's nothing serious.
+  zh: 还有一点。再捂一会儿就好。你找到书就带回来，我怕这几个字过会儿又想不起来了。
+  en: A little. I'll warm it up some more. Bring me any books you find. I'm afraid these words might slip away again.
+  zh-Hant: 還有一點。再摀一會兒就好。你找到書就帶回來，我怕這幾個字過會兒又想不起來了。
+  ja-JP: 少しだけ。もうちょっと温めておくね。本が見つかったら持ってきて。この字も、また忘れちゃいそうだから。
+return
+
+=== 离开 ===
+say
+  zh: 好。我趁还记得，把剩下的字写下来。
+  en: Okay. I'll write down the rest while I still remember them.
+  zh-Hant: 好。我趁還記得，把剩下的字寫下來。
+  ja-JP: うん。忘れないうちに、残りの字も書いておくね。

@@ -22,8 +22,10 @@ public sealed partial class FangArenaSystem
             && Vector2.DistanceSquared(npc.Center, BossAnchor.ToVector2() * 16f + new Vector2(8f)) < 16f * 16f
             && Vector2.DistanceSquared(player.Center, KnotWorld) <= FangNestPull.Reach * FangNestPull.Reach
             && KnotUncontested(npc)
-            && !Collision.SolidCollision(KnotWorld - new Vector2(16f, 21f), 32, 42)
+            && KnotClear
             && Collision.CanHitLine(player.Center, 1, 1, KnotWorld, 1, 1);
+    internal static bool KnotClear => HasArena &&
+        !Collision.SolidCollision(KnotWorld - new Vector2(16f, 21f), 32, 42);
     private static bool KnotUncontested(NPC resident)
     {
         for (int i = 0; i < Main.maxNPCs; i++)

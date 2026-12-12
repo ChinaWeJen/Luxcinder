@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 #nullable enable
 using Luxcinder.Functions.Networking;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
@@ -90,16 +91,14 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
                 return " ";
             }
 
-            RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(Main.LocalPlayer, out _);
-
-            string scriptPath = RaniaDialogueService.GetDialogueScriptPath(Main.LocalPlayer);
+            string scriptPath = RaniaDialogueService.PrepareDialogue(Main.LocalPlayer);
 
             if (DialogueAPI.Start(scriptPath, NPC))
                 return " ";
 
             string fallback = Language.GetTextValue(ChatFallbackKey);
             if (string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback, ChatFallbackKey, StringComparison.Ordinal))
-                fallback = Language.ActiveCulture.Name.StartsWith("zh") ? "（冉妮娅沉默不语）" : "(Rania stays silent.)";
+                fallback = LuxcinderLanguageSystem.CultureName.StartsWith("zh") ? "（冉妮娅沉默不语）" : "(Rania stays silent.)";
             Main.npcChatText = fallback;
             return " ";
         }

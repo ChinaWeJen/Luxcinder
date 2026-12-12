@@ -9,10 +9,10 @@ from PIL import Image, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTORY = ROOT / 'Assets/Textures/Font'
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('font', nargs='?', choices=('OrangeFont', 'Pixel11px'), default='OrangeFont')
+parser.add_argument('font', nargs='?', choices=('OrangeFont', 'Pixel11px', 'ConcisePixel-10-Bold'), default='OrangeFont')
 FONT_NAME = parser.parse_args().font
 SOURCE = DIRECTORY / f'{FONT_NAME}.ttf'
-PIXEL_SIZE = 11
+PIXEL_SIZE = 10 if FONT_NAME == 'ConcisePixel-10-Bold' else 11
 RASTER_SCALE = 4
 LINE_SPACING = 14
 DATA = SOURCE.read_bytes()
@@ -47,8 +47,15 @@ for index in range(u16(cmap+2)):
         for group in range(u32(table+12)):
             first,last,glyph = struct.unpack_from('>III',DATA,table+16+group*12)
             characters.update(code for code in range(max(32,first),min(65534,last)+1) if glyph+code-first)
+if FONT_NAME == 'ConcisePixel-10-Bold':
+    # The fallback covers translated dialogue and all kana without baking a second complete font.
+    resources = list((ROOT / 'Localization').rglob('*.hjson'))
+    resources += list((ROOT / 'Content' / 'DialogueSystem').rglob('*.luxscript2'))
+    required = {ord(char) for path in resources for char in path.read_text(encoding='utf-8-sig')}
+    required.update(range(0x3040, 0x3100))
+    characters.intersection_update(required)
 characters = sorted(code for code in characters if not 0xD800 <= code <= 0xDFFF)
-is_pixel_font = FONT_NAME == 'Pixel11px'
+is_pixel_font = FONT_NAME != 'OrangeFont'
 font = ImageFont.truetype(str(SOURCE),PIXEL_SIZE if is_pixel_font else PIXEL_SIZE*RASTER_SCALE)
 atlas_width = 4096
 x=y=1
@@ -86,7 +93,11 @@ used_height=y+row_height+1
 atlas=Image.new('RGBA',(atlas_width,used_height))
 for image,draw_x,draw_y in images:
     atlas.alpha_composite(image,(draw_x,draw_y))
-atlas_name='DialoguePixelAtlas' if is_pixel_font else 'DialogueOrangeAtlas'
+atlas_name = {
+    'OrangeFont': 'DialogueOrangeAtlas',
+    'Pixel11px': 'DialoguePixelAtlas',
+    'ConcisePixel-10-Bold': 'DialogueCjkFallbackAtlas',
+}[FONT_NAME]
 atlas.save(DIRECTORY/f'{atlas_name}.png',optimize=True)
 metadata={'Source':SOURCE.name,'SourceSha256':hashlib.sha256(DATA).hexdigest(),
     'PixelSize':PIXEL_SIZE,'RasterScale':RASTER_SCALE,'LineSpacing':LINE_SPACING*RASTER_SCALE,

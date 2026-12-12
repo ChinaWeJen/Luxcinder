@@ -29,43 +29,43 @@ Mods: {
 			}
 
 			EchoTag: {
-				DisplayName: Echo Tag
-				Description: Mods.Luxcinder.Buffs.EchoTag.Description
+				DisplayName: Echo Mark
+				Description: Summon attacks on the marked enemy trigger a bitter echo.
 			}
 
 			Frostbite: {
 				DisplayName: Frostbite
-				Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				Description: Reduces life regeneration.
 			}
 
 			GloomHaven: {
 				DisplayName: Gloom Haven
-				Description: Mods.Luxcinder.Buffs.GloomHaven.Description
+				Description: Increases life regeneration near the Dim Light Sanctuary at night.
 			}
 
 			RottingFearHigh: {
-				DisplayName: Rotting Fear High
-				Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+				DisplayName: Rotting Fear (High)
+				Description: The next laser hit detonates the fear.
 			}
 
 			RottingFearLow: {
-				DisplayName: Rotting Fear Low
-				Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+				DisplayName: Rotting Fear (Low)
+				Description: Movement speed is reduced.
 			}
 
 			RottingFearMid: {
-				DisplayName: Rotting Fear Mid
-				Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+				DisplayName: Rotting Fear (Medium)
+				Description: Damage dealt is reduced.
 			}
 
 			NightmareSeedMinionBuff: {
-				DisplayName: Nightmare Seed Minion Buff
-				Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+				DisplayName: Nightmare Seed Minion
+				Description: The Nightmare Seed minion fights for you.
 			}
 
 			Alloy_Ripper_Buff: {
-				DisplayName: Alloy_ Ripper_ Buff
-				Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				DisplayName: Alloy Ripper Vitality
+				Description: Maximum life is increased by 100.
 			}
 
 			VowroseOathHeat: {
@@ -360,7 +360,10 @@ Mods: {
 				FailedToLoadConditionType: "[MissionSystem] Failed to load condition type: {0} for mission {1}"
 			}
 
-			Announcements.MainStoryProgress: "{0} advanced the main story: {1} Day: {2}"
+			Announcements: {
+				MainStoryProgress: "{0} advanced the main story: {1} Day: {2}"
+				CurrentStoryCompleted: Thank you for playing Luxcinder! Stay tuned for future updates.
+			}
 
 			Statuses: {
 				NotAccepted: Not accepted
@@ -530,92 +533,7 @@ Mods: {
 				'''
 			ChangeBackground: Change Background
 			ChangeMusic: Change Music
-
-			UpdateLog: {
-				Button: Updates
-				Title: Luxcinder Updates
-				Close: Close
-				Content:
-					'''
-					[Version 1.5001]
-
-					Stability and Multiplayer Compatibility
-					- Fixed the world turning black when players approached the Ancient Deep Light Portal.
-					- Fixed graphics resources being released from the wrong thread during world unloads or hot reloads.
-					- Fixed several bosses and enemies indexing invalid targets after players died or disconnected.
-					- Fixed some hostile projectiles being spawned by both multiplayer clients and the server.
-					- Hardened pixelated projectile rendering state restoration; failed effects now disable themselves for the current world without blanking the scene.
-					- Prevented client-only UI and draw systems from loading on dedicated servers.
-
-					────────────────────────
-					[Version 1.5000]
-
-					Building and Story Systems
-					- The building blueprint system is now available, with structures unlocked through story progression.
-					- The Dim Light Sanctuary, Stone Tablet, and Exchange Station support blueprint previews and automatic construction.
-					- The Stone Tablet now provides the interface for exchanging clues for Rania's memory fragments.
-
-					World and Ecology
-					- Adjusted Olympus Range size, peak shapes, valley depth, and generation placement.
-					- Removed erroneous cave rubble and fixed background walls overflowing from cave entrances.
-					- Golden Guard enemies now inhabit the mountain biome.
-
-					Interface and Main Menu
-					- Fixed mission-interface and blueprint-button layouts.
-					- Multiple menu music tracks and background themes can now be selected.
-
-					This is still a development build. Quests, balance, and world generation may continue to change.
-
-					────────────────────────
-					[Version 1.4500]
-
-					Olympus Range
-					- Added the large Olympus Range biome with peaks, valleys, underground spaces, and mountain structure zones.
-					- Added dedicated skies, distant backgrounds, ambient music, and scene transitions for the range.
-					- Established synchronized mountain world state as a foundation for future ecology and story content.
-
-					Bosses and Combat
-					- Heavily rebuilt the Nightmare Core with lasers, ranged attacks, growing Eaters of Souls, and improved rendering.
-					- Improved the Golem Scorpion's heavy attacks, combat phases, death sequence, and music fading.
-					- Introduced the Sword Contract's basic slashes and waves, alongside the Nightmare Contract corrosion and dual-blade systems.
-
-					Quests and Technical Improvements
-					- Expanded the mission journal and acceptance interface with configurable prompt sounds and stronger feedback.
-					- Cleaned up hook registration and resource disposal to reduce stale state after mod reloads.
-					- Expanded Chinese and English localization across interfaces, weapons, and story content.
-
-					────────────────────────
-					[Version 0.1200]
-
-					Quests and Characters
-					- Completed the foundation of the early mission UI flow, Rania's dialogue, and the three-book collection quest.
-					- Continued improving NPC dialogue layouts, portraits, and interaction logic for narrative quests.
-
-					Equipment and Enemies
-					- Added the Goddess of Dim Light boss, Frostbite, the Ice Dagger clue item, and the Lament Storm weapon family.
-					- Expanded accessories, boss loot, Forged Steel, and Quenched equipment with extensive recipe and balance work.
-					- Introduced Golden Guard enemies and early Flesh-Sacrificed Fang content.
-
-					Visuals and Main Menu
-					- Rebuilt menu particles and background transitions, adding theme switching, halo effects, and stronger feedback.
-					- Improved the mod icon, asset paths, rendering performance, deprecated APIs, and several placement issues.
-
-					────────────────────────
-					[Version 0.1001]
-
-					The Beginning of Luxcinder
-					- Renamed the project from ErosionCinder to Luxcinder and established Rania and Troy as the narrative core.
-					- Created the custom main menu, initial world-content structure, and the first localization entries.
-
-					Early Gameplay Prototypes
-					- Added Rania's initial animation, AI, dialogue, mission button, and first quest books.
-					- Created early Eclipsed Eye and Nightmare Core prototypes while establishing shared behavior-tree and boss foundations.
-					- Migrated the skeletal animation system and laid the technical groundwork for dynamic portraits, NPC dialogue UI, and buildings.
-
-					This release marked Luxcinder's first step from concept and prototype toward a playable mod.
-					'''
-			}
-
+			UpdateLog.Button: Updates
 			QQGroup: QQ Group 646872537
 			QQGroupHint: Left-click to copy the group number
 		}
@@ -838,7 +756,7 @@ Mods: {
 					Content: I'm content.
 				}
 
-				ThoughtPopup: What should I do now?
+				ThoughtPopup: Write it down while I still remember.
 				ChatFallback: Rania does not respond.
 				DisplayName: Rania
 			}
@@ -2071,6 +1989,7 @@ Mods: {
 			cX.DisplayName: c X
 			Db.DisplayName: Db
 			cv.DisplayName: cv
+			ck.DisplayName: ck
 		}
 
 		Tiles: {
@@ -2153,7 +2072,13 @@ Mods: {
 					MissionUI: Mission UI
 					RaniaDialogueLayout: Rania Dialogue Layout
 					Splash: Splash Screen
+					MainMenu: Main Menu
 					BossIntroductions: Boss Introductions Header
+				}
+
+				UseSplitMainMenu: {
+					Label: Two-column main menu
+					Tooltip: Places the Luxcinder logo between two columns of buttons. Narrow windows use the standard layout.
 				}
 
 				UseLuxcinderSplash: {
@@ -2420,51 +2345,51 @@ Mods: {
 			}
 
 			LuxcinderVfxConfig: {
-				DisplayName: Luxcinder Vfx Config
+				DisplayName: Luxcinder Visual Effects
 
 				Quality: {
 					Label: Quality
-					Tooltip: ""
-				}
-
-				Intensity: {
-					Label: Intensity
-					Tooltip: ""
-				}
-
-				Glow: {
-					Label: Glow
-					Tooltip: ""
-				}
-
-				Distortion: {
-					Label: Distortion
-					Tooltip: ""
-				}
-
-				EnableRefraction: {
-					Label: Enable Refraction
-					Tooltip: ""
-				}
-
-				ReducedFlashes: {
-					Label: Reduced Flashes
-					Tooltip: ""
-				}
-
-				InstanceLimit: {
-					Label: Instance Limit
-					Tooltip: ""
-				}
-
-				Bloom: {
-					Label: Bloom
-					Tooltip: ""
+					Tooltip: Controls noise octaves, detail layers, shared surface resolution and instance budget for library presets, plus sample density for integrated trails.
 				}
 
 				ArtStyle: {
-					Label: Art Style
-					Tooltip: ""
+					Label: Effect art style
+					Tooltip: Pixel: stepped contours and restrained glow. Cinematic: smooth planar energy. Legacy: previous spherical shading. Independent of performance quality.
+				}
+
+				Intensity: {
+					Label: Overall intensity
+					Tooltip: Controls library presets and integrated beams, shockwaves and trails. Zero hides these visuals without changing combat.
+				}
+
+				Glow: {
+					Label: Glow strength
+					Tooltip: Adjusts soft glow layers of library presets while keeping their main contours.
+				}
+
+				Distortion: {
+					Label: Distortion strength
+					Tooltip: Adjusts local energy deformation, ritual refraction, and opted-in library screen refraction.
+				}
+
+				Bloom: {
+					Label: Bloom strength
+					Tooltip: Blurs bright emission from library effects. Low quality disables this extra pass. Zero disables bloom.
+				}
+
+				EnableRefraction: {
+					Label: Enable screen refraction
+					Tooltip: Controls ritual and opted-in library screen refraction. Local energy deformation uses Distortion strength.
+				}
+
+				ReducedFlashes: {
+					Label: Reduce flashes
+					Tooltip: Reduces library impact flashes and the brightness of integrated beams and shockwaves.
+				}
+
+				InstanceLimit: {
+					Label: Library instance limit
+					Tooltip: The quality tier also limits capacity. Older effects with lower priority are replaced first.
 				}
 			}
 
@@ -2586,11 +2511,18 @@ Mods: {
 
 				First_Books: {
 					Title: A Stranger's Path
+					StandaloneRuin: The standalone ruin is {0} tiles {1} and {2} tiles {3}.
+					West: west
+					East: east
+					Up: up
+					Down: down
 					Description:
 						'''
 						Explore the Olympus Range and recover three scattered books:
 						Find the Reversed Prayer in the statue hall on the left, and follow the winding passage on the right to recover the Endless Fairytale at the Roman gate.
 						Open Strange Construction beside each ruin and choose Restore Ruins. On the sky island, right-click the Speechless Sea Ruins and defeat Aquarius Mirus before restoring the site to recover the Stranded Logbook.
+						If the ruins did not generate with the mountain range, the objectives show the standalone ruins' directions.
+						Books left on the ground return to the Ancient Deep Light Portal once they are out of everyone's sight.
 						'''
 				}
 
@@ -2603,7 +2535,12 @@ Mods: {
 				Chase: {
 					Title: Anomalous Reading
 					Description: Investigate the anomalous signal in the world's evil biome and eliminate its source.
-					Condition: Defeat the Nightmares Nucleus in Corruption, or the Flesh Sacrificed Fang in Crimson
+
+					Condition: {
+						$parentVal: Defeat the Nightmares Nucleus in Corruption, or the Flesh Sacrificed Fang in Crimson. Hold right-click on the cocoon knot in the bloodwoven nest, or use a Bloodwoven Bone Cocoon outside the nest in the Crimson.
+						Corruption: Defeat the Nightmares Nucleus in the Corruption. Pick up the Lost Ancient Pendant and take it to Rania.
+						Crimson: Hold right-click on the cocoon knot in the bloodwoven nest, or use a Bloodwoven Bone Cocoon in the Crimson outside the nest. Defeat the Flesh Sacrificed Fang, pick up the Lost Ancient Pendant, and take it to Rania.
+					}
 				}
 
 				Shimmer: {

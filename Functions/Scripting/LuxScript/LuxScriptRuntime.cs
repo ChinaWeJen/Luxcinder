@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -61,7 +62,7 @@ public sealed class LuxScriptRuntimeContext
 
     private string RenderLocalized(string scriptSourceName, string kind, string id, LuxScriptLocRichText content)
     {
-        string rawFallback = content.ResolveForCulture(Language.ActiveCulture.Name, localeAliases: null);
+        string rawFallback = content.ResolveForCulture(LuxcinderLanguageSystem.CultureName, localeAliases: null);
         string raw = rawFallback;
 
         if (!string.IsNullOrWhiteSpace(scriptSourceName) &&

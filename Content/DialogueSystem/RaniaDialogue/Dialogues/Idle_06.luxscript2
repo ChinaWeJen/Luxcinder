@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 6
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 居民 ===
+=== 闲置 ===
 say
-  zh: 这片大陆还住着哪些人呢？有机会的话，我想慢慢认识他们。
-  en: Who else lives on this land? I'd like to meet them, little by little.
+  zh: 哪天碰到你认识的人，叫我一声吧。这次我想先开口打招呼。
+  en: If we run into someone you know, give me a nudge. I'd like to say hello first this time.
+  zh-Hant: 哪天碰到你認識的人，叫我一聲吧。這次我想先開口打招呼。
+  ja-JP: あなたの知り合いに会ったら、声をかけてね。今度は私から挨拶したいな。

@@ -1,3 +1,4 @@
+using Luxcinder.Common.Systems;
 using Luxcinder.Functions.UI.Core;
 using Luxcinder.Functions.UI.Runtime;
 using Microsoft.Xna.Framework;
@@ -9,7 +10,8 @@ namespace Luxcinder.Content.Items.Debug.Dialogue;
 public sealed class DebugDialogueLayer : LuxUILayer
 {
     private readonly LuxUI _userInterface;
-    private readonly DebugDialogueUIState _uiState;
+    private DebugDialogueUIState _uiState;
+    private string _culture = LuxcinderLanguageSystem.CultureName;
 
     public override string InterfaceLayerName => "Luxcinder.Debug.DialogueScriptDebugger";
 
@@ -22,7 +24,17 @@ public sealed class DebugDialogueLayer : LuxUILayer
 
     public override void OnActivate()
     {
-        _uiState.OnActivate();
+        string culture = LuxcinderLanguageSystem.CultureName;
+        if (_culture != culture)
+        {
+            _culture = culture;
+            _uiState = new DebugDialogueUIState();
+            _userInterface.SetState(_uiState);
+        }
+        else
+        {
+            _uiState.OnActivate();
+        }
     }
 
     public override void Update(GameTime gameTime)

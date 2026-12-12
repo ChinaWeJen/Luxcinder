@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 7
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 郊游 ===
+=== 闲置 ===
 say
-  zh: 如果忽略夜里的怪物，这里的风景真的很适合郊游。等安全一点，我们一起去吧？
-  en: If we ignore the monsters at night, this world really is perfect for a picnic. Maybe we could go together when it's safer?
+  zh: 改天一起散个步？我想试试走到一半才决定去哪儿。
+  en: Want to take a walk sometime? I'd like to see what it's like to set out and decide where to go halfway there.
+  zh-Hant: 改天一起散個步？我想試試走到一半才決定去哪兒。
+  ja-JP: 今度、一緒に散歩しない？　どこへ行くか、歩き始めてから決めてみたいの。

@@ -1,238 +1,115 @@
 # 冉妮娅 - 第一阶段：异乡异途
-# 触发条件：未接受 Rania_Help
 
-avatar FullBody
+avatar Stranger
 begin 坠落
 
 === 坠落 ===
 avatar Stranger
 emote Exclamation
 say
-  zh: （裹挟着传送门的微光猛地冲出，重重摔在地面，裙摆扬起细碎尘土。）
-  en: (She bursts from the portal wrapped in its faint light and crashes hard onto the ground, her skirt scattering a veil of dust.)
-
-=== 惊醒 ===
-avatar Stranger
-say
-  zh: 什么……什么情况！？
-  en: Wh-what just happened!?
+  zh: 等等……那扇门还能打开吗？
+  en: Wait… can that gate still open?
+  zh-Hant: 等等……那扇門還能打開嗎？
+  ja-JP: 待って……あの門、まだ開く？
 
 === 失误 ===
 avatar Stranger
 say
-  zh: 噢……天，我似乎搞砸了什么。
-  en: Oh... heavens. I think I may have ruined something.
+  zh: 我刚才只顾着抓门框。你看见门是怎么开的吗？
+  en: I was trying to hold on to the frame. Did you see how the gate opened?
+  zh-Hant: 我剛才只顧著抓門框。你看見門是怎麼開的嗎？
+  ja-JP: 扉の縁につかまるので精いっぱいだった。どうやって開いたか、見てた？
 option -> 回答欢迎
-  zh: 欢迎！
-  en: Welcome!
+  zh: 是我启动的。
+  en: I opened it.
+  zh-Hant: 是我啟動的。
+  ja-JP: 開けたのは私だ。
 option -> 回答你好
-  zh: 你好。
-  en: Hello.
+  zh: 你站得稳吗？
+  en: Can you stand?
+  zh-Hant: 你站得穩嗎？
+  ja-JP: 立てそう？
 option -> 回答沉默
   zh: ……
-  en: ...
+  en: …
+  zh-Hant: ……
+  ja-JP: ……
 
 === 回答欢迎 ===
 avatar Stranger
 say
-  zh: 你好……你是这里的居民吗？或者说，这里是哪？
-  en: Hello... Are you from here? Or rather, where is this place?
-jump -> 介绍世界
+  zh: 是你开的？那你有看见谁跟着我出来吗？
+  en: You opened it? Did anyone come through after me?
+  zh-Hant: 是你開的？那你有看見誰跟著我出來嗎？
+  ja-JP: あなたが開けたの？　私のあとに誰か出てこなかった？
+jump -> 哥哥
 
 === 回答你好 ===
 avatar Stranger
 say
-  zh: 请问这里是什么地方？
-  en: May I ask what this place is?
-jump -> 介绍世界
+  zh: 能。你先别扶我……我想再看看那扇门。
+  en: I can. Let me stand on my own… I need another look at the gate.
+  zh-Hant: 能。你先別扶我……我想再看看那扇門。
+  ja-JP: うん。まだ手は貸さないで……もう一度、門を見たいの。
+jump -> 哥哥
 
 === 回答沉默 ===
 avatar Stranger
 say
-  zh: 请问这里是什么地方？
-  en: May I ask what this place is?
-jump -> 介绍世界
-
-=== 介绍世界 ===
-avatar Stranger
-say
-  zh: （冉妮娅环顾四周，打量着这片陌生的天地。）
-  en: (Rania looks around, taking in this unfamiliar world.)
-option -> 质疑游戏
-  zh: 这里可以冒险！还可以探索世界，不过也只是一款游戏。
-  en: You can go on adventures and explore the world here, though it is only a game.
-
-=== 质疑游戏 ===
-avatar Stranger
-say
-  zh: 什么？游戏？你没在开玩笑吧？
-  en: What? A game? You cannot be serious.
-
-=== 记忆残片 ===
-avatar Stranger
-say
-  zh: 我明明还记得我刚刚还在……还在……
-  en: I clearly remember that just now I was... I was...
-
-=== 迷失 ===
-avatar Stranger
-say
-  zh: 怎么回事，脑海中都是一些零碎的片段，可我完全记不清为什么要来这里了。
-  en: What is happening? My mind is full of broken fragments, but I cannot remember why I came here at all.
-
-=== 牵挂 ===
-avatar Stranger
-say
-  zh: 族人……！我的亲人，我的朋友，他们还在传送门的那边。
-  en: My people...! My family, my friends—they are still on the other side of the portal.
-
-=== 焦急 ===
-avatar Stranger
-say
-  zh: 我不能在这里浪费时间。
-  en: I cannot waste time here.
-
-=== 尝试传送门 ===
-avatar Stranger
-say
-  zh: （冉妮娅尝试重新感应传送门，但无济于事；她看起来既焦急，也很委屈。）
-  en: (Rania tries to sense the portal again, but nothing answers. She looks anxious and deeply frustrated.)
-
-=== 无法激活 ===
-avatar Face.Angry
-say
-  zh: 为什么，为什么，我为什么一点都激活不了这个传送门？
-  en: Why? Why can I not activate this portal at all?
-option -> 回应冷静
-  zh: 冷静点，我想还有其他方法。
-  en: Calm down. I am sure there are other ways.
-option -> 回应阴谋
-  zh: 既然到了这里，我想或许是有人背后在做些什么。
-  en: Since you ended up here, perhaps someone arranged this behind the scenes.
-option -> 回应安全
-  zh: 别担心，这里暂时很安全。
-  en: Do not worry. It is safe here for now.
-
-=== 回应冷静 ===
-avatar Stranger
-say
-  zh: 冷静？这让我怎么冷静，我甚至还不知道亲人是否还活着。
-  en: Calm? How am I supposed to be calm when I do not even know whether my family is still alive?
-jump -> 想念哥哥
-
-=== 回应阴谋 ===
-avatar Stranger
-say
-  zh: 一定是。我不知道他的目的是什么。
-  en: It must be so. I do not know what they want.
-jump -> 想念哥哥
-
-=== 回应安全 ===
-avatar Stranger
-say
-  zh: 比起自己，我更想知道族人是否安全。
-  en: More than my own safety, I need to know whether my people are safe.
-jump -> 想念哥哥
-
-=== 想念哥哥 ===
-avatar Stranger
-say
-  zh: 太糟糕了。
-  en: This is terrible.
+  zh: 你也吓到了？……等一下，让我想想。
+  en: Did I scare you too? …Give me a moment to think.
+  zh-Hant: 你也嚇到了？……等一下，讓我想想。
+  ja-JP: あなたも驚いた？……ちょっと待って。考えさせて。
+jump -> 哥哥
 
 === 哥哥 ===
-avatar Face.Sad
-say
-  zh: 如果哥哥现在在我身边就好了……
-  en: If only my brother were here with me...
-option -> 回应哥哥
-  zh: 你的哥哥一定也很着急想找到你。
-  en: Your brother must be just as anxious to find you.
-
-=== 回应哥哥 ===
 avatar Stranger
 say
-  zh: 嗯……
-  en: Mm...
-option -> 追问理由
-  zh: 我觉得你说错了。相反，我相信你的族人会安全的。
-  en: I think you are wrong. I believe your people will be safe.
+  zh: 我哥哥还在那边。我连自己是怎么过来的都记不清，可他要是发现我不见了，一定会到门边找我。
+  en: My brother's on the other side. I can barely remember how I got here, but once he notices I'm gone, he'll come looking for me at the gate.
+  zh-Hant: 我哥哥還在那邊。我連自己是怎麼過來的都記不清，可他要是發現我不見了，一定會到門邊找我。
+  ja-JP: 兄さんは向こうにいる。私がどうやって来たかもよく覚えてないけど、いなくなったと知ったら、きっと門まで捜しに来る。
 
-=== 追问理由 ===
+=== 异乡异途 ===
 avatar Stranger
 say
-  zh: 为什么？
-  en: Why?
-option -> 沉默
-  zh: 既然你想要见到他们，你就要先保证自己的安全，不然谁来与他们团聚，谁又来拯救他们呢？
-  en: If you want to see them again, you must keep yourself safe first. Otherwise, who will reunite with them—and who will save them?
-
-=== 沉默 ===
-avatar Stranger
-say
-  zh: ……
-  en: ...
-
-=== 不解安慰 ===
-avatar Stranger
-say
-  zh: 你……为什么要安慰我？我们明明不认识。
-  en: Why... are you comforting me? We do not even know each other.
-
-=== 偶然相遇 ===
-avatar Stranger
-say
-  zh: 我们只是你所说的这款游戏中的一次相遇而已。
-  en: We are only a chance meeting in this game you spoke of.
-option -> 再次沉默
-  zh: 我知道你担心什么，担心我另有企图？我不是坏人，我只是想帮助你解开你自己的结，我也可以有所成长，不是吗？
-  en: I know what worries you—you think I may have another motive. I am not a bad person. I only want to help you untangle this knot, and perhaps I can grow along the way too. Is that so wrong?
-
-=== 再次沉默 ===
-avatar Stranger
-say
-  zh: ……
-  en: ...
-
-=== 道歉 ===
-avatar Stranger
-say
-  zh: 抱歉，刚刚太冲动了。我的确很想见到族人们，还有我的哥哥。
-  en: I am sorry. I was too impulsive just now. I truly do want to see my people again—and my brother.
-
-=== 重要之人 ===
-avatar Stranger
-say
-  zh: 他们都是我很重要的人。
-  en: They are all very important to me.
-
-=== 脚踏实地 ===
-avatar Stranger
-say
-  zh: 既然都来到了这里，我也还是脚踏实地一点吧。
-  en: Since I have come all this way, I should keep my feet on the ground and start from here.
-
-=== 道谢 ===
-avatar Stranger
-say
-  zh: 还有……嗯……谢谢你。我很少向人道谢，其实我也没什么机会向别人道谢。
-  en: And... um... thank you. I rarely thank anyone. Truthfully, I have not had many chances to.
-
-=== 开始 ===
-avatar Stranger
-say
-  zh: 那我们开始吧。
-  en: Then let us begin.
-
-=== 陌生世界 ===
-avatar Stranger
-say
-  zh: 既然这里是一个完全陌生的地方，我想我要重新了解这个新世界。
-  en: Since this place is completely unfamiliar, I need to learn about this new world from the beginning.
+  zh: 门打开的时候，我看见光里有三本书。有一本的字是倒着写的……我记得自己读过它。
+  en: When the gate opened, I saw three books in the light. One was written backwards… I remember reading it.
+  zh-Hant: 門打開的時候，我看見光裡有三本書。有一本的字是倒著寫的……我記得自己讀過它。
+  ja-JP: 門が開いたとき、光の中に本が三冊見えた。一冊は字が逆さまで……読んだ覚えがあるの。
 
 === 请求向导 ===
 avatar Stranger
 say
-  zh: 传送门散落的微光指向了奥林匹斯山脉。那里或许遗落着三本与我有关的书，请帮我把它们找回来。
-  en: The portal's scattered light points toward the Olympus Range. Three books tied to me may have been lost there. Please bring them back.
+  zh: 你愿意帮我找找吗？哪怕只找到一本，也先带回来。我想知道我还能认出多少字。
+  en: Will you look for them? Bring back whatever you find, even if it's only one. I want to see how much I can still read.
+  zh-Hant: 你願意幫我找找嗎？哪怕只找到一本，也先帶回來。我想知道我還能認出多少字。
+  ja-JP: 捜してくれる？　一冊でも見つけたら持ってきて。どれだけ読めるか確かめたいの。
+option -> 答应找书
+  zh: 我去找书。
+  en: I'll look for them.
+  zh-Hant: 我去找書。
+  ja-JP: 捜してくる。
+option -> 暂缓找书
+  zh: 我过会儿再来。
+  en: I'll come back later.
+  zh-Hant: 我過會兒再來。
+  ja-JP: あとでまた来る。
+
+=== 答应找书 ===
+avatar Stranger
+say
+  zh: 好。我在这儿等。门要是再有动静，我就记下来。
+  en: All right. I'll wait here. If anything happens at the gate, I'll write it down.
+  zh-Hant: 好。我在這兒等。門要是再有動靜，我就記下來。
+  ja-JP: うん。ここで待ってる。門に何か変化があったら、書き留めておくね。
 add_mission Rania_Help
+return
+
+=== 暂缓找书 ===
+avatar Stranger
+say
+  zh: 好。我先在门边待一会儿。
+  en: All right. I'll stay by the gate for a while.
+  zh-Hant: 好。我先在門邊待一會兒。
+  ja-JP: うん。しばらく門のそばにいるね。

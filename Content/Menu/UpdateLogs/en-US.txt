@@ -1,0 +1,42 @@
+Development Preview
+The story, areas, and gameplay are still in development and may change.
+
+v1.6000
+· Use the Mod Language button in the top-right corner of the main menu to set the language for all Luxcinder text.
+· After restoring a ruin, missing quest books can be recovered until they are turned in to Rania.
+· Improved the cocoon knot interaction in the bloodwoven nest. In the Crimson, the Bloodwoven Bone Cocoon can now summon the giant spider Flesh Sacrificed Fang outside the nest.
+
+v1.5005
+· Updated four background textures for the Olympus Range.
+· Updated the Nightmare Core's sweeping and relay lasers, Nightmare Flower attacks, battle sounds, and music.
+· Updated some Nightmare Core loot, including the Dream Rumor staff.
+
+v1.5003
+· Reworked the bloodwoven nest's shaft chase, including its terrain, silk, and fog.
+· Rania's book quest now leads to three ruins. Restore each ruin to recover its book. Defeat Aquarius Mirus first at the sky island ruin.
+· Adjusted foothills, caves, and ruin placement across the Olympus Range.
+
+v1.5002
+· The Gloom Messenger now emerges from a flower bud. Hold its icon and drag to a label to open Fate Perception, Memories, or Strange Construction.
+· Strange Construction lets you preview buildings, check foundations, and build in multiplayer.
+· Updated dialogue choices and layouts, and added Malice, a firearm that fires homing rounds.
+
+v1.5001
+· Fixed the screen going black near the Ancient Deep Light Portal.
+· Fixed some projectiles spawning twice in multiplayer and enemies targeting players who had died or disconnected.
+
+v1.5000
+· Unlock building blueprints through the story. Trade clues at the Stone Tablet for Rania's memories.
+· Adjusted the Olympus Range terrain and added Golden Guards to the biome.
+· Added background and music switching to the main menu.
+
+v1.4500
+· Added the Olympus Range, with its own sky, backgrounds, and music.
+· Updated the Nightmare Core, Golem Scorpion, and contract weapons. Expanded the quest UI and bilingual text.
+
+v0.1200
+· Expanded Rania's early quests and the three-book collection.
+· Added the Goddess of Dim Light and Golden Guards, expanded equipment, and refreshed main-menu particles.
+
+v0.1001
+· Renamed the project Luxcinder and added Rania, early quests, and boss prototypes.

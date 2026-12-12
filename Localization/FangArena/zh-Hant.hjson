@@ -1,0 +1,15 @@
+{
+	"Mods.Luxcinder.FangArena.Arrived": "已進入血織豎巢。靠近入口側的低懸繭結，按住右鍵喚醒蜘蛛；/luxfangarena fight 可跳過演出測試戰鬥。",
+	"Mods.Luxcinder.FangArena.BossActive": "血肉祭牙已在場，請結束當前戰鬥后再前往巢室。",
+	"Mods.Luxcinder.FangArena.CommandDescription": "前往血腥蜘蛛巢；加上 fight 開始測試戰鬥。",
+	"Mods.Luxcinder.FangArena.Fight": "蜘蛛蘇醒了。兩側短平臺可逐層上行，中央空間用于閃避撲擊。",
+	"Mods.Luxcinder.FangArena.KnotHint": "按住右鍵，扯動繭結",
+	"Mods.Luxcinder.FangArena.KnotOccupied": "有人正在扯動繭結……",
+	"Mods.Luxcinder.FangArena.KnotPulling": "繭絲正在繃緊……松手可取消",
+	"Mods.Luxcinder.FangArena.Missing": "本世界沒有記錄蜘蛛巢。可在新建血腥世界找到豎巢，也可在本世界使用血織骨繭召喚。",
+	"Mods.Luxcinder.FangArena.NoSlot": "當前沒有空閑的 NPC 槽位。",
+	"Mods.Luxcinder.FangArena.Obstructed": "入口或 Boss 點位被物塊阻擋，指令不會清除玩家建筑。",
+	"Mods.Luxcinder.Items.FangSilkCocoon.DisplayName": "血織骨繭",
+	"Mods.Luxcinder.Items.FangSilkCocoon.Tooltip": "在血織豎巢外的猩紅之地召喚血肉祭牙，可重複使用",
+	"Mods.Luxcinder.WorldGen.FangArena.Progress": "血腥地下的血織豎巢正在成形……"
+}

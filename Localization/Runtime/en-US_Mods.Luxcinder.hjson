@@ -1,0 +1,297 @@
+Buffs: {
+	RottingFear: {
+		Current: {
+			Detonation: Current: nearing detonation
+			None: Current: none
+			Slow: Current: -5% movement speed
+			Weakened: Current: -10% damage
+		}
+
+		StackTooltip:
+			'''
+			Stacks: {0}/6
+			{1}
+			1–3: -5% movement speed
+			4–5: -10% damage
+			6: The next laser hit spawns a Nightmare Grasp at its origin, deals 20 true damage, and clears the stacks.
+			Laser hits refresh the 20-second timer. Stacks clear when it expires.
+			'''
+	}
+}
+
+Debug: {
+	Commands: {
+		BossIntroPreview: {
+			Description: Preview the boss entrance; optional seconds hold a presentation frame.
+			InvalidSeconds: Seconds must be at least 0 and below {0:0.0}.
+		}
+
+		FleshSacrificedFangTest: {
+			Description: Inspect locomotion, the encounter, or a single front grab/rear kick tell.
+			EnterWorld: Enter a world with a living player before testing the crawler.
+			Strike: Live strike inspection: the selected tell starts immediately and can damage the player.
+		}
+
+		GoddessPhysicsTest: {
+			Active: That physics sample is already active.
+			Description: Test Goddess Dim Light flight and blade physics, or the frost worm with 'worm'.
+			EnterWorld: Enter a world with a living player before testing boss physics.
+			Goddess: Goddess flight and blade physics sample summoned.
+			Worm: Frost worm physics sample summoned.
+		}
+
+		LightEclipseEyeTest: {
+			Active: Light Eclipse Eye is already active.
+			Description: Summon Light Eclipse Eye to test flight inertia, dash motion and recoil.
+			EnterWorld: Enter a world with a living player before summoning the physics sample.
+			Summoned: Light Eclipse Eye summoned. Watch banking, windup compression, dash recovery and volley recoil.
+		}
+
+		RaniaFace: {
+			Description: Inspect, replay and frame-step the active facial avatar without changing dialogue timing.
+			OpenPortrait: Open a dialogue with the layered Rania portrait first.
+		}
+
+		SolarChariotTest: {
+			Active: Solar Chariot is already active.
+			Description: Summon Solar Chariot to test strafe inertia and committed charge lanes.
+			Summoned: Solar Chariot summoned. Its airframe stays front-facing; only the lit charge is contact-dangerous.
+		}
+
+		StoryDiagnostics: {
+			Description: Inspect Rania stage selection, mission rules and objective progress.
+			TeamData: Requested fresh team data; run /luxstory again after the server responds.
+		}
+	}
+
+	DamageCount: "[Damage Debugger] Damage: {0}"
+	ParticleCount: Current particle count: {0}
+
+	PortalReset: {
+		Reset: "[Debug] The portal was reset to its inactive state."
+		SinglePlayer: "[Debug] Reset the portal in a single-player test world."
+	}
+
+	TaskDebugger: {
+		Button: {
+			ResetAllRania: Reset all
+			ResetRaniaDialogue: Reset Rania dialogue
+			ResetRaniaFlags: Reset Rania world flags only
+			ToggleStoryIndicator: Toggle world story indicator
+		}
+
+		DialogueProgress: {
+			Count: Rania dialogue checkpoints: {0}
+			Server: Rania dialogue checkpoints: stored on server
+		}
+
+		Feedback: {
+			AllRequested: Requested the server to reset missions, Rania world flags, and all Rania dialogue checkpoints.
+			AllReset: Missions, Rania world flags, and all Rania dialogue checkpoints were reset.
+			MissionsRequested: Requested the server to reset missions.
+			MissionsReset: Mission reset executed.
+			RaniaDialogueRequested: Requested the server to clear all Rania dialogue checkpoints and closed the current Rania dialogue.
+			RaniaDialogueReset: Cleared {0} Rania dialogue checkpoints and closed the current Rania dialogue.
+			RaniaFlagsRequested: Requested the server to reset Rania world flags.
+			RaniaFlagsReset: Rania world flags were reset.
+			StoryIndicatorDisabled: World story indicator disabled.
+			StoryIndicatorEnabled: World story indicator enabled.
+			StoryIndicatorRequested: Requested the server to toggle the world story indicator.
+		}
+	}
+
+	VfxEditor: {
+		AbyssImpact: Abyss Impact
+		Advanced: Advanced Materials
+		AetherCharge: Aether Charge
+		AfterTiles: After Tiles
+		Applied: Parameters applied. Playback progress was preserved.
+		ApplyMaterial: "Apply Material: "
+		ArcBeam: Arc Beam
+		Basic: Basic Parameters
+		BeamWidth: Beam Width
+		BranchSpread: Branch Spread
+		Cinematic: Cinematic 2D
+		Close: Close
+		Curve: "Curve: "
+		CustomJson: Custom JSON
+		Detail: Detail Strength
+		DetailDensity: Detail Density
+		Dissolve: Sprite Dissolve
+		Distortion: Local Distortion
+		Duration: Duration (ticks)
+		DurationNextPlay: Duration will change the next time you play.
+		Ellipse: Ellipse
+		Exposure: Exposure
+		Fade: Fade Out
+		FlowX: Detail Flow X
+		FlowY: Detail Flow Y
+		ForkBeam: Forked Beam
+		Glass: Prismatic Glass
+		Glow: Glow
+		Gold: Arcane Gold
+		Grow: Growth
+		Hold: Hold
+		Hue: Primary Hue
+		Intensity: Brightness
+		Layer: "Layer: "
+		Legacy: Legacy Materials
+		Mandala: Arcane Circle
+		Mask: "Mask: "
+		Material: "Material: "
+		MaterialEnabled: Enabled (click for legacy)
+		MaterialLegacy: Legacy (click to enable)
+		MoltenPlasma: Molten Plasma
+		Name: Name {0}{1}
+		NameHelp: Names can contain letters, digits, underscores and hyphens.
+		Next: Next
+		None: None
+		OutOfRange: The parameter combination is outside the drawing limits.
+		OverWorld: World Foreground
+		Page: Gallery page {0} / 2
+		Pixel: Pixel Blend
+		Play: Play
+		Playing: Playing
+		PresetLoaded: Preset loaded.
+		PresetSaved: Preset saved to Luxcinder/VfxPresets.
+		PreviewHelp: Hold supports charges, rifts, beams, barriers and circles. Closing the panel stops the preview.
+		PreviewLocation: The preview appears above and to the right of the player.
+		Previous: Previous
+		PrismBarrier: Prismatic Barrier
+		Pulse: Pulse
+		Radius: Radius
+		Reassemble: Sprite Reassembly
+		Rectangle: Rectangle
+		Refraction: Screen Refraction
+		RejectedPreview: Preview rejected. Check the parameters, assets and quality budget.
+		RejectedUpdate: The active effect rejected the parameters.
+		Rim: Legacy Fresnel
+		Rotation: Rotation
+		Roughness: Legacy Roughness
+		Saturation: Saturation
+		Save: Save
+		SavedPresets: Saved Presets
+		Scale: Scale
+		SelectEffect: Select an effect to play. Drag a parameter to edit the active effect.
+		Selected: Selected: {0}
+		SmallWindow: Lower the UI scale or enlarge the window to use the effect editor.
+		Softness: Edge Softness
+		SolarImpact: Corona Impact
+		SpatialRift: Spatial Rift
+		Stop: Stop
+		Stopped: Stopped
+		Style: "Style: "
+		Title: Luxcinder · Effects Gallery and Editor
+		Void: Void Energy
+		VoidRift: Void Rift
+	}
+
+	VfxPreview: {
+		Description: Preview local effects and tune their rendering without changing saved settings.
+		LocalPreview: Local preview playing. Use /luxvfx stop to stop or /luxvfx status to see the budget. Charges and rifts stay active.
+		Preview: Preview started. Use /luxvfx stop to stop. The beam, fork, dissolve and reassemble effects end automatically.
+		Reset: Restored the saved effect settings and cleared temporary changes.
+		Stress: Local stress test started. Use /luxvfx status to see CPU submission time and adaptive resolution, or /luxvfx stop to stop.
+		Tuned: Temporary settings applied. Use /luxvfx reset to restore the saved mod settings.
+	}
+}
+
+Items: {
+	Erosion: {
+		Desc: Attacks build erosion. 50% unlocks dual blades; 100% enters rage.
+		StatusBase: Erosion: {0}%
+		StatusDual: " [Dual Blades]"
+		StatusRaging: " [Enraged]"
+	}
+}
+
+Menu: {
+	CameraMode: Camera Mode
+	CreatorTag: Luxcinder Presents
+
+	LogoMenu: {
+		Hint: Click the logo to see more
+		Language: Lux Language
+		Updates: What's New
+		Personalization: Personalize
+		LayoutOn: Two-column main menu: On
+		LayoutOff: Two-column main menu: Off
+		SaveFailed: Couldn't save the main menu layout. Try again.
+	}
+
+	Language: {
+		Button: Mod Language
+		FollowGame: Follow Game Language
+	}
+
+	ModDescription:
+		'''
+		Luxcinder includes a custom main menu theme.
+		Click " ?\ in the mod menu to view details.
+
+		Status: early development. This is a story-driven mod inspired by Greek mythology. During testing, please use it with HEROsMod (or other debugging mods). (Stay tuned.)
+
+		To play Chapter One, enable Luxcinder and Olympus Range generation before creating a new world. Read the starting scroll to find the broken portal.
+
+		A Story-Rich Narrative Mod
+		When the purple-cyan nebula of the Deep Light Gate devours the last silver-green glimmer, the lies of Troy and the corruption of Terraria intertwine into a lethal snare. At that moment, a power beyond light and darkness awakens from the void — you, as the \Scarred-by-Ember,\ will redefine what is real.
+
+		[Story Core]
+		The embers of the Old Gods’ chaos have not yet died out. Three intertwined fates stir the galaxies:
+		- Helios cloaks betrayal with the light of the \Ultimate Grail,\ unaware that the blood in his palm has long resonated with darkness;
+		- Hector is twisted into a corrupted beast of Terraria’s evil lands, his remaining green still asking, \Why does protection end in betrayal?\;
+		- Rania crosses the stars with shattered memories, rose seeds hidden in her sleeve, carrying an obsession to cleave the dark.
+
+		And you, the \Corrector\ brought by Rania from Troy, wield an extraordinary weapon that can erase existence itself. On the ruins of light and darkness, you will confront the ultimate question of \void and truth\ — not a choice of sides, but a rewriting of the cycle.
+
+		[Mod Highlights: The Rise of the Scarred-by-Ember]
+		New Class Mechanic: the closed loop of \Ember Value\ between truth and void.
+		Breaking away from the light/dark camps, the Scarred-by-Ember builds a unique combat loop around three core items:
+		- \Draw\ (absorb): erase enemies in a 45° fan at medium range; dark-purple and pink beams convert health into Ember Value.
+		- \Vessel\ (store): unlock containers of varying capacity as you level; weapon strength scales with level.
+		- \Flow\ (release): expend stored truth to unleash unknown tearing damage, as a piercing beam or a short-lived void shield — a damage type outside Terraria’s known system, key to cracking BOSS immunities.
+
+		Ember Crystal System: rare choices shape your combat style.
+		Ember Crystals are the core of power, in three types (universal; each weapon starts with 1 slot):
+		- Dominion Crystal: for reckless melee charges.
+		- Living Crystal: essential for kiting.
+		- Ever-Prosperous Crystal: for execution-heavy, skill-driven play.
+		Their rarity is second only to artifacts, and collecting them runs through main and side quests.
+
+		Narrative-bound weapon growth: every weapon is a story milestone.
+		At the end, before Helios, choose your final path: destroy him with a weapon from another world, or preserve this \lie of light\ to glimpse the truth of the cosmic cycle.
+		\They say light never lies but the void never lies.\
+		When your Vessel is filled with Terraria’s embers, you will see that light and darkness are only two shadows cast by truth — and you are the one holding the lantern.
+
+		- Ember of Eclipse
+
+		Community: Chinese QQ group 646872537
+		'''
+	TeamThanks:
+		'''
+		Thanks for supporting Luxcinder.
+		Join our QQ group for updates and playthroughs.
+		We're working hard to get better!
+		— Luxcinder Team
+		'''
+
+	UpdateLog: {
+		Close: Close
+		History: Changelog
+		Community: Team and community
+		System: Game and loader
+		OpenNews: Open official news
+		Title: Luxcinder Updates
+	}
+}
+
+MissionSystem: {
+	TeamTurnIn: {
+		ConsumptionJoin: "{0}; {1}"
+		ConsumptionLine: "{0} ×{1} ({2})"
+	}
+}
+
+NPCChat2.PlayerNameFallback: Player
+NightmaresNucleus.SummonBlocked: The nightmare refuses to awaken here.
+UI.CharacterCreation.NameTipPrefix: "Luxcinder Mod: "

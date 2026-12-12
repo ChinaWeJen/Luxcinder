@@ -63,11 +63,6 @@ Mods: {
 				DisplayName: 《九歌》馆藏卷
 				Tooltip: 九个声部用九种墨色誊写，铜筒的气味仍留在纸边
 			}
-
-			FangSilkCocoon: {
-				// DisplayName: Fang Silk Cocoon
-				// Tooltip: ""
-			}
 		}
 	}
 }

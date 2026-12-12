@@ -49,12 +49,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
             if (modPlayer.IsRaging)
             {
-                erosionStatus += " [狂暴中]";
                 statusColor = Color.Red;
             }
             else if (modPlayer.ErosionValue >= 50)
             {
-                erosionStatus += " [双刀解锁]";
                 statusColor = Color.Purple;
             }
 

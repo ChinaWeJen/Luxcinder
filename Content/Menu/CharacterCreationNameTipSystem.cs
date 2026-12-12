@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
@@ -96,7 +97,7 @@ public sealed class CharacterCreationNameTipSystem : ModSystem
     {
         string value = Language.GetTextValue(key);
         if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
-            return Language.ActiveCulture.Name.StartsWith("zh") ? zhFallback : enFallback;
+            return LuxcinderLanguageSystem.CultureName.StartsWith("zh") ? zhFallback : enFallback;
 
         return value;
     }

@@ -14,23 +14,15 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissionWorldObjective
 {
     private const string PurifiedKey = "Purified";
-    private const string ItemTypeKey = "ItemType";
     private const int SoakTicksRequired = 180;
 
     private bool _purified;
-    private int _requiredItemType;
     private readonly record struct Soak(Item Entity, ModItem? ModEntity, ulong StartedAt, ulong LastSeenAt);
     private static readonly Dictionary<int, Soak> Soaks = new();
 
     public RaniaShimmerPurificationCondition()
         : base("Shimmer")
     {
-    }
-
-    public RaniaShimmerPurificationCondition(int requiredItemType)
-        : this()
-    {
-        _requiredItemType = requiredItemType;
     }
 
     public override bool NeedUIRepresentation => false;
@@ -47,15 +39,12 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissi
         if (_purified || Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        // An older save can construct the condition before resolving its required item.
-        if (_requiredItemType <= 0)
-            _requiredItemType = ModContent.ItemType<Lostancientpendant>();
-
+        int pendantType = ModContent.ItemType<Lostancientpendant>();
         ulong now = Main.GameUpdateCount;
         for (int slot = 0; slot < Main.maxItems; slot++)
         {
             Item item = Main.item[slot];
-            if (!item.active || item.type != _requiredItemType || item.stack <= 0 ||
+            if (!item.active || item.type != pendantType || item.stack <= 0 ||
                 !Collision.WetCollision(item.position, item.width, item.height) || !Collision.shimmer)
             {
                 Soaks.Remove(slot);
@@ -140,17 +129,13 @@ internal sealed class RaniaShimmerPurificationCondition : BiomeCondition, IMissi
     {
         base.Save(tag);
         tag[PurifiedKey] = _purified;
-        tag[ItemTypeKey] = _requiredItemType;
     }
 
     public override void Load(TagCompound tag)
     {
         base.Load(tag);
 
-        // 反序列化走的是 Activator 无参构造，必须把物品类型从存档读回来。
-        if (tag.ContainsKey(ItemTypeKey))
-            _requiredItemType = tag.GetInt(ItemTypeKey);
-
+        // Old saves may contain ItemType, which was specific to their mod load order.
         _purified = tag.ContainsKey(PurifiedKey) && tag.GetBool(PurifiedKey);
     }
 }

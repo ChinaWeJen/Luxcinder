@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using Luxcinder.Content.DialogueSystem.RaniaDialogue;
 using Luxcinder.Functions.Networking;
 using Terraria;
 using Terraria.ModLoader;
@@ -92,9 +93,7 @@ internal sealed class DialogueProgressSystem : ModSystem
             if (!string.Equals(key, _pendingScriptKey, StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            bool ok = state.TryRestoreParagraph(snap.ParagraphName, snap.ParagraphIndex);
-            if (ok)
-                state.RestoreStacks(snap.ReturnStack, snap.ExhaustedOptions);
+            bool ok = RestoreSnapshot(state, snap);
 
             _pendingNpcWho = -1;
             _pendingScriptKey = string.Empty;
@@ -111,10 +110,21 @@ internal sealed class DialogueProgressSystem : ModSystem
         if (!world.TryGet(Main.LocalPlayer.name, npc.type, scriptKey, out var snapshot) || snapshot == null)
             return false;
 
-        bool restored = state.TryRestoreParagraph(snapshot.ParagraphName, snapshot.ParagraphIndex);
-        if (restored)
-            state.RestoreStacks(snapshot.ReturnStack, snapshot.ExhaustedOptions);
-        return restored;
+        return RestoreSnapshot(state, snapshot);
+    }
+
+    private static bool RestoreSnapshot(DialogueState state, DialogueProgressSnapshot snapshot)
+    {
+        // A removed Rania paragraph may share its old index with a new quest action.
+        int index = !string.IsNullOrEmpty(snapshot.ParagraphName) &&
+            RaniaDialogueService.IsRaniaDialogueScript(snapshot.ScriptKey)
+            ? -1
+            : snapshot.ParagraphIndex;
+        if (!state.TryRestoreParagraph(snapshot.ParagraphName, index))
+            return false;
+
+        state.RestoreStacks(snapshot.ReturnStack, snapshot.ExhaustedOptions);
+        return true;
     }
 
     private static void OnParagraphChanged(Core.DialogueParagraph paragraph)

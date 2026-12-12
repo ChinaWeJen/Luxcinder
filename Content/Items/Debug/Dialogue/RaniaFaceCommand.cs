@@ -9,13 +9,13 @@ public sealed class RaniaFaceCommand : ModCommand
     public override string Command => "raniaface";
     public override CommandType Type => CommandType.Chat;
     public override string Usage => "/raniaface status|once|double|step|pose <name>|pause|resume|speed <n>|seed <n>|masks [on|off]|gaze <auto|focus|idle|eight-way direction>";
-    public override string Description => "Inspect, replay and frame-step the active facial avatar without changing dialogue timing.";
+    public override string Description => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.RaniaFace.Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
         var face = FacialAvatarResources.ActiveRenderer;
         if (face == null)
-        { caller.Reply("Open a dialogue with the layered Rania portrait first."); return; }
+        { caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.RaniaFace.OpenPortrait")); return; }
         face.TryDebug(args.Length > 0 ? args[0] : "status", args.Length > 1 ? args[1] : null, out string message);
         caller.Reply(message);
     }

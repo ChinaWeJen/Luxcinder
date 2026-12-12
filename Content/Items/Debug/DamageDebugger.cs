@@ -50,7 +50,7 @@ namespace Luxcinder.Content.Items.Debug
             {
                 // 右键：重置计数
                 DamageCounter = 0;
-                Main.NewText($"[DamageDebugger] Damage: {DamageCounter}", Color.LimeGreen);
+                Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.DamageCount", DamageCounter), Color.LimeGreen);
             }
             else
             {
@@ -58,7 +58,7 @@ namespace Luxcinder.Content.Items.Debug
                 if (DamageCounter < MAX_DAMAGE)
                 {
                     DamageCounter++;
-                    Main.NewText($"[DamageDebugger] Damage: {DamageCounter}", Color.Orange);
+                    Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.DamageCount", DamageCounter), Color.Orange);
                 }
             }
 

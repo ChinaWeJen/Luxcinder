@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
@@ -33,7 +34,7 @@ public sealed class TaskDebuggingUIState : LuxUIState
 
     private static string GetText(string key, string fallbackZh, string fallbackEn, params object[] args)
     {
-        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
         string fallback = isZh ? fallbackZh : fallbackEn;
         string value = Language.GetTextValue(key, args);
         if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))

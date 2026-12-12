@@ -1,0 +1,11 @@
+# 冉妮娅 - 已调查对应的邪恶之地，交谈者未携带失落古坠
+
+avatar FullBody
+begin 来信
+
+=== 来信 ===
+say
+  zh: 那阵光停了。你去的地方也许留下了什么。要是捡到了什么旧东西，带来给我看看。
+  en: The light's gone out. There might be something left where you went. If you find anything old, bring it back and show me.
+  zh-Hant: 那陣光停了。你去的地方也許留下了什麼。要是撿到了什麼舊東西，帶來給我看看。
+  ja-JP: あの光、消えたね。向こうに何か残ってるかも。古いものが見つかったら、持ってきてくれる？

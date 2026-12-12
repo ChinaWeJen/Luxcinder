@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Functions.Features.Missions.Core;
@@ -40,11 +41,7 @@ public sealed class MissionListUI : LuxUIContainer
         Width.Set(0, 1f);
         Height.Set(0, 1f);
 
-        const string titleKey = "Mods.Luxcinder.MissionSystem.Journal.MissionListTitle";
-        bool isZh = LanguageManager.Instance.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
-        string titleText = GetSafeText(titleKey, isZh ? "我能做什么？" : "What can I do?");
-
-        _title = new LuxUIText(titleText)
+        _title = new LuxUIText(Language.GetText("Mods.Luxcinder.MissionSystem.Journal.MissionListTitle"))
         {
             TextColor = Color.Gold,
             TextLayout = TextLayout.Block,
@@ -106,7 +103,7 @@ public sealed class MissionListUI : LuxUIContainer
         if (missions.Count == 0)
         {
             const string emptyKey = "Mods.Luxcinder.MissionSystem.Journal.Empty";
-            string fallbackEmpty = LanguageManager.Instance.ActiveCulture.Name == "zh-Hans"
+            string fallbackEmpty = LuxcinderLanguageSystem.CultureName == "zh-Hans"
                 ? "\u4f60\u8fd8\u6ca1\u6709\u9047\u5230\u90a3\u4e2a\u4eba\u4e48\uff1f"
                 : "Haven't you met that person yet?";
             string emptyText = GetSafeText(emptyKey, fallbackEmpty);
@@ -214,7 +211,7 @@ public sealed class MissionListUI : LuxUIContainer
     {
         unchecked
         {
-            int hash = 17;
+            int hash = LuxcinderLanguageSystem.CultureName.GetHashCode(StringComparison.Ordinal);
             for (int i = 0; i < missions.Count; i++)
             {
                 hash = hash * 31 + (missions[i].Id?.GetHashCode(StringComparison.Ordinal) ?? 0);
@@ -304,10 +301,10 @@ internal sealed class MissionListTextEntryUI : LuxUIContainer
 
     public override void OnInitialize()
     {
-        _text = new LuxUIText(Mission?.Name?.Value ?? Mission?.Id ?? string.Empty, 0.9f)
-        {
-            TextLayout = TextLayout.Block,
-        };
+        _text = Mission?.Name is { } name
+            ? new LuxUIText(name, 0.9f)
+            : new LuxUIText(Mission?.Id ?? string.Empty, 0.9f);
+        _text.TextLayout = TextLayout.Block;
         _text.Left.Set(8, 0f);
         _text.Top.Set(6, 0f);
         _text.Width.Set(-16, 1f);
@@ -345,7 +342,12 @@ internal sealed class MissionListTextEntryUI : LuxUIContainer
             return;
 
         if (forceText)
-            _text.SetText(Mission.Name?.Value ?? Mission.Id ?? string.Empty);
+        {
+            if (Mission.Name is { } name)
+                _text.SetText(name);
+            else
+                _text.SetText(Mission.Id ?? string.Empty);
+        }
 
         UpdateTextColor();
     }

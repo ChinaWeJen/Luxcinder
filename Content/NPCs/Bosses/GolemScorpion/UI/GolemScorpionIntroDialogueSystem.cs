@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
@@ -133,7 +134,7 @@ internal sealed class GolemScorpionIntroDialogueSystem : ModSystem
     public static void RequestIntro(NPC npc)
     {
         const string key = "Mods.Luxcinder.Bosses.GolemScorpion.IntroLine";
-        bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+        bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
         string line = Language.GetTextValue(key);
         if (string.IsNullOrWhiteSpace(line) || string.Equals(line, key, StringComparison.Ordinal))
             line = isZh ? "你不能这么做……咔咔……你得离开这里。" : "You cannot do that... krrk... you must leave this place.";

@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Common.Systems;
 using Terraria;
 using Terraria.ID;
 using Terraria.GameContent.Creative;
@@ -81,7 +82,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 						if (player.whoAmI == Main.myPlayer)
 						{
 							const string key = "Mods.Luxcinder.Items.Quenchedalloypickaxe.MiningReward";
-							bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+							bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
 							string msg = Language.GetTextValue(key, DefenseBuffAmount);
 							if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
 								msg = isZh
@@ -100,7 +101,7 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 						if (player.whoAmI == Main.myPlayer)
 						{
 							const string key = "Mods.Luxcinder.Items.Quenchedalloypickaxe.CoinFound";
-							bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+							bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
 							string msg = Language.GetTextValue(key, coinAmount);
 							if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
 								msg = isZh

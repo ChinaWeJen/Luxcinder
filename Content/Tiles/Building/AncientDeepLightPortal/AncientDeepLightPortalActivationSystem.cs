@@ -20,7 +20,6 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     internal const int ActivationFrameHeight = 450;
     internal const int ActivationStripWidth = ActivationFrameWidth * ActivationFramesPerStrip;
     internal const int ActivationFlightTicks = PortalActivationTimeline.Duration;
-    private const int MaskSoundLeadTicks = 0;
     internal const float AmbientLightStrength = 0.20f;
 
     internal const string ActivationTexturePathStrip1To13 =
@@ -31,7 +30,6 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
     private struct AnimState
     {
         public int Tick;
-        public bool MaskStartSoundPlayed;
     }
 
     private struct BusyState
@@ -194,12 +192,6 @@ internal sealed class AncientDeepLightPortalActivationSystem : ModSystem
                 state.Tick = Math.Max(0, (int)actor.ai[2] - PortalActivationTimeline.ConductionStart);
             else
                 state.Tick++;
-            if (!state.MaskStartSoundPlayed && state.Tick >=
-                PortalActivationTimeline.CrossTriggerTick - PortalActivationTimeline.ConductionStart - MaskSoundLeadTicks)
-            {
-                state.MaskStartSoundPlayed = true;
-                AncientDeepLightPortalSounds.PlayMaskStart(key);
-            }
 
             if (state.Tick < totalTicks)
             {

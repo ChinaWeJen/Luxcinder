@@ -5,7 +5,7 @@ Mods: {
 		Items: {
 			FangSilkCocoon: {
 				DisplayName: Bloodwoven Bone Cocoon
-				Tooltip: Reusably summons the Flesh Sacrificed Fang in worlds without a bloodwoven nest
+				Tooltip: Reusable. Summons the Flesh Sacrificed Fang in the Crimson outside the bloodwoven nest
 			}
 		}
 

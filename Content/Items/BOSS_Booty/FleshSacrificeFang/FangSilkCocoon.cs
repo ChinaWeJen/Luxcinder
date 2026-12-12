@@ -2,6 +2,7 @@ using Luxcinder.Common.Systems;
 using Luxcinder.Content.NPCs.Bosses;
 using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 using Luxcinder.Functions.Networking;
+using Microsoft.Xna.Framework;
 using SubworldLibrary;
 using Terraria;
 using Terraria.Audio;
@@ -31,19 +32,34 @@ public sealed class FangSilkCocoon : ModItem
         Item.useStyle = ItemUseStyleID.HoldUp;
     }
 
-    private static bool CanSummon(Player player)
-        => player?.active == true && !player.dead && !FangArenaSystem.HasArena && SubworldSystem.Current == null
-            && !NPC.AnyNPCs(ModContent.NPCType<FleshSacrificedFang>());
+    private static bool CanSummon(Player player, out NPC dormant)
+    {
+        dormant = null;
+        if (player?.active != true || player.dead || SubworldSystem.Current != null ||
+            (Main.ActiveWorldFileData?.HasCrimson == true
+                ? !player.ZoneCrimson || FangArenaSystem.Contains(player, 48)
+                : FangArenaSystem.HasArena))
+            return false;
 
-    public override bool CanUseItem(Player player) => CanSummon(player);
+        foreach (NPC npc in Main.ActiveNPCs)
+        {
+            if (npc.ModNPC is not FleshSacrificedFang fang)
+                continue;
+            if (dormant != null || !fang.IsNestDormant || FangArenaSystem.NestClear && FangArenaSystem.KnotClear)
+                return false;
+            dormant = npc;
+        }
+        return true;
+    }
+
+    public override bool CanUseItem(Player player) => CanSummon(player, out _);
 
     public override bool? UseItem(Player player)
     {
-        if (player.whoAmI != Main.myPlayer || !CanSummon(player)) return null;
+        if (player.whoAmI != Main.myPlayer || !CanSummon(player, out _)) return null;
         if (Main.netMode == NetmodeID.SinglePlayer)
         {
-            TrySummon(player);
-            if (NPC.AnyNPCs(ModContent.NPCType<FleshSacrificedFang>()))
+            if (TrySummon(player))
                 SoundEngine.PlaySound(SoundID.Roar, player.Center);
         }
         else if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -62,14 +78,35 @@ public sealed class FangSilkCocoon : ModItem
             TrySummon(Main.player[sender]);
     }
 
-    private static void TrySummon(Player player)
+    private static bool TrySummon(Player player)
     {
-        if (CanSummon(player) && player.HeldItem.type == ModContent.ItemType<FangSilkCocoon>())
-            NPC.SpawnOnPlayer(player.whoAmI, ModContent.NPCType<FleshSacrificedFang>());
+        if (!CanSummon(player, out NPC dormant) || player.HeldItem.type != ModContent.ItemType<FangSilkCocoon>())
+            return false;
+
+        Vector2 center = player.Center + new Vector2(player.direction * 480f, -160f);
+        int index = NPC.NewNPC(player.GetSource_ItemUse(player.HeldItem), (int)center.X, (int)center.Y,
+            ModContent.NPCType<FleshSacrificedFang>(), Target: player.whoAmI);
+        if ((uint)index >= Main.maxNPCs)
+            return false;
+
+        NPC npc = Main.npc[index];
+        npc.Center = center;
+        ((FleshSacrificedFang)npc.ModNPC).SetMode(FangMode.Fight);
+        if (dormant != null)
+        {
+            dormant.active = false;
+            if (Main.netMode == NetmodeID.Server)
+                NetMessage.SendData(MessageID.SyncNPC, number: dormant.whoAmI);
+        }
+        if (Main.netMode == NetmodeID.Server)
+            NetMessage.SendData(MessageID.SyncNPC, number: index);
+        return true;
     }
 
     public override void AddRecipes()
     {
+        CreateRecipe().AddIngredient(ItemID.Vertebrae, 5).AddIngredient(ItemID.Cobweb, 20)
+            .AddTile(TileID.WorkBenches).Register();
         CreateRecipe().AddIngredient(ItemID.Bone, 12).AddIngredient(ItemID.Cobweb, 20)
             .AddTile(TileID.WorkBenches).Register();
     }

@@ -1,48 +1,53 @@
-# 冉妮娅 - 第三章：邪恶之地的异常
-# 触发条件：Rania_Tower 可完成
+# 冉妮娅 - 幽光庇护所落成
 
 avatar FullBody
-begin 开场
+begin 惊喜
 
-=== 开场 ===
+=== 惊喜 ===
+avatar Face.GoodMood
 say
-  zh: 哇，真的建好了！比图纸上看起来宽敞多了。
-  en: Wow, it's really finished! It feels much roomier than it looked on the plans.
-
-=== 安心 ===
-say
-  zh: 这下我终于有个安稳的落脚处了。谢谢你，【玩家名称】。
-  en: Now I finally have a safe place to stay. Thank you, 【玩家名称】.
+  zh: 纸终于能在桌上摊平了。来，我给你看一处。
+  en: At last, these pages will stay flat. Come here. I want to show you something.
+  zh-Hant: 紙終於能在桌上攤平了。來，我給你看一處。
+  ja-JP: やっと紙を机に広げられるね。こっちに来て。見せたいところがあるの。
 
 === 光脉 ===
 say
-  zh: 你看，中央的光脉也亮起来了。一闪一闪的……像是在呼吸一样。
-  en: Look, the light channel in the center is glowing too. It's pulsing... almost as if it's breathing.
-
-=== 邪恶之地 ===
-emote Exclamation
-say
-  zh: 对了，你去找书时，我曾路过一片邪恶之地。那里让我很不舒服，总觉得有什么东西藏在深处。
-  en: Oh, while you were looking for the books, I passed by a blighted land. Something about it felt wrong, as if something was hiding deep inside.
+  zh: 我在邪恶之地边上见过一道光。有那么一瞬间，我还以为那扇门又开了。
+  en: I saw a flash at the edge of the blighted land. For a second, I thought the gate had opened again.
+  zh-Hant: 我在邪惡之地邊上見過一道光。有那麼一瞬間，我還以為那扇門又開了。
+  ja-JP: 邪悪な土地の外れで、光が見えたの。一瞬、あの門がまた開いたかと思った。
 
 === 异常 ===
 say
-  zh: 那股气息和这里格格不入，还带着一点传送门的感觉。我担心它和我的到来有关。
-  en: Its presence didn't belong there, and it felt faintly like the portal. I'm worried it may be connected to my arrival.
+  zh: 能帮我去找找光是从哪儿来的么？我留在这里，把穿过门前后记得的事都写下来。
+  en: Could you find out where that light came from? I'll stay here and write down what I remember from before and after the crossing.
+  zh-Hant: 能幫我去找找光是從哪兒來的嗎？我留在這裡，把穿過門前後記得的事都寫下來。
+  ja-JP: どこから光ってたのか、調べてきてくれる？　私はここで、門をくぐる前とあとのことを書き出してみる。
+option -> 答应调查
+  zh: 我去查那阵光。
+  en: I'll look for the light.
+  zh-Hant: 我去查那陣光。
+  ja-JP: 光を調べてくる。
+option -> 暂缓调查
+  zh: 我先准备一下。
+  en: I need to get ready first.
+  zh-Hant: 我先準備一下。
+  ja-JP: 先に準備してくる。
 
-=== 委托 ===
+=== 答应调查 ===
 say
-  zh: 如果你准备好了，可以替我去看看吗？不用勉强，遇到危险就回来。
-  en: If you're ready, could you investigate it for me? Don't push yourself. Come back if it gets dangerous.
-
-=== 赠礼 ===
-say
-  zh: 这把冰匕首给你。虽然不知道能帮上多少，但多一件防身的东西总是好的。
-  en: Take this ice dagger. I don't know how much it will help, but an extra weapon is always better than none.
-
-=== 出发 ===
-say
-  zh: 一定要保护好自己。比起那里的秘密，我更希望你平安回来。
-  en: Please take care of yourself. Whatever secret is hiding there matters less than seeing you return safely.
+  zh: 这把匕首带上。等你回来，把看到的都告诉我。我给你留了半页。
+  en: Take this dagger with you. When you get back, tell me what you saw. I left half a page for you.
+  zh-Hant: 這把匕首帶上。等你回來，把看到的都告訴我。我給你留了半頁。
+  ja-JP: この短剣、持っていって。戻ったら、何を見たか教えて。半ページ空けておいたから。
 complete Rania_Tower
 add_mission Rania_ChaseFlash
+return
+
+=== 暂缓调查 ===
+say
+  zh: 好。你准备的时候，我再多记一点。
+  en: All right. I'll write a little more while you get ready.
+  zh-Hant: 好。你準備的時候，我再多記一點。
+  ja-JP: うん。準備してる間に、もう少し書いておくね。

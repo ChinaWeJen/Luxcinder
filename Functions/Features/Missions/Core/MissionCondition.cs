@@ -175,6 +175,7 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 	public string FlagName;
 	public int ItemType;
 	public int Amount;
+	private readonly Func<Player, string> _hint;
 
 	private System.Reflection.FieldInfo _flagField;
 	private bool _flagFieldResolved;
@@ -183,11 +184,12 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 	{
 	}
 
-	public WorldFlagItemTurnInCondition(string flagName, int itemType, int amount)
+	public WorldFlagItemTurnInCondition(string flagName, int itemType, int amount, Func<Player, string> hint = null)
 	{
 		FlagName = flagName;
 		ItemType = itemType;
 		Amount = amount;
+		_hint = hint;
 	}
 
 	public override bool IsAccomplished(Player player)
@@ -233,6 +235,7 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		private LuxUICheckBox _checkBox;
 		private LuxUIText _uiText;
 		private bool _lastDone;
+		private string _lastHint;
 		private int _nextRecalcTick;
 		private string _itemName = "";
 
@@ -299,10 +302,12 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 		private void RecalcAndApply()
 		{
 			bool done = _condition.IsAccomplished(_player);
-			if (done == _lastDone && _uiText != null && _uiText.Text.Length > 0)
+			string hint = done ? null : _condition._hint?.Invoke(_player);
+			if (done == _lastDone && hint == _lastHint && _uiText != null && _uiText.Text.Length > 0)
 				return;
 
 			_lastDone = done;
+			_lastHint = hint;
 			_checkBox.SetChecked(done);
 
 			int turnedIn = done ? _condition.Amount : 0;
@@ -310,6 +315,8 @@ public class WorldFlagItemTurnInCondition : MissionCondition
 			string uiString = Language.Exists(textKey)
 				? Language.GetTextValue(textKey, _itemName, _condition.Amount, turnedIn)
 				: $"Turn in {_itemName} x{_condition.Amount} ({turnedIn}/{_condition.Amount})";
+			if (!string.IsNullOrEmpty(hint))
+				uiString += "\n" + hint;
 			_uiText.SetText(uiString);
 		}
 	}
@@ -455,9 +462,17 @@ public sealed class WorldEvilWorldFlagCondition : MissionCondition
 		checkBox.Height.Set(16, 0);
 		checkBox.SetChecked(IsAccomplished(player));
 
-		string text = string.IsNullOrEmpty(DescriptionKey)
+		string descriptionKey = DescriptionKey;
+		if (!string.IsNullOrEmpty(descriptionKey))
+		{
+			// Per-world translations are optional. Keep the saved generic key as a fallback.
+			string worldKey = descriptionKey + (WorldGen.crimson ? ".Crimson" : ".Corruption");
+			if (Language.Exists(worldKey))
+				descriptionKey = worldKey;
+		}
+		string text = string.IsNullOrEmpty(descriptionKey)
 			? (WorldGen.crimson ? CrimsonFlagName : CorruptionFlagName)
-			: Terraria.Localization.Language.GetTextValue(DescriptionKey);
+			: Language.GetTextValue(descriptionKey);
 		var uiText = new LuxUIText(text);
 		uiText.TextLayout = TextLayout.AutoWrap;
 		uiText.MarginLeft = 12f;

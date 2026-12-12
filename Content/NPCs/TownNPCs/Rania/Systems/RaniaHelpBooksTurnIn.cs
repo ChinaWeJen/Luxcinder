@@ -1,6 +1,7 @@
 #nullable enable
 using System.Collections.Generic;
 using Luxcinder.Content.Items.Mission.One;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
@@ -17,6 +18,14 @@ internal static class RaniaHelpBooksTurnIn
         LuxcinderWorld.raniaHelpBookScienceTechTurnedIn &&
         LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn;
 
+    internal static bool IsTurnedIn(RuinsSiteId id) => id switch
+    {
+        RuinsSiteId.AncientRomanGate => LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn,
+        RuinsSiteId.FateEntrustedStatue => LuxcinderWorld.raniaHelpBookScienceTechTurnedIn,
+        RuinsSiteId.SpeechlessSeaRuins => LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn,
+        _ => true,
+    };
+
     public static bool TryAutoTurnInAndMaybeComplete(Player player, out string? consumptionSummary)
     {
         consumptionSummary = null;
@@ -32,18 +41,21 @@ internal static class RaniaHelpBooksTurnIn
 
         changed |= TryTurnInOne(
             player,
+            RuinsSiteId.AncientRomanGate,
             ref LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn,
             ModContent.ItemType<EndlessFairytale>(),
             ref consumed);
 
         changed |= TryTurnInOne(
             player,
+            RuinsSiteId.FateEntrustedStatue,
             ref LuxcinderWorld.raniaHelpBookScienceTechTurnedIn,
             ModContent.ItemType<ReversedPrayer>(),
             ref consumed);
 
         changed |= TryTurnInOne(
             player,
+            RuinsSiteId.SpeechlessSeaRuins,
             ref LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn,
             ModContent.ItemType<StrandedLogbook>(),
             ref consumed);
@@ -65,16 +77,18 @@ internal static class RaniaHelpBooksTurnIn
         return changed;
     }
 
-    private static bool TryTurnInOne(Player player, ref bool alreadyTurnedIn, int itemType, ref List<string>? consumed)
+    private static bool TryTurnInOne(Player player, RuinsSiteId id, ref bool alreadyTurnedIn,
+        int itemType, ref List<string>? consumed)
     {
         if (alreadyTurnedIn)
             return false;
 
-        int removed = global::Luxcinder.Functions.Networking.LuxNet.ConsumeInventoryItems(player, itemType, 1);
-        if (removed <= 0)
+        int slot = System.Array.FindIndex(player.inventory, item => RuinsBookRecoverySystem.IsCurrent(id, item, itemType));
+        if (slot < 0 || global::Luxcinder.Functions.Networking.LuxNet.ConsumeInventorySlot(player, slot, 1) <= 0)
             return false;
 
         alreadyTurnedIn = true;
+        RuinsRestorationWorldSystem.MarkRewardClaimed(itemType);
 
         consumed ??= new List<string>();
         consumed.Add(GetItemNameSafe(itemType));

@@ -1,0 +1,15 @@
+{
+	"Mods.Luxcinder.FangArena.Arrived": "血紡ぎの巣に入りました。入口付近の低い繭の結び目に右クリックを押して蜘蛛を覚醒させる（/luxfangarena fight は覚醒をスキップしテスト遭遇を開始する）",
+	"Mods.Luxcinder.FangArena.BossActive": "『血肉の祭牙』が既に活動中である。遭遇を終了してから巣を訪ねる",
+	"Mods.Luxcinder.FangArena.CommandDescription": "赤色の蜘蛛の巣を訪ね、fight を追加してテスト遭遇を始める",
+	"Mods.Luxcinder.FangArena.Fight": "蜘蛛が覚醒しました。両方のルートは上へ向かう；回避のために中央の通路を開き続ける",
+	"Mods.Luxcinder.FangArena.KnotHint": "右クリックを押して繭の結び目を引き上げる",
+	"Mods.Luxcinder.FangArena.KnotOccupied": "誰かが繭の結び目を引き上げている……",
+	"Mods.Luxcinder.FangArena.KnotPulling": "糸が締まる……キャンセルするには手を離す",
+	"Mods.Luxcinder.FangArena.Missing": "このワールドに蜘蛛の巣は記録されていない。新しい赤色ワールドで巣を見つけ、または血紡ぎ骨の繭を使ってここでボスを召喚する",
+	"Mods.Luxcinder.FangArena.NoSlot": "利用可能な空の NPC スロットがありません",
+	"Mods.Luxcinder.FangArena.Obstructed": "入口やボスの位置がブロックで塞がれている。コマンドはプレイヤーが設置したブロックを削除しない",
+	"Mods.Luxcinder.Items.FangSilkCocoon.DisplayName": "血織りの骨繭",
+	"Mods.Luxcinder.Items.FangSilkCocoon.Tooltip": "再利用可能。血紡ぎの巣の外にある赤色地帯で『血肉の祭牙』を召喚する",
+	"Mods.Luxcinder.WorldGen.FangArena.Progress": "赤色の……血の紡ぐ巣が形をなす"
+}

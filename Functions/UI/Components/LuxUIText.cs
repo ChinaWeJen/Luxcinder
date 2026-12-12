@@ -18,6 +18,7 @@ public class LuxUIText : LuxUIContainer
     #region 字段
 
     private string _text = "";
+    private LocalizedText _localizedText;
     private string _visibleText = "";
     private float _textScale = 1f;
     private Vector2 _gfxOffset;
@@ -137,6 +138,7 @@ public class LuxUIText : LuxUIContainer
     public LuxUIText(LocalizedText text, float textScale = 1f, bool large = false)
         : this(text.Value, textScale, large)
     {
+        _localizedText = text;
     }
 
     #region 依赖解析
@@ -231,21 +233,23 @@ public class LuxUIText : LuxUIContainer
 
     public void SetText(string text)
     {
-        InternalSetText(text, _textScale, _isLarge);
+        SetText(text, _textScale, _isLarge);
     }
 
     public void SetText(LocalizedText text)
     {
-        InternalSetText(text.Value, _textScale, _isLarge);
+        SetText(text, _textScale, _isLarge);
     }
 
     public void SetText(string text, float textScale, bool large)
     {
+        _localizedText = null;
         InternalSetText(text, textScale, large);
     }
 
     public void SetText(LocalizedText text, float textScale, bool large)
     {
+        _localizedText = text;
         InternalSetText(text.Value, textScale, large);
     }
 
@@ -357,6 +361,8 @@ public class LuxUIText : LuxUIContainer
 
     public override void Update(GameTime gameTime)
     {
+        if (_localizedText != null && _text != _localizedText.Value)
+            InternalSetText(_localizedText.Value, _textScale, _isLarge);
         if (!string.IsNullOrEmpty(GetDrawText()))
             _crossFade.Update((float)gameTime.ElapsedGameTime.TotalSeconds);
 

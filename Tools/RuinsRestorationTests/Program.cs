@@ -75,6 +75,115 @@ for (int i = 0; i < RuinsRestorationWorldSystem.RewardReleaseTicks; i++) world.P
 Check(Sea().Phase == RuinsRestorationPhase.RewardAvailable && Item.SpawnCount == 1,
     "unlocked restoration completes and releases its normal reward exactly once");
 
+var books = new RuinsBookRecoverySystem();
+void CheckBooks()
+{
+    Game.GameUpdateCount += RuinsBookRecoverySystem.CheckInterval;
+    books.PostUpdateWorld();
+}
+
+Item book = Game.item[0];
+Vector2 original = book.Center;
+Game.Camera.ScaledPosition = original - new Vector2(200, 200);
+CheckBooks();
+Check(book.Center == original, "an uncollected book remains in the ruin while visible");
+
+Game.Camera.ScaledPosition += new Vector2(0, 900);
+CheckBooks();
+Vector2 returned = book.Center;
+Check(returned.X > 2500 && returned.Y > 2500 && Item.SpawnCount == 1,
+    "leaving sight moves the original book to the portal instead of creating a second copy");
+CheckBooks();
+Check(book.Center == returned && Item.SpawnCount == 1, "book waits at the portal while off screen");
+
+book.ModItem.OnPickup(p);
+book.Center += new Vector2(160, 0);
+CheckBooks();
+Check(book.Center == returned, "a fresh drop near the portal still follows the visibility rule");
+
+p.inventory = new[] { book };
+Game.item[0] = new Item();
+CheckBooks();
+CheckBooks();
+Check(Item.SpawnCount == 1, "a book in a player's inventory suppresses recovery");
+
+p.inventory = Array.Empty<Item>();
+var bookSave = new TagCompound();
+RuinsRestorationWorldSystem.MarkRewardClaimed(book.type); // Older saves marked books claimed on pickup.
+world.SaveWorldData(bookSave);
+world.OnWorldLoad();
+world.LoadWorldData(bookSave);
+books.ClearWorld();
+CheckBooks();
+CheckBooks();
+Check(Game.item[0].Center == returned && Item.SpawnCount == 2,
+    "lost book from a legacy claimed save reappears at the portal");
+
+Game.item[0] = new Item();
+Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaHelpBooksTurnIn.TurnedIn = RuinsSiteId.SpeechlessSeaRuins;
+CheckBooks();
+CheckBooks();
+Check(Item.SpawnCount == 2, "a delivered book never reappears");
+Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaHelpBooksTurnIn.TurnedIn = null;
+
+p = Reset(RuinsSiteId.AncientRomanGate, NetmodeID.Server);
+Check(RuinsRestorationWorldSystem.TryBeginNearest(p), "server can begin a book restoration");
+for (int i = 0; i < RuinsRestorationWorldSystem.RewardReleaseTicks; i++) world.PostUpdateWorld();
+book = Game.item[0];
+original = book.Center;
+Player observer = Game.player[0];
+observer.active = true;
+observer.Center = original;
+p.Center = original + new Vector2(2200, 0);
+void ReportView(Player player, Rectangle view)
+{
+    using var stream = new MemoryStream();
+    using var writer = new BinaryWriter(stream);
+    writer.Write(view.X); writer.Write(view.Y); writer.Write(view.Width); writer.Write(view.Height);
+    stream.Position = 0;
+    using var reader = new BinaryReader(stream);
+    RuinsBookViewPlayer.Receive(reader, player.whoAmI);
+}
+ReportView(p, new Rectangle(2500, 400, 800, 600));
+ReportView(observer, new Rectangle((int)original.X - 200, (int)original.Y - 200, 800, 600));
+CheckBooks();
+Check(book.Center == original, "a second player's view keeps a multiplayer book in place");
+observer.Center += new Vector2(450, 0);
+ReportView(observer, new Rectangle((int)original.X + 50, (int)original.Y - 200, 800, 600));
+CheckBooks();
+Check(book.Center != original && Item.SpawnCount == 1 && NetMessage.Sent.Contains(MessageID.SyncItem),
+    "server moves and synchronizes the book when everyone's camera moves away");
+
+book.ModItem.OnPickup(observer);
+observer.inventory = new[] { book };
+Game.item[0] = new Item();
+CheckBooks();
+observer.active = false;
+for (int i = 0; i < 10; i++) CheckBooks();
+Check(Item.SpawnCount == 1, "a teammate staying online does not duplicate a book during a short disconnect");
+observer.active = true;
+CheckBooks();
+Check(Item.SpawnCount == 1 && RuinsBookRecoverySystem.IsCurrent(RuinsSiteId.AncientRomanGate, book, book.type),
+    "reconnecting with the original keeps it valid");
+
+var issues = new TagCompound();
+books.SaveWorldData(issues);
+books.ClearWorld();
+books.LoadWorldData(issues);
+Check(RuinsBookRecoverySystem.IsCurrent(RuinsSiteId.AncientRomanGate, book, book.type),
+    "saving and reopening the world keeps the carried book's identity");
+
+observer.active = false;
+for (int i = 0; i < RuinsBookRecoverySystem.ReconnectGraceChecks + 2; i++) CheckBooks();
+Check(Item.SpawnCount == 2 && RuinsBookRecoverySystem.IsCurrent(RuinsSiteId.AncientRomanGate, Game.item[0], book.type),
+    "a book held by a long-absent player is reissued at the portal");
+observer.active = true;
+Check(!RuinsBookRecoverySystem.IsCurrent(RuinsSiteId.AncientRomanGate, book, book.type),
+    "a returning older copy cannot complete the task");
+Game.myPlayer = observer.whoAmI;
+book.ModItem.UpdateInventory(observer);
+Check(book.stack == 0, "the expired older copy is removed from the returning player's local inventory");
+
 foreach (var id in new[] { RuinsSiteId.AncientRomanGate, RuinsSiteId.FateEntrustedStatue })
 {
     p = Reset(id);

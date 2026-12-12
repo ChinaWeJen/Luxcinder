@@ -1,4 +1,5 @@
 using Luxcinder.Content.Items.Debug;
+using Luxcinder.Common.Systems;
 using Luxcinder.Core.Handlers;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -477,7 +478,7 @@ namespace Luxcinder.Content.Players
 
             Player.statLife = Player.statLifeMax2;
             const string key = "Mods.Luxcinder.Debug.NoDeathText";
-            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+            bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
             string msg = Language.GetTextValue(key);
             if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
                 msg = isZh ? "阻止死亡生效" : "No-death debug prevented death";

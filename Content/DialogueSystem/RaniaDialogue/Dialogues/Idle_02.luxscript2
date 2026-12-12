@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 2
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 穿越 ===
+=== 闲置 ===
 say
-  zh: 穿过传送门时，我浑身都使不上力气。意识明明很清醒，身体却完全不听使唤……我不想再经历一次了。
-  en: I couldn't move at all while passing through the portal. My mind was awake, but my body wouldn't respond... I don't want to experience that again.
+  zh: 穿门时，我明明知道自己的手在哪儿，却怎么也抬不起来。现在一想起，我还是会攥一下。
+  en: When I crossed through, I knew exactly where my hand was, but I couldn't raise it. I still clench it when I think about that.
+  zh-Hant: 穿門時，我明明知道自己的手在哪兒，卻怎麼也抬不起來。現在一想起，我還是會攥一下。
+  ja-JP: 門をくぐったとき、手がどこにあるかは分かってたのに、どうしても持ち上げられなかった。今でも思い出すと、つい手を握っちゃう。

@@ -1,71 +1,84 @@
-# 冉妮娅 - 第五章：归还吊坠
-# 触发条件：Rania_Shimmer 可完成
+# 冉妮娅 - 交还微光净化后的失落古坠
 
 avatar FullBody
-begin 开场
-
-=== 开场 ===
-say
-  zh: 你回来了……抱歉，我今天好像有些不对劲。
-  en: You're back... Sorry, I don't feel quite right today.
+begin 寒意
 
 === 寒意 ===
 say
-  zh: 明明不觉得冷，手脚却一直发麻，身体里还有一股散不去的寒意。
-  en: I don't feel cold, but my hands and feet keep going numb. There's a chill inside me that won't go away.
+  zh: 来了？我刚把手捂了一会儿。手心暖了，指尖还是凉的。
+  en: You're here? I've been warming my hands. My palms are warm now, but my fingertips are still cold.
+  zh-Hant: 來了？我剛把手摀了一會兒。手心暖了，指尖還是涼的。
+  ja-JP: 来たの？　さっきから手を温めてたんだ。手のひらは温まったのに、指先はまだ冷たい。
+
+=== 吊坠 ===
+say
+  zh: 古坠带回来了吗？我想看看原先被盖住的地方。
+  en: Did you bring the pendant back? I'd like to see the part that was covered up.
+  zh-Hant: 古墜帶回來了嗎？我想看看原先被蓋住的地方。
+  ja-JP: ペンダント、持って帰ってきた？　汚れで隠れてたところが見たいの。
 option -> 给予吊坠
-  zh: 我把净化后的吊坠带回来了。
-  en: I brought back the cleansed pendant.
+  zh: 把失落古坠交给她。
+  en: Give her the Lost Ancient Pendant.
+  zh-Hant: 把失落古墜交給她。
+  ja-JP: 失われた古代のペンダントを渡す。
+option -> 暂缓归还
+  zh: 我晚些再来。
+  en: I'll come back later.
+  zh-Hant: 我晚些再來。
+  ja-JP: あとでまた来る。
 
 === 给予吊坠 ===
-emote Exclamation
+avatar Face.Sad
 say
-  zh: 这个……等等，让我看看。
-  en: This... Wait. Let me see it.
+  zh: 从这里往外绕，再往左……你看，我还没看清这儿，手就先转过去了。
+  en: Out from here, then left… See? My finger turned before I could even see where the line went.
+  zh-Hant: 從這裡往外繞，再往左……你看，我還沒看清這兒，手就先轉過去了。
+  ja-JP: ここから外へ、それから左……ほら、まだよく見えてなかったのに、指が先に曲がった。
+option -> 追问纹路
+  zh: 你以前见过这条纹路？
+  en: Have you seen this pattern before?
+  zh-Hant: 你以前見過這條紋路？
+  ja-JP: 前にもこの模様を見たことがある？
+option -> 让她歇息
+  zh: 手还冷吗？
+  en: Are your hands still cold?
+  zh-Hant: 手還冷嗎？
+  ja-JP: 手はまだ冷たい？
 
-=== 熟悉感 ===
+=== 追问纹路 ===
 say
-  zh: 这道纹路……我好像知道该从哪里解开。可我明明不记得见过它。
-  en: This marking... I think I know where to open it. But I don't remember ever seeing it before.
-option -> 掩饰
-  zh: 你是不是想起了什么？
-  en: Did you remember something?
+  zh: 想不起来。可我连它在哪儿断开都知道。
+  en: I can't remember. But I even know where the line breaks.
+  zh-Hant: 想不起來。可我連它在哪兒斷開都知道。
+  ja-JP: 思い出せない。でも、線がどこで途切れるかまで分かるの。
+jump -> 寓言
 
-=== 掩饰 ===
+=== 让她歇息 ===
 say
-  zh: 没有……至少现在还没有。吊坠先放在我这里吧，我想安静地研究一下。
-  en: No... at least, not yet. Leave the pendant with me for now. I'd like some time to examine it quietly.
-
-=== 追问 ===
-say
-  zh: 对了，你靠近微光湖时，有没有感觉到奇怪的寒意？
-  en: By the way, did you feel a strange chill when you approached the Shimmer?
-option -> 回答困意
-  zh: 寒意没有，只觉得很困。这算吗？
-  en: No chill. I only felt sleepy. Does that count?
-
-=== 回答困意 ===
-say
-  zh: ……大概不算。看来这股寒意只在影响我。
-  en: ...Probably not. It seems this chill is only affecting me.
-
-=== 关心玩家 ===
-say
-  zh: 不过你也要记得休息，别总把疲惫当成小事。
-  en: Still, remember to rest. Don't always treat exhaustion as something unimportant.
-
-=== 告别 ===
-say
-  zh: 我先不陪你聊天了。等我弄清吊坠的来历，再把结果告诉你。
-  en: I won't keep you here. Once I learn where this pendant came from, I'll tell you what I find.
+  zh: 嗯。可刚才手指顺着纹路走的时候，我连冷都忘了。
+  en: Yes. But while my finger was following the line, I forgot all about the cold.
+  zh-Hant: 嗯。可剛才手指順著紋路走的時候，我連冷都忘了。
+  ja-JP: うん。でもさっき、指で模様をなぞってる間は、冷たいことも忘れてた。
 
 === 寓言 ===
 say
-  zh: 刚才还有一句奇怪的话闪过脑海：“当黑暗开始畏惧一个人，光明也未必会欢迎他。”
-  en: One strange sentence just flashed through my mind: "When darkness begins to fear someone, even the light may not welcome them."
+  zh: 碰到断开的地方，我想起一句话。“当黑暗开始畏惧一个人，光明也未必会欢迎他。”
+  en: When I touched the break in the line, I remembered a voice. “When darkness begins to fear someone, even the light may not welcome them.”
+  zh-Hant: 碰到斷開的地方，我想起一句話。「當黑暗開始畏懼一個人，光明也未必會歡迎他。」
+  ja-JP: 途切れたところに触れたら、ふと言葉を思い出したの。「闇に恐れられるようになった者は、光からも迎え入れられないことがある」
 
 === 余音 ===
 say
-  zh: 我不知道是谁说的……但这段记忆，像是被人故意藏起来了。
-  en: I don't know who said it... but this memory feels as if someone hid it on purpose.
+  zh: 我想把这句原话写下来。古坠先留在我这儿吧，我还想看一眼那道断纹。
+  en: I want to write down the exact words. Leave the pendant with me for now. I'd like another look at that break in the line.
+  zh-Hant: 我想把這句原話寫下來。古墜先留在我這兒吧，我還想看一眼那道斷紋。
+  ja-JP: 今の言葉、そのまま書き留めたい。ペンダントは預かってもいい？　途切れた線を、もう一度見ておきたいの。
 complete Rania_Shimmer
+return
+
+=== 暂缓归还 ===
+say
+  zh: 好。我在这里等你。
+  en: All right. I'll be here.
+  zh-Hant: 好。我在這裡等你。
+  ja-JP: うん。ここで待ってるね。

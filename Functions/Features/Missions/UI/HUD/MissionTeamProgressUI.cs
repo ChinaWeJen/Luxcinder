@@ -48,7 +48,7 @@ public sealed class MissionTeamProgressUI : LuxUIContainer
         Height.SetAuto(true);
         MarginTop = 12f;
 
-        _title = new LuxUIText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.TeamProgress.Title"));
+        _title = new LuxUIText(Language.GetText("Mods.Luxcinder.MissionSystem.TeamProgress.Title"));
         _title.TextColor = Color.Gold;
         _title.Width.Set(0, 1f);
         AddChild(_title);

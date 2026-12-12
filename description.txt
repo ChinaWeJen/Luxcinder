@@ -3,6 +3,8 @@ Click " ?\ in the mod menu to view details.
 
 Status: early development. This is a story-driven mod inspired by Greek mythology. During testing, please use it with HEROsMod (or other debugging mods). (Stay tuned.)
 
+To play Chapter One, enable Luxcinder and Olympus Range generation before creating a new world. Read the starting scroll to find the broken portal.
+
 A Story-Rich Narrative Mod
 When the purple-cyan nebula of the Deep Light Gate devours the last silver-green glimmer, the lies of Troy and the corruption of Terraria intertwine into a lethal snare. At that moment, a power beyond light and darkness awakens from the void — you, as the \Scarred-by-Ember,\ will redefine what is real.
 
@@ -45,6 +47,8 @@ Luxcinder 模组内有精美的主菜单主题样式。
 欢迎点击？查看模组信息。
 
 目前模组处于开发初期。这是一款基于希腊神话剧情的模组。测试期建议搭配 HEROsMod 或其他调试模组使用。（敬请期待……）
+
+游玩第一章请先启用 Luxcinder 和奥林匹斯山脉生成，再创建新世界。开局阅读《蚀光挽歌》，按提示寻找残门。
 
 丰富的剧情模组
 当深光传送门的紫青星云吞没最后一缕银绿光，特洛伊星的谎言与泰拉大陆的腐化终于在星尘中交织成致命罗网。此刻，一种超越光明与黑暗的力量正从虚无中苏醒——你将以蚀痕之人的身份，重新定义宇宙的真实。

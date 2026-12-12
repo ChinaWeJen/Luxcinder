@@ -22,7 +22,7 @@ public sealed class FangNestKnotSystem : ModSystem
         if (Main.gameMenu || !FangArenaSystem.HasArena || Main.LocalPlayer.dead
             || !FangArenaSystem.Contains(Main.LocalPlayer, 40)) return false;
         if (FangArenaSystem.Resident?.ModNPC is not FleshSacrificedFang actor) return false;
-        if (Collision.SolidCollision(FangArenaSystem.KnotWorld - new Vector2(16, 21), 32, 42)) return false;
+        if (!FangArenaSystem.KnotClear) return false;
         Vector2 delta = FangArenaSystem.KnotWorld - Main.screenPosition;
         if (delta.X < -1200 || delta.Y < -1200 || delta.X > Main.screenWidth + 1200 || delta.Y > Main.screenHeight + 1200) return false;
         fang = actor; return true;

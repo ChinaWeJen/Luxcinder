@@ -57,10 +57,18 @@ public sealed partial class FangArenaSystem : ModSystem
         tasks.Insert(lastTerrain < 0 ? tasks.Count : lastTerrain + 1, reserve);
         tasks.Add(new PassLegacy("Luxcinder_FangCrimsonNest_Finish", (progress, _) =>
         {
-            if (pending == null) return;
+            if (!WorldGen.crimson) return;
             progress.Message = Language.GetTextValue("Mods.Luxcinder.WorldGen.FangArena.Progress");
-            if (!generator.Finish(pending, site))
-            { Mod.Logger.Warn($"Fang crimson nest: reserved site changed; excavation cancelled. {generator.LastFailureSummary}"); return; }
+            if (pending == null || !generator.Finish(pending, site))
+            {
+                string initialFailure = generator.LastFailureSummary;
+                if (!generator.TryBuildLate(out pending, out site))
+                {
+                    Mod.Logger.Warn($"Fang crimson nest: no safe final site. Initial attempt: {initialFailure} Late attempt: {generator.LastFailureSummary}");
+                    return;
+                }
+                Mod.Logger.Info($"Fang crimson nest: built at a new site after the initial placement failed. {initialFailure}");
+            }
             TerrainVersion = CurrentVersion;
             ArenaBounds = site.World(pending.ChamberBounds);
             StructureBounds = site.World(pending.ChangedBounds);

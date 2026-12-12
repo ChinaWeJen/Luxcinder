@@ -1,0 +1,15 @@
+{
+	"FangFear.CaptureWarning": "前足が閉じ込めようとしている！側面移動を！",
+	"FangFear.Command": "シングルプレイヤーの恐怖遭遇プレビューに入る（exit で戻り、recover で死亡ドロップを回収する）",
+	"FangFear.CrushWarning": "押し進まれている！中央通路を空けろ！",
+	"FangFear.EnterFailed": "恐怖ワールドへの進入に失敗しました。現在のワールドは保存されました",
+	"FangFear.Hardcore": "ハードコアキャラクターは通常の遭遇を維持します。『恐怖空間』の回復フローは現在、ソフトコアとミドルコアキャラクターをサポートしています",
+	"FangFear.Hud": "肋骨の隙間を追って光る噴口を避け、膜を破って神経を露出させろ。資源が尽きた場合は Tear（デフォルト V）を押す。",
+	"FangFear.ReturnWon": "血織の悪夢が崩壊し、元の世界へ戻った。",
+	"FangFear.Returned": "血織の降下から脱出した。/luxfangfear recover を使用して死亡ドロップを回収する。",
+	"FangFear.SinglePlayer": "現在、シングルプレイヤーで『恐怖空間』の移動が利用可能です。マルチプレイヤーは通常の遭遇を維持しワールド切り替えを行いません",
+	"FangFear.Tearing": "膜破壊率：{0}%",
+	"FangFear.TerminalHud": "シャフトはここで終わる。血肉の祭牙を倒すには、両側の段差を利用せよ。",
+	"FangFear.VentDeath": "{0} が血織の降下で血流に飲み込まれた。",
+	"Subworlds.FangFearSubworld.DisplayName": "血紡ぎの沈降"
+}

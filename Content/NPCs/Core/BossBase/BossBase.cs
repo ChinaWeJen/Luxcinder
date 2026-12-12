@@ -1,5 +1,6 @@
 
 using Luxcinder.Core.BehaviorTree;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework;
 using System;
 using System.Collections.Generic;
@@ -41,7 +42,7 @@ namespace Luxcinder.Content.NPCs
             if (phaseBehaviors.TryGetValue(newPhase, out Node newBehavior))
             {
                 const string key = "Mods.Luxcinder.Bosses.BossBase.PhaseChanged";
-                bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+                bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
                 string msg = Language.GetTextValue(key, currentPhase, newPhase);
                 if (string.IsNullOrWhiteSpace(msg) || string.Equals(msg, key, StringComparison.Ordinal))
                     msg = isZh

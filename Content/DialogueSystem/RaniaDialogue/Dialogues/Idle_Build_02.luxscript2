@@ -1,8 +1,11 @@
-# 冉妮娅 - 建造期间闲置对话 2
+# 冉妮娅 - 建造期间闲谈
 
 avatar FullBody
+begin 建造闲谈
 
-=== 空间 ===
+=== 建造闲谈 ===
 say
-  zh: 中央记得留宽一点。辛苦啦，如果有我能帮忙的地方就告诉我。
-  en: Remember to leave some room in the center. Thank you for doing this. Tell me if there's anything I can help with.
+  zh: 我用石头压着书呢。上回一松手，童话就自己翻到了最吓人的那一页。
+  en: I've got stones holding the books open. Last time I let go, the fairy tale turned straight to the scariest page.
+  zh-Hant: 我用石頭壓著書呢。上回一鬆手，童話就自己翻到了最嚇人的那一頁。
+  ja-JP: 本は石で押さえてるよ。この前手を離したら、童話がひとりでに一番怖いページまでめくれたの。

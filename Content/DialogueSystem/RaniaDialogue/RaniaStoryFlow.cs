@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Content.Items.Mission;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Microsoft.Xna.Framework;
@@ -65,7 +66,8 @@ internal static class RaniaStoryFlow
     internal static void OnDialogueCompleted(string scriptPath)
     {
         if (Main.netMode == NetmodeID.MultiplayerClient ||
-            !string.Equals(scriptPath.Replace('\\', '/'), FollowupScript, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(DialogueProgressSnapshot.NormalizeScriptKey(scriptPath).Replace('\\', '/'),
+                DialogueProgressSnapshot.NormalizeScriptKey(FollowupScript), StringComparison.OrdinalIgnoreCase) ||
             !MissionAPI.IsAccepted(RaniaMissions.Help) || LuxcinderWorld.raniaPhase1FollowupSeen) return;
         LuxcinderWorld.raniaPhase1FollowupSeen = true;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
