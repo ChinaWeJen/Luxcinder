@@ -44,11 +44,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const float OrbitAngularSpeed = 0.0165f;
         /// <summary>
         /// 环半径（像素）——两只握错开半圈。
-        /// 原来是 320，几乎贴着 474px 高的本体，起不到弹幕墙的作用；
-        /// 改成 640（40 格）后整圈明显包在本体外面。
+        /// 历史：320 几乎贴着 474px 高的本体、640 又太远挡不住子弹，取中间值当"贴身弹幕墙"。
         /// 上限受场地限制：本体锚点离场地底约 45 格（720px），再大椭圆转到竖直时会顶进地板。
         /// </summary>
-        private const float OrbitRadius = 640f;
+        private const float OrbitRadius = 440f;
         /// <summary>环面在屏幕上的基础倾角（度）。</summary>
         private const float OrbitTiltDegrees = 18f;
         /// <summary>环面慢旋速度（度/tick），让椭圆长轴缓缓转。</summary>

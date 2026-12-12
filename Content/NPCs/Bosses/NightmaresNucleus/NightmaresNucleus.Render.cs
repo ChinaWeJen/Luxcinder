@@ -9,6 +9,21 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
+    /// <summary>2-3 曼陀罗发射后坐：往发射方向的反侧弹一下再回位（纯视觉，客户端按同步的时间戳算）。</summary>
+    private Vector2 GetMandalaRecoilOffset()
+    {
+        if (_mandalaRecoilStart < 0 || _mandalaRecoilDir == 0)
+            return Vector2.Zero;
+
+        int since = (int)Main.GameUpdateCount - _mandalaRecoilStart;
+        if (since < 0 || since >= MandalaRecoilTicks)
+            return Vector2.Zero;
+
+        float t = since / (float)MandalaRecoilTicks;
+        float amount = MathF.Sin(t * MathF.PI) * MandalaRecoilPixels;
+        return new Vector2(-_mandalaRecoilDir * amount, 0f);
+    }
+
     private float GetHeartbeatOffsetY()
     {
         int t = (int)(Main.GameUpdateCount % HeartbeatCycleTicks);
@@ -88,13 +103,15 @@ public partial class NightmaresNucleus
         float heartbeatOffsetY = GetHeartbeatOffsetY();
         Vector2 deathBodyOffset = GetDeathBodyDrawOffset();
         Vector2 deathEyeOffset = GetDeathEyeDrawOffset();
-        Vector2 drawPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX, BossDrawOffsetY + heartbeatOffsetY) + deathBodyOffset;
+        Vector2 castRecoilOffset = GetMandalaRecoilOffset();
+        Vector2 drawPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX, BossDrawOffsetY + heartbeatOffsetY) + deathBodyOffset + castRecoilOffset;
         Texture2D underTexture = ModContent.Request<Texture2D>(UnderLayerTexturePath).Value;
         Vector2 underOrigin = new Vector2(underTexture.Width, underTexture.Height) * 0.5f;
-        Vector2 underPos = NPC.Center - screenPos + new Vector2(UnderLayerOffsetX, UnderLayerOffsetY + heartbeatOffsetY) + deathBodyOffset;
+        Vector2 underPos = NPC.Center - screenPos + new Vector2(UnderLayerOffsetX, UnderLayerOffsetY + heartbeatOffsetY) + deathBodyOffset + castRecoilOffset;
         Texture2D eyeBallTexture = ModContent.Request<Texture2D>(EyeBallTexturePath).Value;
         Vector2 eyeBallOrigin = new Vector2(eyeBallTexture.Width, eyeBallTexture.Height) * 0.5f;
-        Vector2 eyeBallPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY + heartbeatOffsetY) + EyeBallOffset + deathEyeOffset;
+        Vector2 eyeBallPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + EyeBallBaseOffsetX, BossDrawOffsetY + EyeBallBaseOffsetY + heartbeatOffsetY) + EyeBallOffset + deathEyeOffset + castRecoilOffset;
+
         bool useFullPupil = _pupilFullActive;
         bool useSnipePupil = _pupilSnipeActive && !useFullPupil;
         bool useWormholePupil = useFullPupil || useSnipePupil;
@@ -121,7 +138,8 @@ public partial class NightmaresNucleus
         {
             pupilOrigin = new Vector2(pupilTexture.Width, pupilTexture.Height) * 0.5f;
         }
-        Vector2 pupilPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + PupilBaseOffsetX, BossDrawOffsetY + PupilBaseOffsetY + heartbeatOffsetY) + PupilOffset - deathEyeOffset * 1.35f;
+        Vector2 pupilPos = NPC.Center - screenPos + new Vector2(BossDrawOffsetX + PupilBaseOffsetX, BossDrawOffsetY + PupilBaseOffsetY + heartbeatOffsetY) + PupilOffset - deathEyeOffset * 1.35f + castRecoilOffset;
+
         spriteBatch.Draw(underTexture, underPos, null, NPC.GetAlpha(drawColor), NPC.rotation, underOrigin, UnderLayerScale * NPC.scale, effects, 0f);
         if (!_deathEyesDetached)
         {

@@ -55,6 +55,8 @@ public partial class NightmaresNucleus
 
         NPC.Center = AnchorPosition;
         NPC.velocity = Vector2.Zero;
+
+        UpdateBossLighting();
         NPC.rotation = 0f;
         NPC.direction = 1;
         NPC.spriteDirection = 1;

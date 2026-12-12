@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -17,6 +18,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public partial class NightmaresNucleus
 {
     private const int EclipseWarningTicks = 90;
+    private const int EclipseBlinkCount = 3;      // 紫色预警闪 3 下
+    private const int EclipseBlinkInterval = 30;  // 0.5s 一次
+    private const int EclipseBlinkTicks = EclipseBlinkCount * EclipseBlinkInterval;
+    private const int EclipseBlinkOnTicks = 18;   // 亮 0.3s / 暗 0.2s
     private const int EclipseSweepTicks = 80;     // 90° 全程（前 45° 重色 + 后 45° 安全）
     private const int EclipseStepGap = 60;        // 每步之间留 1 秒
     private const int EclipseStepInterval = EclipseSweepTicks + EclipseStepGap;
@@ -41,6 +46,9 @@ public partial class NightmaresNucleus
 
     private int _eclipseStepSpawned = -1;
     private int _eclipseFiringOrder = -1;
+    private bool _eclipseBlinkSpawned;
+    private int _eclipseSweepBeamId = -1;
+    private readonly float[] _eclipseSweepLengths = new float[4];
 
     internal int EclipseFiringOrder => _eclipseFiringOrder;
 
@@ -51,6 +59,9 @@ public partial class NightmaresNucleus
 
         _eclipseStepSpawned = -1;
         _eclipseFiringOrder = -1;
+        _eclipseBlinkSpawned = false;
+        _eclipseSweepBeamId = -1;
+        Array.Clear(_eclipseSweepLengths, 0, _eclipseSweepLengths.Length);
 
         Mod.Logger.Info("[Eclipse] begin 360 warning");
 
@@ -74,13 +85,94 @@ public partial class NightmaresNucleus
             fakeBeam.BindPreview(trail: true);
         }
         fake.netUpdate = true;
+        _eclipseSweepBeamId = fake.whoAmI;
         NPC.netUpdate = true;
+    }
+
+    /// <summary>
+    /// 记录 360° 扫描线在每个象限跑到的最远距离（localAI[1] 已含挡墙截断），
+    /// 供闪烁扇区复用同一个半径。
+    /// </summary>
+    private void RecordEclipseSweepLength()
+    {
+        if (_eclipseSweepBeamId < 0 || _eclipseSweepBeamId >= Main.maxProjectiles)
+            return;
+
+        Projectile beam = Main.projectile[_eclipseSweepBeamId];
+        if (!beam.active || beam.type != ModContent.ProjectileType<NightmareLaserBeam>())
+            return;
+
+        float rel = MathHelper.WrapAngle(beam.rotation + MathHelper.PiOver2);
+        if (rel < 0f)
+            rel += MathHelper.TwoPi;
+
+        int index = (int)(rel / MathHelper.PiOver2);
+        if (index < 0 || index >= _eclipseSweepLengths.Length)
+            return;
+
+        float length = beam.localAI[1];
+        if (length > _eclipseSweepLengths[index])
+            _eclipseSweepLengths[index] = length;
+    }
+
+    /// <summary>
+    /// 每个扇区闪 3 下（0.5s 一次），闪完虚影才开始扫射。
+    /// 虚影自身不再单独预警——扇区已经指明了危险方向。
+    /// </summary>
+    private void SpawnEclipseBlinkPreviews()
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        int beamType = ModContent.ProjectileType<NightmareLaserBeam>();
+        Vector2 origin = GetLaserOrigin();
+
+        for (int step = 0; step < EclipseCornerOrder.Length; step++)
+        {
+            var preview = Projectile.NewProjectileDirect(
+                NPC.GetSource_FromAI(),
+                origin,
+                Vector2.Zero,
+                beamType,
+                0,
+                0f);
+            preview.ai[0] = EclipseSectorStarts[step];
+            preview.ai[2] = NightmareLaserBeam.FixedStaticMode;
+            preview.timeLeft = EclipseBlinkTicks;
+
+            if (preview.ModProjectile is NightmareLaserBeam previewBeam)
+            {
+                previewBeam.BindToBoss(NPC.whoAmI, emitOriginRing: false);
+                previewBeam.BindPreview();
+                previewBeam.BindPreviewSector(MathHelper.ToRadians(EclipseSectorDegrees));
+                previewBeam.BindPreviewBlink(EclipseBlinkInterval, EclipseBlinkOnTicks);
+
+                // 半径复用当初 360° 扫描线在该象限跑到的最远距离，保证"闪的条和扫的线一样长"
+                if (_eclipseSweepLengths[step] > 0f)
+                    previewBeam.BindPreviewLength(_eclipseSweepLengths[step]);
+            }
+
+            preview.netUpdate = true;
+        }
     }
 
     private void UpdateEclipseLaser()
     {
         int timer = _directorTimer;
-        int attackStart = EclipseWarningTicks;
+        int attackStart = EclipseWarningTicks + EclipseBlinkTicks;
+
+        // 360° 预警**扫完之后**才开始闪（闪 3 下 → 虚影才开火），不与扫描重叠
+        if (timer < EclipseWarningTicks)
+        {
+            RecordEclipseSweepLength();
+            return;
+        }
+
+        if (!_eclipseBlinkSpawned)
+        {
+            _eclipseBlinkSpawned = true;
+            SpawnEclipseBlinkPreviews();
+        }
 
         if (timer < attackStart)
             return;

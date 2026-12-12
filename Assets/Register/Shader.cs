@@ -44,6 +44,7 @@ namespace Luxcinder.Assets.Register
         public static Effect RotfangCharge { get; private set; }
         public static Effect RotfangBlink { get; private set; }
         public static Effect DreamcoreHalo { get; private set; }
+        public static Effect ScreenShatterShard { get; private set; }
         public static Effect NightmareDreamFog { get; private set; }
         public static Effect WhipSlamFog { get; private set; }
         public static Effect NightmareVine { get; private set; }
@@ -170,6 +171,12 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] DreamcoreHalo asset missing, inventory glow disabled: {haloEx.Message}");
                 DreamcoreHalo = null;
             }
+            try { ScreenShatterShard = LoadShader(nameof(ScreenShatterShard)); }
+            catch (System.Exception shatterEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] ScreenShatterShard asset missing, screen shatter disabled: {shatterEx.Message}");
+                ScreenShatterShard = null;
+            }
             try { NightmareDreamFog = LoadShader(nameof(NightmareDreamFog)); }
             catch (System.Exception fogEx)
             {
@@ -232,6 +239,7 @@ namespace Luxcinder.Assets.Register
             RotfangCharge = null;
             RotfangBlink = null;
             DreamcoreHalo = null;
+            ScreenShatterShard = null;
             NightmareDreamFog = null;
             WhipSlamFog = null;
             NightmareVine = null;
@@ -259,7 +267,19 @@ namespace Luxcinder.Assets.Register
         }
 
         private static Effect LoadShader(string name)
-            => Request<Effect>($"{ShaderPath}{name}", AssetRequestMode.ImmediateLoad).Value;
+            => Request<Effect>(ResolveShaderPath(name), AssetRequestMode.ImmediateLoad).Value;
+
+        /// <summary>
+        /// 少数移植/特殊位置的 shader 不在 <c>Assets/Shaders</c> 下（例如 <c>phantom/</c> 里从 Phantom 搬来的）。
+        /// 这里统一做路径覆盖，Load 和开发期热重载（<see cref="RefreshDevelopmentReferences"/>）都会走同一份表。
+        /// </summary>
+        internal static readonly System.Collections.Generic.Dictionary<string, string> ShaderPathOverrides = new()
+        {
+            [nameof(ScreenShatterShard)] = "Luxcinder/phantom/ScreenShatterShard",
+        };
+
+        private static string ResolveShaderPath(string name)
+            => ShaderPathOverrides.TryGetValue(name, out string custom) ? custom : $"{ShaderPath}{name}";
 
 #if !LUXCINDER_PRODUCTION
         internal static void RefreshDevelopmentReferences()

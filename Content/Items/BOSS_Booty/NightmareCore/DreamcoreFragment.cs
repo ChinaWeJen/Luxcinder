@@ -26,8 +26,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
 		public override void SetDefaults()
 		{
-			Item.width = 24;
-			Item.height = 16;
+			Item.width = 32;
+			Item.height = 21;
 			Item.accessory = true;
 			Item.value = Item.sellPrice(0, 5, 0, 0);
 			Item.rare = ItemRarityID.Expert;

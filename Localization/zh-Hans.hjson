@@ -290,6 +290,8 @@ Mods: {
 			// SweepChargeTelegraph.DisplayName: Sweep Charge Telegraph
 			// FlowerNeedleTelegraph.DisplayName: Flower Needle Telegraph
 			// RelaySectorWarning.DisplayName: Relay Sector Warning
+			// FlowerbedFlameHost.DisplayName: Flowerbed Flame Host
+			// MandalaCharge.DisplayName: Mandala Charge
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
