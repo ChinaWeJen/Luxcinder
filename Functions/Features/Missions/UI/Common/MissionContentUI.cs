@@ -113,7 +113,7 @@ public class MissionContentUI : LuxUIContainer
 			_missionName.SetText($"\u3010{mission.Name.Value}\u3011");
 
 			// 使用本地化 Key: Mods.Luxcinder.MissionSystem.ReturnText
-			_missionReturnText.SetText(Language.GetTextValue("Mods.Luxcinder.MissionSystem.ReturnText"));
+			_missionReturnText.SetText(Language.GetText("Mods.Luxcinder.MissionSystem.ReturnText"));
 			_lastStatusSeen = mission.Status;
 			_lastDynamicRefreshTick = Main.GameUpdateCount;
 			RefreshDynamicParts(force: true);

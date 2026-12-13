@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using Luxcinder.Configs;
 using Luxcinder.Core.Renderer;
@@ -305,7 +306,7 @@ internal sealed class MissionPromptToastSystem : ModSystem
 		{
 			sbx.Draw(bg, pos, null, Color.White * alpha, 0f, Vector2.Zero, drawScale, SpriteEffects.None, 0f);
 
-			bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+			bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
 			string text = BuildPromptText(_active, isZh);
 
 			DynamicSpriteFont font = FontAssets.MouseText.Value;

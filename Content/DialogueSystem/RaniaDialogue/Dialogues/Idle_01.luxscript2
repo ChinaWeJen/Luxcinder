@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 1
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 信任 ===
+=== 闲置 ===
 say
-  zh: 刚见面时，我还怀疑过你。现在看来……你本来就不是坏人吧？
-  en: I was suspicious of you when we first met. Now I think... you were never a bad person, were you?
+  zh: 刚见面的时候，一听见脚步声我就想往后退。现在听见了，倒会先想是不是你。
+  en: When I first got here, footsteps made me want to back away. Now I hear them and wonder if it's you.
+  zh-Hant: 剛見面的時候，一聽見腳步聲我就想往後退。現在聽見了，倒會先想是不是你。
+  ja-JP: 来たばかりの頃は、足音を聞くとつい後ずさりしてた。今は、あなたかなって思うよ。

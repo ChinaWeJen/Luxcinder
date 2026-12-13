@@ -1,8 +1,11 @@
-# 冉妮娅 - 建造期间闲置对话 1
+# 冉妮娅 - 建造期间闲谈
 
 avatar FullBody
+begin 建造闲谈
 
-=== 建材 ===
+=== 建造闲谈 ===
 say
-  zh: 《科技与创新》上说，木材和石头是最适合起步的建材。看来这次书上说得没错。
-  en: Science, Technology & Innovation says wood and stone are the best materials to start with. It seems the book was right this time.
+  zh: 门朝哪边都好。给我留一盏灯就行，夜里我还想再读几页。
+  en: The door can face whichever way you like. Just leave me a lamp. I'd like to read a few more pages at night.
+  zh-Hant: 門朝哪邊都好。給我留一盞燈就行，夜裡我還想再讀幾頁。
+  ja-JP: 入口の向きは任せるね。明かりが一つあればいいの。夜にも、もう少し読みたいから。

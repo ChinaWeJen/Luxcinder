@@ -6,6 +6,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Functions/Features/StoryRuins/RuinsRestorationWorldSystem.cs" Link="RuinsRestorationWorldSystem.cs" />
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsBookRecoverySystem.cs" Link="RuinsBookRecoverySystem.cs" />
+    <Compile Include="../../Functions/Features/StoryRuins/RuinsQuestBook.cs" Link="RuinsQuestBook.cs" />
     <Compile Include="../../Functions/Features/StoryRuins/RuinsSiteId.cs" Link="RuinsSiteId.cs" />
     <Compile Include="../../Functions/Features/StoryRuins/RuinsEncounterStateSystem.cs" Link="RuinsEncounterStateSystem.cs" />
     <Compile Include="../../Functions/Features/StoryRuins/RuinsEncounterSystem.cs" Link="RuinsEncounterSystem.cs" />

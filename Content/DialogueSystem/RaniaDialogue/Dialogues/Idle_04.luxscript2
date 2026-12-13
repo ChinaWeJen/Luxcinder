@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 4
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 家 ===
+=== 闲置 ===
 say
-  zh: 我有点好奇，你平时住在哪里？有机会的话，也带我去看看吧。
-  en: I'm curious. Where do you usually live? Maybe you could show me sometime.
+  zh: 你平时睡觉的时候，会留一点光吗？我以前嫌亮。现在要是一点光也没有，反倒会醒。
+  en: Do you leave a light on when you sleep? I used to find it too bright. Now the dark wakes me up.
+  zh-Hant: 你平時睡覺的時候，會留一點光嗎？我以前嫌亮。現在要是一點光也沒有，反倒會醒。
+  ja-JP: 寝るとき、明かりを少し残す？　前はまぶしいと思ってたのに、今は真っ暗だと、かえって目が覚めるんだ。

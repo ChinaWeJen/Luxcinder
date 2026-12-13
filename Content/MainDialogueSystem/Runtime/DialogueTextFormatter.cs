@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using Terraria;
 using Terraria.Localization;
 
@@ -32,7 +33,7 @@ internal static class DialogueTextFormatter
 
         string fallback = Language.GetTextValue(PlayerNameFallbackKey);
         if (string.IsNullOrWhiteSpace(fallback) || string.Equals(fallback, PlayerNameFallbackKey, StringComparison.Ordinal))
-            fallback = Language.ActiveCulture.Name.StartsWith("zh") ? "玩家" : "Player";
+            fallback = LuxcinderLanguageSystem.CultureName.StartsWith("zh") ? "玩家" : "Player";
 
         return fallback;
     }

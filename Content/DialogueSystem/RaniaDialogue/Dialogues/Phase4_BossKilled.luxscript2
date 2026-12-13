@@ -1,65 +1,77 @@
-# 冉妮娅 - 第四章：古老吊坠
-# 触发条件：Rania_ChaseFlash 可完成
+# 冉妮娅 - 调查完成并带回失落古坠
 
 avatar FullBody
-begin 开场
+begin 归来
 
-=== 开场 ===
+=== 归来 ===
 say
-  zh: 你回来了！看上去这么累……那边的战斗一定很辛苦吧？
-  en: You're back! You look exhausted... That battle must have been difficult.
-
-=== 关心 ===
-say
-  zh: 谢谢你清除了那个危险。不过现在先别说这些，好好喘口气。
-  en: Thank you for putting an end to that danger. But never mind that for now. Take a moment to breathe.
-
-=== 药水 ===
-say
-  zh: 这两瓶恢复药剂给你。现在用不上就收好，别总等受伤以后才想起休息。
-  en: Take these two healing potions. Save them if you don't need them now, and don't always wait until you're hurt to rest.
-
-=== 战利品 ===
-say
-  zh: 那个生物有没有留下什么奇怪的东西？
-  en: Did that creature leave behind anything unusual?
+  zh: 你回来了。那阵光熄了以后，附近留下什么了吗？
+  en: You're back. Was anything left after the light went out?
+  zh-Hant: 你回來了。那陣光熄了以後，附近留下什麼了嗎？
+  ja-JP: おかえり。あの光が消えたあと、何か残ってた？
 option -> 查看吊坠
-  zh: 有一条不知道用途的古老吊坠。
-  en: An ancient pendant. I don't know what it's for.
+  zh: 给她看失落古坠。
+  en: Show her the Lost Ancient Pendant.
+  zh-Hant: 給她看失落古墜。
+  ja-JP: 失われた古代のペンダントを見せる。
+option -> 暂缓察看
+  zh: 稍后再给你看。
+  en: I'll show you later.
+  zh-Hant: 稍後再給你看。
+  ja-JP: あとで見せるね。
 
 === 查看吊坠 ===
 say
-  zh: 嗯……让我看看。上面的纹路很古老，而且让人莫名有些难过。
-  en: Hmm... Let me see. These markings are ancient, and somehow they make me feel sad.
+  zh: 这道纹是从里往外绕的。我在那本祷文的页边也见过。再往前就被污迹盖住了。
+  en: This line curls outward from the middle. I've seen it in the margin of the prayer book. The rest is hidden under the grime.
+  zh-Hant: 這道紋是從裡往外繞的。我在那本禱文的頁邊也見過。再往前就被污跡蓋住了。
+  ja-JP: この模様、内側から外へ巻いてる。あの祈りの本の余白にもあったの。この先は汚れで見えないね。
 
-=== 污迹 ===
+=== 微光 ===
 say
-  zh: 表面的污迹遮住了大半纹路，现在看不出它原本的样子。最好先别强行打开。
-  en: The residue is hiding most of the markings, so I can't tell what it originally looked like. We shouldn't force it open.
+  zh: 听说微光能改变落进去的东西。也许它能让剩下的纹路露出来。
+  en: I've heard the Shimmer changes things that fall into it. Maybe it can bring out the rest of the pattern.
+  zh-Hant: 聽說微光能改變落進去的東西。也許它能讓剩下的紋路露出來。
+  ja-JP: シマーに落ちたものは姿が変わるって聞いたよ。隠れた模様も見えるようになるかも。
 
-=== 建议净化 ===
+=== 委托 ===
 say
-  zh: 书上说，微光湖能够改变一些东西的形态。也许它能洗去这些污迹。
-  en: The books say Shimmer can change the form of certain things. Perhaps it can cleanse this residue.
+  zh: 把古坠丢进微光，等它自己弹出来，再捡回来给我看。
+  en: Drop the pendant into the Shimmer. Wait for it to pop back out, then pick it up and bring it to me.
+  zh-Hant: 把古墜丟進微光，等它自己彈出來，再撿回來給我看。
+  ja-JP: ペンダントをシマーに落として、浮き上がるまで待って。それから拾って、私に見せてね。
+option -> 答应净化
+  zh: 我带它去试试。
+  en: I'll take it there and try.
+  zh-Hant: 我帶它去試試。
+  ja-JP: 持っていって試してみる。
+option -> 暂缓净化
+  zh: 等我准备好再去。
+  en: I'll go once I'm ready.
+  zh-Hant: 等我準備好再去。
+  ja-JP: 準備ができたら行くよ。
 
-=== 归还 ===
+=== 答应净化 ===
 say
-  zh: 把吊坠丢进微光。等它弹出来，再捡回来给我看看。
-  en: Drop the pendant into the Shimmer. Once it pops back out, pick it up and bring it back so I can take another look.
-
-=== 传送门 ===
-say
-  zh: 它的纹路和传送门有些相似。说不定净化时，传送门也会产生反应。
-  en: Some of its markings resemble the portal. The portal may react when the pendant is cleansed.
-
-=== 推测 ===
-say
-  zh: 别这样看着我，我也只是猜的。书上可没写答案。
-  en: Don't look at me like that. It's only a guess. The books don't have every answer.
-
-=== 目送 ===
-say
-  zh: 路上小心。如果发生奇怪的事就先回来，别为了一个吊坠冒险。
-  en: Be careful. If anything strange happens, come back first. Don't risk yourself for a pendant.
+  zh: 这两瓶药也带上。我刚才听见一点脚步声，还以为你已经回来了。
+  en: Take these two potions as well. I heard footsteps earlier and thought you'd made it back.
+  zh-Hant: 這兩瓶藥也帶上。我剛才聽見一點腳步聲，還以為你已經回來了。
+  ja-JP: この薬も二本、持っていって。さっき足音がして、もう戻ったのかと思ったよ。
 complete Rania_ChaseFlash
 add_mission Rania_Shimmer
+return
+
+=== 暂缓察看 ===
+say
+  zh: 好。你准备好了再来，我就在这里。
+  en: All right. Come back when you're ready. I'll be here.
+  zh-Hant: 好。你準備好了再來，我就在這裡。
+  ja-JP: うん。準備ができたら来て。ここにいるから。
+return
+
+=== 暂缓净化 ===
+say
+  zh: 好。我再看看祷文的页边。说不定别处还有同样的记号。
+  en: All right. I'll look through the margins again. The same mark might be on another page.
+  zh-Hant: 好。我再看看禱文的頁邊。說不定別處還有同樣的記號。
+  ja-JP: うん。祈りの本の余白をもう少し見てみる。同じ印が別のページにもあるかも。

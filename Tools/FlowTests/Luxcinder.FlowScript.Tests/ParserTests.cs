@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Luxcinder.Content.MainDialogueSystem.Core;
+using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Content.MainDialogueSystem.Scripting;
 using Luxcinder.Functions.Scripting.LuxScript;
 using Xunit;
@@ -96,5 +97,56 @@ public sealed class ParserTests
 
     private static bool IsJump(DialogueAction action) =>
         action.Type is DialogueActionType.Jump or DialogueActionType.JumpWithReturn;
+
+    [Theory]
+    [InlineData("Phase1_Meet", "答应找书", "暂缓找书", null, "Rania_Help")]
+    [InlineData("Phase2_HelpDone", "答应搭建", "暂缓搭建", "Rania_Help", "Rania_Tower")]
+    [InlineData("Phase3_TowerDone", "答应调查", "暂缓调查", "Rania_Tower", "Rania_ChaseFlash")]
+    [InlineData("Phase4_BossKilled", "答应净化", "暂缓净化", "Rania_ChaseFlash", "Rania_Shimmer")]
+    [InlineData("Phase5_Return", "给予吊坠", "暂缓归还", "Rania_Shimmer", null)]
+    public void RaniaMissionActions_RequireThePlayersConfirmation(
+        string scriptName, string confirm, string defer, string? completed, string? accepted)
+    {
+        string path = Path.Combine(RepositoryTestPaths.Root,
+            "Content/DialogueSystem/RaniaDialogue/Dialogues", scriptName + ".luxscript2");
+        var script = new DialogueScriptParser(new DialogueScriptLexer(File.ReadAllText(path)).Tokenize()).ParseScript();
+        var actionLog = new List<string>();
+        DialogueActionRegistry.OnCompleteMission = id => actionLog.Add("complete " + id);
+        DialogueActionRegistry.OnAddMission = id => actionLog.Add("accept " + id);
+        try
+        {
+            var state = new DialogueState(script);
+            // Follow the first option until reaching the confirmation choice.
+            for (int steps = 0; !state.CurrentParagraph.Options.Any(o => o.TargetParagraph == confirm); steps++)
+            {
+                Assert.True(steps < script.ParagraphList.Count, "The confirmation choice must be reachable.");
+                Assert.True(state.CurrentParagraph.Options.Count > 0 ? state.SelectOption(0) : state.Continue());
+            }
+            Assert.Empty(actionLog);
+            var choice = state.CurrentParagraph;
+            Assert.True(state.SelectOption(choice.Options.FindIndex(o => o.TargetParagraph == defer)));
+            Assert.False(state.Continue());
+            Assert.Empty(actionLog);
+
+            Assert.True(state.TryRestoreParagraph(choice.Name, -1));
+            Assert.True(state.SelectOption(choice.Options.FindIndex(o => o.TargetParagraph == confirm)));
+            Assert.Empty(actionLog);
+            for (int steps = 0; ; steps++)
+            {
+                Assert.True(steps < script.ParagraphList.Count, "The confirmed dialogue must reach an ending.");
+                if (!(state.CurrentParagraph.Options.Count > 0 ? state.SelectOption(0) : state.Continue()))
+                    break;
+            }
+
+            var expected = new List<string>();
+            if (completed != null) expected.Add("complete " + completed);
+            if (accepted != null) expected.Add("accept " + accepted);
+            Assert.Equal(expected, actionLog);
+        }
+        finally
+        {
+            DialogueActionRegistry.Clear();
+        }
+    }
 }
 

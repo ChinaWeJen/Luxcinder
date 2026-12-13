@@ -30,7 +30,6 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
     private const int MissingSiteScanMaxTicks = 1800;
     private const int MissingSiteScanRadius = 80;
     private static readonly RuinsSiteState[] Sites = new RuinsSiteState[System.Enum.GetValues<RuinsSiteId>().Length];
-    private static int _rewardRecoveryTimer;
     private static int _missingSiteScanTimer;
     private static int _missingSiteScanAge;
 
@@ -184,11 +183,6 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
                 Sites[(int)id] = site with { Timer = RewardReleaseTicks - 1 };
         }
 
-        if (Main.netMode != NetmodeID.MultiplayerClient && ++_rewardRecoveryTimer >= 60)
-        {
-            _rewardRecoveryTimer = 0;
-            RecoverAvailableRewards();
-        }
     }
 
     public static void RegisterGeneratedSite(RuinsSiteId id, Point topLeft)
@@ -359,10 +353,11 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
         int itemIndex = Item.NewItem(
             new EntitySource_Misc("RuinsRestoration"),
             new Rectangle((int)position.X - 8, (int)position.Y - 8, 16, 16),
-            info.RewardItemType);
+            info.RewardItemType, noBroadcast: true);
         if (itemIndex < 0 || itemIndex >= Main.maxItems)
             return false;
 
+        RuinsBookRecoverySystem.IssueBook(id, Main.item[itemIndex], atPortal: false);
         Main.item[itemIndex].velocity = new Vector2(0f, 0.2f);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncItem, -1, -1, null, itemIndex);
@@ -371,31 +366,6 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.WorldData);
         return true;
-    }
-
-    private static void RecoverAvailableRewards()
-    {
-        foreach (RuinsSiteId id in RuinsBuildingShared.RestorationSites)
-        {
-            RuinsSiteState site = Sites[(int)id];
-            if (!site.HasLocation || site.Phase != RuinsRestorationPhase.RewardAvailable)
-                continue;
-
-            RuinsSiteInfo info = RuinsBuildingShared.GetInfo(id);
-            if (!HasActiveWorldItem(info.RewardItemType))
-                ReleaseReward(id, site.TopLeft);
-        }
-    }
-
-    private static bool HasActiveWorldItem(int itemType)
-    {
-        for (int itemIndex = 0; itemIndex < Main.maxItems; itemIndex++)
-        {
-            Item item = Main.item[itemIndex];
-            if (item is { active: true } && item.type == itemType)
-                return true;
-        }
-        return false;
     }
 
     private static bool IsRestored(RuinsRestorationPhase phase)
@@ -502,7 +472,6 @@ public sealed class RuinsRestorationWorldSystem : ModSystem
     private static void Clear()
     {
         System.Array.Clear(Sites, 0, Sites.Length);
-        _rewardRecoveryTimer = 0;
         _missingSiteScanTimer = 0;
         _missingSiteScanAge = 0;
     }

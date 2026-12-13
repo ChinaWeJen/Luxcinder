@@ -1,5 +1,6 @@
 using System;
 using Luxcinder;
+using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Luxcinder.Functions.Features.Missions.Core;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -22,18 +23,29 @@ public static class MissionAnnouncementSystem
             return;
 
         int days = LuxcinderWorld.GetWorldGameDays();
-        string missionName = mission.Name?.Value ?? mission.Id ?? "Unknown";
         const string key = "Mods.Luxcinder.MissionSystem.Announcements.MainStoryProgress";
-
         if (Main.netMode == NetmodeID.Server)
         {
+            NetworkText missionName = mission.Name?.ToNetworkText() ?? NetworkText.FromLiteral(mission.Id ?? string.Empty);
             ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key, triggeringPlayer.name, missionName, days), MainStoryColor);
         }
         else
         {
-            string msg = Language.GetTextValue(key, triggeringPlayer.name, missionName, days);
-            Broadcast(msg, MainStoryColor);
+            string missionName = mission.Name?.Value ?? mission.Id ?? string.Empty;
+            Main.NewText(Language.GetTextValue(key, triggeringPlayer.name, missionName, days), MainStoryColor);
         }
+    }
+
+    internal static void AnnounceCompleted(string missionId)
+    {
+        if (!string.Equals(missionId, RaniaMissions.CurrentPlayableEndpoint, StringComparison.Ordinal))
+            return;
+
+        const string key = "Mods.Luxcinder.MissionSystem.Announcements.CurrentStoryCompleted";
+        if (Main.netMode == NetmodeID.Server)
+            ChatHelper.BroadcastChatMessage(NetworkText.FromKey(key), MainStoryColor);
+        else if (Main.netMode == NetmodeID.SinglePlayer)
+            Main.NewText(Language.GetTextValue(key), MainStoryColor);
     }
 
     public static bool IsMainStoryMissionId(string missionId)
@@ -45,14 +57,4 @@ public static class MissionAnnouncementSystem
         return missionId.StartsWith("Rania_", StringComparison.Ordinal) || missionId.StartsWith("Main_", StringComparison.Ordinal);
     }
 
-    private static void Broadcast(string msg, Color color)
-    {
-        if (string.IsNullOrWhiteSpace(msg))
-            return;
-
-        if (Main.netMode == NetmodeID.Server)
-            ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(msg), color);
-        else
-            Main.NewText(msg, color);
-    }
 }

@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.Mission.One
 {
-    public class EndlessFairytale : ModItem
+    public class EndlessFairytale : RuinsQuestBook
     {
         public override void SetDefaults()
         {
@@ -16,11 +16,11 @@ namespace Luxcinder.Content.Items.Mission.One
             Item.height = 24;
             Item.maxStack = 1;
             Item.rare = ItemRarityID.Orange;
-            Item.value = Item.buyPrice(0, 15, 0, 0);
         }
 
         public override void UpdateInventory(Player player)
         {
+            base.UpdateInventory(player);
             if (Main.rand.NextBool(12))
             {
                 Vector2 position = player.Center + new Vector2(Main.rand.Next(-40, 40), Main.rand.Next(-40, 40));
@@ -42,10 +42,5 @@ namespace Luxcinder.Content.Items.Mission.One
             Lighting.AddLight(Item.Center, new Vector3(0.30f, 0.21f, 0.12f));
         }
 
-        public override bool OnPickup(Player player)
-        {
-            RuinsRestorationWorldSystem.MarkRewardClaimed(Type);
-            return true;
-        }
     }
 }

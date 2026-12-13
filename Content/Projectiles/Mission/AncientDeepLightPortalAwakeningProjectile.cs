@@ -1,5 +1,6 @@
 #nullable enable
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -113,7 +114,7 @@ public sealed class AncientDeepLightPortalAwakeningProjectile : ModProjectile
     {
         string text = Language.GetTextValue(key);
         if (string.IsNullOrWhiteSpace(text) || string.Equals(text, key, System.StringComparison.Ordinal))
-            text = Language.ActiveCulture.Name.StartsWith("zh") ? zhFallback : enFallback;
+            text = LuxcinderLanguageSystem.CultureName.StartsWith("zh") ? zhFallback : enFallback;
 
         CombatText.NewText(player.Hitbox, new Color(205, 218, 230), text, dramatic: true, dot: false);
     }

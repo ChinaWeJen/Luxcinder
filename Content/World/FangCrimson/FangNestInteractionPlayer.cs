@@ -30,10 +30,10 @@ public sealed class FangNestInteractionPlayer : ModPlayer
     public override void SetControls()
     {
         if (Main.netMode == NetmodeID.Server || Player.whoAmI != Main.myPlayer) return;
-        bool right = Main.mouseRight;
+        bool right = Player.controlUseTile || Main.mouseRight;
         bool allowed = InputAvailable && FangArenaSystem.HasArena;
         if (source != null && (!allowed || !right || source.NestSession != session
-            || !FangArenaSystem.CanPull(Player, source.NPC) || !Hovering(FangArenaSystem.KnotWorld))) Stop();
+            || !FangArenaSystem.CanPull(Player, source.NPC))) Stop();
         if (source == null && allowed && right && !previousRight && Hovering(FangArenaSystem.KnotWorld)
             && FangArenaSystem.Resident is NPC npc && npc.ModNPC is FleshSacrificedFang fang && FangArenaSystem.CanPull(Player, npc))
         {

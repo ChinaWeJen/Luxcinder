@@ -181,6 +181,10 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DefaultValue(false)]
 	public bool RaniaResetLayout { get; set; }
 
+	[Header("MainMenu")]
+	[DefaultValue(false)]
+	public bool UseSplitMainMenu { get; set; }
+
 	public override void OnChanged()
 	{
 		if (RaniaResetLayout)

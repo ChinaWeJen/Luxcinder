@@ -1,0 +1,300 @@
+Buffs: {
+	RottingFear: {
+		Current: {
+			Detonation: 当前：即将引爆
+			None: 当前：无效果
+			Slow: 当前：移速 -5%
+			Weakened: 当前：伤害 -10%
+		}
+
+		StackTooltip:
+			'''
+			层数：{0}/6
+			{1}
+			1–3 层：移速 -5%
+			4–5 层：伤害 -10%
+			6 层：下一次激光命中时，在激光起点召唤噩梦虫并造成 20 点真实伤害，随后清空层数。
+			激光命中刷新 20 秒计时，计时结束清空层数。
+			'''
+	}
+}
+
+Debug: {
+	Commands: {
+		BossIntroPreview: {
+			Description: 预览 Boss 登场演出。可指定秒数来定格预览。
+			InvalidSeconds: 秒数必须至少为 0，并小于 {0:0.0}。
+		}
+
+		FleshSacrificedFangTest: {
+			Description: 检查巨蛛移动、完整战斗、前足抓取或后足踢击的单次前摇。
+			EnterWorld: 请在世界中使用一名存活的角色测试巨蛛。
+			Strike: 攻击测试已开始，所选攻击立即进入前摇，可伤害玩家。
+		}
+
+		GoddessPhysicsTest: {
+			Active: 该测试目标已在场。
+			Description: 测试女神暗光的飞行与剑刃物理，或用 worm 参数测试霜噬巨虫。
+			EnterWorld: 请在世界中使用一名存活的角色测试 Boss 物理。
+			Goddess: 已召唤女神飞行和剑刃物理测试目标。
+			Worm: 已召唤霜噬巨虫测试目标。
+		}
+
+		LightEclipseEyeTest: {
+			Active: 光蚀之眼已在场。
+			Description: 召唤光蚀之眼，测试飞行惯性、冲刺和后坐力。
+			EnterWorld: 请在世界中使用一名存活的角色召唤测试目标。
+			Summoned: 已召唤光蚀之眼。留意侧倾、蓄力收缩、冲刺恢复和连射后坐力。
+		}
+
+		RaniaFace: {
+			Description: 查看、重播或逐帧播放当前表情动画，保留对话时序。
+			OpenPortrait: 请先打开有冉妮娅分层立绘的对话。
+		}
+
+		SolarChariotTest: {
+			Active: 太阳战车已在场。
+			Description: 召唤太阳战车，测试横移惯性与固定冲锋路线。
+			Summoned: 已召唤太阳战车。车身保持朝前，只有发光冲锋时会造成接触伤害。
+		}
+
+		StoryDiagnostics: {
+			Description: 查看冉妮娅的剧情阶段选择、任务规则和目标进度。
+			TeamData: 已请求最新队伍数据。服务器响应后请再次运行 /luxstory。
+		}
+	}
+
+	DamageCount: "[伤害调试器] 伤害：{0}"
+	ParticleCount: 当前粒子数量：{0}
+
+	PortalReset: {
+		Reset: "[调试] 传送门已重置到激活前状态。"
+		SinglePlayer: "[调试] 请在单人测试世界中重置传送门。"
+	}
+
+	TaskDebugger: {
+		Button: {
+			ResetAllRania: 全部重置
+			ResetRaniaDialogue: 重置 Rania 对话
+			ResetRaniaFlags: 仅重置 Rania 世界 Flag
+			ToggleStoryIndicator: 切换世界剧情提示
+		}
+
+		DialogueProgress: {
+			Count: Rania 对话断点：{0} 条
+			Server: Rania 对话断点：存储于服务器
+		}
+
+		Feedback: {
+			AllRequested: 已请求服务器重置任务、Rania 世界 Flag 与全部 Rania 对话断点。
+			AllReset: 已重置任务、Rania 世界 Flag 与全部 Rania 对话断点。
+			MissionsRequested: 已请求服务器重置任务。
+			MissionsReset: 任务重置已执行。
+			RaniaDialogueRequested: 已请求服务器清除全部 Rania 对话断点，并关闭当前 Rania 对话。
+			RaniaDialogueReset: 已清除 {0} 条 Rania 对话断点，并关闭当前 Rania 对话。
+			RaniaFlagsRequested: 已请求服务器重置 Rania 世界 Flag。
+			RaniaFlagsReset: Rania 世界 Flag 已重置。
+			StoryIndicatorDisabled: 世界剧情提示已关闭。
+			StoryIndicatorEnabled: 世界剧情提示已开启。
+			StoryIndicatorRequested: 已请求服务器切换世界剧情提示。
+		}
+	}
+
+	VfxEditor: {
+		AbyssImpact: 深渊冲击
+		Advanced: 切换高级材质
+		AetherCharge: 能量蓄力
+		AfterTiles: 瓦片之后
+		Applied: 参数已应用；播放进度保持不变。
+		ApplyMaterial: 应用材质方案：
+		ArcBeam: 曲线光束
+		Basic: 切换基础参数
+		BeamWidth: 光束宽度
+		BranchSpread: 分支范围
+		Cinematic: 二维演出
+		Close: 关闭
+		Curve: 曲线：
+		CustomJson: 自定义 JSON
+		Detail: 细节强度
+		DetailDensity: 细节密度
+		Dissolve: 精灵溶解
+		Distortion: 局部形变
+		Duration: 时长 / ticks
+		DurationNextPlay: 时长将在下次播放时生效。
+		Ellipse: 椭圆
+		Exposure: 曝光
+		Fade: 淡出
+		FlowX: 细节流动 X
+		FlowY: 细节流动 Y
+		ForkBeam: 分叉光束
+		Glass: 棱光玻璃
+		Glow: 辉光
+		Gold: 秘法金
+		Grow: 生长
+		Hold: 保持
+		Hue: 主色相
+		Intensity: 亮度
+		Layer: 层：
+		Legacy: 旧版材质
+		Mandala: 秘法法阵
+		Mask: 遮罩：
+		Material: 材质：
+		MaterialEnabled: 已启用（点击恢复旧版）
+		MaterialLegacy: 旧版（点击启用）
+		MoltenPlasma: 熔融等离子
+		Name: 名称 {0}{1}
+		NameHelp: 名称可用字母、数字、下划线和短横线
+		Next: 下一页
+		None: 无
+		OutOfRange: 参数组合超出绘制范围，未应用。
+		OverWorld: 世界前景
+		Page: 图鉴分页 {0} / 2
+		Pixel: 像素融合
+		Play: 播放
+		Playing: 播放中
+		PresetLoaded: 预设已载入。
+		PresetSaved: 预设已保存至 Luxcinder/VfxPresets。
+		PreviewHelp: 本地预览；保持支持蓄力、裂隙、光束、屏障与法阵。关闭面板会停止预览。
+		PreviewLocation: 预览位于玩家右上方。
+		Previous: 上一页
+		PrismBarrier: 棱光屏障
+		Pulse: 呼吸循环
+		Radius: 半径
+		Reassemble: 精灵重组
+		Rectangle: 矩形
+		Refraction: 屏幕折射
+		RejectedPreview: 播放被拒绝，请检查参数、资源和画质预算。
+		RejectedUpdate: 运行中实例拒绝此参数，未应用。
+		Rim: 旧版菲涅耳
+		Rotation: 旋转
+		Roughness: 旧版粗糙度
+		Saturation: 饱和度
+		Save: 保存
+		SavedPresets: 已保存预设
+		Scale: 缩放
+		SelectEffect: 选择效果后播放，拖动参数可修改正在播放的实例。
+		Selected: 已选择：{0}
+		SmallWindow: 请降低界面缩放或扩大窗口以使用特效编辑器。
+		Softness: 边缘柔度
+		SolarImpact: 日冕冲击
+		SpatialRift: 空间裂隙
+		Stop: 停止
+		Stopped: 已停止
+		Style: 风格：
+		Title: Luxcinder · 特效图鉴与编辑器
+		Void: 虚空能量
+		VoidRift: 虚空裂隙
+	}
+
+	VfxPreview: {
+		Description: 本地预览特效并调整渲染参数，已保存的设置不受影响。
+		LocalPreview: 本地特效预览已播放；/luxvfx stop 停止，/luxvfx status 查看预算。蓄力与裂隙会保持播放。
+		Preview: 预览已启动；/luxvfx stop 停止。beam/fork/dissolve/reassemble 为有限动画，其余保持播放。
+		Reset: 已恢复特效配置，临时调参已清除。
+		Stress: 本地压力场景已启动；/luxvfx status 查看 CPU 提交耗时及自适应分辨率，/luxvfx stop 停止。不会发送联机数据。
+		Tuned: 临时参数已应用；/luxvfx reset 恢复配置，正式设置在模组特效配置中保存。
+	}
+}
+
+Items: {
+	Erosion: {
+		Desc: 攻击增加侵蚀值，50% 解锁双刀，100% 进入狂暴。
+		StatusBase: 侵蚀值：{0}%
+		StatusDual: " [双刀解锁]"
+		StatusRaging: " [狂暴中]"
+	}
+}
+
+Menu: {
+	CameraMode: 相机模式
+	CreatorTag: Lux 出品
+
+	LogoMenu: {
+		Hint: 可以点击logo显示更多内容
+		Language: Lux语言
+		Updates: 更新情报
+		Personalization: 个性化
+		LayoutOn: 双栏主菜单（已开启）
+		LayoutOff: 双栏主菜单（已关闭）
+		SaveFailed: 无法保存主菜单布局，请重试。
+	}
+
+	Language: {
+		Button: 模组语言
+		FollowGame: 跟随游戏语言
+	}
+
+	ModDescription:
+		'''
+		Luxcinder 模组内有精美的主菜单主题样式。
+		欢迎点击？查看模组信息。
+
+		目前模组处于开发初期。这是一款基于希腊神话剧情的模组。测试期建议搭配 HEROsMod 或其他调试模组使用。（敬请期待……）
+
+		游玩第一章请先启用 Luxcinder 和奥林匹斯山脉生成，再创建新世界。开局阅读《蚀光挽歌》，按提示寻找残门。
+
+		丰富的剧情模组
+		当深光传送门的紫青星云吞没最后一缕银绿光，特洛伊星的谎言与泰拉大陆的腐化终于在星尘中交织成致命罗网。此刻，一种超越光明与黑暗的力量正从虚无中苏醒——你将以蚀痕之人的身份，重新定义宇宙的真实。
+
+		【故事核心】
+		旧神之乱的余烬未熄，三位命运交织的灵魂在星系间掀起暗涌：
+		- 赫利俄斯以极致圣杯的光芒掩盖背叛，却不知掌心神血早已与黑暗共鸣；
+		- 艾克托化为泰拉邪恶之地的腐化怪物，掌心残绿仍在追问为何守护终成背叛；
+		- 冉妮娅带着破碎的记忆穿越星宇，袖中蔷薇花种藏着劈开黑暗的执念。
+
+		而你，作为冉妮娅从特洛伊星带来的修正者，将手握能抹除存在痕迹的超凡武器，在光明与黑暗的废墟上揭开虚无与真实的终极命题——这不是选择立场，而是重新书写循环的规则。
+
+		【模组亮点：蚀痕之人的崛起】
+		全新职业机制：关于余烬值的真实与虚无的闭环。
+		脱离传统光明/黑暗阵营，蚀痕之人以三件核心物品构建独特战斗循环：
+		- 引（吸取）：中距离 45° 扇形范围抹除敌人存在，暗紫与粉红粒子束将敌方血量转化为余烬值；
+		- 匣（存储）：随等级解锁不同容量的余烬值容器，从初始普通武器到最终强力神器，等级决定可释放的武器强度；
+		- 流（释放）：消耗存储的真实值发动未知撕裂伤害，可化作贯穿战场的能量束，也能凝成短暂的虚无护盾——伤害类型独立于泰拉已知体系，是破解 BOSS 免疫机制的关键。
+
+		余烬晶体系统：稀有选择塑造战斗风格。
+		流程中散落的余烬晶体是力量核心，分三种类型（全职业通用，每件武器初始仅可装载 1 枚）：
+		- 统治晶体：适合鲁莽突进的近战流；
+		- 生灵晶体：拉扯风筝必备；
+		- 永盛晶体：操作流玩家的极致选择。
+		晶体稀有度仅次于神器，收集过程贯穿主线支线。
+
+		叙事绑定的武器成长，每件武器都是推进主线的重要存在。
+		最终站在赫利俄斯面前时，选择蚀痕之人的终极方式：用异世界的武器摧毁他，还是保留这缕光明谎言以窥见宇宙循环的真相。
+		他们说光从不说谎，但虚无从不说谎。
+		当你的匣中存储满泰拉的余烬，会发现所谓光明与黑暗，不过是真实投下的两道影子——而你，正握着提灯的手。
+
+		- 蚀光余烬
+
+		目前模组开发交流群（中国 QQ 群）：646872537
+
+		[quote=tModLoader Luxcinder]
+		Developed By Eirna (Founder)[/quote]
+		'''
+	TeamThanks:
+		'''
+		感谢支持 Luxcinder 模组！
+		欢迎加入 QQ 群了解游玩实况和更新动态。
+		我们正在努力做得更好！
+		—— Luxcinder 制作组
+		'''
+
+	UpdateLog: {
+		Close: 关闭
+		History: 更新日志
+		Community: 制作组与社群
+		System: 游戏与加载器
+		OpenNews: 查看官方公告
+		Title: 更新情报
+	}
+}
+
+MissionSystem: {
+	TeamTurnIn: {
+		ConsumptionJoin: "{0}；{1}"
+		ConsumptionLine: "{0} ×{1}（{2}）"
+	}
+}
+
+NPCChat2.PlayerNameFallback: 玩家
+NightmaresNucleus.SummonBlocked: 噩梦拒绝在此苏醒。
+UI.CharacterCreation.NameTipPrefix: Luxcinder 模组：

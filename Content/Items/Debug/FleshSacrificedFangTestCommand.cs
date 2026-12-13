@@ -14,7 +14,7 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
     public override string Command => "luxfang";
     public override CommandType Type => CommandType.World;
     public override string Usage => "/luxfang [pose|crawl|fight|grab|kick|sidekick]";
-    public override string Description => "Inspect locomotion, the encounter, or a single front grab/rear kick tell.";
+    public override string Description => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.FleshSacrificedFangTest.Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -27,7 +27,7 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
         Player player = caller.Player;
         if (player == null || !player.active || player.dead)
         {
-            caller.Reply("Enter a world with a living player before testing the crawler.");
+            caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.FleshSacrificedFangTest.EnterWorld"));
             return;
         }
         int type = ModContent.NPCType<FleshSacrificedFang>();
@@ -42,7 +42,7 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
                 type, Target: player.whoAmI);
             if ((uint)index >= Main.maxNPCs)
             {
-                caller.Reply("No free NPC slot is available.");
+                caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.FangArena.NoSlot"));
                 return;
             }
             boss = Main.npc[index];
@@ -53,7 +53,7 @@ public sealed class FleshSacrificedFangTestCommand : ModCommand
         else fang.SetMode(mode == "pose" ? FangMode.Pose : mode == "fight" ? FangMode.Fight : FangMode.Crawl);
         if (Main.netMode == NetmodeID.Server)
             NetMessage.SendData(MessageID.SyncNPC, number: boss.whoAmI);
-        caller.Reply(mode is "grab" or "kick" or "sidekick" ? "Live strike inspection: the selected tell starts immediately and can damage the player."
+        caller.Reply(mode is "grab" or "kick" or "sidekick" ? Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.FleshSacrificedFangTest.Strike")
             : mode == "fight" ? "Active encounter: the boss creates angles, punishes close approaches and hunts retreating targets."
             : mode == "pose" ? "Reference pose: contact damage disabled. Use /luxfang crawl to test movement."
             : "Air crawling preview: contact damage disabled. Use /luxfang fight to start combat.");

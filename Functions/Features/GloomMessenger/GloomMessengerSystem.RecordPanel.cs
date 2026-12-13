@@ -1,4 +1,5 @@
 using Luxcinder.Functions.Features.GloomMessenger.UI;
+using Luxcinder.Common.Systems;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Runtime;
 using Luxcinder.VFXLibrary.UIsEffect.Animation;
@@ -538,7 +539,7 @@ internal sealed partial class GloomMessengerSystem
         IReadOnlyList<GloomMessengerChatEntry> entries, float width)
     {
         int layoutWidth = Math.Max(1, (int)MathF.Round(width));
-        string culture = Language.ActiveCulture.Name;
+        string culture = LuxcinderLanguageSystem.CultureName;
         int signature = ComputeChatLayoutSignature(entries);
         if (_chatLayoutSignature == signature && _chatLayoutWidth == layoutWidth &&
             string.Equals(_chatLayoutCulture, culture, StringComparison.Ordinal))

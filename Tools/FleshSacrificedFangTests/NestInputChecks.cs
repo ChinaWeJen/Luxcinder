@@ -44,6 +44,10 @@ internal static partial class RuntimeChecks
             "knot consumes tile use and weapon alternate fire without leaving mouse-interface state behind");
         for (int i = 0; i < 25; i++) { Tick(boss, NetmodeID.SinglePlayer); input.SetControls(); }
         Check(input.Pulling && boss.NestPullProgress > 0f && boss.IsNestDormant, "continuous input renews the lease instead of self-cancelling");
+        Main.MouseWorld += new Vector2(80f, 0f);
+        input.SetControls();
+        Check(input.Pulling, "cursor drift does not break a latched hold");
+        Main.MouseWorld = FangArenaSystem.KnotWorld;
         Main.mouseRight = false; input.SetControls(); Tick(boss, NetmodeID.SinglePlayer);
         Check(!input.Pulling && boss.NestPullProgress == 0f, "release clears local and authoritative progress");
         Main.mouseRight = true; input.SetControls(); Main.player[0].Center += new Vector2(300f, 0);

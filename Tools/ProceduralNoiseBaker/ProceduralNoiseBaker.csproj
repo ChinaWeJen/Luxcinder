@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="FNA" HintPath="$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll" />
+    <Compile Include="../../Assets/Register/ProceduralNoises.Bands.cs" Link="ProceduralNoises.Bands.cs" />
+  </ItemGroup>
+</Project>

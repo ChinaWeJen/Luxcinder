@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Content.MainDialogueSystem.Scripting;
@@ -517,7 +518,7 @@ public sealed class DebugDialogueUIState : LuxUIState
         if (!string.IsNullOrWhiteSpace(localized) && !string.Equals(localized, key, StringComparison.Ordinal))
             return localized;
 
-        string fallback = Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+        string fallback = LuxcinderLanguageSystem.CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
             ? fallbackZh
             : fallbackEn;
         return args.Length > 0 ? string.Format(fallback, args) : fallback;

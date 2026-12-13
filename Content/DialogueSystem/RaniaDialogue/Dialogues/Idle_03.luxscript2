@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 3
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 任务 ===
+=== 闲置 ===
 say
-  zh: 我到底在寻找什么，才会愿意冒这么大的险……希望有一天能想起来。
-  en: What was I searching for that made me take such a risk...? I hope I'll remember someday.
+  zh: 我留了半页，等想起来为什么要来再写。今天还是空的。也好，省得我把猜的当成真的。
+  en: I left half a page for the reason I came here. It's still empty today. Probably better that way. I'd hate to mistake a guess for a memory.
+  zh-Hant: 我留了半頁，等想起來為什麼要來再寫。今天還是空的。也好，省得我把猜的當成真的。
+  ja-JP: ここに来た理由を書くために、半ページ空けてあるの。今日も白紙。思いつきを本当のことだと思い込むよりはいいかな。

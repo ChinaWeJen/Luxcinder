@@ -49,28 +49,37 @@ public sealed class DialogueFontSystem : ModSystem
         if (_mod == null)
             throw new InvalidOperationException("Dialogue fonts are not loaded.");
         string atlasName = preset == DialogueFontPreset.Pixel11px ? "DialoguePixelAtlas" : "DialogueOrangeAtlas";
-        AtlasMetadata atlas = JsonSerializer.Deserialize<AtlasMetadata>(
-            _mod.GetFileBytes($"Assets/Textures/Font/{atlasName}.json"))
-            ?? throw new InvalidOperationException("Dialogue font atlas metadata is missing.");
-        if (atlas.RasterScale != DialogueTextSizing.FontRasterScale)
-            throw new InvalidOperationException("Dialogue font atlas resolution does not match the text layout scale.");
-        Texture2D texture = ModContent.Request<Texture2D>($"Luxcinder/Assets/Textures/Font/{atlasName}",
-            AssetRequestMode.ImmediateLoad).Value;
+        var (atlas, texture) = ReadAtlas(atlasName);
+        var (cjk, cjkTexture) = ReadAtlas("DialogueCjkFallbackAtlas");
         var font = new DynamicSpriteFont(0f, atlas.LineSpacing, '?');
-        DynamicSpriteFont.SpriteCharacterData Glyph(float[] data) => new(texture,
-            new Rectangle((int)data[1], (int)data[2], (int)data[3], (int)data[4]),
-            new Rectangle((int)data[5], (int)data[6], (int)data[3], atlas.LineSpacing),
-            new Vector3(0f, data[7], 0f));
-        var fallback = Glyph(atlas.Glyphs.First(glyph => glyph[0] == '?'));
+        var fallback = ReadGlyph(texture, atlas.Glyphs.First(glyph => glyph[0] == '?'), atlas.LineSpacing);
         font.SpriteCharacters.EnsureCapacity(char.MaxValue + 1);
         // DynamicSpriteFont's default glyph setter is internal; map other UTF-16 units to '?'.
         for (int code = 0; code <= char.MaxValue; code++)
             font.SpriteCharacters[(char)code] = fallback;
+        foreach (float[] glyph in cjk.Glyphs)
+            font.SpriteCharacters[(char)glyph[0]] = ReadGlyph(cjkTexture, glyph, atlas.LineSpacing);
         foreach (float[] glyph in atlas.Glyphs)
-            font.SpriteCharacters[(char)glyph[0]] = Glyph(glyph);
+            font.SpriteCharacters[(char)glyph[0]] = ReadGlyph(texture, glyph, atlas.LineSpacing);
         Fonts[preset] = font;
         return font;
     }
+
+    private static (AtlasMetadata Metadata, Texture2D Texture) ReadAtlas(string name)
+    {
+        string path = $"Assets/Textures/Font/{name}";
+        AtlasMetadata metadata = JsonSerializer.Deserialize<AtlasMetadata>(_mod!.GetFileBytes(path + ".json"))
+            ?? throw new InvalidOperationException($"Dialogue font atlas metadata is missing: {name}.");
+        if (metadata.RasterScale != DialogueTextSizing.FontRasterScale)
+            throw new InvalidOperationException($"Dialogue font atlas resolution does not match the text layout scale: {name}.");
+        return (metadata, ModContent.Request<Texture2D>($"Luxcinder/{path}", AssetRequestMode.ImmediateLoad).Value);
+    }
+
+    private static DynamicSpriteFont.SpriteCharacterData ReadGlyph(Texture2D texture, float[] data, int lineSpacing) =>
+        new(texture,
+            new Rectangle((int)data[1], (int)data[2], (int)data[3], (int)data[4]),
+            new Rectangle((int)data[5], (int)data[6], (int)data[3], lineSpacing),
+            new Vector3(0f, data[7], 0f));
 
     public override void Unload()
     {

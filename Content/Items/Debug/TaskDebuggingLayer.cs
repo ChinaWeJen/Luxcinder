@@ -1,4 +1,5 @@
 using Luxcinder.Functions.UI.Runtime;
+using Luxcinder.Common.Systems;
 using Luxcinder.Functions.UI.Core;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -14,7 +15,8 @@ public sealed class TaskDebuggingLayer : LuxUILayer
     public override string InterfaceLayerName => "Luxcinder.Debug.TaskDebugging";
 
     private readonly LuxUI _ui;
-    private readonly TaskDebuggingUIState _state;
+    private TaskDebuggingUIState _state;
+    private string _culture = LuxcinderLanguageSystem.CultureName;
 
     public TaskDebuggingLayer()
     {
@@ -25,7 +27,17 @@ public sealed class TaskDebuggingLayer : LuxUILayer
 
     public override void OnActivate()
     {
-        _state.OnActivate();
+        string culture = LuxcinderLanguageSystem.CultureName;
+        if (_culture != culture)
+        {
+            _culture = culture;
+            _state = new TaskDebuggingUIState();
+            _ui.SetState(_state);
+        }
+        else
+        {
+            _state.OnActivate();
+        }
     }
 
     public override void Update(GameTime gameTime)

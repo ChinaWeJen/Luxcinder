@@ -19,7 +19,7 @@ public sealed class StoryDiagnosticsCommand : ModCommand
     public override string Command => "luxstory";
     public override CommandType Type => CommandType.Chat;
     public override string Usage => "/luxstory [missionId]";
-    public override string Description => "Inspect Rania stage selection, mission rules and objective progress.";
+    public override string Description => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.StoryDiagnostics.Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -50,7 +50,7 @@ public sealed class StoryDiagnosticsCommand : ModCommand
         if (client)
         {
             LuxNet.RequestMissionTeamProgressBatch(Mod, ids);
-            caller.Reply("Requested fresh team data; run /luxstory again after the server responds.");
+            caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.StoryDiagnostics.TeamData"));
         }
         foreach (string id in ids)
         {

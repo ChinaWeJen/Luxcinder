@@ -14,9 +14,13 @@ namespace Luxcinder.Assets.Register
 
         private static Asset<Effect> _pixelationAsset;
         private static Asset<Effect> _standardFlowShaderAsset;
+        private static Asset<Effect> _uiFogPanelAsset;
+        private static Asset<Effect> _uiFogAsset;
 
         public static Effect Pixelation { get; private set; }
         public static Effect StandardFlowShader { get; private set; }
+        public static Effect UIFogPanel => _uiFogPanelAsset?.Value;
+        public static Effect UIFog => _uiFogAsset?.Value;
         public static Effect BrightnessShader { get; private set; }
         public static Effect MaliceTrail { get; private set; }
         public static Effect RingTrail { get; private set; }
@@ -59,6 +63,8 @@ namespace Luxcinder.Assets.Register
 
             _pixelationAsset = Request<Effect>($"{ShaderPath}{nameof(Pixelation)}", AssetRequestMode.ImmediateLoad);
             _standardFlowShaderAsset = Request<Effect>($"{ShaderPath}{nameof(StandardFlowShader)}", AssetRequestMode.ImmediateLoad);
+            _uiFogPanelAsset = Request<Effect>($"{ShaderPath}{nameof(UIFogPanel)}", AssetRequestMode.ImmediateLoad);
+            _uiFogAsset = Request<Effect>($"{ShaderPath}{nameof(UIFog)}", AssetRequestMode.ImmediateLoad);
 
             Pixelation = _pixelationAsset.Value;
             StandardFlowShader = _standardFlowShaderAsset.Value;
@@ -246,6 +252,8 @@ namespace Luxcinder.Assets.Register
             LaserScorch = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
+            _uiFogPanelAsset = null;
+            _uiFogAsset = null;
             FilthArrow = null;
         }
 

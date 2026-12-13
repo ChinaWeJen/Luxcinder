@@ -11,7 +11,7 @@ public sealed class SolarChariotTestCommand : ModCommand
     public override string Command => "luxchariot";
     public override CommandType Type => CommandType.World;
     public override string Usage => "/luxchariot [1|2|3]";
-    public override string Description => "Summon Solar Chariot to test strafe inertia and committed charge lanes.";
+    public override string Description => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.SolarChariotTest.Description");
 
     public override void Action(CommandCaller caller, string input, string[] args)
     {
@@ -26,7 +26,7 @@ public sealed class SolarChariotTestCommand : ModCommand
         int type = ModContent.NPCType<SolarChariot>();
         if (NPC.AnyNPCs(type))
         {
-            caller.Reply("Solar Chariot is already active.");
+            caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.SolarChariotTest.Active"));
             return;
         }
         int index = NPC.NewNPC(player.GetSource_Misc("SolarChariotPhysicsTest"),
@@ -36,7 +36,7 @@ public sealed class SolarChariotTestCommand : ModCommand
         if (phase > 1) boss.life = (int)(boss.lifeMax * (phase == 2 ? 0.45f : 0.20f));
         boss.netUpdate = true;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.SyncNPC, number: index);
-        caller.Reply("Solar Chariot summoned. Its airframe stays front-facing; only the lit charge is contact-dangerous.");
+        caller.Reply(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.Commands.SolarChariotTest.Summoned"));
     }
 }
 #endif

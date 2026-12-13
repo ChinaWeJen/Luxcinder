@@ -36,7 +36,7 @@ public sealed class PortalResetDebugItem : ModItem
 
         if (Main.netMode != NetmodeID.SinglePlayer)
         {
-            Main.NewText("[Debug] 请在单人测试世界中重置传送门。", Color.Cyan);
+            Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.PortalReset.SinglePlayer"), Color.Cyan);
             return true;
         }
 
@@ -69,7 +69,7 @@ public sealed class PortalResetDebugItem : ModItem
         AncientDeepLightPortalMaskSystem.DebugForceDisableCompositor = false;
         ModContent.GetInstance<AncientDeepLightPortalMaskSystem>()?.ResetCompositorState();
 
-        Main.NewText("[Debug] 传送门已重置到激活前状态。", Color.Cyan);
+        Main.NewText(Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.Debug.PortalReset.Reset"), Color.Cyan);
         return true;
     }
 

@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Common.Systems;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.Enums;
@@ -78,7 +79,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             Player player = Main.LocalPlayer;
             if (player == null)
                 return true;
-            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+            bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
 
             // 多格建筑交互统一基于左上角，避免点到不同 frame 导致中心点/同步范围不一致。
             if (!AncientDeepLightPortalShared.TryGetTopLeft(i, j, Type, out var ruinsTopLeft))

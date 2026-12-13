@@ -1,8 +1,11 @@
-# 冉妮娅 - 异乡异途进行中的重复对话
+# 冉妮娅 - 异乡异途进行中
 
 avatar FullBody
+begin 进行中
 
-=== 观察 ===
+=== 进行中 ===
 say
-  zh: 观望许久，这里是一个生机盎然的地方。
-  en: After watching for a while, I can see that this is a place brimming with life.
+  zh: 书还没齐。要是忘了该去哪儿，看看「异乡异途」，还有哪处遗迹没找，上面都记着。
+  en: The books aren't all here yet. If you're unsure where to go, check A Stranger's Path for the ruins you haven't searched.
+  zh-Hant: 書還沒齊。要是忘了該去哪兒，看看「異鄉異途」，還有哪處遺跡沒找，上面都記著。
+  ja-JP: まだ本がそろってないね。行き先に迷ったら、「異邦者の道」を見て。まだ調べていない遺跡が書いてあるよ。

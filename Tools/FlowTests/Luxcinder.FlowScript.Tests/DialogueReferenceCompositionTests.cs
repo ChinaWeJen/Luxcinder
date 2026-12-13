@@ -141,17 +141,15 @@ public sealed class DialogueReferenceCompositionTests
     }
 
     [Theory]
-    [InlineData("失误", 1f)]
-    [InlineData("无法激活", 1f)]
-    [InlineData("失误", 1.5f)]
-    [InlineData("无法激活", 1.5f)]
-    public void ThreeChoiceParagraph_KeepsTheFollowingParagraphSpeakerSizeAndPosition(string paragraphName, float scale)
+    [InlineData(1f)]
+    [InlineData(1.5f)]
+    public void ThreeChoiceParagraph_KeepsTheFollowingParagraphSpeakerSizeAndPosition(float scale)
     {
         string path = Path.Combine(RepositoryTestPaths.Root,
             "Content/DialogueSystem/RaniaDialogue/Dialogues/Phase1_Meet.luxscript2");
         var parser = new DialogueScriptParser(new DialogueScriptLexer(File.ReadAllText(path)).Tokenize());
         var script = parser.ParseScript();
-        var paragraph = script.GetParagraph(paragraphName);
+        var paragraph = script.GetParagraph("失误");
         Assert.Equal(3, paragraph.Options.Count);
         var next = script.GetParagraph(paragraph.Options[0].TargetParagraph);
         var reference = Load();

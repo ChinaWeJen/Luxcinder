@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework;
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion.UI;
 using Terraria;
@@ -514,7 +515,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
         private static string GetLocalizedLine(string key, string zhFallback, string enFallback)
         {
-            bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
+            bool isZh = LuxcinderLanguageSystem.CultureName.StartsWith("zh");
             string value = Language.GetTextValue(key);
             if (string.IsNullOrWhiteSpace(value) || value == key)
                 return isZh ? zhFallback : enFallback;

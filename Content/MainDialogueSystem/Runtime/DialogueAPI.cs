@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using Terraria;
 using Luxcinder.Content.MainDialogueSystem.Scripting;
@@ -89,16 +90,7 @@ public static class DialogueAPI
         State = new DialogueState(script);
         TargetNPC = npc;
 
-        if (!string.IsNullOrEmpty(language))
-        {
-            State.CurrentLanguage = language;
-        }
-        else
-        {
-            // 使用游戏语言（脚本内约定使用 two-letter 语言码：zh / en）
-            string two = Terraria.Localization.LanguageManager.Instance.ActiveCulture?.CultureInfo?.TwoLetterISOLanguageName;
-            State.CurrentLanguage = string.Equals(two, "zh", StringComparison.OrdinalIgnoreCase) ? "zh" : "en";
-        }
+        State.CurrentLanguage = string.IsNullOrEmpty(language) ? LuxcinderLanguageSystem.CultureName : language;
 
         // 触发原版对话
         try

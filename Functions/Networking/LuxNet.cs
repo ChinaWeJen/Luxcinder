@@ -4,6 +4,7 @@ using System.IO;
 using Luxcinder.Functions.Features.LockedItems;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Luxcinder.Functions.Features.Missions.Core;
 using Terraria;
 using Terraria.ModLoader;
@@ -85,6 +86,7 @@ public enum LuxPacketId : byte
     Inventory_Consume = 107,
     Fang_Summon = 108,
     Nightmare_RequestFallbackSummon = 109,
+    Ruins_BookView = 110,
 }
 
 public static class LuxNet
@@ -131,7 +133,7 @@ public static class LuxNet
         int consumed = System.Math.Min(item.stack, amount);
         int itemType = item.type;
         int prefix = item.prefix;
-        LuxLockedItem.TryGetInstanceId(item, out string instanceId);
+        string instanceId = InventoryInstanceId(item);
         RemoveFromStack(item, consumed);
 
         if (Main.netMode == NetmodeID.Server)
@@ -146,7 +148,7 @@ public static class LuxNet
                 packet.Write(itemType);
                 packet.Write(prefix);
                 packet.Write(consumed);
-                packet.Write(instanceId ?? string.Empty);
+                packet.Write(instanceId);
                 packet.Send(player.whoAmI);
             }
         }
@@ -177,7 +179,7 @@ public static class LuxNet
         {
             Item item = player.inventory[slot];
             if (item.IsAir || item.type != itemType || item.prefix != prefix ||
-                (instanceId.Length > 0 && (!LuxLockedItem.TryGetInstanceId(item, out string localId) || localId != instanceId)))
+                (instanceId.Length > 0 && InventoryInstanceId(item) != instanceId))
                 return;
 
             int consumed = System.Math.Min(item.stack, remaining);
@@ -186,6 +188,13 @@ public static class LuxNet
             if (Main.clientPlayer?.inventory != null && slot < Main.clientPlayer.inventory.Length)
                 Main.clientPlayer.inventory[slot] = item.Clone();
         }
+    }
+
+    private static string InventoryInstanceId(Item item)
+    {
+        if (item.ModItem is RuinsQuestBook book && book.Issue != System.Guid.Empty)
+            return book.Issue.ToString("N");
+        return LuxLockedItem.TryGetInstanceId(item, out string id) ? id : string.Empty;
     }
 
     private static void RemoveFromStack(Item item, int amount)

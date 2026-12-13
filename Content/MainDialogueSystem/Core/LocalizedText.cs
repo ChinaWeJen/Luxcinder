@@ -22,13 +22,29 @@ public class LocalizedText
     /// </summary>
     public string Get(string langCode = "zh")
     {
-        foreach (var kv in _translations)
+        string exact = Find(langCode);
+        if (exact != null)
+            return exact;
+
+        string neutral = langCode switch
         {
-            if (kv.Key == langCode)
-                return kv.Value;
+            "zh-Hans" or "zh-Hant" => "zh",
+            "en-US" => "en",
+            "ja-JP" => "ja",
+            _ => langCode,
+        };
+        return Find(neutral) ?? Find("en") ?? (_translations.Count > 0 ? _translations[0].Value : "");
+    }
+
+    private string Find(string langCode)
+    {
+        foreach (var entry in _translations)
+        {
+            if (string.Equals(entry.Key, langCode, System.StringComparison.OrdinalIgnoreCase))
+                return entry.Value;
         }
-        // 回退到第一个出现的语言
-        return _translations.Count > 0 ? _translations[0].Value : "";
+
+        return null;
     }
 
     /// <summary>

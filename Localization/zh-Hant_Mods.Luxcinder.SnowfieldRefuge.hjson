@@ -1,0 +1,19 @@
+{
+	"BadgeDetail": "一枚凜冬族徽擱在床頭。針扣已經彎了，隔壁那張床只剩疊好的毯子。",
+	"BadgeName": "凜冬族徽",
+	"BerthStock": "守夜人的口糧",
+	"CouplingAction": "裝回備用卡箍",
+	"CouplingName": "供熱接頭",
+	"CouplingRestored": "管路已經熱起來了。下層的側門開著。",
+	"CouplingWarming": "卡箍扣緊了。熱量正沿著舊管道向下傳。",
+	"GateName": "冰封側門",
+	"GaugeStock": "測冰工的工具柜",
+	"Generating": "在雪原深處砌筑第三道門檻……",
+	"HallStock": "出發前的配給",
+	"HatchDetail": "蓋板上有三道橫柵。貼墻的細管從下面穿過，掀開同樣的蓋板就能摸到管路。",
+	"HatchName": "橫柵檢修蓋",
+	"RationsDetail": "三層抽屜都寫著「十份」。領用日期被劃掉了，三十份口糧還碼在原處。",
+	"RationsName": "物資柜",
+	"RepairStock": "修門余料",
+	"StationName": "雪原避難所"
+}

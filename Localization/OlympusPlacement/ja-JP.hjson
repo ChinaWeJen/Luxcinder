@@ -1,0 +1,12 @@
+{
+	"Mods.Luxcinder.OlympusPlacement.Conflict": "世界生成衝突。シード {0}、世界 {1}×{2}、山体規模 {3}。{4} モード：{5}",
+	"Mods.Luxcinder.OlympusPlacement.Contacts": "サンプル障害物：{0}。",
+	"Mods.Luxcinder.OlympusPlacement.EntireMap": "山体は {0} カラムを必要とします。主世界は {1} が {2} に予約され、全体が保護されました。",
+	"Mods.Luxcinder.OlympusPlacement.LateReservation": "山体が完成した後、生成器が {0} で新しい予約を行い、新世界の安全な保存ができなくなりました。",
+	"Mods.Luxcinder.OlympusPlacement.LateWrite": "山体が完成した後、最初の保存前に生成器が x={0} 付近の山体を書き換え、新世界の保存が中止されました。",
+	"Mods.Luxcinder.OlympusPlacement.MissingMap": "主世界の構造保護マップは利用できません。",
+	"Mods.Luxcinder.OlympusPlacement.NoSite": "完全な山体を収容できる安全な場所がありません。試行した山幅（ブロック）は {0}。最も広い候補地表は {1} ブロック、再検討対象の候補は {2} 個、出生点 x={3}。衝突数：{4}。原生群系：{5}。{6}",
+	"Mods.Luxcinder.Tiles.OlympusCorruptEdgeRock.MapEntry": "紫蝕の麓岩",
+	"Mods.Luxcinder.Tiles.OlympusCrimsonEdgeRock.MapEntry": "赤紅の麓岩",
+	"Mods.Luxcinder.Tiles.OlympusHallowEdgeRock.MapEntry": "真珠光の麓岩"
+}

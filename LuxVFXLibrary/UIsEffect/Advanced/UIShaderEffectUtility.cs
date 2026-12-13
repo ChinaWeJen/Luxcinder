@@ -11,7 +11,7 @@ internal static class UIShaderEffectUtility
             && !effect.IsDisposed
             && effect.GraphicsDevice == spriteBatch.GraphicsDevice;
 
-    public static bool TryPush(SpriteBatchX spriteBatch, Effect effect)
+    public static bool TryPush(SpriteBatchX spriteBatch, Effect effect, BlendState blendState = null)
     {
         if (!IsUsable(spriteBatch, effect))
             return false;
@@ -19,7 +19,7 @@ internal static class UIShaderEffectUtility
         SpriteBatchXState state = spriteBatch.CurrentState;
         spriteBatch.Push(
             SpriteSortMode.Immediate,
-            state.BlendState,
+            blendState ?? state.BlendState,
             state.SamplerState,
             state.DepthStencilState,
             state.RasterizerState,

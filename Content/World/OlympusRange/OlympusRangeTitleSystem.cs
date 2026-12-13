@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Systems;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -126,7 +127,7 @@ namespace Luxcinder.Content.World.OlympusRange
             if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, BiomeNameKey, StringComparison.Ordinal))
                 return value;
 
-            return Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+            return LuxcinderLanguageSystem.CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
                 ? "奥林匹斯山脉"
                 : "Olympus Range";
         }

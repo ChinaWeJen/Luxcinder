@@ -1,6 +1,9 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
+using Luxcinder.Core.Renderer;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,6 +11,7 @@ using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.GameInput;
+using Terraria.IO;
 using Terraria.Localization;
 using Terraria.ModLoader;
 
@@ -36,41 +40,40 @@ public sealed class MainMenuTeamTipSystem : ModSystem
     private const float MaxTextWidthPixels = 520f;
     private const float FadeLerp = 0.18f;
 
-    private const string ThemeButtonTextKey = "Mods.Luxcinder.Menu.ChangeBackground";
-    private const string ThemeButtonFallbackZh = "更换背景";
-    private const string ThemeButtonFallbackEn = "Change Background";
-    private const string MusicButtonTextKey = "Mods.Luxcinder.Menu.ChangeMusic";
-    private const string MusicButtonFallbackZh = "更换音乐";
-    private const string MusicButtonFallbackEn = "Change Music";
-    private const string UpdateLogButtonTextKey = "Mods.Luxcinder.Menu.UpdateLog.Button";
-    private const string UpdateLogButtonFallbackZh = "更新情况";
-    private const string UpdateLogButtonFallbackEn = "Updates";
-    private const float MenuButtonRightPadding = 28f;
-    private const float MenuButtonTopPadding = 28f;
-    private const float MenuButtonBottomPadding = 28f;
-    private const float MenuButtonUpwardScreenRatio = 0.15f;
-    private const float MenuButtonVisualScale = 2f;
-    private const float MenuButtonTextScale = 0.9f * MenuButtonVisualScale;
-    private const float MenuButtonHitPadding = 4f;
-    private const float MenuButtonHorizontalPadding = 14f;
-    private const float MenuButtonVerticalPadding = 8f;
-    private const float MenuButtonGapPixels = 10f;
-
     private const string TextKey = "Mods.Luxcinder.Menu.TeamTips";
+    private const string LogoHintSeenKey = "LogoHintSeen";
     private const string FallbackZh = "目前模组为测试版本，请携带Hero或者其他调试MOD使用。\n此模组目前不稳定，不建议带入正常游玩。";
     private const string FallbackEn = "This mod is in testing. Please use it with HEROsMod or other debugging mods.\nIt's currently unstable and not recommended for normal play.";
 
     private float _alpha;
-    private float _themeButtonHoverAlpha;
-    private float _musicButtonHoverAlpha;
-    private float _updateLogButtonHoverAlpha;
-    private bool _menuButtonWasDown;
+    private float _legacyLanguageHover;
+    private MenuButtons _previousMenuButtons;
+    private Point _menuMouse;
+    private Preferences? _menuPreferences;
+    private bool _logoHintSeen;
+    private float _logoHintRemaining;
+
+    internal LogoMenuFlyout LogoMenu { get; } = new();
+    internal MainMenuCameraMode CameraMode { get; } = new();
+    internal bool HighlightLogo => LogoMenu.IsHighlighted(_menuMouse);
 
     public override void OnModLoad()
     {
-        if (Main.dedServ)
+        Main.OnPreDraw += InitializeOnHomeScreen;
+    }
+
+    private void InitializeOnHomeScreen(GameTime _)
+    {
+        if (!Program.LoadedEverything || !Main.gameMenu || Main.menuMode != 0)
             return;
 
+        Main.OnPreDraw -= InitializeOnHomeScreen;
+        MainMenuUpdateLogOverlay.Load(Mod);
+        MainMenuSystemInfo.Load();
+        CameraMode.Load(Mod);
+        string preferencesPath = Path.Combine(Main.SavePath, "LuxcinderMenu.json");
+        _menuPreferences = new Preferences(preferencesPath);
+        _logoHintSeen = File.Exists(preferencesPath) && _menuPreferences.Load() && _menuPreferences.Get(LogoHintSeenKey, false);
         On_Main.DrawMenu += DrawMainMenuTeamTip;
     }
 
@@ -79,28 +82,40 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         if (Main.dedServ)
             return;
 
-        MainMenuUpdateLogOverlay.CloseSilently();
+        Main.OnPreDraw -= InitializeOnHomeScreen;
+        MainMenuUpdateLogOverlay.Unload();
+        MainMenuSystemInfo.Unload();
+        CameraMode.Unload();
         On_Main.DrawMenu -= DrawMainMenuTeamTip;
-    }
-
-    public override void UpdateUI(GameTime gameTime)
-    {
-        if (!MainMenuUpdateLogOverlay.IsOpen)
-            return;
-
-        Main.blockMouse = true;
-        Main.mouseLeftRelease = false;
     }
 
     private void DrawMainMenuTeamTip(On_Main.orig_DrawMenu original, Main main, GameTime gameTime)
     {
-        bool updateLogOpenBeforeDraw = MainMenuUpdateLogOverlay.IsOpen;
-        int realMouseX = Main.mouseX;
-        int realMouseY = Main.mouseY;
-        if (updateLogOpenBeforeDraw)
+        MenuInput input = MenuInput.Read(ref _previousMenuButtons);
+        _menuMouse = input.Mouse;
+        bool onHome = Main.gameMenu && Main.menuMode == 0;
+        var menu = MenuLoader.CurrentMenu as LuxcinderModMenu;
+        bool wasCameraMode = CameraMode.IsActive;
+        Rectangle cameraButton = CameraMode.Update(input, gameTime.TotalGameTime);
+        bool cameraMode = CameraMode.IsActive;
+        if (cameraMode && !wasCameraMode)
+        {
+            MainMenuUpdateLogOverlay.CloseSilently();
+            LogoMenu.Reset();
+            _logoHintRemaining = 0f;
+            _alpha = 0f;
+        }
+
+        bool capture = !cameraButton.IsEmpty || (!cameraMode && onHome &&
+            (MainMenuUpdateLogOverlay.HandleInput(input, menu) ||
+            (!MainMenuUpdateLogOverlay.IsOpen && menu != null && LogoMenu.HandleInput(input))));
+        LogoMenu.UpdateLogoMotion((float)gameTime.ElapsedGameTime.TotalSeconds, input.Mouse);
+        if (capture)
         {
             Main.mouseX = -10000;
             Main.mouseY = -10000;
+            Main.mouseLeftRelease = false;
+            Main.mouseRightRelease = false;
         }
 
         try
@@ -109,297 +124,149 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         }
         finally
         {
-            if (updateLogOpenBeforeDraw)
+            if (capture)
             {
-                Main.mouseX = realMouseX;
-                Main.mouseY = realMouseY;
+                Main.mouseX = input.Mouse.X;
+                Main.mouseY = input.Mouse.Y;
             }
         }
 
-        bool inTargetMenu = Main.gameMenu &&
-                            Main.menuMode == 0 &&
-                            ModContent.GetInstance<LuxcinderModMenu>().IsSelected;
-        if (!inTargetMenu)
+        if (!Main.gameMenu || Main.menuMode != 0)
         {
             MainMenuUpdateLogOverlay.CloseSilently();
-            ResetMenuButtonState();
-            // Preserve the physical button edge while entering/leaving the menu;
-            // holding the mouse during a menu transition must not click the theme button.
-            _menuButtonWasDown = Main.mouseLeft;
+            LogoMenu.Reset();
+            _logoHintRemaining = 0f;
+            _alpha = 0f;
             return;
         }
 
+        menu = MenuLoader.CurrentMenu as LuxcinderModMenu;
+        if (menu == null && LogoMenu.HasLogo)
+        {
+            MainMenuUpdateLogOverlay.CloseSilently();
+            LogoMenu.Reset();
+            _logoHintRemaining = 0f;
+        }
+
+        var split = ModContent.GetInstance<SplitMainMenuSystem>().AppliedLayout;
+        if (!CameraMode.IsActive || !cameraButton.IsEmpty)
+            DrawMenuControls(Main.spriteBatch, gameTime, input with { Click = input.Click && !capture },
+                menu, split != null, cameraButton);
+        if (CameraMode.IsActive)
+        {
+            if (CameraMode.ShowCursor)
+                MainMenuUpdateLogOverlay.DrawCursorOnTop(Main.spriteBatch);
+            return;
+        }
+
+        bool redrawCursor = capture || (menu != null && LogoMenu.CoversCursor(input.Mouse));
         if (MainMenuUpdateLogOverlay.IsOpen)
         {
-            ResetMenuButtonState();
-            MainMenuUpdateLogOverlay.Draw(Main.spriteBatch);
-            _menuButtonWasDown = Main.mouseLeft;
+            _alpha = 0f;
+            Rectangle nativeEntries = menu != null ? LogoMenu.NativeEntries : LogoMenuFlyout.GetNativeEntries();
+            bool coversCursor = MainMenuUpdateLogOverlay.Draw(Main.spriteBatch, input.Mouse, menu, nativeEntries,
+                split != null, (float)gameTime.TotalGameTime.TotalSeconds);
+            if (redrawCursor || coversCursor)
+                MainMenuUpdateLogOverlay.DrawCursorOnTop(Main.spriteBatch);
             return;
         }
 
-        LuxcinderModMenu menu = ModContent.GetInstance<LuxcinderModMenu>();
-        TryDrawMenuButtons(Main.spriteBatch, menu);
+        if (redrawCursor)
+            MainMenuUpdateLogOverlay.DrawCursorOnTop(Main.spriteBatch);
+
+        if (menu == null || LogoMenu.IsOpen)
+        {
+            _alpha = 0f;
+            return;
+        }
 
         int focusedMenuIndex = GetFocusedMenuIndex();
         bool hoveringTargetButton = !PlayerInput.UsingGamepad &&
-                                    (focusedMenuIndex == SinglePlayerMenuIndex ||
-                                     focusedMenuIndex == MultiplayerMenuIndex);
-
+                                    (focusedMenuIndex == SinglePlayerMenuIndex || focusedMenuIndex == MultiplayerMenuIndex);
         _alpha = MathHelper.Lerp(_alpha, hoveringTargetButton ? 1f : 0f, FadeLerp);
-        if (_alpha <= 0.01f)
-            return;
-
-        TryDrawTooltip(Main.spriteBatch, _alpha);
+        if (_alpha > 0.01f)
+            TryDrawTooltip(Main.spriteBatch, _alpha, menu, (float)gameTime.TotalGameTime.TotalSeconds);
     }
 
-    private readonly struct MenuButtonLayout
+    private void DrawMenuControls(SpriteBatch spriteBatch, GameTime time, MenuInput input, LuxcinderModMenu? menu,
+        bool split, Rectangle cameraButton)
     {
-        public readonly string Text;
-        public readonly Vector2 Position;
-        public readonly Rectangle Panel;
-        public readonly Rectangle HitBounds;
+        bool restoreBatch = SpriteBatchBeginCalledField?.GetValue(spriteBatch) is true;
+        if (restoreBatch)
+            spriteBatch.End();
 
-        public MenuButtonLayout(string text, Vector2 position, Rectangle panel, Rectangle hitBounds)
-        {
-            Text = text;
-            Position = position;
-            Panel = panel;
-            HitBounds = hitBounds;
-        }
-    }
-
-    private void TryDrawMenuButtons(SpriteBatch spriteBatch, LuxcinderModMenu menu)
-    {
-        if (spriteBatch == null || menu == null)
-            return;
-
-        DynamicSpriteFont font = FontAssets.MouseText.Value;
-        Rectangle viewport = GetViewportBounds();
-        string themeText = GetLocalizedButtonText(
-            ThemeButtonTextKey,
-            ThemeButtonFallbackZh,
-            ThemeButtonFallbackEn);
-        string musicText = GetLocalizedButtonText(
-            MusicButtonTextKey,
-            MusicButtonFallbackZh,
-            MusicButtonFallbackEn);
-        string updateLogText = GetLocalizedButtonText(
-            UpdateLogButtonTextKey,
-            UpdateLogButtonFallbackZh,
-            UpdateLogButtonFallbackEn);
-        float bottomAnchor = viewport.Bottom - MenuButtonBottomPadding - viewport.Height * MenuButtonUpwardScreenRatio;
-        MenuButtonLayout musicButton = CreateButtonLayout(font, musicText, viewport, bottomAnchor);
-        float buttonGap = MenuButtonGapPixels * MenuButtonVisualScale;
-        MenuButtonLayout themeButton = CreateButtonLayout(font, themeText, viewport, musicButton.Position.Y - buttonGap);
-        MenuButtonLayout updateLogButton = CreateTopButtonLayout(font, updateLogText, viewport);
-
-        Point mousePixels = MapMouseToViewport(viewport);
-        bool hoveringThemeButton = themeButton.HitBounds.Contains(mousePixels);
-        bool hoveringMusicButton = musicButton.HitBounds.Contains(mousePixels);
-        bool hoveringUpdateLogButton = updateLogButton.HitBounds.Contains(mousePixels);
-        _themeButtonHoverAlpha = MathHelper.Lerp(
-            _themeButtonHoverAlpha,
-            hoveringThemeButton ? 1f : 0f,
-            FadeLerp);
-        _musicButtonHoverAlpha = MathHelper.Lerp(
-            _musicButtonHoverAlpha,
-            hoveringMusicButton ? 1f : 0f,
-            FadeLerp);
-        _updateLogButtonHoverAlpha = MathHelper.Lerp(
-            _updateLogButtonHoverAlpha,
-            hoveringUpdateLogButton ? 1f : 0f,
-            FadeLerp);
-
-        bool mouseDown = Main.hasFocus && Main.mouseLeft;
-        if (mouseDown && !_menuButtonWasDown)
-        {
-            if (hoveringThemeButton && !menu.IsThemeTransitioning)
-                menu.TrySwitchTheme();
-            else if (hoveringMusicButton)
-                menu.SwitchMusic();
-            else if (hoveringUpdateLogButton)
-                MainMenuUpdateLogOverlay.Open();
-        }
-        _menuButtonWasDown = mouseDown;
-
-        Texture2D pixel = TextureAssets.MagicPixel.Value;
-
-        bool restoreMenuBatch = false;
-        bool overlayBatchStarted = false;
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+            DepthStencilState.None, RasterizerState.CullNone, effect: null, menu == null ? Matrix.Identity : Main.UIScaleMatrix);
         try
         {
-            bool beginCalled = SpriteBatchBeginCalledField?.GetValue(spriteBatch) is true;
-            if (beginCalled)
+            var batch = new SpriteBatchX(spriteBatch);
+            float seconds = (float)time.TotalGameTime.TotalSeconds;
+            if (!CameraMode.IsActive)
             {
-                spriteBatch.End();
-                restoreMenuBatch = true;
+                if (menu != null)
+                    LogoMenu.Draw(batch, time, menu, split, input.Mouse, UpdateLogoHint(time));
+                else
+                    DrawLanguageButton(batch, input, seconds);
             }
 
-            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                DepthStencilState.None, RasterizerState.CullNone, effect: null, Matrix.Identity);
-            overlayBatchStarted = true;
-            DrawMenuButton(
-                spriteBatch,
-                pixel,
-                font,
-                themeButton,
-                _themeButtonHoverAlpha,
-                menu.IsThemeTransitioning ? 0.62f : 1f);
-            DrawMenuButton(
-                spriteBatch,
-                pixel,
-                font,
-                musicButton,
-                _musicButtonHoverAlpha,
-                1f);
-            DrawMenuButton(
-                spriteBatch,
-                pixel,
-                font,
-                updateLogButton,
-                _updateLogButtonHoverAlpha,
-                1f);
+            if (menu != null && !cameraButton.IsEmpty)
+                CameraMode.Draw(batch, cameraButton, seconds, menu.SceneLighting);
         }
         finally
         {
-            if (overlayBatchStarted)
-            {
-                try { spriteBatch.End(); }
-                catch { }
-            }
-
-            if (restoreMenuBatch)
-            {
-                try
-                {
-                    spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
-                        DepthStencilState.None, RasterizerState.CullNone, effect: null, Main.UIScaleMatrix);
-                }
-                catch { }
-            }
+            spriteBatch.End();
+            if (restoreBatch)
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, RasterizerState.CullNone, effect: null, Main.UIScaleMatrix);
         }
     }
 
-    private void ResetMenuButtonState()
+    private float UpdateLogoHint(GameTime time)
     {
-        _alpha = 0f;
-        _themeButtonHoverAlpha = 0f;
-        _musicButtonHoverAlpha = 0f;
-        _updateLogButtonHoverAlpha = 0f;
+        if (!LogoMenu.HasLogo)
+            return 0f;
+
+        if (!_logoHintSeen)
+        {
+            _logoHintSeen = true;
+            _logoHintRemaining = 5f;
+            _menuPreferences?.Put(LogoHintSeenKey, true);
+            if (_menuPreferences?.Save() == false)
+                Mod.Logger.Warn("Could not save the Luxcinder logo hint preference.");
+        }
+
+        _logoHintRemaining = LogoMenu.IsOpen ? 0f : Math.Max(0f, _logoHintRemaining - (float)time.ElapsedGameTime.TotalSeconds);
+        return Math.Min(1f, _logoHintRemaining);
     }
 
-    private static MenuButtonLayout CreateButtonLayout(
-        DynamicSpriteFont font,
-        string text,
-        Rectangle viewport,
-        float bottom)
+    private void DrawLanguageButton(SpriteBatchX batch, MenuInput input, float seconds)
     {
-        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
-        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
-        Vector2 textSize = font.MeasureString(text) * MenuButtonTextScale;
-        Vector2 buttonSize = textSize + new Vector2(horizontalPadding * 2f, verticalPadding * 2f);
-        Vector2 position = new(
-            viewport.Right - MenuButtonRightPadding - buttonSize.X,
-            bottom - buttonSize.Y);
-        Rectangle panel = new(
-            (int)MathF.Round(position.X),
-            (int)MathF.Round(position.Y),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.X)),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.Y)));
-        Rectangle hitBounds = panel;
-        int hitExpansion = Math.Max(
-            0,
-            (int)MathF.Ceiling(MenuButtonHitPadding * MenuButtonVisualScale));
-        hitBounds.Inflate(hitExpansion, hitExpansion);
-        return new MenuButtonLayout(text, position, panel, hitBounds);
+        DynamicSpriteFont font = FontAssets.MouseText.Value;
+        string text = Language.GetTextValue(MainMenuUpdateLogOverlay.LanguageButtonKey);
+        Vector2 size = font.MeasureString(text) * 1.8f;
+        const int padding = 28;
+        Rectangle viewport = GetViewportBounds();
+        int width = (int)MathF.Ceiling(size.X) + padding * 2;
+        var bounds = new Rectangle(viewport.Right - width - padding, viewport.Top + padding, width, (int)MathF.Ceiling(size.Y) + 32);
+        var mouse = new Point(viewport.Left + (int)MathF.Round(input.Mouse.X * viewport.Width / (float)Math.Max(1, Main.screenWidth)),
+            viewport.Top + (int)MathF.Round(input.Mouse.Y * viewport.Height / (float)Math.Max(1, Main.screenHeight)));
+        Rectangle hit = bounds;
+        hit.Inflate(8, 8);
+        bool hovering = hit.Contains(mouse) && !PlayerInput.UsingGamepad;
+        _legacyLanguageHover = MathHelper.Lerp(_legacyLanguageHover, hovering ? 1f : 0f, FadeLerp);
+        if (hovering && input.Click)
+            MainMenuUpdateLogOverlay.Open(MainMenuUpdateLogOverlay.Page.Language);
+
+        float alpha = 0.72f + _legacyLanguageHover * 0.28f;
+        SpriteBatch spriteBatch = batch.WrappedSpriteBatch;
+        Vector2 textAt = new(bounds.X + padding, bounds.Y + 16);
+        MenuSceneLighting.ForWallpaper(0).DrawTextFog(batch, textAt, size, seconds, alpha, hovering);
+        Color textColor = Color.Lerp(Color.White * 0.82f, Color.White, _legacyLanguageHover) * alpha;
+        spriteBatch.DrawString(font, text, textAt + new Vector2(2f), Color.Black * (0.8f * alpha), 0f, Vector2.Zero, 1.8f, SpriteEffects.None, 0f);
+        spriteBatch.DrawString(font, text, textAt, textColor, 0f, Vector2.Zero, 1.8f, SpriteEffects.None, 0f);
     }
 
-    private static MenuButtonLayout CreateTopButtonLayout(
-        DynamicSpriteFont font,
-        string text,
-        Rectangle viewport)
-    {
-        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
-        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
-        Vector2 textSize = font.MeasureString(text) * MenuButtonTextScale;
-        Vector2 buttonSize = textSize + new Vector2(horizontalPadding * 2f, verticalPadding * 2f);
-        Vector2 position = new(
-            viewport.Right - MenuButtonRightPadding - buttonSize.X,
-            viewport.Top + MenuButtonTopPadding);
-        Rectangle panel = new(
-            (int)MathF.Round(position.X),
-            (int)MathF.Round(position.Y),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.X)),
-            Math.Max(1, (int)MathF.Ceiling(buttonSize.Y)));
-        Rectangle hitBounds = panel;
-        int hitExpansion = Math.Max(
-            0,
-            (int)MathF.Ceiling(MenuButtonHitPadding * MenuButtonVisualScale));
-        hitBounds.Inflate(hitExpansion, hitExpansion);
-        return new MenuButtonLayout(text, position, panel, hitBounds);
-    }
-
-    private static void DrawMenuButton(
-        SpriteBatch spriteBatch,
-        Texture2D pixel,
-        DynamicSpriteFont font,
-        MenuButtonLayout button,
-        float hoverAlpha,
-        float availabilityAlpha)
-    {
-        float alpha = availabilityAlpha * (0.72f + hoverAlpha * 0.28f);
-        Color panelColor = Color.Black * (0.55f * alpha);
-        Color borderColor = Color.Lerp(
-            new Color(170, 150, 210),
-            new Color(255, 222, 135),
-            hoverAlpha) * alpha;
-        Color textColor = Color.Lerp(Color.White * 0.82f, Color.White, hoverAlpha) * alpha;
-        spriteBatch.Draw(pixel, button.Panel, panelColor);
-        DrawBorder(
-            spriteBatch,
-            pixel,
-            button.Panel,
-            borderColor,
-            Math.Max(1, (int)MathF.Round(MenuButtonVisualScale)));
-
-        float horizontalPadding = MenuButtonHorizontalPadding * MenuButtonVisualScale;
-        float verticalPadding = MenuButtonVerticalPadding * MenuButtonVisualScale;
-        Vector2 textPosition = button.Position + new Vector2(horizontalPadding, verticalPadding);
-        Vector2 shadowOffset = Vector2.One * MenuButtonVisualScale;
-        spriteBatch.DrawString(
-            font,
-            button.Text,
-            textPosition + shadowOffset,
-            Color.Black * (0.8f * alpha),
-            0f,
-            Vector2.Zero,
-            MenuButtonTextScale,
-            SpriteEffects.None,
-            0f);
-        spriteBatch.DrawString(
-            font,
-            button.Text,
-            textPosition,
-            textColor,
-            0f,
-            Vector2.Zero,
-            MenuButtonTextScale,
-            SpriteEffects.None,
-            0f);
-    }
-
-    private static string GetLocalizedButtonText(string key, string fallbackZh, string fallbackEn)
-    {
-        string value = Language.GetTextValue(key);
-        if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, key, StringComparison.Ordinal))
-            return value;
-
-        return Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
-            ? fallbackZh
-            : fallbackEn;
-    }
-
-    private static void TryDrawTooltip(SpriteBatch spriteBatch, float alpha)
+    private static void TryDrawTooltip(SpriteBatch spriteBatch, float alpha, LuxcinderModMenu? menu, float seconds)
     {
         if (spriteBatch == null)
             return;
@@ -425,7 +292,7 @@ public sealed class MainMenuTeamTipSystem : ModSystem
                 Matrix.Identity);
             overlayBatchStarted = true;
 
-            DrawTooltip(spriteBatch, alpha);
+            DrawTooltip(spriteBatch, alpha, menu?.SceneLighting ?? MenuSceneLighting.ForWallpaper(0), seconds);
         }
         finally
         {
@@ -453,7 +320,7 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         }
     }
 
-    private static void DrawTooltip(SpriteBatch spriteBatch, float alpha)
+    private static void DrawTooltip(SpriteBatch spriteBatch, float alpha, MenuSceneLighting lighting, float seconds)
     {
         string text = GetLocalizedText();
         if (string.IsNullOrWhiteSpace(text))
@@ -485,7 +352,9 @@ public sealed class MainMenuTeamTipSystem : ModSystem
 
         Vector2 panelCenter = new(
             viewport.X + viewport.Width * 0.5f,
-            viewport.Bottom - BottomOffsetPixels);
+            ModContent.GetInstance<SplitMainMenuSystem>().PlacedEntries
+                ? viewport.Top + viewport.Height * 0.77f
+                : viewport.Bottom - BottomOffsetPixels);
         Vector2 panelPosition = panelCenter - new Vector2(panelWidth, panelHeight) * 0.5f;
 
         panelPosition.X = MathHelper.Clamp(
@@ -503,14 +372,10 @@ public sealed class MainMenuTeamTipSystem : ModSystem
             Math.Max(1, (int)MathF.Ceiling(panelWidth)),
             Math.Max(1, (int)MathF.Ceiling(panelHeight)));
 
-        Texture2D pixel = TextureAssets.MagicPixel.Value;
-        Color background = new Color(18, 14, 20) * (0.88f * alpha);
-        Color border = new Color(255, 214, 90) * (0.95f * alpha);
         Color textColor = Color.White * alpha;
         Color shadow = Color.Black * (0.72f * alpha);
 
-        spriteBatch.Draw(pixel, panel, background);
-        DrawBorder(spriteBatch, pixel, panel, border, Math.Max(1, (int)MathF.Round(2f * renderScale)));
+        lighting.DrawPanelFog(new SpriteBatchX(spriteBatch), panel, seconds, alpha);
 
         Vector2 cursor = panelPosition + new Vector2(panelPadding);
         for (int i = 0; i < lines.Count; i++)
@@ -539,22 +404,13 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         return new Rectangle(0, 0, Math.Max(1, Main.screenWidth), Math.Max(1, Main.screenHeight));
     }
 
-    private static Point MapMouseToViewport(Rectangle viewport)
-    {
-        float screenWidth = Math.Max(1, Main.screenWidth);
-        float screenHeight = Math.Max(1, Main.screenHeight);
-        float x = viewport.Left + Main.mouseX * (viewport.Width / screenWidth);
-        float y = viewport.Top + Main.mouseY * (viewport.Height / screenHeight);
-        return new Point((int)MathF.Round(x), (int)MathF.Round(y));
-    }
-
     private static string GetLocalizedText()
     {
         string value = Language.GetTextValue(TextKey);
         if (!string.IsNullOrWhiteSpace(value) && !string.Equals(value, TextKey, StringComparison.Ordinal))
             return value;
 
-        return Language.ActiveCulture.Name.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+        return LuxcinderLanguageSystem.CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
             ? FallbackZh
             : FallbackEn;
     }
@@ -614,12 +470,4 @@ public sealed class MainMenuTeamTipSystem : ModSystem
         return result;
     }
 
-    private static void DrawBorder(SpriteBatch spriteBatch, Texture2D pixel, Rectangle rectangle, Color color, int thickness)
-    {
-        thickness = Math.Max(1, thickness);
-        spriteBatch.Draw(pixel, new Rectangle(rectangle.X, rectangle.Y, rectangle.Width, thickness), color);
-        spriteBatch.Draw(pixel, new Rectangle(rectangle.X, rectangle.Bottom - thickness, rectangle.Width, thickness), color);
-        spriteBatch.Draw(pixel, new Rectangle(rectangle.X, rectangle.Y, thickness, rectangle.Height), color);
-        spriteBatch.Draw(pixel, new Rectangle(rectangle.Right - thickness, rectangle.Y, thickness, rectangle.Height), color);
-    }
 }

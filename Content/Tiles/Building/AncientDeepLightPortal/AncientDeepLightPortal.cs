@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.DataStructures;
@@ -234,7 +235,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             string key = "Mods.Luxcinder.World.AncientDeepLightPortal." + name;
             string message = Language.GetTextValue(key);
             if (string.IsNullOrWhiteSpace(message) || string.Equals(message, key, StringComparison.Ordinal))
-                message = Language.ActiveCulture.Name.StartsWith("zh") ? chineseFallback : englishFallback;
+                message = LuxcinderLanguageSystem.CultureName.StartsWith("zh") ? chineseFallback : englishFallback;
             Main.NewText(message, Color.LightGoldenrodYellow);
         }
 

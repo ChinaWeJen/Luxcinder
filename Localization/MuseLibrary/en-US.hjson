@@ -63,11 +63,6 @@ Mods: {
 				DisplayName: Folio of the Nine Songs
 				Tooltip: Old readers have filled its margins with harmonies
 			}
-
-			FangSilkCocoon: {
-				DisplayName: Fang Silk Cocoon
-				Tooltip: ""
-			}
 		}
 	}
 }

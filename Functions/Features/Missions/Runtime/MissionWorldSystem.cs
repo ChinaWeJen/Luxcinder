@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Luxcinder.Functions.Features.Missions.Announcements;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Multiplayer;
 using Luxcinder.Functions.Networking;
@@ -563,7 +564,7 @@ public sealed class MissionWorldSystem : ModSystem
             return new(MissionOperationCode.ConditionsNotMet, "One or more objectives are unsatisfied for the turn-in policy.");
 
         // 先扣材料再发奖励：避免“奖励已发但材料扣不掉”的状态错乱
-        string consumptionSummary = null;
+        NetworkText consumptionSummary = null;
         if (distributedTurnIn)
         {
             if (!TryConsumeTurnInItemsFromOnlinePlayers(mission, completingPlayer, out consumptionSummary))
@@ -590,7 +591,7 @@ public sealed class MissionWorldSystem : ModSystem
         }
 
         // 任务交付消耗（目前只对“收集物品”条件生效）
-        if (BroadcastTurnInConsumptionDetails && !string.IsNullOrWhiteSpace(consumptionSummary))
+        if (BroadcastTurnInConsumptionDetails && consumptionSummary != null)
             BroadcastTurnInConsumed(consumptionSummary);
 
         // 记录“最后完成者”，用于多人世界共享任务的 UI 右侧展示
@@ -602,6 +603,7 @@ public sealed class MissionWorldSystem : ModSystem
 
         if (Main.netMode == NetmodeID.Server)
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status, completedByWho: mission.LastCompletedByWhoAmI, completedByName: mission.LastCompletedByName, completedTick: mission.LastCompletedAtServerTick);
+        MissionAnnouncementSystem.AnnounceCompleted(id);
         return MissionOperationResult.Success;
     }
 
@@ -699,13 +701,12 @@ public sealed class MissionWorldSystem : ModSystem
         }
     }
 
-    private static void ConsumeTurnInItems(Mission mission, Player player, out string summary)
+    private static void ConsumeTurnInItems(Mission mission, Player player, out NetworkText summary)
     {
         summary = null;
         if (mission == null || player == null)
             return;
 
-        List<string> lines = null;
         foreach (var cond in mission.Conditions)
         {
             if (cond is not ItemCollectCondition itemCond)
@@ -715,16 +716,11 @@ public sealed class MissionWorldSystem : ModSystem
             if (removed <= 0)
                 continue;
 
-            lines ??= new List<string>();
-            string itemName = GetItemNameSafe(itemCond.ItemType);
-            lines.Add($"{itemName}×{removed}（{player.name}-{removed}）");
+            summary = AppendConsumption(summary, itemCond.ItemType, removed, $"{player.name} -{removed}");
         }
-
-        if (lines != null)
-            summary = string.Join("；", lines);
     }
 
-    private static bool TryConsumeTurnInItemsFromOnlinePlayers(Mission mission, Player preferFirst, out string summary)
+    private static bool TryConsumeTurnInItemsFromOnlinePlayers(Mission mission, Player preferFirst, out NetworkText summary)
     {
         summary = null;
         if (mission == null)
@@ -787,7 +783,6 @@ public sealed class MissionWorldSystem : ModSystem
             added.Add(p.whoAmI);
         }
 
-        List<string> lines = new List<string>();
         foreach (var kv in requiredByItem)
         {
             int itemType = kv.Key;
@@ -803,18 +798,15 @@ public sealed class MissionWorldSystem : ModSystem
                     continue;
 
                 remaining -= taken;
-                perPlayer.Add($"{p.name}-{taken}");
+                perPlayer.Add($"{p.name} -{taken}");
             }
 
             // 理论上不会发生（前面校验过总量），兜底避免状态错乱
             if (remaining > 0)
                 return false;
 
-            string itemName = GetItemNameSafe(itemType);
-            lines.Add($"{itemName}×{required}（{string.Join("，", perPlayer)}）");
+            summary = AppendConsumption(summary, itemType, required, string.Join(", ", perPlayer));
         }
-
-        summary = lines.Count == 0 ? null : string.Join("；", lines);
         return true;
     }
 
@@ -823,36 +815,23 @@ public sealed class MissionWorldSystem : ModSystem
         return LuxNet.ConsumeInventoryItems(player, itemType, amount);
     }
 
-    private static void BroadcastTurnInConsumed(string consumptionSummary)
+    private const string TurnInTextRoot = "Mods.Luxcinder.MissionSystem.TeamTurnIn.";
+
+    private static NetworkText AppendConsumption(NetworkText summary, int itemType, int total, string players)
     {
-        if (string.IsNullOrWhiteSpace(consumptionSummary))
-            return;
+        NetworkText line = NetworkText.FromKey(TurnInTextRoot + "ConsumptionLine", Lang.GetItemName(itemType).ToNetworkText(), total, players);
+        return summary == null ? line : NetworkText.FromKey(TurnInTextRoot + "ConsumptionJoin", summary, line);
+    }
 
-        string key = "Mods.Luxcinder.MissionSystem.TeamTurnIn.Consumed";
-        string msg = Language.Exists(key)
-            ? Language.GetTextValue(key, consumptionSummary)
-            : $"Turn-in consumed: {consumptionSummary}";
-
+    private static void BroadcastTurnInConsumed(NetworkText consumptionSummary)
+    {
+        NetworkText message = NetworkText.FromKey(TurnInTextRoot + "Consumed", consumptionSummary);
         Color color = new Color(180, 240, 180);
 
         if (Main.netMode == NetmodeID.Server)
-            ChatHelper.BroadcastChatMessage(NetworkText.FromLiteral(msg), color);
+            ChatHelper.BroadcastChatMessage(message, color);
         else
-            Main.NewText(msg, color);
-    }
-
-    private static string GetItemNameSafe(int itemType)
-    {
-        try
-        {
-            if (itemType <= 0)
-                return $"Item:{itemType}";
-            return Lang.GetItemNameValue(itemType);
-        }
-        catch
-        {
-            return $"Item:{itemType}";
-        }
+            Main.NewText(message.ToString(), color);
     }
 
     private static void ConsumeItemFromPlayerInventory(Player player, int itemType, int amount)

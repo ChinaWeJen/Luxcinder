@@ -39,4 +39,34 @@ public sealed class DialogueFontAtlasTests
                     foreach (char character in line.Trim()[3..].Trim())
                         Assert.Contains(character, codes);
     }
+
+    [Theory]
+    [InlineData("DialogueOrangeAtlas")]
+    [InlineData("DialoguePixelAtlas")]
+    public void FontAndFallbackCoverAllRaniaDialogueLanguages(string atlasName)
+    {
+        string directory = Path.Combine(RepositoryTestPaths.Root, "Assets/Textures/Font");
+        var codes = new HashSet<char>();
+        foreach (string name in new[] { atlasName, "DialogueCjkFallbackAtlas" })
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory, name + ".json")));
+            foreach (var glyph in document.RootElement.GetProperty("Glyphs").EnumerateArray())
+                codes.Add((char)glyph[0].GetInt32());
+        }
+
+        string scripts = Path.Combine(RepositoryTestPaths.Root, "Content/DialogueSystem/RaniaDialogue/Dialogues");
+        string[] prefixes = { "zh:", "en:", "zh-Hant:", "ja-JP:" };
+        foreach (string path in Directory.EnumerateFiles(scripts, "*.luxscript2"))
+        {
+            foreach (string line in File.ReadLines(path))
+            {
+                string content = line.TrimStart();
+                string? prefix = Array.Find(prefixes, p => content.StartsWith(p, StringComparison.Ordinal));
+                if (prefix == null)
+                    continue;
+                foreach (char character in content[prefix.Length..].Trim())
+                    Assert.True(codes.Contains(character), $"{Path.GetFileName(path)} ({prefix}) lacks '{character}' in {atlasName} and fallback.");
+            }
+        }
+    }
 }

@@ -35,9 +35,17 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModLoad()
         {
-            if (Main.dedServ)
+            if (!Main.dedServ)
+                Main.OnPreDraw += InitializeOnModList;
+        }
+
+        private void InitializeOnModList(GameTime _)
+        {
+            if (!Main.gameMenu || Main.MenuUI?.CurrentState?.GetType().FullName is not
+                ("Terraria.ModLoader.UI.UIMods" or "Terraria.ModLoader.UI.ModBrowser.UIModBrowser"))
                 return;
 
+            Main.OnPreDraw -= InitializeOnModList;
             _active = true;
             _mod = Mod;
 
@@ -171,6 +179,7 @@ namespace Luxcinder.Content.Menu
 
         public override void OnModUnload()
         {
+            Main.OnPreDraw -= InitializeOnModList;
             if (_hooksInstalled)
             {
                 MonoModHookLifecycle.TryRemove(_uiElementDrawMethod, _hookUIElementDrawDelegate, Mod, "ModListIconGlow: UIElement.Draw");

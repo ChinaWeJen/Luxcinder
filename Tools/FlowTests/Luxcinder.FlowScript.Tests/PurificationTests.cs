@@ -25,7 +25,7 @@ public sealed class PurificationTests
         Collision.InShimmer = true;
         Collision.InWater = false;
         NetMessage.Sent.Clear();
-        return new(42);
+        return new();
     }
 
     private static void TickFromThrough(RaniaShimmerPurificationCondition condition, ulong first, ulong last)
@@ -117,9 +117,24 @@ public sealed class PurificationTests
         TickFromThrough(condition, 0, 180);
         var tag = new TagCompound();
         condition.Save(tag);
-        var restored = new RaniaShimmerPurificationCondition(42);
+        var restored = new RaniaShimmerPurificationCondition();
         restored.Load(tag);
         Assert.True(restored.IsAccomplished(new Player()));
+    }
+
+    [Fact]
+    public void ReloadIgnoresLegacyRuntimeItemId()
+    {
+        const int formerPendantType = 9142;
+        var condition = Create();
+        condition.Load(new TagCompound { ["ItemType"] = formerPendantType });
+        Main.item[0].type = formerPendantType;
+        TickFromThrough(condition, 0, 180);
+        Assert.False(condition.IsAccomplished(new Player()));
+
+        Main.item[0] = MakePendant();
+        TickFromThrough(condition, 181, 361);
+        Assert.True(condition.IsAccomplished(new Player()));
     }
 
     [Fact]

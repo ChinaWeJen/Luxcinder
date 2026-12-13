@@ -14,6 +14,12 @@ internal sealed class FangArenaWorldGen
     internal string LastFailureSummary { get; private set; } = "";
 
     internal bool TryReserve(out FangArenaLayout layout, out FangArenaPlacement placement)
+        => TryPlace(reserve: true, out layout, out placement);
+
+    internal bool TryBuildLate(out FangArenaLayout layout, out FangArenaPlacement placement)
+        => TryPlace(reserve: false, out layout, out placement);
+
+    private bool TryPlace(bool reserve, out FangArenaLayout layout, out FangArenaPlacement placement)
     {
         layout = null;
         placement = default;
@@ -37,7 +43,10 @@ internal sealed class FangArenaWorldGen
                     var site = new FangArenaPlacement(mouth, attempt == 0 ? outward : !outward);
                     if (!CanPlace(plan, site, validTiles, out string reason))
                     { rejected[reason] = rejected.TryGetValue(reason, out int count) ? count + 1 : 1; continue; }
-                    Reserve(plan, site);
+                    if (reserve)
+                        Reserve(plan, site);
+                    else
+                        Build(plan, site);
                     GenVars.structures.AddProtectedStructure(site.World(plan.ChangedBounds), 8);
                     layout = plan;
                     placement = site;
@@ -185,10 +194,16 @@ internal sealed class FangArenaWorldGen
             reservedTiles.Clear();
             return false;
         }
-        WriteTiles(layout, site);
-        BuildingStudioIntegrations.Apply("FangArena", new(site.Origin.X, site.Origin.Y, FangArenaLayout.Width, FangArenaLayout.Height), site.Mirrored);
+        Build(layout, site);
         reservedTiles.Clear();
         return true;
+    }
+
+    private static void Build(FangArenaLayout layout, FangArenaPlacement site)
+    {
+        WriteTiles(layout, site);
+        BuildingStudioIntegrations.Apply("FangArena",
+            new(site.Origin.X, site.Origin.Y, FangArenaLayout.Width, FangArenaLayout.Height), site.Mirrored);
     }
 
     internal static void WriteTiles(FangArenaLayout layout, FangArenaPlacement site)

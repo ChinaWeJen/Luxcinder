@@ -57,6 +57,8 @@
 | `ui.advanced.brightness` | Shader 亮度高光 | Advanced | 悬停、选中或强调时提升纹理亮度 | `Advanced/UIBrightnessShaderEffect.cs` |
 | `ui.advanced.pixelation` | Shader 像素化 | Advanced | 故障、回忆、传送等低分辨率过渡 | `Advanced/UIPixelationShaderEffect.cs` |
 | `ui.advanced.flow` | Shader 流动纹理 | Advanced | 能量条、光带和特殊进度条的纹理流动 | `Advanced/UIFlowShaderEffect.cs` |
+| `ui.advanced.fog_panel` | 雾气面板 | Advanced | 半透明流雾面板与按钮底座 | `Advanced/UIFogPanelEffect.cs` |
+| `ui.advanced.fog` | 雾气 | Advanced | 在文字后方绘制轻雾，或在大面板内容下方绘制深色流雾 | `Advanced/UIFogEffect.cs` |
 
 ## 选用建议
 
@@ -102,10 +104,14 @@
 | `ui.advanced.brightness` | `Draw(... brightness, opacity)` | 亮度建议 `1.05..1.3`；Shader 缺失时保留透明度回退 |
 | `ui.advanced.pixelation` | `Draw(... targetResolution)` | 目标分辨率越小像素块越大；至少为 `1 x 1` |
 | `ui.advanced.flow` | `Draw(... color, time, settings)` | 默认 `0.35` UV 周期/秒，可调首尾淡化比例 |
+| `ui.advanced.fog_panel` | `UIFogPanelEffect.Draw(batch, bounds, seconds, style)` | 时间单位为秒。可调底色、雾色、高光、圆角、透明度和边缘强调。绘制完再提交文字和图标 |
+| `ui.advanced.fog` | `UIFogEffect.Draw(batch, contentBounds, seconds, shade, mist, opacity, depth)` | `depth: 0f` 用于文字，`depth: 1f` 用于大面板。雾会从内容区域向外消散 |
+| `ui.advanced.fog` 滚动条 | `UIFogEffect.DrawScrollbar(batch, track, thumb, seconds, enabled, dragging)` | 轨道以低对比薄雾融入面板，滑块以缓慢打旋的雾团标示当前位置，拖动时略微提亮 |
 
 ## 高级效果边界
 
-- 三个高级效果都通过 `UIShaderEffectUtility` 保存并恢复当前 SpriteBatch 状态，调用方不要自行嵌套额外的 `End/Begin`。
+- 高级效果通过 `UIShaderEffectUtility` 保存并恢复当前 SpriteBatch 状态，调用方可在同一批次继续绘制。
 - 自动回退只处理资源未加载、已释放、设备不匹配或参数缺失；真正的绘制逻辑错误不会被静默吞掉。
 - 一次 Shader 绘制至少产生一次批次切换。连续绘制大量同类元素时，应在更高层批量组织，而不是逐元素调用本库入口。
 - `ui.advanced.flow` 复用现有 `StandardFlowShader`，纹理需要能横向无缝重复，否则流动接缝会明显。
+- `ui.advanced.fog` 在着色器不可用时由调用方继续绘制文字与图标。

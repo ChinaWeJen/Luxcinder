@@ -59,6 +59,8 @@
     <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueParagraph.cs" Link="Dialogue2\DialogueParagraph.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\Core\DialogueScript.cs" Link="Dialogue2\DialogueScript.cs" />
     <Compile Include="..\..\..\Content\MainDialogueSystem\Core\LocalizedText.cs" Link="Dialogue2\LocalizedText.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/Runtime/DialogueState.cs" Link="Dialogue2/DialogueState.cs" />
+    <Compile Include="../../../Content/MainDialogueSystem/Runtime/DialogueActionRegistry.cs" Link="Dialogue2/DialogueActionRegistry.cs" />
   </ItemGroup>
 
   <ItemGroup>

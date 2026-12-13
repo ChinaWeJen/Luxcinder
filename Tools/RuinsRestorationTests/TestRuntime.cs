@@ -1,14 +1,22 @@
 // Minimal host substitutes for executing the real restoration, encounter, and kill handlers without a game process.
 namespace Microsoft.Xna.Framework
 {
-    public readonly record struct Point(int X, int Y);
+    public readonly record struct Point(int X, int Y)
+    {
+        public Vector2 ToVector2() => new(X, Y);
+    }
     public readonly record struct Rectangle(int X, int Y, int Width, int Height)
     {
         public int Left => X; public int Top => Y; public int Right => X + Width; public int Bottom => Y + Height;
         public Point Center => new(X + Width / 2, Y + Height / 2);
+        public static Rectangle Empty => default;
+        public bool IsEmpty => Width == 0 && Height == 0;
+        public bool Intersects(Rectangle other) =>
+            Left < other.Right && Right > other.Left && Top < other.Bottom && Bottom > other.Top;
     }
     public record struct Vector2(float X, float Y)
     {
+        public Vector2(float value) : this(value, value) { }
         public static Vector2 Zero => default;
         public static Vector2 operator +(Vector2 a, Vector2 b) => new(a.X + b.X, a.Y + b.Y);
         public static Vector2 operator -(Vector2 a, Vector2 b) => new(a.X - b.X, a.Y - b.Y);
@@ -16,6 +24,7 @@ namespace Microsoft.Xna.Framework
         public static float Distance(Vector2 a, Vector2 b) => MathF.Sqrt(DistanceSquared(a, b));
         public static Vector2 Clamp(Vector2 v, Vector2 min, Vector2 max) => new(Math.Clamp(v.X, min.X, max.X), Math.Clamp(v.Y, min.Y, max.Y));
         public Point ToTileCoordinates() => new((int)(X / 16), (int)(Y / 16));
+        public Point ToPoint() => new((int)X, (int)Y);
     }
     public static class MathHelper
     {
@@ -43,6 +52,7 @@ namespace Terraria.ModLoader.IO
     public class TagCompound : Dictionary<string, object>
     {
         public int GetInt(string key) => TryGetValue(key, out var value) ? Convert.ToInt32(value) : 0;
+        public string GetString(string key) => Get<string>(key) ?? string.Empty;
         public T Get<T>(string key) => TryGet<T>(key, out var value) ? value : default;
         public IList<T> GetList<T>(string key) => Get<IList<T>>(key) ?? Array.Empty<T>();
         public bool TryGet<T>(string key, out T result)
@@ -73,6 +83,24 @@ namespace Terraria.ModLoader
         public Terraria.NPC NPC = new(); public int Type;
         public virtual void OnKill() { }
     }
+    public abstract class ModItem
+    {
+        public Terraria.Item Item { get; init; }
+        public int Type => Item.type;
+        public virtual bool OnPickup(Terraria.Player player) => true;
+        public virtual void UpdateInventory(Terraria.Player player) { }
+        public virtual void SaveData(IO.TagCompound tag) { }
+        public virtual void LoadData(IO.TagCompound tag) { }
+        public virtual void NetSend(BinaryWriter writer) { }
+        public virtual void NetReceive(BinaryReader reader) { }
+    }
+    public abstract class ModPlayer
+    {
+        public Terraria.Player Player { get; init; }
+        public Mod Mod { get; } = new();
+        public virtual void Initialize() { }
+        public virtual void PostUpdate() { }
+    }
     public class Mod { public ModPacket GetPacket() => new(); }
     public class ModPacket : BinaryWriter
     {
@@ -99,14 +127,46 @@ namespace Terraria
     public static class Main
     {
         public static int netMode; public static bool gameMenu;
+        public static uint GameUpdateCount;
+        public static int myPlayer;
+        public static WorldData ActiveWorldFileData { get; } = new();
+        public static Item mouseItem = new();
+        public static Chest[] chest = Array.Empty<Chest>();
+        public static IEnumerable<Player> ActivePlayers => player.Where(p => p.active);
+        public static Camera Camera { get; } = new();
         public static Player[] player = Array.Empty<Player>();
         public static NPC[] npc = Array.Empty<NPC>(); public static Item[] item = Array.Empty<Item>();
         public static int maxPlayers => player.Length; public static int maxNPCs => npc.Length; public static int maxItems => item.Length;
         public const int maxTilesX = 500, maxTilesY = 500;
         public static readonly Tile[,] tile = new Tile[maxTilesX, maxTilesY];
     }
+    public class WorldData { public Guid UniqueId { get; } = Guid.NewGuid(); }
+    public class Camera
+    {
+        public Vector2 ScaledPosition;
+        public Vector2 ScaledSize = new(800, 600);
+    }
+    public class Chest { public Item[] item; }
+    public static class Collision
+    {
+        public static bool SolidCollision(Vector2 position, int width, int height) => false;
+    }
     public class Tile { public bool HasTile; public int TileType; }
-    public class Player { public bool active, dead; public int whoAmI; public Vector2 Center; }
+    public class Player
+    {
+        private readonly Dictionary<Type, ModPlayer> _modPlayers = new();
+        public bool active, dead;
+        public int whoAmI;
+        public Vector2 Center;
+        public Item[] inventory = Array.Empty<Item>();
+        public Chest bank, bank2, bank3, bank4;
+        public T GetModPlayer<T>() where T : ModPlayer, new()
+        {
+            if (!_modPlayers.TryGetValue(typeof(T), out ModPlayer state))
+                _modPlayers[typeof(T)] = state = new T { Player = this };
+            return (T)state;
+        }
+    }
     public class NPC
     {
         public bool active, netUpdate; public int type, target, whoAmI;
@@ -126,9 +186,20 @@ namespace Terraria
     }
     public class Item
     {
-        public bool active; public int type; public Vector2 velocity; public static int SpawnCount;
-        public static int NewItem(object source, Rectangle bounds, int type)
-        { SpawnCount++; Main.item[0].active = true; Main.item[0].type = type; return 0; }
+        public bool active; public int type, stack; public Vector2 velocity, Center; public static int SpawnCount;
+        public Rectangle Hitbox => new((int)Center.X - 12, (int)Center.Y - 12, 24, 24);
+        public ModItem ModItem;
+        public void TurnToAir() { active = false; type = stack = 0; ModItem = null; }
+        public static int NewItem(object source, Rectangle bounds, int type, bool noBroadcast = false)
+        {
+            SpawnCount++;
+            var item = new Item { active = true, type = type, stack = 1, Center = bounds.Center.ToVector2() };
+            item.ModItem = new TestQuestBook { Item = item };
+            Main.item[0] = item;
+            return 0;
+        }
+
+        private sealed class TestQuestBook : global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsQuestBook { }
     }
     public static class WorldGen
     {
@@ -144,11 +215,33 @@ namespace Terraria
 namespace Luxcinder
 {
     public class Luxcinder : Terraria.ModLoader.Mod { }
-    public static class LuxcinderWorld { public static bool downedAquariusMirus; }
+    public static class LuxcinderWorld
+    {
+        public static bool downedAquariusMirus;
+        public static bool TryGetAncientDeepLightPortalTopLeft(out int x, out int y)
+        { x = y = 160; return true; }
+    }
 }
 namespace Luxcinder.Functions.Networking
 {
-    public enum LuxPacketId : byte { Ruins_RestorationBlocked = 39, Ruins_RequestEncounter = 47 }
+    public enum LuxPacketId : byte { Ruins_RestorationBlocked = 39, Ruins_RequestEncounter = 47, Ruins_BookView = 110 }
+}
+namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
+{
+    public static class AncientDeepLightPortalShared { public const int Width = 48, Height = 25; }
+}
+namespace Luxcinder.Content.NPCs.TownNPCs.Rania
+{
+    public static class RaniaMissions { public const string Help = "Rania_Help"; }
+    public static class RaniaHelpBooksTurnIn
+    {
+        public static global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsSiteId? TurnedIn;
+        public static bool IsTurnedIn(global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsSiteId id) => TurnedIn == id;
+    }
+}
+namespace Luxcinder.Functions.Features.Missions.API
+{
+    public static class MissionAPI { public static bool IsCompleted(string mission) => false; }
 }
 namespace Luxcinder.Functions.Features.Blueprints { public class BlueprintDefinition { } }
 namespace Luxcinder.Content.MainDialogueSystem.UI

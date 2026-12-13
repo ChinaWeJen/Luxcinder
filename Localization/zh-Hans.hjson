@@ -29,43 +29,43 @@ Mods: {
 			}
 
 			EchoTag: {
-				// DisplayName: Echo Tag
-				// Description: Mods.Luxcinder.Buffs.EchoTag.Description
+				DisplayName: 回响标记
+				Description: 召唤物攻击被标记的敌人时会触发苦痛回响。
 			}
 
 			Frostbite: {
-				// DisplayName: Frostbite
-				// Description: Mods.Luxcinder.Buffs.Frostbite.Description
+				DisplayName: 霜冻
+				Description: 降低生命恢复。
 			}
 
 			GloomHaven: {
-				// DisplayName: Gloom Haven
-				// Description: Mods.Luxcinder.Buffs.GloomHaven.Description
+				DisplayName: 幽光避难所
+				Description: 夜间靠近暗光庇护所时，生命恢复提高。
 			}
 
 			RottingFearHigh: {
-				// DisplayName: Rotting Fear High
-				// Description: Mods.Luxcinder.Buffs.RottingFearHigh.Description
+				DisplayName: 腐烂恐惧（高）
+				Description: 下一次激光命中将引爆恐惧。
 			}
 
 			RottingFearLow: {
-				// DisplayName: Rotting Fear Low
-				// Description: Mods.Luxcinder.Buffs.RottingFearLow.Description
+				DisplayName: 腐烂恐惧（低）
+				Description: 移动速度降低。
 			}
 
 			RottingFearMid: {
-				// DisplayName: Rotting Fear Mid
-				// Description: Mods.Luxcinder.Buffs.RottingFearMid.Description
+				DisplayName: 腐烂恐惧（中）
+				Description: 造成的伤害降低。
 			}
 
 			NightmareSeedMinionBuff: {
-				// DisplayName: Nightmare Seed Minion Buff
-				// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+				DisplayName: 梦魇种子随从
+				Description: 梦魇种子随从正在为你作战。
 			}
 
 			Alloy_Ripper_Buff: {
-				// DisplayName: Alloy_ Ripper_ Buff
-				// Description: Mods.Luxcinder.Buffs.Alloy_Ripper_Buff.Description
+				DisplayName: 合金撕裂者的活力
+				Description: 生命上限提高 100 点。
 			}
 
 			VowroseOathHeat: {
@@ -229,73 +229,69 @@ Mods: {
 			BitterEcho.DisplayName: 苦恨回响
 			IceDaggerBolt.DisplayName: 冰吻飞刃
 			LuxMysticScrollAscensionProjectile.DisplayName: 蚀光挽歌
-			// AncientDeepLightPortalAwakeningProjectile.DisplayName: Ancient Deep Light Portal Awakening Projectile
-			// RaniaPortalArrivalProjectile.DisplayName: Rania Portal Arrival Projectile
-			// NightmareSeedMinion.DisplayName: Nightmare Seed Minion
-			// NightmareSeedMinionAttack.DisplayName: Nightmare Seed Minion Attack
-			// NightmareSeedMinionLaser.DisplayName: Nightmare Seed Minion Laser
-			// NightmareSeedMinionLaserer.DisplayName: Nightmare Seed Minion Laserer
-			// NightmareFragmentProjectile.DisplayName: Nightmare Fragment Projectile
-			// NightmareFragmentCrystal.DisplayName: Nightmare Fragment Crystal
-			// NightmareFragmentSubProjectile.DisplayName: Nightmare Fragment Sub Projectile
-			// BadOmenHand.DisplayName: Bad Omen Hand
-			// EclipseCrownNode.DisplayName: Eclipse Crown Node
-			// EclipseEnergyBolt.DisplayName: Eclipse Energy Bolt
-			// EclipseLaserBeam.DisplayName: Eclipse Laser Beam
-			// EclipseMark.DisplayName: Eclipse Mark
-			// EclipsePrism.DisplayName: Eclipse Prism
-			// EclipseRift.DisplayName: Eclipse Rift
-			// DazedGraspPortal.DisplayName: Dazed Grasp Portal
-			// DetachedEyeBallProjectile.DisplayName: Detached Eye Ball Projectile
-			// PoisonFogCloud.DisplayName: Poison Fog Cloud
-			// StinkyEyeProjectile.DisplayName: Stinky Eye Projectile
-			// IceDaggerVerticalSwing.DisplayName: Ice Dagger Vertical Swing
-			// IceDaggerTear.DisplayName: Ice Dagger Tear
-			// IceDaggerThrown.DisplayName: Ice Dagger Thrown
-			// IceDaggerHitStar.DisplayName: Ice Dagger Hit Star
-			// MaliceHitStar.DisplayName: Malice Hit Star
-			// IceRiftPortalFx.DisplayName: Ice Rift Portal Fx
-			// IceDaggerInspectTrailProjectile.DisplayName: Ice Dagger Inspect Trail Projectile
-			// SourceSpiritCharge.DisplayName: Source Spirit Charge
-			// BloodiedArrow.DisplayName: Bloodied Arrow
-			// BloodTendril.DisplayName: Blood Tendril
-			// BloodThorn.DisplayName: Blood Thorn
-			// SourceSpiritOrbitRing.DisplayName: Source Spirit Orbit Ring
-			// SourceSpiritInspectShot.DisplayName: Source Spirit Inspect Shot
-			// VowroseManaBurst.DisplayName: Vowrose Mana Burst
-			// BloodboneFang.DisplayName: Bloodbone Fang
-			// DazedGraspSpawnWave.DisplayName: Dazed Grasp Spawn Wave
-			// NightmareFlowerVine.DisplayName: Nightmare Flower Vine
-			// ShadowBombardExplosion.DisplayName: Shadow Bombard Explosion
-			// ShadowBombardStrike.DisplayName: Shadow Bombard Strike
-			// NightmareNeedle.DisplayName: Nightmare Needle
-			// MandalaSeed.DisplayName: Mandala Seed
-			// MandalaArc.DisplayName: Mandala Arc
-			// DazedGraspPortalVisual.DisplayName: Dazed Grasp Portal Visual
-			// BloodthirstySwing.DisplayName: Bloodthirsty Swing
-			// BloodThirstWave.DisplayName: Blood Thirst Wave
-			// WickedDaggerSwing.DisplayName: Wicked Dagger Swing
-			// WickedDaggerThrust.DisplayName: Wicked Dagger Thrust
-			// BitterHook.DisplayName: Bitter Hook
-			// FangFearSilk.DisplayName: Fang Fear Silk
-			// RotfangDaggerHold.DisplayName: Rotfang Dagger Hold
-			// RotfangDaggerThrust.DisplayName: Rotfang Dagger Thrust
-			// RotfangExecutionSlash.DisplayName: Rotfang Execution Slash
-			// DreamRumorBolt.DisplayName: Dream Rumor Bolt
-			// DreamRumorGrasp.DisplayName: Dream Rumor Grasp
-			// DreamRumorRift.DisplayName: Dream Rumor Rift
-			// RotfangBlinkFx.DisplayName: Rotfang Blink Fx
-			// DreamRumorGraspTail.DisplayName: Dream Rumor Grasp Tail
-			// DreamRumorGraspBody.DisplayName: Dream Rumor Grasp Body
-			// SweepChargeTelegraph.DisplayName: Sweep Charge Telegraph
-			// FlowerNeedleTelegraph.DisplayName: Flower Needle Telegraph
-			// RelaySectorWarning.DisplayName: Relay Sector Warning
-			// FlowerbedFlameHost.DisplayName: Flowerbed Flame Host
-			// MandalaCharge.DisplayName: Mandala Charge
-			// WickedDaggerExecutionFx.DisplayName: Wicked Dagger Execution Fx
-			// WickedDaggerThrown.DisplayName: Wicked Dagger Thrown
-			// NightmareContractEcho.DisplayName: Nightmare Contract Echo
-			// WickedDaggerPounceFx.DisplayName: Wicked Dagger Pounce Fx
+			AncientDeepLightPortalAwakeningProjectile.DisplayName: 古代深光门户觉醒弹丸
+			RaniaPortalArrivalProjectile.DisplayName: 冉妮娅门户抵达弹丸
+			NightmareSeedMinion.DisplayName: 梦魇种子随从
+			NightmareSeedMinionAttack.DisplayName: 梦魇种子随从攻击
+			NightmareSeedMinionLaser.DisplayName: 梦魇种子随从激光
+			NightmareSeedMinionLaserer.DisplayName: 梦魇种子随从激光发射器
+			NightmareFragmentProjectile.DisplayName: 梦魇碎片弹丸
+			NightmareFragmentCrystal.DisplayName: 梦魇碎片水晶
+			NightmareFragmentSubProjectile.DisplayName: 梦魇碎片子弹丸
+			BadOmenHand.DisplayName: 厄运之手
+			EclipseCrownNode.DisplayName: 日冕节点
+			EclipseEnergyBolt.DisplayName: 日冕能量弹
+			EclipseLaserBeam.DisplayName: 日冕激光束
+			EclipseMark.DisplayName: 日冕印记
+			EclipsePrism.DisplayName: 日冕棱镜
+			EclipseRift.DisplayName: 日冕裂隙
+			DazedGraspPortal.DisplayName: 眩晕抓握传送门
+			DetachedEyeBallProjectile.DisplayName: 分离眼球弹丸
+			PoisonFogCloud.DisplayName: 毒雾云
+			StinkyEyeProjectile.DisplayName: 臭眼弹丸
+			IceDaggerVerticalSwing.DisplayName: 冰匕首垂直挥击
+			IceDaggerTear.DisplayName: 冰匕首泪滴
+			IceDaggerThrown.DisplayName: 投掷冰匕首
+			IceDaggerHitStar.DisplayName: 冰匕首击中星辰
+			MaliceHitStar.DisplayName: 恶意击中星辰
+			IceRiftPortalFx.DisplayName: 冰裂隙传送门特效
+			IceDaggerInspectTrailProjectile.DisplayName: 冰匕首检视轨迹弹丸
+			SourceSpiritCharge.DisplayName: 源灵充能
+			BloodiedArrow.DisplayName: 鲜血箭矢
+			BloodTendril.DisplayName: 血藤
+			BloodThorn.DisplayName: 血刺
+			SourceSpiritOrbitRing.DisplayName: 源灵轨道环
+			SourceSpiritInspectShot.DisplayName: 源灵检视射击
+			VowroseManaBurst.DisplayName: 誓约玫瑰法力爆发
+			BloodboneFang.DisplayName: 血骨牙
+			DazedGraspSpawnWave.DisplayName: 眩晕抓握生成波
+			NightmareFlowerVine.DisplayName: 梦魇花藤
+			ShadowBombardExplosion.DisplayName: 暗影炮击爆炸
+			ShadowBombardStrike.DisplayName: 暗影炮击打击
+			NightmareNeedle.DisplayName: 梦魇针
+			MandalaSeed.DisplayName: 曼陀罗种子
+			MandalaArc.DisplayName: 曼陀罗弧
+			DazedGraspPortalVisual.DisplayName: 眩晕抓握传送门视觉
+			BloodthirstySwing.DisplayName: 嗜血挥击
+			BloodThirstWave.DisplayName: 嗜血波
+			WickedDaggerSwing.DisplayName: 邪恶匕首挥击
+			WickedDaggerThrust.DisplayName: 邪恶匕首突刺
+			BitterHook.DisplayName: 苦涩鱼钩
+			FangFearSilk.DisplayName: 牙牙恐惧丝线
+			RotfangDaggerHold.DisplayName: 腐牙匕首握持
+			RotfangDaggerThrust.DisplayName: 腐牙匕首突刺
+			RotfangExecutionSlash.DisplayName: 腐牙处决斩击
+			DreamRumorBolt.DisplayName: 梦呓雷暴
+			DreamRumorGrasp.DisplayName: 梦呓抓握
+			DreamRumorRift.DisplayName: 梦呓裂隙
+			RotfangBlinkFx.DisplayName: 腐牙闪避特效
+			DreamRumorGraspTail.DisplayName: 梦呓抓握尾部
+			DreamRumorGraspBody.DisplayName: 梦呓抓握躯干
+			SweepChargeTelegraph.DisplayName: 扫荡充能电报
+			FlowerNeedleTelegraph.DisplayName: 花刺电报
+			RelaySectorWarning.DisplayName: 中继扇区警告
+			FlowerbedFlameHost.DisplayName: 花床火焰宿主
+			MandalaCharge.DisplayName: 曼陀罗充能
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -312,7 +308,7 @@ Mods: {
 			IceDaggerInspect.DisplayName: 检视
 			VowroseMusic.DisplayName: 玫瑰音乐（播放 / 切歌）
 			ArmorSetBonus.DisplayName: 套装奖励
-			// RefreshDevelopmentAssets.DisplayName: Refresh Development Assets
+			RefreshDevelopmentAssets.DisplayName: 刷新开发资产
 			FangTear.DisplayName: 撕开血膜
 		}
 
@@ -364,7 +360,10 @@ Mods: {
 				FailedToLoadConditionType: "[任务系统] 无法加载条件类型：{0}（任务 {1}）"
 			}
 
-			Announcements.MainStoryProgress: "{0}推进了主线任务：{1} 游戏天数：{2}"
+			Announcements: {
+				MainStoryProgress: "{0}推进了主线任务：{1} 游戏天数：{2}"
+				CurrentStoryCompleted: 感谢游玩Luxcinder，期待后续更新
+			}
 
 			Statuses: {
 				NotAccepted: 未接取
@@ -534,92 +533,7 @@ Mods: {
 				'''
 			ChangeBackground: 更换背景
 			ChangeMusic: 更换音乐
-
-			UpdateLog: {
-				Button: 更新情况
-				Title: Luxcinder 更新情况
-				Close: 关闭
-				Content:
-					'''
-					【版本 1.5001】
-
-					稳定性与多人兼容
-					· 修复玩家靠近远古幽光传送门后世界画面变黑的问题。
-					· 修复图形资源在世界卸载或热重载时从错误线程释放的问题。
-					· 修复部分 Boss 与敌人在玩家死亡、退出后访问无效目标的问题。
-					· 修复部分敌对弹幕在联机客户端与服务器重复生成的问题。
-					· 加强像素化弹幕渲染的图形状态恢复，异常时将自动关闭本世界特效而不影响正常画面。
-					· 收紧客户端 UI 与绘制系统的专用服务器加载边界。
-
-					────────────────────────
-					【版本 1.5000】
-
-					建筑与剧情系统
-					· 建筑蓝图系统已投入使用，玩家需要通过剧情逐步解锁建筑。
-					· 幽光庇护所、暗光石碑与交换台已接入蓝图预览和自动建造。
-					· 暗光石碑加入记忆线索兑换界面，为冉妮娅找回记忆提供正式入口。
-
-					世界与生态
-					· 调整奥林匹斯山脉体积、山峰轮廓、山谷深度与生成位置。
-					· 清理山脉洞穴中的错误散石与入口背景墙溢出问题。
-					· 黄金守卫系列敌人开始在山脉生态中活动。
-
-					界面与主菜单
-					· 修复任务界面和蓝图按钮布局。
-					· 主菜单现可切换多首音乐与背景主题。
-
-					当前仍为开发测试版本，任务、数值和世界生成内容可能继续调整。
-
-					────────────────────────
-					【版本 1.4500】
-
-					奥林匹斯山脉
-					· 加入大型奥林匹斯山脉地形，生成山峰、山谷、地下空间与山中建筑区域。
-					· 为山脉加入专属天空、远景背景、环境音乐和场景渐变效果。
-					· 建立山脉世界状态与多人同步，为后续山脉生态和剧情内容提供基础。
-
-					Boss 与战斗
-					· 大幅重构梦魇核心，补充激光、远程攻击、噬魂怪成长与视觉渲染机制。
-					· 强化石蝎傀儡 Boss 的重击、战斗阶段、死亡流程与音乐淡出表现。
-					· 加入剑之契约基础挥砍和剑气，并完善噩梦契约的侵蚀值与双刀攻击体系。
-
-					任务与技术优化
-					· 扩充任务日志和任务接取界面，加入可配置的提示音效与交互反馈。
-					· 整理钩子注册和资源释放流程，减少重载模组时残留状态与重复事件。
-					· 推进中英文本地化，统一部分 UI、武器和剧情文本。
-
-					────────────────────────
-					【版本 0.1200】
-
-					任务与角色
-					· 打通早期任务 UI 基础流程，完善冉妮娅对话以及三本任务书籍的收集内容。
-					· 持续调整 NPC 对话布局、头像表现和交互逻辑，为剧情任务系统奠定结构。
-
-					装备与敌人
-					· 加入幽光女神 Boss、冻伤效果、冰匕首线索物品与挽歌风暴系列攻击。
-					· 扩充饰品、Boss 战利品、锻钢与淬火装备，并多次调整配方、稀有度和数值。
-					· 加入黄金守卫敌人及血肉祭牙的早期内容，扩展模组敌人与 Boss 阵容。
-
-					视觉与主菜单
-					· 重构主菜单粒子和背景过渡，加入背景切换、光晕以及更完整的视觉反馈。
-					· 优化模组图标、贴图资源路径和渲染性能，处理多项旧 API 与放置问题。
-
-					────────────────────────
-					【版本 0.1001】
-
-					最初的 Luxcinder
-					· 项目正式由 ErosionCinder 更名为 Luxcinder，确立以冉妮娅和特洛伊星为核心的剧情方向。
-					· 建立自定义主菜单、基础世界内容目录和第一批本地化文本。
-
-					早期玩法原型
-					· 加入冉妮娅的基础动画、AI、对话以及最初的任务按钮和任务书籍。
-					· 制作蚀光之眼、梦魇核心等早期 Boss 原型，并开始搭建行为树与 Boss 通用框架。
-					· 迁移骨骼动画系统，建立动态头像、NPC 对话 UI 和早期建筑内容的技术基础。
-
-					这是 Luxcinder 从概念和原型走向可游玩模组的起点。
-					'''
-			}
-
+			UpdateLog.Button: 更新情况
 			QQGroup: QQ群646872537
 			QQGroupHint: 左键复制群号，在QQ中搜索加入
 		}
@@ -842,7 +756,7 @@ Mods: {
 					Content: 我很满足。
 				}
 
-				ThoughtPopup: 我现在该做什么好呢？
+				ThoughtPopup: 趁还记得，先写下来。
 				ChatFallback: 冉妮娅暂时没有回应。
 				DisplayName: 冉妮娅
 			}
@@ -888,9 +802,9 @@ Mods: {
 			AquariusMirus.DisplayName: 幽海神像
 			GloomSeaTrident.DisplayName: 幽海三叉戟
 			FloatingStonePillar.DisplayName: 浮游石柱
-			// NightmareFlower.DisplayName: Nightmare Flower
-			// FangBloodGate.DisplayName: Fang Blood Gate
-			// FangBloodNerve.DisplayName: Fang Blood Nerve
+			NightmareFlower.DisplayName: 梦魇之花
+			FangBloodGate.DisplayName: 牙血之门
+			FangBloodNerve.DisplayName: 牙血神经
 		}
 
 		Spy.DisplayName: 间谍
@@ -1871,12 +1785,12 @@ Mods: {
 			}
 
 			NightmareSeed: {
-				// DisplayName: Nightmare Seed
+				DisplayName: 梦魇之种
 				// Tooltip: ""
 			}
 
 			NightmareFragment: {
-				// DisplayName: Nightmare Fragment
+				DisplayName: 梦魇碎片
 				// Tooltip: ""
 			}
 
@@ -1922,8 +1836,8 @@ Mods: {
 				}
 
 				NightmareSeedMinionBuff: {
-					// DisplayName: Nightmare Seed Minion Buff
-					// Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
+					DisplayName: 梦魇种子随从增益
+					Description: Mods.Luxcinder.Buffs.NightmareSeedMinionBuff.Description
 
 					GloomHaven: {
 						DisplayName: 幽光庇护
@@ -2079,10 +1993,11 @@ Mods: {
 		}
 
 		DamageClasses: {
-			// UnknownDamageClass.DisplayName: Unknown Damage Class
-			// cX.DisplayName: c X
-			// Db.DisplayName: Db
-			// cv.DisplayName: cv
+			UnknownDamageClass.DisplayName: 未知伤害类型
+			cX.DisplayName: cX
+			Db.DisplayName: 数据库
+			cv.DisplayName: 变量
+			ck.DisplayName: 常量
 		}
 
 		Tiles: {
@@ -2108,9 +2023,9 @@ Mods: {
 			AshPortal.MapEntry: 灰烬之门
 			AshPortalRuins.MapEntry: 灰烬之门遗迹
 			AshPortalInactive.MapEntry: 沉寂的灰烬之门
-			// AncientPrayerHandTile.MapEntry: Ancient Prayer Hand Tile
-			// AncientRomanGate.MapEntry: Ancient Roman Gate
-			// FateEntrustedStatue.MapEntry: Fate Entrusted Statue
+			AncientPrayerHandTile.MapEntry: 古老祈祷手砖块
+			AncientRomanGate.MapEntry: 古罗马之门
+			FateEntrustedStatue.MapEntry: 命运托付雕像
 			SpeechlessSeaRuins.MapEntry: 无言之海遗迹
 		}
 
@@ -2164,7 +2079,13 @@ Mods: {
 					GloomMessenger: 幽光行者
 					MissionUI: 任务 UI
 					RaniaDialogueLayout: 冉妮娅对话布局
-					// BossIntroductions: Boss Introductions Header
+					MainMenu: 主菜单
+					BossIntroductions: 首领介绍标题
+				}
+
+				UseSplitMainMenu: {
+					Label: 双栏主菜单
+					Tooltip: 在 Luxcinder 主题首页将标志放在中央，菜单按钮分列两侧。窗口过窄时使用原有布局。
 				}
 
 				LuxUiScale: {
@@ -2223,22 +2144,22 @@ Mods: {
 				}
 
 				GuideOffsetRightPixels: {
-					// Label: Guide Offset Right Pixels
+					Label: 向导偏移右侧像素数
 					// Tooltip: ""
 				}
 
 				GuideEnableDrag: {
-					// Label: Guide Enable Drag
+					Label: 向导启用拖拽
 					// Tooltip: ""
 				}
 
 				GuideFunctionOffsetX: {
-					// Label: Guide Function Offset X
+					Label: 向导函数 X 轴偏移
 					// Tooltip: ""
 				}
 
 				GuideFunctionOffsetY: {
-					// Label: Guide Function Offset Y
+					Label: 向导函数 Y 轴偏移
 					// Tooltip: ""
 				}
 
@@ -2353,7 +2274,7 @@ Mods: {
 				}
 
 				ConstructionEffectsEnhanced: {
-					// Label: Construction Effects Enhanced
+					Label: 增强建筑效果
 					// Tooltip: ""
 				}
 			}
@@ -2422,51 +2343,51 @@ Mods: {
 			}
 
 			LuxcinderVfxConfig: {
-				// DisplayName: Luxcinder Vfx Config
+				DisplayName: Luxcinder 特效质量
 
 				Quality: {
-					// Label: Quality
-					// Tooltip: ""
-				}
-
-				Intensity: {
-					// Label: Intensity
-					// Tooltip: ""
-				}
-
-				Glow: {
-					// Label: Glow
-					// Tooltip: ""
-				}
-
-				Distortion: {
-					// Label: Distortion
-					// Tooltip: ""
-				}
-
-				EnableRefraction: {
-					// Label: Enable Refraction
-					// Tooltip: ""
-				}
-
-				ReducedFlashes: {
-					// Label: Reduced Flashes
-					// Tooltip: ""
-				}
-
-				InstanceLimit: {
-					// Label: Instance Limit
-					// Tooltip: ""
-				}
-
-				Bloom: {
-					// Label: Bloom
-					// Tooltip: ""
+					Label: 质量档位
+					Tooltip: Low：低；Balanced：均衡；High：高；Cinematic：演出。控制新特效的噪声层数、细节、共享绘制分辨率和并发上限，以及已接入拖尾的采样密度。
 				}
 
 				ArtStyle: {
-					// Label: Art Style
-					// Tooltip: ""
+					Label: 特效美术风格
+					Tooltip: Pixel：像素轮廓与克制柔光；Cinematic：平滑二维能量；Legacy：保留旧球面材质。独立于性能画质。
+				}
+
+				Intensity: {
+					Label: 整体亮度
+					Tooltip: 控制新库特效、已接入光束、冲击波和拖尾的亮度。0 关闭这些效果，不影响战斗判定。
+				}
+
+				Glow: {
+					Label: 辉光强度
+					Tooltip: 调整新库预设的柔光层，保留主体轮廓。
+				}
+
+				Distortion: {
+					Label: 扭曲强度
+					Tooltip: 调整新库预设的局部能量形变，以及仪式和主动启用的新库屏幕折射强度。
+				}
+
+				Bloom: {
+					Label: 泛光强度
+					Tooltip: 对新库特效的明亮部分进行柔化扩散。低画质关闭额外泛光处理；0 关闭泛光。
+				}
+
+				EnableRefraction: {
+					Label: 启用屏幕折射
+					Tooltip: 控制仪式与新库特效的屏幕折射。新库特效需要主动启用折射；局部能量形变由扭曲强度控制。
+				}
+
+				ReducedFlashes: {
+					Label: 减弱闪光
+					Tooltip: 降低新库冲击闪光，以及已接入光束和冲击波的亮度。
+				}
+
+				InstanceLimit: {
+					Label: 新库特效并发上限
+					Tooltip: 实际上限还受质量档位限制。超出预算时优先淘汰低优先级的旧效果。
 				}
 			}
 
@@ -2474,22 +2395,22 @@ Mods: {
 				// Tooltip: ""
 
 				Low: {
-					// Label: Low
+					Label: 低
 					// Tooltip: ""
 				}
 
 				Balanced: {
-					// Label: Balanced
+					Label: 平衡
 					// Tooltip: ""
 				}
 
 				High: {
-					// Label: High
+					Label: 高
 					// Tooltip: ""
 				}
 
 				Cinematic: {
-					// Label: Cinematic
+					Label: 电影级
 					// Tooltip: ""
 				}
 			}
@@ -2498,17 +2419,17 @@ Mods: {
 				// Tooltip: ""
 
 				Pixel: {
-					// Label: Pixel
+					Label: 像素风
 					// Tooltip: ""
 				}
 
 				Cinematic: {
-					// Label: Cinematic
+					Label: 电影级
 					// Tooltip: ""
 				}
 
 				Legacy: {
-					// Label: Legacy
+					Label: 经典
 					// Tooltip: ""
 				}
 			}
@@ -2588,11 +2509,18 @@ Mods: {
 
 				First_Books: {
 					Title: 异乡异途
+					StandaloneRuin: 独立遗迹在你{1} {0} 格、{3} {2} 格。
+					West: 西侧
+					East: 东侧
+					Up: 上方
+					Down: 下方
 					Description:
 						'''
 						探索奥林匹斯山脉，找回三本散落的书：
 						到根穴左侧的雕像厅找回《倒写的祷文》。沿右侧的折返洞道去找古罗马门，取回《无尽童话》。
 						在每处遗迹旁打开「奇异构造」，选择「修复旧址」。空岛的无言之海遗迹要先右键触碰并击败幽海神像，再修复取《搁浅日志》。
+						若遗迹没有随山脉生成，任务目标会显示独立遗迹的方位。
+						漏捡或丢在地上的书会在离开所有人的视野后回到远古深光传送门旁。
 						'''
 				}
 
@@ -2605,7 +2533,12 @@ Mods: {
 				Chase: {
 					Title: 异常读数
 					Description: 调查邪恶之地的异常信号，并消灭信号源。
-					Condition: 腐化世界击败梦魇之核；猩红世界击败血肉祭牙
+
+					Condition: {
+						$parentVal: 腐化世界击败梦魇之核；猩红世界击败血肉祭牙（在血织竖巢按住右键扯动茧结，或在巢外的猩红之地使用血织骨茧）
+						Corruption: 在腐化之地击败梦魇之核。拾取失落古坠，再与冉妮娅交谈。
+						Crimson: 在血织竖巢按住右键扯动茧结，或在巢外的猩红之地使用血织骨茧。击败血肉祭牙，拾取失落古坠，再与冉妮娅交谈。
+					}
 				}
 
 				Shimmer: {

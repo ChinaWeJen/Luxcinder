@@ -5,8 +5,11 @@ using Luxcinder.Functions.Features.Blueprints;
 using Luxcinder.Functions.Features.Missions.API;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Content.DialogueSystem.RaniaDialogue;
+using Luxcinder.Content.Tiles.Building.StoryRuins;
+using Luxcinder.Content.World.OlympusRange;
 using Terraria;
 using Terraria.ID;
+using Terraria.Localization;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
@@ -18,10 +21,25 @@ public static class RaniaMissions
     public const string Tower = "Rania_Tower";
     public const string Chase = "Rania_ChaseFlash";
     public const string Shimmer = "Rania_Shimmer";
+    internal const string CurrentPlayableEndpoint = Shimmer;
 }
 
 public sealed class RaniaMissionsSystem : ModSystem
 {
+    private static string DescribeStandaloneRuin(RuinsSiteId id, Player player)
+    {
+        if (player == null || OlympusRangeWorldSystem.TryGetRegion(out _, out _) ||
+            !RuinsRestorationWorldSystem.TryGetSite(id, out RuinsSiteState site))
+            return string.Empty;
+
+        RuinsSiteInfo info = RuinsBuildingShared.GetInfo(id);
+        int dx = site.TopLeft.X + info.Width / 2 - (int)(player.Center.X / 16f);
+        int dy = site.TopLeft.Y + info.Height - (int)(player.Center.Y / 16f);
+        return Language.GetTextValue("Mods.Luxcinder.Rania.Missions.First_Books.StandaloneRuin",
+            System.Math.Abs(dx), Language.GetTextValue("Mods.Luxcinder.Rania.Missions.First_Books." + (dx < 0 ? "West" : "East")),
+            System.Math.Abs(dy), Language.GetTextValue("Mods.Luxcinder.Rania.Missions.First_Books." + (dy < 0 ? "Up" : "Down")));
+    }
+
     public override void OnModLoad()
     {
         Register(Mod);
@@ -79,9 +97,12 @@ public sealed class RaniaMissionsSystem : ModSystem
                 .Name(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Title"))
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.First_Books.Description"))
                 .Chapter(RaniaMissions.ChapterOne, 1)
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn), ModContent.ItemType<EndlessFairytale>(), 1))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookScienceTechTurnedIn), ModContent.ItemType<ReversedPrayer>(), 1))
-                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn), ModContent.ItemType<StrandedLogbook>(), 1))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookEncyclopediaTurnedIn),
+                    ModContent.ItemType<EndlessFairytale>(), 1, static player => DescribeStandaloneRuin(RuinsSiteId.AncientRomanGate, player)))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookScienceTechTurnedIn),
+                    ModContent.ItemType<ReversedPrayer>(), 1, static player => DescribeStandaloneRuin(RuinsSiteId.FateEntrustedStatue, player)))
+                .Condition(new WorldFlagItemTurnInCondition(nameof(LuxcinderWorld.raniaHelpBookSurvivalGuideTurnedIn),
+                    ModContent.ItemType<StrandedLogbook>(), 1, static player => DescribeStandaloneRuin(RuinsSiteId.SpeechlessSeaRuins, player)))
                 .Build(),
             null,
             blueprintsOnAccepted: new[] { BlueprintIds.RestoredRuins1 }
@@ -134,7 +155,7 @@ public sealed class RaniaMissionsSystem : ModSystem
                 .Description(mod.GetLocalization($"{npcInternalName}.Missions.Shimmer.Description"))
                 .Chapter(RaniaMissions.ChapterOne, 4)
                 .Condition(new ItemCollectCondition(ModContent.ItemType<Lostancientpendant>(), 1))
-                .Condition(new RaniaShimmerPurificationCondition(ModContent.ItemType<Lostancientpendant>()))
+                .Condition(new RaniaShimmerPurificationCondition())
                 .DistributedTurnIn(false)
                 .Build(),
             null,

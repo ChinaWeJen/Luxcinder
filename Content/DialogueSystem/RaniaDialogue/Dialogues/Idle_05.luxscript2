@@ -1,8 +1,11 @@
-# 冉妮娅 - 闲置对话 5
+# 冉妮娅 - 闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 天空 ===
+=== 闲置 ===
 say
-  zh: 这里的天空由太阳和月亮轮流照亮。看起来很普通，可我总觉得和记忆中的故乡不太一样。
-  en: The sun and moon take turns lighting this sky. It looks ordinary, yet it feels different from the homeland I half remember.
+  zh: 这儿的月亮一升起来，我总要多看一会儿。总觉得别处也有人看着它。
+  en: I always watch a little longer when the moon rises here. I keep thinking someone somewhere else is watching it too.
+  zh-Hant: 這兒的月亮一升起來，我總要多看一會兒。總覺得別處也有人看著它。
+  ja-JP: ここの月が昇ると、つい長く眺めちゃう。どこか別の場所でも、誰かが見てる気がして。

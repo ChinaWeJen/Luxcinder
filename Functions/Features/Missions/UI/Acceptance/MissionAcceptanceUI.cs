@@ -141,9 +141,7 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 			RemoveFloatingPointsFromDrawPosition = true,
 		};
 
-		bool isZh = Language.ActiveCulture.Name.StartsWith("zh");
-		string confirmText = GetLocalizedOrFallback(ConfirmButtonTextKey, isZh ? "已知晓" : "Got it");
-		_confirmButtonText = new LuxUIText(confirmText)
+		_confirmButtonText = new LuxUIText(Language.GetText(ConfirmButtonTextKey))
 		{
 			IgnoresMouseInteraction = true,
 			GfxOffset = new Vector2(0f, 10.5f),
@@ -683,18 +681,6 @@ private static readonly SoundStyle UIButtonHoverSound = new("Luxcinder/Assets/So
 				_confirmButtonBackground.SetImage(_taskButtonNormalTexture);
 				break;
 		}
-	}
-
-	private static string GetLocalizedOrFallback(string key, string fallback)
-	{
-		if (string.IsNullOrWhiteSpace(key))
-			return fallback ?? string.Empty;
-
-		string value = Language.GetTextValue(key);
-		if (string.IsNullOrWhiteSpace(value) || string.Equals(value, key, StringComparison.Ordinal))
-			return fallback ?? string.Empty;
-
-		return value;
 	}
 
 	private void BeginCloseAndConfirm()

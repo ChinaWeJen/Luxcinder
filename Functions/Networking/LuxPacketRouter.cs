@@ -78,6 +78,9 @@ public static class LuxPacketRouter
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                     global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsEncounterSystem.ShowRestorationBlocked(Main.LocalPlayer);
                 return;
+            case LuxPacketId.Ruins_BookView:
+                global::Luxcinder.Content.Tiles.Building.StoryRuins.RuinsBookViewPlayer.Receive(reader, whoAmI);
+                return;
 
             case LuxPacketId.Ruins_RequestEncounter:
             {
@@ -590,9 +593,7 @@ public static class LuxPacketRouter
                     if (Vector2.Distance(player.Center, npc.Center) > 500f)
                         return;
 
-                    Content.NPCs.TownNPCs.Rania.RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
-
-                    string scriptPath = Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.GetDialogueScriptPath(player);
+                    string scriptPath = Content.DialogueSystem.RaniaDialogue.RaniaDialogueService.PrepareDialogue(player);
                     string scriptKey = DialogueProgressSnapshot.NormalizeScriptKey(scriptPath);
                     var worldProgress = ModContent.GetInstance<DialogueProgressWorldSystem>();
                     worldProgress.TryGet(player.name, npc.type, scriptKey, out var progressSnapshot);

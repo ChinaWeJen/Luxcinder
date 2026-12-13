@@ -1,8 +1,11 @@
-# 冉妮娅 - 完成微光任务后的闲置对话
+# 冉妮娅 - 微光净化后的闲谈
 
 avatar FullBody
+begin 闲置
 
-=== 吊坠 ===
+=== 闲置 ===
 say
-  zh: 吊坠很安静，可周围越安静，我越能感觉到那股寒意……放心，我会照顾好自己的。
-  en: The pendant is silent, yet the quieter it gets, the more clearly I feel that chill... Don't worry. I'll take care of myself.
+  zh: 我把那句话抄下来了。旁边留了一行。等我能认出是谁的声音，再填上去。
+  en: I wrote the words down and left a line beside them. I'll fill it in when I recognize whose voice it was.
+  zh-Hant: 我把那句話抄下來了。旁邊留了一行。等我能認出是誰的聲音，再填上去。
+  ja-JP: あの言葉、書き写したよ。隣は一行空けてある。誰の声か分かったら、そこに書くつもり。
