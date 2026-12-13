@@ -292,6 +292,10 @@ Mods: {
 			RelaySectorWarning.DisplayName: 中继扇区警告
 			FlowerbedFlameHost.DisplayName: 花床火焰宿主
 			MandalaCharge.DisplayName: 曼陀罗充能
+			// WickedDaggerExecutionFx.DisplayName: Wicked Dagger Execution Fx
+			// WickedDaggerThrown.DisplayName: Wicked Dagger Thrown
+			// NightmareContractEcho.DisplayName: Nightmare Contract Echo
+			// WickedDaggerPounceFx.DisplayName: Wicked Dagger Pounce Fx
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
