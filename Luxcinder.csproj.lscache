@@ -58,6 +58,7 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [sourceFiles]
 Assets/Register/
+ ProceduralNoises.Bands.cs
  ProceduralNoises.cs
  Shader.cs
  Texture.cs
@@ -146,6 +147,7 @@ Common/
   FangArenaSystem.Resident.cs
   FangArenaWaterSystem.cs
   FangNestKnotSystem.cs
+  LuxcinderLanguageSystem.cs
   LuxSRWeatherSuppression.cs
   MusicWatchSystem.cs
   NightmareArenaAtmosphereSystem.cs
@@ -425,9 +427,18 @@ Content/
    PlayerOptionSpeechPopupSystem.cs
  Menu/
   CharacterCreationNameTipSystem.cs
+  LogoMenuFlyout.cs
   LuxcinderMenu.cs
+  MainMenuCameraMode.cs
+  MainMenuSystemInfo.cs
   MainMenuTeamTipSystem.cs
   MainMenuUpdateLogOverlay.cs
+  MenuGlass.cs
+  MenuMusicTrack.cs
+  MenuSceneLighting.cs
+  MenuSnowfall.cs
+  MenuVersionMist.cs
+  MenuWallpaperMotion.cs
   ModListIconGlowSystem.ActionButtonDrawing.cs
   ModListIconGlowSystem.ActionButtons.cs
   ModListIconGlowSystem.Backdrop.cs
@@ -438,6 +449,7 @@ Content/
   ModListIconGlowSystem.Title.cs
   ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
+  SplitMainMenuSystem.cs
   TearTransition.cs
   WorldGenGameTipsOverrideSystem.cs
   WorldGenSplashState.cs
@@ -1173,11 +1185,13 @@ Functions/
     MissionAssetPaths.cs
   StoryRuins/
    RuinsAtmosphereSystem.cs
+   RuinsBookRecoverySystem.cs
    RuinsBuildingShared.cs
    RuinsCoordinates.cs
    RuinsCorruptionEffect.cs
    RuinsEncounterStateSystem.cs
    RuinsEncounterSystem.cs
+   RuinsQuestBook.cs
    RuinsRestorationVisualSystem.cs
    RuinsRestorationWorldSystem.cs
    RuinsRewardBeamTimeline.cs
@@ -1244,6 +1258,8 @@ LuxVFXLibrary/UIsEffect/
  Advanced/
   UIBrightnessShaderEffect.cs
   UIFlowShaderEffect.cs
+  UIFogEffect.cs
+  UIFogPanelEffect.cs
   UIPixelationShaderEffect.cs
   UIShaderEffectUtility.cs
  Animation/
