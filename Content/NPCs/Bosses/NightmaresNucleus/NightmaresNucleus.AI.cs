@@ -3,6 +3,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Common;
+using Luxcinder.Common.Systems;
 using Luxcinder.Content.Effects;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -18,6 +19,8 @@ public partial class NightmaresNucleus
             _isAnchored = true;
             NPC.netUpdate = true;
         }
+
+        UpdateBossMusic();
 
         if (_deathSequenceStarted)
         {
@@ -91,6 +94,23 @@ public partial class NightmaresNucleus
         _combatPhase = nextPhase;
         OnDirectorPhaseChanged();
         NPC.netUpdate = true;
+    }
+
+    /// <summary>
+    /// 战斗音乐门控：朽巢（RottenLair）还活着时播场地环境曲（nightmare），
+    /// 巢穴被打破后才切到 Boss 战曲 FoulAbyssEcho。
+    /// 注意：Boss 的 Music = -1 仍会触发原版 Boss 曲，所以巢穴阶段必须显式给一个曲目。
+    /// </summary>
+    private void UpdateBossMusic()
+    {
+        if (Main.dedServ || BossMusicSlot < 0)
+            return;
+
+        int preFightMusic = NightmareBuildingMusicSystem.MusicSlot;
+        if (preFightMusic < 0)
+            preFightMusic = MusicID.Underground;
+
+        Music = HasAliveRottenLair() ? preFightMusic : BossMusicSlot;
     }
 
     private void TrySpawnRottenLair()

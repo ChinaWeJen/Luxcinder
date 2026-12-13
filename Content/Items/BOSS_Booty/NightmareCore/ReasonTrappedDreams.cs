@@ -16,7 +16,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
         public override void SetDefaults()
         {
-            Item.damage = 42;
+            // 2026-12-12 DxP：42 → 32（一次三发，总伤仍不低）
+            Item.damage = 32;
             Item.DamageType = DamageClass.Magic;
             Item.mana = 14;
             Item.width = 46;

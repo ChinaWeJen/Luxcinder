@@ -28,6 +28,9 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
     internal static bool HasNewArena => TerrainVersion >= 2 && HasGate();
     internal static bool HasNebulaArena => TerrainVersion >= 3 && HasGate();
     private static bool _entranceCleanupDone;
+    // 逐格记录"生成时就在场地的物块/墙"，只有这些不可破坏；之后玩家或怪物放上去的不在掩码里。
+    private static byte[] _protectedTileBits;
+    private static byte[] _protectedWallBits;
     private static readonly List<Point> SporePositions = new();
     private static readonly List<Point> LegacyPendingAnchors = new();
     private static readonly Dictionary<Point, ushort> LegacyMarkers = new();
@@ -42,6 +45,8 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
         ActivationBounds = Rectangle.Empty;
         TerrainVersion = 0;
         _entranceCleanupDone = false;
+        _protectedTileBits = null;
+        _protectedWallBits = null;
         SporePositions.Clear();
         LegacyPendingAnchors.Clear();
         LegacyMarkers.Clear();
@@ -88,7 +93,11 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
                 ResetState();
             }
             else
+            {
                 _entranceCleanupDone = true;
+                // 这一趟是整条世界生成流程的最后一步，此时蓝图和装饰都已落位，掩码就是"场地本体"。
+                CaptureProtectionMask(skipForeignTiles: false);
+            }
         }));
     }
 
@@ -102,6 +111,10 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
         tag["NightmareBuildingBounds"] = Pack(BuildingBounds);
         tag["NightmareStructureBounds"] = Pack(StructureBounds);
         tag["NightmareActivationBounds"] = Pack(ActivationBounds);
+        if (_protectedTileBits != null)
+            tag["NightmareProtectedTiles"] = _protectedTileBits;
+        if (_protectedWallBits != null)
+            tag["NightmareProtectedWalls"] = _protectedWallBits;
         if (SporePositions.Count == 4)
             tag["NightmareSporePositions"] = SporePositions.Select(p => new Point16(p.X, p.Y)).ToList();
         if (LegacyMarkers.Count > 0)
@@ -124,6 +137,9 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
         BuildingBounds = Unpack(tag, "NightmareBuildingBounds");
         StructureBounds = Unpack(tag, "NightmareStructureBounds");
         ActivationBounds = Unpack(tag, "NightmareActivationBounds");
+        int maskBytes = ValidBounds(BuildingBounds) ? MaskBytes(BuildingBounds) : 0;
+        _protectedTileBits = UnpackMask(tag, "NightmareProtectedTiles", maskBytes);
+        _protectedWallBits = UnpackMask(tag, "NightmareProtectedWalls", maskBytes);
         if (StructureBounds.IsEmpty)
             StructureBounds = BuildingBounds;
         if (tag.ContainsKey("NightmareSporePositions"))
@@ -163,6 +179,8 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
                 BuildingCenter.X - BuildingBounds.X == 99);
             _entranceCleanupDone = true;
         }
+        // 旧存档没有掩码：清理完旧自动平台后再补一份，把现有场地格子锁住，之后新放的物块照样能挖。
+        EnsureProtectionMask();
     }
 
     public override void OnWorldLoad()
@@ -192,6 +210,8 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
         writer.Write((byte)count);
         for (int i = 0; i < count; i++)
         { writer.Write(SporePositions[i].X); writer.Write(SporePositions[i].Y); }
+        WriteMask(writer, _protectedTileBits);
+        WriteMask(writer, _protectedWallBits);
     }
 
     public override void NetReceive(BinaryReader reader)
@@ -209,6 +229,9 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
             if (i < 4 && BuildingBounds.Contains(p))
                 SporePositions.Add(p);
         }
+        int maskBytes = ValidBounds(BuildingBounds) ? MaskBytes(BuildingBounds) : 0;
+        _protectedTileBits = ReadMask(reader, maskBytes);
+        _protectedWallBits = ReadMask(reader, maskBytes);
         if (!ValidBounds(BuildingBounds) || !BuildingBounds.Contains(BuildingCenter))
             ResetState();
     }
@@ -270,6 +293,95 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
                 if (WorldGen.InWorld(x, y, 1) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == 250)
                     positions.Add(new Point(x, y));
         return positions.OrderBy(p => Vector2.DistanceSquared(p.ToVector2(), BuildingCenter.ToVector2())).Take(4).OrderBy(p => p.X).ToList();
+    }
+
+    /// <summary>生成时就存在的场地物块；之后玩家或怪物放上去的格子不在掩码里，可以正常挖。</summary>
+    internal static bool IsProtectedTile(int i, int j) => IsProtected(_protectedTileBits, i, j);
+
+    /// <summary>同上，用于场地背景墙。</summary>
+    internal static bool IsProtectedWall(int i, int j) => IsProtected(_protectedWallBits, i, j);
+
+    private static bool IsProtected(byte[] bits, int i, int j)
+    {
+        Rectangle bounds = BuildingBounds;
+        if (bounds.IsEmpty || !bounds.Contains(i, j))
+            return false;
+        if (bits == null || bits.Length != MaskBytes(bounds))
+            return false; // 掩码尚未建立（旧存档 PostWorldLoad 前 / 客户端收到同步前）：先放行，免得连入口整理都被挡住
+        int index = (j - bounds.Top) * bounds.Width + (i - bounds.Left);
+        return (bits[index >> 3] & (1 << (index & 7))) != 0;
+    }
+
+    /// <summary>记录生成时的场地格子。skipForeignTiles 只用于旧存档迁移：墓碑、藤蔓、家具不算场地本体。</summary>
+    private static void CaptureProtectionMask(bool skipForeignTiles)
+    {
+        Rectangle bounds = BuildingBounds;
+        if (!ValidBounds(bounds))
+        {
+            _protectedTileBits = null;
+            _protectedWallBits = null;
+            return;
+        }
+        var tiles = new byte[MaskBytes(bounds)];
+        var walls = new byte[MaskBytes(bounds)];
+        for (int y = bounds.Top; y < bounds.Bottom; y++)
+            for (int x = bounds.Left; x < bounds.Right; x++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (tile.HasTile && (!skipForeignTiles || !IsForeignTile(tile.TileType)))
+                    SetBit(tiles, bounds, x, y);
+                if (tile.WallType != 0)
+                    SetBit(walls, bounds, x, y);
+            }
+        _protectedTileBits = tiles;
+        _protectedWallBits = walls;
+    }
+
+    /// <summary>旧存档第一次进世界时补建掩码：现有格子锁住，掩码之外以后怎么放都能挖。</summary>
+    private static void EnsureProtectionMask()
+    {
+        Rectangle bounds = BuildingBounds;
+        if (!ValidBounds(bounds))
+            return;
+        if (_protectedTileBits != null && _protectedTileBits.Length == MaskBytes(bounds))
+            return;
+        CaptureProtectionMask(skipForeignTiles: true);
+    }
+
+    private static bool IsForeignTile(int type) =>
+        type == TileID.Tombstones || Main.tileCut[type] ||
+        (Main.tileFrameImportant[type] && type != TileID.Platforms && type != TileID.Rope);
+
+    private static int MaskBytes(Rectangle bounds) => (bounds.Width * bounds.Height + 7) / 8;
+
+    private static void SetBit(byte[] mask, Rectangle bounds, int x, int y)
+    {
+        int index = (y - bounds.Top) * bounds.Width + (x - bounds.Left);
+        mask[index >> 3] |= (byte)(1 << (index & 7));
+    }
+
+    private static void WriteMask(BinaryWriter writer, byte[] mask)
+    {
+        writer.Write(mask?.Length ?? 0);
+        if (mask != null)
+            writer.Write(mask);
+    }
+
+    private static byte[] ReadMask(BinaryReader reader, int expectedBytes)
+    {
+        int length = reader.ReadInt32();
+        if (length <= 0)
+            return null;
+        byte[] mask = reader.ReadBytes(length);
+        return length == expectedBytes && mask.Length == length ? mask : null;
+    }
+
+    private static byte[] UnpackMask(TagCompound tag, string key, int expectedBytes)
+    {
+        if (expectedBytes <= 0 || !tag.ContainsKey(key))
+            return null;
+        byte[] mask = tag.GetByteArray(key);
+        return mask.Length == expectedBytes ? mask : null;
     }
 
     private static int[] Pack(Rectangle r) => new[] { r.X, r.Y, r.Width, r.Height };

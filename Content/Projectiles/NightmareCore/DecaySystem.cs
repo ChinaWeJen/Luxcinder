@@ -151,15 +151,15 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
         }
 
         /// <summary>
-        /// 强化污魇箭的10倍结算 - 造成 10 * 武器伤害
+        /// 强化污魇箭的溃烂爆发 - 固定 400 伤害
         /// </summary>
         public void TriggerEnhancedSettlement(NPC npc)
         {
             if (DecayInfo == null)
                 return;
 
-            // 10倍武器伤害，不乘以层数
-            int damage = 10 * DecayInfo.WeaponDamage;
+            // 固定爆发伤害，不乘以层数
+            int damage = 400;
 
             // 造成伤害
             npc.SimpleStrikeNPC(damage, 0, false, 0, null, false, 0, true);

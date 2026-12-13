@@ -22,17 +22,23 @@ namespace Luxcinder.Content.Items.Mission
 {
     public class IceDagger : ModItem
     {
+        /// <summary>右键传送时沿刀路结算的固定伤害（必暴）。肉后加强：60 → 150。</summary>
+        private const int TearDamage = 150;
+
         public override void SetDefaults()
         {
             Item.width = 40;
             Item.height = 40;
-            Item.damage = 19;
-            Item.knockBack = 4.5f;
-            Item.crit = 25;
+            // 2026-12-12 DxP：定位在肉后，基础面板 19 → 56；暴击 25% → 30%；击退 4.5 → 6
+            // 目标 DPS 400~600（肉后）：一轮 10+10+36 帧 = 两段斩击 + 一发冰锥，
+            // 56×1.75×1.3 ≈ 127/段、冰锥 56×1.25 = 70 ⇒ 裸装约 348 DPS，吃 +30~70% 近战加成后落在区间内
+            Item.damage = 56;
+            Item.knockBack = 6f;
+            Item.crit = 30;
             Item.DamageType = DamageClass.Melee;
             Item.useStyle = ItemUseStyleID.Shoot;
-            Item.useTime = 12;
-            Item.useAnimation = 12;
+            Item.useTime = 10;
+            Item.useAnimation = 10;
             Item.useTurn = true;
             Item.autoReuse = false;
             Item.noMelee = true;
@@ -60,7 +66,7 @@ namespace Luxcinder.Content.Items.Mission
                 Projectile thrown = Main.projectile[lp.IceDaggerThrownWhoAmI];
                 if (thrown.ModProjectile is IceDaggerThrown t)
                 {
-                    if (!t.IsGrounded)
+                    if (!t.IsStuck)
                         return false;
                     float pulseRange = 30f * 16f * (1f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.8f));
                     float dist = Vector2.Distance(player.Center, thrown.Center);
@@ -73,9 +79,9 @@ namespace Luxcinder.Content.Items.Mission
 
         public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone)
         {
-            if (Main.rand.NextBool(5))
+            if (Main.rand.NextBool(3))
             {
-                target.AddBuff(BuffID.Frostburn, 180);
+                target.AddBuff(BuffID.Frostburn, 300);
                 for (int i = 0; i < 10; i++)
                 {
                     Dust.NewDust(target.position, target.width, target.height, DustID.IceTorch, 0f, 0f, 100, default, 1.5f);
@@ -103,25 +109,26 @@ namespace Luxcinder.Content.Items.Mission
                 if (lp.HasActiveIceDaggerThrown())
                 {
                     var thrown = Main.projectile[lp.IceDaggerThrownWhoAmI];
-                    var grounded = thrown.ModProjectile is IceDaggerThrown t && t.IsGrounded;
-                    if (!grounded)
-                    {
+                    if (thrown.ModProjectile is not IceDaggerThrown t || !t.IsStuck)
                         return false;
-                    }
                     float dist = Vector2.Distance(player.Center, thrown.Center);
                     float pulseRange = 30f * 16f * (1f + 0.12f * MathF.Sin(Main.GlobalTimeWrappedHourly * 2.8f));
                     if (dist <= pulseRange)
                     {
                         var start = player.Center;
-                        var end = thrown.Center;
+                        var end = thrown.Center; // 落点：刀柄（贴在敌人表面）
                         var dir = (end - start).SafeNormalize(Vector2.UnitX);
                         var wallEnd = GetWallClippedEnd(start, dir, dist);
+
+                        // 撕裂命中线：插在敌人身上时一直打到敌人体内（刀柄在敌人表面，只到刀柄的线穿不进碰撞箱）
+                        var tearEnd = t.StuckNPC is { active: true } stuckNpc ? stuckNpc.Center : wallEnd;
+
                         lp.IceDaggerDashEnd = wallEnd;
                         lp.IceDaggerDashTime = 1;
                         thrown.Kill();
                         lp.IceDaggerThrownWhoAmI = -1;
                         SpawnTeleportFx(player, source, start, wallEnd);
-                        DoTear(player, source, start, wallEnd, damage, knockback);
+                        DoTear(player, source, start, tearEnd, damage, knockback);
                         SoundEngine.PlaySound(SoundID.Item8, player.Center);
                     }
                     return false;
@@ -133,12 +140,12 @@ namespace Luxcinder.Content.Items.Mission
                     var aim = Main.MouseWorld - player.MountedCenter;
                     if (aim.LengthSquared() < 0.001f)
                         aim = new Vector2(player.direction, 0f);
-                    var vel = aim.SafeNormalize(Vector2.UnitX) * 12f;
+                    var vel = aim.SafeNormalize(Vector2.UnitX) * 16f;
                     int proj = Projectile.NewProjectile(source, player.MountedCenter, vel, ModContent.ProjectileType<IceDaggerThrown>(), damage, knockback, player.whoAmI);
                     if (proj >= 0)
                     {
                         lp.IceDaggerThrownWhoAmI = proj;
-                        lp.IceDaggerThrowCooldown = (int)(1.5f * 60f);
+                        lp.IceDaggerThrowCooldown = (int)(1.0f * 60f);
                     }
                     return false;
                 }
@@ -198,11 +205,14 @@ namespace Luxcinder.Content.Items.Mission
                 if (Collision.CheckAABBvLineCollision(hitbox.TopLeft(), hitbox.Size(), start, end, 22f, ref c))
                 {
                     var hit = new NPC.HitInfo();
-                    hit.Damage = 60;
+                    hit.Damage = TearDamage;
                     hit.Crit = true;
-                    hit.Knockback = knockback * 1.2f;
+                    // 训练假人（NPC 只是判定箱，贴图挂在 tile entity 上）：150 点伤害会触发原版
+                    // 「damage*10 > lifeMax」的强击退、绕过 knockBackResist 把判定箱撞飞 ⇒ 看起来像碰撞箱掉出来。
+                    // 击退免疫的目标（含假人）一律不给击退。
+                    hit.Knockback = npc.knockBackResist > 0f && npc.type != NPCID.TargetDummy ? knockback * 1.2f : 0f;
                     hit.HitDirection = dir.X > 0 ? 1 : -1;
-                    npc.AddBuff(BuffID.Frostburn, 180);
+                    npc.AddBuff(BuffID.Frostburn, 300);
                     SoundStyle? prevHitSound = npc.HitSound;
                     npc.HitSound = null;
                     npc.StrikeNPC(hit, false, true);
@@ -213,7 +223,7 @@ namespace Luxcinder.Content.Items.Mission
                     if (Main.netMode != Terraria.ID.NetmodeID.SinglePlayer)
                         NetMessage.SendStrikeNPC(npc, hit);
                     if (Main.netMode != Terraria.ID.NetmodeID.Server)
-                        CombatText.NewText(npc.getRect(), new Color(80, 200, 255), 60, true);
+                        CombatText.NewText(npc.getRect(), new Color(80, 200, 255), TearDamage, true);
                     Projectile.NewProjectile(source, npc.Center, Vector2.Zero, ModContent.ProjectileType<IceDaggerHitStar>(), 0, 0f, player.whoAmI, dir.X, dir.Y);
                 }
             }

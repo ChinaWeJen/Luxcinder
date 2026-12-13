@@ -23,7 +23,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Item.width = 58;
 			Item.height = 72;
 
-			Item.damage = 34;
+			Item.damage = 60;
 			Item.DamageType = DamageClass.Melee;
 
 			// 一次按键 = 两刀；实际时长由挥砍弹幕按 itemAnimationMax 跑

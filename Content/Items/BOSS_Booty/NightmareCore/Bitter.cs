@@ -9,16 +9,11 @@ using Terraria.ModLoader;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 {
-    /// <summary>
-    /// 苦恨鞭子（2026-11-21）：
-    /// 左键二连鞭（第二道在动画中段补，打完 0.5 秒收势）；
-    /// 右键走原版 alt-use，手臂会正常挥鞭，同时甩出血钩；钩住后再右键把目标甩到身后。
-    /// </summary>
     public class Bitter : ModItem
     {
         public override void SetDefaults()
         {
-            Item.DefaultToWhip(ModContent.ProjectileType<BitterProjectile>(), dmg: 24, kb: 2f, shootspeed: 4f, animationTotalTime: 30);
+            Item.DefaultToWhip(ModContent.ProjectileType<BitterProjectile>(), dmg: 33, kb: 2f, shootspeed: 4f, animationTotalTime: 30);
 
             Item.rare = ItemRarityID.Blue;
             Item.value = Item.sellPrice(0, 0, 50, 0);

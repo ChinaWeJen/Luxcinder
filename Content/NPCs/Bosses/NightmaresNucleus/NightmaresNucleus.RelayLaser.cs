@@ -23,13 +23,13 @@ public partial class NightmaresNucleus
     private const int RelayChargeTicks = 60;
     private const int RelayGatherTicks = 40;
     private const int RelayTelegraphTicks = 30;
-    private const int RelayFireTicks = 40;
-    /// <summary>相邻两角的间隔：预警 30 + 光束 40 + 间隔 80 = 150f ≈ 2.5 秒一拍。</summary>
+    private const int RelayFireTicks = 57;
+    /// <summary>相邻两角的间隔：预警 30 + 光束 57 + 间隔 80 = 167f ≈ 2.8 秒一拍。</summary>
     private const int RelayGapTicks = 80;
     private const float RelaySweepDegrees = 30f;
 
-    /// <summary>让 30° 恰好在 <see cref="RelayFireTicks"/> 内扫完的速度乘子（与 NightmareLaserBeam 的基准转速对齐）。</summary>
-    private const float RelaySweepSpeedMultiplier = 0.64f;
+    /// <summary>让 30° 恰好在 <see cref="RelayFireTicks"/> 内扫完的速度乘子；0.45 = 比原 0.64 慢约 30%。</summary>
+    private const float RelaySweepSpeedMultiplier = 0.45f;
 
     private const float RelayFallbackRadiusPx = 430f;
     private const float RelayCornerInsetTiles = 9f;   // 5 -> 9：离墙 144px，激光 44 宽判定盒扫射时也不会一出来就被墙挡

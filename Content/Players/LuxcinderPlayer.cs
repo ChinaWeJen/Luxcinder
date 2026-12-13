@@ -384,7 +384,8 @@ namespace Luxcinder.Content.Players
                 return;
 
             Player.Center = IceDaggerDashEnd;
-            IceDaggerTeleportIFrame = 12;
+            // 2026-12-12 DxP：肉后加强 —— 闪现无敌帧 12 → 20
+            IceDaggerTeleportIFrame = 20;
 
             SpawnArrivalChaosBurst();
             IceDaggerChaosFxTime = 200;

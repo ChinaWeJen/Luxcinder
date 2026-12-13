@@ -176,6 +176,22 @@ system.ModifyWorldGenTasks(passes, ref weight);
 Check(passes.Count == 2, "Unexpected terrain generation passes");
 foreach (var pass in passes) pass.Apply();
 Check(NightmarePlaceCorruptionGen.HasNewArena, "World pass did not publish new metadata");
+// 保护掩码只锁生成时的场地本体：之后玩家/怪物加进去的物块必须能挖。
+Rectangle maskProbe = NightmarePlaceCorruptionGen.BuildingBounds;
+Point generatedTile = default, emptyCell = default;
+for (int x = maskProbe.Left + 2; x < maskProbe.Right - 2 && generatedTile == default; x++)
+    for (int y = maskProbe.Top + 2; y < maskProbe.Bottom - 2; y++)
+        if (Main.tile[x, y].HasTile) { generatedTile = new Point(x, y); break; }
+for (int x = maskProbe.Left + 2; x < maskProbe.Right - 2 && emptyCell == default; x++)
+    for (int y = maskProbe.Top + 2; y < maskProbe.Bottom - 2; y++)
+        if (!Main.tile[x, y].HasTile) { emptyCell = new Point(x, y); break; }
+Check(generatedTile != default && emptyCell != default, "Arena mask probe could not find both filled and empty cells");
+Check(NightmarePlaceCorruptionGen.IsProtectedTile(generatedTile.X, generatedTile.Y), "Generated arena tile was not protected");
+Check(!NightmarePlaceCorruptionGen.IsProtectedTile(emptyCell.X, emptyCell.Y), "Empty arena cell was locked by the mask");
+Main.tile[emptyCell.X, emptyCell.Y].HasTile = true;
+Main.tile[emptyCell.X, emptyCell.Y].TileType = TileID.Tombstones;
+Check(!NightmarePlaceCorruptionGen.IsProtectedTile(emptyCell.X, emptyCell.Y), "Later tombstone was locked by the arena mask");
+Main.tile[emptyCell.X, emptyCell.Y].HasTile = false;
 var saved = new TagCompound();
 system.SaveWorldData(saved);
 Rectangle arena = NightmarePlaceCorruptionGen.BuildingBounds;
@@ -183,6 +199,7 @@ var spores = NightmarePlaceCorruptionGen.ScanSporePositions();
 system.ClearWorld();
 system.LoadWorldData(saved);
 Check(NightmarePlaceCorruptionGen.BuildingBounds == arena && spores.SequenceEqual(NightmarePlaceCorruptionGen.ScanSporePositions()), "Save/load changed anchors");
+Check(NightmarePlaceCorruptionGen.IsProtectedTile(generatedTile.X, generatedTile.Y) && !NightmarePlaceCorruptionGen.IsProtectedTile(emptyCell.X, emptyCell.Y), "Save/load lost the protection mask");
 int frames = WorldGen.Frames;
 system.OnWorldLoad();
 Check(frames == WorldGen.Frames, "Loading new world re-carves tiles");
@@ -193,6 +210,7 @@ using (var stream = new MemoryStream())
     stream.Position = 0;
     system.NetReceive(new BinaryReader(stream));
     Check(NightmarePlaceCorruptionGen.BuildingBounds == arena && NightmarePlaceCorruptionGen.ScanSporePositions().SequenceEqual(spores), "Client metadata differs from server");
+    Check(NightmarePlaceCorruptionGen.IsProtectedTile(generatedTile.X, generatedTile.Y) && !NightmarePlaceCorruptionGen.IsProtectedTile(emptyCell.X, emptyCell.Y), "Client received a stale protection mask");
 }
 saved["NightmareTerrainVersion"] = 2;
 system.LoadWorldData(saved);

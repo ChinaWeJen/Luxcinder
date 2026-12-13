@@ -1,5 +1,6 @@
 using System;
 using Luxcinder.Content.World.FangCrimson;
+using LuxSR.Common.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -17,6 +18,10 @@ public sealed class FangArenaCanopySystem : ModSystem
         new(0, 3), new(8, 0), new(20, 0), new(34, 0), new(46, 1),
         new(52, 5), new(47, 11), new(34, 13), new(17, 14), new(5, 10)
     };
+
+    private static StaticWorldLayer _layer;
+    private static Rectangle _layerBounds;
+    private static bool _layerMirrored;
 
     public override void PostDrawTiles()
     {
@@ -42,33 +47,43 @@ public sealed class FangArenaCanopySystem : ModSystem
         Color light = Lighting.GetColor(x + area.Width / 2, y + 8);
         float brightness = Math.Clamp(Math.Max(light.R, Math.Max(light.G, light.B)) / 255f + .24f, .3f, .8f);
         Color silk = new Color(189, 160, 153) * brightness;
-        SpriteBatch batch = Main.spriteBatch;
-        batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-            DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        try
+
+        if (_layer is null || _layerBounds != bounds || _layerMirrored != FangArenaSystem.Mirrored)
         {
-            Vector2 worldHub = ScreenPoint(bounds, Hub);
-            for (int i = 0; i < Anchors.Length; i++)
-            {
-                Vector2 a = ScreenPoint(bounds, Anchors[i]);
-                Vector2 b = ScreenPoint(bounds, Anchors[(i + 1) % Anchors.Length]);
-                Strand(batch, worldHub, a, 4f, silk, 2f);
-                for (int ring = 1; ring <= 5; ring++)
-                {
-                    if ((i == 6 && ring >= 4) || (i == 9 && ring == 5)) continue;
-                    float distance = .13f + ring * .145f;
-                    Strand(batch, Vector2.Lerp(worldHub, a, distance), Vector2.Lerp(worldHub, b, distance),
-                        4f + ring * 1.7f, silk * (.82f - ring * .035f), 1.45f);
-                }
-            }
+            _layer?.Release();
+            _layer = new StaticWorldLayer(bounds);
+            _layerBounds = bounds;
+            _layerMirrored = FangArenaSystem.Mirrored;
         }
-        finally { batch.End(); }
+
+        // 静态蛛网：几何不变，只随光照亮度缓慢变化；缓存后每帧 1 个 draw。
+        int stateKey = (int)(brightness * 64f) | (FangArenaSystem.Mirrored ? 1 << 20 : 0);
+        _layer.Prepare(Main.instance.GraphicsDevice, stateKey, batch => DrawCanopy(batch, bounds, silk), 0.5f);
+        _layer.Draw(SamplerState.PointClamp);
     }
 
-    private static Vector2 ScreenPoint(Rectangle bounds, Vector2 point)
+    private static void DrawCanopy(SpriteBatch batch, Rectangle bounds, Color silk)
+    {
+        Vector2 worldHub = WorldPoint(bounds, Hub);
+        for (int i = 0; i < Anchors.Length; i++)
+        {
+            Vector2 a = WorldPoint(bounds, Anchors[i]);
+            Vector2 b = WorldPoint(bounds, Anchors[(i + 1) % Anchors.Length]);
+            Strand(batch, worldHub, a, 4f, silk, 2f);
+            for (int ring = 1; ring <= 5; ring++)
+            {
+                if ((i == 6 && ring >= 4) || (i == 9 && ring == 5)) continue;
+                float distance = .13f + ring * .145f;
+                Strand(batch, Vector2.Lerp(worldHub, a, distance), Vector2.Lerp(worldHub, b, distance),
+                    4f + ring * 1.7f, silk * (.82f - ring * .035f), 1.45f);
+            }
+        }
+    }
+
+    private static Vector2 WorldPoint(Rectangle bounds, Vector2 point)
     {
         if (FangArenaSystem.Mirrored) point.X = FangArenaLayout.CanopyWebArea.Width - point.X;
-        return new Vector2(bounds.X, bounds.Y) + point * 16f - Main.screenPosition;
+        return new Vector2(bounds.X, bounds.Y) + point * 16f;
     }
 
     private static void Strand(SpriteBatch batch, Vector2 a, Vector2 b, float sag, Color color, float width)

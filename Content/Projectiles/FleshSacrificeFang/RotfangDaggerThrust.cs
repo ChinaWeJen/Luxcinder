@@ -91,22 +91,24 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			float t = age / (LifeFrames - 1f);
 			float windup = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(t / 0.22f, 0f, 1f));
 			float drive = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((t - 0.18f) / 0.34f, 0f, 1f));
-			float recover = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((t - 0.72f) / 0.28f, 0f, 1f));
 
 			float armRotation = aimAngle - MathHelper.PiOver2 - 0.35f * windup + 0.35f * drive;
 			player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armRotation);
 
-			Vector2 hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
-			hand.Y += player.gfxOffY;
+			Vector2 hand = GetHand(player, armRotation);
 
-			// 刀尖：从「刀刃贴在手上」推到「玩家中心 + 攻击距离」，保证命中范围正好是 2 格
+			// 刀柄钉在手上（和藏势同款：手 + 朝向 3px），刀尖 = 刀柄 + 刀身。
+			// 手的离身体距离只有 ~6px，撑不起 3.5 格，所以够不到的部分靠玩家前冲补，
+			// 不再把整把刀推出去（2026-12-12 DxP：满蓄力空刺时刀会脱手）。
 			float reach = Projectile.ai[1];
-			Vector2 tipStart = hand + aim * BladeLength;
-			Vector2 tipTarget = player.MountedCenter + aim * reach;
-			float extend = MathHelper.Clamp(drive - recover * 0.35f, 0f, 1f);
+			float wantedLunge = MathHelper.Max(0f, reach - (Vector2.Dot(hand - player.MountedCenter, aim) + 3f + BladeLength));
+			ApplyLunge(player, aim, wantedLunge * MathHelper.SmoothStep(0f, 1f, drive));
+
+			// 前冲之后再取一次手的位置，保证这一帧刀柄仍然贴着手
+			hand = GetHand(player, armRotation);
 
 			Projectile.localAI[1] = armRotation;
-			Projectile.Center = Vector2.Lerp(tipStart, tipTarget, extend);
+			Projectile.Center = hand + aim * (3f + BladeLength);
 			Projectile.rotation = aimAngle;
 
 			if (Projectile.timeLeft < 4)
@@ -191,6 +193,29 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			Vector2 hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
 			hand.Y += player.gfxOffY;
 			return hand;
+		}
+
+		/// <summary>
+		/// 突刺前冲：刀柄钉在手上，手撑不到的射程靠玩家往前迈一步补。
+		/// 只前进不后退；前方是实心块就这一步不走（此时射程自然缩短，刀仍然在手里）。
+		/// 累积位移记在 localAI[2]（各端按自己的玩家位置算，视觉一致）。
+		/// </summary>
+		private void ApplyLunge(Player player, Vector2 aim, float lunge)
+		{
+			// 只由本地主人推：其他端/服务器的玩家位置吃同步结果，避免叠加两次
+			if (player.whoAmI != Main.myPlayer)
+				return;
+
+			float previous = Projectile.localAI[2];
+			if (lunge <= previous)
+				return;
+
+			Vector2 next = player.position + aim * (lunge - previous);
+			if (Collision.SolidCollision(next, player.width, player.height))
+				return;
+
+			player.position = next;
+			Projectile.localAI[2] = lunge;
 		}
 	}
 }

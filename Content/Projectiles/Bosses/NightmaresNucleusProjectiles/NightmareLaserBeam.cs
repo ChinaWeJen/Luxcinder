@@ -423,17 +423,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 length = MathF.Min(length, GetSolidBlockLength(Projectile.Center, unit, length));
             Projectile.localAI[1] = length;
 
-            // 激光扫过的实心块留下紫色灼烧（预警假激光不留痕）
-            if (!_preview)
-                LaserScorchSystem.TraceSweepPoint(Projectile.Center, unit, length);
-
             // 被挡反馈：命中点标记 + 火花/尘 + 嘶声
             bool blocked = !_preview && length < desiredLength - 0.5f && desiredLength > 8f;
             Projectile.localAI[2] = blocked ? 1f : 0f;
             if (blocked)
             {
                 EmitBlockedImpactFeedback(unit, length);
-                LaserScorchSystem.MeltImpact(Projectile.Center + unit * length, unit);
+                LaserImpactFeedback.MeltImpact(Projectile.Center + unit * length, unit);
             }
             else
                 _blockedSoundCooldown = 0;
