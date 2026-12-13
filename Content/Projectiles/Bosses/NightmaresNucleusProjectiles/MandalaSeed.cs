@@ -1,7 +1,10 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Assets.Register;
 using Luxcinder.Content.NPCs;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
@@ -16,6 +19,12 @@ public sealed class MandalaSeed : ModProjectile
 
     /// <summary>转向柔度：越大越快贴住花的方向。</summary>
     private const float Steering = 0.12f;
+
+    public override void SetStaticDefaults()
+    {
+        ProjectileID.Sets.TrailCacheLength[Type] = 10;
+        ProjectileID.Sets.TrailingMode[Type] = 2;
+    }
 
     public override void SetDefaults()
     {
@@ -64,13 +73,116 @@ public sealed class MandalaSeed : ModProjectile
 
         Projectile.rotation = Projectile.velocity.ToRotation() + MathHelper.PiOver2;
 
-        Lighting.AddLight(Projectile.Center, 0.35f, 0.06f, 0.45f);
-        if (Main.rand.NextBool(3))
+        float pulse = 0.85f + 0.15f * MathF.Sin(Main.GlobalTimeWrappedHourly * 10f + Projectile.whoAmI);
+        Lighting.AddLight(Projectile.Center, 0.55f * pulse, 0.10f * pulse, 0.75f * pulse);
+        if (Main.rand.NextBool(2))
         {
             Dust dust = Dust.NewDustPerfect(Projectile.Center, DustID.PurpleTorch,
-                -Projectile.velocity * 0.2f + Main.rand.NextVector2Circular(0.5f, 0.5f), 120, default, 1.0f);
+                -Projectile.velocity * 0.2f + Main.rand.NextVector2Circular(0.6f, 0.6f), 120, default, 1.15f);
             dust.noGravity = true;
         }
+    }
+
+    /// <summary>2 阶段引导弹要一眼看见：拖尾 + 光核 + 到目标花的引导线/目标环。</summary>
+    public override bool PreDraw(ref Color lightColor)
+    {
+        Texture2D bloom = ProceduralNoises.SoftBloomCircleAdditive;
+        Texture2D strip = ProceduralNoises.SoftStripPremultiplied;
+        Texture2D core = TextureAssets.Projectile[Type].Value;
+        if (bloom is not { IsDisposed: false }
+            || strip is not { IsDisposed: false }
+            || core is null)
+            return true;
+
+        Vector2 pos = Projectile.Center - Main.screenPosition;
+        Vector2 bloomOrigin = bloom.Size() * 0.5f;
+        Vector2 stripOrigin = new(0f, strip.Height * 0.5f);
+        float time = Main.GlobalTimeWrappedHourly;
+        float pulse = 0.82f + 0.18f * MathF.Sin(time * 9f + Projectile.whoAmI);
+
+        Matrix view = Main.GameViewMatrix.TransformationMatrix;
+        SpriteBatch spriteBatch = Main.spriteBatch;
+
+        spriteBatch.End();
+        spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
+            DepthStencilState.None, Main.Rasterizer, null, view);
+
+        // 1) 目标花：低频引导线 + 旋转目标环。
+        int flowerId = (int)Projectile.ai[0];
+        if (flowerId >= 0 && flowerId < Main.maxNPCs)
+        {
+            NPC flower = Main.npc[flowerId];
+            if (flower.active)
+            {
+                Vector2 flowerPos = flower.Center - Main.screenPosition;
+                Vector2 toFlower = flowerPos - pos;
+                float distance = toFlower.Length();
+
+                if (distance > 8f)
+                {
+                    float linePulse = 0.55f + 0.45f * MathF.Sin(time * 7f);
+                    spriteBatch.Draw(strip, pos, null,
+                        new Color(185, 95, 255) * (0.14f + 0.10f * linePulse),
+                        toFlower.ToRotation(), stripOrigin,
+                        new Vector2(distance / strip.Width, 5f / strip.Height),
+                        SpriteEffects.None, 0f);
+
+                    float dotT = (time * 1.3f) % 1f;
+                    Vector2 dotPos = Vector2.Lerp(pos, flowerPos, dotT);
+                    spriteBatch.Draw(bloom, dotPos, null,
+                        new Color(255, 205, 255) * 0.55f,
+                        0f, bloomOrigin, 15f * 2f / bloom.Width,
+                        SpriteEffects.None, 0f);
+                }
+
+                const int RingSteps = 18;
+                float ringRadius = 30f + 4f * MathF.Sin(time * 4.5f);
+                for (int i = 0; i < RingSteps; i++)
+                {
+                    float angle = MathHelper.TwoPi * i / RingSteps + time * 0.9f;
+                    Vector2 ringPos = flowerPos + angle.ToRotationVector2() * ringRadius;
+                    spriteBatch.Draw(bloom, ringPos, null,
+                        new Color(255, 170, 255) * (0.25f + 0.20f * pulse),
+                        0f, bloomOrigin, 7f * 2f / bloom.Width,
+                        SpriteEffects.None, 0f);
+                }
+            }
+        }
+
+        // 2) 拖尾：越旧越暗、越小。
+        Vector2 halfSize = new(Projectile.width * 0.5f, Projectile.height * 0.5f);
+        for (int i = Projectile.oldPos.Length - 1; i >= 0; i--)
+        {
+            Vector2 old = Projectile.oldPos[i];
+            if (old == Vector2.Zero)
+                continue;
+
+            float t = 1f - i / (float)Projectile.oldPos.Length;
+            float size = MathHelper.Lerp(8f, 24f, t) * 2f;
+            spriteBatch.Draw(bloom, old + halfSize, null,
+                new Color(120, 45, 225) * (0.05f + 0.22f * t),
+                0f, bloomOrigin, size / bloom.Width,
+                SpriteEffects.None, 0f);
+        }
+
+        // 3) 光核 + 外层辉光。
+        spriteBatch.Draw(bloom, pos, null,
+            new Color(135, 55, 245) * (0.38f * pulse),
+            0f, bloomOrigin, 52f * 2f / bloom.Width,
+            SpriteEffects.None, 0f);
+        spriteBatch.Draw(bloom, pos, null,
+            new Color(255, 215, 255) * (0.70f * pulse),
+            0f, bloomOrigin, 22f * 2f / bloom.Width,
+            SpriteEffects.None, 0f);
+        spriteBatch.Draw(core, pos, null, Color.White * pulse,
+            Projectile.rotation, core.Size() * 0.5f,
+            1.45f * pulse, SpriteEffects.None, 0f);
+
+        spriteBatch.End();
+        spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
+            DepthStencilState.None, Main.Rasterizer, null, view);
+
+        return false;
     }
 
     private void Burst(NPC flower)
@@ -83,7 +195,7 @@ public sealed class MandalaSeed : ModProjectile
             ? (target.Center - flower.Center).SafeNormalize(Vector2.UnitX).ToRotation()
             : 0f;
 
-        int damage = NPCUtils.DifficultyValue(30, 45, 60);
+        int damage = NPCUtils.DifficultyValue(30, 45, 80);
         for (int i = -2; i <= 2; i++)
         {
             float angle = aim + MathHelper.ToRadians(12f * i);
@@ -99,3 +211,4 @@ public sealed class MandalaSeed : ModProjectile
         }
     }
 }
+

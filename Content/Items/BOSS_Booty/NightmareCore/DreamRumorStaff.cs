@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles.NightmareCore;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -67,6 +68,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
 		public override bool CanUseItem(Player player)
 		{
+			// 2026-12-12 DxP：改成 5 秒放一次
+			if (player.GetModPlayer<DreamRumorStaffPlayer>().Cooldown > 0)
+				return false;
+
 			// 至少够开一条裂缝才挥得动
 			return player.statMana >= ManaPerRift && base.CanUseItem(player);
 		}
@@ -112,6 +117,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 			}
 
 			SoundEngine.PlaySound(SoundID.Item103 with { Volume = 0.55f, Pitch = -0.25f }, player.Center);
+
+			// 起冷却（走完会叮一声）
+			player.GetModPlayer<DreamRumorStaffPlayer>().Cooldown = DreamRumorStaffPlayer.CooldownFrames;
+
 			return false;
 		}
 	}

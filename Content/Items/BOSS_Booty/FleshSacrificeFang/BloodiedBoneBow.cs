@@ -3,6 +3,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.DataStructures;
 using Terraria.Audio;
+using Terraria.GameInput;
 using Terraria.Localization;
 using Microsoft.Xna.Framework;
 using Luxcinder.Content.Projectiles.FleshSacrificeFang;
@@ -11,15 +12,15 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 {
 	/// <summary>
 	/// 血染骨弓
-	/// 左键：连发红色触手，0.4 秒一轮、最多 3 条，每条耗 1 根箭。
+	/// 左键：连发红色触手，0.4 秒一轮、固定 3 条，整轮只耗 1 根箭（1/3 概率不耗）。
 	/// 右键：血箭（8 生命 + 30 秒冷却），命中 200% 面板，撞墙长血荆棘。
 	/// </summary>
 	public class BloodiedBoneBow : ModItem
 	{
-		/// <summary>左键一轮间隔（24 帧 = 0.4 秒）。</summary>
-		private const int TendrilInterval = 24;
+		/// <summary>左键一轮间隔（4 帧；原 24 帧 → 8 帧，再在当前基础上翻倍，合计 6 倍攻速）。</summary>
+		private const int TendrilInterval = 16;
 
-		/// <summary>一轮最多几条触手（每条耗 1 根箭）。</summary>
+		/// <summary>一轮的触手条数（整轮只耗 1 支箭）。</summary>
 		private const int TendrilPerVolley = 3;
 
 		/// <summary>触手飞行速度（原版巫毒娃娃是 9）。</summary>
@@ -29,7 +30,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		private const float TendrilMuzzleOffset = 24f;
 
 		/// <summary>每条触手每次命中造成含弹药伤害的 25%；穿透可产生额外命中。</summary>
-		private const float TendrilDamageScale = 0.25f;
+		private const float TendrilDamageScale = 0.75f;
 
 		/// <summary>右键生命代价（照搬梦魇弓）。</summary>
 		private const int HealthCost = 8;
@@ -63,97 +64,25 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Item.useTurn = true;
 		}
 
-		public override bool AltFunctionUse(Player player) => true;
-
-		public override bool CanUseItem(Player player)
-		{
-			if (player.altFunctionUse == 2)
-			{
-				
-				var modPlayer = player.GetModPlayer<BloodiedBoneBowPlayer>();
-				if (player.statLife <= HealthCost)
-				{
-					CombatText.NewText(player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.NotEnoughHealth"));
-					return false;
-				}
-				if (modPlayer.chargeCooldown > 0)
-				{
-					float secondsLeft = modPlayer.chargeCooldown / 60f;
-					CombatText.NewText(player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.OnCooldown", secondsLeft.ToString("F1")));
-					return false;
-				}
-
-				Item.useTime = 60;
-				Item.useAnimation = 60;
-				Item.autoReuse = false;
-			}
-			else
-			{
-				// 左键：恢复触手节奏
-				Item.useTime = TendrilInterval;
-				Item.useAnimation = TendrilInterval;
-				Item.autoReuse = true;
-			}
-
-			return base.CanUseItem(player);
-		}
+		// 右键不再走原版 alt-use：原版 ItemCheck_ManageRightClickFeatures 要求 !controlUseItem
+		// （没按住左键）才会拉起 altFunctionUse，按住左键连发时右键永远插不进去。
+		// 现在由 BloodiedBoneBowPlayer 监听右键按下直接调 FireAltShot，也不占 itemAnimation。
 
 		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity, int type, int damage, float knockback)
 		{
-			if (player.altFunctionUse == 2)
-			{
-				// ===== 右键：血箭 =====
-				if (player.statLife <= HealthCost)
-				{
-					CombatText.NewText(player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.NotEnoughHealth"));
-					return false;
-				}
-
-				// 生命代价（照搬梦魇弓）
-				player.statLife -= HealthCost;
-				player.lifeRegenTime = 0;
-				CombatText.NewText(player.getRect(), Color.Crimson, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.HealthCost", HealthCost));
-
-				for (int i = 0; i < 10; i++)
-				{
-					Dust dust = Dust.NewDustDirect(player.position, player.width, player.height, BloodDust.Type, Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2f, 2f), 100, default, 1.2f);
-					dust.noGravity = true;
-				}
-
-				// 箭速 x1.5、伤害 x2.0；ai[0] 留给血荆棘当「100% 面板」
-				Projectile.NewProjectile(source, position, velocity * 1.5f, ModContent.ProjectileType<BloodiedArrow>(), (int)(damage * 2f), knockback * 1.2f, player.whoAmI, damage);
-
-				player.GetModPlayer<BloodiedBoneBowPlayer>().chargeCooldown = ChargeCooldown;
-				SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.2f }, player.Center);
-
-				for (int i = 0; i < 15; i++)
-				{
-					Dust dust = Dust.NewDustDirect(position, 8, 8, BloodDust.Type, velocity.X * 0.5f + Main.rand.NextFloat(-1f, 1f), velocity.Y * 0.5f + Main.rand.NextFloat(-1f, 1f), 100, default, 1.5f);
-					dust.noGravity = true;
-				}
-
-				return false;
-			}
-
 			// ===== 左键：触手 =====
-			// 原版一次 use 只扣 1 根箭，多放的触手在这里补扣；箭不够就少放。
+			// 2026-12-12 DxP：整轮只消耗 1 支箭（原版 PickAmmo 已经扣过），额外触手不再补扣弹药。
 			Vector2 aim = velocity.SafeNormalize(Vector2.UnitX);
 			float speed = TendrilSpeed;
 			Vector2 muzzle = position + aim * TendrilMuzzleOffset;
 
-			int tendrilCount = 1;
-			while (tendrilCount < TendrilPerVolley && TryConsumeOneAmmo(player, type))
-			{
-				tendrilCount++;
-			}
-
-			for (int i = 0; i < tendrilCount; i++)
+			for (int i = 0; i < TendrilPerVolley; i++)
 			{
 				Vector2 shotVelocity = aim * speed;
 				float bendX = 0f;
 				float bendY = 0f;
 
-				if (i < tendrilCount - 1)
+				if (i < TendrilPerVolley - 1)
 				{
 					// 原版：方向向量 + 一个随机单位向量 再归一化（最大约 45 度偏折）
 					Vector2 curl = Main.rand.NextVector2Circular(1f, 1f).SafeNormalize(Vector2.UnitX);
@@ -170,29 +99,77 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		}
 
 		/// <summary>
-		/// 补扣一根弹药（原版一次 use 只扣 1 根）。
-		/// 返回 false = 没箭了；无尽箭袋/省弹效果不扣但算可用。
+		/// 右键：血箭（2026-12-12 改成手动触发）。
+		/// 不经过原版 alt-use，所以不占 itemAnimation / itemTime —— 按住左键放触手时也能随时穿插，
+		/// 右键本身也不会给左键塞冷却。弹药照旧抽一根、伤害含弹药。
 		/// </summary>
-		private bool TryConsumeOneAmmo(Player player, int projToShoot)
+		public void FireAltShot(Player player)
 		{
-			// 选弹顺序同原版：弹药栏 54~57 优先
-			Item ammo = player.ChooseAmmo(Item);
-			if (ammo == null || ammo.stack <= 0)
-				return false;
+			var modPlayer = player.GetModPlayer<BloodiedBoneBowPlayer>();
 
-			if (ammo.consumable && !player.IsAmmoFreeThisShot(Item, ammo, projToShoot))
+			if (player.statLife <= HealthCost)
 			{
-				ItemLoader.OnConsumeAmmo(Item, ammo, player);
-
-				ammo.stack--;
-				if (ammo.stack <= 0)
-				{
-					ammo.active = false;
-					ammo.TurnToAir();
-				}
+				CombatText.NewText(player.getRect(), Color.Red, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.NotEnoughHealth"));
+				return;
 			}
 
-			return true;
+			if (modPlayer.chargeCooldown > 0)
+			{
+				float secondsLeft = modPlayer.chargeCooldown / 60f;
+				CombatText.NewText(player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.OnCooldown", secondsLeft.ToString("F1")));
+				return;
+			}
+
+			// 抽一根箭；没箭就静默不射，不扣血也不进冷却
+			// （右键这一发固定消耗弹药，不享受左键的 1/3 白嫖）
+			modPlayer.forceConsumeAmmo = true;
+			bool pickedAmmo = player.PickAmmo(Item, out _, out float speed, out int damage, out float knockback, out _);
+			modPlayer.forceConsumeAmmo = false;
+			if (!pickedAmmo)
+				return;
+
+			Vector2 fallback = new(player.direction == 0 ? 1f : player.direction, 0f);
+			Vector2 aim = (Main.MouseWorld - player.MountedCenter).SafeNormalize(fallback);
+			Vector2 position = player.MountedCenter + aim * 12f;
+			Vector2 velocity = aim * speed;
+
+			// 生命代价（照搬梦魇弓）
+			player.statLife -= HealthCost;
+			player.lifeRegenTime = 0;
+			CombatText.NewText(player.getRect(), Color.Crimson, Language.GetTextValue("Mods.Luxcinder.Items.BloodiedBoneBow.HealthCost", HealthCost));
+
+			for (int i = 0; i < 10; i++)
+			{
+				Dust dust = Dust.NewDustDirect(player.position, player.width, player.height, BloodDust.Type, Main.rand.NextFloat(-2f, 2f), Main.rand.NextFloat(-2f, 2f), 100, default, 1.2f);
+				dust.noGravity = true;
+			}
+
+			// 右键总伤害 +400%（×5）：直伤 2× → 10×，血荆棘 1× → 5×。
+			// ai[0] 留给血荆棘当面板伤害。
+			Projectile.NewProjectile(player.GetSource_ItemUse(Item), position, velocity * 1.5f,
+				ModContent.ProjectileType<BloodiedArrow>(), (int)(damage * 10f), knockback * 1.2f,
+				player.whoAmI, damage * 5);
+
+			modPlayer.chargeCooldown = ChargeCooldown;
+			SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.2f }, player.Center);
+
+			for (int i = 0; i < 15; i++)
+			{
+				Dust dust = Dust.NewDustDirect(position, 8, 8, BloodDust.Type, velocity.X * 0.5f + Main.rand.NextFloat(-1f, 1f), velocity.Y * 0.5f + Main.rand.NextFloat(-1f, 1f), 100, default, 1.5f);
+				dust.noGravity = true;
+			}
+		}
+
+		/// <summary>
+		/// 左键整轮只扣 1 支箭，并且有 1/3 概率直接不消耗（2026-12-12 DxP）。
+		/// 右键血箭照旧消耗。
+		/// </summary>
+		public override bool CanConsumeAmmo(Item ammo, Player player)
+		{
+			if (player.altFunctionUse == 2 || player.GetModPlayer<BloodiedBoneBowPlayer>().forceConsumeAmmo)
+				return true;
+
+			return Main.rand.Next(3) != 0; // 2/3 消耗，1/3 白嫖
 		}
 
 		public override Vector2? HoldoutOffset()
@@ -208,10 +185,47 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 	{
 		public int chargeCooldown;
 
+		/// <summary>右键手动抽箭时置位：这一发强制消耗弹药，不吃左键的 1/3 白嫖。</summary>
+		public bool forceConsumeAmmo;
+
+		private bool _wasRightDown;
+
 		public override void PostUpdateEquips()
 		{
 			if (chargeCooldown > 0)
 				chargeCooldown--;
+		}
+
+		/// <summary>
+		/// 右键血箭：手动监听按下边沿，不经过原版 alt-use（原版要求没按住左键），
+		/// 所以左键放触手时可以随时穿插，右键也不占左键的 itemAnimation。
+		/// </summary>
+		public override void ProcessTriggers(TriggersSet triggersSet)
+		{
+			if (Player.whoAmI != Main.myPlayer || Main.gameMenu || Player.dead || Player.CCed
+				|| Player.mouseInterface || Main.blockInput)
+			{
+				_wasRightDown = false;
+				return;
+			}
+
+			if (Player.HeldItem.ModItem is not BloodiedBoneBow bow)
+			{
+				_wasRightDown = false;
+				return;
+			}
+
+			if (!Player.controlUseTile)
+			{
+				_wasRightDown = false;
+				return;
+			}
+
+			if (_wasRightDown)
+				return;
+
+			_wasRightDown = true;
+			bow.FireAltShot(Player);
 		}
 	}
 }

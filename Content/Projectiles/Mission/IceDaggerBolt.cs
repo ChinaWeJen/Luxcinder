@@ -23,7 +23,8 @@ namespace Luxcinder.Content.Projectiles.Mission
     public class IceDaggerBolt : ModProjectile, IPixelatedRenderer
     {
         private const int BaseHitboxSize = 16;
-        private const int FlightTicks = 72;
+        // 2026-12-12 DxP：肉后加强 —— 弹速 8→12 后给足飞行时间（72→84）
+        private const int FlightTicks = 84;
         private const int FadeTicks = 30;
         private const float GravityPerUpdate = 0.025f;
         private const float MaxFallSpeed = 5f;
@@ -91,6 +92,10 @@ namespace Luxcinder.Content.Projectiles.Mission
         }
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
+            // 训练假人：判定箱会被大伤害击退飞走（贴图不动）→ 对假人禁击退
+            if (target.type == NPCID.TargetDummy)
+                modifiers.Knockback *= 0f;
+
             modifiers.DisableCrit();
         }
 

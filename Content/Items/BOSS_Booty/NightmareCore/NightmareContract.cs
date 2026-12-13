@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Spine;
@@ -21,19 +22,59 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
     {
         public override void SetDefaults()
         {
-            Item.damage = 21;
+            Item.damage = 60;
             Item.DamageType = DamageClass.Melee;
-            Item.width = 40;
-            Item.height = 40;
+            Item.width = 58;
+            Item.height = 62;
             Item.useTime = 30;
             Item.useAnimation = 30;
-            Item.useStyle = ItemUseStyleID.Swing;
-            Item.knockBack = 4.5f;
+            Item.useStyle = ItemUseStyleID.Shoot;
+            Item.knockBack = 6f;
             Item.value = Item.buyPrice(gold: 20);
             Item.rare = ItemRarityID.LightPurple;
-            Item.UseSound = SoundID.Item1;
+            // 音效由挥砍弹幕在起手帧播放，这里关掉避免双响
+            Item.UseSound = null;
             Item.autoReuse = true;
-            Item.useTurn = true;
+            Item.useTurn = false;
+
+            // 刀由 NightmareContractSwing / 常驻手持层绘制
+            Item.noMelee = true;
+            Item.noUseGraphic = true;
+
+            Item.shoot = ModContent.ProjectileType<NightmareContractSwing>();
+            Item.shootSpeed = 1f;
+        }
+
+        public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position, Vector2 velocity,
+                int type, int damage, float knockback)
+        {
+            if (Main.myPlayer != player.whoAmI)
+                return false;
+
+            // 同一时间只允许一段挥砍（防止高攻速叠出两把刀）
+            for (int i = 0; i < Main.maxProjectiles; i++)
+            {
+                Projectile existing = Main.projectile[i];
+                if (existing.active && existing.owner == player.whoAmI && existing.type == type)
+                    return false;
+            }
+
+            Vector2 aim = Main.MouseWorld - player.MountedCenter;
+            if (aim.LengthSquared() < 0.001f)
+                aim = new Vector2(player.direction == 0 ? 1f : player.direction, 0f);
+
+            float baseRot = aim.ToRotation();
+            float direction = aim.X >= 0f ? 1f : -1f;
+            player.ChangeDir(direction > 0f ? 1 : -1);
+
+            int duration = Math.Max(1, player.itemAnimationMax);
+            Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
+                player.whoAmI, baseRot, direction * duration);
+
+            // 双刀形态：在 0.2 秒前的位置留一个会补刀的残影
+            player.GetModPlayer<NightmareContractPlayer>().TrySpawnEcho(source, damage);
+
+            return false;
         }
 
         public override void ModifyTooltips(List<TooltipLine> tooltips)
@@ -127,6 +168,82 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         // 第二把刀冷却
         private int secondBladeTimer = 0;
 
+        #region 狂暴拖地 / 双刀残影（2026-12-12，DxP）
+        private const float LeanEaseStep = 1f / 10f;
+        private const int EchoDelayTicks = 12; // 0.2 秒
+        private const int EchoHistoryLength = EchoDelayTicks + 1;
+        private const int MaxLiveEchoes = 3;
+
+        /// <summary>狂暴待机时刀尖是否正拖在地上。</summary>
+        public bool DragActive { get; private set; }
+
+        /// <summary>拖地刀尖的世界坐标（火花从这里溅）。</summary>
+        public Vector2 DragTipPosition { get; private set; }
+
+        /// <summary>拖地姿态下直接可用的贴图旋转。</summary>
+        public float DragBladeRotation { get; private set; }
+
+        /// <summary>常驻手持刀的淡入淡出 0~1。</summary>
+        public float IdleBladeFade { get; private set; }
+
+        private int _dragSparkTimer;
+
+        /// <summary>待机手部角度（右手前下 35°，左手镜像）。</summary>
+        public float IdleHandAngle => Player.direction >= 0
+            ? 35f * (MathF.PI / 180f)
+            : MathHelper.Pi - 35f * (MathF.PI / 180f);
+
+        /// <summary>待机刀身角度：反手握法，右手 115°（下左），左手镜像。</summary>
+        public float IdleBladeAngle => Player.direction >= 0
+            ? 115f * (MathF.PI / 180f)
+            : MathHelper.Pi - 115f * (MathF.PI / 180f);
+
+        /// <summary>待机持刀的手部世界坐标（含 gfxOffY）。</summary>
+        public Vector2 IdleBladeHandPosition
+        {
+            get
+            {
+                Vector2 hand = Player.GetFrontHandPosition(
+                    Player.CompositeArmStretchAmount.Full, IdleHandAngle - MathHelper.PiOver2);
+                hand.Y += Player.gfxOffY;
+                return hand;
+            }
+        }
+
+        private struct EchoSnapshot
+        {
+            public Vector2 Center;
+            public int Direction;
+            public float AimRotation;
+        }
+
+        private readonly EchoSnapshot[] _echoHistory = new EchoSnapshot[EchoHistoryLength];
+        private int _echoHistoryHead = -1;
+        private int _echoHistoryCount;
+
+        // 移动残影采样（照嗜血之刃：每 3 帧留一个采样点）
+        private const int AfterimageMax = 8;
+        private const int AfterimageLife = 18;
+        private const int AfterimageInterval = 3;
+        private const float AfterimageMinDistanceSq = 9f;
+
+        /// <summary>移动残影的单个采样点。</summary>
+        public sealed class AfterimagePoint
+        {
+            public Vector2 Position;
+            public int Age;
+        }
+
+        private readonly List<AfterimagePoint> _afterimages = new();
+        private int _afterimageTimer;
+
+        /// <summary>双刀形态移动残影（由 `NightmareEchoAfterimageLayer` 绘制）。</summary>
+        public IReadOnlyList<AfterimagePoint> Afterimages => _afterimages;
+
+        /// <summary>残影寿命（帧），供绘制层做淡出。</summary>
+        public const int AfterimageLifetime = AfterimageLife;
+        #endregion
+
         public override void ResetEffects()
         {
             // 更新暗刻
@@ -192,6 +309,238 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 secondBladeTimer--;
         }
 
+        #region 狂暴待机拖地 / 残影历史（2026-12-12，DxP）
+        public override void PostUpdate()
+        {
+            RecordEchoSnapshot();
+
+            bool holding = Player.HeldItem.ModItem is NightmareContract;
+            bool swinging = Player.ownedProjectileCounts[ModContent.ProjectileType<NightmareContractSwing>()] > 0;
+
+            // 只有狂暴才常驻手持（平时空手，刀只在挥砍时出现）
+            float bladeTarget = IsRaging && holding && !swinging ? 1f : 0f;
+            IdleBladeFade = MoveToward(IdleBladeFade, bladeTarget, LeanEaseStep);
+
+            if (IsRaging && holding && !swinging)
+            {
+                Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
+                    IdleHandAngle - MathHelper.PiOver2);
+            }
+
+            UpdateDragBlade(swinging);
+            UpdateAfterimages();
+        }
+
+        /// <summary>双刀形态移动时每 3 帧留一个残影采样，停步/脱手后自然淡出。</summary>
+        private void UpdateAfterimages()
+        {
+            for (int i = _afterimages.Count - 1; i >= 0; i--)
+            {
+                AfterimagePoint point = _afterimages[i];
+                point.Age++;
+                if (point.Age > AfterimageLife)
+                    _afterimages.RemoveAt(i);
+            }
+
+            bool dual = ErosionValue >= 50f
+                && Player.HeldItem.ModItem is NightmareContract
+                && !Player.dead && Player.active;
+
+            if (!dual || Player.velocity.LengthSquared() <= 0.20f)
+            {
+                _afterimageTimer = 0;
+                return;
+            }
+
+            _afterimageTimer++;
+            if (_afterimageTimer < AfterimageInterval)
+                return;
+
+            _afterimageTimer = 0;
+            Vector2 position = Player.Center;
+            bool farEnough = _afterimages.Count == 0
+                || Vector2.DistanceSquared(_afterimages[^1].Position, position) >= AfterimageMinDistanceSq;
+
+            if (!farEnough)
+                return;
+
+            _afterimages.Add(new AfterimagePoint { Position = position, Age = 0 });
+            if (_afterimages.Count > AfterimageMax)
+                _afterimages.RemoveAt(0);
+        }
+
+        /// <summary>
+        /// 狂暴待机：刀尖贴地拖着走。手在高处够不到地时不启用（跳跃/被击飞）。
+        /// </summary>
+        private void UpdateDragBlade(bool swinging)
+        {
+            DragActive = false;
+            if (!IsRaging || swinging || Player.itemAnimation > 0 || IdleBladeFade < 0.5f
+                || Player.HeldItem.ModItem is not NightmareContract)
+            {
+                _dragSparkTimer = 0;
+                return;
+            }
+
+            Vector2 hand = IdleBladeHandPosition;
+            float groundY = FindGroundBelow(hand);
+            float drop = groundY - hand.Y;
+            float bladeLength = NightmareSlashMotion.Reach;
+            if (drop <= 1f || drop >= bladeLength * 0.97f)
+            {
+                _dragSparkTimer = 0;
+                return;
+            }
+
+            float facing = Player.direction >= 0 ? 1f : -1f;
+            float horizontal = MathF.Sqrt(MathF.Max(1f, bladeLength * bladeLength - drop * drop));
+
+            // 刀尖落在身后一点：负 facing 方向，只带一点下压
+            float axis = MathF.Atan2(drop, -facing * horizontal);
+            float localAxis = facing >= 0
+                ? NightmareSlashMotion.BladeAxisRight
+                : NightmareSlashMotion.BladeAxisLeft;
+
+            DragBladeRotation = axis - localAxis;
+            DragTipPosition = hand + axis.ToRotationVector2() * bladeLength;
+            DragActive = true;
+
+            EmitDragSparks(facing);
+        }
+
+        /// <summary>拖地火花：移动时密、站住时稀疏。</summary>
+        private void EmitDragSparks(float facing)
+        {
+            if (Main.dedServ || Player.whoAmI != Main.myPlayer)
+                return;
+
+            bool moving = MathF.Abs(Player.velocity.X) > 0.8f || MathF.Abs(Player.velocity.Y) > 3.5f;
+            int interval = moving ? 2 : 7;
+            if (++_dragSparkTimer < interval)
+                return;
+
+            _dragSparkTimer = 0;
+            int count = moving ? 2 : 1;
+            for (int i = 0; i < count; i++)
+            {
+                Vector2 position = DragTipPosition + Main.rand.NextVector2Circular(5f, 3f);
+                Vector2 velocity = new(
+                    -facing * Main.rand.NextFloat(0.5f, 2.6f),
+                    -Main.rand.NextFloat(0.7f, 2.4f));
+
+                Dust spark = Dust.NewDustPerfect(position,
+                    Main.rand.NextBool(5) ? DustID.PurpleTorch : DustID.Shadowflame,
+                    velocity, 120, default, Main.rand.NextFloat(0.75f, 1.2f));
+                spark.noGravity = true;
+            }
+        }
+
+        /// <summary>从手下方找第一块实心物块的地面高度；找不到就用脚底。</summary>
+        private float FindGroundBelow(Vector2 world)
+        {
+            int tx = (int)(world.X / 16f);
+            int ty = (int)(world.Y / 16f);
+            for (int y = ty; y < ty + 20; y++)
+            {
+                if (!WorldGen.InWorld(tx, y, 1))
+                    break;
+
+                Tile tile = Main.tile[tx, y];
+                if (tile.HasTile && Main.tileSolid[tile.TileType] && !tile.IsActuated)
+                    return y * 16f;
+            }
+
+            return Player.Bottom.Y + Player.gfxOffY + 2f;
+        }
+
+        private void RecordEchoSnapshot()
+        {
+            _echoHistoryHead = (_echoHistoryHead + 1) % EchoHistoryLength;
+            if (_echoHistoryCount < EchoHistoryLength)
+                _echoHistoryCount++;
+
+            float aim = Player.direction >= 0 ? 0f : MathHelper.Pi;
+            if (Player.whoAmI == Main.myPlayer)
+            {
+                Vector2 mouse = Main.MouseWorld - Player.Center;
+                if (mouse.LengthSquared() > 0.001f)
+                    aim = mouse.ToRotation();
+            }
+
+            _echoHistory[_echoHistoryHead] = new EchoSnapshot
+            {
+                Center = Player.Center,
+                Direction = Player.direction == 0 ? 1 : Player.direction,
+                AimRotation = aim
+            };
+        }
+
+        /// <summary>
+        /// 双刀形态（侵蚀 ≥ 50）：在玩家 0.2 秒前的位置放一个会补刀的残影。
+        /// </summary>
+        public void TrySpawnEcho(EntitySource_ItemUse_WithAmmo source, int damage)
+        {
+            if (ErosionValue < 50f)
+                return;
+
+            if (_echoHistoryCount < EchoHistoryLength)
+                return;
+
+            int index = (_echoHistoryHead - EchoDelayTicks + EchoHistoryLength * 2) % EchoHistoryLength;
+            EchoSnapshot snapshot = _echoHistory[index];
+
+            // 同一时间最多 3 个残影，超了就先杀最老的
+            int live = 0;
+            int oldest = -1;
+            int echoType = ModContent.ProjectileType<NightmareContractEcho>();
+            for (int i = 0; i < Main.maxProjectiles; i++)
+            {
+                Projectile p = Main.projectile[i];
+                if (!p.active || p.owner != Player.whoAmI || p.type != echoType)
+                    continue;
+
+                live++;
+                oldest = i;
+            }
+
+            if (live >= MaxLiveEchoes && oldest >= 0)
+                Main.projectile[oldest].Kill();
+
+            Projectile.NewProjectile(source, snapshot.Center, Vector2.Zero,
+                ModContent.ProjectileType<NightmareContractEcho>(),
+                (int)(damage * NightmareContractEcho.DamageMultiplier), 3f, Player.whoAmI,
+                snapshot.AimRotation, snapshot.Direction);
+        }
+
+        private static float MoveToward(float current, float target, float step)
+        {
+            if (current < target)
+                return MathF.Min(target, current + step);
+
+            return MathF.Max(target, current - step);
+        }
+
+        public override void OnEnterWorld()
+        {
+            ResetEchoHistory();
+        }
+
+        public override void OnRespawn()
+        {
+            ResetEchoHistory();
+        }
+
+        private void ResetEchoHistory()
+        {
+            _echoHistoryHead = -1;
+            _echoHistoryCount = 0;
+            _afterimages.Clear();
+            _afterimageTimer = 0;
+            DragActive = false;
+            IdleBladeFade = 0f;
+        }
+        #endregion
+
         /// <summary>
         /// 攻击时调用
         /// </summary>
@@ -199,19 +548,6 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         {
             // 增加侵蚀值
             AddErosion(7);
-
-            // 50%以上解锁第二把刀
-            if (ErosionValue >= 50 && secondBladeTimer <= 0)
-            {
-                SpawnSecondBlade(target, damageDone * 2);
-                secondBladeTimer = 10; // 冷却
-            }
-
-            // 狂暴时2/3几率发射剑气
-            if (IsRaging && Main.rand.NextFloat() < 0.667f)
-            {
-                SpawnSwordWave(weaponDamage);
-            }
 
             // 粒子效果
             for (int i = 0; i < 5; i++)

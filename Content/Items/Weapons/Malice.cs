@@ -48,7 +48,7 @@ namespace Luxcinder.Content.Items.Weapons
             Item.width = 50;
             Item.height = 30;
             Item.scale = 0.35f;
-            Item.damage = 27;
+            Item.damage = 60;
             Item.useTime = 60;
             Item.useAnimation = 60;
             Item.knockBack = 2.5f;
@@ -56,7 +56,7 @@ namespace Luxcinder.Content.Items.Weapons
             Item.value = Item.buyPrice(gold: 5);
             Item.rare = ItemRarityID.Blue;
             Item.UseSound = null;
-            Item.autoReuse = false;
+            Item.autoReuse = true;
             Item.shoot = ModContent.ProjectileType<MaliceMotherBullet>();
             Item.shootSpeed = MaliceMotherBullet.Speed;
             Item.useTurn = false;
@@ -95,7 +95,7 @@ namespace Luxcinder.Content.Items.Weapons
 
                 mp.aimBaseDir = direction;
                 mp.aimMuzzleLen = (position - player.Center).Length();
-                mp.aimPendingDamage = (int)Math.Round(damage * 1.7f);
+                mp.aimPendingDamage = (int)Math.Round(damage * 3f); // 强化子弹 300% 面板（2026-12-12 DxP）
                 mp.aimPendingKnockback = knockback;
 
                 mp.maliceChargeFrames = Malice.MaliceChargeFrames;

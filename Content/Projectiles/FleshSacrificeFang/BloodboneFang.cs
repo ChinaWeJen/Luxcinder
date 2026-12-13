@@ -14,11 +14,19 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang;
 /// <item>3 只 · 三角血轮：以 120° 环绕玩家慢旋，每 24 帧换一只脱离阵型突刺；</item>
 /// <item>4 只以上：血轮按人数均分环位（90° / 72° …），环径略放大、转速略加快，依旧轮流突刺。</item>
 /// </list>
+/// <para>突刺是"锁存"的：起飞后一直追到命中/超时（<see cref="StrikeDuration"/>）才收兵，</para>
+/// 不会因为一次没咬着就立刻回位。
 /// </summary>
 public sealed class BloodboneFang : ModProjectile
 {
     private const int PairCycle = 96;       // 两只：96 帧一个完整轮换（各 48 帧）
     private const float OrbitRadius = 92f;
+
+    // 突刺改成"锁存"状态：起飞后就一直追到命中 / 超时才收兵回位，
+    // 不再按固定窗口打一下就回来（以前追不上远处目标就白跑一趟，很傻）。
+    private const int StrikeWindow = 24;    // 轮换里每个 slot 的起飞时机（帧）
+    private const int StrikeDuration = 90;  // 单次突刺最多追 1.5 秒
+    private const int StrikeCooldown = 24;  // 收兵后回位冷却
 
     public override string Texture => "Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/Bloodfang";
 
@@ -87,16 +95,38 @@ public sealed class BloodboneFang : ModProjectile
         int tier = Math.Min(count, 3);
         int slot = ResolveSlot(owner, count);
 
+        // 突刺锁存：ai[1] = 剩余突刺帧，ai[2] = 回位冷却帧
+        if (Projectile.ai[2] > 0f)
+            Projectile.ai[2] -= 1f;
+
+        if (Projectile.ai[1] > 0f)
+        {
+            Projectile.ai[1] -= 1f;
+            if (Projectile.ai[1] <= 0f || target == null)
+            {
+                Projectile.ai[1] = 0f;
+                Projectile.ai[2] = StrikeCooldown;
+                Projectile.netUpdate = true;
+            }
+        }
+        else if (target != null && Projectile.ai[2] <= 0f && ShouldStartStrike(slot, count, tier))
+        {
+            Projectile.ai[1] = StrikeDuration;
+            Projectile.netUpdate = true;
+        }
+
+        bool hunting = Projectile.ai[1] > 0f;
+
         switch (tier)
         {
             case 1:
-                AiSolo(owner, target);
+                AiSolo(owner, target, hunting);
                 break;
             case 2:
-                AiPair(owner, target, slot);
+                AiPair(owner, target, slot, hunting);
                 break;
             default:
-                AiTrio(owner, target, slot, count);
+                AiTrio(owner, target, slot, count, hunting);
                 break;
         }
 
@@ -105,23 +135,26 @@ public sealed class BloodboneFang : ModProjectile
     }
 
     /// <summary>1 只：直扑目标，没目标就贴着主人待机。</summary>
-    private void AiSolo(Player owner, NPC target)
+    private void AiSolo(Player owner, NPC target, bool hunting)
     {
-        Vector2 destination = target?.Center ?? owner.Center
-            + new Vector2(-owner.direction * 48f, -56f);
-        Steer(destination, target != null ? 11f : 8f, 14f);
+        if (hunting && target != null)
+        {
+            Steer(AimPoint(target), 13f, 9f);
+            return;
+        }
+
+        Vector2 resting = owner.Center + new Vector2(-owner.direction * 48f, -56f);
+        Steer(resting, 8f, 14f);
     }
 
     /// <summary>2 只：分站两侧待命，轮换上阵扑咬，另一只压在目标侧后。</summary>
-    private void AiPair(Player owner, NPC target, int slot)
+    private void AiPair(Player owner, NPC target, int slot, bool hunting)
     {
         float side = slot == 0 ? -1f : 1f;
-        bool hunting = target != null
-            && (int)(Main.GameUpdateCount % PairCycle / (PairCycle / 2)) == slot;
 
-        if (hunting)
+        if (hunting && target != null)
         {
-            Steer(target.Center, 13f, 8f);
+            Steer(AimPoint(target), 13f, 9f);
             return;
         }
 
@@ -138,22 +171,17 @@ public sealed class BloodboneFang : ModProjectile
     /// 3 只及以上：结成三角血轮环绕玩家，轮流脱离阵型突刺。
     /// 超过 3 只时环上均分（120° → 90° → 72° …），环径略放大、转速略加快，不会挤在一起抢同一个阵位。
     /// </summary>
-    private void AiTrio(Player owner, NPC target, int slot, int count)
+    private void AiTrio(Player owner, NPC target, int slot, int count, bool hunting)
     {
         int extra = Math.Max(0, count - 3);
         float spin = Main.GameUpdateCount * (0.022f + 0.004f * extra);
-        float angle = spin + MathHelper.TwoPi * slot / count;
+        float angle = spin + MathHelper.TwoPi * slot / Math.Max(1, count);
         float radius = OrbitRadius + Math.Min(extra, 6) * 12f;
         Vector2 orbit = owner.Center + angle.ToRotationVector2() * radius;
 
-        // 每只 24 帧的突刺窗口，按人数轮一圈（4 只 = 96 帧一轮，5 只 = 120 帧 …）
-        int cycle = Math.Max(1, count) * 24;
-        bool striking = target != null
-            && (int)(Main.GameUpdateCount % cycle / 24) == slot;
-
-        if (striking)
+        if (hunting && target != null)
         {
-            Steer(target.Center, 14f, 7f);
+            Steer(AimPoint(target), 14f, 8f);
             return;
         }
 
@@ -163,6 +191,39 @@ public sealed class BloodboneFang : ModProjectile
             : orbit;
 
         Steer(destination, 9f, 12f);
+    }
+
+    /// <summary>轮到哪只起飞：独牙随时可以；两只 48 帧一换；三只以上每人 24 帧。</summary>
+    private static bool ShouldStartStrike(int slot, int count, int tier)
+    {
+        if (tier == 1)
+            return true;
+
+        if (tier == 2)
+            return (int)(Main.GameUpdateCount % PairCycle / (PairCycle / 2)) == slot;
+
+        int cycle = Math.Max(1, count) * StrikeWindow;
+        return (int)(Main.GameUpdateCount % cycle / StrikeWindow) == slot;
+    }
+
+    /// <summary>预判瞄准点：目标在跑就往前带一点，别永远追着屁股跑。</summary>
+    private static Vector2 AimPoint(NPC target)
+    {
+        Vector2 lead = target.velocity;
+        if (lead.LengthSquared() > 144f) // 速度超过 12 就截断，免得瞄准点甩飞
+            lead = lead.SafeNormalize(Vector2.Zero) * 12f;
+        return target.Center + lead * 6f;
+    }
+
+    public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
+    {
+        // 咬到了：结束这次突刺，回位冷却后再来
+        if (Projectile.ai[1] > 0f)
+        {
+            Projectile.ai[1] = 0f;
+            Projectile.ai[2] = StrikeCooldown;
+            Projectile.netUpdate = true;
+        }
     }
 
     /// <summary>朝目标点阻尼转向：responsiveness 越大越黏原速度（惯性/柔和度）。</summary>

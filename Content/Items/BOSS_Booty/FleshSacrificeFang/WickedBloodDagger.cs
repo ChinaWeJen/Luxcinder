@@ -11,8 +11,8 @@ using Terraria.ModLoader;
 namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 {
 	/// <summary>
-	/// 左键横砍→突刺二段；右键癫狂准备（6 秒禁用左键）→ 再右键抛物线猛扑，
-	/// 猛扑中左键 5 格突击（必暴击 + 流血）；命中回血/减冷却，失败晕眩扣血。
+	/// 左键：投掷血匕，命中敌人后钉在它身上（每个敌人最多 5 把，带裂伤）；
+	/// 右键：蓄力猛扑，撞到敌人自动结算突刺；命中身上钉满 5 把血匕的敌人触发处决（8% 最大生命值 + X 形血色撕裂）。
 	/// </summary>
 	public class WickedBloodDagger : ModItem
 	{
@@ -26,8 +26,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Item.height = 22;
 			Item.scale = 0.55f;
 
-			Item.useTime = 16;
-			Item.useAnimation = 16;
+			Item.useTime = 36;
+			Item.useAnimation = 36;
 			Item.useStyle = ItemUseStyleID.Shoot;
 			Item.knockBack = 4f;
 			Item.crit = 4;
@@ -41,8 +41,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Item.noMelee = true;
 			Item.noUseGraphic = true; // 由 WickedBloodDaggerDrawLayer / 弹幕 / 嘴咬层绘制
 
-			Item.shoot = ModContent.ProjectileType<WickedDaggerSwing>();
-			Item.shootSpeed = 1f;
+			Item.shoot = ModContent.ProjectileType<WickedDaggerThrown>();
+			Item.shootSpeed = 14f;
 		}
 
 		public override bool AltFunctionUse(Player player) => true;
@@ -112,9 +112,15 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 				return false;
 			}
 
-			// 准备态禁用左键；晕眩时也不让出刀
-			if (bp.Phase is WickedBloodDaggerPlayer.MadnessPhase.Ready
-				or WickedBloodDaggerPlayer.MadnessPhase.Stunned)
+			// 准备态：左键直接取消，不惩罚（2026-12-12 DxP）
+			if (bp.Phase == WickedBloodDaggerPlayer.MadnessPhase.Ready)
+			{
+				bp.CancelReady();
+				return false;
+			}
+
+			// 晕眩（旧状态，保留兼容）也不让出刀
+			if (bp.Phase == WickedBloodDaggerPlayer.MadnessPhase.Stunned)
 				return false;
 
 			return base.CanUseItem(player);
@@ -133,29 +139,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 			Vector2 aim = (Main.MouseWorld - player.MountedCenter)
 				.SafeNormalize(new Vector2(player.direction == 0 ? 1f : player.direction, 0f));
 
-			if (bp.ComboStep == 1)
-			{
-				// 第二段：突刺（必暴击 + 流血）
-				bp.ComboStep = 0;
-				bp.ComboTimer = 0;
-				Projectile.NewProjectile(source, player.MountedCenter, aim * 10f,
-					ModContent.ProjectileType<WickedDaggerThrust>(), damage, knockback, player.whoAmI);
-			}
-			else
-			{
-				// 第一段：反手伪 3D 横砍
-				bp.ComboStep = 1;
-				bp.ComboTimer = WickedBloodDaggerPlayer.ComboWindow;
+			player.ChangeDir(aim.X >= 0f ? 1 : -1);
 
-				float baseRot = aim.ToRotation();
-				float dir = aim.X >= 0f ? 1f : -1f;
-				player.ChangeDir(dir > 0f ? 1 : -1);
-				int duration = Math.Max(1, player.itemAnimationMax);
-
-				Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero,
-					ModContent.ProjectileType<WickedDaggerSwing>(), damage, knockback,
-					player.whoAmI, baseRot, dir * duration);
-			}
+			// 2026-12-12 DxP：不在这里直接出刀，交给玩家端播 30 帧投掷动作，动作中段再扔出去
+			bp.BeginThrow(aim);
 
 			return false;
 		}

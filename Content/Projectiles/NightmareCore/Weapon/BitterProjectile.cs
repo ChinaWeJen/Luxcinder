@@ -30,9 +30,13 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
             Projectile.WhipSettings.Segments = 16; // 这是鞭子的段数
             Projectile.WhipSettings.RangeMultiplier = 1.5f;
 
-            // 二连鞭：两道鞭之间要能各自结算，别被同一次无敌帧吃掉
+            // 二连鞭的两道鞭是**两个独立弹幕**，各自有一份 localNPCImmunity 数组，
+            // 而且原版命中时会把 npc.immune[owner] 清零，所以不需要靠"冷却"让第二道生效。
+            // 反而把 localNPCHitCooldown 从原版的 -1 改成 10，会让同一道鞭贴脸时
+            // （敌人一直压在鞭身上）10t 后二次结算 ⇒ 近身伤害翻倍。
+            // 保持 -1：一发鞭子对同一敌人只结算一次。
             Projectile.usesLocalNPCImmunity = true;
-            Projectile.localNPCHitCooldown = 10;
+            Projectile.localNPCHitCooldown = -1;
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -48,7 +52,7 @@ namespace Luxcinder.Content.Projectiles.NightmareCore
 
         public override bool PreDraw(ref Color lightColor)
         {
-            List<Vector2> list = new List<Vector2>();
+            var list = new List<Vector2>();
             Projectile.FillWhipControlPoints(Projectile, list);
 
             Main.DrawWhip_WhipBland(Projectile, list);

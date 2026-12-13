@@ -105,6 +105,7 @@ public sealed class NightmarePhantom : ModNPC
         NPC.noGravity = true;
         NPC.noTileCollide = true;
         NPC.knockBackResist = 0f;
+        // 虚影有碰撞伤害；散开期间由 AI 临时关闭。
         NPC.damage = 20;
         NPC.defDamage = 20;
         NPC.defense = 0;

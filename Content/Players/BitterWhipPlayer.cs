@@ -20,7 +20,8 @@ public sealed class BitterWhipPlayer : ModPlayer
 {
     private const int HookCooldownFrames = 24;
     private const int FlingCooldownFrames = 12;
-    private const float HookSpeed = 18f;
+    // 2026-12-12 DxP：右键血钩射速翻倍（18 → 36）
+    private const float HookSpeed = 36f;
 
     /// <summary>一次二连鞭打完的收势冷却（0.5 秒）。</summary>
     public const int ComboCooldownFrames = 30;
@@ -200,8 +201,8 @@ public sealed class BitterWhipPlayer : ModPlayer
 
         // 继承玩家速度：高速移动时钩子不会被自己甩在身后（否则鞭打命中、钩子却追不上）
         Vector2 throwVelocity = aim * HookSpeed + Player.velocity;
-        if (throwVelocity.Length() > 32f)
-            throwVelocity = throwVelocity.SafeNormalize(aim) * 32f;
+        if (throwVelocity.Length() > 64f)
+            throwVelocity = throwVelocity.SafeNormalize(aim) * 64f;
 
         int index = Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem),
             Player.MountedCenter, throwVelocity, ModContent.ProjectileType<BitterHook>(),

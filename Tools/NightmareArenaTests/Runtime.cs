@@ -79,7 +79,7 @@ namespace Terraria.ID
     {
         public const ushort Ebonstone = 25, CorruptGrass = 23, Ebonsand = 112, CorruptHardenedSand = 398, Stone = 1, Platforms = 19, Rope = 213,
             Torches = 4, LihzahrdBrick = 226, ShadowOrbs = 31, DemonAltar = 26, Pots = 28, Stalactite = 165, SmallPiles = 185, LargePiles = 186,
-            Granite = 368, SmallPiles1x1Echo = 650, Crystals = 129, WaterDrip = 373, LavaDrip = 374, HoneyDrip = 375, Traps = 137, PressurePlates = 135, Boulder = 138, Count = 700;
+            Granite = 368, SmallPiles1x1Echo = 650, Crystals = 129, WaterDrip = 373, LavaDrip = 374, HoneyDrip = 375, Traps = 137, PressurePlates = 135, Boulder = 138, Tombstones = 85, Count = 700;
         public static class Sets { public static bool[] BreakableWhenPlacing = new bool[1024]; }
     }
     public enum SlopeType : byte { Solid, SlopeDownRight, SlopeDownLeft }
@@ -123,6 +123,7 @@ namespace Terraria.ModLoader.IO
     {
         public T Get<T>(string key) => (T)this[key]; public int GetInt(string key) => ContainsKey(key) ? Get<int>(key) : 0;
         public int[] GetIntArray(string key) => Get<int[]>(key);
+        public byte[] GetByteArray(string key) => Get<byte[]>(key);
     }
 }
 namespace Terraria.ModLoader

@@ -15,12 +15,13 @@ namespace Luxcinder.Content.Projectiles.Mission
     public class IceDaggerVerticalSwing : ModProjectile
     {
 
-        private const int SwingPhaseDuration = 12;
-        private const int ChargePhaseDuration = 48;
+        // 2026-12-12 DxP：肉后加强 —— 斩击 12→10 帧、蓄力 48→36 帧、刀身 40→44、命中倍率 1.5→1.75
+        private const int SwingPhaseDuration = 10;
+        private const int ChargePhaseDuration = 36;
         private const int ChargeFrameCount = 9;
         private const int FrameHeight = 128;
         private const float SwingRange = MathHelper.Pi * 2f / 3f;
-        private const float BladeLength = 40f;
+        private const float BladeLength = 44f;
 
         private static readonly Vector2 SwingGrip = new Vector2(6, 37);
 
@@ -202,10 +203,11 @@ namespace Luxcinder.Content.Projectiles.Mission
         private void FireBolt(Player player, Vector2 dir)
         {
             var source = player.GetSource_ItemUse(player.HeldItem);
-            int boltDamage = Math.Max(1, Projectile.damage);
+            // 肉后加强：冰锥额外 1.25 倍面板伤害
+            int boltDamage = Math.Max(1, (int)(Projectile.damage * 1.25f));
             float knockback = player.HeldItem?.knockBack ?? 4.5f;
 
-            Vector2 boltVel = dir.SafeNormalize(Vector2.UnitX) * 8f;
+            Vector2 boltVel = dir.SafeNormalize(Vector2.UnitX) * 12f;
             Projectile.NewProjectile(
                 source,
                 player.Center + boltVel.SafeNormalize(Vector2.UnitX) * 14f,
@@ -316,7 +318,14 @@ namespace Luxcinder.Content.Projectiles.Mission
 
         public override void ModifyHitNPC(NPC target, ref NPC.HitModifiers modifiers)
         {
-            modifiers.FinalDamage *= 1.5f;
+            // 训练假人的 NPC 只是判定箱（贴图由 tile entity 画在瓦片上）。大伤害命中时原版会走
+            // 「damage*10 > lifeMax」的强击退分支、绕过 knockBackResist 把 NPC 撞飞，
+            // 结果假人贴图还在原地、判定箱却"掉"出去了。这里直接禁掉对假人的击退。
+            if (target.type == NPCID.TargetDummy)
+                modifiers.Knockback *= 0f;
+
+            // 肉后加强：1.5 → 1.75
+            modifiers.FinalDamage *= 1.75f;
             _prevHitSound = target.HitSound;
             target.HitSound = null;
         }
