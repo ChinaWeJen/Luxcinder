@@ -19,7 +19,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
     /// 画到非实体物块之后的层，被本体挡住。
     /// </para>
     /// <para>
-    /// 数值：HP 800（按人数小幅缩放）、接触伤害 40/60/80；二阶段可被攻击（<see cref="NPC.dontTakeDamage"/> 只在入场 20f 内为真）。
+    /// 数值：HP 800（按人数小幅缩放）、接触伤害 8/12/16（旧 40/60/80 已折算 ×0.2）；二阶段可被攻击（<see cref="NPC.dontTakeDamage"/> 只在入场 20f 内为真）。
     /// </para>
     /// </summary>
     public class NucleusDazedGrasp : BaseWormHead<NucleusDazedGraspBody, NucleusDazedGraspTail>
@@ -72,6 +72,11 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         private const int EntryTicks = 44;
         private const int FadeInTicks = 18;
 
+        /// <summary>头颅血量基准：1000 / 1500 / 2000（按人数小幅放大）。</summary>
+        private const int ClassicLifeMax = 1000;
+        private const int ExpertLifeMax = 1500;
+        private const int MasterLifeMax = 2000;
+
         private bool _segmentsSpawned;
         private int _verifyChainTimer;
         private int _fadeTicks;
@@ -123,8 +128,8 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.height = 70;
             NPC.lavaImmune = true;
             NPC.knockBackResist = 0f;
-            NPC.damage = 40;
-            NPC.lifeMax = 800;
+            NPC.damage = 50;
+            NPC.lifeMax = ClassicLifeMax;
             NPC.netAlways = true;
             NPC.dontTakeDamage = true;
             NPC.dontCountMe = true;
@@ -136,13 +141,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
         {
             if (Main.masterMode)
-                NPC.damage = 80;
+                NPC.damage = 110;
             else if (Main.expertMode)
-                NPC.damage = 60;
+                NPC.damage = 80;
 
-            // 血量 800 固定基准，按人数小幅缩放（与花圃同口径）
+            // 血量 1000/1500/2000 基准，按人数小幅缩放（与花圃同口径）
+            int baseLife = Main.masterMode ? MasterLifeMax : Main.expertMode ? ExpertLifeMax : ClassicLifeMax;
             float playerMultiplier = 1f + MathHelper.Clamp(numPlayers - 1, 0, 4) * 0.15f;
-            NPC.lifeMax = (int)MathF.Round(800f * playerMultiplier);
+            NPC.lifeMax = (int)MathF.Round(baseLife * playerMultiplier);
         }
 
         public override void AI()
@@ -575,11 +581,52 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return ContactActive;
         }
 
+        // ===== 共享碰撞箱（2026-12-14）=====
+        // 头/身/尾是多个独立 NPC，但整条蠕虫只认头部 NPC.immune[] 这一份受击免疫窗口：
+        // 任何一击（近战/穿透弹）命中任意一节后都写头部，其它节同时被挡住，等于"整条虫一个碰撞箱"。
+
+        /// <summary>该玩家此刻是否还在整条虫共用的受击免疫窗口内。</summary>
+        internal bool IsSharedImmune(int playerIndex)
+            => playerIndex >= 0 && playerIndex < NPC.immune.Length && NPC.immune[playerIndex] > 0;
+
+        /// <summary>给整条虫记一次受击免疫（取较长者，不缩短已有窗口）。</summary>
+        internal void MarkSharedImmune(int playerIndex, int ticks)
+        {
+            if (ticks <= 0 || playerIndex < 0 || playerIndex >= NPC.immune.Length)
+                return;
+            if (ticks > NPC.immune[playerIndex])
+                NPC.immune[playerIndex] = ticks;
+        }
+
         public override bool? CanBeHitByItem(Player player, Item item)
-            => NPC.dontTakeDamage ? false : null;
+            => NPC.dontTakeDamage || IsSharedImmune(player.whoAmI) ? false : null;
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
-            => NPC.dontTakeDamage ? false : null;
+        {
+            if (NPC.dontTakeDamage)
+                return false;
+            // 单发弹（maxPenetrate == 1）按原版无视免疫：命中即消失，不会同一击重复结算
+            if (projectile.maxPenetrate == 1 && !projectile.appliesImmunityTimeOnSingleHits)
+                return null;
+            return IsSharedImmune(projectile.owner) ? false : null;
+        }
+
+        public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
+        {
+            // 近战：和原版一致，免疫窗口 = 本次挥击剩余动画帧
+            MarkSharedImmune(player.whoAmI, Math.Max(1, player.itemAnimation));
+        }
+
+        public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
+        {
+            // 补上 usesLocalNPCImmunity 弹（原版对它们不写 NPC.immune[]），否则同一发穿透弹还能顺路再打体节
+            if (projectile.maxPenetrate == 1 && !projectile.appliesImmunityTimeOnSingleHits)
+                return;
+            int ticks = projectile.usesLocalNPCImmunity && projectile.localNPCHitCooldown > 0
+                ? projectile.localNPCHitCooldown
+                : 10;
+            MarkSharedImmune(projectile.owner, ticks);
+        }
 
         public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 
@@ -731,7 +778,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             NPC.width = 22;
             NPC.height = 70;
             NPC.aiStyle = -1;
-            NPC.damage = 20;
+            NPC.damage = 25;   // 体节/尾：头 50/80/110 的一半；专家/大师在 ApplyDifficultyAndPlayerScaling 里写 40/55
             NPC.netAlways = false;
             // 体节是"挡弹幕的墙"：本身不掉血，所有命中伤害转给头（握本体 800 HP 池）
             NPC.lifeMax = int.MaxValue / 4;
@@ -741,9 +788,9 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
         public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
         {
             if (Main.masterMode)
-                NPC.damage = 36;
+                NPC.damage = 55;
             else if (Main.expertMode)
-                NPC.damage = 28;
+                NPC.damage = 40;
         }
 
         public override void AI()
@@ -831,17 +878,49 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             return Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive && NPC.Opacity > 0.95f;
         }
 
+        /// <summary>可共享受击的头部握（未过场 / 已失效时返回 null，体节不可被打）。</summary>
+        private NucleusDazedGrasp HittableGrasp
+            => Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive ? grasp : null;
+
         public override bool? CanBeHitByItem(Player player, Item item)
-            => Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive ? null : false;
+        {
+            NucleusDazedGrasp grasp = HittableGrasp;
+            if (grasp is null)
+                return false;
+            // 共享碰撞箱：整条虫共用头部的那份免疫窗口，一次挥击只结算一次
+            return grasp.IsSharedImmune(player.whoAmI) ? false : null;
+        }
 
         public override bool? CanBeHitByProjectile(Projectile projectile)
-            => Head?.ModNPC is NucleusDazedGrasp grasp && grasp.ContactActive ? null : false;
+        {
+            NucleusDazedGrasp grasp = HittableGrasp;
+            if (grasp is null)
+                return false;
+            // 单发弹按原版无视免疫（命中即消失，不会重复结算）；穿透弹走共享窗口
+            if (projectile.maxPenetrate == 1 && !projectile.appliesImmunityTimeOnSingleHits)
+                return null;
+            return grasp.IsSharedImmune(projectile.owner) ? false : null;
+        }
 
         public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
-            => ForwardDamageToHead(damageDone);
+        {
+            ForwardDamageToHead(damageDone);
+            // 近战：和原版一致，免疫窗口 = 本次挥击剩余动画帧
+            HittableGrasp?.MarkSharedImmune(player.whoAmI, Math.Max(1, player.itemAnimation));
+        }
 
         public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
-            => ForwardDamageToHead(damageDone);
+        {
+            ForwardDamageToHead(damageDone);
+            if (HittableGrasp is not NucleusDazedGrasp grasp)
+                return;
+            if (projectile.maxPenetrate == 1 && !projectile.appliesImmunityTimeOnSingleHits)
+                return;
+            int ticks = projectile.usesLocalNPCImmunity && projectile.localNPCHitCooldown > 0
+                ? projectile.localNPCHitCooldown
+                : 10;
+            grasp.MarkSharedImmune(projectile.owner, ticks);
+        }
 
         /// <summary>
         /// 体节只是碰撞墙：命中数值全部扣到头部（握本体）的血池上，体节自己靠每帧回满不死。

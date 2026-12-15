@@ -30,8 +30,8 @@ public partial class NightmaresNucleus
     /// <summary>触碰花丛挂的酸性毒液时长（0.5s）。</summary>
     internal const int FlowerbedVenomTicks = 30;
 
-    /// <summary>花藤伤害（30/45/60，与吐息同档）。</summary>
-    internal static int FlowerVineDamage => NPCUtils.DifficultyValue(30, 45, 60);
+    /// <summary>花藤伤害（50/70/100）。</summary>
+    internal static int FlowerVineDamage => NPCUtils.DifficultyValue(50, 70, 100);
 
     /// <summary>花藤判定间隔与首轮延迟（开战 10s 后每 10s 一次）。</summary>
     private const int FlowerVineIntervalTicks = 10 * 60;

@@ -41,6 +41,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		private readonly Vector2[] _trailPoints = new Vector2[TrailPointCount];
 		private int _trailHead = -1;
 		private int _trailCount;
+		private readonly List<Vector2> _smoothPoints = new();
 
 		private Player Owner => Main.player[Projectile.owner];
 
@@ -76,22 +77,26 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				return;
 			}
 
+			int duration = (int)MathF.Abs(Projectile.ai[1]);
+			if (duration <= 0)
+				duration = 15;
+
+			// 结束帧和刀（弹幕）同一帧收手：否则上一帧顶的 itemAnimation=2 还会让原版多画一帧"还在用武器"的手
+			float age = Projectile.localAI[0]++;
+			if (age >= duration)
+			{
+				player.itemAnimation = 0;
+				player.itemTime = 0;
+				player.heldProj = -1;
+				Projectile.Kill();
+				return;
+			}
+
 			player.itemAnimation = 2;
 			player.itemTime = 2;
 			player.heldProj = Projectile.whoAmI;
 			Projectile.spriteDirection = Projectile.ai[1] >= 0f ? 1 : -1;
 			player.ChangeDir(Projectile.spriteDirection >= 0 ? 1 : -1);
-
-			int duration = (int)MathF.Abs(Projectile.ai[1]);
-			if (duration <= 0)
-				duration = 15;
-
-			float age = Projectile.localAI[0]++;
-			if (age >= duration)
-			{
-				Projectile.Kill();
-				return;
-			}
 
 			float t = age / MathF.Max(1f, duration - 1f);
 			float baseRot = Projectile.ai[0];
@@ -277,6 +282,10 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 
 			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
+			TrailSmoothing.Resample(points, _smoothPoints, 48, 2f);
+			if (_smoothPoints.Count <= 2)
+				return;
+
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
@@ -290,13 +299,13 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.2f));
 					return color;
 				},
-				effect);
+				effect, 48, false);
 
 			SpriteBatch sb = Main.spriteBatch;
 			sb.End();
-			trail.Draw(points, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
-			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
+			sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
+				DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 		}
 
 		private static float TrailOpacity(float t)

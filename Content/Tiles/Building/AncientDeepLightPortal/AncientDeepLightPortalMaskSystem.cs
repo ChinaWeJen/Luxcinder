@@ -14,6 +14,10 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 
 internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 {
+    // The activation compose shades a 1036x948 target every frame. Recomposing
+    // every other frame keeps the electrical shimmer and halves that cost; the
+    // previous composition (and its tick) is what Draw keeps using meanwhile.
+    private const int ActivationRefreshInterval = 2;
     // Increasing zoom reveals a smaller, more enlarged part of SpaceRift.png.
     private const float SpaceTextureZoom = 1.35f;
     private const float ParallaxResponse = 0.085f;
@@ -27,6 +31,7 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
     private readonly PortalTearRenderer _tearRenderer = new();
     private readonly PortalActivationRenderer _activationRenderer = new();
     private int _preparedActivation = -1;
+    private int _activationRefreshFrame;
     private Point _preparedAltarTopLeft;
     private float _preparedActivationTick = -1f;
     private Vector2 _spaceParallaxOffset;
@@ -242,6 +247,16 @@ internal sealed class AncientDeepLightPortalMaskSystem : ModSystem
 
     private void ComposeActivationForFrame()
     {
+        // Skip every other frame once a composition exists: _preparedActivation /
+        // _preparedActivationTick must stay from the frame we actually composed,
+        // because Draw rejects a tick mismatch.
+        if (_preparedActivation != -1 &&
+            ++_activationRefreshFrame % ActivationRefreshInterval != 0)
+        {
+            return;
+        }
+        _activationRefreshFrame = 0;
+
         _preparedActivation=-1;
         var device=Main.graphics?.GraphicsDevice;
         if(device==null || _compositorDisabled || DebugForceDisableCompositor)return;

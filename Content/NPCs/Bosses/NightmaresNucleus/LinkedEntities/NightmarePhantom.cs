@@ -44,7 +44,7 @@ public sealed class NightmarePhantom : ModNPC
     private const float BodyTint = 0.462f;         // 身体基础亮度（太低会只剩眼睛）
 
     /// <summary>接触伤害：散开（ScatterTicksLeft &gt; 0）期间关闭。</summary>
-    private static int ContactDamage => Main.masterMode ? 40 : Main.expertMode ? 30 : 20;
+    private static int ContactDamage => Main.masterMode ? 100 : Main.expertMode ? 70 : 50;
 
     private static readonly Color GhostTint = new(96, 52, 168);
     private static readonly Color RimTint = new(202, 158, 255);
@@ -106,8 +106,8 @@ public sealed class NightmarePhantom : ModNPC
         NPC.noTileCollide = true;
         NPC.knockBackResist = 0f;
         // 虚影有碰撞伤害；散开期间由 AI 临时关闭。
-        NPC.damage = 20;
-        NPC.defDamage = 20;
+        NPC.damage = 50;
+        NPC.defDamage = 50;
         NPC.defense = 0;
         NPC.lifeMax = 1;
         NPC.life = 1;

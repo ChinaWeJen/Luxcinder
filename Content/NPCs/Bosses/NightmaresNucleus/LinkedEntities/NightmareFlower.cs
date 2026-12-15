@@ -90,8 +90,11 @@ public sealed class NightmareFlower : ModNPC
     /// <summary>本体 id：花的真实存活判据（巢穴剥离后花仍在，直到本体死亡/对应半区枯萎）。</summary>
     private int BossParentId => (int)NPC.ai[3];
 
-    /// <summary>火系 DoT 额外伤害的小数累加器（新案：火系 DoT 伤害 ×1.5，补足另外 0.5×）。</summary>
+    /// <summary>火系 DoT 额外伤害的小数累加器（1.5× 补偿 + 固定 20 血/秒）。</summary>
     private float _fireDotExtra;
+
+    /// <summary>火系减益的固定额外扣血：20 血/秒（每秒 60 tick）。</summary>
+    private const float FireFlatExtraPerSecond = 20f;
 
     /// <summary>四种火系减益上次看到的剩余时长，用来识别"新施加/刷新"并补 0.5× 时长。</summary>
     private readonly int[] _lastFireBuffTime = new int[4];
@@ -410,7 +413,11 @@ public sealed class NightmareFlower : ModNPC
     }
 
     /// <summary>
-    /// 新案：受到火系减益（着火了！/狱火/诅咒焰/暗影焰）的<b>伤害与持续时间</b>均为原本的 1.5 倍。
+    /// 受到火系减益（着火了！/狱火/诅咒焰/暗影焰）时：
+    /// <list type="bullet">
+    /// <item>原版 DoT 的<b>伤害与持续时间</b>额外补 0.5×（合计 1.5×）；</item>
+    /// <item>另按固定 <b>20 血/秒</b> 追加扣血。</item>
+    /// </list>
     /// <para>
     /// 原版 NPC DoT 走 lifeRegen 累加（`UpdateNPC_BuffApplyDOTs`）：每 tick 累加 |lifeRegen|，
     /// 每 120 点扣 1 血 ⇒ 每秒掉 |lifeRegen|/2。这里按同一比例补上另外 0.5×；
@@ -440,6 +447,10 @@ public sealed class NightmareFlower : ModNPC
 
         // 0.5 × (|lifeRegen| / 120) 血/tick
         _fireDotExtra += fireRegen * 0.5f / 120f;
+
+        // 新案：只要挂着任一火系减益，再固定多掉 20 血/秒（60 tick/秒）
+        _fireDotExtra += FireFlatExtraPerSecond / 60f;
+
         while (_fireDotExtra >= 1f)
         {
             _fireDotExtra -= 1f;

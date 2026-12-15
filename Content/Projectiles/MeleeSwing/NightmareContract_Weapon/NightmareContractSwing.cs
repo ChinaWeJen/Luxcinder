@@ -39,6 +39,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 		private readonly Vector2[] _trailPoints = new Vector2[TrailPointCount];
 		private int _trailHead = -1;
 		private int _trailCount;
+		private readonly List<Vector2> _smoothPoints = new();
 
 		private Player Owner => Main.player[Projectile.owner];
 
@@ -136,18 +137,22 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 				return;
 			}
 
+			// 结束帧和刀（弹幕）同一帧收手：否则上一帧顶的 itemAnimation=2 还会让原版多画一帧"还在用武器"的手
+			float age = Projectile.localAI[0]++;
+			if (age >= Duration)
+			{
+				player.itemAnimation = 0;
+				player.itemTime = 0;
+				player.heldProj = -1;
+				Projectile.Kill();
+				return;
+			}
+
 			// 整段挥砍期间锁住物品动画与朝向，避免下一刀/转身插进来
 			player.itemAnimation = 2;
 			player.itemTime = 2;
 			player.heldProj = Projectile.whoAmI;
 			player.ChangeDir(Projectile.spriteDirection >= 0 ? 1 : -1);
-
-			float age = Projectile.localAI[0]++;
-			if (age >= Duration)
-			{
-				Projectile.Kill();
-				return;
-			}
 
 			float t = age / MathF.Max(1f, Duration - 1f);
 			int flags = (int)Projectile.localAI[1];
@@ -203,7 +208,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 				SpawnBladeDust(hand, Projectile.Center);
 		}
 
-		#region 拖尾（和嗜血之刃同款 BloodSlashTrail）
+		#region 拖尾（NightmareContractSlashTrail：冷紫双亮边 + 雷纹裂隙 + 星屑，外层再叠一圈暗紫光晕）
 		private void ClearTrail()
 		{
 			_trailHead = -1;
@@ -218,11 +223,23 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 				_trailCount++;
 		}
 
+		private static bool _loggedTrailFallback;
+
 		private void DrawTrail()
 		{
-			Effect effect = LuxShader.BloodSlashTrail ?? LuxShader.RingTrail;
+			bool customShader = LuxShader.NightmareContractSlashTrail is { IsDisposed: false };
+			Effect effect = customShader
+				? LuxShader.NightmareContractSlashTrail
+				: (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
 			if (effect is null || effect.IsDisposed)
 				return;
+
+			if (!customShader && !_loggedTrailFallback)
+			{
+				_loggedTrailFallback = true;
+				ModLoader.GetMod("Luxcinder")?.Logger.Warn(
+					"[NightmareContractSwing] NightmareContractSlashTrail missing; using BloodSlashTrail fallback.");
+			}
 
 			float opacity = TrailOpacity(CurrentT());
 			if (opacity <= 0.01f)
@@ -240,35 +257,71 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			if (points.Count <= 2)
 				return;
 
-			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+			TrailSmoothing.Resample(points, _smoothPoints, 56, 2f);
+			if (_smoothPoints.Count <= 2)
+				return;
 
+			// 新 shader 读 SoftCloudNoise 的 alpha 做雾流/雷纹；回退旧 shader 仍给柔白噪
+			Texture2D noise = customShader
+				? ProceduralNoises.SoftCloudNoise
+				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+			if (noise is null || noise.IsDisposed)
+				return;
+
+			float scaleFactor = 0.85f + 0.15f * Projectile.scale;
+			float time = (float)Main.GlobalTimeWrappedHourly + Projectile.whoAmI * 0.37f;
+
+			// 主月牙：暗靛 → 亮紫，Shader 叠冷紫双亮边/虚空裂隙/星屑
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
-					float width = MathHelper.Lerp(5f, 24f, completion);
+					float width = MathHelper.Lerp(6f, 27f, completion);
 					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
-					return width * headTaper * (0.85f + 0.15f * Projectile.scale);
+					return width * headTaper * scaleFactor;
 				},
 				completion =>
 				{
-					// 主色暗紫，不要白：尾部深紫 → 头部亮紫
-					Color color = Color.Lerp(new Color(45, 0, 75), new Color(175, 65, 235), completion) * 1.05f;
+					Color color = Color.Lerp(new Color(34, 4, 78), new Color(168, 56, 242), completion);
 					float core = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - 0.82f) / 0.18f, 0f, 1f));
 					color = Color.Lerp(color, new Color(225, 160, 255), core * 0.30f);
 
 					float headFade = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.30f;
-					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.2f) * headFade);
+					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.12f) * headFade);
 					return color;
 				},
-				effect);
+				effect, 56, false);
+
+			// 外层暗紫光晕：比主月牙宽一圈、低透明度，先把弧面垫出厚重度
+			LuxPrimitiveTrail? halo = null;
+			if (customShader)
+			{
+				halo = new LuxPrimitiveTrail(
+					completion =>
+					{
+						float width = MathHelper.Lerp(10f, 43f, completion);
+						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
+						return width * headTaper * scaleFactor;
+					},
+					completion =>
+					{
+						Color color = Color.Lerp(new Color(28, 4, 66), new Color(96, 26, 168), completion);
+						float headFade = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.40f;
+						color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.40f * headFade);
+						return color;
+					},
+					effect, 56, false);
+			}
 
 			SpriteBatch spriteBatch = Main.spriteBatch;
 			spriteBatch.End();
 
-			trail.Draw(points, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
+			halo?.Draw(_smoothPoints, -Main.screenPosition, noise, time);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
 
-			spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			// 手持弹幕在玩家绘制阶段被调用，必须用 Immediate 恢复设备状态（Blend/Sampler/Rasterizer），
+			// 否则后续 ArmOverItem 手部层会沿用旧批次状态。
+			spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
+				DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 		}
 
 		private float TrailOpacity(float t)

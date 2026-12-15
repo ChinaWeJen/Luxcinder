@@ -39,6 +39,8 @@ namespace Luxcinder.Common.Diagnostics
 		private static bool _installed;
 		private static string _pendingCaller = "?";
 		private static int _reports;
+		private static int _endReports;
+		private static FieldInfo _beginCalledField;
 		private static Mod _mod;
 
 		public override bool IsLoadingEnabled(Mod mod) => Enabled && !Main.dedServ;
@@ -67,6 +69,13 @@ namespace Luxcinder.Common.Diagnostics
 				MonoModHooks.Add(begin, _beginHook);
 				MonoModHooks.Add(end, _endHook);
 				_installed = true;
+
+				// FNA 内部状态：没开批次就 End 会抛 InvalidOperationException，
+				// tML 的 SyncProxy 会先把异常记成一条 Warn（哪怕调用方随后 catch），
+				// 所以先读这个字段，只在真的开着时才收尾/转发。
+				_beginCalledField = typeof(SpriteBatch).GetField("beginCalled",
+					BindingFlags.Instance | BindingFlags.NonPublic);
+
 				Mod.Logger.Info("[BatchProbe] SpriteBatch 泄漏探针已启用。");
 			}
 			catch (Exception exception)
@@ -80,12 +89,19 @@ namespace Luxcinder.Common.Diagnostics
 			_begun = false;
 			_installed = false;
 			_pendingCaller = "?";
+			_beginCalledField = null;
 			_beginHook = null;
 			_endHook = null;
 		}
 
 		/// <summary>探针是否已挂上（挂上时 <see cref="BatchOpen"/> 才是可信的）。</summary>
 		public static bool Tracking => _installed;
+
+		/// <summary>
+		/// 运行期开关（配置里「性能诊断 → SpriteBatch 泄漏探针」）。默认关：
+		/// 每次 Begin 都要抓调用栈，长期开着是纯浪费，只在查泄漏时开。
+		/// </summary>
+		public static bool RuntimeEnabled { get; set; }
 
 		/// <summary>当前是否有一个 Begin 还没有配对的 End（探针未启用时恒为 false）。</summary>
 		public static bool BatchOpen => _installed && _begun;
@@ -94,16 +110,28 @@ namespace Luxcinder.Common.Diagnostics
 			BlendState blendState, SamplerState samplerState, DepthStencilState depthStencilState,
 			RasterizerState rasterizerState, Effect effect, Matrix transformMatrix)
 		{
+			if (!RuntimeEnabled)
+			{
+				orig(self, sortMode, blendState, samplerState, depthStencilState, rasterizerState, effect,
+					transformMatrix);
+				return;
+			}
+
 			bool tracked = self is not null && ReferenceEquals(self, Main.spriteBatch);
 			if (tracked)
 			{
 				if (_begun)
 				{
 					ReportLeak();
-					// 自愈：先替漏开的那位收尾，再让本次 Begin 正常执行，游戏不至于整局崩掉。
-					try { self.End(); }
-					catch { /* 收尾失败也不能再抛 */ }
 					_begun = false;
+
+					// 只在这个批次真的还开着时才替它收尾；否则 FNA 会抛
+					// "End was called, but Begin has not yet been called"。
+					if (OpenState(self) != false)
+					{
+						try { self.End(); }
+						catch { /* 收尾失败也不能再抛 */ }
+					}
 				}
 
 				_pendingCaller = CaptureCaller();
@@ -125,10 +153,54 @@ namespace Luxcinder.Common.Diagnostics
 
 		private static void HookEnd(EndDelegate orig, SpriteBatch self)
 		{
+			if (!RuntimeEnabled)
+			{
+				orig(self);
+				return;
+			}
+
 			bool tracked = self is not null && ReferenceEquals(self, Main.spriteBatch);
 			if (tracked)
 				_begun = false;
+
+			// 没开着的批次再 End 只会换来 FNA 的 InvalidOperationException（并被 tML 记一条 Warn），
+			// 诊断探针不该制造异常：跳过并记一次即可。
+			if (OpenState(self) == false)
+			{
+				ReportUnbalancedEnd();
+				return;
+			}
+
 			orig(self);
+		}
+
+		/// <summary>
+		/// FNA 的私有 <c>beginCalled</c>：true=有开着的批次，false=没开，null=读不到（退化为旧行为）。
+		/// </summary>
+		private static bool? OpenState(SpriteBatch self)
+		{
+			if (_beginCalledField is null || self is null)
+				return null;
+
+			try
+			{
+				return _beginCalledField.GetValue(self) is true;
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		private static void ReportUnbalancedEnd()
+		{
+			if (++_endReports > MaxReports)
+				return;
+
+			_mod?.Logger.Warn(
+				"[BatchProbe] 收到一个没有配对 Begin 的 End，已跳过（避免 FNA 抛异常）。\n" +
+				$"  调用位置: {CaptureCaller()}\n" +
+				$"  tick={Main.GameUpdateCount} gameMenu={Main.gameMenu}");
 		}
 
 		private static void ReportLeak()

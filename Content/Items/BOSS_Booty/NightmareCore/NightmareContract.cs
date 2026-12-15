@@ -317,11 +317,12 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
             bool holding = Player.HeldItem.ModItem is NightmareContract;
             bool swinging = Player.ownedProjectileCounts[ModContent.ProjectileType<NightmareContractSwing>()] > 0;
 
-            // 只有狂暴才常驻手持（平时空手，刀只在挥砍时出现）
-            float bladeTarget = IsRaging && holding && !swinging ? 1f : 0f;
+            // 双刀形态（侵蚀 ≥ 50%）或狂暴中常驻手持（平时空手，刀只在挥砍时出现）
+            bool dualForm = IsRaging || ErosionValue >= 50f;
+            float bladeTarget = dualForm && holding && !swinging ? 1f : 0f;
             IdleBladeFade = MoveToward(IdleBladeFade, bladeTarget, LeanEaseStep);
 
-            if (IsRaging && holding && !swinging)
+            if (dualForm && holding && !swinging)
             {
                 Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
                     IdleHandAngle - MathHelper.PiOver2);
@@ -375,7 +376,8 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
         private void UpdateDragBlade(bool swinging)
         {
             DragActive = false;
-            if (!IsRaging || swinging || Player.itemAnimation > 0 || IdleBladeFade < 0.5f
+            // 侵蚀 ≥ 50%（双刀形态）即可拖地，不必等到 100% 狂暴
+            if ((!IsRaging && ErosionValue < 50f) || swinging || Player.itemAnimation > 0 || IdleBladeFade < 0.5f
                 || Player.HeldItem.ModItem is not NightmareContract)
             {
                 _dragSparkTimer = 0;

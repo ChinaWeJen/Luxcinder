@@ -7,6 +7,7 @@ using Terraria.DataStructures;
 using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.Localization;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
@@ -125,6 +126,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 Item.damage); // 传递武器基础伤害用于溃烂计算
 
             modPlayer.chargeCooldown = ChargeCooldown;
+            player.GetModPlayer<BowAltShotPosePlayer>().BeginBowPose();
 
             SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.2f }, player.Center);
 

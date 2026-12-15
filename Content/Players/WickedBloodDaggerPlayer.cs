@@ -772,8 +772,8 @@ namespace Luxcinder.Content.Players
 			{
 				Vector2 position = Player.Bottom + Main.rand.NextVector2Circular(10f, 5f);
 				Vector2 velocity = new Vector2(-dir * Main.rand.NextFloat(0.5f, 2f), -Main.rand.NextFloat(0.2f, 1.2f));
-				Dust dust = Dust.NewDustPerfect(position,
-					Main.rand.NextBool(3) ? DustID.Shadowflame : BloodDust.Type,
+				// 翻滚拖尾也统一纯血尘，别在落地后继续撒紫火
+				Dust dust = Dust.NewDustPerfect(position, BloodDust.Type,
 					velocity, 100, default, Main.rand.NextFloat(0.9f, 1.35f));
 				dust.noGravity = true;
 			}

@@ -171,10 +171,64 @@ internal static class Batch2Checks
             BeginScene(); unused.Prepare(gd,batch,pixel,shader,frame,pool,settings,distortionMask:true);
             Check(unused.SurfaceAllocations==0 && unused.SurfaceTexture==null,"unrequested scene distortion allocates no mask target");
         }
-        foreach (string name in new[]{"MaliceTrail","RingTrail","FilthArrow","MuzzleSpark"})
+        foreach (string name in new[]{"MaliceTrail","RingTrail","FilthArrow","MuzzleSpark","AlloySlashTrail","NightmareContractSlashTrail","BloodthirstySlashTrail"})
             Check(VfxMaterials.TryConfigurePrimitive(content.Load<Effect>(name),matrix,1),"legacy primitive contract: "+name);
         foreach (string name in new[]{"PortalOrbit","ManaAftermathBurst"})
             Check(VfxMaterials.TryConfigureSpriteField(content.Load<Effect>(name),new SpriteFieldMaterial(0.4f,new Vector2(180),Vector3.One,Vector3.One),matrix,1),"legacy sprite-field contract: "+name);
+        {
+            Effect blood=content.Load<Effect>("BloodImpact");
+            var bloodSize=new Vector2(240,80);
+            using var bloodNoise=new Texture2D(gd,64,64);
+            bloodNoise.SetData(Enumerable.Range(0,64*64).Select(i=>{int x=i%64,y=i/64;byte v=(byte)((x*73+y*151+x*y*7)%256);return new Color(v,v,v);}).ToArray());
+            Color[] DrawBlood(bool land,float progress)
+            {
+                BeginScene();
+                Check(VfxMaterials.TryConfigureSpriteField(blood,new SpriteFieldMaterial(progress,bloodSize,new Vector3(1f,0.36f,0.33f),new Vector3(0.34f,0.03f,0.07f)),matrix,1),
+                    "blood impact sprite-field contract: "+(land?"land":"launch"));
+                batch.Begin(SpriteSortMode.Immediate,BlendState.NonPremultiplied,SamplerState.LinearWrap,DepthStencilState.None,RasterizerState.CullNone,null,Matrix.Identity);
+                try
+                {
+                    blood.CurrentTechnique.Passes[land?1:0].Apply();
+                    gd.Textures[1]=bloodNoise; gd.SamplerStates[1]=SamplerState.LinearWrap;
+                    batch.Draw(pixel,new Rectangle(W/2-120,H/2-40,240,80),Color.White);
+                }
+                finally { batch.End(); }
+                return Read();
+            }
+            long Box(Color[] image,int x0,int x1,int y0,int y1)
+            {
+                long sum=0;
+                for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) sum+=image[y*W+x].R+image[y*W+x].G+image[y*W+x].B;
+                return sum;
+            }
+            Color[] launch=DrawBlood(false,0.45f);
+            long above=Box(launch,W/2-90,W/2+90,H/2-38,H/2-20),below=Box(launch,W/2-90,W/2+90,H/2+20,H/2+38);
+            Check(below>above*2,"blood launch pushes into the lower half instead of ringing 360°: "+below+" vs "+above);
+            Color[] landing=DrawBlood(true,0.5f);
+            int center=landing[H/2*W+W/2].R, rim=0;
+            for(int dx=88;dx<=112;dx++) rim=Math.Max(rim,landing[H/2*W+W/2+dx].R);
+            Check(center<rim-30,"blood landing pools dark in the middle with a bright rim: "+center+" vs "+rim);
+            Save(launch,"BloodImpact-Launch"); Save(landing,"BloodImpact-Land");
+
+            Effect fire=content.Load<Effect>("FireBurst");
+            var fireMaterial=new SpriteFieldMaterial(0.35f,new Vector2(220),new Vector3(1f,0.73f,0.25f),new Vector3(0.88f,0.25f,0.06f));
+            Check(VfxMaterials.TryConfigureSpriteField(fire,fireMaterial,matrix,1),"fire burst sprite-field contract");
+            BeginScene();
+            VfxMaterials.TryConfigureSpriteField(fire,fireMaterial,matrix,1);
+            batch.Begin(SpriteSortMode.Immediate,BlendState.Additive,SamplerState.LinearWrap,DepthStencilState.None,RasterizerState.CullNone,null,Matrix.Identity);
+            try
+            {
+                fire.CurrentTechnique.Passes[0].Apply();
+                gd.Textures[1]=bloodNoise; gd.SamplerStates[1]=SamplerState.LinearWrap;
+                batch.Draw(pixel,new Rectangle(W/2-110,H/2-110,220,220),Color.White);
+            }
+            finally { batch.End(); }
+            Color[] fireImage=Read();
+            Check(Energy(fireImage)>0,"fire burst renders");
+            int whitePx=fireImage.Count(c=>c.R>240&&c.G>240&&c.B>240);
+            Check(whitePx==0,"fire burst has no white core pixels: "+whitePx);
+            Save(fireImage,"FireBurst");
+        }
         foreach (string name in new[]{"IceRiftPortal"})
             Check(VfxMaterials.TryConfigurePortal(content.Load<Effect>(name),0.5f,matrix,1),"legacy portal contract: "+name);
         Check(VfxMaterials.TryConfigureText(content.Load<Effect>("FrozenRarity"),new TextFieldMaterial(Vector2.Zero,new Vector2(180,40)),matrix,1),"legacy frozen text contract");

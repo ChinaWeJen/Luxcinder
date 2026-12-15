@@ -13,6 +13,11 @@ Mods: {
 				Description: 每秒损失 6 点生命。
 			}
 
+			ArsonistBurn: {
+				DisplayName: 纵火
+				Description: 持续受到灼烧伤害；被抛出的纵火者命中会引发爆燃。
+			}
+
 			MadnessStun: {
 				DisplayName: 癫狂反噬
 				Description: 无法移动，面板免伤降低 10%。
@@ -296,6 +301,9 @@ Mods: {
 			// WickedDaggerThrown.DisplayName: Wicked Dagger Thrown
 			// NightmareContractEcho.DisplayName: Nightmare Contract Echo
 			// WickedDaggerPounceFx.DisplayName: Wicked Dagger Pounce Fx
+			// ArsonistFirePatch.DisplayName: Arsonist Fire Patch
+			// ArsonistBoomerang.DisplayName: Arsonist Boomerang
+			// AlloyRipperSwing.DisplayName: Alloy Ripper Swing
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -1497,8 +1505,12 @@ Mods: {
 				Tooltip:
 					'''
 					将箭矢转换为烈火爆炸箭
+					右键将弓作为回旋镖掷出，穿透敌人
+					对燃烧中的敌人造成额外伤害并引发爆燃
 					火焰在它的轨迹里学会了咆哮。
 					'''
+				NoAmmo: 没有箭可以掷出了
+				OnCooldown: 弓还没回到手里
 			}
 
 			QuencheBrick: {
@@ -2085,6 +2097,13 @@ Mods: {
 					RaniaDialogueLayout: 冉妮娅对话布局
 					MainMenu: 主菜单
 					BossIntroductions: 首领介绍标题
+					NightmareBoss: 梦魇核心
+					Diagnostics: 诊断
+				}
+
+				NightmareArenaCameraLock: {
+					Label: 二阶段场地镜头锁定
+					Tooltip: 开启后进入梦魇核心二阶段时，视野会固定到场地中央并缩放到能装下整座场地，直到首领死亡；关闭则保持原版镜头。
 				}
 
 				UseSplitMainMenu: {
@@ -2145,6 +2164,11 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: 提示音效音量
 					Tooltip: 任务提示音效的音量倍率。
+				}
+
+				SpriteBatchLeakProbe: {
+					Label: SpriteBatch 泄漏探针
+					Tooltip: 每次 Begin 抓调用栈并报告没配对的 Begin/End。排查用，默认关闭（每次都抓栈有开销）。
 				}
 
 				GuideOffsetRightPixels: {

@@ -188,7 +188,7 @@ public partial class NightmaresNucleus
     /// <summary>花被扫过后 30f：以锁定的方向为轴射 8 枚针形弹（米字），可穿物块。</summary>
     private void SpawnFlowerNeedles(NPC flower, float aim)
     {
-        int damage = NPCUtils.DifficultyValue(30, 45, 60);
+        int damage = NPCUtils.DifficultyValue(6, 9, 12);
         for (int i = 0; i < 8; i++)
         {
             float angle = aim + MathHelper.PiOver4 * i;
