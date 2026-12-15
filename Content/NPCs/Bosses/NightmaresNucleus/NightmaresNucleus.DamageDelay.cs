@@ -46,6 +46,11 @@ public partial class NightmaresNucleus
             return;
 
         // 先立刻把血补回去：真正扣血留到 17f 后
+        // 已经进入死亡演出/最终死亡后，后续命中不再回血/排队，避免逆转死亡状态。
+        if (_deathSequenceStarted && !_allowFinalDeath)
+            return;
+
+        // 命中当帧先把被扣掉的血补回去，17f 后再统一结算伤害
         NPC.life = (int)Math.Min((long)NPC.lifeMax, (long)NPC.life + damage);
 
         // 队列满了就把最老的一笔立刻结算，避免伤害凭空蒸发
@@ -120,6 +125,40 @@ public partial class NightmaresNucleus
         finally
         {
             _applyingDelayedDamage = false;
+        }
+    }
+
+    /// <summary>
+    /// 虚影把伤害转给本体：走正常 StrikeNPC 路径但不在玩家命中钩子里，所以当场结算；
+    /// 用 _applyingDelayedDamage 绕过 CheckDead 的“等待延迟伤害”分支，保证致死时也能正常进入死亡演出。
+    /// </summary>
+    internal void ApplyPhantomTransferDamage(int damage, int hitDirection = 0)
+    {
+        if (damage <= 0 || !NPC.active || NPC.dontTakeDamage)
+            return;
+
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+            return;
+
+        if (_deathSequenceStarted && !_allowFinalDeath)
+            return;
+
+        var info = new NPC.HitInfo
+        {
+            Damage = damage,
+            SourceDamage = damage,
+            HitDirection = hitDirection
+        };
+
+        bool wasApplying = _applyingDelayedDamage;
+        _applyingDelayedDamage = true;
+        try
+        {
+            NPC.StrikeNPC(info, fromNet: false, noPlayerInteraction: true);
+        }
+        finally
+        {
+            _applyingDelayedDamage = wasApplying;
         }
     }
 }

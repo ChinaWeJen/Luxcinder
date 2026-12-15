@@ -79,10 +79,11 @@ namespace Luxcinder.Content.Players
 
 			// 血色底辉：同一张图放大一圈、压暗红（AlphaBlend 下不会削顶成白）
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				new Color(190, 30, 40) * (0.32f * alpha), rotation, origin, 1.14f, effects, -1));
+				new Color(190, 30, 40) * (0.32f * alpha), rotation, origin,
+				1.14f * BloodthirstyBladePlayer.BladeScale, effects, -1));
 
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				body, rotation, origin, 1f, effects, -1));
+				body, rotation, origin, BloodthirstyBladePlayer.BladeScale, effects, -1));
 		}
 	}
 }

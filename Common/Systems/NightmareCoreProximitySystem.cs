@@ -11,10 +11,18 @@ namespace Luxcinder.Common.Systems
         private int enterTimer = 0;
         private int leaveTimer = 0;
 
+        // Boss 战结束后：必须等所有（存活）玩家离开房间，才重新生成腐化巢穴核心。
+        private bool _bossSeenAlive;
+        private bool _awaitingBossExit;
+        private bool _coreRespawnedAfterBossExit;
+
         public override void ClearWorld()
         {
             enterTimer = 0;
             leaveTimer = 0;
+            _bossSeenAlive = false;
+            _awaitingBossExit = false;
+            _coreRespawnedAfterBossExit = false;
         }
 
         public override void PostUpdateWorld()
@@ -36,8 +44,6 @@ namespace Luxcinder.Common.Systems
                 anyInside |= NightmarePlaceCorruptionGen.HasNewArena
                     ? NightmarePlaceCorruptionGen.IsPlayerInChamber(p, 8)
                     : canActivate;
-                if (anyInside && anyCanActivate)
-                    break;
             }
 
             bool hasGate = NightmarePlaceCorruptionGen.HasGate();
@@ -53,6 +59,54 @@ namespace Luxcinder.Common.Systems
 
             bool hasCore = NPC.AnyNPCs(coreType);
             bool bossExists = NPC.AnyNPCs(bossType);
+
+            // 检测 Boss 战结束（Boss 从场中消失）：进入“等所有玩家离开房间”状态。
+            if (bossExists)
+            {
+                _bossSeenAlive = true;
+                _awaitingBossExit = false;
+                _coreRespawnedAfterBossExit = false;
+            }
+            else if (_bossSeenAlive)
+            {
+                _bossSeenAlive = false;
+                _awaitingBossExit = !hasCore;
+                _coreRespawnedAfterBossExit = false;
+                enterTimer = 0;
+                leaveTimer = 0;
+            }
+
+            if (_awaitingBossExit)
+            {
+                enterTimer = 0;
+                leaveTimer = 0;
+
+                if (hasCore)
+                {
+                    _awaitingBossExit = false;
+                    _coreRespawnedAfterBossExit = true;
+                    return;
+                }
+
+                if (bossExists || anyInside)
+                    return;
+
+                // 所有玩家都离开房间了：生成核心，并让它留在房间里等玩家回来。
+                if (coreType != -1)
+                {
+                    Vector2 spawnCenter = NightmarePlaceCorruptionGen.CoreSpawnPosition;
+                    int npc = NPC.NewNPC(Entity.GetSource_NaturalSpawn(), (int)spawnCenter.X, (int)spawnCenter.Y, coreType);
+                    if (Main.netMode == NetmodeID.Server && npc >= 0 && npc < Main.maxNPCs)
+                        NetMessage.SendData(MessageID.SyncNPC, number: npc);
+                    _awaitingBossExit = false;
+                    _coreRespawnedAfterBossExit = true;
+                }
+                return;
+            }
+
+            // 玩家重新进房间后，核心恢复常规的存在/离开清理逻辑。
+            if (_coreRespawnedAfterBossExit && anyInside)
+                _coreRespawnedAfterBossExit = false;
 
             if (anyCanActivate && !hasCore && !bossExists)
             {
@@ -70,7 +124,7 @@ namespace Luxcinder.Common.Systems
                     }
                 }
             }
-            else if (!anyInside && hasCore)
+            else if (!anyInside && hasCore && !_coreRespawnedAfterBossExit)
             {
                 leaveTimer++;
                 enterTimer = 0;

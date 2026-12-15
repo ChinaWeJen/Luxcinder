@@ -69,10 +69,11 @@ namespace Luxcinder.Content.Players
 
 			// 紫色底辉
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				new Color(130, 50, 200) * (0.32f * alpha), rotation, origin, 1.14f, effects, -1));
+				new Color(130, 50, 200) * (0.32f * alpha), rotation, origin,
+				1.14f * NightmareSlashMotion.BladeScale, effects, -1));
 
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				body, rotation, origin, 1f, effects, -1));
+				body, rotation, origin, NightmareSlashMotion.BladeScale, effects, -1));
 		}
 	}
 }

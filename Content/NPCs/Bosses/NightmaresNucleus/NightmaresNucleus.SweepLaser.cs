@@ -12,7 +12,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public partial class NightmaresNucleus
 {
     // ── 1-1 120° 加速扫射 + 花反击 ──────────────────────────────
-    private const int SweepDurationTicks = 110;
+    private static readonly int SweepDurationTicks = NightmareLaserBeam.ScaleDurationTicks(110);
     private const int SweepNeedleDelayTicks = 30;
     private const float SweepTotalDegrees = 120f;
     private const float SweepAimOffsetDegrees = 60f;
@@ -115,6 +115,10 @@ public partial class NightmaresNucleus
             if (!npc.active || npc.type != flowerType)
                 continue;
 
+            // 生命值低于 50% 的花不响应激光扫射，不发射米字散射弹
+            if (!IsFlowerAboveHalfLife(npc))
+                continue;
+
             Vector2 delta = npc.Center - origin;
             if (delta.LengthSquared() > SweepMaxLength * SweepMaxLength)
                 continue;
@@ -175,7 +179,7 @@ public partial class NightmaresNucleus
                 continue;
 
             NPC flower = Main.npc[pair.Key];
-            if (flower is { active: true } && flower.type == flowerType)
+            if (flower is { active: true } && flower.type == flowerType && IsFlowerAboveHalfLife(flower))
                 SpawnFlowerNeedles(flower, pair.Value.Aim);
 
             _needleScratch.Add(pair.Key);

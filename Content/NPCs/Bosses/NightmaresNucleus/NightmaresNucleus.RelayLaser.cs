@@ -20,10 +20,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 /// </summary>
 public partial class NightmaresNucleus
 {
-    private const int RelayChargeTicks = 60;
+    private static readonly int RelayChargeTicks = NightmareLaserBeam.ScaleDurationTicks(60);
     private const int RelayGatherTicks = 40;
     private const int RelayTelegraphTicks = 30;
-    private const int RelayFireTicks = 57;
+    private static readonly int RelayFireTicks = NightmareLaserBeam.ScaleDurationTicks(57);
     /// <summary>相邻两角的间隔：预警 30 + 光束 57 + 间隔 80 = 167f ≈ 2.8 秒一拍。</summary>
     private const int RelayGapTicks = 80;
     private const float RelaySweepDegrees = 30f;

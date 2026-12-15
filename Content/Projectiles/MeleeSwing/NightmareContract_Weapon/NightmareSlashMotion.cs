@@ -16,8 +16,11 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 	/// </summary>
 	public static class NightmareSlashMotion
 	{
+		/// <summary>武器整体绘制/判定缩放（2026-12-15 尺寸 +50%）。</summary>
+		public const float BladeScale = 1.5f;
+
 		/// <summary>握把贴图像素 (7,56) → 刀尖的贴图长度。</summary>
-		public const float Reach = 71f;
+		public const float Reach = 71f * BladeScale;
 
 		/// <summary>屏幕纵向扫掠压缩；1 = 正圆，越小越扁。</summary>
 		public const float DepthTilt = 0.9f;
@@ -26,7 +29,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 		public const float DepthScale = 0.3f;
 
 		/// <summary>刀身碰撞宽度（半宽）。</summary>
-		public const float HitWidth = 16f;
+		public const float HitWidth = 16f * BladeScale;
 
 		// 贴图局部轴向（握把 → 刀尖），用于绘制时把贴图转到 bladeRotation。
 		public const float BladeAxisRight = -0.85f;

@@ -275,7 +275,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
-					float width = MathHelper.Lerp(6f, 27f, completion);
+					float width = MathHelper.Lerp(6f, 27f, completion) * NightmareSlashMotion.BladeScale;
 					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
 					return width * headTaper * scaleFactor;
 				},
@@ -298,7 +298,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 				halo = new LuxPrimitiveTrail(
 					completion =>
 					{
-						float width = MathHelper.Lerp(10f, 43f, completion);
+						float width = MathHelper.Lerp(10f, 43f, completion) * NightmareSlashMotion.BladeScale;
 						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
 						return width * headTaper * scaleFactor;
 					},
@@ -468,25 +468,26 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			float depth = MathHelper.Clamp((scale - 1f) / NightmareSlashMotion.DepthScale, -1f, 1f);
 			float near = (depth + 1f) * 0.5f;
 			float depthLight = MathHelper.Lerp(0.72f, 1.16f, near);
+			float drawScale = scale * NightmareSlashMotion.BladeScale;
 
 			Color body = Color.Lerp(lightColor, Color.White, 0.24f) * depthLight * alpha;
 
 			// 速度残影：沿刀身方向拖两片紫色
 			for (int i = 1; i <= 2; i++)
 			{
-				Vector2 ghostPos = drawPos - bladeDir * (6f * i);
+				Vector2 ghostPos = drawPos - bladeDir * (6f * NightmareSlashMotion.BladeScale * i);
 				Color ghost = new Color(160, 70, 230) * ((0.26f / i) * alpha * MathHelper.Lerp(0.6f, 1f, near));
 				Main.EntitySpriteDraw(texture, ghostPos, null, ghost,
-					bladeRotation + rotationOffset, origin, scale * (1f - 0.07f * i), effects, 0);
+					bladeRotation + rotationOffset, origin, drawScale * (1f - 0.07f * i), effects, 0);
 			}
 
 			// 紫黑底辉
 			Main.EntitySpriteDraw(texture, drawPos, null,
 				new Color(120, 40, 190) * (0.34f * alpha * MathHelper.Lerp(0.7f, 1.1f, near)),
-				bladeRotation + rotationOffset, origin, scale * (1.12f + 0.08f * near), effects, 0);
+				bladeRotation + rotationOffset, origin, drawScale * (1.12f + 0.08f * near), effects, 0);
 
 			Main.EntitySpriteDraw(texture, drawPos, null, body,
-				bladeRotation + rotationOffset, origin, scale, effects, 0);
+				bladeRotation + rotationOffset, origin, drawScale, effects, 0);
 		}
 	}
 }

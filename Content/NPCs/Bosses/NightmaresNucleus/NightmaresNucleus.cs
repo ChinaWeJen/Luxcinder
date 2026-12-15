@@ -59,7 +59,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int LaserCooldownTicks = 360; // 6 seconds
         private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserTelegraphTicks = 60; // 1 second
-        private const int StaticLaserSwitchTicks = 24;
+        private const int StaticLaserSwitchTicks = 25; // 原 24；激光速度 ×0.8 后 45° 转向约需 25t
         private const int StaticRotateTelegraphLead = 9;
         private const int StaticLaserSequenceTicks = 180;
         private const int TwoFrontsDelayTicks = 120; // 2 seconds

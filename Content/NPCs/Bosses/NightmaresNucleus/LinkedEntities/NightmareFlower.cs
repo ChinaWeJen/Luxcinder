@@ -10,6 +10,7 @@ using Terraria.ModLoader;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics.Vfx;
+using Luxcinder.Content.Buffs;
 
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 
@@ -96,8 +97,8 @@ public sealed class NightmareFlower : ModNPC
     /// <summary>火系减益的固定额外扣血：20 血/秒（每秒 60 tick）。</summary>
     private const float FireFlatExtraPerSecond = 20f;
 
-    /// <summary>四种火系减益上次看到的剩余时长，用来识别"新施加/刷新"并补 0.5× 时长。</summary>
-    private readonly int[] _lastFireBuffTime = new int[4];
+    /// <summary>火系减益（含纵火 ArsonistBurn）上次看到的剩余时长，用来识别"新施加/刷新"并补 0.5× 时长。</summary>
+    private readonly int[] _lastFireBuffTime = new int[5];
     private bool _fireBuffTimesInitialized;
 
     private static readonly int[] FireBuffIds =
@@ -483,24 +484,36 @@ public sealed class NightmareFlower : ModNPC
         _lastFireBuffTime[slot] = NPC.buffTime[buffIndex];
     }
 
-    private static int FireBuffSlot(int buffType) => buffType switch
+    private static int FireBuffSlot(int buffType)
     {
-        BuffID.OnFire => 0,
-        BuffID.OnFire3 => 1,
-        BuffID.CursedInferno => 2,
-        BuffID.ShadowFlame => 3,
-        _ => -1
-    };
+        if (buffType == ModContent.BuffType<ArsonistBurn>())
+            return 4;
+
+        return buffType switch
+        {
+            BuffID.OnFire => 0,
+            BuffID.OnFire3 => 1,
+            BuffID.CursedInferno => 2,
+            BuffID.ShadowFlame => 3,
+            _ => -1
+        };
+    }
 
     /// <summary>原版 NPC DoT 里该火系减益每 tick 的 lifeRegen 负值（反编译实证）。</summary>
-    private static int FireRegenPerTick(int buffType) => buffType switch
+    private static int FireRegenPerTick(int buffType)
     {
-        BuffID.OnFire => 8,
-        BuffID.OnFire3 => 30,
-        BuffID.CursedInferno => 48,
-        BuffID.ShadowFlame => 30,
-        _ => 0
-    };
+        if (buffType == ModContent.BuffType<ArsonistBurn>())
+            return ArsonistBurn.LifeRegenPenalty;
+
+        return buffType switch
+        {
+            BuffID.OnFire => 8,
+            BuffID.OnFire3 => 30,
+            BuffID.CursedInferno => 48,
+            BuffID.ShadowFlame => 30,
+            _ => 0
+        };
+    }
 
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
 

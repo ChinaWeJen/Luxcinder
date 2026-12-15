@@ -103,7 +103,7 @@ public partial class NightmaresNucleus
         // 恍惚之握保底：二阶段只要缺一只就补回来（已存在/入场中的传送门会占位，不会重复）
         if (phase == NucleusPhase.SecondPhase)
         {
-            if (++_dazedGraspRefillTimer >= 4 * 60)
+            if (++_dazedGraspRefillTimer >= 15 * 60)
             {
                 _dazedGraspRefillTimer = 0;
                 FillDazedGraspsTo(DazedGraspCount);

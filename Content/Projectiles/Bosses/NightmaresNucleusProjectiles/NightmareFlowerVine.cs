@@ -47,7 +47,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         /// <summary>
         /// 本体藤蔓模式：ai[0] = 基准角度，ai[1] = 扫过角度（有符号，正 = 顺时针），
-        /// localAI[1] = 固定长度。花藤仍走"追踪玩家 → 40f 锁定"的老路。
+        /// localAI[1] = 固定长度。普通花藤为自机狙：40f 预警后朝玩家当前位置发射，不预判速度。
         /// </summary>
         private bool CoreMode => Projectile.ai[1] != 0f;
 
@@ -190,7 +190,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Projectile.Kill();
         }
 
-        /// <summary>预警期：每帧把瞄准方向更新到目标身上（只用于表现，真正锁定在 40f）。</summary>
+        /// <summary>预警期：瞄准线显示当前自机位置，方便玩家看清花的瞄准方向。</summary>
         private void UpdateTelegraph()
         {
             Player target = FindTarget();
@@ -201,7 +201,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.rotation = dir.ToRotation();
         }
 
-        /// <summary>40f 到点：锁死方向与长度，之后不再追踪玩家。</summary>
+        /// <summary>40f 到点：自机狙——朝玩家当前位置发射（不预判速度，之后不再追踪）。</summary>
         private void LockAim()
         {
             Player target = FindTarget();
@@ -209,7 +209,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 ? (Projectile.rotation.ToRotationVector2().LengthSquared() > 0.01f
                     ? Projectile.rotation.ToRotationVector2()
                     : Vector2.UnitY)
-                : (target.Center + target.velocity * 6f - Projectile.Center).SafeNormalize(Vector2.UnitY);
+                : (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY);
 
             Projectile.velocity = dir;
             Projectile.rotation = dir.ToRotation();

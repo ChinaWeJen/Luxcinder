@@ -35,11 +35,13 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		public override string Texture => "Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodthirstyBlade";
 
 		// ===== 伪 3D 参数 =====
-		private const float Reach = 72f;   // 握把 (7,65) → 刀尖的贴图长度
+		// 武器整体尺寸 +50%（2026-12-15）：绘制、拖尾、挥砍半径与碰撞同步放大
+		private const float BladeScale = BloodthirstyBladePlayer.BladeScale;
+		private const float Reach = 72f * BladeScale;   // 握把 (7,65) → 刀尖的贴图长度
 		private const float DepthTilt = 0.9f; // 上下扫掠的压缩；1 = 半圆，越小越扁
 		private const float SwingDownTiltDegrees = 30f; // 整条弧相对瞄准方向向下压 30°
 		private const float DepthScale = 0.32f;
-		private const float HitWidth = 18f;
+		private const float HitWidth = 18f * BladeScale;
 
 		// 刀尖相对瞄准方向的扫掠角：-100°（上后）→ 100°（下前），经过 0°（正对瞄准）
 		private const float SwingStartDegrees = -100f;
@@ -487,7 +489,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
-					float width = MathHelper.Lerp(5f, 25f, completion);
+					float width = MathHelper.Lerp(5f, 25f, completion) * BladeScale;
 					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
 					return width * headTaper * scaleFactor;
 				},
@@ -512,7 +514,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				halo = new LuxPrimitiveTrail(
 					completion =>
 					{
-						float width = MathHelper.Lerp(9f, 42f, completion);
+						float width = MathHelper.Lerp(9f, 42f, completion) * BladeScale;
 						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
 						return width * headTaper * scaleFactor;
 					},
@@ -592,25 +594,26 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			float depth = MathHelper.Clamp((Projectile.scale - 1f) / DepthScale, -1f, 1f);
 			float near = (depth + 1f) * 0.5f;
 			float depthLight = MathHelper.Lerp(0.72f, 1.18f, near);
+			float drawScale = Projectile.scale * BladeScale;
 			Color body = Color.Lerp(lightColor, Color.White, 0.28f) * depthLight;
 			Vector2 bladeDir = rotation.ToRotationVector2();
 
 			// 速度残影：沿刀身方向拖两片亮红（不要黑色，避免看成黑影）
 			for (int i = 1; i <= 2; i++)
 			{
-				Vector2 ghostPos = drawPos - bladeDir * (6f * i);
+				Vector2 ghostPos = drawPos - bladeDir * (6f * BladeScale * i);
 				Color ghost = new Color(235, 45, 55) * ((0.26f / i) * MathHelper.Lerp(0.6f, 1f, near));
 				Main.EntitySpriteDraw(texture, ghostPos, null, ghost,
-					rotation + rotationOffset, origin, Projectile.scale * (1f - 0.07f * i), effects, 0);
+					rotation + rotationOffset, origin, drawScale * (1f - 0.07f * i), effects, 0);
 			}
 
 			// 血色底辉：近处更亮更大，远处更暗更小
 			Main.EntitySpriteDraw(texture, drawPos, null,
 				new Color(220, 35, 45) * MathHelper.Lerp(0.14f, 0.42f, near),
-				rotation + rotationOffset, origin, Projectile.scale * (1.12f + 0.08f * near), effects, 0);
+				rotation + rotationOffset, origin, drawScale * (1.12f + 0.08f * near), effects, 0);
 
 			Main.EntitySpriteDraw(texture, drawPos, null, body,
-				rotation + rotationOffset, origin, Projectile.scale, effects, 0);
+				rotation + rotationOffset, origin, drawScale, effects, 0);
 		}
 	}
 }

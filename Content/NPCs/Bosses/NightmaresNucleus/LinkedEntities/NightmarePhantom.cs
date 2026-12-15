@@ -43,8 +43,15 @@ public sealed class NightmarePhantom : ModNPC
     private const float GuardBodyScale = 0.55f;   // 四角守角哨兵仍用较小尺寸
     private const float BodyTint = 0.462f;         // 身体基础亮度（太低会只剩眼睛）
 
-    /// <summary>接触伤害：散开（ScatterTicksLeft &gt; 0）期间关闭。</summary>
+    /// <summary>接触伤害：散开（ScatterTicksLeft &gt; 0）与守角/象限复位途中关闭。</summary>
     private static int ContactDamage => Main.masterMode ? 100 : Main.expertMode ? 70 : 50;
+
+    /// <summary>复位途中免接触伤害判定半径：回到本体轨道附近才恢复接触伤害。</summary>
+    private const float ReturnNoContactRadiusSq = 96f * 96f;
+
+    /// <summary>散开/守角锚点结束后飞回本体轨道（复位）的途中不造成接触伤害。</summary>
+    private bool IsResettingToOrbit(NPC boss)
+        => ScatterTicksLeft == 0f && Vector2.DistanceSquared(NPC.Center, boss.Center) > ReturnNoContactRadiusSq;
 
     private static readonly Color GhostTint = new(96, 52, 168);
     private static readonly Color RimTint = new(202, 158, 255);
@@ -138,7 +145,9 @@ public sealed class NightmarePhantom : ModNPC
         NPC.life = boss.life;
         NPC.width = boss.width;
         NPC.height = boss.height;
-        NPC.damage = ScatterTicksLeft > 0f ? 0 : ContactDamage;
+        bool contactActive = ScatterTicksLeft < 0f
+            || (ScatterTicksLeft == 0f && !IsResettingToOrbit(boss));
+        NPC.damage = contactActive ? ContactDamage : 0;
         NPC.dontTakeDamage = !IsHitWindowOpen;
         NPC.chaseable = IsHitWindowOpen;
 
@@ -266,6 +275,13 @@ public sealed class NightmarePhantom : ModNPC
             return;
 
         int transfer = Math.Max(1, (int)MathF.Round(damage * 0.3f));
+        if (boss.ModNPC is NightmaresNucleus nucleus)
+        {
+            nucleus.ApplyPhantomTransferDamage(transfer);
+            boss.netUpdate = true;
+            return;
+        }
+
         boss.life = Math.Max(0, boss.life - transfer);
         boss.netUpdate = true;
         if (boss.life <= 0)
@@ -275,7 +291,12 @@ public sealed class NightmarePhantom : ModNPC
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = 0;
-        return ScatterTicksLeft <= 0f && NPC.Opacity > 0.4f;
+        if (ScatterTicksLeft > 0f || NPC.Opacity <= 0.4f)
+            return false;
+        if (ScatterTicksLeft < 0f)
+            return true;
+        // 复位途中不造成接触伤害
+        return !TryGetBoss(out NPC boss) || !IsResettingToOrbit(boss);
     }
 
     public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;

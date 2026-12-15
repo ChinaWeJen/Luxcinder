@@ -15,7 +15,8 @@ namespace Luxcinder.Content.Buffs
 	public sealed class ArsonistBurn : ModBuff
 	{
 		public const int TickFrames = 30;
-		private const int TickDamage = 4;
+		/// <summary>等价 8 血/秒（4 点/0.5 秒）的 NPC.lifeRegen 负值；走标准火系减益 DoT 结算。</summary>
+		public const int LifeRegenPenalty = 16;
 
 		/// <summary>用现成的增益图标，不新增贴图。</summary>
 		public override string Texture => "Luxcinder/Content/Buffs/Frostbite";
@@ -37,7 +38,6 @@ namespace Luxcinder.Content.Buffs
 			if (npc.life <= 0)
 				return;
 
-			// 每 0.5 秒一跳；客户端只负责冒火星，扣血只在非客户端执行（同 WickedBleed）
 			if (Main.rand.NextBool(3))
 			{
 				Dust dust = Dust.NewDustDirect(npc.position, npc.width, npc.height,
@@ -46,17 +46,11 @@ namespace Luxcinder.Content.Buffs
 				dust.noGravity = true;
 			}
 
-			if (Main.GameUpdateCount % TickFrames != 0)
-				return;
-
-			if (Main.netMode == NetmodeID.MultiplayerClient)
-				return;
-
-			npc.life = System.Math.Max(0, npc.life - TickDamage);
-			CombatText.NewText(npc.getRect(), new Color(255, 140, 50), TickDamage);
-
-			if (npc.life <= 0)
-				npc.checkDead();
+			// 走原版 NPC 减益 DoT 通道（lifeRegen < 0），让所有「火系减益伤害」判定
+			// （例如梦魇花的火系增伤/额外扣血）能正确识别纵火 DoT。
+			if (npc.lifeRegen > 0)
+				npc.lifeRegen = 0;
+			npc.lifeRegen -= LifeRegenPenalty;
 		}
 	}
 }
