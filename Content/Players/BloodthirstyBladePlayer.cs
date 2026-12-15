@@ -95,7 +95,10 @@ namespace Luxcinder.Content.Players
 		}
 
 		/// <summary>贴图从握把(7,65)到刀尖(57,0)的像素长度。</summary>
-		private const float BladeSpriteLength = 82f;
+		/// <summary>武器整体绘制/判定缩放（2026-12-15 尺寸 +50%）。</summary>
+		public const float BladeScale = 1.5f;
+
+		private const float BladeSpriteLength = 82f * BladeScale;
 
 		/// <summary>贴图局部轴向（握把→刀尖，(50,-65) / 翻转后 (-50,-65)）。</summary>
 		private const float BladeAxisRight = -0.9151f;

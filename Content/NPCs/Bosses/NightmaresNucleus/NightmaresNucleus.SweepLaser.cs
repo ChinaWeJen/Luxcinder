@@ -12,7 +12,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 public partial class NightmaresNucleus
 {
     // ── 1-1 120° 加速扫射 + 花反击 ──────────────────────────────
-    private const int SweepDurationTicks = 110;
+    private static readonly int SweepDurationTicks = NightmareLaserBeam.ScaleDurationTicks(110);
     private const int SweepNeedleDelayTicks = 30;
     private const float SweepTotalDegrees = 120f;
     private const float SweepAimOffsetDegrees = 60f;
@@ -115,6 +115,10 @@ public partial class NightmaresNucleus
             if (!npc.active || npc.type != flowerType)
                 continue;
 
+            // 生命值低于 50% 的花不响应激光扫射，不发射米字散射弹
+            if (!IsFlowerAboveHalfLife(npc))
+                continue;
+
             Vector2 delta = npc.Center - origin;
             if (delta.LengthSquared() > SweepMaxLength * SweepMaxLength)
                 continue;
@@ -175,7 +179,7 @@ public partial class NightmaresNucleus
                 continue;
 
             NPC flower = Main.npc[pair.Key];
-            if (flower is { active: true } && flower.type == flowerType)
+            if (flower is { active: true } && flower.type == flowerType && IsFlowerAboveHalfLife(flower))
                 SpawnFlowerNeedles(flower, pair.Value.Aim);
 
             _needleScratch.Add(pair.Key);
@@ -188,7 +192,7 @@ public partial class NightmaresNucleus
     /// <summary>花被扫过后 30f：以锁定的方向为轴射 8 枚针形弹（米字），可穿物块。</summary>
     private void SpawnFlowerNeedles(NPC flower, float aim)
     {
-        int damage = NPCUtils.DifficultyValue(30, 45, 60);
+        int damage = NPCUtils.DifficultyValue(6, 9, 12);
         for (int i = 0; i < 8; i++)
         {
             float angle = aim + MathHelper.PiOver4 * i;

@@ -29,12 +29,25 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private const int HoldTicks = 5;
         private const int RetractTicks = 12;
 
+        // ── 本体藤蔓（核心模式）独立节奏：扫角 15° → 45°，角速度与伸出速度各 ×0.5 ──
+        /// <summary>伸出时长：14f → 28f（伸出速度减半）。</summary>
+        public const int CoreExtendTicks = 28;
+        /// <summary>整段扫掠时长：45° ÷ (15°/14f × 0.5) = 84f（角速度减半，伸出结束后继续转）。</summary>
+        public const int CoreSweepTicks = 84;
+        public const int CoreHoldTicks = 5;
+        public const int CoreRetractTicks = 12;
+
+        private int ExtendDuration => CoreMode ? CoreExtendTicks : ExtendTicks;
+        private int SweepDuration => CoreMode ? CoreSweepTicks : ExtendTicks;
+        private int HoldDuration => CoreMode ? CoreHoldTicks : HoldTicks;
+        private int RetractDuration => CoreMode ? CoreRetractTicks : RetractTicks;
+
         private const float HitRadius = 13f;
         private const float ReachPadding = 96f;
 
         /// <summary>
         /// 本体藤蔓模式：ai[0] = 基准角度，ai[1] = 扫过角度（有符号，正 = 顺时针），
-        /// localAI[1] = 固定长度。花藤仍走"追踪玩家 → 40f 锁定"的老路。
+        /// localAI[1] = 固定长度。普通花藤为自机狙：40f 预警后朝玩家当前位置发射，不预判速度。
         /// </summary>
         private bool CoreMode => Projectile.ai[1] != 0f;
 
@@ -92,7 +105,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Vector2 dir = baseAngle.ToRotationVector2();
             Projectile.velocity = dir;
             Projectile.rotation = baseAngle;
-            Projectile.timeLeft = CoreTelegraphTicks + ExtendTicks + HoldTicks + RetractTicks + 10;
+            Projectile.timeLeft = CoreTelegraphTicks + CoreSweepTicks + CoreHoldTicks + CoreRetractTicks + 10;
             Projectile.netUpdate = true;
         }
 
@@ -159,9 +172,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             if (CoreMode)
             {
-                // 抽长期间整排藤沿 sweep 方向旋转（正 = 顺时针）
+                // 抽长期间整排藤沿 sweep 方向旋转（正 = 顺时针），伸出结束后继续转到 CoreSweepTicks
                 int sinceFire = timer - TelegraphDuration;
-                float spinT = MathHelper.Clamp(sinceFire / (float)ExtendTicks, 0f, 1f);
+                float spinT = MathHelper.Clamp(sinceFire / (float)SweepDuration, 0f, 1f);
                 float eased = 1f - MathF.Pow(1f - spinT, 2.2f);
                 float angle = Projectile.ai[0] + Projectile.ai[1] * eased;
                 Projectile.rotation = angle;
@@ -173,11 +186,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (Main.netMode != NetmodeID.MultiplayerClient && IsDamageActive(timer))
                 DamagePlayers();
 
-            if (timer >= TelegraphDuration + ExtendTicks + HoldTicks + RetractTicks)
+            if (timer >= TelegraphDuration + SweepDuration + HoldDuration + RetractDuration)
                 Projectile.Kill();
         }
 
-        /// <summary>预警期：每帧把瞄准方向更新到目标身上（只用于表现，真正锁定在 40f）。</summary>
+        /// <summary>预警期：瞄准线显示当前自机位置，方便玩家看清花的瞄准方向。</summary>
         private void UpdateTelegraph()
         {
             Player target = FindTarget();
@@ -188,7 +201,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.rotation = dir.ToRotation();
         }
 
-        /// <summary>40f 到点：锁死方向与长度，之后不再追踪玩家。</summary>
+        /// <summary>40f 到点：自机狙——朝玩家当前位置发射（不预判速度，之后不再追踪）。</summary>
         private void LockAim()
         {
             Player target = FindTarget();
@@ -196,7 +209,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 ? (Projectile.rotation.ToRotationVector2().LengthSquared() > 0.01f
                     ? Projectile.rotation.ToRotationVector2()
                     : Vector2.UnitY)
-                : (target.Center + target.velocity * 6f - Projectile.Center).SafeNormalize(Vector2.UnitY);
+                : (target.Center - Projectile.Center).SafeNormalize(Vector2.UnitY);
 
             Projectile.velocity = dir;
             Projectile.rotation = dir.ToRotation();
@@ -228,24 +241,24 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (sinceFire < 0)
                 return 0f;
 
-            if (sinceFire < ExtendTicks)
+            if (sinceFire < ExtendDuration)
             {
-                float t = sinceFire / (float)ExtendTicks;
+                float t = sinceFire / (float)ExtendDuration;
                 float eased = 1f - MathF.Pow(1f - t, 3f);
                 return MaxLength * eased;
             }
 
-            if (sinceFire < ExtendTicks + HoldTicks)
+            if (sinceFire < SweepDuration + HoldDuration)
                 return MaxLength;
 
-            float rt = (sinceFire - ExtendTicks - HoldTicks) / (float)RetractTicks;
+            float rt = (sinceFire - SweepDuration - HoldDuration) / (float)RetractDuration;
             return MaxLength * (1f - MathHelper.Clamp(rt, 0f, 1f));
         }
 
         private bool IsDamageActive(int timer)
         {
             int sinceFire = timer - TelegraphDuration;
-            return sinceFire >= 0 && sinceFire < ExtendTicks + HoldTicks;
+            return sinceFire >= 0 && sinceFire < SweepDuration + HoldDuration;
         }
 
         private Vector2 AimDirection => Projectile.velocity.LengthSquared() > 0.0001f

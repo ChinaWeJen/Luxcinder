@@ -25,6 +25,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 
 		private const int Life = 24;
 		private const float ArcRadius = 58f;
+		private readonly List<Vector2> _smoothPoints = new();
 
 		public override void SetDefaults()
 		{
@@ -116,6 +117,10 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				points.Add(center + angle.ToRotationVector2() * radius);
 			}
 
+			TrailSmoothing.Resample(points, _smoothPoints, 40, 2f);
+			if (_smoothPoints.Count <= 2)
+				return false;
+
 			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
 			var trail = new LuxPrimitiveTrail(
@@ -130,13 +135,13 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 					color.A = (byte)(255 * fade * MathF.Pow(completion, 0.8f));
 					return color;
 				},
-				effect);
+				effect, 40, false);
 
 			SpriteBatch sb = Main.spriteBatch;
 			sb.End();
-			trail.Draw(points, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
-			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
+			sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
+				DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
 			return false;
 		}

@@ -17,6 +17,13 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 {
     public class NightmareLaserBeam : ModProjectile, IRottingFearLaser
     {
+        /// <summary>激光角速度 / 扫射全局缩放（2026-12-15：梦魇核心激光速度整体降低 20%）。</summary>
+        public const float LaserSpeedScale = 0.8f;
+
+        /// <summary>按全局激光速度倍率换算扫射持续时间（降低速度 → 延长持续时间）。</summary>
+        public static int ScaleDurationTicks(int baseTicks)
+            => Math.Max(1, (int)MathF.Ceiling(baseTicks / LaserSpeedScale));
+
         private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserGrowTicks = 45;
         private const float LaserMaxLength = 3600f;
@@ -39,7 +46,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         public const int FixedStaticMode = -1;
         public const int FixedSweepMode = -3;
         private static readonly float ThreeCutDeltaRadians = MathHelper.ToRadians(90f - ConvergeGapDegrees * 0.5f);
-        private static readonly float RotationSpeedRadiansPerTick = ThreeCutDeltaRadians / (LaserDurationTicks / ConvergeSpeedMultiplier);
+        private static readonly float RotationSpeedRadiansPerTick =
+            ThreeCutDeltaRadians / (LaserDurationTicks / ConvergeSpeedMultiplier) * LaserSpeedScale;
 
         private int _sourceBossId = -1;
         private static bool _loggedFallback;
@@ -377,7 +385,7 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                         _ => targetAngle
                     };
 
-                    float moveSpeed = ConvergeSpeedMultiplier * 0.45f * BaseConvergeSpeedMultiplier;
+                    float moveSpeed = ConvergeSpeedMultiplier * 0.45f * BaseConvergeSpeedMultiplier * LaserSpeedScale;
                     float convergeProgress = BeamIndex == 1 ? progress : MathHelper.Clamp(progress * moveSpeed, 0f, 1f);
                     float easedProgress = BeamIndex == 1 ? convergeProgress : ApplyEaseOutWindow(convergeProgress, LaserEaseOutWindow);
                     rotation = BeamIndex == 1 ? targetAngle : Utils.AngleLerp(startAngle, targetAngle, easedProgress);

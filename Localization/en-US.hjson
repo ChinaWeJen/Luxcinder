@@ -13,6 +13,11 @@ Mods: {
 				Description: Loses 6 life per second.
 			}
 
+			ArsonistBurn: {
+				DisplayName: Arsonist's Burn
+				Description: Burns over time; hit by the thrown Arsonist to detonate.
+			}
+
 			MadnessStun: {
 				DisplayName: Madness Recoil
 				Description: Cannot move; damage reduction lowered by 10%.
@@ -296,6 +301,9 @@ Mods: {
 			WickedDaggerThrown.DisplayName: Wicked Dagger Thrown
 			NightmareContractEcho.DisplayName: Nightmare Contract Echo
 			WickedDaggerPounceFx.DisplayName: Wicked Dagger Pounce Fx
+			ArsonistFirePatch.DisplayName: Arsonist Fire Patch
+			ArsonistBoomerang.DisplayName: Arsonist Boomerang
+			AlloyRipperSwing.DisplayName: Alloy Ripper Swing
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -1497,8 +1505,12 @@ Mods: {
 				Tooltip:
 					'''
 					Replace ordinary arrows with fierce rockets
+					Right click throws the bow as a piercing boomerang
+					Burning enemies take extra damage and detonate
 					Flame learned to roar along its path.
 					'''
+				NoAmmo: Out of arrows
+				OnCooldown: The bow has not returned yet
 			}
 
 			QuencheBrick: {
@@ -2085,6 +2097,13 @@ Mods: {
 					RaniaDialogueLayout: Rania Dialogue Layout
 					MainMenu: Main Menu
 					BossIntroductions: Boss Introductions Header
+					NightmareBoss: Nightmare Nucleus
+					Diagnostics: Diagnostics
+				}
+
+				NightmareArenaCameraLock: {
+					Label: Phase 2 arena camera lock
+					Tooltip: When enabled, entering the Nightmare Nucleus second phase locks your view to the arena center and zooms out to fit the whole arena until the boss dies. Disable to keep the normal camera.
 				}
 
 				UseSplitMainMenu: {
@@ -2145,6 +2164,11 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: Mission Prompt Sound Volume
 					Tooltip: ""
+				}
+
+				SpriteBatchLeakProbe: {
+					Label: SpriteBatch leak probe
+					Tooltip: Captures a stack per Begin and reports unbalanced Begin/End pairs. Diagnostics only, off by default (capturing stacks costs time).
 				}
 
 				GuideOffsetRightPixels: {

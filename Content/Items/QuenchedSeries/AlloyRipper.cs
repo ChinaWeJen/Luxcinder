@@ -1,144 +1,132 @@
-﻿using Terraria;
+using System;
+using Luxcinder.Content.Projectiles.QuenchedSeries;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
-using Microsoft.Xna.Framework;
-using static Luxcinder.Content.Items.QuenchedSeries.AlloyRipper;
 
 namespace Luxcinder.Content.Items.QuenchedSeries
 {
+	/// <summary>
+	/// 合金撕裂者专属增益（2026-12-14 保留原设定）：防御低于 35 时最大生命 +100。
+	/// </summary>
+	public class Alloy_Ripper_Buff : ModBuff
+	{
+		public override void SetStaticDefaults()
+		{
+			Main.buffNoSave[Type] = true;
+			Main.buffNoTimeDisplay[Type] = true;
+		}
 
-    public class Alloy_Ripper_Buff : ModBuff
-    {
-        public override void SetStaticDefaults()
-        {
+		public override void Update(Player player, ref int buffIndex)
+		{
+			player.statLifeMax2 += 100;
+		}
+	}
 
-            Main.buffNoSave[Type] = true;
-            Main.buffNoTimeDisplay[Type] = true;
-        }
+	/// <summary>
+	/// 合金撕裂者（2026-12-14 重做）：重剑，攻速慢，蓄势—重劈—停顿—收势的自定义大弧度劈砍 + 单条宽月牙合金拖尾。
+	/// 挥砍由 <see cref="AlloyRipperSwing"/> 绘制与判定。
+	/// </summary>
+	public class AlloyRipper : ModItem
+	{
+		public override void SetDefaults()
+		{
+			Item.width = 50;
+			Item.height = 78;
 
-        public override void Update(Player player, ref int buffIndex)
-        {
-            player.statLifeMax2 += 100;
-        }
-    }
+			Item.damage = 58;
+			Item.DamageType = DamageClass.Melee;
+			// 重剑：慢但一击很重；实际挥舞时长由挥砍弹幕按 itemAnimationMax 走
+			Item.useTime = 48;
+			Item.useAnimation = 48;
+			Item.useStyle = ItemUseStyleID.Shoot;
+			Item.knockBack = 9f;
+			Item.crit = 12;
+			Item.value = Item.buyPrice(0, 0, 40, 0);
+			Item.rare = ItemRarityID.Orange;
 
-    public class AlloyRipper : ModItem
-    {
+			// 音效由挥砍弹幕在起刀帧播放，避免双响
+			Item.UseSound = null;
+			Item.autoReuse = true;
+			Item.useTurn = false;
 
-        public override void SetDefaults()
-        {
-            Item.damage = 26;
-            Item.DamageType = DamageClass.Melee;
-            Item.width = 46;
-            Item.height = 46;
-            Item.useTime = Item.useAnimation = 22;
-            Item.useStyle = ItemUseStyleID.Swing;
-            Item.knockBack = 5f;
-            Item.value = Item.buyPrice(0, 6, 40, 0);
-            Item.UseSound = SoundID.Item1;
-            Item.autoReuse = true;
-            Item.crit = 12;            
-            Item.value = Item.buyPrice(0, 0, 40, 0);
-            Item.rare = ItemRarityID.Orange;
-        }
+			// 剑由 AlloyRipperSwing 绘制
+			Item.noMelee = true;
+			Item.noUseGraphic = true;
+			Item.shoot = ModContent.ProjectileType<AlloyRipperSwing>();
+			Item.shootSpeed = 1f;
+		}
 
-        public override void HoldItem(Player player)
-        {
-            player.statLifeMax += 100;
-            // 仅当玩家防御<35时触发
-            if (player.statDefense < 35)
-            {
-                // 添加自定义Buff（持续2帧，每帧刷新以保持效果）
-                player.AddBuff(ModContent.BuffType<Alloy_Ripper_Buff>(), 2);
+		public override bool Shoot(Player player, EntitySource_ItemUse_WithAmmo source, Vector2 position,
+			Vector2 velocity, int type, int damage, float knockback)
+		{
+			if (Main.myPlayer != player.whoAmI)
+				return false;
 
-            }
+			// 同一时间只允许一段挥砍
+			for (int i = 0; i < Main.maxProjectiles; i++)
+			{
+				Projectile existing = Main.projectile[i];
+				if (existing.active && existing.owner == player.whoAmI && existing.type == type)
+					return false;
+			}
 
-        }
+			Vector2 aim = Main.MouseWorld - player.MountedCenter;
+			if (aim.LengthSquared() < 0.001f)
+				aim = new Vector2(player.direction == 0 ? 1f : player.direction, 0f);
 
+			float baseRotation = aim.ToRotation();
+			float direction = aim.X >= 0f ? 1f : -1f;
+			player.ChangeDir(direction > 0f ? 1 : -1);
 
-        // 关键逻辑1：防御<35时的血量加成（持有武器时生效）
-        public override void UpdateEquip(Player player)
-        {
-            // 仅当玩家防御<35时触发
-            if (player.statDefense < 35)
-            {
-                // 添加自定义Buff（持续2帧，每帧刷新以保持效果）
-                player.AddBuff(ModContent.BuffType<Alloy_Ripper_Buff>(), 2);
+			int duration = Math.Max(1, player.itemAnimationMax);
+			Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
+				player.whoAmI, baseRotation, direction * duration);
 
-            }
-            else
-            {
-                // 防御≥35时移除Buff
-                int buffIndex = player.FindBuffIndex(ModContent.BuffType<Alloy_Ripper_Buff>());
-                if (buffIndex != -1)
-                    player.DelBuff(buffIndex);
-            }
-        }
+			return false;
+		}
 
-        // 关键逻辑2：切换武器时移除增益（确保效果仅在持有时生效）
-        public override void UpdateInventory(Player player)
-        {
-            // 如果当前未持有该武器（在背包中），移除Buff
-            if (player.HeldItem.type != Item.type)
-            {
-                int buffIndex = player.FindBuffIndex(ModContent.BuffType<Alloy_Ripper_Buff>());
-                if (buffIndex != -1)
-                    player.DelBuff(buffIndex);
-            }
-        }
+		public override void HoldItem(Player player)
+		{
+			if (player.statDefense < 35)
+				player.AddBuff(ModContent.BuffType<Alloy_Ripper_Buff>(), 2);
+		}
 
-        // 关键逻辑3：击中敌人附加燃烧效果+火焰粒子
-        public override void OnHitNPC(Player player, NPC target, NPC.HitInfo hit, int damageDone)
-        {
-            // 附加6秒燃烧效果（6*60=360帧）
-            target.AddBuff(BuffID.OnFire, 360);
+		public override void UpdateEquip(Player player)
+		{
+			if (player.statDefense < 35)
+			{
+				player.AddBuff(ModContent.BuffType<Alloy_Ripper_Buff>(), 2);
+			}
+			else
+			{
+				int buffIndex = player.FindBuffIndex(ModContent.BuffType<Alloy_Ripper_Buff>());
+				if (buffIndex != -1)
+					player.DelBuff(buffIndex);
+			}
+		}
 
-            // 生成火焰喷射粒子（击中时特效）
-            for (int i = 0; i < 8; i++)
-            {
-                Vector2 velocity = new Vector2(
-                    Main.rand.NextFloat(-2.5f, 2.5f),  // X方向速度
-                    Main.rand.NextFloat(-2.5f, 2.5f)   // Y方向速度
-                );
-                Dust.NewDustPerfect(
-                    target.Center,  // 粒子生成位置（NPC中心）
-                    DustID.Firefly,    // 火焰粒子类型
-                    velocity,       // 粒子速度
-                    Alpha: 50,      // 透明度（50/255）
-                    new Color(255, 150, 50),  // 橙红色火焰
-                    Scale: 1.3f     // 粒子大小（1.3倍）
-                );
-            }
-        }
+		public override void UpdateInventory(Player player)
+		{
+			if (player.HeldItem.type != Item.type)
+			{
+				int buffIndex = player.FindBuffIndex(ModContent.BuffType<Alloy_Ripper_Buff>());
+				if (buffIndex != -1)
+					player.DelBuff(buffIndex);
+			}
+		}
 
-        // 关键逻辑4：攻击时的火焰粒子（挥舞武器时特效）
-        public override void MeleeEffects(Player player, Rectangle hitbox)
-        {
-            // 30%概率生成火焰粒子（覆盖攻击碰撞箱）
-            if (Main.rand.NextBool(3))
-            {
-                Dust dust = Dust.NewDustDirect(
-                    new Vector2(hitbox.X, hitbox.Y),  // 碰撞箱起点
-                    hitbox.Width, hitbox.Height,       // 碰撞箱尺寸
-                    DustID.Firefly,                       // 火焰粒子
-                    0f, 0f,                            // 默认速度
-                    Alpha: 80,                         // 半透明
-                    new Color(255, 180, 100),          // 亮橙红色
-                    Scale: 1.1f                        // 粒子大小
-                );
-                dust.noGravity = true;  // 无重力（漂浮效果）
-                dust.velocity *= 0.6f;  // 速度减缓
-            }
-        }
+		public override void AddRecipes()
+		{
+			CreateRecipe()
+				.AddIngredient(ItemID.HellstoneBar, 18) // 狱岩锭×18
+				.AddIngredient(ItemID.SoulofMight, 8)   // 力量之魂×8
+				.AddTile(TileID.MythrilAnvil)
+				.Register();
+		}
 
-        // 合成配方（示例）
-        public override void AddRecipes()
-        {
-            CreateRecipe()
-                .AddIngredient(ItemID.HellstoneBar, 18)  // 狱岩锭×18
-                .AddIngredient(ItemID.SoulofMight, 8)  // 力量之魂×8
-                .AddTile(TileID.MythrilAnvil)
-                .Register();
-        }
-    }
+		public override bool MeleePrefix() => true;
+	}
 }

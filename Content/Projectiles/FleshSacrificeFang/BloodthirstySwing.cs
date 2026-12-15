@@ -35,11 +35,13 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		public override string Texture => "Luxcinder/Content/Items/BOSS_Booty/FleshSacrificeFang/BloodthirstyBlade";
 
 		// ===== 伪 3D 参数 =====
-		private const float Reach = 72f;   // 握把 (7,65) → 刀尖的贴图长度
+		// 武器整体尺寸 +50%（2026-12-15）：绘制、拖尾、挥砍半径与碰撞同步放大
+		private const float BladeScale = BloodthirstyBladePlayer.BladeScale;
+		private const float Reach = 72f * BladeScale;   // 握把 (7,65) → 刀尖的贴图长度
 		private const float DepthTilt = 0.9f; // 上下扫掠的压缩；1 = 半圆，越小越扁
 		private const float SwingDownTiltDegrees = 30f; // 整条弧相对瞄准方向向下压 30°
 		private const float DepthScale = 0.32f;
-		private const float HitWidth = 18f;
+		private const float HitWidth = 18f * BladeScale;
 
 		// 刀尖相对瞄准方向的扫掠角：-100°（上后）→ 100°（下前），经过 0°（正对瞄准）
 		private const float SwingStartDegrees = -100f;
@@ -62,6 +64,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		private readonly Vector2[] _trailPoints = new Vector2[TrailPointCount];
 		private int _trailHead = -1;
 		private int _trailCount;
+		private readonly List<Vector2> _smoothPoints = new();
 
 		// ===== 一次性标志位（Projectile.localAI[1]）=====
 		private static bool _loggedShaderFallback;
@@ -135,22 +138,26 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				return;
 			}
 
+			int duration = (int)MathF.Abs(Projectile.ai[1]);
+			if (duration <= 0)
+				duration = 34;
+
+			// 结束帧和刀（弹幕）同一帧收手：否则上一帧顶的 itemAnimation=2 还会让原版多画一帧"还在用武器"的手
+			float age = Projectile.localAI[0]++;
+			if (age >= duration)
+			{
+				player.itemAnimation = 0;
+				player.itemTime = 0;
+				player.heldProj = -1;
+				Projectile.Kill();
+				return;
+			}
+
 			// 整段挥砍期间锁住物品动画与朝向，避免下一刀/转身插进来
 			player.itemAnimation = 2;
 			player.itemTime = 2;
 			player.heldProj = Projectile.whoAmI;
 			player.ChangeDir(Projectile.spriteDirection >= 0 ? 1 : -1);
-
-			int duration = (int)MathF.Abs(Projectile.ai[1]);
-			if (duration <= 0)
-				duration = 34;
-
-			float age = Projectile.localAI[0]++;
-			if (age >= duration)
-			{
-				Projectile.Kill();
-				return;
-			}
 
 			float t = age / MathF.Max(1f, duration - 1f);
 			int flags = (int)Projectile.localAI[1];
@@ -423,14 +430,18 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 
 		private void DrawTrail(Color lightColor, Vector2 hand)
 		{
-			Effect effect = LuxShader.BloodSlashTrail ?? LuxShader.RingTrail;
+			bool customShader = LuxShader.BloodthirstySlashTrail is { IsDisposed: false };
+			Effect effect = customShader
+				? LuxShader.BloodthirstySlashTrail
+				: (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
 			if (effect is null || effect.IsDisposed)
 				return;
 
-			if (LuxShader.BloodSlashTrail is null && !_loggedShaderFallback)
+			if (!customShader && !_loggedShaderFallback)
 			{
 				_loggedShaderFallback = true;
-				ModLoader.GetMod("Luxcinder")?.Logger.Warn("[BloodthirstySwing] BloodSlashTrail missing; using RingTrail fallback.");
+				ModLoader.GetMod("Luxcinder")?.Logger.Warn(
+					"[BloodthirstySwing] BloodthirstySlashTrail missing; using BloodSlashTrail fallback.");
 			}
 
 			int duration = (int)MathF.Abs(Projectile.ai[1]);
@@ -454,42 +465,78 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			if (points.Count <= 2)
 				return;
 
+			TrailSmoothing.Resample(points, _smoothPoints, 56, 2f);
+			if (_smoothPoints.Count <= 2)
+				return;
+
 			if (!_loggedTrailFirst)
 			{
 				_loggedTrailFirst = true;
-				ModLoader.GetMod("Luxcinder")?.Logger.Info($"[BloodthirstySwing] trail active (manual buffer), points={points.Count}");
+				ModLoader.GetMod("Luxcinder")?.Logger.Info($"[BloodthirstySwing] trail active (manual buffer), points={_smoothPoints.Count}");
 			}
 
-			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+			// 新 shader 读 SoftCloudNoise 的 alpha 做血纹/血块；回退旧 shader 仍给柔白噪
+			Texture2D noise = customShader
+				? ProceduralNoises.SoftCloudNoise
+				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+			if (noise is null || noise.IsDisposed)
+				return;
 
+			float scaleFactor = 0.85f + 0.15f * Projectile.scale;
+			float time = (float)Main.GlobalTimeWrappedHourly + Projectile.whoAmI * 0.53f;
+
+			// 主血月牙：暗红 → 亮红，Shader 叠双侧血边/灼热血芯/血丝/血珠
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
-					float width = MathHelper.Lerp(4.5f, 23f, completion);
+					float width = MathHelper.Lerp(5f, 25f, completion) * BladeScale;
 					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
-					return width * headTaper * (0.85f + 0.15f * Projectile.scale);
+					return width * headTaper * scaleFactor;
 				},
 				completion =>
 				{
 					// 主色血红，不要白：尾部暗红 → 头部亮红，只留一点点热粉
-					Color color = Color.Lerp(new Color(90, 0, 8), new Color(235, 35, 30), completion) * 1.05f;
+					Color color = Color.Lerp(new Color(86, 2, 8), new Color(242, 36, 28), completion);
 					float core = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - 0.82f) / 0.18f, 0f, 1f));
-					color = Color.Lerp(color, new Color(255, 120, 100), core * 0.35f);
+					color = Color.Lerp(color, new Color(255, 120, 100), core * 0.30f);
 
 					// 尾端完全淡出；只在最后 6% 轻微柔化头部
 					float headFade = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.30f;
-					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.2f) * headFade);
+					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.15f) * headFade);
 					return color;
 				},
-				effect);
+				effect, 56, false);
+
+			// 外层暗血光晕：更宽更低透明度，把弧面垫厚
+			LuxPrimitiveTrail? halo = null;
+			if (customShader)
+			{
+				halo = new LuxPrimitiveTrail(
+					completion =>
+					{
+						float width = MathHelper.Lerp(9f, 42f, completion) * BladeScale;
+						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
+						return width * headTaper * scaleFactor;
+					},
+					completion =>
+					{
+						Color color = Color.Lerp(new Color(60, 1, 6), new Color(130, 10, 12), completion);
+						float headFade = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.40f;
+						color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.38f * headFade);
+						return color;
+					},
+					effect, 56, false);
+			}
 
 			SpriteBatch spriteBatch = Main.spriteBatch;
 			spriteBatch.End();
 
-			trail.Draw(points, -Main.screenPosition, noise, (float)Main.GlobalTimeWrappedHourly);
+			halo?.Draw(_smoothPoints, -Main.screenPosition, noise, time);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
 
-			spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState,
-				DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			// 手持弹幕在玩家绘制阶段被调用，必须用 Immediate 恢复设备状态，避免后续手部层串状态。
+			spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
+				DepthStencilState.None, Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 		}
 
 		private static float TrailOpacity(float t)
@@ -547,25 +594,26 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			float depth = MathHelper.Clamp((Projectile.scale - 1f) / DepthScale, -1f, 1f);
 			float near = (depth + 1f) * 0.5f;
 			float depthLight = MathHelper.Lerp(0.72f, 1.18f, near);
+			float drawScale = Projectile.scale * BladeScale;
 			Color body = Color.Lerp(lightColor, Color.White, 0.28f) * depthLight;
 			Vector2 bladeDir = rotation.ToRotationVector2();
 
 			// 速度残影：沿刀身方向拖两片亮红（不要黑色，避免看成黑影）
 			for (int i = 1; i <= 2; i++)
 			{
-				Vector2 ghostPos = drawPos - bladeDir * (6f * i);
+				Vector2 ghostPos = drawPos - bladeDir * (6f * BladeScale * i);
 				Color ghost = new Color(235, 45, 55) * ((0.26f / i) * MathHelper.Lerp(0.6f, 1f, near));
 				Main.EntitySpriteDraw(texture, ghostPos, null, ghost,
-					rotation + rotationOffset, origin, Projectile.scale * (1f - 0.07f * i), effects, 0);
+					rotation + rotationOffset, origin, drawScale * (1f - 0.07f * i), effects, 0);
 			}
 
 			// 血色底辉：近处更亮更大，远处更暗更小
 			Main.EntitySpriteDraw(texture, drawPos, null,
 				new Color(220, 35, 45) * MathHelper.Lerp(0.14f, 0.42f, near),
-				rotation + rotationOffset, origin, Projectile.scale * (1.12f + 0.08f * near), effects, 0);
+				rotation + rotationOffset, origin, drawScale * (1.12f + 0.08f * near), effects, 0);
 
 			Main.EntitySpriteDraw(texture, drawPos, null, body,
-				rotation + rotationOffset, origin, Projectile.scale, effects, 0);
+				rotation + rotationOffset, origin, drawScale, effects, 0);
 		}
 	}
 }

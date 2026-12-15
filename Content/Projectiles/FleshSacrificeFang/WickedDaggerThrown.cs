@@ -1,5 +1,7 @@
 using System;
-using Luxcinder.Content.Buffs;
+using System.Collections.Generic;
+using Luxcinder.Assets.Register;
+using Luxcinder.Common.Graphics;using Luxcinder.Content.Buffs;
 using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
 using Luxcinder.Content.Players;
 using Luxcinder.Systems.Vowrose;
@@ -44,6 +46,8 @@ public sealed class WickedDaggerThrown : ModProjectile
 
     /// <summary>被鼠标中键召回中（ai[0] = -1）。</summary>
     public bool IsReturning => Projectile.ai[0] < 0f;
+
+    private readonly List<Vector2> _smoothPoints = new();
 
     public override void SetDefaults()
     {
@@ -265,7 +269,11 @@ public sealed class WickedDaggerThrown : ModProjectile
 
         // 血色拖尾：用匕首自己的贴图叠残影（飞行 / 召回时都有；钉住后不动就不画）
         if (!IsStuck && Projectile.oldPos[1] != Vector2.Zero)
-            DrawSpriteTrail(texture, effects, origin);
+        {
+            // Prefer the ribbon trail (BloodSlashTrail); the sprite trail stays as a fallback.
+            if (!DrawRibbonTrail())
+                DrawSpriteTrail(texture, effects, origin);
+        }
 
         Vector2 drawPos = Projectile.Center - Main.screenPosition;
         Color body = Color.Lerp(lightColor, Color.White, 0.25f) * Projectile.Opacity;
@@ -280,7 +288,72 @@ public sealed class WickedDaggerThrown : ModProjectile
     }
 
     /// <summary>
-    /// 自己的贴图残影拖尾：沿 oldPos 叠若干把半透明匕首，越旧越淡、越小。
+    /// Ribbon trail drawn with BloodSlashTrail through LuxPrimitiveTrail: width tapers from
+    /// 1.6px at the tail to 8.5px near the blade, brightness stays on the head, so the
+    /// additive pass does not clip the whole streak into one white line.
+    /// </summary>
+    private bool DrawRibbonTrail()
+    {
+        Effect effect = LuxShader.BloodSlashTrail ?? LuxShader.RingTrail;
+        if (effect is null || effect.IsDisposed)
+            return false;
+
+        Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
+        if (noise is null || noise.IsDisposed)
+            return false;
+
+        float age = FlyLifetime - Projectile.timeLeft;
+        float appear = Utils.GetLerpValue(0f, 7f, age, true);
+        float fade = Projectile.Opacity * appear;
+        if (fade <= 0.02f)
+            return true;
+
+        Vector2 halfSize = Projectile.Size * 0.5f;
+        List<Vector2> points = new(Projectile.oldPos.Length + 1);
+
+        for (int i = Projectile.oldPos.Length - 1; i >= 1; i--)
+        {
+            Vector2 old = Projectile.oldPos[i];
+            if (old == Vector2.Zero)
+                continue;
+
+            points.Add(old + halfSize);
+        }
+
+        points.Add(Projectile.Center);
+        if (points.Count < 3)
+            return true;
+
+        TrailSmoothing.Resample(points, _smoothPoints, 40, 2f);
+        if (_smoothPoints.Count <= 2)
+            return true;
+
+        var trail = new LuxPrimitiveTrail(
+            completion =>
+            {
+                float width = MathHelper.Lerp(1.6f, 8.5f, completion);
+                return width * (1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.45f);
+            },
+            completion =>
+            {
+                Color color = Color.Lerp(new Color(82, 0, 8), new Color(238, 52, 44), completion);
+                color.A = (byte)(255f * fade * MathF.Pow(completion, 1.25f));
+                return color;
+            },
+            effect, 40, false);
+
+        SpriteBatch spriteBatch = Main.spriteBatch;
+        spriteBatch.End();
+        trail.Draw(_smoothPoints, -Main.screenPosition, noise,
+            (float)Main.GlobalTimeWrappedHourly + Projectile.whoAmI * 0.37f);
+        spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend,
+            Main.DefaultSamplerState, DepthStencilState.None, Main.Rasterizer,
+            null, Main.GameViewMatrix.TransformationMatrix);
+
+        return true;
+    }
+    /// <summary>
+    /// Sprite afterimage trail: stacks translucent dagger copies along oldPos (fallback).
     /// </summary>
     private void DrawSpriteTrail(Texture2D texture, SpriteEffects effects, Vector2 origin)
     {

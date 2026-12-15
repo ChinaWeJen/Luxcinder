@@ -52,6 +52,13 @@ namespace Luxcinder.Systems.Vowrose
 				bool innerApplied = false;
 				bool isRanged = cls == VowroseClass.Ranged;
 
+				// 靶心名额（2026-12-14，DxP）：内圈里只给离玩家最近的 3 个敌人发靶心，
+				// 多敌人时也只有这 3 个有，免得一群怪头顶挂满靶心。
+				if (canApplyInner && isRanged)
+					CollectBullseyeSlots(player, innerSq);
+				else
+					_allowedBullseyes.Clear();
+
 				foreach (NPC npc in Main.ActiveNPCs)
 				{
 					if (npc.friendly || npc.townNPC || npc.life <= 0 || npc.damage <= 0)
@@ -85,9 +92,19 @@ namespace Luxcinder.Systems.Vowrose
 						}
 						else if (inInner)
 						{
-							if (!gnpc.WasInInner && !gnpc.BullseyeActive && gnpc.BullseyeCooldown <= 0)
-								SpawnBullseye(npc, gnpc);
-							gnpc.WasInInner = true;
+							if (_allowedBullseyes.Contains(npc.whoAmI))
+							{
+								if (!gnpc.WasInInner && !gnpc.BullseyeActive && gnpc.BullseyeCooldown <= 0)
+									SpawnBullseye(npc, gnpc);
+								gnpc.WasInInner = true;
+							}
+							else
+							{
+								// 名额被更近的 3 个占了：熄灭靶心。
+								// 冷却中照旧锁入场沿（必须重新进圈）；只是被挤掉的保持未入场，空出名额能立刻补上。
+								gnpc.BullseyeActive = false;
+								gnpc.WasInInner = gnpc.BullseyeCooldown > 0;
+							}
 						}
 						else
 						{
@@ -145,6 +162,62 @@ namespace Luxcinder.Systems.Vowrose
 
 		/// <summary>本帧登记过的蠕虫根索引（复用容器，避免每帧分配；只在主线程用）。</summary>
 		private static readonly HashSet<int> _wormRootsScratch = new();
+
+		/// <summary>靶心同时最多几个（2026-12-14，DxP）：只给离玩家最近的 3 个敌人。</summary>
+		private const int MaxBullseyes = 3;
+
+		/// <summary>本帧拿到靶心名额的 NPC 索引（每帧重建；只在主线程用）。</summary>
+		private static readonly HashSet<int> _allowedBullseyes = new();
+
+		/// <summary>名额排序用的候选（距离平方, NPC 索引）。</summary>
+		private static readonly List<(float DistSq, int WhoAmI)> _bullseyeCandidates = new();
+
+		/// <summary>蠕虫按整条虫算一个名额：暂存每个 root 在内圈里离玩家最近的那一节。</summary>
+		private static readonly Dictionary<int, (float DistSq, int WhoAmI)> _wormNearestScratch = new();
+
+		/// <summary>
+		/// 选出本帧该有靶心的敌人：内圈里、不在靶心冷却中的敌人按到玩家的距离排序，取最近的 <see cref="MaxBullseyes"/> 个。
+		/// 蠕虫按「一条虫」算一个名额，取它在内圈里离玩家最近的那一节（与 <see cref="UpdateWormBullseyes"/> 的归属一致）。
+		/// </summary>
+		private static void CollectBullseyeSlots(Player player, float innerSq)
+		{
+			_allowedBullseyes.Clear();
+			_bullseyeCandidates.Clear();
+			_wormNearestScratch.Clear();
+
+			Vector2 playerCenter = player.Center;
+			for (int i = 0; i < Main.maxNPCs; i++)
+			{
+				NPC npc = Main.npc[i];
+				if (!npc.active || npc.friendly || npc.townNPC || npc.life <= 0 || npc.damage <= 0)
+					continue;
+
+				float distSq = Vector2.DistanceSquared(playerCenter, npc.Center);
+				if (distSq > innerSq)
+					continue;
+
+				if (npc.GetGlobalNPC<VowroseGNPC>().BullseyeCooldown > 0)
+					continue;
+
+				if (npc.realLife >= 0)
+				{
+					if (!_wormNearestScratch.TryGetValue(npc.realLife, out var best) || distSq < best.DistSq)
+						_wormNearestScratch[npc.realLife] = (distSq, npc.whoAmI);
+					continue;
+				}
+
+				_bullseyeCandidates.Add((distSq, npc.whoAmI));
+			}
+
+			foreach (var worm in _wormNearestScratch.Values)
+				_bullseyeCandidates.Add(worm);
+
+			_bullseyeCandidates.Sort(static (a, b) => a.DistSq.CompareTo(b.DistSq));
+
+			int count = Math.Min(MaxBullseyes, _bullseyeCandidates.Count);
+			for (int i = 0; i < count; i++)
+				_allowedBullseyes.Add(_bullseyeCandidates[i].WhoAmI);
+		}
 
 		/// <summary>
 		/// 蠕虫类敌人的靶心归属整理（2026-11-19，DxP 报告"一条虫冒出一堆靶心"）：
@@ -211,6 +284,17 @@ namespace Luxcinder.Systems.Vowrose
 					continue;   // 这条虫没有体节在内圈（清场由主循环处理）
 
 				VowroseGNPC closestGnpc = Main.npc[closestIdx].GetGlobalNPC<VowroseGNPC>();
+
+				if (!_allowedBullseyes.Contains(closestIdx))
+				{
+					// 靶心名额（最近 3 个）没轮到这条虫：熄灭已有靶心。
+					// 冷却中照旧锁入场沿；只是被挤掉的保持未入场，空出名额能立刻补上。
+					if (holderIdx >= 0)
+						Main.npc[holderIdx].GetGlobalNPC<VowroseGNPC>().BullseyeActive = false;
+					if (closestGnpc.BullseyeCooldown <= 0)
+						closestGnpc.WasInInner = false;
+					continue;
+				}
 
 				if (holderIdx >= 0 && holderIdx != closestIdx)
 				{

@@ -17,14 +17,14 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 /// </summary>
 public partial class NightmaresNucleus
 {
-    private const int EclipseWarningTicks = 90;
+    private static readonly int EclipseWarningTicks = NightmareLaserBeam.ScaleDurationTicks(90);
     private const int EclipseBlinkCount = 3;      // 紫色预警闪 3 下
     private const int EclipseBlinkInterval = 30;  // 0.5s 一次
     private const int EclipseBlinkTicks = EclipseBlinkCount * EclipseBlinkInterval;
     private const int EclipseBlinkOnTicks = 18;   // 亮 0.3s / 暗 0.2s
-    private const int EclipseSweepTicks = 80;     // 90° 全程（前 45° 重色 + 后 45° 安全）
+    private static readonly int EclipseSweepTicks = NightmareLaserBeam.ScaleDurationTicks(80); // 90° 全程（前 45° 重色 + 后 45° 安全）
     private const int EclipseStepGap = 60;        // 每步之间留 1 秒
-    private const int EclipseStepInterval = EclipseSweepTicks + EclipseStepGap;
+    private static readonly int EclipseStepInterval = EclipseSweepTicks + EclipseStepGap;
     private const int EclipseTailTicks = 24;
     private const float EclipseSectorDegrees = 45f;
     /// <summary>扫射曲线：2 = 比默认 t³ 平缓（峰值速度更低）。</summary>
@@ -44,6 +44,8 @@ public partial class NightmaresNucleus
         MathHelper.Pi           // 180° → 225°（右下）
     };
 
+    private const int EclipseShadowFadeTicks = 24;
+    private float _eclipseShadowLevel;
     private int _eclipseStepSpawned = -1;
     private int _eclipseFiringOrder = -1;
     private bool _eclipseBlinkSpawned;
@@ -61,6 +63,10 @@ public partial class NightmaresNucleus
         _eclipseFiringOrder = -1;
         _eclipseBlinkSpawned = false;
         _eclipseSweepBeamId = -1;
+        _eclipseShadowLevel = 0f;
+        NPC.alpha = 0;
+        NPC.dontTakeDamage = true;
+        NPC.netUpdate = true;
         Array.Clear(_eclipseSweepLengths, 0, _eclipseSweepLengths.Length);
 
         Mod.Logger.Info("[Eclipse] begin 360 warning");
@@ -156,6 +162,18 @@ public partial class NightmaresNucleus
         }
     }
 
+    /// <summary>四角虚影激光开始时本体渐隐进暗影；结束后渐显回来。</summary>
+    private void UpdateEclipseShadow(bool hidden)
+    {
+        float step = 1f / EclipseShadowFadeTicks;
+        float target = hidden ? 1f : 0f;
+        _eclipseShadowLevel = target > _eclipseShadowLevel
+            ? MathF.Min(target, _eclipseShadowLevel + step)
+            : MathF.Max(target, _eclipseShadowLevel - step);
+
+        NPC.alpha = (int)MathF.Round(_eclipseShadowLevel * 255f);
+    }
+
     private void UpdateEclipseLaser()
     {
         int timer = _directorTimer;
@@ -164,6 +182,7 @@ public partial class NightmaresNucleus
         // 360° 预警**扫完之后**才开始闪（闪 3 下 → 虚影才开火），不与扫描重叠
         if (timer < EclipseWarningTicks)
         {
+            UpdateEclipseShadow(false);
             RecordEclipseSweepLength();
             return;
         }
@@ -175,7 +194,11 @@ public partial class NightmaresNucleus
         }
 
         if (timer < attackStart)
+        {
+            // 闪烁预警阶段提前渐隐，和 RelayLaser 的 Gather 一样，正式四角激光开始时本体已经完全隐入暗影
+            UpdateEclipseShadow(true);
             return;
+        }
 
         int attackTimer = timer - attackStart;
         int step = attackTimer / EclipseStepInterval;
@@ -187,10 +210,14 @@ public partial class NightmaresNucleus
 
         if (step >= EclipseCornerOrder.Length)
         {
+            UpdateEclipseShadow(false);
             if (attackTimer >= EclipseCornerOrder.Length * EclipseStepInterval + EclipseTailTicks)
                 CompleteDirectorAttack();
             return;
         }
+
+        // 四角虚影开始扫射：本体进入暗影
+        UpdateEclipseShadow(true);
 
         if (step != _eclipseStepSpawned)
         {
@@ -244,6 +271,9 @@ public partial class NightmaresNucleus
     private void RestorePhantomEclipseAnchor()
     {
         _eclipseFiringOrder = -1;
+        _eclipseShadowLevel = 0f;
+        NPC.alpha = 0;
+        NPC.dontTakeDamage = false;
 
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;

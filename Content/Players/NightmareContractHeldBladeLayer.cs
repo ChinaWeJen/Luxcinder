@@ -62,17 +62,18 @@ namespace Luxcinder.Content.Players
 
 			// 拖地时用玩家侧算好的旋转（刀尖正好压在地面上）；
 			// 平时刀尖朝上、狂暴待机刀尖朝后下。
-			float idleDirection = mp.IsRaging
+			float idleDirection = mp.IsRaging || mp.ErosionValue >= 50f
 				? mp.IdleBladeAngle
 				: (right ? -MathHelper.PiOver4 : MathHelper.Pi + MathHelper.PiOver4);
 			float rotation = mp.DragActive ? mp.DragBladeRotation : idleDirection + rotationOffset;
 
 			// 紫色底辉
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				new Color(130, 50, 200) * (0.32f * alpha), rotation, origin, 1.14f, effects, -1));
+				new Color(130, 50, 200) * (0.32f * alpha), rotation, origin,
+				1.14f * NightmareSlashMotion.BladeScale, effects, -1));
 
 			drawInfo.DrawDataCache.Add(new DrawData(texture, drawPos, null,
-				body, rotation, origin, 1f, effects, -1));
+				body, rotation, origin, NightmareSlashMotion.BladeScale, effects, -1));
 		}
 	}
 }

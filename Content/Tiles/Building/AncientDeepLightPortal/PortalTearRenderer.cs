@@ -1,5 +1,7 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Graphics.Vfx;
+using Luxcinder.Configs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
@@ -16,7 +18,10 @@ internal sealed class PortalTearRenderer : IDisposable
 {
     private const int ExteriorPaddingX = 160;
     private const int ExteriorPaddingY = 96;
-    private const int ExteriorSupersampling = 2;
+    // The exterior passes are the portal's dominant GPU cost. Their output is
+    // almost entirely soft glow, so supersampling was paying a quadratic price
+    // for very little: it is now reserved for the Cinematic quality preset.
+    private const float ExteriorRefreshMaxTickLag = 2f;
     private const int GlowPaddingX = 320;
     private const int GlowPaddingY = 280;
     // Matches the drawing's shallow left-facing yaw and the baked field metric.
@@ -38,6 +43,22 @@ internal sealed class PortalTearRenderer : IDisposable
     private bool _pointIntro;
     private bool _hasPreparedExterior;
     private float _preparedExteriorTick = -1f;
+    private float _exteriorContentTick = -1f;
+    private int _exteriorRefreshFrame;
+
+    // Nine full-canvas passes per frame is what dropped the frame rate while the
+    // portal opens. The mist/debris field is low frequency, so recomposing it on
+    // an interval halves the load with at most one frame of lag. Quality scales
+    // that interval the same way the nightmare atmosphere system does.
+    private static int RefreshInterval(VfxQuality quality) => quality == VfxQuality.Low ? 3 : 2;
+
+    private static int Supersampling(VfxQuality quality) => quality == VfxQuality.Cinematic ? 2 : 1;
+
+    private static VfxQuality CurrentQuality()
+    {
+        try { return ModContent.GetInstance<LuxcinderVfxConfig>().Quality; }
+        catch { return VfxQuality.High; }
+    }
 
     // Call with no batch active, before clearing/drawing the interior target.
     internal void Prepare(SpriteBatch batch, GraphicsDevice device, int width, int height, float tick,
@@ -68,8 +89,9 @@ internal sealed class PortalTearRenderer : IDisposable
         _height = height;
         _reveal = tick < 0f ? 1f : PortalTearTimeline.Reveal(tick);
         _nightFactor = Math.Clamp(nightFactor, 0f, 1f);
-        int revealWidth = (width + RevealPadding * 2) * ExteriorSupersampling;
-        int revealHeight = (height + RevealPadding * 2) * ExteriorSupersampling;
+        int revealScale = Supersampling(CurrentQuality());
+        int revealWidth = (width + RevealPadding * 2) * revealScale;
+        int revealHeight = (height + RevealPadding * 2) * revealScale;
         if (_revealTarget == null || _revealTarget.IsDisposed ||
             !ReferenceEquals(_revealTarget.GraphicsDevice, device) ||
             _revealTarget.Width != revealWidth || _revealTarget.Height != revealHeight)
@@ -241,16 +263,39 @@ internal sealed class PortalTearRenderer : IDisposable
     // Only this local surface is supersampled; no full-screen capture is used.
     internal void ComposeExterior(SpriteBatch batch, GraphicsDevice device, float tick)
     {
-        _hasPreparedExterior = false;
-        if (tick >= 0f && tick < PortalTearTimeline.NeedleStart && !_pointIntro) return;
+        if (tick >= 0f && tick < PortalTearTimeline.NeedleStart && !_pointIntro)
+        {
+            _hasPreparedExterior = false;
+            return;
+        }
+
         int width = _width + ExteriorPaddingX * 2;
         int height = _height + ExteriorPaddingY * 2;
+        int supersampling = Supersampling(CurrentQuality());
+        int refreshInterval = RefreshInterval(CurrentQuality());
+
+        // Reuse the previous composition while the field has barely moved. The
+        // reported tick is kept current so the world draw still matches; only the
+        // pixels are one frame behind, which the mist/debris field cannot show.
+        if (_hasPreparedExterior &&
+            _exteriorTarget is { IsDisposed: false } &&
+            _planeTarget is { IsDisposed: false } &&
+            _glowTarget is { IsDisposed: false } &&
+            MathF.Abs(tick - _exteriorContentTick) <= ExteriorRefreshMaxTickLag &&
+            ++_exteriorRefreshFrame % refreshInterval != 0)
+        {
+            _preparedExteriorTick = tick;
+            return;
+        }
+        _exteriorRefreshFrame = 0;
+        _hasPreparedExterior = false;
+
         if (_exteriorHighTarget == null || _exteriorHighTarget.IsDisposed ||
             !ReferenceEquals(_exteriorHighTarget.GraphicsDevice, device) ||
-            _exteriorHighTarget.Width != width * ExteriorSupersampling || _exteriorHighTarget.Height != height * ExteriorSupersampling)
+            _exteriorHighTarget.Width != width * supersampling || _exteriorHighTarget.Height != height * supersampling)
         {
             _exteriorHighTarget?.Dispose();
-            _exteriorHighTarget = new RenderTarget2D(device, width * ExteriorSupersampling, height * ExteriorSupersampling,
+            _exteriorHighTarget = new RenderTarget2D(device, width * supersampling, height * supersampling,
                 false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         }
         if (_exteriorTarget == null || _exteriorTarget.IsDisposed ||
@@ -268,8 +313,10 @@ internal sealed class PortalTearRenderer : IDisposable
                 false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         }
         ComposeLayer(batch, device, tick, _planeTarget, PlaneTechniques, width, height);
-        ComposeLayer(batch, device, tick, _exteriorTarget, ExteriorTechniques, width, height);
+        ComposeLayer(batch, device, tick, _exteriorTarget,
+            tick < 0f ? ExteriorIdleTechniques : ExteriorTechniques, width, height);
         ComposeGlow(batch, device, tick);
+        _exteriorContentTick = tick;
         _preparedExteriorTick = tick;
         _hasPreparedExterior = true;
     }
@@ -343,6 +390,11 @@ internal sealed class PortalTearRenderer : IDisposable
         { "PortalAtmosphere", "PortalBoundary", "PortalRim", "PortalEnergy" };
     private static readonly string[] ExteriorTechniques =
         { "PortalArchitecture", "PortalAtmosphereOutside", "PortalBoundaryOutside", "PortalSparks", "PortalDebrisOutside" };
+    // Sparks are driven by the arrival beats only: with tick < 0 Activity() and
+    // both flash impulses evaluate to zero, so the pass shades the whole canvas
+    // just to return 0. Skipping it is free.
+    private static readonly string[] ExteriorIdleTechniques =
+        { "PortalArchitecture", "PortalAtmosphereOutside", "PortalBoundaryOutside", "PortalDebrisOutside" };
 
     internal void DrawPlane(SpriteBatch batch, Rectangle bounds, float tick)
     {
@@ -376,6 +428,8 @@ internal sealed class PortalTearRenderer : IDisposable
         _exteriorHighTarget = null;
         _glowTarget = null;
         _preparedExteriorTick = -1f;
+        _exteriorContentTick = -1f;
+        _exteriorRefreshFrame = 0;
         _hasPreparedExterior = false;
     }
 }

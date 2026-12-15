@@ -228,17 +228,19 @@ public partial class NightmaresNucleus
 
     public override void OnHitByItem(Player player, Item item, NPC.HitInfo hit, int damageDone)
     {
-        if (player == null || !player.active)
+        if (player == null)
             return;
 
         Vector2 dir = (NPC.Center - player.Center).SafeNormalize(Vector2.UnitX);
         _lastHitKickDir = dir;
+        // 即使玩家/弹幕本帧已失效也要把伤害登记进延迟队列，否则 StrikeNPC 扣掉的血不会回填、
+        // 致死伤害也会被吞掉，导致跳过死亡演出。
         QueueDelayedHit(damageDone, hit.HitDirection);
     }
 
     public override void OnHitByProjectile(Projectile projectile, NPC.HitInfo hit, int damageDone)
     {
-        if (projectile == null || !projectile.active)
+        if (projectile == null)
             return;
 
         Vector2 dir = (NPC.Center - projectile.Center).SafeNormalize(Vector2.Zero);
@@ -247,6 +249,8 @@ public partial class NightmaresNucleus
             dir = projectile.velocity.SafeNormalize(Vector2.UnitX);
         }
         _lastHitKickDir = dir;
+        // 注意：Projectile.OnHitNPC 先于本钩子执行；若弹幕在 OnHitNPC 里调用了 Kill()，
+        // 这里 projectile.active 已经是 false，不能因此跳过 QueueDelayedHit。
         QueueDelayedHit(damageDone, hit.HitDirection);
     }
 

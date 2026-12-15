@@ -72,6 +72,17 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				return;
 			}
 
+			// 结束帧和刀（弹幕）同一帧收手：否则上一帧顶的 itemAnimation=2 还会让原版多画一帧"还在用武器"的手
+			float age = Projectile.localAI[0]++;
+			if (age > LifeFrames)
+			{
+				player.itemAnimation = 0;
+				player.itemTime = 0;
+				player.heldProj = -1;
+				Projectile.Kill();
+				return;
+			}
+
 			player.itemAnimation = 2;
 			player.itemTime = 2;
 			player.heldProj = Projectile.whoAmI;
@@ -80,13 +91,6 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			Vector2 aim = aimAngle.ToRotationVector2();
 			Projectile.spriteDirection = aim.X >= 0f ? 1 : -1;
 			player.ChangeDir(Projectile.spriteDirection);
-
-			float age = Projectile.localAI[0]++;
-			if (age > LifeFrames)
-			{
-				Projectile.Kill();
-				return;
-			}
 
 			float t = age / (LifeFrames - 1f);
 			float windup = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(t / 0.22f, 0f, 1f));

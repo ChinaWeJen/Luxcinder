@@ -25,6 +25,17 @@ namespace Luxcinder.Assets.Register
         public static Effect MaliceTrail { get; private set; }
         public static Effect RingTrail { get; private set; }
         public static Effect BloodSlashTrail { get; private set; }
+        /// <summary>合金撕裂者重剑挥砍拖尾：银蓝冷边 + 熔金热芯 + 金属高光带 + 星火（AlloySlashTrail.fx）。</summary>
+        public static Effect AlloySlashTrail { get; private set; }
+        /// <summary>噩梦契约挥砍拖尾：冷紫双亮边 + 虚空雷纹裂隙 + 雾流潮汐 + 星屑（NightmareContractSlashTrail.fx）。</summary>
+        public static Effect NightmareContractSlashTrail { get; private set; }
+        /// <summary>嗜血之刃挥砍拖尾：猩红双血边 + 灼热血芯 + 流动血纹 + 湿亮反光 + 血珠（BloodthirstySlashTrail.fx）。</summary>
+        public static Effect BloodthirstySlashTrail { get; private set; }
+        /// <summary>
+        /// 血匕首起飞 / 落地冲击（BloodImpact.fx）：一个 effect 两个 pass ——
+        /// pass0 蹬地起飞（压地暗盘 + 向下半圈），pass1 落地血泊（不规则血泊 + 冠状溅射）。
+        /// </summary>
+        public static Effect BloodImpact { get; private set; }
         public static Effect BloodWave { get; private set; }
         public static Effect StrangeConstruction { get; private set; }
         public static Effect IceCrackTrail { get; private set; }
@@ -45,6 +56,8 @@ namespace Luxcinder.Assets.Register
         public static Effect RadialPulse { get; private set; }
         /// <summary>腐影轰击爆点：白热核 + 双圈串珠 + 火星（BombardBurst.fx）。</summary>
         public static Effect BombardBurst { get; private set; }
+        /// <summary>纵火者火场爆燃：橙红火团 + 像素等宽火环 + 火舌 + 火星，不混白的火焰爆点（FireBurst.fx）。</summary>
+        public static Effect FireBurst { get; private set; }
         public static Effect RotfangCharge { get; private set; }
         public static Effect RotfangBlink { get; private set; }
         public static Effect DreamcoreHalo { get; private set; }
@@ -78,6 +91,34 @@ namespace Luxcinder.Assets.Register
                 BloodSlashTrail = null;
             }
             Mod.Logger.Info($"[LuxShader] BloodSlashTrail: {(BloodSlashTrail is null ? "missing (RingTrail fallback)" : "loaded")}");
+            try { AlloySlashTrail = LoadShader(nameof(AlloySlashTrail)); }
+            catch (System.Exception alloySlashEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] AlloySlashTrail asset missing, alloy ripper swing falls back to BloodSlashTrail: {alloySlashEx.Message}");
+                AlloySlashTrail = null;
+            }
+            Mod.Logger.Info($"[LuxShader] AlloySlashTrail: {(AlloySlashTrail is null ? "missing (BloodSlashTrail fallback)" : "loaded")}");
+            try { NightmareContractSlashTrail = LoadShader(nameof(NightmareContractSlashTrail)); }
+            catch (System.Exception nightmareSlashEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] NightmareContractSlashTrail asset missing, nightmare contract swing falls back to BloodSlashTrail: {nightmareSlashEx.Message}");
+                NightmareContractSlashTrail = null;
+            }
+            Mod.Logger.Info($"[LuxShader] NightmareContractSlashTrail: {(NightmareContractSlashTrail is null ? "missing (BloodSlashTrail fallback)" : "loaded")}");
+            try { BloodthirstySlashTrail = LoadShader(nameof(BloodthirstySlashTrail)); }
+            catch (System.Exception bloodthirstySlashEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] BloodthirstySlashTrail asset missing, bloodthirsty blade swing falls back to BloodSlashTrail: {bloodthirstySlashEx.Message}");
+                BloodthirstySlashTrail = null;
+            }
+            Mod.Logger.Info($"[LuxShader] BloodthirstySlashTrail: {(BloodthirstySlashTrail is null ? "missing (BloodSlashTrail fallback)" : "loaded")}");
+            try { BloodImpact = LoadShader(nameof(BloodImpact)); }
+            catch (System.Exception impactEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] BloodImpact asset missing, pounce launch/landing falls back to RingTrail: {impactEx.Message}");
+                BloodImpact = null;
+            }
+            Mod.Logger.Info($"[LuxShader] BloodImpact: {(BloodImpact is null ? "missing (RingTrail fallback)" : "loaded")}");
             try { BloodWave = LoadShader(nameof(BloodWave)); }
             catch (System.Exception waveEx)
             {
@@ -159,6 +200,13 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] BombardBurst asset missing, bombard explosion falls back to sprites: {burstEx.Message}");
                 BombardBurst = null;
             }
+            try { FireBurst = LoadShader(nameof(FireBurst)); }
+            catch (System.Exception fireBurstEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] FireBurst asset missing, arsonist fire patch burst falls back to dust: {fireBurstEx.Message}");
+                FireBurst = null;
+            }
+            Mod.Logger.Info($"[LuxShader] FireBurst: {(FireBurst is null ? "missing (dust fallback)" : "loaded")}");
             try { RotfangCharge = LoadShader(nameof(RotfangCharge)); }
             catch (System.Exception rotfangEx)
             {
@@ -223,6 +271,10 @@ namespace Luxcinder.Assets.Register
             MaliceTrail = null;
             RingTrail = null;
             BloodSlashTrail = null;
+            AlloySlashTrail = null;
+            NightmareContractSlashTrail = null;
+            BloodthirstySlashTrail = null;
+            BloodImpact = null;
             BloodWave = null;
             StrangeConstruction = null;
             IceCrackTrail = null;
@@ -242,6 +294,7 @@ namespace Luxcinder.Assets.Register
             SweepCharge = null;
             RadialPulse = null;
             BombardBurst = null;
+            FireBurst = null;
             RotfangCharge = null;
             RotfangBlink = null;
             DreamcoreHalo = null;

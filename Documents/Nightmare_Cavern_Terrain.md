@@ -85,3 +85,10 @@ V3 的巢壁和血管高光逐格乘以 `Lighting.GetColor`。上层雾和底雾
 新版场地内的 Boss 只选择主腔向外扩展 24 格范围内的存活、非幽灵玩家。离场后保留原有 10 秒退场宽限，玩家及时返回会重置计时；场外调试生成的 Boss 保留原版全局目标选择。毒雾危险状态只跟随本场已苏醒且未进入死亡演出的 Boss，死亡演出开始即停止毒雾伤害；场外调试 Boss 不会激活本场毒雾。
 
 `Tools/NightmareEncounterTests` 是单独的原生服务端验证模组，引用暂存的完整 Luxcinder 实现，检查父子实体包顺序、权威清理、Boss 锚点、幽灵互动、72 个方向与两档宽度的激光碰撞、离场与回场、死亡期毒雾，以及主腔移动图。它只用于隔离的测试存档，不随主模组打包，也不替代实际双客户端延迟测试。
+
+## 二阶段场地镜头（2026-12-14）
+
+- 来源：Infernum `CeaselessVoid` 的 `CeaselessDimensionDrawSystem`（`ModifyTransformMatrix` 把 `GameViewMatrix.Zoom` 拉向屏幕/场地尺寸）、`CeaselessVoidBehaviorOverride`（焦点 = `Lerp(本体中心, 玩家, GetLerpValue(420, 2700, 加权距离))`，不是死锁）、`CameraEffectsPlayer`（`ModifyScreenPosition` 锁焦点）、`PostUpdateEverything` 推插值；项目内同款排程见 `NightmareAwakeningCinematicSystem` + `ScreenShakeSystem`。
+- 实现：`Content/Effects/NightmaresNucleusArenaCameraSystem.cs`。二阶段（`IsSecondPhaseCombat`）且本地玩家在 `BuildingBounds` 内时，镜头以场地中央为锚，缩放取 `min(screenW/arenaW, screenH/arenaH) × 1.2`（下限 0.35、上限 1）；按玩家离场地中心的加权距离（420→2700，纵向权重 1.8）略微跟随玩家，并钳进「视野不越出场地」的可移动余量。Boss 进入死亡演出 / 离场 / 玩家死亡后 0.08/tick 回落复原。
+- 视角锁定在 `ScreenShakeSystem.ModifyScreenPosition` 里、加抖动之前执行，避免锁镜头吃掉屏幕震动。
+- 为什么：需求是二阶段把玩家视野固定在整座场地（放大一点并随玩家轻微移动），方便读全屏弹幕；沿用 Infernum 的 Zoom 覆盖方式而不改 `Main.GameZoomTarget`，退出时原版每帧会重新写入缩放，不会残留。模组客户端配置 `NightmareArenaCameraLock` 可整体关闭该镜头锁定。

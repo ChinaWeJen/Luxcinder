@@ -6,6 +6,7 @@ using Terraria.Audio;
 using Terraria.GameInput;
 using Terraria.Localization;
 using Microsoft.Xna.Framework;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles.FleshSacrificeFang;
 
 namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
@@ -151,6 +152,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 				player.whoAmI, damage * 5);
 
 			modPlayer.chargeCooldown = ChargeCooldown;
+			player.GetModPlayer<BowAltShotPosePlayer>().BeginBowPose();
 			SoundEngine.PlaySound(SoundID.Item72 with { Pitch = -0.2f }, player.Center);
 
 			for (int i = 0; i < 15; i++)
