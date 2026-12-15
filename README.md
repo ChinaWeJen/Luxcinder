@@ -137,7 +137,7 @@ of this software and associated documentation files..., see LICENSE file.
 - 📖 **项目主页**：[GitHub Repository](https://github.com/EirnaTeam/Luxcinder)
 - 🐛 **问题追踪**：[GitHub Issues](https://github.com/EirnaTeam/Luxcinder/issues)
 - 💬 **社区讨论**：[官方论坛 Thread](https://forums.terraria.org/index.php?threads/luxcinder.120000/)
-- 🎮 **Discord**：[Eirna Team 服务器](https://discord.gg/eirna)
+- 🎮 **Discord**：[Eirna Team 服务器]([https://discord.gg/eirna](https://discord.gg/EZsa6jZB3))
 - 📧 **邮箱联系**：team@eirna.studio
 
 ### 致谢

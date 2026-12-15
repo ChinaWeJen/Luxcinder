@@ -398,8 +398,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			Player player = Owner;
 			if (!player.active || player.dead)
 				return false;
-
-			Vector2 hand = GetHandPosition(player, Projectile.rotation);
+				var hand = GetHandPosition(player, Projectile.rotation);
 
 			float collisionPoint = 0f;
 			return Collision.CheckAABBvLineCollision(targetHitbox.TopLeft(), targetHitbox.Size(),
@@ -417,7 +416,7 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 
 			for (int i = 0; i < 4; i++)
 			{
-				Vector2 velocity = Main.rand.NextVector2Circular(3.2f, 3.2f);
+				var velocity = Main.rand.NextVector2Circular(3.2f, 3.2f);
 				Dust dust = Dust.NewDustDirect(target.Center, 1, 1, DustID.Shadowflame,
 					velocity.X, velocity.Y, 120, default, 1.1f);
 				dust.noGravity = true;
