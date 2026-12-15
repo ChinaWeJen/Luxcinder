@@ -126,6 +126,21 @@ internal sealed class ObservatorySurvey
 
     internal bool Unreserved(Rectangle r) => GenVars.structures.CanPlace(r, allTiles, 0);
 
+    internal bool IsJungleColumn(int x)
+    {
+        if (x < JungleLeft || x > JungleRight)
+            return false;
+        return DistanceToJungle[x] == 0;
+    }
+
+    internal bool CoversJungle(int originX, int direction, int width)
+    {
+        for (int i = 0; i < width; i++)
+            if (!IsJungleColumn(originX + direction * i))
+                return false;
+        return true;
+    }
+
     private bool JungleSurface(int x)
     {
         int ground = Ground[x];

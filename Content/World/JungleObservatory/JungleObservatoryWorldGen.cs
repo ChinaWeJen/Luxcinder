@@ -12,19 +12,21 @@ public sealed class JungleObservatoryWorldGen : ModSystem
     {
         var plan = ObservatoryPlan.Read(Mod);
         Point? preference = BuildingSitePreference.Read(Mod, "station");
-        ObservatoryLayout natural = FindSite(plan, new ObservatorySurvey(plan), preference);
+        var terrain = new ObservatorySurvey(plan);
+        FinalStructurePlacement survey = null;
+        ObservatoryLayout natural = FindSite(plan, terrain, preference);
         if (natural != null && TryBuild(natural, null)) return;
 
         Point target = preference ?? new(GenVars.jungleOriginX, (int)Main.worldSurface - ObservatoryPlan.BridgeFloor);
-        var ground = new int[Main.maxTilesX];
-        var cover = new int[Main.maxTilesX];
-        ObservatoryLayout At(Point origin) => new(plan, origin, 1,
+        var emptyGround = new int[Main.maxTilesX];
+        var emptyCover = new int[Main.maxTilesX];
+        ObservatoryLayout MakeSite(Point origin, int[] ground, int[] cover) => new(plan, origin, 1,
             origin + new Point(-10, ObservatoryPlan.BridgeFloor), origin + new Point(ObservatoryPlan.EastBank + 11, 18),
             origin + new Point(ObservatoryPlan.ExitX + 14, ObservatoryPlan.ExitFloor), ground, cover);
         Rectangle[] Landings(ObservatoryLayout site) => [FinalStructurePlacement.Landing(site.WestBank, -1),
             FinalStructurePlacement.Landing(site.FarBank, 1), FinalStructurePlacement.Landing(site.Cave, 1)];
 
-        var prototype = At(new Point(32, 0));
+        var prototype = MakeSite(new Point(32, 0), emptyGround, emptyCover);
         var pieces = prototype.Footprint().Concat(Landings(prototype)).Select(area =>
         {
             area.Offset(-prototype.Origin.X, 0);
@@ -32,27 +34,30 @@ public sealed class JungleObservatoryWorldGen : ModSystem
             return area;
         }).Distinct().ToArray();
         var footprint = pieces.Aggregate(Rectangle.Union);
-        var survey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
-        foreach (Point origin in survey.Find(pieces, target, SurfaceOrigin)
-                     .Concat(survey.Find(footprint, target)).Concat(survey.Find(pieces, target)).Distinct().Take(16))
+        survey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
+        bool InJungle(int originX) => terrain.CoversJungle(originX, 1, plan.Width);
+        foreach (Point origin in survey.Find(pieces, target, SurfaceOrigin, InJungle)
+                     .Concat(survey.Find(footprint, target, originFilter: InJungle))
+                     .Concat(survey.Find(pieces, target, originFilter: InJungle)).Distinct().Take(16))
         {
-            ObservatoryLayout site = At(origin);
+            ObservatoryLayout site = MakeSite(origin, terrain.Ground, terrain.SurfaceCoverTop);
             if (TryBuild(site, Landings(site))) return;
         }
         Mod.Logger.Warn("[JungleObservatory] No safe footprint for the Buried Entrance.");
 
-        static int? SurfaceOrigin(int x)
+        int? SurfaceOrigin(int x)
         {
-            int? west = FinalStructurePlacement.SurfaceAt(x - 10);
-            int? east = FinalStructurePlacement.SurfaceAt(x + ObservatoryPlan.EastBank + 11);
-            if (west is int a && east is int b && Math.Abs(a - b) <= 12)
-                return Math.Min(a, b) - ObservatoryPlan.BridgeFloor;
-            return null;
+            int westX = x - 10, eastX = x + ObservatoryPlan.EastBank + 11;
+            if (westX < 0 || eastX >= Main.maxTilesX || eastX < 0 || westX >= Main.maxTilesX) return null;
+            int west = terrain.Ground[westX], east = terrain.Ground[eastX];
+            if (west <= 0 || east <= 0 || Math.Abs(west - east) > 12) return null;
+            return Math.Min(west, east) - ObservatoryPlan.BridgeFloor;
         }
 
         bool TryBuild(ObservatoryLayout site, Rectangle[] landings)
         {
             var areas = site.Footprint().Concat(landings ?? []).ToArray();
+            if (landings != null && (survey is null || !areas.All(area => survey.Clear(area)))) return false;
             if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
             // Vanilla and other mods have already placed their containers. Leave their supports intact.
             if (Main.chest.Any(chest => chest != null && areas.Any(area => area.Intersects(new(chest.x - 1, chest.y - 1, 5, 5)))))
@@ -82,6 +87,7 @@ public sealed class JungleObservatoryWorldGen : ModSystem
             for (int dir = -1; dir <= 1; dir+=2)
             {
                 int x = center - 80 * dir;
+                if (!survey.CoversJungle(x, dir, plan.Width)) continue;
                 int left = survey.Ground[x], right = survey.Ground[x+165*dir];
                 if (left == 0 || right == 0) continue;
                 int average = (ground*2+left+right)/4;

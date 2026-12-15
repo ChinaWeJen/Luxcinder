@@ -160,10 +160,12 @@ public static class BuildingBlueprint
             Point p = World(point.X, point.Y);
             Tile tile = Main.tile[p.X, p.Y];
             if (terrainOnly && (tile.RedWire || tile.BlueWire || tile.GreenWire || tile.YellowWire || tile.HasActuator ||
-                tile.HasTile && Main.tileFrameImportant[tile.TileType]))
+                tile.HasTile && Main.tileFrameImportant[tile.TileType] && !Main.tileCut[tile.TileType]))
                 throw new InvalidDataException($"Cell {point} contains a protected tile or wire.");
             if (edit.Block is null) continue;
-            if (tile.HasTile && Main.tileFrameImportant[tile.TileType])
+            // 可割植物/草（tileCut）不是受保护构件：TerrainAllows/IsImportant 都放行它们，
+            // 这里也必须一致，否则整座废墟会被回滚并刷一条 InvalidDataException。
+            if (tile.HasTile && Main.tileFrameImportant[tile.TileType] && !Main.tileCut[tile.TileType])
                 throw new InvalidDataException($"Cell {point} contains framed furniture or a mechanism.");
         }
         foreach (var (point, edit) in editCells)

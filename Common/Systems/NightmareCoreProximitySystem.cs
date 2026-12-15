@@ -33,14 +33,15 @@ namespace Luxcinder.Common.Systems
                 return;
 
             bool anyInside = false;
-            bool anyCanActivate = false;
+            bool anyWithinSpawnRadius = false;
             for (int i = 0; i < Main.maxPlayers; i++)
             {
                 Player p = Main.player[i];
                 if (p == null || !p.active || p.dead || p.ghost)
                     continue;
                 bool canActivate = NightmarePlaceCorruptionGen.CanActivateAt(p);
-                anyCanActivate |= canActivate;
+                // 腐化梦魇核心（召唤水晶）：玩家只要在建筑半径 250 格内就会生成，不必等进腔室/触发框
+                anyWithinSpawnRadius |= NightmarePlaceCorruptionGen.IsWithinCoreSpawnRadius(p.Center);
                 anyInside |= NightmarePlaceCorruptionGen.HasNewArena
                     ? NightmarePlaceCorruptionGen.IsPlayerInChamber(p, 8)
                     : canActivate;
@@ -108,7 +109,7 @@ namespace Luxcinder.Common.Systems
             if (_coreRespawnedAfterBossExit && anyInside)
                 _coreRespawnedAfterBossExit = false;
 
-            if (anyCanActivate && !hasCore && !bossExists)
+            if (anyWithinSpawnRadius && !hasCore && !bossExists)
             {
                 enterTimer++;
                 leaveTimer = 0;
@@ -124,7 +125,7 @@ namespace Luxcinder.Common.Systems
                     }
                 }
             }
-            else if (!anyInside && hasCore && !_coreRespawnedAfterBossExit)
+            else if (!anyWithinSpawnRadius && hasCore && !_coreRespawnedAfterBossExit)
             {
                 leaveTimer++;
                 enterTimer = 0;

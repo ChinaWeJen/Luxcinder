@@ -18,7 +18,6 @@ public partial class NightmaresNucleus
     private const int EvilJokeDecoyIntervalTicks = 24;
     private const int EvilJokeTrackingTicks = 45;
     private const int EvilJokeBeamTicks = 180;
-    private const float EvilJokeDamageMultiplier = 1.4f;
     private const int PainShroudMaxShots = 15;
     private const int PainShroudMaxActiveBeams = 4;
     private const int PainShroudShotIntervalTicks = 18;
@@ -27,7 +26,6 @@ public partial class NightmaresNucleus
     private const int PainShroudFinalHoldTicks = 45;
     private const int PainShroudRetireIntervalTicks = 12;
     private const int PainShroudBeamLifetimeTicks = 360;
-    private const float PainShroudDamageMultiplier = 0.85f;
     private const float PainShroudPreviousAngleGapDegrees = 28f;
     private const float PainShroudActiveAngleGapDegrees = 14f;
     private const int InfiniteNightmareDurationTicks = 180;
@@ -109,7 +107,7 @@ public partial class NightmaresNucleus
         {
             CaptureEvilJokeTelegraphAngle();
             ClearEvilJokeDecoys();
-            int damage = (int)System.MathF.Round(LaserDamage * EvilJokeDamageMultiplier);
+            int damage = ProjectileDamage;
             SpawnFixedLaser(
                 _evilJokeTrueAngle,
                 EvilJokeBeamTicks,
@@ -365,7 +363,7 @@ public partial class NightmaresNucleus
         while (_painShroudActiveBeams.Count >= PainShroudMaxActiveBeams)
             ClearLaserById(_painShroudActiveBeams.Dequeue());
 
-        int damage = (int)System.MathF.Round(LaserDamage * PainShroudDamageMultiplier);
+        int damage = ProjectileDamage;
         int beamId = SpawnFixedLaser(
             _painShroudAngles[shotIndex],
             PainShroudBeamLifetimeTicks,

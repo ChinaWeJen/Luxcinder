@@ -112,7 +112,7 @@ internal sealed class FinalStructurePlacement
             Tile tile = Main.tile[x, y];
             if (!tile.HasTile || !Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType] ||
                 TileID.Sets.IsATreeTrunk[tile.TileType] || tile.TileType is TileID.Cloud or TileID.RainCloud or TileID.SnowCloud or
-                    TileID.Sunplate or TileID.LeafBlock or TileID.LivingMahoganyLeaves) continue;
+                    TileID.Sunplate or TileID.LeafBlock or TileID.LivingWood or TileID.LivingMahogany or TileID.LivingMahoganyLeaves) continue;
             int support = 0;
             for (int depth = 1; depth <= 24; depth++)
                 if (WorldGen.SolidTile(x, y + depth)) support++;
@@ -139,15 +139,18 @@ internal sealed class FinalStructurePlacement
         WorldGen.RangeFrame(area.Left, area.Top, area.Right - 1, area.Bottom - 1);
     }
 
-    internal IEnumerable<Point> Find(Rectangle footprint, Point target, Func<int, int?> surface = null) =>
-        Find([footprint], target, surface);
+    internal IEnumerable<Point> Find(Rectangle footprint, Point target, Func<int, int?> surface = null,
+        Func<int, bool> originFilter = null) =>
+        Find([footprint], target, surface, originFilter);
 
-    internal IEnumerable<Point> Find(Rectangle[] footprint, Point target, Func<int, int?> surface = null)
+    internal IEnumerable<Point> Find(Rectangle[] footprint, Point target, Func<int, int?> surface = null,
+        Func<int, bool> originFilter = null)
     {
         Rectangle envelope = footprint.Aggregate(Rectangle.Union);
         if (envelope.Width > bounds.Width || envelope.Height > bounds.Height) yield break;
         Rectangle[] pieces = footprint.OrderByDescending(area => area.Width * area.Height).ToArray();
         var columns = Enumerable.Range(bounds.Left - envelope.Left, bounds.Width - envelope.Width + 1)
+            .Where(x => originFilter?.Invoke(x) ?? true)
             .OrderBy(x => Math.Abs(x - target.X)).ToArray();
         var rows = Enumerable.Range(bounds.Top - envelope.Top, bounds.Height - envelope.Height + 1)
             .OrderBy(y => Math.Abs(y - target.Y));

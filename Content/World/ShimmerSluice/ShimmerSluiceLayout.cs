@@ -26,7 +26,7 @@ internal readonly record struct ShimmerSluiceLayout(
     {
         if (x >= ShimmerSluicePlan.Left && x <= Plan.Right) return Plan.Span(x);
         int floor = JoinFloor(x);
-        return new(floor - (ShoreFloors == null ? 5 : GalleryRoof), floor + 1);
+        return new(floor - GalleryRoof, floor + 1);
     }
 
     private int JoinFloor(int x)
@@ -91,7 +91,7 @@ internal readonly record struct ShimmerSluiceLayout(
 
     internal void Build()
     {
-        for (int x = InletX + 1; x < OutletX; x++)
+        for (int x = InletX; x <= OutletX; x++)
         {
             var span = Span(x);
             bool station = x >= ShimmerSluicePlan.Left && x <= Plan.Right;
@@ -114,11 +114,11 @@ internal readonly record struct ShimmerSluiceLayout(
     internal IEnumerable<Rectangle> Footprint()
     {
         // Follow the galleries so long ramps don't claim the caverns above or below them.
-        for (int x = InletX + 1; x < ShimmerSluicePlan.Left; x += 12)
+        for (int x = InletX; x < ShimmerSluicePlan.Left; x += 12)
             yield return Bounds(x, Math.Min(x + 11, ShimmerSluicePlan.Left - 1));
         yield return Bounds(ShimmerSluicePlan.Left, Plan.Right);
-        for (int x = Plan.Right + 1; x < OutletX; x += 12)
-            yield return Bounds(x, Math.Min(x + 11, OutletX - 1));
+        for (int x = Plan.Right + 1; x <= OutletX; x += 12)
+            yield return Bounds(x, Math.Min(x + 11, OutletX));
     }
 
     private Rectangle Bounds(int first, int last)
@@ -167,7 +167,7 @@ internal readonly record struct ShimmerSluiceLayout(
         int floor = JoinFloor(x);
         int distance = x < ShimmerSluicePlan.Left ? x - InletX : OutletX - x;
         tile.WallType = distance < 4 ? WallID.CaveUnsafe : WallID.StoneSlab;
-        if (ShoreFloors != null && y == floor - GalleryRoof)
+        if (y == floor - GalleryRoof)
         {
             tile.HasTile = true;
             tile.TileType = TileID.GrayBrick;

@@ -234,6 +234,16 @@ public sealed class NightmareFlower : ModNPC
         modifiers.SetMaxDamage(NPC.life - 1);
     }
 
+    public override bool CheckDead()
+    {
+        // 1 血是封印线：DoT（含 overkill 的 9999 InstantKill）和同帧多段命中都不走
+        // ModifyIncomingHit，只靠命中修改器挡不住；这里兜底把血拉回 1 并阻止 checkDead 继续结算。
+        NPC.life = 1;
+        NPC.dontTakeDamage = true;
+        NPC.netUpdate = true;
+        return false;
+    }
+
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
         => ApplyStatsForCurrentDifficulty(numPlayers);
 

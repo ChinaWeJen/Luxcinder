@@ -36,7 +36,7 @@ public partial class NightmaresNucleus
     private static int ShadowBombardStrikeType => ModContent.ProjectileType<ShadowBombardStrike>();
 
     /// <summary>腐影轰炸伤害：二阶段 3 轮 × 7 点圆形判定，60/100/140。</summary>
-    private static int BombardDamage => NPCUtils.DifficultyValue(60, 100, 140);
+    private static int BombardDamage => ProjectileDamage;
 
     private void BeginShadowBombardment()
     {

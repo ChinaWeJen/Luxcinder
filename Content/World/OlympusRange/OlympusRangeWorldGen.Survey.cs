@@ -334,6 +334,7 @@ public static partial class OlympusRangeWorldGen
                 }
                 if (tier < 0) continue;
                 int score = (int)((long)(cost[end] - cost[left]) * 100 / width);
+                score += PlacementPreferencePenalty(left, end - 1);
                 sites.Add(new(left, 0, 0, tier, 0, score, HashLattice((uint)seed ^ (uint)left * 2654435761u)));
             }
             return sites;
