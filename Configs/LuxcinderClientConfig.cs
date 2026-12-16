@@ -198,6 +198,10 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[DefaultValue(MainMenuFontSize.Standard)]
 	public MainMenuFontSize MenuFontSize { get; set; } = MainMenuFontSize.Standard;
 
+	[Header("NightmareBoss")]
+	[DefaultValue(true)]
+	public bool NightmareArenaCameraLock { get; set; } = true;
+
 	public override void OnChanged()
 	{
 		if (RaniaResetLayout)
@@ -224,6 +228,8 @@ public sealed class LuxcinderClientConfig : ModConfig
 			RaniaOptionPanelScale = 1.4f;
 			RaniaResetLayout = false;
 		}
+
+		Common.Diagnostics.SpriteBatchLeakProbe.RuntimeEnabled = SpriteBatchLeakProbe;
 	}
 
 	[Header("GloomMessenger")]
@@ -278,4 +284,8 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[Increment(0.05f)]
 	[DrawTicks]
 	public float MissionPromptSoundVolume { get; set; } = 0.9f;
+
+	[Header("Diagnostics")]
+	[DefaultValue(false)]
+	public bool SpriteBatchLeakProbe { get; set; }
 }

@@ -35,6 +35,9 @@ public partial class NightmaresNucleus
 
     private static int ShadowBombardStrikeType => ModContent.ProjectileType<ShadowBombardStrike>();
 
+    /// <summary>腐影轰炸伤害：二阶段 3 轮 × 7 点圆形判定，60/100/140。</summary>
+    private static int BombardDamage => NPCUtils.DifficultyValue(60, 100, 140);
+
     private void BeginShadowBombardment()
     {
         _shadowBombardRoundsSpawned = 0;
@@ -70,7 +73,7 @@ public partial class NightmaresNucleus
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        int damage = BreathDamage;
+        int damage = BombardDamage;
         var points = new List<Vector2>(ShadowBombardPointsPerRound);
 
         bool hasArena = TryGetShadowBombardArena(out Rectangle arena);

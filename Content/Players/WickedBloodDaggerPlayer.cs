@@ -1,10 +1,14 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using Luxcinder.Content.Buffs;
+using Luxcinder.Content.Effects;
 using Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang;
+using Luxcinder.Content.Projectiles.FleshSacrificeFang;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.Audio;
 using Terraria.DataStructures;
+using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
@@ -12,12 +16,13 @@ using Terraria.ModLoader;
 namespace Luxcinder.Content.Players
 {
 	/// <summary>
-	/// 邪恶血匕的状态机（2026-11-21，DxP）：
+	/// 邪恶血匕的状态机（2026-12-12 DxP 改版）：
 	/// <list type="bullet">
-	/// <item>普通左键：横砍 → 突刺 二段；</item>
-	/// <item>右键 #1：癫狂准备 6 秒（禁用左键）；右键 #2：朝鼠标抛物线猛扑；</item>
-	/// <item>猛扑中左键：5 格半径突刺（必暴击 + 流血）；命中回 30 HP 且冷却 -10 秒；猛扑飞行途中无敌；</item>
-	/// <item>落地没命中 / 准备超时：晕眩 1.5 秒、-20 HP、受伤减免 -10%、进 20 秒冷却。</item>
+	/// <item>普通左键：投掷血匕，命中造成伤害+裂伤并钉在敌人身上（每个敌人最多 5 把）；</item>
+	/// <item>右键起势后长按右键蓄力、松手朝鼠标抛物线猛扑；准备时按左键可直接取消，无惩罚；</item>
+	/// <item>猛扑途中自动撕裂附近敌人（必暴击 + 流血），飞行途中无敌；</item>
+	/// <item>命中身上钉满 5 把血匕的敌人 → 处决，额外 5% 最大生命值伤害 + X 形血色撕裂；</item>
+	/// <item>落空 / 准备超时：不再晕眩 / 扣血 / 进冷却，只给提示。</item>
 	/// </list>
 	/// </summary>
 	public sealed class WickedBloodDaggerPlayer : ModPlayer
@@ -32,11 +37,11 @@ namespace Luxcinder.Content.Players
 		public const float PounceMinDistancePixels = 8f * 16f;   // 轻点：8 格
 		public const float PounceMaxDistancePixels = 30f * 16f;  // 满蓄：30 格
 		public const float PounceApexPixels = 15f * 16f;         // 基准高度（光标与玩家齐平时约 8 格）
-		public const float PounceApexMaxTiles = 30f;            // 光标抬到最高时最高 30 格（2026-11-22 DxP 从 25 格放大）
-		public const float PounceMaxRiseSpeed = 11f;            // 起跳竖直速度上限（px/帧），防止低蓄力+高光标被"一发冲上天"
+		public const float PounceApexMaxTiles = 30f;            // 光标抬到最高时最高 30 格
+		public const float PounceMaxRiseSpeed = 11f;            // 起跳竖直速度上限（px/帧），防止"一发冲上天"
 		public const int PounceMaxFlightFrames = 240;           // 高弧线时允许把滞空拉长（最多 4 秒）
-		public const float PounceRadius = 8f * 16f;    // 8 格（突刺判定半径，2026-11-22 DxP 从 5 格放大）
-		public const int StunFrames = 90;              // 1.5 秒
+		public const float PounceRadius = 8f * 16f;    // 8 格（撕裂判定半径）
+		public const int StunFrames = 90;              // 1.5 秒（旧失败状态，保留兼容）
 		public const int BleedDuration = 240;          // 4 秒
 		public const int ComboWindow = 90;
 
@@ -53,12 +58,43 @@ namespace Luxcinder.Content.Players
 		public int PounceTimer;
 		public bool PounceHit;
 		public bool PounceStruck;
+
+		// 这次猛扑已经撕过的敌人（每只只撕一次，但一次猛扑可以连续撕多只）
+		private readonly HashSet<int> _pounceStruckNpcs = new();
+
 		public float CrouchAmount;
 		public float PounceCharge;      // 0~1 蓄力
 		public bool PounceCharging;
 		public int ComboStep;
 		public int ComboTimer;
 		public int MessageCooldown;
+
+		// ---- 左键投掷动作（2026-12-12 DxP）----
+		/// <summary>一次投掷动作的总帧数（约 0.6 秒，宁可扔慢一点）。</summary>
+		public const int ThrowFrames = 36;
+		/// <summary>剩余多少帧时真正把匕首扔出去（手臂甩到位的那一帧）。</summary>
+		private const int ThrowReleaseFrame = 10;
+
+		public int ThrowTimer;
+		public Vector2 ThrowAim = Vector2.UnitX;
+		public bool ThrowPending;
+		/// <summary>当前刀身朝向角（手部绘制层用）。</summary>
+		public float ThrowAngle;
+		/// <summary>刀身绘制角：投掷时跟着手臂一起甩，待机时朝下。</summary>
+		public float ThrowBladeAngle;
+
+		// ---- 召回增益（2026-12-12 DxP）：每把召回的血匕 +2% 移速 + 4 点回血 ----
+		public const int RecallSpeedDuration = 600;   // 10 秒
+		public const float RecallSpeedPerDagger = 0.02f;
+		public const int RecallHealPerDagger = 4;
+		private const float RecallSpeedCap = 0.35f;    // 最多 +35%
+
+		public float RecallSpeedBonus;
+		private int _recallSpeedTimer;
+
+		/// <summary>中键收回的冷却（20 秒）。</summary>
+		public const int RecallCooldownFrames = 20 * 60;
+		public int RecallCooldown;
 
 		private bool _pounceAirborne;
 		private bool _pounceFalling;
@@ -72,6 +108,27 @@ namespace Luxcinder.Content.Players
 		private int _pounceMaxFrames;
 		private int _pounceStallFrames;
 		private bool _chargeArmed;
+		private bool _wasMiddleDown;
+
+		// ---- 落地翻滚（2026-12-13 DxP）----
+		/// <summary>落地翻滚的总帧数。</summary>
+		public const int RollFrames = 18;
+		/// <summary>翻滚起始水平速度（px/帧），之后线性衰减。</summary>
+		private const float RollStartSpeed = 8.5f;
+
+		public int RollTimer;
+		public bool IsRolling => RollTimer > 0;
+
+		// 落地时承接“猛扑水平身体”的角度，再顺着一路滚到站直
+		private float _rollStep;
+		private float _rollVisualAngle;
+		private Vector2 _rollCompensation;
+		private Vector2 _rollCompensationStart;
+
+		// 落地时可能还差一两帧才真正踩到地面：先挂起，等脚落下再滚
+		private int _rollPendingFrames;
+		// 这一帧玩家按住的左右方向（-1/0/1），落地翻滚用它决定往哪滚
+		private int _moveInputDir;
 
 		public bool InMadnessPose => Phase is MadnessPhase.Ready or MadnessPhase.Pouncing;
 		public bool HoldingDagger => Player.HeldItem.ModItem is WickedBloodDagger;
@@ -81,16 +138,24 @@ namespace Luxcinder.Content.Players
 			// 失败晕眩：面板免伤 -10%
 			if (Player.HasBuff(ModContent.BuffType<MadnessStun>()))
 				Player.endurance -= 0.10f;
+
+			// 召回血匕的临时移速
+			if (_recallSpeedTimer > 0 && RecallSpeedBonus > 0f)
+				Player.moveSpeed += RecallSpeedBonus;
 		}
 
 		public override void PreUpdateMovement()
 		{
+			// 必须在把 controlLeft/Right 清零之前抓原始方向键
+			_moveInputDir = (Player.controlRight ? 1 : 0) - (Player.controlLeft ? 1 : 0);
+
 			bool stunned = Phase == MadnessPhase.Stunned
 				|| Player.HasBuff(ModContent.BuffType<MadnessStun>());
 			bool pouncing = Phase == MadnessPhase.Pouncing;
 			bool ready = Phase == MadnessPhase.Ready;
+			bool rolling = RollTimer > 0;
 
-			if (!stunned && !pouncing && !ready)
+			if (!stunned && !pouncing && !ready && !rolling)
 				return;
 
 			Player.controlLeft = false;
@@ -110,6 +175,13 @@ namespace Luxcinder.Content.Players
 			}
 			else if (ready)
 				Player.velocity.X *= 0.70f;        // 准备态刹停，只允许转身
+			else if (rolling)
+			{
+				// 翻滚：锁死操作，按剩余时间线性减速滚出去
+				float k = RollTimer / (float)RollFrames;
+				float dir = Player.direction == 0 ? 1f : Player.direction;
+				Player.velocity.X = dir * RollStartSpeed * (0.30f + 0.70f * k);
+			}
 		}
 
 		public override void PostUpdate()
@@ -118,6 +190,15 @@ namespace Luxcinder.Content.Players
 				Cooldown--;
 			if (MessageCooldown > 0)
 				MessageCooldown--;
+			if (RecallCooldown > 0)
+				RecallCooldown--;
+
+			if (_recallSpeedTimer > 0)
+			{
+				_recallSpeedTimer--;
+				if (_recallSpeedTimer == 0)
+					RecallSpeedBonus = 0f;
+			}
 
 			if (ComboTimer > 0)
 			{
@@ -148,25 +229,191 @@ namespace Luxcinder.Content.Players
 				Phase = MadnessPhase.Idle;
 			}
 
-			float target = Phase == MadnessPhase.Pouncing
-				? 1f
-				: Phase == MadnessPhase.Ready ? 0.6f + 0.4f * PounceCharge : 0f;
-			CrouchAmount = MoveToward(CrouchAmount, target, 1f / 8f);
-
-			if (InMadnessPose)
+			// 翻滚等待期间保持水平姿势，别先站直再滚
+			bool holdCrouch = _rollPendingFrames > 0 && Phase == MadnessPhase.Idle;
+			if (!holdCrouch)
 			{
-				Player.ChangeDir(Main.MouseWorld.X >= Player.Center.X ? 1 : -1);
+				float target = Phase == MadnessPhase.Pouncing
+					? 1f
+					: Phase == MadnessPhase.Ready ? 0.6f + 0.4f * PounceCharge : 0f;
+				CrouchAmount = MoveToward(CrouchAmount, target, 1f / 8f);
+			}
+
+			bool lockedPose = InMadnessPose || _rollPendingFrames > 0 || IsRolling;
+			if (lockedPose)
+			{
+				if (InMadnessPose)
+					Player.ChangeDir(Main.MouseWorld.X >= Player.Center.X ? 1 : -1);
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, 0f);
 				Player.SetCompositeArmBack(true, Player.CompositeArmStretchAmount.Full, 0f);
 			}
 
 			if (InMadnessPose && Main.rand.NextBool(PounceCharging ? 2 : 3))
 				SpawnMadnessDust();
+
+			if (RollTimer > 0)
+				UpdateRoll();
+			else if (_rollPendingFrames > 0)
+			{
+				// 落地后可能还悬空一两帧，踩稳了再滚
+				if (TryStartRoll())
+					_rollPendingFrames = 0;
+				else
+					_rollPendingFrames--;
+			}
+
+			UpdateThrowAnimation();
+		}
+
+		/// <summary>左键投掷起手：记录瞄准方向并开始 36 帧的投掷动作（真正出刀在动作后段）。</summary>
+		public void BeginThrow(Vector2 aim)
+		{
+			if (RollTimer > 0)
+				return;
+
+			ThrowAim = aim.SafeNormalize(new Vector2(Player.direction == 0 ? 1f : Player.direction, 0f));
+			ThrowTimer = ThrowFrames;
+			ThrowPending = true;
+			Player.ChangeDir(ThrowAim.X >= 0f ? 1 : -1);
+		}
+
+		/// <summary>
+		/// 投掷动作：垂手 → 过肩后拉 → 甩出 → 收回；待机时把刀握在手上（配合 WickedDaggerHandLayer）。
+		/// </summary>
+		private void UpdateThrowAnimation()
+		{
+			if (Player.HeldItem.ModItem is not WickedBloodDagger || Phase != MadnessPhase.Idle || RollTimer > 0)
+			{
+				ThrowPending = false;
+				return;
+			}
+
+			float progress = 0f;
+			float armAngle = MathHelper.PiOver2; // 世界角：0=右，+90°=下
+
+			if (ThrowPending)
+			{
+				ThrowTimer--;
+				progress = 1f - ThrowTimer / (float)ThrowFrames;
+
+				// 出手前每帧都重新读光标：走位时光标一直压在敌人身上也能扔准，
+				// 不会用"点下去那一刻"的旧方向（2026-12-12 DxP）
+				if (Player.whoAmI == Main.myPlayer)
+					ThrowAim = (Main.MouseWorld - Player.MountedCenter).SafeNormalize(ThrowAim);
+
+				float aimAngle = ThrowAim.ToRotation();
+
+				// 后拉点固定在「背后上方」，按左右朝向镜像（不用 aim+180°，避免对角方向扫反）：
+				// 右朝 = 250°，左朝 = 290°
+				float facing = Player.direction == 0 ? 1f : Player.direction;
+				float windupAngle = MathHelper.ToRadians(facing > 0 ? 250f : 290f);
+
+				// 待机(垂手 90°) → 背后上方 → 甩出(瞄准角) → 收回待机，全程走最短弧
+				if (progress < 0.55f)
+				{
+					float t = PolyOut2(progress / 0.55f);
+					armAngle = LerpAngle(MathHelper.PiOver2, windupAngle, t);
+				}
+				else if (progress < 0.72f)
+				{
+					float t = PolyOut3((progress - 0.55f) / 0.17f);
+					armAngle = LerpAngle(windupAngle, aimAngle, t);
+				}
+				else
+				{
+					float t = MathHelper.SmoothStep(0f, 1f, (progress - 0.72f) / 0.28f);
+					armAngle = LerpAngle(aimAngle, MathHelper.PiOver2, t);
+				}
+
+				// 手臂甩到位的那一帧把匕首扔出去
+				if (ThrowTimer == ThrowReleaseFrame && Player.whoAmI == Main.myPlayer)
+				{
+					Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem),
+						Player.MountedCenter + ThrowAim * 10f, ThrowAim * 14f,
+						ModContent.ProjectileType<WickedDaggerThrown>(),
+						Player.HeldItem.damage, Player.HeldItem.knockBack, Player.whoAmI);
+				}
+
+				if (ThrowTimer <= 0)
+					ThrowPending = false;
+			}
+
+			ThrowAngle = armAngle;
+			ThrowBladeAngle = armAngle; // 刀身跟着手臂甩
+
+			Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full,
+				armAngle - MathHelper.PiOver2);
+		}
+
+		private static float PolyOut2(float t) => 1f - (1f - t) * (1f - t);
+
+		private static float PolyOut3(float t) => 1f - MathF.Pow(1f - t, 3f);
+
+		/// <summary>按最短弧插值两个世界角。</summary>
+		private static float LerpAngle(float from, float to, float t)
+			=> from + MathHelper.WrapAngle(to - from) * MathHelper.Clamp(t, 0f, 1f);
+
+		/// <summary>
+		/// 鼠标中键：把钉在所有敌人身上的血匕全部召回（20 秒冷却）。
+		/// 每把回收 +2% 移速（10 秒）并回复 4 点生命；回程的刀会划伤敌人。
+		/// </summary>
+		public override void ProcessTriggers(TriggersSet triggersSet)
+		{
+			if (Player.whoAmI != Main.myPlayer || Main.gameMenu || Player.dead)
+			{
+				_wasMiddleDown = false;
+				return;
+			}
+
+			bool down = !Player.mouseInterface && Main.mouseMiddle
+				&& Player.HeldItem.ModItem is WickedBloodDagger;
+
+			if (!down)
+			{
+				_wasMiddleDown = false;
+				return;
+			}
+
+			if (_wasMiddleDown)
+				return;
+
+			_wasMiddleDown = true;
+
+			if (RecallCooldown > 0)
+			{
+				if (MessageCooldown <= 0)
+				{
+					MessageCooldown = 30;
+					CombatText.NewText(Player.getRect(), Color.OrangeRed,
+						Language.GetTextValue("Mods.Luxcinder.Items.WickedBloodDagger.RecallCooldown",
+							(RecallCooldown / 60f).ToString("F1")));
+				}
+				return;
+			}
+
+			int recalled = WickedDaggerThrown.RecallAll(Player.whoAmI);
+			if (recalled <= 0)
+				return;
+
+			RecallCooldown = RecallCooldownFrames;
+
+			// 每把 +2% 移速 / 回 4 血（2026-12-12 DxP）
+			int heal = RecallHealPerDagger * recalled;
+			Player.statLife = Math.Min(Player.statLifeMax2, Player.statLife + heal);
+			Player.HealEffect(heal);
+
+			RecallSpeedBonus = MathHelper.Min(
+				RecallSpeedBonus + RecallSpeedPerDagger * recalled, RecallSpeedCap);
+			_recallSpeedTimer = RecallSpeedDuration;
+
+			CombatText.NewText(Player.getRect(), new Color(255, 120, 120),
+				Language.GetTextValue("Mods.Luxcinder.Items.WickedBloodDagger.Recall", recalled));
+			SoundEngine.PlaySound(SoundID.Item4 with { Volume = 0.5f, Pitch = 0.3f }, Player.Center);
 		}
 
 		public bool StartReady()
 		{
-			if (Phase != MadnessPhase.Idle || !HoldingDagger || Player.dead)
+			if (Phase != MadnessPhase.Idle || RollTimer > 0 || !HoldingDagger || Player.dead)
 				return false;
 			if (Cooldown > 0)
 				return false;
@@ -217,11 +464,13 @@ namespace Luxcinder.Content.Players
 			}
 		}
 
-		private void CancelReady()
+		/// <summary>左键取消准备态 / 手动取消：不消耗、不惩罚（2026-12-12 DxP）。</summary>
+		public void CancelReady()
 		{
 			Phase = MadnessPhase.Idle;
 			PounceCharging = false;
 			PounceCharge = 0f;
+			_chargeArmed = false;
 		}
 
 		/// <summary>
@@ -280,6 +529,7 @@ namespace Luxcinder.Content.Players
 			PounceTimer = 0;
 			PounceHit = false;
 			PounceStruck = false;
+			_pounceStruckNpcs.Clear();
 			Phase = MadnessPhase.Pouncing;
 
 			// 起跳当帧就先给上无敌
@@ -291,6 +541,9 @@ namespace Luxcinder.Content.Players
 			_pounceGravityBackup = Player.gravity;
 			Player.gravity = gravity;
 
+			// 起跳蹬地特效（脚下一圈冲击环 + 血尘）
+			SpawnPounceFx(landing: false);
+
 			SoundEngine.PlaySound(SoundID.Roar with { Volume = 0.6f, Pitch = -0.2f }, Player.Center);
 		}
 
@@ -301,6 +554,9 @@ namespace Luxcinder.Content.Players
 			// 猛扑全程无敌（3 帧一续，落地后自然失效；不闪白）
 			Player.SetImmuneTimeForAllTypes(3);
 			Player.immuneNoBlink = true;
+
+			// 猛扑沿途自动撕裂：不用左键，每只敌人这次猛扑只撕一次，可以连续撕多只
+			StrikePounceEnemies();
 
 			if (Player.velocity.Y > 0f)
 				_pounceFalling = true;
@@ -344,14 +600,16 @@ namespace Luxcinder.Content.Players
 				LandPounce();
 		}
 
-		/// <summary>猛扑中的左键：8 格半径突刺，命中任何敌人都算成功。</summary>
-		public bool TryPounceStrike()
+		/// <summary>
+		/// 猛扑撕裂（自动）：每帧扫一次 8 格半径，把这次猛扑还没撕过的敌人各撕一刀。
+		/// 同一只敌人一次猛扑只吃一次，所以可以一路连续撕多只，不需要按左键。
+		/// </summary>
+		public bool StrikePounceEnemies()
 		{
-			if (Phase != MadnessPhase.Pouncing || PounceStruck)
+			if (Phase != MadnessPhase.Pouncing)
 				return false;
 
-			PounceStruck = true;
-			bool hit = false;
+			bool hitAny = false;
 			int damage = Math.Max(1, Player.HeldItem.damage);
 
 			for (int i = 0; i < Main.maxNPCs; i++)
@@ -361,16 +619,29 @@ namespace Luxcinder.Content.Players
 					continue;
 				if (Vector2.DistanceSquared(npc.Center, Player.Center) > PounceRadius * PounceRadius)
 					continue;
+				if (!_pounceStruckNpcs.Add(i))
+					continue;
 
 				int dir = npc.Center.X >= Player.Center.X ? 1 : -1;
 				npc.SimpleStrikeNPC(damage, dir, true, 6f, DamageClass.Melee);
 				npc.AddBuff(ModContent.BuffType<WickedBleed>(), BleedDuration);
-				hit = true;
+
+				// 钉满 5 把血匕的敌人：额外触发处决（5% 最大生命值）
+				if (WickedDaggerThrown.CountStuck(npc.whoAmI) >= WickedDaggerThrown.MaxStuckPerNpc)
+					Execute(npc);
+
+				hitAny = true;
 			}
 
-			if (hit)
+			if (!hitAny)
+				return false;
+
+			PounceHit = true;
+
+			// 一次猛扑只回一次血 / 弹一次提示，多目标时不刷屏
+			if (!PounceStruck)
 			{
-				PounceHit = true;
+				PounceStruck = true;
 				Player.statLife = Math.Min(Player.statLifeMax2, Player.statLife + 30);
 				Player.HealEffect(30);
 				CombatText.NewText(Player.getRect(), new Color(120, 255, 120),
@@ -382,6 +653,43 @@ namespace Luxcinder.Content.Players
 			return true;
 		}
 
+		/// <summary>兼容左键调用：手动补扫一次（和自动撕裂同一套判定）。</summary>
+		public bool TryPounceStrike() => StrikePounceEnemies();
+
+		/// <summary>
+		/// 处决：钉满 5 把血匕的目标额外吃 5% 最大生命值（固定数值、不过防御），
+		/// 消耗所有插着的血匕，并在目标身上放一记 X 形血色裂口。
+		/// </summary>
+		private void Execute(NPC npc)
+		{
+			int execDamage = Math.Max(1, (int)MathF.Ceiling(npc.lifeMax * 0.05f));
+
+			NPC.HitInfo hit = new()
+			{
+				Damage = execDamage,
+				Knockback = 0f,
+				HitDirection = npc.Center.X >= Player.Center.X ? 1 : -1,
+				Crit = false,
+				DamageType = DamageClass.Melee,
+			};
+
+			npc.StrikeNPC(hit, false, true);
+			if (Main.netMode != NetmodeID.SinglePlayer)
+				NetMessage.SendStrikeNPC(npc, hit);
+
+			Mod.Logger.Info($"[WickedDagger] 处决 npc={npc.whoAmI} type={npc.type} dmg={execDamage} lifeMax={npc.lifeMax}");
+
+			WickedDaggerThrown.ConsumeStuck(npc.whoAmI);
+
+			Projectile.NewProjectile(Player.GetSource_ItemUse(Player.HeldItem), npc.Center, Vector2.Zero,
+				ModContent.ProjectileType<WickedDaggerExecutionFx>(), 0, 0f, Player.whoAmI,
+				npc.whoAmI, Main.rand.NextFloat(MathHelper.TwoPi));
+
+			CombatText.NewText(npc.getRect(), new Color(255, 60, 60), execDamage, true);
+			SoundEngine.PlaySound(SoundID.Item71 with { Volume = 0.9f, Pitch = -0.3f }, npc.Center);
+			SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.5f, Pitch = 0.1f }, npc.Center);
+		}
+
 		private void LandPounce()
 		{
 			Player.noFallDmg = _noFallDmgBackup;
@@ -389,6 +697,14 @@ namespace Luxcinder.Content.Players
 			Phase = MadnessPhase.Idle;
 			PounceCharging = false;
 			PounceCharge = 0f;
+
+			// 落地冲击特效（更大的一圈 + 震动）
+			SpawnPounceFx(landing: true);
+
+			// 落地接一记前滚翻（先挂起，等真正踩到地面那一帧再滚）
+			_rollPendingFrames = 12;
+			if (TryStartRoll())
+				_rollPendingFrames = 0;
 
 			if (PounceHit)
 			{
@@ -400,6 +716,76 @@ namespace Luxcinder.Content.Players
 			ApplyFailure();
 		}
 
+		/// <summary>
+		/// 落地翻滚：踩到地面时沿猛扑朝向滚出去，锁操作、整只玩家绕身体中心转一圈。
+		/// 只做位移与表现，不给无敌帧。返回 true = 已经开滚。
+		/// </summary>
+		private bool TryStartRoll()
+		{
+			if (RollTimer > 0)
+				return true;
+
+			// 还在空中就不滚（落地后由 _rollPendingFrames 继续等）
+			if (Player.velocity.Y != 0f)
+				return false;
+
+			RollTimer = RollFrames;
+			float dir = Player.direction == 0 ? 1f : Player.direction;
+
+			// 按住左右方向键就往那边滚；没按才用猛扑朝向
+			int rollDir = _moveInputDir != 0 ? _moveInputDir : (int)dir;
+			Player.ChangeDir(rollDir);
+			dir = rollDir;
+
+			// 猛扑时机身已经水平（前倾 80°×CrouchAmount）。翻滚直接从这个角度接上，
+			// 绕身体中心继续转到一整圈（方向与滚动方向一致），落地不会先“站直”再滚。
+			float startAngle = dir * MathHelper.ToRadians(80f) * CrouchAmount;
+			float endAngle = dir * MathHelper.TwoPi;
+			_rollStep = (endAngle - startAngle) / RollFrames;
+			_rollVisualAngle = startAngle;
+
+			// 猛扑前倾是绕脚底转的，翻滚绕身体中心转：
+			// 用一个起始补偿把两者在落地那一帧对齐，再在前 1/3 段淡掉。
+			Vector2 v = new Vector2(0f, Player.height * 0.5f); // 脚底 - 身体中心
+			_rollCompensationStart = v - v.RotatedBy(startAngle);
+			_rollCompensation = _rollCompensationStart;
+
+			CrouchAmount = 0f;
+			Player.velocity.X = dir * RollStartSpeed;
+			Player.fullRotation = 0f;
+			return true;
+		}
+
+		private void UpdateRoll()
+		{
+			_rollVisualAngle += _rollStep;
+
+			float progress = 1f - RollTimer / (float)RollFrames;
+			float compFade = 1f - MathHelper.SmoothStep(0f, 1f,
+				MathHelper.Clamp(progress * 3f, 0f, 1f));
+			_rollCompensation = _rollCompensationStart * compFade;
+
+			float dir = Player.direction == 0 ? 1f : Player.direction;
+
+			// 血尘拖尾
+			if (Main.rand.NextBool(2))
+			{
+				Vector2 position = Player.Bottom + Main.rand.NextVector2Circular(10f, 5f);
+				Vector2 velocity = new Vector2(-dir * Main.rand.NextFloat(0.5f, 2f), -Main.rand.NextFloat(0.2f, 1.2f));
+				// 翻滚拖尾也统一纯血尘，别在落地后继续撒紫火
+				Dust dust = Dust.NewDustPerfect(position, BloodDust.Type,
+					velocity, 100, default, Main.rand.NextFloat(0.9f, 1.35f));
+				dust.noGravity = true;
+			}
+
+			RollTimer--;
+			if (RollTimer <= 0)
+			{
+				_rollVisualAngle = 0f;
+				_rollCompensation = Vector2.Zero;
+			}
+		}
+
 		private void FailMadness()
 		{
 			Phase = MadnessPhase.Idle;
@@ -408,16 +794,15 @@ namespace Luxcinder.Content.Players
 
 		private void ApplyFailure()
 		{
-			Player.AddBuff(ModContent.BuffType<MadnessStun>(), StunFrames);
-			Player.statLife = Math.Max(1, Player.statLife - 20);
-			CombatText.NewText(Player.getRect(), new Color(255, 60, 60),
-				Language.GetTextValue("Mods.Luxcinder.Items.WickedBloodDagger.Failed"));
-			Cooldown = CooldownFrames;
-			Phase = MadnessPhase.Stunned;
+			// 2026-12-12 DxP：失败不再晕眩 / 扣血 / 进冷却，只给个提示和血尘
+			Phase = MadnessPhase.Idle;
 			PounceCharging = false;
 			PounceCharge = 0f;
 			Player.noFallDmg = _noFallDmgBackup;
 			Player.gravity = _pounceGravityBackup;
+
+			CombatText.NewText(Player.getRect(), new Color(255, 60, 60),
+				Language.GetTextValue("Mods.Luxcinder.Items.WickedBloodDagger.Failed"));
 
 			for (int i = 0; i < 20; i++)
 			{
@@ -454,9 +839,36 @@ namespace Luxcinder.Content.Players
 			}
 		}
 
+		/// <summary>起跳 / 落地：脚下一圈贴地冲击环 + 血色火花，并带一点屏幕震动。</summary>
+		private void SpawnPounceFx(bool landing)
+		{
+			if (Main.myPlayer != Player.whoAmI || Main.dedServ)
+				return;
+
+			Vector2 position = Player.Bottom;
+
+			Projectile.NewProjectile(Player.GetSource_FromThis(), position, Vector2.Zero,
+				ModContent.ProjectileType<WickedDaggerPounceFx>(), 0, 0f, Player.whoAmI,
+				landing ? 1f : 0f);
+
+			ScreenShakeSystem.ShakeAt(position, landing ? 4.2f : 2.0f, landing ? 900f : 520f);
+
+			if (landing)
+				SoundEngine.PlaySound(SoundID.Item14 with { Volume = 0.45f, Pitch = -0.35f }, position);
+		}
+
 		public override void TransformDrawData(ref PlayerDrawSet drawInfo)
 		{
-			if (drawInfo.drawPlayer != Player || CrouchAmount <= 0.001f)
+			if (drawInfo.drawPlayer != Player)
+				return;
+
+			if (RollTimer > 0)
+			{
+				ApplyRollTransform(ref drawInfo);
+				return;
+			}
+
+			if (CrouchAmount <= 0.001f)
 				return;
 
 			float direction = Player.direction == 0 ? 1f : Player.direction;
@@ -478,7 +890,6 @@ namespace Luxcinder.Content.Players
 				DrawData data = cache[i];
 				data.position = pivot + (data.position - pivot).RotatedBy(lean);
 				data.position.Y -= 2f * CrouchAmount;
-
 				bool isHead = data.origin == drawInfo.headVect;
 				bool isMouthDagger = data.texture == daggerTexture;
 				bool isFrontArm = data.sourceRect.HasValue
@@ -489,7 +900,7 @@ namespace Luxcinder.Content.Players
 				if (isHead || isMouthDagger)
 				{
 					// 旋转是各自独立的（不继承身体），所以头只需要"不快照身体前倾"：
-					// 保持原本朝向，再叠加光标俯仰。之前 -=lean 会把头反向掰到 -80°，看起来像歪了 90°。
+					// 保持原本朝向，再叠加光标俯仰。
 					data.rotation += look;
 				}
 				else if (isFrontArm || isBackArm)
@@ -506,8 +917,29 @@ namespace Luxcinder.Content.Players
 			}
 		}
 
+		/// <summary>
+		/// 翻滚绘制：把整只玩家绕身体中心转 <see cref="_rollVisualAngle"/>，
+		/// 再加一个只在起手阶段存在的补偿，让第一帧刚好落在猛扑绕脚底转出来的位置上。
+		/// </summary>
+		private void ApplyRollTransform(ref PlayerDrawSet drawInfo)
+		{
+			Vector2 pivot = Player.Center + new Vector2(0f, Player.gfxOffY) - Main.screenPosition;
+			Vector2 compensation = _rollCompensation;
+			float angle = _rollVisualAngle;
+
+			var cache = drawInfo.DrawDataCache;
+			for (int i = 0; i < cache.Count; i++)
+			{
+				DrawData data = cache[i];
+				data.position = pivot + (data.position - pivot).RotatedBy(angle) + compensation;
+				data.rotation += angle;
+				cache[i] = data;
+			}
+		}
+
 		public override void OnEnterWorld()
 		{
+			Mod.Logger.Info("[WickedBloodDaggerPlayer] build 2026-12-13d (pounce roll)");
 			ResetAll();
 		}
 
@@ -524,6 +956,10 @@ namespace Luxcinder.Content.Players
 			PounceTimer = 0;
 			PounceHit = false;
 			PounceStruck = false;
+			_pounceStruckNpcs.Clear();
+			RecallSpeedBonus = 0f;
+			_recallSpeedTimer = 0;
+			RecallCooldown = 0;
 			CrouchAmount = 0f;
 			PounceCharge = 0f;
 			PounceCharging = false;
@@ -531,6 +967,13 @@ namespace Luxcinder.Content.Players
 			ComboStep = 0;
 			ComboTimer = 0;
 			MessageCooldown = 0;
+			RollTimer = 0;
+			_rollPendingFrames = 0;
+			_rollStep = 0f;
+			_rollVisualAngle = 0f;
+			_rollCompensation = Vector2.Zero;
+			_rollCompensationStart = Vector2.Zero;
+			Player.fullRotation = 0f;
 			_pounceAirborne = false;
 			_pounceFalling = false;
 			_pounceSpeedX = 0f;

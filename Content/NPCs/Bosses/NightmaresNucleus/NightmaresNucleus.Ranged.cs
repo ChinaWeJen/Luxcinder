@@ -111,6 +111,9 @@ public partial class NightmaresNucleus
             Vector2 offset = Main.rand.NextVector2Circular(48f, 24f);
             var npc = NPC.NewNPCDirect(NPC.GetSource_FromAI(), (int)(spawnPos.X + offset.X), (int)(spawnPos.Y + offset.Y), type);
             npc.GetGlobalNPC<EaterOfSoulsGrowGlobalNPC>().BeginSpawnAnimation(npc, NPC.whoAmI);
+            // 原版噬魂者 22/44/66；直接覆盖成旧版 ×0.2 后的基准（4/9/13）。
+            npc.damage = NPCUtils.DifficultyValue(4, 9, 13);
+            npc.defDamage = npc.damage;
             npc.netUpdate = true;
         }
     }

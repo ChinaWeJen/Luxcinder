@@ -38,6 +38,7 @@ namespace Luxcinder.Content.Effects
                 return;
 
             NightmareAwakeningCinematicSystem.ApplyScreenLock();
+            NightmaresNucleusArenaCameraSystem.ApplyScreenLock();
 
             if (_shakeStrength <= 0.01f)
             {

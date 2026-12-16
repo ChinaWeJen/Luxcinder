@@ -25,7 +25,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.FleshSacrificeFang
 		{
 			Item.ResearchUnlockCount = 1;
 
-			Item.damage = 24;
+			Item.damage = 50;
 			Item.DamageType = DamageClass.Melee;
 			Item.width = 24;
 			Item.height = 28;

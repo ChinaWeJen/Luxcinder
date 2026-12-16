@@ -59,7 +59,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const int LaserCooldownTicks = 360; // 6 seconds
         private const int LaserDurationTicks = 210; // 3.5 seconds
         private const int LaserTelegraphTicks = 60; // 1 second
-        private const int StaticLaserSwitchTicks = 24;
+        private const int StaticLaserSwitchTicks = 25; // 原 24；激光速度 ×0.8 后 45° 转向约需 25t
         private const int StaticRotateTelegraphLead = 9;
         private const int StaticLaserSequenceTicks = 180;
         private const int TwoFrontsDelayTicks = 120; // 2 seconds
@@ -89,10 +89,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         private const float BreathSpeed = 7.2f;
         public const float BreathSpawnOffsetX = 0f;
         public const float BreathSpawnOffsetY = -52f;
-        private static int BreathDamage => NPCUtils.DifficultyValue(30, 45, 60);
+        // 最终基础伤害：这里写多少就掉多少，外部没有任何全局减免。
+        // 吐息本体不在攻击池里（见 AttackDirector.PhasePatterns），数值沿用旧折算档 6/9/12。
+        private static int BreathDamage => NPCUtils.DifficultyValue(6, 9, 12);
 
-        /// <summary>激光行伤害基准（新案 80/90/100，明显高于弹幕）。</summary>
-        private static int LaserDamage => NPCUtils.DifficultyValue(80, 90, 100);
+        /// <summary>激光行伤害基准（60/100/140，明显高于普通弹幕）。</summary>
+        private static int LaserDamage => NPCUtils.DifficultyValue(60, 100, 140);
 
         private const float DecayedCrystalSpawnOffsetY = 120f;
         private const int DecayedStarfireMinTravelTicks = 60;
@@ -189,6 +191,10 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         public bool IsAwakeningCinematicActive => NPC.active && _awakeningStarted && !_awakeningComplete;
 
         internal int CombatPhase => _combatPhase;
+
+        /// <summary>二阶段（半血后）且尚未进入死亡演出：场地镜头锁定只在此时生效。</summary>
+        internal bool IsSecondPhaseCombat => NPC.active && !_deathSequenceStarted
+            && (NucleusPhase)_combatPhase == NucleusPhase.SecondPhase;
 
         /// <summary>新案：战斗只有两个阶段（巢穴分离结束后进入一阶段，半血进二阶段）。</summary>
         private enum NucleusPhase

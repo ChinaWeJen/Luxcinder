@@ -17,6 +17,27 @@ public partial class NightmaresNucleus : IVowroseBullseyeAnchor
 
     float IVowroseBullseyeAnchor.BullseyeAnchorRadius => HitCircleRadius * NPC.scale;
 
+    /// <summary>
+    /// 克盾/日耀冲刺用：把本体的冲刺碰撞箱收成眼睛圆的外接矩形。
+    /// 其他 NPC 原样返回。
+    /// </summary>
+    internal static Rectangle GetDashCollisionRect(NPC npc)
+    {
+        if (npc is null || !npc.active || npc.type != ModContent.NPCType<NightmaresNucleus>())
+            return npc?.getRect() ?? Rectangle.Empty;
+
+        Vector2 center = npc.Center
+            + new Vector2(BossDrawOffsetX, BossDrawOffsetY)
+            + new Vector2(HitCircleOffsetX, HitCircleOffsetY);
+        float radius = HitCircleRadius * npc.scale;
+        int size = Math.Max(2, (int)MathF.Round(radius * 2f));
+        return new Rectangle(
+            (int)MathF.Round(center.X - size * 0.5f),
+            (int)MathF.Round(center.Y - size * 0.5f),
+            size,
+            size);
+    }
+
     private bool IntersectsHitCircle(Rectangle other)
     {
         Vector2 center = NPC.Center + new Vector2(BossDrawOffsetX, BossDrawOffsetY) + new Vector2(HitCircleOffsetX, HitCircleOffsetY);

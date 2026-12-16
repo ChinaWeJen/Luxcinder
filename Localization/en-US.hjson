@@ -13,6 +13,11 @@ Mods: {
 				Description: Loses 6 life per second.
 			}
 
+			ArsonistBurn: {
+				DisplayName: Arsonist's Burn
+				Description: Burns over time; hit by the thrown Arsonist to detonate.
+			}
+
 			MadnessStun: {
 				DisplayName: Madness Recoil
 				Description: Cannot move; damage reduction lowered by 10%.
@@ -292,6 +297,13 @@ Mods: {
 			RelaySectorWarning.DisplayName: Relay Sector Warning
 			FlowerbedFlameHost.DisplayName: Flowerbed Flame Host
 			MandalaCharge.DisplayName: Mandala Charge
+			WickedDaggerExecutionFx.DisplayName: Wicked Dagger Execution Fx
+			WickedDaggerThrown.DisplayName: Wicked Dagger Thrown
+			NightmareContractEcho.DisplayName: Nightmare Contract Echo
+			WickedDaggerPounceFx.DisplayName: Wicked Dagger Pounce Fx
+			ArsonistFirePatch.DisplayName: Arsonist Fire Patch
+			ArsonistBoomerang.DisplayName: Arsonist Boomerang
+			AlloyRipperSwing.DisplayName: Alloy Ripper Swing
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:
@@ -1113,6 +1125,7 @@ Mods: {
 					A rumour about dreams, nailed into a staff.
 					Using it drains all of your mana: every 25 mana tears one rift around you (up to 8).
 					Each rift spits 3 homing dream-whispers, and may drag out a Dazed Grasp to lunge at your enemies.
+					5 second cooldown after casting; a chime plays when it is ready.
 					"Don't listen. If you listen, you will dream."
 					'''
 			}
@@ -1142,7 +1155,7 @@ Mods: {
 					'''
 					A bow woven of bone and blood.
 					Its breath tugs at wandering souls.
-					Left click fires up to 3 blood tendrils through tiles, consuming an arrow each
+					Left click fires 3 blood tendrils through tiles per volley, costing 1 arrow in total (33% chance to cost none)
 					Each tendril hit deals 25% of weapon and ammo damage and can hit up to 3 times
 					Right click spends 8 life to fire a double-damage blood arrow; 30 second cooldown
 					Blood arrows grow ranged blood thorns on impact with tiles; special arrow projectiles are replaced
@@ -1245,13 +1258,19 @@ Mods: {
 					'''
 					Small, yet venomous.
 					It teaches vows to fracture.
-					Hold right-click to charge pounce range; cursor height sets the arc.
+					Left click throws the dagger: it bleeds and sticks into enemies, up to 5 per enemy.
+					Middle click (20s cooldown) recalls every stuck dagger; returning daggers slash enemies. Each recalled dagger grants +2% move speed (10s) and heals 4 life.
+					Hold right-click to charge pounce range; cursor height sets the arc. The pounce automatically tears nearby enemies (each enemy once per pounce, multiple in one leap).
+					Left-click while ready cancels (no penalty); a whiffed pounce is also penalty-free.
+					A target with 5 stuck daggers is executed for 5% of its max life.
 					'''
 				Cooldown: Madness cooldown: {0}s
 				Ready: Madness ready: hold right-click to charge, release to pounce
-				Pouncing: Pouncing: left-click to strike
+				Pouncing: Pouncing: auto-tears nearby enemies (left-click to sweep again)
 				Success: Thrust landed
 				Failed: Pounce failed
+				Recall: Recalled {0} dagger(s)
+				RecallCooldown: Recall cooldown: {0}s
 			}
 
 			RotfangDagger: {
@@ -1501,8 +1520,12 @@ Mods: {
 				Tooltip:
 					'''
 					Replace ordinary arrows with fierce rockets
+					Right click throws the bow as a piercing boomerang
+					Burning enemies take extra damage and detonate
 					Flame learned to roar along its path.
 					'''
+				NoAmmo: Out of arrows
+				OnCooldown: The bow has not returned yet
 			}
 
 			QuencheBrick: {
@@ -1759,9 +1782,9 @@ Mods: {
 				DisplayName: Malice
 				Tooltip:
 					'''
-					Fires a gravity-defying mother bullet that splits a homing bullet every 20 frames (up to 10).
-					On hit, it clings to the foe and detonates after 1.5s for 125% damage.
-					Three mother-bullet hits load a Malice Bullet.
+					Fires a gravity-defying mother bullet that splits a homing bullet every 8 tiles while enemies are in range (no cap, none without a target).
+					On hit, it clings to the foe for 3s, releasing a homing bullet every 0.33s (30% damage), then detonates for 125% damage.
+					Three mother-bullet hits load a Malice Bullet (enhanced shot) dealing 300% damage.
 					'''
 			}
 
@@ -1784,7 +1807,8 @@ Mods: {
 				DisplayName: Bitter
 				Tooltip:
 					'''
-					Left click: lash, hits leave an echo mark
+					Left click: lash, hits deal damage and mark the target with Echo Tag for 5 seconds
+					Marked enemies echo when hit by summons: a bolt leaps to nearby enemies, up to 3 targets (deals 25% of that summon's damage, capped at 50; each enemy can take an echo at most once per second)
 					Right click: throw a blood hook that snares normal enemies for 30 damage (bosses immune)
 					Right click again while hooked: hurl it 200 degrees behind you
 					If the hurl slams it into a wall, it is released early for 60 damage
@@ -2089,6 +2113,13 @@ Mods: {
 					RaniaDialogueLayout: Rania Dialogue Layout
 					MainMenu: Main Menu
 					BossIntroductions: Boss Introductions Header
+					NightmareBoss: Nightmare Nucleus
+					Diagnostics: Diagnostics
+				}
+
+				NightmareArenaCameraLock: {
+					Label: Phase 2 arena camera lock
+					Tooltip: When enabled, entering the Nightmare Nucleus second phase locks your view to the arena center and zooms out to fit the whole arena until the boss dies. Disable to keep the normal camera.
 				}
 
 				UseSplitMainMenu: {
@@ -2159,6 +2190,11 @@ Mods: {
 				MissionPromptSoundVolume: {
 					Label: Mission Prompt Sound Volume
 					Tooltip: ""
+				}
+
+				SpriteBatchLeakProbe: {
+					Label: SpriteBatch leak probe
+					Tooltip: Captures a stack per Begin and reports unbalanced Begin/End pairs. Diagnostics only, off by default (capturing stacks costs time).
 				}
 
 				GuideOffsetRightPixels: {

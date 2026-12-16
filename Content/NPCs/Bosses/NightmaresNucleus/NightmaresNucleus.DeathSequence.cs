@@ -30,8 +30,13 @@ public partial class NightmaresNucleus
             return true;
 
         // 幻痛延迟：这一击还压着没结算，先别死（血量由延迟结算那一刻再扣）
+        // 必须先保住 1 血：若把 life<=0 留到 UpdateNPC 尾部，会走 `if (life <= 0) active=false` 直接消失，
+        // 既不播死亡演出也不掉结晶/掉落。
         if (!_applyingDelayedDamage && HasPendingDelayedDamage)
+        {
+            NPC.life = 1;
             return false;
+        }
 
         if (!_deathSequenceStarted)
             StartDeathSequence();
@@ -45,6 +50,12 @@ public partial class NightmaresNucleus
         _deathSequenceStarted = true;
         _deathSequenceTimer = 0;
         _pendingHits.Clear();
+        // 若死在 RelayLaser/EclipseLaser 等隐身攻击阶段，先把攻击状态与本体 alpha 复原，
+        // 否则死亡演出期间 NPC.alpha 仍是 255，整个本体动画会看不见。
+        StopDirectorAttack();
+        _relayHideLevel = 0f;
+        _eclipseShadowLevel = 0f;
+        NPC.alpha = 0;
         NPC.life = 1;
         NPC.dontTakeDamage = true;
         NPC.damage = 0;

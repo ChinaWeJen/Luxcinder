@@ -22,6 +22,7 @@
 
 - `StructureBounds`：完整连接段及新岩壳的范围，用于生成预约及存档。
 - `BuildingBounds`：200×104 的战斗主腔，供原有地形保护、音乐与毒雾使用。
+- 地形保护按逐格掩码（`NightmareProtectedTiles` / `NightmareProtectedWalls`）判定：生成完成时把主腔内已有的物块和墙记进掩码，只有这些不可破坏；此后玩家、怪物或死亡墓碑放到掩码外的格子都能正常挖/敲。旧存档首次 `PostWorldLoad` 会按现有地形补建掩码（墓碑、藤蔓、家具除外），掩码随世界存档并随 `NetSend` 同步到客户端。
 - `ActivationBounds`：避开左侧准备台的内场，进入此范围并持续 60 tick 后生成核心；离开主腔另有 8 格余量。
 - `BuildingCenter`：新版核心初始位置，不再追加旧版的 4 格横向偏移。生成的核心会向下贴到托台。
 - 四个孢子位置作为元数据保存、同步，不放可碰撞的 tile 250，也不扫描新场地内任意同类方块。
@@ -84,3 +85,10 @@ V3 的巢壁和血管高光逐格乘以 `Lighting.GetColor`。上层雾和底雾
 新版场地内的 Boss 只选择主腔向外扩展 24 格范围内的存活、非幽灵玩家。离场后保留原有 10 秒退场宽限，玩家及时返回会重置计时；场外调试生成的 Boss 保留原版全局目标选择。毒雾危险状态只跟随本场已苏醒且未进入死亡演出的 Boss，死亡演出开始即停止毒雾伤害；场外调试 Boss 不会激活本场毒雾。
 
 `Tools/NightmareEncounterTests` 是单独的原生服务端验证模组，引用暂存的完整 Luxcinder 实现，检查父子实体包顺序、权威清理、Boss 锚点、幽灵互动、72 个方向与两档宽度的激光碰撞、离场与回场、死亡期毒雾，以及主腔移动图。它只用于隔离的测试存档，不随主模组打包，也不替代实际双客户端延迟测试。
+
+## 二阶段场地镜头（2026-12-14）
+
+- 来源：Infernum `CeaselessVoid` 的 `CeaselessDimensionDrawSystem`（`ModifyTransformMatrix` 把 `GameViewMatrix.Zoom` 拉向屏幕/场地尺寸）、`CeaselessVoidBehaviorOverride`（焦点 = `Lerp(本体中心, 玩家, GetLerpValue(420, 2700, 加权距离))`，不是死锁）、`CameraEffectsPlayer`（`ModifyScreenPosition` 锁焦点）、`PostUpdateEverything` 推插值；项目内同款排程见 `NightmareAwakeningCinematicSystem` + `ScreenShakeSystem`。
+- 实现：`Content/Effects/NightmaresNucleusArenaCameraSystem.cs`。二阶段（`IsSecondPhaseCombat`）且本地玩家在 `BuildingBounds` 内时，镜头以场地中央为锚，缩放取 `min(screenW/arenaW, screenH/arenaH) × 1.2`（下限 0.35、上限 1）；按玩家离场地中心的加权距离（420→2700，纵向权重 1.8）略微跟随玩家，并钳进「视野不越出场地」的可移动余量。Boss 进入死亡演出 / 离场 / 玩家死亡后 0.08/tick 回落复原。
+- 视角锁定在 `ScreenShakeSystem.ModifyScreenPosition` 里、加抖动之前执行，避免锁镜头吃掉屏幕震动。
+- 为什么：需求是二阶段把玩家视野固定在整座场地（放大一点并随玩家轻微移动），方便读全屏弹幕；沿用 Infernum 的 Zoom 覆盖方式而不改 `Main.GameZoomTarget`，退出时原版每帧会重新写入缩放，不会残留。模组客户端配置 `NightmareArenaCameraLock` 可整体关闭该镜头锁定。

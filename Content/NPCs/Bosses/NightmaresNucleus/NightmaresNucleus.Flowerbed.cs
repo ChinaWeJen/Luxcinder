@@ -30,8 +30,8 @@ public partial class NightmaresNucleus
     /// <summary>触碰花丛挂的酸性毒液时长（0.5s）。</summary>
     internal const int FlowerbedVenomTicks = 30;
 
-    /// <summary>花藤伤害（30/45/60，与吐息同档）。</summary>
-    internal static int FlowerVineDamage => NPCUtils.DifficultyValue(30, 45, 60);
+    /// <summary>花藤伤害（50/70/100）。</summary>
+    internal static int FlowerVineDamage => NPCUtils.DifficultyValue(50, 70, 100);
 
     /// <summary>花藤判定间隔与首轮延迟（开战 10s 后每 10s 一次）。</summary>
     private const int FlowerVineIntervalTicks = 10 * 60;
@@ -410,6 +410,10 @@ public partial class NightmaresNucleus
     }
 
     /// <summary>随机挑一朵指定半场里还活着的花；没有就返回 -1。</summary>
+    /// <summary>花生命值低于 50% 时不再参与发射花藤，也不响应激光扫射/米字散射弹。</summary>
+    private static bool IsFlowerAboveHalfLife(NPC flower)
+        => flower.lifeMax > 0 && flower.life * 2 >= flower.lifeMax;
+
     private int PickFlowerInHalf(bool top)
     {
         float midY = ArenaMidY;
@@ -422,6 +426,8 @@ public partial class NightmaresNucleus
             if (!flower.active || flower.type != flowerType || flower.life <= 0)
                 continue;
             if (!IsFlowerInHalf(flower, midY, top))
+                continue;
+            if (!IsFlowerAboveHalfLife(flower))
                 continue;
 
             total++;
@@ -437,6 +443,8 @@ public partial class NightmaresNucleus
             if (!flower.active || flower.type != flowerType || flower.life <= 0)
                 continue;
             if (!IsFlowerInHalf(flower, midY, top))
+                continue;
+            if (!IsFlowerAboveHalfLife(flower))
                 continue;
 
             if (pick-- == 0)

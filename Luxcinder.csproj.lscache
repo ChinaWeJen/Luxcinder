@@ -58,6 +58,7 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [sourceFiles]
 Assets/Register/
+ ProceduralNoises.Bands.cs
  ProceduralNoises.cs
  Shader.cs
  Texture.cs
@@ -73,6 +74,7 @@ Common/
   RitualAccess.cs
   ToolboxActions.cs
   Workbench.cs
+ Diagnostics/SpriteBatchLeakProbe.cs
  Enums/DrawLayer.cs
  GlobalInstances/Items/
   General.cs
@@ -133,6 +135,7 @@ Common/
   TextureCache.cs
   TooltipInkProbeSystem.cs
   TooltipNameFX.cs
+  TrailSmoothing.cs
   WarningSectorFx.cs
  Hooking/MonoModHookLifecycle.cs
  Protection/DecompilerTaunts.cs
@@ -145,6 +148,9 @@ Common/
   FangArenaSystem.Resident.cs
   FangArenaWaterSystem.cs
   FangNestKnotSystem.cs
+  LuxcinderLanguageSystem.cs
+  LuxSRWeatherSuppression.cs
+  MusicWatchSystem.cs
   NightmareArenaAtmosphereSystem.cs
   NightmareArenaSpawnBlocker.cs
   NightmareAudioWarmupSystem.cs
@@ -152,7 +158,6 @@ Common/
   NightmareBuildingSceneEffect.cs
   NightmareCoreProximitySystem.cs
   NightmarePlaceCorruptionGen.cs
-  SplashResourcePackSync.cs
  BossChecklistIntegration.cs
  ContentPathConventions.cs
  DevShaderHotReload.cs
@@ -175,6 +180,7 @@ Content/
    RottingFearBuffs.cs
   Vowrose/VowroseBuffs.cs
   ArmorCrush.cs
+  ArsonistBurn.cs
   BloodboneFangBuff.cs
   DeepWound.cs
   EchoTag.cs
@@ -197,9 +203,10 @@ Content/
   EldritchNoiseOverlaySystem.cs
   GolemScorpionSummonEffectSystem.cs
   HeartbeatSystem.cs
-  LaserScorchSystem.cs
+  LaserImpactFeedback.cs
   MenuHaloEffect.cs
   NightmareAwakeningCinematicSystem.cs
+  NightmaresNucleusArenaCameraSystem.cs
   RaniaPortalArrivalCinematicSystem.cs
   ScreenShakeSystem.cs
   TinnitusSystem.cs
@@ -423,9 +430,18 @@ Content/
    PlayerOptionSpeechPopupSystem.cs
  Menu/
   CharacterCreationNameTipSystem.cs
+  LogoMenuFlyout.cs
   LuxcinderMenu.cs
+  MainMenuCameraMode.cs
+  MainMenuSystemInfo.cs
   MainMenuTeamTipSystem.cs
   MainMenuUpdateLogOverlay.cs
+  MenuGlass.cs
+  MenuMusicTrack.cs
+  MenuSceneLighting.cs
+  MenuSnowfall.cs
+  MenuVersionMist.cs
+  MenuWallpaperMotion.cs
   ModListIconGlowSystem.ActionButtonDrawing.cs
   ModListIconGlowSystem.ActionButtons.cs
   ModListIconGlowSystem.Backdrop.cs
@@ -436,6 +452,7 @@ Content/
   ModListIconGlowSystem.Title.cs
   ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
+  SplitMainMenuSystem.cs
   TearTransition.cs
   WorldGenGameTipsOverrideSystem.cs
   WorldGenSplashState.cs
@@ -564,7 +581,9 @@ Content/
      EaterOfSoulsGrowGlobalNPC.cs
      FlowerbedCrackSystem.cs
      FlowerbedHazeSystem.cs
+     NightmareCoreDashCollisionSystem.cs
      NightmareFlowerbedSystem.cs
+     NightmareProjectileDamageFixPlayer.cs
      NightmaresNucleusDialogueProfileSystem.cs
     UI/NightmaresNucleusCombatDialogueSystem.cs
     NightmaresNucleus.AI.cs
@@ -647,17 +666,24 @@ Content/
    Rania.cs
   Vanilla/GuideDialogueGlobalNPC.cs
  Players/
+  ArsonistHandLayer.cs
+  ArsonistPlayer.cs
   BitterWhipPlayer.cs
   BloodthirstyAfterimageLayer.cs
   BloodthirstyBladePlayer.cs
   BloodthirstyHeldBladeLayer.cs
+  BowAltShotPoseLayer.cs
+  BowAltShotPosePlayer.cs
   DreamcoreFragmentPlayer.cs
   DreamcorePhantomLayer.cs
+  DreamRumorStaffPlayer.cs
   ForgedSteelSetPlayer.cs
   GloomHavenPlayer.cs
   IceDaggerDashAfterimageLayer.cs
   LuxcinderPlayer.cs
   LuxMysticScrollPlayer.cs
+  NightmareContractHeldBladeLayer.cs
+  NightmareEchoAfterimageLayer.cs
   RaniaMemoryPlayer.cs
   RaniaPortalArrivalCinematicPlayer.cs
   RotfangDaggerPlayer.cs
@@ -665,6 +691,7 @@ Content/
   SourceSpiritFocusPlayer.cs
   WickedBloodDaggerPlayer.cs
   WickedBloodDaggerTrajectorySystem.cs
+  WickedDaggerHandLayer.cs
   WickedDaggerMouthLayer.cs
  Projectiles/
   BasicMeleeSwing/
@@ -723,7 +750,10 @@ Content/
    RotfangDaggerHold.cs
    RotfangDaggerThrust.cs
    RotfangExecutionSlash.cs
+   WickedDaggerExecutionFx.cs
+   WickedDaggerPounceFx.cs
    WickedDaggerSwing.cs
+   WickedDaggerThrown.cs
    WickedDaggerThrust.cs
   LightEclipseEye/LightEclipseBolt.cs
   Malice/
@@ -733,10 +763,15 @@ Content/
    MaliceMotherBulletRoll.cs
    MaliceSplitBullet.cs
    MaliceTrailHelper.cs
-  MeleeSwing/SwordContract_Weapon/
-   ReverseSwordContractSwing.cs
-   SwordContractSwing.cs
-   SwordContractWave.cs
+  MeleeSwing/
+   NightmareContract_Weapon/
+    NightmareContractEcho.cs
+    NightmareContractSwing.cs
+    NightmareSlashMotion.cs
+   SwordContract_Weapon/
+    ReverseSwordContractSwing.cs
+    SwordContractSwing.cs
+    SwordContractWave.cs
   Mission/
    AncientDeepLightPortalActivationStoneProjectile.cs
    AncientDeepLightPortalAwakeningProjectile.cs
@@ -764,6 +799,10 @@ Content/
    DreamRumorBolt.cs
    DreamRumorGrasp.cs
    DreamRumorRift.cs
+  QuenchedSeries/
+   AlloyRipperSwing.cs
+   ArsonistBoomerang.cs
+   ArsonistFirePatch.cs
   SeaAttack/SeaWave.cs
   Vowrose/VowroseManaBurst.cs
   AlloyBallProjectile.cs
@@ -1157,11 +1196,13 @@ Functions/
     MissionAssetPaths.cs
   StoryRuins/
    RuinsAtmosphereSystem.cs
+   RuinsBookRecoverySystem.cs
    RuinsBuildingShared.cs
    RuinsCoordinates.cs
    RuinsCorruptionEffect.cs
    RuinsEncounterStateSystem.cs
    RuinsEncounterSystem.cs
+   RuinsQuestBook.cs
    RuinsRestorationVisualSystem.cs
    RuinsRestorationWorldSystem.cs
    RuinsRewardBeamTimeline.cs
@@ -1228,6 +1269,8 @@ LuxVFXLibrary/UIsEffect/
  Advanced/
   UIBrightnessShaderEffect.cs
   UIFlowShaderEffect.cs
+  UIFogEffect.cs
+  UIFogPanelEffect.cs
   UIPixelationShaderEffect.cs
   UIShaderEffectUtility.cs
  Animation/
@@ -1284,6 +1327,7 @@ Systems/
   VowrosePlayer.cs
 Luxcinder.cs
 MathFix.cs
+Program.cs
 VfxModCall.cs
 
 [frameworkPacks]
@@ -1399,6 +1443,7 @@ obj/Debug/net8.0/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
 Assets/
  Shaders/
   Archive/LaserBeamGraphic.fx
+  AlloySlashTrail.fx
   AncientPortalActivation.fx
   AncientPortalRebound.fx
   AncientPortalTear.fx
@@ -1408,7 +1453,10 @@ Assets/
   AquariusPuzzle.fx
   AquariusRefraction.fx
   AquariusRuinSmoke.fx
+  ArsonistFlameTrail.fx
+  BloodImpact.fx
   BloodSlashTrail.fx
+  BloodthirstySlashTrail.fx
   BloodWave.fx
   BombardBurst.fx
   BossIntroVeil.fx
@@ -1417,6 +1465,7 @@ Assets/
   EldritchScreen.fx
   FangFearFog.fx
   FilthArrow.fx
+  FireBurst.fx
   FlowerbedFlame.fx
   FlowerbedFlameTrail.fx
   FlowerbedHaze.fx
@@ -1433,7 +1482,11 @@ Assets/
   LuxVfxRefraction.fx
   MaliceTrail.fx
   ManaAftermathBurst.fx
+  MenuVersionMist.fx
+  MenuWallpaperMotion.fx
+  MenuWindowFrost.fx
   MuzzleSpark.fx
+  NightmareContractSlashTrail.fx
   NightmareDreamFog.fx
   NightmareEnvironment.fx
   NightmareNebula.fx
@@ -1451,6 +1504,8 @@ Assets/
   StrangeConstruction.fx
   SubworldStarflight.fx
   SweepCharge.fx
+  UIFog.fx
+  UIFogPanel.fx
   VowroseName.fx
   WarningSector.fx
   WhipSlamFog.fx
@@ -1470,6 +1525,7 @@ Assets/
    BloodNerve.png
    ShaftBackdrop.png
   Font/
+   DialogueCjkFallbackAtlas.png
    DialogueOrangeAtlas.png
    DialoguePixelAtlas.png
   General/
@@ -1756,6 +1812,30 @@ Content/
    Help.png
    ModHasBeenDisabled.png
    ModHasBeenEnabled.png
+  UpdateLogs/
+   en-US.txt
+   ja-JP.txt
+   zh-Hans.txt
+   zh-Hant.txt
+  WallpaperMotion/
+   CoralBed.png
+   CoralBranches.png
+   CoralMask.png
+   Fissure.png
+   FleckBackplate.png
+   Flecks.png
+   Gem.png
+   RippleBed.png
+   RippleMask.png
+   RippleStrokes.png
+   RiverBed.png
+   RiverCoordinates1.png
+   RiverCoordinates2.png
+   RiverCoordinates3.png
+   RiverStrokes.png
+   RiverWeights.png
+   Stars.png
+   Stems.png
   MenuBackground1.png
   MenuBackground2.png
   MenuParticle1.png
@@ -1765,6 +1845,7 @@ Content/
   MenuTitle.png
   MenuTitle2.png
   MenuTitle3.png
+  MenuTitle4.png
  NPCs/
   Bosses/
    AquariusMirus/
@@ -2090,27 +2171,47 @@ Documents/
   微光引水站-缺月轮厅-施工与探索图.png
  Design_NightmareCore_V2_arena.png
 Localization/
+ FangArena/
+  en-US.hjson
+  ja-JP.hjson
+  zh-Hans.hjson
+  zh-Hant.hjson
  MuseLibrary/
   en-US.hjson
+  ja-JP.hjson
   zh-Hans.hjson
+  zh-Hant.hjson
  OlympusPlacement/
   en-US.hjson
+  ja-JP.hjson
   zh-Hans.hjson
+  zh-Hant.hjson
+ Runtime/
+  en-US_Mods.Luxcinder.hjson
+  ja-JP_Mods.Luxcinder.hjson
+  zh-Hans_Mods.Luxcinder.hjson
+  zh-Hant_Mods.Luxcinder.hjson
  Troy/
   en-US.hjson
+  ja-JP.hjson
   zh-Hans.hjson
+  zh-Hant.hjson
  en-US.hjson
- en-US_FangArena.hjson
  en-US_Mods.Luxcinder.hjson
  en-US_Mods.Luxcinder.ShimmerSluice.hjson
  en-US_Mods.Luxcinder.SnowfieldRefuge.hjson
- en-US_Vfx.hjson
+ ja-JP.hjson
+ ja-JP_Mods.Luxcinder.hjson
+ ja-JP_Mods.Luxcinder.ShimmerSluice.hjson
+ ja-JP_Mods.Luxcinder.SnowfieldRefuge.hjson
  zh-Hans.hjson
- zh-Hans_FangArena.hjson
  zh-Hans_Mods.Luxcinder.hjson
  zh-Hans_Mods.Luxcinder.ShimmerSluice.hjson
  zh-Hans_Mods.Luxcinder.SnowfieldRefuge.hjson
- zh-Hans_Vfx.hjson
+ zh-Hant.hjson
+ zh-Hant_Mods.Luxcinder.hjson
+ zh-Hant_Mods.Luxcinder.ShimmerSluice.hjson
+ zh-Hant_Mods.Luxcinder.SnowfieldRefuge.hjson
 phantom/ScreenShatterShard.fx
 Tools/
  Art/MuseLibrary/原画/
@@ -2614,12 +2715,16 @@ Tools/
   Tools/HotReloadTests/obj/Debug/net8.0/HotReloadTests.csproj.FileListAbsolute.txt
   build.txt
   description.txt
- NightmareArenaTests/NativeProbe/build.txt
+ NightmareArenaTests/
+  NativeProbe/build.txt
+  obj/Debug/net8.0/NightmareArenaTests.csproj.FileListAbsolute.txt
  NightmareEncounterTests/
   Localization/en-US_Mods.NightmareEncounterTests.hjson
   build.txt
  ShaderLab/obj/Release/net8.0/ShaderLab.csproj.FileListAbsolute.txt
- VfxRenderTests/obj/Release/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
+ VfxRenderTests/obj/
+  Debug/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
+  Release/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
 build.txt
 description.txt
 icon.png

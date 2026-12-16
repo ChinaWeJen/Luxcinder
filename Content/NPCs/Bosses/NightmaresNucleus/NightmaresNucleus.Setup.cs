@@ -12,15 +12,15 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 public partial class NightmaresNucleus
 {
-    private const int ClassicLifeMax = 12000;
-    private const int ExpertLifeMax = 15000;
-    private const int MasterLifeMax = 18000;
-    private const int ClassicContactDamage = 40;
-    private const int ExpertContactDamage = 60;
-    private const int MasterContactDamage = 80;
+    private const int ClassicLifeMax = 10000;
+    private const int ExpertLifeMax = 12000;
+    private const int MasterLifeMax = 15000;
     private const int ClassicDefense = 20;
     private const int ExpertDefense = 20;
     private const int MasterDefense = 20;
+
+    /// <summary>Boss 战音乐槽（FoulAbyssEcho）；朽巢破除前不会播放。</summary>
+    internal static int BossMusicSlot { get; private set; } = -1;
 
     public override void Load()
     {
@@ -48,6 +48,9 @@ public partial class NightmaresNucleus
     public override void SetStaticDefaults()
     {
         Main.npcFrameCount[Type] = FrameCount;
+
+        if (!Main.dedServ)
+            BossMusicSlot = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/NightmaresNucleus/FoulAbyssEcho");
     }
 
     public override void SetDefaults()
@@ -68,7 +71,9 @@ public partial class NightmaresNucleus
 
         NPC.HitSound = NightmaresNucleusSounds.Hit;
         NPC.DeathSound = NightmaresNucleusSounds.Death;
-        Music = MusicLoader.GetMusicSlot(Mod, "Assets/Music/Boss/NightmaresNucleus/FoulAbyssEcho");
+
+        // 朽巢阶段先播场地环境曲，等巢穴破了再由 UpdateBossMusic 切 Boss 战曲。
+        Music = -1;
     }
 
     public override void ApplyDifficultyAndPlayerScaling(int numPlayers, float balance, float bossAdjustment)
@@ -79,32 +84,30 @@ public partial class NightmaresNucleus
     private void ApplyStatsForCurrentDifficulty(int numPlayers)
     {
         int lifeMax;
-        int damage;
         int defense;
 
         if (Main.masterMode)
         {
             lifeMax = MasterLifeMax;
-            damage = MasterContactDamage;
             defense = MasterDefense;
         }
         else if (Main.expertMode)
         {
             lifeMax = ExpertLifeMax;
-            damage = ExpertContactDamage;
             defense = ExpertDefense;
         }
         else
         {
             lifeMax = ClassicLifeMax;
-            damage = ClassicContactDamage;
             defense = ClassicDefense;
         }
 
         float playerMultiplier = 1f + MathHelper.Clamp(numPlayers - 1, 0, 4) * 0.18f;
         NPC.lifeMax = (int)MathF.Round(lifeMax * playerMultiplier);
-        NPC.defDamage = damage;
-        NPC.damage = damage;
+
+        // 碰撞伤害关闭；弹幕/激光等远程攻击仍然正常。
+        NPC.defDamage = 0;
+        NPC.damage = 0;
         NPC.defDefense = defense;
         NPC.defense = defense;
     }

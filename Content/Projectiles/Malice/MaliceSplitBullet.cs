@@ -17,6 +17,9 @@ namespace Luxcinder.Content.Projectiles.Malice
 
         public bool Idle { get => Projectile.ai[1] == 1f; set => Projectile.ai[1] = value ? 1f : 0f; }
 
+        /// <summary>生成时指定的优先目标（ai[2] = whoAmI + 1，0 = 没指定）。</summary>
+        public int ForcedTarget { get => (int)Projectile.ai[2] - 1; set => Projectile.ai[2] = value + 1; }
+
         public override void SetDefaults()
         {
             Projectile.width = 10;
@@ -35,7 +38,7 @@ namespace Luxcinder.Content.Projectiles.Malice
             if (Projectile.ai[0] == 0f)
             {
                 Projectile.ai[0] = 1f;
-                if (FindClosestNPC(MaxDetectRadius) == null)
+                if (PreferredTarget() == null)
                 {
                     Idle = true;
                     Projectile.velocity = Vector2.Zero;
@@ -44,7 +47,7 @@ namespace Luxcinder.Content.Projectiles.Malice
 
             if (Idle)
             {
-                if (FindClosestNPC(MaxDetectRadius) != null)
+                if (PreferredTarget() != null)
                 {
                     Idle = false;
                     Projectile.localAI[0] = 0;
@@ -63,7 +66,7 @@ namespace Luxcinder.Content.Projectiles.Malice
                 }
                 else
                 {
-                    NPC closest = FindClosestNPC(MaxDetectRadius);
+                    NPC closest = PreferredTarget();
                     if (closest != null)
                     {
                         Vector2 desired = (closest.Center - Projectile.Center).SafeNormalize(Vector2.Zero) * Speed;
@@ -110,6 +113,20 @@ namespace Luxcinder.Content.Projectiles.Malice
         {
             Projectile.Kill();
             return false;
+        }
+
+        /// <summary>优先追生成时指定的目标；目标没了再退回"最近的敌人"。</summary>
+        private NPC PreferredTarget()
+        {
+            int index = ForcedTarget;
+            if (index >= 0 && index < Main.maxNPCs)
+            {
+                NPC npc = Main.npc[index];
+                if (npc.active && !npc.friendly && !npc.dontTakeDamage && npc.CanBeChasedBy())
+                    return npc;
+            }
+
+            return FindClosestNPC(MaxDetectRadius);
         }
 
         private NPC FindClosestNPC(float maxDetectDistance)
