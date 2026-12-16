@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Luxcinder.Assets.Register;
+using Luxcinder.Common;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Content.Buffs;
 using Luxcinder.Content.Players;
@@ -61,7 +62,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			{
 				Vector2 velocity = Main.rand.NextVector2Circular(7f, 7f);
 				Dust dust = Dust.NewDustDirect(Projectile.Center, 1, 1,
-					Main.rand.NextBool(2) ? DustID.Shadowflame : DustID.Blood,
+					Main.rand.NextBool(2) ? DustID.Shadowflame : DustID.PurpleTorch,
 					velocity.X, velocity.Y, 100, default, 1.3f);
 				dust.noGravity = true;
 			}
@@ -74,19 +75,76 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			target.AddBuff(ModContent.BuffType<ArmorCrush>(), RotfangDaggerPlayer.ArmorCrushDuration);
 			target.AddBuff(ModContent.BuffType<DeepWound>(), RotfangDaggerPlayer.DeepWoundDuration);
 
+			// 处决命中后给玩家一股沿闪现方向的惯性
+			Player owner = Main.player[Projectile.owner];
+			if (owner.active && !owner.dead)
+			{
+				float inertiaDir = owner.Center.X >= target.Center.X ? 1f : -1f;
+				owner.GetModPlayer<RotfangDaggerPlayer>().ApplyExecutionInertia(inertiaDir);
+			}
+
+			bool killed = target.life <= 0;
+			bool client = !Main.dedServ;
+
+			if (killed)
+			{
+				// 处决击杀：紫色血液爆溅 + 地面紫色血泊
+				SpawnPurpleBloodBurst(target);
+
+				if (client)
+				{
+					Vector2 poolCenter = target.Bottom;
+					if (GroundSnapper.TryFindGroundBelow(target.Center, 40, out Vector2 ground))
+						poolCenter = new Vector2(target.Center.X, ground.Y);
+
+					Projectile.NewProjectile(Projectile.GetSource_FromThis(), poolCenter, Vector2.Zero,
+						ModContent.ProjectileType<RotfangBloodPoolFx>(), 0, 0f, Projectile.owner);
+				}
+			}
+
 			// 只有真正击杀时才碎屏（非致命处决只保留斩击表现）
-			if (target.life <= 0 && RotfangDaggerPlayer.ExecuteScreenShatter && !Main.dedServ)
+			if (killed && RotfangDaggerPlayer.ExecuteScreenShatter && client)
 			{
 				ScreenShatterSystem.CreateAtFocal(target.Center - Main.screenPosition,
 					sliceUpdatesPerFrame: 1,
 					slowDurationFrames: 18);
 			}
 
+			if (Main.dedServ)
+				return;
+
 			for (int i = 0; i < 8; i++)
 			{
 				Vector2 velocity = Main.rand.NextVector2Circular(4.5f, 4.5f);
-				Dust dust = Dust.NewDustDirect(target.Center, 1, 1, DustID.Blood,
+				Dust dust = Dust.NewDustDirect(target.Center, 1, 1, DustID.PurpleTorch,
 					velocity.X, velocity.Y, 100, default, 1.2f);
+				dust.noGravity = true;
+			}
+		}
+
+		/// <summary>处决击杀时从敌人身上爆开的紫色血液。</summary>
+		private static void SpawnPurpleBloodBurst(NPC target)
+		{
+			if (Main.dedServ)
+				return;
+
+			Vector2 center = target.Center;
+
+			for (int i = 0; i < 44; i++)
+			{
+				Vector2 velocity = Main.rand.NextVector2Circular(2.2f, 8.8f);
+				velocity.Y -= Main.rand.NextFloat(0.4f, 3.8f);
+				Dust dust = Dust.NewDustDirect(center, 1, 1, DustID.PurpleTorch,
+					velocity.X, velocity.Y, 100, default, Main.rand.NextFloat(1.1f, 1.8f));
+				dust.noGravity = true;
+			}
+
+			for (int i = 0; i < 16; i++)
+			{
+				Vector2 velocity = Main.rand.NextVector2Circular(1.5f, 6.5f);
+				velocity.Y -= Main.rand.NextFloat(0.4f, 3.2f);
+				Dust dust = Dust.NewDustDirect(center, 1, 1, DustID.Shadowflame,
+					velocity.X, velocity.Y, 100, default, Main.rand.NextFloat(1.1f, 1.6f));
 				dust.noGravity = true;
 			}
 		}

@@ -76,12 +76,10 @@ public static partial class OlympusRangeWorldGen
                 {
                     OlympusRangeActive = true;
                     SetProgress(progress, MountainsProgressText);
-                    var library = ModContent.GetInstance<MuseLibrary.MuseLibraryWorld>();
-                    IReadOnlyList<int> deepAlignments = [];
-                    Build("MuseLibrarySurvey", () => deepAlignments = library.FindDeepAlignments());
-                    Build("OlympusRange", () => SelectAndBuild(seed, progress, deepAlignments));
-                    Build("OlympusPortal", BuildMissingPortal);
-                    Build("MuseLibrary", library.BuildAtOlympus);
+                    // 山脉（OlympusRange）与 Muse 图书馆暂时不生成，后续由北巷子重做。
+                    // Build("OlympusRange", ...);
+                    // Build("OlympusPortal", BuildMissingPortal);
+                    // Build("MuseLibrary", ...);
                     OlympusRangeActive = false;
                 }
                 // Let the widest underground footprint settle first. The other buildings can
@@ -89,7 +87,7 @@ public static partial class OlympusRangeWorldGen
                 Build("JungleObservatory", () => ModContent.GetInstance<JungleObservatory.JungleObservatoryWorldGen>().BuildFinal());
                 Build("ShimmerSluice", () => ModContent.GetInstance<ShimmerSluice.ShimmerSluiceWorldGen>().BuildFinal());
                 Build("SnowfieldRefuge", () => ModContent.GetInstance<SnowfieldRefuge.SnowfieldRefugeWorldGen>().BuildFinal());
-                if (buildOlympus) Build("OlympusRuins", () => BuildMissingRuins(seed));
+                // if (buildOlympus) Build("OlympusRuins", () => BuildMissingRuins(seed));
                 Build("SunkenSanctum", SunkenSanctumWorldGen.Build);
                 Build("CustomRuins", () => CustomRuinWorldGen.Build(ModContent.GetInstance<Luxcinder>(), seed));
                 Build("ShimmerSluiceIntegrity", ShimmerSluice.ShimmerSluiceWorldGen.RestoreBuiltBlocks);
@@ -110,10 +108,16 @@ public static partial class OlympusRangeWorldGen
 
         void Build(string name, Action action)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             try { action(); }
             catch (Exception exception)
             {
                 ModContent.GetInstance<Luxcinder>().Logger.Warn($"[{name}] Final world generation failed for seed {seed}.", exception);
+            }
+            finally
+            {
+                if (watch.ElapsedMilliseconds >= 200)
+                    ModContent.GetInstance<Luxcinder>().Logger.Info($"[WorldGen] PostGen {name}: {watch.ElapsedMilliseconds}ms");
             }
         }
     }

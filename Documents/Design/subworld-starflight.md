@@ -20,4 +20,10 @@
 - 近景星核和角色保留 Terraria 的像素边缘，弥散光用较柔的过渡。最亮的光落在少数星芒、角色尾流和抵达裂缝上，模组的闪光设置控制附加光晕强度。
 - 快速加载也会保留起飞段。加载较慢时，星流和角色翻滚持续推进，抵达时直接接上减速段。
 
+## 接入层加载优化
+
+SubworldLibrary 2.3.0.1 的 `PostReadFile` 默认走 `PostLoadWorldFile`：每次从存档载入子世界都对整张地图执行 `Liquid.QuickWater`、`WorldGen.WaterCheck` 与液体沉降循环。星程子世界均为无液体地图，`StarflightSubworld.PostReadFile` 先做一次全图 `LiquidAmount` 探测；确无液体时只补齐 `GenVars.waterLine`、液体队列计数、`weatherCounter`、`Cloud.resetClouds`、萤火虫概率、世界怪物表与史莱姆雨这些非液体状态，跳过整套空转扫描；若玩家在可存档子世界里放入了液体，则回退官方实现。
+
+`FangFearSubworld` 每次进入都会因 `ShouldSave => false` 重建 640×2400 世界，而恐惧世界地形在生成后不可改动。首次生成后把竖井连同 `WorldGen.TileFrame` 结果缓存为 `TileSnapshot[]` 模板（`FangFearSystem.Unload` 时清空），再次进入直接回写模板，跳过 `FangFearTerrain.CourseTileAt` 逐格计算与第二轮逐格 `TileFrame`。
+
 预览见 [特洛伊出发实录](troy-departure.mp4)、[大气层飞行截图](troy-departure-detail.png)、[星际过场录像](subworld-starflight.mp4) 和 [抵达截图](subworld-starflight-detail.png)。

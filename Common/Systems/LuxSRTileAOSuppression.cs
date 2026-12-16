@@ -7,18 +7,18 @@ namespace Luxcinder.Common.Systems;
 /// <summary>
 /// 梦魇核心（<see cref="Content.NPCs.Bosses.NightmaresNucleus.NightmaresNucleus"/>）或血肉祭牙
 /// （<see cref="Content.NPCs.Bosses.FleshSacrificedFang.FleshSacrificedFang"/>）在场时，
-/// 临时把 LuxSR 的太阳体积光（<c>SunCorona</c>）强度置 0。
+/// 临时关闭 LuxSR 的物块环境光遮蔽（<c>TileAOEffect</c>，即贴墙/墙角体积阴影）。
 /// <para>
-/// 体积光的逐像素遮挡用的是捕获到的场景亮度（<c>SunCorona.fx</c> 的 occludeMask），
-/// 花丛烟雾这类加法特效会把暗场顶亮、把体积光阴影擦掉；Boss 在场直接关掉整段体积光最省事，
-/// Boss 消失/退世界后恢复原值（不覆盖 LuxSR 自己的开关）。
+/// 这块场地的花丛烟雾是加法特效，而 TileAO 会按 tileTarget 的轮廓给整屏压暗；
+/// Boss 在场直接关掉 AO 最省事，Boss 消失/退世界后恢复原值（不覆盖 LuxSR 自己的开关）。
+/// 写法仿 <see cref="LuxSRWeatherSuppression"/>：<c>[JITWhenModsEnabled("LuxSR")]</c> + <c>ModLoader.HasMod</c>。
 /// </para>
 /// </summary>
-public sealed class LuxSRVolumetricSuppression : ModSystem
+public sealed class LuxSRTileAOSuppression : ModSystem
 {
     private static bool _suppressed;
     private static bool _savedEnabled = true;
-    private static float _savedStrength = 1f;
+    private static float _savedStrength = 0.45f;
 
     public override void PostUpdateEverything()
     {
@@ -30,6 +30,12 @@ public sealed class LuxSRVolumetricSuppression : ModSystem
     }
 
     public override void OnWorldUnload() => Apply(false);
+
+    public override void Unload()
+    {
+        Apply(false);
+        _suppressed = false;
+    }
 
     private static bool IsSuppressionBossPresent()
     {
@@ -56,22 +62,23 @@ public sealed class LuxSRVolumetricSuppression : ModSystem
             return;
 
         _suppressed = suppress;
-        SetVolumetricSuppressedLuxSR(suppress);
+        SetTileAOSuppressedLuxSR(suppress);
     }
 
     [JITWhenModsEnabled("LuxSR")]
-    private static void SetVolumetricSuppressedLuxSR(bool suppress)
+    private static void SetTileAOSuppressedLuxSR(bool suppress)
     {
         if (suppress)
         {
-            _savedEnabled = LuxSR.Common.Graphics.Post.SunCoronaEffect.Enabled;
-            _savedStrength = LuxSR.Common.Graphics.Post.SunCoronaEffect.Strength;
-            LuxSR.Common.Graphics.Post.SunCoronaEffect.Strength = 0f;
+            _savedEnabled = LuxSR.Common.Graphics.Post.TileAOEffect.Enabled;
+            _savedStrength = LuxSR.Common.Graphics.Post.TileAOEffect.Strength;
+            LuxSR.Common.Graphics.Post.TileAOEffect.Strength = 0f;
+            LuxSR.Common.Graphics.Post.TileAOEffect.Enabled = false;
         }
         else
         {
-            LuxSR.Common.Graphics.Post.SunCoronaEffect.Enabled = _savedEnabled;
-            LuxSR.Common.Graphics.Post.SunCoronaEffect.Strength = _savedStrength;
+            LuxSR.Common.Graphics.Post.TileAOEffect.Enabled = _savedEnabled;
+            LuxSR.Common.Graphics.Post.TileAOEffect.Strength = _savedStrength;
         }
     }
 }

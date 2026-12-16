@@ -105,6 +105,17 @@ internal readonly record struct ShimmerSluiceLayout(
             }
         }
 
+        // The plan leaves the rightmost exit column to the host terrain; native placements can
+        // sit in an open cave there, so bridge the join roof into the station at the exit seam.
+        for (int y = ExitFloor - GalleryRoof - 1; y <= ExitFloor - GalleryRoof; y++)
+        {
+            Tile roof = Main.tile[ToWorld(Plan.Right, y)];
+            roof.ClearTile();
+            roof.HasTile = true;
+            roof.TileType = TileID.GrayBrick;
+            roof.TileColor = 0;
+        }
+
         foreach (var (cell, finish) in Plan.Finishes)
             finish.Apply(Main.tile[ToWorld(cell.X + ShimmerSluicePlan.Left, cell.Y + ShimmerSluicePlan.Top)], Inward < 0);
         foreach (Rectangle bounds in Footprint())

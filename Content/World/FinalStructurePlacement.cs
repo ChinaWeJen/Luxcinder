@@ -18,18 +18,7 @@ internal sealed class FinalStructurePlacement
     {
         this.bounds = bounds;
         occupied = new int[bounds.Width + 1, bounds.Height + 1];
-        foreach (Rectangle area in OlympusRangeWorldGen.GetWorldGenExclusions(bounds, allowVanillaMinorStructures)) Protect(area);
-        Protect(GenVars.UndergroundDesertLocation);
-        Protect(new Rectangle(Main.spawnTileX - 65, 0, 131, Math.Max(0, Main.spawnTileY + 55)));
-        for (int i = 0; i < GenVars.numOasis; i++)
-            Protect(new Rectangle(GenVars.oasisPosition[i].X - GenVars.oasisWidth[i] - 4,
-                GenVars.oasisPosition[i].Y - 12, GenVars.oasisWidth[i] * 2 + 9, 40));
-        if (OlympusRangeWorldGen.TryGetAquaticDepths(out Rectangle depths)) Protect(depths);
-        foreach (var p in TileEntity.ByPosition.Keys) Protect(new Rectangle(p.X - 2, p.Y - 2, 5, 5));
-        foreach (Chest chest in Main.chest)
-            if (chest != null && movableChests?.Contains(chest) != true) Protect(new Rectangle(chest.x - 2, chest.y - 2, 7, 7));
-        foreach (Sign sign in Main.sign)
-            if (sign != null) Protect(new Rectangle(sign.x - 2, sign.y - 2, 6, 6));
+        RegisterProtectedExtras(movableChests, allowVanillaMinorStructures);
 
         for (int x = 1; x <= bounds.Width; x++)
         {
@@ -42,6 +31,56 @@ internal sealed class FinalStructurePlacement
                 occupied[x, y] = occupied[x - 1, y] + column;
             }
         }
+    }
+
+    /// <summary>MuseLibrary 专用：与 (bounds, excavation.IsProtected, movableChests, allowVanillaMinorStructures) 等价，
+    /// 但用原始 SoA 数组扫描，避免大范围（含全图）逐格 Tile 属性读取。</summary>
+    internal FinalStructurePlacement(Rectangle bounds, MuseLibrary.MuseCavernExcavation excavation,
+        IReadOnlySet<Chest> movableChests, bool allowVanillaMinorStructures)
+    {
+        this.bounds = bounds;
+        occupied = new int[bounds.Width + 1, bounds.Height + 1];
+        RegisterProtectedExtras(movableChests, allowVanillaMinorStructures);
+
+        TileTypeData[] types = Main.tile.GetData<TileTypeData>();
+        TileWallWireStateData[] states = Main.tile.GetData<TileWallWireStateData>();
+        WallTypeData[] walls = Main.tile.GetData<WallTypeData>();
+        LiquidData[] liquids = Main.tile.GetData<LiquidData>();
+        int h = Main.maxTilesY;
+        int w = bounds.Width, height = bounds.Height;
+        int bx = bounds.X, by = bounds.Y;
+        for (int x = 1; x <= w; x++)
+        {
+            int column = 0;
+            int gx = bx + x - 1;
+            int baseIdx = gx * h + by;
+            for (int y = 1; y <= height; y++)
+            {
+                int idx = baseIdx + y - 1;
+                TileWallWireStateData st = states[idx];
+                if (occupied[x, y] != 0 || excavation.IsProtectedRaw(gx, by + y - 1, types[idx].Type,
+                    walls[idx].Type, st.HasTile, st.HasActuator, st.BlueWire, st.GreenWire, st.YellowWire,
+                    liquids[idx].Amount, liquids[idx].LiquidType))
+                    column++;
+                occupied[x, y] = occupied[x - 1, y] + column;
+            }
+        }
+    }
+
+    private void RegisterProtectedExtras(IReadOnlySet<Chest> movableChests, bool allowVanillaMinorStructures)
+    {
+        foreach (Rectangle area in OlympusRangeWorldGen.GetWorldGenExclusions(bounds, allowVanillaMinorStructures)) Protect(area);
+        Protect(GenVars.UndergroundDesertLocation);
+        Protect(new Rectangle(Main.spawnTileX - 65, 0, 131, Math.Max(0, Main.spawnTileY + 55)));
+        for (int i = 0; i < GenVars.numOasis; i++)
+            Protect(new Rectangle(GenVars.oasisPosition[i].X - GenVars.oasisWidth[i] - 4,
+                GenVars.oasisPosition[i].Y - 12, GenVars.oasisWidth[i] * 2 + 9, 40));
+        if (OlympusRangeWorldGen.TryGetAquaticDepths(out Rectangle depths)) Protect(depths);
+        foreach (var p in TileEntity.ByPosition.Keys) Protect(new Rectangle(p.X - 2, p.Y - 2, 5, 5));
+        foreach (Chest chest in Main.chest)
+            if (chest != null && movableChests?.Contains(chest) != true) Protect(new Rectangle(chest.x - 2, chest.y - 2, 7, 7));
+        foreach (Sign sign in Main.sign)
+            if (sign != null) Protect(new Rectangle(sign.x - 2, sign.y - 2, 6, 6));
     }
 
     private void Protect(Rectangle area)

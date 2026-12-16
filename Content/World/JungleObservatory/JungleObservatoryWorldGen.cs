@@ -13,9 +13,8 @@ public sealed class JungleObservatoryWorldGen : ModSystem
         var plan = ObservatoryPlan.Read(Mod);
         Point? preference = BuildingSitePreference.Read(Mod, "station");
         var terrain = new ObservatorySurvey(plan);
-        FinalStructurePlacement survey = null;
         ObservatoryLayout natural = FindSite(plan, terrain, preference);
-        if (natural != null && TryBuild(natural, null)) return;
+        if (natural != null && TryBuild(natural, null, false)) return;
 
         Point target = preference ?? new(GenVars.jungleOriginX, (int)Main.worldSurface - ObservatoryPlan.BridgeFloor);
         var emptyGround = new int[Main.maxTilesX];
@@ -33,32 +32,150 @@ public sealed class JungleObservatoryWorldGen : ModSystem
             area.Inflate(2, 2);
             return area;
         }).Distinct().ToArray();
-        var footprint = pieces.Aggregate(Rectangle.Union);
-        survey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
-        bool InJungle(int originX) => terrain.CoversJungle(originX, 1, plan.Width);
-        foreach (Point origin in survey.Find(pieces, target, SurfaceOrigin, InJungle)
-                     .Concat(survey.Find(footprint, target, originFilter: InJungle))
-                     .Concat(survey.Find(pieces, target, originFilter: InJungle)).Distinct().Take(16))
+
+        // The flood-fill survey clamps ground to worldSurface+29; low jungle valleys then report 0.
+        // Fallback placement uses its own direct terrain scan cached per column, and only accepts
+        // terrain-anchored origins (never an arbitrary Y in the air above the jungle).
+        var fallbackGround = new int[Main.maxTilesX];
+        var fallbackCover = new int[Main.maxTilesX];
+        var groundCache = new int[Main.maxTilesX];
+        Array.Fill(groundCache, -2);
+        var jungleColumn = new sbyte[Main.maxTilesX];
+        Array.Fill(jungleColumn, (sbyte)-1);
+        int scanTop = Math.Max(18, (int)GenVars.worldSurfaceLow - 115);
+        int scanBottom = Math.Min(Main.UnderworldLayer - 60,
+            (int)Math.Max(Main.worldSurface, GenVars.worldSurfaceHigh) + 210);
+
+        int FallbackGround(int x)
         {
-            ObservatoryLayout site = MakeSite(origin, terrain.Ground, terrain.SurfaceCoverTop);
-            if (TryBuild(site, Landings(site))) return;
+            if (x < 18 || x >= Main.maxTilesX - 18) return 0;
+            if (groundCache[x] != -2) return groundCache[x];
+            int result = 0;
+            for (int y = scanTop; y < scanBottom; y++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (!tile.HasTile || !Main.tileSolid[tile.TileType] || Main.tileSolidTop[tile.TileType] ||
+                    TileID.Sets.IsATreeTrunk[tile.TileType] ||
+                    tile.TileType is TileID.Cloud or TileID.RainCloud or TileID.SnowCloud or TileID.Sunplate or
+                        TileID.LeafBlock or TileID.LivingWood or TileID.LivingMahogany or TileID.LivingMahoganyLeaves)
+                    continue;
+                int support = 0;
+                for (int depth = 1; depth <= 24; depth++)
+                    if (WorldGen.SolidTile(x, y + depth)) support++;
+                if (support >= 17)
+                {
+                    result = y;
+                    break;
+                }
+            }
+            groundCache[x] = result;
+            return result;
         }
-        Mod.Logger.Warn("[JungleObservatory] No safe footprint for the Buried Entrance.");
+
+        int CoverAt(int x, int ground)
+        {
+            for (int y = Math.Max(scanTop, ground - 72); y < ground; y++)
+            {
+                Tile tile = Main.tile[x, y];
+                if (!tile.HasTile && tile.WallType == WallID.None && tile.LiquidAmount == 0) continue;
+                return y;
+            }
+            return 0;
+        }
+
+        bool IsJungleColumn(int x)
+        {
+            if (x >= 0 && x < Main.maxTilesX && jungleColumn[x] >= 0) return jungleColumn[x] == 1;
+            bool result = false;
+            int ground = FallbackGround(x);
+            if (ground > 0)
+            {
+                ushort surface = Main.tile[x, ground].TileType;
+                if (surface is TileID.JungleGrass or TileID.Mud)
+                    result = true;
+                else if (surface is TileID.Dirt or TileID.Grass or TileID.Stone or TileID.ClayBlock)
+                {
+                    int mud = 0;
+                    for (int dx = -22; dx <= 22 && !result; dx += 4)
+                    for (int dy = 2; dy <= 82; dy += 5)
+                    {
+                        int sx = x + dx, sy = ground + dy;
+                        if (sx < 0 || sx >= Main.maxTilesX || sy < 0 || sy >= Main.maxTilesY) continue;
+                        Tile t = Main.tile[sx, sy];
+                        if (t.HasTile && t.TileType is TileID.Mud or TileID.JungleGrass && ++mud >= 12)
+                        {
+                            result = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (x >= 0 && x < Main.maxTilesX) jungleColumn[x] = (sbyte)(result ? 1 : 0);
+            return result;
+        }
+
+        bool InJungle(int originX)
+        {
+            if (originX < 28 || originX + plan.Width >= Main.maxTilesX - 28) return false;
+            for (int i = 0; i < plan.Width; i++)
+                if (!IsJungleColumn(originX + i)) return false;
+            return true;
+        }
 
         int? SurfaceOrigin(int x)
         {
             int westX = x - 10, eastX = x + ObservatoryPlan.EastBank + 11;
-            if (westX < 0 || eastX >= Main.maxTilesX || eastX < 0 || westX >= Main.maxTilesX) return null;
-            int west = terrain.Ground[westX], east = terrain.Ground[eastX];
-            if (west <= 0 || east <= 0 || Math.Abs(west - east) > 12) return null;
-            return Math.Min(west, east) - ObservatoryPlan.BridgeFloor;
+            if (westX < 18 || eastX >= Main.maxTilesX - 18) return null;
+            int min = int.MaxValue, max = int.MinValue, sum = 0, count = 0;
+            for (int dx = -10; dx <= ObservatoryPlan.EastBank + 11; dx += 6)
+            {
+                int ground = FallbackGround(x + dx);
+                if (ground <= 0) return null;
+                if (ground < min) min = ground;
+                if (ground > max) max = ground;
+                sum += ground;
+                count++;
+            }
+            if (count == 0 || max - min > 44) return null;
+            int deck = (int)Math.Round((double)sum / count);
+            if (Math.Abs(deck - min) > 28 || Math.Abs(deck - max) > 28) return null;
+            int originY = deck - ObservatoryPlan.BridgeFloor;
+            if (originY < 51 || originY + plan.Height >= Main.UnderworldLayer - 8) return null;
+            return originY;
         }
 
-        bool TryBuild(ObservatoryLayout site, Rectangle[] landings)
+        void FillFallbackArrays(int originX)
+        {
+            int from = Math.Max(0, originX - 32), to = Math.Min(Main.maxTilesX - 1, originX + plan.Width + 32);
+            for (int x = from; x <= to; x++)
+            {
+                int ground = FallbackGround(x);
+                fallbackGround[x] = ground;
+                fallbackCover[x] = ground > 0 ? CoverAt(x, ground) : 0;
+            }
+        }
+
+        foreach (bool relaxed in new[] { false, true })
+        {
+            System.Func<Point, Tile, bool> important = relaxed ? (_, _) => false : null;
+            var activeSurvey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20), important, null, relaxed);
+            int tried = 0;
+            foreach (Point origin in activeSurvey.Find(pieces, target, SurfaceOrigin, InJungle).Distinct().Take(16))
+            {
+                tried++;
+                FillFallbackArrays(origin.X);
+                ObservatoryLayout site = MakeSite(origin, fallbackGround, fallbackCover);
+                if (TryBuild(site, Landings(site), relaxed, activeSurvey)) return;
+            }
+            Mod.Logger.Debug($"[JungleObservatory] excavation fallback relaxed={relaxed} candidates={tried}");
+        }
+        Mod.Logger.Warn("[JungleObservatory] No safe footprint for the Buried Entrance.");
+
+        bool TryBuild(ObservatoryLayout site, Rectangle[] landings, bool relaxed, FinalStructurePlacement activeSurvey = null)
         {
             var areas = site.Footprint().Concat(landings ?? []).ToArray();
-            if (landings != null && (survey is null || !areas.All(area => survey.Clear(area)))) return false;
-            if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
+            if (landings != null && activeSurvey != null && !areas.All(area => activeSurvey.Clear(area))) return false;
+            if (!FinalStructurePlacement.AreUnreserved(areas, 2, relaxed)) return false;
             // Vanilla and other mods have already placed their containers. Leave their supports intact.
             if (Main.chest.Any(chest => chest != null && areas.Any(area => area.Intersects(new(chest.x - 1, chest.y - 1, 5, 5)))))
                 return false;

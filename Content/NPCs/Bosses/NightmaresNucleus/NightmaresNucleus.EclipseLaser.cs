@@ -10,7 +10,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 /// <summary>
 /// 二阶段 · 本体激光（策划 2026-11-24 定案）：
-/// 1. 本体 360° 假激光预警：从正上方顺时针，每个 90° 象限前 45° 重色（会打），后 45° 淡色（安全）；
+/// 1. 本体 360° 假激光预警：从正上方顺时针，每个 90° 象限前 45° 重色（会打），后 45° 淡色（安全）；此阶段本体可受击；
 /// 2. 预警期间 4 只虚影飞到四个角落；
 /// 3. 按 **左下 → 左上 → 右上 → 右下** 顺序，每只虚影扫一个 45° 重色扇区（游戏角度）：
 ///    左下 -90~-45、左上 0~45、右上 90~135、右下 180~225；其余 45° 是安全区。
@@ -65,7 +65,8 @@ public partial class NightmaresNucleus
         _eclipseSweepBeamId = -1;
         _eclipseShadowLevel = 0f;
         NPC.alpha = 0;
-        NPC.dontTakeDamage = true;
+        // 360° 预警期间本体可受击；等预警结束进入四角激光时再关闭受击判定
+        NPC.dontTakeDamage = false;
         NPC.netUpdate = true;
         Array.Clear(_eclipseSweepLengths, 0, _eclipseSweepLengths.Length);
 
@@ -182,9 +183,19 @@ public partial class NightmaresNucleus
         // 360° 预警**扫完之后**才开始闪（闪 3 下 → 虚影才开火），不与扫描重叠
         if (timer < EclipseWarningTicks)
         {
+            // 360° 预警阶段：本体保持可见、可受击
+            if (NPC.dontTakeDamage)
+                NPC.dontTakeDamage = false;
             UpdateEclipseShadow(false);
             RecordEclipseSweepLength();
             return;
+        }
+
+        // 360° 预警结束 → 本体渐隐入暗影，关闭受击判定直到本次攻击结束
+        if (!NPC.dontTakeDamage)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.netUpdate = true;
         }
 
         if (!_eclipseBlinkSpawned)

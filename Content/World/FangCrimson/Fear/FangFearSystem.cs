@@ -38,7 +38,7 @@ public sealed class FangFearSystem : ModSystem
 
     public override bool IsLoadingEnabled(Mod mod) => global::Luxcinder.Content.NPCs.Bosses.BossContentAvailability.FleshSacrificedFang;
     public override void Load() { if (!Main.dedServ) TearKey = KeybindLoader.RegisterKeybind(Mod, "FangTear", "V"); }
-    public override void Unload() { TearKey = null; Session = null; }
+    public override void Unload() { TearKey = null; Session = null; FangFearSubworld.ResetTemplate(); }
     public override void ClearWorld()
     {
         Completed.Clear(); OpenSegments.Clear(); BreachedRows.Clear(); PendingNerves.Clear(); ProjectileReceipts.Clear(); MeleeReceipts.Clear(); StaticProjectileReceipts.Clear();

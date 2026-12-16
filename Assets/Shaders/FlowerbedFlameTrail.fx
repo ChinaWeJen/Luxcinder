@@ -11,6 +11,8 @@ matrix uWorldViewProjection;
 float uTime;
 float3 uAccent;      // 互补色点缀（黄紫配色用）
 float uAccentMode;  // 0 = 暗烟压深；1 = 暗烟混入 uAccent
+float4 uClearRect;   // 战斗区净空矩形（世界坐标 xy=min, zw=max）：中间是玩家战斗区域，不铺烟
+float uClearFade;    // 净空边缘到烟区的柔化宽度（世界像素）
 
 struct VertexShaderInput
 {
@@ -80,10 +82,20 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
     float3 rgb = soot * (darkMist + fill) + color.rgb * litMist + hot * hotMist;
 
     // 软饱和（1 - exp）替代 saturate：密度再高也不会出现平板状的边界
-    float alpha = (1.0 - exp(-density * 1.9)) * grad;
+    // 2026-12-16：全屏烟幕改为净空框后整片都是满密度叠加，亮度过高 → 降密度系数与颜色乘子
+    float alpha = (1.0 - exp(-density * 1.35)) * grad;
     alpha *= 0.94 + 0.06 * sin(t * 2.6 + wp.x * 3.0 + wp.y * 2.0);
 
-    return float4(rgb * 1.35 * alpha * 1.05, 1.0);
+    // 战斗区净空：中间矩形内不画烟，矩形外完整铺满（含四角），边缘 uClearFade 柔化
+    float2 wworld = wp * 420.0;
+    float cdX = max(max(uClearRect.x - wworld.x, wworld.x - uClearRect.z), 0.0);
+    float cdY = max(max(uClearRect.y - wworld.y, wworld.y - uClearRect.w), 0.0);
+    float cd = max(cdX, cdY);
+    float clearMask = saturate(cd / max(uClearFade, 1.0));
+    clearMask = clearMask * clearMask * (3.0 - 2.0 * clearMask);
+    alpha *= clearMask;
+
+    return float4(rgb * 0.72 * alpha * 1.05, 1.0);
 }
 
 technique Technique1

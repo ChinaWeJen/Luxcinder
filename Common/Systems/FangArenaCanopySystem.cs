@@ -1,6 +1,6 @@
 using System;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Content.World.FangCrimson;
-using LuxSR.Common.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;

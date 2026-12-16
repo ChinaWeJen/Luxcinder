@@ -20,6 +20,7 @@ internal sealed class FangArenaLayout
     internal static readonly Point Knot = new(96, 142);
     internal const int RunwayY = 312;
     internal const int EntranceFloorY = 40;
+    private const int EntranceApron = 8;
     internal const int PoolSurfaceY = 350;
     internal static readonly Rectangle CanopyWebArea = new(106, 112, 52, 15);
     private const int BasinShoulderY = 322;
@@ -43,7 +44,8 @@ internal sealed class FangArenaLayout
     internal Rectangle CanopyWebBounds => Shift(CanopyWebArea);
     internal Point EntryAnchor => Shift(Entry);
     internal Point BossAnchor => Shift(Boss);
-    internal Rectangle EntranceFloor => new(Mouth.X - 1, EntranceFloorY, Approach[1].X - Mouth.X + LateralOffset + 2, 1);
+    internal Rectangle EntranceFloor => new(Mouth.X - 1 - EntranceApron, EntranceFloorY,
+        Approach[1].X - Mouth.X + LateralOffset + 2 + EntranceApron, 1);
     internal Rectangle ChangedBounds { get; private set; }
     internal IReadOnlyList<Rectangle> Platforms => platforms;
     internal FangArenaCell this[int x, int y] => Inside(x, y) ? cells[x, y] : FangArenaCell.Keep;
@@ -405,6 +407,9 @@ internal sealed class FangArenaLayout
         Rectangle floor = EntranceFloor;
         for (int x = floor.Left; x < floor.Right; x++)
         {
+            // Clear the mouth apron as well, so the extended ledge opens into the host cave.
+            for (int y = floor.Y - 4; y < floor.Y; y++)
+                cells[x, y] = FangArenaCell.Air;
             cells[x, floor.Y] = FangArenaCell.Rock;
             int skirt = 1 + (int)(Hash(x / 3, floor.Y) % 3);
             for (int y = floor.Y + 1; y <= floor.Y + skirt; y++)

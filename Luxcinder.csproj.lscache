@@ -19,7 +19,7 @@ BaseIntermediateOutputPath=obj/
 BaseOutputPath=bin/
 DebugSymbols=true
 HotReloadBrowserToolsEnabled=false
-IntermediateOutputPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/
+IntermediateOutputPath=obj/Debug/net8.0/
 MaxSupportedLangVersion=12.0
 Optimize=false
 OutputType=Library
@@ -28,8 +28,8 @@ RootNamespace=Luxcinder
 TargetFramework=net8.0
 TargetFrameworkIdentifier=.NETCoreApp
 TargetFrameworkVersion=v8.0
-TargetPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/bin/Luxcinder.dll
-TargetRefPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/ref/Luxcinder.dll
+TargetPath=<PATH>bin/Debug/net8.0/Luxcinder.dll
+TargetRefPath=<PATH>obj/Debug/net8.0/ref/Luxcinder.dll
 TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [commandLineArguments]
@@ -47,8 +47,8 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 /debug:portable
 /filealign:512
 /optimize-
-/out:<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/Luxcinder.dll
-/refout:<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/refint/Luxcinder.dll
+/out:obj/Debug/net8.0/Luxcinder.dll
+/refout:obj/Debug/net8.0/refint/Luxcinder.dll
 /target:library
 /warnaserror-
 /utf8output
@@ -57,9 +57,6 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 /warnaserror+:NU1605,SYSLIB0011
 
 [sourceFiles]
-../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/
- .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
- Luxcinder.AssemblyInfo.cs
 Assets/Register/
  ProceduralNoises.Bands.cs
  ProceduralNoises.cs
@@ -135,6 +132,7 @@ Common/
   RuinsRewardGlow.cs
   SdfOutlineBridge.cs
   StandardFlowEffect.cs
+  StaticWorldLayer.cs
   TextureCache.cs
   TooltipInkProbeSystem.cs
   TooltipNameFX.cs
@@ -152,7 +150,7 @@ Common/
   FangArenaWaterSystem.cs
   FangNestKnotSystem.cs
   LuxcinderLanguageSystem.cs
-  LuxSRVolumetricSuppression.cs
+  LuxSRTileAOSuppression.cs
   LuxSRWeatherSuppression.cs
   MusicWatchSystem.cs
   NightmareArenaAtmosphereSystem.cs
@@ -751,6 +749,7 @@ Content/
    BloodThirstWave.cs
    BloodthirstySwing.cs
    RotfangBlinkFx.cs
+   RotfangBloodPoolFx.cs
    RotfangDaggerHold.cs
    RotfangDaggerThrust.cs
    RotfangExecutionSlash.cs
@@ -1308,6 +1307,9 @@ LuxVFXLibrary/UIsEffect/
   UISoftCenterGlowEffect.cs
   UIStretchBoxEffect.cs
   UITextureTearRevealEffect.cs
+obj/Debug/net8.0/
+ .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
+ Luxcinder.AssemblyInfo.cs
 phantom/ScreenShatterSystem.cs
 Shared/LuxScriptCore/
  LuxScriptAst.cs
@@ -1437,7 +1439,7 @@ lib/
 Microsoft.NET.Sdk/analyzers
 
 [analyzerConfigFiles]
-../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
+obj/Debug/net8.0/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
 .editorconfig
 
 [additionalFiles]
@@ -2698,7 +2700,9 @@ Tools/
   14_诵读光效/
    弦徽-点亮.png
    弦徽-静息.png
- FangArenaTests/NativeProbe/build.txt
+ FangArenaTests/
+  NativeProbe/build.txt
+  obj/Debug/net8.0/FangArenaTests.csproj.FileListAbsolute.txt
  FangFearTests/NativeProbe/build.txt
  FleshSacrificedFangTests/
   References8Legs/

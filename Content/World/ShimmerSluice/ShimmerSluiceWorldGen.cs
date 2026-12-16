@@ -33,23 +33,25 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
         BuiltTileEntities.Clear();
         _hasBuiltSnapshot = false;
         Point? preference = BuildingSitePreference.Read(Mod, "wheel");
-        if (TryFindSite(plan, lake, preference, out var native) && TryBuild(native, false)) return;
+        if (TryFindSite(plan, lake, preference, out var native) && TryBuild(native, false, false)) return;
 
         // Native placement needs a pre-existing clear approach. When the host terrain is too
         // crowded (e.g. a jungle Aether), fall back to an excavated hall still anchored to a
         // real lake-connected outlet so the shimmer entrance is never left disconnected.
-        foreach (var site in EnumerateExcavatedSites(plan, lake, preference))
-            if (TryBuild(site, true)) return;
+        foreach (var site in EnumerateExcavatedSites(plan, lake, preference, relaxed: false))
+            if (TryBuild(site, true, false)) return;
+        foreach (var site in EnumerateExcavatedSites(plan, lake, preference, relaxed: true))
+            if (TryBuild(site, true, true)) return;
         Mod.Logger.Warn("[ShimmerSluice] No safe footprint for the Crescent Wheel Hall.");
 
         Rectangle[] Areas(ShimmerSluiceLayout site, bool excavate) => site.Footprint()
             .Concat(excavate ? [FinalStructurePlacement.Landing(site.Inlet, -site.Inward), FinalStructurePlacement.Landing(site.Outlet, site.Inward)]
                 : Array.Empty<Rectangle>()).ToArray();
 
-        bool TryBuild(ShimmerSluiceLayout site, bool excavate)
+        bool TryBuild(ShimmerSluiceLayout site, bool excavate, bool relaxed)
         {
             Rectangle[] areas = Areas(site, excavate);
-            if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
+            if (!FinalStructurePlacement.AreUnreserved(areas, 2, relaxed)) return false;
             int chests = 0;
             if (!FinalStructurePlacement.TryBuild(Mod, "ShimmerSluice", areas, () =>
             {
@@ -260,17 +262,24 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
         return waterline >= 0;
     }
 
-    private static IEnumerable<ShimmerSluiceLayout> EnumerateExcavatedSites(ShimmerSluicePlan plan, Point lake, Point? target)
+    private static IEnumerable<ShimmerSluiceLayout> EnumerateExcavatedSites(ShimmerSluicePlan plan, Point lake, Point? target, bool relaxed)
     {
         if (!TrySurveyLake(plan, lake, target, out var data)) yield break;
-        var placement = new FinalStructurePlacement(FinalStructurePlacement.Mainland(Math.Max(30, (int)Main.worldSurface + 12)));
-        int[] gaps = [14, 20, 31, 44, 60, 80, 103, 130];
+        Func<Point, Tile, bool> important = relaxed ? (_, _) => false : null;
+        var placement = new FinalStructurePlacement(
+            FinalStructurePlacement.Mainland(Math.Max(30, (int)Main.worldSurface + 12)),
+            important, null, relaxed);
+        int[] gaps = [14, 20, 31, 44, 60, 80, 103, 130, 170, 220];
+        int outletsChecked = 0, landingClearFail = 0, landingUnreservedFail = 0;
+        int gapClearFail = 0, gapUnreservedFail = 0, yielded = 0;
         foreach (var outlet in data.Outlets)
         {
+            outletsChecked++;
             int inward = outlet.Inward;
             int originY = outlet.Landing.Y - ShimmerSluiceLayout.ExitFloor;
             var outletLanding = FinalStructurePlacement.Landing(outlet.Landing, inward);
-            if (!placement.Clear(outletLanding) || !FinalStructurePlacement.AreUnreserved([outletLanding], 2)) continue;
+            if (!placement.Clear(outletLanding)) { landingClearFail++; continue; }
+            if (!FinalStructurePlacement.AreUnreserved([outletLanding], 2, relaxed)) { landingUnreservedFail++; continue; }
 
             foreach (int gap in gaps)
             {
@@ -281,11 +290,16 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                 var areas = candidate.Footprint()
                     .Concat([FinalStructurePlacement.Landing(candidate.Inlet, -candidate.Inward),
                              FinalStructurePlacement.Landing(candidate.Outlet, candidate.Inward)]).ToArray();
-                if (!areas.All(area => placement.Clear(area))) continue;
-                if (!FinalStructurePlacement.AreUnreserved(areas, 2)) continue;
+                if (!areas.All(area => placement.Clear(area))) { gapClearFail++; continue; }
+                if (!FinalStructurePlacement.AreUnreserved(areas, 2, relaxed)) { gapUnreservedFail++; continue; }
+                yielded++;
                 yield return candidate;
             }
         }
+        ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+            $"[ShimmerSluice] excavation survey relaxed={relaxed} outlets={outletsChecked} " +
+            $"landingClearFail={landingClearFail} landingUnreservedFail={landingUnreservedFail} " +
+            $"gapClearFail={gapClearFail} gapUnreservedFail={gapUnreservedFail} yielded={yielded}");
     }
 
     private static bool TryFindSite(ShimmerSluicePlan plan, Point lake, Point? target, out ShimmerSluiceLayout site)

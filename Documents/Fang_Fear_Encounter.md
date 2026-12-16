@@ -36,6 +36,8 @@ Death remains death. Softcore coin stacks and special death items are captured a
 
 The temporary world prohibits tile placement, mining and explosions, and suppresses natural enemy spawns. This affects only the active fear world.
 
+Because that world is rebuilt on every entry while its terrain is immutable, `FangFearSubworld` caches the shaft tiles (including `WorldGen.TileFrame` output) on the first generation and writes the snapshot back on later entries; `FangFearSystem.Unload` drops the template. `StarflightSubworld.PostReadFile` skips the library's full-map liquid settle when a scan finds no liquid, while retaining the non-liquid post-load state (genVars water line, weather, clouds, fireflies, world monsters, slime rain).
+
 ## Controls and art
 
 - `/luxfangfear`: enter a real fear-world preview. Preview kills grant neither loot nor progression.
