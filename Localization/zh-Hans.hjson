@@ -551,6 +551,21 @@ Mods: {
 		WorldGen: {
 			NightmareArena.Progress: 腐化裂隙深处，一座梦魇巢室正在成形……
 
+			OlympusIsland: {
+				Generating: 正在生成{0}…
+				PreparingTerrain: 正在铺设奥林匹斯岛的地形…
+
+				Regions: {
+					WestHarbor: 西岸港口
+					CherryBlossomMeadows: 樱花草地
+					TwinSnowPeaks: 双峰雪山
+					PortalValley: 传送门山谷
+					SkyRuins: 空中遗迹
+					UndergroundCaverns: 地下洞群
+					EastTrench: 东岸海沟
+				}
+			}
+
 			OlympusRange: {
 				Name: 奥林匹斯山脉
 				ProgressMountains: 奥林匹斯山脉正在拔地而起。
@@ -1999,6 +2014,7 @@ Mods: {
 			QuenchedTile.MapEntry: 熔炼石
 			AncientDeepLightPortal.MapEntry: 远古深光传送门
 			AncientDeepLightPortal_Broken.MapEntry: 残破的远古深光传送门
+			AncientPassageInscription.MapEntry: 古老通道
 			DeepLightTowerPhase01.MapEntry: 深光之塔·基座
 			DeepLightTowerPhase02.MapEntry: 深光之塔·初筑
 			DeepLightTowerPhase03.MapEntry: 深光之塔·成形
@@ -2078,6 +2094,16 @@ Mods: {
 				UseSplitMainMenu: {
 					Label: 双栏主菜单
 					Tooltip: 在 Luxcinder 主题首页将标志放在中央，菜单按钮分列两侧。窗口过窄时使用原有布局。
+				}
+
+				UseChineseMainMenuFont: {
+					Label: 主菜单自定义字体
+					Tooltip: Luxcinder 主菜单首页按当前语言使用对应的自定义字体。
+				}
+
+				MenuFontSize: {
+					Label: 字体大小
+					Tooltip: 调整 Luxcinder 主菜单的文字大小。
 				}
 
 				LuxUiScale: {
@@ -2267,6 +2293,25 @@ Mods: {
 
 				ConstructionEffectsEnhanced: {
 					Label: 增强建筑效果
+					// Tooltip: ""
+				}
+			}
+
+			MainMenuFontSize: {
+				Tooltip: ""
+
+				Small: {
+					Label: 小
+					// Tooltip: ""
+				}
+
+				Standard: {
+					Label: 标准
+					// Tooltip: ""
+				}
+
+				Large: {
+					Label: 增大
 					// Tooltip: ""
 				}
 			}

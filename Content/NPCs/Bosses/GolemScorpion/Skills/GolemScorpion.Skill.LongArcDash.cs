@@ -124,9 +124,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             float speedMul = GetSpeedMultiplier();
             float g = LongArcDashGravity * speedMul;
 
-            // 伤害更高：克眼时期的“危险技能”手感
-            NPC.damage = GetContactDamage(LongArcDashDamageMul);
-
             int dashDir = _longArcDashStartVelX >= 0f ? 1 : -1;
             if (StateTimer == 1f)
             {

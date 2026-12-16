@@ -28,9 +28,14 @@ public sealed class RaniaMissionsSystem : ModSystem
 {
     private static string DescribeStandaloneRuin(RuinsSiteId id, Player player)
     {
-        if (player == null || OlympusRangeWorldSystem.TryGetRegion(out _, out _) ||
-            !RuinsRestorationWorldSystem.TryGetSite(id, out RuinsSiteState site))
+        if (player == null || OlympusRangeWorldSystem.TryGetRegion(out _, out _))
             return string.Empty;
+
+        if (!RuinsRestorationWorldSystem.TryGetSite(id, out RuinsSiteState site))
+            return global::Luxcinder.Configs.LuxcinderWorldGenConfig.Instance.EnableOlympusRange &&
+                SubworldLibrary.SubworldSystem.Current == null
+                ? Language.GetTextValue("Mods.Luxcinder.OlympusVoyage.RuinsHint")
+                : string.Empty;
 
         RuinsSiteInfo info = RuinsBuildingShared.GetInfo(id);
         int dx = site.TopLeft.X + info.Width / 2 - (int)(player.Center.X / 16f);

@@ -1,7 +1,8 @@
 #include "WindowMist.fxh"
 
 float2 uFlow;
-float2 uFeather;
+float2 uContentSize;
+float2 uPadding;
 float3 uShade;
 float3 uMist;
 float uOpacity;
@@ -11,25 +12,38 @@ float2 uScrollMotion;
 
 float4 FogPS(float2 uv : TEXCOORD0) : COLOR0
 {
-    float2 p = uv * float2(4.7, 3.5);
-    float curl = MistNoise(p * 0.70 + uFlow * float2(2.2, -0.8) + 3.7);
-    float2 stream = p + float2((curl - 0.5) * 0.66, (curl - 0.5) * 1.42);
-    float bank = MistNoise(stream - uFlow * float2(3.1, 1.3));
-    float fold = MistNoise(stream * float2(1.8, 2.25) + uFlow * float2(3.8, -2.6) + 9.4);
-    float fiber = MistNoise(stream * float2(2.4, 4.4) - uFlow * float2(4.8, 2.9) - 7.2);
-    float clouds = bank * 0.57 + fold * 0.30 + fiber * 0.13;
-    float veil = smoothstep(0.19, 0.82, clouds);
+    float2 pos = (uv - 0.5) * (uContentSize + 2.0 * uPadding);
+    float2 halfSize = uContentSize * 0.5;
+    float2 core = pos / (halfSize + uPadding * float2(0.74, 0.66));
+    float2 coreSq = core * core;
+    float coreCoverage = 1.0 - smoothstep(0.18, 1.18, dot(coreSq, coreSq));
+    // The dense panel core absorbs more background light under the text.
+    float panelCore = uDepth * coreCoverage * coreCoverage;
+    float backing = coreCoverage * (lerp(0.30, 0.71, uDepth) + panelCore * 0.19);
+    float3 backingColor = uShade * (1.0 - panelCore * 0.20);
 
-    // Noise breaks up the wisps while the feather guarantees a transparent quad boundary.
-    float2 edge = min(uv, 1.0 - uv);
-    float2 feather = smoothstep(0.0, uFeather * (1.18 - clouds * 0.58), edge);
-    float2 centered = (uv - 0.5) * float2(2.0, 2.0);
-    float wisps = exp(-dot(centered, centered * float2(1.1, 2.45)));
-    float footprint = feather.x * feather.y * lerp(wisps, 1.0, uDepth);
-    float coverage = lerp(0.15 + veil * 0.42, 0.69 + veil * 0.17, uDepth);
-    float3 color = lerp(uShade, uMist, lerp(0.10 + veil * 0.60, 0.04 + veil * 0.25, uDepth));
-    float alpha = footprint * coverage * uOpacity;
-    return float4(color * alpha, alpha);
+    float scale = lerp(1.0, clamp(uContentSize.y / 300.0, 0.74, 1.55), uDepth);
+    float2 p = pos / scale;
+    float billow = MistNoise(p * float2(0.006, 0.012) + uFlow * 1.25 + float2(8.3, 2.7));
+    float2 stream = float2(p.x + p.y * 0.18, p.y - p.x * 0.13 + (billow - 0.5) * 56.0);
+    float folds = MistNoise(stream * float2(0.013, 0.043) - uFlow * float2(2.1, 1.4) + 17.4);
+    float fibers = MistNoise((stream + float2(folds * 16.0, folds * 8.0)) * float2(0.023, 0.086)
+        + uFlow * float2(3.3, -1.6) - 6.2);
+
+    float2 reach = pos / (halfSize + uPadding * float2(0.78, 0.76));
+    reach += float2(billow - 0.5, folds - 0.5) * float2(0.19, 0.24);
+    float halo = 1.0 - smoothstep(0.15, 1.25, dot(reach, reach));
+    float clouds = smoothstep(0.19, 0.84, billow * 0.58 + folds * 0.42);
+    float ribbons = smoothstep(0.44, 0.88, folds * 0.67 + fibers * 0.33);
+    float mist = halo * (clouds * lerp(0.30, 0.36, uDepth) + ribbons * 0.14);
+    float mistLight = (0.15 + clouds * 0.24 + ribbons * 0.17) * (1.0 - panelCore * 0.54);
+    float3 vapor = lerp(uShade, uMist, mistLight);
+
+    // Leave the mesh edge clear even where a flowing layer reaches its full extent.
+    float2 margin = (halfSize + uPadding - abs(pos)) / uPadding;
+    float fade = smoothstep(0.02, 0.45, min(margin.x, margin.y));
+    float shade = backing * (1.0 - mist);
+    return float4(backingColor * shade + vapor * mist, shade + mist) * (fade * uOpacity);
 }
 
 float4 ScrollbarPS(float2 uv : TEXCOORD0) : COLOR0

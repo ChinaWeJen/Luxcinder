@@ -81,7 +81,19 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                 return;
 
             NPC.dontTakeDamage = false;
-            NPC.damage = GetContactDamage();
+            NPC.damage = GetContactDamage(CurrentState switch
+            {
+                AIState.ChargeWindup or AIState.DashLeapWindup or AIState.RageHopWindup or
+                    AIState.LongArcDashWindup or AIState.SkyShatter or AIState.SkyShatterSlamWindup
+                    => WindupContactDamageMul,
+                AIState.Retreating or AIState.BurrowStrikeRecover or AIState.FrenzyRest or AIState.HighApproach
+                    => RecoveryContactDamageMul,
+                AIState.Charging => ChargeContactDamageMul,
+                AIState.DashLeap or AIState.RageHop => LeapContactDamageMul,
+                AIState.LongArcDash => LongArcDashContactDamageMul,
+                AIState.SkyShatterSlam or AIState.HeavySmashSlam => SlamContactDamageMul,
+                _ => ContactDamageMul
+            });
             NPC.noGravity = true;
             // “短时间穿墙”只用于避免被地形卡死；由计时器统一控制，避免到处散落 noTileCollide 逻辑。
             NPC.noTileCollide = _phaseWallTicks > 0;

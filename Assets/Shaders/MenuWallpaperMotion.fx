@@ -8,7 +8,16 @@ MAP(RiverCoordinates3, s4)
 MAP(RiverWeights, s5)
 MAP(RiverStrokes, s6)
 MAP(Fissure, s7)
-MAP(Stars, s8)
+MAP(MountainStarMotion, s8)
+MAP(MountainLayerMask, s9)
+MAP(MountainLightMotion, s11)
+texture uMountainMistNoise;
+sampler MountainMistNoise : register(s10) = sampler_state
+{
+    Texture = <uMountainMistNoise>;
+    MinFilter = Linear; MagFilter = Linear; MipFilter = None;
+    AddressU = Wrap; AddressV = Wrap;
+};
 
 MAP(FleckBackplate, s1)
 MAP(Stems, s2)
@@ -22,6 +31,7 @@ MAP(Gem, s9)
 
 float uTime;
 float2 uPulse;
+float uMountainMistPhase;
 
 static const float2 ReferenceSize = float2(960, 540);
 static const float Tau = 6.283185307;
@@ -51,32 +61,105 @@ float3 RiverBand(float3 coordinates, float drift, float offset, float speed, flo
     return Read(RiverStrokes, stroke / float2(868, 396));
 }
 
+float MountainMist(float2 uv, float height, float stretch, float drift, float width)
+{
+    float x = uv.x * stretch - drift;
+    float swell = Read(MountainMistNoise, float2(x, 0.17 + height)).r;
+    float edge = uv.y - height + (swell - 0.5) * width * 1.12;
+    float2 foldUv = float2(x, uv.y * 4.4 + swell * 0.16);
+    float folds = Read(MountainMistNoise, foldUv).r;
+    float detail = Read(MountainMistNoise, foldUv * float2(2.0, 1.85) + 0.41).r;
+    float shape = 1.0 - smoothstep(width * 0.16, width, abs(edge));
+    return shape * smoothstep(0.21, 0.85, folds * 0.75 + detail * 0.25);
+}
+
+float3 PaintedLight(float2 artPixel, float layer)
+{
+    float2 uv = saturate(artPixel / float2(632, 292));
+    float row = clamp(uv.y * 0.5, 0.5 / 1168.0, 0.5 - 0.5 / 1168.0);
+    return Read(MountainLightMotion, float2(uv.x, row + layer * 0.5));
+}
+
+float3 MountainLightChange(float2 artPixel, float phase)
+{
+    float2 sun = artPixel - float2(481, 163);
+    float radius = length(sun);
+    float3 sunChange = 0;
+    [branch]
+    if (radius < 145)
+    {
+        // Keep the disc anchored. The original coronal brushwork travels outward.
+        float travel = 7.5 * smoothstep(47, 87, radius) * (1 - smoothstep(111, 145, radius));
+        float crest = 4 * phase - radius * 0.157 + sun.x * 0.027;
+        float shift = (0.48 + 0.52 * sin(crest)) * travel;
+        float2 coronaAt = artPixel - sun * shift / max(radius, 1);
+        float intensity = 1 + 0.08 * sin(phase * 2) + 0.23 * smoothstep(39, 89, radius) * sin(crest);
+        float3 moved = PaintedLight(coronaAt, 1) - 128.0 / 255.0;
+        float3 still = PaintedLight(artPixel, 1) - 128.0 / 255.0;
+        sunChange = 2 * (moved * intensity - still);
+    }
+
+    // The ray launches beside the summit and opens toward the upper left.
+    // Split travel along the beam from the small change across its width.
+    float2 beamAxis = float2(-0.931, -0.365);
+    float2 beamNormal = float2(-beamAxis.y, beamAxis.x);
+    float2 launchOffset = artPixel - float2(453, 171);
+    float distance = max(0, dot(launchOffset, beamAxis));
+    float width = dot(launchOffset, beamNormal);
+    float packet = phase * 5 - distance * 0.068;
+    float echo = phase * 3 - distance * 0.039 + 0.84;
+    float front = pow(0.5 + 0.5 * cos(packet), 2.5);
+    float spill = 0.5 + 0.5 * cos(echo);
+    float clearance = smoothstep(34, 56, length(artPixel - float2(268, 91)));
+    float travelMask = clearance * smoothstep(6, 46, distance);
+    float splay = smoothstep(13, 162, distance) * (0.045 + 0.085 * spill);
+    float2 travel = beamAxis * (9.5 * front + 2.1 * spill);
+    travel += beamNormal * (width * splay + 0.46 * sin(echo + width * 0.14));
+    float3 stillGold = PaintedLight(artPixel, 0);
+    float3 movedGold = PaintedLight(artPixel - travel * travelMask, 0);
+    // The center carries the leading highlight. The broader painted light follows it.
+    float focus = 1 - smoothstep(3, 16, abs(width));
+    float gain = 0.82 + 0.58 * front * (0.68 + 0.32 * focus) + 0.11 * spill;
+    return sunChange + movedGold * gain - stillGold;
+}
+
 float4 MountainPS(float2 uv : TEXCOORD0) : COLOR0
 {
     float2 artPixel = uv * ReferenceSize;
     float3 scene = Read(Source, uv);
-    float2 sky = artPixel / float2(960, 176);
+    // Each channel stores visible coverage from the original art. Read within each
+    // half of the atlas so linear filtering never mixes the two rows.
+    float maskY = clamp(uv.y * 0.5, 0.5 / 1440.0, 0.5 - 0.5 / 1440.0);
+    float3 foreground = Read(MountainLayerMask, float2(uv.x, maskY));
+    float2 terrain = Read(MountainLayerMask, float2(uv.x, 0.5 + maskY)).rg;
+    float behindRightBank = saturate(1 - foreground.g - foreground.b);
+    float behindBothBanks = saturate(behindRightBank - foreground.r);
+    float skyCoverage = saturate(behindBothBanks - terrain.r - terrain.g);
+    float phase = uTime * (Tau / 16.0);
+    if (artPixel.x < 632 && artPixel.y < 292 && skyCoverage > 0)
+        scene += skyCoverage * MountainLightChange(artPixel, phase);
+
+    float2 sky = artPixel / float2(960, 220);
     [branch]
-    if (sky.y < 1)
+    if (sky.y < 1 && skyCoverage > 0)
     {
-        float3 star = Read(Stars, sky);
-        float angle = Tau * (uTime * (round(star.b * 8.0) / 16.0) + star.g);
-        float flash = pow(0.5 + 0.5 * cos(angle), 3.3);
-        scene += normalize(scene + 0.001) * star.r * (-0.43 + flash * 1.04);
+        float3 star = Read(MountainStarMotion, sky);
+        float angle = phase * round(star.b * 10.0) + Tau * star.g;
+        float flash = pow(0.5 + 0.5 * cos(angle), 2.35);
+        scene += skyCoverage * normalize(scene + 0.001) * star.r * (-0.36 + flash * 1.62);
     }
     float2 fissureUv = (artPixel - float2(285, 199)) / float2(180, 163);
     [branch]
-    if (Inside(fissureUv))
+    if (Inside(fissureUv) && terrain.g > 0)
     {
         float3 mask = Read(Fissure, fissureUv);
-        float phase = uTime * (Tau / 16.0);
         float swell = 0.60 * cos(phase * 3 - mask.b * 3.8 + 0.1)
                     + 0.40 * cos(phase * 4 + mask.b * 7.3 - 0.9);
         float crest = max(0, sin(phase * 4 - mask.b * 8.7 + 0.46));
-        scene *= 1 - mask.r * 0.30 * max(0, -swell);
+        scene *= 1 - terrain.g * mask.r * 0.30 * max(0, -swell);
         float3 light = float3(0.702, 0.424, 0.976) * mask.r * (0.26 * max(0, swell) + 0.065 * crest * crest * crest)
                      + float3(0.439, 0.220, 0.882) * (mask.g * 0.052 * max(0, swell));
-        scene += (1 - scene) * light;
+        scene += terrain.g * (1 - scene) * light;
     }
     float2 riverUv = (artPixel - float2(0, 368)) / float2(646, 172);
     [branch]
@@ -87,7 +170,24 @@ float4 MountainPS(float2 uv : TEXCOORD0) : COLOR0
             + RiverBand(Read(RiverCoordinates2, riverUv), 0.43, 2.44, 0.5, 1) * weight.g * 0.64
             + RiverBand(Read(RiverCoordinates3, riverUv), 0.31, 4.18, 1, 2) * weight.b * 0.64;
         float3 bed = Read(RiverBed, riverUv);
-        scene = lerp(scene, bed + flow * (1 - bed * 0.18), 0.72);
+        scene = lerp(scene, bed, 0.72);
+        scene += 0.72 * terrain.r * flow * (1 - bed * 0.18);
+    }
+
+    // Composite the valley haze first, then the closer bank of fog. At a soft
+    // boundary only the fraction of the pixel behind each fog layer is tinted.
+    [branch]
+    if (uv.y > 0.47 && behindRightBank > 0)
+    {
+        float farHeight = 0.641 + 0.034 * sin(uv.x * 5.2);
+        float far = 0.39 * MountainMist(uv, farHeight, 1.39, uMountainMistPhase, 0.107);
+        float middleHeight = 0.797 - uv.x * 0.143;
+        float2 middleUv = uv + float2(0.33, 0.0);
+        float middle = 0.47 * MountainMist(middleUv, middleHeight, 1.11, 2 * uMountainMistPhase, 0.099);
+        float farBlend = behindBothBanks * far * (1 - middle);
+        float middleBlend = behindRightBank * middle;
+        scene = scene * (1 - farBlend - middleBlend)
+            + float3(0.39, 0.47, 0.62) * farBlend + float3(0.48, 0.60, 0.73) * middleBlend;
     }
     return float4(saturate(scene), 1);
 }

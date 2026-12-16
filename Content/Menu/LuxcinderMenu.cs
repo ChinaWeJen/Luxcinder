@@ -54,6 +54,9 @@ namespace Luxcinder.Content.Menu
 
         private bool _qqGroupLinkWasDown;
         private int _currentMusicIndex;
+        private bool _menuMusicPaused;
+        private Asset<Texture2D> _musicPlayingIcon;
+        private Asset<Texture2D> _musicPausedIcon;
         
         private MenuThemeTransitionSystem _themeTransitionSystem;
         private readonly MenuSnowfall _snowfall = new(new Random());
@@ -82,12 +85,14 @@ namespace Luxcinder.Content.Menu
             _lastSnowFrame = 0;
             _foregroundPending = false;
             _versionMist.Reset();
-            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures, 180);
+            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures);
             
             SoundEngine.PlaySound(new SoundStyle("Luxcinder/Assets/Sounds/Menu/MainMenuSwitching"), Main.screenPosition + new Vector2(Main.screenWidth / 2f, Main.screenHeight / 2f)); 
         }
 
         internal bool IsThemeTransitioning => _themeTransitionSystem?.IsTransitioning == true;
+        internal float ThemeInterfaceOpacity => _themeTransitionSystem?.InterfaceOpacity ?? 1f;
+        internal void FinishThemeSwitch() => _themeTransitionSystem?.Finish();
 
         internal bool TrySwitchTheme()
         {
@@ -106,12 +111,47 @@ namespace Luxcinder.Content.Menu
 
         public override int Music => MusicLoader.GetMusicSlot(Mod, MenuMusicPaths[_currentMusicIndex]);
 
+        internal void ToggleMenuMusic()
+        {
+            if (GetMenuMusicTrack(Music) is not { } track)
+                return;
+
+            _menuMusicPaused = !_menuMusicPaused;
+            track.SetMenuPaused(_menuMusicPaused);
+            if (_menuMusicPaused)
+            {
+                // A previous playlist entry may still be fading out after a skip.
+                foreach (string path in MenuMusicPaths)
+                {
+                    if (GetMenuMusicTrack(MusicLoader.GetMusicSlot(Mod, path)) is { } previous &&
+                        previous != track && !previous.IsStopped)
+                        previous.Stop(AudioStopOptions.Immediate);
+                }
+            }
+
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+
+        internal void DrawMusicButton(SpriteBatch batch, Rectangle bounds, Point mouse)
+        {
+            Texture2D texture = (_menuMusicPaused ? _musicPausedIcon : _musicPlayingIcon).Value;
+            Vector2 position = new(bounds.Center.X - texture.Width / 2, bounds.Center.Y - texture.Height / 2);
+            Color color = bounds.Contains(mouse) ? Color.White : Color.White * 0.8f;
+            batch.Draw(texture, position, null, color, 0f, Vector2.Zero, 1.0f, SpriteEffects.None, 0f);
+        }
+
+        public override void OnDeselected()
+        {
+            FinishThemeSwitch();
+            ClearMenuMusicPause();
+            _menuMusicPaused = false;
+        }
+
         public override void Update(bool isOnTitleScreen)
         {
             int slot = Music;
-            if (slot > 0 && Main.curMusic == slot && Main.musicVolume > 0f &&
-                Main.audioSystem is LegacyAudioSystem audio &&
-                audio.AudioTracks[slot] is MenuMusicTrack { HasFinished: true } track)
+            if (!_menuMusicPaused && Main.curMusic == slot && Main.musicVolume > 0f &&
+                GetMenuMusicTrack(slot) is { HasFinished: true } track)
             {
                 track.Stop(AudioStopOptions.Immediate);
                 AdvanceMusic();
@@ -120,9 +160,27 @@ namespace Luxcinder.Content.Menu
 
         private void AdvanceMusic()
         {
+            ClearMenuMusicPause();
             _currentMusicIndex = (_currentMusicIndex + 1) % MenuMusicPaths.Length;
             Main.newMusic = Music;
+            if (_menuMusicPaused)
+                GetMenuMusicTrack(Main.newMusic)?.SetMenuPaused(true);
         }
+
+        private void ClearMenuMusicPause()
+        {
+            if (!_menuMusicPaused || GetMenuMusicTrack(Music) is not { } track)
+                return;
+
+            if (!track.IsStopped)
+                track.Stop(AudioStopOptions.Immediate);
+            track.SetMenuPaused(false);
+        }
+
+        private static MenuMusicTrack GetMenuMusicTrack(int slot) =>
+            Main.audioSystem is LegacyAudioSystem audio && slot > 0 && slot < audio.AudioTracks.Length
+                ? audio.AudioTracks[slot] as MenuMusicTrack
+                : null;
 
         private void PrepareMenuMusic()
         {
@@ -144,24 +202,26 @@ namespace Luxcinder.Content.Menu
 
         private sealed class MenuThemeTransitionSystem
         {
+            private const float TravelSeconds = 4.55f;
+            private const float InterfaceFadeOut = .40f;
+            private const float InterfaceFadeIn = .50f;
             private readonly Asset<Texture2D>[] _backgrounds;
             private readonly Asset<Texture2D>[] _logos;
             private readonly Dictionary<Texture2D, (Rectangle Bounds, Color[] Pixels)> _logoContent = new();
             private int _currentIndex;
             private int _nextIndex;
             private float _transitionProgress;
-            private readonly float _transitionDuration;
             private bool _isTransitioning;
             private Texture2D _composedWallpaper;
+            private RuinsMenuTitle _ruinsTitle;
+            private bool _sceneTitleEnabled;
 
             public MenuThemeTransitionSystem(
                 Asset<Texture2D>[] backgrounds,
-                Asset<Texture2D>[] logos,
-                float transitionDuration)
+                Asset<Texture2D>[] logos)
             {
                 _backgrounds = backgrounds;
                 _logos = logos;
-                _transitionDuration = Math.Max(1f, transitionDuration);
                 _currentIndex = 0;
                 _nextIndex = 0;
                 _transitionProgress = 0f;
@@ -171,51 +231,119 @@ namespace Luxcinder.Content.Menu
             public Asset<Texture2D> CurrentLogo => _logos[_currentIndex % _logos.Length];
             private MenuSceneLighting CurrentLighting => MenuSceneLighting.ForWallpaper(_currentIndex % _backgrounds.Length);
             private MenuSceneLighting NextLighting => MenuSceneLighting.ForWallpaper(_nextIndex % _backgrounds.Length);
+            private bool UsesRuinsTitle(int index) => _sceneTitleEnabled && index % _backgrounds.Length == RuinsMenuTitle.WallpaperIndex;
+            private bool CurrentIsRuins => UsesRuinsTitle(_currentIndex);
+            private bool IncomingIsRuins => _isTransitioning && UsesRuinsTitle(_nextIndex);
+            private int CurrentWallpaper => _currentIndex % _backgrounds.Length;
+            private int NextWallpaper => _nextIndex % _backgrounds.Length;
+            private float TravelProgress => MathHelper.Clamp(
+                (_transitionProgress - InterfaceFadeOut) / (TravelSeconds - InterfaceFadeOut), 0f, 1f);
+            public float InterfaceOpacity => !_isTransitioning ? 1f
+                : 1f - SmoothStep(_transitionProgress / InterfaceFadeOut)
+                    + SmoothStep((_transitionProgress - TravelSeconds) / InterfaceFadeIn);
+            private bool HasArrived => _isTransitioning && _transitionProgress >= TravelSeconds;
             public MenuSceneLighting Lighting => _isTransitioning
-                ? MenuSceneLighting.Blend(CurrentLighting, NextLighting, SmoothStep(_transitionProgress))
+                ? MenuSceneLighting.Blend(CurrentLighting, NextLighting, SmoothStep(TravelProgress))
                 : CurrentLighting;
 
             public bool RequestNextTheme()
             {
-                int themeCount = Math.Max(_backgrounds.Length, _logos.Length);
-                if (_isTransitioning || themeCount <= 1)
+                if (_isTransitioning || _backgrounds.Length <= 1)
                     return false;
 
-                _nextIndex = (_currentIndex + 1) % themeCount;
+                // Both cycles wrap without repeating a wallpaper on the same click.
+                _nextIndex = (_currentIndex + 1) % (_backgrounds.Length * _logos.Length);
                 _transitionProgress = 0f;
                 _isTransitioning = true;
                 return true;
             }
 
-            public void Update()
+            public void Update(float elapsed)
             {
                 if (!_isTransitioning)
                     return;
 
-                _transitionProgress += 1f / _transitionDuration;
-                if (_transitionProgress >= 1f)
+                _transitionProgress += Math.Max(0f, elapsed);
+                if (_transitionProgress >= TravelSeconds + InterfaceFadeIn)
+                    Finish();
+            }
+
+            public void Finish()
+            {
+                if (!_isTransitioning)
+                    return;
+                _currentIndex = _nextIndex;
+                _transitionProgress = 0f;
+                _isTransitioning = false;
+            }
+
+            private static float CaveDistance(float progress)
+            {
+                // Integrate a smooth acceleration, cruise, then a longer smooth brake.
+                const float acceleration = .16f, brakeStart = .49f, braking = 1f - brakeStart;
+                const float total = brakeStart - acceleration * .5f + braking * .5f;
+                if (progress < acceleration)
                 {
-                    _currentIndex = _nextIndex;
-                    _transitionProgress = 0f;
-                    _isTransitioning = false;
+                    float t = progress / acceleration;
+                    return acceleration * t * t * t * (1f - .5f * t) / total;
                 }
+                if (progress <= brakeStart)
+                    return (progress - acceleration * .5f) / total;
+
+                float coast = (1f - progress) / braking;
+                return 1f - braking * coast * coast * coast * (1f - .5f * coast) / total;
+            }
+
+            private Vector2 CaveShake()
+            {
+                float progress = TravelProgress;
+                float strength = SmoothStep((progress - .06f) / .22f) *
+                    (1f - SmoothStep((progress - .52f) / .24f));
+                float seconds = _transitionProgress - InterfaceFadeOut;
+                return new Vector2(
+                    6f * MathF.Sin(seconds * MathHelper.TwoPi * 2.5f) + 2f * MathF.Sin(seconds * MathHelper.TwoPi * 3.6f),
+                    4f * MathF.Sin(seconds * MathHelper.TwoPi * 2.9f + .7f) + 1.5f * MathF.Sin(seconds * MathHelper.TwoPi * 1.7f))
+                    * strength;
             }
 
             public void DrawBackground(SpriteBatch spriteBatch, MenuGlass glass, Effect effect,
                 MenuWallpaperMotion wallpaperMotion, MenuSnowfall snowfall, float elapsedSeconds,
                 bool deferForeground, float ribbonHeight)
             {
-                int currentIndex = _currentIndex % _backgrounds.Length;
-                int incomingIndex = _isTransitioning ? _nextIndex % _backgrounds.Length : currentIndex;
+                int currentIndex = CurrentWallpaper;
+                int incomingIndex = _isTransitioning ? NextWallpaper : currentIndex;
                 var (current, incoming) = wallpaperMotion.Prepare(spriteBatch, currentIndex, _backgrounds[currentIndex].Value,
                     incomingIndex, _backgrounds[incomingIndex].Value, elapsedSeconds, _isTransitioning);
                 _composedWallpaper = current;
-                glass.DrawBackground(spriteBatch, effect, current, incoming, SmoothStep(_transitionProgress), snowfall,
+                float progress = TravelProgress;
+                Vector3 caveTravel = _isTransitioning
+                    ? new Vector3(CaveDistance(progress), currentIndex == 0 ? 1f : -1f, progress)
+                    : Vector3.Zero;
+                glass.DrawBackground(spriteBatch, effect, current, incoming, currentIndex == 0, caveTravel, CaveShake(), snowfall,
                     elapsedSeconds, deferForeground, ribbonHeight);
             }
 
             public void DrawForeground(SpriteBatch spriteBatch, MenuGlass glass, Effect effect, MenuSnowfall snowfall) =>
                 glass.DrawForeground(spriteBatch, effect, _composedWallpaper, snowfall, true, Lighting.Air);
+
+            public void PrepareRuinsTitle(Viewport viewport, double seconds, float opacity, bool onHome)
+            {
+                _sceneTitleEnabled = onHome;
+                if (CurrentIsRuins || IncomingIsRuins)
+                {
+                    _ruinsTitle ??= new RuinsMenuTitle();
+                    _ruinsTitle.Prepare(viewport, seconds, opacity);
+                }
+            }
+
+            public void SetRuinsTitleEffect(Effect effect, float opacity, float focus, float pressDepth, float flare)
+            {
+                effect.Parameters["uRuinsTitleOpacity"].SetValue(new Vector2(
+                    CurrentIsRuins && !HasArrived ? opacity * InterfaceOpacity : 0f,
+                    IncomingIsRuins && HasArrived ? opacity * InterfaceOpacity : 0f));
+                if (CurrentIsRuins || IncomingIsRuins)
+                    _ruinsTitle.Bind(effect, focus, pressDepth, flare);
+            }
 
             public void DrawLogo(SpriteBatch spriteBatch, Effect effect, Vector2 center, Vector2 maximumSize,
                 float opacity, float focus, float pressDepth, float flare)
@@ -223,32 +351,36 @@ namespace Luxcinder.Content.Menu
                 effect.CurrentTechnique = effect.Techniques["LogoRelief"];
                 spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp,
                     DepthStencilState.None, RasterizerState.CullNone, effect, Main.UIScaleMatrix);
-                float progress = SmoothStep(_transitionProgress);
-                DrawFittedLogo(spriteBatch, effect, CurrentLogo.Value, center, maximumSize, CurrentLighting, opacity * (1f - progress), focus, pressDepth, flare);
-                if (_isTransitioning)
-                    DrawFittedLogo(spriteBatch, effect, _logos[_nextIndex % _logos.Length].Value, center, maximumSize, NextLighting, opacity * progress, focus, pressDepth, flare);
+                if (!UsesRuinsTitle(VisibleTheme))
+                    DrawFittedLogo(spriteBatch, effect, _logos[VisibleTheme % _logos.Length].Value, center, maximumSize,
+                        HasArrived ? NextLighting : CurrentLighting, opacity, focus, pressDepth, flare);
                 spriteBatch.End();
             }
 
-            public LogoHitRegion GetLogoHit(Vector2 center, Vector2 maximumSize, bool incoming)
+            public LogoHitRegion GetLogoHit(Vector2 center, Vector2 maximumSize)
             {
-                if (incoming ? !_isTransitioning || _transitionProgress < 0.25f : _transitionProgress > 0.75f)
+                if (_isTransitioning)
                     return default;
 
-                Texture2D texture = incoming ? _logos[_nextIndex % _logos.Length].Value : CurrentLogo.Value;
+                if (CurrentIsRuins)
+                    return _ruinsTitle.HitRegion;
+
+                Texture2D texture = CurrentLogo.Value;
                 float scale = 1.6f * FitMultiplier(texture, maximumSize);
                 Vector2 origin = center - texture.Size() * (scale * 0.5f);
                 _logoContent.TryGetValue(texture, out var content);
-                return new LogoHitRegion(origin, scale, texture.Width, texture.Height, content.Pixels);
+                return new LogoHitRegion(new LogoAlphaRegion(origin, scale, texture.Width, texture.Height, content.Pixels));
             }
 
-            public Rectangle LogoBounds(Vector2 center, Vector2 maximumSize)
+            public Rectangle LogoBounds(Vector2 center, Vector2 maximumSize, bool resting = false)
             {
-                Rectangle bounds = FittedBounds(CurrentLogo.Value, center, maximumSize);
-                if (_isTransitioning && _transitionProgress > 0f)
-                    bounds = Rectangle.Union(bounds, FittedBounds(_logos[_nextIndex % _logos.Length].Value, center, maximumSize));
-                return bounds;
+                return UsesRuinsTitle(VisibleTheme) ? _ruinsTitle.Bounds(resting)
+                    : FittedBounds(_logos[VisibleTheme % _logos.Length].Value, center, maximumSize);
             }
+
+            private int VisibleTheme => HasArrived ? _nextIndex : _currentIndex;
+
+            public Vector2? LogoFocusPoint => UsesRuinsTitle(VisibleTheme) ? _ruinsTitle.FocusPoint : null;
 
             private Rectangle FittedBounds(Texture2D texture, Vector2 center, Vector2 maximumSize)
             {
@@ -294,14 +426,15 @@ namespace Luxcinder.Content.Menu
                 return (bounds, pixels);
             }
 
-            public (Vector2 Anchor, float Opacity) GetVersionPlacement(Vector2 center, Vector2 maximumSize)
+            public Vector2 GetVersionPlacement(Vector2 center, Vector2 maximumSize)
             {
-                float progress = SmoothStep(_transitionProgress);
-                int index = (progress < 0.5f ? _currentIndex : _nextIndex) % _logos.Length;
+                if (UsesRuinsTitle(VisibleTheme))
+                    return _ruinsTitle.VersionAnchor;
+
+                int index = VisibleTheme % _logos.Length;
                 Texture2D texture = _logos[index].Value;
                 Vector2 size = texture.Size() * (1.6f * FitMultiplier(texture, maximumSize));
-                float opacity = 1f - MenuVersionMist.Ease(0f, 0.42f, Math.Min(progress, 1f - progress));
-                return (center + MenuVersionMist.GetAnchorOffset(index, size), opacity);
+                return center + MenuVersionMist.GetAnchorOffset(index, size);
             }
 
             private static void DrawFittedLogo(
@@ -356,8 +489,11 @@ namespace Luxcinder.Content.Menu
             };
             _glassEffect = ModContent.Request<Effect>(MenuGlass.EffectPath, AssetRequestMode.ImmediateLoad);
             _versionEffect = ModContent.Request<Effect>("Luxcinder/Assets/Shaders/MenuVersionMist", AssetRequestMode.ImmediateLoad);
+            // MusicPaused has sound waves, and MusicPlaying has a slash.
+            _musicPlayingIcon = this.RequestModRelativeTexture("MainMenuUI/MusicPaused");
+            _musicPausedIcon = this.RequestModRelativeTexture("MainMenuUI/MusicPlaying");
             _versionLabel = $"v{Mod.Version}";
-            _wallpaperMotion = new MenuWallpaperMotion(Mod);
+            _wallpaperMotion = new MenuWallpaperMotion();
         }
 
         public override void Unload()
@@ -383,21 +519,18 @@ namespace Luxcinder.Content.Menu
         {
             var layoutSystem = ModContent.GetInstance<SplitMainMenuSystem>();
             SplitMainMenuSystem.Layout splitLayout = layoutSystem.PrepareLayout();
-            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures, 180);
-            _themeTransitionSystem.Update();
+            _themeTransitionSystem ??= new MenuThemeTransitionSystem(_backgroundTextures, _logoTextures);
 
             long now = Stopwatch.GetTimestamp();
             float elapsedSeconds = _lastSnowFrame == 0 ? 0f : (float)Stopwatch.GetElapsedTime(_lastSnowFrame, now).TotalSeconds;
             _lastSnowFrame = now;
+            _themeTransitionSystem.Update(elapsedSeconds);
             _versionMist.Update(elapsedSeconds);
 
             var controls = ModContent.GetInstance<MainMenuTeamTipSystem>();
             bool cameraMode = controls.CameraMode.IsActive;
             _foregroundPending = layoutSystem.HasSceneHooks && Main.menuMode == 0 && !Main.MenuUI.IsVisible;
             float ribbonHeight = splitLayout != null ? 0.55f : 0.31f;
-            spriteBatch.End();
-            _themeTransitionSystem.DrawBackground(spriteBatch, _glass, _glassEffect.Value, _wallpaperMotion, _snowfall,
-                elapsedSeconds, _foregroundPending, ribbonHeight);
 
             drawColor = Color.White;
             Main.time = 27000;
@@ -407,6 +540,14 @@ namespace Luxcinder.Content.Menu
             Vector2 maximumLogoSize = splitLayout?.LogoSize ?? new Vector2(
                 Math.Min(720f, Main.screenWidth * 0.70f), Math.Min(320f, Main.screenHeight * 0.30f));
             bool onHome = Main.menuMode == 0 && Program.LoadedEverything && !Main.MenuUI.IsVisible;
+            if (onHome && !cameraMode && splitLayout is null)
+            {
+                float top = LogoMenuFlyout.HintHeadroom;
+                float bottom = Math.Max(top + 48f, Math.Min(Main.screenHeight * 0.34f, layoutSystem.CenteredLogoBottomLimit));
+                maximumLogoSize.Y = Math.Min(maximumLogoSize.Y, bottom - top);
+                logoAnchor.Y = top + maximumLogoSize.Y * 0.5f;
+            }
+
             if (onHome)
                 _logoIntroStartedAt ??= now;
 
@@ -415,6 +556,13 @@ namespace Luxcinder.Content.Menu
                 : 0.0;
             float introProgress = MathHelper.Clamp((float)(logoTime / LogoIntroSeconds), 0f, 1f);
             float opacity = MathHelper.SmoothStep(0f, 1f, introProgress);
+            _themeTransitionSystem.PrepareRuinsTitle(spriteBatch.GraphicsDevice.Viewport, logoTime, opacity, onHome);
+            if (onHome && !cameraMode && splitLayout is null)
+            {
+                Rectangle logoBounds = _themeTransitionSystem.LogoBounds(logoAnchor, maximumLogoSize, resting: true);
+                float versionY = _themeTransitionSystem.GetVersionPlacement(logoAnchor, maximumLogoSize).Y;
+                layoutSystem.CenteredEntryTop = (int)MathF.Ceiling(Math.Max(logoBounds.Bottom, versionY + 8f) + 24f);
+            }
             float remaining = 1f - introProgress;
             float introOffset = -(logoAnchor.Y + maximumLogoSize.Y * 0.5f) * remaining * remaining * remaining;
             Vector2 drift = new((float)Math.Cos(logoTime * 0.3) * 3.9f, (float)Math.Sin(logoTime * 0.5) * 15f);
@@ -426,30 +574,46 @@ namespace Luxcinder.Content.Menu
             {
                 controls.LogoMenu.SetLogo(
                     _themeTransitionSystem.LogoBounds(drawPos, maximumLogoSize),
-                    _themeTransitionSystem.LogoBounds(logoAnchor, maximumLogoSize),
-                    _themeTransitionSystem.GetLogoHit(drawPos, maximumLogoSize, incoming: false),
-                    _themeTransitionSystem.GetLogoHit(drawPos, maximumLogoSize, incoming: true));
+                    _themeTransitionSystem.LogoBounds(logoAnchor, maximumLogoSize, resting: true),
+                    _themeTransitionSystem.GetLogoHit(drawPos, maximumLogoSize),
+                    default,
+                    _themeTransitionSystem.LogoFocusPoint);
                 highlightLogo = controls.HighlightLogo;
                 pressDepth = controls.LogoMenu.LogoPressDepth;
                 flare = controls.LogoMenu.LogoFlare;
             }
 
+            spriteBatch.End();
+            float focus = highlightLogo ? 1f : 0f;
+            Effect glassEffect = _glassEffect.Value;
+            _themeTransitionSystem.SetRuinsTitleEffect(glassEffect, opacity, focus, pressDepth, flare);
+            _themeTransitionSystem.DrawBackground(spriteBatch, _glass, glassEffect, _wallpaperMotion, _snowfall,
+                elapsedSeconds, _foregroundPending, ribbonHeight);
+            if (controls.IsCompositingThemeInterface)
+            {
+                DrawSceneForeground(spriteBatch);
+                controls.BeginThemeInterface(spriteBatch.GraphicsDevice);
+            }
+
             float recoil = MathF.Sin(MathHelper.Pi * Math.Min(1f, flare * 2.8f)) * (1f - flare);
             Vector2 responsivePosition = drawPos + new Vector2(0f, MathF.Round(3f * pressDepth - 2f * recoil));
-            _themeTransitionSystem.DrawLogo(spriteBatch, _glassEffect.Value, responsivePosition, maximumLogoSize,
-                opacity, highlightLogo ? 1f : 0f, pressDepth, flare);
+            _themeTransitionSystem.DrawLogo(spriteBatch, glassEffect, responsivePosition, maximumLogoSize,
+                opacity, focus, pressDepth, flare);
             if (!cameraMode)
             {
-                var (versionAnchor, versionOpacity) = _themeTransitionSystem.GetVersionPlacement(drawPos, maximumLogoSize);
-                _versionMist.Draw(spriteBatch, _versionEffect.Value, DialogueFontSystem.GetFont(DialogueFontPreset.OrangeFont),
+                Vector2 versionAnchor = _themeTransitionSystem.GetVersionPlacement(drawPos, maximumLogoSize);
+                DynamicSpriteFont fallbackVersionFont = DialogueFontSystem.GetFont(DialogueFontPreset.OrangeFont);
+                DynamicSpriteFont bodyFont = MainMenuFontSystem.Body;
+                DynamicSpriteFont versionFont = MainMenuFontSystem.IsCustom(bodyFont) ? bodyFont : fallbackVersionFont;
+                _versionMist.Draw(spriteBatch, _versionEffect.Value, versionFont, fallbackVersionFont,
                     _versionLabel, versionAnchor, MathHelper.Clamp(maximumLogoSize.Y / 173f, 0.7f, 1f),
-                    opacity * versionOpacity, Color.Lerp(Color.White, SceneLighting.Highlight, 0.43f), Main.UIScaleMatrix);
+                    opacity, Color.Lerp(Color.White, SceneLighting.Highlight, 0.43f), Main.UIScaleMatrix);
             }
 
             spriteBatch.Begin(
                 SpriteSortMode.Deferred,
                 BlendState.AlphaBlend,
-                SamplerState.PointClamp, // 保持一致性
+                Main.menuMode == 0 ? SamplerState.LinearClamp : SamplerState.PointClamp,
                 DepthStencilState.None, 
                 Main.Rasterizer, 
                 null, 

@@ -257,6 +257,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private int _frenzyRestTotalTicks;
 
         private int _baseDefense;
+        private int _attackDamage;
         private bool _heavySmashPhaseUnlocked;
         private int _orbitShardTargetCount;
         private int _orbitShardMaintainTicks;
@@ -470,11 +471,11 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private float GetSpeedMultiplier()
             => IsLowLifeBoostActive() ? LowLifeSpeedMultiplier : 1f;
 
-        private int GetContactDamage(float attackMultiplier = 1f)
-            => System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * ContactDamageMul * attackMultiplier));
+        private int GetContactDamage(float damageMultiplier = ContactDamageMul)
+            => System.Math.Max(1, (int)System.MathF.Round(_attackDamage * damageMultiplier));
 
         private int GetStoneDebrisDamage(float damageFactor)
-            => System.Math.Max(1, (int)System.MathF.Round(NPC.defDamage * StoneDebrisDamageMul * damageFactor));
+            => System.Math.Max(1, (int)System.MathF.Round(_attackDamage * damageFactor));
 
         private void TryTriggerPhaseDialogueLines()
         {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -11,7 +12,7 @@ namespace Luxcinder.Common.Graphics
     /// 拖尾绘制桥：装了 LuxSR 就交给它的无分配批次（合并 draw call），
     /// 没装则退回本地逐条绘制实现。
     /// <para>
-    /// 这里是对 LuxSR 的唯一引用点，LuxSR 缺失时不会触发类型加载（方法都带 JIT 守卫）。
+    /// LuxSR 调用集中在带 JIT 守卫的私有方法中。
     /// </para>
     /// </summary>
     public static class LuxTrailBridge
@@ -101,22 +102,28 @@ namespace Luxcinder.Common.Graphics
         #region LuxSR 路径（弱引用 JIT 守卫）
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void LibResetStats() => LuxSR.Common.Rendering.LuxTrailBatch.ResetStats();
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static int LibTrailCount() => LuxSR.Common.Rendering.LuxTrailBatch.LastTrailCount;
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static int LibTriangleCount() => LuxSR.Common.Rendering.LuxTrailBatch.LastTriangleCount;
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void LibBegin(Effect effect, Texture2D noise, float time)
             => LuxSR.Common.Rendering.LuxTrailBatch.Begin(effect, noise, time);
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void LibEnd() => LuxSR.Common.Rendering.LuxTrailBatch.End();
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void LibDrawLinear(IReadOnlyList<Vector2> points, Vector2 offset,
             float widthStart, float widthEnd, Color colorStart, Color colorEnd,
             Effect effect, Texture2D noise, float time,
@@ -127,6 +134,7 @@ namespace Luxcinder.Common.Graphics
         }
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static void LibDraw(IReadOnlyList<Vector2> points, Vector2 offset,
             WidthFunction width, ColorFunction color,
             Effect effect, Texture2D noise, float time,

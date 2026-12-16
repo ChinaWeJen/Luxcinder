@@ -1,8 +1,11 @@
 using System;
+using System.IO;
+using Luxcinder.Content.Projectiles;
+using Luxcinder.Content.World.OlympusRange;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.Audio;
-using Terraria.DataStructures;
 using Terraria.GameContent.ItemDropRules;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -11,21 +14,19 @@ namespace Luxcinder.Content.NPCs.Enemies.GoldenGuards;
 
 public sealed class HolyRelicDome : ModNPC
 {
-    private const float HoverHeight = 180f;
-    private const float HoverWidth = 140f;
-    private const float MaximumSpeed = 5.2f;
-    private const float MaximumAttackRange = 560f;
-    private const int AttackRateTicks = 110;
-    private const int AttackChargeTicks = 30;
-    private const int InitialAttackDelayMinTicks = 45;
-    private const int InitialAttackDelayMaxTicks = 90;
-    private const int SoundIntervalTicks = 180;
-    private const int VolleyDamage = 16;
+    private const int Hover = 0, Telegraph = 1, Recover = 2;
+    private const int LockTick = 24, ReleaseTick = 42;
+    private Vector2 Muzzle => NPC.Center + new Vector2(0f, 37f).RotatedBy(NPC.rotation);
+    internal static readonly float Spread = MathHelper.ToRadians(15);
+    private ref float State => ref NPC.ai[0];
+    private ref float Timer => ref NPC.ai[1];
+    private ref float Aim => ref NPC.ai[2];
+    private ref float Shot => ref NPC.ai[3];
+    private GoldenSquadOrder _order, _lastSentOrder;
+    private GoldenSquadTactics _tactics;
 
-    private ref float HoverTimer => ref NPC.ai[0];
-    private ref float AttackCooldown => ref NPC.ai[1];
-    private ref float MovementSoundCooldown => ref NPC.ai[2];
-    private ref float AttackCharge => ref NPC.ai[3];
+    internal Vector2 SquadMuzzle => Muzzle;
+    internal bool OccupiesAttack => State == Telegraph || State == Recover && Timer < 30;
 
     public override void SetStaticDefaults()
     {
@@ -38,26 +39,16 @@ public sealed class HolyRelicDome : ModNPC
     {
         NPC.width = 132;
         NPC.height = 114;
-        NPC.lifeMax = 220;
-        NPC.damage = 24;
-        NPC.defense = 18;
+        NPC.lifeMax = 165;
+        NPC.damage = 0;
+        NPC.defense = 12;
         NPC.knockBackResist = 0.1f;
         NPC.HitSound = new SoundStyle("Luxcinder/Assets/Sounds/Enemies/GoldenGuards/MetalImpact");
         NPC.DeathSound = SoundID.Item14 with { Volume = 0.8f };
         NPC.value = 1000f;
         NPC.npcSlots = 3f;
         NPC.noGravity = true;
-        NPC.noTileCollide = true;
         NPC.aiStyle = -1;
-    }
-
-    public override void OnSpawn(IEntitySource source)
-    {
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-        {
-            AttackCooldown = Main.rand.Next(InitialAttackDelayMinTicks, InitialAttackDelayMaxTicks + 1);
-            NPC.netUpdate = true;
-        }
     }
 
     public override void ModifyNPCLoot(NPCLoot npcLoot)
@@ -69,114 +60,163 @@ public sealed class HolyRelicDome : ModNPC
             maximumDropped: 5));
     }
 
+    internal void SetSquadOrder(GoldenSquadOrder order, GoldenSquadTactics tactics)
+    {
+        if (order.ChangedFrom(_lastSentOrder))
+        {
+            _lastSentOrder = order;
+            NPC.netUpdate = true;
+        }
+
+        _order = order;
+        _tactics = tactics;
+    }
+
+    internal bool ReadyForSquadShot(Player player) =>
+        State == Hover && Timer >= 100 && NPC.velocity.LengthSquared() < 8f &&
+        player.Center.Y - Muzzle.Y >= 26f && CanSeeFromMuzzle(player);
+
+    internal bool HasExitFor(Player player, NPC ally, Vector2 direction) =>
+        ally != null && GoldenGuardTerrain.HasVolleyExit(player, Muzzle, direction, Spread, ally);
+
+    private bool CanSeeFromMuzzle(Player player) =>
+        player != null && Vector2.DistanceSquared(NPC.Center, player.Center) <= 470f * 470f &&
+        OlympusEncounters.HasClearLine(Muzzle, player.Center);
+
     public override void AI()
     {
-        if (!GoldenGuardTargeting.TryGetActivePlayer(NPC, out Player player))
+        bool authority = GoldenGuardTargeting.Authority;
+        if (authority && _order.Paired && _tactics?.ActiveGuard == null)
         {
-            NPC.EncourageDespawn(60);
-            NPC.velocity.Y -= 0.06f;
-            return;
+            SetSquadOrder(default, null);
+            if (State == Telegraph)
+                Enter(Recover);
         }
 
-        HoverTimer++;
-        if (AttackCooldown > 0f)
-            AttackCooldown--;
-        if (MovementSoundCooldown > 0f)
-            MovementSoundCooldown--;
+        Player player = GoldenGuardTargeting.GetCombatTarget(NPC, _order, out Vector2 home);
 
-        float phase = HoverTimer * 0.018f + NPC.whoAmI * 0.61f;
-        Vector2 targetPosition = player.Center + new Vector2(
-            MathF.Sin(phase) * HoverWidth,
-            -HoverHeight + MathF.Sin(phase * 0.63f) * 34f);
-        MoveToward(targetPosition);
+        bool canShoot = CanSeeFromMuzzle(player);
+        Vector2 focus = canShoot ? player.Center : _order.Paired && player != null ? _order.LastSeen : home;
+        float side = _order.Paired && player != null ? MathF.CopySign(1f, NPC.Center.X - focus.X) :
+            NPC.whoAmI % 2 == 0 ? -1 : 1;
+        Timer++;
 
-        Vector2 toPlayer = player.Center - NPC.Center;
-        bool canSeePlayer = Collision.CanHitLine(
-            NPC.position,
-            NPC.width,
-            NPC.height,
-            player.position,
-            player.width,
-            player.height);
-        bool canAttack = toPlayer.LengthSquared() <= MaximumAttackRange * MaximumAttackRange && canSeePlayer;
-        UpdateAttack(player, canAttack);
-
-        if (MovementSoundCooldown <= 0f && NPC.velocity.LengthSquared() > 1f)
+        switch ((int)State)
         {
-            SoundEngine.PlaySound(SoundID.Item43 with { Volume = 0.55f, Pitch = -0.2f }, NPC.Center);
-            MovementSoundCooldown = SoundIntervalTicks;
+            case Hover:
+                Vector2 target = _order.Paired ? _order.Position : SoloHover(focus, side);
+                GoldenGuardTargeting.FlyToward(NPC, GoldenGuardTargeting.LocalFlightGoal(NPC, player, target, 365f), 3.5f);
+                if (authority && player != null && (!_order.Paired || _order.MayFire) &&
+                    ReadyForSquadShot(player) && OlympusEncounterNPC.CanStartAttack(NPC))
+                {
+                    Aim = (player.Center - Muzzle).ToRotation();
+                    Enter(Telegraph);
+                }
+                break;
+
+            case Telegraph:
+                NPC.velocity *= .73f;
+                if (Timer < LockTick && canShoot)
+                    Aim = (player.Center - Muzzle).ToRotation();
+                if (Timer == LockTick && authority)
+                    NPC.netUpdate = true;
+
+                if (!Main.dedServ)
+                {
+                    float charge = MathHelper.Clamp(Timer / ReleaseTick, 0f, 1f);
+                    Lighting.AddLight(Muzzle, .59f * charge, .25f * charge, .06f);
+                }
+
+                if (authority && !canShoot)
+                    FinishVolley(false);
+                else if (authority && Timer >= ReleaseTick)
+                {
+                    Vector2 direction = Aim.ToRotationVector2();
+                    bool safe = !_order.Paired || HasExitFor(player, _tactics.ActiveGuard, direction);
+                    FinishVolley(safe && FireVolley(direction));
+                }
+                break;
+
+            case Recover:
+                Vector2 low = focus + new Vector2(side * 105f, -82f);
+                GoldenGuardTargeting.FlyToward(NPC, GoldenGuardTargeting.LocalFlightGoal(NPC, player, low, 300f), 2.9f);
+                if (authority && Timer >= 76)
+                    Enter(Hover);
+                break;
         }
 
-        NPC.spriteDirection = toPlayer.X >= 0f ? -1 : 1;
-        NPC.rotation = MathHelper.Clamp(NPC.velocity.X * 0.035f, -0.18f, 0.18f);
-
-        if (Main.rand.NextBool(5))
-        {
-            Dust dust = Dust.NewDustDirect(
-                NPC.position,
-                NPC.width,
-                NPC.height,
-                Main.rand.NextBool() ? DustID.GoldFlame : DustID.GemTopaz,
-                Scale: 1.1f);
-            dust.noGravity = true;
-            dust.velocity = NPC.velocity * 0.35f;
-        }
+        NPC.spriteDirection = focus.X >= NPC.Center.X ? -1 : 1;
+        NPC.rotation = MathHelper.Clamp(NPC.velocity.X * .035f, -.18f, .18f);
+        if (!Main.dedServ)
+            UpdateAttackFeedback();
     }
 
-    private void MoveToward(Vector2 targetPosition)
+    private Vector2 SoloHover(Vector2 focus, float side)
     {
-        Vector2 offset = targetPosition - NPC.Center;
-        float distance = offset.Length();
-        Vector2 desiredVelocity = offset.SafeNormalize(Vector2.Zero) * MathHelper.Clamp(distance / 55f, 0f, MaximumSpeed);
-        NPC.velocity = Vector2.Lerp(NPC.velocity, desiredVelocity, 0.09f);
+        Vector2 high = focus + new Vector2(side * 146f, -186f);
+        Vector2 wide = focus + new Vector2(-side * 186f, -125f);
+        return GoldenGuardTargeting.CanTravel(NPC, high) ? high : wide;
     }
 
-    private void FireVolley(Player player)
+    private bool FireVolley(Vector2 direction)
     {
-        Vector2 direction = (player.Center - NPC.Center).SafeNormalize(Vector2.UnitY);
+        bool fired = false;
+        int group = NPC.GetGlobalNPC<OlympusEncounterNPC>().Group;
+        Vector2 muzzle = Muzzle;
         for (int i = -1; i <= 1; i++)
         {
-            Vector2 velocity = direction.RotatedBy(MathHelper.ToRadians(i * 11f)) * 6.5f;
-            Projectile.NewProjectile(
-                NPC.GetSource_FromAI(),
-                NPC.Center,
-                velocity,
-                ProjectileID.GoldenShowerHostile,
-                VolleyDamage,
-                2f,
-                Main.myPlayer);
+            Vector2 ray = direction.RotatedBy(i * Spread);
+            if (!OlympusEncounters.HasClearLine(muzzle, muzzle + ray * 32f))
+                continue;
+
+            Projectile.NewProjectile(NPC.GetSource_FromAI(), muzzle, ray * 6.5f,
+                ModContent.ProjectileType<GoldenLaser>(), 14, 2f, Main.myPlayer, ai0: 1f, ai1: group);
+            fired = true;
         }
+        return fired;
     }
 
-    private void UpdateAttack(Player player, bool canAttack)
+    private void FinishVolley(bool fired)
     {
-        if (AttackCooldown > 0f || !canAttack)
+        if (fired)
+            Shot++;
+        if (_order.Paired)
+            _tactics.FinishShot(fromDome: true, fired);
+        Enter(Recover);
+    }
+
+    private void UpdateAttackFeedback()
+    {
+        if (NPC.localAI[0] != State && State == Telegraph)
+            SoundEngine.PlaySound(SoundID.Item15 with { Volume = .65f, Pitch = .5f }, Muzzle);
+        if (NPC.localAI[1] != Shot)
         {
-            AttackCharge = Math.Max(0f, AttackCharge - 2f);
-            return;
+            SoundEngine.PlaySound(SoundID.Item75 with { Volume = .58f, Pitch = .18f }, Muzzle);
+            NPC.localAI[3] = 10f;
         }
+        else if (NPC.localAI[3] > 0f)
+            NPC.localAI[3]--;
+        NPC.localAI[0] = State;
+        NPC.localAI[1] = Shot;
+    }
 
-        AttackCharge++;
-        if (AttackCharge == 1f)
-            SoundEngine.PlaySound(SoundID.Item15 with { Volume = 0.6f, Pitch = 0.5f }, NPC.Center);
+    public override void SendExtraAI(BinaryWriter writer) => _order.Write(writer);
 
-        if ((int)AttackCharge % 3 == 0)
-        {
-            Dust dust = Dust.NewDustDirect(NPC.Center - new Vector2(8f), 16, 16, DustID.GoldFlame);
-            dust.noGravity = true;
-            dust.velocity = Main.rand.NextVector2Circular(2f, 2f);
-            dust.scale = 0.9f + AttackCharge / AttackChargeTicks * 0.5f;
-        }
+    public override void ReceiveExtraAI(BinaryReader reader) => _order = GoldenSquadOrder.Read(reader);
 
-        if (AttackCharge < AttackChargeTicks)
-            return;
+    public override void PostDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
+    {
+        Vector2 direction = Aim.ToRotationVector2();
+        if (State == Telegraph)
+            GoldenAttackEffects.DrawCharge(spriteBatch, screenPos, Muzzle, direction, Timer, LockTick, ReleaseTick, 430f, Spread);
+        else if (NPC.localAI[3] > 0f)
+            GoldenAttackEffects.DrawDischarge(spriteBatch, screenPos, Muzzle, direction, 10f - NPC.localAI[3], Spread);
+    }
 
-        if (Main.netMode != NetmodeID.MultiplayerClient)
-            FireVolley(player);
-
-        SoundEngine.PlaySound(SoundID.Item75 with { Volume = 0.7f, Pitch = 0.3f }, NPC.Center);
-        AttackCharge = 0f;
-        AttackCooldown = AttackRateTicks;
+    private void Enter(int state)
+    {
+        State = state;
+        Timer = 0;
         NPC.netUpdate = true;
     }
 

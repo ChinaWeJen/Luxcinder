@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -15,7 +16,7 @@ namespace Luxcinder.Content.Effects;
 /// 也没有 <c>MaxSweeps</c> 数量上限。
 /// </para>
 /// </summary>
-public sealed class LaserScorchSystem : ModSystem
+public static class LaserScorchSystem
 {
     private const bool Enabled = true;
 
@@ -23,19 +24,21 @@ public sealed class LaserScorchSystem : ModSystem
     private static readonly Color EmberColor = new(150, 62, 240);    // 紫罗兰余烬
     private static readonly Color HotCoreColor = new(235, 190, 255); // 白紫热芯
 
-    public override bool IsLoadingEnabled(Mod mod) => Enabled && !Main.dedServ;
-
-    public override void OnWorldUnload()
-    {
-        DecalSystem.Clear();
-    }
+    private static bool DecalsAvailable => ModLoader.HasMod("LuxSR");
 
     /// <summary>登记一段光束扫过的区域（激光每帧调用，内部按 3t 节流）。</summary>
     public static void AddSweep(Vector2 start, Vector2 end, float width)
     {
-        if (!Enabled || Main.dedServ || width <= 1f)
+        if (!Enabled || Main.dedServ || width <= 1f || !DecalsAvailable)
             return;
 
+        StampSweep(start, end, width);
+    }
+
+    [JITWhenModsEnabled("LuxSR")]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StampSweep(Vector2 start, Vector2 end, float width)
+    {
         // 焦痕：暗色宽带
         DecalSystem.StampLine(start, end, width * 1.1f, ScorchColor);
 
@@ -49,7 +52,7 @@ public sealed class LaserScorchSystem : ModSystem
     /// </summary>
     public static void TraceSweepPoint(Vector2 origin, Vector2 unit, float length)
     {
-        if (!Enabled || Main.dedServ || length <= 8f)
+        if (!Enabled || Main.dedServ || length <= 8f || !DecalsAvailable)
             return;
 
         float along = Main.rand.NextFloat(0.30f, 1.0f);
@@ -57,7 +60,7 @@ public sealed class LaserScorchSystem : ModSystem
             + Main.rand.NextVector2Circular(18f, 18f);
 
         float size = Main.rand.NextFloat(40f, 90f);
-        DecalSystem.Stamp(pos, size, EmberColor * 0.9f);
+        StampScorch(pos, size, EmberColor * 0.9f);
     }
 
     /// <summary>命中点的岩浆溅射（糊一大团熔岩 + 反向飞散余烬）。</summary>
@@ -70,8 +73,11 @@ public sealed class LaserScorchSystem : ModSystem
             + direction * Main.rand.NextFloat(4f, 26f)
             + Main.rand.NextVector2Circular(10f, 10f);
 
-        DecalSystem.Stamp(pos, Main.rand.NextFloat(50f, 110f), EmberColor * 0.85f);
-        DecalSystem.Stamp(pos, Main.rand.NextFloat(20f, 45f), HotCoreColor * 0.8f);
+        if (DecalsAvailable)
+        {
+            StampScorch(pos, Main.rand.NextFloat(50f, 110f), EmberColor * 0.85f);
+            StampScorch(pos, Main.rand.NextFloat(20f, 45f), HotCoreColor * 0.8f);
+        }
 
         if (Main.rand.NextBool(3))
         {
@@ -97,4 +103,9 @@ public sealed class LaserScorchSystem : ModSystem
             cinder.noGravity = true;
         }
     }
+
+    [JITWhenModsEnabled("LuxSR")]
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static void StampScorch(Vector2 position, float size, Color color)
+        => DecalSystem.Stamp(position, size, color);
 }

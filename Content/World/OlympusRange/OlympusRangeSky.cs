@@ -3,25 +3,22 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
-using Terraria.Graphics.Effects;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
-    internal sealed class OlympusRangeSky : CustomSky
+    internal sealed class OlympusRangeSky
     {
-        internal const string SkyKey = "Luxcinder:OlympusRangeSky";
-
         private const string TexPath1 = "Content/Backgrounds/MountOlympus/MountOlympusBackground1";
         private const string TexPath2 = "Content/Backgrounds/MountOlympus/MountOlympusBackground2";
         private const string TexPath3 = "Content/Backgrounds/MountOlympus/MountOlympusBackground3";
         private const string TexPath4 = "Content/Backgrounds/MountOlympus/MountOlympusBackground4";
         private const string TexPath5 = "Content/Backgrounds/MountOlympus/MountOlympusBackground5";
 
-        private const float FadeInStep = 0.022f;
-        private const float FadeOutStep = 0.016f;
+        private const int TransitionTicks = 24;
         private const float TwilightFraction = 0.12f;
-        private const float DeepNightBrightness = 0.72f;
+        private const float DeepNightBrightness = 0.52f;
+        private const float MoonlitNightBrightness = 0.68f;
         private const float CloudScrollSpeed = 2.875f;
         private const float CloudJitterAmplitude = 3f;
         private const float CloudJitterSpeed = 0.55f;
@@ -47,58 +44,40 @@ namespace Luxcinder.Content.World.OlympusRange
         private Asset<Texture2D> _layer5Asset;
         private float _heightRatio;
         private float _horizontalRatio;
-        private float _opacity;
-        private bool _requested;
+        private int _blendTicks;
+        private bool _insideRange;
 
-        internal bool IsRequested => _requested;
+        internal float Opacity => _blendTicks / (float)TransitionTicks;
+        internal bool IsFadingOut => !_insideRange && _blendTicks > 0;
 
-        public override void Reset()
+        internal void Reset()
         {
-            _opacity = 0f;
-            _requested = false;
+            _blendTicks = 0;
+            _insideRange = false;
             _heightRatio = 0f;
             _horizontalRatio = 0f;
         }
 
-        public override void Activate(Vector2 position, params object[] args)
+        internal void Update(Player player)
         {
-            _requested = true;
-        }
+            bool hasPlayer = !Main.gameMenu && player is { active: true };
+            _insideRange = hasPlayer && OlympusRangeSceneEffect.IsPlayerInBackgroundRange(player);
 
-        public override void Deactivate(params object[] args)
-        {
-            _requested = false;
-        }
-
-        public override bool IsActive() => _requested || _opacity > 0.001f;
-
-        public override void Update(GameTime gameTime)
-        {
-            float target = 0f;
-            if (!Main.gameMenu && Main.LocalPlayer is { active: true } player)
+            if (hasPlayer)
             {
                 float heightRatio = GetMountainHeightRatio(player);
-                _heightRatio = _opacity <= 0.001f
+                _heightRatio = _blendTicks == 0
                     ? heightRatio
                     : MathHelper.Lerp(_heightRatio, heightRatio, HeightLerp);
                 _horizontalRatio = GetMountainHorizontalRatio(player);
-
-                if (_requested)
-                    target = OlympusRangeSceneEffect.CalculateTargetBlend(player);
             }
 
-            float step = target > _opacity ? FadeInStep : FadeOutStep;
-            _opacity = MoveTowards(_opacity, target, step);
+            _blendTicks = Math.Clamp(_blendTicks + (_insideRange ? 1 : -1), 0, TransitionTicks);
         }
 
-        public override void Draw(SpriteBatch spriteBatch, float minDepth, float maxDepth)
+        internal void Draw(SpriteBatch spriteBatch, bool pixelPerfect)
         {
-            if (Main.gameMenu || Main.dedServ || _opacity <= 0.001f)
-                return;
-            if (maxDepth < 0f || minDepth >= 0f)
-                return;
-
-            if (!OlympusRangeSkySystem.IsDrawingWorldBackground)
+            if (!pixelPerfect)
             {
                 DrawLayers(spriteBatch, Main.screenWidth, Main.screenHeight, pixelPerfect: false);
                 return;
@@ -124,14 +103,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private void DrawLayers(SpriteBatch spriteBatch, int width, int height, bool pixelPerfect)
         {
-            Texture2D layer5 = GetLayerTexture(5);
-            Texture2D layer4 = GetLayerTexture(4);
-            Texture2D layer3 = GetLayerTexture(3);
-            Texture2D layer2 = GetLayerTexture(2);
-            Texture2D layer1 = GetLayerTexture(1);
-            if (layer5 == null || layer4 == null || layer3 == null || layer2 == null || layer1 == null)
-                return;
-
+            float opacity = Opacity;
             Color sceneTint = GetSceneTint();
 
             float layer1Fade = 1f - SmoothStep01((_heightRatio - 0.50f) / (0.72f - 0.50f));
@@ -153,22 +125,22 @@ namespace Luxcinder.Content.World.OlympusRange
 
             DrawLayer(
                 spriteBatch,
-                layer5,
-                GetLayerTint(sceneTint, 5, _opacity),
+                _layer5Asset.Value,
+                GetLayerTint(sceneTint, 5, opacity),
                 width, height, pixelPerfect,
                 horizontalShift * Layer5HorizontalRatio,
                 mountainY * Layer5DownshiftMaxRatio);
             DrawLayer(
                 spriteBatch,
-                layer4,
-                GetLayerTint(sceneTint, 4, _opacity),
+                _layer4Asset.Value,
+                GetLayerTint(sceneTint, 4, opacity),
                 width, height, pixelPerfect,
                 peakX,
                 mountainY * PeakDownshiftMaxRatio);
             DrawLayer(
                 spriteBatch,
-                layer3,
-                GetLayerTint(sceneTint, 3, _opacity),
+                _layer3Asset.Value,
+                GetLayerTint(sceneTint, 3, opacity),
                 width, height, pixelPerfect,
                 peakX + cloudDrift,
                 mountainY * Layer3DownshiftMaxRatio);
@@ -176,8 +148,8 @@ namespace Luxcinder.Content.World.OlympusRange
             {
                 DrawLayer(
                     spriteBatch,
-                    layer2,
-                    GetLayerTint(sceneTint, 2, _opacity * layer2Fade),
+                    _layer2Asset.Value,
+                    GetLayerTint(sceneTint, 2, opacity * layer2Fade),
                     width, height, pixelPerfect,
                     horizontalShift * Layer2HorizontalRatio,
                     foregroundY * Layer2DownshiftMaxRatio);
@@ -186,8 +158,8 @@ namespace Luxcinder.Content.World.OlympusRange
             {
                 DrawLayer(
                     spriteBatch,
-                    layer1,
-                    GetLayerTint(sceneTint, 1, _opacity * layer1Fade),
+                    _layer1Asset.Value,
+                    GetLayerTint(sceneTint, 1, opacity * layer1Fade),
                     width, height, pixelPerfect,
                     horizontalShift * Layer1HorizontalRatio,
                     foregroundY * Layer1DownshiftMaxRatio);
@@ -224,34 +196,20 @@ namespace Luxcinder.Content.World.OlympusRange
                 spriteBatch.Draw(texture, new Rectangle(x, startY, scaledWidth, scaledHeight), tint);
         }
 
-        private Texture2D GetLayerTexture(int layerIndex)
+        internal bool TryLoadTextures()
         {
             try
             {
-                switch (layerIndex)
-                {
-                    case 1:
-                        _layer1Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath1}", AssetRequestMode.ImmediateLoad);
-                        return _layer1Asset.Value;
-                    case 2:
-                        _layer2Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath2}", AssetRequestMode.ImmediateLoad);
-                        return _layer2Asset.Value;
-                    case 3:
-                        _layer3Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath3}", AssetRequestMode.ImmediateLoad);
-                        return _layer3Asset.Value;
-                    case 4:
-                        _layer4Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath4}", AssetRequestMode.ImmediateLoad);
-                        return _layer4Asset.Value;
-                    case 5:
-                        _layer5Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath5}", AssetRequestMode.ImmediateLoad);
-                        return _layer5Asset.Value;
-                    default:
-                        return null;
-                }
+                _layer1Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath1}", AssetRequestMode.ImmediateLoad);
+                _layer2Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath2}", AssetRequestMode.ImmediateLoad);
+                _layer3Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath3}", AssetRequestMode.ImmediateLoad);
+                _layer4Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath4}", AssetRequestMode.ImmediateLoad);
+                _layer5Asset ??= ModContent.Request<Texture2D>($"Luxcinder/{TexPath5}", AssetRequestMode.ImmediateLoad);
+                return true;
             }
             catch
             {
-                return null;
+                return false;
             }
         }
 
@@ -284,7 +242,7 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             Color timeTint = GetTimePaletteTint();
             Color vanillaTint = Main.ColorOfTheSkies;
-            float vanillaInfluence = Main.dayTime ? 0.28f : 0.18f;
+            float vanillaInfluence = Main.dayTime ? 0.45f : 0.40f;
             return Color.Lerp(timeTint, vanillaTint, vanillaInfluence);
         }
 
@@ -305,8 +263,8 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             float nightT = MathHelper.Clamp((float)(Main.time / 32400.0), 0f, 1f);
-            float moonHeight = MathF.Pow(Math.Max(0f, MathF.Sin(MathHelper.Pi * nightT)), 0.75f);
-            Color nightTint = Color.Lerp(deepNightTint, moonlitTint, moonHeight);
+            float moonlight = GetMoonlightRatio(nightT);
+            Color nightTint = Color.Lerp(deepNightTint, moonlitTint, moonlight);
 
             if (nightT < TwilightFraction)
             {
@@ -327,11 +285,14 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             Color layerTint = layerIndex switch
             {
-                5 => Color.Lerp(sceneTint, Color.White, Main.dayTime ? 0.10f : 0.18f),
+                5 => Color.Lerp(sceneTint, Color.White, Main.dayTime ? 0.10f : 0.04f),
                 4 => ScaleRgb(sceneTint, 0.96f),
-                3 => Color.Lerp(sceneTint, new Color(220, 235, 249), Main.dayTime ? 0.12f : 0.30f),
-                2 => ScaleRgb(sceneTint, Main.dayTime ? 0.86f : 0.82f),
-                1 => ScaleRgb(sceneTint, Main.dayTime ? 0.74f : 0.68f),
+                3 => Color.Lerp(
+                    sceneTint,
+                    Main.dayTime ? new Color(220, 235, 249) : new Color(145, 169, 205),
+                    Main.dayTime ? 0.12f : 0.10f),
+                2 => ScaleRgb(sceneTint, Main.dayTime ? 0.86f : 0.72f),
+                1 => ScaleRgb(sceneTint, Main.dayTime ? 0.74f : 0.58f),
                 _ => sceneTint
             };
 
@@ -347,6 +308,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 return 1f;
 
             float nightT = MathHelper.Clamp((float)(Main.time / 32400.0), 0f, 1f);
+            float moonlight = GetMoonlightRatio(nightT);
+            float moonBrightness = MathHelper.Lerp(DeepNightBrightness, MoonlitNightBrightness, moonlight);
             float darknessProgress;
             if (nightT < TwilightFraction)
             {
@@ -361,7 +324,15 @@ namespace Luxcinder.Content.World.OlympusRange
                 darknessProgress = 1f;
             }
 
-            return MathHelper.Lerp(1f, DeepNightBrightness, darknessProgress);
+            return MathHelper.Lerp(1f, moonBrightness, darknessProgress);
+        }
+
+        private static float GetMoonlightRatio(float nightT)
+        {
+            float moonHeight = MathF.Pow(Math.Max(0f, MathF.Sin(MathHelper.Pi * nightT)), 0.75f);
+            float phaseAngle = MathHelper.Clamp(Main.moonPhase, 0, 7) * (MathHelper.Pi / 4f);
+            float phaseIllumination = 0.5f + 0.5f * MathF.Cos(phaseAngle);
+            return moonHeight * phaseIllumination;
         }
 
         private static Color ScaleRgb(Color color, float factor)
@@ -381,13 +352,6 @@ namespace Luxcinder.Content.World.OlympusRange
                 (byte)(color.G * factor),
                 (byte)(color.B * factor),
                 (byte)(color.A * factor));
-        }
-
-        private static float MoveTowards(float current, float target, float maxDelta)
-        {
-            if (Math.Abs(target - current) <= maxDelta)
-                return target;
-            return current + Math.Sign(target - current) * maxDelta;
         }
 
         private static float SmoothStep01(float value)

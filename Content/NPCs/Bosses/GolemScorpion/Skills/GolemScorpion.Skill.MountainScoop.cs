@@ -188,7 +188,7 @@ public partial class GolemScorpion : ModNPC
         EnsureNormalCombatPhysics();
         StateTimer++;
 
-        NPC.damage = GetContactDamage();
+        NPC.damage = GetContactDamage(RecoveryContactDamageMul);
         NPC.noTileCollide = true;
         Vector2 holdCenter = new(_mountainScoopAnchorX, _mountainScoopSurfaceY - NPC.height * 0.5f + 20f);
         NPC.Center = Vector2.Lerp(NPC.Center, holdCenter, 0.24f);

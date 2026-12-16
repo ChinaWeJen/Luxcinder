@@ -1,6 +1,5 @@
 using Microsoft.Xna.Framework;
 using Terraria;
-using Terraria.Graphics.Effects;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.World.OlympusRange
@@ -21,24 +20,13 @@ namespace Luxcinder.Content.World.OlympusRange
 
         public override float GetWeight(Player player) => CalculateTargetBlend(player);
 
-        public override void SpecialVisuals(Player player, bool isActive)
-        {
-            if (Main.dedServ || player == null || player.whoAmI != Main.myPlayer)
-                return;
+        internal static bool IsPlayerInBackgroundRange(Player player) =>
+            CalculateTargetBlend(player, fadeAtEdges: false) > 0f;
 
-            if (SkyManager.Instance[OlympusRangeSky.SkyKey] is not OlympusRangeSky sky ||
-                sky.IsRequested == isActive)
-            {
-                return;
-            }
+        internal static float CalculateTargetBlend(Player player) =>
+            CalculateTargetBlend(player, fadeAtEdges: true);
 
-            if (isActive)
-                SkyManager.Instance.Activate(OlympusRangeSky.SkyKey, player.Center);
-            else
-                SkyManager.Instance.Deactivate(OlympusRangeSky.SkyKey);
-        }
-
-        internal static float CalculateTargetBlend(Player player)
+        private static float CalculateTargetBlend(Player player, bool fadeAtEdges)
         {
             if (player == null || Main.gameMenu)
                 return 0f;
@@ -49,40 +37,9 @@ namespace Luxcinder.Content.World.OlympusRange
             if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
                 return 0f;
 
-            int leftBound = startX;
-            int rightBound = endX;
-            int regionWidth = Math.Max(1, rightBound - leftBound + 1);
-            float outerLeft = leftBound;
-            float outerRight = rightBound;
-            float fadeBand = Math.Max(6f, regionWidth * HorizontalFadeRatio);
-            float innerLeft = outerLeft + fadeBand;
-            float innerRight = outerRight - fadeBand;
-            if (innerLeft > innerRight)
-            {
-                float mid = (outerLeft + outerRight) * 0.5f;
-                innerLeft = mid;
-                innerRight = mid;
-            }
-
             float playerX = player.Center.X / 16f;
-            if (playerX < outerLeft || playerX > outerRight)
+            if (playerX < startX || playerX > endX)
                 return 0f;
-
-            float horizontalBlend;
-            if (playerX < innerLeft)
-            {
-                float t = (playerX - outerLeft) / Math.Max(1f, innerLeft - outerLeft);
-                horizontalBlend = SmoothStep(MathHelper.Clamp(t, 0f, 1f));
-            }
-            else if (playerX > innerRight)
-            {
-                float t = (outerRight - playerX) / Math.Max(1f, outerRight - innerRight);
-                horizontalBlend = SmoothStep(MathHelper.Clamp(t, 0f, 1f));
-            }
-            else
-            {
-                horizontalBlend = 1f;
-            }
 
             float playerY = player.Center.Y / 16f;
             int peakY;
@@ -100,6 +57,17 @@ namespace Luxcinder.Content.World.OlympusRange
                 bottomLimitY = Main.maxTilesY - 10;
             if (bottomLimitY < peakY + 8)
                 bottomLimitY = peakY + 8;
+            if (playerY >= bottomLimitY)
+                return 0f;
+            if (!fadeAtEdges)
+                return 1f;
+
+            float halfWidth = (endX - startX) * 0.5f;
+            float fadeBand = Math.Min(halfWidth, Math.Max(6f, (endX - startX + 1) * HorizontalFadeRatio));
+            float distanceFromEdge = Math.Min(playerX - startX, endX - playerX);
+            float horizontalBlend = distanceFromEdge >= fadeBand
+                ? 1f
+                : SmoothStep(distanceFromEdge / Math.Max(1f, fadeBand));
 
             float fadeRange = Math.Max(12f, mountainHeight * VerticalFadeRatio);
             float maxFade = Math.Max(10f, (bottomLimitY - peakY) * 0.35f);
@@ -107,11 +75,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 fadeRange = maxFade;
 
             float verticalBlend;
-            if (playerY >= bottomLimitY)
-            {
-                verticalBlend = 0f;
-            }
-            else if (playerY > bottomLimitY - fadeRange)
+            if (playerY > bottomLimitY - fadeRange)
             {
                 float t = (bottomLimitY - playerY) / Math.Max(1f, fadeRange);
                 verticalBlend = SmoothStep(MathHelper.Clamp(t, 0f, 1f));

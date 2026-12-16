@@ -23,6 +23,7 @@ internal sealed class MainMenuCameraMode
     private const string LabelKey = "Mods.Luxcinder.Menu.CameraMode";
     private const float TextScale = 0.9f;
     private const int Padding = 10;
+    private const int MusicButtonWidth = 52;
     private static readonly TimeSpan CursorIdleDelay = TimeSpan.FromSeconds(2);
 
     private ILHook? _themeSelectorHook;
@@ -32,10 +33,12 @@ internal sealed class MainMenuCameraMode
     private Point _lastCursorPosition;
     private TimeSpan _lastCursorMovement;
 
-    internal bool IsActive => _active && IsAvailable;
+    internal bool IsActive => _active && CameraAvailable && IsOnHomeScreen;
     internal bool ShowCursor { get; private set; }
 
-    private bool IsAvailable => _drawHookInstalled && _themeHookInstalled && Program.LoadedEverything &&
+    private bool CameraAvailable => _drawHookInstalled && _themeHookInstalled;
+
+    private static bool IsOnHomeScreen => Program.LoadedEverything &&
         Main.gameMenu && Main.menuMode == 0 && !Main.MenuUI.IsVisible && MenuLoader.CurrentMenu is LuxcinderModMenu;
 
     internal void Load(Mod mod)
@@ -70,28 +73,36 @@ internal sealed class MainMenuCameraMode
         ShowCursor = false;
     }
 
-    internal Rectangle Update(MenuInput input, TimeSpan now)
+    internal (Rectangle Camera, Rectangle Music) Update(MenuInput input, TimeSpan now, LuxcinderModMenu? menu)
     {
         ShowCursor = false;
-        if (!IsAvailable)
+        if (!IsOnHomeScreen || menu == null)
         {
             _active = false;
-            return Rectangle.Empty;
+            return default;
         }
 
         if (!Main.hasFocus || PlayerInput.UsingGamepad)
-            return Rectangle.Empty;
+            return default;
 
-        Vector2 size = FontAssets.MouseText.Value.MeasureString(Language.GetTextValue(LabelKey)) * TextScale;
-        int width = (int)MathF.Ceiling(size.X) + Padding * 2;
-        int height = (int)MathF.Ceiling(size.Y) + Padding * 2;
-        Rectangle bounds = new(Main.screenWidth - width, Main.screenHeight - height, width, height);
-        bool hovering = bounds.Contains(input.Mouse);
-        bool toggled = hovering && input.Click;
+        string label = Language.GetTextValue(LabelKey);
+        Vector2 size = MainMenuFontSystem.Body.MeasureString(label);
+        float scale = FitLabel(size);
+        int width = CameraAvailable ? Math.Max(MusicButtonWidth, (int)MathF.Ceiling(size.X * scale) + Padding * 2) : 0;
+        int height = Math.Max(MusicButtonWidth, (int)MathF.Ceiling(size.Y * scale) + Padding * 2);
+        Rectangle camera = new(Main.screenWidth - width, Main.screenHeight - height, width, height);
+        Rectangle music = CameraAvailable
+            ? new(camera.Center.X - MusicButtonWidth / 2, camera.Top - height, MusicButtonWidth, height)
+            : new(Main.screenWidth - MusicButtonWidth, camera.Top, MusicButtonWidth, height);
+        bool toggled = camera.Contains(input.Mouse) && input.Click;
         if (toggled)
         {
             _active = !_active;
             SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+        else if (music.Contains(input.Mouse) && input.Click)
+        {
+            menu.ToggleMenuMusic();
         }
 
         if (_active)
@@ -104,17 +115,25 @@ internal sealed class MainMenuCameraMode
             ShowCursor = now - _lastCursorMovement < CursorIdleDelay;
         }
 
-        return hovering ? bounds : Rectangle.Empty;
+        if (!camera.Contains(input.Mouse) && !music.Contains(input.Mouse))
+            return default;
+
+        return (CameraAvailable ? camera : Rectangle.Empty, music);
     }
 
     internal void Draw(SpriteBatchX batch, Rectangle bounds, float seconds, MenuSceneLighting lighting)
     {
-        DynamicSpriteFont font = FontAssets.MouseText.Value;
+        DynamicSpriteFont font = MainMenuFontSystem.Body;
         string label = Language.GetTextValue(LabelKey);
         Vector2 position = bounds.Location.ToVector2() + new Vector2(Padding);
-        lighting.DrawTextFog(batch, position, font.MeasureString(label) * TextScale, seconds, emphasized: true);
-        batch.WrappedSpriteBatch.DrawString(font, label, position, Color.White, 0f, Vector2.Zero, TextScale, SpriteEffects.None, 0f);
+        Vector2 size = font.MeasureString(label);
+        float scale = FitLabel(size);
+        lighting.DrawTextFog(batch, position, size * scale, seconds, emphasized: true);
+        batch.WrappedSpriteBatch.DrawString(font, label, position, Color.White, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
     }
+
+    private static float FitLabel(Vector2 size) =>
+        Math.Min(TextScale, Math.Max(1, Main.screenWidth - Padding * 2) / Math.Max(1f, size.X));
 
     private void SkipNativeControls(ILContext il)
     {

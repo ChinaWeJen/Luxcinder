@@ -16,6 +16,7 @@ namespace Luxcinder.Common.Systems;
 internal sealed class LuxcinderLanguageSystem : ModSystem
 {
     private const string PreferenceKey = "Culture";
+    private const string GameCulturePreferenceKey = "GameCulture";
     private const string ModDescriptionKey = "Mods.Luxcinder.Menu.ModDescription";
     internal const string English = "en-US";
     internal const string SimplifiedChinese = "zh-Hans";
@@ -39,8 +40,13 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
     private static readonly Dictionary<string, string> GeneratedSignKeys = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, string> GeneratedChestKeys = new(StringComparer.Ordinal);
 
-    internal static string Selection { get; private set; } = FollowGame;
+    private static string _selection = FollowGame;
+    private static string? _lastGameCulture;
+
+    internal static string Selection => GetSelection(_selection, Language.ActiveCulture?.Name, _lastGameCulture);
     internal static string CultureName => Selection == FollowGame ? FromGame(Language.ActiveCulture?.Name) : Selection;
+    internal static bool IsChinese(string? culture) => culture is SimplifiedChinese or TraditionalChinese
+        or "zh-CN" or "zh-SG" or "zh-TW" or "zh-HK" or "zh-MO";
 
     public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
 
@@ -48,14 +54,19 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
     {
         string preferencePath = Path.Combine(Main.SavePath, "LuxcinderLanguage.json");
         _preferences = new Preferences(preferencePath);
+        _lastGameCulture = Language.ActiveCulture?.Name;
         if (File.Exists(preferencePath) && _preferences.Load())
-            Selection = Normalize(_preferences.Get(PreferenceKey, FollowGame));
+        {
+            _selection = Normalize(_preferences.Get(PreferenceKey, FollowGame));
+            _lastGameCulture = _preferences.Get(GameCulturePreferenceKey, _lastGameCulture);
+        }
         _reloadLanguage = typeof(LanguageManager)
             .GetMethod("ReloadLanguage", BindingFlags.Instance | BindingFlags.NonPublic)!
             .CreateDelegate<Action<LanguageManager, bool>>();
         foreach (var (code, _) in Languages)
             _overlays.Add(code, ReadLocalization(code));
         On_LanguageManager.LoadActiveCultureTranslationsFromSources += ApplyLanguage;
+        LanguageManager.Instance.OnLanguageChanged += OnGameLanguageChanged;
         On_Main.GUIChatDrawInner += DrawGeneratedSign;
         On_Main.DrawMap_FindChestName += DrawMapChestName;
         On_ChestUI.DrawName += DrawGeneratedChestName;
@@ -70,6 +81,7 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
     public override void Unload()
     {
         On_LanguageManager.LoadActiveCultureTranslationsFromSources -= ApplyLanguage;
+        LanguageManager.Instance.OnLanguageChanged -= OnGameLanguageChanged;
         On_Main.GUIChatDrawInner -= DrawGeneratedSign;
         On_Main.DrawMap_FindChestName -= DrawMapChestName;
         On_ChestUI.DrawName -= DrawGeneratedChestName;
@@ -81,18 +93,54 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
         _modInfoDescription = null;
         _preferences = null;
         _reloadLanguage = null;
-        Selection = FollowGame;
+        _selection = FollowGame;
+        _lastGameCulture = null;
     }
 
     internal static void Select(string selection)
     {
         selection = Normalize(selection);
-        if (Selection == selection || _reloadLanguage == null)
+        if (_reloadLanguage == null)
             return;
 
-        Selection = selection;
-        _reloadLanguage(LanguageManager.Instance, true);
-        _preferences?.Put(PreferenceKey, selection);
+        GameCulture? gameCulture = selection switch
+        {
+            SimplifiedChinese or TraditionalChinese => GameCulture.FromCultureName(GameCulture.CultureName.Chinese),
+            English => GameCulture.FromCultureName(GameCulture.CultureName.English),
+            _ => Language.ActiveCulture,
+        };
+        if (_selection == selection && gameCulture == Language.ActiveCulture && _lastGameCulture == gameCulture?.Name)
+            return;
+
+        _selection = selection;
+        _lastGameCulture = gameCulture?.Name;
+        if (gameCulture != null && Language.ActiveCulture != gameCulture)
+        {
+            LanguageManager.Instance.SetLanguage(gameCulture);
+            if (!Main.SaveSettings())
+                ModContent.GetInstance<LuxcinderLanguageSystem>().Mod.Logger.Warn("Could not save the Terraria language selection.");
+        }
+        else
+        {
+            _reloadLanguage(LanguageManager.Instance, true);
+        }
+        SaveSelection();
+    }
+
+    private static void OnGameLanguageChanged(LanguageManager manager)
+    {
+        if (_selection != Japanese || manager.ActiveCulture?.Name == _lastGameCulture)
+            return;
+
+        _selection = FollowGame;
+        _lastGameCulture = manager.ActiveCulture?.Name;
+        SaveSelection();
+    }
+
+    private static void SaveSelection()
+    {
+        _preferences?.Put(PreferenceKey, _selection);
+        _preferences?.Put(GameCulturePreferenceKey, _lastGameCulture);
         if (_preferences?.Save() == false)
             ModContent.GetInstance<LuxcinderLanguageSystem>().Mod.Logger.Warn("Could not save the Luxcinder language selection.");
     }
@@ -100,6 +148,14 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
     private static string Normalize(string? culture) => culture switch
     {
         English or SimplifiedChinese or TraditionalChinese or Japanese => culture,
+        _ => FollowGame,
+    };
+
+    internal static string GetSelection(string selection, string? gameCulture, string? previousGameCulture) => selection switch
+    {
+        SimplifiedChinese or TraditionalChinese when IsChinese(gameCulture) => selection,
+        English when gameCulture == English => English,
+        Japanese when gameCulture == previousGameCulture => Japanese,
         _ => FollowGame,
     };
 
@@ -140,7 +196,21 @@ internal sealed class LuxcinderLanguageSystem : ModSystem
 
             string prefix = name.Length == culture.Length ? "" : name[(culture.Length + 1)..];
             using var reader = new StreamReader(Mod.GetFileStream(path));
-            ReadValues(HjsonValue.Parse(reader.ReadToEnd()).Qo(), prefix, values);
+            string text = reader.ReadToEnd();
+            JsonValue localization;
+            try
+            {
+                localization = HjsonValue.Parse(text);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidDataException($"Invalid localization file '{path}': {ex.Message}", ex);
+            }
+
+            if (localization is not JsonObject root)
+                throw new InvalidDataException($"Localization file '{path}' must contain an HJSON object.");
+
+            ReadValues(root, prefix, values);
         }
 
         // Generated vanilla signs and chests in existing worlds store text in the generator's language.

@@ -50,6 +50,9 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Olympus_Voyage:
+                ModContent.GetInstance<Content.World.OlympusRange.OlympusVoyage>().ReceiveVoyage(reader, whoAmI);
+                return;
             case LuxPacketId.Inventory_Consume:
                 if (Main.netMode == NetmodeID.MultiplayerClient)
                     LuxNet.ApplyInventoryConsumption(reader);

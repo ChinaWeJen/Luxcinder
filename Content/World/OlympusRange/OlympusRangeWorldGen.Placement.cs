@@ -14,14 +14,15 @@ public static partial class OlympusRangeWorldGen
 {
     private readonly record struct Candidate(int Left, int LeftToe, int RightToe, int Tier, int Extension, int Cost, uint Tie);
     private readonly record struct LayoutChoice(Candidate Site, int SaddleOffset, Point PeakOffset);
-    private readonly record struct CaveChoice(int Horizontal, int Depth, bool FollowPeaks, bool EasternReturn, int WestExtension = 0);
+    private readonly record struct CaveChoice(int Horizontal, int Depth, bool FollowPeaks, bool EasternReturn,
+        int WestExtension = 0, bool Compact = false);
     private readonly record struct Column(int X, int Top, int Bottom)
     {
         internal Rectangle Area => new(X, Top, 1, Bottom - Top + 1);
     }
 
     private sealed record Site(OlympusRangeContext Terrain, CavePlan Cave, Column[] Footprint, OlympusFoothills.Edge[] Edges,
-        List<ForestPlant> Plants, List<LooseChest> Chests, List<IslandMove> IslandMoves)
+        List<ForestPlant> Plants, List<LooseChest> Chests, List<IslandMove> IslandMoves, Column[] TrailRopes, AncientPassage Passage)
     {
         internal int RehousedChests { get; set; }
         internal Point Portal => new(Terrain.Region.CenterX - AncientDeepLightPortalShared.OriginX,
@@ -71,25 +72,9 @@ public static partial class OlympusRangeWorldGen
                     ModContent.GetInstance<Luxcinder>().Logger.Warn($"[WorldGen] StructureMap unavailable for seed {seed}.");
                     return;
                 }
-                bool buildOlympus = LuxcinderWorldGenConfig.Instance.EnableOlympusRange;
-                if (buildOlympus)
-                {
-                    OlympusRangeActive = true;
-                    SetProgress(progress, MountainsProgressText);
-                    var library = ModContent.GetInstance<MuseLibrary.MuseLibraryWorld>();
-                    IReadOnlyList<int> deepAlignments = [];
-                    Build("MuseLibrarySurvey", () => deepAlignments = library.FindDeepAlignments());
-                    Build("OlympusRange", () => SelectAndBuild(seed, progress, deepAlignments));
-                    Build("OlympusPortal", BuildMissingPortal);
-                    Build("MuseLibrary", library.BuildAtOlympus);
-                    OlympusRangeActive = false;
-                }
-                // Let the widest underground footprint settle first. The other buildings can
-                // route around it, and they all still see other mods' completed reservations.
-                Build("JungleObservatory", () => ModContent.GetInstance<JungleObservatory.JungleObservatoryWorldGen>().BuildFinal());
+                Build("JungleObservatory", BuildObservatory);
                 Build("ShimmerSluice", () => ModContent.GetInstance<ShimmerSluice.ShimmerSluiceWorldGen>().BuildFinal());
                 Build("SnowfieldRefuge", () => ModContent.GetInstance<SnowfieldRefuge.SnowfieldRefugeWorldGen>().BuildFinal());
-                if (buildOlympus) Build("OlympusRuins", () => BuildMissingRuins(seed));
                 Build("SunkenSanctum", SunkenSanctumWorldGen.Build);
                 Build("CustomRuins", () => CustomRuinWorldGen.Build(ModContent.GetInstance<Luxcinder>(), seed));
             }
@@ -107,6 +92,8 @@ public static partial class OlympusRangeWorldGen
             EndCollecting();
         }
 
+        static void BuildObservatory() => ModContent.GetInstance<JungleObservatory.JungleObservatoryWorldGen>().BuildFinal();
+
         void Build(string name, Action action)
         {
             try { action(); }
@@ -114,6 +101,36 @@ public static partial class OlympusRangeWorldGen
             {
                 ModContent.GetInstance<Luxcinder>().Logger.Warn($"[{name}] Final world generation failed for seed {seed}.", exception);
             }
+        }
+    }
+
+    internal static void GenerateIslandRange(int seed, GenerationProgress progress, int first, int last)
+    {
+        Reset();
+        BeginCollecting();
+        bool gen = WorldGen.gen, quiet = WorldGen.noTileActions;
+        try
+        {
+            WorldGen.gen = WorldGen.noTileActions = true;
+            OlympusRangeActive = true;
+            SetProgress(progress, OlympusIsland.GenerationMessage(OlympusIslandRegion.TwinSnowPeaks));
+            SelectAndBuild(seed, progress, [], new OlympusRangeRegion(first, last));
+            if (!OlympusRangeWorldSystem.TryGetRegion(out _, out _))
+                throw new InvalidOperationException("The Olympus island generation did not publish a mountain range.");
+            SetProgress(progress, OlympusIsland.GenerationMessage(OlympusIslandRegion.PortalValley));
+            BuildMissingPortal();
+            SetProgress(progress, OlympusIsland.GenerationMessage(OlympusIslandRegion.UndergroundCaverns));
+            ModContent.GetInstance<MuseLibrary.MuseLibraryWorld>().BuildAtOlympus();
+            BuildMissingRuins(seed);
+        }
+        finally
+        {
+            WorldGen.gen = gen;
+            WorldGen.noTileActions = quiet;
+            OlympusRangeActive = false;
+            _context = null;
+            RootCaveCells.Clear();
+            EndCollecting();
         }
     }
 
@@ -155,17 +172,19 @@ public static partial class OlympusRangeWorldGen
     private static string Text(string key, params object[] args)
         => Terraria.Localization.Language.GetTextValue("Mods.Luxcinder.OlympusPlacement." + key, args);
 
-    private static void SelectAndBuild(int seed, GenerationProgress progress, IReadOnlyList<int> deepAlignments)
+    private static void SelectAndBuild(int seed, GenerationProgress progress, IReadOnlyList<int> deepAlignments,
+        OlympusRangeRegion? islandRange = null)
     {
         if (GenVars.structures == null)
         {
             ModContent.GetInstance<Luxcinder>().Logger.Error("[OlympusRange] StructureMap was unavailable. Skipping Olympus placement to keep world generation running.");
             return;
         }
-        var islands = SurveySkyIslands();
-        var original = new PlacementSurvey(islands);
+        var islands = islandRange.HasValue ? [] : SurveySkyIslands();
+        var original = new PlacementSurvey(islands, islandTerrain: islandRange.HasValue);
         float scale = LuxcinderWorldGenConfig.Instance.OlympusRangeScale;
-        var settings = new OlympusRangeSettings(scale);
+        var settings = new OlympusRangeSettings(scale, islandRange?.Width, islandRange: islandRange.HasValue,
+            coreWidth: islandRange.HasValue ? OlympusIsland.MountainCoreWidth : null);
         if (original.FullExclusion is { } exclusion)
         {
             ModContent.GetInstance<Luxcinder>().Logger.Error("[OlympusRange] No safe placement area remains. Existing structure reservations were preserved. " + Text("EntireMap", settings.RegionWidth, exclusion.Name, exclusion.Area));
@@ -201,6 +220,42 @@ public static partial class OlympusRangeWorldGen
         int[] fittedWidths = [CompactWidth(6), CompactWidth(5), 420];
         int[] excavationWidths = [420, 384, 360];
         PlacementSurvey flexible = null, forced = null, excavation = null;
+
+        if (islandRange is { } island)
+        {
+            uint tie = HashLattice((uint)seed ^ (uint)island.StartX);
+            List<Candidate> sites = [new(island.StartX, 0, 0, 0, 0, 0, tie)];
+            foreach (int lowerSummits in new[] { 0, 32, 64, 96 })
+            {
+                var profile = new OlympusRangeSettings(scale, island.Width, lowerSummits, islandRange: true,
+                    coreWidth: OlympusIsland.MountainCoreWidth);
+                if (Search(original, profile, sites, "island", fitTerrain: false) ||
+                    Search(original, profile, sites, "island terrain fit", fitTerrain: true)) return;
+            }
+            throw new InvalidOperationException($"Olympus could not be built within island columns {island.StartX}..{island.EndX}.");
+        }
+
+        if (IsLargeOlympusWorld)
+        {
+            PlacementSurvey jungle = null, jungleFlexible = null;
+            foreach (var span in JungleSpans(original))
+            {
+                jungle ??= new PlacementSurvey(islands, fillGroundGaps: true);
+                if (jungle.Ground.AsSpan(span.First, span.Width).Contains(0)) continue;
+
+                uint tie = HashLattice((uint)seed ^ (uint)span.First);
+                List<Candidate> candidates = [new(span.First, 0, 0, 0, 0, 0, tie)];
+                candidateCount++;
+                foreach (int lowerSummits in new[] { 0, 32, 64, 96 })
+                {
+                    var profile = new OlympusRangeSettings(scale, span.Width, lowerSummits, jungleRange: true);
+                    if (Search(jungle, profile, candidates, "jungle range", fitTerrain: true)) return;
+                    jungleFlexible ??= new PlacementSurvey(islands, allowLooseChests: true, fillGroundGaps: true);
+                    if (jungleFlexible.LooseChests.Count > 0 &&
+                        Search(jungleFlexible, profile, candidates, "jungle range with loose chests", fitTerrain: true)) return;
+                }
+            }
+        }
 
         foreach (int width in widths.Distinct())
             if (TryStandardWidth(width)) return;
@@ -287,8 +342,10 @@ public static partial class OlympusRangeWorldGen
         {
             int width = profile.RegionWidth;
             var caveOptions = surfaceOnly ? [default] : CaveLayouts(fitTerrain, compactCave).ToArray();
-            if (fitTerrain) survey.MeasureSlopeClearance();
-            foreach (var (choice, saddleOffset, offset) in Layouts(candidates, width, deepAlignments, fitTerrain))
+            if (profile.JungleRange)
+                caveOptions = [..caveOptions, ..CaveLayouts(fitTerrain, compact: true).Select(choice => choice with { Compact = true })];
+            if (fitTerrain) survey.MeasureSlopeClearance(profile.JungleRange);
+            foreach (var (choice, saddleOffset, offset) in Layouts(candidates, profile, deepAlignments, fitTerrain))
             {
                 if (BudgetExhausted()) return false;
                 layoutsChecked++;
@@ -297,31 +354,41 @@ public static partial class OlympusRangeWorldGen
                 int grade = AverageSurfaceY(floors, region.CenterX - region.StartX, 6);
                 if (lift > 0) grade = Math.Max(profile.PeakTargetY + 100, grade - lift);
                 var ctx = new OlympusRangeContext(region, profile, floors, grade)
-                    { LeftToe = choice.LeftToe, RightToe = choice.RightToe };
+                {
+                    LeftToe = choice.LeftToe,
+                    RightToe = choice.RightToe,
+                    FoundationCeilings = survey.FoundationCeilings?[region.StartX..(region.EndX + 1)]
+                };
                 ctx.ValleyProfile = ComputeSacredValleyProfile(region.CenterX, ctx.BaseSurfaceY, profile);
-                ctx.TempleProfile = ComputeTempleProfile(region.CenterX, profile);
                 ComputePeakSpan(region, profile, offset, out ctx.LeftPeak, out ctx.RightPeak);
-                if (fitTerrain && !FindClearSummits(ctx, survey)) { Reject("summit clearance"); continue; }
+                if (fitTerrain && !FindClearSummits(ctx, survey))
+                {
+                    Reject("summit clearance", profile.JungleRange ? survey.DescribeJungleSummits(ctx) : "");
+                    continue;
+                }
                 PlanMountainSlopes(region, floors, ctx.BaseSurfaceY, profile, ctx.MountainSurfaceTargets,
-                    (int)(choice.Tie & 0x7ffff), ctx.LeftPeak, ctx.RightPeak);
+                    (int)(choice.Tie & 0x7ffff), ctx.LeftPeak, ctx.RightPeak, ctx.LeftSummitY, ctx.RightSummitY);
                 PlanSaddleAndToes(ctx, survey);
-                var flanks = PlanOuterSlopes(ctx, survey, seed);
+                var flanks = profile.JungleRange ? [] : PlanOuterSlopes(ctx, survey, seed);
                 if (fitTerrain && !FitMountainSlopes(ctx, survey)) { Reject("ridge clearance"); continue; }
+                if (profile.JungleRange) FitJunglePasses(ctx, survey);
+                ctx.TempleProfile = ComputeTempleProfile(ctx);
                 var surface = SurfaceFootprint(ctx, survey, fitTerrain).ToArray();
                 if (!Fits(surface, survey, out Point hit))
                 {
                     Reject("surface/sky obstruction", survey.Describe(hit), hit);
                     continue;
                 }
+                var trail = profile.JungleRange ? PlanJungleTrail(ctx, survey) : [];
                 string westRejection = null;
-                foreach (var (horizontal, depth, followPeaks, easternReturn, westExtension) in caveOptions)
+                foreach (var (horizontal, depth, followPeaks, easternReturn, westExtension, compactLayout) in caveOptions)
                 {
                     CavePlan cave = null;
                     if (!surfaceOnly)
                     {
                         if (cavesChecked >= MaxCaveChecks) return false;
                         cavesChecked++;
-                        cave = PlanRootCave(ctx, depth, horizontal, followPeaks, easternReturn, compactCave, westExtension);
+                        cave = PlanRootCave(ctx, depth, horizontal, followPeaks, easternReturn, compactCave || compactLayout, westExtension);
                         if (cave == null)
                         {
                             Reject("cave layout", $"westExtension={westExtension} region={region.StartX}..{region.EndX}");
@@ -335,7 +402,11 @@ public static partial class OlympusRangeWorldGen
                             continue;
                         }
                     }
-                    var footprint = Merge(cave == null ? surface : surface.Concat(CaveFootprint(cave))).ToArray();
+                    var passage = PlanAncientPassage(ctx, cave, survey);
+                    var spans = surface.Concat(trail);
+                    if (cave != null) spans = spans.Concat(CaveFootprint(cave));
+                    if (passage != null) spans = spans.Concat(passage.Footprint);
+                    var footprint = Merge(spans).ToArray();
                     if (cave != null && !Fits(footprint, survey, out hit))
                     {
                         string obstacle = survey.Describe(hit);
@@ -374,7 +445,7 @@ public static partial class OlympusRangeWorldGen
                             Reject("no safe sky island relocation");
                             break;
                         }
-                        site = new Site(ctx, cave, footprint, PlanFoothillSoil(ctx, flanks), plants, chests, moves);
+                        site = new Site(ctx, cave, footprint, profile.JungleRange ? [] : PlanFoothillSoil(ctx, flanks), plants, chests, moves, trail, passage);
                         try
                         {
                             if (!TryBuild(site, progress, out string failure))
@@ -395,9 +466,13 @@ public static partial class OlympusRangeWorldGen
                     }
                     foreach (var move in site.IslandMoves)
                         ModContent.GetInstance<Luxcinder>().Logger.Info($"[OlympusRange] Relocated sky island {move.Island.Bounds} to {move.Destination}; chests={move.Chests.Length}.");
+                    if (passage != null)
+                        ModContent.GetInstance<Luxcinder>().Logger.Info($"[OlympusRange] Ancient Passage seed={seed} west={passage.Start},{passage.Slices[0].Floor} valley={passage.End},{passage.Slices[^1].Floor} inscription={passage.Inscription}.");
+                    else
+                        ModContent.GetInstance<Luxcinder>().Logger.Warn($"[OlympusRange] No clear Ancient Passage between the western slope and the valley for seed {seed}.");
                     ModContent.GetInstance<Luxcinder>().Logger.Info($"[OlympusRange] Complete seed={seed} range={region.StartX}..{region.EndX} " +
                         $"width={width}/{settings.RegionWidth} phase={phase} forced={survey.Forced} score={choice.Cost} lift={lift} tier={choice.Tier} borrowedColumns={choice.LeftToe}+{choice.RightToe} extension={choice.Extension} " +
-                        $"looseChests={chests.Count} rehoused={site.RehousedChests} " +
+                        $"looseChests={chests.Count} rehoused={site.RehousedChests} trailRopes={trail.Length} " +
                         $"transplantedNightglow={site.Plants.Count} base={ctx.BaseSurfaceY} peaks={ctx.LeftPeak},{ctx.RightPeak} saddle={region.CenterX} terrainFit={fitTerrain} rootCave={!surfaceOnly} followPeaks={followPeaks} easternReturn={easternReturn} caveOffset=({horizontal},{depth}) " +
                         $"westExtension={westExtension} statue={cave?.Statue.Floor} basin={cave?.Basin.Floor} " +
                         $"gate={cave?.Gate.Floor} firstWestRejection={westRejection ?? "none"} layouts={layoutsChecked} caves={cavesChecked} nativeBands={string.Join(" ", survey.Bands.Where(b => b.First <= region.EndX && b.Last >= region.StartX))}.");
@@ -447,9 +522,18 @@ public static partial class OlympusRangeWorldGen
 
     private static int ToeRise(int distance, int tier) => Math.Min(tier == 1 ? 8 : 6, distance / 3);
 
-    private static IEnumerable<LayoutChoice> Layouts(List<Candidate> candidates, int width, IReadOnlyList<int> alignments, bool fitTerrain)
+    private static IEnumerable<LayoutChoice> Layouts(List<Candidate> candidates, OlympusRangeSettings profile,
+        IReadOnlyList<int> alignments, bool fitTerrain)
     {
+        int width = profile.RegionWidth;
         int[] saddleOffsets = [0, -width / 12, width / 12, -width / 6, width / 6, -width / 5, width / 5];
+        if (profile.JungleRange)
+        {
+            int margin = profile.CentralGapHalfWidth + profile.MountainEdgeBuffer + Math.Max(64, width / 18);
+            int offsetLimit = Math.Min(width * 3 / 8, width / 2 - margin);
+            saddleOffsets = Enumerable.Range(0, 2 * (offsetLimit / 32) + 1)
+                .Select(i => (i + 1) / 2 * 32 * (i % 2 == 0 ? 1 : -1)).ToArray();
+        }
         int variantCount = fitTerrain ? saddleOffsets.Length : PeakOffsets.Length;
         var ranked = candidates.OrderBy(c => c.Tier).ThenBy(c => c.Extension)
             .ThenBy(AlignmentDistance).ThenBy(c => c.Cost).ThenBy(c => c.Tie).ThenBy(c => c.Left);
@@ -484,19 +568,40 @@ public static partial class OlympusRangeWorldGen
         const int Headroom = 3;
         int peakY = Math.Min(ctx.Settings.PeakTargetY, ctx.BaseSurfaceY - 30);
         int rightY = peakY + (int)Math.Round((ctx.BaseSurfaceY - peakY) * (1f - ctx.Settings.RightPeakHeightFactor));
-        ctx.LeftPeak = Nearest(ctx.LeftPeak, ctx.Region.StartX + margin, valley.Bounds.Left - margin, peakY);
-        ctx.RightPeak = Nearest(ctx.RightPeak, valley.Bounds.Right + margin, ctx.Region.EndX - margin, rightY);
+        if (ctx.Settings.IslandRange)
+        {
+            peakY -= IslandSummitRise(west: true);
+            rightY -= IslandSummitRise(west: false);
+        }
+        bool jungle = ctx.Settings.JungleRange;
+        ctx.LeftPeak = Nearest(ctx.LeftPeak, ctx.Region.StartX + margin, valley.Bounds.Left - margin, peakY,
+            jungle ? 18 : 0, out int leftSummit);
+        ctx.RightPeak = Nearest(ctx.RightPeak, valley.Bounds.Right + margin, ctx.Region.EndX - margin, rightY,
+            jungle ? Math.Min(92, valley.TopY - rightY - 28) : 0, out int rightSummit);
+        if (jungle)
+        {
+            ctx.LeftSummitY = leftSummit;
+            ctx.RightSummitY = rightSummit;
+        }
         return ctx.LeftPeak >= 0 && ctx.RightPeak >= 0;
 
-        int Nearest(int preferred, int start, int end, int height)
+        int Nearest(int preferred, int start, int end, int height, int lowerLimit, out int summit)
         {
-            int closest = -1, distance = int.MaxValue;
+            int closest = -1, bestScore = int.MaxValue;
+            summit = height;
             for (int x = start; x <= end; x++)
-                if (Math.Abs(x - preferred) < distance && survey.MinimumSlopeY[x] <= height - Headroom)
-                {
-                    closest = x;
-                    distance = Math.Abs(x - preferred);
-                }
+            {
+                int clearanceY = survey.MinimumSlopeY[x] + Headroom;
+                if (jungle)
+                    for (int dx = -2; dx <= 2; dx++)
+                        clearanceY = Math.Max(clearanceY, survey.MinimumSlopeY[x + dx] + Headroom);
+                int drop = Math.Max(0, clearanceY - height);
+                int score = Math.Abs(x - preferred) + drop * 3;
+                if (drop > lowerLimit || score >= bestScore) continue;
+                closest = x;
+                summit = height + drop;
+                bestScore = score;
+            }
             return closest;
         }
     }
@@ -512,13 +617,15 @@ public static partial class OlympusRangeWorldGen
             int target = ctx.MountainSurfaceTargets[i];
             int minimum = Math.Min(ctx.SurfaceCache[i], survey.MinimumSlopeY[x]);
             if (!survey.NativeLandings[x] && target >= minimum) continue;
-            if (x <= ctx.LeftPeak + Crown || x >= ctx.RightPeak - Crown) return false;
+            if (TryKeepJungleRidge(ctx, survey, i)) continue;
+            if (!ctx.Settings.JungleRange && (x <= ctx.LeftPeak + Crown || x >= ctx.RightPeak - Crown)) return false;
+            if ((x == ctx.LeftPeak || x == ctx.RightPeak) && survey.NativeLandings[x]) return false;
             // Keep the courtyard and both cave mouths at their designed height. Their actual
             // air and foundations are checked in SurfaceFootprint, including the gap to the island.
             if (x >= ctx.ValleyProfile.Bounds.Left - 3 && x <= ctx.ValleyProfile.Bounds.Right + 3) continue;
-            // Leave occupied landings intact. A dip below the saddle that would split an
-            // inner slope should move the summit or the range to another candidate.
-            if (minimum > ctx.ValleyProfile.TopY + MaxSaddleDip) return false;
+            // Leave occupied landings intact. The jungle profile can ease lower
+            // landings into its longer inner slopes before checking the footprint.
+            if (!ctx.Settings.JungleRange && minimum > ctx.ValleyProfile.TopY + MaxSaddleDip) return false;
             ctx.MountainSurfaceTargets[i] = minimum;
             if (minimum == ctx.SurfaceCache[i]) ctx.NativeToe[i] = true;
         }
@@ -532,11 +639,12 @@ public static partial class OlympusRangeWorldGen
             for (int x = start; x != rim + step; x += step)
             {
                 int i = x - ctx.Region.StartX, ground = ctx.SurfaceCache[i], target = ctx.MountainSurfaceTargets[i];
+                if (TryKeepJungleRidge(ctx, survey, i)) continue;
                 int fitted = Math.Min(ground, Math.Max(target, survey.MinimumSlopeY[x]));
                 if (survey.NativeLandings[x]) landing = x;
                 // Once the hillside meets an occupied landing, continue outward as a
                 // low foothill so a surface chest or tree is still approachable from the plains.
-                if (landing is int anchor)
+                if (!ctx.Settings.JungleRange && landing is int anchor)
                     fitted = Math.Max(fitted, ground - Math.Min(12, Math.Abs(x - anchor) / 3));
                 if (fitted <= target && !survey.NativeLandings[x]) continue;
                 if (fitted >= ground - 2)
@@ -614,7 +722,12 @@ public static partial class OlympusRangeWorldGen
     }
 
     private static bool Borrowed(OlympusRangeContext ctx, int i) => i < ctx.LeftToe || i >= ctx.Region.Width - ctx.RightToe;
-    private static int SurfaceBottom(OlympusRangeContext ctx, int i) => ctx.SurfaceCache[i] + (Borrowed(ctx, i) ? -1 : 2);
+    private static int SurfaceBottom(OlympusRangeContext ctx, int i)
+    {
+        int bottom = ctx.SurfaceCache[i] + (Borrowed(ctx, i) ? -1 : 2);
+        int x = ctx.Region.StartX + i;
+        return ctx.FoundationCeilings == null || InSacredValley(ctx, x) ? bottom : Math.Min(bottom, ctx.FoundationCeilings[i]);
+    }
 
     private static IEnumerable<Column> SurfaceFootprint(OlympusRangeContext ctx, PlacementSurvey survey, bool fitTerrain)
     {
@@ -627,7 +740,7 @@ public static partial class OlympusRangeWorldGen
             {
                 // An untouched, unoccupied forest sod inside the range can join the transition at ground level.
                 // A tree, cave lip or reserved cell simply keeps its original surface.
-                if (!toe && !survey.RetainToe(x) && (!fitTerrain || !survey.NativeLandings[x]) &&
+                if (!ctx.Settings.JungleRange && !toe && !survey.RetainToe(x) && (!fitTerrain || !survey.NativeLandings[x]) &&
                     Main.tile[x, target].TileType is TileID.Grass or TileID.Dirt &&
                     !Main.tile[x, target - 1].HasTile && WorldGen.SolidTile(x, target + 1) &&
                     survey.Clear(x, target - 1, target + 1, out _))
@@ -660,7 +773,8 @@ public static partial class OlympusRangeWorldGen
             yield return new(x, airTop, bottom + 2);
             // A second island, house or liquid pocket between the courtyard and the valley would block the route.
             // Keep this air column as clearance only. Nothing in the vertical gap is excavated.
-            yield return new(x, bottom + 3, ctx.MountainSurfaceTargets[x - ctx.Region.StartX] - 1);
+            if (!ctx.Settings.JungleRange || Math.Abs(x - temple.CenterX) <= 24)
+                yield return new(x, bottom + 3, ctx.MountainSurfaceTargets[x - ctx.Region.StartX] - 1);
         }
     }
 
@@ -739,16 +853,26 @@ public static partial class OlympusRangeWorldGen
         {
             foreach (var transfer in transfers) transfer.Apply();
             foreach (var chest in site.Chests) chest.Remove();
+            if (ctx.Settings.IslandRange)
+                SetProgress(progress, OlympusIsland.GenerationMessage(OlympusIslandRegion.TwinSnowPeaks));
             for (int i = 0; i < ctx.Region.Width; i++) BuildColumn(ctx, i);
+            foreach (var rope in site.TrailRopes)
+                for (int y = rope.Top; y <= rope.Bottom; y++)
+                    if (!WorldGen.SolidTile(rope.X, y))
+                        SetTile(rope.X, y, TileID.Rope);
             foreach (var edge in site.Edges) edge.Refresh(initial: true);
             PopulateMountainMinerals(ctx);
             DecorateFoothills(ctx, site.Edges);
             BuildMountainEcology(ctx.Region, ctx.BaseSurfaceY, ctx.Settings);
-            SetProgress(progress, ValleyProgressText);
-            DecorateSacredValley(ctx.ValleyProfile);
+            SetProgress(progress, ctx.Settings.IslandRange
+                ? OlympusIsland.GenerationMessage(OlympusIslandRegion.PortalValley)
+                : ValleyProgressText);
+            if (!ctx.Settings.IslandRange) DecorateSacredValley(ctx.ValleyProfile);
             PlaceAncientDeepLightPortalInValley(ctx.ValleyProfile);
             if (site.Cave is { } cave)
             {
+                if (ctx.Settings.IslandRange)
+                    SetProgress(progress, OlympusIsland.GenerationMessage(OlympusIslandRegion.UndergroundCaverns));
                 // Build a continuous shell even where a planned tunnel crosses a natural cavern.
                 foreach (var c in Merge(CaveFootprint(cave)))
                     for (int y = Math.Max(c.Top, ctx.MountainSurfaceTargets[c.X - ctx.Region.StartX]); y <= c.Bottom; y++)
@@ -757,12 +881,16 @@ public static partial class OlympusRangeWorldGen
                 ctx.CaveBottom = cave.Layout.Air.Max(p => p.Y);
                 BuildRootCave(ctx, cave);
             }
-            SetProgress(progress, TempleProgressText);
+            if (site.Passage is { } passage) BuildAncientPassage(passage);
+            SetProgress(progress, ctx.Settings.IslandRange
+                ? OlympusIsland.GenerationMessage(OlympusIslandRegion.SkyRuins)
+                : TempleProgressText);
             BuildTempleSanctuaryIsland(ctx.TempleProfile);
             TryPlaceSpeechlessSeaRuins(ctx.TempleProfile);
             if (!TransplantForestPlants(site)) { failure = "no viable ground for Remnants Nightglow"; return false; }
             foreach (var chest in site.Chests)
                 if (chest.TryRehouse(ctx)) site.RehousedChests++;
+            if (ctx.Settings.IslandRange) GrowIslandValley(site);
             index = 0;
             foreach (var c in site.Footprint)
                 for (int y = c.Top; y <= c.Bottom; y++)
@@ -810,7 +938,11 @@ public static partial class OlympusRangeWorldGen
             Tile tile = Main.tile[x, y];
             tile.ClearTile();
             bool snow = IsInSpaceLayer(target);
-            ushort type = y == target && !snow ? TileID.Grass : SelectMountainBodyTile(x, y, target, snow, ctx.Settings);
+            ushort type = ctx.Settings.IslandRange && !InSacredValley(ctx, x)
+                ? IslandRidgeTile(ctx, i, y)
+                : ctx.Settings.JungleRange && !InSacredValley(ctx, x)
+                ? JungleRangeTile(ctx, i, y)
+                : y == target && !snow ? TileID.Grass : SelectMountainBodyTile(x, y, target, snow, ctx.Settings);
             SetTile(x, y, type);
             tile.WallType = SelectMountainBodyWall(x, y, target);
         }
@@ -865,7 +997,8 @@ public static partial class OlympusRangeWorldGen
             for (int y = ctx.MountainSurfaceTargets[i]; y <= SurfaceBottom(ctx, i); y++)
             {
                 Tile tile = Main.tile[x, y];
-                if ((!tile.HasTile || !Main.tileSolid[tile.TileType]) && site.Cave?.Layout.Air.Contains(new(x, y)) != true)
+                if ((!tile.HasTile || !Main.tileSolid[tile.TileType]) && site.Cave?.Layout.Air.Contains(new(x, y)) != true &&
+                    site.Passage?.Carves(x, y) != true)
                 { failure = $"mountain shell ({x},{y})"; return false; }
             }
         }
@@ -876,6 +1009,7 @@ public static partial class OlympusRangeWorldGen
                 if (!WorldGen.SolidTile(x, y)) { failure = $"sanctuary island ({x},{y})"; return false; }
         }
         if (site.Cave != null && !Connected(site.Cave)) { failure = $"root cave entrances or halls disconnected at {ctx.Region.CenterX}"; return false; }
+        if (site.Passage != null && !CompleteAncientPassage(site.Passage, out failure)) return false;
         failure = "";
         return true;
     }

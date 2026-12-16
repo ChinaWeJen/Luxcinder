@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using Luxcinder.Core.Renderer;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -11,6 +12,7 @@ using Terraria.GameContent;
 using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.Localization;
+using Terraria.ModLoader;
 using Terraria.UI.Gamepad;
 
 namespace Luxcinder.Content.Menu;
@@ -50,9 +52,9 @@ internal enum MenuButtons
     Click = 1, Confirm = 2, Back = 4, Up = 8, Down = 16, Left = 32, Right = 64, Tab = 128,
 }
 
-internal readonly record struct LogoHitRegion(Vector2 Origin, float Scale, int Width, int Height, Color[]? Pixels)
+internal readonly record struct LogoAlphaRegion(Vector2 Origin, float Scale, int Width, int Height, Color[]? Pixels)
 {
-    public bool Contains(Point mouse)
+    public bool Contains(Point mouse, byte minimumAlpha)
     {
         if (Scale <= 0f)
             return false;
@@ -60,12 +62,18 @@ internal readonly record struct LogoHitRegion(Vector2 Origin, float Scale, int W
         Vector2 position = (mouse.ToVector2() - Origin) / Scale;
         int x = (int)MathF.Floor(position.X);
         int y = (int)MathF.Floor(position.Y);
-        return (uint)x < (uint)Width && (uint)y < (uint)Height && (Pixels == null || Pixels[y * Width + x].A >= 160);
+        return (uint)x < (uint)Width && (uint)y < (uint)Height && (Pixels == null || Pixels[y * Width + x].A >= minimumAlpha);
     }
+}
+
+internal readonly record struct LogoHitRegion(LogoAlphaRegion Ink, LogoAlphaRegion Occlusion = default)
+{
+    public bool Contains(Point mouse) => Ink.Contains(mouse, 160) && !Occlusion.Contains(mouse, 128);
 }
 
 internal sealed class LogoMenuFlyout
 {
+    internal const float HintHeadroom = 120f;
     private const int HomePage = 1000;
     private const int SinglePlayerPoint = 2000;
     private const int CreditsPoint = 2005;
@@ -87,6 +95,7 @@ internal sealed class LogoMenuFlyout
     private readonly float[] _labelScales = [0.8f, 0.8f, 0.8f];
     private Rectangle _logoBounds;
     private Rectangle _logoAnchor;
+    private Vector2 _logoFocusPoint;
     private LogoHitRegion _currentLogoHit;
     private LogoHitRegion _incomingLogoHit;
     private Rectangle _nativeEntries;
@@ -127,10 +136,11 @@ internal sealed class LogoMenuFlyout
         ? UILinkPointNavigator.CurrentPage == HomePage && UILinkPointNavigator.CurrentPoint == LogoPoint
         : IsLogoTarget(mouse));
 
-    public void SetLogo(Rectangle bounds, Rectangle anchor, LogoHitRegion current, LogoHitRegion incoming)
+    public void SetLogo(Rectangle bounds, Rectangle anchor, LogoHitRegion current, LogoHitRegion incoming, Vector2? focusPoint)
     {
         _logoBounds = Rectangle.Intersect(bounds, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight));
         _logoAnchor = anchor;
+        _logoFocusPoint = focusPoint ?? _logoBounds.Center.ToVector2();
         _currentLogoHit = current;
         _incomingLogoHit = incoming;
     }
@@ -269,7 +279,7 @@ internal sealed class LogoMenuFlyout
             return;
 
         point.Enabled = true;
-        point.Position = _logoBounds.Center.ToVector2() * Main.UIScale;
+        point.Position = _logoFocusPoint * Main.UIScale;
         point.Left = -3;
         point.Up = -1;
         point.Right = -4;
@@ -281,7 +291,7 @@ internal sealed class LogoMenuFlyout
             UILinkPointNavigator.ChangePoint(LogoPoint);
     }
 
-    public void Draw(SpriteBatchX batch, GameTime time, LuxcinderModMenu menu, bool split, Point mouse, float hintOpacity)
+    public void Draw(SpriteBatchX batch, GameTime time, LuxcinderModMenu menu, bool split, Point mouse, bool showHint)
     {
         if (!HasLogo)
             return;
@@ -289,50 +299,45 @@ internal sealed class LogoMenuFlyout
         _drawnScreen = Main.ScreenSize;
         _nativeEntries = GetNativeEntries();
 
-        DynamicSpriteFont font = FontAssets.DeathText.Value;
+        DynamicSpriteFont font = MainMenuFontSystem.Heading;
         float width = 0f;
         int rowHeight = 50;
         for (int i = 0; i < Labels.Length; i++)
         {
-            Vector2 size = font.MeasureString(Language.GetTextValue(LabelPrefix + Labels[i]));
+            Vector2 size = Pages[i] == MainMenuUpdateLogOverlay.Page.Language ? MainMenuLanguageIcons.Size
+                : font.MeasureString(Language.GetTextValue(LabelPrefix + Labels[i]));
             width = Math.Max(width, size.X + 8f);
             rowHeight = Math.Max(rowHeight, (int)MathF.Ceiling(size.Y));
         }
         Span<Rectangle> targets = stackalloc Rectangle[3];
         _split = ComputeTargets(_drawnScreen, _logoAnchor, split, _nativeEntries,
             (int)MathF.Ceiling(width), rowHeight, targets);
-        if (hintOpacity > 0f && !_open)
-        {
-            string hint = Language.GetTextValue(LabelPrefix + "Hint");
-            DynamicSpriteFont hintFont = FontAssets.MouseText.Value;
-            Rectangle area = _split ? Rectangle.Union(targets[0], targets[2]) : targets[0];
-            Vector2 size = hintFont.MeasureString(hint);
-            float hintScale = Math.Min(1f, Math.Max(1, area.Width - 8) / Math.Max(1f, size.X));
-            Vector2 center = area.Center.ToVector2();
-            batch.WrappedSpriteBatch.DrawString(hintFont, hint, center + Vector2.One, Color.Black * hintOpacity, 0f, size * .5f, hintScale, SpriteEffects.None, 0f);
-            batch.WrappedSpriteBatch.DrawString(hintFont, hint, center, Color.White * hintOpacity, 0f, size * .5f, hintScale, SpriteEffects.None, 0f);
-        }
+        float seconds = (float)time.TotalGameTime.TotalSeconds;
+        if (showHint && !_open)
+            DrawHint(batch.WrappedSpriteBatch, seconds);
 
         float elapsed = Math.Clamp((float)time.ElapsedGameTime.TotalSeconds, 0f, 0.05f);
         _animation = Math.Clamp(_animation + elapsed * (_open ? 1f : -OpenSeconds / CloseSeconds), 0f, OpenSeconds);
-        float seconds = (float)time.TotalGameTime.TotalSeconds;
         MenuSceneLighting lighting = menu.SceneLighting;
         for (int i = 0; i < Labels.Length; i++)
         {
             float progress = ButtonProgress(_animation, i);
             Rectangle at = AnimateButton(targets[i], progress, _split);
-            string label = Language.GetTextValue(LabelPrefix + Labels[i]);
-            Vector2 size = font.MeasureString(label);
+            bool isLanguage = Pages[i] == MainMenuUpdateLogOverlay.Page.Language;
+            string label = isLanguage ? string.Empty : Language.GetTextValue(LabelPrefix + Labels[i]);
+            Vector2 size = isLanguage ? MainMenuLanguageIcons.Fit(at.Width, at.Height) : font.MeasureString(label);
             float scale = _labelScales[i];
-            float fittedScale = Math.Min(scale, at.Width / Math.Max(1f, size.X));
+            float fittedScale = isLanguage ? 1f : Math.Min(scale, Math.Min(
+                at.Width / Math.Max(1f, size.X), at.Height / Math.Max(1f, size.Y)));
             int widthAtScale = Math.Min(at.Width, (int)MathF.Ceiling(size.X * fittedScale) + 6);
             int heightAtScale = Math.Min(at.Height, (int)MathF.Ceiling(size.Y * fittedScale) + 4);
             _visibleButtons[i] = new Rectangle(at.Center.X - widthAtScale / 2, at.Center.Y - heightAtScale / 2, widthAtScale, heightAtScale);
-            _canClick[i] = _open && progress >= 0.58f && !_visibleButtons[i].Intersects(_nativeEntries);
+            bool hasRoom = !isLanguage || size != Vector2.Zero;
+            _canClick[i] = _open && progress >= 0.58f && hasRoom && !_visibleButtons[i].Intersects(_nativeEntries);
             bool hover = !PlayerInput.UsingGamepad && _canClick[i] && _visibleButtons[i].Contains(mouse);
             bool focused = _focus == i || hover;
             _labelScales[i] = Math.Clamp(scale + (focused ? 0.02f : -0.02f), 0.8f, 1f);
-            if (progress > 0f)
+            if (progress > 0f && hasRoom)
             {
                 Vector2 center = at.Center.ToVector2();
                 Vector2 inkSize = size * fittedScale;
@@ -340,10 +345,76 @@ internal sealed class LogoMenuFlyout
                 float reveal = MathF.Sin(MathHelper.Pi * progress);
                 lighting.DrawTextFog(batch, center - inkSize * 0.5f, inkSize, seconds,
                     opacity * (0.72f + reveal * 0.28f), focused || reveal > 0.65f);
-                lighting.DrawLabel(batch.WrappedSpriteBatch, TextureAssets.MagicPixel.Value, font, label, center,
-                    size * 0.5f, fittedScale, focused, onCenterColumn: !split, opacity: opacity, underlineFocus: false);
+                if (isLanguage)
+                    MainMenuLanguageIcons.Draw(batch.WrappedSpriteBatch, LuxcinderLanguageSystem.CultureName,
+                        center - size * 0.5f, size, opacity * (focused ? 1f : 0.85f));
+                else
+                    lighting.DrawLabel(batch.WrappedSpriteBatch, TextureAssets.MagicPixel.Value, font, label, center,
+                        size * 0.5f, fittedScale, focused, onCenterColumn: !split, opacity: opacity, underlineFocus: false);
             }
         }
+    }
+
+    private void DrawHint(SpriteBatch batch, float seconds)
+    {
+        const float preferredScale = 1.4f;
+        const float arrowLength = 44f;
+        const float textGap = 8f;
+        const float logoGap = 8f;
+        const float floatHeight = 6f;
+        const float screenMargin = 16f;
+        string hint = Language.GetTextValue(LabelPrefix + "Hint");
+        DynamicSpriteFont font = MainMenuFontSystem.Body;
+        Vector2 size = font.MeasureString(hint);
+
+        float textWidth = Math.Max(1f, _drawnScreen.X - screenMargin * 2f);
+        float scale = Math.Min(preferredScale,
+            textWidth / Math.Max(1f, size.X + size.Y * 0.06f));
+        float halfHeight = size.Y * scale * 0.5f;
+        float marginX = Math.Min(_drawnScreen.X * 0.5f, (size.X + size.Y * 0.06f) * scale * 0.5f + screenMargin);
+        float topY = 8f + floatHeight + halfHeight + size.X * scale * 0.03f;
+        float tipY = _logoBounds.Top - logoGap - floatHeight;
+        Vector2 textPosition = new(
+            Math.Clamp(_logoFocusPoint.X + MathF.Sin(seconds * 1.45f) * 4f, marginX, _drawnScreen.X - marginX),
+            Math.Max(topY, tipY - arrowLength - textGap - halfHeight) + MathF.Sin(seconds * 2.1f) * floatHeight);
+        Vector2 tail = textPosition + new Vector2(0f, halfHeight + textGap);
+
+        Vector2 towardLogo = _logoFocusPoint - tail;
+        float distance = towardLogo.Length();
+        Vector2 direction = distance > 0f ? towardLogo / distance : Vector2.UnitY;
+        float aimAngle = MathF.Atan2(direction.Y, direction.X);
+        float textAngle = Math.Clamp(MathHelper.WrapAngle(aimAngle - MathHelper.PiOver2) * 0.45f, -0.03f, 0.03f)
+            + MathF.Sin(seconds * 2.1f - 0.6f) * 0.03f;
+        float shaftLength = Math.Min(arrowLength, Math.Min(distance - logoGap, _logoBounds.Top - logoGap - tail.Y));
+        if (shaftLength >= 20f)
+        {
+            Vector2 tip = tail + direction * shaftLength;
+            Vector2 headBase = tip - direction * Math.Min(17f, shaftLength * 0.5f);
+            Vector2 wing = new Vector2(-direction.Y, direction.X) * 11f;
+            for (int pass = 0; pass < 2; pass++)
+            {
+                Color color = pass == 0 ? Color.Black * 0.8f : new Color(255, 227, 167);
+                int thickness = pass == 0 ? 10 : 6;
+                DrawHintStroke(batch, tail, tip, color, thickness);
+                DrawHintStroke(batch, headBase + wing, tip, color, thickness);
+                DrawHintStroke(batch, headBase - wing, tip, color, thickness);
+            }
+        }
+
+        Vector2 textOrigin = size * 0.5f;
+        batch.DrawString(font, hint, textPosition + new Vector2(1f, 2f), Color.Black, textAngle, textOrigin, scale, SpriteEffects.None, 0f);
+        batch.DrawString(font, hint, textPosition, Color.White, textAngle, textOrigin, scale, SpriteEffects.None, 0f);
+    }
+
+    private static void DrawHintStroke(SpriteBatch batch, Vector2 start, Vector2 end, Color color, int thickness)
+    {
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        var source = new Rectangle(0, 0, 1, 1);
+        Vector2 delta = end - start;
+        float rotation = MathF.Atan2(delta.Y, delta.X);
+        int length = (int)MathF.Ceiling(delta.Length()) + 1;
+        var destination = new Rectangle((int)MathF.Round(start.X), (int)MathF.Round(start.Y), length, thickness);
+        batch.Draw(pixel, destination, source, color, rotation, new Vector2(0f, 0.5f), SpriteEffects.None, 0f);
     }
 
     internal static Rectangle GetNativeEntries()
@@ -353,13 +424,15 @@ internal sealed class LogoMenuFlyout
             return Rectangle.Empty;
 
         string[] labels = SplitMainMenuSystem.GetNativeEntryLabels();
-        DynamicSpriteFont font = FontAssets.DeathText.Value;
+        DynamicSpriteFont font = MainMenuFontSystem.Heading;
+        float fontScale = ModContent.GetInstance<SplitMainMenuSystem>().AppliedFontScale;
         Rectangle bounds = Rectangle.Empty;
         for (int i = 0; i < positions.Count; i++)
         {
-            Vector2 size = font.MeasureString(labels[i]);
+            Vector2 size = font.MeasureString(labels[i]) * fontScale;
             var entry = new Rectangle((int)MathF.Floor(positions[i].X - size.X / 2f),
-                (int)MathF.Floor(positions[i].Y - size.Y / 2f), (int)MathF.Ceiling(size.X), 51);
+                (int)MathF.Floor(positions[i].Y - size.Y / 2f), (int)MathF.Ceiling(size.X),
+                (int)MathF.Ceiling(Math.Max(size.Y, 50f * fontScale)) + 1);
             bounds = i == 0 ? entry : Rectangle.Union(bounds, entry);
         }
         return bounds;
@@ -384,6 +457,7 @@ internal sealed class LogoMenuFlyout
 
         int stackHeight = height * 3 + gap * 2;
         int minX = Math.Max(center + screen.X / 7, nativeEntries.Right + gap);
+        minX = Math.Min(minX, screen.X - padding - 1);
         int left = Math.Max(minX, Math.Min(anchor.Right + gap, screen.X - padding - width));
         width = Math.Min(width, Math.Max(1, screen.X - padding - left));
         int top = Math.Clamp(anchor.Center.Y - stackHeight / 2, padding, Math.Max(padding, screen.Y - padding - stackHeight));

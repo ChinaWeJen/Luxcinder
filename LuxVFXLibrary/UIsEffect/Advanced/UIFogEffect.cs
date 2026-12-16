@@ -19,8 +19,10 @@ public static class UIFogEffect
         Point center = contentBounds.Center;
         float phase = seconds * 0.32f + center.X * 0.012f + center.Y * 0.018f;
         Vector2 flow = new(MathF.Sin(phase) * 0.31f, MathF.Cos(phase * 0.77f) * 0.27f);
-        int padX = (int)MathHelper.Lerp(Math.Clamp(contentBounds.Width * 0.40f, 10f, 54f), 26f, depth);
-        int padY = (int)MathHelper.Lerp(Math.Clamp(contentBounds.Height * 0.68f, 10f, 38f), 22f, depth);
+        int padX = (int)MathHelper.Lerp(Math.Clamp(contentBounds.Width * 0.40f, 22f, 52f),
+            Math.Clamp(contentBounds.Width * 0.19f, 68f, 148f), depth);
+        int padY = (int)MathHelper.Lerp(Math.Clamp(contentBounds.Height * 0.75f, 17f, 32f),
+            Math.Clamp(contentBounds.Height * 0.27f, 56f, 120f), depth);
         Rectangle area = contentBounds;
         area.Inflate(padX, padY);
 
@@ -32,8 +34,8 @@ public static class UIFogEffect
         {
             effect.CurrentTechnique = effect.Techniques["UIFog"];
             effect.Parameters["uFlow"].SetValue(flow);
-            effect.Parameters["uFeather"].SetValue(new Vector2(
-                (padX + 10f * depth) / area.Width, (padY + 10f * depth) / area.Height));
+            effect.Parameters["uContentSize"].SetValue(new Vector2(contentBounds.Width, contentBounds.Height));
+            effect.Parameters["uPadding"].SetValue(new Vector2(padX, padY));
             effect.Parameters["uShade"].SetValue(shade.ToVector3());
             effect.Parameters["uMist"].SetValue(mist.ToVector3());
             effect.Parameters["uOpacity"].SetValue(MathHelper.Clamp(opacity, 0f, 1f));

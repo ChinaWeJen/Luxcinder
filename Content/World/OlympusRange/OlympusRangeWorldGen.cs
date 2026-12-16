@@ -30,6 +30,7 @@ namespace Luxcinder.Content.World.OlympusRange
         public static volatile bool OlympusRangeActive;
 
         private const int PortalFoundationRiseTiles = 7;
+        internal const int IslandMountainEdgeBuffer = 13;
         private static OlympusRangeContext _context;
         private static readonly HashSet<Point> RootCaveCells = new();
 
@@ -61,7 +62,9 @@ namespace Luxcinder.Content.World.OlympusRange
             public readonly int[] SurfaceCache;
             public readonly int[] SurfaceAirTop, IslandAirTop;
             public readonly bool[] NativeToe, NativeGrass;
+            public int[] FoundationCeilings;
             public int LeftPeak, RightPeak;
+            public int? LeftSummitY, RightSummitY;
             public int LeftToe, RightToe, CaveTop, CaveBottom;
             public readonly int BaseSurfaceY;
             public readonly int[] MountainSurfaceTargets;
@@ -90,6 +93,9 @@ namespace Luxcinder.Content.World.OlympusRange
         private readonly struct OlympusRangeSettings
         {
             public readonly int RegionWidth;
+            public readonly bool JungleRange;
+            public readonly bool IslandRange;
+            public readonly int CoreWidth;
             public readonly int CentralGapHalfWidth;
             public readonly int CentralGapExtraWidth;
             public readonly int MountainEdgeBuffer;
@@ -103,7 +109,8 @@ namespace Luxcinder.Content.World.OlympusRange
             public readonly float SnowFraction;
             public readonly float AlpineSharpnessExponent;
 
-            public OlympusRangeSettings(float scale, int? fittedWidth = null, int lowerSummits = 0)
+            public OlympusRangeSettings(float scale, int? fittedWidth = null, int lowerSummits = 0,
+                bool jungleRange = false, bool islandRange = false, int? coreWidth = null)
             {
                 const float HorizontalScale = 0.70f;
                 const float VerticalVolumeScale = 0.86f;
@@ -121,14 +128,18 @@ namespace Luxcinder.Content.World.OlympusRange
                 int minRegionWidth = Math.Min(
                     (int)Math.Round(720 * HorizontalScale),
                     maxRegionWidth);
-                RegionWidth = fittedWidth ?? ClampInt(
+                JungleRange = jungleRange;
+                IslandRange = islandRange;
+                int configuredWidth = ClampInt(
                     (int)Math.Round(worldWidth * 0.16f * scale * HorizontalScale),
                     minRegionWidth,
                     maxRegionWidth);
 
-                CentralGapHalfWidth = ClampInt((int)Math.Round(RegionWidth * 0.11f), 50, RegionWidth / 4);
-                CentralGapExtraWidth = ClampInt((int)Math.Round(RegionWidth * 0.025f), 4, 28);
-                MountainEdgeBuffer = ClampInt((int)Math.Round(RegionWidth * 0.01f), 4, 13);
+                RegionWidth = fittedWidth ?? configuredWidth;
+                CoreWidth = JungleRange ? Math.Min(configuredWidth, RegionWidth) : coreWidth ?? RegionWidth;
+                CentralGapHalfWidth = IslandRange ? IslandValleyHalfWidth : ClampInt((int)Math.Round(CoreWidth * 0.11f), 50, CoreWidth / 4);
+                CentralGapExtraWidth = ClampInt((int)Math.Round(CoreWidth * 0.025f), 4, 28);
+                MountainEdgeBuffer = IslandRange ? IslandMountainEdgeBuffer : ClampInt((int)Math.Round(CoreWidth * 0.01f), 4, 13);
 
                 PeakTargetY = Math.Max(40, (int)(Main.worldSurface * 0.35f * (1f - PeakHeightBoost) * 0.8f)) + lowerSummits;
 
@@ -203,7 +214,8 @@ namespace Luxcinder.Content.World.OlympusRange
             int[] surfaceCache,
             int baseSurfaceY,
             OlympusRangeSettings settings,
-            int[] mountainSurfaceTargets, int mountainNoiseSeed, int leftPeakX, int rightPeakX)
+            int[] mountainSurfaceTargets, int mountainNoiseSeed, int leftPeakX, int rightPeakX,
+            int? leftSummitY, int? rightSummitY)
         {
             int edgeBuffer = settings.MountainEdgeBuffer;
             int leftStart = region.StartX;
@@ -213,6 +225,16 @@ namespace Luxcinder.Content.World.OlympusRange
             int saddleY = ComputeSacredSaddleY(baseSurfaceY, settings);
             int fullPeakY = Math.Min(settings.PeakTargetY, baseSurfaceY - 30);
             int mountainHeight = Math.Max(30, baseSurfaceY - fullPeakY);
+            int rightPeakY = fullPeakY + (int)Math.Round(mountainHeight * (1f - settings.RightPeakHeightFactor));
+            if (settings.IslandRange)
+            {
+                PlanIslandRidge(region, surfaceCache, mountainSurfaceTargets, leftEnd, leftPeakX, leftStart,
+                    leftSummitY ?? fullPeakY, saddleY, mountainNoiseSeed, west: true);
+                PlanIslandRidge(region, surfaceCache, mountainSurfaceTargets, rightStart, rightPeakX, rightEnd,
+                    rightSummitY ?? rightPeakY, saddleY, mountainNoiseSeed + 137, west: false);
+                return;
+            }
+
             if (leftEnd > leftStart)
             {
                 PlanAsymmetricMountain(
@@ -221,7 +243,7 @@ namespace Luxcinder.Content.World.OlympusRange
                     leftStart,
                     leftEnd,
                     leftPeakX,
-                    fullPeakY,
+                    leftSummitY ?? fullPeakY,
                     saddleY,
                     innerEdgeOnRight: true,
                     noiseAmplitude: 2.2f,
@@ -232,14 +254,13 @@ namespace Luxcinder.Content.World.OlympusRange
 
             if (rightEnd > rightStart)
             {
-                int rightPeakY = fullPeakY + (int)Math.Round(mountainHeight * (1f - settings.RightPeakHeightFactor));
                 PlanAsymmetricMountain(
                     region,
                     surfaceCache,
                     rightStart,
                     rightEnd,
                     rightPeakX,
-                    rightPeakY,
+                    rightSummitY ?? rightPeakY,
                     saddleY,
                     innerEdgeOnRight: false,
                     noiseAmplitude: 3.4f,
@@ -742,16 +763,23 @@ namespace Luxcinder.Content.World.OlympusRange
             return new SacredValleyProfile(centerX, top, plainHalfWidth, fillBottomY, bounds);
         }
 
-        private static TempleProfile ComputeTempleProfile(int centerX, OlympusRangeSettings settings)
+        private static TempleProfile ComputeTempleProfile(OlympusRangeContext context)
         {
+            int centerX = context.Region.CenterX;
+            OlympusRangeSettings settings = context.Settings;
             int centralHalfWidth = settings.CentralGapHalfWidth + settings.CentralGapExtraWidth;
             int gap = ClampInt((int)(centralHalfWidth * 0.18f), 10, 18);
             int islandHalfWidth = Math.Max(14, centralHalfWidth - gap);
             int baseHeight = ClampInt((int)Math.Round(islandHalfWidth * 0.55f), 20, 60);
             int islandHeight = ClampInt((int)Math.Round(baseHeight * 0.30f), 8, 28);
-            int topY = Math.Max(20, settings.PeakTargetY - 8);
+            int plateauOffset = (int)Math.Round(islandHeight * 0.85f);
+            int centerDrop = (int)Math.Round(islandHeight * 0.30f);
+            const int IslandCourtyardBelowSummit = 24;
+            int topY = Math.Max(20, settings.IslandRange
+                ? context.MountainSurfaceTargets.Min() + IslandCourtyardBelowSummit + centerDrop + plateauOffset - islandHeight
+                : settings.PeakTargetY - 8);
             int centerY = ClampInt(topY + islandHeight, 30, Main.maxTilesY - 200);
-            centerY = ClampInt(centerY - (int)Math.Round(islandHeight * 0.30f), 30, Main.maxTilesY - 200);
+            centerY = ClampInt(centerY - centerDrop, 30, Main.maxTilesY - 200);
 
             int left = ClampInt(centerX - islandHalfWidth, 10, Main.maxTilesX - 10);
             int right = ClampInt(centerX + islandHalfWidth, 10, Main.maxTilesX - 10);
@@ -759,7 +787,7 @@ namespace Luxcinder.Content.World.OlympusRange
             int bottom = ClampInt(centerY + islandHeight, 10, Main.maxTilesY - 10);
 
             IslandBounds bounds = new IslandBounds(left, right, top, bottom);
-            int plateauTopY = ClampInt(centerY - (int)Math.Round(islandHeight * 0.85f), top, centerY);
+            int plateauTopY = ClampInt(centerY - plateauOffset, top, centerY);
             return new TempleProfile(centerX, islandHalfWidth, islandHeight, plateauTopY, bounds);
         }
 
@@ -1366,6 +1394,11 @@ namespace Luxcinder.Content.World.OlympusRange
                         : TileID.Plants;
                     WorldGen.PlaceTile(x, surfaceY - 1, plantType, mute: true, forced: true);
                 }
+                else if (settings.JungleRange && surface.TileType == TileID.JungleGrass && roll < plantChance)
+                {
+                    ushort plantType = WorldGen.genRand.NextBool(3) ? TileID.JunglePlants2 : TileID.JunglePlants;
+                    WorldGen.PlaceTile(x, surfaceY - 1, plantType, mute: true);
+                }
                 else if (roll < plantChance + stoneDetailChance)
                 {
                     WorldGen.PlaceTile(x, surfaceY - 1, TileID.SmallPiles, mute: true, forced: true);
@@ -1387,7 +1420,10 @@ namespace Luxcinder.Content.World.OlympusRange
 
                 float heightT = GetMountainHeightT(surfaceY, baseSurfaceY, settings);
                 MountainEcologyBand band = GetMountainEcologyBand(heightT);
-                bool snowTree = false;
+                ushort surface = Main.tile[x, surfaceY].TileType;
+                bool snowTree = settings.JungleRange && surface == TileID.SnowBlock;
+                if (settings.JungleRange && !snowTree && surface != TileID.JungleGrass)
+                    continue;
                 float density;
                 int minSpacing;
                 int minClearance;
@@ -1605,32 +1641,13 @@ namespace Luxcinder.Content.World.OlympusRange
             }
 
             WorldGen.RangeFrame(x - 3, top - 1, x + 3, surfaceY);
-            int saplingY = surfaceY - 1;
-            int saplingStyle = treeKind == SacredValleyTreeKind.YellowWillow ? 1 : 0;
-            ushort expectedTreeType = treeKind == SacredValleyTreeKind.YellowWillow
-                ? TileID.VanityTreeYellowWillow
-                : TileID.VanityTreeSakura;
-            WorldGen.PlaceObject(
-                x,
-                saplingY,
-                TileID.VanityTreeSakuraSaplings,
-                true,
-                saplingStyle);
-            WorldGen.GrowTree(x, surfaceY);
+            return GrowVanityTree(x, surfaceY, treeKind == SacredValleyTreeKind.YellowWillow);
+        }
 
-            Tile trunk = Framing.GetTileSafely(x, surfaceY - 1);
-            if (trunk.HasTile && trunk.TileType == expectedTreeType)
-                return true;
-
-            WorldGen.GrowTree(x, surfaceY);
-            trunk = Framing.GetTileSafely(x, surfaceY - 1);
-            if (trunk.HasTile && trunk.TileType == expectedTreeType)
-                return true;
-
-            Tile sapling = Framing.GetTileSafely(x, saplingY);
-            if (sapling.HasTile && sapling.TileType == TileID.VanityTreeSakuraSaplings)
-                WorldGen.KillTile(x, saplingY, false, false, true);
-            return false;
+        internal static bool GrowVanityTree(int x, int surfaceY, bool willow = false)
+        {
+            return WorldGen.TryGrowingTreeByType(
+                willow ? TileID.VanityTreeYellowWillow : TileID.VanityTreeSakura, x, surfaceY);
         }
 
         private static void GetPortalReservedBounds(SacredValleyProfile profile, out int left, out int right, out int top, out int bottom)

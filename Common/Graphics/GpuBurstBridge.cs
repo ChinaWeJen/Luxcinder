@@ -1,4 +1,5 @@
 #nullable enable
+using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Terraria.ModLoader;
 
@@ -58,10 +59,12 @@ namespace Luxcinder.Common.Graphics
             => handle is not null && LibIsExpired(handle.Burst, time);
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool LibIsExpired(object burst, float time)
             => burst is LuxSR.Common.Graphics.Gpu.GpuParticleBurst particles && particles.IsExpired(time);
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static object? LibSpawn(int count, Vector2 origin, Vector2 direction, float spreadRadians,
             float speedMin, float speedMax, float life, float size, Color color)
         {
@@ -73,6 +76,7 @@ namespace Luxcinder.Common.Graphics
         }
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool LibDraw(object burst, float time)
         {
             var effect = LuxSR.Common.Shaders.LuxSRShaders.GpuBurst;

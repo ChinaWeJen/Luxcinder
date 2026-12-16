@@ -69,6 +69,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         {
             int count = Main.rand.Next(SkyShatterDebrisMinCount, SkyShatterDebrisMaxCount + 1);
             int damage = GetStoneDebrisDamage(SkyShatterDebrisDamageFactor);
+            int overheadDamage = GetStoneDebrisDamage(SkyShatterOverheadDebrisDamageFactor);
             float kb = 1.4f;
 
             int p1 = ModContent.ProjectileType<StoneDebisBarrage1>();
@@ -135,7 +136,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
                     vel = Vector2.Zero;
                 }
 
-                Projectile.NewProjectile(NPC.GetSource_FromAI(), pos, vel, type, damage, kb, Main.myPlayer, overheadFallMul);
+                Projectile.NewProjectile(NPC.GetSource_FromAI(), pos, vel, type, overheadDamage, kb, Main.myPlayer, overheadFallMul);
             }
 
             for (int i = 0; i < otherCount; i++)
