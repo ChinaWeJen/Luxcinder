@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
@@ -17,6 +18,9 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
     private static readonly int[] ShoreApproaches = [6, 12, 20, 31, 44, 60, 80];
     private static readonly int[] CaveApproaches = [7, 13, 20, 28, 38, 52, 68, 90];
     private static readonly List<(Point Position, FangArenaTileSnapshot Tile)> BuiltSnapshot = new();
+    private static readonly List<(Point Position, string Name, Item[] Items)> BuiltChests = new();
+    private static readonly List<(Point Position, string Text)> BuiltSigns = new();
+    private static readonly List<TileEntity> BuiltTileEntities = new();
     private static bool _hasBuiltSnapshot;
 
     internal void BuildFinal()
@@ -24,6 +28,9 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
         Point lake = new((int)GenVars.shimmerPosition.X, (int)GenVars.shimmerPosition.Y);
         var plan = ShimmerSluicePlan.Read(Mod);
         BuiltSnapshot.Clear();
+        BuiltChests.Clear();
+        BuiltSigns.Clear();
+        BuiltTileEntities.Clear();
         _hasBuiltSnapshot = false;
         Point? preference = BuildingSitePreference.Read(Mod, "wheel");
         if (TryFindSite(plan, lake, preference, out var native) && TryBuild(native, false)) return;
@@ -75,6 +82,36 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                     if (!seen.Add(point)) continue;
                     BuiltSnapshot.Add((point, new FangArenaTileSnapshot(Main.tile[x, y])));
                 }
+
+        foreach (Chest chest in Main.chest)
+        {
+            if (chest is null || !areas.Any(a => a.Contains(chest.x, chest.y)))
+                continue;
+            Point at = new(chest.x, chest.y);
+            if (BuiltChests.Exists(c => c.Position == at))
+                continue;
+            Item[] items = new Item[chest.item.Length];
+            for (int i = 0; i < items.Length; i++)
+                items[i] = chest.item[i] is { } item ? (Item)item.Clone() : new Item();
+            BuiltChests.Add((at, chest.name ?? string.Empty, items));
+        }
+
+        foreach (Sign sign in Main.sign)
+        {
+            if (sign is null || !areas.Any(a => a.Contains(sign.x, sign.y)))
+                continue;
+            Point at = new(sign.x, sign.y);
+            if (!BuiltSigns.Exists(s => s.Position == at))
+                BuiltSigns.Add((at, sign.text ?? string.Empty));
+        }
+
+        foreach (var pair in TileEntity.ByPosition)
+        {
+            if (areas.Any(a => a.Contains(pair.Key.X, pair.Key.Y)) &&
+                !BuiltTileEntities.Contains(pair.Value))
+                BuiltTileEntities.Add(pair.Value);
+        }
+
         _hasBuiltSnapshot = BuiltSnapshot.Count > 0;
     }
 
@@ -86,8 +123,45 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
         foreach (var (position, snapshot) in BuiltSnapshot)
             if (WorldGen.InWorld(position.X, position.Y, 1))
                 snapshot.Restore(Main.tile[position]);
+
+        foreach (var (position, name, items) in BuiltChests)
+        {
+            if (Main.chest.Any(c => c is not null && c.x == position.X && c.y == position.Y))
+                continue;
+            int slot = Array.FindIndex(Main.chest, c => c is null);
+            if (slot < 0)
+                continue;
+            var chest = new Chest { x = position.X, y = position.Y, name = name };
+            for (int i = 0; i < items.Length && i < chest.item.Length; i++)
+                chest.item[i] = (Item)items[i].Clone();
+            Main.chest[slot] = chest;
+        }
+
+        foreach (var (position, text) in BuiltSigns)
+        {
+            if (Main.sign.Any(s => s is not null && s.x == position.X && s.y == position.Y))
+                continue;
+            int slot = Array.FindIndex(Main.sign, s => s is null);
+            if (slot < 0)
+                continue;
+            Main.sign[slot] = new Sign { x = position.X, y = position.Y, text = text };
+        }
+
+        foreach (TileEntity entity in BuiltTileEntities)
+        {
+            if (!WorldGen.InWorld(entity.Position.X, entity.Position.Y, 1))
+                continue;
+            if (!TileEntity.ByPosition.ContainsKey(entity.Position))
+                TileEntity.ByPosition[entity.Position] = entity;
+            if (entity.ID > 0 && !TileEntity.ByID.ContainsKey(entity.ID))
+                TileEntity.ByID[entity.ID] = entity;
+        }
+
         _hasBuiltSnapshot = false;
         BuiltSnapshot.Clear();
+        BuiltChests.Clear();
+        BuiltSigns.Clear();
+        BuiltTileEntities.Clear();
     }
 
     private readonly record struct LakeSurvey(Rectangle Search, bool[,] LakeAir, ShimmerSluiceSurvey Survey,
@@ -96,9 +170,19 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
     private static bool TrySurveyLake(ShimmerSluicePlan plan, Point lake, Point? target, out LakeSurvey data)
     {
         data = default;
-        if (!WorldGen.InWorld(lake.X, lake.Y, 110)) return false;
+        if (!WorldGen.InWorld(lake.X, lake.Y, 2)) return false;
         int waterline = FindWaterline(lake);
-        if (waterline < 0) return false;
+        if (waterline < 0)
+        {
+            if (!TryLocateShimmer(lake, out Point foundLake, out int foundWaterline))
+            {
+                ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+                    $"[ShimmerSluice] lake survey failed: no shimmer liquid near ({lake.X},{lake.Y})");
+                return false;
+            }
+            lake = foundLake;
+            waterline = foundWaterline;
+        }
 
         int left = Math.Max(35, lake.X - SearchRadius), top = Math.Max(35, waterline - 170);
         Rectangle search = new(left, top, Math.Min(Main.maxTilesX - 35, lake.X + SearchRadius) - left,
@@ -119,30 +203,61 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                         outlets.Add((new(x, y), -outward, distance + 2 * Math.Abs(y - waterline) + 8 * BuildingSitePreference.Distance(target, x + outward * (plan.Right / 2), y)));
             }
         }
-        outlets.Sort((a, b) => a.Rank.CompareTo(b.Rank));
-        if (outlets.Count == 0)
-        {
-            // 湖面空气没能连到任何可站点（例如 Aether 被地形包住）：直接在湖岸找一块干地当出水口，
-            // 避免整座 Crescent Wheel Hall 因为“找不到出口”而完全缺席。
-            for (int dir = -1; dir <= 1 && outlets.Count == 0; dir += 2)
+
+        // 湖岸兜底出口：即使湖面空气连通路径被挡住/找不到，也把两岸所有可站干地作为候选补进来
+        // （排名加罚分，湖连通出口仍然优先）。不再找到第一个就停，也不再只扫单侧。
+        int shoreAdded = 0;
+        foreach (int dir in new[] { -1, 1 })
+            for (int distance = FirstLakeLanding; distance <= 360; distance += 2)
             {
-                for (int distance = FirstLakeLanding; distance <= 320 && outlets.Count == 0; distance += 2)
+                int x = lake.X + distance * dir;
+                if (x <= search.Left + 2 || x >= search.Right - 2) continue;
+                for (int y = waterline - 60; y <= waterline + 40; y++)
                 {
-                    int x = lake.X + distance * dir;
-                    if (x <= search.Left + 2 || x >= search.Right - 2) continue;
-                    for (int y = waterline - 60; y <= waterline + 40; y++)
+                    if (!HasLanding(x, y, -dir)) continue;
+                    var candidate = (new Point(x, y), -dir, 400 + distance + 2 * Math.Abs(y - waterline)
+                        + 8 * BuildingSitePreference.Distance(target, x - dir * (plan.Right / 2), y));
+                    if (!outlets.Exists(o => o.Inward == candidate.Item2 && Math.Abs(o.Landing.X - x) <= 4 && Math.Abs(o.Landing.Y - y) <= 4))
                     {
-                        if (!HasLanding(x, y, -dir)) continue;
-                        outlets.Add((new Point(x, y), -dir, distance + 2 * Math.Abs(y - waterline)));
-                        break;
+                        outlets.Add(candidate);
+                        shoreAdded++;
                     }
+                    break; // 每列取一个落点即可
                 }
             }
-            ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
-                $"[ShimmerSluice] lake survey fallback outlets={outlets.Count} lake=({lake.X},{lake.Y}) waterline={waterline}");
-        }
+
+        outlets.Sort((a, b) =>
+        {
+            int compare = a.Rank.CompareTo(b.Rank);
+            if (compare != 0) return compare;
+            compare = a.Landing.X.CompareTo(b.Landing.X);
+            return compare != 0 ? compare : a.Landing.Y.CompareTo(b.Landing.Y);
+        });
+        ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+            $"[ShimmerSluice] lake survey lake=({lake.X},{lake.Y}) waterline={waterline} outlets={outlets.Count} shoreAdded={shoreAdded}");
         data = new LakeSurvey(search, lakeAir, survey, outlets, waterline);
         return true;
+    }
+
+    private static bool TryLocateShimmer(Point hint, out Point lake, out int waterline)
+    {
+        lake = hint;
+        waterline = -1;
+        int best = int.MaxValue;
+        for (int dx = -72; dx <= 72; dx++)
+            for (int dy = -96; dy <= 96; dy++)
+            {
+                int x = hint.X + dx, y = hint.Y + dy;
+                if (!WorldGen.InWorld(x, y, 2)) continue;
+                Tile tile = Main.tile[x, y];
+                if (tile.HasTile || tile.LiquidAmount <= 0 || tile.LiquidType != LiquidID.Shimmer) continue;
+                int distance = dx * dx + dy * dy;
+                if (distance >= best) continue;
+                best = distance;
+                lake = new Point(x, y);
+                waterline = y;
+            }
+        return waterline >= 0;
     }
 
     private static IEnumerable<ShimmerSluiceLayout> EnumerateExcavatedSites(ShimmerSluicePlan plan, Point lake, Point? target)

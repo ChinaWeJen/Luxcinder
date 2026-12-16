@@ -165,3 +165,12 @@
   - 第 9 条：400% 按半径还是面积；
   - 2-2 反向接力是否也按玩家侧筛成两角（现在是筛了）。
 - **安装状态**：最新包 stage 于 20:10:55；游戏仍在运行，含新弹幕类型（`FlowerNeedleTelegraph` / `SweepChargeTelegraph`），需要退出游戏后 `-InstallStaged` 再启动（F8 不一定能注册新类型）。
+
+## 2026-12-16 花丛烟雾
+
+- 来源：主菜单版本字烟雾 `Assets/Shaders/MenuVersionMist.fx` 的 `Fog()`（coarse/detail 云团 + veil 断层 + plume/curl/ribbon 权重，暗烟尘 + 亮烟 + 细丝）；纹理换成主菜单同款软云噪声 `Assets/Textures/SoftNoise.png`（RGB 灰度，读 `.r`）。
+- 改动：`Assets/Shaders/FlowerbedFlameTrail.fx` 的 PS 从「同心环/螺旋/血管」改成上述烟雾三层结构；`NightmareFlowerbedSystem.DrawFlamesAt` 的 `pattern` 从 `ProceduralNoises.EldritchNoise` 换成 `LuxNoiseTextures.Soft`；xnb 已重建。
+- 为什么：DxP 要求花丛场不再像精神污染花纹，改参考主菜单烟雾的观感；保留 primitive 契约（`uWorldViewProjection/uTime/uNoise(s1)/Technique1`、顶点色 alpha 渐变与 Additive 预乘输出）。
+- 2026-12-16 后续（第二轮）：① 烟雾改在 `On_FilterManager.EndCapture` 返回后绘制（`NightmareFlowerbedSystem.EndCaptureHook` → `DrawFlamesCore(insideWorldBatch:false)`，`VfxDeviceState(targets:true)`），宿主弹幕 `FlowerbedFlameHost.PreDraw` 仅在引擎没跑 EndCapture 时兜底——因为 LuxSR `SunCorona.fx` 的体积光遮挡 `occludeMask` 用的是场景捕获亮度（`SceneLuma`），烟雾进场景会把暗处照亮、把体积光阴影擦掉；② 密度阈值再压（veil 0.02~0.62、plume 0.04~0.66、core 0.10~0.70），底层填充 `fill = 0.40 * body`、`body = lerp(0.30,1,veil)*(0.55+0.45*plume)`。
+- 2026-12-16 后续（第三轮，最终方案）：DxP 决定不用 EndCapture 绕法——改回 `FlowerbedFlameHost.PreDraw` 画烟雾，并新增 `Common/Systems/LuxSRVolumetricSuppression.cs`：梦魇核心（`NightmaresNucleus`）或血肉祭牙（`FleshSacrificedFang`）任一在场时把 LuxSR `SunCoronaEffect.Strength` 置 0，Boss 消失/退世界恢复原值（`[JITWhenModsEnabled("LuxSR")]` + `ModLoader.HasMod`，仿 `LuxSRWeatherSuppression`）。根因同前：SunCorona 遮挡按场景亮度算，烟雾会擦掉体积光阴影；直接关体积光最省事。
+- 2026-12-16 后续（第四轮）：`FlowerbedFlameHost.DrawBehind` 把宿主挂到 `overWiresUI` 层（原版 `Terraria.Main.cs` 73416，在 73404/73408 `DrawLiquid(bg:false)` 前景液体之后），烟雾画在液体上方；默认 `DrawProjectiles` 层（73383）会被前景液体盖住。

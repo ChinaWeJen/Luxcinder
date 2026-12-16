@@ -326,6 +326,8 @@ public static partial class OlympusRangeWorldGen
                     int overlap = Math.Min(end, band.Last + 1) - Math.Max(left, band.First);
                     if (overlap <= 0) continue;
                     if (overlap == band.Width && band.Kind == Habitat.Jungle) { tier = -1; break; }
+                    // 雪原/丛林是后续建筑（SnowfieldRefuge 等）的刚需群系：兜底/开挖阶段也尽量不吞。
+                    if (band.Kind is Habitat.Jungle or Habitat.Snow && overlap > band.Allowance) { tier = -1; break; }
                     // Distinguish clipping the edge of a long band from consuming almost
                     // all of a small one. Sparse evil outcrops still count in the score.
                     int impact = overlap <= band.Allowance ? band.Tier :

@@ -1,12 +1,16 @@
-// FlowerbedFlameTrail.fx — 花丛「精神污染」场（primitive 契约）
+// FlowerbedFlameTrail.fx — 花丛烟雾场（primitive 契约）
 //   sampler uNoise(s1) / matrix uWorldViewProjection / float uTime / technique Technique1
 // 顶点 TEXCOORD 直接是 **世界坐标 / 420**（C# 端写入）⇒ 二维世界图案，横带竖带一致。
+// 2026-12-16：花纹从「精神污染（同心环/螺旋/血管/眼窝）」换成烟雾——
+//   参考主菜单版本字烟雾 Assets/Shaders/MenuVersionMist.fx 的 Fog()：
+//   coarse/detail 两层云团 + veil 断层 + plume/curl/ribbon 权重（暗烟尘 + 亮烟 + 细丝），
+//   纹理换成主菜单烟雾同款软云噪声 SoftNoise（RGB 灰度，读 .r）。
 sampler uNoise : register(s1);
 
 matrix uWorldViewProjection;
 float uTime;
 float3 uAccent;      // 互补色点缀（黄紫配色用）
-float uAccentMode;  // 0 = 花纹变黑；1 = 花纹混入 uAccent
+float uAccentMode;  // 0 = 暗烟压深；1 = 暗烟混入 uAccent
 
 struct VertexShaderInput
 {
@@ -38,48 +42,48 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
     float2 wp = input.TextureCoordinates.xy;   // 世界坐标 / 420
     float t = uTime;
 
-    // 三层噪声（流速加快）
-    float m1 = tex2D(uNoise, wp * 1.00 + float2(-t * 0.14, 0.13)).r;
-    float m2 = tex2D(uNoise, wp * 2.30 + float2(-t * 0.28, 0.47)).r;
-    float m3 = tex2D(uNoise, wp * 4.60 + float2(-t * 0.50, 0.71)).r;
+    // 主菜单烟雾同款三层：粗云团 / 细云 / 细丝，各自错速漂移
+    float coarse = tex2D(uNoise, wp * 0.72 + float2(-t * 0.016, 0.13)).r;
+    float detail = tex2D(uNoise, wp * 1.70 + float2(-t * 0.032, 0.47)).r;
+    float fiberNoise = tex2D(uNoise, wp * 3.60 + float2(-t * 0.055, 0.71)).r;
 
-    // 同心环 + 五臂螺旋 + 血管脊
-    float warp = (m1 - 0.5) * 1.8;
-    float rings = 0.5 + 0.5 * sin((wp.x * 2.2 + wp.y * 1.7 + warp) * 6.2831853 - t * 3.0);
-    float spiral = 0.5 + 0.5 * sin((wp.x * 1.1 + wp.y * 2.4 + warp * 0.7) * 6.2831853 + t * 2.0);
-    float vein = pow(saturate(1.0 - abs(m2 * 2.0 - 1.0)), 3.0);
+    // 阈值再压低 + 权重偏向粗云团 → 烟团更厚更连片。
+    // SoftNoise 的亮度分布：中位数 0.48、p25 0.30、p10 只有 0.17——阈值定高一点，低噪声处就整片掉进洞，显得散。
+    float veil = smoothstep(0.02, 0.62, coarse * 0.78 + detail * 0.22);
+    float plume = smoothstep(0.04, 0.66, coarse * 0.70 + detail * 0.30);
+    float core = smoothstep(0.10, 0.70, coarse * 0.72 + fiberNoise * 0.28);
+    float wisp = smoothstep(0.68, 0.94, fiberNoise) * veil;
 
-    float motif = saturate(rings * 0.45 + spiral * 0.25 + vein * 0.85);
+    // 三份权重（对应主菜单 Fog 的 darkMist / litMist / fiber）
+    float darkMist = 0.65 * plume * veil + 0.17 * veil * coarse;
+    float litMist = 0.31 * core * veil + 0.24 * veil * detail
+        + 0.27 * plume * smoothstep(0.20, 0.63, 1.0 - coarse);
+    float hotMist = 0.10 * wisp * core;
 
-    // 花纹越强越**黑**：原来叠加的白高光改成"啃掉颜色"的黑洞纹
-    float darkness = smoothstep(0.18, 0.92, motif);
+    // 底层填充：低噪声处也留一层薄烟，烟团之间连成一片，不再散成一块块
+    float body = lerp(0.30, 1.0, veil) * (0.55 + 0.45 * plume);
+    float fill = 0.40 * body;
 
-    float3 rgb = color.rgb * (0.42 + 0.18 * (1.0 - darkness));
-    if (uAccentMode > 0.5)
-    {
-        // 互补色：紫底 + 花纹处混入黄
-        rgb = color.rgb * (0.55 + 0.25 * (1.0 - darkness));
-        rgb = lerp(rgb, uAccent, darkness * 0.85);
-    }
-    else
-    {
-        // 不再压成纯黑（黑洞会和背景形成强反差，把方形轮廓暴露出来）
-        // 改成朝「深紫 / 深蓝」过渡，明度差收敛，轮廓自然融进场景
-        rgb = lerp(rgb, uAccent * 0.55f, darkness * 0.85f);
-    }
+    // 边缘柔化：顶点 alpha 先走 smoothstep（0/1 两端斜率为 0），噪声推挤幅度加大并叠第二层，
+    // 原版 saturate(color.a + noise*0.45) 在两端会硬截断出一条直线边。
+    float edgeNoise = tex2D(uNoise, wp * 1.30 + float2(0.13, -t * 0.026)).r;
+    float edgeNoise2 = tex2D(uNoise, wp * 2.70 + float2(-0.08, -t * 0.040)).r;
+    float edgeShape = edgeNoise * 0.68 + edgeNoise2 * 0.32;
+    float gradBase = saturate(color.a + (edgeShape - 0.5) * 0.70);
+    float grad = gradBase * gradBase * (3.0 - 2.0 * gradBase);
 
-    // 渐变线性 + 边界被噪声推挤
-    float edgeNoise = tex2D(uNoise, wp * 2.6f + float2(0.13f, -t * 0.05f)).r;
-    float grad = saturate(color.a + (edgeNoise - 0.5f) * 0.45f);
+    // 配色：暗烟尘 = 顶点色压暗（互补色方案混入 uAccent）/ 亮烟 = 顶点色 / 细丝 = 提亮
+    float3 soot = lerp(color.rgb * 0.30, uAccent, uAccentMode > 0.5 ? 0.85 : 0.30);
+    float3 hot = lerp(color.rgb, float3(1.0, 1.0, 1.0), 0.42);
 
-    // 噪声遮罩：把实心区的边界和内部"啃"出洞，不再是规整的填色块
-    float maskN = tex2D(uNoise, wp * 4.20f + float2(0.0f, t * 0.02f)).r;
-    float mask = lerp(0.04f, 1.45f, smoothstep(0.46f, 0.56f, maskN));
+    float density = darkMist + litMist + hotMist + fill;
+    float3 rgb = soot * (darkMist + fill) + color.rgb * litMist + hot * hotMist;
 
-    float alpha = grad * mask * lerp(0.95f, 0.45f, darkness);
+    // 软饱和（1 - exp）替代 saturate：密度再高也不会出现平板状的边界
+    float alpha = (1.0 - exp(-density * 1.9)) * grad;
     alpha *= 0.94 + 0.06 * sin(t * 2.6 + wp.x * 3.0 + wp.y * 2.0);
 
-    return float4(rgb * alpha * 1.05, 1.0);
+    return float4(rgb * 1.35 * alpha * 1.05, 1.0);
 }
 
 technique Technique1

@@ -502,10 +502,11 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         if (effect is null || effect.IsDisposed)
             effect = LuxShader.LaserBeam;
 
-        // 花纹吃专用「精神污染」噪声（同心环/螺旋/血管/眼窝），没有时退回通用噪声
-        Texture2D pattern = ProceduralNoises.EldritchNoise;
+        // 花丛烟雾（2026-12-16）：纹理从 EldritchNoise（同心环/眼窝）换主菜单烟雾同款软云噪声 SoftNoise
+        // （RGB 灰度噪声，shader 读 .r；主菜单 MenuVersionMist.fx 的 Fog 结构吃这种低频云团噪声）
+        Texture2D pattern = LuxNoiseTextures.Soft;
         if (pattern is null || pattern.IsDisposed)
-            pattern = LuxNoiseTextures.Soft;
+            pattern = ProceduralNoises.EldritchNoise;
         if (pattern is null || pattern.IsDisposed)
             pattern = ProceduralNoises.PixelationNoise;
 
@@ -687,7 +688,7 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         effect.Parameters["uAccent"]?.SetValue(accent);
         effect.Parameters["uAccentMode"]?.SetValue(accentMode);
 
-        using var state = new VfxDeviceState(device, targets: false);
+        using var state = new VfxDeviceState(device, targets: true);
         device.RasterizerState = RasterizerState.CullNone;
         device.BlendState = BlendState.Additive;
         device.DepthStencilState = DepthStencilState.None;

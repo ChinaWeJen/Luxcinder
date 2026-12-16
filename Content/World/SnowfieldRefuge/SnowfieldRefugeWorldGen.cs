@@ -42,9 +42,10 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
         var footprint = pieces.Aggregate(Rectangle.Union);
         var fallback = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
         Point baseTarget = preference ?? new(Main.maxTilesX / 3, (int)Main.worldSurface - plans[0].Landing.Y);
+        int? snowX = preference is null ? FindSnowTargetX(baseTarget.X) : null;
         Point target = preference is not null
             ? baseTarget
-            : new(FindSnowTargetX(baseTarget.X), baseTarget.Y);
+            : snowX is int sx ? new(sx, baseTarget.Y) : baseTarget;
         int? SurfaceFor(int x)
         {
             int col = x + plans[0].Bounds.Left - 8;
@@ -53,8 +54,26 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                 : FinalStructurePlacement.SurfaceAt(col);
             return surfaceY is int y ? y - plans[0].Landing.Y : null;
         }
-        foreach (Point origin in fallback.Find(pieces, target, SurfaceFor)
-                     .Concat(fallback.Find(footprint, target)).Concat(fallback.Find(pieces, target)).Distinct().Take(16))
+        bool FootprintInSnow(Point origin)
+        {
+            if (preference is not null) return true;
+            Rectangle hall = plans[0].Bounds;
+            int left = origin.X + hall.Left, right = origin.X + hall.Right;
+            int total = 0, snow = 0;
+            for (int x = left; x < right; x += 4)
+            {
+                total++;
+                if (SnowSurfaceAt(x) is not null) snow++;
+            }
+            return total > 0 && snow * 4 >= total; // 至少 25% 的入口范围列落在雪/冰表面
+        }
+
+        foreach (Point origin in fallback.Find(pieces, target, SurfaceFor).Distinct().Take(24))
+            if (FootprintInSnow(origin) && TryBuild(At(origin), true)) return;
+
+        if (snowX is null && preference is null)
+            Mod.Logger.Warn("[SnowfieldRefuge] No snow surface column found; falling back to general site.");
+        foreach (Point origin in fallback.Find(footprint, target).Concat(fallback.Find(pieces, target)).Distinct().Take(16))
             if (TryBuild(At(origin), true)) return;
         Mod.Logger.Warn($"[SnowfieldRefuge] No safe footprint for the Third Threshold. {survey.Summary}.");
 
@@ -90,7 +109,8 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
     {
         if (x <= 100 || x >= Main.maxTilesX - 100) return null;
         int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
-        int high = Math.Min(Main.maxTilesY - 250, (int)Main.worldSurface + 35);
+        int high = Math.Min(Main.maxTilesY - 250,
+            (int)Math.Max(Main.worldSurface, GenVars.worldSurfaceHigh) + 35);
         for (int y = low; y <= high; y++)
         {
             Tile t = Main.tile[x, y];
@@ -100,9 +120,9 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
         return null;
     }
 
-    private static int FindSnowTargetX(int preferredX)
+    private static int? FindSnowTargetX(int preferredX)
     {
-        int bestX = preferredX;
+        int bestX = -1;
         int bestDistance = int.MaxValue;
         for (int x = 116; x < Main.maxTilesX - 116; x += 2)
         {
@@ -112,7 +132,7 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
             bestDistance = distance;
             bestX = x;
         }
-        return bestX;
+        return bestX >= 0 ? bestX : null;
     }
 
     private sealed class Survey
@@ -146,7 +166,8 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
         {
             int[] surface = new int[Main.maxTilesX];
             int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
-            int high = Math.Min(Main.maxTilesY - 250, (int)Main.worldSurface + 35);
+            int high = Math.Min(Main.maxTilesY - 250,
+                (int)Math.Max(Main.worldSurface, GenVars.worldSurfaceHigh) + 35);
             for (int x = 100; x < Main.maxTilesX - 100; x++)
                 for (int y = low; y <= high; y++)
                 {
@@ -181,9 +202,18 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     }
                 }
                 if (viable >= 10)
-                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + WorldGen.genRand.Next(18) + 8 * BuildingSitePreference.Distance(target, x + hall.Bounds.Center.X, floor)));
+                {
+                    // 用位置哈希代替 WorldGen.genRand：同一种子不再受前置 pass 的 RNG 消耗影响。
+                    int jitter = (int)((uint)((x * 73856093) ^ (floor * 19349663)) % 18u);
+                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + jitter +
+                        8 * BuildingSitePreference.Distance(target, x + hall.Bounds.Center.X, floor)));
+                }
             }
-            candidates.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+            candidates.Sort((a, b) =>
+            {
+                int compare = a.Rank.CompareTo(b.Rank);
+                return compare != 0 ? compare : a.Origin.X.CompareTo(b.Origin.X);
+            });
             candidatesTried = candidates.Count;
             foreach (var candidate in candidates)
             {

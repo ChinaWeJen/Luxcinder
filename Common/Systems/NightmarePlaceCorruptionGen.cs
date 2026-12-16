@@ -54,6 +54,8 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
 
     public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
     {
+        if (SubworldLibrary.SubworldSystem.Current != null)
+            return;
         NightmareArenaLayout generatedLayout = null;
         NightmareArenaPlacement generatedPlacement = default;
         var excavation = new PassLegacy("Luxcinder_NightmareCorruptionCavern", (progress, _) =>

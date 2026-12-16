@@ -177,14 +177,12 @@ FrozenDresser 66 74 -1 HallStock Rope*50 Glowstick*16 LesserHealingPotion*4 Reca
 FrozenWorkBench 101 74 -1
 FrozenLantern 76 69 -1
 IceChest 81 32 1 - IceTorch*18 RestorationPotion*1 InvisibilityPotion*1 FrozenCrate*1
-FrozenBed 127 74 1
 FrozenBed 120 74 1
 FrozenBed 113 74 1
 FrozenBed 106 74 1
 FrozenSofa 98 74 1
 FrozenTable 110 74 1
 FrozenTable 117 74 1
-FrozenTable 124 74 1
 FrozenChandelier 76 65 1
 FrozenChandelier 55 67 1
 FrozenChandelier 39 69 1
@@ -193,7 +191,6 @@ FrozenChandelier 116 70 1
 FrozenPiano 90 74 1
 FrozenBookcase 33 74 1
 FrozenBookcase 29 74 1
-FrozenBookcase 25 74 1
 FrozenChair 49 74 1
 FrozenClock 72 74 1
 FrozenLantern 84 35 1
@@ -237,6 +234,7 @@ FrozenCandelabra 58 104 1
 FrozenChandelier 31 102 1
 FrozenChandelier 44 101 1
 FrozenBookcase 26 106 1
+FrozenBookcase 23 106 1
 [end]
 [room] Bridge 56 125 101 15 150 138 1
 [tiles]
@@ -276,6 +274,7 @@ FrozenLantern 145 133 -1
 FrozenClock 81 138 1
 FrozenTable 94 138 1
 FrozenLantern 82 131 1
+FrozenTable 64 138 1
 [end]
 [room] Berth 18 165 87 15 26 178 -1
 [tiles]
@@ -314,6 +313,7 @@ rr  rrrrrrrrrrriiiiirgggggggggggriiircdddddcccccccriiiiiiiiiiiiiiiiiiiiirrrrrrrr
 FrozenDresser 37 178 -1 BerthStock CookedFish*2 WarmthPotion*2 ShinePotion*2
 FrozenBed 42 178 -1
 FrozenChair 48 178 -1
+FrozenBed 65 178 1
 [end]
 [room] Cache 57 213 66 13 115 224 1
 [tiles]
