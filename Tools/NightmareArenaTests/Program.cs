@@ -159,6 +159,44 @@ Main.tile[pendingCore.X, pendingCore.Y].TileType = TileID.Traps;
 Main.tileFrameImportant[TileID.Traps] = true;
 Check(NightmareArenaWorldGen.Finish(pending, pendingSite), "New vanilla trap in temporary mask prevents finalization");
 Reset();
+Check(NightmareArenaWorldGen.TryGenerate(out pending, out pendingSite), "Lihzahrd cleanup fixture failed");
+for (int x = 2; x <= 8; x++)
+    Check(pending[x, 40] == NightmareArenaCell.Keep, "Lihzahrd cleanup fixture touched reserved cells");
+Point brickPos = pendingSite.World(new Point(2, 40));
+Tile brickTile = Main.tile[brickPos.X, brickPos.Y];
+brickTile.ClearEverything();
+brickTile.HasTile = true;
+brickTile.TileType = TileID.LihzahrdBrick;
+brickTile.TileColor = PaintID.ShadowPaint;
+Point templePot = pendingSite.World(new Point(4, 40));
+for (int dx = 0; dx < 2; dx++)
+    for (int dy = 0; dy < 2; dy++)
+    {
+        Tile part = Main.tile[templePot.X + dx, templePot.Y + dy];
+        part.ClearEverything();
+        part.HasTile = true;
+        part.TileType = TileID.Pots;
+        part.TileFrameX = (short)(dx * 18);
+        part.TileFrameY = (short)(28 * 36 + dy * 18);
+    }
+Point normalPot = pendingSite.World(new Point(6, 40));
+for (int dx = 0; dx < 2; dx++)
+    for (int dy = 0; dy < 2; dy++)
+    {
+        Tile part = Main.tile[normalPot.X + dx, normalPot.Y + dy];
+        part.ClearEverything();
+        part.HasTile = true;
+        part.TileType = TileID.Pots;
+        part.TileFrameX = (short)(dx * 18);
+        part.TileFrameY = (short)(dy * 18);
+    }
+Check(NightmareArenaWorldGen.Finish(pending, pendingSite), "Lihzahrd cleanup finish failed");
+Check(!Main.tile[brickPos.X, brickPos.Y].HasTile, "Lihzahrd brick remnant was not removed");
+for (int dx = 0; dx < 2; dx++)
+    for (int dy = 0; dy < 2; dy++)
+        Check(!Main.tile[templePot.X + dx, templePot.Y + dy].HasTile, "Lihzahrd pot remnant was not removed");
+Check(Main.tile[normalPot.X, normalPot.Y].HasTile && Main.tile[normalPot.X, normalPot.Y].TileType == TileID.Pots, "Normal pot was removed by Lihzahrd cleanup");
+Reset();
 Check(NightmareArenaWorldGen.TryGenerate(out pending, out pendingSite), "Rollback fixture failed");
 pendingCore = pendingSite.World(pending.CoreAnchor);
 Main.tile[pendingCore.X, pendingCore.Y].TileType = 12;

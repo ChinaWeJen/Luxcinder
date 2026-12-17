@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Assets.Register;
 using Luxcinder.Content.NPCs;
+using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
@@ -232,7 +233,7 @@ public sealed class MandalaSeed : ModProjectile
             ? (target.Center - flower.Center).SafeNormalize(Vector2.UnitX).ToRotation()
             : 0f;
 
-        int damage = NPCUtils.DifficultyValue(6, 9, 16);
+        int damage = NightmaresNucleus.ProjectileDamage;
         for (int i = 0; i < ArcCount; i++)
         {
             // 以瞄准方向为中心的对称扇：9 发 → 偏移 -4..+4

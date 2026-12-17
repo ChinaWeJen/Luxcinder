@@ -31,12 +31,14 @@ namespace Luxcinder.Content.Players
 		public const float MaxThrustReach = 3.5f * 16f;
 		public const float ExecuteRangePixels = 28f * 16f;
 		public const int ExecuteInvulnFrames = 18;
+		/// <summary>处决命中后沿闪现方向给玩家的惯性速度（地面摩擦会自然衰减成一段滑步）。</summary>
+		public const float ExecuteInertiaSpeed = 10f;
 
 		public const int ArmorCrushDuration = 480;     // 8 秒
 		public const int DeepWoundDuration = 360;      // 6 秒
 
-		/// <summary>处决时是否顺带把屏幕劈开（回滚开关：改 false 只保留刀路撕裂）。</summary>
-		internal const bool ExecuteScreenShatter = true;
+		/// <summary>处决时是否顺带把屏幕劈开（回滚开关：改 false 只保留刀路撕裂；2026-12-16 DxP 关闭腐牙碎屏，碎屏系统保留）。</summary>
+		internal const bool ExecuteScreenShatter = false;
 
 		public bool Concealed { get; private set; }
 		public int ChargeLayers { get; private set; }
@@ -196,6 +198,18 @@ namespace Luxcinder.Content.Players
 				Main.rand.NextVector2Unit(), 7f, 6f, 14, 1200f, "RotfangExecute"));
 
 			return true;
+		}
+
+		/// <summary>处决命中后给玩家的惯性：沿闪现来路方向推一把，让玩家顺势滑出去。</summary>
+		public void ApplyExecutionInertia(float directionX)
+		{
+			if (Player.dead || Player.CCed)
+				return;
+
+			float dir = MathF.Abs(directionX) > 0.01f
+				? MathF.Sign(directionX)
+				: (Player.direction == 0 ? 1f : Player.direction);
+			Player.velocity.X = dir * ExecuteInertiaSpeed;
 		}
 
 		private NPC FindExecuteTarget()

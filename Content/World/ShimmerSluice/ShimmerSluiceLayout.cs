@@ -91,7 +91,7 @@ internal readonly record struct ShimmerSluiceLayout(
 
     internal void Build()
     {
-        for (int x = InletX + 1; x < OutletX; x++)
+        for (int x = InletX; x <= OutletX; x++)
         {
             var span = Span(x);
             bool station = x >= ShimmerSluicePlan.Left && x <= Plan.Right;
@@ -105,6 +105,17 @@ internal readonly record struct ShimmerSluiceLayout(
             }
         }
 
+        // The plan leaves the rightmost exit column to the host terrain; native placements can
+        // sit in an open cave there, so bridge the join roof into the station at the exit seam.
+        for (int y = ExitFloor - GalleryRoof - 1; y <= ExitFloor - GalleryRoof; y++)
+        {
+            Tile roof = Main.tile[ToWorld(Plan.Right, y)];
+            roof.ClearTile();
+            roof.HasTile = true;
+            roof.TileType = TileID.GrayBrick;
+            roof.TileColor = 0;
+        }
+
         foreach (var (cell, finish) in Plan.Finishes)
             finish.Apply(Main.tile[ToWorld(cell.X + ShimmerSluicePlan.Left, cell.Y + ShimmerSluicePlan.Top)], Inward < 0);
         foreach (Rectangle bounds in Footprint())
@@ -114,11 +125,11 @@ internal readonly record struct ShimmerSluiceLayout(
     internal IEnumerable<Rectangle> Footprint()
     {
         // Follow the galleries so long ramps don't claim the caverns above or below them.
-        for (int x = InletX + 1; x < ShimmerSluicePlan.Left; x += 12)
+        for (int x = InletX; x < ShimmerSluicePlan.Left; x += 12)
             yield return Bounds(x, Math.Min(x + 11, ShimmerSluicePlan.Left - 1));
         yield return Bounds(ShimmerSluicePlan.Left, Plan.Right);
-        for (int x = Plan.Right + 1; x < OutletX; x += 12)
-            yield return Bounds(x, Math.Min(x + 11, OutletX - 1));
+        for (int x = Plan.Right + 1; x <= OutletX; x += 12)
+            yield return Bounds(x, Math.Min(x + 11, OutletX));
     }
 
     private Rectangle Bounds(int first, int last)

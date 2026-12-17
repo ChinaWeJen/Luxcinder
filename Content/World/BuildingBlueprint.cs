@@ -155,19 +155,30 @@ public static class BuildingBlueprint
                 furniture.Add(new(x, floor, type, style, facing, data, chest, slots, pool));
             }
 
+        var skipped = new HashSet<Point>();
         foreach (var (point, edit) in editCells)
         {
             Point p = World(point.X, point.Y);
             Tile tile = Main.tile[p.X, p.Y];
             if (terrainOnly && (tile.RedWire || tile.BlueWire || tile.GreenWire || tile.YellowWire || tile.HasActuator ||
-                tile.HasTile && Main.tileFrameImportant[tile.TileType]))
-                throw new InvalidDataException($"Cell {point} contains a protected tile or wire.");
+                tile.HasTile && Main.tileFrameImportant[tile.TileType] && !Main.tileCut[tile.TileType]))
+            {
+                // 地形覆盖层（terrainOnly）只改地形；个别保留格里有既有家具/电线时跳过该格，
+                // 不再整张蓝图抛异常（否则 SunkenSanctum 这类蓝图会整层缺失）。
+                skipped.Add(point);
+                continue;
+            }
             if (edit.Block is null) continue;
-            if (tile.HasTile && Main.tileFrameImportant[tile.TileType])
+            // 可割植物/草（tileCut）不是受保护构件：TerrainAllows/IsImportant 都放行它们，
+            // 这里也必须一致，否则整座废墟会被回滚并刷一条 InvalidDataException。
+            if (tile.HasTile && Main.tileFrameImportant[tile.TileType] && !Main.tileCut[tile.TileType])
                 throw new InvalidDataException($"Cell {point} contains framed furniture or a mechanism.");
         }
+        if (skipped.Count > 0)
+            owner.Logger.Warn($"[BuildingBlueprint] {asset}: skipped {skipped.Count} protected cells in terrain overlay.");
         foreach (var (point, edit) in editCells)
         {
+            if (skipped.Contains(point)) continue;
             Point p = World(point.X, point.Y);
             Tile tile = Main.tile[p.X, p.Y];
             if (edit.Block is int block && (block >= 0 || preserveBlock?.Invoke(p) != true))
@@ -187,6 +198,7 @@ public static class BuildingBlueprint
         }
         foreach (var (point, edit) in editCells)
         {
+            if (skipped.Contains(point)) continue;
             Point p = World(point.X, point.Y);
             if (edit.Block.HasValue || edit.Shape >= 0) WorldGen.SquareTileFrame(p.X, p.Y);
             if (edit.Wall.HasValue) WorldGen.SquareWallFrame(p.X, p.Y);

@@ -1,5 +1,4 @@
 using System;
-using System.Reflection;
 using Luxcinder.Systems.Vowrose;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -49,49 +48,6 @@ public partial class NightmaresNucleus : IVowroseBullseyeAnchor
         return (dx * dx + dy * dy) <= (radius * radius);
     }
 
-    private static readonly string[] PlayerMeleeRectMemberNames =
-    {
-        "itemRectangle",
-        "ItemRectangle",
-        "itemRect",
-        "ItemRect",
-        "itemHitbox",
-        "ItemHitbox"
-    };
-
-    private static bool TryGetPlayerMeleeHitbox(Player player, out Rectangle hitbox)
-    {
-        Type t = typeof(Player);
-        foreach (string name in PlayerMeleeRectMemberNames)
-        {
-            FieldInfo f = t.GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (f != null && f.FieldType == typeof(Rectangle))
-            {
-                object v = f.GetValue(player);
-                if (v is Rectangle r)
-                {
-                    hitbox = r;
-                    return true;
-                }
-                continue;
-            }
-
-            PropertyInfo p = t.GetProperty(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-            if (p != null && p.PropertyType == typeof(Rectangle) && p.GetIndexParameters().Length == 0)
-            {
-                object v = p.GetValue(player);
-                if (v is Rectangle r)
-                {
-                    hitbox = r;
-                    return true;
-                }
-            }
-        }
-
-        hitbox = default;
-        return false;
-    }
-
     public override bool? CanBeHitByProjectile(Projectile projectile)
     {
         if (projectile == null || !projectile.active)
@@ -109,9 +65,6 @@ public partial class NightmaresNucleus : IVowroseBullseyeAnchor
 
     public override bool? CanBeHitByItem(Player player, Item item)
     {
-        Rectangle hitbox = player.Hitbox;
-        if (TryGetPlayerMeleeHitbox(player, out Rectangle meleeHitbox))
-            hitbox = meleeHitbox;
         if (IsAwakeningCinematicActive)
             return false;
         if (HasAliveRottenLair())
@@ -120,7 +73,22 @@ public partial class NightmaresNucleus : IVowroseBullseyeAnchor
         if (IsRelayLaserActive)
             return false;
 
-        return IntersectsHitCircle(hitbox) ? null : false;
+        // 这里不再算几何：真近战的碰撞矩形由 CanCollideWithPlayerMeleeAttack 判
+        return null;
+    }
+
+    /// <summary>
+    /// 真近战命中判定（2026-12-15）：用挥砍矩形（itemRectangle，世界坐标）和眼睛圆相交判断。
+    /// 以前 CanBeHitByItem 里反射找 Player.itemRectangle 是死路——那个矩形在原版
+    /// ItemCheck_GetMeleeHitbox 里是局部变量，Player 上根本没有这个字段，
+    /// 反射失败后退回玩家自身 Hitbox，导致剑挥到眼睛也返回 false、真近战完全打不到。
+    /// </summary>
+    public override bool? CanCollideWithPlayerMeleeAttack(Player player, Item item, Rectangle meleeAttackHitbox)
+    {
+        if (IsAwakeningCinematicActive || HasAliveRottenLair() || IsRelayLaserActive)
+            return false;
+
+        return IntersectsHitCircle(meleeAttackHitbox);
     }
 
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)

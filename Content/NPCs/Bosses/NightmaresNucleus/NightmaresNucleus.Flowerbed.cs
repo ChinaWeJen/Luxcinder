@@ -31,7 +31,7 @@ public partial class NightmaresNucleus
     internal const int FlowerbedVenomTicks = 30;
 
     /// <summary>花藤伤害（50/70/100）。</summary>
-    internal static int FlowerVineDamage => NPCUtils.DifficultyValue(50, 70, 100);
+    internal static int FlowerVineDamage => ProjectileDamage;
 
     /// <summary>花藤判定间隔与首轮延迟（开战 10s 后每 10s 一次）。</summary>
     private const int FlowerVineIntervalTicks = 10 * 60;

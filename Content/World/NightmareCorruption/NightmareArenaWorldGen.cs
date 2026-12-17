@@ -207,6 +207,9 @@ internal static class NightmareArenaWorldGen
             }
         WriteTiles(layout, site);
         BuildingStudioIntegrations.Apply("NightmareArena", new(site.Origin.X, site.Origin.Y, NightmareArenaLayout.Width, NightmareArenaLayout.Height), site.Mirrored);
+        Rectangle cleanup = site.World(new Rectangle(0, 0, NightmareArenaLayout.Width, NightmareArenaLayout.Height));
+        cleanup.Inflate(8, 8);
+        NightmareArenaMaintenance.RemoveLihzahrdRemnants(cleanup);
         ReservedTiles.Clear();
         return true;
     }

@@ -9,11 +9,13 @@ using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 /// <summary>
-/// 二阶段 · 本体激光（策划 2026-11-24 定案）：
-/// 1. 本体 360° 假激光预警：从正上方顺时针，每个 90° 象限前 45° 重色（会打），后 45° 淡色（安全）；
+/// 二阶段 · 本体激光（策划定案）：
+/// 1. 本体 360° 无伤预警：从正上方顺时针按 f(x)=ax² 加速扫一圈，只在每轮随机选中的 4 个 45° 扇区显示；
+///    （整轮二选一：每个象限取前半 0°~45° 或后半 45°~90°）此阶段本体可受击；
 /// 2. 预警期间 4 只虚影飞到四个角落；
-/// 3. 按 **左下 → 左上 → 右上 → 右下** 顺序，每只虚影扫一个 45° 重色扇区（游戏角度）：
-///    左下 -90~-45、左上 0~45、右上 90~135、右下 180~225；其余 45° 是安全区。
+/// 3. 按 **左下 → 左上 → 右上 → 右下** 顺序，每只虚影扫 90°：前 45° 重色真伤害（与预警选中的 45° 同一块），
+///    后 45° 淡色无伤安全区；
+/// 4. 结束后开 5 秒虚影受击窗，每只虚影只承受 30% 伤害。
 /// </summary>
 public partial class NightmaresNucleus
 {
@@ -29,20 +31,24 @@ public partial class NightmaresNucleus
     private const float EclipseSectorDegrees = 45f;
     /// <summary>扫射曲线：2 = 比默认 t³ 平缓（峰值速度更低）。</summary>
     private const float EclipseSweepCurve = 2f;
-    /// <summary>360° 预警再平缓一档（接近匀速）。</summary>
-    private const float EclipseWarningCurve = 1.5f;
+    /// <summary>
+    /// 360° 预警速率 f(t)=at²（角速度 ∝ t²）⇒ 角度 ∝ t³，对应 BindSweep 的 curvePower=3。
+    /// </summary>
+    private const float EclipseWarningCurve = 3f;
 
-    /// <summary>攻击顺序：左下(3) → 左上(0) → 右上(1) → 右下(2)。</summary>
+    /// <summary>攻击顺序：左下(3) → 左上(0) → 右上(1) → 右下(2)（沿用现状：从第 3 象限开始）。</summary>
     private static readonly int[] EclipseCornerOrder = { 3, 0, 1, 2 };
 
-    /// <summary>每个角负责的扇区起始角（游戏角度：0=右，+90=下）。</summary>
-    private static readonly float[] EclipseSectorStarts =
-    {
-        -MathHelper.PiOver2,   // -90° → -45°（左下）
-        0f,                    // 0°   → 45°（左上）
-        MathHelper.PiOver2,    // 90°  → 135°（右上）
-        MathHelper.Pi           // 180° → 225°（右下）
-    };
+    /// <summary>本轮随机图案：true = 每个象限取后半段（45°~90°），false = 取前半段（0°~45°）。</summary>
+    private bool _eclipseSecondHalf;
+
+    /// <summary>第 <paramref name="step"/> 步对应象限的起始角（游戏角度：0=右，+90=下，从正上方起顺时针）。</summary>
+    private static float EclipseQuadrantStart(int step)
+        => -MathHelper.PiOver2 + step * MathHelper.PiOver2;
+
+    /// <summary>第 <paramref name="step"/> 步被选中的 45° 扇区起始角。</summary>
+    private float EclipseSectorStart(int step)
+        => EclipseQuadrantStart(step) + (_eclipseSecondHalf ? MathHelper.PiOver4 : 0f);
 
     private const int EclipseShadowFadeTicks = 24;
     private float _eclipseShadowLevel;
@@ -63,9 +69,11 @@ public partial class NightmaresNucleus
         _eclipseFiringOrder = -1;
         _eclipseBlinkSpawned = false;
         _eclipseSweepBeamId = -1;
+        _eclipseSecondHalf = Main.rand.NextBool();
         _eclipseShadowLevel = 0f;
         NPC.alpha = 0;
-        NPC.dontTakeDamage = true;
+        // 360° 预警期间本体可受击；等预警结束进入四角激光时再关闭受击判定
+        NPC.dontTakeDamage = false;
         NPC.netUpdate = true;
         Array.Clear(_eclipseSweepLengths, 0, _eclipseSweepLengths.Length);
 
@@ -89,6 +97,7 @@ public partial class NightmaresNucleus
             fakeBeam.BindToBoss(NPC.whoAmI, emitOriginRing: false);
             fakeBeam.BindSweep(-MathHelper.PiOver2, 360f, EclipseWarningTicks, EclipseWarningCurve);
             fakeBeam.BindPreview(trail: true);
+            fakeBeam.BindPreviewHalfMask(_eclipseSecondHalf);
         }
         fake.netUpdate = true;
         _eclipseSweepBeamId = fake.whoAmI;
@@ -142,7 +151,7 @@ public partial class NightmaresNucleus
                 beamType,
                 0,
                 0f);
-            preview.ai[0] = EclipseSectorStarts[step];
+            preview.ai[0] = EclipseSectorStart(step);
             preview.ai[2] = NightmareLaserBeam.FixedStaticMode;
             preview.timeLeft = EclipseBlinkTicks;
 
@@ -182,9 +191,19 @@ public partial class NightmaresNucleus
         // 360° 预警**扫完之后**才开始闪（闪 3 下 → 虚影才开火），不与扫描重叠
         if (timer < EclipseWarningTicks)
         {
+            // 360° 预警阶段：本体保持可见、可受击
+            if (NPC.dontTakeDamage)
+                NPC.dontTakeDamage = false;
             UpdateEclipseShadow(false);
             RecordEclipseSweepLength();
             return;
+        }
+
+        // 360° 预警结束 → 本体渐隐入暗影，关闭受击判定直到本次攻击结束
+        if (!NPC.dontTakeDamage)
+        {
+            NPC.dontTakeDamage = true;
+            NPC.netUpdate = true;
         }
 
         if (!_eclipseBlinkSpawned)
@@ -242,7 +261,16 @@ public partial class NightmaresNucleus
         if (real.ModProjectile is NightmareLaserBeam beam)
         {
             beam.BindToBoss(NPC.whoAmI, emitOriginRing: true, growTicksOverride: 8);
-            beam.BindSweep(EclipseSectorStarts[step], EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
+            if (_eclipseSecondHalf)
+            {
+                // 选中后半段：从象限末端反向扫 90°，前 45° 伤害、后 45° 安全
+                float quadrantEnd = EclipseQuadrantStart(step) + MathHelper.PiOver2;
+                beam.BindSweep(quadrantEnd, -EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
+            }
+            else
+            {
+                beam.BindSweep(EclipseSectorStart(step), EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
+            }
             beam.BindSafeTail(EclipseSectorDegrees, 0.4f);   // 后半段进入安全区：无伤、alpha 40%
         }
         real.netUpdate = true;

@@ -77,6 +77,7 @@ public static partial class OlympusRangeWorldGen
                 Build("SnowfieldRefuge", () => ModContent.GetInstance<SnowfieldRefuge.SnowfieldRefugeWorldGen>().BuildFinal());
                 Build("SunkenSanctum", SunkenSanctumWorldGen.Build);
                 Build("CustomRuins", () => CustomRuinWorldGen.Build(ModContent.GetInstance<Luxcinder>(), seed));
+                Build("ShimmerSluiceIntegrity", ShimmerSluice.ShimmerSluiceWorldGen.RestoreBuiltBlocks);
             }
             finally
             {
@@ -96,10 +97,16 @@ public static partial class OlympusRangeWorldGen
 
         void Build(string name, Action action)
         {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             try { action(); }
             catch (Exception exception)
             {
                 ModContent.GetInstance<Luxcinder>().Logger.Warn($"[{name}] Final world generation failed for seed {seed}.", exception);
+            }
+            finally
+            {
+                if (watch.ElapsedMilliseconds >= 200)
+                    ModContent.GetInstance<Luxcinder>().Logger.Info($"[WorldGen] PostGen {name}: {watch.ElapsedMilliseconds}ms");
             }
         }
     }
@@ -491,6 +498,24 @@ public static partial class OlympusRangeWorldGen
         }
     }
 
+    /// <summary>
+    /// 放置偏好：尽量靠近海洋/森林，尽量避开出生点。
+    /// 作为位置 Cost 使用（越低越优，离出生点越近罚分越高，离左右海岸越远罚分越高）。
+    /// </summary>
+    private static int PlacementPreferencePenalty(int left, int right)
+    {
+        int center = (left + right) / 2;
+        int spawnDistance = Math.Abs(center - Main.spawnTileX);
+        int spawnPenalty = spawnDistance < 800 ? (800 - spawnDistance) * 4 : 0;
+
+        int westOcean = GenVars.leftBeachEnd > 0 ? GenVars.leftBeachEnd : 0;
+        int eastOcean = GenVars.rightBeachStart > 0 ? GenVars.rightBeachStart : Main.maxTilesX;
+        int oceanDistance = Math.Min(Math.Abs(left - westOcean), Math.Abs(eastOcean - right));
+        int oceanPenalty = Math.Min(900, Math.Max(0, oceanDistance) / 2);
+
+        return spawnPenalty + oceanPenalty;
+    }
+
     private static bool Rank(PlacementSurvey survey, int left, int right, int seed, out Candidate candidate, out string reason)
     {
         int a = 0, b = 0, tier = 0, cost = 0, extension = 0;
@@ -516,6 +541,7 @@ public static partial class OlympusRangeWorldGen
             tier = Math.Max(tier, band.Tier);
             extension = Math.Max(extension, extra);
         }
+        cost += PlacementPreferencePenalty(left, right);
         candidate = new(left, a, b, tier, extension, cost, HashLattice((uint)seed ^ (uint)left * 2654435761u));
         return true;
     }
@@ -536,7 +562,7 @@ public static partial class OlympusRangeWorldGen
         }
         int variantCount = fitTerrain ? saddleOffsets.Length : PeakOffsets.Length;
         var ranked = candidates.OrderBy(c => c.Tier).ThenBy(c => c.Extension)
-            .ThenBy(AlignmentDistance).ThenBy(c => c.Cost).ThenBy(c => c.Tie).ThenBy(c => c.Left);
+            .ThenBy(c => c.Cost).ThenBy(AlignmentDistance).ThenBy(c => c.Tie).ThenBy(c => c.Left);
         foreach (var tier in ranked.GroupBy(c => (c.Tier, c.Extension)))
         {
             // Spend early checks across the map, then try nearby origins and alternate shapes.

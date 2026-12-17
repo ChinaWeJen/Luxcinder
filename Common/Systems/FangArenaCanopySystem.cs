@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Common.Graphics;
 using Luxcinder.Content.World.FangCrimson;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;

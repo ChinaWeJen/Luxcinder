@@ -87,7 +87,7 @@ public partial class NightmaresNucleus
         // 每轮射程递增
         float length = 420f * (1f + round * 0.35f);
 
-        int damage = NPCUtils.DifficultyValue(50, 70, 100);
+        int damage = ProjectileDamage;
         int vineType = ModContent.ProjectileType<NightmareFlowerVine>();
 
         for (int i = 0; i < CoreVinePerRound; i++)

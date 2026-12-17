@@ -10,12 +10,43 @@ using SubworldLibrary;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using Terraria.WorldBuilding;
 
 namespace Luxcinder.Content.World;
 
 public abstract class StarflightSubworld : Subworld
 {
     internal virtual Color StarflightColor => new(191, 158, 222);
+
+    public override void PostReadFile()
+    {
+        // 官方 PostLoadWorldFile 每次从存档载入子世界都会对整张地图反复跑
+        // Liquid.QuickWater / WorldGen.WaterCheck / UpdateLiquid。星程子世界均为无液体地图，
+        // 先做一次廉价的全图液体探测；确无液体时只补齐非液体状态，跳过整套空转扫描。
+        if (HasLiquid())
+        {
+            base.PostReadFile();
+            return;
+        }
+        GenVars.waterLine = Main.maxTilesY;
+        // 与 WorldGen.WaterCheck 清空液体队列的副作用保持一致（系统线程调用，避免沿用旧世界计数）。
+        Liquid.numLiquid = 0;
+        LiquidBuffer.numLiquidBuffer = 0;
+        Main.weatherCounter = WorldGen.genRand.Next(3600, 18000);
+        Cloud.resetClouds();
+        NPC.setFireFlyChance();
+        NPC.SetWorldSpecificMonstersByWorldID();
+        if (Main.slimeRainTime > 0.0) Main.StartSlimeRain(false);
+    }
+
+    private static bool HasLiquid()
+    {
+        int width = Main.maxTilesX, height = Main.maxTilesY;
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (Main.tile[x, y].LiquidAmount != 0) return true;
+        return false;
+    }
 
     public sealed override void DrawMenu(GameTime gameTime)
     {

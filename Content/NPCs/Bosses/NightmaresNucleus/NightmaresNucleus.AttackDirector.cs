@@ -408,8 +408,8 @@ public partial class NightmaresNucleus
         ClearCoreVines();
         NPC.dontTakeDamage = false;
 
-        // 新案：虚影轰炸 / 反向接力结束后给 5 秒受击窗
-        if (_directorAttack is DirectorAttack.PhantomBombard or DirectorAttack.RelayInverse)
+        // 新案：虚影轰炸 / 反向接力 / 四角 360° 激光结束后给 5 秒受击窗
+        if (_directorAttack is DirectorAttack.PhantomBombard or DirectorAttack.RelayInverse or DirectorAttack.EclipseSweep)
             OpenPhantomHitWindows(300);
 
         _directorAttack = DirectorAttack.Rest;

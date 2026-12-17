@@ -52,6 +52,7 @@ public sealed class NightmareFlowerbedSystem : ModSystem
     private static int _flameHostIndex = -1;
     private static uint _flameDiagNextTick;
     private static string _solidDiag = string.Empty;
+    private static Vector4 _clearRect = new(-1e6f, -1e6f, 1e6f, 1e6f);
     private const float FlameUvScale = 420f;
     private static readonly List<LuxPrimitiveTrail.VertexPosition2DColorTexture> _flameVerts = new();
     private static readonly List<short> _flameIndices = new();
@@ -502,10 +503,11 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         if (effect is null || effect.IsDisposed)
             effect = LuxShader.LaserBeam;
 
-        // 花纹吃专用「精神污染」噪声（同心环/螺旋/血管/眼窝），没有时退回通用噪声
-        Texture2D pattern = ProceduralNoises.EldritchNoise;
+        // 花丛烟雾（2026-12-16）：纹理从 EldritchNoise（同心环/眼窝）换主菜单烟雾同款软云噪声 SoftNoise
+        // （RGB 灰度噪声，shader 读 .r；主菜单 MenuVersionMist.fx 的 Fog 结构吃这种低频云团噪声）
+        Texture2D pattern = LuxNoiseTextures.Soft;
         if (pattern is null || pattern.IsDisposed)
-            pattern = LuxNoiseTextures.Soft;
+            pattern = ProceduralNoises.EldritchNoise;
         if (pattern is null || pattern.IsDisposed)
             pattern = ProceduralNoises.PixelationNoise;
 
@@ -570,101 +572,69 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         if (_segments.Count == 0)
             return 0;
 
-        const float UvScale = 420f;   // 每 420 世界像素重复一次纹理
-        Vector2 arenaCenter;
-        Rectangle arenaBounds = NightmarePlaceCorruptionGen.BuildingBounds;
-        arenaCenter = arenaBounds == Rectangle.Empty
-            ? Main.LocalPlayer.Center
-            : arenaBounds.Center.ToVector2() * 16f;
-        float minX = float.MaxValue;
-        foreach (Rectangle s in _segments)
-            if (s.Left < minX)
-                minX = s.Left;
-        minX -= 64f;
-
         List<LuxPrimitiveTrail.VertexPosition2DColorTexture> verts = _flameVerts;
         List<short> indices = _flameIndices;
         verts.Clear();
         indices.Clear();
         _solidDiag = string.Empty;
 
-        Color topColor = rimColor * (0.95f * intensity);
-        Color bottomColor = bodyColor * (0.70f * intensity);
-        Color bodyFadeColor = bodyColor * (0.45f * intensity);
+        // 2026-12-16：不再按花丛条带拼几何（条带之间会留黑块、端部羽化后四角没烟）。
+        // 只要花丛存在，就铺一整张覆盖可见区域 + 四边外扩的烟幕 quad：
+        // 云团结构全交给 shader 噪声，世界坐标 UV 保证整屏连续，屏幕四角都在 quad 内。
+        const float ScreenMargin = 320f;
+        Vector2 viewSize = Main.ViewSize;
+        float left = Main.screenPosition.X - ScreenMargin;
+        float top = Main.screenPosition.Y - ScreenMargin;
+        float right = left + viewSize.X + ScreenMargin * 2f;
+        float bottom = top + viewSize.Y + ScreenMargin * 2f;
 
+        Color solidColor = new(150, 80, 215, 255);
+        AddQuadC(verts, indices, left, right, top, bottom, 8f,
+            solidColor, solidColor, solidColor, solidColor);
+
+        // 中间是玩家战斗区域：按花丛条带的内沿求出净空矩形，交界交给 shader 的 uClearFade 柔化。
+        Rectangle arenaBounds = NightmarePlaceCorruptionGen.BuildingBounds;
+        float arenaLeft = arenaBounds.Left * 16f;
+        float arenaTop = arenaBounds.Top * 16f;
+        float arenaRight = arenaBounds.Right * 16f;
+        float arenaBottom = arenaBounds.Bottom * 16f;
+        float arenaMidY = (arenaTop + arenaBottom) * 0.5f;
+        float arenaMidX = (arenaLeft + arenaRight) * 0.5f;
+        bool hasTop = false, hasBottom = false, hasLeft = false, hasRight = false;
+        Rectangle topBand = default, bottomBand = default, leftStrip = default, rightStrip = default;
         foreach (Rectangle group in _groups)
         {
             if (group.Width <= 4 || group.Height <= 4)
                 continue;
-
             bool horizontal = group.Width >= group.Height;
-            if (_solidDiag.Length < 200)
-                _solidDiag += $"[{(horizontal ? "H" : "V")} g={group.X},{group.Y},{group.Width},{group.Height} c={arenaCenter.X:0},{arenaCenter.Y:0}] ";
-            // 外侧 = 远离场地中心的一侧
-            bool outwardPositive = horizontal
-                ? group.Center.Y > arenaCenter.Y
-                : group.Center.X > arenaCenter.X;
-
-            Color solidColor = new(150, 80, 215, 225);
-            Color clearColor = new(rimColor.R, rimColor.G, rimColor.B, 0);
-
-            // 实心带往外铺很远：外面那一圈本来被墙体/背景吃掉，靠大范围实心块才看得见
-            const float SolidDepth = 4000f;   // 实心带铺到屏幕外，硬边永远看不见
-            // 蔓延时内沿一格的过渡带：让新长出来的那一行从 0 渐入，而不是整行突然出现
-            const float GrowthFade = 16f;
-            // 实心核心厚度：再往外改为指数衰减到 0，避免出现一块方形硬边
-            const float SolidCore = 130f;
-            // 实心/渐变交界重叠量：让两段互相压进去，避免出现一条平直分界
-            const float SeamBlend = 140f;     // 实心/渐变交界重叠（更大 = 更糊）
-            // 端部羽化（横带沿 X、竖带沿 Y）
-            const float EndFade = 420f;
-            // 内沿渐变带宽度：固定宽度，随蔓延整体内移（不再把整条厚度当渐变）
-            const float InnerFade = 420f;   // 端部羽化拉到极限：方块边界看不见为止
-
             if (horizontal)
             {
-                float innerBottom = group.Bottom + GrowthFade;
-                float innerTop = group.Top - GrowthFade;
-
-                if (!outwardPositive)
+                if (group.Center.Y > arenaMidY)
                 {
-                    // 单层：外沿(实心) → 带沿(实心) → 渐变起点(实心) → 内沿(0)
-                    AddFlowStrip(verts, indices, true, group,
-                        group.Top - SolidDepth, group.Top, innerBottom, EndFade, solidColor);
+                    if (!hasBottom || group.Top < bottomBand.Top) { bottomBand = group; hasBottom = true; }
                 }
-                else
-                {
-                    AddFlowStrip(verts, indices, true, group,
-                        group.Bottom + SolidDepth, group.Bottom, innerTop, EndFade, solidColor);
-                }
+                else if (!hasTop || group.Bottom > topBand.Bottom) { topBand = group; hasTop = true; }
             }
             else
             {
-                // 纹理统一按世界 X 走（竖带也一样），保证整片往右同步移动
-                float uTop = (group.Center.X - minX) / UvScale;
-                float uBottom = uTop;
-                // 竖带上下各延长 SolidDepth：和横带的实心区在转角处叠满，不留直角空缺
-                float vTop = group.Top - SolidDepth;
-                float vBottom = group.Bottom + SolidDepth;
-                float halfSolid = SolidDepth * 0.5f;
-                float innerLeft = group.Left - GrowthFade;
-                float innerRight = group.Right + GrowthFade;
-                float halfBandLeft = MathF.Max(4f, (group.Right - innerLeft) * 0.5f);
-                float halfBandRight = MathF.Max(4f, (innerRight - group.Left) * 0.5f);
-
-                if (!outwardPositive)
+                if (group.Center.X > arenaMidX)
                 {
-                    // 竖带同样单层
-                    AddFlowStrip(verts, indices, false, group,
-                        group.Left - SolidDepth, group.Left, innerRight, EndFade, solidColor);
+                    if (!hasRight || group.Left > rightStrip.Left) { rightStrip = group; hasRight = true; }
                 }
-                else
-                {
-                    AddFlowStrip(verts, indices, false, group,
-                        group.Right + SolidDepth, group.Right, innerLeft, EndFade, solidColor);
-                }
+                else if (!hasLeft || group.Right < leftStrip.Right) { leftStrip = group; hasLeft = true; }
             }
         }
+
+        const float InnerMargin = 16f;
+        float clearLeft = hasLeft ? leftStrip.Right + InnerMargin : arenaLeft + (NightmaresNucleus.SideFlowerbedWidthTiles + 1) * 16f;
+        float clearRight = hasRight ? rightStrip.Left - InnerMargin : arenaRight - (NightmaresNucleus.SideFlowerbedWidthTiles + 1) * 16f;
+        float clearTop = hasTop ? topBand.Bottom + InnerMargin : arenaTop;
+        float clearBottom = hasBottom ? bottomBand.Top - InnerMargin : arenaBottom;
+        if (clearRight < clearLeft + 32f) clearRight = clearLeft + 32f;
+        if (clearBottom < clearTop + 32f) clearBottom = clearTop + 32f;
+
+        _clearRect = new Vector4(clearLeft, clearTop, clearRight, clearBottom);
+        _solidDiag = $"full=({left:0},{top:0},{right - left:0},{bottom - top:0}) clear=({clearLeft:0},{clearTop:0},{clearRight:0},{clearBottom:0}) groups={_groups.Count}";
 
         if (verts.Count == 0)
             return 0;
@@ -686,8 +656,10 @@ public sealed class NightmareFlowerbedSystem : ModSystem
         // 配色点缀（互补色用）：必须在 Apply 之前写入
         effect.Parameters["uAccent"]?.SetValue(accent);
         effect.Parameters["uAccentMode"]?.SetValue(accentMode);
+        effect.Parameters["uClearRect"]?.SetValue(_clearRect);
+        effect.Parameters["uClearFade"]?.SetValue(180f);
 
-        using var state = new VfxDeviceState(device, targets: false);
+        using var state = new VfxDeviceState(device, targets: true);
         device.RasterizerState = RasterizerState.CullNone;
         device.BlendState = BlendState.Additive;
         device.DepthStencilState = DepthStencilState.None;

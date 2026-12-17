@@ -43,10 +43,10 @@ public sealed class NightmarePhantom : ModNPC
     private const float GuardBodyScale = 0.55f;   // 四角守角哨兵仍用较小尺寸
     private const float BodyTint = 0.462f;         // 身体基础亮度（太低会只剩眼睛）
 
-    /// <summary>接触伤害：散开（ScatterTicksLeft &gt; 0）与守角/象限复位途中关闭。</summary>
+    /// <summary>接触伤害：只在虚影回到本体身上时生效（散开/守角/复位途中关闭）。</summary>
     private static int ContactDamage => Main.masterMode ? 100 : Main.expertMode ? 70 : 50;
 
-    /// <summary>复位途中免接触伤害判定半径：回到本体轨道附近才恢复接触伤害。</summary>
+    /// <summary>复位途中免接触伤害判定半径：回到本体轨道附近（96px）才恢复接触伤害。</summary>
     private const float ReturnNoContactRadiusSq = 96f * 96f;
 
     /// <summary>散开/守角锚点结束后飞回本体轨道（复位）的途中不造成接触伤害。</summary>
@@ -112,7 +112,7 @@ public sealed class NightmarePhantom : ModNPC
         NPC.noGravity = true;
         NPC.noTileCollide = true;
         NPC.knockBackResist = 0f;
-        // 虚影有碰撞伤害；散开期间由 AI 临时关闭。
+        // 虚影有碰撞伤害；散开/守角/回到本体的途中由 AI 关闭，回到本体身上才生效。
         NPC.damage = 50;
         NPC.defDamage = 50;
         NPC.defense = 0;
@@ -145,9 +145,8 @@ public sealed class NightmarePhantom : ModNPC
         NPC.life = boss.life;
         NPC.width = boss.width;
         NPC.height = boss.height;
-        bool contactActive = ScatterTicksLeft < 0f
-            || (ScatterTicksLeft == 0f && !IsResettingToOrbit(boss));
-        NPC.damage = contactActive ? ContactDamage : 0;
+        // 只有已经回到本体身上（不在散开/守角/复位途中）才有接触伤害
+        NPC.damage = !IsResettingToOrbit(boss) && ScatterTicksLeft == 0f ? ContactDamage : 0;
         NPC.dontTakeDamage = !IsHitWindowOpen;
         NPC.chaseable = IsHitWindowOpen;
 
@@ -291,11 +290,10 @@ public sealed class NightmarePhantom : ModNPC
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = 0;
-        if (ScatterTicksLeft > 0f || NPC.Opacity <= 0.4f)
+        // 散开（>0）/ 守角·象限（<0）/ 透明度不足都不造成接触伤害
+        if (ScatterTicksLeft != 0f || NPC.Opacity <= 0.4f)
             return false;
-        if (ScatterTicksLeft < 0f)
-            return true;
-        // 复位途中不造成接触伤害
+        // 回到本体身上才恢复接触伤害（复位途中离本体 >96px 不算）
         return !TryGetBoss(out NPC boss) || !IsResettingToOrbit(boss);
     }
 

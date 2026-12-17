@@ -54,6 +54,8 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
 
     public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
     {
+        if (SubworldLibrary.SubworldSystem.Current != null)
+            return;
         NightmareArenaLayout generatedLayout = null;
         NightmareArenaPlacement generatedPlacement = default;
         var excavation = new PassLegacy("Luxcinder_NightmareCorruptionCavern", (progress, _) =>
@@ -247,6 +249,27 @@ public sealed class NightmarePlaceCorruptionGen : ModSystem
     internal static bool CanActivateAt(Player player)
         => HasNewArena ? ActivationBounds.Contains((int)(player.Center.X / 16f), (int)(player.Center.Y / 16f))
             : Vector2.DistanceSquared(player.Center, BuildingCenter.ToVector2() * 16f + new Vector2(8f)) <= 80f * 16f * 80f * 16f;
+
+    /// <summary>腐化梦魇核心（召唤水晶）的生成半径（格）：以建筑矩形最外缘为准，建筑本身天然算在内。</summary>
+    public const float CoreSpawnRadiusTiles = 250f;
+
+    /// <summary>
+    /// 世界坐标是否在建筑矩形外扩 <paramref name="tileRadius"/> 格之内。
+    /// 用于「玩家靠近建筑就生成腐化梦魇核心」，取代原来只认腔室/触发框的硬边判定。
+    /// </summary>
+    public static bool IsWithinCoreSpawnRadius(Vector2 worldPosition, float tileRadius = CoreSpawnRadiusTiles)
+    {
+        Rectangle b = BuildingBounds;
+        if (b == Rectangle.Empty)
+            return false;
+
+        float tx = worldPosition.X / 16f;
+        float ty = worldPosition.Y / 16f;
+        float dx = Math.Max(Math.Max(b.Left - tx, tx - b.Right), 0f);
+        float dy = Math.Max(Math.Max(b.Top - ty, ty - b.Bottom), 0f);
+        return dx * dx + dy * dy <= tileRadius * tileRadius;
+    }
+
     internal static Vector2 CoreSpawnPosition => (BuildingCenter.ToVector2() + new Vector2(HasNewArena ? 0f : 4f, 0f)) * 16f + new Vector2(8f);
     public static bool HasGate() => BuildingBounds != Rectangle.Empty;
 

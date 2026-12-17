@@ -90,11 +90,18 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus
         public const float BreathSpawnOffsetX = 0f;
         public const float BreathSpawnOffsetY = -52f;
         // 最终基础伤害：这里写多少就掉多少，外部没有任何全局减免。
-        // 吐息本体不在攻击池里（见 AttackDirector.PhasePatterns），数值沿用旧折算档 6/9/12。
-        private static int BreathDamage => NPCUtils.DifficultyValue(6, 9, 12);
+        // 梦魇核心的所有射弹（含关联小怪射弹）统一 50/70/100（经典/专家/大师）。
+        private const int ProjectileDamageClassic = 50;
+        private const int ProjectileDamageExpert = 70;
+        private const int ProjectileDamageMaster = 100;
 
-        /// <summary>激光行伤害基准（60/100/140，明显高于普通弹幕）。</summary>
-        private static int LaserDamage => NPCUtils.DifficultyValue(60, 100, 140);
+        /// <summary>所有梦魇核心射弹统一取这个伤害档。</summary>
+        internal static int ProjectileDamage => NPCUtils.DifficultyValue(ProjectileDamageClassic, ProjectileDamageExpert, ProjectileDamageMaster);
+
+        private static int BreathDamage => ProjectileDamage;
+
+        /// <summary>激光行伤害基准。</summary>
+        private static int LaserDamage => ProjectileDamage;
 
         private const float DecayedCrystalSpawnOffsetY = 120f;
         private const int DecayedStarfireMinTravelTicks = 60;

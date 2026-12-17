@@ -483,13 +483,32 @@ internal sealed class MuseCavernSurvey
                     blocked[x - left + 1, y - highest + 1] = 1;
         }
 
+        TileTypeData[] types = Main.tile.GetData<TileTypeData>();
+        TileWallWireStateData[] states = Main.tile.GetData<TileWallWireStateData>();
+        WallTypeData[] walls = Main.tile.GetData<WallTypeData>();
+        LiquidData[] liquids = Main.tile.GetData<LiquidData>();
+        int rowCount = Main.maxTilesY;
         for (int x = 1; x <= bounds.Width; x++)
         {
             int column = 0;
+            int gx = left + x - 1;
+            int baseIdx = gx * rowCount + highest;
             for (int y = 1; y <= bounds.Height; y++)
             {
-                if (blocked[x, y] != 0 || IsBuilt(Main.tile[left + x - 1, highest + y - 1]))
-                    column++;
+                bool built = blocked[x, y] != 0;
+                if (!built)
+                {
+                    int idx = baseIdx + y - 1;
+                    TileWallWireStateData st = states[idx];
+                    ushort type = types[idx].Type;
+                    ushort wall = walls[idx].Type;
+                    LiquidData ld = liquids[idx];
+                    built = (st.HasTile && !IsNatural(type)) || wall >= WallID.Count ||
+                        Main.wallDungeon[wall] || Main.wallHouse[wall] || wall == WallID.LihzahrdBrickUnsafe ||
+                        st.BlueWire || st.GreenWire || st.YellowWire || st.HasActuator ||
+                        (ld.Amount > 0 && (ld.LiquidType == LiquidID.Shimmer || ld.LiquidType == LiquidID.Honey));
+                }
+                if (built) column++;
                 blocked[x, y] = blocked[x - 1, y] + column;
             }
         }
