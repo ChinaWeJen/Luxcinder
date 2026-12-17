@@ -70,6 +70,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private float _sweepPower = 3f;
         private float _safeTailRadians = -1f;
         private float _safeTailAlpha = 0.4f;
+        private bool _previewHalfMask;
+        private bool _previewSecondHalf;
+        private bool _previewHidden;
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -99,6 +102,15 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         /// <summary>360° 预警：要按象限留下自绘残影。</summary>
         public bool PreviewTrail => _previewTrail;
+
+        /// <summary>360° 预警是否只显示每个象限的一半。</summary>
+        public bool PreviewHalfMask => _previewHalfMask;
+
+        /// <summary>被选中的是象限后半段（45°~90°）而不是前半段（0°~45°）。</summary>
+        public bool PreviewSecondHalf => _previewSecondHalf;
+
+        /// <summary>当前帧不在被选中的 45° 扇区里，整条光束隐藏。</summary>
+        public bool PreviewHidden => _previewHidden;
 
         /// <summary>
         /// 预览闪烁：每 <paramref name="periodTicks"/> 里亮 <paramref name="onTicks"/>、其余压暗，
@@ -165,6 +177,18 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.netUpdate = true;
         }
 
+        /// <summary>
+        /// 360° 预警只显示每个象限的一半：<paramref name="secondHalf"/> = true 显示 45°~90°，
+        /// false 显示 0°~45°；其余角度整条光束不绘制。
+        /// </summary>
+        public void BindPreviewHalfMask(bool secondHalf)
+        {
+            _previewHalfMask = true;
+            _previewSecondHalf = secondHalf;
+            _previewHidden = true;
+            Projectile.netUpdate = true;
+        }
+
         public bool IsStaticBeam => IsStaticMode || _staticPatternBeam;
         public bool IsEmpowered => _empowered;
 
@@ -212,7 +236,10 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (_safeTailRadians < 0f)
                 return false;
 
+            // 支持反向扫掠（ai[1] 为负）：先按方向取绝对值，再判断是否已经扫过安全尾巴界线
             float swept = MathHelper.WrapAngle(rotation - Projectile.ai[0]);
+            if (Math.Sign(Projectile.ai[1]) < 0f)
+                swept = -swept;
             if (swept < 0f)
                 swept += MathHelper.TwoPi;
 
@@ -277,6 +304,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             writer.Write(_sweepPower);
             writer.Write(_safeTailRadians);
             writer.Write(_safeTailAlpha);
+            writer.Write(_previewHalfMask);
+            writer.Write(_previewSecondHalf);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -299,6 +328,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             _sweepPower = reader.ReadSingle();
             _safeTailRadians = reader.ReadSingle();
             _safeTailAlpha = reader.ReadSingle();
+            _previewHalfMask = reader.ReadBoolean();
+            _previewSecondHalf = reader.ReadBoolean();
+            _previewHidden = _previewHalfMask;
             if (_preview)
             {
                 Projectile.hostile = false;
@@ -410,7 +442,19 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                     rel += MathHelper.TwoPi;
 
                 float sector = rel % MathHelper.PiOver2;
-                _previewStrength = sector < MathHelper.PiOver4 ? 1f : 0.32f;
+                bool inSecondHalf = sector >= MathHelper.PiOver4;
+
+                if (_previewHalfMask)
+                {
+                    // 360° 预警只显示被选中的那一半，其余角度完全隐藏
+                    _previewHidden = inSecondHalf != _previewSecondHalf;
+                    _previewStrength = _previewHidden ? 0f : 1f;
+                }
+                else
+                {
+                    _previewHidden = false;
+                    _previewStrength = inSecondHalf ? 0.32f : 1f;
+                }
             }
 
             Vector2 unit = Projectile.rotation.ToRotationVector2();
@@ -702,6 +746,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
         private static void DrawBeam(Projectile projectile, Color lightColor)
         {
+            if (projectile.ModProjectile is NightmareLaserBeam gate && gate.IsPreview && gate.PreviewHidden)
+                return;
+
             Texture2D tailTexture = ModContent.Request<Texture2D>(TailTexturePath).Value;
 
             bool preview = projectile.ModProjectile is NightmareLaserBeam previewBeam && previewBeam.IsPreview;
