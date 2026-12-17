@@ -261,17 +261,9 @@ public partial class NightmaresNucleus
         if (real.ModProjectile is NightmareLaserBeam beam)
         {
             beam.BindToBoss(NPC.whoAmI, emitOriginRing: true, growTicksOverride: 8);
-            if (_eclipseSecondHalf)
-            {
-                // 选中后半段：从象限末端反向扫 90°，前 45° 伤害、后 45° 安全
-                float quadrantEnd = EclipseQuadrantStart(step) + MathHelper.PiOver2;
-                beam.BindSweep(quadrantEnd, -EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
-            }
-            else
-            {
-                beam.BindSweep(EclipseSectorStart(step), EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
-            }
-            beam.BindSafeTail(EclipseSectorDegrees, 0.4f);   // 后半段进入安全区：无伤、alpha 40%
+            // 两种图案都顺时针扫 90°：起点 = 预警选中的 45° 扇区，前 45° 重色伤害、后 45° 淡色安全尾
+            beam.BindSweep(EclipseSectorStart(step), EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
+            beam.BindSafeTail(EclipseSectorDegrees, 0.4f);   // 后 45° 进入安全区：无伤、alpha 40%
         }
         real.netUpdate = true;
 
