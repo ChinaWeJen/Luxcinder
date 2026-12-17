@@ -50,10 +50,7 @@ public sealed class OlympusCrossing : Subworld
 
     public override void DrawMenu(GameTime gameTime)
     {
-        if (SubworldSystem.Current == this)
-            ModContent.GetInstance<OlympusVoyage>().DrawLoading();
-        else
-            base.DrawMenu(gameTime);
+        // OlympusVoyage draws the opaque shader mist after Main.Draw returns.
     }
 
     public override List<GenPass> Tasks => [new PassLegacy("Olympus Sea Crossing", (progress, _) =>

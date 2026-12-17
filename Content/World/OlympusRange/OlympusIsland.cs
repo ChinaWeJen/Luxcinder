@@ -34,7 +34,7 @@ public sealed partial class OlympusIsland : Subworld
     private const int OriginalRangeStart = 2220;
     private const int OriginalRangeEnd = 4460;
     // The valley stays fixed. A little extra flank width preserves the cave-room clearance at both peaks.
-    internal const float MountainFlankWidthScale = 0.62f;
+    internal const float MountainFlankWidthScale = 0.64f;
     private const int OriginalRangeHalfWidth = (OriginalRangeEnd - OriginalRangeStart) / 2;
     private const int OriginalFlankWidth = OriginalRangeHalfWidth - OlympusRangeWorldGen.IslandValleyHalfWidth - OlympusRangeWorldGen.IslandMountainEdgeBuffer;
     private static readonly int ScaledFlankWidth = (int)Math.Round(OriginalFlankWidth * MountainFlankWidthScale);
@@ -56,10 +56,7 @@ public sealed partial class OlympusIsland : Subworld
 
     public override void DrawMenu(GameTime gameTime)
     {
-        if (SubworldSystem.Current == this)
-            ModContent.GetInstance<OlympusVoyage>().DrawLoading();
-        else
-            base.DrawMenu(gameTime);
+        // OlympusVoyage draws the opaque shader mist after Main.Draw returns.
     }
 
     internal static bool Active => SubworldSystem.Current is OlympusIsland;

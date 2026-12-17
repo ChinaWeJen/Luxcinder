@@ -2,7 +2,6 @@ using Luxcinder.Configs;
 using Luxcinder.Functions.Networking;
 using ReLogic.Content;
 using ReLogic.Graphics;
-using Microsoft.Xna.Framework.Graphics;
 using SubworldLibrary;
 using Terraria.GameContent;
 using Terraria.GameInput;
@@ -399,18 +398,6 @@ public sealed class OlympusVoyage : ModSystem
                 finally { Main.spriteBatch.End(); }
             }
         }
-    }
-
-    internal void DrawLoading()
-    {
-        if (Main.dedServ || _mist == null || Main.instance?.GraphicsDevice == null) return;
-        Viewport viewport = Main.instance.GraphicsDevice.Viewport;
-        Rectangle screen = new(0, 0, viewport.Width, viewport.Height);
-        float elapsed = _departure == 0
-            ? Main.GameUpdateCount / 60f
-            : (float)Stopwatch.GetElapsedTime(_departure).TotalSeconds;
-        OlympusVoyageMist.Draw(Main.spriteBatch, TextureAssets.MagicPixel.Value, _mist.Value, screen,
-            elapsed, Westbound, 1f, revealing: false, fogOnly: true);
     }
 
     private static float? FindSeaHorizon(Rectangle screen)

@@ -433,10 +433,14 @@ Content/
   LogoMenuFlyout.cs
   LuxcinderMenu.cs
   MainMenuCameraMode.cs
+  MainMenuDiscoveryHint.cs
+  MainMenuFontSystem.cs
+  MainMenuLanguageIcons.cs
   MainMenuSystemInfo.cs
   MainMenuTeamTipSystem.cs
   MainMenuUpdateLogOverlay.cs
   MenuGlass.cs
+  MenuLakeRain.cs
   MenuMusicTrack.cs
   MenuSceneLighting.cs
   MenuSnowfall.cs
@@ -452,6 +456,7 @@ Content/
   ModListIconGlowSystem.Title.cs
   ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
+  RuinsMenuTitle.cs
   SplitMainMenuSystem.cs
   TearTransition.cs
   WorldGenGameTipsOverrideSystem.cs
@@ -581,6 +586,7 @@ Content/
      EaterOfSoulsGrowGlobalNPC.cs
      FlowerbedCrackSystem.cs
      FlowerbedHazeSystem.cs
+     NightmareCoreDamageNerf.cs
      NightmareCoreDashCollisionSystem.cs
      NightmareFlowerbedSystem.cs
      NightmareProjectileDamageFixPlayer.cs
@@ -644,7 +650,10 @@ Content/
    EnemyBase.cs
    NPCUtils.cs
   Enemies/GoldenGuards/
+   GoldenAttackEffects.cs
    GoldenGuardTargeting.cs
+   GoldenGuardTerrain.cs
+   GoldenSquadTactics.cs
    Guard.cs
    GuardDeathGore.cs
    HolyRelicDome.cs
@@ -917,7 +926,18 @@ Content/
    NightmareArenaPlacement.cs
    NightmareArenaWorldGen.cs
   OlympusRange/
+   AncientPassageInscription.cs
+   OlympusCrossing.cs
+   OlympusCrossingWeather.cs
+   OlympusEncounterNPC.cs
+   OlympusEncounters.cs
    OlympusFoothills.cs
+   OlympusIsland.cs
+   OlympusIsland.Karst.cs
+   OlympusIsland.Meadows.cs
+   OlympusIslandCapacity.cs
+   OlympusMountainCloudSystem.cs
+   OlympusNightSeaFog.cs
    OlympusRangeCaveEcology.cs
    OlympusRangeMusicSystem.cs
    OlympusRangePlayer.cs
@@ -926,11 +946,15 @@ Content/
    OlympusRangeSkySystem.cs
    OlympusRangeSpawnGlobalNPC.cs
    OlympusRangeTitleSystem.cs
+   OlympusRangeWorldGen.AncientPassage.cs
    OlympusRangeWorldGen.Aositing.cs
    OlympusRangeWorldGen.CaveLayout.cs
    OlympusRangeWorldGen.Chests.cs
    OlympusRangeWorldGen.cs
    OlympusRangeWorldGen.Foothills.cs
+   OlympusRangeWorldGen.IslandRidges.cs
+   OlympusRangeWorldGen.IslandValley.cs
+   OlympusRangeWorldGen.JungleRange.cs
    OlympusRangeWorldGen.Landforms.cs
    OlympusRangeWorldGen.Placement.cs
    OlympusRangeWorldGen.Remnants.cs
@@ -938,6 +962,10 @@ Content/
    OlympusRangeWorldGen.Survey.cs
    OlympusRangeWorldGen.WetCaves.cs
    OlympusRangeWorldSystem.cs
+   OlympusSeaReflectionSystem.cs
+   OlympusSeawaterSystem.cs
+   OlympusVoyage.cs
+   OlympusVoyageMist.cs
   ShimmerSluice/
    ShimmerSluiceChannel.cs
    ShimmerSluiceDressing.cs
@@ -1314,17 +1342,15 @@ Shared/LuxScriptCore/
  LuxScriptParser.cs
  LuxScriptRichTextScanner.cs
  LuxScriptValidator.cs
-Systems/
- Audio/FnaAudioAssertGuard.cs
- Vowrose/
-  IVowroseBullseyeAnchor.cs
-  VowroseAudioTrack.cs
-  VowroseAuraRules.cs
-  VowroseAuraSystem.cs
-  VowroseAuraSystem.Rendering.cs
-  VowroseGNPC.cs
-  VowroseMusicPlayer.cs
-  VowrosePlayer.cs
+Systems/Vowrose/
+ IVowroseBullseyeAnchor.cs
+ VowroseAudioTrack.cs
+ VowroseAuraRules.cs
+ VowroseAuraSystem.cs
+ VowroseAuraSystem.Rendering.cs
+ VowroseGNPC.cs
+ VowroseMusicPlayer.cs
+ VowrosePlayer.cs
 Luxcinder.cs
 MathFix.cs
 Program.cs
@@ -1344,7 +1370,7 @@ Microsoft.NETCore.App.Ref/System.Text.Json.SourceGeneration.dll
 Microsoft.NETCore.App.Ref/System.Text.RegularExpressions.Generator.dll
 
 [metadataReferences]
-../../../../../../Desktop/Steam01/steamapps/common/tModLoader/
+G:/SteamLibrary/steamapps/common/tModLoader/
  Libraries/
   basic.reference.assemblies.net80/1.5.0/lib/netstandard2.0/Basic.Reference.Assemblies.Net80.dll
   CsvHelper/2.0.0.0/CsvHelper.dll
@@ -1392,7 +1418,7 @@ Microsoft.NETCore.App.Ref/System.Text.RegularExpressions.Generator.dll
   monomod.runtimedetour/25.3.2/lib/net8.0/MonoMod.RuntimeDetour.dll
   monomod.utils/25.0.10/lib/net8.0/MonoMod.Utils.dll
   MP3Sharp/1.0.0.0/MP3Sharp.dll
-  Newtonsoft.Json/13.0.3/lib/net6.0/Newtonsoft.Json.dll
+  newtonsoft.json/13.0.3/lib/net6.0/Newtonsoft.Json.dll
   NVorbis/0.10.0.3/NVorbis.dll
   RailSDK.Net/1.0.0.0/RailSDK.Net.dll
   ReLogic/1.0.0/ReLogic.dll
@@ -1425,12 +1451,12 @@ lib/
  SubworldLibrary.dll
 
 [analyzerReferences]
-../../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
- tModCodeAssist.CodeFixes.dll
- tModCodeAssist.dll
 <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/
  Microsoft.CodeAnalysis.CSharp.NetAnalyzers.dll
  Microsoft.CodeAnalysis.NetAnalyzers.dll
+G:/SteamLibrary/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
+ tModCodeAssist.CodeFixes.dll
+ tModCodeAssist.dll
 
 [sdkAnalyzerConfigPolicy]
 Microsoft.NET.Sdk/analyzers
@@ -1491,6 +1517,11 @@ Assets/
   NightmareEnvironment.fx
   NightmareNebula.fx
   NightmareVine.fx
+  OlympusMountainClouds.fx
+  OlympusNightSeaFog.fx
+  OlympusSeaReflection.fx
+  OlympusSeawater.fx
+  OlympusVoyageMist.fx
   Pixelation.fx
   PortalOrbit.fx
   RadialPulse.fx
@@ -1528,6 +1559,16 @@ Assets/
    DialogueCjkFallbackAtlas.png
    DialogueOrangeAtlas.png
    DialoguePixelAtlas.png
+   MainMenuChineseBody.png
+   MainMenuChineseHeading.png
+   MainMenuEnglishBody.png
+   MainMenuEnglishHeading.png
+   MainMenuJapaneseBody.png
+   MainMenuJapaneseHeading.png
+   MainMenuTraditionalBody.png
+   MainMenuTraditionalHeading.png
+   NotoSerifTC-OFL.txt
+   ReggaeOne-OFL.txt
   General/
    InvisProj.png
    Trail_ManaStreak.png
@@ -1806,8 +1847,21 @@ Content/
    EmptyPixel.png
    TransparentPixel.png
   MainMenuUI/
+   Flags/
+    en-US.png
+    ja-JP.png
+    zh-Hans.png
+   Bilibili.png
+   Discord.png
+   DiscoveryArrow.png
    InterfaceMode01.png
    InterfaceMode02.png
+   MusicPaused.png
+   MusicPlaying.png
+   Sponsorship.png
+  maker/
+   1.png
+   2.png
   ModManagementTextures/
    Help.png
    ModHasBeenDisabled.png
@@ -1818,6 +1872,8 @@ Content/
    zh-Hans.txt
    zh-Hant.txt
   WallpaperMotion/
+   CavePassage.png
+   CavePassageForeground.png
    CoralBed.png
    CoralBranches.png
    CoralMask.png
@@ -1825,6 +1881,10 @@ Content/
    FleckBackplate.png
    Flecks.png
    Gem.png
+   LakeRain.png
+   MountainLayerMask.png
+   MountainLightMotion.png
+   MountainStarMotion.png
    RippleBed.png
    RippleMask.png
    RippleStrokes.png
@@ -1834,6 +1894,8 @@ Content/
    RiverCoordinates3.png
    RiverStrokes.png
    RiverWeights.png
+   RuinsPillarMask.png
+   RuinsTitle.png
    Stars.png
    Stems.png
   MenuBackground1.png
@@ -2002,6 +2064,7 @@ Content/
   CorruptedOrb.png
   ForgedSteelSwordArrow.png
   GoldenLaser.png
+  GoldenLaserBolts.png
   NightmareBolt.png
  Tiles/
   Block/
@@ -2067,6 +2130,7 @@ Content/
    MuseWinch.png
    SalvagedFolio.png
    SpringLoggia.png
+  OlympusRange/AncientPassageInscription.png
   SnowfieldRefuge/
    SnowfieldRefugeIceGate.png
    SnowfieldRefugePropTile.png
@@ -2213,7 +2277,9 @@ Localization/
  zh-Hant_Mods.Luxcinder.ShimmerSluice.hjson
  zh-Hant_Mods.Luxcinder.SnowfieldRefuge.hjson
 phantom/ScreenShatterShard.fx
+Shared/LuxScriptCore/obj/Debug/net8.0/Luxcinder.LuxScript.Core.csproj.FileListAbsolute.txt
 Tools/
+ AquariusPuzzleTests/obj/Debug/net8.0/PuzzleTests.csproj.FileListAbsolute.txt
  Art/MuseLibrary/原画/
   01_地下洞窟/
    岩柱/
@@ -2697,34 +2763,84 @@ Tools/
   14_诵读光效/
    弦徽-点亮.png
    弦徽-静息.png
- FangArenaTests/NativeProbe/build.txt
- FangFearTests/NativeProbe/build.txt
+ BossFlightTests/obj/Debug/net8.0/BossFlightTests.csproj.FileListAbsolute.txt
+ BossIntroTests/obj/Debug/net8.0/BossIntroTests.csproj.FileListAbsolute.txt
+ CodeReload/obj/Debug/net8.0/CodeReload.csproj.FileListAbsolute.txt
+ FangArenaTests/
+  NativeProbe/
+   obj/Debug/net8.0/FangTerrainProbe.csproj.FileListAbsolute.txt
+   build.txt
+  obj/Debug/net8.0/FangArenaTests.csproj.FileListAbsolute.txt
+ FangFearTests/
+  NativeProbe/
+   obj/Debug/net8.0/FangFearNativeProbe.csproj.FileListAbsolute.txt
+   build.txt
+  obj/Debug/net8.0/FangFearTests.csproj.FileListAbsolute.txt
+ FangRewardTests/obj/Debug/net8.0/FangRewardTests.csproj.FileListAbsolute.txt
  FleshSacrificedFangTests/
+  obj/
+   Debug/net8.0/FleshSacrificedFangTests.csproj.FileListAbsolute.txt
+   Release/net8.0/FleshSacrificedFangTests.csproj.FileListAbsolute.txt
   References8Legs/
    Reference1.png
    Reference2.png
    Reference3.png
   Reference.png
+ FlowTests/Luxcinder.FlowScript.Tests/obj/Debug/net8.0/Luxcinder.FlowScript.Tests.csproj.FileListAbsolute.txt
+ GraphicsTests/obj/Debug/net8.0/GraphicsTests.csproj.FileListAbsolute.txt
+ LaserFenceTests/obj/Debug/net8.0/LaserFenceTests.csproj.FileListAbsolute.txt
  LuxcinderDevTools/
   Localization/
    en-US.hjson
    en-US_Mods.LuxcinderDevTools.hjson
    zh-Hans.hjson
    zh-Hans_Mods.LuxcinderDevTools.hjson
-  obj/DevToolsBuild/Development/Debug/LuxcinderDevTools.csproj.FileListAbsolute.txt
-  Tools/HotReloadTests/obj/Debug/net8.0/HotReloadTests.csproj.FileListAbsolute.txt
+  obj/
+   Build/
+    Development/
+     Luxcinder/Debug/
+      net8.0/Luxcinder.csproj.FileListAbsolute.txt
+      Luxcinder.csproj.FileListAbsolute.txt
+     LuxcinderDevTools/Debug/
+      net8.0/LuxcinderDevTools.csproj.FileListAbsolute.txt
+      LuxcinderDevTools.csproj.FileListAbsolute.txt
+    Production/Luxcinder/Debug/
+     net8.0/Luxcinder.csproj.FileListAbsolute.txt
+     Luxcinder.csproj.FileListAbsolute.txt
+   Debug/net8.0/LuxcinderDevTools.csproj.FileListAbsolute.txt
+   DevToolsBuild/Development/Debug/LuxcinderDevTools.csproj.FileListAbsolute.txt
+  Tools/
+   HotReloadRuntimeTests/obj/Debug/net8.0/HotReloadRuntimeTests.csproj.FileListAbsolute.txt
+   HotReloadTests/obj/Debug/net8.0/HotReloadTests.csproj.FileListAbsolute.txt
   build.txt
   description.txt
+ LuxScriptLint/obj/Debug/net8.0/LuxScriptLint.csproj.FileListAbsolute.txt
  NightmareArenaTests/
-  NativeProbe/build.txt
+  NativeProbe/
+   obj/Debug/net8.0/NightmareTerrainProbe.csproj.FileListAbsolute.txt
+   build.txt
   obj/Debug/net8.0/NightmareArenaTests.csproj.FileListAbsolute.txt
  NightmareEncounterTests/
   Localization/en-US_Mods.NightmareEncounterTests.hjson
+  obj/Debug/net8.0/NightmareEncounterProbe.csproj.FileListAbsolute.txt
   build.txt
- ShaderLab/obj/Release/net8.0/ShaderLab.csproj.FileListAbsolute.txt
- VfxRenderTests/obj/
-  Debug/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
-  Release/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
+ NightmareNebulaTests/obj/Debug/net8.0/NightmareNebulaTests.csproj.FileListAbsolute.txt
+ PhysicsTests/obj/Debug/net8.0/Luxcinder.Physics.Tests.csproj.FileListAbsolute.txt
+ PortalActivationTests/obj/Debug/net8.0/PortalActivationTests.csproj.FileListAbsolute.txt
+ PortalInteractionTests/obj/Debug/net8.0/PortalInteractionTests.csproj.FileListAbsolute.txt
+ PortalReboundTests/obj/Debug/net8.0/PortalReboundTests.csproj.FileListAbsolute.txt
+ ProceduralNoiseBaker/obj/Release/net8.0/ProceduralNoiseBaker.csproj.FileListAbsolute.txt
+ RitualTests/obj/Debug/net8.0/RitualTests.csproj.FileListAbsolute.txt
+ RuinsRestorationTests/obj/
+  Debug/net8.0/RuinsRestorationTests.csproj.FileListAbsolute.txt
+  Release/net8.0/RuinsRestorationTests.csproj.FileListAbsolute.txt
+ TridentTests/obj/Debug/net8.0/TridentTests.csproj.FileListAbsolute.txt
+ VfxConsumerSample/obj/Debug/net8.0/VfxConsumerSample.csproj.FileListAbsolute.txt
+ VfxEditorRenderTests/obj/Debug/net8.0/VfxEditorRenderTests.csproj.FileListAbsolute.txt
+ VfxRenderTests/obj/Debug/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt
+ VfxRuntimeTests/obj/Debug/net8.0/VfxRuntimeTests.csproj.FileListAbsolute.txt
+ VfxTests/obj/Debug/net8.0/VfxTests.csproj.FileListAbsolute.txt
+ WheelPhysicsTests/obj/Debug/net8.0/Luxcinder.WheelPhysics.Tests.csproj.FileListAbsolute.txt
 build.txt
 description.txt
 icon.png
