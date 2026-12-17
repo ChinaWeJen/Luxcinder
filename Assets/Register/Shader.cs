@@ -36,6 +36,7 @@ namespace Luxcinder.Assets.Register
         /// pass0 蹬地起飞（压地暗盘 + 向下半圈），pass1 落地血泊（不规则血泊 + 冠状溅射）。
         /// </summary>
         public static Effect BloodImpact { get; private set; }
+        internal static Effect BoatWaterWake { get; private set; }
         public static Effect BloodWave { get; private set; }
         public static Effect StrangeConstruction { get; private set; }
         public static Effect IceCrackTrail { get; private set; }
@@ -84,6 +85,11 @@ namespace Luxcinder.Assets.Register
             BrightnessShader = LoadShader(nameof(BrightnessShader));
             MaliceTrail = LoadShader(nameof(MaliceTrail));
             RingTrail = LoadShader(nameof(RingTrail));
+            try { BoatWaterWake = LoadShader(nameof(BoatWaterWake)); }
+            catch (System.Exception ex)
+            {
+                Mod.Logger.Warn($"[LuxShader] BoatWaterWake unavailable, boat surface effects disabled: {ex.Message}");
+            }
             try { BloodSlashTrail = LoadShader(nameof(BloodSlashTrail)); }
             catch (System.Exception slashEx)
             {
@@ -275,6 +281,7 @@ namespace Luxcinder.Assets.Register
             NightmareContractSlashTrail = null;
             BloodthirstySlashTrail = null;
             BloodImpact = null;
+            BoatWaterWake = null;
             BloodWave = null;
             StrangeConstruction = null;
             IceCrackTrail = null;

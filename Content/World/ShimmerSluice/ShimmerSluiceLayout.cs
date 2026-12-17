@@ -26,7 +26,7 @@ internal readonly record struct ShimmerSluiceLayout(
     {
         if (x >= ShimmerSluicePlan.Left && x <= Plan.Right) return Plan.Span(x);
         int floor = JoinFloor(x);
-        return new(floor - (ShoreFloors == null ? 5 : GalleryRoof), floor + 1);
+        return new(floor - GalleryRoof, floor + 1);
     }
 
     private int JoinFloor(int x)
@@ -167,7 +167,7 @@ internal readonly record struct ShimmerSluiceLayout(
         int floor = JoinFloor(x);
         int distance = x < ShimmerSluicePlan.Left ? x - InletX : OutletX - x;
         tile.WallType = distance < 4 ? WallID.CaveUnsafe : WallID.StoneSlab;
-        if (ShoreFloors != null && y == floor - GalleryRoof)
+        if (y == floor - GalleryRoof)
         {
             tile.HasTile = true;
             tile.TileType = TileID.GrayBrick;

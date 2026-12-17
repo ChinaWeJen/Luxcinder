@@ -1,0 +1,187 @@
+sampler Flow : register(s0);
+texture uFoamLace;
+sampler Lace : register(s1) = sampler_state
+{
+    Texture = <uFoamLace>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Wrap;
+    AddressV = Wrap;
+};
+
+// Seconds, distance traveled, night tint, storm chop.
+float4 uWater;
+float uOpacity;
+float2 uHullLevel;
+float2 uHullContact;
+// Impact age in ticks, strength, and whether the bow broke a crest.
+float3 uImpact;
+float3 uImpactLevel;
+// Forward and upward ejection speeds, followed by the current along the impact heading.
+float3 uImpactVelocity;
+
+float Band(float distance, float width)
+{
+    return 1.0 - smoothstep(width * 0.26, width, abs(distance));
+}
+
+float4 ShadeWater(float body, float foam, float spray)
+{
+    float night = uWater.z;
+    float3 water = lerp(float3(0.16, 0.55, 0.66), float3(0.09, 0.18, 0.32), night);
+    float3 light = lerp(float3(0.93, 0.99, 1.0), float3(0.58, 0.72, 0.85), night);
+    float whitewater = saturate(foam + spray);
+    float alpha = (body + (1.0 - body) * whitewater) * uOpacity;
+    float3 color = lerp(water, light, whitewater / max(0.001, body + whitewater));
+    return float4(color * alpha, alpha);
+}
+
+// The forward tip of the hull is at +78 pixels and its stern is at -78.
+// The wave folds back from the bow into the visible face of the water.
+float4 HullWash(float2 uv : TEXCOORD0, float4 motion : COLOR0) : COLOR0
+{
+    float2 p = uv * float2(320.0, 168.0) - float2(160.0, 108.0);
+    p.y -= lerp(uHullLevel.x, uHullLevel.y, step(0.0, p.x)) * saturate(abs(p.x) / 77.0);
+    float speed = motion.r;
+    float surge = motion.g;
+    float impact = saturate(speed * 0.79 + surge * 0.48);
+    float2 advect = p + float2(uWater.y * 0.4, uWater.x * 8.0);
+    float swell = tex2D(Flow, advect / float2(360.0, 100.0)).a;
+    float lace = tex2D(Lace, (advect + (swell - 0.5) * float2(14.0, 3.5)) / float2(240.0, 120.0)).a;
+    float breakup = smoothstep(0.31, 0.84, lace);
+
+    float forward = p.x - 79.0;
+    float reach = 24.0 + 39.0 * impact;
+    float curl = saturate((forward + 33.0) / 52.0);
+    float crestY = 6.0 - curl * curl * (12.0 + 18.0 * impact);
+    crestY += (swell - 0.5) * (7.0 + uWater.w * 3.0);
+    // The breaking lip falls back into the water farther from the stem.
+    crestY = lerp(crestY, 10.0, smoothstep(12.0, reach, forward));
+    float bowEnvelope = smoothstep(-35.0, -12.0, forward) * (1.0 - smoothstep(4.0, reach, forward)) * uHullContact.y;
+    float lip = Band(p.y - crestY, 2.0 + 3.1 * impact) * bowEnvelope;
+    float rim = Band(p.y - crestY + 0.6, 1.7 + surge) * bowEnvelope;
+    float face = Band(p.y - crestY - 4.0, 8.0 + 5.0 * impact) * bowEnvelope;
+    float ripple = Band(p.y - crestY - 12.0, 2.3) * bowEnvelope;
+
+    float aft = -p.x - 67.0;
+    float sternEnvelope = smoothstep(-15.0, 2.0, aft) * (1.0 - smoothstep(27.0, 90.0, aft)) * uHullContact.x;
+    float sternY = p.y - 5.0 - aft * 0.055 + (swell - 0.5) * 6.0;
+    float churn = Band(sternY, 5.2 + impact * 7.0) * sternEnvelope;
+    float sternFoam = Band(sternY - 1.0, 2.8 + surge * 3.5) * sternEnvelope;
+
+    float droplets = tex2D(Lace, advect / float2(120.0, 80.0) + float2(0.37, 0.19)).a;
+    float sprayHeight = crestY - p.y;
+    float sprayMask = smoothstep(1.0, 6.0, sprayHeight) * (1.0 - smoothstep(9.0, 16.0 + impact * 20.0, sprayHeight));
+    float spray = smoothstep(0.67, 0.92, droplets) * sprayMask * bowEnvelope * (0.32 * speed + 0.83 * surge);
+    spray *= smoothstep(0.0, 0.15, uv.y);
+
+    float body = max(face * 0.54 + ripple * 0.19, churn * 0.53) * impact;
+    float foam = (lip * lerp(0.23, 0.90, breakup) + rim * (0.22 + 0.37 * surge) * (0.6 + 0.4 * swell) +
+        face * breakup * 0.24 + ripple * breakup * 0.37) * impact;
+    foam = max(foam, (sternFoam * breakup * 0.78 + churn * breakup * 0.24) * impact);
+    return ShadeWater(body, foam, spray);
+}
+
+// Each stamp ages in place. The curved foam ridges separate as the wash spreads.
+float4 Wake(float2 uv : TEXCOORD0, float4 motion : COLOR0) : COLOR0
+{
+    float2 p = uv * 2.0 - 1.0;
+    float age = motion.b;
+    float variation = motion.a;
+    float power = saturate(motion.r * 0.9 + motion.g * 0.52);
+    float2 flow = uv + float2(age * 0.23, -age * 0.17);
+    float swell = tex2D(Flow, flow * float2(0.29, 0.40) + float2(0.32 + variation, 0.11)).a;
+    float2 wash = float2(flow.x * 0.46 + (swell - 0.5) * 0.06, flow.y * 0.31 + p.x * 0.08);
+    float lace = tex2D(Lace, wash + float2(0.21, 0.43 + variation)).a;
+    float flecks = tex2D(Lace, wash * 1.7 + float2(0.47 - variation, 0.09)).a;
+    float envelope = 1.0 - smoothstep(0.15, 1.0, dot(p, p));
+    float y = p.y + (0.25 - variation * 0.30) * p.x + 0.24 * p.x * p.x + (swell - 0.5) * 0.32;
+    float ridges = Band(y - 0.19 - age * 0.25, 0.24) * 0.73 +
+        Band(y + 0.21 + age * 0.13, 0.18) * lerp(0.23, 0.59, variation);
+    float opening = smoothstep(0.0, 0.12, age);
+    float decay = (1.0 - smoothstep(0.22, 1.0, age)) * lerp(0.34, 1.0, opening);
+    float body = envelope * power * decay * (0.22 + 0.26 * swell);
+    float foam = envelope * power * decay * (ridges * smoothstep(0.30, 0.79, lace) *
+        (0.92 + motion.g * 0.52) + 0.32 * smoothstep(0.63, 0.93, flecks));
+    return ShadeWater(body, foam, 0.0);
+}
+
+float4 ImpactWash(float2 uv : TEXCOORD0) : COLOR0
+{
+    float2 p = uv * float2(480.0, 176.0) - float2(240.0, 134.0);
+    float age = uImpact.x;
+    float strength = uImpact.y;
+    float crest = uImpact.z;
+    float level = lerp(uImpactLevel.y, lerp(uImpactLevel.x, uImpactLevel.z, step(0.0, p.x)),
+        saturate(abs(p.x) / 156.0));
+    float aboveWater = level - p.y;
+
+    // Back-trace into the fan of launch velocities. Faster water spreads farther and lower.
+    float travel = age / (1.0 + age * 0.019);
+    float x = p.x - uImpactVelocity.z * age * 0.42;
+    float front = 16.0 + uImpactVelocity.x * travel * 1.48;
+    float along = (x + 10.0) / front;
+    float speed = 0.80 + 0.30 * smoothstep(0.0, 0.30, along) - 0.52 * smoothstep(0.43, 1.05, along);
+    float ballisticY = age * (uImpactVelocity.y * speed - 0.14 * age);
+    float2 pathUv = float2(along * 0.86 - age * 0.011, (p.y + ballisticY - x * 0.17) / 87.0);
+    float flow = tex2D(Flow, pathUv).a;
+    float tear = tex2D(Lace, pathUv * float2(0.72, 0.83) + (flow - 0.5) * 0.075).a;
+    float bubbles = tex2D(Lace, pathUv * float2(2.21, 1.97) + float2(0.17, 0.42)).a;
+    float raisedLip = ballisticY + (flow - 0.5) * (9.0 + crest * 9.0) * saturate(along + 0.3);
+    float fromLip = -p.y - raisedLip;
+
+    float opening = smoothstep(0.0, 3.0, age);
+    float timing = opening * (1.0 - smoothstep(15.0, 39.0, age)) * strength;
+    float fan = smoothstep(-0.08, 0.15, along) * (1.0 - smoothstep(0.80, 1.10, along));
+    float exposed = smoothstep(-2.0, 4.0, aboveWater);
+    float torn = smoothstep(0.18, 0.78, tear + (flow - 0.5) * 0.30);
+    float sheet = Band(fromLip + 6.0, 12.0 + 9.0 * strength) * fan * timing * exposed;
+    float rim = Band(fromLip, 2.8 + 1.6 * crest) * fan * timing * exposed;
+
+    // Low backwash stays at the point of impact. Most of the surface foam goes forward.
+    float foamFront = 21.0 + travel * (1.8 + uImpactVelocity.x * 1.12);
+    float leading = smoothstep(-16.0, 11.0, x) * (1.0 - smoothstep(0.63, 1.08, x / foamFront));
+    float backwash = (1.0 - smoothstep(3.0, 25.0 + age * 0.33, abs(x + age * 0.42))) * 0.30;
+    float foamLife = opening * (1.0 - smoothstep(23.0, 50.0, age)) * strength;
+    float wash = max(leading, backwash) * Band(aboveWater + (flow - 0.5) * 7.0, 5.0 + 3.2 * crest);
+    float white = saturate(rim * (0.20 + torn * 1.58) + sheet * bubbles * torn * 0.96 +
+        wash * foamLife * (0.25 + torn * 0.96));
+    float body = saturate(sheet * (0.31 + flow * 0.29) + wash * foamLife * 0.13);
+    float alpha = saturate(body + white * (1.0 - body));
+    float3 backlitWater = lerp(float3(0.31, 0.60, 0.66), float3(0.17, 0.31, 0.41), uWater.z);
+    float3 crestLight = lerp(float3(0.99, 1.0, 1.0), float3(0.81, 0.90, 0.95), uWater.z);
+    float3 color = lerp(backlitWater, crestLight, saturate(white / max(0.001, alpha)));
+    return float4(color * alpha, alpha);
+}
+
+float4 BreakDrops(float2 uv : TEXCOORD0, float4 motion : COLOR0) : COLOR0
+{
+    float2 p = uv * 2.0 - 1.0;
+    p.y -= p.x * (motion.r - 0.5) * 0.22;
+    float core = 1.0 - smoothstep(0.13, 0.98, length(float2(p.x, p.y * 1.18)));
+    float glint = 1.0 - smoothstep(0.06, 0.48, length((p - float2(0.30, -0.11)) * float2(0.90, 1.42)));
+    float alpha = saturate(core * 0.72 + glint * 0.70) * motion.a;
+    float3 color = lerp(float3(0.74, 0.86, 0.91), float3(0.99, 1.0, 1.0), glint * 0.70 + (1.0 - uWater.z) * 0.28);
+    return float4(color * alpha, alpha);
+}
+
+technique Hull
+{
+    pass Draw { PixelShader = compile ps_3_0 HullWash(); }
+}
+
+technique Trail
+{
+    pass Draw { PixelShader = compile ps_3_0 Wake(); }
+}
+
+technique Impact
+{
+    pass Draw { PixelShader = compile ps_3_0 ImpactWash(); }
+}
+
+technique ImpactDrops
+{
+    pass Draw { PixelShader = compile ps_3_0 BreakDrops(); }
+}

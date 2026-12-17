@@ -68,6 +68,7 @@ Common/
   CodeReloadProbe.cs
   CodeReloadRebuild.cs
   CodeReloadSystem.cs
+  CrossingWorkbench.cs
   DevelopmentPreviewSystem.cs
   DevEndpoint.cs
   DevEntry.cs
@@ -886,6 +887,10 @@ Content/
     SpeechlessSeaRuins/SpeechlessSeaRuins.cs
    ForgedSteelAnvil.cs
    StoneBlastFurnaceTile.cs
+ Vehicles/Boats/
+  BoatDriver.cs
+  BoatMount.cs
+  BoatWaterWake.cs
  World/
   FangCrimson/
    Fear/
@@ -927,17 +932,42 @@ Content/
    NightmareArenaWorldGen.cs
   OlympusRange/
    AncientPassageInscription.cs
+   OlympusBoatAudio.cs
+   OlympusBoatWaveMotion.cs
    OlympusCrossing.cs
+   OlympusCrossingAmbience.cs
+   OlympusCrossingEcology.cs
+   OlympusCrossingEncounters.cs
+   OlympusCrossingHazards.cs
+   OlympusCrossingIncidents.cs
+   OlympusCrossingIncidentScene.cs
+   OlympusCrossingLighting.cs
+   OlympusCrossingRain.cs
+   OlympusCrossingRainAudio.cs
+   OlympusCrossingRuinDrawing.cs
+   OlympusCrossingRuinInteraction.cs
+   OlympusCrossingRuinMotion.cs
+   OlympusCrossingRuinPlacement.cs
+   OlympusCrossingRuinPlans.cs
+   OlympusCrossingRuinPlayerCollision.cs
+   OlympusCrossingSeafloor.cs
+   OlympusCrossingShark.cs
+   OlympusCrossingStormSky.cs
+   OlympusCrossingWaterDepth.cs
    OlympusCrossingWeather.cs
    OlympusEncounterNPC.cs
    OlympusEncounters.cs
    OlympusFoothills.cs
+   OlympusHullBuoyancy.cs
    OlympusIsland.cs
    OlympusIsland.Karst.cs
    OlympusIsland.Meadows.cs
    OlympusIslandCapacity.cs
+   OlympusMainlandSea.cs
    OlympusMountainCloudSystem.cs
    OlympusNightSeaFog.cs
+   OlympusOceanBackground.cs
+   OlympusRainAtlas.cs
    OlympusRangeCaveEcology.cs
    OlympusRangeMusicSystem.cs
    OlympusRangePlayer.cs
@@ -963,9 +993,16 @@ Content/
    OlympusRangeWorldGen.WetCaves.cs
    OlympusRangeWorldSystem.cs
    OlympusSeaReflectionSystem.cs
-   OlympusSeawaterSystem.cs
+   OlympusStormSea.cs
+   OlympusSurfaceFoam.cs
    OlympusVoyage.cs
+   OlympusVoyageBoat.cs
    OlympusVoyageMist.cs
+   OlympusVoyageScene.cs
+   OlympusWaterspoutAudio.cs
+   OlympusWaterspoutBoatMotion.cs
+   OlympusWaterspoutEjection.cs
+   OlympusWaterspoutFog.cs
   ShimmerSluice/
    ShimmerSluiceChannel.cs
    ShimmerSluiceDressing.cs
@@ -997,6 +1034,11 @@ Content/
    TroySceneryWall.cs
    TroySubworld.cs
    TroySurfaceMaterials.cs
+  WholeBuildings/
+   BuildingPose.cs
+   WholeBuilding.cs
+   WholeBuildingRuler.cs
+   WholeBuildingSystem.cs
   BuildingBlueprint.cs
   BuildingCellFinish.cs
   BuildingChest.cs
@@ -1484,6 +1526,7 @@ Assets/
   BloodSlashTrail.fx
   BloodthirstySlashTrail.fx
   BloodWave.fx
+  BoatWaterWake.fx
   BombardBurst.fx
   BossIntroVeil.fx
   BrightnessShader.fx
@@ -1520,8 +1563,9 @@ Assets/
   OlympusMountainClouds.fx
   OlympusNightSeaFog.fx
   OlympusSeaReflection.fx
-  OlympusSeawater.fx
+  OlympusStormSky.fx
   OlympusVoyageMist.fx
+  OlympusWaterspoutFog.fx
   Pixelation.fx
   PortalOrbit.fx
   RadialPulse.fx
@@ -2105,10 +2149,11 @@ Content/
     SpeechlessSeaRuins/SpeechlessSeaRuins.png
    ForgedSteelAnvil.png
    StoneBlastFurnaceTile.png
+ Vehicles/Boats/
+  BoatMount_Back.png
+  BoatMount_LanternGlow.png
  World/
   MuseLibrary/
-   BronzeShelfmark.png
-   CanticleInlays.png
    CavernDepth.png
    DomePanes.png
    DomePanes1.png
@@ -2130,7 +2175,14 @@ Content/
    MuseWinch.png
    SalvagedFolio.png
    SpringLoggia.png
-  OlympusRange/AncientPassageInscription.png
+  OlympusRange/
+   Depths/
+    Scarps.png
+    Sounding.png
+    Veil.png
+   AncientPassageInscription.png
+   DeepSeaFear.png
+   UnchartedDeepSea.png
   SnowfieldRefuge/
    SnowfieldRefugeIceGate.png
    SnowfieldRefugePropTile.png
@@ -2256,6 +2308,11 @@ Localization/
   zh-Hans_Mods.Luxcinder.hjson
   zh-Hant_Mods.Luxcinder.hjson
  Troy/
+  en-US.hjson
+  ja-JP.hjson
+  zh-Hans.hjson
+  zh-Hant.hjson
+ WholeBuildings/
   en-US.hjson
   ja-JP.hjson
   zh-Hans.hjson

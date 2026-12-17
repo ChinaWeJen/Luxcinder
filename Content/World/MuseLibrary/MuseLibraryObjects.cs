@@ -10,6 +10,8 @@ namespace Luxcinder.Content.World.MuseLibrary;
 
 public sealed class BronzeShelfmark : ModItem
 {
+    public override string Texture => "Terraria/Images/Item_333";
+
     public override void SetDefaults()
     {
         Item.width = 22;
@@ -438,7 +440,6 @@ public abstract class LibraryBackdrop : ModWall
 public sealed class OculusGlass : LibraryBackdrop
 {
     private const int InlaySize = 21;
-    private Asset<Texture2D> inlays;
     protected override string Surface => "DomePanes";
     protected override Point Offset => new(118, 121);
     protected override int PixelsPerTile => 8;
@@ -446,8 +447,6 @@ public sealed class OculusGlass : LibraryBackdrop
     public override void Load()
     {
         base.Load();
-        if (!Main.dedServ)
-            inlays = Mod.Assets.Request<Texture2D>("Content/World/MuseLibrary/CanticleInlays");
     }
 
     // These nine inlays are part of the glass, high enough to read from the lectern.
@@ -462,9 +461,7 @@ public sealed class OculusGlass : LibraryBackdrop
         var reader = Main.LocalPlayer.GetModPlayer<LibraryReader>();
         bool lit = reader.Stage >= 4 && (reader.CanticleAge < 0 || reader.CanticleAge >= 20 * index);
         Vector2 pos = new Vector2(i * 16 + 8, j * 16 + 8) - Main.screenPosition + (Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange));
-        Rectangle frame = new(lit ? InlaySize : 0, 0, InlaySize, InlaySize);
-        Rectangle bounds = new((int)pos.X - InlaySize / 2, (int)pos.Y - InlaySize / 2, InlaySize, InlaySize);
-        spriteBatch.Draw(inlays.Value, bounds, frame, Color.White);
+        // Optional CanticleInlays art was removed. Keep the timed glass lighting without it.
     }
     public override void SetStaticDefaults()
     {

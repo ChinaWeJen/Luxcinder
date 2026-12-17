@@ -1,3 +1,4 @@
+using Luxcinder.Content.Vehicles.Boats;
 using Microsoft.Xna.Framework;
 using SubworldLibrary;
 using Terraria.GameContent.Generation;
@@ -29,6 +30,7 @@ public sealed partial class OlympusIsland : Subworld
     private const int PreviousHarborX = 730;
     private const int LegacyHarborX = 414;
     private const int LegacyDeckY = 336;
+    private const int PierWestOffset = 12;
     private const int SeaY = DeckY + 6;
     private const int ValleyCenterX = 3340;
     private const int OriginalRangeStart = 2220;
@@ -56,11 +58,21 @@ public sealed partial class OlympusIsland : Subworld
 
     public override void DrawMenu(GameTime gameTime)
     {
-        // OlympusVoyage draws the opaque shader mist after Main.Draw returns.
+        // OlympusVoyage composites the same voyage scene before, during, and after the switch.
     }
 
     internal static bool Active => SubworldSystem.Current is OlympusIsland;
     internal static int SeaLevel => RequiresExpandedCapacity ? SeaY : LegacyDeckY + (SeaY - DeckY);
+    private static int HarborTileX => IsCurrentSize ? HarborX : IsPreviousSize ? PreviousHarborX : LegacyHarborX;
+    private static int HarborTileY => RequiresExpandedCapacity ? DeckY : LegacyDeckY;
+    internal static float PierWestX => (HarborTileX - PierWestOffset) * 16f;
+    internal static float PierDeckY => HarborTileY * 16f;
+    internal static float HarborApproachX => PierWestX - 144 * 16f;
+    internal static float HarborApproachExitX => HarborApproachX - 24 * 16f;
+    internal static float MooredBoatX => PierWestX - BoatMount.HullHalfWidth - 56f;
+    internal static float GangwayStartX => MooredBoatX + BoatMount.WalkableDeckHalfWidth - 4f;
+    // Reach deck height before the player's hitbox touches the first pier tile.
+    internal static float GangwayEndX => PierWestX - 24f;
     private static bool IsCurrentSize => Main.maxTilesX == IslandWidth && Main.maxTilesY == IslandHeight;
     private static bool IsPreviousSize => Main.maxTilesX == PreviousWidth && Main.maxTilesY == PreviousHeight;
     internal static bool RequiresExpandedCapacity => IsCurrentSize || IsPreviousSize;
@@ -77,12 +89,8 @@ public sealed partial class OlympusIsland : Subworld
         return authoredX;
     }
 
-    internal static bool AtHarbor(Point tile)
-    {
-        int x = IsCurrentSize ? HarborX : IsPreviousSize ? PreviousHarborX : LegacyHarborX;
-        int y = RequiresExpandedCapacity ? DeckY : LegacyDeckY;
-        return Math.Abs(tile.X - x) <= 20 && Math.Abs(tile.Y - y) <= 9;
-    }
+    internal static bool AtHarbor(Point tile) =>
+        Math.Abs(tile.X - HarborTileX) <= 20 && Math.Abs(tile.Y - HarborTileY) <= 9;
 
     public override List<GenPass> Tasks =>
     [
@@ -209,7 +217,7 @@ public sealed partial class OlympusIsland : Subworld
 
     private static void BuildHarbor()
     {
-        for (int x = HarborX - 12; x <= WestShore; x++)
+        for (int x = HarborX - PierWestOffset; x <= WestShore; x++)
         {
             // Leave the last few tiles of the pier flush with the shore.
             Tile deck = Main.tile[x, DeckY];
