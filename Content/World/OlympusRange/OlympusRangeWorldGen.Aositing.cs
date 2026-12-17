@@ -113,18 +113,6 @@ public static partial class OlympusRangeWorldGen
             }
         }
 
-        // Scattered stones key the fallen springing into the valley floor.
-        for (int dx = 48; dx <= 54; dx++)
-        {
-            int x = cx + dx;
-            int top = floor - 23 + ((dx - 29) * (dx - 29) + 44) / 45;
-            for (int y = top + 3; y <= foundation.BottomY + 2; y++)
-            {
-                if ((dx + y) % 5 == 0)
-                    SetTile(x, y, y > floor + 3 ? TileID.Stone : TileID.GrayBrick);
-            }
-        }
-
         // A single luminous inclusion sits inside the weathered bronze collar.
         for (int row = 0; row < 6; row++)
         {

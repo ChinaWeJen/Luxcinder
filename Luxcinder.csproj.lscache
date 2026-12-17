@@ -435,10 +435,14 @@ Content/
   LogoMenuFlyout.cs
   LuxcinderMenu.cs
   MainMenuCameraMode.cs
+  MainMenuDiscoveryHint.cs
+  MainMenuFontSystem.cs
+  MainMenuLanguageIcons.cs
   MainMenuSystemInfo.cs
   MainMenuTeamTipSystem.cs
   MainMenuUpdateLogOverlay.cs
   MenuGlass.cs
+  MenuLakeRain.cs
   MenuMusicTrack.cs
   MenuSceneLighting.cs
   MenuSnowfall.cs
@@ -454,6 +458,7 @@ Content/
   ModListIconGlowSystem.Title.cs
   ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
+  RuinsMenuTitle.cs
   SplitMainMenuSystem.cs
   TearTransition.cs
   WorldGenGameTipsOverrideSystem.cs
@@ -646,7 +651,10 @@ Content/
    EnemyBase.cs
    NPCUtils.cs
   Enemies/GoldenGuards/
+   GoldenAttackEffects.cs
    GoldenGuardTargeting.cs
+   GoldenGuardTerrain.cs
+   GoldenSquadTactics.cs
    Guard.cs
    GuardDeathGore.cs
    HolyRelicDome.cs
@@ -920,7 +928,18 @@ Content/
    NightmareArenaPlacement.cs
    NightmareArenaWorldGen.cs
   OlympusRange/
+   AncientPassageInscription.cs
+   OlympusCrossing.cs
+   OlympusCrossingWeather.cs
+   OlympusEncounterNPC.cs
+   OlympusEncounters.cs
    OlympusFoothills.cs
+   OlympusIsland.cs
+   OlympusIsland.Karst.cs
+   OlympusIsland.Meadows.cs
+   OlympusIslandCapacity.cs
+   OlympusMountainCloudSystem.cs
+   OlympusNightSeaFog.cs
    OlympusRangeCaveEcology.cs
    OlympusRangeMusicSystem.cs
    OlympusRangePlayer.cs
@@ -929,11 +948,15 @@ Content/
    OlympusRangeSkySystem.cs
    OlympusRangeSpawnGlobalNPC.cs
    OlympusRangeTitleSystem.cs
+   OlympusRangeWorldGen.AncientPassage.cs
    OlympusRangeWorldGen.Aositing.cs
    OlympusRangeWorldGen.CaveLayout.cs
    OlympusRangeWorldGen.Chests.cs
    OlympusRangeWorldGen.cs
    OlympusRangeWorldGen.Foothills.cs
+   OlympusRangeWorldGen.IslandRidges.cs
+   OlympusRangeWorldGen.IslandValley.cs
+   OlympusRangeWorldGen.JungleRange.cs
    OlympusRangeWorldGen.Landforms.cs
    OlympusRangeWorldGen.Placement.cs
    OlympusRangeWorldGen.Remnants.cs
@@ -941,6 +964,10 @@ Content/
    OlympusRangeWorldGen.Survey.cs
    OlympusRangeWorldGen.WetCaves.cs
    OlympusRangeWorldSystem.cs
+   OlympusSeaReflectionSystem.cs
+   OlympusSeawaterSystem.cs
+   OlympusVoyage.cs
+   OlympusVoyageMist.cs
   ShimmerSluice/
    ShimmerSluiceChannel.cs
    ShimmerSluiceDressing.cs
@@ -1494,6 +1521,11 @@ Assets/
   NightmareEnvironment.fx
   NightmareNebula.fx
   NightmareVine.fx
+  OlympusMountainClouds.fx
+  OlympusNightSeaFog.fx
+  OlympusSeaReflection.fx
+  OlympusSeawater.fx
+  OlympusVoyageMist.fx
   Pixelation.fx
   PortalOrbit.fx
   RadialPulse.fx
@@ -1531,6 +1563,16 @@ Assets/
    DialogueCjkFallbackAtlas.png
    DialogueOrangeAtlas.png
    DialoguePixelAtlas.png
+   MainMenuChineseBody.png
+   MainMenuChineseHeading.png
+   MainMenuEnglishBody.png
+   MainMenuEnglishHeading.png
+   MainMenuJapaneseBody.png
+   MainMenuJapaneseHeading.png
+   MainMenuTraditionalBody.png
+   MainMenuTraditionalHeading.png
+   NotoSerifTC-OFL.txt
+   ReggaeOne-OFL.txt
   General/
    InvisProj.png
    Trail_ManaStreak.png
@@ -1809,8 +1851,21 @@ Content/
    EmptyPixel.png
    TransparentPixel.png
   MainMenuUI/
+   Flags/
+    en-US.png
+    ja-JP.png
+    zh-Hans.png
+   Bilibili.png
+   Discord.png
+   DiscoveryArrow.png
    InterfaceMode01.png
    InterfaceMode02.png
+   MusicPaused.png
+   MusicPlaying.png
+   Sponsorship.png
+  maker/
+   1.png
+   2.png
   ModManagementTextures/
    Help.png
    ModHasBeenDisabled.png
@@ -1821,6 +1876,8 @@ Content/
    zh-Hans.txt
    zh-Hant.txt
   WallpaperMotion/
+   CavePassage.png
+   CavePassageForeground.png
    CoralBed.png
    CoralBranches.png
    CoralMask.png
@@ -1828,6 +1885,10 @@ Content/
    FleckBackplate.png
    Flecks.png
    Gem.png
+   LakeRain.png
+   MountainLayerMask.png
+   MountainLightMotion.png
+   MountainStarMotion.png
    RippleBed.png
    RippleMask.png
    RippleStrokes.png
@@ -1837,6 +1898,8 @@ Content/
    RiverCoordinates3.png
    RiverStrokes.png
    RiverWeights.png
+   RuinsPillarMask.png
+   RuinsTitle.png
    Stars.png
    Stems.png
   MenuBackground1.png
@@ -2005,6 +2068,7 @@ Content/
   CorruptedOrb.png
   ForgedSteelSwordArrow.png
   GoldenLaser.png
+  GoldenLaserBolts.png
   NightmareBolt.png
  Tiles/
   Block/
@@ -2070,6 +2134,7 @@ Content/
    MuseWinch.png
    SalvagedFolio.png
    SpringLoggia.png
+  OlympusRange/AncientPassageInscription.png
   SnowfieldRefuge/
    SnowfieldRefugeIceGate.png
    SnowfieldRefugePropTile.png

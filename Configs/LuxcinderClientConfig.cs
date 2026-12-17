@@ -6,6 +6,13 @@ using Terraria.ModLoader.Config;
 
 namespace Luxcinder.Configs;
 
+public enum MainMenuFontSize
+{
+	Standard,
+	Small,
+	Large,
+}
+
 public enum MissionPanelInitialHorizontalAnchor
 {
 	[Description("Left")]
@@ -184,6 +191,12 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[Header("MainMenu")]
 	[DefaultValue(false)]
 	public bool UseSplitMainMenu { get; set; }
+
+	[DefaultValue(true)]
+	public bool UseChineseMainMenuFont { get; set; } = true;
+
+	[DefaultValue(MainMenuFontSize.Standard)]
+	public MainMenuFontSize MenuFontSize { get; set; } = MainMenuFontSize.Standard;
 
 	[Header("NightmareBoss")]
 	[DefaultValue(true)]

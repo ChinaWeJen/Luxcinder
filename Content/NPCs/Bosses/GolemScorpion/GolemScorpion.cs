@@ -196,12 +196,12 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             }
 
             NPC.lifeMax = lifeMax;
-            NPC.defDamage = damage;
-            NPC.damage = System.Math.Max(1, (int)System.MathF.Round(damage * ContactDamageMul));
+            // Terraria 在难度缩放后用 NPC.damage 覆盖 NPC.defDamage。
+            _attackDamage = damage;
+            NPC.damage = GetContactDamage();
 
-            defense = (int)System.MathF.Round(defense * DefenseMul) + DefenseBonus;
-            NPC.defense = System.Math.Max(0, defense);
-            _baseDefense = NPC.defense;
+            NPC.defense = defense;
+            _baseDefense = defense;
         }
 
         private static bool IsLegendaryLikeDifficulty()

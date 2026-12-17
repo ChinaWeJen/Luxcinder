@@ -78,9 +78,10 @@ internal readonly record struct MenuSceneLighting(
             batch.DrawString(font, text, position + new Vector2(0f, -edge), shadow * 0.70f,
                 0f, origin, scale, SpriteEffects.None, 0f);
         }
-        batch.DrawString(font, text, position + LightDirection * (edge * 0.7f),
-            Color.Lerp(Air, Highlight, focused ? 0.77f : 0.32f) * (opacity * (focused ? 0.53f : 0.29f)),
-            0f, origin, scale, SpriteEffects.None, 0f);
+        if (!MainMenuFontSystem.IsCustom(font))
+            batch.DrawString(font, text, position + LightDirection * (edge * 0.7f),
+                Color.Lerp(Air, Highlight, focused ? 0.77f : 0.32f) * (opacity * (focused ? 0.53f : 0.29f)),
+                0f, origin, scale, SpriteEffects.None, 0f);
         batch.DrawString(font, text, position, face * (focused ? 1f : 0.94f),
             0f, origin, scale, SpriteEffects.None, 0f);
 

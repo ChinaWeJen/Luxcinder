@@ -16,6 +16,7 @@ internal sealed class MenuVersionMist : IDisposable
     private const float LetterHeight = 18f;
 
     private Texture2D _mask;
+    private DynamicSpriteFont _maskFont;
     private Vector2 _canvasSize;
     private float _halfInkWidth;
     private float _phase;
@@ -47,13 +48,26 @@ internal sealed class MenuVersionMist : IDisposable
     }
 
     // The anchor marks the left end of the visible lettering, at its vertical center.
-    public void Draw(SpriteBatch batch, Effect effect, DynamicSpriteFont font, string text,
+    public void Draw(SpriteBatch batch, Effect effect, DynamicSpriteFont font, DynamicSpriteFont fallbackFont, string text,
         Vector2 anchor, float scale, float opacity, Color sceneLight, Matrix transform)
     {
         if (opacity <= 0f || _phase <= 0.02f || _phase >= 8.24f)
             return;
+        if (!CanReadGlyphPixels(font, text))
+        {
+            font = fallbackFont;
+            if (!CanReadGlyphPixels(font, text))
+                return;
+        }
 
-        _mask ??= CreateMask(batch.GraphicsDevice, font, text);
+
+        if (_maskFont != font || _mask == null)
+        {
+            _mask?.Dispose();
+            _mask = null;
+            _mask = CreateMask(batch.GraphicsDevice, font, text);
+            _maskFont = font;
+        }
         bool entering = _phase < 4f;
         float elapsed = _phase - (entering ? EnterStart : ExitStart);
         float progress = entering ? Ease(EnterStart, EnterEnd, _phase) : Ease(ExitStart, ExitEnd, _phase);
@@ -86,11 +100,25 @@ internal sealed class MenuVersionMist : IDisposable
         batch.End();
     }
 
+    internal static bool CanReadGlyphPixels(DynamicSpriteFont font, string text)
+    {
+        // SpriteBatch can sample compressed fallback glyphs, but FNA cannot read their pixels into a Color array.
+        foreach (char character in text)
+        {
+            if (!font.SpriteCharacters.TryGetValue(character, out var glyph) ||
+                glyph.Texture is not { IsDisposed: false, Format: SurfaceFormat.Color } ||
+                glyph.Glyph.Width <= 0 || glyph.Glyph.Height <= 0)
+                return false;
+        }
+        return text.Length > 0;
+    }
+
     private Texture2D CreateMask(GraphicsDevice device, DynamicSpriteFont font, string text)
     {
         // Assemble the full word once so the tear and marble run across the letter boundaries.
         var glyphs = new Dictionary<char, Color[]>();
-        var placements = new (Rectangle Rect, Color[] Pixels)[text.Length];
+        var placements = new (Rectangle Rect, Color[] Pixels, int Upscale)[text.Length];
+        int maskResolution = MainMenuFontSystem.IsCustom(font) ? MainMenuFontSystem.AtlasResolution : 1;
         Rectangle bounds = Rectangle.Empty;
         float pen = 0f;
         for (int i = 0; i < text.Length; i++)
@@ -106,13 +134,15 @@ internal sealed class MenuVersionMist : IDisposable
             }
 
             pen += i == 0 ? Math.Max(0f, glyph.Kerning.X) : font.CharacterSpacing + glyph.Kerning.X;
-            Rectangle rect = new((int)MathF.Round(pen + glyph.Padding.X), glyph.Padding.Y, source.Width, source.Height);
-            placements[i] = (rect, pixels);
+            int upscale = MainMenuFontSystem.IsHdAtlas(glyph.Texture) ? 1 : maskResolution;
+            Rectangle rect = new((int)MathF.Round((pen + glyph.Padding.X) * maskResolution),
+                glyph.Padding.Y * maskResolution, source.Width * upscale, source.Height * upscale);
+            placements[i] = (rect, pixels, upscale);
             for (int row = 0; row < rect.Height; row++)
             {
                 for (int col = 0; col < rect.Width; col++)
                 {
-                    if (pixels[row * rect.Width + col].A > 4)
+                    if (pixels[(row / upscale) * source.Width + col / upscale].A > 4)
                     {
                         Rectangle pixel = new(rect.X + col, rect.Y + row, 1, 1);
                         bounds = bounds.IsEmpty ? pixel : Rectangle.Union(bounds, pixel);
@@ -130,15 +160,17 @@ internal sealed class MenuVersionMist : IDisposable
         int width = bounds.Width + padX * 2;
         int height = bounds.Height + padY * 2;
         var coverage = new byte[width * height];
-        foreach (var (rect, pixels) in placements)
+        foreach (var (rect, pixels, upscale) in placements)
         {
             Rectangle crop = Rectangle.Intersect(bounds, rect);
+            int sourceWidth = rect.Width / upscale;
             for (int y = crop.Top; y < crop.Bottom; y++)
             {
                 for (int x = crop.Left; x < crop.Right; x++)
                 {
                     int target = (y - bounds.Y + padY) * width + x - bounds.X + padX;
-                    coverage[target] = Math.Max(coverage[target], pixels[(y - rect.Y) * rect.Width + x - rect.X].A);
+                    int sourceIndex = ((y - rect.Y) / upscale) * sourceWidth + (x - rect.X) / upscale;
+                    coverage[target] = Math.Max(coverage[target], pixels[sourceIndex].A);
                 }
             }
         }
@@ -180,5 +212,6 @@ internal sealed class MenuVersionMist : IDisposable
     {
         _mask?.Dispose();
         _mask = null;
+        _maskFont = null;
     }
 }

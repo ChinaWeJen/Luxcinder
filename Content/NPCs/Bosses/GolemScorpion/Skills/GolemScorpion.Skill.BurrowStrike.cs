@@ -168,7 +168,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             // 40% 以下：刚“露头”就能造成接触伤害（更有威胁）。
             // 但仍保持演出期间无敌（dontTakeDamage=true），避免被玩家在地表提示阶段白打。
             if (IsLowLifeBoostActive() && smooth >= 0.25f)
-                NPC.damage = GetContactDamage();
+                NPC.damage = GetContactDamage(WindupContactDamageMul);
 
             if (Main.netMode != NetmodeID.Server)
             {
@@ -181,7 +181,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
 
             NPC.noTileCollide = false;
             NPC.dontTakeDamage = false;
-            NPC.damage = GetContactDamage();
+            NPC.damage = GetContactDamage(_burrowRelocateMode ? RecoveryContactDamageMul : LeapContactDamageMul);
             NPC.noGravity = true;
             NPC.alpha = 0;
             NPC.rotation = 0f;
@@ -233,7 +233,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
             StateTimer++;
 
             NPC.dontTakeDamage = false;
-            NPC.damage = GetContactDamage();
+            NPC.damage = GetContactDamage(LeapContactDamageMul);
             NPC.noGravity = true;
             NPC.noTileCollide = false;
             float speedMul = GetSpeedMultiplier();

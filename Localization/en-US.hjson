@@ -564,6 +564,21 @@ Mods: {
 		WorldGen: {
 			NightmareArena.Progress: A nightmare nest takes shape beneath the corruption...
 
+			OlympusIsland: {
+				Generating: Generating {0}…
+				PreparingTerrain: Preparing the terrain of Olympus Island…
+
+				Regions: {
+					WestHarbor: West Harbor
+					CherryBlossomMeadows: Cherry Blossom Meadows
+					TwinSnowPeaks: Twin Snow Peaks
+					PortalValley: Portal Valley
+					SkyRuins: Sky Ruins
+					UndergroundCaverns: Underground Caverns
+					EastTrench: East Trench
+				}
+			}
+
 			OlympusRange: {
 				Name: Olympus Range
 				ProgressMountains: Olympus Range is rising.
@@ -2024,6 +2039,7 @@ Mods: {
 			QuenchedTile.MapEntry: Quenched Tile
 			AncientDeepLightPortal.MapEntry: Ancient Deep Light Portal
 			AncientDeepLightPortal_Broken.MapEntry: Broken Ancient Deep Light Portal
+			AncientPassageInscription.MapEntry: Ancient Passage
 			DeepLightTowerPhase01.MapEntry: Deep Light Tower Phase01
 			DeepLightTowerPhase02.MapEntry: Deep Light Tower Phase02
 			DeepLightTowerPhase03.MapEntry: Deep Light Tower Phase03
@@ -2110,6 +2126,16 @@ Mods: {
 				UseSplitMainMenu: {
 					Label: Two-column main menu
 					Tooltip: Places the Luxcinder logo between two columns of buttons. Narrow windows use the standard layout.
+				}
+
+				UseChineseMainMenuFont: {
+					Label: Custom main menu font
+					Tooltip: Uses a custom font for the current language on the Luxcinder title screen.
+				}
+
+				MenuFontSize: {
+					Label: Font Size
+					Tooltip: Adjusts the text size on the Luxcinder title screen.
 				}
 
 				LuxUiScale: {
@@ -2304,6 +2330,25 @@ Mods: {
 
 				ConstructionEffectsEnhanced: {
 					Label: Construction Effects Enhanced
+					Tooltip: ""
+				}
+			}
+
+			MainMenuFontSize: {
+				Tooltip: ""
+
+				Small: {
+					Label: Small
+					Tooltip: ""
+				}
+
+				Standard: {
+					Label: Standard
+					Tooltip: ""
+				}
+
+				Large: {
+					Label: Large
 					Tooltip: ""
 				}
 			}

@@ -18,6 +18,9 @@ public sealed class GiantBoulderImpact : ModProjectile
     private const int GatherDurationTicks = 72;
     private const int GatherShardCount = 16;
     private const float CollisionRadius = 58f;
+    // 巨石命中后的二次伤害仍低于本体，避免一次预警清晰的攻击造成多段满额伤害。
+    private const float ExplosionDamageFactor = 0.68f;
+    private const float ShardDamageFactor = 0.30f;
 
     public override string Texture
         => "Luxcinder/Content/Projectiles/Bosses/GolemScorpionProjectiles/StoneDebisBarrage3";
@@ -131,7 +134,7 @@ public sealed class GiantBoulderImpact : ModProjectile
         if (Main.netMode == NetmodeID.MultiplayerClient)
             return;
 
-        int explosionDamage = System.Math.Max(1, (int)System.MathF.Round(Projectile.damage * 0.72f));
+        int explosionDamage = System.Math.Max(1, (int)System.MathF.Round(Projectile.damage * ExplosionDamageFactor));
         Projectile.NewProjectile(
             Projectile.GetSource_Death(),
             Projectile.Center,
@@ -148,7 +151,7 @@ public sealed class GiantBoulderImpact : ModProjectile
             ModContent.ProjectileType<StoneDebisBarrage3>()
         };
 
-        int shardDamage = System.Math.Max(1, (int)System.MathF.Round(Projectile.damage * 0.34f));
+        int shardDamage = System.Math.Max(1, (int)System.MathF.Round(Projectile.damage * ShardDamageFactor));
         for (int i = 0; i < 12; i++)
         {
             float angle = MathHelper.TwoPi * i / 12f + Main.rand.NextFloat(-0.10f, 0.10f);

@@ -46,6 +46,8 @@ namespace Luxcinder.Content.NPCs.TownNPCs.Rania
             NPC.knockBackResist = 0.5f;
             NPC.friendly = true;
             NPC.townNPC = true;
+            // Her sanctuary home is managed separately from the town NPC housing queue.
+            TownNPCStayingHomeless = true;
             NPC.noGravity = false;
             NPC.noTileCollide = false;
             NPC.rarity = 1;

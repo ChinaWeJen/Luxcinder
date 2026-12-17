@@ -6,10 +6,11 @@ using Terraria.Audio;
 
 namespace Luxcinder.Content.Menu;
 
-internal sealed class MenuMusicTrack : ASoundEffectBasedAudioTrack
+internal sealed class MenuMusicTrack : ASoundEffectBasedAudioTrack, IAudioTrack
 {
     private readonly VorbisReader _reader;
     private bool _reachedEnd;
+    private bool _menuPaused;
 
     public MenuMusicTrack(Stream stream)
     {
@@ -19,6 +20,24 @@ internal sealed class MenuMusicTrack : ASoundEffectBasedAudioTrack
 
     // Decoding runs ahead of playback. Wait for the final queued samples to play.
     public bool HasFinished => IsPlaying && _reachedEnd && _soundEffectInstance.PendingBufferCount == 0;
+
+    // Keep the audio system from restarting the selected track or resuming it on focus gain.
+    bool IAudioTrack.IsPlaying => _menuPaused || IsPlaying;
+
+    void IAudioTrack.Resume()
+    {
+        if (!_menuPaused)
+            Resume();
+    }
+
+    internal void SetMenuPaused(bool paused)
+    {
+        _menuPaused = paused;
+        if (paused && IsPlaying)
+            Pause();
+        else if (!paused && IsPaused)
+            Resume();
+    }
 
     public override void Reuse()
     {

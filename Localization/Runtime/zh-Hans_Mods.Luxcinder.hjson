@@ -207,7 +207,19 @@ Items: {
 
 Menu: {
 	CameraMode: 相机模式
+	ModSponsorship: 模组赞助
+	DiscoveryHint: 有神奇的东西在这边
 	CreatorTag: Lux 出品
+
+	Home: {
+		// SinglePlayer: Single Player
+		// Multiplayer: Multiplayer
+		// Achievements: Achievements
+		// Workshop: Workshop
+		// Settings: Settings
+		// Credits: Credits
+		// Exit: Exit
+	}
 
 	LogoMenu: {
 		Hint: 可以点击logo显示更多内容
@@ -216,7 +228,15 @@ Menu: {
 		Personalization: 个性化
 		LayoutOn: 双栏主菜单（已开启）
 		LayoutOff: 双栏主菜单（已关闭）
-		SaveFailed: 无法保存主菜单布局，请重试。
+		FontTitle: 字体选择
+		FontDefault: 游戏默认字体
+		FontMod: 模组字体
+		FontSize: 字体大小
+		FontSizeCurrent: 字体大小（{0}）
+		FontSizeSmall: 小
+		FontSizeStandard: 标准
+		FontSizeLarge: 增大
+		SaveFailed: 无法保存主菜单个性化设置，请重试。
 	}
 
 	Language: {
@@ -298,3 +318,17 @@ MissionSystem: {
 NPCChat2.PlayerNameFallback: 玩家
 NightmaresNucleus.SummonBlocked: 噩梦拒绝在此苏醒。
 UI.CharacterCreation.NameTipPrefix: Luxcinder 模组：
+Keybinds.OlympusSail.DisplayName: 奥林匹斯渡航
+
+OlympusVoyage: {
+	Depart: 按 {0} 出海前往奥林匹斯
+	Return: 按 {0} 乘船返回大陆
+	BindKey: 在控制设置里绑定渡航键
+	AtSea: 正在渡海…
+	Crossing: 渡海区
+	CrossingDirections: ← 主世界     奥林匹斯山 →
+	BreakerWarning: 前方浪头正在抬高，留神脚下！
+	SquallWarning: 海上刮来一阵逆风，抓稳了！
+	Unavailable: 航线暂时无法通行。
+	RuinsHint: 遗迹位于奥林匹斯。前往世界最东侧的海洋，从那里渡海。
+}

@@ -165,7 +165,8 @@ public static partial class OlympusRangeWorldGen
         internal readonly List<SkyIsland> MovableIslands = new();
         private readonly HashSet<Point> looseChestTiles = new();
 
-        internal PlacementSurvey(List<SkyIsland> islands, bool allowLooseChests = false, bool forced = false, bool excavate = false)
+        internal PlacementSurvey(List<SkyIsland> islands, bool allowLooseChests = false, bool forced = false,
+            bool excavate = false, bool fillGroundGaps = false, bool islandTerrain = false)
         {
             Forced = forced;
             this.excavate = excavate;
@@ -185,11 +186,14 @@ public static partial class OlympusRangeWorldGen
                 if (area.Width > 0 && area.Height > 0) zones.Add(new(GenVars.structures, area, name));
             }
             Protect(new Rectangle(Main.spawnTileX - 64, 0, 129, Limit), "spawn");
-            Protect(GenVars.UndergroundDesertLocation, "underground desert");
-            for (int i = 0; i < GenVars.numOasis; i++)
-                Protect(new Rectangle(GenVars.oasisPosition[i].X - GenVars.oasisWidth[i] - 4,
-                    GenVars.oasisPosition[i].Y - 12, GenVars.oasisWidth[i] * 2 + 9, 40), "oasis");
-            if (TryGetAquaticDepths(out Rectangle depths)) Protect(depths, "Thorium Aquatic Depths");
+            if (!islandTerrain)
+            {
+                Protect(GenVars.UndergroundDesertLocation, "underground desert");
+                for (int i = 0; i < GenVars.numOasis; i++)
+                    Protect(new Rectangle(GenVars.oasisPosition[i].X - GenVars.oasisWidth[i] - 4,
+                        GenVars.oasisPosition[i].Y - 12, GenVars.oasisWidth[i] * 2 + 9, 40), "oasis");
+                if (TryGetAquaticDepths(out Rectangle depths)) Protect(depths, "Thorium Aquatic Depths");
+            }
             foreach (var pos in TileEntity.ByPosition.Keys)
                 Protect(new(pos.X - 1, pos.Y - 1, 3, 3), "tile entity");
             foreach (var island in islands)
@@ -233,6 +237,7 @@ public static partial class OlympusRangeWorldGen
             for (ushort i = 0; i < natural.Length; i++)
             {
                 bool decor = Main.tileCut[i] || TileID.Sets.IsATreeTrunk[i] || IsVanillaEcologyDecoration(i) ||
+                    (fillGroundGaps && i == TileID.Bamboo) ||
                     i is TileID.Pots or TileID.FallenLog or TileID.Stalactite or TileID.ExposedGems or TileID.PlantDetritus or
                     TileID.LilyPad or TileID.Cattail or TileID.WaterDrip or TileID.SandDrip or TileID.Sunflower;
                 natural[i] = (decor || !Main.tileFrameImportant[i] && (TileID.Sets.GeneralPlacementTiles[i] || TileID.Sets.Ore[i] ||
@@ -282,11 +287,12 @@ public static partial class OlympusRangeWorldGen
                 blocked[x] = ys.ToArray();
             }
             ObservatorySurvey.FindMainland(land, Ground, 0, landTop, landBottom + 1);
-            if (forced)
+            if (forced || fillGroundGaps)
                 for (int x = West; x <= East; x++)
                     if (Ground[x] == 0)
                         for (int y = landTop; y < Limit - 8; y++)
-                            if (WorldGen.SolidTile(x, y))
+                            if (WorldGen.SolidTile(x, y) && (forced || !Main.tileFrameImportant[Main.tile[x, y].TileType] &&
+                                Main.tile[x, y].TileType is not (TileID.Cloud or TileID.RainCloud or TileID.SnowCloud)))
                             {
                                 Ground[x] = y;
                                 break;
@@ -381,18 +387,41 @@ public static partial class OlympusRangeWorldGen
 
         // Fit the outer slopes below existing sky structures and into the original grade at
         // occupied landings. Reserve walking space on both sides of surface objects and tree crowns.
-        internal void MeasureSlopeClearance()
+        internal int[] FoundationCeilings { get; private set; }
+
+        internal void MeasureSlopeClearance(bool fitJungleFoundations)
         {
             if (MinimumSlopeY != null) return;
             const int landingRadius = 8;
             MinimumSlopeY = new int[Ground.Length];
             NativeLandings = new bool[Ground.Length];
+            if (fitJungleFoundations)
+            {
+                FoundationCeilings = Enumerable.Repeat(int.MaxValue, Ground.Length).ToArray();
+                int surfaceReference = (int)Main.worldSurface - 32;
+                for (int x = West; x <= East; x++)
+                    foreach (int y in blocked[x])
+                    {
+                        if (y > Ground[x] + 4) break;
+                        Tile tile = Main.tile[x, y];
+                        bool rail = tile.HasTile && tile.TileType == TileID.MinecartTrack;
+                        bool belowApproach = y >= surfaceReference && y >= Ground[x] - 65;
+                        if (!belowApproach && !(rail && y >= Ground[x] - 30)) continue;
+
+                        // Deep native galleries keep their blocks and a headroom buffer.
+                        // Surface buildings and landmarks still constrain the contour.
+                        for (int dx = -2; dx <= 2; dx++)
+                            FoundationCeilings[x + dx] = Math.Min(FoundationCeilings[x + dx], y - 9);
+                        break;
+                    }
+            }
+
             for (int x = West; x <= East; x++)
             {
                 int floor = Ground[x];
                 if (floor == 0) continue;
                 int[] ys = blocked[x];
-                int last = Array.BinarySearch(ys, floor + 2);
+                int last = Array.BinarySearch(ys, Math.Min(floor + 2, FoundationCeilings?[x] ?? int.MaxValue));
                 if (last < 0) last = ~last - 1;
                 if (last < 0) continue;
                 int y = ys[last];
@@ -410,6 +439,22 @@ public static partial class OlympusRangeWorldGen
                 MinimumSlopeY[x] = Math.Max(MinimumSlopeY[x], MinimumSlopeY[x - 1] - MaxApproachRise);
             for (int x = East - 1; x >= West; x--)
                 MinimumSlopeY[x] = Math.Max(MinimumSlopeY[x], MinimumSlopeY[x + 1] - MaxApproachRise);
+        }
+
+        internal string DescribeJungleSummits(OlympusRangeContext ctx)
+        {
+            return $"{DescribeSide(ctx.Region.StartX, ctx.ValleyProfile.Bounds.Left - 1)} / " +
+                DescribeSide(ctx.ValleyProfile.Bounds.Right + 1, ctx.Region.EndX);
+
+            string DescribeSide(int left, int right)
+            {
+                int x = left;
+                for (int sample = left + 1; sample <= right; sample++)
+                    if (MinimumSlopeY[sample] < MinimumSlopeY[x]) x = sample;
+                return $"best ({x},{MinimumSlopeY[x]}) native={Ground[x]} near ground: " +
+                    string.Join(", ", blocked[x].Where(y => y >= Ground[x] - 60 && y <= Ground[x] + 2)
+                        .TakeLast(3).Select(y => $"y={y} {Describe(new Point(x, y))}"));
+            }
         }
 
         // Optional tree clearance ends at the nearest protected cell. Only buildings and

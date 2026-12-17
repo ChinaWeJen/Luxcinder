@@ -87,6 +87,7 @@ public enum LuxPacketId : byte
     Fang_Summon = 108,
     Nightmare_RequestFallbackSummon = 109,
     Ruins_BookView = 110,
+    Olympus_Voyage = 111,
 }
 
 public static class LuxNet

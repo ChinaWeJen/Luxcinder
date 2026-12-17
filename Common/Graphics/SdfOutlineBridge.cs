@@ -1,4 +1,5 @@
 #nullable enable
+using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria.ModLoader;
@@ -24,6 +25,7 @@ namespace Luxcinder.Common.Graphics
         }
 
         [JITWhenModsEnabled("LuxSR")]
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private static bool LibDraw(Texture2D source, Vector2 centerWorld, float rotation, float scale,
             Color outlineColor, Color fillColor, float thicknessPixels, float time)
         {

@@ -28,7 +28,6 @@ internal static class MainMenuUpdateLogOverlay
         typeof(SpriteBatch).GetField("beginCalled", BindingFlags.Instance | BindingFlags.NonPublic) ??
         typeof(SpriteBatch).GetField("_beginCalled", BindingFlags.Instance | BindingFlags.NonPublic);
 
-    internal const string LanguageButtonKey = "Mods.Luxcinder.Menu.Language.Button";
     private const string FollowGameKey = "Mods.Luxcinder.Menu.Language.FollowGame";
     private const string UpdateTitleKey = "Mods.Luxcinder.Menu.UpdateLog.Title";
     private const string CloseKey = "Mods.Luxcinder.Menu.UpdateLog.Close";
@@ -36,12 +35,14 @@ internal static class MainMenuUpdateLogOverlay
     private const string LogoMenuKey = "Mods.Luxcinder.Menu.LogoMenu.";
     private const float PanelPaddingPixels = 24f;
     private const float HeaderHeightPixels = 54f;
+    private const int LanguagePanelHeight = 330;
     private const float TextScale = 0.9f;
     private const float LineGapPixels = 4f;
     private const float ScrollStepPixels = 54f;
     private const float ScrollbarWidthPixels = 10f;
     private const float ScrollbarGapPixels = 14f;
     private const float ScrollbarMinThumbPixels = 36f;
+    private const float UpdatePanelInsetRatio = 0.20f;
     private const float SplitPanelWidthRatio = 0.414f;
     private const float SplitPanelHeightRatio = 0.31f;
     private const float SplitPanelBottomMarginRatio = 0.046f;
@@ -63,12 +64,20 @@ internal static class MainMenuUpdateLogOverlay
     private static float _scrollOffset;
     private static float _scrollbarGrabOffset;
     private static string _cachedText = string.Empty;
+    private static DynamicSpriteFont? _cachedWrapFont;
     private static float _cachedWrapWidth = -1f;
     private static float _cachedTextScale = -1f;
 
     public static bool IsOpen => _isOpen;
+    internal static bool IsUpdateModalOpen => _isOpen && _page == Page.Updates;
 
-    internal enum Page { Updates, Language, Personalization }
+    internal enum Page { Updates, Language, Personalization, Fonts, FontSize }
+    private enum FontOption { Default, Chinese, Traditional, English, Japanese }
+    private static readonly FontOption[] SimplifiedChineseFonts = [FontOption.Default, FontOption.Chinese];
+    private static readonly FontOption[] AllFonts = [FontOption.Default, FontOption.Chinese, FontOption.Traditional, FontOption.English, FontOption.Japanese];
+    private static readonly MainMenuFontSize[] FontSizes = [MainMenuFontSize.Small, MainMenuFontSize.Standard, MainMenuFontSize.Large];
+    private const int FontRow = 3;
+    private const int FontSizeRow = 4;
     private enum UpdateSection { History, Community, System }
     private const int UpdateSectionCount = 3;
 
@@ -80,15 +89,25 @@ internal static class MainMenuUpdateLogOverlay
     };
     private static int UpdateLinkCount => _updateSection == UpdateSection.System ? MainMenuSystemInfo.LinkCount : 0;
 
+    private static bool IsSimplifiedChinese => LuxcinderLanguageSystem.CultureName == LuxcinderLanguageSystem.SimplifiedChinese;
+    private static FontOption[] FontOptions => IsSimplifiedChinese ? SimplifiedChineseFonts : AllFonts;
+    private static FontOption ActiveFont => MainMenuFontSystem.UseChineseFont ? FontOption.Chinese
+        : MainMenuFontSystem.UseTraditionalFont ? FontOption.Traditional
+        : MainMenuFontSystem.UseEnglishFont ? FontOption.English
+        : MainMenuFontSystem.UseJapaneseFont ? FontOption.Japanese : FontOption.Default;
+
     private static int OptionCount => _page switch
     {
         Page.Language => LuxcinderLanguageSystem.Languages.Count + 1,
-        Page.Personalization => 3,
+        Page.Personalization => FontSizeRow + 1,
+        Page.Fonts => FontOptions.Length,
+        Page.FontSize => FontSizes.Length,
         _ => 0,
     };
 
     internal static void Load(Mod mod)
     {
+        MainMenuLanguageIcons.Load(mod);
         foreach (var (code, _) in LuxcinderLanguageSystem.Languages)
             UpdateNotes.Add(code, Encoding.UTF8.GetString(mod.GetFileBytes($"Content/Menu/UpdateLogs/{code}.txt")));
     }
@@ -97,7 +116,9 @@ internal static class MainMenuUpdateLogOverlay
     {
         CloseSilently();
         UpdateNotes.Clear();
+        MainMenuLanguageIcons.Unload();
         _cachedText = string.Empty;
+        _cachedWrapFont = null;
         WrappedLines.Clear();
     }
 
@@ -128,17 +149,19 @@ internal static class MainMenuUpdateLogOverlay
     public static bool HandleInput(MenuInput input, LuxcinderModMenu? menu)
     {
         if (!_isOpen || _layout.Panel.IsEmpty || _drawnScreen != Main.ScreenSize)
-            return false;
+            return IsUpdateModalOpen;
 
         Point mouse = MapMouseToViewport(_layout.Viewport, input.Mouse);
         bool overPanel = !PlayerInput.UsingGamepad && _layout.Panel.Contains(mouse);
         if (input.Click && !overPanel && !_draggingScrollbar)
         {
+            bool consumeClick = IsUpdateModalOpen;
             Close(playSound: true);
-            return false;
+            return consumeClick;
         }
 
-        bool capture = (overPanel && input.Click) || _draggingScrollbar || (PlayerInput.UsingGamepad && input.Confirm);
+        bool capture = IsUpdateModalOpen || (overPanel && input.Click) || _draggingScrollbar ||
+            (PlayerInput.UsingGamepad && input.Confirm);
         UpdateLogLayout layout = _layout;
         HandleMenuInput(layout, mouse, input, menu);
         if (_isOpen && _page == Page.Updates)
@@ -160,7 +183,7 @@ internal static class MainMenuUpdateLogOverlay
         Rectangle viewport = GetViewportBounds();
         _drawnScreen = Main.ScreenSize;
         _layout = CreateLayout(viewport, nativeEntries, split, menu != null, out _renderScale);
-        DynamicSpriteFont font = FontAssets.MouseText.Value;
+        DynamicSpriteFont font = MainMenuFontSystem.Body;
         float lineHeight = 0f;
         float maxScroll = 0f;
         Rectangle scrollThumb = Rectangle.Empty;
@@ -168,15 +191,15 @@ internal static class MainMenuUpdateLogOverlay
             maxScroll = MeasureUpdateLog(_layout, _renderScale, out lineHeight, out scrollThumb);
 
         Point panelMouse = MapMouseToViewport(viewport, mouse);
-        DrawOverlay(spriteBatch, font, _layout, scrollThumb, lineHeight, TextScale * _renderScale, _renderScale,
+        DrawOverlay(spriteBatch, font, _layout, scrollThumb, lineHeight, _renderScale,
             maxScroll, panelMouse, menu, seconds);
         return _layout.Panel.Contains(panelMouse) || _draggingScrollbar;
     }
 
     private static float MeasureUpdateLog(UpdateLogLayout layout, float renderScale, out float lineHeight, out Rectangle scrollThumb)
     {
-        DynamicSpriteFont font = FontAssets.MouseText.Value;
-        float textScale = TextScale * renderScale;
+        DynamicSpriteFont font = MainMenuFontSystem.Body;
+        float textScale = TextScale * renderScale * MainMenuFontSystem.PanelTextScale;
         lineHeight = font.LineSpacing * textScale + LineGapPixels * renderScale;
         string culture = LuxcinderLanguageSystem.CultureName;
         string content = _updateSection switch
@@ -210,7 +233,17 @@ internal static class MainMenuUpdateLogOverlay
 
         if (input.Back || (input.Click && layout.CloseButton.Contains(mouse)) || (input.Confirm && _focusedRow == 0))
         {
-            Close(playSound: true);
+            if (_page is Page.Fonts or Page.FontSize)
+            {
+                _focusedRow = (_page == Page.Fonts ? FontRow : FontSizeRow) + 1;
+                _page = Page.Personalization;
+                _saveError = false;
+                SoundEngine.PlaySound(SoundID.MenuClose);
+            }
+            else
+            {
+                Close(playSound: true);
+            }
             return;
         }
 
@@ -228,11 +261,32 @@ internal static class MainMenuUpdateLogOverlay
             }
             else if (menu != null)
             {
-                switch (i)
+                if (_page == Page.Fonts)
                 {
-                    case 0: menu.TrySwitchTheme(); break;
-                    case 1: menu.SwitchMusic(); break;
-                    case 2: ToggleSplitLayout(menu); break;
+                    SelectFont(menu, FontOptions[i]);
+                }
+                else if (_page == Page.FontSize)
+                {
+                    MainMenuFontSize size = FontSizes[i];
+                    if (size != LuxcinderClientConfig.Instance.MenuFontSize)
+                        SavePersonalization(menu, config => config.MenuFontSize = size);
+                }
+                else
+                {
+                    switch (i)
+                    {
+                        case 0: menu.TrySwitchTheme(); break;
+                        case 1: menu.SwitchMusic(); break;
+                        case 2: SavePersonalization(menu, config => config.UseSplitMainMenu = !config.UseSplitMainMenu); break;
+                        case FontRow:
+                        case FontSizeRow:
+                            _page = i == FontRow ? Page.Fonts : Page.FontSize;
+                            _focusedRow = i == FontRow ? Array.IndexOf(FontOptions, ActiveFont) + 1 :
+                                Math.Max(1, Array.IndexOf(FontSizes, LuxcinderClientConfig.Instance.MenuFontSize) + 1);
+                            _saveError = false;
+                            SoundEngine.PlaySound(SoundID.MenuOpen);
+                            break;
+                    }
                 }
             }
             return;
@@ -323,11 +377,40 @@ internal static class MainMenuUpdateLogOverlay
         return MainMenuSystemInfo.ShowPatreon ? $"{text}\n\n{MainMenuSystemInfo.GetPatreonText()}" : text;
     }
 
-    private static void ToggleSplitLayout(LuxcinderModMenu menu)
+    private static void SelectFont(LuxcinderModMenu menu, FontOption font)
+    {
+        bool custom = font != FontOption.Default;
+        if (custom != LuxcinderClientConfig.Instance.UseChineseMainMenuFont)
+        {
+            if (!SavePersonalization(menu, config => config.UseChineseMainMenuFont = custom))
+                return;
+        }
+        else
+        {
+            _saveError = false;
+            SoundEngine.PlaySound(SoundID.MenuTick);
+        }
+
+        if (IsSimplifiedChinese)
+            return;
+
+        string? culture = font switch
+        {
+            FontOption.Chinese => LuxcinderLanguageSystem.SimplifiedChinese,
+            FontOption.Traditional => LuxcinderLanguageSystem.TraditionalChinese,
+            FontOption.English => LuxcinderLanguageSystem.English,
+            FontOption.Japanese => LuxcinderLanguageSystem.Japanese,
+            _ => null,
+        };
+        if (culture != null)
+            Main.QueueMainThreadAction(() => LuxcinderLanguageSystem.Select(culture));
+    }
+
+    private static bool SavePersonalization(LuxcinderModMenu menu, Action<LuxcinderClientConfig> apply)
     {
         LuxcinderClientConfig active = LuxcinderClientConfig.Instance;
         var pending = (LuxcinderClientConfig)ConfigManager.GeneratePopulatedClone(active);
-        pending.UseSplitMainMenu = !active.UseSplitMainMenu;
+        apply(pending);
         try
         {
             _saveError = active.SaveChanges(pending, silent: true) != ConfigSaveResult.Success;
@@ -335,11 +418,20 @@ internal static class MainMenuUpdateLogOverlay
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
             _saveError = true;
-            menu.Mod.Logger.Warn("Could not save the main menu layout preference.", error);
+            menu.Mod.Logger.Warn("Could not save the main menu preference.", error);
         }
 
         SoundEngine.PlaySound(_saveError ? SoundID.MenuClose : SoundID.MenuTick);
+        return !_saveError;
     }
+
+    private static string GetFontSizeLabel(MainMenuFontSize size) =>
+        Language.GetTextValue(LogoMenuKey + (size switch
+        {
+            MainMenuFontSize.Small => "FontSizeSmall",
+            MainMenuFontSize.Large => "FontSizeLarge",
+            _ => "FontSizeStandard",
+        }));
 
     private static void HandleScrollInput(
         UpdateLogLayout layout,
@@ -402,7 +494,6 @@ internal static class MainMenuUpdateLogOverlay
         UpdateLogLayout layout,
         Rectangle scrollThumb,
         float lineHeight,
-        float textScale,
         float renderScale,
         float maxScroll,
         Point mouse,
@@ -430,26 +521,45 @@ internal static class MainMenuUpdateLogOverlay
                 Matrix.Identity);
             overlayBatchStarted = true;
 
+            if (_page == Page.Updates)
+                spriteBatch.Draw(TextureAssets.MagicPixel.Value, layout.Viewport, new Rectangle(0, 0, 1, 1),
+                    Color.Black * 0.48f);
+
+            float textRenderScale = renderScale * MainMenuFontSystem.PanelTextScale;
+            float textScale = TextScale * textRenderScale;
             var batch = new SpriteBatchX(spriteBatch);
             MenuSceneLighting lighting = menu?.SceneLighting ?? MenuSceneLighting.ForWallpaper(0);
             lighting.DrawPanelFog(batch, layout.Panel, seconds);
             void Button(Rectangle bounds, string label, bool selected = false, bool focused = false,
-                bool enabled = true, float scaleFactor = 0.82f) =>
-                DrawButton(batch, font, bounds, label, mouse, renderScale, seconds, lighting, selected, focused, enabled, scaleFactor);
+                bool enabled = true, float scaleFactor = 0.82f, string? flag = null) =>
+                DrawButton(batch, font, bounds, label, mouse, renderScale, textRenderScale, seconds, lighting, selected, focused, enabled,
+                    scaleFactor, flag, enlargedFlag: menu != null);
 
-            string title = Language.GetTextValue(_page switch
+            int headerBottom = _page == Page.Updates ? layout.GetUpdateTab(0).Top : layout.Content.Top;
+            int headerHeight = headerBottom - layout.Panel.Top;
+            if (_page == Page.Language)
             {
-                Page.Language => LogoMenuKey + "Language",
-                Page.Personalization => LogoMenuKey + "Personalization",
-                _ => UpdateTitleKey,
-            });
-            Vector2 titleSize = font.MeasureString(title);
-            float titleScale = Math.Min(1.15f * renderScale,
-                Math.Max(1, layout.CloseButton.Left - layout.Content.Left - 8) / Math.Max(1f, titleSize.X));
-            Vector2 titlePosition = new(
-                layout.Content.Left,
-                layout.CloseButton.Center.Y - titleSize.Y * titleScale * 0.5f);
-            DrawTextWithShadow(spriteBatch, font, title, titlePosition, Color.White, titleScale, renderScale);
+                Vector2 flagSize = MainMenuLanguageIcons.Fit(layout.CloseButton.Left - layout.Content.Left - 8,
+                    headerHeight, enlarged: menu != null);
+                MainMenuLanguageIcons.Draw(spriteBatch, LuxcinderLanguageSystem.CultureName,
+                    new Vector2(layout.Content.Left, layout.Panel.Top + (int)(headerHeight - flagSize.Y) / 2), flagSize, 1f);
+            }
+            else
+            {
+                string title = Language.GetTextValue(_page switch
+                {
+                    Page.Personalization => LogoMenuKey + "Personalization",
+                    Page.Fonts => LogoMenuKey + "FontTitle",
+                    Page.FontSize => LogoMenuKey + "FontSize",
+                    _ => UpdateTitleKey,
+                });
+                Vector2 titleSize = font.MeasureString(title);
+                float titleScale = Math.Min(1.15f * textRenderScale, Math.Min(
+                    Math.Max(1, layout.CloseButton.Left - layout.Content.Left - 8) / Math.Max(1f, titleSize.X),
+                    Math.Max(1, headerHeight - 8) / Math.Max(1f, titleSize.Y)));
+                Vector2 titlePosition = new(layout.Content.Left, layout.Panel.Top + (headerHeight - titleSize.Y * titleScale) * 0.5f);
+                DrawTextWithShadow(spriteBatch, font, title, titlePosition, Color.White, titleScale, renderScale);
+            }
             Button(layout.CloseButton, Language.GetTextValue(CloseKey), focused: _focusedRow == 0);
             if (_page == Page.Language)
             {
@@ -459,20 +569,48 @@ internal static class MainMenuUpdateLogOverlay
                     selected == LuxcinderLanguageSystem.FollowGame, focused: _focusedRow == 1);
                 for (int i = 0; i < languages.Count; i++)
                     Button(layout.GetOption(i + 1, OptionCount), languages[i].Name,
-                        selected == languages[i].Code, focused: _focusedRow == i + 2);
+                        selected == languages[i].Code, focused: _focusedRow == i + 2, flag: languages[i].Code);
                 return;
             }
 
-            if (_page == Page.Personalization)
+            if (_page is Page.Personalization or Page.Fonts or Page.FontSize)
             {
-                bool split = LuxcinderClientConfig.Instance.UseSplitMainMenu;
+                LuxcinderClientConfig config = LuxcinderClientConfig.Instance;
+                FontOption activeFont = ActiveFont;
                 for (int i = 0; i < OptionCount; i++)
                 {
-                    string label = Language.GetTextValue(i switch
+                    if (_page == Page.FontSize)
+                    {
+                        MainMenuFontSize size = FontSizes[i];
+                        string sizeLabel = $"{GetFontSizeLabel(size)} ({MainMenuFontSystem.GetPanelTextScale(size):P0})";
+                        Button(layout.GetOption(i, OptionCount), sizeLabel, selected: size == config.MenuFontSize,
+                            focused: _focusedRow == i + 1, scaleFactor: TextScale);
+                        continue;
+                    }
+                    if (_page == Page.Fonts)
+                    {
+                        FontOption option = FontOptions[i];
+                        string fontLabel = option switch
+                        {
+                            FontOption.Chinese when IsSimplifiedChinese => Language.GetTextValue(LogoMenuKey + "FontMod"),
+                            FontOption.Chinese => "Chinese01",
+                            FontOption.Traditional => "Noto Serif TC（繁體中文）",
+                            FontOption.English => "English01",
+                            FontOption.Japanese => "Reggae One（日本語）",
+                            _ => Language.GetTextValue(LogoMenuKey + "FontDefault"),
+                        };
+                        Button(layout.GetOption(i, OptionCount), fontLabel, selected: option == activeFont,
+                            focused: _focusedRow == i + 1, scaleFactor: TextScale);
+                        continue;
+                    }
+                    string label = i == FontSizeRow
+                        ? Language.GetTextValue(LogoMenuKey + "FontSizeCurrent", GetFontSizeLabel(config.MenuFontSize))
+                        : Language.GetTextValue(i switch
                     {
                         0 => "Mods.Luxcinder.Menu.ChangeBackground",
                         1 => "Mods.Luxcinder.Menu.ChangeMusic",
-                        _ => LogoMenuKey + (split ? "LayoutOn" : "LayoutOff"),
+                        2 => LogoMenuKey + (config.UseSplitMainMenu ? "LayoutOn" : "LayoutOff"),
+                        _ => LogoMenuKey + "FontTitle",
                     });
                     Button(layout.GetOption(i, OptionCount), label, focused: _focusedRow == i + 1,
                         enabled: i != 0 || menu?.IsThemeTransitioning != true, scaleFactor: TextScale);
@@ -481,7 +619,9 @@ internal static class MainMenuUpdateLogOverlay
                 if (_saveError)
                 {
                     string message = Language.GetTextValue(LogoMenuKey + "SaveFailed");
-                    float errorScale = Math.Min(textScale, layout.Content.Width / Math.Max(1f, font.MeasureString(message).X));
+                    Vector2 errorSize = font.MeasureString(message);
+                    float errorScale = Math.Min(textScale, Math.Min(layout.Content.Width / Math.Max(1f, errorSize.X),
+                        Math.Max(1, layout.Panel.Bottom - layout.Content.Bottom - 6) / Math.Max(1f, errorSize.Y)));
                     DrawTextWithShadow(spriteBatch, font, message, new Vector2(layout.Content.Left, layout.Content.Bottom + 3),
                         new Color(255, 187, 143), errorScale, renderScale);
                 }
@@ -509,7 +649,7 @@ internal static class MainMenuUpdateLogOverlay
                 Button(layout.GetUpdateAction(i, actionCount), label, focused: _focusedRow == i + 1, enabled: CanUseUpdateAction(i));
             }
 
-            DrawUpdateLinks(batch, font, layout, mouse, renderScale, actionCount, seconds, lighting);
+            DrawUpdateLinks(batch, font, layout, mouse, renderScale, textRenderScale, actionCount, seconds, lighting);
 
             float cursorY = layout.Content.Top - _scrollOffset;
             float textHeight = font.LineSpacing * textScale;
@@ -561,7 +701,7 @@ internal static class MainMenuUpdateLogOverlay
     }
 
     private static void DrawUpdateLinks(SpriteBatchX batch, DynamicSpriteFont font,
-        UpdateLogLayout layout, Point mouse, float scale, int actionCount, float seconds, MenuSceneLighting lighting)
+        UpdateLogLayout layout, Point mouse, float renderScale, float textRenderScale, int actionCount, float seconds, MenuSceneLighting lighting)
     {
         int count = UpdateLinkCount;
         for (int i = 0; i < count; i++)
@@ -590,7 +730,7 @@ internal static class MainMenuUpdateLogOverlay
             {
                 string label = Language.GetTextValue(link.TooltipTextKey);
                 Rectangle tooltip = layout.LinkLabel;
-                DrawButton(batch, font, tooltip, label, Point.Zero, scale, seconds, lighting);
+                DrawButton(batch, font, tooltip, label, Point.Zero, renderScale, textRenderScale, seconds, lighting);
             }
         }
     }
@@ -602,26 +742,58 @@ internal static class MainMenuUpdateLogOverlay
         string label,
         Point mouse,
         float renderScale,
+        float textRenderScale,
         float seconds,
         MenuSceneLighting lighting,
         bool selected = false,
         bool focused = false,
         bool enabled = true,
-        float scaleFactor = 0.82f)
+        float scaleFactor = 0.82f,
+        string? flag = null,
+        bool enlargedFlag = false)
     {
         bool hovering = enabled && !PlayerInput.UsingGamepad && bounds.Contains(mouse);
         Vector2 size = font.MeasureString(label);
-        float textScale = Math.Min(scaleFactor * renderScale, Math.Min(
-            Math.Max(1, bounds.Width - 8) / Math.Max(1f, size.X),
+        Vector2 flagSize = flag == null ? Vector2.Zero : MainMenuLanguageIcons.Fit(bounds.Width - 24, bounds.Height, enlargedFlag);
+        float iconWidth = flagSize == Vector2.Zero ? 0f : flagSize.X + 8f;
+        float textScale = Math.Min(scaleFactor * textRenderScale, Math.Min(
+            Math.Max(1f, bounds.Width - 8 - iconWidth) / Math.Max(1f, size.X),
             Math.Max(1, bounds.Height - 4) / Math.Max(1f, size.Y)));
-        Vector2 textPosition = bounds.Center.ToVector2() - size * textScale * 0.5f;
+        Vector2 drawnSize = new(size.X * textScale + iconWidth,
+            Math.Max(size.Y * textScale, flagSize.Y));
+        Vector2 position = bounds.Center.ToVector2() - drawnSize * 0.5f;
+        Vector2 textPosition = new(position.X + iconWidth, bounds.Center.Y - size.Y * textScale * 0.5f);
         Color color = selected ? new Color(255, 219, 151) : Color.White;
-        lighting.DrawTextFog(batch, textPosition, size * textScale, seconds, enabled ? 0.78f : 0.35f,
+        lighting.DrawTextFog(batch, position, drawnSize, seconds, enabled ? 0.78f : 0.35f,
             selected || (enabled && (focused || hovering)));
+        if (flag != null)
+            MainMenuLanguageIcons.Draw(batch.WrappedSpriteBatch, flag,
+                new Vector2(MathF.Round(position.X), bounds.Center.Y - flagSize.Y * 0.5f), flagSize, 1f);
         DrawTextWithShadow(batch.WrappedSpriteBatch, font, label, textPosition, enabled ? color : color * 0.45f, textScale, renderScale);
     }
 
     private static UpdateLogLayout CreateLayout(Rectangle viewport, Rectangle nativeEntries, bool split,
+        bool modMenu, out float renderScale)
+    {
+        Rectangle panel;
+        if (_page == Page.Updates)
+        {
+            panel = viewport;
+            panel.Inflate(-(int)(viewport.Width * UpdatePanelInsetRatio), -(int)(viewport.Height * UpdatePanelInsetRatio));
+            renderScale = MathHelper.Clamp(Main.UIScale, 0.75f, 1.3f);
+            if (modMenu)
+                renderScale = Math.Max(renderScale, viewport.Height / 1080f);
+            renderScale = Math.Min(renderScale, Math.Min(panel.Width / 340f, panel.Height / 480f));
+        }
+        else
+        {
+            panel = CreateOptionsPanel(viewport, nativeEntries, split, modMenu, out renderScale);
+        }
+
+        return CreatePanelLayout(viewport, panel, renderScale);
+    }
+
+    private static Rectangle CreateOptionsPanel(Rectangle viewport, Rectangle nativeEntries, bool split,
         bool modMenu, out float renderScale)
     {
         const int margin = 12;
@@ -650,33 +822,30 @@ internal static class MainMenuUpdateLogOverlay
 
         int availableWidth = Math.Max(1, right - left);
         int availableHeight = Math.Max(1, bottom - top);
-        Rectangle panel;
+        int minimumHeight = _page == Page.Language && modMenu ? LanguagePanelHeight : 1;
         if (split)
         {
             int width = Math.Clamp((int)MathF.Round(viewport.Width * SplitPanelWidthRatio), 1, availableWidth);
-            int height = Math.Clamp((int)MathF.Round(viewport.Height * SplitPanelHeightRatio), 1, availableHeight);
+            int height = Math.Clamp(Math.Max(minimumHeight, (int)MathF.Round(viewport.Height * SplitPanelHeightRatio)),
+                1, availableHeight);
             renderScale = Math.Min(width / SplitPanelDesignWidth, height / SplitPanelDesignHeight);
-            panel = new Rectangle(left + (availableWidth - width) / 2, bottom - height, width, height);
-        }
-        else
-        {
-            int preferredWidth = _page == Page.Updates ? 560 : 390;
-            int preferredHeight = _page switch
-            {
-                Page.Updates => 480,
-                Page.Language => 300,
-                _ => 250,
-            };
-            float requestedScale = MathHelper.Clamp(Main.UIScale, 0.75f, 1.3f);
-            if (modMenu)
-                requestedScale = Math.Max(requestedScale, viewport.Height / 1080f);
-
-            int width = Math.Clamp((int)MathF.Round(preferredWidth * requestedScale), 1, availableWidth);
-            int height = Math.Clamp((int)MathF.Round(preferredHeight * requestedScale), 1, availableHeight);
-            renderScale = Math.Min(requestedScale, Math.Min(width / 340f, height / preferredHeight));
-            panel = new Rectangle(modMenu ? left : right - width, top + (availableHeight - height) / 2, width, height);
+            return new Rectangle(left + (availableWidth - width) / 2, bottom - height, width, height);
         }
 
+        const int preferredWidth = 390;
+        const int preferredHeight = 300;
+        float requestedScale = MathHelper.Clamp(Main.UIScale, 0.75f, 1.3f);
+        if (modMenu)
+            requestedScale = Math.Max(requestedScale, viewport.Height / 1080f);
+
+        int optionsWidth = Math.Clamp((int)MathF.Round(preferredWidth * requestedScale), 1, availableWidth);
+        int optionsHeight = Math.Clamp(Math.Max(minimumHeight, (int)MathF.Round(preferredHeight * requestedScale)), 1, availableHeight);
+        renderScale = Math.Min(requestedScale, Math.Min(optionsWidth / 340f, optionsHeight / (float)preferredHeight));
+        return new Rectangle(modMenu ? left : right - optionsWidth, top + (availableHeight - optionsHeight) / 2, optionsWidth, optionsHeight);
+    }
+
+    private static UpdateLogLayout CreatePanelLayout(Rectangle viewport, Rectangle panel, float renderScale)
+    {
         int padding = Math.Max(2, (int)MathF.Round(PanelPaddingPixels * renderScale));
         int headerHeight = Math.Max(4, (int)MathF.Round(HeaderHeightPixels * renderScale));
         int scrollWidth = Math.Max(2, (int)MathF.Round(ScrollbarWidthPixels * renderScale));
@@ -709,7 +878,7 @@ internal static class MainMenuUpdateLogOverlay
                 contentBottom = updateLinks.Top - scrollGap;
             }
         }
-        if (_page == Page.Personalization)
+        if (_page is Page.Personalization or Page.Fonts or Page.FontSize)
             contentBottom -= padding;
 
         var content = new Rectangle(
@@ -744,7 +913,7 @@ internal static class MainMenuUpdateLogOverlay
         float textScale,
         bool wrapAtWords)
     {
-        if (string.Equals(_cachedText, text, StringComparison.Ordinal) &&
+        if (_cachedWrapFont == font && string.Equals(_cachedText, text, StringComparison.Ordinal) &&
             Math.Abs(_cachedWrapWidth - wrapWidth) < 0.5f &&
             Math.Abs(_cachedTextScale - textScale) < 0.001f)
         {
@@ -752,6 +921,7 @@ internal static class MainMenuUpdateLogOverlay
         }
 
         _cachedText = text;
+        _cachedWrapFont = font;
         _cachedWrapWidth = wrapWidth;
         _cachedTextScale = textScale;
         WrappedLines.Clear();

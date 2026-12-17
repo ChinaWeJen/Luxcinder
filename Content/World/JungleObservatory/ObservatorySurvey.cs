@@ -12,7 +12,7 @@ internal sealed class ObservatorySurvey
     internal readonly int[] Ground = new int[Main.maxTilesX];
     internal readonly int[] SurfaceCoverTop = new int[Main.maxTilesX];
     private const int SurfaceOverhangClearance = 72;
-    internal readonly int[] DistanceToJungle = new int[Main.maxTilesX];
+    private readonly bool[] jungleSurface = new bool[Main.maxTilesX];
     internal int West => area.Left;
     internal int East => area.Right - 1;
     internal int JungleLeft { get; }
@@ -82,12 +82,8 @@ internal sealed class ObservatorySurvey
                 break;
             }
         }
-        // Either pond can meet the jungle edge if another structure occupies its center.
-        int distance = Main.maxTilesX;
-        for (int x = JungleLeft; x <= JungleRight; x++)
-            DistanceToJungle[x] = distance = JungleSurface(x) ? 0 : distance + 1;
-        for (int x = JungleRight - 1; x >= JungleLeft; x--)
-            DistanceToJungle[x] = Math.Min(DistanceToJungle[x], DistanceToJungle[x + 1] + 1);
+        for (int x = area.Left; x < area.Right; x++)
+            jungleSurface[x] = JungleSurface(x);
     }
 
     // Follow contiguous terrain up from below the surface. A sky island above a shore
@@ -126,19 +122,14 @@ internal sealed class ObservatorySurvey
 
     internal bool Unreserved(Rectangle r) => GenVars.structures.CanPlace(r, allTiles, 0);
 
-    internal bool IsJungleColumn(int x)
-    {
-        if (x < JungleLeft || x > JungleRight)
-            return false;
-        return DistanceToJungle[x] == 0;
-    }
+    internal bool HasJungleSurface(int x) => jungleSurface[x];
 
-    internal bool CoversJungle(int originX, int direction, int width)
+    internal bool NearJungleShore(int x)
     {
-        for (int i = 0; i < width; i++)
-            if (!IsJungleColumn(originX + direction * i))
-                return false;
-        return true;
+        const int ShoreMargin = 48;
+        for (int sample = Math.Max(West, x - ShoreMargin); sample <= Math.Min(East, x + ShoreMargin); sample++)
+            if (jungleSurface[sample]) return true;
+        return false;
     }
 
     private bool JungleSurface(int x)
@@ -166,28 +157,28 @@ internal sealed class ObservatorySurvey
             int x = edge + n * outward;
             if (x < West + 3 || x > East - 3) break;
             int y = Ground[x];
-            if (y == 0 || Math.Abs(y - deck) > n - 1 || !DryLanding(x,y,outward,3,4)) continue;
+            if (y == 0 || !NearJungleShore(x) || Math.Abs(y - deck) > n - 1 || !DryLanding(x,y,outward,3,4)) continue;
             return new Point(x,y);
         }
         return null;
     }
 
-    internal Point? Cave(int edge, int floor, int outward)
+    internal IEnumerable<Point> Caves(int edge, int floor, int outward)
     {
         for (int n = 2; n <= 116; n++)
         {
             int x = edge + n * outward;
             if (x < West + 32 || x > East - 32) break;
+            if (Ground[x] == 0) continue;
             int reach = Math.Min(n - 1, 46);
             for (int dy = -reach; dy <= reach; dy++)
             {
                 int y = floor + dy;
-                if (y <= Main.worldSurface + 8 || !DryLanding(x,y,outward,4,4) ||
+                if (y < Ground[x] + 12 || !DryLanding(x,y,outward,4,4) ||
                     !JungleNearby(x,y,outward) || !CaveBeyond(x,y,outward)) continue;
-                return new Point(x,y);
+                yield return new Point(x,y);
             }
         }
-        return null;
     }
 
     private static bool Dry(int x, int y)

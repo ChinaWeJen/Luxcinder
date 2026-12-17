@@ -108,7 +108,7 @@ namespace Luxcinder.Content.World.OlympusRange
             // can shift together to pass beside an existing underground structure.
             int center = valley.CenterX + horizontalOffset;
             // Shortening the outer slopes must not scale the rooms or their offsets from the valley.
-            int halfRange = context.Settings.RegionWidth / 2;
+            int halfRange = context.Settings.CoreWidth / 2;
             int side = valley.PlainHalfWidth;
             float depthScale = compact ? 0.48f : MathHelper.Clamp(halfRange / 357f, 0.70f, 1f);
             Point leftMouth = new(valley.Bounds.Left + 4, context.MountainSurfaceTargets[valley.Bounds.Left + 4 - context.Region.StartX]);
@@ -127,6 +127,16 @@ namespace Luxcinder.Content.World.OlympusRange
                 statueX + 22 >= leftMouth.X - 13 || foldX - 21 <= rightMouth.X + 12) return null;
             int leftRoof = GetCaveRoofLimit(context, statueX - 22, statueX + 22, valley.TopY + 12);
             int rightRoof = GetCaveRoofLimit(context, rightMouth.X + 1, foldX + 4, valley.TopY);
+            int leftBendY = valley.TopY + 14, rightBendY = valley.TopY + 14;
+            if (context.Settings.JungleRange)
+            {
+                // The reshaped inner slopes can dip below the valley's original profile.
+                // Step the passages down while still within reach of their valley mouths.
+                leftBendY = GetCaveRoofLimit(context, leftMouth.X - 36, leftMouth.X - 16, valley.TopY) + 18;
+                rightBendY = GetCaveRoofLimit(context, rightMouth.X + 16, rightMouth.X + 36, valley.TopY) + 18;
+                leftRoof = Math.Max(leftRoof, leftBendY - 15);
+                rightRoof = Math.Max(rightRoof, rightBendY - 15);
+            }
             int statueFloor = Math.Max(valley.TopY + 31, leftRoof + 37) + depthOffset;
             int foldFloor = Math.Max(valley.TopY + 19, rightRoof + 16) + depthOffset;
             int hallFloor = Math.Max(Math.Max(statueFloor + (int)MathF.Round(64 * depthScale),
@@ -142,7 +152,8 @@ namespace Luxcinder.Content.World.OlympusRange
                 statueX -= westExtension;
                 int westTurnX = statueX - 22 - bend;
                 if (westTurnX - 2 < context.Region.StartX) return null;
-                leftRoof = GetCaveRoofLimit(context, statueX - 22, statueX + 22, valley.TopY + 12);
+                leftRoof = GetCaveRoofLimit(context, statueX - 22, statueX + 22,
+                    Math.Max(valley.TopY + 12, leftBendY - 15));
                 statueFloor = Math.Max(valley.TopY + 31, leftRoof + 37) + depthOffset;
                 westTurnCover = GetCaveRoofLimit(context, westTurnX, statueX - 22, 0) + 20;
                 int basinCover = GetCaveRoofLimit(context, statueX + 20, statueX + 44, 0) + 22;
@@ -160,7 +171,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
             var layout = new RootCaveLayout();
             var western = extendWest ? new RootCaveLayout() : layout;
-            western.AddPassage(8, leftMouth, new Point(leftMouth.X - 13, valley.TopY + 14),
+            western.AddPassage(8, leftMouth, new Point(leftMouth.X - 13, leftBendY),
                 new Point(statue.Right, statue.Floor.Y));
             western.AddRoom(statue, 9);
             int turnY = Math.Max(westTurnCover, LerpInt(statue.Floor.Y, basin.Floor.Y, 0.50f));
@@ -177,7 +188,7 @@ namespace Luxcinder.Content.World.OlympusRange
                 new Point(LerpInt(basin.Right, crossing.Left, 0.47f), hallFloor - 1),
                 new Point(crossing.Left, hallFloor));
 
-            layout.AddPassage(8, rightMouth, new Point(rightMouth.X + 12, valley.TopY + 14),
+            layout.AddPassage(8, rightMouth, new Point(rightMouth.X + 12, rightBendY),
                 new Point(LerpInt(rightMouth.X, foldX, 0.43f), foldFloor - 4),
                 new Point(foldX - 21, foldFloor + 3), rightTurn);
             layout.AddPassage(9, rightTurn, new Point(foldX + 13, foldFloor + 23),

@@ -25,43 +25,43 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int SkyShatterFrameCount = 16; // 天降石碎动画帧数（贴图帧 25~40）
         private const int TotalFrameCount = SpawnFrameCount + IdleFrameCount + AttackFrameCount + SkyShatterFrameCount; // 总帧数
 
-// -------- 属性（克苏鲁之眼时期，略强一档）--------
-        // 参考原版克眼：经典 2800 血 / 12 防 / 接触 15~40。这里取其数值层级并“稍强”，
-        // 兼顾石蝎更复杂的技能循环：血量 ≈ 克眼 +7%，防御对齐克眼，伤害取克眼接触的中上段。
-        // 说明：这里设定的是“单人基准值”，联机会在 ApplyDifficultyAndPlayerScaling 里再做温和的血量缩放。
-        private const int ClassicLifeMax = 3000;
-        private const int ClassicDamage = 26;
-        private const int ClassicDefense = 12;
+        // 克苏鲁之眼时期的单人属性。总承伤预算还包括濒死阶段的一次回血。
+        private const int ClassicLifeMax = 2800;
+        private const int ClassicDamage = 22;
+        private const int ClassicDefense = 10;
 
-        private const int ExpertLifeMax = 3900;
-        private const int ExpertDamage = 34;
-        private const int ExpertDefense = 13;
+        private const int ExpertLifeMax = 3600;
+        private const int ExpertDamage = 31;
+        private const int ExpertDefense = 12;
 
-        private const int MasterLifeMax = 5100;
-        private const int MasterDamage = 44;
-        private const int MasterDefense = 15;
+        private const int MasterLifeMax = 4600;
+        private const int MasterDamage = 40;
+        private const int MasterDefense = 13;
 
         // 传奇（通常是“受虐/天顶”等种子 + 大师）保留额外强度，但不改变前期 Boss 的数值层级。
-        private const int LegendaryLifeMax = 5900;
-        private const int LegendaryDamage = 52;
-        private const int LegendaryDefense = 17;
+        private const int LegendaryLifeMax = 5400;
+        private const int LegendaryDamage = 49;
+        private const int LegendaryDefense = 15;
 
-// -------- 全局战斗倍率（集中管理，避免基础值之外继续叠乘隐性强度）--------
-        // 石蝎体型硕大（76×136），纯碰撞几乎难以规避；将接触伤害压到面板的 90%，
-        // 让威胁主要来自技能碎石（其伤害走 StoneDebrisDamageMul 与各技能系数，不受此项影响）。
-        private const float ContactDamageMul = 0.90f;
-        private const float StoneDebrisDamageMul = 1.00f;
+        // 接触系数直接作用于基础伤害，按姿态区分擦碰和主动撞击。
+        private const float ContactDamageMul = 0.80f;
+        private const float WindupContactDamageMul = 0.50f;
+        private const float RecoveryContactDamageMul = 0.60f;
+        private const float ChargeContactDamageMul = 0.95f;
+        private const float LeapContactDamageMul = 1.00f;
+        private const float SlamContactDamageMul = 1.20f;
+        private const float LongArcDashContactDamageMul = 1.15f;
+
         private const float JumpAndSkillAccuracyMul = 1.05f;
         private const float JumpAndSkillErrorMul = 1f / JumpAndSkillAccuracyMul; // 误差缩放（越小越准）
-        private const float DefenseMul = 1.00f;
-        private const int DefenseBonus = 0;
 
-        // -------- 各技能的“基准伤害系数”（再乘 StoneDebrisDamageMul / ContactDamageMul）--------
-        private const float SkyShatterDebrisDamageFactor = 0.15f;
-        private const float DyingPreExplodeDebrisDamageFactor = 0.15f;
-        private const float DyingDebrisRainDamageFactor = 0.20f;
-        private const float RageHopLandingDebrisDamageFactor = 0.15f;
-        private const float HeavySmashShardDamageFactor = 0.20f;
+        // 敌对弹幕命中时由 Terraria 将生成伤害乘二，再结算玩家减伤。
+        private const float SkyShatterDebrisDamageFactor = 0.30f;
+        private const float SkyShatterOverheadDebrisDamageFactor = 0.23f;
+        private const float DyingPreExplodeDebrisDamageFactor = 0.17f;
+        private const float DyingDebrisRainDamageFactor = 0.14f;
+        private const float RageHopLandingDebrisDamageFactor = 0.27f;
+        private const float HeavySmashShardDamageFactor = 0.36f;
 
         // 跳跃落点：允许“跳过玩家/落在玩家身后”的比例（避免永远落在玩家身前）
         private const float JumpOvershootChance = 0.35f;
@@ -193,7 +193,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float OverheadBarrageProjectileSpeed = 13.0f;
         private const float OverheadBarrageSpreadRadians = 0.14f;
         private const float OverheadBarrageGravityMultiplier = 0.45f;
-        private const float OverheadBarrageDamageFactor = 0.16f;
+        private const float OverheadBarrageDamageFactor = 0.27f;
 
         private const float HighApproachTriggerAbovePixels = 720f;
         private const float HighApproachStopDistance = 190f;
@@ -271,7 +271,6 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float LongArcDashMaxUpSpeed = 23.0f;
         private const float LongArcDashTriggerMinRange = 620f;
         private const float LongArcDashTriggerMaxRange = 2600f;
-        private const float LongArcDashDamageMul = 1.20f;
         private const float LongArcDashOvershootMinTiles = 6.0f;
         private const float LongArcDashOvershootMaxTiles = 12.0f;
         private const float LongArcDashTargetPreciseRadiusTiles = 2.0f; // 精准也别太准
@@ -332,7 +331,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int DyingMicroExplosionLeadTicks = 108;
         private const int DyingMicroExplosionMin = 12;
         private const int DyingMicroExplosionMax = 18;
-        private const float DyingMicroExplosionShardDamageFactor = 0.14f;
+        private const float DyingMicroExplosionShardDamageFactor = 0.16f;
 
         // 技能触发血量门槛
         private const float BurrowStrikeTriggerLifeRatio = 0.90f;
@@ -367,7 +366,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int MountainScoopAttackRecoveryTicks = 36;
         private const float MountainScoopTiltRadians = 0.52f;
         private const float MountainScoopTargetHeight = 90f;
-        private const float MountainScoopDamageFactor = 0.20f;
+        private const float MountainScoopDamageFactor = 0.32f;
 
         // 巨石冲击：石块聚合成圆形巨石，短暂蓄力后按预判方向发射。
         private const float GiantBoulderTriggerLifeRatio = 0.70f;
@@ -379,7 +378,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const int GiantBoulderMaxSpawnAttempts = 3;
         private const float GiantBoulderLaunchSpeed = 11.5f;
         private const float GiantBoulderTargetLeadTicks = 14f;
-        private const float GiantBoulderDamageFactor = 0.78f;
+        private const float GiantBoulderDamageFactor = 0.59f;
         private const float GiantBoulderMinRange = 220f;
         private const float GiantBoulderMaxRange = 1200f;
         private const float HeavySmashMaxRange = 1200f;
@@ -416,7 +415,7 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HeavySmashBackHopMaxFallSpeed = 18.0f;
         private const int HeavySmashBackHopLandingPauseTicks = 8;
         private const int HeavySmashLinkHopBufferTicks = 6;
-        private const float HeavySmashBackHopDebrisDamageFactor = 0.15f;
+        private const float HeavySmashBackHopDebrisDamageFactor = 0.23f;
         private const int HeavySmashFrenzyTargetFailureRestTicks = 30;
         private const int HeavySmashBackHopTimeoutBufferTicks = 120;
         private const int HeavySmashSlamMaxTicks = 120;
@@ -429,19 +428,19 @@ namespace Luxcinder.Content.NPCs.Bosses.GolemScorpion
         private const float HeavySmashShardMinUpSpeed = 4.5f;
         private const float HeavySmashShardMaxUpSpeed = 10.5f;
 
-        private const float HeavySmashDefenseMul = 1.10f;
+        private const float HeavySmashDefenseMul = 0.90f;
 
         // ≤20%：环绕弹幕（贴身旋转，封近身走位）
         private const int OrbitShardMinCount = 2;
         private const int OrbitShardMaxCount = 4;
         private const int OrbitShardPostHealMinCount = 4;
         private const int OrbitShardPostHealMaxCount = 6;
-        private const float OrbitShardDamageMul = 0.16f;
+        private const float OrbitShardDamageMul = 0.23f;
         private const float OrbitShardReleaseSpeed = 14.0f;
 
         // ≤3%：一次性“吼叫回血”事件（只触发一次）
         private const float RageHealTriggerLifeRatio = 0.03f;
-        private const float RageHealRestoreLifeRatio = 0.10f;
+        private const float RageHealRestoreLifeRatio = 0.08f;
         private const int RageHealTotalTicks = 120;
         private const int RageHealHealTick = 26;
         private const int RageHealRoarTick = 1;

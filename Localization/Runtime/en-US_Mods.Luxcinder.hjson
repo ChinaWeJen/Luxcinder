@@ -207,7 +207,19 @@ Items: {
 
 Menu: {
 	CameraMode: Camera Mode
+	ModSponsorship: Sponsor the Mod
+	DiscoveryHint: Something magical is over here
 	CreatorTag: Luxcinder Presents
+
+	Home: {
+		SinglePlayer: Single Player
+		Multiplayer: Multiplayer
+		Achievements: Achievements
+		Workshop: Workshop
+		Settings: Settings
+		Credits: Credits
+		Exit: Exit
+	}
 
 	LogoMenu: {
 		Hint: Click the logo to see more
@@ -216,7 +228,15 @@ Menu: {
 		Personalization: Personalize
 		LayoutOn: Two-column main menu: On
 		LayoutOff: Two-column main menu: Off
-		SaveFailed: Couldn't save the main menu layout. Try again.
+		FontTitle: Change Font
+		FontDefault: Game Default Font
+		FontMod: Mod Font
+		FontSize: Font Size
+		FontSizeCurrent: Font Size ({0})
+		FontSizeSmall: Small
+		FontSizeStandard: Standard
+		FontSizeLarge: Large
+		SaveFailed: Couldn't save main menu preferences. Try again.
 	}
 
 	Language: {
@@ -295,3 +315,17 @@ MissionSystem: {
 NPCChat2.PlayerNameFallback: Player
 NightmaresNucleus.SummonBlocked: The nightmare refuses to awaken here.
 UI.CharacterCreation.NameTipPrefix: "Luxcinder Mod: "
+Keybinds.OlympusSail.DisplayName: Sail to Olympus
+
+OlympusVoyage: {
+	Depart: Press {0} to sail for Olympus
+	Return: Press {0} to sail back to the mainland
+	BindKey: Set a sail key in Controls
+	AtSea: Crossing the sea…
+	Crossing: Sea Crossing
+	CrossingDirections: ← Mainland     Mount Olympus →
+	BreakerWarning: A wave is rising ahead. Watch your footing!
+	SquallWarning: A sudden headwind is coming. Hold steady!
+	Unavailable: The passage is temporarily unavailable.
+	RuinsHint: The ruins are on Olympus. Go to the ocean at the eastern edge of the world and sail from there.
+}

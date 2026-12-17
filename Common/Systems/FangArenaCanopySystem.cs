@@ -19,10 +19,6 @@ public sealed class FangArenaCanopySystem : ModSystem
         new(52, 5), new(47, 11), new(34, 13), new(17, 14), new(5, 10)
     };
 
-    private static StaticWorldLayer _layer;
-    private static Rectangle _layerBounds;
-    private static bool _layerMirrored;
-
     public override void PostDrawTiles()
     {
         if (!FangArenaSystem.HasArena || Main.gameMenu) return;
@@ -48,18 +44,7 @@ public sealed class FangArenaCanopySystem : ModSystem
         float brightness = Math.Clamp(Math.Max(light.R, Math.Max(light.G, light.B)) / 255f + .24f, .3f, .8f);
         Color silk = new Color(189, 160, 153) * brightness;
 
-        if (_layer is null || _layerBounds != bounds || _layerMirrored != FangArenaSystem.Mirrored)
-        {
-            _layer?.Release();
-            _layer = new StaticWorldLayer(bounds);
-            _layerBounds = bounds;
-            _layerMirrored = FangArenaSystem.Mirrored;
-        }
-
-        // 静态蛛网：几何不变，只随光照亮度缓慢变化；缓存后每帧 1 个 draw。
-        int stateKey = (int)(brightness * 64f) | (FangArenaSystem.Mirrored ? 1 << 20 : 0);
-        _layer.Prepare(Main.instance.GraphicsDevice, stateKey, batch => DrawCanopy(batch, bounds, silk), 0.5f);
-        _layer.Draw(SamplerState.PointClamp);
+        DrawCanopy(Main.spriteBatch, bounds, silk);
     }
 
     private static void DrawCanopy(SpriteBatch batch, Rectangle bounds, Color silk)

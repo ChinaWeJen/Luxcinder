@@ -8,7 +8,6 @@ using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
 using Terraria.ModLoader;
-using Terraria.ModLoader;
 
 namespace Luxcinder.Common.Graphics.Particles
 {

@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using Luxcinder.Common.Systems;
 using Luxcinder.Configs;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -40,13 +41,16 @@ public sealed class SplitMainMenuSystem : ModSystem
     private bool _canStyleEntries;
     private Point _screenSize;
     private GameCulture? _culture;
+    private string? _menuCulture;
     private DynamicSpriteFont? _font;
+    private string[] _gameEntryLabels = [];
     private string[] _entryLabels = [];
+    private Vector2[] _entrySizes = [];
     private Layout? _cachedLayout;
     private Layout? _layoutThisFrame;
     private Layout? _lastAppliedLayout;
 
-    internal sealed record Layout(Vector2 LogoCenter, Vector2 LogoSize, Entry[] Entries);
+    internal sealed record Layout(Vector2 LogoCenter, Vector2 LogoSize, Entry[] Entries, float FontScale);
 
     internal readonly record struct Entry(Vector2 Center, int HitTop, int Up, int Down, int Left, int Right);
 
@@ -88,30 +92,70 @@ public sealed class SplitMainMenuSystem : ModSystem
     internal bool PlacedEntries => _lastAppliedLayout != null;
     internal Layout? AppliedLayout => _lastAppliedLayout;
     internal bool HasSceneHooks => _sceneHooksInstalled;
+    internal float AppliedFontScale { get; private set; } = 1f;
+    internal int CenteredEntryTop { private get; set; }
+    internal float CenteredLogoBottomLimit
+    {
+        get
+        {
+            float fontScale = GetCenteredFontScale();
+            return Main.screenHeight - GetCenteredRowStep(52, fontScale) * (EntryCount - 1) -
+                50f * fontScale - GetCenteredFooterSpace() - 28f;
+        }
+    }
 
     internal Layout? PrepareLayout()
     {
         _layoutThisFrame = null;
         _canStyleEntries = false;
+        AppliedFontScale = 1f;
+        CenteredEntryTop = 0;
         if (!_layoutHookInstalled || !IsHomeScreen() || !Program.LoadedEverything)
             return null;
 
         Point size = Main.ScreenSize;
         GameCulture culture = Language.ActiveCulture;
-        DynamicSpriteFont font = FontAssets.DeathText.Value;
-        if (size != _screenSize || culture != _culture || font != _font)
+        string menuCulture = LuxcinderLanguageSystem.CultureName;
+        DynamicSpriteFont font = MainMenuFontSystem.Heading;
+        if (size != _screenSize || culture != _culture || menuCulture != _menuCulture || font != _font)
         {
             _screenSize = size;
             _culture = culture;
+            _menuCulture = menuCulture;
             _font = font;
-            _entryLabels = GetNativeEntryLabels();
-            _cachedLayout = CreateLayout(size, Array.ConvertAll(_entryLabels, font.MeasureString));
+            _gameEntryLabels = GetGameEntryLabels();
+            _entryLabels = GetLocalizedEntryLabels() ?? _gameEntryLabels;
+            _entrySizes = Array.ConvertAll(_entryLabels, font.MeasureString);
+            _cachedLayout = CreateLayout(size, _entrySizes);
         }
 
         return _layoutThisFrame = IsSplitHomeScreen() ? _cachedLayout : null;
     }
 
-    internal static string[] GetNativeEntryLabels() =>
+    internal static string[] GetNativeEntryLabels() => GetLocalizedEntryLabels() ?? GetGameEntryLabels();
+
+    private static string[]? GetLocalizedEntryLabels()
+    {
+        if (!IsHomeScreen() || LuxcinderLanguageSystem.CultureName is not
+            (LuxcinderLanguageSystem.Japanese or LuxcinderLanguageSystem.TraditionalChinese))
+            return null;
+
+        const string prefix = "Mods.Luxcinder.Menu.Home.";
+        string ReadLabel(string key, string fallback) => Language.Exists(prefix + key)
+            ? Language.GetTextValue(prefix + key) : fallback;
+        return
+        [
+            ReadLabel("SinglePlayer", Lang.menu[12].Value),
+            ReadLabel("Multiplayer", Lang.menu[13].Value),
+            ReadLabel("Achievements", Lang.menu[131].Value),
+            ReadLabel("Workshop", Language.GetTextValue("UI.Workshop")),
+            ReadLabel("Settings", Lang.menu[14].Value),
+            ReadLabel("Credits", Language.GetTextValue("UI.Credits")),
+            ReadLabel("Exit", Lang.menu[15].Value),
+        ];
+    }
+
+    private static string[] GetGameEntryLabels() =>
     [
         Lang.menu[12].Value,
         Lang.menu[13].Value,
@@ -127,7 +171,7 @@ public sealed class SplitMainMenuSystem : ModSystem
 
     private static bool IsSplitHomeScreen() => IsHomeScreen() && LuxcinderClientConfig.Instance.UseSplitMainMenu;
 
-    internal static Layout? CreateLayout(Point screen, Vector2[] labelSizes)
+    internal static Layout? CreateLayout(Point screen, Vector2[] labelSizes, float fontScale = 1f)
     {
         float scale = Math.Min(screen.X / 1600f, screen.Y / 900f);
         if (scale < 0.75f || screen.X < screen.Y * 1.45f)
@@ -135,9 +179,19 @@ public sealed class SplitMainMenuSystem : ModSystem
 
         Vector2 logoCenter = new(screen.X * 0.5f, screen.Y * 0.454f);
         Vector2 logoSize = new Vector2(456, 312) * scale;
+        if (fontScale > 1f)
+        {
+            for (int i = 0; i < EntryCount; i++)
+            {
+                float progress = EntryAnchors[i].Row / 3f;
+                float innerDistance = (292f - 85f * progress * progress) * scale;
+                fontScale = Math.Min(fontScale, Math.Max(1f, (logoCenter.X - innerDistance - 24f) / Math.Max(1f, labelSizes[i].X)));
+            }
+        }
+        labelSizes = Array.ConvertAll(labelSizes, size => size * fontScale);
         float rowStep = 275f / 3f * scale;
-        rowStep = Math.Max(rowStep, MinimumRowStep(labelSizes, [0, 1, 3, 4]));
-        rowStep = Math.Max(rowStep, MinimumRowStep(labelSizes, [5, 2, 6]));
+        rowStep = Math.Max(rowStep, MinimumRowStep(labelSizes, [0, 1, 3, 4], fontScale));
+        rowStep = Math.Max(rowStep, MinimumRowStep(labelSizes, [5, 2, 6], fontScale));
 
         var centers = new Vector2[EntryCount];
         for (int i = 0; i < centers.Length; i++)
@@ -147,7 +201,7 @@ public sealed class SplitMainMenuSystem : ModSystem
             // Mirror the inner edges so labels of different widths leave the same space around the logo.
             float innerDistance = (292f - 85f * progress * progress) * scale;
             float halfLabelWidth = labelSizes[i].X * 0.5f;
-            if (innerDistance + labelSizes[i].X + 24f > logoCenter.X)
+            if (innerDistance + labelSizes[i].X + 24f > logoCenter.X + 0.01f)
                 return null;
 
             float distance = innerDistance + halfLabelWidth;
@@ -197,10 +251,10 @@ public sealed class SplitMainMenuSystem : ModSystem
             entries[i] = new Entry(centers[i], (int)MathF.Round(hitTop), up, down, onLeft ? -3 : across, onLeft ? across : -4);
         }
 
-        return new Layout(logoCenter, logoSize, entries);
+        return new Layout(logoCenter, logoSize, entries, fontScale);
     }
 
-    private static float MinimumRowStep(Vector2[] labelSizes, ReadOnlySpan<int> column)
+    private static float MinimumRowStep(Vector2[] labelSizes, ReadOnlySpan<int> column, float fontScale)
     {
         float minimum = 0f;
         for (int i = 1; i < column.Length; i++)
@@ -209,8 +263,7 @@ public sealed class SplitMainMenuSystem : ModSystem
             int current = column[i];
             float previousHeight = labelSizes[previous].Y;
             float currentHeight = labelSizes[current].Y;
-            // The engine puts a 50-pixel hit area at centerY minus half the measured label height.
-            float hitGap = 52f + (currentHeight - previousHeight) * 0.5f;
+            float hitGap = 50f * fontScale + 2f + (currentHeight - previousHeight) * 0.5f;
             float textGap = (previousHeight + currentHeight) * 0.5f + 4f;
             float rowDistance = EntryAnchors[current].Row - EntryAnchors[previous].Row;
             minimum = Math.Max(minimum, Math.Max(hitGap, textGap) / rowDistance);
@@ -225,11 +278,11 @@ public sealed class SplitMainMenuSystem : ModSystem
         _sceneHooksInstalled = false;
         var cursor = new ILCursor(il);
         int labels = 0, centerX = 0, topY = 0, spacing = 0, count = 0;
-        int index = 0, horizontalOffsets = 0, verticalOffsets = 0;
+        int index = 0, horizontalOffsets = 0, verticalOffsets = 0, scales = 0;
 
         // Bind the locals from the native home-menu arguments and the gamepad position formula.
         if (!cursor.TryGotoNext(MoveType.After,
-                i => i.MatchLdloc(out labels), i => i.MatchLdloc(out _),
+                i => i.MatchLdloc(out labels), i => i.MatchLdloc(out scales),
                 i => i.MatchLdloca(out topY), i => i.MatchLdloca(out spacing),
                 i => i.MatchLdloca(out _), i => i.MatchLdloca(out count),
                 i => i.MatchCall("Terraria.ModLoader.UI.Interface", "AddMenuButtons")) ||
@@ -257,6 +310,7 @@ public sealed class SplitMainMenuSystem : ModSystem
         }
 
         Instruction layoutStart = cursor.Next;
+        FixRightHitScale(il, afterEntryPosition, scales, index);
         _sceneHooksInstalled = TryInsertSceneHooks(il, afterEntryPosition, index);
         if (!_sceneHooksInstalled)
             Mod.Logger.Warn("The native main menu drawing changed. Using the standard label drawing order.");
@@ -269,8 +323,27 @@ public sealed class SplitMainMenuSystem : ModSystem
         cursor.EmitLdloc(count);
         cursor.EmitLdloc(horizontalOffsets);
         cursor.EmitLdloc(verticalOffsets);
-        cursor.EmitDelegate<Action<string[], int, int, int, int, int[], int[]>>(PlaceEntries);
+        cursor.EmitLdloc(scales);
+        cursor.EmitDelegate<Action<string[], int, int, int, int, int[], int[], float[]>>(PlaceEntries);
         _layoutHookInstalled = true;
+    }
+
+    private void FixRightHitScale(ILContext il, int start, int scales, int index)
+    {
+        var cursor = new ILCursor(il) { Index = start };
+        if (cursor.TryGotoNext(MoveType.After,
+                i => i.MatchLdfld<Vector2>(nameof(Vector2.X)), i => i.MatchLdcR4(0.5f),
+                i => i.OpCode == OpCodes.Mul, i => i.MatchLdloc(scales), i => i.MatchLdloc(index),
+                i => i.OpCode == OpCodes.Ldelem_R4, i => i.OpCode == OpCodes.Mul))
+        {
+            // The measured bounds already include the entry scale.
+            cursor.Index--;
+            cursor.EmitDelegate<Func<float, float>>(scale => AppliedFontScale == 1f ? scale : scale / AppliedFontScale);
+        }
+        else
+        {
+            Mod.Logger.Warn("Could not locate the right edge of the native main menu hit area.");
+        }
     }
 
     private bool TryInsertSceneHooks(ILContext il, int afterEntryPosition, int index)
@@ -351,40 +424,84 @@ public sealed class SplitMainMenuSystem : ModSystem
             focused, onCenterColumn: _layoutThisFrame == null);
     }
 
-    private void PlaceEntries(string[] labels, int centerX, int topY, int spacing, int count, int[] xOffsets, int[] yOffsets)
+    private void PlaceEntries(string[] labels, int centerX, int topY, int spacing, int count, int[] xOffsets,
+        int[] yOffsets, float[] scales)
     {
         if (!IsHomeScreen())
             return;
 
-        _canStyleEntries = _sceneHooksInstalled && HasNativeEntries(labels, count);
-        if (_layoutThisFrame is not { } layout || !IsSplitHomeScreen())
-            return;
-
-        if (!HasNativeEntries(labels, count))
+        bool hasNativeEntries = HasNativeEntries(labels, count);
+        if (hasNativeEntries && _entryLabels != _gameEntryLabels)
+            Array.Copy(_entryLabels, labels, EntryCount);
+        _canStyleEntries = _sceneHooksInstalled && hasNativeEntries;
+        if (!hasNativeEntries)
         {
-            _layoutHookInstalled = false;
-            Mod.Logger.Warn("The home screen has a different set of menu entries. Using the standard layout.");
             return;
         }
 
+        if (_layoutThisFrame is not { } layout || !IsSplitHomeScreen())
+        {
+            ScaleCenteredEntries(topY, spacing, yOffsets, scales);
+            return;
+        }
+
+        AppliedFontScale = layout.FontScale;
         for (int i = 0; i < EntryCount; i++)
         {
             Entry entry = layout.Entries[i];
             xOffsets[i] = (int)MathF.Round(entry.Center.X) - centerX;
             yOffsets[i] = entry.HitTop - (topY + spacing * i);
+            scales[i] *= AppliedFontScale;
         }
 
         _lastAppliedLayout = layout;
     }
 
+    private void ScaleCenteredEntries(int topY, int spacing, int[] yOffsets, float[] scales)
+    {
+        float fontScale = GetCenteredFontScale();
+        int rowStep = GetCenteredRowStep(spacing, fontScale);
+        int footerSpace = GetCenteredFooterSpace();
+        int maxTop = _screenSize.Y - rowStep * (EntryCount - 1) - (int)MathF.Ceiling(50f * fontScale) - footerSpace;
+        if (maxTop < 12)
+        {
+            rowStep = Math.Max(1, (_screenSize.Y - 12 - footerSpace) / EntryCount);
+            fontScale = Math.Min(fontScale, Math.Max(0.1f, (rowStep - 2f) / 50f));
+            maxTop = 12;
+        }
+
+        int preferredTop = Math.Max(CenteredEntryTop, topY - (rowStep - spacing) * (EntryCount - 1) / 2);
+        int firstTop = Math.Clamp(preferredTop, 12, maxTop);
+        AppliedFontScale = fontScale;
+        for (int i = 0; i < EntryCount; i++)
+        {
+            yOffsets[i] += firstTop - topY + (rowStep - spacing) * i;
+            scales[i] *= fontScale;
+        }
+    }
+
+    private float GetCenteredFontScale()
+    {
+        float widest = 1f;
+        foreach (Vector2 size in _entrySizes)
+            widest = Math.Max(widest, size.X);
+        return MathHelper.Clamp(Main.screenWidth * 0.54f / widest, 0.5f, 1f);
+    }
+
+    private static int GetCenteredRowStep(int spacing, float fontScale) =>
+        Math.Max(spacing, (int)MathF.Ceiling(50f * fontScale + 2f));
+
+    private static int GetCenteredFooterSpace() =>
+        (int)MathF.Ceiling(FontAssets.MouseText.Value.LineSpacing) + 18;
+
     private bool HasNativeEntries(string[] labels, int count)
     {
-        if (count != EntryCount || _entryLabels.Length != EntryCount)
+        if (count != EntryCount || _gameEntryLabels.Length != EntryCount)
             return false;
 
         for (int i = 0; i < EntryCount; i++)
         {
-            if (labels[i] != _entryLabels[i])
+            if (labels[i] != _gameEntryLabels[i])
                 return false;
         }
 

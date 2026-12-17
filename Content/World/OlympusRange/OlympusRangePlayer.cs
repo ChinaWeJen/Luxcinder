@@ -1,6 +1,7 @@
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Microsoft.Xna.Framework;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -18,12 +19,23 @@ namespace Luxcinder.Content.World.OlympusRange
         private bool _insideRange;
 
         internal int TitleTicksRemaining => _titleTicksRemaining;
+        internal float MountainCloudStrength { get; private set; }
 
         public override void Initialize()
         {
             _titleTicksRemaining = 0;
             _titleCooldownRemaining = 0;
             _insideRange = false;
+            MountainCloudStrength = 0f;
+        }
+
+        public override void PostUpdateRunSpeeds()
+        {
+            MountainCloudStrength = ModContent.GetInstance<OlympusMountainCloudSystem>().GetCloudStrength(Player);
+            float speed = MathHelper.Lerp(1f, .55f, MountainCloudStrength);
+            Player.maxRunSpeed *= speed;
+            Player.accRunSpeed *= speed;
+            Player.runAcceleration *= speed;
         }
 
         public override void PostUpdate()

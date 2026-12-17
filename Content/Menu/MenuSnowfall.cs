@@ -89,7 +89,7 @@ internal sealed class MenuSnowfall : IDisposable
         }
     }
 
-    public void Draw(SpriteBatch batch, bool foreground)
+    public void Draw(SpriteBatch batch, bool foreground, float snowLine, float sceneOpacity)
     {
         if (_atlas == null)
             return;
@@ -109,7 +109,9 @@ internal sealed class MenuSnowfall : IDisposable
             float y = MathF.Abs(flake.Position.Y / ReferenceHeight - 0.40f);
             float menuMask = MathHelper.SmoothStep(1f, 0f, (x - 0.065f) / 0.15f)
                 * MathHelper.SmoothStep(1f, 0f, (y - 0.25f) / 0.19f);
-            float opacity = flake.Opacity * (0.94f + 0.06f * tumble) * (1f - 0.37f * menuMask);
+            float edge = (snowLine - (flake.Position.Y + flake.Size) / ReferenceHeight) / .10f;
+            float opacity = flake.Opacity * (0.94f + 0.06f * tumble) * (1f - 0.37f * menuMask) *
+                sceneOpacity * MathHelper.SmoothStep(0f, 1f, edge);
             float scale = flake.Size * pixelScale / (TileSize * 0.67f);
             Vector2 projectedScale = new(scale * (0.83f + 0.17f * tumble), scale);
             Rectangle source = new(flake.Shape * TileSize, flake.Layer * TileSize, TileSize, TileSize);

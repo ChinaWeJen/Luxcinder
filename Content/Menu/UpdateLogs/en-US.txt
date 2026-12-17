@@ -1,6 +1,13 @@
 Development Preview
 The story, areas, and gameplay are still in development and may change.
 
+v1.6102
+· Redesigned the main menu layout and glass panels, with updated animated backgrounds, scene lighting, and transition sounds.
+· Updated the language selector, music controls, and update log, and added dedicated menu fonts.
+· Adjusted sky and background transitions in the Olympus Range. Enemy encounters now vary across the surface, temple, and cave depths.
+· Updated Golden Guard squad coordination and attacks, including their mechanical allies, and revised the golden laser effects.
+· Reduced the Golem Scorpion’s base health, damage, and defense, and adjusted attacks including its burrow strike, charge, and falling rocks.
+
 v1.6000
 · Use the Mod Language button in the top-right corner of the main menu to set the language for all Luxcinder text.
 · After restoring a ruin, missing quest books can be recovered until they are turned in to Rania.

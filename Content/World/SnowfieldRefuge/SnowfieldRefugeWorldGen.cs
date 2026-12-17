@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Luxcinder.Content.World.JungleObservatory;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -16,70 +17,14 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
         var plans = ThirdThresholdPlan.Read(Mod);
         Point? preference = BuildingSitePreference.Read(Mod, "snow");
         var survey = new Survey();
-        var native = survey.FindSite(plans, preference);
-        if (native != null)
-        {
-            if (TryBuild(native, false)) return;
-            Mod.Logger.Warn("[SnowfieldRefuge] Native site was rejected at build time; falling back.");
-        }
-        else
-        {
-            Mod.Logger.Warn($"[SnowfieldRefuge] Native snow survey failed; falling back to snow-anchored excavation. {survey.Summary}");
-        }
+        foreach (var site in survey.FindSites(plans, preference))
+            if (TryBuild(site)) return;
+        Mod.Logger.Warn($"[SnowfieldRefuge] No safe snowfield footprint for the Third Threshold. {survey.Summary}.");
 
-        ThirdThresholdRoom[] At(Point origin) => plans.Select((plan, index) =>
+        bool TryBuild(IReadOnlyList<ThirdThresholdRoom> site)
         {
-            Point door = origin + plan.Landing;
-            int edge = plan.Outward < 0 ? plan.Bounds.Left : plan.Bounds.Right;
-            Point mouth = new(origin.X + edge + 8 * plan.Outward, door.Y);
-            return new ThirdThresholdRoom(plan, origin, new(door, mouth, index == 0));
-        }).ToArray();
-        Rectangle[] Areas(IEnumerable<ThirdThresholdRoom> rooms, bool excavate) => rooms.SelectMany(room =>
-            room.Plan.Footprint.Select(room.World).Append(room.Approach.Bounds)
-                .Concat(excavate ? [FinalStructurePlacement.Landing(room.Approach.Mouth, room.Plan.Outward)] : Array.Empty<Rectangle>())).ToArray();
-
-        var pieces = Areas(At(Point.Zero), true).Select(area => { area.Inflate(2, 2); return area; }).ToArray();
-        var footprint = pieces.Aggregate(Rectangle.Union);
-        var fallback = new FinalStructurePlacement(FinalStructurePlacement.Mainland(20));
-        Point baseTarget = preference ?? new(Main.maxTilesX / 3, (int)Main.worldSurface - plans[0].Landing.Y);
-        int? snowX = preference is null ? FindSnowTargetX(baseTarget.X) : null;
-        Point target = preference is not null
-            ? baseTarget
-            : snowX is int sx ? new(sx, baseTarget.Y) : baseTarget;
-        int? SurfaceFor(int x)
-        {
-            int col = x + plans[0].Bounds.Left - 8;
-            int? surfaceY = preference is null
-                ? SnowSurfaceAt(col)
-                : FinalStructurePlacement.SurfaceAt(col);
-            return surfaceY is int y ? y - plans[0].Landing.Y : null;
-        }
-        bool FootprintInSnow(Point origin)
-        {
-            if (preference is not null) return true;
-            Rectangle hall = plans[0].Bounds;
-            int left = origin.X + hall.Left, right = origin.X + hall.Right;
-            int total = 0, snow = 0;
-            for (int x = left; x < right; x += 4)
-            {
-                total++;
-                if (SnowSurfaceAt(x) is not null) snow++;
-            }
-            return total > 0 && snow * 4 >= total; // 至少 25% 的入口范围列落在雪/冰表面
-        }
-
-        foreach (Point origin in fallback.Find(pieces, target, SurfaceFor).Distinct().Take(24))
-            if (FootprintInSnow(origin) && TryBuild(At(origin), true)) return;
-
-        if (snowX is null && preference is null)
-            Mod.Logger.Warn("[SnowfieldRefuge] No snow surface column found; falling back to general site.");
-        foreach (Point origin in fallback.Find(footprint, target).Concat(fallback.Find(pieces, target)).Distinct().Take(16))
-            if (TryBuild(At(origin), true)) return;
-        Mod.Logger.Warn($"[SnowfieldRefuge] No safe footprint for the Third Threshold. {survey.Summary}.");
-
-        bool TryBuild(IReadOnlyList<ThirdThresholdRoom> site, bool excavate)
-        {
-            var areas = Areas(site, excavate);
+            var areas = site.SelectMany(room =>
+                room.Plan.Footprint.Select(room.World).Append(room.Approach.Bounds)).ToArray();
             if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
             var containers = new List<Chest>();
             int platform = new Item(ItemID.FrozenPlatform).placeStyle;
@@ -87,8 +32,6 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
             {
                 foreach (var room in site)
                 {
-                    if (excavate) FinalStructurePlacement.OpenLanding(FinalStructurePlacement.Landing(room.Approach.Mouth,
-                        room.Plan.Outward), TileID.IceBlock, room.Approach.Surface);
                     room.Build(platform);
                     room.Furnish(Mod, containers);
                 }
@@ -97,42 +40,10 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
             foreach (var room in site)
             {
                 room.Reserve();
-                if (excavate) GenVars.structures.AddProtectedStructure(FinalStructurePlacement.Landing(room.Approach.Mouth, room.Plan.Outward), 2);
-                Mod.Logger.Info($"[SnowfieldRefuge] {room.Plan.Name} origin={room.Origin} door={room.Approach.Door} mouth={room.Approach.Mouth}, excavated={excavate}.");
+                Mod.Logger.Info($"[SnowfieldRefuge] {room.Plan.Name} origin={room.Origin} door={room.Approach.Door} mouth={room.Approach.Mouth}.");
             }
             return true;
         }
-    }
-
-    /// <summary>仅当该列地表第一块实心是雪/冰时返回其 y，用于回退时把建筑锚定在雪地群系内。</summary>
-    private static int? SnowSurfaceAt(int x)
-    {
-        if (x <= 100 || x >= Main.maxTilesX - 100) return null;
-        int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
-        int high = Math.Min(Main.maxTilesY - 250,
-            (int)Math.Max(Main.worldSurface, GenVars.worldSurfaceHigh) + 35);
-        for (int y = low; y <= high; y++)
-        {
-            Tile t = Main.tile[x, y];
-            if (!t.HasTile || !Main.tileSolid[t.TileType] || Main.tileSolidTop[t.TileType]) continue;
-            return t.TileType is TileID.SnowBlock or TileID.IceBlock or TileID.BreakableIce or TileID.Slush ? y : null;
-        }
-        return null;
-    }
-
-    private static int? FindSnowTargetX(int preferredX)
-    {
-        int bestX = -1;
-        int bestDistance = int.MaxValue;
-        for (int x = 116; x < Main.maxTilesX - 116; x += 2)
-        {
-            if (SnowSurfaceAt(x) is null) continue;
-            int distance = Math.Abs(x - preferredX);
-            if (distance >= bestDistance) continue;
-            bestDistance = distance;
-            bestX = x;
-        }
-        return bestX >= 0 ? bestX : null;
     }
 
     private sealed class Survey
@@ -140,6 +51,7 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
         private readonly bool[] natural = new bool[TileLoader.TileCount];
         private readonly bool[] anyTile = new bool[TileLoader.TileCount];
         private readonly Dictionary<(int X, int Floor, int Out), bool> passages = [];
+        private readonly int[] ground = new int[Main.maxTilesX];
         private readonly int[] fitted = new int[5];
         private int candidatesTried;
         private readonly Dictionary<string, int> rejected = [];
@@ -162,22 +74,24 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     TileID.Pots or TileID.ExposedGems or TileID.WaterDrip or TileID.Cobweb;
         }
 
-        internal List<ThirdThresholdRoom> FindSite(List<ThirdThresholdPlan> plans, Point? target)
+        internal IEnumerable<List<ThirdThresholdRoom>> FindSites(List<ThirdThresholdPlan> plans, Point? target)
         {
             int[] surface = new int[Main.maxTilesX];
             int low = Math.Max(18, (int)GenVars.worldSurfaceLow - 110);
-            int high = Math.Min(Main.maxTilesY - 250,
-                (int)Math.Max(Main.worldSurface, GenVars.worldSurfaceHigh) + 35);
-            for (int x = 100; x < Main.maxTilesX - 100; x++)
-                for (int y = low; y <= high; y++)
+            int high = Math.Min(Main.maxTilesY - 250, (int)Main.worldSurface + 35);
+            int bottom = high + 36;
+            var land = new bool[Main.maxTilesX, bottom - low + 1];
+            for (int x = 0; x < Main.maxTilesX; x++)
+                for (int y = low; y <= bottom; y++)
                 {
                     Tile t = Main.tile[x, y];
-                    if (!t.HasTile || !Main.tileSolid[t.TileType] || Main.tileSolidTop[t.TileType])
-                        continue;
-                    if (t.TileType is TileID.SnowBlock or TileID.IceBlock)
-                        surface[x] = y;
-                    break;
+                    land[x, y - low] = t.HasTile && Main.tileSolid[t.TileType] && !Main.tileSolidTop[t.TileType] &&
+                        t.TileType is not (TileID.Cloud or TileID.RainCloud or TileID.SnowCloud or TileID.Sunplate or TileID.LivingWood);
                 }
+            ObservatorySurvey.FindMainland(land, ground, 0, low, high + 1);
+            for (int x = 100; x < Main.maxTilesX - 100; x++)
+                if (ground[x] != 0 && Main.tile[x, ground[x]].TileType is TileID.SnowBlock or TileID.IceBlock)
+                    surface[x] = ground[x];
 
             var candidates = new List<(Point Origin, int Rank)>();
             ThirdThresholdPlan hall = plans[0];
@@ -202,18 +116,9 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     }
                 }
                 if (viable >= 10)
-                {
-                    // 用位置哈希代替 WorldGen.genRand：同一种子不再受前置 pass 的 RNG 消耗影响。
-                    int jitter = (int)((uint)((x * 73856093) ^ (floor * 19349663)) % 18u);
-                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + jitter +
-                        8 * BuildingSitePreference.Distance(target, x + hall.Bounds.Center.X, floor)));
-                }
+                    candidates.Add((new(x, floor - hall.Landing.Y), rank / 3 + WorldGen.genRand.Next(18) + 8 * BuildingSitePreference.Distance(target, x + hall.Bounds.Center.X, floor)));
             }
-            candidates.Sort((a, b) =>
-            {
-                int compare = a.Rank.CompareTo(b.Rank);
-                return compare != 0 ? compare : a.Origin.X.CompareTo(b.Origin.X);
-            });
+            candidates.Sort((a, b) => a.Rank.CompareTo(b.Rank));
             candidatesTried = candidates.Count;
             foreach (var candidate in candidates)
             {
@@ -233,9 +138,8 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                     chosen.Add(chamber);
                 }
                 if (chosen.Count == plans.Count)
-                    return chosen;
+                    yield return chosen;
             }
-            return null;
         }
 
         private ThirdThresholdRoom FindChamber(ThirdThresholdPlan plan, Point origin)
@@ -259,11 +163,12 @@ public sealed class SnowfieldRefugeWorldGen : ModSystem
                         for (int i = 0; i <= 2 * vertical; i++)
                         {
                             int y = door.Y + ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
-                            if (!WorldGen.SolidTile(x, y) || !DryAir(x, y - 1) || !DryAir(x, y - 4))
+                            if (ground[x] == 0 || y < ground[x] + 12 ||
+                                !WorldGen.SolidTile(x, y) || !DryAir(x, y - 1) || !DryAir(x, y - 4))
                                 continue;
                             var key = (x, y, outwards);
                             if (!passages.TryGetValue(key, out bool open))
-                                passages[key] = open = HasNativePassage(x, y, outwards);
+                                passages[key] = open = SnowNear(x, y) && HasNativePassage(x, y, outwards);
                             if (!open)
                                 continue;
                             var link = new RefugeApproach(door, new(x, y), false);
