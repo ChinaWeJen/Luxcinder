@@ -42,6 +42,8 @@ public sealed partial class FangArenaSystem : ModSystem
 
     public override void ModifyWorldGenTasks(List<GenPass> tasks, ref double totalWeight)
     {
+        if (SubworldLibrary.SubworldSystem.Current != null)
+            return;
         var generator = new FangArenaWorldGen();
         FangArenaLayout pending = null;
         FangArenaPlacement site = default;

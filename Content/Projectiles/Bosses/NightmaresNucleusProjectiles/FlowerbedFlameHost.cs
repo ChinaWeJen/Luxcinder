@@ -49,6 +49,18 @@ public sealed class FlowerbedFlameHost : ModProjectile
             Projectile.Kill();
     }
 
+    /// <summary>
+    /// 挂到 overWiresUI 层：原版绘制顺序里这一层在 DrawLiquid(bg:false)（前景液体）之后
+    /// （Terraria.Main.cs 73404/73408 → 73416），烟雾才会盖在水/岩浆上面；
+    /// 留在默认的 DrawProjectiles 层会先画、被前景液体压住。
+    /// </summary>
+    public override void DrawBehind(int index, System.Collections.Generic.List<int> behindNPCsAndTiles,
+        System.Collections.Generic.List<int> behindNPCs, System.Collections.Generic.List<int> behindProjectiles,
+        System.Collections.Generic.List<int> overPlayers, System.Collections.Generic.List<int> overWiresUI)
+    {
+        overWiresUI.Add(index);
+    }
+
     public override bool PreDraw(ref Color lightColor)
     {
         NightmareFlowerbedSystem.DrawFlamesAt(Projectile.Center);

@@ -304,6 +304,7 @@ Mods: {
 			// ArsonistFirePatch.DisplayName: Arsonist Fire Patch
 			// ArsonistBoomerang.DisplayName: Arsonist Boomerang
 			// AlloyRipperSwing.DisplayName: Alloy Ripper Swing
+			// RotfangBloodPoolFx.DisplayName: Rotfang Blood Pool Fx
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:

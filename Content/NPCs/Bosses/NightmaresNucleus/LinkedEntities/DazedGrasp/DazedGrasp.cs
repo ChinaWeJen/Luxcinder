@@ -19,7 +19,7 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
     /// 画到非实体物块之后的层，被本体挡住。
     /// </para>
     /// <para>
-    /// 数值：HP 800（按人数小幅缩放）、接触伤害 8/12/16（旧 40/60/80 已折算 ×0.2）；二阶段可被攻击（<see cref="NPC.dontTakeDamage"/> 只在入场 20f 内为真）。
+    /// 数值：HP 800（按人数小幅缩放）、接触伤害 50/80/110（经典/专家/大师，体节 25/40/55）；二阶段可被攻击（<see cref="NPC.dontTakeDamage"/> 只在入场 20f 内为真）。
     /// </para>
     /// </summary>
     public class NucleusDazedGrasp : BaseWormHead<NucleusDazedGraspBody, NucleusDazedGraspTail>
@@ -628,7 +628,13 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities
             MarkSharedImmune(projectile.owner, ticks);
         }
 
-        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position) => false;
+        // 恍惚之握自己有独立血池（头的 NPC.life），给头挂回原版血条：受伤后自动在头顶显示，
+        // 体节仍然 DrawHealthBar=false（它们只是共享碰撞箱的墙，血全扣在头上）。
+        public override bool? DrawHealthBar(byte hbPosition, ref float scale, ref Vector2 position)
+        {
+            scale = 1.25f;
+            return null;
+        }
 
         public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
         {

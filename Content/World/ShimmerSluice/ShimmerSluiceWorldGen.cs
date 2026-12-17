@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
+using Luxcinder.Content.World.FangCrimson;
 
 namespace Luxcinder.Content.World.ShimmerSluice;
 
@@ -15,41 +17,41 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
     private const int FirstLakeLanding = 103;
     private static readonly int[] ShoreApproaches = [6, 12, 20, 31, 44, 60, 80];
     private static readonly int[] CaveApproaches = [7, 13, 20, 28, 38, 52, 68, 90];
+    private static readonly List<(Point Position, FangArenaTileSnapshot Tile)> BuiltSnapshot = new();
+    private static readonly List<(Point Position, string Name, Item[] Items)> BuiltChests = new();
+    private static readonly List<(Point Position, string Text)> BuiltSigns = new();
+    private static readonly List<TileEntity> BuiltTileEntities = new();
+    private static bool _hasBuiltSnapshot;
 
     internal void BuildFinal()
     {
         Point lake = new((int)GenVars.shimmerPosition.X, (int)GenVars.shimmerPosition.Y);
         var plan = ShimmerSluicePlan.Read(Mod);
+        BuiltSnapshot.Clear();
+        BuiltChests.Clear();
+        BuiltSigns.Clear();
+        BuiltTileEntities.Clear();
+        _hasBuiltSnapshot = false;
         Point? preference = BuildingSitePreference.Read(Mod, "wheel");
-        if (TryFindSite(plan, lake, preference, out var native) && TryBuild(native, false)) return;
+        if (TryFindSite(plan, lake, preference, out var native) && TryBuild(native, false, false)) return;
 
-        int inward = lake.X > Main.maxTilesX / 2 ? 1 : -1;
-        Point target = preference ?? (WorldGen.InWorld(lake.X, lake.Y, 110)
-            ? lake - new Point(inward * (FirstLakeLanding + plan.Right + 28), ShimmerSluiceLayout.ExitFloor)
-            : new Point(Main.maxTilesX / 4, (int)Main.rockLayer));
-        ShimmerSluiceLayout At(Point origin) => new(plan, origin, inward,
-            origin + new Point(inward * (ShimmerSluicePlan.Left - 12), ShimmerSluiceLayout.ApproachFloor),
-            origin + new Point(inward * (plan.Right + 14), ShimmerSluiceLayout.ExitFloor));
+        // Native placement needs a pre-existing clear approach. When the host terrain is too
+        // crowded (e.g. a jungle Aether), fall back to an excavated hall still anchored to a
+        // real lake-connected outlet so the shimmer entrance is never left disconnected.
+        foreach (var site in EnumerateExcavatedSites(plan, lake, preference, relaxed: false))
+            if (TryBuild(site, true, false)) return;
+        foreach (var site in EnumerateExcavatedSites(plan, lake, preference, relaxed: true))
+            if (TryBuild(site, true, true)) return;
+        Mod.Logger.Warn("[ShimmerSluice] No safe footprint for the Crescent Wheel Hall.");
+
         Rectangle[] Areas(ShimmerSluiceLayout site, bool excavate) => site.Footprint()
             .Concat(excavate ? [FinalStructurePlacement.Landing(site.Inlet, -site.Inward), FinalStructurePlacement.Landing(site.Outlet, site.Inward)]
                 : Array.Empty<Rectangle>()).ToArray();
-        var footprint = Areas(At(Point.Zero), true).Aggregate(Rectangle.Union);
-        footprint.Inflate(3, 3);
-        var survey = new FinalStructurePlacement(FinalStructurePlacement.Mainland(Math.Max(30, (int)Main.worldSurface + 12)));
-        foreach (Point origin in survey.Find(footprint, target).Take(16))
-            if (TryBuild(At(origin), true)) return;
-        // The tunnel rises above parts of the hall. A single enclosing rectangle can
-        // reject a site even when an obstruction sits entirely outside the excavation.
-        var spans = Areas(At(Point.Zero), true);
-        for (int i = 0; i < spans.Length; i++) spans[i].Inflate(2, 2);
-        foreach (Point origin in survey.Find(spans, target).Take(16))
-            if (TryBuild(At(origin), true)) return;
-        Mod.Logger.Warn("[ShimmerSluice] No safe footprint for the Crescent Wheel Hall.");
 
-        bool TryBuild(ShimmerSluiceLayout site, bool excavate)
+        bool TryBuild(ShimmerSluiceLayout site, bool excavate, bool relaxed)
         {
             Rectangle[] areas = Areas(site, excavate);
-            if (!FinalStructurePlacement.AreUnreserved(areas, 2)) return false;
+            if (!FinalStructurePlacement.AreUnreserved(areas, 2, relaxed)) return false;
             int chests = 0;
             if (!FinalStructurePlacement.TryBuild(Mod, "ShimmerSluice", areas, () =>
             {
@@ -63,17 +65,126 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                 chests = ShimmerSluiceLoot.PlaceChests(site);
             })) return false;
             foreach (Rectangle area in areas) GenVars.structures.AddProtectedStructure(area, 2);
+            CaptureBuiltBlocks(areas);
             Mod.Logger.Info($"[ShimmerSluice] Crescent Wheel Hall: origin={site.Origin}, inward={site.Inward}, inlet={site.Inlet}, outlet={site.Outlet}, chests={chests}/2, excavated={excavate}.");
             return true;
         }
     }
 
-    private static bool TryFindSite(ShimmerSluicePlan plan, Point lake, Point? target, out ShimmerSluiceLayout site)
+    private static void CaptureBuiltBlocks(Rectangle[] areas)
     {
-        site = default;
-        if (!WorldGen.InWorld(lake.X, lake.Y, 110)) return false;
+        BuiltSnapshot.Clear();
+        var seen = new HashSet<Point>();
+        foreach (Rectangle area in areas)
+            for (int y = area.Top; y < area.Bottom; y++)
+                for (int x = area.Left; x < area.Right; x++)
+                {
+                    if (!WorldGen.InWorld(x, y, 1)) continue;
+                    var point = new Point(x, y);
+                    if (!seen.Add(point)) continue;
+                    BuiltSnapshot.Add((point, new FangArenaTileSnapshot(Main.tile[x, y])));
+                }
+
+        foreach (Chest chest in Main.chest)
+        {
+            if (chest is null || !areas.Any(a => a.Contains(chest.x, chest.y)))
+                continue;
+            Point at = new(chest.x, chest.y);
+            if (BuiltChests.Exists(c => c.Position == at))
+                continue;
+            Item[] items = new Item[chest.item.Length];
+            for (int i = 0; i < items.Length; i++)
+                items[i] = chest.item[i] is { } item ? (Item)item.Clone() : new Item();
+            BuiltChests.Add((at, chest.name ?? string.Empty, items));
+        }
+
+        foreach (Sign sign in Main.sign)
+        {
+            if (sign is null || !areas.Any(a => a.Contains(sign.x, sign.y)))
+                continue;
+            Point at = new(sign.x, sign.y);
+            if (!BuiltSigns.Exists(s => s.Position == at))
+                BuiltSigns.Add((at, sign.text ?? string.Empty));
+        }
+
+        foreach (var pair in TileEntity.ByPosition)
+        {
+            if (areas.Any(a => a.Contains(pair.Key.X, pair.Key.Y)) &&
+                !BuiltTileEntities.Contains(pair.Value))
+                BuiltTileEntities.Add(pair.Value);
+        }
+
+        _hasBuiltSnapshot = BuiltSnapshot.Count > 0;
+    }
+
+    // Run after every worldgen structure so no later builder or framing pass can leave parts
+    // of the Crescent Wheel Hall overwritten ("topped") or missing.
+    internal static void RestoreBuiltBlocks()
+    {
+        if (!_hasBuiltSnapshot) return;
+        foreach (var (position, snapshot) in BuiltSnapshot)
+            if (WorldGen.InWorld(position.X, position.Y, 1))
+                snapshot.Restore(Main.tile[position]);
+
+        foreach (var (position, name, items) in BuiltChests)
+        {
+            if (Main.chest.Any(c => c is not null && c.x == position.X && c.y == position.Y))
+                continue;
+            int slot = Array.FindIndex(Main.chest, c => c is null);
+            if (slot < 0)
+                continue;
+            var chest = new Chest { x = position.X, y = position.Y, name = name };
+            for (int i = 0; i < items.Length && i < chest.item.Length; i++)
+                chest.item[i] = (Item)items[i].Clone();
+            Main.chest[slot] = chest;
+        }
+
+        foreach (var (position, text) in BuiltSigns)
+        {
+            if (Main.sign.Any(s => s is not null && s.x == position.X && s.y == position.Y))
+                continue;
+            int slot = Array.FindIndex(Main.sign, s => s is null);
+            if (slot < 0)
+                continue;
+            Main.sign[slot] = new Sign { x = position.X, y = position.Y, text = text };
+        }
+
+        foreach (TileEntity entity in BuiltTileEntities)
+        {
+            if (!WorldGen.InWorld(entity.Position.X, entity.Position.Y, 1))
+                continue;
+            if (!TileEntity.ByPosition.ContainsKey(entity.Position))
+                TileEntity.ByPosition[entity.Position] = entity;
+            if (entity.ID > 0 && !TileEntity.ByID.ContainsKey(entity.ID))
+                TileEntity.ByID[entity.ID] = entity;
+        }
+
+        _hasBuiltSnapshot = false;
+        BuiltSnapshot.Clear();
+        BuiltChests.Clear();
+        BuiltSigns.Clear();
+        BuiltTileEntities.Clear();
+    }
+
+    private readonly record struct LakeSurvey(Rectangle Search, bool[,] LakeAir, ShimmerSluiceSurvey Survey,
+        List<(Point Landing, int Inward, int Rank)> Outlets, int Waterline);
+
+    private static bool TrySurveyLake(ShimmerSluicePlan plan, Point lake, Point? target, out LakeSurvey data)
+    {
+        data = default;
+        if (!WorldGen.InWorld(lake.X, lake.Y, 2)) return false;
         int waterline = FindWaterline(lake);
-        if (waterline < 0) return false;
+        if (waterline < 0)
+        {
+            if (!TryLocateShimmer(lake, out Point foundLake, out int foundWaterline))
+            {
+                ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+                    $"[ShimmerSluice] lake survey failed: no shimmer liquid near ({lake.X},{lake.Y})");
+                return false;
+            }
+            lake = foundLake;
+            waterline = foundWaterline;
+        }
 
         int left = Math.Max(35, lake.X - SearchRadius), top = Math.Max(35, waterline - 170);
         Rectangle search = new(left, top, Math.Min(Main.maxTilesX - 35, lake.X + SearchRadius) - left,
@@ -94,7 +205,112 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                         outlets.Add((new(x, y), -outward, distance + 2 * Math.Abs(y - waterline) + 8 * BuildingSitePreference.Distance(target, x + outward * (plan.Right / 2), y)));
             }
         }
-        outlets.Sort((a, b) => a.Rank.CompareTo(b.Rank));
+
+        // 湖岸兜底出口：即使湖面空气连通路径被挡住/找不到，也把两岸所有可站干地作为候选补进来
+        // （排名加罚分，湖连通出口仍然优先）。不再找到第一个就停，也不再只扫单侧。
+        int shoreAdded = 0;
+        foreach (int dir in new[] { -1, 1 })
+            for (int distance = FirstLakeLanding; distance <= 360; distance += 2)
+            {
+                int x = lake.X + distance * dir;
+                if (x <= search.Left + 2 || x >= search.Right - 2) continue;
+                for (int y = waterline - 60; y <= waterline + 40; y++)
+                {
+                    if (!HasLanding(x, y, -dir)) continue;
+                    var candidate = (new Point(x, y), -dir, 400 + distance + 2 * Math.Abs(y - waterline)
+                        + 8 * BuildingSitePreference.Distance(target, x - dir * (plan.Right / 2), y));
+                    if (!outlets.Exists(o => o.Inward == candidate.Item2 && Math.Abs(o.Landing.X - x) <= 4 && Math.Abs(o.Landing.Y - y) <= 4))
+                    {
+                        outlets.Add(candidate);
+                        shoreAdded++;
+                    }
+                    break; // 每列取一个落点即可
+                }
+            }
+
+        outlets.Sort((a, b) =>
+        {
+            int compare = a.Rank.CompareTo(b.Rank);
+            if (compare != 0) return compare;
+            compare = a.Landing.X.CompareTo(b.Landing.X);
+            return compare != 0 ? compare : a.Landing.Y.CompareTo(b.Landing.Y);
+        });
+        ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+            $"[ShimmerSluice] lake survey lake=({lake.X},{lake.Y}) waterline={waterline} outlets={outlets.Count} shoreAdded={shoreAdded}");
+        data = new LakeSurvey(search, lakeAir, survey, outlets, waterline);
+        return true;
+    }
+
+    private static bool TryLocateShimmer(Point hint, out Point lake, out int waterline)
+    {
+        lake = hint;
+        waterline = -1;
+        int best = int.MaxValue;
+        for (int dx = -72; dx <= 72; dx++)
+            for (int dy = -96; dy <= 96; dy++)
+            {
+                int x = hint.X + dx, y = hint.Y + dy;
+                if (!WorldGen.InWorld(x, y, 2)) continue;
+                Tile tile = Main.tile[x, y];
+                if (tile.HasTile || tile.LiquidAmount <= 0 || tile.LiquidType != LiquidID.Shimmer) continue;
+                int distance = dx * dx + dy * dy;
+                if (distance >= best) continue;
+                best = distance;
+                lake = new Point(x, y);
+                waterline = y;
+            }
+        return waterline >= 0;
+    }
+
+    private static IEnumerable<ShimmerSluiceLayout> EnumerateExcavatedSites(ShimmerSluicePlan plan, Point lake, Point? target, bool relaxed)
+    {
+        if (!TrySurveyLake(plan, lake, target, out var data)) yield break;
+        Func<Point, Tile, bool> important = relaxed ? (_, _) => false : null;
+        var placement = new FinalStructurePlacement(
+            FinalStructurePlacement.Mainland(Math.Max(30, (int)Main.worldSurface + 12)),
+            important, null, relaxed);
+        int[] gaps = [14, 20, 31, 44, 60, 80, 103, 130, 170, 220];
+        int outletsChecked = 0, landingClearFail = 0, landingUnreservedFail = 0;
+        int gapClearFail = 0, gapUnreservedFail = 0, yielded = 0;
+        foreach (var outlet in data.Outlets)
+        {
+            outletsChecked++;
+            int inward = outlet.Inward;
+            int originY = outlet.Landing.Y - ShimmerSluiceLayout.ExitFloor;
+            var outletLanding = FinalStructurePlacement.Landing(outlet.Landing, inward);
+            if (!placement.Clear(outletLanding)) { landingClearFail++; continue; }
+            if (!FinalStructurePlacement.AreUnreserved([outletLanding], 2, relaxed)) { landingUnreservedFail++; continue; }
+
+            foreach (int gap in gaps)
+            {
+                int originX = outlet.Landing.X - inward * (plan.Right + gap);
+                Point origin = new(originX, originY);
+                Point inlet = new(originX + inward * (ShimmerSluicePlan.Left - 12), originY + ShimmerSluiceLayout.ApproachFloor);
+                var candidate = new ShimmerSluiceLayout(plan, origin, inward, inlet, outlet.Landing);
+                var areas = candidate.Footprint()
+                    .Concat([FinalStructurePlacement.Landing(candidate.Inlet, -candidate.Inward),
+                             FinalStructurePlacement.Landing(candidate.Outlet, candidate.Inward)]).ToArray();
+                if (!areas.All(area => placement.Clear(area))) { gapClearFail++; continue; }
+                if (!FinalStructurePlacement.AreUnreserved(areas, 2, relaxed)) { gapUnreservedFail++; continue; }
+                yielded++;
+                yield return candidate;
+            }
+        }
+        ModContent.GetInstance<ShimmerSluiceWorldGen>().Mod.Logger.Debug(
+            $"[ShimmerSluice] excavation survey relaxed={relaxed} outlets={outletsChecked} " +
+            $"landingClearFail={landingClearFail} landingUnreservedFail={landingUnreservedFail} " +
+            $"gapClearFail={gapClearFail} gapUnreservedFail={gapUnreservedFail} yielded={yielded}");
+    }
+
+    private static bool TryFindSite(ShimmerSluicePlan plan, Point lake, Point? target, out ShimmerSluiceLayout site)
+    {
+        site = default;
+        if (!TrySurveyLake(plan, lake, target, out var data)) return false;
+        Rectangle search = data.Search;
+        bool[,] lakeAir = data.LakeAir;
+        ShimmerSluiceSurvey survey = data.Survey;
+        var outlets = data.Outlets;
+        int waterline = data.Waterline;
 
         var entrances = new Dictionary<(int X, int Outward), List<int>>();
         foreach (bool allowEnclosedWater in new[] { false, true })
@@ -117,7 +333,7 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                         fits = shell.CanBuild(survey, ShimmerSluicePlan.Left, plan.Right, allowEnclosedWater);
                         stations.Add((origin, inward), fits);
                     }
-                    if (!fits || !shell.CanBuild(survey, plan.Right + 1, plan.Right + shoreLength - 1))
+                    if (!fits || !shell.CanBuild(survey, plan.Right + 1, plan.Right + shoreLength))
                         continue;
                     foreach (int length in CaveApproaches)
                     {
@@ -136,7 +352,7 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
                         {
                             if (Math.Abs(floor - (origin.Y + ShimmerSluiceLayout.ApproachFloor)) >= length) continue;
                             var candidate = shell with { Inlet = new(x, floor) };
-                            if (!candidate.CanBuild(survey, ShimmerSluicePlan.Left - length + 1, ShimmerSluicePlan.Left - 1)) continue;
+                            if (!candidate.CanBuild(survey, ShimmerSluicePlan.Left - length, ShimmerSluicePlan.Left - 1)) continue;
                             site = candidate;
                             return true;
                         }
@@ -192,10 +408,13 @@ public sealed class ShimmerSluiceWorldGen : ModSystem
 
                     var caveFloors = cave.Trace(caveDoor, caveLength);
                     var shoreFloors = shore.Trace(shoreDoor, shoreLength);
-                    site = shell with {
+                    var candidate = shell with {
                         Inlet = new(caveX - inward * caveLength, caveFloors[^1]), CaveFloors = caveFloors,
                         Outlet = new(shoreX + inward * shoreLength, shoreFloors[^1]), ShoreFloors = shoreFloors
                     };
+                    if (!candidate.CanBuild(survey, ShimmerSluicePlan.Left - caveLength, ShimmerSluicePlan.Left - caveLength) ||
+                        !candidate.CanBuild(survey, plan.Right + shoreLength, plan.Right + shoreLength)) continue;
+                    site = candidate;
                     bestScore = score;
                 }
             }

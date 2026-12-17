@@ -61,7 +61,7 @@ public sealed class EyeballBat : ModNPC
         NPC.width = 32;
         NPC.height = 32;
         NPC.lifeMax = FlyingLife;
-        NPC.damage = 4;   // 旧 20 × 0.2；引擎会在专家/大师再 ×2/×3
+        NPC.damage = 20;  // 原版基准；引擎在专家/大师按难度 ×2 / ×3
         NPC.defense = 0;
         NPC.knockBackResist = 0.5f;
         NPC.aiStyle = -1;

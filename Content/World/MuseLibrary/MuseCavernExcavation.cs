@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ObjectData;
@@ -66,7 +67,25 @@ internal sealed class MuseCavernExcavation
         return true;
     }
 
-    internal FinalStructurePlacement Survey(Rectangle bounds) => new(bounds, IsProtected, movableChests, AllowVanillaMinorStructures);
+    internal FinalStructurePlacement Survey(Rectangle bounds) => new(bounds, this, movableChests, AllowVanillaMinorStructures);
+
+    /// <summary>原始 SoA 数据版 IsProtected（与 <see cref="IsProtected(Point, Tile)"/> 等价），供 FinalStructurePlacement 大范围扫描使用。</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal bool IsProtectedRaw(int x, int y, ushort type, ushort wall, bool hasTile, bool actuator,
+        bool blueWire, bool greenWire, bool yellowWire, byte liquidAmount, int liquidType)
+    {
+        if (wall >= WallID.Count || Main.wallDungeon[wall] ||
+            wall is WallID.LihzahrdBrickUnsafe or WallID.HiveUnsafe or WallID.LivingWoodUnsafe or WallID.SandstoneBrick ||
+            (liquidAmount > 0 && liquidType == LiquidID.Shimmer) ||
+            (hasTile && (type >= TileID.Count && !TileID.Sets.Ore[type] && !looseGemTypes.Contains(type) ||
+                Main.tileDungeon[type] || type is TileID.LihzahrdBrick or TileID.LivingWood or
+                    TileID.LivingMahogany or TileID.Hive or TileID.ShadowOrbs or TileID.Sunplate)))
+            return true;
+        if (actuator || blueWire || greenWire || yellowWire)
+            return true;
+        return hasTile && (TileID.Sets.BasicDresser[type] ||
+            (TileID.Sets.BasicChest[type] && !movableCells.Contains(new Point(x, y))));
+    }
 
     internal Container[] Intersecting(Rectangle[] areas) =>
         containers.Where(chest => areas.Any(chest.Bounds.Intersects)).ToArray();
