@@ -49,6 +49,12 @@ public sealed class DevPanelSystem : ModSystem
         if (Visible && BridgeClient.Connected) BridgeClient.Send("toolbox.close-panels");
     }
 
+    internal void CloseForWorldView()
+    {
+        Visible = false;
+        _releaseGuard = true;
+    }
+
     internal void GiveToolbox()
     {
         int type = ModContent.ItemType<Items.DevelopmentToolbox>();

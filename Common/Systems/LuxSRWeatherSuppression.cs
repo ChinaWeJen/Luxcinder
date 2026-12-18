@@ -1,12 +1,12 @@
 using System.Runtime.CompilerServices;
+using Luxcinder.Content.World.OlympusRange;
 using Terraria;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Common.Systems;
 
 /// <summary>
-/// 梦魇核心场地是封闭房间：下雨时不该有镜头雨滴/雨雾。
-/// 这里把「玩家是否在核心场地内」同步给 LuxSR 的 <c>RainLensEffect.Suppress</c>。
+/// Keeps the shared rain lens out of the sealed Nightmare chamber and the crossing's own storm.
 /// </summary>
 public sealed class LuxSRWeatherSuppression : ModSystem
 {
@@ -17,7 +17,7 @@ public sealed class LuxSRWeatherSuppression : ModSystem
 
         bool suppress = !Main.gameMenu
             && Main.LocalPlayer is { active: true }
-            && NightmarePlaceCorruptionGen.IsPlayerInChamber(Main.LocalPlayer);
+            && (OlympusCrossing.Active || NightmarePlaceCorruptionGen.IsPlayerInChamber(Main.LocalPlayer));
 
         SetRainSuppressed(suppress);
     }

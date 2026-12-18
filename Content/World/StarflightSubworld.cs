@@ -222,6 +222,17 @@ public sealed class SubworldStarflightSystem : ModSystem
         _hasAvatar = true;
     }
 
+    internal bool DrawAvatar(SpriteBatch batch, Vector2 position, Color color, SpriteEffects effects)
+    {
+        if (!_hasAvatar || _avatar is not { IsDisposed: false, IsContentLost: false })
+            return false;
+
+        Rectangle character = new(60, 45, 40, 60);
+        batch.Draw(_avatar, position, character, color, 0f, Vector2.Zero,
+            1.0f, effects, 0f);
+        return true;
+    }
+
     private static Color AvatarLight(On_Lighting.orig_GetColorClamped original, int x, int y, Color color)
         => Program.IsMainThread ? color : original(x, y, color);
 

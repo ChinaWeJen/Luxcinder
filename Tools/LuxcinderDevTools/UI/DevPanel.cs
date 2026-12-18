@@ -10,6 +10,7 @@ namespace LuxcinderDevTools.UI;
 
 internal sealed class DevPanel : UIState
 {
+    private const int CrossingTab = 4;
     private sealed class Layout
     {
         public float X { get; set; } = 80;
@@ -19,6 +20,9 @@ internal sealed class DevPanel : UIState
     }
     private Layout _layout = new();
     private JsonElement _catalog, _status, _paragraphs;
+    private JsonElement _crossing;
+    private (string Id, bool KeepOpen)? _crossingAction;
+    private string _crossingGroup = "天气";
     private JsonElement _tuning, _fields, _boss;
     private bool _showParameters, _showHistory;
     private bool _replayAfterCodeReload;
@@ -61,6 +65,11 @@ internal sealed class DevPanel : UIState
     private void Refresh()
     {
         if (!BridgeClient.Connected) BridgeClient.Connect();
+        if (_tab == CrossingTab)
+        {
+            _crossing = BridgeClient.SupportsCrossing ? Request("crossing.catalog") : default;
+            return;
+        }
         if (_catalog.ValueKind != JsonValueKind.Object) _catalog = Request("workbench.catalog");
         _status = Request("workbench.status");
         if (_tab == 3)
@@ -73,6 +82,20 @@ internal sealed class DevPanel : UIState
     }
     public override void Update(GameTime time)
     {
+        if (_crossingAction is { } action)
+        {
+            _crossingAction = null;
+            var reply = BridgeClient.Send("crossing.run", action.Id);
+            DevPanelSystem.Instance.Notify(reply.Message);
+            if (reply.Ok && !action.KeepOpen)
+            {
+                _crossing = default;
+                _tick = 0;
+                DevPanelSystem.Instance.CloseForWorldView();
+                return;
+            }
+            if (reply.Ok) Refresh();
+        }
         if (++_tick % 30 == 1) Refresh();
         // UpdateUI runs after SetZoom_UI: viewport and pointer are already UI units.
         float width = Main.screenWidth, height = Main.screenHeight;
@@ -124,8 +147,8 @@ internal sealed class DevPanel : UIState
         Button(new(rect.Right - 39, rect.Y + 7, 28, 28), "×", () => DevPanelSystem.Instance.Toggle());
 
         int navY = rect.Y + 49;
-        int navWidth = (rect.Width - 28) / 4;
-        string[] tabs = { "建筑", "女主对话", "剧情任务", "实时调试" };
+        string[] tabs = { "建筑", "女主对话", "剧情任务", "实时调试", "渡海区" };
+        int navWidth = (rect.Width - 28) / tabs.Length;
         for (int i = 0; i < tabs.Length; i++)
         {
             var tabRect = new Rectangle(rect.X + 12 + i * navWidth, navY, navWidth - 4, 30);
@@ -145,7 +168,8 @@ internal sealed class DevPanel : UIState
         Fill(_viewport, new Color(12, 18, 27, 245));
         Fill(new(_viewport.X, _viewport.Y, _viewport.Width, 1), new Color(37, 56, 69));
         _rowY = _viewport.Y + 7 - _scroll;
-        if (_catalog.ValueKind != JsonValueKind.Object)
+        if (_tab == CrossingTab) Crossing();
+        else if (_catalog.ValueKind != JsonValueKind.Object)
             Row("连接开发桥接", () => { _catalog = default; Refresh(); });
         else
         {
@@ -182,6 +206,75 @@ internal sealed class DevPanel : UIState
     private JsonElement[] Entries(string name) => _catalog.TryGetProperty(name, out var array) ? array.EnumerateArray().ToArray() : Array.Empty<JsonElement>();
     private string Value(JsonElement element, string key) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var v) ? v.ToString() : "";
     private bool Match(string text) => string.IsNullOrWhiteSpace(_search) || text.Contains(_search, StringComparison.OrdinalIgnoreCase);
+    private void Crossing()
+    {
+        if (!BridgeClient.Connected)
+        {
+            Row("连接开发桥接", Refresh);
+            return;
+        }
+        if (!BridgeClient.SupportsCrossing)
+        {
+            Note("请更新并加载 Luxcinder 本体的开发版。");
+            return;
+        }
+        if (_crossing.ValueKind != JsonValueKind.Object)
+        {
+            Note("请在单人测试世界中使用，并确保角色存活。");
+            return;
+        }
+
+        bool atSea = IsTrue(_crossing, "active");
+        if (!atSea)
+        {
+            if (IsTrue(_crossing, "canEnter")) Row("进入渡海区", () => QueueCrossingAction("enter"));
+            else Note("请沿航线进入渡海区，或从主世界发起渡海。");
+        }
+        else if (IsTrue(_crossing, "previewing"))
+        {
+            Pair("停止预览并恢复自然天气", () => QueueCrossingAction("stop"),
+                "回到海面（晴海）", () => QueueCrossingAction("clear"));
+        }
+
+        var entries = _crossing.GetProperty("entries").EnumerateArray().ToArray();
+        string[] groups = entries.Select(entry => Value(entry, "group")).Distinct().ToArray();
+        AtRow(r =>
+        {
+            int width = r.Width / groups.Length;
+            for (int i = 0; i < groups.Length; i++)
+            {
+                string group = groups[i];
+                NavButton(new(r.X + i * width, r.Y, width - 4, r.Height), group, group == _crossingGroup,
+                    () => { _crossingGroup = group; _scroll = 0; });
+            }
+        });
+        if (_crossingGroup == "天气" && _crossing.TryGetProperty("spout", out var spout) && spout.ValueKind == JsonValueKind.Object)
+        {
+            Note($"水龙卷离船 {Value(spout, "distanceTiles")} 格 · 离航线 {Value(spout, "offshorePercent")} %");
+            Pair("靠近船（−4 格）", () => QueueCrossingAction("spout-x-closer", keepOpen: true),
+                "远离船（+4 格）", () => QueueCrossingAction("spout-x-farther", keepOpen: true));
+            Pair("靠近航线（−10%）", () => QueueCrossingAction("spout-depth-closer", keepOpen: true),
+                "远离航线（+10%）", () => QueueCrossingAction("spout-depth-farther", keepOpen: true));
+        }
+        if (atSea && _crossingGroup == "建筑") Note("首次查看会生成并保存遗迹。");
+        var visible = entries.Where(entry => Value(entry, "group") == _crossingGroup && Match(Value(entry, "name")));
+        foreach (var pair in visible.Chunk(2))
+        {
+            AtRow(r =>
+            {
+                int width = (r.Width - 6) / 2;
+                for (int i = 0; i < pair.Length; i++)
+                {
+                    string id = Value(pair[i], "id");
+                    Button(new(r.X + i * (width + 6), r.Y, width, r.Height), Value(pair[i], "name"),
+                        () => QueueCrossingAction(id), atSea);
+                }
+            });
+        }
+    }
+
+    private void QueueCrossingAction(string id, bool keepOpen = false) => _crossingAction = (id, keepOpen);
+
     private void Buildings()
     {
         Note(Value(_status, "buildingTest"));

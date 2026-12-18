@@ -87,19 +87,54 @@ internal sealed class FangArenaWorldGen
                     { floor = y + dy; break; }
                 }
                 if (floor == 0) continue;
-                int crimson = 0;
-                for (int dx = -6; dx <= 6; dx++)
-                {
-                    Tile t = Main.tile[x + dx, floor];
-                    if (t.HasTile && (t.TileType == TileID.Crimstone || t.TileType == TileID.CrimsonGrass)) crimson++;
-                }
-                if (crimson < 5 || !buckets.Add(new Point(x / 8, y / 8))) continue;
-                found.Add((new Point(x, y), crimson * 4 - Math.Abs(y - ((int)Main.worldSurface + 75)) / 8));
+                Point mouth = RefineEntrance(new Point(x, y));
+                int crimson = CrimsonFloorWidth(mouth.X, FindCrimsonFloor(mouth.X, mouth.Y));
+                if (crimson < 5 || !buckets.Add(new Point(mouth.X / 8, mouth.Y / 8))) continue;
+                found.Add((mouth, crimson * 4 - Math.Abs(mouth.Y - ((int)Main.worldSurface + 75)) / 8));
             }
         found.Sort((a, b) => b.score.CompareTo(a.score));
         List<Point> result = new();
         for (int i = 0; i < Math.Min(320, found.Count); i++) result.Add(found[i].p);
         return result;
+    }
+
+    private static Point RefineEntrance(Point coarse)
+    {
+        Point best = coarse;
+        int bestScore = int.MinValue;
+        for (int dx = -3; dx <= 3; dx++)
+            for (int dy = -2; dy <= 2; dy++)
+            {
+                int x = coarse.X + dx, y = coarse.Y + dy;
+                if (x < 8 || x >= Main.maxTilesX - 8 || y < 12 || y >= Main.maxTilesY - 12 || !DrySpace(x, y)) continue;
+                int floor = FindCrimsonFloor(x, y);
+                if (floor == 0) continue;
+                int score = CrimsonFloorWidth(x, floor) * 16 - Math.Abs(dx) - Math.Abs(dy);
+                if (score > bestScore) { bestScore = score; best = new Point(x, y); }
+            }
+        return best;
+    }
+
+    private static int FindCrimsonFloor(int x, int y)
+    {
+        for (int dy = 7; dy <= 36; dy++)
+        {
+            Tile t = Main.tile[x, y + dy];
+            if (t.HasTile && (t.TileType == TileID.Crimstone || t.TileType == TileID.CrimsonGrass)) return y + dy;
+        }
+        return 0;
+    }
+
+    private static int CrimsonFloorWidth(int x, int floor)
+    {
+        if (floor == 0) return 0;
+        int width = 0;
+        for (int dx = -6; dx <= 6; dx++)
+        {
+            Tile t = Main.tile[x + dx, floor];
+            if (t.HasTile && (t.TileType == TileID.Crimstone || t.TileType == TileID.CrimsonGrass)) width++;
+        }
+        return width;
     }
 
     private static bool DrySpace(int x, int y)

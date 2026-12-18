@@ -1,6 +1,5 @@
-using Luxcinder.Common.Graphics.Vfx;
+using Luxcinder.Content.Vehicles.Boats;
 using Terraria.Audio;
-using Terraria.GameContent;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Content.World.OlympusRange;
@@ -8,24 +7,48 @@ namespace Luxcinder.Content.World.OlympusRange;
 [Autoload(Side = ModSide.Client)]
 public sealed class OlympusCrossingWeather : ModPlayer
 {
-    private const int BreakerX = 304;
+    internal const int BreakerX = 304;
     private const int WarningTicks = 72;
     private const int BreakerTicks = 38;
     private const int SquallTicks = 180;
+    private const int SquallStrikeTick = 64;
     private int _eventTimer;
     private bool _eventPassed;
     private bool _squall;
     private int _travelDirection;
     private Guid _crossingWorld;
 
+#if !LUXCINDER_PRODUCTION
+    internal void SetDevelopmentEvent(bool? squall)
+    {
+        _crossingWorld = Main.ActiveWorldFileData.UniqueId;
+        _eventTimer = squall.HasValue ? WarningTicks - 48 : 0;
+        _eventPassed = false;
+        _squall = squall.GetValueOrDefault();
+        _travelDirection = 1;
+    }
+#endif
+
     private float TileX => Player.Center.X / 16f;
-    private static float StormAt(float x) => Ramp(x, 147, 233) * (1 - Ramp(x, 367, 457));
-    private static float FogAt(float x) => 1 - Ramp(x, 78, 185);
+
+    internal static float StormAt(float worldX) => OlympusCrossingIncidents.Current.StrengthAt(worldX,
+        OlympusCrossing.StormStrengthAt(worldX / 16f));
+
+    internal static float BaseDownpour(float night, float squallGust) =>
+        Math.Clamp(night * .76f + squallGust * .46f, 0f, 1f);
+
+    internal static float CoastalFog(float x)
+    {
+        float coast = OlympusCrossing.LayoutEdgeDistance(x);
+        float shelter = 1f - Ramp(coast, 72f, 154f);
+        return shelter * .57f * (1f - OlympusCrossing.NightAmount());
+    }
 
     public override void PreUpdateMovement()
     {
+        var sailor = Player.GetModPlayer<OlympusVoyagePlayer>();
         if (!OlympusCrossing.Active || Player.whoAmI != Main.myPlayer || Player.dead ||
-            GetInstance<OlympusVoyage>().Leaving(Player)) return;
+            !sailor.AtHelm || GetInstance<OlympusVoyage>().Leaving(Player)) return;
 
         Guid world = Main.ActiveWorldFileData.UniqueId;
         if (_crossingWorld != world)
@@ -33,42 +56,62 @@ public sealed class OlympusCrossingWeather : ModPlayer
             _crossingWorld = world;
             _eventTimer = 0;
             _eventPassed = false;
+            _travelDirection = 0;
         }
-        float x = TileX;
+        float tileX = TileX;
+        float layoutX = OlympusCrossing.ToLayoutX(tileX);
+        if (OlympusCrossingIncidents.Current.Weather)
+        {
+            _eventTimer = 0;
+            _eventPassed = true;
+            return;
+        }
         if (_eventPassed)
         {
-            if (x < 190 || x > 418)
+            if (layoutX < 190 || layoutX > 418)
                 _eventPassed = false;
             return;
         }
 
         if (_eventTimer == 0)
         {
-            if (x is >= 261 and <= 343 && Math.Abs(Player.velocity.X) >= 1f)
+#if !LUXCINDER_PRODUCTION
+            if (DevelopmentBridge.CrossingWorkbench.Previewing) return;
+#endif
+            if (layoutX is >= 261 and <= 343 && Math.Abs(Player.velocity.X) >= 1f)
             {
                 _travelDirection = Math.Sign(Player.velocity.X);
                 _squall = Main.rand.NextBool();
                 _eventTimer = 1;
-                Main.NewText(OlympusCrossing.Text(_squall ? "SquallWarning" : "BreakerWarning"), new Color(177, 217, 230));
             }
             return;
         }
 
         int impact = ++_eventTimer - WarningTicks;
+        float stormStrength = OlympusCrossing.StormStrengthAt(tileX);
         if (_squall)
         {
-            if (impact >= 0 && x is >= 218 and <= 390 && Player.velocity.X * _travelDirection > 0)
-                Player.velocity.X *= .94f;
+            if (impact == SquallStrikeTick && stormStrength > .5f)
+                SoundEngine.PlaySound(SoundID.Thunder with { Volume = .56f }, Player.Center);
+
+            if (!sailor.BoatAirborne && impact >= 0 && layoutX is >= 218 and <= 390 && Player.velocity.X * _travelDirection > 0)
+            {
+                BoatDriver boat = Player.GetModPlayer<BoatDriver>();
+                boat.ApplyDrag(MathHelper.Lerp(1f, .998f, stormStrength));
+                boat.ApplyForce(-_travelDirection * .0035f * stormStrength);
+            }
         }
         else if (impact == 0)
         {
-            SoundEngine.PlaySound(SoundID.Thunder, Player.Center);
-            if (Math.Abs(x - BreakerX) <= 83 && Player.Bottom.Y >= (OlympusCrossing.DeckY - 4) * 16 &&
+            if (!sailor.BoatAirborne && Math.Abs(layoutX - BreakerX) <= 83 && Player.Bottom.Y >= (OlympusCrossing.DeckY - 4) * 16 &&
                 Player.Top.Y <= (OlympusCrossing.WaterY + 6) * 16)
             {
-                Player.velocity.X = -_travelDirection * 4.4f;
-                Player.velocity.Y = Math.Min(Player.velocity.Y, -3.1f);
+                Player.GetModPlayer<BoatDriver>().ApplyForce(-_travelDirection * 4.4f);
+                OlympusBoatAudio.PlayImpact(Player.Bottom + new Vector2(_travelDirection * 96f, 24f),
+                    _travelDirection, .64f, true, 4.3f);
             }
+            else
+                SoundEngine.PlaySound(SoundID.SplashWeak, Player.Center);
         }
         if (impact >= (_squall ? SquallTicks : BreakerTicks))
         {
@@ -77,69 +120,24 @@ public sealed class OlympusCrossingWeather : ModPlayer
         }
     }
 
-    internal void Draw(SpriteBatch batch)
+    internal RainEvent GetRainEvent()
     {
-        float storm = StormAt(TileX);
-        float fog = FogAt(TileX) * (1f - OlympusSeawaterSystem.NightAmount());
-        float sun = Ramp(TileX, 397, 507);
-        int width = Main.screenWidth;
-        int height = Main.screenHeight;
-        if (width <= 0 || height <= 0) return;
-        var texture = TextureAssets.MagicPixel.Value;
-        float waterline = Vector2.Transform(
-            new Vector2(0f, OlympusCrossing.WaterY * 16f) - Main.screenPosition,
-            Main.GameViewMatrix.TransformationMatrix).Y;
-        int airHeight = Math.Clamp((int)MathF.Ceiling(waterline), 0, height);
-        Rectangle air = new(0, 0, width, airHeight);
-        Rectangle pixel = new(0, 0, 1, 1);
-        double time = Main.GlobalTimeWrappedHourly;
         int impact = _eventTimer - WarningTicks;
-        float gust = _squall && impact >= 0 && impact < SquallTicks
-            ? Ramp(impact, 0, 22) * (1 - Ramp(impact, SquallTicks - 50, SquallTicks))
-            : 0f;
+        if (!_squall)
+            return new RainEvent(0f, 0f,
+                impact is >= 0 and < BreakerTicks ? (float)impact / BreakerTicks : -1f, _travelDirection);
 
-        batch.Draw(texture, air, pixel, new Color(14, 38, 67) * (.40f * storm));
-        batch.Draw(texture, air, pixel, new Color(195, 216, 223) * (.28f * gust));
-        batch.Draw(texture, air, pixel, new Color(255, 194, 115) * (.12f * sun));
-        for (int band = 0; band < 11; band++)
-        {
-            int top = height * band / 11;
-            if (top >= airHeight) break;
-            int bottom = Math.Min(airHeight, height * (band + 1) / 11);
-            float drift = .66f + .34f * MathF.Sin((float)time * 1.15f + band * .58f);
-            batch.Draw(texture, new Rectangle(0, top, width, bottom - top), pixel,
-                new Color(178, 207, 212) * (fog * drift * .31f));
-        }
+        float gust = Ramp(impact, 0f, 22f) * (1f - Ramp(impact, SquallTicks - 50, SquallTicks));
+        float strike = impact - SquallStrikeTick;
+        float flash = strike >= 0f ? MathF.Exp(-strike * .42f) +
+            .36f * MathF.Exp(-MathF.Abs(strike - 5f) * .8f) : 0f;
+        return new RainEvent(gust, flash, -1f, _travelDirection);
+    }
 
-        if (storm > 0f && airHeight > 0)
-        {
-            float angle = -.45f - gust * .54f;
-            float vertical = MathF.Cos(angle);
-            for (int i = 0; i < 128; i++)
-            {
-                float x = (float)((i * 787 + time * 330 + Math.Max(0, impact) * gust * 17) % (width + 45)) - 20;
-                float y = (float)((i * 977 + time * 640) % (height + 35)) - 20;
-                if (y >= airHeight) continue;
-                float length = Math.Min(10f + i % 14, (airHeight - y) / vertical);
-                batch.Draw(texture, new Vector2(x, y), pixel, new Color(179, 214, 238) * (.45f * storm),
-                    angle, Vector2.Zero, new Vector2(1f, length), SpriteEffects.None, 0f);
-            }
-        }
-
-        if (!_squall && impact >= 0 && impact < BreakerTicks)
-        {
-            float flash = Math.Max(0f, 1f - impact / 13f);
-            batch.Draw(texture, air, pixel, new Color(219, 234, 255) * (.26f * flash * VfxSystem.Settings.FlashGain));
-            Vector2 world = new((BreakerX + impact * -.72f * _travelDirection) * 16f, OlympusCrossing.WaterY * 16f);
-            Vector2 center = Vector2.Transform(world - Main.screenPosition, Main.GameViewMatrix.TransformationMatrix);
-            for (int i = 0; i < 31; i++)
-            {
-                float life = 1f - (float)impact / BreakerTicks;
-                Vector2 splash = center + new Vector2((i - 15) * 7f + (i % 3) * impact, -MathF.Sin(i * 1.63f) * 21f - 42f * life);
-                batch.Draw(texture, new Rectangle((int)splash.X, (int)splash.Y, 4 + i % 5, 2 + i % 4), pixel,
-                    new Color(213, 241, 242) * life);
-            }
-        }
+    internal readonly record struct RainEvent(float Gust, float Flash, float Breaker, int Direction)
+    {
+        internal float BreakerWorldX =>
+            OlympusCrossing.FromLayoutX(BreakerX - Breaker * BreakerTicks * .72f * Direction) * 16f;
     }
 
     private static float Ramp(float value, float start, float end) =>

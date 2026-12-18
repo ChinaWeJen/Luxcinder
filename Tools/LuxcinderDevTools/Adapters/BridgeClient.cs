@@ -12,6 +12,7 @@ internal static class BridgeClient
     internal static string SourceRoot { get; private set; }
     internal static string Status { get; private set; } = "尚未连接开发桥接";
     internal static bool Connected => Target != null;
+    internal static bool SupportsCrossing { get; private set; }
 
     internal static bool Connect()
     {
@@ -39,6 +40,7 @@ internal static class BridgeClient
                 || string.IsNullOrWhiteSpace(source.GetString()))
             { Status = "Luxcinder 开发桥接未提供本地源码目录"; return false; }
             SourceRoot = source.GetString();
+            SupportsCrossing = capabilities.Contains("crossing");
             Target = target;
             Status = "开发桥接 v1 已连接";
             return true;
@@ -82,5 +84,5 @@ internal static class BridgeClient
         catch (JsonException) { return false; }
     }
 
-    internal static void Reset() { Target = null; SourceRoot = null; Status = "尚未连接开发桥接"; }
+    internal static void Reset() { Target = null; SourceRoot = null; SupportsCrossing = false; Status = "尚未连接开发桥接"; }
 }

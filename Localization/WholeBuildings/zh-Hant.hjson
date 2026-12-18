@@ -1,0 +1,18 @@
+Mods: {
+	Luxcinder: {
+		Items.WholeBuildingRuler: {
+			DisplayName: 浮築標尺
+			Tooltip: "左鍵點選兩個對角，將選區內的實體方塊和背景牆啟用為全體式建築\n右鍵清除選區。建築會隨水位升降"
+		}
+		WholeBuildings: {
+			FirstCorner: "已標記第一個角。左鍵點選另一角，右鍵取消。"
+			Activated: "全體式建築已啟用。"
+			Size: "選區須在世界範圍內，且長寬均不得超過 {0} 格。"
+			Reach: "請靠近建築，使選區的兩個角都在附近。"
+			Unsupported: "座標 ({0}, {1}) 處無法搬動。請移除家具、平台、鬆散方塊和電線，並避開受保護的地形。"
+			Empty: "選區內至少需要一個實體方塊。"
+			AlreadyActive: "選區包含已啟用的全體式建築。"
+			Limit: "這個世界已有 {0} 座全體式建築。"
+		}
+	}
+}
