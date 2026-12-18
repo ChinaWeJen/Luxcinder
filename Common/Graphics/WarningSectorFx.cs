@@ -11,7 +11,8 @@ namespace Luxcinder.Common.Graphics;
 /// <summary>
 /// 360° 预警的象限**柱体**（自绘，不吃 shader）：用 <see cref="ProceduralNoises.SoftStripPremultiplied"/>
 /// 沿径向拉成一根根柱子，横截面自带羽化，柱子之间留缝。
-/// 前 45° 重色（真激光会扫），后 45° 轻色（安全区）——同色相，只靠浓度区分；45° 分界与当前扫过前沿各拉一条亮线。
+/// 以场地对角线为分界：真伤区重色、安全区轻色（同色相，只靠浓度区分）；
+/// 基准图案真伤区在分界前、变种图案在分界后；分界与当前扫过前沿各拉一条亮线。
 /// 画在 <c>PostDrawTiles</c>（世界之上），不会被星云背景 / 花丛雾盖掉。
 /// </summary>
 public static class WarningSectorFx
@@ -40,6 +41,13 @@ public static class WarningSectorFx
     // 四个象限各自记住「扫到哪 / 还剩多少亮度」，让旧象限淡出而不是瞬间消失
     private static readonly float[] _sectorProgress = new float[4];
     private static readonly float[] _sectorFade = new float[4];
+    /// <summary>当前 360° 预警每个象限的分界角（弧度，从象限起点顺时针到场地对角线）。</summary>
+    private static readonly float[] _quadrantSplits =
+    {
+        MathHelper.PiOver4, MathHelper.PiOver4, MathHelper.PiOver4, MathHelper.PiOver4
+    };
+    /// <summary>true = 变种图案（真伤区在分界后）；false = 基准图案（真伤区在分界前）。</summary>
+    private static bool _secondHalf;
     private static Vector2 _sectorCenter;
     private static uint _lastFadeTick;
     private static int _lastBeamIdentity = -1;
@@ -72,6 +80,9 @@ public static class WarningSectorFx
                 continue;
 
             found = true;
+            _secondHalf = beam.PreviewSecondHalf;
+            for (int q = 0; q < _quadrantSplits.Length; q++)
+                _quadrantSplits[q] = beam.PreviewSectorSplit(q);
 
             float start = projectile.ai[0];
             float rel = MathHelper.WrapAngle(projectile.rotation - start);
@@ -164,7 +175,9 @@ public static class WarningSectorFx
                 float localCenter = localStart + cell * 0.5f;
                 // 最后一根柱随扫过进度淡入
                 float strength = MathHelper.Clamp((swept - localStart) / cell, 0f, 1f);
-                bool heavy = localCenter < MathHelper.PiOver4;
+                float split = _quadrantSplits[quadrant];
+                // 真伤区重色：基准图案在分界前，变种图案在分界后
+                bool heavy = _secondHalf ? localCenter >= split : localCenter < split;
 
                 float worldAngle = qStart + localCenter - MathHelper.PiOver2;
                 Vector2 dir = worldAngle.ToRotationVector2();
@@ -185,11 +198,11 @@ public static class WarningSectorFx
                     Color.Lerp(baseColor, Color.White, 0.55f), aCore);
             }
 
-            // 象限起点 + 45° 分界 + 当前扫过前沿：三条细亮线（跟着一起淡出）
+            // 象限起点 + 场地对角线分界 + 当前扫过前沿：三条细亮线（跟着一起淡出）
             DrawFrontier(strip, screenCenter, origin, arcWidth, barLength,
                 qStart - MathHelper.PiOver2, new Color(255, 200, 255), 0.22f * opacity);
             DrawFrontier(strip, screenCenter, origin, arcWidth, barLength,
-                qStart + MathHelper.PiOver4 - MathHelper.PiOver2, new Color(255, 235, 255), 0.55f * opacity);
+                qStart + _quadrantSplits[quadrant] - MathHelper.PiOver2, new Color(255, 235, 255), 0.55f * opacity);
             DrawFrontier(strip, screenCenter, origin, arcWidth, barLength,
                 qStart + swept - MathHelper.PiOver2, new Color(255, 255, 255), 0.62f * opacity);
         }
