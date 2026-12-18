@@ -5,7 +5,7 @@ namespace Luxcinder.Content.World.OlympusRange;
 
 public static partial class OlympusRangeWorldGen
 {
-    internal const int IslandValleyHalfWidth = 146;
+    internal const int IslandValleyHalfWidth = 227;
 
     private static void GrowIslandValley(Site site)
     {
@@ -73,7 +73,13 @@ public static partial class OlympusRangeWorldGen
     internal static bool TryGetIslandValleyCenter(out Point center)
     {
         center = default;
-        if (!OlympusIsland.Active || !LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int x, out int y)) return false;
+        return OlympusIsland.Active && TryGetSacredValleyCenter(out center);
+    }
+
+    internal static bool TryGetSacredValleyCenter(out Point center)
+    {
+        center = default;
+        if (!LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int x, out int y)) return false;
 
         center = new Point(x + AncientDeepLightPortalShared.OriginX,
             y + AncientDeepLightPortalShared.Height + PortalFoundationRiseTiles);
@@ -83,6 +89,11 @@ public static partial class OlympusRangeWorldGen
     internal static bool IsIslandValleyMeadow(Point center, int x, int floor)
     {
         int offset = Math.Abs(x - center.X);
-        return offset > AositingHalfWidth + 4 && offset <= IslandValleyHalfWidth && Math.Abs(floor - center.Y) <= 5;
+        return offset > AositingHalfWidth + 4 && offset <= OlympusIsland.ValleyMeadowHalfWidth && Math.Abs(floor - center.Y) <= 5;
     }
+
+    internal static int GetSacredValleyHalfWidth(int rangeWidth) =>
+        OlympusIsland.Active
+            ? OlympusIsland.ValleyMeadowHalfWidth + IslandMountainEdgeBuffer
+            : GetMainlandValleyHalfWidth(rangeWidth);
 }

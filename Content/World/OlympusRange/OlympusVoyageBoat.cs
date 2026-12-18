@@ -5,28 +5,35 @@ namespace Luxcinder.Content.World.OlympusRange;
 
 internal static class OlympusVoyageBoat
 {
-    internal static float DefaultWaterline => (OlympusIsland.Active ? OlympusIsland.SeaLevel : OlympusCrossing.WaterY) * 16f;
-    internal static Color HullTint(float night) => Color.Lerp(Color.White, new Color(151, 150, 171), night);
+    internal static float DefaultWaterline => OlympusDarkSea.Active ? OlympusDarkSeaWaterDepth.SurfaceWorldY :
+        (OlympusIsland.Active ? OlympusIsland.SeaLevel : OlympusDarkSea.WaterY) * 16f;
+    internal static Color HullTintAt(Vector2 deck, float roll)
+    {
+        // Sample the air just above deck so a wave below the hull does not black it out.
+        Vector2 center = deck + new Vector2(0f, -16f).RotatedBy(roll);
+        Vector2 span = new Vector2(BoatMount.WalkableDeckHalfWidth * .65f, 0f).RotatedBy(roll);
+        Vector3 light = Lighting.GetSubLight(center) * .5f +
+            (Lighting.GetSubLight(center - span) + Lighting.GetSubLight(center + span)) * .25f;
+        return new Color(light * OlympusDarkSeaLighting.AmbientTintAt(deck.X).ToVector3());
+    }
 
     internal static float LanternIntensityAt(float x, float night) =>
-        BoatMount.GetLanternIntensity(night, LanternRainAt(x, night));
+        BoatMount.GetLanternIntensity(night, LanternRainAt(x));
 
-    private static float LanternRainAt(float x, float night)
+    private static float LanternRainAt(float x)
     {
-        if (night <= 0f || Main.dedServ) return 0f;
-        if (!OlympusCrossing.Active)
+        if (Main.dedServ) return 0f;
+        if (!OlympusDarkSea.At(x))
             return Main.raining ? Math.Clamp(Main.maxRaining, 0f, 1f) : 0f;
 
-        float squall = Main.LocalPlayer.GetModPlayer<OlympusCrossingWeather>().GetRainEvent().Gust;
-        OlympusCrossingIncidents.Current.TryStormWind(x, out _, out float gust);
-        float downpour = MathHelper.Lerp(OlympusCrossingWeather.BaseDownpour(night, squall), 1f, gust);
-        return OlympusCrossingWeather.StormAt(x) * downpour;
+        float squall = Main.LocalPlayer.GetModPlayer<OlympusDarkSeaWeather>().GetRainEvent().Gust;
+        return OlympusDarkSeaWeather.StormAt(x) * OlympusDarkSeaWeather.DownpourAt(x, squall);
     }
 
     private static float Phase(float x) => Main.GlobalTimeWrappedHourly * 1.15f + x * .0045f;
 
-    private static float ChopAt(float x) => OlympusCrossing.Active
-        ? OlympusCrossingWeather.StormAt(x) : 0f;
+    private static float ChopAt(float x) => OlympusDarkSea.At(x)
+        ? OlympusDarkSeaWeather.StormAt(x) : 0f;
 
     internal static float DeckWorldY(float x, float speed = 0f, float? waterline = null)
     {
@@ -38,18 +45,17 @@ internal static class OlympusVoyageBoat
     internal static float CalmDeckWorldY(float x, float speed, float? waterline)
     {
         float phase = Phase(x);
-        float bowLift = Math.Clamp(speed * .09f, -1.2f, 1.2f);
         return (waterline ?? DefaultWaterline) - BoatMount.DeckHeightAboveWater + MathF.Sin(phase) * 2.2f +
-            MathF.Sin(phase * .47f + 1.3f) * .9f - bowLift;
+            MathF.Sin(phase * .47f + 1.3f) * .9f - BoatDriver.RunningLiftAt(speed);
     }
 
     internal static float CalmRollAt(float x, float speed) =>
-        Math.Clamp(-speed * .0035f, -.055f, .055f) + MathF.Sin(Phase(x)) * .018f;
+        BoatDriver.RunningTrimAt(speed) + MathF.Sin(Phase(x)) * .018f;
 
     internal static float RollAt(float x, float speed)
     {
         float roll = CalmRollAt(x, speed);
-        if (!OlympusCrossing.Active) return roll;
+        if (!OlympusDarkSea.At(x)) return roll;
 
         const float halfSpan = BoatMount.WalkableDeckHalfWidth;
         Vector3 phases = OlympusStormSea.Phases;
@@ -76,17 +82,14 @@ internal static class OlympusVoyageBoat
         }
 
         y = DeckWorldY(boatX, waterline: waterline);
-        if (OlympusCrossing.Active)
+        if (OlympusDarkSea.At(boatX))
             y += MathF.Tan(RollAt(boatX, 0f)) * (x - boatX);
         return Math.Abs(x - boatX) <= BoatMount.WalkableDeckHalfWidth;
     }
 
     internal static void UpdateLanternLights(Player localPlayer)
     {
-        float night = OlympusCrossing.NightAmount();
-        if (night <= 0f) return;
-
-        BoatMount mount = BoatMount.Instance;
+        float night = OlympusDarkSea.NightAmount();
         foreach (Player player in Main.ActivePlayers)
         {
             if (player.dead) continue;
@@ -96,86 +99,104 @@ internal static class OlympusVoyageBoat
             if (driver.Mounted && driver.DrawMountedHull)
             {
                 float depth = traveler.WaterspoutDrawDepth;
-                mount.AddLanternLight(player.Bottom, driver.Roll, player.direction,
+                BoatMount.AddLanternLight(player.Bottom, driver.Roll, player.direction,
                     driver.LanternIntensity * OlympusWaterspoutBoatMotion.OpacityAtDepth(depth),
                     OlympusWaterspoutBoatMotion.ScaleAtDepth(depth));
             }
-            else if (OlympusCrossing.Active && traveler.TryGetEjectedBoat(out var pose))
+            else if (OlympusDarkSea.Active && traveler.TryGetEjectedBoat(out var pose))
             {
                 (Vector2 deck, float roll) = EjectedHullPose(pose);
-                mount.AddLanternLight(deck, roll, pose.Heading,
+                BoatMount.AddLanternLight(deck, roll, pose.Heading,
                     LanternIntensityAt(deck.X, night) * OlympusWaterspoutBoatMotion.OpacityAtDepth(pose.Depth),
                     OlympusWaterspoutBoatMotion.ScaleAtDepth(pose.Depth));
             }
             else if (player == localPlayer && traveler.TryGetParkedBoat(out float x, out int direction))
             {
-                Vector2 deck = new(x, DeckWorldY(x, waterline: traveler.MainlandWaterline));
-                mount.AddLanternLight(deck, RollAt(x, 0f), direction, LanternIntensityAt(x, night));
+                Vector2 deck = new(x, DeckWorldY(x, waterline: traveler.ParkedWaterline));
+                BoatMount.AddLanternLight(deck, RollAt(x, 0f), direction, LanternIntensityAt(x, night));
             }
         }
     }
 
-    internal static void DrawWorldEffects(SpriteBatch batch, Texture2D pixel)
+    internal static void DrawWorldEffects(SpriteBatch batch)
     {
         Player player = Main.LocalPlayer;
         if (!player.active || player.dead) return;
 
         OlympusVoyagePlayer traveler = player.GetModPlayer<OlympusVoyagePlayer>();
-        float night = OlympusCrossing.NightAmount();
+        float night = OlympusDarkSea.NightAmount();
         if (traveler.WaterWake is BoatWaterWake wake && LuxShader.BoatWaterWake is Effect effect)
             wake.Draw(batch, effect, ProceduralNoises.WavyBlotchNoise, ProceduralNoises.DendriticNoise,
                 Main.GameViewMatrix.TransformationMatrix, Main.screenPosition, Main.GameUpdateCount,
                 Main.GlobalTimeWrappedHourly, night, ChopAt(player.Center.X),
-                OlympusCrossing.Active ? OlympusStormSea.LiftAt : null);
+                GetInstance<OlympusSeaReflectionSystem>().WakeProjectionAt(player.Center.X),
+                OlympusDarkSea.Active ? WakeLiftAt : null,
+                !OlympusVoyagePlayer.InVoyageWorld ? OlympusMainlandSea.WakeSurfaceAt : null, WakeHitsTerrain);
 
-        if (OlympusCrossing.Active)
+        if (OlympusDarkSea.Active)
             DrawEjectedBoats(batch, night);
+    }
 
-        if (traveler.TryGetEjectedBoat(out _) || !traveler.TryGetParkedBoat(out float x, out int direction) ||
-            x < Main.screenPosition.X - 256f || x > Main.screenPosition.X + Main.screenWidth + 256f)
+    private static float WakeLiftAt(float x)
+    {
+        if (!OlympusDarkSea.At(x)) return 0f;
+        float lift = OlympusStormSea.LiftAt(x);
+        return lift > 0f && OlympusDarkSeaWaterDepth.OpenWater(x, OlympusDarkSeaWaterDepth.SurfaceWorldY,
+            ignoreFloatingBuildings: true) ? lift : 0f;
+    }
+
+    private static bool WakeHitsTerrain(Vector2 position, int width, int height) => OlympusDarkSea.Active
+        ? OlympusDarkSeaRuinPlayerCollision.HitsTerrainAtFeet(position + new Vector2(width * .5f, height), width, height)
+        : Collision.SolidCollision(position, width, height);
+
+    internal static void DrawParkedBoat(SpriteBatch batch, Texture2D pixel, bool inCrossing)
+    {
+        if (!TryGetVisibleParkedDeck(out Vector2 deck, out int direction) ||
+            OlympusDarkSea.At(deck.X) != inCrossing)
+            return;
+
+        float roll = RollAt(deck.X, 0f);
+        float lantern = LanternIntensityAt(deck.X, OlympusDarkSea.NightAmount());
+        float? waterline = Main.LocalPlayer.GetModPlayer<OlympusVoyagePlayer>().ParkedWaterline;
+        GetInstance<OlympusBoatWaterDrawing>().DrawWorldHull(batch, deck, HullTintAt(deck, roll), roll, direction, lantern, waterline);
+        if (!OlympusIsland.Active || deck.X != OlympusIsland.MooredBoatX)
             return;
 
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
             DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-        try
-        {
-            float deckY = DeckWorldY(x, waterline: traveler.MainlandWaterline);
-            BoatMount.Instance.DrawHull(batch, (new Vector2(x, deckY) - Main.screenPosition).Floor(),
-                HullTint(night), RollAt(x, 0f), direction, LanternIntensityAt(x, night));
-            if (OlympusIsland.Active && x == OlympusIsland.MooredBoatX)
-                DrawGangway(batch, pixel, deckY);
-        }
-        finally
-        {
-            batch.End();
-        }
+        try { DrawGangway(batch, pixel, deck.Y); }
+        finally { batch.End(); }
+    }
+
+    private static bool TryGetVisibleParkedDeck(out Vector2 deck, out int direction)
+    {
+        deck = Vector2.Zero;
+        direction = 0;
+        Player player = Main.LocalPlayer;
+        if (!player.active || player.dead) return false;
+
+        OlympusVoyagePlayer traveler = player.GetModPlayer<OlympusVoyagePlayer>();
+        if (traveler.TryGetEjectedBoat(out _) || !traveler.TryGetParkedBoat(out float x, out direction) ||
+            x < Main.screenPosition.X - 256f || x > Main.screenPosition.X + Main.screenWidth + 256f)
+            return false;
+
+        deck = new Vector2(x, DeckWorldY(x, waterline: traveler.ParkedWaterline));
+        return true;
     }
 
     private static void DrawEjectedBoats(SpriteBatch batch, float night)
     {
-        bool drawing = false;
-        try
+        var material = GetInstance<OlympusBoatWaterDrawing>();
+        foreach (Player player in Main.ActivePlayers)
         {
-            foreach (Player player in Main.ActivePlayers)
-            {
-                if (player.dead || !player.GetModPlayer<OlympusVoyagePlayer>().TryGetEjectedBoat(out var pose)) continue;
-                if (pose.Deck.X < Main.screenPosition.X - 256f || pose.Deck.X > Main.screenPosition.X + Main.screenWidth + 256f)
-                    continue;
-                if (!drawing)
-                {
-                    batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
-                        DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
-                    drawing = true;
-                }
-                (Vector2 deck, float roll) = EjectedHullPose(pose);
-                Color tint = HullTint(night) * OlympusWaterspoutBoatMotion.OpacityAtDepth(pose.Depth);
-                BoatMount.Instance.DrawHull(batch, (deck - Main.screenPosition).Floor(), tint, roll,
-                    pose.Heading, LanternIntensityAt(deck.X, night), OlympusWaterspoutBoatMotion.ScaleAtDepth(pose.Depth));
-            }
-        }
-        finally
-        {
-            if (drawing) batch.End();
+            if (player.dead || !player.GetModPlayer<OlympusVoyagePlayer>().TryGetEjectedBoat(out var pose)) continue;
+            if (pose.Deck.X < Main.screenPosition.X - 256f || pose.Deck.X > Main.screenPosition.X + Main.screenWidth + 256f)
+                continue;
+
+            (Vector2 deck, float roll) = EjectedHullPose(pose);
+            Color tint = HullTintAt(deck, roll) * OlympusWaterspoutBoatMotion.OpacityAtDepth(pose.Depth);
+            material.DrawWorldHull(batch, deck, tint, roll, pose.Heading, LanternIntensityAt(deck.X, night),
+                scale: OlympusWaterspoutBoatMotion.ScaleAtDepth(pose.Depth));
         }
     }
 
@@ -199,13 +220,13 @@ internal static class OlympusVoyageBoat
 
         Vector3 phases = OlympusStormSea.Phases;
         float x = impact.Position.X;
-        float originLift = OlympusCrossingWaterDepth.SurfaceWorldY - impact.Position.Y;
+        float originLift = OlympusDarkSeaWaterDepth.SurfaceWorldY - impact.Position.Y;
         float offset = impact.Heading * BoatWaterWake.ImpactWaterProbe;
         Vector3 waterLevels = new(originLift - OlympusStormSea.LiftAt(x - offset, phases),
             originLift - OlympusStormSea.LiftAt(x, phases), originLift - OlympusStormSea.LiftAt(x + offset, phases));
         BoatWaterWake.DrawImpact(batch, effect, ProceduralNoises.WavyBlotchNoise, ProceduralNoises.DendriticNoise,
             Main.GameViewMatrix.TransformationMatrix, screen, impact.Heading, impact.Age, impact.Strength,
-            impact.BreaksCrest, OlympusCrossing.NightAmount(), waterLevels, impact.Ejection, impact.Current);
+            impact.BreaksCrest, OlympusDarkSea.NightAmount(), waterLevels, impact.Ejection, impact.Current);
     }
 
     private static void DrawGangway(SpriteBatch batch, Texture2D pixel, float deckY)
@@ -213,7 +234,9 @@ internal static class OlympusVoyageBoat
         Vector2 start = new(OlympusIsland.GangwayStartX, deckY);
         Vector2 end = new(OlympusIsland.GangwayEndX, OlympusIsland.PierDeckY);
         Vector2 ramp = end - start;
-        Color wood = Color.Lerp(new(172, 127, 78), new(103, 88, 105), OlympusCrossing.NightAmount());
+        Vector2 midpoint = (start + end) * .5f - new Vector2(0f, 8f);
+        Color wood = new Color(172, 127, 78).MultiplyRGB(new Color(
+            Lighting.GetSubLight(midpoint) * OlympusDarkSeaLighting.AmbientTintAt(midpoint.X).ToVector3()));
         batch.Draw(pixel, start - Main.screenPosition, new Rectangle(0, 0, 1, 1), wood, ramp.ToRotation(),
             Vector2.Zero, new Vector2(ramp.Length(), 5f), SpriteEffects.None, 0f);
         batch.Draw(pixel, end - Main.screenPosition, new Rectangle(0, 0, 1, 1), wood, 0f,

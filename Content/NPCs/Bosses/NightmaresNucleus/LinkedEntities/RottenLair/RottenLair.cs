@@ -220,6 +220,9 @@ public sealed class RottenLair : ModNPC
 
     public override void OnKill()
     {
+        if (Main.netMode != NetmodeID.MultiplayerClient && HasAliveBoss() &&
+            Main.npc[BossId].ModNPC is NightmaresNucleus boss)
+            boss.BeginAchievementEncounter(NPC.Center);
         ShowHint("BossExposed");
         // 不在这里清花：花已把存活判据交给本体，巢穴剥离后它们还要撑完一/二阶段
     }

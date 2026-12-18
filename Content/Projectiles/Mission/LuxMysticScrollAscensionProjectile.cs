@@ -169,7 +169,7 @@ public sealed class LuxMysticScrollAscensionProjectile : ModProjectile
 
         Player ownerPlayer = Main.player[owner];
         LuxLockedItemPlayer lockedItemPlayer = ownerPlayer.GetModPlayer<LuxLockedItemPlayer>();
-        if (lockedItemPlayer.TryGiveToMainInventory(
+        if (lockedItemPlayer.TryReceiveLockedItem(
                 new Item(ModContent.ItemType<WitheredStrangePlant>())))
         {
             if (Main.netMode == NetmodeID.Server)

@@ -139,6 +139,7 @@ public partial class FleshSacrificedFang
 
     private void BeginAwakening(Player player)
     {
+        _nestAwakener = player;
         Vector2 origin = NPC.Center, destination = origin + new Vector2(FangArenaSystem.Mirrored ? -72f : 72f, -6f);
         for (int i = 1; i <= 12; i++)
             if (!NestClearAt(Vector2.Lerp(origin, destination, i / 12f))) { destination = origin - new Vector2(0f, 6f); break; }

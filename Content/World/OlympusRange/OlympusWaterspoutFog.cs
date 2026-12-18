@@ -1,7 +1,7 @@
 using Luxcinder.Common.Graphics.Vfx;
 using ReLogic.Content;
 using Terraria.ModLoader;
-using static Luxcinder.Content.World.OlympusRange.OlympusCrossingIncidents;
+using static Luxcinder.Content.World.OlympusRange.OlympusDarkSeaIncidents;
 
 namespace Luxcinder.Content.World.OlympusRange;
 
@@ -16,13 +16,16 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
     private readonly Color[] _surfaceSamples = new Color[SurfaceSamples];
     private Texture2D _densityAtlas;
     private Texture2D _surfaceProfile;
+    private (uint Tick, float Center, float Width, View Projection)? _surfaceFrame;
 
     private const int LargeHeight = 732;
     private const int SmallHeight = 702;
 
-    internal readonly record struct View(Vector2 Foot, float Scale, float Near, float Depth);
+    internal readonly record struct View(Vector2 Foot, float Scale, float Near, float Depth, bool Layered);
 
-    internal static View Project(WaterspoutPosition position, float observerX)
+    internal enum Layer { BehindClouds, AboveClouds, SeaSpray }
+
+    internal static View Project(WaterspoutPosition position, float observerX, bool layered = false)
     {
         float offset = position.X - observerX;
         float distance = Math.Abs(offset);
@@ -40,7 +43,8 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
             laneFalloff * beyond / (laneFalloff + beyond), offset);
         float horizonOffset = offset * .41f / (1f + distance / 2200f);
         float worldX = observerX + MathHelper.Lerp(laneOffset, horizonOffset, Fade(.25f, .82f, position.Offshore));
-        return new View(new Vector2(worldX, Surface - 102f * MathF.Pow(depth, 1.25f)), scale, near, depth);
+        float reach = layered ? OlympusLayeredSea.HorizonDistance - 12f : 102f;
+        return new View(new Vector2(worldX, Surface - reach * MathF.Pow(depth, 1.25f)), scale, near, depth, layered);
     }
 
     private static float MainScale(bool big, View projection) =>
@@ -54,14 +58,14 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
 
     private static float ForegroundOpacity(float depth) => 1f - Fade(.10f, .51f, depth);
 
-    private static float SprayAmount(OlympusCrossingIncidents state, float depth) =>
+    private static float SprayAmount(OlympusDarkSeaIncidents state, float depth) =>
         Fade(state.IsLargeSpout ? .65f : .35f, state.IsLargeSpout ? 6f : 4.6f, state.Seconds) *
         (1f - Fade(.55f, 1f, state.SpoutBreakup)) * MathHelper.Lerp(1f, .20f, depth);
 
     private static float SurfaceSpray(float spray, View view) =>
         spray * (1f - Fade(.035f, .42f, view.Depth)) * ForegroundOpacity(view.Depth) * Fade(.04f, .45f, view.Near);
 
-    internal static Vector4 SubmergedVortex(OlympusCrossingIncidents state, float observerX, float visibleWidth)
+    internal static Vector4 SubmergedVortex(OlympusDarkSeaIncidents state, float observerX, float visibleWidth)
     {
         if (state.Kind is not (Incident.LargeSpout or Incident.SmallSpout)) return Vector4.Zero;
         bool big = state.IsLargeSpout;
@@ -73,7 +77,7 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
     }
 
     internal void Draw(SpriteBatch batch, Texture2D pixel, Matrix transform, Vector2 camera, View projection,
-        Rectangle visible, float night, OlympusCrossingIncidents state, bool background)
+        Rectangle visible, float night, OlympusDarkSeaIncidents state, Layer layer)
     {
         bool big = state.IsLargeSpout;
         float depth = projection.Depth;
@@ -84,8 +88,21 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         float dissolve = 1f - Fade(.72f, 1f, breakup);
         float condensation = Fade(0f, .16f, grow) * (.46f + .54f * grow) * (1f - .64f * breakup) * dissolve;
         float spray = SprayAmount(state, depth);
-        float seaSpray = background ? 0f : SurfaceSpray(spray, projection);
-        if (!background && seaSpray <= .003f) return;
+        bool drawClouds = layer == Layer.AboveClouds;
+        float aboveClouds = Fade(.15f, .75f, near);
+        float columnOpacity = layer switch
+        {
+            Layer.BehindClouds => 1f - aboveClouds,
+            Layer.AboveClouds => aboveClouds,
+            _ => 0f
+        };
+        float seaSpray = layer switch
+        {
+            Layer.SeaSpray => SurfaceSpray(spray, projection),
+            Layer.BehindClouds when projection.Layered => spray * (1f - ForegroundOpacity(depth)) * .72f,
+            _ => 0f
+        };
+        if (!drawClouds && columnOpacity <= 0f && seaSpray <= .003f) return;
         float storm = state.SpoutCloudCover;
         if (storm <= .002f && condensation <= .003f && spray <= .003f) return;
         Vector2 foot = projection.Foot - camera;
@@ -95,7 +112,8 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         int upper = (int)MathF.Ceiling(height * 1.08f);
         int lower = (int)MathF.Ceiling(height * .14f);
         var bounds = new Rectangle((int)foot.X - halfWidth, (int)foot.Y - upper, halfWidth * 2, upper + lower);
-        bool drawColumn = background && bounds.Intersects(visible) && (condensation > .003f || spray > .003f);
+        bool drawColumn = columnOpacity > 0f && bounds.Intersects(visible) && (condensation > .003f || spray > .003f);
+        if (!drawClouds && !drawColumn && seaSpray <= .003f) return;
         float tip = MathHelper.Lerp(big ? .73f : .79f, -.055f, grow) + breakup * (big ? .37f : .50f);
         float ceiling = 1.09f - breakup * .10f;
         float spread = Fade(.10f, big ? 6.2f : 4.25f, time);
@@ -128,11 +146,12 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         fog.Parameters["uShape"].SetValue(new Vector4(tip, ceiling, spray, big ? 1f : 0f));
         fog.Parameters["uAmbient"].SetValue(sky);
         fog.Parameters["uScatter"].SetValue(new Vector4(light, horizontalLight));
-        fog.Parameters["uAtmosphere"].SetValue(new Vector2(depth, 1f));
+        fog.Parameters["uAtmosphere"].SetValue(new Vector2(depth, columnOpacity));
+        OlympusBoatLanterns.Apply(fog);
         state.TryGetSpoutLightning(out var lightning);
         float flash = lightning.Flash * VfxSystem.Settings.FlashGain;
 
-        if (background && storm > .002f)
+        if (drawClouds && storm > .002f)
         {
             float shoulder = foot.X + state.Direction * cloudWidth * .04f;
             float cloudTop = foot.Y - crown;
@@ -148,7 +167,7 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
 
         if (drawColumn || seaSpray > .003f)
         {
-            SampleSurface(batch.GraphicsDevice, (int)foot.X + camera.X, halfWidth);
+            SampleSurface(batch.GraphicsDevice, (int)foot.X + camera.X, halfWidth, projection);
             fog.Parameters["uSurfaceProfile"].SetValue(_surfaceProfile);
             fog.Parameters["uWaterline"].SetValue(new Vector4(OlympusStormSea.MaxLift, depth,
                 Surface - projection.Foot.Y, 1f / SurfaceSamples));
@@ -182,25 +201,31 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         }
     }
 
-    private void SampleSurface(GraphicsDevice device, float center, float halfWidth)
+    private void SampleSurface(GraphicsDevice device, float center, float halfWidth, View view)
     {
         // Pack the rendered wave height, breaking intensity and open-water mask for both passes.
+        var frame = (Main.GameUpdateCount, center, halfWidth, view);
+        if (_surfaceFrame == frame) return;
         _surfaceProfile ??= new Texture2D(device, SurfaceSamples, 1);
         Vector3 phases = OlympusStormSea.Phases;
         for (int i = 0; i < SurfaceSamples; i++)
         {
             float x = center + MathHelper.Lerp(-halfWidth, halfWidth, i / (SurfaceSamples - 1f));
-            float storm = OlympusCrossingWeather.StormAt(x);
+            float storm = OlympusDarkSeaWeather.StormAt(x);
             float lift = OlympusStormSea.LiftAt(x, phases, storm);
             float breaking = OlympusStormSea.BreakingAt(x, phases, storm);
-            float water = OlympusCrossingWaterDepth.OpenWater(x, Surface) ? 1f : 0f;
-            _surfaceSamples[i] = new Color(lift / OlympusStormSea.MaxLift, breaking, water, 1f);
+            float water = OlympusDarkSeaWaterDepth.OpenWater(x, Surface, view.Layered) ? 1f : 0f;
+            float contactLift = view.Layered ? OlympusLayeredSea.OffshoreLift(lift, Surface - view.Foot.Y) :
+                lift * (1f - view.Depth);
+            _surfaceSamples[i] = new Color(lift / OlympusStormSea.MaxLift, breaking, water,
+                contactLift / OlympusStormSea.MaxLift);
         }
         _surfaceProfile.SetData(_surfaceSamples);
+        _surfaceFrame = frame;
     }
 
     private void DrawSpray(SpriteBatch batch, Texture2D pixel, Matrix transform, Vector2 foot, float halfWidth,
-        OlympusCrossingIncidents state, float depth, float rise, float size, float spray, float night, float flash, float steps)
+        OlympusDarkSeaIncidents state, float depth, float rise, float size, float spray, float night, float flash, float steps)
     {
         bool big = state.IsLargeSpout;
         float time = state.Seconds;
@@ -232,14 +257,17 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
                 float water = MathHelper.Lerp(a.B, b.B, sample - left) / 255f;
                 if (water < .5f) continue;
 
-                float wave = OlympusStormSea.MaxLift * MathHelper.Lerp(a.R, b.R, sample - left) / 255f;
-                Vector2 at = new(across * halfWidth, height + wave * (1f - depth));
+                float wave = OlympusStormSea.MaxLift * MathHelper.Lerp(a.A, b.A, sample - left) / 255f;
+                Vector2 at = new(across * halfWidth, height + wave);
                 float alpha = Fade(.02f, .19f, age) * (1f - Fade(.54f, .98f, age)) *
                     spray * MathHelper.Lerp(.34f, .89f, seed.W);
                 Vector2 velocity = new((travel + 2f * gust * age) * halfWidth,
                     -power * (rising ? 1f : 4f - 8f * age));
                 float length = MathHelper.Lerp(1.4f, 6.6f, seed.Y) * size;
-                batch.Draw(pixel, foot + new Vector2(at.X, -at.Y), PixelSource, foam * alpha,
+                Vector2 position = foot + new Vector2(at.X, -at.Y);
+                Color lit = OlympusBoatLanterns.LightSpray(foam, position + Main.screenPosition,
+                    16f + depth * 290f, ref alpha);
+                batch.Draw(pixel, position, PixelSource, lit * alpha,
                     velocity.ToRotation(), new Vector2(.5f), new Vector2(length, 1f), SpriteEffects.None, 0f);
             }
         }
@@ -259,6 +287,9 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         Matrix transform, Rectangle bounds)
     {
         fog.CurrentTechnique = fog.Techniques[technique];
+        Vector2 world = Main.screenPosition + new Vector2(bounds.X, bounds.Y);
+        fog.Parameters["uBoatFogArea"].SetValue(new Vector4(world.X,
+            world.Y - OlympusDarkSeaWaterDepth.SurfaceWorldY, bounds.Width * pixel.Width, bounds.Height * pixel.Height));
         batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
             DepthStencilState.None, RasterizerState.CullNone, fog, transform);
         try { batch.Draw(pixel, bounds, PixelSource, Color.White); }
@@ -271,6 +302,7 @@ internal sealed class OlympusWaterspoutFog(Asset<Effect> effect)
         if (_surfaceProfile is { } surface) Main.QueueMainThreadAction(surface.Dispose);
         _densityAtlas = null;
         _surfaceProfile = null;
+        _surfaceFrame = null;
     }
 
     private static Texture2D CreateDensityAtlas(GraphicsDevice device)

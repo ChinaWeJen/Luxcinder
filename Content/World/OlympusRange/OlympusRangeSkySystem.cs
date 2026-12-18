@@ -36,6 +36,29 @@ namespace Luxcinder.Content.World.OlympusRange
 
         public override void OnWorldUnload() => _sky.Reset();
 
+        public override void ModifySunLightColor(ref Color tileColor, ref Color backgroundColor)
+        {
+            if (Main.gameMenu || Main.dedServ)
+                return;
+
+            if (_sky.SnowTint > 0f)
+            {
+                Color floor = new Color(65, 89, 126) * _sky.SnowTint;
+                tileColor = new Color(Math.Max(tileColor.R, floor.R), Math.Max(tileColor.G, floor.G),
+                    Math.Max(tileColor.B, floor.B), tileColor.A);
+            }
+
+            float storm = ModContent.GetInstance<OlympusMountainCloudSystem>().BlizzardStrength;
+            if (storm > 0f)
+            {
+                tileColor = DarkenForBlizzard(tileColor, storm * .72f);
+                backgroundColor = DarkenForBlizzard(backgroundColor, storm);
+            }
+        }
+
+        internal static Color DarkenForBlizzard(Color color, float storm) =>
+            Color.Lerp(color, new Color((int)(color.R * .48f), (int)(color.G * .59f), (int)(color.B * .74f), color.A), storm);
+
         private void DrawWorldBackground(On_Main.orig_DrawBG orig, Main self)
         {
             if (_sky.IsFadingOut && !Main.gameMenu && !Main.mapFullscreen)
@@ -62,8 +85,8 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private void DrawSurfaceBackground(On_Main.orig_DrawSurfaceBG orig, Main self)
         {
-            // The crossing draws its own fixed ocean layer against the actual waterline.
-            if (!Main.gameMenu && OlympusCrossing.Active)
+            // The crossing draws its fixed ocean layer at the waterline.
+            if (!Main.gameMenu && (OlympusDarkSea.Local || OlympusNemoPoint.Active))
                 return;
 
             float opacity = _sky.Opacity;
@@ -78,7 +101,7 @@ namespace Luxcinder.Content.World.OlympusRange
             ref Color modifiedTint = ref GetSurfaceBackgroundModified(self);
             Color previousBaseTint = baseTint;
             Color previousModifiedTint = modifiedTint;
-            baseTint *= 1f - opacity;
+            baseTint *= 1f - _sky.ForegroundOpacity;
             try
             {
                 orig(self);

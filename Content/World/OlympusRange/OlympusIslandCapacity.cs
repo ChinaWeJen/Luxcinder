@@ -63,37 +63,45 @@ internal sealed class OlympusIslandCapacity : ModSystem
 
     private static void ExpandMapTargets()
     {
-        int columns = Main.mapTargetX;
+        int columns = Main.maxTilesX / Main.textureMaxWidth + 1;
         int rows = Main.maxTilesY / Main.textureMaxHeight + 1;
-        // Main.checkMap gives the last strip only 600 pixels. A taller
-        // remainder needs the regular strip, followed by an unused last slot.
+        // Main.checkMap makes the last strip smaller in each direction.
+        if (Main.maxTilesX % Main.textureMaxWidth > 400) columns++;
         if (Main.maxTilesY % Main.textureMaxHeight > 600) rows++;
+        int previousColumns = Main.mapTargetX;
         int previousRows = Main.mapTargetY;
-        if (rows <= previousRows) return;
+        columns = Math.Max(columns, previousColumns);
+        rows = Math.Max(rows, previousRows);
+        if (columns == previousColumns && rows == previousRows) return;
 
         var oldTargets = Main.instance.mapTarget;
         var targets = new RenderTarget2D[columns, rows];
         var initialized = new bool[columns, rows];
         var lost = new bool[columns, rows];
-        for (int x = 0; x < columns; x++)
+        List<RenderTarget2D> replaced = [];
+        for (int x = 0; x < previousColumns; x++)
             for (int y = 0; y < previousRows; y++)
             {
-                // Vanilla gives the final strip a reduced height. The old final
-                // strip is now interior, so let Main.checkMap recreate it.
-                if (y == previousRows - 1 && oldTargets[x, y]?.Height != Main.textureMaxHeight) continue;
-                targets[x, y] = oldTargets[x, y];
+                var target = oldTargets[x, y];
+                if (target != null && (x < columns - 1 && target.Width != Main.textureMaxWidth ||
+                    y < rows - 1 && target.Height != Main.textureMaxHeight))
+                {
+                    replaced.Add(target);
+                    continue;
+                }
+                targets[x, y] = target;
                 initialized[x, y] = Main.initMap[x, y];
                 lost[x, y] = Main.mapWasContentLost[x, y];
             }
+
         Main.instance.mapTarget = targets;
         Main.initMap = initialized;
         Main.mapWasContentLost = lost;
+        Main.mapTargetX = columns;
         Main.mapTargetY = rows;
         Main.QueueMainThreadAction(() =>
         {
-            for (int x = 0; x < columns; x++)
-                if (oldTargets[x, previousRows - 1] is { } strip && strip.Height != Main.textureMaxHeight)
-                    strip.Dispose();
+            foreach (var target in replaced) target.Dispose();
         });
     }
 

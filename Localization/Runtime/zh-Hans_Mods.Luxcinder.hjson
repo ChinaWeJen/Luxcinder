@@ -9,6 +9,11 @@ Buffs: {
 		Description: 下沉速度提高 25%，氧气消耗速度提高 35%
 	}
 
+	NemoPoint: {
+		DisplayName: 尼莫点
+		Description: 氧气消耗速度提高 60%，缺氧伤害为原来的 250%。无法使用翅膀和坐骑。死亡时保留物品和钱币。
+	}
+
 	RottingFear: {
 		Current: {
 			Detonation: 当前：即将引爆
@@ -207,6 +212,9 @@ Debug: {
 }
 
 Items: {
+	OlympusBoatItem: {
+	}
+
 	Erosion: {
 		Desc: 攻击增加侵蚀值，50% 解锁双刀，100% 进入狂暴。
 		StatusBase: 侵蚀值：{0}%
@@ -329,26 +337,37 @@ NPCChat2.PlayerNameFallback: 玩家
 NightmaresNucleus.SummonBlocked: 噩梦拒绝在此苏醒。
 UI.CharacterCreation.NameTipPrefix: Luxcinder 模组：
 Keybinds.OlympusSail.DisplayName: 奥林匹斯渡航
-NPCs.OlympusCrossingShark.DisplayName: 渡海鲨鱼
+NPCs.OlympusDarkSeaShark.DisplayName: 暗海鲨鱼
 
 OlympusVoyage: {
 	Depart: 按 {0} 出海前往奥林匹斯
 	Return: 按 {0} 乘船返回大陆
 	BindKey: 在控制设置里绑定渡航键
-	Crossing: 渡海区
+	DarkSea: 暗色之海区域
 	MainlandDirections: ← 海岸     外海 →
+	EastHarborSign: 船在遗迹的箱子里。装备到坐骑栏，在水边按快速坐骑键上船。向东驶过暗海，三峰下便是奥林匹斯西港。
+	WestHarborSign: 向西是暗海。归来的船沿潮线靠岸，进山请循石阶向东。
 	MainlandBoard: 按 {0} 上船
-	HarborDirections: ← 渡海区     奥林匹斯西港 →
+	HarborBoard: 按 {0} 登船返航
+	PreparingPassage: 正在准备海上航道…
 	Boost: Shift 加速
-	LeaveBoat: 右键下船
-	BoardBoat: 右键船体上船
+	LeaveBoat: 按快速坐骑键下船
+	BoardBoat: 右键上船
+	DisembarkBoat: 右键下船
+	RecoverBoat: 长按右键收回船只
+	BoatInventoryFull: 背包已满，腾出一格后才能收回船只。
 	Unavailable: 航线暂时无法通行。
 	RuinsHint: 遗迹位于奥林匹斯。前往世界最东侧的海洋，从那里渡海。
 }
 
 Configs: {
 	LuxcinderWorldGenConfig: {
-		Headers.CrossingEncounters: 渡海偶遇
+		Headers.CrossingEncounters: 暗海偶遇
+
+		UseConnectedOlympusWithLegacySaves: {
+			Label: 使用旧版合并航线
+			Tooltip: 出海驶向暗色之海区域和奥林匹斯山共用的地图，可继续游玩旧版合并存档。
+		}
 
 		CrossingEncounterChance: {
 			Label: 每趟偶遇概率（%）

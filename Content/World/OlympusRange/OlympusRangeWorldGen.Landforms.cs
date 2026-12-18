@@ -23,7 +23,7 @@ namespace Luxcinder.Content.World.OlympusRange
         {
             int offset = x - profile.CenterX;
             float t = offset / (float)profile.IslandHalfWidth;
-            int courtHalfWidth = SpeechlessSeaRuins.TileWidth / 2 + 5;
+            int courtHalfWidth = SpeechlessSeaRuins.TileWidth / 2 + (profile.SnowCovered ? 14 : 5);
             float shoulder = Utils.GetLerpValue(courtHalfWidth, profile.IslandHalfWidth - 2, Math.Abs(offset), true);
             float slope = offset > 0 ? 8f : 3f;
             top = profile.PlateauTopY + (int)MathF.Round(slope * SmoothStep(shoulder) +
@@ -39,10 +39,23 @@ namespace Luxcinder.Content.World.OlympusRange
         private static ushort GetSanctuaryIslandTile(TempleProfile profile, int x, int y, int top, int bottom)
         {
             int depth = y - top;
-            if (depth == 0 && bottom - top > 3)
-                return TileID.Grass;
-            if (depth <= 2 && bottom - top > 5)
-                return TileID.Dirt;
+            if (profile.SnowCovered)
+            {
+                int offset = x - profile.CenterX;
+                float drift = MathF.Sin(offset * 0.105f) + 0.6f * MathF.Sin(offset * 0.23f);
+                int snowDepth = Math.Clamp(4 + (int)MathF.Round(drift * 1.5f), 2, 6);
+                if (depth == 0 || depth < snowDepth && bottom - y >= 2)
+                    return TileID.SnowBlock;
+                if (depth <= snowDepth + 3 && bottom - y >= 2 && drift > 0.15f)
+                    return TileID.IceBlock;
+            }
+            else
+            {
+                if (depth == 0 && bottom - top > 3)
+                    return TileID.Grass;
+                if (depth <= 2 && bottom - top > 5)
+                    return TileID.Dirt;
+            }
 
             float seam = MathF.Sin((x - profile.CenterX) * 0.17f + y * 0.39f);
             float eroded = MathF.Sin(x * 0.092f - y * 0.11f);

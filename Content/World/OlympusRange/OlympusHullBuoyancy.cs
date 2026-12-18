@@ -1,9 +1,11 @@
+using Luxcinder.Content.Vehicles.Boats;
+
 namespace Luxcinder.Content.World.OlympusRange;
 
 internal struct OlympusHullBuoyancy
 {
     internal const float ProbeOffset = 104f;
-    private const float Draft = 12f;
+    private const float Draft = BoatMount.Draft;
     private const float Stiffness = .018f;
     private const float WaterDamping = .21f;
     private const float MaxSurfaceSpeed = 4.5f;
@@ -16,6 +18,10 @@ internal struct OlympusHullBuoyancy
 
     internal float Heave { get; private set; }
     internal float Pitch => MathF.Atan2(_trim, ProbeOffset);
+    internal float VerticalSpeed => _velocity.X;
+
+    internal Vector3 ImmersionAt(Vector3 water) =>
+        new Vector3(Heave - _trim, Heave, Heave + _trim) - water + new Vector3(Draft);
 
     internal void Update(Vector3 water)
     {
@@ -28,9 +34,8 @@ internal struct OlympusHullBuoyancy
             return;
         }
 
-        Vector3 hull = new(Heave - _trim, Heave, Heave + _trim);
         Vector3 hullVelocity = new(_velocity.X - _velocity.Y, _velocity.X, _velocity.X + _velocity.Y);
-        Vector3 immersion = hull - water + new Vector3(Draft);
+        Vector3 immersion = ImmersionAt(water);
         Vector3 waterVelocity = Vector3.Clamp(water - _lastWater, new Vector3(-MaxSurfaceSpeed), new Vector3(MaxSurfaceSpeed));
         Vector3 wet = Vector3.Clamp(immersion / Draft, Vector3.Zero, Vector3.One);
         // Immersion supplies buoyancy at each probe; drag depends on its speed relative to the passing water.

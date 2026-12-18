@@ -9,6 +9,7 @@ namespace Luxcinder.Content.World.OlympusRange
         private const float HorizontalFadeRatio = 0.18f;
         private const float VerticalFadeRatio = 0.12f;
         private const float ActivationThreshold = 0.01f;
+        private const float PlainLayerFadeTiles = 96f;
 
         public override SceneEffectPriority Priority => SceneEffectPriority.Environment;
         public override int Music => OlympusRangeMusicSystem.GetCurrentMusicSlot();
@@ -20,19 +21,36 @@ namespace Luxcinder.Content.World.OlympusRange
 
         public override float GetWeight(Player player) => CalculateTargetBlend(player);
 
-        internal static bool IsPlayerInBackgroundRange(Player player) =>
-            CalculateTargetBlend(player, fadeAtEdges: false) > 0f;
+        internal static (float MountainDistance, float Coast, float Inland) GetBackgroundLocation(Player player)
+        {
+            if (IsPlayerInCaveOrTemple(player))
+                return (0f, 0f, 1f);
+            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX) ||
+                player.Center.Y / 16f >= GetBottomLimitY(out _, out _))
+                return (float.PositiveInfinity, 0f, 0f);
 
-        internal static float CalculateTargetBlend(Player player) =>
-            CalculateTargetBlend(player, fadeAtEdges: true);
+            float playerX = player.Center.X / 16f;
+            float mountainDistance = Math.Max(0f, Math.Max(startX - playerX, playerX - endX));
+            if (!OlympusIsland.Active || playerX > endX)
+                return (mountainDistance, 0f, 1f);
 
-        private static float CalculateTargetBlend(Player player, bool fadeAtEdges)
+            float coast = SmoothStep((player.Center.X - OlympusIsland.HarborApproachX) /
+                (OlympusIsland.PierWestX - OlympusIsland.HarborApproachX));
+            if (coast <= 0f && playerX < startX)
+                return (float.PositiveInfinity, 0f, 0f);
+
+            float midpoint = OlympusIsland.WestPlainMidpoint(startX);
+            float fadeStart = midpoint - PlainLayerFadeTiles * 0.5f;
+            float fadeEnd = Math.Min(startX, midpoint + PlainLayerFadeTiles * 0.5f);
+            float inland = SmoothStep((playerX - fadeStart) / (fadeEnd - fadeStart));
+            return (mountainDistance, coast, inland);
+        }
+
+        internal static float CalculateTargetBlend(Player player)
         {
             if (player == null || Main.gameMenu)
                 return 0f;
-            if (OlympusRangeCaveEcology.IsPlayerInCave(player))
-                return 1f;
-            if (IsPlayerInTempleRange(player))
+            if (IsPlayerInCaveOrTemple(player))
                 return 1f;
             if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
                 return 0f;
@@ -42,25 +60,9 @@ namespace Luxcinder.Content.World.OlympusRange
                 return 0f;
 
             float playerY = player.Center.Y / 16f;
-            int peakY;
-            int rangeBaseY;
-            if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out peakY, out rangeBaseY))
-            {
-                peakY = ClampInt((int)(Main.worldSurface * 0.35f), 20, (int)Main.worldSurface);
-                rangeBaseY = ClampInt((int)Main.worldSurface, peakY + 10, Main.maxTilesY - 10);
-            }
-
-            int mountainHeight = Math.Max(10, rangeBaseY - peakY);
-            float extraDown = mountainHeight * 0.70f;
-            float bottomLimitY = rangeBaseY + extraDown;
-            if (bottomLimitY > Main.maxTilesY - 10)
-                bottomLimitY = Main.maxTilesY - 10;
-            if (bottomLimitY < peakY + 8)
-                bottomLimitY = peakY + 8;
+            float bottomLimitY = GetBottomLimitY(out int peakY, out int mountainHeight);
             if (playerY >= bottomLimitY)
                 return 0f;
-            if (!fadeAtEdges)
-                return 1f;
 
             float halfWidth = (endX - startX) * 0.5f;
             float fadeBand = Math.Min(halfWidth, Math.Max(6f, (endX - startX + 1) * HorizontalFadeRatio));
@@ -88,19 +90,35 @@ namespace Luxcinder.Content.World.OlympusRange
             return MathHelper.Clamp(horizontalBlend * verticalBlend, 0f, 1f);
         }
 
-        private static bool IsPlayerInTempleRange(Player player)
+        private static float GetBottomLimitY(out int peakY, out int mountainHeight)
         {
-            if (!OlympusRangeWorldSystem.TryGetTempleBounds(out int left, out int right, out int top, out int bottom))
+            if (!OlympusRangeWorldSystem.TryGetVerticalBounds(out peakY, out int rangeBaseY))
+            {
+                peakY = ClampInt((int)(Main.worldSurface * 0.35f), 20, (int)Main.worldSurface);
+                rangeBaseY = ClampInt((int)Main.worldSurface, peakY + 10, Main.maxTilesY - 10);
+            }
+
+            mountainHeight = Math.Max(10, rangeBaseY - peakY);
+            float bottomLimitY = Math.Min(rangeBaseY + mountainHeight * 0.70f, Main.maxTilesY - 10);
+            return Math.Max(bottomLimitY, peakY + 8);
+        }
+
+        private static bool IsPlayerInCaveOrTemple(Player player) =>
+            OlympusRangeCaveEcology.IsPlayerInCave(player) || IsPlayerInTempleRange(player);
+
+        internal static bool IsPlayerInTempleRange(Player player, bool includeApproach = true)
+        {
+            if (player == null || !OlympusRangeWorldSystem.TryGetTempleBounds(out int left, out int right, out int top, out int bottom))
                 return false;
 
-            const int ExpandX = 40;
-            const int ExpandY = 30;
+            int paddingX = includeApproach ? 40 : 0;
+            int paddingY = includeApproach ? 30 : 0;
             float playerX = player.Center.X / 16f;
             float playerY = player.Center.Y / 16f;
-            return playerX >= left - ExpandX &&
-                   playerX <= right + ExpandX &&
-                   playerY >= top - ExpandY &&
-                   playerY <= bottom + ExpandY;
+            return playerX >= left - paddingX &&
+                   playerX <= right + paddingX &&
+                   playerY >= top - paddingY &&
+                   playerY <= bottom + paddingY;
         }
 
         private static float SmoothStep(float t)

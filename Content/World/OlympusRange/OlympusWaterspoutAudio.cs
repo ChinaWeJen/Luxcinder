@@ -1,14 +1,14 @@
 using ReLogic.Utilities;
 using Terraria.Audio;
 using Terraria.ModLoader;
-using static Luxcinder.Content.World.OlympusRange.OlympusCrossingIncidents;
+using static Luxcinder.Content.World.OlympusRange.OlympusDarkSeaIncidents;
 
 namespace Luxcinder.Content.World.OlympusRange;
 
 [Autoload(Side = ModSide.Client)]
 internal sealed class OlympusWaterspoutAudio : ModSystem
 {
-    private const string Path = "Luxcinder/Assets/Sounds/OlympusCrossing/";
+    private const string Path = "Luxcinder/Assets/Sounds/OlympusDarkSea/";
     private const float Silence = .002f;
     private static readonly SoundStyle LargeWind = new(Path + "LargeWaterspoutWind", SoundType.Ambient)
         { IsLooped = true, MaxInstances = 1, Volume = .92f };
@@ -30,7 +30,7 @@ internal sealed class OlympusWaterspoutAudio : ModSystem
     {
         Player player = Main.LocalPlayer;
         var state = Current;
-        if (!OlympusCrossing.Active || Main.gameMenu || !player.active || player.dead || Main.ambientVolume <= 0f ||
+        if (!OlympusDarkSea.Local || Main.gameMenu || !player.active || player.dead || Main.ambientVolume <= 0f ||
             state.Kind is not (Incident.LargeSpout or Incident.SmallSpout))
         {
             StopAudio();
@@ -49,7 +49,7 @@ internal sealed class OlympusWaterspoutAudio : ModSystem
         float distance = Math.Abs(spout.X - player.Center.X);
         float growth = state.SpoutGrowth;
         float breakup = state.SpoutBreakup;
-        float headDepth = player.Top.Y + 6f - OlympusCrossingWaterDepth.SurfaceWorldY;
+        float headDepth = player.Top.Y + 6f - OlympusDarkSeaWaterDepth.SurfaceWorldY;
         float underwater = Fade(5f, large ? 245f : 155f, headDepth);
 
         float windRange = 1f - Fade(large ? 390f : 195f, large ? 3650f : 2380f, distance);
@@ -84,14 +84,14 @@ internal sealed class OlympusWaterspoutAudio : ModSystem
         sound.Position = Main.Camera.Center + new Vector2(_horizontalOffset, 0f);
         sound.Volume = _windGain;
         sound.Pitch = _windPitch;
-        return OlympusCrossing.Active && !Main.gameMenu;
+        return OlympusDarkSea.Local && !Main.gameMenu;
     }
 
     private bool UpdateStormBed(ActiveSound sound)
     {
         sound.Volume = _bedGain;
         sound.Pitch = _bedPitch;
-        return OlympusCrossing.Active && !Main.gameMenu;
+        return OlympusDarkSea.Local && !Main.gameMenu;
     }
 
     public override void OnWorldUnload() => StopAudio();

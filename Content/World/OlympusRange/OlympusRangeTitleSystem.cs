@@ -1,8 +1,12 @@
+#nullable enable
+
 using System;
-using Luxcinder.Common.Systems;
 using System.Collections.Generic;
+using Luxcinder.Common.Graphics.Vfx;
+using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
+using ReLogic.Content;
 using ReLogic.Graphics;
 using Terraria;
 using Terraria.GameContent;
@@ -15,13 +19,36 @@ namespace Luxcinder.Content.World.OlympusRange
     internal sealed class OlympusRangeTitleSystem : ModSystem
     {
         private const string BiomeNameKey = "Mods.Luxcinder.WorldGen.OlympusRange.Name";
-        private const int FadeInTicks = 42;
-        private const int HoldTicks = 150;
-        private const int FadeOutTicks = OlympusRangePlayer.TitleDurationTicks - FadeInTicks - HoldTicks;
-        private const float TitleScale = 0.78f;
-        private const float ScreenYRatio = 0.17f;
+        private const int FormationTicks = 55;
+        private const int HoldTicks = 120;
+        private const int DispersalTicks = OlympusRangePlayer.TitleDurationTicks - FormationTicks - HoldTicks;
+        private const float TitleScale = 0.94f;
+        private const float ScreenInset = 24f;
+        private const int MaskPadding = 40;
+
+        private Asset<Effect>? _effect;
+        private RenderTarget2D? _glyphMask;
+        private DynamicSpriteFont? _cachedFont;
+        private string? _cachedTitle;
 
         public override bool IsLoadingEnabled(Mod mod) => !Main.dedServ;
+
+        public override void Load()
+        {
+            _effect = Mod.Assets.Request<Effect>("Assets/Shaders/OlympusMountainClouds");
+            Main.OnPreDraw += PrepareGlyphMask;
+        }
+
+        public override void Unload()
+        {
+            Main.OnPreDraw -= PrepareGlyphMask;
+            if (_glyphMask is { } mask)
+                Main.QueueMainThreadAction(mask.Dispose);
+            _glyphMask = null;
+            _cachedFont = null;
+            _cachedTitle = null;
+            _effect = null;
+        }
 
         public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
         {
@@ -35,90 +62,134 @@ namespace Luxcinder.Content.World.OlympusRange
                 InterfaceScaleType.UI));
         }
 
-        private static bool DrawTitle()
+        private void PrepareGlyphMask(GameTime _)
         {
-            if (Main.gameMenu || Main.LocalPlayer == null || !Main.LocalPlayer.active)
-                return true;
+            if (_effect is not { IsLoaded: true } || GetRemainingTicks() <= 0)
+                return;
 
-            OlympusRangePlayer rangePlayer = Main.LocalPlayer.GetModPlayer<OlympusRangePlayer>();
-            int remaining = rangePlayer.TitleTicksRemaining;
+            string title = GetBiomeName();
+            DynamicSpriteFont font = FontAssets.DeathText.Value;
+            SpriteBatch batch = Main.spriteBatch;
+            GraphicsDevice device = batch.GraphicsDevice;
+            if (_glyphMask is { IsDisposed: false, IsContentLost: false } cached &&
+                cached.GraphicsDevice == device && font == _cachedFont && title == _cachedTitle)
+                return;
+
+            Vector2 textSize = font.MeasureString(title);
+            Vector2 size = textSize * TitleScale;
+            int width = (int)MathF.Ceiling(size.X) + MaskPadding * 2;
+            int height = (int)MathF.Ceiling(size.Y) + MaskPadding * 2;
+            using var state = new VfxDeviceState(device, targets: true);
+            if (_glyphMask is not { IsDisposed: false } mask ||
+                mask.GraphicsDevice != device || mask.Width != width || mask.Height != height)
+            {
+                _glyphMask?.Dispose();
+                _glyphMask = new RenderTarget2D(device, width, height, false, SurfaceFormat.Color, DepthFormat.None, 0,
+                    RenderTargetUsage.PreserveContents);
+            }
+
+            device.SetRenderTarget(_glyphMask);
+            device.Clear(Color.Transparent);
+            batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                DepthStencilState.None, RasterizerState.CullNone);
+            try
+            {
+                batch.DrawString(font, title, new Vector2(width, height) * 0.5f, Color.White,
+                    0f, textSize * 0.5f, TitleScale, SpriteEffects.None, 0f);
+            }
+            finally
+            {
+                batch.End();
+            }
+            _cachedFont = font;
+            _cachedTitle = title;
+        }
+
+        private bool DrawTitle()
+        {
+            int remaining = GetRemainingTicks();
             if (remaining <= 0)
                 return true;
 
             int elapsed = OlympusRangePlayer.TitleDurationTicks - remaining;
-            float opacity = CalculateOpacity(elapsed);
-            if (opacity <= 0.001f)
-                return true;
+            float phase = GetIcePhase(elapsed);
 
-            float uiScale = Math.Max(Main.UIScale, 0.01f);
-            float uiWidth = Main.screenWidth / uiScale;
-            float uiHeight = Main.screenHeight / uiScale;
-            float entrance = SmoothStep(MathHelper.Clamp(elapsed / (float)FadeInTicks, 0f, 1f));
-            Vector2 anchor = new(
-                uiWidth * 0.5f,
-                uiHeight * ScreenYRatio + MathHelper.Lerp(10f, 0f, entrance));
-
+            SpriteBatch batch = Main.spriteBatch;
+            Viewport viewport = batch.GraphicsDevice.Viewport;
+            Matrix transform = Main.UIScaleMatrix;
+            Vector2 bottomRight = Vector2.Transform(new Vector2(viewport.Width, viewport.Height), Matrix.Invert(transform));
             string title = GetBiomeName();
             DynamicSpriteFont font = FontAssets.DeathText.Value;
-            Vector2 origin = font.MeasureString(title) * 0.5f;
-            Color textColor = new Color(224, 241, 246) * opacity;
-            Color shadowColor = new Color(7, 16, 22) * (opacity * 0.82f);
+            if (_effect is { IsLoaded: true } asset && _glyphMask is { IsDisposed: false, IsContentLost: false } mask &&
+                _cachedFont == font && _cachedTitle == title)
+            {
+                Vector2 anchor = bottomRight - new Vector2(ScreenInset) - new Vector2(mask.Width, mask.Height) * 0.5f;
+                DrawMistTitle(batch, asset.Value, mask, anchor, transform, elapsed / 60f, phase);
+                return true;
+            }
 
+            Vector2 origin = font.MeasureString(title) * 0.5f;
+            Vector2 fallbackAnchor = bottomRight - new Vector2(ScreenInset + MaskPadding) - origin * TitleScale;
+            float opacity = MathHelper.SmoothStep(0f, 1f, 1f - Math.Abs(phase));
             Utils.DrawBorderStringFourWay(
-                Main.spriteBatch,
+                batch,
                 font,
                 title,
-                anchor.X,
-                anchor.Y,
-                textColor,
-                shadowColor,
+                fallbackAnchor.X,
+                fallbackAnchor.Y,
+                new Color(233, 247, 255) * opacity,
+                new Color(13, 23, 42) * (opacity * 0.86f),
                 origin,
                 TitleScale);
 
-            DrawAccents(anchor, origin.X * TitleScale, opacity * entrance);
             return true;
         }
 
-        private static void DrawAccents(Vector2 anchor, float halfTextWidth, float opacity)
+        private static void DrawMistTitle(SpriteBatch batch, Effect effect, Texture2D mask, Vector2 anchor,
+            Matrix transform, float time, float phase)
         {
-            Texture2D pixel = TextureAssets.MagicPixel.Value;
-            const float Gap = 18f;
-            const float LineWidth = 54f;
-            float y = anchor.Y + 4f;
-            Color outer = new Color(134, 187, 200) * (opacity * 0.42f);
-            Color inner = new Color(225, 244, 247) * (opacity * 0.72f);
-
-            Main.spriteBatch.Draw(pixel, new Rectangle(
-                (int)(anchor.X - halfTextWidth - Gap - LineWidth),
-                (int)y,
-                (int)LineWidth,
-                1), outer);
-            Main.spriteBatch.Draw(pixel, new Rectangle(
-                (int)(anchor.X + halfTextWidth + Gap),
-                (int)y,
-                (int)LineWidth,
-                1), outer);
-            Main.spriteBatch.Draw(pixel, new Rectangle(
-                (int)(anchor.X - halfTextWidth - Gap - 18f),
-                (int)y,
-                18,
-                1), inner);
-            Main.spriteBatch.Draw(pixel, new Rectangle(
-                (int)(anchor.X + halfTextWidth + Gap),
-                (int)y,
-                18,
-                1), inner);
+            GraphicsDevice device = batch.GraphicsDevice;
+            Texture previousNoise = device.Textures[2];
+            SamplerState previousSampler = device.SamplerStates[2];
+            effect.Parameters["uTitle"].SetValue(new Vector4(1f / mask.Width, 1f / mask.Height, time, phase));
+            effect.Parameters["uTitleInkSize"].SetValue(new Vector2(mask.Width - MaskPadding * 2, mask.Height - MaskPadding * 2));
+            effect.Parameters["uNoise"].SetValue(LuxNoiseTextures.Soft);
+            effect.CurrentTechnique = effect.Techniques["OlympusTitle"];
+            batch.End();
+            try
+            {
+                batch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, RasterizerState.CullNone, effect, transform);
+                try
+                {
+                    batch.Draw(mask, anchor, null, Color.White, 0f, new Vector2(mask.Width, mask.Height) * 0.5f,
+                        1.0f, SpriteEffects.None, 0f);
+                }
+                finally
+                {
+                    batch.End();
+                }
+            }
+            finally
+            {
+                effect.Parameters["uNoise"].SetValue((Texture2D?)null);
+                device.Textures[2] = previousNoise;
+                device.SamplerStates[2] = previousSampler;
+                batch.Begin(SpriteSortMode.Deferred, null, null, null, null, null, transform);
+            }
         }
 
-        private static float CalculateOpacity(int elapsed)
-        {
-            if (elapsed < FadeInTicks)
-                return SmoothStep(elapsed / (float)FadeInTicks);
-            if (elapsed < FadeInTicks + HoldTicks)
-                return 1f;
+        private static int GetRemainingTicks() =>
+            !Main.gameMenu && !Main.mapFullscreen && Main.LocalPlayer is { active: true, dead: false } player
+                ? player.GetModPlayer<OlympusRangePlayer>().TitleTicksRemaining
+                : 0;
 
-            float fadeOut = (elapsed - FadeInTicks - HoldTicks) / (float)Math.Max(1, FadeOutTicks);
-            return 1f - SmoothStep(fadeOut);
+        private static float GetIcePhase(int elapsed)
+        {
+            if (elapsed < FormationTicks)
+                return elapsed / (float)FormationTicks - 1f;
+
+            return MathHelper.Clamp((elapsed - FormationTicks - HoldTicks) / (float)DispersalTicks, 0f, 1f);
         }
 
         private static string GetBiomeName()
@@ -130,12 +201,6 @@ namespace Luxcinder.Content.World.OlympusRange
             return LuxcinderLanguageSystem.CultureName.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
                 ? "奥林匹斯山脉"
                 : "Olympus Range";
-        }
-
-        private static float SmoothStep(float value)
-        {
-            value = MathHelper.Clamp(value, 0f, 1f);
-            return value * value * (3f - 2f * value);
         }
     }
 }

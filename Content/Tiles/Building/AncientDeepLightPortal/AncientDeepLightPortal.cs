@@ -1,3 +1,4 @@
+using Luxcinder.Functions.Features.LockedItems;
 using Microsoft.Xna.Framework;
 using Luxcinder.Common.Systems;
 using Microsoft.Xna.Framework.Graphics;
@@ -209,7 +210,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
 
             if (player.HeldItem == null || player.HeldItem.type != ModContent.ItemType<StrangeStone>() || player.HeldItem.stack <= 0)
             {
-                if (player.HasItem(ModContent.ItemType<StrangeStone>()))
+                if (LuxLockedItemPlayer.HasRelicOrInventoryItem(player, ModContent.ItemType<StrangeStone>()))
                     ShowInteractionMessage("HoldStrangeStone", "需要手持奇异石才能激活传送门。", "Hold the Strange Stone to activate the portal.");
                 else if (Main.netMode == NetmodeID.MultiplayerClient)
                     LuxNet.RequestPortalSummonBoss(Mod, i, j);

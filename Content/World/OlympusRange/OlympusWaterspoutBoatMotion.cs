@@ -1,5 +1,5 @@
 using Luxcinder.Content.Vehicles.Boats;
-using static Luxcinder.Content.World.OlympusRange.OlympusCrossingIncidents;
+using static Luxcinder.Content.World.OlympusRange.OlympusDarkSeaIncidents;
 
 namespace Luxcinder.Content.World.OlympusRange;
 
@@ -22,7 +22,7 @@ internal struct OlympusWaterspoutBoatMotion
     internal float Depth { get; private set; }
     internal bool Airborne => Phase is Stage.Orbit or Stage.Thrown;
 
-    internal float ApplySurfaceWind(OlympusCrossingIncidents incidents, BoatDriver boat, Player rider)
+    internal float ApplySurfaceWind(OlympusDarkSeaIncidents incidents, BoatDriver boat, Player rider)
     {
         if (_recaptureDelay > 0)
         {
@@ -63,7 +63,7 @@ internal struct OlympusWaterspoutBoatMotion
         return 1f - pressure * (large ? .94f : .55f);
     }
 
-    internal static float SmallSpoutRoll(OlympusCrossingIncidents incidents, float worldX)
+    internal static float SmallSpoutRoll(OlympusDarkSeaIncidents incidents, float worldX)
     {
         if (incidents.Kind != Incident.SmallSpout || !incidents.TryGetActiveSpout(out var spout)) return 0f;
 
@@ -77,7 +77,7 @@ internal struct OlympusWaterspoutBoatMotion
 
     private static float LanePressure(WaterspoutPosition spout) => 1f - Fade(.14f, LaneDepth, spout.Offshore);
 
-    internal bool MoveInAir(OlympusCrossingIncidents incidents, BoatDriver boat, Player rider)
+    internal bool MoveInAir(OlympusDarkSeaIncidents incidents, BoatDriver boat, Player rider)
     {
         bool released = false;
         if (Phase == Stage.Orbit)

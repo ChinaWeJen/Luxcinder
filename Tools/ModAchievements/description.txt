@@ -1,0 +1,1 @@
+Browse Terraria and each mod's achievements in separate lists from the original Achievements menu. Select a game or mod icon in the sidebar to switch. Mods using tModLoader's native achievement system appear automatically.

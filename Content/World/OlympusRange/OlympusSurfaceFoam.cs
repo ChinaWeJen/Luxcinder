@@ -25,7 +25,7 @@ internal sealed class OlympusSurfaceFoam
         if (unchecked(tick - _lastStep) < StepTicks) return;
         _lastStep = tick;
 
-        int width = OlympusCrossing.CurrentSeaWidth;
+        int width = OlympusDarkSea.CurrentSeaWidth;
         if (_density.Length != width)
         {
             _density = new float[width];
@@ -38,7 +38,7 @@ internal sealed class OlympusSurfaceFoam
         for (int i = 0; i < width; i++)
         {
             float x = (i + .5f) * Cell;
-            float storm = OlympusCrossingWeather.StormAt(x);
+            float storm = OlympusDarkSeaWeather.StormAt(x);
             float previous = 0f;
             // Trace the foam back through the return flow, which travels less than one cell per step.
             if (_density[i] > 0f || Read(i + 1) > 0f)
@@ -47,7 +47,7 @@ internal sealed class OlympusSurfaceFoam
             float fresh = storm > .45f ? OlympusStormSea.BreakingAt(x, phases, storm) : 0f;
             float deposit = Math.Min(1f, fresh * Deposition + SplashAt(x, crest) + SplashAt(x, landing));
             float density = previous + (1f - previous) * deposit;
-            _next[i] = density >= MinimumDensity && OlympusCrossingWaterDepth.OpenWater(x, OlympusCrossingWaterDepth.SurfaceWorldY)
+            _next[i] = density >= MinimumDensity && OlympusDarkSeaWaterDepth.OpenWater(x, OlympusDarkSeaWaterDepth.SurfaceWorldY)
                 ? density : 0f;
         }
 
@@ -77,8 +77,8 @@ internal sealed class OlympusSurfaceFoam
     internal void Draw(SpriteBatch batch, Texture2D atlas, Vector2 camera, Vector2 topLeft, Vector2 bottomRight,
         float night, float flash)
     {
-        if (_density.Length == 0 || topLeft.Y > OlympusCrossingWaterDepth.SurfaceWorldY + 24f ||
-            bottomRight.Y < OlympusCrossingWaterDepth.SurfaceWorldY - OlympusStormSea.MaxLift)
+        if (_density.Length == 0 || topLeft.Y > OlympusDarkSeaWaterDepth.SurfaceWorldY + 24f ||
+            bottomRight.Y < OlympusDarkSeaWaterDepth.SurfaceWorldY - OlympusStormSea.MaxLift)
             return;
 
         const float spacing = 22f;
@@ -94,7 +94,7 @@ internal sealed class OlympusSurfaceFoam
         {
             float x = (float)(i * (double)spacing + travel);
             float density = Sample(x);
-            if (density < .037f || !OlympusCrossingWaterDepth.OpenWater(x, OlympusCrossingWaterDepth.SurfaceWorldY))
+            if (density < .037f || !OlympusDarkSeaWaterDepth.OpenWater(x, OlympusDarkSeaWaterDepth.SurfaceWorldY))
                 continue;
 
             float lift = OlympusStormSea.LiftAt(x, phases);
@@ -103,7 +103,7 @@ internal sealed class OlympusSurfaceFoam
             float angle = MathF.Atan2(left - right, 32f);
             float variation = .5f + .5f * MathF.Sin(i * 2.39996f);
             float depth = 4.8f + 8f * variation;
-            Vector2 at = new Vector2(x, OlympusCrossingWaterDepth.SurfaceWorldY + depth - lift) - camera;
+            Vector2 at = new Vector2(x, OlympusDarkSeaWaterDepth.SurfaceWorldY + depth - lift) - camera;
             Vector2 size = new(30f + variation * 15f, 6f + density * 11f);
             SpriteEffects flip = (i & 1) == 0 ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
             batch.Draw(atlas, at, source, tint * Math.Min(.83f, density * 1.5f), angle, origin,

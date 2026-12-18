@@ -4,37 +4,18 @@ namespace Luxcinder.Content.World.OlympusRange;
 
 internal struct OlympusBoatWaveMotion
 {
-    private const float Gravity = .34f;
-    private const float TakeoffLift = 28f;
-    private const float BreakableLift = 18f;
     private OlympusHullBuoyancy _hull;
     private float _lastX;
-    private float _lastLift;
-    private float _rise;
-    private float _verticalSpeed;
-    private float _lowestLift;
-    private float _launchPush;
-    private float _lastWaterDeck;
-    private float _lastBowWater;
-    private float _lastAirPitch;
+    private float _airClearance;
     private uint _lastTick;
     private Vector3 _lastWater;
+    private Vector3 _lastImmersion;
     private bool _sampled;
-    private bool _brokeCrest;
 
     internal bool Airborne { get; private set; }
     internal float DeckOffset => _hull.Heave;
     internal float Pitch => _hull.Pitch;
-
-    internal void PrepareMovement(Player rider)
-    {
-        if (!Airborne) return;
-        float push = Math.Min(.74f, _launchPush);
-        _launchPush -= push;
-        _verticalSpeed += Gravity - push;
-        rider.velocity.Y = _verticalSpeed;
-        rider.fallStart = (int)(rider.Bottom.Y / 16f);
-    }
+    internal float VerticalSpeed => _hull.VerticalSpeed;
 
     internal void TrackWater(float x)
     {
@@ -48,61 +29,43 @@ internal struct OlympusBoatWaveMotion
         _sampled = true;
     }
 
-    internal void Update(Player rider, BoatDriver boat, float calmDeck, bool canTakeOff)
+    internal void Update(Player rider, BoatDriver boat, bool freeToLift)
     {
         float x = rider.Center.X;
-        float speed = rider.velocity.X;
         ResetAfterTeleport(x);
         uint tick = Main.GameUpdateCount;
         if (_sampled && tick == _lastTick) return;
 
-        Vector3 phases = OlympusStormSea.Phases;
-        Vector3 water = OlympusStormSea.HullWaterLevels(x, phases);
-        float lift = OlympusStormSea.UnbrokenLiftAt(x, phases, OlympusCrossingWeather.StormAt(x));
-        float waterDeck = calmDeck + water.Y;
-        float bowWater = OlympusCrossingWaterDepth.SurfaceWorldY + (rider.direction > 0 ? water.Z : water.X);
+        Vector3 water = OlympusStormSea.HullWaterLevels(x, OlympusStormSea.Phases);
+        _hull.Update(water);
 
-        float rise = lift - _lastLift;
-        if (Airborne)
-            ResolveWaterContact(rider, boat, calmDeck, water, bowWater, lift);
-        else
-        {
-            _hull.Update(water);
-            if (canTakeOff && _sampled && Math.Abs(_hull.Heave - water.Y) <= 9f && lift >= TakeoffLift && Math.Abs(speed) >= 8.5f &&
-                _rise >= .85f && rise >= .30f && _rise - rise >= .13f)
-            {
-                // Release on the upper face as it curves away beneath the moving hull.
-                Airborne = true;
-                _brokeCrest = false;
-                _lowestLift = lift;
-                float launch = Math.Min(6.6f, 3.25f + _rise + (Math.Abs(speed) - 8.5f) * .24f);
-                _launchPush = launch * .29f;
-                _verticalSpeed = -launch + _launchPush;
-                boat.PlaceRiderOnDeck(calmDeck + _hull.Heave);
-                rider.velocity.Y = _verticalSpeed;
-                OlympusBoatAudio.PlayLiftOff(rider, launch);
-            }
-        }
+        // The same heave and trim carry through the crest. Once all probes clear it, there is only gravity.
+        Vector3 immersion = _hull.ImmersionAt(water);
+        float clearance = -Math.Max(immersion.Y, Math.Max(immersion.X, immersion.Z));
+        bool wasAirborne = Airborne;
+        Airborne = freeToLift && clearance >= 0f;
+        if (freeToLift && _sampled)
+            CheckImpacts(rider, boat, water, immersion, wasAirborne && !Airborne && _airClearance >= 2f);
 
+        _airClearance = Airborne ? Math.Max(_airClearance, clearance) : 0f;
         _sampled = true;
         _lastTick = tick;
         _lastX = x;
-        _lastLift = lift;
-        _rise = rise;
-        _lastWaterDeck = waterDeck;
-        _lastBowWater = bowWater;
+        _lastImmersion = immersion;
         _lastWater = water;
-        _lastAirPitch = AirRoll(rider);
     }
 
-    internal Vector2 WakeContact(float calmDeck, float riderFeet, float roll, int heading)
+    internal Vector2 WakeContact(float calmDeck, float riderFeet, float roll, int heading, float speed)
     {
         float bowTrim = MathF.Tan(roll) * OlympusHullBuoyancy.ProbeOffset * heading;
         float sternWater = heading > 0 ? _lastWater.X : _lastWater.Z;
         float bowWater = heading > 0 ? _lastWater.Z : _lastWater.X;
-        return new Vector2(Wetness(sternWater + bowTrim), Wetness(bowWater - bowTrim));
+        // The bow's point of contact moves toward midships as the hull rides higher.
+        float bowProbe = MathHelper.Lerp(1f, .55f, BoatDriver.PlaningAt(speed));
+        return new Vector2(Wetness(sternWater + bowTrim),
+            Wetness(MathHelper.Lerp(_lastWater.Y, bowWater, bowProbe) - bowTrim * bowProbe));
 
-        float Wetness(float lift) => 1f - OlympusCrossingIncidents.Fade(2f, 15f, calmDeck + lift - riderFeet);
+        float Wetness(float lift) => 1f - OlympusDarkSeaIncidents.Fade(2f, 15f, calmDeck + lift - riderFeet);
     }
 
     private void ResetAfterTeleport(float x)
@@ -111,55 +74,39 @@ internal struct OlympusBoatWaveMotion
             this = default;
     }
 
-    private void ResolveWaterContact(Player rider, BoatDriver boat, float calmDeck, Vector3 water, float bowWater, float lift)
+    private void CheckImpacts(Player rider, BoatDriver boat, Vector3 water, Vector3 immersion, bool landed)
     {
-        if (_verticalSpeed < 0f && rider.velocity.Y >= 0f)
-            _verticalSpeed = _launchPush = 0f;
+        float left = EntrySpeed(immersion.X, _lastImmersion.X);
+        float center = EntrySpeed(immersion.Y, _lastImmersion.Y);
+        float right = EntrySpeed(immersion.Z, _lastImmersion.Z);
+        bool facingRight = rider.direction > 0;
+        float bowWater = facingRight ? water.Z : water.X;
+        float bowEntry = facingRight ? right : left;
+        float bowOffset = rider.direction * OlympusHullBuoyancy.ProbeOffset;
+        float speed = Math.Abs(rider.velocity.X);
+        bool breaksCrest = bowEntry >= 2.5f && speed >= 6f && bowWater <= -18f && water.Y - bowWater >= 4f &&
+            OlympusStormSea.RecentBoatImpact is not { Age: < 12 };
 
-        _lowestLift = Math.Min(_lowestLift, lift);
-        float deckY = calmDeck + water.Y;
-        float closingSpeed = Math.Max(0f, _verticalSpeed - (deckY - _lastWaterDeck));
-        bool landed = rider.Bottom.Y >= deckY && closingSpeed > 0f;
-        float airPitch = AirRoll(rider);
-        if (!_brokeCrest && _verticalSpeed > 0f && Math.Abs(rider.velocity.X) >= 6f)
+        if (breaksCrest)
         {
-            float bowOffset = rider.direction * OlympusHullBuoyancy.ProbeOffset;
-            float bowX = rider.Center.X + bowOffset;
-            float bowLift = OlympusCrossingWaterDepth.SurfaceWorldY - bowWater;
-            float bowY = rider.Bottom.Y + BoatMount.DeckHeightAboveWater - 7f +
-                MathF.Tan(airPitch) * bowOffset;
-            float bowClosing = _verticalSpeed + (MathF.Tan(airPitch) - MathF.Tan(_lastAirPitch)) * bowOffset -
-                (bowWater - _lastBowWater);
-            if (bowLift >= BreakableLift && bowLift >= Math.Max(_lowestLift + 6f, lift + 4f) &&
-                bowY >= bowWater && bowClosing > .8f)
-                Splash(rider, boat, bowX, bowClosing, true);
-            else if (landed && lift >= BreakableLift && lift >= _lowestLift + 6f && closingSpeed > .8f)
-                Splash(rider, boat, rider.Center.X, closingSpeed, true);
+            float force = Math.Clamp((speed * .25f + bowEntry * 1.5f) / 18f, 0f, 1f);
+            Splash(rider, boat, rider.Center.X + bowOffset, bowEntry, force, true);
+        }
+        else if (landed && OlympusStormSea.RecentBoatImpact is not { Age: < 4 })
+        {
+            float closingSpeed = Math.Max(center, Math.Max(left, right));
+            if (closingSpeed < 1.75f) return;
+
+            float offset = closingSpeed == center ? 0f : (right > left ? 1f : -1f) * OlympusHullBuoyancy.ProbeOffset;
+            float force = Math.Clamp((speed * .15f + closingSpeed * 1.3f) / 18f, 0f, 1f);
+            Splash(rider, boat, rider.Center.X + offset, closingSpeed, force, false);
         }
 
-        if (!landed) return;
-        if (closingSpeed > 1.4f)
-        {
-            if (!_brokeCrest)
-                Splash(rider, boat, rider.Center.X, closingSpeed, false);
-            else
-            {
-                float strength = Math.Clamp(closingSpeed / 9f, .28f, .65f);
-                if (OlympusStormSea.RecentBoatImpact is { Age: < 4 })
-                    OlympusBoatAudio.PlayImpact(new Vector2(rider.Center.X, OlympusCrossingWaterDepth.SurfaceWorldY + water.Y),
-                        rider.direction, strength, false);
-                else
-                    OlympusStormSea.HitByBoat(rider.Center.X, rider.velocity.X, closingSpeed, rider.direction, strength, false);
-            }
-        }
-        _hull.TouchDown(water, Math.Min(rider.Bottom.Y, deckY + 7f) - calmDeck, airPitch, _verticalSpeed);
-        Airborne = false;
+        static float EntrySpeed(float depth, float lastDepth) => depth > 0f && lastDepth <= 0f ? depth - lastDepth : 0f;
     }
 
-    private void Splash(Player rider, BoatDriver boat, float x, float closingSpeed, bool breakCrest)
+    private static void Splash(Player rider, BoatDriver boat, float x, float closingSpeed, float force, bool breakCrest)
     {
-        _brokeCrest = breakCrest;
-        float force = Math.Clamp((Math.Abs(rider.velocity.X) * .45f + closingSpeed * 1.7f) / 18f, .23f, 1f);
         OlympusStormSea.HitByBoat(x, rider.velocity.X, closingSpeed, rider.direction, force, breakCrest);
         boat.ApplyWaterDrag(force * (breakCrest ? .19f : .09f));
     }
@@ -168,10 +115,8 @@ internal struct OlympusBoatWaveMotion
         float verticalSpeed)
     {
         this = default;
-        Splash(rider, boat, rider.Center.X, verticalSpeed, false);
+        float force = Math.Clamp((Math.Abs(rider.velocity.X) * .45f + verticalSpeed * 1.7f) / 18f, .23f, 1f);
+        Splash(rider, boat, rider.Center.X, verticalSpeed, force, false);
         _hull.TouchDown(water, heave, pitch, verticalSpeed);
     }
-
-    internal static float AirRoll(Player rider) => rider.direction * Math.Clamp(
-        MathF.Atan2(rider.velocity.Y, Math.Max(1f, Math.Abs(rider.velocity.X))) * .52f, -.23f, .23f);
 }

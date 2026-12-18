@@ -97,7 +97,7 @@ namespace Luxcinder.Content.World.OlympusRange
             }
         }
 
-        private sealed record CavePlan(RootCaveLayout Layout, RootCaveLandmarks Mouths, CaveRoom Statue,
+        private sealed record CavePlan(RootCaveLayout Layout, RootCaveLandmarks Mouths, CaveRoom WestHall,
             CaveRoom Basin, CaveRoom Crossing, CaveRoom Gate, CaveRoom Cache, Point RightTurn, Point LowTurn);
 
         private static CavePlan PlanRootCave(OlympusRangeContext context, int depthOffset, int horizontalOffset,
@@ -267,7 +267,7 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private static void BuildRootCave(OlympusRangeContext context, CavePlan plan)
         {
-            var (layout, mouths, statue, basin, crossing, gate, cache, rightTurn, lowTurn) = plan;
+            var (layout, mouths, westHall, basin, crossing, gate, cache, rightTurn, lowTurn) = plan;
             Point leftMouth = mouths.LeftMouth, rightMouth = mouths.RightMouth;
             var valley = context.ValleyProfile;
             WriteRootCaveLayout(layout);
@@ -275,7 +275,8 @@ namespace Luxcinder.Content.World.OlympusRange
             OpenRootCaveEntrance(rightMouth.X, rightMouth.Y);
 
 
-            PlaceRootCaveHall(statue, RuinsSiteId.FateEntrustedStatue);
+            if (!context.Settings.IslandRange)
+                PlaceRootCaveHall(westHall, RuinsSiteId.FateEntrustedStatue);
             PlaceRootCaveHall(gate, RuinsSiteId.AncientRomanGate);
             LightRootCaveFloor(leftMouth.X - 15, valley.TopY + 15);
             LightRootCaveFloor(rightMouth.X + 15, valley.TopY + 15);
@@ -286,7 +287,7 @@ namespace Luxcinder.Content.World.OlympusRange
             LightRootCaveFloor(lowTurn.X, lowTurn.Y);
             TryPlaceRootCaveChest(new Point(basin.Right - 4, basin.Floor.Y), notNearOtherChests: false);
             TryPlaceRootCaveChest(new Point(cache.Floor.X, cache.Floor.Y), notNearOtherChests: false);
-            DressWetRootCave(layout, basin, crossing, statue, gate, rightTurn, cache);
+            DressWetRootCave(layout, basin, crossing, westHall, gate, rightTurn, cache);
             DressRootCaveMouth(leftMouth, -1);
             DressRootCaveMouth(rightMouth, 1);
         }

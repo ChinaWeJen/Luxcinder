@@ -13,6 +13,7 @@ public sealed class LuxLockedItemIdentityGlobalItem : GlobalItem
     public override bool InstancePerEntity => true;
 
     public string InstanceId { get; private set; }
+    internal bool KeepInInventory { get; set; }
 
     private bool _debugBypassActive;
     private bool _questItemBeforeDebugBypass;
@@ -27,6 +28,7 @@ public sealed class LuxLockedItemIdentityGlobalItem : GlobalItem
     {
         LuxLockedItemIdentityGlobalItem clone = (LuxLockedItemIdentityGlobalItem)base.Clone(from, to);
         clone.InstanceId = InstanceId;
+        clone.KeepInInventory = KeepInInventory;
         clone._debugBypassActive = _debugBypassActive;
         clone._questItemBeforeDebugBypass = _questItemBeforeDebugBypass;
         return clone;
@@ -36,12 +38,15 @@ public sealed class LuxLockedItemIdentityGlobalItem : GlobalItem
     {
         EnsureInstanceId();
         tag[SaveKey] = InstanceId;
+        if (KeepInInventory)
+            tag[nameof(KeepInInventory)] = true;
     }
 
     public override void LoadData(Item item, TagCompound tag)
     {
         string savedId = tag.GetString(SaveKey);
         InstanceId = string.IsNullOrWhiteSpace(savedId) ? CreateInstanceId() : savedId;
+        KeepInInventory = tag.GetBool(nameof(KeepInInventory));
     }
 
     public override void NetSend(Item item, BinaryWriter writer)

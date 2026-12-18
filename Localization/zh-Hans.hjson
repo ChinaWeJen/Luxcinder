@@ -160,7 +160,13 @@ Mods: {
 			Failure: 连接失败，冲击波将击碎光墙！
 		}
 
-		VanillaGuide.Chat.LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+		VanillaGuide: {
+			Chat: {
+				LonelyCourage: 你很勇敢，但也很孤独。我们虽然在身旁，但真正面对的人还得是你自己。
+				LegacyBoatDirections: 带上渡海船，去世界东端的海岸。把船装备到坐骑栏，在水边按快速坐骑键上船。一路向东驶过暗海，就能在三座山峰下找到奥林匹斯西港。
+				LegacyBoatInventoryFull: 我给你备了一艘渡海船。先在背包里腾出一格，再来找我。
+			}
+		}
 
 		Projectiles: {
 			AquariusLockRay.DisplayName: 激光锁定
@@ -526,6 +532,11 @@ Mods: {
 		}
 
 		UI: {
+			RelicBag: {
+				Title: 遗物包
+				EmptySlot: 仅存放 Lux 锁定的物品
+			}
+
 			LuxLockedSlot: Lux锁定格
 
 			ModManagement: {
@@ -534,7 +545,11 @@ Mods: {
 			}
 
 			CharacterCreation.NameAffectsStory: 您的取名会影响到剧情发展，请认真填写
-			WorldSelect.StoryInProgress: 正在经历故事发展
+
+			WorldSelect: {
+				StoryInProgress: 正在经历故事发展
+				EnterOlympus: 进入奥林匹斯山
+			}
 		}
 
 		Menu: {
@@ -2098,8 +2113,27 @@ Mods: {
 				// Tooltip: ""
 			}
 
+			OceanSurfaceMode: {
+				Classic2D: {
+					Label: 2D 经典
+					// Tooltip: ""
+				}
+
+				Layered25D: {
+					Label: 2.5D 分层
+					// Tooltip: ""
+				}
+
+				// Tooltip: ""
+			}
+
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder 客户端配置
+
+				OceanSurface: {
+					Label: 海面模式
+					Tooltip: 可选择 2D 经典海面或 2.5D 分层风暴浪。保存后立即生效。
+				}
 
 				BossIntroEnabled: {
 					Label: Boss 名称登场演出
@@ -2107,6 +2141,7 @@ Mods: {
 				}
 
 				Headers: {
+					Ocean: 暗色之海区域
 					UIScale: UI 缩放
 					Dialogue: 对话
 					GloomMessenger: 幽光行者

@@ -9,6 +9,11 @@ Buffs: {
 		Description: Sink 25% faster and use up air 35% faster
 	}
 
+	NemoPoint: {
+		DisplayName: Point Nemo
+		Description: Air runs out 60% faster. Drowning deals 250% damage. Wings and mounts are disabled. You keep your items and coins on death.
+	}
+
 	RottingFear: {
 		Current: {
 			Detonation: Current: nearing detonation
@@ -207,6 +212,9 @@ Debug: {
 }
 
 Items: {
+	OlympusBoatItem: {
+	}
+
 	Erosion: {
 		Desc: Attacks build erosion. 50% unlocks dual blades; 100% enters rage.
 		StatusBase: Erosion: {0}%
@@ -326,26 +334,37 @@ NPCChat2.PlayerNameFallback: Player
 NightmaresNucleus.SummonBlocked: The nightmare refuses to awaken here.
 UI.CharacterCreation.NameTipPrefix: "Luxcinder Mod: "
 Keybinds.OlympusSail.DisplayName: Sail to Olympus
-NPCs.OlympusCrossingShark.DisplayName: Crossing Shark
+NPCs.OlympusDarkSeaShark.DisplayName: Dark Sea Shark
 
 OlympusVoyage: {
 	Depart: Press {0} to sail for Olympus
 	Return: Press {0} to sail back to the mainland
 	BindKey: Set a sail key in Controls
-	Crossing: Sea Crossing
+	DarkSea: Dark Sea
 	MainlandDirections: ← Shore     Open Sea →
+	EastHarborSign: The boat is in a chest in the ruins. Equip it in the mount slot and use Quick Mount by the water. Sail east past the sea boundary to Olympus West Harbor beneath the three peaks.
+	WestHarborSign: The Dark Sea lies west. Returning boats berth along the tide line. Follow the stone steps east into the mountains.
 	MainlandBoard: Press {0} to board
-	HarborDirections: ← Sea Crossing     Olympus West Harbor →
+	HarborBoard: Press {0} to board for the mainland
+	PreparingPassage: Preparing the sea passage…
 	Boost: Hold Shift to accelerate
-	LeaveBoat: Right-click to leave the boat
-	BoardBoat: Right-click the hull to board
+	LeaveBoat: Use Quick Mount to disembark
+	BoardBoat: Right-click to board
+	DisembarkBoat: Right-click to disembark
+	RecoverBoat: Hold right-click to recover the boat
+	BoatInventoryFull: Free an inventory slot to recover the boat.
 	Unavailable: The passage is temporarily unavailable.
 	RuinsHint: The ruins are on Olympus. Go to the ocean at the eastern edge of the world and sail from there.
 }
 
 Configs: {
 	LuxcinderWorldGenConfig: {
-		Headers.CrossingEncounters: Sea Crossing Encounters
+		Headers.CrossingEncounters: Dark Sea Encounters
+
+		UseConnectedOlympusWithLegacySaves: {
+			Label: Use the old combined voyage
+			Tooltip: Sail to the combined Dark Sea and Mount Olympus map to continue a save from the old route.
+		}
 
 		CrossingEncounterChance: {
 			Label: Encounter chance per voyage (%)

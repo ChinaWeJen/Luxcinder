@@ -22,6 +22,7 @@ sampler NoiseSampler : register(s2) = sampler_state
 
 float4 uSkyArea;
 float4 uSkyWorld;
+float uSkyOverlap; // Projected water covered by the base of the storm bank.
 float4 uSkyWeather; // seconds, night, nearby spout, lightning
 float2 uSkyProfile; // UV scale and half-texel offset of the coverage profile
 
@@ -108,6 +109,14 @@ float4 StormSky(float2 uv : TEXCOORD0) : COLOR0
     float4 scud = RaggedClouds(scudP, storm * lerp(0.65, 0.88, spout), shade * 0.82, rim * 0.77);
     sky = scud + sky * (1.0 - scud.a);
 
+    if (uSkyOverlap > 0.0)
+    {
+        // Fade the cloud shapes into wet air while keeping the clear sky occluded.
+        float haze = 1.0 - smoothstep(0.0, 106.0, height);
+        float opacity = saturate(storm * 0.97);
+        sky = lerp(sky, float4(air * opacity, opacity), haze);
+        horizonFade = smoothstep(-uSkyOverlap, 0.0, height);
+    }
     return sky * horizonFade;
 }
 

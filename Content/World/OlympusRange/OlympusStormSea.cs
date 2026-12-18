@@ -5,7 +5,10 @@ internal static class OlympusStormSea
     private const float SwellHeight = 30f;
     private const float CrossSwellHeight = 15f;
     private const float ChopHeight = 5f;
+    private const double CrossSwellRate = 1.80d;
+    private const float SurfaceOrbitSpeed = 17f;
     internal const float MaxLift = SwellHeight + CrossSwellHeight + ChopHeight;
+    internal const float SurfaceOrbitRadius = SurfaceOrbitSpeed / (float)CrossSwellRate;
     internal const float SurfaceReturnFlow = -46f;
     internal static readonly Vector3 Frequency = new(.0108f, .0064f, .030f);
     internal static readonly Vector3 Height = new(SwellHeight, CrossSwellHeight, ChopHeight);
@@ -28,8 +31,8 @@ internal static class OlympusStormSea
             get
             {
                 float age = Age;
-                float amount = CrestCut * OlympusCrossingIncidents.Fade(0f, 5f, age) *
-                    (1f - OlympusCrossingIncidents.Fade(10f, CrestRecoveryTicks, age));
+                float amount = CrestCut * OlympusDarkSeaIncidents.Fade(0f, 5f, age) *
+                    (1f - OlympusDarkSeaIncidents.Fade(10f, CrestRecoveryTicks, age));
                 float surge = Heading * Ejection.X * .26f * age / (1f + age * .04f);
                 return new Vector4(Position.X + surge + Current * age * .48f, 42f + age * .77f, amount, Heading);
             }
@@ -48,7 +51,7 @@ internal static class OlympusStormSea
         float strength, bool breaksCrest)
     {
         float lift = LiftAt(worldX);
-        Vector2 position = new(worldX, OlympusCrossingWaterDepth.SurfaceWorldY - lift);
+        Vector2 position = new(worldX, OlympusDarkSeaWaterDepth.SurfaceWorldY - lift);
         int heading = Math.Abs(horizontalSpeed) > .2f ? Math.Sign(horizontalSpeed) : facing;
         float current = SurfaceFlowAt(worldX, Phases) / 60f;
         float forward = Math.Max(0f, (horizontalSpeed - current) * heading);
@@ -71,7 +74,7 @@ internal static class OlympusStormSea
         get
         {
             double seconds = ((long)Main.GameUpdateCount + (Main.netMode == NetmodeID.MultiplayerClient ? _clockOffset : 0L)) / 60d;
-            return new Vector3(Phase(-2.45d), Phase(1.80d, .9d), Phase(-4.15d));
+            return new Vector3(Phase(-2.45d), Phase(CrossSwellRate, .9d), Phase(-4.15d));
 
             float Phase(double velocity, double start = 0d) => (float)((seconds * velocity + start) % Math.Tau);
         }
@@ -87,7 +90,7 @@ internal static class OlympusStormSea
 
     internal static float LiftAt(float worldX, Vector3 phases)
     {
-        float storm = OlympusCrossingWeather.StormAt(worldX);
+        float storm = OlympusDarkSeaWeather.StormAt(worldX);
         return storm > 0f ? LiftAt(worldX, phases, storm) : 0f;
     }
 
@@ -100,9 +103,9 @@ internal static class OlympusStormSea
         float distance = (worldX - cut.X) * cut.W / cut.Y;
         if (cut.Z <= 0f || distance is <= -.75f or >= 1.60f) return lift;
         float span = distance < 0f ? .75f : 1.13f;
-        float collapse = 1f - OlympusCrossingIncidents.Fade(0f, span, Math.Abs(distance));
-        float lip = OlympusCrossingIncidents.Fade(.50f, 1.04f, distance) *
-            (1f - OlympusCrossingIncidents.Fade(1.04f, 1.60f, distance));
+        float collapse = 1f - OlympusDarkSeaIncidents.Fade(0f, span, Math.Abs(distance));
+        float lip = OlympusDarkSeaIncidents.Fade(.50f, 1.04f, distance) *
+            (1f - OlympusDarkSeaIncidents.Fade(1.04f, 1.60f, distance));
         return Math.Clamp(lift + cut.Z * (.22f * lip - collapse), 0f, MaxLift);
     }
 
@@ -127,23 +130,40 @@ internal static class OlympusStormSea
 
     internal static float BreakingAt(float worldX, Vector3 phases, float storm)
     {
+        Vector3 compression = CrestCompression(worldX, phases);
+        return OlympusDarkSeaIncidents.Fade(.52f, .86f, Vector3.Dot(Height, compression) * (storm * 1.75f));
+    }
+
+    internal static float BreakerPushAt(float worldX, Vector3 phases, float storm)
+    {
+        Vector3 compression = CrestCompression(worldX, phases) * Height;
+        float total = compression.X + compression.Y + compression.Z;
+        // The cross swell travels west. The primary swell and chop travel east.
+        float heading = Math.Clamp((compression.X - compression.Y + compression.Z) / Math.Max(.01f, total), -1f, 1f);
+        return heading * OlympusDarkSeaIncidents.Fade(.52f, .86f, total * (storm * 1.75f));
+    }
+
+    private static Vector3 CrestCompression(float worldX, Vector3 phases)
+    {
         Vector3 angle = Frequency * worldX + phases;
         float swell = MathF.Sin(angle.X);
         float chopPhase = angle.Z + swell * .9f;
         // The horizontal displacement is proportional to cos(phase). Its derivative measures compression.
-        Vector3 compression = new(Frequency.X * swell, Frequency.Y * MathF.Sin(angle.Y),
+        return new(Frequency.X * swell, Frequency.Y * MathF.Sin(angle.Y),
             (Frequency.Z + .9f * Frequency.X * MathF.Cos(angle.X)) * MathF.Sin(chopPhase));
-        return OlympusCrossingIncidents.Fade(.52f, .86f, Vector3.Dot(Height, compression) * (storm * 1.75f));
     }
 
     internal static float SurfaceFlowAt(float worldX, Vector3 phases)
     {
-        float wind = OlympusCrossing.WindAt(worldX / 16f);
-        if (OlympusCrossingIncidents.Current.TryStormWind(worldX, out float gale, out float gust))
+        float wind = OlympusDarkSea.WindAt(worldX / 16f);
+        if (OlympusDarkSeaIncidents.Current.TryStormWind(worldX, out float gale, out float gust))
             wind = MathHelper.Lerp(wind, gale, Math.Min(1f, gust * 2f));
-        float orbital = MathF.Sin(worldX * Frequency.Y + phases.Y) * 17f;
+        float orbital = MathF.Sin(worldX * Frequency.Y + phases.Y) * SurfaceOrbitSpeed;
         return SurfaceReturnFlow + wind * 24f + orbital;
     }
+
+    internal static float SurfaceWaveOffsetAt(float worldX, Vector3 phases) =>
+        -MathF.Cos(worldX * Frequency.Y + phases.Y) * SurfaceOrbitRadius;
 
     // Steeper crests and broad troughs. Keep in step with the reflection shader's SwellHeight.
     private static float Crest(float wave)

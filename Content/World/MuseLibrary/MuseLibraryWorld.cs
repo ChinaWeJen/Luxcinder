@@ -27,7 +27,7 @@ public sealed class MuseLibraryWorld : ModSystem
     public override void NetReceive(BinaryReader reader) =>
         Origin = reader.ReadBoolean() ? new Point(reader.ReadInt32(), reader.ReadInt32()) : null;
 
-    internal void BuildAtOlympus()
+    internal void BuildAtOlympus(int? islandValleyCenter = null)
     {
         if (Origin.HasValue) return;
         var plan = MuseCavernPlan.Read(Mod);
@@ -40,13 +40,20 @@ public sealed class MuseLibraryWorld : ModSystem
             return;
         }
         bool hasRange = OlympusRangeWorldSystem.TryGetRegion(out int left, out int right);
-        int targetX = hasRange ? (left + right) / 2 : BuildingSitePreference.Read(Mod, "muse")?.X ?? Main.maxTilesX / 2;
+        int targetX = islandValleyCenter ?? (hasRange ? (left + right) / 2 : BuildingSitePreference.Read(Mod, "muse")?.X ?? Main.maxTilesX / 2);
         var target = new Point(targetX, Math.Max(highest, deepestOrigin - 16) + plan.Height / 2);
         if (TryPlaceNearRange(left, right)) return;
         Mod.Logger.Warn($"[MuseLibrary] No safe deep location for the full-scale library, terrain top {highest}, underworld {Main.UnderworldLayer}.");
 
         bool TryPlaceNearRange(int mountainLeft, int mountainRight)
         {
+            if (islandValleyCenter is int center)
+            {
+                // Measure the cavern center, including the west wing, against the valley axis.
+                const int centerTolerance = 110;
+                var valley = new MuseCavernSurvey(center - centerTolerance, center + centerTolerance, highest, lowest, plan.Width);
+                return TryLayout(valley, plan, false, null) || TryLayout(valley, minimum, true, null);
+            }
             if (hasRange)
             {
                 var strict = new MuseCavernSurvey(mountainLeft, mountainRight, highest, lowest, plan.Width);
@@ -487,7 +494,8 @@ internal sealed class MuseCavernSurvey
         TileWallWireStateData[] states = Main.tile.GetData<TileWallWireStateData>();
         WallTypeData[] walls = Main.tile.GetData<WallTypeData>();
         LiquidData[] liquids = Main.tile.GetData<LiquidData>();
-        int rowCount = Main.maxTilesY;
+        // Tilemap allocates full network sections beyond the playable height.
+        int rowCount = Main.tile.Height;
         for (int x = 1; x <= bounds.Width; x++)
         {
             int column = 0;

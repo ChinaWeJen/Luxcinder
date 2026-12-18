@@ -67,6 +67,7 @@ namespace Luxcinder.Assets.Register
         public static Effect WhipSlamFog { get; private set; }
         public static Effect NightmareVine { get; private set; }
         public static Effect LaserScorch { get; private set; }
+        internal static Effect OlympusFloatingBuildingMist { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -89,6 +90,11 @@ namespace Luxcinder.Assets.Register
             catch (System.Exception ex)
             {
                 Mod.Logger.Warn($"[LuxShader] BoatWaterWake unavailable, boat surface effects disabled: {ex.Message}");
+            }
+            try { OlympusFloatingBuildingMist = LoadShader(nameof(OlympusFloatingBuildingMist)); }
+            catch (System.Exception ex)
+            {
+                Mod.Logger.Warn($"[LuxShader] OlympusFloatingBuildingMist unavailable: {ex.Message}");
             }
             try { BloodSlashTrail = LoadShader(nameof(BloodSlashTrail)); }
             catch (System.Exception slashEx)
@@ -310,6 +316,7 @@ namespace Luxcinder.Assets.Register
             WhipSlamFog = null;
             NightmareVine = null;
             LaserScorch = null;
+            OlympusFloatingBuildingMist = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             _uiFogPanelAsset = null;

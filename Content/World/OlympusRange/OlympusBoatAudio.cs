@@ -8,7 +8,7 @@ namespace Luxcinder.Content.World.OlympusRange;
 [Autoload(Side = ModSide.Client)]
 internal sealed class OlympusBoatAudio : ModSystem
 {
-    private const string Path = "Luxcinder/Assets/Sounds/OlympusCrossing/Boat/";
+    private const string Path = "Luxcinder/Assets/Sounds/OlympusDarkSea/Boat/";
     private static readonly SoundStyle Crest = new(Path + "Crest", 2)
         { MaxInstances = 2, PitchVariance = .10f };
     private static readonly SoundStyle Spray = new(Path + "Spray", 2)
@@ -42,7 +42,7 @@ internal sealed class OlympusBoatAudio : ModSystem
         BoatDriver boat = rider.GetModPlayer<BoatDriver>();
         bool atHelm = voyage.AtHelm && !GetInstance<OlympusVoyage>().Leaving(rider);
         float speed = atHelm ? Math.Clamp(Math.Abs(rider.velocity.X) / BoatDriver.BoostSpeed, 0f, 1f) : 0f;
-        float storm = atHelm ? OlympusCrossingWeather.StormAt(rider.Center.X) : 0f;
+        float storm = atHelm ? OlympusDarkSeaWeather.StormAt(rider.Center.X) : 0f;
         Vector2 contact = voyage.WaterWake?.HullContact ?? Vector2.Zero;
         float wet = atHelm ? (contact.X + contact.Y) * .5f : 0f;
         float air = atHelm && voyage.BoatAirborne ? 1f - wet : 0f;
@@ -100,7 +100,7 @@ internal sealed class OlympusBoatAudio : ModSystem
             });
     }
 
-    private static bool CanPlay() => !Main.dedServ && !Main.gameMenu && OlympusCrossing.Active;
+    private static bool CanPlay() => !Main.dedServ && !Main.gameMenu && OlympusDarkSea.Local;
 
     private static void Play(SoundStyle style, Vector2 at, float volume, float pitch) =>
         SoundEngine.PlaySound(style with { Volume = volume, Pitch = pitch }, at, _ => CanPlay());

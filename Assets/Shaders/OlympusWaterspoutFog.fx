@@ -21,6 +21,9 @@ sampler SurfaceSampler : register(s2) = sampler_state
     AddressV = Clamp;
 };
 
+#include "OlympusLanternLight.fxh"
+
+float4 uBoatFogArea; // world XY relative to the sea datum, width, height
 float4 uFlow;      // seconds, rotation sign, condensation, sample count
 float4 uShape;     // lower tip, upper tip, haze, large spout
 float4 uWeather;   // breakup, proximity, column height / cloud layer, cloud opacity
@@ -48,11 +51,11 @@ float2 Rotate(float2 v, float s, float c)
     return float2(c * v.x - s * v.y, s * v.x + c * v.y);
 }
 
-float3 SurfaceAt(float u)
+float4 SurfaceAt(float u)
 {
     float at = lerp(0.5 * uWaterline.w, 1.0 - 0.5 * uWaterline.w, u);
-    float3 surface = tex2Dlod(SurfaceSampler, float4(at, 0.5, 0.0, 0.0)).rgb;
-    surface.x *= uWaterline.x;
+    float4 surface = tex2Dlod(SurfaceSampler, float4(at, 0.5, 0.0, 0.0));
+    surface.xw *= uWaterline.x;
     return surface;
 }
 
@@ -69,8 +72,8 @@ float4 Waterspout(float2 uv : TEXCOORD0) : COLOR0
     float breaking = 0.0;
     if (baseHeight < 0.27)
     {
-        float3 water = SurfaceAt(uv.x);
-        float waveLift = water.x * water.z * (1.0 - uWaterline.y);
+        float4 water = SurfaceAt(uv.x);
+        float waveLift = water.w * water.z;
         h -= waveLift / uWeather.z * (1.0 - smoothstep(0.02, 0.27, baseHeight));
         open = water.z;
         breaking = water.y;
@@ -140,6 +143,7 @@ float4 Waterspout(float2 uv : TEXCOORD0) : COLOR0
     float z = -extent + stepSize * 0.5;
     float transmittance = 1.0;
     float3 outLight = 0.0;
+    float3 lamp = BoatLanternScatter(uBoatFogArea.xy + uv * uBoatFogArea.zw, 26.0 + distanceHaze * 290.0);
 
     [loop]
     for (int i = 0; i < (int)uFlow.w; i++)
@@ -193,6 +197,7 @@ float4 Waterspout(float2 uv : TEXCOORD0) : COLOR0
         light = lerp(light, CloudShadow(), inCloud * 0.75);
         light += float3(0.18, 0.26, 0.42) * uLightning.y * smoothstep(0.14, 0.98, h) *
             lerp(1.0, 0.50, distanceHaze);
+        light += lamp * (0.70 + 0.40 * rim) * lerp(0.82, 0.49, saturate(abs(z) / extent));
         outLight += transmittance * absorb * light;
         transmittance *= 1.0 - absorb;
         z += stepSize;
@@ -209,10 +214,10 @@ float4 Waterspout(float2 uv : TEXCOORD0) : COLOR0
 
 float4 Breakers(float2 uv : TEXCOORD0) : COLOR0
 {
-    float3 wave = SurfaceAt(uv.x);
+    float4 wave = SurfaceAt(uv.x);
     float depth = uWaterline.y;
     float baseY = lerp(-uBreakers.x, uBreakers.y, uv.y);
-    float y = (baseY + wave.x * (1.0 - depth)) / uBreakers.z;
+    float y = (baseY + wave.w) / uBreakers.z;
     float x = uv.x * 2.0 - 1.0;
     float t = uFlow.x;
     float wind = uFlow.y;
@@ -259,6 +264,7 @@ float4 Breakers(float2 uv : TEXCOORD0) : COLOR0
     float3 waterColor = uAmbient * float3(0.27, 0.40, 0.49) + uScatter.rgb * (0.09 + 0.20 * n);
     float3 foamColor = uAmbient * 0.78 + uScatter.rgb * (0.91 + 0.49 * fine) +
         float3(0.23, 0.30, 0.44) * uLightning.y * 0.42;
+    foamColor += BoatLanternScatter(uBoatFogArea.xy + uv * uBoatFogArea.zw, 14.0 + depth * 290.0) * 0.82;
     float under = dark * (1.0 - white);
     return float4(foamColor * white + waterColor * under, white + under) * fade;
 }

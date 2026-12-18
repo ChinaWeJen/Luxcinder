@@ -233,7 +233,7 @@ public sealed class LuxMysticScrollPlayer : ModPlayer
         if (!_recoverPendingAfterLoad || !_cinematicReturnPending || Player.dead || LuxMysticScrollCinematicSystem.IsActive)
             return;
 
-        if (Player.GetModPlayer<LuxLockedItemPlayer>().TryGiveToMainInventory(CreateCinematicReward()))
+        if (Player.GetModPlayer<LuxLockedItemPlayer>().TryReceiveLockedItem(CreateCinematicReward()))
             CompleteCinematicReturn();
     }
 

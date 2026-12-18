@@ -165,25 +165,9 @@ public static partial class OlympusRangeWorldGen
         int x = ctx.Region.StartX + i;
         int surface = ctx.MountainSurfaceTargets[i];
         int depth = y - surface;
-        int relief = Math.Max(30, ctx.BaseSurfaceY - ctx.Settings.PeakTargetY);
-        float snowLine = 0.50f + 0.034f * MathF.Sin(x * 0.026f) + 0.016f * MathF.Sin(x * 0.084f);
-        float elevation = (ctx.BaseSurfaceY - surface) / (float)relief;
-        if (elevation < snowLine)
-        {
-            if (depth == 0) return TileID.JungleGrass;
-            int soil = 10 + (int)(3f * MathF.Sin(x * 0.12f));
-            if (depth <= soil) return TileID.Mud;
-            return SelectMountainBodyTile(x, y, surface, false, ctx.Settings);
-        }
-
-        float seam = MathF.Sin(x * 0.13f + surface * 0.053f) + 0.48f * MathF.Sin(x * 0.31f);
-        int grade = Math.Abs(ctx.MountainSurfaceTargets[Math.Min(i + 1, ctx.Region.Width - 1)] -
-            ctx.MountainSurfaceTargets[Math.Max(0, i - 1)]);
-        float snowBelt = SmoothStep((elevation - snowLine) / .14f);
-        int snowDepth = Math.Clamp((int)(19f + 27f * snowBelt + seam * 9f - grade), 4, 56);
-        if (grade >= 8 && seam < -0.2f && depth <= 3) return TileID.Stone;
-        if (depth <= snowDepth) return TileID.SnowBlock;
-        if (depth <= snowDepth + 8 && seam > 0f) return TileID.IceBlock;
+        if (depth == 0) return TileID.JungleGrass;
+        int soil = 10 + (int)(3f * MathF.Sin(x * 0.12f));
+        if (depth <= soil) return TileID.Mud;
         return SelectMountainBodyTile(x, y, surface, false, ctx.Settings);
     }
 }

@@ -1,0 +1,56 @@
+Mods: {
+	Luxcinder: {
+		Achievements.OlympusSummit: {
+			FriendlyName: 高峰の頂
+			Description: オリンポス山の最高地点にたどり着く
+		}
+		Achievements.DarkSeaDomain: {
+			FriendlyName: 暗色の幽域
+			Description: 暗色の海にたどり着く。葡萄酒色の波は銀の鱗を浮かべ、死者の魂を運ぶ。
+		}
+		Achievements.OlympusLandfall: {
+			FriendlyName: "海の向こうへ"
+			Description: "航海を終え、オリンポスの港に接岸する。"
+		}
+		Achievements.DeepLightAwakens: {
+			FriendlyName: "門の向こうの声"
+			Description: "古代の門を目覚めさせ、ラニアを迎える。"
+		}
+		Achievements.ThreeBooksForRania: {
+			FriendlyName: "三冊の本と一つの灯"
+			Description: "三つの遺跡に残された本をラニアに届ける。"
+		}
+		Achievements.GlimmerShelter: {
+			FriendlyName: "彼女のための灯"
+			Description: "仄明かりの避難所を建て、ラニアと話す。"
+		}
+		Achievements.EvilInvestigation: {
+			FriendlyName: "姿を現す凶兆"
+			Description: "不浄の地か真紅の地を調べ、失われたペンダントをラニアに渡す。"
+		}
+		Achievements.ShimmerPurification: {
+			FriendlyName: "帰路を照らす微光"
+			Description: "シマーで失われたペンダントを浄化し、ラニアに返す。"
+		}
+		Achievements.FourCornersOfOlympus: {
+			FriendlyName: "オリンポスの四景"
+			Description: "西海岸、雪線、鍾乳洞、東海岸で遺跡を一つずつ訪ねる。"
+		}
+		Achievements.ForgedSteelCharge: {
+			FriendlyName: "鋼の突進"
+			Description: "鍛鋼の防具一式の突進で敵に一撃を当てる。"
+		}
+		Achievements.KnockOnSilk: {
+			FriendlyName: "糸を引いてお入りを"
+			Description: "巣で繭の結び目を引き、血肉祭牙を起こして倒す。"
+		}
+		Achievements.LastNightmare: {
+			FriendlyName: "最後まで醒めたまま"
+			Description: "朽ちた巣が壊れてから戦場に残り、悪夢の核の攻撃を受けずに倒す。"
+		}
+		Achievements.TwoSidesOfTheDark: {
+			FriendlyName: "二つの長い夜"
+			Description: "悪夢の核と血肉祭牙を自ら戦って倒す。別々のワールドでも達成可能。"
+		}
+	}
+}

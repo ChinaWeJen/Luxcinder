@@ -70,7 +70,7 @@ internal sealed class OlympusWaterspoutEjection
         {
             _riderAngle = MathHelper.WrapAngle(_riderAngle + _riderSpin);
             if (_riderVelocity.Y > 0f &&
-                (rider.Bottom.Y >= OlympusCrossingWaterDepth.SurfaceWorldY || rider.velocity.Y == 0f))
+                (rider.Bottom.Y >= OlympusDarkSeaWaterDepth.SurfaceWorldY || rider.velocity.Y == 0f))
             {
                 RiderAirborne = false;
                 _riderSpin *= .42f;

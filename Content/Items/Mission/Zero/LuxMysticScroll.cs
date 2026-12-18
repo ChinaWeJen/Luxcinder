@@ -1,3 +1,4 @@
+using Luxcinder.Functions.Features.LockedItems;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -175,7 +176,7 @@ public sealed class LuxMysticScroll : ModItem
         if (LuxcinderWorld.IsRaniaArrivalPending || AncientDeepLightPortalActivationSystem.IsAnimating(topLeft))
             return Language.GetTextValue("Mods.Luxcinder.World.AncientDeepLightPortal.ArrivalPending");
 
-        bool hasStone = player.HasItem(ModContent.ItemType<StrangeStone>());
+        bool hasStone = LuxLockedItemPlayer.HasRelicOrInventoryItem(player, ModContent.ItemType<StrangeStone>());
         if (portalRepaired)
             return GetLocalizedValue(hasStone ? "PortalActivate" : "PortalFindStone");
 

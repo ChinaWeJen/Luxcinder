@@ -52,6 +52,8 @@ namespace Luxcinder.Content.Menu
             "Assets/Music/Menu/Sadness"
         };
 
+        internal static string FirstMusicPath => MenuMusicPaths[0];
+
         private bool _qqGroupLinkWasDown;
         private int _currentMusicIndex;
         private bool _menuMusicPaused;
