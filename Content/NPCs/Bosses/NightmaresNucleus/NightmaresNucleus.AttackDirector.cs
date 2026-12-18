@@ -24,6 +24,8 @@ public partial class NightmaresNucleus
     private DirectorAttack _directorAttack;
     internal bool IsFirstPhase => (NucleusPhase)_combatPhase == NucleusPhase.FirstPhase;
     private DirectorAttack _lastCompletedDirectorAttack;
+    /// <summary>最近完成的 2 个攻击（[0] = 最近一次，[1] = 上一次），用于检查攻击间隔。</summary>
+    private readonly DirectorAttack[] _recentCompletedAttacks = new DirectorAttack[2];
     private int _directorTimer;
     private int _dazedGraspRefillTimer;
     private int _directorPatternIndex;
@@ -135,15 +137,45 @@ public partial class NightmaresNucleus
         }
         else
         {
-            // 相邻不重复的随机轮换
-            do
+            // 相邻不重复的随机轮换；Eclipse 激光与虚影四角激光中间至少夹 2 个其它攻击
+            next = _lastCompletedDirectorAttack;
+            int offset = Main.rand.Next(pattern.Length);
+            for (int i = 0; i < pattern.Length; i++)
             {
-                next = pattern[Main.rand.Next(pattern.Length)];
+                DirectorAttack candidate = pattern[(offset + i) % pattern.Length];
+                if (candidate == _lastCompletedDirectorAttack || !IsDirectorAttackSpacingAllowed(candidate))
+                    continue;
+                next = candidate;
+                break;
             }
-            while (next == _lastCompletedDirectorAttack);
+            if (next == _lastCompletedDirectorAttack)
+                next = pattern[Main.rand.Next(pattern.Length)];
         }
 
         BeginDirectorAttack(next);
+    }
+
+    private static bool IsEclipseLaserAttack(DirectorAttack attack)
+        => attack == DirectorAttack.EclipseSweep;
+
+    private static bool IsPhantomCornerLaserAttack(DirectorAttack attack)
+        => attack is DirectorAttack.RelayLaser or DirectorAttack.RelayInverse;
+
+    /// <summary>
+    /// Eclipse 激光与虚影四角激光不能连续、也不能只隔 1 个攻击：
+    /// 最近完成的 2 个攻击里只要出现其中一个，另一个就不允许被选（即中间至少夹 2 个其它攻击）。
+    /// </summary>
+    private bool IsDirectorAttackSpacingAllowed(DirectorAttack next)
+    {
+        for (int i = 0; i < _recentCompletedAttacks.Length; i++)
+        {
+            DirectorAttack recent = _recentCompletedAttacks[i];
+            if (IsEclipseLaserAttack(next) && IsPhantomCornerLaserAttack(recent))
+                return false;
+            if (IsPhantomCornerLaserAttack(next) && IsEclipseLaserAttack(recent))
+                return false;
+        }
+        return true;
     }
 
     private void BeginDirectorAttack(DirectorAttack attack)
@@ -396,6 +428,8 @@ public partial class NightmaresNucleus
 
     private void CompleteDirectorAttack()
     {
+        _recentCompletedAttacks[1] = _recentCompletedAttacks[0];
+        _recentCompletedAttacks[0] = _directorAttack;
         _lastCompletedDirectorAttack = _directorAttack;
         StopLaserAttack();
         StopStaticLaserAttack();
@@ -461,6 +495,8 @@ public partial class NightmaresNucleus
         }
 
         _directorPatternIndex = 0;
+        _recentCompletedAttacks[0] = DirectorAttack.Rest;
+        _recentCompletedAttacks[1] = DirectorAttack.Rest;
         if (newPhase == NucleusPhase.SecondPhase)
             BeginDirectorAttack(DirectorAttack.InfiniteNightmare);
         else

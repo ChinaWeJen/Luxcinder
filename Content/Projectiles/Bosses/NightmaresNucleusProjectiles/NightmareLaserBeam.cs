@@ -69,10 +69,17 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         private int _blockedSoundCooldown;
         private float _sweepPower = 3f;
         private float _safeTailRadians = -1f;
+        private float _safeHeadRadians = -1f;
         private float _safeTailAlpha = 0.4f;
+        private int _savedDamage = -1;
         private bool _previewHalfMask;
         private bool _previewSecondHalf;
         private bool _previewHidden;
+        /// <summary>360° 预警每个象限的分界角（弧度，从象限起点顺时针量到场地对角线）；默认 45°。</summary>
+        private readonly float[] _previewSplits =
+        {
+            MathHelper.PiOver4, MathHelper.PiOver4, MathHelper.PiOver4, MathHelper.PiOver4
+        };
 
         public override string Texture => "Luxcinder/Content/Projectiles/Bosses/NightmaresNucleusProjectiles/NightmareLaser1";
 
@@ -178,16 +185,26 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         /// <summary>
-        /// 360° 预警只显示每个象限的一半：<paramref name="secondHalf"/> = true 显示 45°~90°，
-        /// false 显示 0°~45°；其余角度整条光束不绘制。
+        /// 360° 预警只显示每个象限的「真伤区」：<paramref name="quadrantSplits"/> 给出每个象限从起点
+        /// 顺时针到场地面角线的分界角（弧度）。<paramref name="secondHalf"/> = false 显示起点~分界
+        /// （基准图案），true 显示分界~象限末（变种图案）；其余角度整条光束不绘制。
         /// </summary>
-        public void BindPreviewHalfMask(bool secondHalf)
+        public void BindPreviewHalfMask(bool secondHalf, float[] quadrantSplits)
         {
             _previewHalfMask = true;
             _previewSecondHalf = secondHalf;
+            if (quadrantSplits is { Length: 4 })
+            {
+                for (int i = 0; i < _previewSplits.Length; i++)
+                    _previewSplits[i] = MathHelper.Clamp(quadrantSplits[i], 0.02f, MathHelper.PiOver2 - 0.02f);
+            }
             _previewHidden = true;
             Projectile.netUpdate = true;
         }
+
+        /// <summary>第 <paramref name="quadrant"/> 个象限的分界角（弧度，从象限起点顺时针量）。</summary>
+        public float PreviewSectorSplit(int quadrant)
+            => _previewSplits[Math.Clamp(quadrant, 0, _previewSplits.Length - 1)];
 
         public bool IsStaticBeam => IsStaticMode || _staticPatternBeam;
         public bool IsEmpowered => _empowered;
@@ -231,19 +248,32 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             Projectile.netUpdate = true;
         }
 
+        /// <summary>
+        /// 安全前段：从扫掠起点起 <paramref name="withinDegrees"/> 以内无伤、alpha 降低；
+        /// 扫过界线后恢复真伤害（用于「对角线前无伤、对角线后真伤」的相反图案）。
+        /// </summary>
+        public void BindSafeHead(float withinDegrees, float alpha = 0.4f)
+        {
+            _safeHeadRadians = MathHelper.ToRadians(Math.Max(0f, withinDegrees));
+            _safeTailAlpha = MathHelper.Clamp(alpha, 0f, 1f);
+            Projectile.netUpdate = true;
+        }
+
         public bool IsSafeTailActive(float rotation)
         {
-            if (_safeTailRadians < 0f)
+            if (_safeTailRadians < 0f && _safeHeadRadians < 0f)
                 return false;
 
-            // 支持反向扫掠（ai[1] 为负）：先按方向取绝对值，再判断是否已经扫过安全尾巴界线
+            // 支持反向扫掠（ai[1] 为负）：先按方向取绝对值，再判断是否已经扫过安全区界线
             float swept = MathHelper.WrapAngle(rotation - Projectile.ai[0]);
             if (Math.Sign(Projectile.ai[1]) < 0f)
                 swept = -swept;
             if (swept < 0f)
                 swept += MathHelper.TwoPi;
 
-            return swept >= _safeTailRadians;
+            if (_safeTailRadians >= 0f && swept >= _safeTailRadians)
+                return true;
+            return _safeHeadRadians >= 0f && swept < _safeHeadRadians;
         }
 
         public float SafeTailAlpha => _safeTailAlpha;
@@ -303,9 +333,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             writer.Write(_previewLengthOverride);
             writer.Write(_sweepPower);
             writer.Write(_safeTailRadians);
+            writer.Write(_safeHeadRadians);
             writer.Write(_safeTailAlpha);
             writer.Write(_previewHalfMask);
             writer.Write(_previewSecondHalf);
+            for (int i = 0; i < _previewSplits.Length; i++)
+                writer.Write(_previewSplits[i]);
         }
 
         public override void ReceiveExtraAI(BinaryReader reader)
@@ -327,9 +360,12 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             _previewLengthOverride = reader.ReadSingle();
             _sweepPower = reader.ReadSingle();
             _safeTailRadians = reader.ReadSingle();
+            _safeHeadRadians = reader.ReadSingle();
             _safeTailAlpha = reader.ReadSingle();
             _previewHalfMask = reader.ReadBoolean();
             _previewSecondHalf = reader.ReadBoolean();
+            for (int i = 0; i < _previewSplits.Length; i++)
+                _previewSplits[i] = reader.ReadSingle();
             _previewHidden = _previewHalfMask;
             if (_preview)
             {
@@ -354,6 +390,11 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 Projectile.hostile = false;
                 Projectile.friendly = false;
                 Projectile.damage = 0;
+            }
+            else if (_savedDamage < 0)
+            {
+                // 记下原始伤害：进入/离开安全区时要在 0 与真伤之间来回切换
+                _savedDamage = Projectile.damage;
             }
 
             PlayEmpoweredOpeningEffects();
@@ -428,25 +469,33 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
 
             if (IsSafeTailActive(rotation))
             {
-                // 后半段进入安全区：不再伤害，只保留 80% alpha 的光束
+                // 安全区（对角线后或对角线前）：不再伤害，只保留淡色光束
                 Projectile.damage = 0;
                 Projectile.hostile = false;
+                Projectile.friendly = false;
+            }
+            else if (!_preview && _savedDamage > 0 && Projectile.damage == 0)
+            {
+                // 离开安全前段（过对角线）：恢复真伤害
+                Projectile.damage = _savedDamage;
+                Projectile.hostile = true;
                 Projectile.friendly = false;
             }
 
             if (_preview)
             {
-                // 以正上方为起点，每 90° 为一个象限：前 45° 重色（真激光会扫），后 45° 淡色（安全区）
+                // 以正上方为起点，每 90° 为一个象限；分界角 = 该象限对应角落的场地对角线
                 float rel = MathHelper.WrapAngle(rotation + MathHelper.PiOver2);
                 if (rel < 0f)
                     rel += MathHelper.TwoPi;
 
-                float sector = rel % MathHelper.PiOver2;
-                bool inSecondHalf = sector >= MathHelper.PiOver4;
+                int quadrant = Math.Clamp((int)(rel / MathHelper.PiOver2), 0, _previewSplits.Length - 1);
+                float sector = rel - quadrant * MathHelper.PiOver2;
+                bool inSecondHalf = sector >= _previewSplits[quadrant];
 
                 if (_previewHalfMask)
                 {
-                    // 360° 预警只显示被选中的那一半，其余角度完全隐藏
+                    // 360° 预警只显示本轮的真伤区（基准=分界前，变种=分界后），其余角度完全隐藏
                     _previewHidden = inSecondHalf != _previewSecondHalf;
                     _previewStrength = _previewHidden ? 0f : 1f;
                 }
@@ -913,9 +962,8 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
         }
 
         /// <summary>
-        /// 360° 预警的自绘残影：只保留**当前象限**的扫过区域（进入下一象限自动清掉上一象限）。
-        /// 重色 = 真激光会扫的 45°（品红），淡色 = 安全区 45°（冷蓝）；宽度统一取重色宽度。
-        /// 另在象限起点与 45° 分界各拉一条亮边界线，让安全/攻击区一眼能分。
+        /// 扇区闪烁预警（覆盖真伤区）：整片都是重色（品红），起止各拉一条亮边界线。
+        /// 若用于 360° 残影则按象限分界角区分重色（真伤区）/淡色（安全区）。
         /// </summary>
         private static void DrawPreviewGhosts(Projectile projectile, Vector2 startWorld, float length,
             Effect effect, Texture2D noise, float time, float scale, float widthEnv, float alphaMul = 1f)
@@ -925,14 +973,23 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
             if (rel < 0f)
                 rel += MathHelper.TwoPi;
 
-            float quadrantStart = MathF.Floor(rel / MathHelper.PiOver2) * MathHelper.PiOver2;
+            NightmareLaserBeam beam = projectile.ModProjectile as NightmareLaserBeam;
+            bool sectorOnly = beam != null && beam.PreviewSectorRadians > 0f && !beam.PreviewHalfMask;
+
+            float quadrantStart = sectorOnly
+                ? 0f
+                : MathF.Floor(rel / MathHelper.PiOver2) * MathHelper.PiOver2;
             float local = rel - quadrantStart;
 
-            // 象限起点 / 攻击区与安全区的分界：两条亮线
+            int quadrant = Math.Clamp((int)(rel / MathHelper.PiOver2), 0, 3);
+            float split = beam != null && beam.PreviewHalfMask ? beam.PreviewSectorSplit(quadrant) : MathHelper.PiOver4;
+            bool damageSecond = beam != null && beam.PreviewHalfMask && beam.PreviewSecondHalf;
+
+            // 象限起点 / 分界（扇区预警则用扇区末端）：两条亮线
             LuxTrailBridge.Begin(effect, noise, time);
             DrawPreviewRay(startWorld, start + quadrantStart, length,
                 new Color(255, 170, 255) * (0.30f * alphaMul), effect, noise, time, scale, widthEnv);
-            DrawPreviewRay(startWorld, start + quadrantStart + MathHelper.PiOver4, length,
+            DrawPreviewRay(startWorld, start + quadrantStart + (sectorOnly ? local : split), length,
                 new Color(255, 210, 255) * (0.55f * alphaMul), effect, noise, time, scale, widthEnv);
 
             if (local <= 0.001f)
@@ -950,7 +1007,9 @@ namespace Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles
                 float t = (i + 1f) / GhostCount;
                 float ghostRel = MathHelper.Lerp(quadrantStart, rel, t);
                 float angle = start + ghostRel;
-                bool heavy = ghostRel - quadrantStart < MathHelper.PiOver4;
+                bool heavy = sectorOnly || (damageSecond
+                    ? ghostRel - quadrantStart >= split
+                    : ghostRel - quadrantStart < split);
                 float alpha = (heavy ? 0.40f : 0.08f) * (0.25f + 0.75f * t) * alphaMul;
                 DrawPreviewRay(startWorld, angle, length, (heavy ? heavyColor : lightColor) * alpha,
                     effect, noise, time, scale, widthEnv);

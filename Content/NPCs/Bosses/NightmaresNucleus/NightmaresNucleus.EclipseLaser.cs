@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
+using Luxcinder.Common.Systems;
 using Luxcinder.Content.NPCs.Bosses.NightmaresNucleus.LinkedEntities;
 using Luxcinder.Content.Projectiles.Bosses.NightmaresNucleusProjectiles;
 
@@ -10,11 +11,12 @@ namespace Luxcinder.Content.NPCs.Bosses.NightmaresNucleus;
 
 /// <summary>
 /// 二阶段 · 本体激光（策划定案）：
-/// 1. 本体 360° 无伤预警：从正上方顺时针按 f(x)=ax² 加速扫一圈，只在每轮随机选中的 4 个 45° 扇区显示；
-///    （整轮二选一：每个象限取前半 0°~45° 或后半 45°~90°）此阶段本体可受击；
+/// 1. 本体 360° 无伤预警：从正上方顺时针按 f(x)=ax² 加速扫一圈，只在每轮选中的 4 个「真伤区」显示
+///    （整轮二选一，均以场地对角线为分界：基准图案取对角线之前，变种图案取对角线之后）此阶段本体可受击；
 /// 2. 预警期间 4 只虚影飞到四个角落；
-/// 3. 按 **左下 → 左上 → 右上 → 右下** 顺序，每只虚影扫 90°：前 45° 重色真伤害（与预警选中的 45° 同一块），
-///    后 45° 淡色无伤安全区；
+/// 3. 按 **左下 → 左上 → 右上 → 右下** 顺序，每只虚影顺时针扫满 90° 象限，以**场地对角线**为分界：
+///    基准图案 = 对角线前重色真伤害、到对角线才开始淡色无伤；
+///    变种图案（扫射区域相反）= 对角线前淡色无伤、过对角线后重色真伤害；
 /// 4. 结束后开 5 秒虚影受击窗，每只虚影只承受 30% 伤害。
 /// </summary>
 public partial class NightmaresNucleus
@@ -39,16 +41,20 @@ public partial class NightmaresNucleus
     /// <summary>攻击顺序：左下(3) → 左上(0) → 右上(1) → 右下(2)（沿用现状：从第 3 象限开始）。</summary>
     private static readonly int[] EclipseCornerOrder = { 3, 0, 1, 2 };
 
-    /// <summary>本轮随机图案：true = 每个象限取后半段（45°~90°），false = 取前半段（0°~45°）。</summary>
+    /// <summary>本轮随机图案：true = 变种（对角线前无伤、对角线后真伤）；false = 基准（对角线前真伤、对角线后无伤）。</summary>
     private bool _eclipseSecondHalf;
 
     /// <summary>第 <paramref name="step"/> 步对应象限的起始角（游戏角度：0=右，+90=下，从正上方起顺时针）。</summary>
     private static float EclipseQuadrantStart(int step)
         => -MathHelper.PiOver2 + step * MathHelper.PiOver2;
 
-    /// <summary>第 <paramref name="step"/> 步被选中的 45° 扇区起始角。</summary>
-    private float EclipseSectorStart(int step)
-        => EclipseQuadrantStart(step) + (_eclipseSecondHalf ? MathHelper.PiOver4 : 0f);
+    /// <summary>第 <paramref name="step"/> 步真伤区的起始角（以场地对角线为分界，按本轮图案取前半或后半）。</summary>
+    private float EclipseDamageStart(int step, float diagonalDegrees)
+        => EclipseQuadrantStart(step) + (_eclipseSecondHalf ? MathHelper.ToRadians(diagonalDegrees) : 0f);
+
+    /// <summary>第 <paramref name="step"/> 步真伤区的角度跨度（基准 = 对角线前，变种 = 对角线后）。</summary>
+    private float EclipseDamageSpanDegrees(float diagonalDegrees)
+        => _eclipseSecondHalf ? EclipseSectorDegrees * 2f - diagonalDegrees : diagonalDegrees;
 
     private const int EclipseShadowFadeTicks = 24;
     private float _eclipseShadowLevel;
@@ -97,7 +103,10 @@ public partial class NightmaresNucleus
             fakeBeam.BindToBoss(NPC.whoAmI, emitOriginRing: false);
             fakeBeam.BindSweep(-MathHelper.PiOver2, 360f, EclipseWarningTicks, EclipseWarningCurve);
             fakeBeam.BindPreview(trail: true);
-            fakeBeam.BindPreviewHalfMask(_eclipseSecondHalf);
+            var quadrantSplits = new float[EclipseCornerOrder.Length];
+            for (int step = 0; step < quadrantSplits.Length; step++)
+                quadrantSplits[step] = MathHelper.ToRadians(EclipseDiagonalOffsetDegrees(step));
+            fakeBeam.BindPreviewHalfMask(_eclipseSecondHalf, quadrantSplits);
         }
         fake.netUpdate = true;
         _eclipseSweepBeamId = fake.whoAmI;
@@ -144,6 +153,10 @@ public partial class NightmaresNucleus
 
         for (int step = 0; step < EclipseCornerOrder.Length; step++)
         {
+            float diagonalDegrees = EclipseDiagonalOffsetDegrees(step);
+            float sectorStart = EclipseDamageStart(step, diagonalDegrees);
+            float sectorSpan = MathHelper.ToRadians(EclipseDamageSpanDegrees(diagonalDegrees));
+
             var preview = Projectile.NewProjectileDirect(
                 NPC.GetSource_FromAI(),
                 origin,
@@ -151,7 +164,7 @@ public partial class NightmaresNucleus
                 beamType,
                 0,
                 0f);
-            preview.ai[0] = EclipseSectorStart(step);
+            preview.ai[0] = sectorStart;
             preview.ai[2] = NightmareLaserBeam.FixedStaticMode;
             preview.timeLeft = EclipseBlinkTicks;
 
@@ -159,7 +172,7 @@ public partial class NightmaresNucleus
             {
                 previewBeam.BindToBoss(NPC.whoAmI, emitOriginRing: false);
                 previewBeam.BindPreview();
-                previewBeam.BindPreviewSector(MathHelper.ToRadians(EclipseSectorDegrees));
+                previewBeam.BindPreviewSector(sectorSpan);
                 previewBeam.BindPreviewBlink(EclipseBlinkInterval, EclipseBlinkOnTicks);
 
                 // 半径复用当初 360° 扫描线在该象限跑到的最远距离，保证"闪的条和扫的线一样长"
@@ -245,7 +258,34 @@ public partial class NightmaresNucleus
         }
     }
 
-    /// <summary>第 <paramref name="step"/> 步：对应角落扫 90°（前 45° 真激光，后 45° 无伤、alpha 0.8 的安全区）。</summary>
+    /// <summary>
+    /// 第 <paramref name="step"/> 步虚影激光从象限起点顺时针扫到「场地对角线」所经过的角度。
+    /// 对角线 = 光束起点角落指向场地中心的连线（也就是角落到对角角落的连线），
+    /// 所以对角角落会落在象限的 25° 或 65° 附近（场地是 200×104 的宽矩形，不是 45°）。
+    /// </summary>
+    private float EclipseDiagonalOffsetDegrees(int step)
+    {
+        Rectangle bounds = NightmarePlaceCorruptionGen.BuildingBounds;
+        if (bounds == Rectangle.Empty || bounds.Width <= 8 || bounds.Height <= 8)
+            return EclipseSectorDegrees;
+
+        int order = EclipseCornerOrder[step];
+        Vector2 origin = GetRelayGuardCorner(NPC, order);
+        Vector2 center = new((bounds.Left + bounds.Right) * 8f, (bounds.Top + bounds.Bottom) * 8f);
+        float diagonalAngle = (center - origin).SafeNormalize(Vector2.UnitX).ToRotation();
+        float offset = MathHelper.ToDegrees(MathHelper.WrapAngle(diagonalAngle - EclipseQuadrantStart(step)));
+        if (offset < 0f)
+            offset += 360f;
+
+        // 对角线必然落在该象限 90° 内部；夹一下防御异常数据
+        return MathHelper.Clamp(offset, 1f, EclipseSectorDegrees * 2f - 1f);
+    }
+
+    /// <summary>
+    /// 第 <paramref name="step"/> 步：对应角落顺时针扫满 90°。
+    /// 以场地对角线为界：前半图案 = 对角线前真伤、到对角线才开始无伤；
+    /// 后半图案扫射区域相反 = 对角线前无伤、过对角线后真伤。
+    /// </summary>
     private void SpawnEclipseStepBeam(int step)
     {
         int order = EclipseCornerOrder[step];
@@ -261,17 +301,13 @@ public partial class NightmaresNucleus
         if (real.ModProjectile is NightmareLaserBeam beam)
         {
             beam.BindToBoss(NPC.whoAmI, emitOriginRing: true, growTicksOverride: 8);
+            // 两种图案都是从象限起点顺时针扫满 90°，区别只在场地对角线的哪一侧是真伤区
+            beam.BindSweep(EclipseQuadrantStart(step), EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
+            float diagonalDegrees = EclipseDiagonalOffsetDegrees(step);
             if (_eclipseSecondHalf)
-            {
-                // 选中后半段：从象限末端反向扫 90°，前 45° 伤害、后 45° 安全
-                float quadrantEnd = EclipseQuadrantStart(step) + MathHelper.PiOver2;
-                beam.BindSweep(quadrantEnd, -EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
-            }
+                beam.BindSafeHead(diagonalDegrees, 0.4f);    // 对角线前无伤（alpha 40%），过对角线后恢复真伤害
             else
-            {
-                beam.BindSweep(EclipseSectorStart(step), EclipseSectorDegrees * 2f, EclipseSweepTicks, EclipseSweepCurve);
-            }
-            beam.BindSafeTail(EclipseSectorDegrees, 0.4f);   // 后半段进入安全区：无伤、alpha 40%
+                beam.BindSafeTail(diagonalDegrees, 0.4f);    // 到场地对角线才开始无伤（alpha 40%）
         }
         real.netUpdate = true;
 
