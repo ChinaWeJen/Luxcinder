@@ -100,6 +100,10 @@ public sealed partial class GoddessDimLight
         writer.Write(previousPoseState);
         writer.Write(bodyPose != null);
         bodyPose?.WriteSnapshot(writer);
+        writer.Write((byte)encounterPhase);
+        writer.Write((byte)retreatedCombatant);
+        writer.Write(encounterWormIndex);
+        writer.Write(encounterWormSpawnAttempted);
     }
 
     public override void ReceiveExtraAI(BinaryReader reader)
@@ -114,6 +118,10 @@ public sealed partial class GoddessDimLight
             bodyPose ??= new PhysicsPose2D(0.035f, 0.85f, maximumOffset: 2.5f, maximumStretch: 0f);
             bodyPose.ReadSnapshot(reader);
         }
+        encounterPhase = (EncounterPhase)reader.ReadByte();
+        retreatedCombatant = (EncounterCombatant)reader.ReadByte();
+        encounterWormIndex = reader.ReadInt32();
+        encounterWormSpawnAttempted = reader.ReadBoolean();
     }
 
     private static float SmoothProgress(float progress)

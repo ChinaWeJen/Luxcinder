@@ -305,6 +305,8 @@ Mods: {
 			ArsonistBoomerang.DisplayName: Arsonist Boomerang
 			AlloyRipperSwing.DisplayName: Alloy Ripper Swing
 			RotfangBloodPoolFx.DisplayName: Rotfang Blood Pool Fx
+			FrostWormIceSpike.DisplayName: Frost Worm Ice Spike
+			FrostSkyLightning.DisplayName: Frost Sky Lightning
 		}
 
 		ArmorSets.ForgedSteel.SetBonus:

@@ -14,13 +14,14 @@ namespace Luxcinder.Content.Projectiles.Mission
 {
     public class IceRiftPortalFx : ModProjectile
     {
-        private const int OpeningOpen = 8;
+        private const int OpeningOpen = 24;
         private const int OpeningHold = 52;
         private const int OpeningFade = 30;
         private const int OpeningTotal = OpeningOpen + OpeningHold + OpeningFade;
         private const int StartPeak = 24;
         private const int StartShrink = 26;
         private const int StartTotal = StartPeak + StartShrink;
+        public const int ClosingFadeTicks = 40;
         private const string NoiseTexturePath = "Luxcinder/Assets/Textures/SoftNoise";
 
         private int Timer => (int)Projectile.localAI[0];
@@ -33,8 +34,12 @@ namespace Luxcinder.Content.Projectiles.Mission
         private static Texture2D _coreGlow;
 
         private bool Shrinking => Projectile.ai[0] == 1f;
+        // ai[0] = 2: close an already-open portal gradually (shrink/fade over ClosingFadeTicks).
+        private bool Closing => Projectile.ai[0] == 2f;
 
-        private int FullTicks => Shrinking ? StartTotal : OpeningTotal;
+        private float ExtraHoldTicks => (Shrinking || Closing) ? 0f : MathF.Max(0f, Projectile.ai[2]);
+
+        private int FullTicks => Shrinking ? StartTotal : Closing ? ClosingFadeTicks : OpeningTotal + (int)ExtraHoldTicks;
 
         public override string Texture => NoiseTexturePath;
 
@@ -56,11 +61,31 @@ namespace Luxcinder.Content.Projectiles.Mission
         {
             Projectile.localAI[0]++;
             int timer = Timer;
+            bool closing = Closing;
+            if (closing)
+            {
+                Projectile.localAI[1]++;
+                int closeTimer = (int)Projectile.localAI[1];
+                int needed = Math.Max(1, ClosingFadeTicks - closeTimer + 1);
+                if (Projectile.timeLeft < needed)
+                    Projectile.timeLeft = needed;
+                if (closeTimer >= ClosingFadeTicks)
+                {
+                    Projectile.active = false;
+                    return;
+                }
+            }
+            else if (!Shrinking && ExtraHoldTicks > 0f)
+            {
+                int needed = FullTicks - timer + 1;
+                if (Projectile.timeLeft < needed)
+                    Projectile.timeLeft = needed;
+            }
 
             float glow = Progress;
             Lighting.AddLight(Projectile.Center, new Vector3(0.15f, 0.62f, 1.0f) * glow);
 
-            bool coreActive = !Shrinking && timer >= OpeningOpen - 6;
+            bool coreActive = !Shrinking && !closing && timer >= OpeningOpen - 6;
             if (timer % 4 == 0 && Main.rand.NextFloat() < MathF.Min(1f, glow * 0.8f))
             {
                 Dust dust = Dust.NewDustDirect(
@@ -85,7 +110,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 burst.fadeIn = 1f;
             }
 
-            if (timer >= FullTicks)
+            if (!closing && timer >= FullTicks)
                 Projectile.active = false;
         }
 
@@ -99,10 +124,17 @@ namespace Luxcinder.Content.Projectiles.Mission
                     if (t < StartPeak) return 1f;
                     return 1f - SmootherStep((t - StartPeak) / (float)StartShrink);
                 }
+                else if (Closing)
+                {
+                    return 1f - SmootherStep(Projectile.localAI[1] / (float)ClosingFadeTicks);
+                }
                 else
                 {
-                    if (t >= OpeningOpen + OpeningHold)
-                        return 1f - SmootherStep((t - OpeningOpen - OpeningHold) / (float)OpeningFade);
+                    if (t < OpeningOpen)
+                        return SmootherStep(t / (float)OpeningOpen);
+                    int holdEnd = OpeningOpen + OpeningHold + (int)ExtraHoldTicks;
+                    if (t >= holdEnd)
+                        return 1f - SmootherStep((t - holdEnd) / (float)OpeningFade);
                     return 1f;
                 }
             }
@@ -137,11 +169,17 @@ namespace Luxcinder.Content.Projectiles.Mission
             Vector2 drawPos = Projectile.Center - Main.screenPosition;
             bool sideCircle = Projectile.ai[1] == 1f;
             float diskPx = Projectile.width * 1.0f;
+            float sizeScale = diskPx / 112f;
             Vector2 scale = sideCircle
                 ? new Vector2(diskPx * 2.8f / 1.7f, diskPx * 1.1f / 1.7f)
                 : new Vector2(diskPx, diskPx);
             int timer = Timer;
             float pulse = 1f + MathF.Sin(timer * 0.041f) * 0.02f;
+            float openScale = Shrinking
+                ? 1f
+                : Closing
+                    ? MathHelper.Clamp(progress, 0.02f, 1f)
+                    : SmootherStep(MathHelper.Clamp(timer / (float)OpeningOpen, 0f, 1f));
 
             Effect effect = LuxShader.IceRiftPortal;
             bool shaderReady = effect is { IsDisposed: false };
@@ -152,7 +190,7 @@ namespace Luxcinder.Content.Projectiles.Mission
 
             if (!sideCircle)
             {
-                float underTarget = diskPx * 2.1f;
+                float underTarget = diskPx * 2.1f * openScale;
                 spriteBatch.Draw(
                     _underglow,
                     drawPos,
@@ -165,7 +203,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                     0f);
             }
 
-            float softRingTarget = diskPx * (sideCircle ? 1.05f : 1.18f);
+            float softRingTarget = diskPx * (sideCircle ? 1.05f : 1.18f) * openScale;
             spriteBatch.Draw(
                 _softRing,
                 drawPos,
@@ -179,7 +217,7 @@ namespace Luxcinder.Content.Projectiles.Mission
 
             if (!sideCircle)
             {
-                float hardRingTarget = diskPx * 1.04f * pulse;
+                float hardRingTarget = diskPx * 1.04f * pulse * openScale;
                 spriteBatch.Draw(
                     _hardRing,
                     drawPos,
@@ -191,7 +229,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                     SpriteEffects.None,
                     0f);
 
-                float coreTarget = diskPx * 0.55f * (1f + 0.12f * MathF.Sin(timer * 0.07f));
+                float coreTarget = diskPx * 0.55f * (1f + 0.12f * MathF.Sin(timer * 0.07f)) * openScale;
                 spriteBatch.Draw(
                     _coreGlow,
                     drawPos,
@@ -207,7 +245,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 {
                     float ripple = SmootherStep(timer / 52f);
                     float rippleFade = 1f - SmootherStep((timer - 16f) / 36f);
-                    float radius = MathHelper.Lerp(47f, 199f, ripple);
+                    float radius = MathHelper.Lerp(47f, 199f, ripple) * sizeScale * openScale;
                     float ringScale = radius * 2f / MathF.Max(1f, _softRing.Width);
                     spriteBatch.Draw(
                         _softRing,
@@ -232,8 +270,8 @@ namespace Luxcinder.Content.Projectiles.Mission
                     if (amount <= 0.001f) continue;
 
                     float angle = DeterministicRange(i * 131 + 17, 0f, MathHelper.TwoPi);
-                    float radius = MathHelper.Lerp(13f, 182f, travel);
-                    float wobble = MathF.Sin(timer * 0.05f + i * 0.35f) * MathHelper.Lerp(4.2f, 1.2f, travel);
+                    float radius = MathHelper.Lerp(13f, 182f, travel) * sizeScale * openScale;
+                    float wobble = MathF.Sin(timer * 0.05f + i * 0.35f) * MathHelper.Lerp(4.2f, 1.2f, travel) * sizeScale * openScale;
                     Vector2 pos = drawPos + new Vector2(
                         MathF.Cos(angle) * radius * (travel < 0.4f ? MathHelper.Lerp(0.4f, 1f, travel / 0.4f) : 1f),
                         MathF.Sin(angle) * radius + wobble);
@@ -249,7 +287,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                         color * (amount * 0.75f),
                         angle,
                         _softOrb.Size() * 0.5f,
-                        new Vector2(0.14f + (i % 5) * 0.03f),
+                        new Vector2((0.14f + (i % 5) * 0.03f) * sizeScale),
                         SpriteEffects.None,
                         0f);
 
@@ -262,7 +300,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                             new Color(0.9f, 0.97f, 1.0f) * (amount * 0.85f),
                             0f,
                             _hardOrb.Size() * 0.5f,
-                            0.09f + (i % 5) * 0.02f,
+                            (0.09f + (i % 5) * 0.02f) * sizeScale,
                             SpriteEffects.None,
                             0f);
                     }

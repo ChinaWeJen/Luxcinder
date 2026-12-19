@@ -24,6 +24,8 @@
     <Compile Include="../../Content/NPCs/Bosses/GoddessDimLight/**/*.cs" Link="Goddess/%(Filename)%(Extension)" />
     <Compile Include="../../Content/NPCs/LinkedEntities/BaseWorm.cs" Link="Core/BaseWorm.cs" />
     <Compile Include="../../Content/Projectiles/Bosses/GoddessDimLightAttack.cs" Link="Projectiles/GoddessDimLightAttack.cs" />
+    <Compile Include="../../Content/Projectiles/Bosses/FrostWormIceSpike.cs" Link="Projectiles/FrostWormIceSpike.cs" />
+    <Compile Include="../../Content/Projectiles/Bosses/FrostSkyLightning.cs" Link="Projectiles/FrostSkyLightning.cs" />
     <Compile Include="../../Content/NPCs/Bosses/SolarChariot/**/*.cs" Link="Chariot/%(Filename)%(Extension)" />
     <Compile Include="../../Content/Projectiles/Bosses/SolarChariot/*.cs" Link="ChariotProjectiles/%(Filename)%(Extension)" />
     <Reference Include="FNA"><HintPath>$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll</HintPath></Reference>

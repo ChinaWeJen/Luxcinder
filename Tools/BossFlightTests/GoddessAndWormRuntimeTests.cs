@@ -47,6 +47,31 @@ public sealed class GoddessAndWormRuntimeTests
     }
 
     [Fact]
+    public void GoddessOriginalSpriteBladeSegmentFollowsRigidTransform()
+    {
+        GoddessDimLight boss = Create<GoddessDimLight>();
+        boss.GetBladeSegment(out Vector2 restHand, out Vector2 restTip);
+        Assert.InRange(Vector2.Distance(restHand, restTip), 133f, 134f);
+        for (int tick = 0; tick < 500 && !boss.IsFrostMoonSlashWindup; tick++)
+            TickWorld();
+        Assert.True(boss.IsFrostMoonSlashWindup);
+        for (int tick = 0; tick < 30; tick++)
+            TickWorld();
+        boss.GetBladeSegment(out Vector2 windupHand, out Vector2 windupTip);
+        Assert.InRange(Vector2.Distance(windupHand, windupTip), 133f, 134f);
+        Assert.True(Vector2.Distance(restTip, windupTip) > 1f);
+
+        for (int tick = 0; tick < 100 && !boss.IsFrostMoonSlashDash; tick++)
+            TickWorld();
+        Assert.True(boss.IsFrostMoonSlashDash);
+        for (int tick = 0; tick < 12; tick++)
+            TickWorld();
+        boss.GetBladeSegment(out Vector2 dashHand, out Vector2 dashTip);
+        Assert.InRange(Vector2.Distance(dashHand, dashTip), 133f, 134f);
+        Assert.True(Vector2.Distance(windupTip, dashTip) > 1f);
+    }
+
+    [Fact]
     public void CommittedSlashDoesNotFlipWhenThePlayerCrossesBehindTheBoss()
     {
         GoddessDimLight boss = Create<GoddessDimLight>();
@@ -94,7 +119,7 @@ public sealed class GoddessAndWormRuntimeTests
     {
         FrostBitingGiantWormHead head = Create<FrostBitingGiantWormHead>();
         var visited = new HashSet<string>();
-        for (int tick = 0; tick < 2200; tick++)
+        for (int tick = 0; tick < 4800; tick++)
         {
             Vector2 before = head.NPC.Center;
             head.AI();
@@ -111,7 +136,7 @@ public sealed class GoddessAndWormRuntimeTests
                 float spacing = (parent.height + segment.height) * FrostBitingGiantWormHead.ChainSpacingFactor;
                 Assert.InRange(Vector2.Distance(segment.Center, parent.Center), 0f, spacing + 0.01f);
             }
-            Assert.Equal(26, Main.npc.Count(n => n.active));
+            Assert.Equal(FrostBitingGiantWormHead.BodySegmentCountValue + 2, Main.npc.Count(n => n.active));
         }
         Assert.Contains("Burrowing", visited);
         Assert.Contains("SpikeCharging", visited);
@@ -126,15 +151,16 @@ public sealed class GoddessAndWormRuntimeTests
         NPC broken = Main.npc.First(n => n.active && n.realLife == head.NPC.whoAmI && n.ai[2] == 10f);
         broken.active = false;
         for (int tick = 0; tick < 40; tick++) TickWorld();
-        Assert.Equal(26, Main.npc.Count(n => n.active));
-        Assert.Equal(25, Main.npc.Where(n => n.active && n != head.NPC).Select(n => n.ai[2]).Distinct().Count());
+        Assert.Equal(FrostBitingGiantWormHead.BodySegmentCountValue + 2, Main.npc.Count(n => n.active));
+        Assert.Equal(FrostBitingGiantWormHead.BodySegmentCountValue + 1,
+            Main.npc.Where(n => n.active && n != head.NPC).Select(n => n.ai[2]).Distinct().Count());
     }
 
     [Fact]
     public void WormSnapshotRestoresTheCurvedBodyAndReplaysTheDive()
     {
         FrostBitingGiantWormHead server = Create<FrostBitingGiantWormHead>();
-        for (int tick = 0; tick < 1000; tick++)
+        for (int tick = 0; tick < 4800; tick++)
         {
             if (ReadField<object>(server, "_state").ToString() == "SpikeDiving" && ReadField<int>(server, "_stateTimer") == 20) break;
             TickWorld();
@@ -151,10 +177,99 @@ public sealed class GoddessAndWormRuntimeTests
             Main.netMode = NetmodeID.MultiplayerClient;
             client.AI(); client.NPC.position += client.NPC.velocity;
             Assert.Equal(server.NPC.Center, client.NPC.Center);
-            for (int i = 0; i <= 25; i++)
+            for (int i = 0; i <= FrostBitingGiantWormHead.BodySegmentCountValue + 1; i++)
                 Assert.Equal(server.GetSegmentPosition(i * FrostBitingGiantWormHead.BodySpacing, out _),
                     client.GetSegmentPosition(i * FrostBitingGiantWormHead.BodySpacing, out _));
         }
+    }
+
+    [Fact]
+    public void GoddessSpawnsWormAndEncounterRetreatRulesFollowThreePhases()
+    {
+        GoddessDimLight boss = Create<GoddessDimLight>();
+        TickWorld();
+        FrostBitingGiantWormHead worm = Main.npc
+            .Select(n => n.ModNPC).OfType<FrostBitingGiantWormHead>().Single();
+        Assert.Equal("MixedOpening", ReadField<object>(boss, "encounterPhase").ToString());
+        Assert.False(worm.IsRetreated);
+
+        // Goddess reaches 85% first; the healthier worm (100%) withdraws.
+        boss.NPC.life = (int)(boss.NPC.lifeMax * 0.85f);
+        TickWorld();
+        Assert.Equal("Solo", ReadField<object>(boss, "encounterPhase").ToString());
+        Assert.Equal("Worm", ReadField<object>(boss, "retreatedCombatant").ToString());
+        Assert.True(worm.IsRetreated);
+        Assert.False(boss.IsRetreating);
+
+        // The solo Goddess reaches 45%; the worm returns for the final mixed phase.
+        boss.NPC.life = (int)(boss.NPC.lifeMax * 0.45f);
+        TickWorld();
+        Assert.Equal("MixedFinal", ReadField<object>(boss, "encounterPhase").ToString());
+        Assert.False(worm.IsRetreated);
+        Assert.False(boss.IsRetreating);
+    }
+
+    [Fact]
+    public void GoddessWithdrawsWhenWormHasLowerHealthAndReturnsAt45()
+    {
+        GoddessDimLight boss = Create<GoddessDimLight>();
+        TickWorld();
+        FrostBitingGiantWormHead worm = Main.npc
+            .Select(n => n.ModNPC).OfType<FrostBitingGiantWormHead>().Single();
+
+        worm.NPC.life = (int)(worm.NPC.lifeMax * 0.85f);
+        TickWorld();
+        Assert.Equal("Solo", ReadField<object>(boss, "encounterPhase").ToString());
+        Assert.Equal("Goddess", ReadField<object>(boss, "retreatedCombatant").ToString());
+        Assert.True(boss.IsRetreating);
+        Assert.False(worm.IsRetreated);
+        Assert.True(boss.NPC.dontTakeDamage);
+
+        worm.NPC.life = (int)(worm.NPC.lifeMax * 0.45f);
+        TickWorld();
+        Assert.Equal("MixedFinal", ReadField<object>(boss, "encounterPhase").ToString());
+        Assert.False(boss.IsRetreating);
+        Assert.False(boss.NPC.dontTakeDamage);
+    }
+
+    [Fact]
+    public void CoopFightAlternatesGoddessSlashAndWormChargeWindows()
+    {
+        GoddessDimLight boss = Create<GoddessDimLight>();
+        FrostBitingGiantWormHead worm = null;
+        bool sawGoddessSlash = false;
+        bool sawWormCharge = false;
+        for (int tick = 0; tick < 3600; tick++)
+        {
+            TickWorld();
+            worm ??= Main.npc.Select(n => n.ModNPC).OfType<FrostBitingGiantWormHead>().FirstOrDefault();
+            if (worm == null)
+                continue;
+            sawGoddessSlash |= boss.IsSlashAttackThreat;
+            sawWormCharge |= worm.IsCoopChargeThreat;
+            Assert.False(boss.IsSlashAttackThreat && worm.IsCoopChargeThreat,
+                $"Overlap at tick {tick}: Goddess slash and worm charge started together.");
+        }
+        Assert.True(sawGoddessSlash);
+        Assert.True(sawWormCharge);
+    }
+
+    [Fact]
+    public void WormLegacyOrbitAndSkyStrikeAreDisabledByDefault()
+    {
+        FrostBitingGiantWormHead head = Create<FrostBitingGiantWormHead>();
+        var visited = new HashSet<string>();
+        for (int tick = 0; tick < 1400; tick++)
+        {
+            head.AI();
+            head.NPC.position += head.NPC.velocity;
+            foreach (NPC segment in Main.npc.Where(n => n.active && n != head.NPC).ToArray())
+                segment.ModNPC.AI();
+            visited.Add(ReadField<object>(head, "_state").ToString());
+        }
+        Assert.Contains("SpikeCharging", visited);
+        Assert.DoesNotContain("FrostOrbit", visited);
+        Assert.DoesNotContain("FrostSkyStrike", visited);
     }
 
     private static T Create<T>() where T : ModNPC

@@ -5,6 +5,9 @@ namespace Luxcinder.Core.Physics;
 /// <summary>Angular motor with retained angular velocity and bounded angular acceleration, in simulation ticks.</summary>
 public sealed class PhysicsTurn2D
 {
+    /// <summary>Proportional error damping used by the angular motor's tracking law.</summary>
+    public const float ErrorDamping = 0.28f;
+
     public float Heading { get; private set; }
     public float AngularVelocity { get; private set; }
 
@@ -26,7 +29,7 @@ public sealed class PhysicsTurn2D
         float error = PhysicsMotion2D.WrapAngle(target - Heading);
         // Brake before the target; damping prevents repeated overshoot near zero error.
         float brakingSpeed = MathF.Sqrt(2f * maximumAngularAcceleration * MathF.Abs(error));
-        float desired = MathF.CopySign(Math.Min(maximumAngularSpeed, Math.Min(brakingSpeed, MathF.Abs(error) * 0.28f)), error);
+        float desired = MathF.CopySign(Math.Min(maximumAngularSpeed, Math.Min(brakingSpeed, MathF.Abs(error) * ErrorDamping)), error);
         AngularVelocity += Math.Clamp(desired - AngularVelocity, -maximumAngularAcceleration, maximumAngularAcceleration);
         Heading = PhysicsMotion2D.WrapAngle(Heading + AngularVelocity);
         return Heading;

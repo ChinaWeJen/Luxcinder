@@ -17,6 +17,18 @@ internal sealed partial class FrostBitingGiantWormHead
         writer.Write(_segmentsSpawned);
         writer.Write(_comboSequence);
         writer.Write(_passIndex);
+        writer.Write(_openingAttackDone);
+        writer.Write(_orbitDirection);
+        WriteVector2(writer, _frostOrbitCenter);
+        WriteVector2(writer, _skyPortalOut);
+        WriteVector2(writer, _skyPortalIn);
+        WriteVector2(writer, _skyChargeStart);
+        WriteVector2(writer, _skyChargeAimTarget);
+        WriteVector2(writer, _skyEntryDirection);
+        writer.Write(_encounterRetreated);
+        writer.Write(_skyZoneSpawned);
+        writer.Write(_skyCorridorLength);
+        writer.Write(_skyFlyStartTick);
         writer.Write(_profile.Tier);
         writer.Write(_aimLocked);
         writer.Write(_escaping);
@@ -57,6 +69,18 @@ internal sealed partial class FrostBitingGiantWormHead
         _segmentsSpawned = reader.ReadBoolean();
         _comboSequence = reader.ReadInt32();
         _passIndex = reader.ReadInt32();
+        _openingAttackDone = reader.ReadBoolean();
+        _orbitDirection = reader.ReadSByte();
+        _frostOrbitCenter = ReadVector2(reader);
+        _skyPortalOut = ReadVector2(reader);
+        _skyPortalIn = ReadVector2(reader);
+        _skyChargeStart = ReadVector2(reader);
+        _skyChargeAimTarget = ReadVector2(reader);
+        _skyEntryDirection = ReadVector2(reader);
+        _encounterRetreated = reader.ReadBoolean();
+        _skyZoneSpawned = reader.ReadInt32();
+        _skyCorridorLength = reader.ReadSingle();
+        _skyFlyStartTick = reader.ReadInt32();
         _profile = new FrostWormAttackProfile(reader.ReadByte());
         _aimLocked = reader.ReadBoolean();
         _escaping = reader.ReadBoolean();
@@ -86,6 +110,8 @@ internal sealed partial class FrostBitingGiantWormHead
         _pathWave = ReadVector2(reader);
         _pathArch = ReadVector2(reader);
         _bodyTrail.ReadSnapshot(reader);
+        if (_state != AttackState.FrostSkyStrike)
+            NPC.alpha = 0;
     }
 
     private void EnsureSegmentsSpawned()
@@ -131,7 +157,7 @@ internal sealed partial class FrostBitingGiantWormHead
         _tailSpring ??= new DampedSpring2D(0.026f, 0.72f, Vector2.Zero);
         if (_bodyTrail == null)
         {
-            _bodyTrail = new PhysicsDistanceTrail2D(512, minimumRecordDistance: 4f);
+            _bodyTrail = new PhysicsDistanceTrail2D(1024, minimumRecordDistance: 4f);
             _bodyTrail.Reset(NPC.Center, _turn.Heading.ToRotationVector2(), TrailCoverage);
         }
     }
@@ -139,6 +165,19 @@ internal sealed partial class FrostBitingGiantWormHead
     private void RecordBodyPath()
     {
         Vector2 next = NPC.Center + NPC.velocity;
+        if (_state == AttackState.FrostSkyStrike
+            && _skyFlyStartTick > 0
+            && _stateTimer > CurrentSkyEntryEndTick
+            && _stateTimer < CurrentSkyChargeStartTick)
+        {
+            // Hidden portal travel: keep the invisible chain pre-straightened along the portal ->
+            // Destination line so body joints are aligned before the worm bursts out of the portal.
+            Vector2 hiddenForward = (_skyChargeAimTarget - _skyChargeStart).SafeNormalize(-Vector2.UnitX);
+            _bodyTrail.Reset(next, hiddenForward, TrailCoverage);
+            _contactStart = next;
+            _headContact = false;
+            return;
+        }
         if (Vector2.DistanceSquared(_bodyTrail.Sample(0f, out _), next) > 900f * 900f)
         {
             _bodyTrail.Reset(NPC.Center, NPC.velocity.SafeNormalize(Vector2.UnitY), TrailCoverage);
