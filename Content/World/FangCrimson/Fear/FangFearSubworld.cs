@@ -1,3 +1,4 @@
+/*
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using SubworldLibrary;
@@ -131,3 +132,4 @@ public sealed class FangFearSubworld : StarflightSubworld
             }
     }
 }
+*/

@@ -79,6 +79,7 @@ public sealed partial class GoddessDimLight : ModNPC
         FrostMoonSlashWindup,
         FrostMoonSlashDash,
         FrostMoonSlashRecover,
+        Retreat,
     }
 
     private AttackState State => (AttackState)(byte)NPC.ai[0];
@@ -136,6 +137,7 @@ public sealed partial class GoddessDimLight : ModNPC
             return;
         }
 
+        UpdateEncounter(target);
         FaceTarget(target);
         PlayStateTransitionEffects();
 
@@ -159,6 +161,10 @@ public sealed partial class GoddessDimLight : ModNPC
 
             case AttackState.FrostMoonSlashRecover:
                 RunFrostMoonSlashRecover(target);
+                break;
+
+            case AttackState.Retreat:
+                RunRetreat(target);
                 break;
         }
 
@@ -188,7 +194,7 @@ public sealed partial class GoddessDimLight : ModNPC
     {
         HoverWithProfile(target, HoverFlight);
 
-        if (AdvanceTimer() >= GetHoverDuration())
+        if (AdvanceTimer() >= GetHoverDuration() && !ShouldYieldHoverToWorm())
             BeginFrostMoonSlash(target);
     }
 
