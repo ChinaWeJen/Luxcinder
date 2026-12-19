@@ -29,7 +29,7 @@ internal static class DevEndpoint
                 return Reply(true, "Development bridge ready.", new
                 {
                     version = 1, sourceRoot = SourceRoot,
-                    capabilities = new[] { "resources", "tuning", "aquarius", "source-overrides" }
+                    capabilities = new[] { "resources", "tuning", "aquarius", "source-overrides", "crossing" }
                 });
             }
             if (!Terraria.Program.IsMainThread) return Reply(false, "Development commands require the game thread.");
@@ -61,6 +61,7 @@ internal static class DevEndpoint
             {
                 Content.MainDialogueSystem.Scripting.DialogueScriptLoader.ClearCache();
                 DevelopmentPreviewSystem.Stop();
+                CrossingWorkbench.Current?.Stop();
                 _liveSourceRoot = null; AquariusTuning.Current = new();
                 AuthoritySkillSystem.PrepareAudioReload();
                 return Reply(true, "Development overrides cleared.");
@@ -86,6 +87,17 @@ internal static class DevEndpoint
                 using var payload = JsonDocument.Parse(args.Length == 3 && args[2] is string json && json.Length <= 16384 ? json : "{}");
                 if (payload.RootElement.ValueKind != JsonValueKind.Object) return Reply(false, "无效操作参数。");
                 return Reply(true, "", Workbench.Execute(mod, command, payload.RootElement));
+            }
+            if (command is "crossing.catalog" or "crossing.run")
+            {
+                if (Main.gameMenu || Main.netMode != NetmodeID.SinglePlayer || Main.dedServ
+                    || !Main.LocalPlayer.active || Main.LocalPlayer.dead)
+                    return Reply(false, "请在单人测试世界中使用渡海区调试，并确保角色存活。");
+                var crossing = CrossingWorkbench.Current;
+                if (command == "crossing.catalog") return Reply(true, "", crossing.Catalog());
+                if (args.Length != 3 || args[2] is not string id || id.Length > 48)
+                    return Reply(false, "无效的渡海区调试项目。");
+                return Reply(true, crossing.Run(id, Main.LocalPlayer));
             }
             if (command.StartsWith("toolbox.", StringComparison.Ordinal))
             {

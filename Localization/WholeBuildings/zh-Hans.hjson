@@ -1,0 +1,25 @@
+Mods: {
+	Luxcinder: {
+		Items: {
+			WholeBuildingRuler: {
+				DisplayName: 浮筑标尺
+				Tooltip:
+					'''
+					左键点选两个对角，将选区内的实体方块和背景墙启用为全体式建筑
+					右键清除选区。建筑会随水位升降
+					'''
+			}
+		}
+
+		WholeBuildings: {
+			FirstCorner: 已标记第一个角。左键点选另一角，右键取消。
+			Activated: 全体式建筑已启用。
+			Size: 选区需在世界范围内，且长宽均不得超过 {0} 格。
+			Reach: 请靠近建筑，使选区的两个角都在附近。
+			Unsupported: 坐标 ({0}, {1}) 处无法搬动。请移除家具、平台、松散方块和电线，并避开受保护的地形。
+			Empty: 选区内至少需要一个实体方块。
+			AlreadyActive: 选区包含已启用的全体式建筑。
+			Limit: 这个世界已有 {0} 座全体式建筑。
+		}
+	}
+}

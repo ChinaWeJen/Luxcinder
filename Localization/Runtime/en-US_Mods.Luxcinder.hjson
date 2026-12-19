@@ -1,4 +1,14 @@
 Buffs: {
+	UnchartedDeepSea: {
+		DisplayName: Uncharted Deep Sea
+		Description: Wings and flying mounts have 90% less flight height and duration
+	}
+
+	DeepSeaFear: {
+		DisplayName: Fear of the Deep
+		Description: Sink 25% faster and use up air 35% faster
+	}
+
 	RottingFear: {
 		Current: {
 			Detonation: Current: nearing detonation
@@ -316,16 +326,35 @@ NPCChat2.PlayerNameFallback: Player
 NightmaresNucleus.SummonBlocked: The nightmare refuses to awaken here.
 UI.CharacterCreation.NameTipPrefix: "Luxcinder Mod: "
 Keybinds.OlympusSail.DisplayName: Sail to Olympus
+NPCs.OlympusCrossingShark.DisplayName: Crossing Shark
 
 OlympusVoyage: {
 	Depart: Press {0} to sail for Olympus
 	Return: Press {0} to sail back to the mainland
 	BindKey: Set a sail key in Controls
-	AtSea: Crossing the sea…
 	Crossing: Sea Crossing
-	CrossingDirections: ← Mainland     Mount Olympus →
-	BreakerWarning: A wave is rising ahead. Watch your footing!
-	SquallWarning: A sudden headwind is coming. Hold steady!
+	MainlandDirections: ← Shore     Open Sea →
+	MainlandBoard: Press {0} to board
+	HarborDirections: ← Sea Crossing     Olympus West Harbor →
+	Boost: Hold Shift to accelerate
+	LeaveBoat: Right-click to leave the boat
+	BoardBoat: Right-click the hull to board
 	Unavailable: The passage is temporarily unavailable.
 	RuinsHint: The ruins are on Olympus. Go to the ocean at the eastern edge of the world and sail from there.
+}
+
+Configs: {
+	LuxcinderWorldGenConfig: {
+		Headers.CrossingEncounters: Sea Crossing Encounters
+
+		CrossingEncounterChance: {
+			Label: Encounter chance per voyage (%)
+			Tooltip: Rolled once after leaving the mooring. Only undiscovered ruins can appear. Set to 0 to disable new encounters.
+		}
+
+		CrossingEncounterCooldownMinutes: {
+			Label: Encounter cooldown (minutes)
+			Tooltip: Starts when a ruin appears and is shared by everyone in the world.
+		}
+	}
 }

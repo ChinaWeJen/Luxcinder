@@ -62,6 +62,10 @@ namespace Luxcinder.Content.World.OlympusRange
 
         private void DrawSurfaceBackground(On_Main.orig_DrawSurfaceBG orig, Main self)
         {
+            // The crossing draws its own fixed ocean layer against the actual waterline.
+            if (!Main.gameMenu && OlympusCrossing.Active)
+                return;
+
             float opacity = _sky.Opacity;
             if (opacity <= 0f || Main.gameMenu || Main.mapFullscreen || !_sky.TryLoadTextures())
             {

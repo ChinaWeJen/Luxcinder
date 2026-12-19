@@ -50,6 +50,12 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.WholeBuilding:
+                ModContent.GetInstance<Content.World.WholeBuildings.WholeBuildingSystem>().Receive(reader, whoAmI);
+                return;
+            case LuxPacketId.Olympus_CrossingIncident:
+                ModContent.GetInstance<Content.World.OlympusRange.OlympusCrossingIncidents>().Receive(reader, whoAmI);
+                return;
             case LuxPacketId.Olympus_Voyage:
                 ModContent.GetInstance<Content.World.OlympusRange.OlympusVoyage>().ReceiveVoyage(reader, whoAmI);
                 return;

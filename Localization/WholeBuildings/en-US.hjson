@@ -1,0 +1,25 @@
+Mods: {
+	Luxcinder: {
+		Items: {
+			WholeBuildingRuler: {
+				DisplayName: Floating Structure Ruler
+				Tooltip:
+					'''
+					Left-click two opposite corners to make the solid blocks and background walls float together
+					Right-click to clear the selection
+					'''
+			}
+		}
+
+		WholeBuildings: {
+			FirstCorner: First corner marked. Left-click the other corner or right-click to cancel.
+			Activated: Floating structure activated.
+			Size: Select an area inside the world up to {0} tiles wide and tall.
+			Reach: Move closer to both corners of the structure.
+			Unsupported: The tile at ({0}, {1}) cannot move. Remove furniture, platforms, loose blocks and wiring, and stay clear of protected terrain.
+			Empty: The selection must contain at least one solid block.
+			AlreadyActive: The selection contains part of an active floating structure.
+			Limit: This world already has {0} floating structures.
+		}
+	}
+}

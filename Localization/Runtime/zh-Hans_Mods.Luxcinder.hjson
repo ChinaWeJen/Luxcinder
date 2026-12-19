@@ -1,4 +1,14 @@
 Buffs: {
+	UnchartedDeepSea: {
+		DisplayName: 无人深海区
+		Description: 翅膀与飞行坐骑的飞行高度和飞行时间降低 90%
+	}
+
+	DeepSeaFear: {
+		DisplayName: 深海恐惧
+		Description: 下沉速度提高 25%，氧气消耗速度提高 35%
+	}
+
 	RottingFear: {
 		Current: {
 			Detonation: 当前：即将引爆
@@ -319,16 +329,35 @@ NPCChat2.PlayerNameFallback: 玩家
 NightmaresNucleus.SummonBlocked: 噩梦拒绝在此苏醒。
 UI.CharacterCreation.NameTipPrefix: Luxcinder 模组：
 Keybinds.OlympusSail.DisplayName: 奥林匹斯渡航
+NPCs.OlympusCrossingShark.DisplayName: 渡海鲨鱼
 
 OlympusVoyage: {
 	Depart: 按 {0} 出海前往奥林匹斯
 	Return: 按 {0} 乘船返回大陆
 	BindKey: 在控制设置里绑定渡航键
-	AtSea: 正在渡海…
 	Crossing: 渡海区
-	CrossingDirections: ← 主世界     奥林匹斯山 →
-	BreakerWarning: 前方浪头正在抬高，留神脚下！
-	SquallWarning: 海上刮来一阵逆风，抓稳了！
+	MainlandDirections: ← 海岸     外海 →
+	MainlandBoard: 按 {0} 上船
+	HarborDirections: ← 渡海区     奥林匹斯西港 →
+	Boost: Shift 加速
+	LeaveBoat: 右键下船
+	BoardBoat: 右键船体上船
 	Unavailable: 航线暂时无法通行。
 	RuinsHint: 遗迹位于奥林匹斯。前往世界最东侧的海洋，从那里渡海。
+}
+
+Configs: {
+	LuxcinderWorldGenConfig: {
+		Headers.CrossingEncounters: 渡海偶遇
+
+		CrossingEncounterChance: {
+			Label: 每趟偶遇概率（%）
+			Tooltip: 驶离停泊点后判定一次。只会生成尚未发现的遗迹，设为 0 可关闭新偶遇。
+		}
+
+		CrossingEncounterCooldownMinutes: {
+			Label: 偶遇冷却（分钟）
+			Tooltip: 成功生成遗迹后开始计时，同一世界的玩家共享冷却。
+		}
+	}
 }
