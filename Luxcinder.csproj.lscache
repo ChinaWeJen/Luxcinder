@@ -529,6 +529,7 @@ Content/
      FrostBitingGiantWormBody.cs
      FrostBitingGiantWormHead.cs
      FrostBitingGiantWormHead.Encounter.cs
+     FrostBitingGiantWormHead.FrostArcDive.cs
      FrostBitingGiantWormHead.FrostOrbit.cs
      FrostBitingGiantWormHead.Locomotion.cs
      FrostBitingGiantWormHead.Network.cs

@@ -1,8 +1,11 @@
 # 冰雷天闪落地记录（冰虫第二个开场技能）
 
+当前触发位置：双 Boss 合战阶段二 Solo（女神退场）开场由 `FrostOrbit` 结束后自动接入；之后阶段二 Solo 期间每次冲撞连招结束回 `Burrowing` 时有 15%（`SoloUltimateChance`）低概率直接再次触发 `FrostSkyStrike` 作为大招（单虫测试用 `EnableLegacySkillsForTesting()` 开启）。阶段二 Solo 奇数轮冲撞结束后改走 `FrostArcDive`（见 `goddess-worm-duo-encounter.md`），其 1.5 秒内每 3 tick 动态 `[!]` 雷击（末雷与虫到达同 tick 落完）直接复用本文件的 `FrostSkyLightning`（64px、42t 预警 + 14t 落雷、伤害 26），不改变本文件的四轮雷区流程。
+
 来源：
 - 机制参考 Undertale Wiki《Asriel/In battle》的 **Shocker Breaker / Shocker Breaker II**（https://undertale.wiki/w/Asriel/In_battle）：`[!]` 雷电预警方格、粗柱子闪电、交替条纹与横扫。
 - 传送门特效复用冰之吻（`Content/Items/Mission/IceDagger.cs`）的 `IceRiftPortalFx` 双弹幕（`ai0=0` 开启，`ai1=0` 主圆 / `ai1=1` 侧椭圆）。
+  - 漩涡重做（2026-12-19）：仅改 `Assets/Shaders/IceRiftPortal.fx` 的核心漩涡（外圈精灵环/光晕/粒子/开合尺寸与 C# 绘制全不动）——由单层噪声旋涡改为 **3 臂对数螺旋 + 逆向细丝 + 中空黑眼与冰蓝眼环 + 径向流光**，整体轮廓、rim/halo 与 `uProgress`/`uTime` 契约不变；原因：DxP 要求只换漩涡样子、不换传送门整体。`IceRiftPortal.xnb` 已用 `Tools/fxc/rebuild-xnb.ps1` 重建。
 - 粗柱雷电 shader：`Assets/Shaders/FrostThunderPillar.fx`（`LuxShader.FrostThunderPillar` 注册，`fxc /T fx_2_0` + `rebuild-xnb.ps1` 生成 `.xnb`）；形状参考 Asriel 雷电截图：近垂直粗白柱 + 冰蓝边缘亮带 + 锯齿边 + 侧边细电弧。
 - 进出传送门的身体逻辑参考 Infernum 神吞 `DoGSegmentBehaviorOverride.cs` 的 `BodySegmentFadeType.EnteringPortal` / `ApproachAheadSegmentOpacity`（逐节淡出/淡入）；进门运动同时参考 `DoGPhase2HeadBehaviorOverride.cs:1128-1141` 的持续加速飞入（`flySpeed = Clamp(velocity.Length()*1.045, 40, 180)`，接触传送门后不转向、不停顿，沿当前速度方向继续走），横冲前的固定传送门 + 预判瞄准线 + 从传送门朝 Destination 冲出参考 `DoGChargeGate.cs`（`DoGChargeGate` 的 80% 瞄准时间、`Lerp(0.1).MoveTowards(5px)` 平滑、前导 `(36, 27)`）。
 

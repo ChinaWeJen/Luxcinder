@@ -40,6 +40,8 @@ public sealed partial class GoddessDimLight
         || encounterPhase == EncounterPhase.MixedFinal;
     internal bool ShouldWormRetreat => encounterPhase == EncounterPhase.Solo
         && retreatedCombatant == EncounterCombatant.Worm && NPC.life > 0;
+    internal bool IsWormSoloActive => encounterPhase == EncounterPhase.Solo
+        && retreatedCombatant == EncounterCombatant.Goddess && NPC.life > 0;
 
     private FrostBitingGiantWormHead FindEncounterWorm()
     {

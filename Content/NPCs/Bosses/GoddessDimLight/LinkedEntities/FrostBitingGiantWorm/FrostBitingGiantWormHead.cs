@@ -33,7 +33,7 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     private enum AttackState : byte
     {
         Burrowing, SpikePositioning, SpikeWindup, SpikeCharging, SpikeDiving, Dying, CrossingTurn, BreachLeap,
-        FrostOrbit, FrostSkyStrike
+        FrostOrbit, FrostSkyStrike, FrostArcDive
     }
 
     private AttackState _state;
@@ -137,9 +137,10 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
         }
         UpdateEncounterRetreat(target);
         NPC.timeLeft = 1800;
-        // Legacy opening skills are kept for a future boss but disabled on the worm by default.
-        if (IsAuthority && _legacyOpeningSkills && !_openingAttackDone && _comboSequence == 0
-            && _state == AttackState.Burrowing)
+        // Solo-phase skill: release the dormant FrostOrbit -> FrostSkyStrike combo once when the
+        // Goddess withdraws in duo phase 2. The legacy flag keeps the standalone worm test hook.
+        if (IsAuthority && !_openingAttackDone && _state == AttackState.Burrowing
+            && ((_legacyOpeningSkills && _comboSequence == 0) || IsWormSoloPhaseActive()))
             BeginFrostOrbit(target);
         _stateTimer++;
         switch (_state)
@@ -153,6 +154,7 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
             case AttackState.BreachLeap: UpdateBreachLeap(); break;
             case AttackState.FrostOrbit: UpdateFrostOrbit(target); break;
             case AttackState.FrostSkyStrike: UpdateFrostSkyStrike(target); break;
+            case AttackState.FrostArcDive: UpdateFrostArcDive(target); break;
         }
         FinishMotion();
     }
@@ -183,13 +185,32 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     {
         if (_stateTimer == 1) _surfaceY = FindSurfaceY(target.Center);
         var cruise = FrostWormAttackProfile.FromHealth(NPC.life, NPC.lifeMax);
+        if (IsAuthority && _soloArcDivePending)
+        {
+            if (!IsWormSoloPhaseActive())
+            {
+                _soloArcDivePending = false;
+            }
+            else
+            {
+                float surfaceY = FindSurfaceY(target.Center);
+                Vector2 diveTarget = new(NPC.Center.X, surfaceY + TrailCoverage + 200f);
+                SteerTowards(diveTarget, MathF.Max(cruise.CruiseSpeed, 38f), 0.22f);
+                if (IsWormCompletelyUnderground(target))
+                {
+                    _soloArcDivePending = false;
+                    BeginFrostArcDive();
+                }
+                return;
+            }
+        }
         float time = (_comboSequence * 97f + _stateTimer) * 0.045f;
         Vector2 flank = new(MathF.Sin(time) * 470f, 300f + MathF.Sin(time * 1.7f) * 130f);
         flank.Y = Math.Max(flank.Y, _surfaceY + 170f - target.Center.Y);
         SteerTowards(target.Center + flank + LimitedPlayerLead(target, 10f), cruise.CruiseSpeed, 0.13f);
         bool submerged = NPC.Center.Y >= _surfaceY + 80f;
         if (_stateTimer >= cruise.BurrowTicks && (submerged || _stateTimer >= cruise.BurrowTicks + 120)
-            && IsAuthority && !_encounterRetreated)
+            && IsAuthority && !_encounterRetreated && !_soloArcDivePending)
         {
             _profile = cruise;
             _passIndex = 0;
@@ -356,7 +377,11 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
         if (_stateTimer >= _profile.RecoveryTicks && IsAuthority)
         {
             _steering.Reset();
-            SetState(AttackState.Burrowing);
+            if (!TryBeginSoloUltimate())
+            {
+                TryQueueSoloArcDive();
+                SetState(AttackState.Burrowing);
+            }
         }
     }
 
@@ -379,7 +404,8 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
             if (previous != NPC.target) NPC.netUpdate = true;
         }
         target = NPC.HasValidTarget ? Main.player[NPC.target] : null;
-        float maximumRange = _state == AttackState.FrostSkyStrike || _encounterRetreated ? 12000f : 6000f;
+        float maximumRange = _state == AttackState.FrostSkyStrike || _state == AttackState.FrostArcDive
+            || _encounterRetreated ? 12000f : 6000f;
         return target != null && target.active && !target.dead
             && Vector2.DistanceSquared(target.Center, NPC.Center) < maximumRange * maximumRange;
     }

@@ -34,6 +34,61 @@ internal sealed partial class FrostBitingGiantWormHead
             && !goddess.IsRetreating
             && goddess.IsSlashAttackThreat;
 
+    // Duo phase 2 (Solo): the Goddess has withdrawn and the worm fights alone.
+    // The dormant FrostOrbit -> FrostSkyStrike opening combo is released once on entering this phase.
+    private bool IsWormSoloPhaseActive()
+        => !_encounterRetreated
+            && TryGetEncounterGoddess(out GoddessDimLight goddess)
+            && goddess.IsWormSoloActive;
+
+    // After the one-shot opening combo, each finished charge cycle in Solo has a low chance
+    // to release FrostSkyStrike on its own as the worm's ultimate.
+    internal const float SoloUltimateChance = 0.15f;
+
+    internal static bool RollSoloUltimate(float roll) => roll < SoloUltimateChance;
+
+    // Solo phase 2 cycling attack: every other finished charge cycle becomes FrostArcDive.
+    // The request is queued at the end of SpikeDiving and only fires after the whole worm has
+    // completely burrowed into the ground.
+    internal const int SoloArcDiveCycleInterval = 2;
+    private int _soloChargeCycles;
+    private bool _soloArcDivePending;
+
+    internal static bool IsSoloArcDiveCycle(int completedChargeCycles)
+        => completedChargeCycles > 0 && completedChargeCycles % SoloArcDiveCycleInterval == 1;
+
+    private bool TryBeginSoloUltimate()
+    {
+        if (!IsAuthority || !_openingAttackDone || !IsWormSoloPhaseActive())
+            return false;
+        if (!RollSoloUltimate(Main.rand.NextFloat(1f)))
+            return false;
+        _headContact = false;
+        _steering.Reset();
+        _skyFlyStartTick = 0;
+        SetState(AttackState.FrostSkyStrike);
+        return true;
+    }
+
+    private bool TryQueueSoloArcDive()
+    {
+        if (!IsAuthority || !_openingAttackDone || !IsWormSoloPhaseActive())
+            return false;
+        _soloChargeCycles++;
+        if (!IsSoloArcDiveCycle(_soloChargeCycles))
+            return false;
+        _headContact = false;
+        _soloArcDivePending = true;
+        return true;
+    }
+
+    private void BeginFrostArcDive()
+    {
+        _headContact = false;
+        _steering.Reset();
+        SetState(AttackState.FrostArcDive);
+    }
+
     private void UpdateEncounterRetreat(Player target)
     {
         bool shouldRetreat = TryGetEncounterGoddess(out GoddessDimLight goddess)
@@ -41,6 +96,7 @@ internal sealed partial class FrostBitingGiantWormHead
         if (IsAuthority && shouldRetreat != _encounterRetreated)
         {
             _encounterRetreated = shouldRetreat;
+            _soloArcDivePending = false;
             _headContact = false;
             _steering.Reset();
             _stateTimer = 0;

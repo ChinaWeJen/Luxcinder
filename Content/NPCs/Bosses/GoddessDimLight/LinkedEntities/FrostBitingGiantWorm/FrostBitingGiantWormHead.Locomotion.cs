@@ -11,6 +11,11 @@ internal sealed partial class FrostBitingGiantWormHead
 
     private void ApplyPhysicalTurning()
     {
+        if (_state == AttackState.FrostArcDive)
+        {
+            ApplyFrostArcDiveMotion();
+            return;
+        }
         Vector2 desired = NPC.velocity;
         if (_state == AttackState.FrostSkyStrike
             && _skyFlyStartTick > 0
@@ -154,6 +159,8 @@ internal sealed partial class FrostBitingGiantWormHead
         if (IsDying) return Vector2.Zero;
         // While streaming through the portal and charging out, keep the trailing chain straight:
         // body wave + tail spring would read as the body coiling instead of emerging straight.
+        if (_state == AttackState.FrostArcDive && _stateTimer > FrostArcDiveFlightTicks)
+            return Vector2.Zero;
         if (_state == AttackState.FrostSkyStrike
             && _stateTimer > CurrentSkyFlyEndTick
             && _stateTimer <= CurrentSkyChargeEndTick)

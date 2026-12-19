@@ -35,23 +35,49 @@ float4 PS_Main(PS_INPUT input) : COLOR0
 
     float progress = saturate(uProgress);
     float openR = r / max(progress, 0.001f);
-
-    float swirlRotation = r * 14.0f - uTime * 4.0f;
-    float sinA = sin(swirlRotation);
-    float cosA = sin(swirlRotation + 1.57f);
-    float2x2 rotMatrix = float2x2(cosA, -sinA, sinA, cosA);
-    float2 swirlUV = mul(p, rotMatrix) * 0.5f + 0.5f;
-
-    float4 swirlNoise = lerp(tex2D(uNoise, swirlUV), tex2D(uNoise, swirlUV * 2.3f + 0.37f), 0.5f);
-    float noiseMask = saturate(pow(swirlNoise.r, 0.6f) * 1.2f);
+    float radius = length(p);
+    float angle01 = atan2(p.y, p.x) * 0.15915494f;
+    float radial = saturate(openR);
 
     float3 mainColor = float3(0.10f, 0.38f, 0.95f);
     float3 secondaryColor = float3(0.55f, 0.85f, 1.0f);
-    float swirlFade = clamp((openR - 0.5f) * 2.0f, 0.0f, 1.0f);
-    float3 swirlBase = lerp(mainColor, secondaryColor, pow(swirlFade, 0.63f));
 
-    float4 endColor = lerp(float4(swirlBase, 0.55f), float4(0.0f, 0.0f, 0.0f, 0.0f), swirlFade);
-    float4 portal = lerp(float4(0.0f, 0.0f, 0.0f, 0.0f), endColor * (1.0f + (1.0f - swirlFade) * 1.6f), noiseMask);
+    // Vortex: 3-arm spiral + counter-rotating thin filaments + hollow eye.
+    float armPhaseA = angle01 * 3.0f + radial * 3.6f - uTime * 1.55f;
+    float fracA = frac(armPhaseA);
+    float distA = min(fracA, 1.0f - fracA);
+    float armA = pow(saturate(1.0f - distA * 4.4f), 2.2f);
+
+    float armPhaseB = angle01 * -5.0f + radial * 5.4f + uTime * 2.35f;
+    float fracB = frac(armPhaseB);
+    float distB = min(fracB, 1.0f - fracB);
+    float armB = pow(saturate(1.0f - distB * 6.8f), 2.6f);
+
+    float innerMask = smoothstep(0.05f, 0.26f, openR);
+    float outerMask = 1.0f - smoothstep(0.68f, 1.0f, openR);
+    float diskMask = innerMask * outerMask;
+
+    float2 flowUv = float2(angle01 * 2.0f + radial * 0.75f - uTime * 0.20f,
+                           radial * 0.80f - uTime * 0.32f);
+    float flowNoise = saturate(tex2D(uNoise, flowUv).r);
+    float wisp = saturate(pow(flowNoise, 0.78f) * 1.28f);
+
+    float streakNoise = tex2D(uNoise, float2(angle01 * 3.0f + radial * 0.4f - uTime * 0.15f,
+                                             radial * 3.6f - uTime * 0.85f)).r;
+    float radialStreak = pow(saturate(streakNoise * 1.35f), 4.0f);
+
+    float eyeRing = pow(saturate(1.0f - abs(openR - 0.20f) / 0.055f), 2.0f);
+
+    float armEnergy = armA * (0.55f + 0.45f * wisp) + armB * 0.55f;
+    float vortexEnergy = (armEnergy + radialStreak * 0.55f + eyeRing * 0.95f) * diskMask;
+    float fill = (0.10f + 0.32f * wisp) * diskMask;
+
+    float3 vortexColor = lerp(mainColor, secondaryColor,
+        saturate(armA * 1.15f + eyeRing * 0.7f + radialStreak * 0.4f));
+    vortexColor = lerp(vortexColor, float3(1.0f, 1.0f, 1.0f),
+        saturate(armA * 0.35f + eyeRing * 0.5f));
+    float4 portal = float4(vortexColor * (fill + vortexEnergy * 1.35f),
+        saturate(fill * 0.55f + vortexEnergy));
 
     portal.rgb *= lerp(0.75f, 1.0f, saturate(openR * 1.4f));
 
@@ -67,8 +93,6 @@ float4 PS_Main(PS_INPUT input) : COLOR0
     float halo = saturate(1.0f - (openR - 1.0f) * 1.4f) * saturate((openR - 1.0f) * 3.0f);
     portal.rgb += float3(0.20f, 0.50f, 1.0f) * halo * 0.8f;
     portal.a += halo * 0.4f;
-
-    portal.rgb += float3(1.0f, 1.0f, 1.0f) * saturate(1.0f - openR * 2.0f) * 0.6f;
 
     portal.a *= saturate(progress * 3.0f);
 

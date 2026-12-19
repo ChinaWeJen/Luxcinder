@@ -25,6 +25,11 @@ internal sealed partial class FrostBitingGiantWormHead
         WriteVector2(writer, _skyChargeStart);
         WriteVector2(writer, _skyChargeAimTarget);
         WriteVector2(writer, _skyEntryDirection);
+        writer.Write(_soloChargeCycles);
+        writer.Write(_soloArcDivePending);
+        WriteVector2(writer, _frostArcStart);
+        WriteVector2(writer, _frostArcDivePoint);
+        writer.Write(_frostArcLocked);
         writer.Write(_encounterRetreated);
         writer.Write(_skyZoneSpawned);
         writer.Write(_skyCorridorLength);
@@ -77,6 +82,11 @@ internal sealed partial class FrostBitingGiantWormHead
         _skyChargeStart = ReadVector2(reader);
         _skyChargeAimTarget = ReadVector2(reader);
         _skyEntryDirection = ReadVector2(reader);
+        _soloChargeCycles = reader.ReadInt32();
+        _soloArcDivePending = reader.ReadBoolean();
+        _frostArcStart = ReadVector2(reader);
+        _frostArcDivePoint = ReadVector2(reader);
+        _frostArcLocked = reader.ReadBoolean();
         _encounterRetreated = reader.ReadBoolean();
         _skyZoneSpawned = reader.ReadInt32();
         _skyCorridorLength = reader.ReadSingle();
@@ -110,7 +120,9 @@ internal sealed partial class FrostBitingGiantWormHead
         _pathWave = ReadVector2(reader);
         _pathArch = ReadVector2(reader);
         _bodyTrail.ReadSnapshot(reader);
-        if (_state != AttackState.FrostSkyStrike)
+        if (_state == AttackState.FrostArcDive)
+            NPC.alpha = _stateTimer > FrostArcDiveFlightTicks ? 255 : 0;
+        else if (_state != AttackState.FrostSkyStrike)
             NPC.alpha = 0;
     }
 
@@ -165,6 +177,15 @@ internal sealed partial class FrostBitingGiantWormHead
     private void RecordBodyPath()
     {
         Vector2 next = NPC.Center + NPC.velocity;
+        if (_state == AttackState.FrostArcDive && _stateTimer > FrostArcDiveFlightTicks)
+        {
+            // The head has drilled back underground and waits invisibly while the lightning
+            // barrage finishes; keep the hidden chain straight below the dive point.
+            _bodyTrail.Reset(next, -Vector2.UnitY, TrailCoverage);
+            _contactStart = next;
+            _headContact = false;
+            return;
+        }
         if (_state == AttackState.FrostSkyStrike
             && _skyFlyStartTick > 0
             && _stateTimer > CurrentSkyEntryEndTick

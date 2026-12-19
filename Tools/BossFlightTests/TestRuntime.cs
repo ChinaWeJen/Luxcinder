@@ -42,7 +42,7 @@ namespace Terraria
         public Vector2 Center { get => position + Size * 0.5f; set => position = value - Size * 0.5f; }
     }
 
-    public sealed class Player : Entity { public bool dead; }
+    public sealed class Player : Entity { public bool dead; public int direction = 1; }
 
     public sealed class NPC : Entity
     {

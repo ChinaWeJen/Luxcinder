@@ -438,6 +438,9 @@ internal sealed partial class FrostBitingGiantWormHead
     {
         if (_encounterRetreated)
             return 0f;
+        if (_state == AttackState.FrostArcDive)
+            return _stateTimer <= FrostArcDiveEmergeHiddenTicks || _stateTimer > FrostArcDiveFlightTicks
+                ? 0f : NPC.Opacity;
         if (_state != AttackState.FrostSkyStrike)
             return NPC.Opacity;
         int timer = _stateTimer;

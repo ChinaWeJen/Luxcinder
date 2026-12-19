@@ -27,6 +27,10 @@ internal sealed partial class FrostBitingGiantWormHead
             SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.30f, Volume = 0.6f }, NPC.Center);
         if (_state == AttackState.FrostOrbit && IsFrostOrbitVolleyTick(_stateTimer))
             SoundEngine.PlaySound(SoundID.Item30 with { Pitch = -0.05f, Volume = 0.5f }, NPC.Center);
+        if (_state == AttackState.FrostArcDive && _stateTimer == 1)
+            SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.38f, Volume = 0.55f }, NPC.Center);
+        if (_state == AttackState.FrostArcDive && _stateTimer == FrostArcDiveLockTick)
+            SoundEngine.PlaySound(SoundID.Item30 with { Pitch = 0.18f, Volume = 0.55f }, NPC.Center);
         if (windup && _stateTimer % 3 == 0)
         {
             float progress = ChargeReadiness;
