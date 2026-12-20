@@ -26,6 +26,7 @@ public partial class ProceduralNoises : ModSystem
     private static Asset<Texture2D> _tooltipSparkle;
     private static Asset<Texture2D> _crtStaticNoise;
     private static Asset<Texture2D> _eldritchNoise;
+    private static Asset<Texture2D> _fractalNoise;
 
     public static Texture2D PixelationNoise => GetTexture(ref _pixelationNoise, nameof(PixelationNoise));
     public static Texture2D MetaballEdgeNoise => GetTexture(ref _metaballEdgeNoise, nameof(MetaballEdgeNoise));
@@ -45,6 +46,8 @@ public partial class ProceduralNoises : ModSystem
     public static Texture2D TooltipSparkle => GetTexture(ref _tooltipSparkle, nameof(TooltipSparkle));
     public static Texture2D CrtStaticNoise => GetTexture(ref _crtStaticNoise, nameof(CrtStaticNoise));
     public static Texture2D EldritchNoise => GetTexture(ref _eldritchNoise, nameof(EldritchNoise));
+    /// <summary>通用无缝分形杂色（RGB 灰度、A=255）：R=fBm / G=ridged fBm / B=turbulence，四方连续可平铺。</summary>
+    public static Texture2D FractalNoise => GetTexture(ref _fractalNoise, nameof(FractalNoise));
 
     private static Texture2D GetTexture(ref Asset<Texture2D> asset, string name)
     {
@@ -75,5 +78,6 @@ public partial class ProceduralNoises : ModSystem
         _tooltipSparkle = null;
         _crtStaticNoise = null;
         _eldritchNoise = null;
+        _fractalNoise = null;
     }
 }

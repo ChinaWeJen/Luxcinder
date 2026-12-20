@@ -20,6 +20,7 @@
 参考实现：`Assets/Shaders/MenuWallpaperMotion.fx`（RiverCoordinates1-3 / RiverWeights /
 RiverStrokes / Fissure / Stars / CoralBed/CoralBranches/CoralMask / Ripple*）。
 `Assets/Register/ProceduralNoises.cs` 已改成读 `Textures/Procedural/Baked/`，不要又写回程序化生成。
+- 通用分形杂色：贴图 `ProceduralNoises.FractalNoise`（R=fBm / G=ridged / B=turbulence，无缝平铺）+ 函数库 `Assets/Shaders/LuxNoise.fxh`，说明见 [NoiseLibrary.md](NoiseLibrary.md)。
 
 ## 二、亮度：屏幕式合成，禁止裸 Additive 削顶
 

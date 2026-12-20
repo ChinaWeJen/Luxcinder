@@ -19,7 +19,7 @@ BaseIntermediateOutputPath=obj/
 BaseOutputPath=bin/
 DebugSymbols=true
 HotReloadBrowserToolsEnabled=false
-IntermediateOutputPath=obj/Debug/net8.0/
+IntermediateOutputPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/
 MaxSupportedLangVersion=12.0
 Optimize=false
 OutputType=Library
@@ -28,8 +28,8 @@ RootNamespace=Luxcinder
 TargetFramework=net8.0
 TargetFrameworkIdentifier=.NETCoreApp
 TargetFrameworkVersion=v8.0
-TargetPath=<PATH>bin/Debug/net8.0/Luxcinder.dll
-TargetRefPath=<PATH>obj/Debug/net8.0/ref/Luxcinder.dll
+TargetPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/bin/Luxcinder.dll
+TargetRefPath=<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/ref/Luxcinder.dll
 TemporaryDependencyNodeTargetIdentifier=net8.0
 
 [commandLineArguments]
@@ -47,8 +47,8 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 /debug:portable
 /filealign:512
 /optimize-
-/out:obj/Debug/net8.0/Luxcinder.dll
-/refout:obj/Debug/net8.0/refint/Luxcinder.dll
+/out:<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/Luxcinder.dll
+/refout:<PATH>../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/refint/Luxcinder.dll
 /target:library
 /warnaserror-
 /utf8output
@@ -57,6 +57,9 @@ TemporaryDependencyNodeTargetIdentifier=net8.0
 /warnaserror+:NU1605,SYSLIB0011
 
 [sourceFiles]
+../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/
+ .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
+ Luxcinder.AssemblyInfo.cs
 Assets/Register/
  ProceduralNoises.Bands.cs
  ProceduralNoises.cs
@@ -683,6 +686,7 @@ Content/
    Rania.cs
   Vanilla/GuideDialogueGlobalNPC.cs
  Players/
+  AlloyRipperPlayer.cs
   ArsonistHandLayer.cs
   ArsonistPlayer.cs
   BitterWhipPlayer.cs
@@ -1384,9 +1388,6 @@ LuxVFXLibrary/UIsEffect/
   UISoftCenterGlowEffect.cs
   UIStretchBoxEffect.cs
   UITextureTearRevealEffect.cs
-obj/Debug/net8.0/
- .NETCoreApp,Version=v8.0.AssemblyAttributes.cs
- Luxcinder.AssemblyInfo.cs
 phantom/ScreenShatterSystem.cs
 Shared/LuxScriptCore/
  LuxScriptAst.cs
@@ -1516,7 +1517,7 @@ lib/
 Microsoft.NET.Sdk/analyzers
 
 [analyzerConfigFiles]
-obj/Debug/net8.0/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
+../../../../../../AppData/Local/Temp/opencode/luxbuild-probe/obj/Luxcinder.GeneratedMSBuildEditorConfig.editorconfig
 .editorconfig
 
 [additionalFiles]
@@ -2876,6 +2877,7 @@ Tools/
  NightmareEncounterTests/
   Localization/en-US_Mods.NightmareEncounterTests.hjson
   build.txt
+ ProceduralNoiseBaker/obj/Release/net8.0/ProceduralNoiseBaker.csproj.FileListAbsolute.txt
  ShaderLab/obj/Release/net8.0/ShaderLab.csproj.FileListAbsolute.txt
  VfxRenderTests/obj/
   Debug/net8.0/VfxRenderTests.csproj.FileListAbsolute.txt

@@ -4,6 +4,7 @@ using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Content.Effects;
 using Luxcinder.Content.Items.QuenchedSeries;
+using Luxcinder.Content.Players;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -38,6 +39,22 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 		private const float WindupEnd = 0.30f;  // 蓄势结束 / 开始劈
 		private const float SlashEnd = 0.60f;   // 重劈结束
 		private const float FollowEnd = 0.78f;  // 收势结束 / 开始回收
+
+		// ===== 第 3 段：原地跳回旋斩（伪 3D）=====
+		private const float SpinWindupEnd = 0.16f; // 蓄势结束 / 开始转体
+		private const float SpinSlashEnd = 0.68f;  // 一周扫完
+		private const float SpinFollowEnd = 0.86f; // 收势结束 / 拖尾开始淡出
+		private const float SpinHopStart = 0.10f;  // 视觉起跳起点
+		private const float SpinHopEnd = 0.84f;    // 落地
+		private const float SpinHopHeight = 44f;   // 原地跳高度（视觉像素，仅改绘制）
+		// 纵向压缩别太扁：0.66 既看得出是斜椭圆，又不会让拖尾带在小半径端折回自交（0.38 时曲率半径 < 带宽）
+		private const float SpinOrbitTilt = 0.66f; // 水平回旋圆在屏幕上的纵向压缩（伪 3D 俯视透视）
+		private const float SpinDownTiltDegrees = 16f; // 回旋椭圆整体向下斜一点（按朝向镜像）
+		private const float SpinTrailReach = 0.72f; // 回旋拖尾中心线半径（比普攻更靠刀尖，保证椭圆环不折叠）
+		private const float SpinTrailWidth = 0.27f; // 回旋拖尾半宽比例
+		private const float SpinHiltOrbit = 20f;   // 握把绕身体中心的轨道半径
+		private const float SpinDepthScale = 0.30f; // 近大远小幅度
+		private const float SpinReachFactor = 0.94f; // 回旋斩刀身比例（略收一点避免范围过大）
 
 		// ===== 角度（相对基准瞄准角，屏幕顺时针为正）=====
 		private const float StartDegrees = -128f; // 举到身后上方
@@ -115,6 +132,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			Player player = Owner;
 			if (!player.active || player.dead || player.noItems || player.CCed)
 			{
+				ClearSpinPose(player);
 				Projectile.Kill();
 				return;
 			}
@@ -124,6 +142,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			float age = Projectile.localAI[0]++;
 			if (age >= duration)
 			{
+				ClearSpinPose(player);
 				player.itemAnimation = 0;
 				player.itemTime = 0;
 				player.heldProj = -1;
@@ -142,25 +161,59 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 
 			float baseRot = Projectile.ai[0];
 			float dirSign = Projectile.spriteDirection >= 0 ? 1f : -1f;
-			float theta = ComputeTheta(t) * dirSign;
+			Vector2 hand;
+			Vector2 offset;
 
-			// 纯 2D 扫掠：刀尖方向 = 瞄准角 + θ（朝左时镜像 θ，保持上→下劈砍而不是反着撩上来）
-			float bladeRotation = baseRot + theta;
-			Projectile.rotation = bladeRotation;
-
-			float armRotation = bladeRotation - MathHelper.PiOver2;
-			player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armRotation);
-
-			Vector2 hand = GetHandPosition(player);
-			Vector2 offset = bladeRotation.ToRotationVector2() * Reach;
-			Vector2 tip = hand + offset;
-			Projectile.Center = tip;
-			Projectile.velocity = Vector2.Zero;
-			Projectile.scale = 1f;
-
-			if ((flags & FlagSound) == 0 && t >= WindupEnd)
+			if (IsSpin)
 			{
-				SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.9f, Pitch = -0.30f }, player.Center);
+				// 第 3 段：原地跳起 + 绕身体一整圈的回旋斩（椭圆透视 + 近大远小 + 玩家整组压扁自转）
+				// 刀必须握在真实手位上：先按椭圆方向摆手臂，再取 GetFrontHandPosition，
+				// 并套用和 TransformDrawData 完全一样的伪 3D 挤压/抬升，刀柄才不会脱手。
+				hand = ComputeSpinHand(player, t, dirSign,
+					out float bladeRotation, out float spinScale, out float hop, out float yaw);
+
+				float armAngle = bladeRotation - MathHelper.PiOver2;
+				player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armAngle);
+
+				Projectile.rotation = bladeRotation;
+				Projectile.scale = spinScale;
+
+				Vector2 tip = hand + bladeRotation.ToRotationVector2() * (Reach * SpinReachFactor * spinScale);
+				Projectile.Center = tip;
+				Projectile.velocity = Vector2.Zero;
+				offset = tip - hand;
+
+				AlloyRipperPlayer spinPlayer = player.GetModPlayer<AlloyRipperPlayer>();
+				spinPlayer.SpinHop = hop;
+				spinPlayer.SpinYaw = yaw;
+				spinPlayer.SpinProjectileIndex = Projectile.whoAmI;
+			}
+			else
+			{
+				ClearSpinPose(player);
+
+				float theta = ComputeTheta(t) * dirSign;
+
+				// 纯 2D 扫掠：刀尖方向 = 瞄准角 + θ（朝左时镜像 θ，保持上→下劈砍而不是反着撩上来）
+				float bladeRotation = baseRot + theta;
+				Projectile.rotation = bladeRotation;
+
+				float armRotation = bladeRotation - MathHelper.PiOver2;
+				player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, armRotation);
+
+				hand = GetHandPosition(player);
+				offset = bladeRotation.ToRotationVector2() * Reach;
+				Projectile.Center = hand + offset;
+				Projectile.velocity = Vector2.Zero;
+				Projectile.scale = 1f;
+			}
+
+			float soundT = IsSpin ? SpinWindupEnd : WindupEnd;
+			if ((flags & FlagSound) == 0 && t >= soundT)
+			{
+				SoundEngine.PlaySound(
+					SoundID.Item1 with { Volume = IsSpin ? 1.0f : 0.9f, Pitch = IsSpin ? -0.45f : -0.30f },
+					player.Center);
 				flags |= FlagSound;
 				Projectile.localAI[1] = flags;
 			}
@@ -175,7 +228,108 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			}
 
 			if (IsDamagePhase(t) && Main.rand.NextBool(2))
-				SpawnBladeSparks(hand, tip);
+				SpawnBladeSparks(hand, Projectile.Center);
+		}
+
+		private bool IsSpin => Projectile.ai[2] > 0.5f;
+
+		private static float SpinHopAt(float t)
+		{
+			if (t <= SpinHopStart || t >= SpinHopEnd)
+				return 0f;
+
+			float p = (t - SpinHopStart) / (SpinHopEnd - SpinHopStart);
+			return MathF.Sin(p * MathHelper.Pi) * SpinHopHeight;
+		}
+
+		private static float SpinYawAt(float t, float sweepDir)
+		{
+			if (t < SpinWindupEnd)
+			{
+				float p = SpinWindupEnd <= 0f ? 1f : t / SpinWindupEnd;
+				return -0.32f * sweepDir * MathHelper.SmoothStep(0f, 1f, p);
+			}
+
+			if (t < SpinSlashEnd)
+			{
+				float p = (t - SpinWindupEnd) / (SpinSlashEnd - SpinWindupEnd);
+				return sweepDir * MathHelper.TwoPi * MathHelper.SmoothStep(0f, 1f, p);
+			}
+
+			return sweepDir * MathHelper.TwoPi;
+		}
+
+		private static float SpinAngleAt(float t, float baseRot, float sweepDir)
+		{
+			float start = baseRot + MathHelper.Pi;
+			if (t < SpinWindupEnd)
+			{
+				float p = SpinWindupEnd <= 0f ? 1f : t / SpinWindupEnd;
+				return start + MathHelper.Lerp(-0.35f * sweepDir, 0f, MathHelper.SmoothStep(0f, 1f, p));
+			}
+
+			if (t < SpinSlashEnd)
+			{
+				float p = (t - SpinWindupEnd) / (SpinSlashEnd - SpinWindupEnd);
+				return start + sweepDir * MathHelper.TwoPi * MathHelper.SmoothStep(0f, 1f, p);
+			}
+
+			float q = MathHelper.Clamp((t - SpinSlashEnd) / MathF.Max(0.0001f, SpinFollowEnd - SpinSlashEnd),
+				0f, 1f);
+			return start + sweepDir * (MathHelper.TwoPi + 0.30f * MathHelper.SmoothStep(0f, 1f, q));
+		}
+
+		/// <summary>
+		/// 计算回旋斩当前帧的真实握刀手位（世界坐标）：
+		/// 先由椭圆轨道定刀身角 → 摆前臂 → 取真实手位 → 套用与玩家绘制相同的伪 3D 位移/水平压缩。
+		/// </summary>
+		private Vector2 ComputeSpinHand(Player player, float t, float sweepDir,
+			out float bladeRotation, out float depthScale, out float hop, out float yaw)
+		{
+			float angle = SpinAngleAt(t, Projectile.ai[0], sweepDir);
+			hop = SpinHopAt(t);
+			yaw = SpinYawAt(t, sweepDir);
+
+			float sinA = MathF.Sin(angle);
+			float cosA = MathF.Cos(angle);
+
+			// 伪 3D 椭圆：刀身水平指向画面左右时全长，指向屏幕上方/下方（纵深方向）时按纵向压缩率缩短。
+			// 只旋转方向不够（那样长度不变仍是正圆），还要把刀长按投影后的向量模长缩短：
+			// |(cos a, sin a * T)| = sqrt(cos² + sin² * T²)，投影轨迹才是压扁的椭圆。
+			float foreshorten = MathF.Sqrt(cosA * cosA + sinA * sinA * SpinOrbitTilt * SpinOrbitTilt);
+			float depth = sinA; // >0 靠近镜头 → 稍稍放大
+			depthScale = foreshorten * (1f + SpinDepthScale * 0.35f * depth);
+
+			// 刀身朝水平圆的径向外侧；纵向压缩后得到椭圆平面里的朝向，再整体往下斜一点（按朝向镜像）
+			bladeRotation = MathF.Atan2(sinA * SpinOrbitTilt, cosA)
+				+ MathHelper.ToRadians(SpinDownTiltDegrees) * (sweepDir >= 0f ? 1f : -1f);
+
+			float armRotation = bladeRotation - MathHelper.PiOver2;
+			Vector2 rawHand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
+			rawHand.Y += player.gfxOffY;
+
+			// 与 AlloyRipperPlayer.TransformDrawData 保持同一套变换：绕玩家中心水平压缩 + 整体上移起跳
+			float cosYaw = MathF.Cos(yaw);
+			float sx = MathF.Abs(cosYaw) < 0.12f ? (cosYaw >= 0f ? 0.12f : -0.12f) : cosYaw;
+			Vector2 center = player.Center;
+			return new Vector2(center.X + (rawHand.X - center.X) * sx, rawHand.Y - hop);
+		}
+
+		private void ClearSpinPose(Player player)
+		{
+			AlloyRipperPlayer mp = player.GetModPlayer<AlloyRipperPlayer>();
+			if (mp.SpinProjectileIndex == -1 || mp.SpinProjectileIndex == Projectile.whoAmI)
+				mp.ClearSpinPose();
+		}
+
+		public override void OnKill(int timeLeft)
+		{
+			if (Projectile.owner >= 0 && Projectile.owner < Main.maxPlayers)
+			{
+				Player owner = Main.player[Projectile.owner];
+				if (owner is not null)
+					ClearSpinPose(owner);
+			}
 		}
 
 		private static float ComputeTheta(float t)
@@ -208,10 +362,28 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 				MathHelper.SmoothStep(0f, 1f, q));
 		}
 
-		private static bool IsDamagePhase(float t) => t >= WindupEnd && t < FollowEnd;
+		private bool IsDamagePhase(float t)
+			=> IsSpin
+				? t >= SpinWindupEnd && t < SpinSlashEnd
+				: t >= WindupEnd && t < FollowEnd;
 
-		private static float TrailOpacity(float t)
+		private float TrailOpacity(float t)
 		{
+			if (IsSpin)
+			{
+				if (t < SpinWindupEnd)
+					return 0f;
+
+				if (t < SpinWindupEnd + 0.03f)
+					return MathHelper.Lerp(0f, 1f, (t - SpinWindupEnd) / 0.03f);
+
+				if (t < SpinFollowEnd)
+					return 1f;
+
+				float sq = (t - SpinFollowEnd) / MathF.Max(0.0001f, 1f - SpinFollowEnd);
+				return 1f - MathHelper.SmoothStep(0f, 1f, sq);
+			}
+
 			if (t < WindupEnd)
 				return 0f;
 
@@ -233,6 +405,12 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 
 		private Vector2 GetHandPosition(Player player)
 		{
+			if (IsSpin)
+			{
+				float dirSign = Projectile.spriteDirection >= 0 ? 1f : -1f;
+				return ComputeSpinHand(player, CurrentPhaseT(), dirSign, out _, out _, out _, out _);
+			}
+
 			float armRotation = Projectile.rotation - MathHelper.PiOver2;
 			Vector2 hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
 			hand.Y += player.gfxOffY;
@@ -323,11 +501,14 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 
 			float t = CurrentPhaseT();
 			float opacity = TrailOpacity(t);
-			float endT = MathF.Min(t, FollowEnd);
-			if (opacity <= 0.01f || endT <= WindupEnd + 0.0001f)
+			float startT = IsSpin ? SpinWindupEnd : WindupEnd;
+			float maxEndT = IsSpin ? SpinFollowEnd : FollowEnd;
+			float endT = MathF.Min(t, maxEndT);
+			if (opacity <= 0.01f || endT <= startT + 0.0001f)
 				return;
 
-			Texture2D noise = ProceduralNoises.SoftCloudNoise;
+			// 通用分形杂色：R=fBm（熔流）/ G=ridged fBm（合金脉络）/ B=turbulence（火舌与火花）
+			Texture2D noise = ProceduralNoises.FractalNoise;
 			if (noise is null || noise.IsDisposed)
 				return;
 
@@ -337,11 +518,27 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			float dirSign = Projectile.spriteDirection >= 0 ? 1f : -1f;
 			const float MidReach = Reach * 0.58f;
 			_points.Clear();
-			for (int i = 0; i <= TrailSamples; i++)
+			if (IsSpin)
 			{
-				float st = MathHelper.Lerp(WindupEnd, endT, i / (float)TrailSamples);
-				float rot = Projectile.ai[0] + ComputeTheta(st) * dirSign;
-				_points.Add(hand + rot.ToRotationVector2() * MidReach);
+				// 回旋斩：中心线按真实手位 + 刀身方向逐样本采样，和实际刀路完全重合
+				Player player = Owner;
+				float spinMidReach = Reach * SpinTrailReach;
+				for (int i = 0; i <= TrailSamples; i++)
+				{
+					float st = MathHelper.Lerp(startT, endT, i / (float)TrailSamples);
+					Vector2 sampleHand = ComputeSpinHand(player, st, dirSign,
+						out float sampleRot, out float sampleScale, out _, out _);
+					_points.Add(sampleHand + sampleRot.ToRotationVector2() * (spinMidReach * sampleScale));
+				}
+			}
+			else
+			{
+				for (int i = 0; i <= TrailSamples; i++)
+				{
+					float st = MathHelper.Lerp(startT, endT, i / (float)TrailSamples);
+					float rot = Projectile.ai[0] + ComputeTheta(st) * dirSign;
+					_points.Add(hand + rot.ToRotationVector2() * MidReach);
+				}
 			}
 
 			// LuxTrailBridge/LuxTrailBatch 把最后一个顶点对放在倒数第二个点上：末尾补一个切线引导点
@@ -356,7 +553,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
-					float full = Reach * 0.42f;
+					float full = Reach * (IsSpin ? SpinTrailWidth : 0.42f);
 					return full * (0.25f + 0.75f * MathF.Pow(completion, 0.65f));
 				},
 				completion =>

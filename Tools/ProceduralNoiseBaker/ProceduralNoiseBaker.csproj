@@ -6,5 +6,6 @@
   <ItemGroup>
     <Reference Include="FNA" HintPath="$(TmlInstall)/Libraries/FNA/1.0.0/FNA.dll" />
     <Compile Include="../../Assets/Register/ProceduralNoises.Bands.cs" Link="ProceduralNoises.Bands.cs" />
+    <Compile Include="../FractalNoiseEngine/Noise.cs" Link="FractalNoiseEngine/Noise.cs" />
   </ItemGroup>
 </Project>
