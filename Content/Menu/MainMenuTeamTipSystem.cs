@@ -444,6 +444,9 @@ public sealed class MainMenuTeamTipSystem : ModSystem
                 }
             }
 
+            if (menu != null && !CameraMode.IsActive && !Main.MenuUI.IsVisible && !MainMenuUpdateLogOverlay.IsOpen)
+                MainMenuLuxSRBadge.Draw(batch, seconds, menu.SceneLighting);
+
             if (menu != null && !cameraButton.IsEmpty)
                 CameraMode.Draw(batch, cameraButton, seconds, menu.SceneLighting);
 

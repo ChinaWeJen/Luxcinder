@@ -71,6 +71,11 @@ namespace Luxcinder.Content.Players
 					(int)(drawInfo.ItemLocation.X - Main.screenPosition.X),
 					(int)(drawInfo.ItemLocation.Y - Main.screenPosition.Y + holdout.Y));
 
+				// 使用中把弓贴图往身体内侧收 4px（沿瞄准反方向），避免看起来浮在手臂外面
+				float facing = player.direction == 0 ? 1f : player.direction;
+				Vector2 aimDir = new Vector2(facing, 0f).RotatedBy(player.itemRotation);
+				holdPos -= aimDir * 4f;
+
 				Vector2 holdOrigin = player.direction == -1
 					? new Vector2(texture.Width + anchorX, texture.Height / 2f)
 					: new Vector2(-anchorX, texture.Height / 2f);

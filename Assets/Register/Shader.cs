@@ -68,6 +68,8 @@ namespace Luxcinder.Assets.Register
         public static Effect WhipSlamFog { get; private set; }
         public static Effect NightmareVine { get; private set; }
         public static Effect LaserScorch { get; private set; }
+        /// <summary>Lux 主题首页左下角 “LuxSR已启用” 标识的高维体图标（AE 分层烘焙素材 + 动态着色器，MainMenuLuxSRHypercube.fx）。</summary>
+        public static Effect MainMenuLuxSRHypercube { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -268,6 +270,12 @@ namespace Luxcinder.Assets.Register
                 Mod.Logger.Warn($"[LuxShader] LaserScorch asset missing, laser scorch trail disabled: {scorchEx.Message}");
                 LaserScorch = null;
             }
+            try { MainMenuLuxSRHypercube = LoadShader(nameof(MainMenuLuxSRHypercube)); }
+            catch (System.Exception hypercubeEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] MainMenuLuxSRHypercube asset missing, LuxSR badge falls back to CPU tesseract: {hypercubeEx.Message}");
+                MainMenuLuxSRHypercube = null;
+            }
 
             RegisterMiscShader(_pixelationAsset, ToPassName(PixelationRegistrationName), PixelationRegistrationName);
             RegisterMiscShader(_standardFlowShaderAsset, ToPassName(StandardFlowRegistrationName), StandardFlowRegistrationName);
@@ -318,6 +326,7 @@ namespace Luxcinder.Assets.Register
             WhipSlamFog = null;
             NightmareVine = null;
             LaserScorch = null;
+            MainMenuLuxSRHypercube = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             _uiFogPanelAsset = null;
