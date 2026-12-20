@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Content.Projectiles.Bosses;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Terraria;
@@ -24,6 +25,12 @@ internal sealed partial class FrostBitingGiantWormHead
         _wasAimLocked = windup && _aimLocked;
         if (_state == AttackState.SpikeCharging && _stateTimer == 1)
             SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.30f, Volume = 0.6f }, NPC.Center);
+        if (_state == AttackState.FrostOrbit && IsFrostOrbitVolleyTick(_stateTimer))
+            SoundEngine.PlaySound(SoundID.Item30 with { Pitch = -0.05f, Volume = 0.5f }, NPC.Center);
+        if (_state == AttackState.FrostArcDive && _stateTimer == 1)
+            SoundEngine.PlaySound(SoundID.Roar with { Pitch = 0.38f, Volume = 0.55f }, NPC.Center);
+        if (_state == AttackState.FrostArcDive && _stateTimer == FrostArcDiveLockTick)
+            SoundEngine.PlaySound(SoundID.Item30 with { Pitch = 0.18f, Volume = 0.55f }, NPC.Center);
         if (windup && _stateTimer % 3 == 0)
         {
             float progress = ChargeReadiness;
@@ -64,8 +71,14 @@ internal sealed partial class FrostBitingGiantWormHead
 
     public override bool PreDraw(SpriteBatch spriteBatch, Vector2 screenPos, Color drawColor)
     {
+        if (_state == AttackState.FrostOrbit)
+            DrawFrostOrbitRing(screenPos);
         if (_state == AttackState.SpikeWindup && _chargeLength > 0f)
             DrawChargeWarning(screenPos);
+        if (_state == AttackState.FrostSkyStrike
+            && _stateTimer >= CurrentSkyChargeWarningStartTick
+            && _stateTimer < CurrentSkyChargeStartTick)
+            DrawFrostSkyChargeWarning(screenPos);
         Texture2D texture = TextureAssets.Npc[Type].Value;
         Rectangle frame = NPC.frame.Width > 0 && NPC.frame.Height > 0
             ? NPC.frame : new Rectangle(0, 0, texture.Width, texture.Height);
@@ -77,6 +90,69 @@ internal sealed partial class FrostBitingGiantWormHead
             Main.EntitySpriteDraw(texture, NPC.Center - screenPos, frame,
                 new Color(110, 215, 255, 0) * 0.55f, NPC.rotation, origin, NPC.scale, SpriteEffects.None);
         return false;
+    }
+
+    private void DrawFrostOrbitRing(Vector2 screenPos)
+    {
+        if (!NPC.HasValidTarget)
+            return;
+        Player target = Main.player[NPC.target];
+        if (target == null || !target.active || target.dead)
+            return;
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        if (pixel == null)
+            return;
+
+        float radius = GetFrostOrbitRadius(_stateTimer);
+        Vector2 center = _frostOrbitCenter - screenPos;
+        int untilVolley = GetFrostOrbitTicksUntilNextVolley(_stateTimer);
+        float charge = untilVolley <= 30 ? 1f - untilVolley / 30f : 0f;
+        float pulse = 0.6f + 0.22f * MathF.Sin(_stateTimer * 0.16f);
+        Color color = new Color(100, 200, 255, 0) * ((0.22f + 0.48f * charge) * pulse);
+        const int dashes = 48;
+        float step = MathHelper.TwoPi / dashes;
+        for (int i = 0; i < dashes; i++)
+        {
+            float angle = i * step + _stateTimer * 0.004f * _orbitDirection;
+            Vector2 outward = angle.ToRotationVector2();
+            Vector2 tangent = new Vector2(-outward.Y, outward.X);
+            float halfLength = radius * step * 0.28f;
+            Vector2 from = center + outward * radius - tangent * halfLength;
+            Main.EntitySpriteDraw(pixel, from, new Rectangle(0, 0, 1, 1), color,
+                angle + MathHelper.PiOver2, new Vector2(0f, 0.5f),
+                new Vector2(halfLength * 2f, 1.6f + 1.2f * charge), SpriteEffects.None);
+        }
+    }
+
+    private void DrawFrostSkyChargeWarning(Vector2 screenPos)
+    {
+        Texture2D pixel = TextureAssets.MagicPixel.Value;
+        if (pixel == null)
+            return;
+        int elapsed = Math.Clamp(_stateTimer - CurrentSkyChargeWarningStartTick, 0, FrostSkyChargeWarningTicks - 1);
+        float progress = MathHelper.Clamp((elapsed + 1f) / FrostSkyChargeWarningTicks, 0f, 1f);
+        float flash = FrostWormIceSpike.WarningFlashIntensity(elapsed);
+        float brightness = (0.55f + 0.45f * progress) * (0.25f + 0.75f * flash);
+        Vector2 start = _skyChargeStart - screenPos;
+        Vector2 toAim = _skyChargeAimTarget - _skyChargeStart;
+        float distanceToAim = toAim.Length();
+        float directionAngle = distanceToAim > 0.001f
+            ? toAim.ToRotation()
+            : MathHelper.Pi;
+        // DoGChargeGate: the beam starts at the fixed portal and rotates toward Destination,
+        // extending past the predicted point so the dodge line stays readable off-screen.
+        float lineLength = MathF.Max(64f, distanceToAim + 3200f);
+        Vector2 origin = new Vector2(0f, 0.5f);
+        // Same three-layer DoG-style warning line as FrostWormIceSpike.
+        Color glow = new Color(70, 165, 255, 0) * (brightness * 0.45f);
+        Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), glow, directionAngle, origin,
+            new Vector2(lineLength, 5f + 3f * flash), SpriteEffects.None);
+        Color middle = new Color(150, 226, 255, 0) * (brightness * 0.85f);
+        Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), middle, directionAngle, origin,
+            new Vector2(lineLength, 1.6f + 1.2f * flash), SpriteEffects.None);
+        Color core = new Color(240, 252, 255, 0) * (brightness * (0.55f + 0.45f * flash));
+        Main.EntitySpriteDraw(pixel, start, new Rectangle(0, 0, 1, 1), core, directionAngle, origin,
+            new Vector2(lineLength, 0.9f + 0.6f * flash), SpriteEffects.None);
     }
 
     private void DrawChargeWarning(Vector2 screenPos)

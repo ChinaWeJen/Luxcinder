@@ -15,12 +15,15 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     public override string Texture =>
         "Luxcinder/Content/NPCs/Bosses/GoddessDimLight/LinkedEntities/FrostBitingGiantWorm/FrostBitingGiantWormHead";
     public static int Life => Main.masterMode ? 6000 : Main.expertMode ? 6000 : 8000;
-    private const int BodySegmentCountValue = 24;
+    // 66 body segments: the ~3,221 px head-to-tail chain wraps ~288° / 330° / 385° around the player
+    // at the 40 / 35 / 30 tile orbit radii, so real body-emitted volleys cover enough arc for the
+    // <=120 degree dodge-gap rule to hold without moving the emitters off the body.
+    internal const int BodySegmentCountValue = 66;
     internal const int HeadHeight = 90;
     internal const int BodyHeight = 52;
     internal const int TailHeight = 92;
     internal const float DrawScale = 0.75f;
-    internal const float ChainSpacingFactor = 0.45f;
+    internal const float ChainSpacingFactor = 0.4572f;
     internal const float BodySpacing = BodyHeight * 2f * ChainSpacingFactor;
     internal const float FirstBodySpacing = (HeadHeight + BodyHeight) * ChainSpacingFactor;
     internal const float TrailCoverage = FirstBodySpacing + (BodySegmentCountValue - 1) * BodySpacing
@@ -29,7 +32,8 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
 
     private enum AttackState : byte
     {
-        Burrowing, SpikePositioning, SpikeWindup, SpikeCharging, SpikeDiving, Dying, CrossingTurn, BreachLeap
+        Burrowing, SpikePositioning, SpikeWindup, SpikeCharging, SpikeDiving, Dying, CrossingTurn, BreachLeap,
+        FrostOrbit, FrostSkyStrike, FrostArcDive
     }
 
     private AttackState _state;
@@ -70,6 +74,8 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     private float _chargeTravel;
     private bool _pathNeedsRebase;
     private bool _windupNeedsRebase;
+    private bool _legacyOpeningSkills;
+    private bool _encounterRetreated;
 
     internal bool IsDying => _state == AttackState.Dying;
     protected override bool IsAuthority => Main.netMode != NetmodeID.MultiplayerClient;
@@ -129,7 +135,13 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
             _escaping = false;
             SetState(AttackState.Burrowing);
         }
+        UpdateEncounterRetreat(target);
         NPC.timeLeft = 1800;
+        // Solo-phase skill: release the dormant FrostOrbit -> FrostSkyStrike combo once when the
+        // Goddess withdraws in duo phase 2. The legacy flag keeps the standalone worm test hook.
+        if (IsAuthority && !_openingAttackDone && _state == AttackState.Burrowing
+            && ((_legacyOpeningSkills && _comboSequence == 0) || IsWormSoloPhaseActive()))
+            BeginFrostOrbit(target);
         _stateTimer++;
         switch (_state)
         {
@@ -140,6 +152,9 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
             case AttackState.CrossingTurn: UpdateCrossingTurn(target); break;
             case AttackState.SpikeDiving: UpdateSpikeDiving(); break;
             case AttackState.BreachLeap: UpdateBreachLeap(); break;
+            case AttackState.FrostOrbit: UpdateFrostOrbit(target); break;
+            case AttackState.FrostSkyStrike: UpdateFrostSkyStrike(target); break;
+            case AttackState.FrostArcDive: UpdateFrostArcDive(target); break;
         }
         FinishMotion();
     }
@@ -170,12 +185,32 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     {
         if (_stateTimer == 1) _surfaceY = FindSurfaceY(target.Center);
         var cruise = FrostWormAttackProfile.FromHealth(NPC.life, NPC.lifeMax);
+        if (IsAuthority && _soloArcDivePending)
+        {
+            if (!IsWormSoloPhaseActive())
+            {
+                _soloArcDivePending = false;
+            }
+            else
+            {
+                float surfaceY = FindSurfaceY(target.Center);
+                Vector2 diveTarget = new(NPC.Center.X, surfaceY + TrailCoverage + 200f);
+                SteerTowards(diveTarget, MathF.Max(cruise.CruiseSpeed, 38f), 0.22f);
+                if (IsWormCompletelyUnderground(target))
+                {
+                    _soloArcDivePending = false;
+                    BeginFrostArcDive();
+                }
+                return;
+            }
+        }
         float time = (_comboSequence * 97f + _stateTimer) * 0.045f;
         Vector2 flank = new(MathF.Sin(time) * 470f, 300f + MathF.Sin(time * 1.7f) * 130f);
         flank.Y = Math.Max(flank.Y, _surfaceY + 170f - target.Center.Y);
         SteerTowards(target.Center + flank + LimitedPlayerLead(target, 10f), cruise.CruiseSpeed, 0.13f);
         bool submerged = NPC.Center.Y >= _surfaceY + 80f;
-        if (_stateTimer >= cruise.BurrowTicks && (submerged || _stateTimer >= cruise.BurrowTicks + 120) && IsAuthority)
+        if (_stateTimer >= cruise.BurrowTicks && (submerged || _stateTimer >= cruise.BurrowTicks + 120)
+            && IsAuthority && !_encounterRetreated && !_soloArcDivePending)
         {
             _profile = cruise;
             _passIndex = 0;
@@ -204,7 +239,8 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
         _chargeAnchor = target.Center + LimitedPlayerLead(target, 10f);
         _stagingPoint = GetFlankPoint(_chargeAnchor);
         SteerTowards(_stagingPoint, _profile.RepositionSpeed, 0.16f);
-        if ((Vector2.DistanceSquared(NPC.Center, _stagingPoint) < 80f * 80f || _stateTimer >= 100) && IsAuthority)
+        if ((Vector2.DistanceSquared(NPC.Center, _stagingPoint) < 80f * 80f || _stateTimer >= 100)
+            && IsAuthority && !_encounterRetreated && !IsGoddessSlashThreat())
             BeginSpikeWindup(target);
     }
 
@@ -294,9 +330,15 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
 
     private void UpdateCrossingTurn(Player target)
     {
+        if (_stateTimer >= _profile.TurnTicks)
+        {
+            if (IsAuthority && !_encounterRetreated && !IsGoddessSlashThreat())
+                BeginSpikeWindup(target);
+            else
+                NPC.velocity = Vector2.Zero;
+            return;
+        }
         FollowPath(_profile.TurnTicks);
-        if (_stateTimer >= _profile.TurnTicks && IsAuthority)
-            BeginSpikeWindup(target);
     }
 
     private void BeginSpikeDive(Player target)
@@ -335,7 +377,11 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
         if (_stateTimer >= _profile.RecoveryTicks && IsAuthority)
         {
             _steering.Reset();
-            SetState(AttackState.Burrowing);
+            if (!TryBeginSoloUltimate())
+            {
+                TryQueueSoloArcDive();
+                SetState(AttackState.Burrowing);
+            }
         }
     }
 
@@ -358,8 +404,10 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
             if (previous != NPC.target) NPC.netUpdate = true;
         }
         target = NPC.HasValidTarget ? Main.player[NPC.target] : null;
+        float maximumRange = _state == AttackState.FrostSkyStrike || _state == AttackState.FrostArcDive
+            || _encounterRetreated ? 12000f : 6000f;
         return target != null && target.active && !target.dead
-            && Vector2.DistanceSquared(target.Center, NPC.Center) < 6000f * 6000f;
+            && Vector2.DistanceSquared(target.Center, NPC.Center) < maximumRange * maximumRange;
     }
 
     private void SetState(AttackState state)
@@ -379,14 +427,14 @@ internal sealed partial class FrostBitingGiantWormHead : BaseWormHead<FrostBitin
     public override bool CanHitPlayer(Player target, ref int cooldownSlot)
     {
         cooldownSlot = ImmunityCooldownID.Bosses;
-        return _headContact && !IsDying && !_escaping;
+        return _headContact && !IsDying && !_escaping && !_encounterRetreated;
     }
 
     public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
         ref MultipliableFloat damageMultiplier, ref Rectangle npcHitbox)
     {
         immunityCooldownSlot = ImmunityCooldownID.Bosses;
-        npcHitbox = _headContact && !IsDying && !_escaping
+        npcHitbox = _headContact && !IsDying && !_escaping && !_encounterRetreated
             && PhysicsSweep2D.IntersectsAabb(_contactStart, NPC.Center, NPC.Size, victimHitbox)
             ? victimHitbox : Rectangle.Empty;
         return false;

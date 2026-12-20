@@ -8,7 +8,7 @@ namespace Terraria
 {
     public static class Main
     {
-        public const int maxNPCs = 40, maxPlayers = 4, maxProjectiles = 1000;
+        public const int maxNPCs = 100, maxPlayers = 4, maxProjectiles = 1000;
         public static int netMode, myPlayer;
         public static bool masterMode, expertMode;
         public static bool dedServ => netMode == Terraria.ID.NetmodeID.Server;
@@ -20,6 +20,7 @@ namespace Terraria
         public static Vector2 screenPosition;
         public static double GlobalTimeWrappedHourly;
         public static SpriteBatch spriteBatch;
+        public static GameInstance instance = new();
         public static SamplerState DefaultSamplerState;
         public static RasterizerState Rasterizer;
         public static readonly ViewMatrix GameViewMatrix = new();
@@ -30,6 +31,7 @@ namespace Terraria
     }
 
     public sealed class ViewMatrix { public Matrix TransformationMatrix => Matrix.Identity; }
+    public sealed class GameInstance { public GraphicsDevice GraphicsDevice; }
 
     public class Entity
     {
@@ -40,7 +42,7 @@ namespace Terraria
         public Vector2 Center { get => position + Size * 0.5f; set => position = value - Size * 0.5f; }
     }
 
-    public sealed class Player : Entity { public bool dead; }
+    public sealed class Player : Entity { public bool dead; public int direction = 1; }
 
     public sealed class NPC : Entity
     {
@@ -192,10 +194,14 @@ namespace Terraria.ID
 
 namespace Terraria.Audio
 {
+    public enum SoundLimitBehavior { IgnoreNew, ReplaceOldest }
     public readonly record struct SoundStyle(string Path)
     {
         public float Volume { get; init; }
         public float Pitch { get; init; }
+        public float PitchVariance { get; init; }
+        public int MaxInstances { get; init; }
+        public SoundLimitBehavior SoundLimitBehavior { get; init; }
     }
     public static class SoundEngine { public static void PlaySound(SoundStyle sound, Vector2 position) { } }
 }
@@ -256,6 +262,7 @@ namespace Terraria.ModLoader
         public virtual void OnKill(int timeLeft) { }
         public virtual Color? GetAlpha(Color color) => null;
         public virtual bool ShouldUpdatePosition() => true;
+        public int CooldownSlot { get; set; } = -1;
         public virtual bool? CanDamage() => null;
         public virtual bool CanHitPlayer(Player target) => true;
         public virtual bool? Colliding(Rectangle hitbox, Rectangle target) => null;
@@ -292,14 +299,59 @@ namespace Terraria.ModLoader.IO
     }
 }
 
+namespace Luxcinder.Common.Graphics { public static class TextureCache { public static Texture2D Get(string path) => null; } }
+namespace Luxcinder.Assets.Register { public static class LuxShader { public static Microsoft.Xna.Framework.Graphics.Effect FrostThunderPillar => null; } }
+namespace Luxcinder.Content.Projectiles.Mission
+{
+    public class IceRiftPortalFx : ModProjectile
+    {
+        public override void SetDefaults()
+        {
+            Projectile.width = 112;
+            Projectile.height = 112;
+            Projectile.aiStyle = -1;
+            Projectile.tileCollide = false;
+            Projectile.friendly = false;
+            Projectile.hostile = false;
+            Projectile.damage = 0;
+            Projectile.penetrate = -1;
+            Projectile.timeLeft = 100;
+        }
+
+        public const int ClosingFadeTicks = 40;
+
+        public override void AI()
+        {
+            Projectile.localAI[0]++;
+            if (Projectile.ai[0] == 1f)
+            {
+                if (Projectile.localAI[0] >= 50)
+                    Projectile.active = false;
+                return;
+            }
+            if (Projectile.ai[0] == 2f)
+            {
+                Projectile.localAI[1]++;
+                if (Projectile.localAI[1] >= ClosingFadeTicks)
+                    Projectile.active = false;
+                return;
+            }
+            int full = 106 + (int)Projectile.ai[2];
+            if (Projectile.localAI[0] >= full)
+                Projectile.active = false;
+        }
+    }
+}
 namespace Luxcinder.Content.World { public static class LuxcinderWorld { public static bool downedLightEclipseEye; } }
 namespace Luxcinder { public static class LuxcinderWorld { public static bool downedGoddessDimLight, downedLightEclipseEye, downedSolarChariot; } }
 namespace Luxcinder.Content.Items.Mission { public class FrozenTear { } }
+namespace Luxcinder.Content.Items.BOSS_Booty.GoddessDimLightItem { public class GoddessDimLightTreasureChest { } }
+namespace Luxcinder.Content.Items.BOSS_Booty.LightEclipseEye { public class LightEclipseEyeTreasureChest { } }
 namespace Terraria.Localization { public static class Language { public static string GetTextValue(string key) => key; } }
 namespace Terraria.GameContent.ItemDropRules
 {
     public class NPCLoot { public void Add(object rule) { } }
-    public static class ItemDropRule { public static object Common(int type) => new(); }
+    public static class ItemDropRule { public static object Common(int type) => new(); public static object MasterModeDropOnAllPlayers(int type, int minNumber) => new(); }
 }
 namespace Terraria.ModLoader { [AttributeUsage(AttributeTargets.Class)] public class AutoloadBossHeadAttribute : Attribute { } }
 

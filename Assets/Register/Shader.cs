@@ -42,6 +42,7 @@ namespace Luxcinder.Assets.Register
         public static Effect IceCrackTrail { get; private set; }
         public static Effect MuzzleSpark { get; private set; }
         public static Effect IceRiftPortal { get; private set; }
+        public static Effect FrostThunderPillar { get; private set; }
         public static Effect FrozenRarity { get; private set; }
         public static Effect VowroseName { get; private set; }
         public static Effect PortalOrbit { get; private set; }
@@ -151,6 +152,12 @@ namespace Luxcinder.Assets.Register
             {
                 Mod.Logger.Warn($"[LuxShader] IceRiftPortal asset missing, portal core passes disabled: {ex.Message}");
                 IceRiftPortal = null;
+            }
+            try { FrostThunderPillar = LoadShader(nameof(FrostThunderPillar)); }
+            catch (System.Exception thunderEx)
+            {
+                Mod.Logger.Warn($"[LuxShader] FrostThunderPillar asset missing, sky lightning falls back to pixel bolts: {thunderEx.Message}");
+                FrostThunderPillar = null;
             }
             try { FrozenRarity = LoadShader(nameof(FrozenRarity)); }
             catch (System.Exception frozenEx)
@@ -293,6 +300,7 @@ namespace Luxcinder.Assets.Register
             IceCrackTrail = null;
             MuzzleSpark = null;
             IceRiftPortal = null;
+            FrostThunderPillar = null;
             FrozenRarity = null;
             VowroseName = null;
             PortalOrbit = null;

@@ -84,7 +84,7 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
         NPC.realLife = HeadId;
         NPC.target = head.target;
         NPC.dontTakeDamage = headBehavior.IsDying;
-        NPC.Opacity = head.Opacity;
+        NPC.Opacity = headBehavior.GetBodySegmentOpacity(NPC);
 
         FollowParent(parent);
     }
@@ -123,7 +123,9 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
         float parentHeading = parent.rotation - MathHelper.PiOver2;
         float spacing = (parent.height + NPC.height) * FrostBitingGiantWormHead.ChainSpacingFactor;
         Vector2 constrained = PhysicsChainLink2D.Solve(parent.Center, parentHeading, preferred, spacing, 0.32f, out float desiredHeading);
-        if (_jointTurn == null || Vector2.DistanceSquared(NPC.Center, constrained) > 200f * 200f)
+        // Keep the joint motor's angular momentum through long-chain whip turns and portal reseats;
+        // hidden portal frames mask the short catch-up, and a hard reset would snap rotations.
+        if (_jointTurn == null)
         {
             _jointTurn ??= new PhysicsTurn2D();
             _jointTurn.Reset(desiredHeading);
@@ -150,7 +152,7 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
         return head != null &&
                head.active &&
                head.ModNPC is FrostBitingGiantWormHead headBehavior &&
-               !headBehavior.IsDying && _dangerous;
+               !headBehavior.IsDying && !headBehavior.IsRetreated && _dangerous;
     }
 
     public override bool ModifyCollisionData(Rectangle victimHitbox, ref int immunityCooldownSlot,
@@ -158,7 +160,8 @@ internal class FrostBitingGiantWormBody : BaseWormSegment
     {
         immunityCooldownSlot = ImmunityCooldownID.Bosses;
         bool validHead = HeadId >= 0 && HeadId < Main.maxNPCs
-            && Main.npc[HeadId].active && Main.npc[HeadId].ModNPC is FrostBitingGiantWormHead head && !head.IsDying;
+            && Main.npc[HeadId].active && Main.npc[HeadId].ModNPC is FrostBitingGiantWormHead head
+            && !head.IsDying && !head.IsRetreated;
         npcHitbox = validHead && _dangerous && PhysicsSweep2D.IntersectsAabb(_contactStart, NPC.Center, NPC.Size, victimHitbox)
             ? victimHitbox : Rectangle.Empty;
         return false;

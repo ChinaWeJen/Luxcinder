@@ -15,7 +15,7 @@ public sealed class PhysicsDistanceTrail2D
 
     public PhysicsDistanceTrail2D(int capacity = 256, float minimumRecordDistance = 0.5f)
     {
-        if (capacity < 2 || capacity > 512)
+        if (capacity < 2 || capacity > 1024)
             throw new ArgumentOutOfRangeException(nameof(capacity));
         if (!float.IsFinite(minimumRecordDistance) || minimumRecordDistance <= 0f)
             throw new ArgumentOutOfRangeException(nameof(minimumRecordDistance));

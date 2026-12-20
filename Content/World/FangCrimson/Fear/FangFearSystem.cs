@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Luxcinder.Content.NPCs.Bosses.FleshSacrificedFang;
 using Microsoft.Xna.Framework;
-using SubworldLibrary;
+// using SubworldLibrary;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
@@ -17,7 +17,8 @@ namespace Luxcinder.Content.World.FangCrimson.Fear;
 public sealed class FangFearSystem : ModSystem
 {
     internal static FangFearSession Session { get; private set; }
-    internal static bool Active => SubworldSystem.Current is FangFearSubworld;
+    // 子世界接入已停用：不再通过 SubworldLibrary 切换世界，避免加载世界打断战斗。
+    internal static bool Active => false;
     internal static bool Running => Active && Session?.Valid == true && !Session.Won && endTicks == 0;
     internal static long ShiftPixels { get; private set; }
     internal static int Epoch { get; private set; }
@@ -38,7 +39,7 @@ public sealed class FangFearSystem : ModSystem
 
     public override bool IsLoadingEnabled(Mod mod) => global::Luxcinder.Content.NPCs.Bosses.BossContentAvailability.FleshSacrificedFang;
     public override void Load() { if (!Main.dedServ) TearKey = KeybindLoader.RegisterKeybind(Mod, "FangTear", "V"); }
-    public override void Unload() { TearKey = null; Session = null; FangFearSubworld.ResetTemplate(); }
+    public override void Unload() { TearKey = null; Session = null; /* FangFearSubworld.ResetTemplate(); */ }
     public override void ClearWorld()
     {
         Completed.Clear(); OpenSegments.Clear(); BreachedRows.Clear(); PendingNerves.Clear(); ProjectileReceipts.Clear(); MeleeReceipts.Clear(); StaticProjectileReceipts.Clear();
@@ -51,6 +52,10 @@ public sealed class FangFearSystem : ModSystem
     internal static void OnFearWorldLoaded() { loaded = true; readyTicks = 60; }
     internal static bool Begin(NPC boss, Player player, bool preview = false)
     {
+        // 子世界入口已停用：以下原 SubworldLibrary 进入流程整体注释。
+        // 该流程会 Main.gameMenu = true -> 保存主世界 -> WorldGen.clearWorld -> 生成恐惧世界，
+        // 期间游戏停更，战斗会被打断。保留签名供 Boss 与调试命令调用，直接返回失败。
+        /*
         if (Main.netMode != NetmodeID.SinglePlayer || SubworldSystem.AnyActive() || player.dead || player.difficulty == 2) return false;
         var record = new FangFearSession {
             ParentWorld = Main.ActiveWorldFileData.UniqueId.ToString(), ReturnCenter = player.Center,
@@ -65,6 +70,8 @@ public sealed class FangFearSystem : ModSystem
         { state.PendingReturn = false; state.ReturnRecord = null; Session = null; return false; }
         if (boss != null) boss.active = false;
         return true;
+        */
+        return false;
     }
 
     public override void PostUpdateEverything()
@@ -73,15 +80,15 @@ public sealed class FangFearSystem : ModSystem
         FangFearItemEscrow.CaptureDeathDrops();
         if (!Active) { HandleReturn(Main.LocalPlayer); return; }
         if (!loaded) return;
-        if (Session?.Valid != true) { SubworldSystem.Exit(); return; }
+        if (Session?.Valid != true) { /* SubworldSystem.Exit(); */ return; }
         Player player = Main.LocalPlayer;
-        if (endTicks > 0) { if (--endTicks == 0) SubworldSystem.Exit(); return; }
+        if (endTicks > 0) { if (--endTicks == 0) /* SubworldSystem.Exit(); */ return; }
         if (player.dead)
         {
             Session.Died = true; Session.RespawnTicks = Math.Max(60, player.respawnTimer);
             PreparePlayerReturn(); endTicks = 2; return;
         }
-        if (!player.active) { if (++emptyTicks > 300) SubworldSystem.Exit(); return; }
+        if (!player.active) { if (++emptyTicks > 300) /* SubworldSystem.Exit(); */ return; }
         emptyTicks = 0;
         if (readyTicks > 0) { readyTicks--; return; }
         Clock++;
