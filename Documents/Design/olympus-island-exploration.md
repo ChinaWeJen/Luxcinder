@@ -45,4 +45,4 @@
 - 从港口步行到第一处遗迹；徒步或用预置绳索往返两侧岩肩和岩溶遗迹。断渠、洞内水池与崖阶检查两格宽三格高净空和返程落脚点，浅礁的下潜和换气用同一套补给跑完。
 - 新岛首次保存、重载后，复核剧情入口、建筑支撑、箱位、水体和矿脉接触面；抽查旧岛可照常进入和离开。分别验证白天、夜间、刷怪事件与多人接近同一栖息地时的数量规则。
 
-现有入口见 [岛屿生成任务](../../Content/World/OlympusRange/OlympusIsland.cs#L95)、[岛屿山体与剧情结构](../../Content/World/OlympusRange/OlympusRangeWorldGen.Placement.cs#L114)、[岩溶洞](../../Content/World/OlympusRange/OlympusIsland.Karst.cs#L9)、[浅层山矿](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs#L851)和[生物生成](../../Content/World/OlympusRange/OlympusRangeSpawnGlobalNPC.cs#L10)。
+现有入口见 [岛屿生成任务](../../Content/World/OlympusRange/Island/OlympusIsland.cs#L121)、[岛屿山体与剧情结构](../../Content/World/OlympusRange/WorldGeneration/Placement/OlympusRangeWorldGen.Placement.cs#L117)、[岩溶洞](../../Content/World/OlympusRange/Island/OlympusIsland.Karst.cs#L16)、[浅层山矿](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.MountainMinerals.cs#L19)和[生物生成](../../Content/World/OlympusRange/Mountain/OlympusRangeSpawnGlobalNPC.cs#L10)。

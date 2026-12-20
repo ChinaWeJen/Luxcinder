@@ -3,6 +3,8 @@
 	"Buffs.UnchartedDeepSea.Description": "翼と飛行マウントの飛行高度と飛行時間が90%低下する",
 	"Buffs.DeepSeaFear.DisplayName": "深海恐怖",
 	"Buffs.DeepSeaFear.Description": "沈む速度が25%上昇し、酸素の消費が35%速くなる",
+	"Buffs.DarkSeaWaterPressure.DisplayName": "水圧",
+	"Buffs.DarkSeaWaterPressure.Description": "深く潜るほど酸素の消費が速まり、横移動が遅くなる。水中呼吸には時間制限がかかり、装備やポーションによる呼吸時間の延長効果も弱まる。",
 	"Buffs.NemoPoint.DisplayName": "ポイント・ネモ",
 	"Buffs.NemoPoint.Description": "酸素の消費が60%速くなり、窒息ダメージが250%になる。翼とマウントは使用できない。死亡してもアイテムとコインは失わない。",
 	"Buffs.RottingFear.Current.Detonation": "現在：爆発寸前",

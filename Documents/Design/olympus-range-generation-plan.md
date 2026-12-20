@@ -14,9 +14,9 @@
 
 两侧分别以山界内最外九列的平均原生地面为坡脚基准。每侧最多向内走到该侧山界至峰顶水平距离的 86%，上限为 148 格。垂直范围止于这一侧峰高的 48%，上限为 112 格。遇到天然陡坎时，还要满足相对本列原生地面的高度限制。群系越远、坡位越高，覆盖越断续。过渡最多深入地表七格，在借用的原生群系外缘，只使用新增的山土。获准参与过渡的原生空草皮只换最上面一格。
 
-初次造山时，雪原在山脚堆出圆肩雪坡，厚雪下露浅冰。丛林沿几级泥台生长，台面覆草，陡面露出泥土和岩层。沙漠沿缓坡堆沙，背风的短坡露出硬化沙与砂岩。血腥地形成较圆的红色岩脊，腐化地形成有棱角的紫色岩齿，神圣地形成珠光石脊。三种彩色山麓岩都掉落普通石块，本身没有感染能力。每次抬起坡肩都要复查上方净空。原生借地边缘继续沿用原有坡线和占地额度。[山脚地形与深度](../../Content/World/OlympusRange/OlympusRangeWorldGen.Foothills.cs)
+初次造山时，雪原在山脚堆出圆肩雪坡，厚雪下露浅冰。丛林沿几级泥台生长，台面覆草，陡面露出泥土和岩层。沙漠沿缓坡堆沙，背风的短坡露出硬化沙与砂岩。血腥地形成较圆的红色岩脊，腐化地形成有棱角的紫色岩齿，神圣地形成珠光石脊。三种彩色山麓岩都掉落普通石块，本身没有感染能力。每次抬起坡肩都要复查上方净空。原生借地边缘继续沿用原有坡线和占地额度。[山脚地形与深度](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.Foothills.cs)
 
-完成建图后，单人游戏或多人服务器每 600 个世界更新检查一次外侧样本。邻近群系改变时，只刷新登记在存档里的表层材料。坡形在建图时定型。已开采、替换、涂漆或装上执行器的格子会退出刷新，已放置物件的支撑也受保护。旧世界按原先登记的范围和材质规则继续运行。原版和其他模组的地形转换仍由其各自控制。[山脚生境与存档](../../Content/World/OlympusRange/OlympusFoothills.cs)
+完成建图后，单人游戏或多人服务器每 600 个世界更新检查一次外侧样本。邻近群系改变时，只刷新登记在存档里的表层材料。坡形在建图时定型。已开采、替换、涂漆或装上执行器的格子会退出刷新，已放置物件的支撑也受保护。旧世界按原先登记的范围和材质规则继续运行。原版和其他模组的地形转换仍由其各自控制。[山脚生境与存档](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusFoothills.cs)
 
 ![种子 63425 同坐标的丛林山脚前后对照](olympus-foothill-jungle-comparison.png)
 
@@ -26,13 +26,13 @@
 
 1. 原版和模组的建图步骤及 `PostWorldGen` 先结束。保留丛林观测站的桥岸、洞口，以及雪原避难所各房间、连接道和天然落脚点。接着遍历海岸和出生区之外所有能容纳当前配置宽度的地表坐标。
 2. 优先选择中性陆地，其次为沙漠和血腥地外缘，最后为雪原和丛林外缘。同档优先窄接坡及较少的动土。前两种边缘的常规额度为每片连续群系宽度的 10%，最多 36 格。后两种为 5%，最多 24 格。超出常规额度时，整段必须是天然的混合表层。腐化地不提供用地，其外观只能从山界外影响低坡。
-3. 检查两座山峰、山鞍、通往悬岛的净空、悬岛建筑、两座地下遗迹与根洞的实际施工范围。山体与普通地下岩洞相交时，只在根洞边界补壳。尝试不同峰位与根洞深度，所有位置都要通过保护检查。原版地牢、神庙、微光、结构内的宝箱、布线、他模地块与墙、受保护的空岛及各模组登记的区域会阻止冲突施工。[地形勘测](../../Content/World/OlympusRange/OlympusRangeWorldGen.Survey.cs) · [根洞布局](../../Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs)
+3. 检查两座山峰、山鞍、通往悬岛的净空、悬岛建筑、两座地下遗迹与根洞的实际施工范围。山体与普通地下岩洞相交时，只在根洞边界补壳。尝试不同峰位与根洞深度，所有位置都要通过保护检查。原版地牢、神庙、微光、结构内的宝箱、布线、他模地块与墙、受保护的空岛及各模组登记的区域会阻止冲突施工。[地形勘测](../../Content/World/OlympusRange/WorldGeneration/Placement/OlympusRangeWorldGen.Survey.cs) · [根洞布局](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.CaveLayout.cs)
 4. 检查完整双峰山壳、圣殿岛、三个剧情遗迹的全幅图块及谷底传送门。用两格宽、三格高的角色净空复核两个洞厅与两处谷地洞口连通，再发布世界坐标。若施工验收未通过，恢复候选写入与箱位。若完工后又遭改写或其他生成器登记重叠保护区，则中止首次保存。无解报告带有种子、配置、模组版本、所需宽度与具体冲突。
 5. 第三方模组可以在本次主世界建图中调用 `Mod.Call("RegisterOlympusExclusion", Rectangle, string)`。矩形使用图块坐标，最后一个参数是区域名称，返回布尔值表示是否收录。可以分别登记建筑、进出口及需要保留的天然通路。原版的 `GenVars.structures.AddProtectedStructure` 也会被自动采集。对于只由普通石土构成、没有任何标记或登记的建筑，提供方的保护区是可靠识别的依据。
 
 同一借地优先级内，先试常规双峰。若地表宝箱、生命树或受保护的空岛挡住这些布局，就横移山鞍和峰位，在原有山界内重排双峰。两座峰顶、内坡、谷底和圣殿岛均需完整。外坡遇到地表宝箱或生命树时接回原生地面，并为两侧留出落脚空间。再往山外，最多每三列抬高一格，最高只比原地面多 12 格，便于从平地走近原有物件。
 
-山体或圣殿岛净空与可迁移的原版空岛相交时，优先在山界外的同一高度寻找有足够净空的位置。施工前平移整座岛、岛屋、墙体、液体和宝箱。边界不清楚、含模组图块或与登记保护区相交的空岛留在原处。没有安全落点时换下一个山址。造山验收失败时，恢复空岛原址、落点和箱位。[空岛勘测与迁移](../../Content/World/OlympusRange/OlympusRangeWorldGen.SkyIslands.cs)
+山体或圣殿岛净空与可迁移的原版空岛相交时，优先在山界外的同一高度寻找有足够净空的位置。施工前平移整座岛、岛屋、墙体、液体和宝箱。边界不清楚、含模组图块或与登记保护区相交的空岛留在原处。没有安全落点时换下一个山址。造山验收失败时，恢复空岛原址、落点和箱位。[空岛勘测与迁移](../../Content/World/OlympusRange/WorldGeneration/Placement/OlympusRangeWorldGen.SkyIslands.cs)
 
 地下两个入口固定在谷地两侧。遇到宝箱、陷阱或登记保护区，可以移动地下洞厅并调整深度，也可以让通道在双峰下方提前折返。每个候选仍逐格复核洞壳、出入口、所有房间和实际保护区；首次存档前再次校验。
 
@@ -40,9 +40,9 @@
 
 在 6400×1800 的主世界，先按配置寻找全宽山址。空间不足时，依次尝试原宽的 90%、80% 和 70%。调整的是外坡占地，圣殿岛、山谷、传送门和洞厅尺寸始终使用原配置。两个洞口跟随谷地两端，雕像和古罗马门保留在各自的洞厅内。
 
-若下层回廊穿过已登记的建筑，生成器还可将回程和藏宝室折回古罗马门下方，同时收短雕像厅外的弯道。同一个候选的两个洞口、两座剧情洞厅和谷地坐标在这两种走廊方案中完全相同。[根洞回廊](../../Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs)
+若下层回廊穿过已登记的建筑，生成器还可将回程和藏宝室折回古罗马门下方，同时收短雕像厅外的弯道。同一个候选的两个洞口、两座剧情洞厅和谷地坐标在这两种走廊方案中完全相同。[根洞回廊](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.CaveLayout.cs)
 
-每种宽度先尝试保留已有宝箱。需要占用时，只放行未命名、未上锁、没有接线且位于保护区外的原版木箱、金箱、水箱、冰箱和常春藤箱。若山体碰到箱体或支撑格，就取下整个箱子，优先在新外坡寻找能安放两格宽箱体的位置，将物品一并迁入。找不到可用落点时，普通箱可以让位。遗迹、空岛屋和生命树内的箱子，以及模组箱、锁箱和陷阱箱继续参与碰撞检查。[宝箱判定与迁移](../../Content/World/OlympusRange/OlympusRangeWorldGen.Chests.cs)
+每种宽度先尝试保留已有宝箱。需要占用时，只放行未命名、未上锁、没有接线且位于保护区外的原版木箱、金箱、水箱、冰箱和常春藤箱。若山体碰到箱体或支撑格，就取下整个箱子，优先在新外坡寻找能安放两格宽箱体的位置，将物品一并迁入。找不到可用落点时，普通箱可以让位。遗迹、空岛屋和生命树内的箱子，以及模组箱、锁箱和陷阱箱继续参与碰撞检查。[宝箱判定与迁移](../../Content/World/OlympusRange/WorldGeneration/Placement/OlympusRangeWorldGen.Chests.cs)
 
 ### 种子 507320773
 
@@ -82,14 +82,14 @@
 
 ## 原设计与取舍
 
-以下内容保留立项时的规则、尺寸和验收目标。文中的“当前生成器”指改造前的实现。原设计的示意剖面可与上面的实图对照。[最初的丛林边缘示意](olympus-range-jungle-edge.png) · [设计流程图](.archify/workflow-olympus-range-20261123-201631/olympus-range-placement.html)
+以下内容保留立项时的规则、尺寸和验收目标。文中的“当前生成器”指改造前的实现，设计流程图使用当时的源码路径。原设计的示意剖面可与上面的实图对照。[最初的丛林边缘示意](olympus-range-jungle-edge.png) · [设计流程图](.archify/workflow-olympus-range-20261123-201631/olympus-range-placement.html) · [当前源码导航](../Navigation/olympus-range.md)
 
 ### 原生成器为何吞地形
 
 
-- **先造山，后看见遗迹。** 山体通常安排在原版空岛之前，山谷和圣殿在 `Final Cleanup` 附近生成。丛林观测站在 `Life Crystals` 前选址、末尾施工。雪原避难所在末尾才勘测天然雪面和地下洞口，建好每个房间后才登记保护。提前改掉冰雪或洞口，即使没碰到一块遗迹砖，也可能让整组房间失去生成条件。[山体调度](../../Content/World/LuxcinderWorld.cs) · [山谷与圣殿](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [观测站](../../Content/World/JungleObservatory/JungleObservatoryWorldGen.cs#L12) · [避难所](../../Content/World/SnowfieldRefuge/SnowfieldRefugeWorldGen.cs#L16)
-- **当前的保底允许冲突。** 选址只搜索世界宽度的 10%～36% 和 64%～90% 两段。主要采样每隔 6 列，只看到地表下 56 格。安全候选用尽后会接受群系冲突、空岛冲突，最后还能直接指定一个落点。原版空岛和岛屋生成后另有清除逻辑，会移除宝箱、物块和墙。[选址与回退](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [采样深度](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [空岛处理](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs)
-- **保护框和真实动土范围不同。** 山体当前登记一整块矩形。填山时背景墙比填土多伸 24 格，山谷会在半径 200 格的范围扫描并转换雪块，备用根洞也有自己的深度公式。现有地牢搜索还会把地牢砖与丛林神庙砖一起取全图最左、最右值。如果简单推迟造山，两者成形后，中间的可用林地也可能被误封。[现有保护框](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [填土与墙](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [雪块转换](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [根洞深度](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [地牢扫描](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs)
+- **先造山，后看见遗迹。** 山体通常安排在原版空岛之前，山谷和圣殿在 `Final Cleanup` 附近生成。丛林观测站在 `Life Crystals` 前选址、末尾施工。雪原避难所在末尾才勘测天然雪面和地下洞口，建好每个房间后才登记保护。提前改掉冰雪或洞口，即使没碰到一块遗迹砖，也可能让整组房间失去生成条件。[山体调度](../../Content/World/LuxcinderWorld.cs) · [山谷与圣殿](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [观测站](../../Content/World/JungleObservatory/JungleObservatoryWorldGen.cs#L12) · [避难所](../../Content/World/SnowfieldRefuge/SnowfieldRefugeWorldGen.cs#L16)
+- **当前的保底允许冲突。** 选址只搜索世界宽度的 10%～36% 和 64%～90% 两段。主要采样每隔 6 列，只看到地表下 56 格。安全候选用尽后会接受群系冲突、空岛冲突，最后还能直接指定一个落点。原版空岛和岛屋生成后另有清除逻辑，会移除宝箱、物块和墙。[选址与回退](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [采样深度](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [空岛处理](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs)
+- **保护框和真实动土范围不同。** 山体当前登记一整块矩形。填山时背景墙比填土多伸 24 格，山谷会在半径 200 格的范围扫描并转换雪块，备用根洞也有自己的深度公式。现有地牢搜索还会把地牢砖与丛林神庙砖一起取全图最左、最右值。如果简单推迟造山，两者成形后，中间的可用林地也可能被误封。[现有保护框](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [填土与墙](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [雪块转换](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [根洞深度](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [地牢扫描](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs)
 
 ## 一块地能借多少
 
@@ -107,9 +107,9 @@
 
 1. **保留未造山的原生地形。** 早期只记录地表和备选范围。原版群系、地牢、神庙、空岛及岛屋、微光，以及已知大型模组地形先完成生成或提供可核实的占地。按最终出生点及出村通路、两端海岸与海洋分别留保护区。地牢和神庙分别按实物轮廓标记。
 2. **先给丛林和雪原遗迹定址。** 观测站复用现有桥岸、桥池、主井、仓道及天然洞口勘测。雪原复用 `Survey.FindSite` 和 `ThirdThresholdRoom`，在尚未造山的雪面选齐整组房间，保留其箱位、实际占地和进洞落脚点。最简单的执行顺序是两座遗迹先完成现有的晚期施工，再提交山体。若拆开选址与施工，后续必须使用同一份选址结果。雪原或丛林遗迹的勘测尚未结束时，该群系的边缘暂不参与借地。遗迹在原生地形上本就无解的原因单独记录。[观测站实际占地](../../Content/World/JungleObservatory/ObservatoryLayout.cs#L36) · [雪原整组选址](../../Content/World/SnowfieldRefuge/SnowfieldRefugeWorldGen.cs#L115) · [房间及通道保护](../../Content/World/SnowfieldRefuge/ThirdThresholdRoom.cs#L65)
-3. **在内存里排出整座山。** 复用现有山形、山谷、圣殿和根洞的几何计算，用同一组确定性参数得到逐列山脊、两侧坡脚和山基、谷底与传送门、空中圣殿及建筑净空、根洞洞口、两侧遗迹和通路。把清墙、铺墙、树冠、矿脉、液体和刷帧的可能影响也计入。备用洞型要经过相同检查。借地段单独计算浅层接坡，让原生地层承担山脚，现有的深填整列逻辑只用于获准的山体内部。[山形](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs) · [根洞布局](../../Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs#L107) · [圣殿净空](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs)
-4. **从廉价筛选到逐格复核。** 缓存各列原生地表、群系边界、分段禁区和天然结构连通性，先用必要条件剔除容不下全山的区间，再平移完整山形试放。每一档覆盖所有合法横坐标，粗筛剩下的窄缝逐格检查。同档先比实际改动的群系格数，再比影响的群系数、与遗迹的净距和坡脚接地质量，最后用世界种子固定同分结果。逐候选派生本地随机种子，试位置不消耗其他生成器的随机序列。配置 `1.0` 下，世界宽度分别为 4200、6400、8400 格时，现有山体区宽分别为 504、717、941 格，选址还要容得下上述实际影响范围。[现有规模公式](../../Content/World/OlympusRange/OlympusRangeWorldGen.cs)
-5. **复核后一次施工。** 写入前复读实际图块、墙、重要物件、箱子、液体、`TileEntity` 和新登记的保护区。整座山通过才施工，借地段只有外侧山脚可写。森林化、洞穴挖掘、长树和 `TileRunner` 均受实际占地约束。取消现有事后清空岛和宝箱的路径。候选和备选先保存在 Luxcinder 内部，尚未落地的山不向全局占地表登记。沿用现有的地形边界、双峰、圣殿和根洞存档字段，通过检查后再发布。[山体存档字段](../../Content/World/OlympusRange/OlympusRangeWorldSystem.cs#L62)
+3. **在内存里排出整座山。** 复用现有山形、山谷、圣殿和根洞的几何计算，用同一组确定性参数得到逐列山脊、两侧坡脚和山基、谷底与传送门、空中圣殿及建筑净空、根洞洞口、两侧遗迹和通路。把清墙、铺墙、树冠、矿脉、液体和刷帧的可能影响也计入。备用洞型要经过相同检查。借地段单独计算浅层接坡，让原生地层承担山脚，现有的深填整列逻辑只用于获准的山体内部。[山形](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs) · [根洞布局](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.CaveLayout.cs#L107) · [圣殿净空](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs)
+4. **从廉价筛选到逐格复核。** 缓存各列原生地表、群系边界、分段禁区和天然结构连通性，先用必要条件剔除容不下全山的区间，再平移完整山形试放。每一档覆盖所有合法横坐标，粗筛剩下的窄缝逐格检查。同档先比实际改动的群系格数，再比影响的群系数、与遗迹的净距和坡脚接地质量，最后用世界种子固定同分结果。逐候选派生本地随机种子，试位置不消耗其他生成器的随机序列。配置 `1.0` 下，世界宽度分别为 4200、6400、8400 格时，现有山体区宽分别为 504、717、941 格，选址还要容得下上述实际影响范围。[现有规模公式](../../Content/World/OlympusRange/WorldGeneration/OlympusRangeWorldGen.cs)
+5. **复核后一次施工。** 写入前复读实际图块、墙、重要物件、箱子、液体、`TileEntity` 和新登记的保护区。整座山通过才施工，借地段只有外侧山脚可写。森林化、洞穴挖掘、长树和 `TileRunner` 均受实际占地约束。取消现有事后清空岛和宝箱的路径。候选和备选先保存在 Luxcinder 内部，尚未落地的山不向全局占地表登记。沿用现有的地形边界、双峰、圣殿和根洞存档字段，通过检查后再发布。[山体存档字段](../../Content/World/OlympusRange/Mountain/OlympusRangeWorldSystem.cs#L62)
 6. **在首存之前验收。** 单个候选遭后续占用时，只要尚未动土，就换下一个。施工中途失败时，能完整撤销的本次写入连同箱位、实体和剧情登记一起撤销，再试备选。全局保护登记延后到确认成功，避免遗留空保护区。若后置阶段损坏关键部位且无法安全恢复，或所有合法候选均已耗尽，走新世界生成失败的正常流程。在建图界面和专服日志给出种子、尺寸、规模、模组版本、冲突种类与位置、所需宽度和最宽候选，防止同一配置自动循环重试。将“用地不足”“后置阶段改写山体”和“保护信息尚未就绪”分开报告。
 
 ## 热门模组如何接入
@@ -121,7 +121,7 @@
 
 ## 通过条件
 
-- **山体与剧情。** 主世界中恰有一座山。左主峰、右次峰、山鞍和两侧坡脚与设计轮廓对应，山基连续接地，洞口以外的山壳没有被切穿，圣殿岛有完整净空。两侧根洞能从谷地进入，左侧命运托付者雕像、右侧古罗马门和岛上无言之海遗迹均完整登记。分别验证三本书的领取点，以及谷中传送门的交互点。[洞室放置](../../Content/World/OlympusRange/OlympusRangeWorldGen.CaveLayout.cs#L176) · [三处遗迹与奖励的对应](../../Functions/Features/StoryRuins/RuinsBuildingShared.cs#L34)
+- **山体与剧情。** 主世界中恰有一座山。左主峰、右次峰、山鞍和两侧坡脚与设计轮廓对应，山基连续接地，洞口以外的山壳没有被切穿，圣殿岛有完整净空。两侧根洞能从谷地进入，左侧命运托付者雕像、右侧古罗马门和岛上无言之海遗迹均完整登记。分别验证三本书的领取点，以及谷中传送门的交互点。[洞室放置](../../Content/World/OlympusRange/WorldGeneration/Terrain/OlympusRangeWorldGen.CaveLayout.cs#L176) · [三处遗迹与奖励的对应](../../Functions/Features/StoryRuins/RuinsBuildingShared.cs#L34)
 - **遗迹与群系。** 山体写入记录与强保护区交集为零。对已选定或建成的丛林、雪原遗迹，检查入口到内室、出口到原生洞穴的连通性，并比对建山前后的箱子、内容和多格物件。每片借地群系记录原生宽度、实际改变列数、改深与改高，验收其核心、水体和主要入口仍然连通。空岛和岛屋宝箱、地牢、神庙、微光湖及缺月轮厅、已生成的邪恶地形竞技场也纳入禁区。
 - **复现与回归。** 建议首批固定 30 个普通种子覆盖小、中、大世界及两种邪恶，再收录双邪恶种子、特殊地表、只有沙漠或血腥地边缘可用、只有雪原或丛林边缘可用、满图无解、他模晚写等定向样例。用 `0.6 / 1.0 / 1.6` 三个规模在最窄样例上复跑。分别验证 Luxcinder 单独、加灾厄、加瑟银、灾厄与瑟银同装，以及 Remnants 的独立组合。同种子、同版本和同配置重跑应得到相同落点与轮廓。以造山前快照为直接对照，另开同种子关闭山体的世界核对两座遗迹原本是否可生成。
 - **实际交付。** 从保存后的 `.wld` 与模组世界数据读回坐标和遗迹状态，在单人和专服各走一次正常建图与冲突路径。输出实图剖面，叠加原生群系边界、山体实际写入范围及遗迹保护范围。旧存档沿用原有数据读取逻辑，此机制作用于启用奥林匹斯山的新建主世界。[现有生成开关及尺度](../../Configs/LuxcinderWorldGenConfig.cs#L14)

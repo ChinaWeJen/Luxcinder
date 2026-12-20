@@ -11,12 +11,17 @@ namespace Luxcinder.DevelopmentBridge;
 
 internal sealed class DarkSeaWorkbench : ModSystem
 {
+    private const string FloatingBodies = "漂浮体";
+    private const string FloatingBuilding = "漂浮建筑";
+    private const string FloatingObject = "漂浮物体";
+
     private enum Scene { Surface, Squall, Breaker, Wake, Spray, Shallows, Seep, Midwater, Trench, Seabed, FloatingRuin, SunkenRuin, SeaBuilding }
     private enum Sky { Noon, Night, FullMoon, WaningCrescent, WaxingCrescent, DawnFog, Dusk }
 
     private sealed record Entry(string Id, string Name, string Group, float LayoutX = 300f,
         Sky Sky = Sky.Noon, Scene Scene = Scene.Surface, Incident Incident = Incident.None, bool Calm = false,
-        float Rain = 0f, OlympusDarkSeaBuildings.Plan Plan = null, OceanSurfaceMode? OceanSurface = null);
+        float Rain = 0f, OlympusDarkSeaBuildings.Plan Plan = null, OceanSurfaceMode? OceanSurface = null,
+        string Category = null);
     private sealed record SpoutReadout(float distanceTiles, int offshorePercent);
 
     private static readonly Entry[] Entries =
@@ -39,21 +44,23 @@ internal sealed class DarkSeaWorkbench : ModSystem
         new("waves-25d", "2.5D 分层海面", "效果", Rain: .55f, OceanSurface: OceanSurfaceMode.Layered25D),
         new("wake", "船尾迹与水花", "效果", 185f, Scene: Scene.Wake),
         new("spray", "船首碎浪与飞沫", "效果", Scene: Scene.Spray),
-        new("driftwood", "漂流树木", "效果", 192f, Incident: Incident.Driftwood),
-        new("sod", "漂流草甸", "效果", 192f, Incident: Incident.Sod),
         new("shallows", "浅海光束与鱼群", "深海", 114f, Scene: Scene.Shallows),
         new("midwater", "中层海水与浮游生物", "深海", Scene: Scene.Midwater),
         new("seep", "海底冷泉与气泡", "深海", Scene: Scene.Seep),
         new("trench", "深海黑暗与深海恐惧", "深海", Scene: Scene.Trench),
         new("seabed", "海沟底部", "深海", Scene: Scene.Seabed),
-        new("floating-ruin", "查看漂浮遗迹", "建筑", Scene: Scene.FloatingRuin),
-        new("sunken-ruin", "查看沉水遗迹", "建筑", Scene: Scene.SunkenRuin),
+        new("sunken-ruin", "查看沉水遗迹", "深海", Scene: Scene.SunkenRuin),
+        new("driftwood", "漂流树木", FloatingBodies, 192f, Incident: Incident.Driftwood, Category: FloatingObject),
+        new("sod", "漂流草甸", FloatingBodies, 192f, Incident: Incident.Sod, Category: FloatingObject),
+        new("floating-ruin", "查看漂浮遗迹", FloatingBodies, Scene: Scene.FloatingRuin, Category: FloatingBuilding),
     ];
 
     private static readonly Entry[] BuildingEntries = OlympusDarkSeaBuildings.Plans
-        .Select(plan => new Entry(plan.Id, plan.Name, "建筑", Scene: Scene.SeaBuilding,
+        .Select(plan => new Entry(plan.Id, plan.IsHeavy ? $"{plan.Name} · 重型漂浮物" : plan.Name,
+            FloatingBodies, Scene: Scene.SeaBuilding,
             Sky: Sky.Noon, Calm: true,
-            Rain: plan.Id == "rain-raft" ? .4f : 0f, Plan: plan)).ToArray();
+            Rain: plan.IsHeavy ? .85f : plan.Id == "rain-raft" ? .4f : 0f,
+            Plan: plan, Category: FloatingBuilding)).ToArray();
 
     private (Guid World, bool Day, double Time, int Moon)? _clock;
     private bool _calmWeather;
@@ -85,10 +92,10 @@ internal sealed class DarkSeaWorkbench : ModSystem
         spout = _clock.HasValue && OlympusDarkSeaIncidents.Current.CanAdjustDevelopmentSpout
             ? ReadSpout(OlympusDarkSeaIncidents.Current.SpoutPosition, SpoutBoatX(Main.LocalPlayer)) : null,
         entries = Entries.Concat(BuildingEntries).Select(entry => new { id = entry.Id, name = entry.Name, group = entry.Group,
-            spout = entry.Incident is Incident.SmallSpout or Incident.LargeSpout,
+            category = entry.Category, spout = entry.Incident is Incident.SmallSpout or Incident.LargeSpout,
             enabled = OlympusDarkSea.Active, status = BuildingStatus(entry) })
             .Concat(MountainWorkbench.Entries.Select(entry => new { id = entry.Id, name = entry.Name, group = entry.Group,
-                spout = false, enabled = MountainWorkbench.Current.Available(entry), status = (string)null })),
+                category = (string)null, spout = false, enabled = MountainWorkbench.Current.Available(entry), status = (string)null })),
     };
 
     private static string BuildingStatus(Entry entry)

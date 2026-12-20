@@ -9,6 +9,11 @@ Buffs: {
 		Description: 下沉速度提高 25%，氧气消耗速度提高 35%
 	}
 
+	DarkSeaWaterPressure: {
+		DisplayName: 水压
+		Description: 下潜越深，耗氧越快，横向移动越慢。水下呼吸变为有限续航，潜水装备和药水的呼吸增益随深度减弱。
+	}
+
 	NemoPoint: {
 		DisplayName: 尼莫点
 		Description: 氧气消耗速度提高 60%，缺氧伤害为原来的 250%。无法使用翅膀和坐骑。死亡时保留物品和钱币。

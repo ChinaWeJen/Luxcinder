@@ -75,7 +75,7 @@ internal sealed class LuxAchievementProgress : ModPlayer
     public override void PostUpdate()
     {
         if (Main.netMode != NetmodeID.MultiplayerClient && !Player.dead && !Player.ghost &&
-            OlympusIsland.Active && _visitedRegions != 15 && Main.GameUpdateCount % 15 == 0 &&
+            OlympusIsland.Present && _visitedRegions != 15 && Main.GameUpdateCount % 15 == 0 &&
             OlympusIslandExplorationWorld.TryGetRuinRegion(Player.Center.ToTileCoordinates(), out byte region))
         {
             byte bit = (byte)(1 << region);

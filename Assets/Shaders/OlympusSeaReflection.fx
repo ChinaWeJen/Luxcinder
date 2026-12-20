@@ -1,4 +1,4 @@
-#include "OlympusLanternLight.fxh"
+#include "OlympusSeaSurfaceLighting.fxh"
 
 sampler Scene : register(s0);
 sampler WaterMask : register(s1);
@@ -46,12 +46,14 @@ float3 uConditions;
 float3 uRain;
 // Two wrapped noise offsets followed by two ripple phases in radians.
 float4 uSurfaceFlow;
+float uNativeLampWater;
+float uDepthBlend;
 // Wrapped offsets for the moving surface lenses.
 float2 uTransmissionFlow;
 float uMoonlight;
 float4 uMoonWater; // World X, altitude above the sea datum, disc diameter and phase illuminance.
 float4 uMoonFrame; // Cosine and sine of the sky rotation, atlas row offset and row span.
-float3 uMoonTint;
+float4 uMoonColor; // Sky tint and direct transmission through cloud.
 float uTransmissionReach;
 float uLiquidFadeDepth;
 float2 uWorldX;
@@ -329,85 +331,97 @@ float3 ShadeSurface(float3 sea, float3 plane, float depth, float storm, float4 w
     return sea;
 }
 
-float3 MoonOnWater(float worldX, float depth, float slope, float ripple, float4 grain,
-    float storm, float rain, bool projectedSea)
+float3 MoonOnWater(float worldX, float depth, float2 wave, float4 grain, float storm, float rain, bool projectedSea)
 {
     [branch]
-    if (uMoonWater.w < 0.001 || dot(uMoonTint, float3(0.25, 0.55, 0.20)) < 0.001)
+    if (uMoonWater.w < 0.001)
+        return 0.0;
+
+    float horizon = projectedSea ? uSeaView.y : 0.0;
+    float distance = depth + horizon;
+    float elevation = uMoonWater.y - horizon;
+    float rise = smoothstep(-0.35, 0.75, elevation / max(1.0, uMoonWater.z));
+    [branch]
+    if (rise <= 0.0)
         return 0.0;
 
     float across = worldX - uMoonWater.x;
-    float fromHorizon = projectedSea ? saturate((depth + uSeaView.y) / (uSeaView.y + 86.0)) :
-        smoothstep(0.0, 96.0, depth);
-    float altitude = saturate((uMoonWater.y + 48.0) / 500.0);
-    float roughness = saturate(0.18 + 0.26 * uConditions.x + 0.54 * storm + 0.26 * rain);
-    float width = max(9.0, uMoonWater.z * (0.28 + 1.50 * fromHorizon + 0.70 * roughness));
+    float perspective = saturate(distance / (horizon + 115.0));
+    float roughness = saturate(0.13 + 0.28 * uConditions.x + 0.45 * storm + 0.22 * rain);
+    float width = max(7.0, uMoonWater.z * (0.20 + perspective * (0.83 + 0.58 * roughness)));
     [branch]
-    if (abs(across) > width * 2.85 + 18.0)
+    if (abs(across) > width * 2.6 + 34.0)
         return 0.0;
 
-    // Tilting facets displace and break the narrow path widening from the horizon.
-    float lateral = across + (slope * 13.0 + ripple * 10.0 + (grain.x - 0.5) * 17.0) *
-        (0.35 + 1.28 * roughness) * lerp(0.45, 1.0, fromHorizon);
-    float path = exp2(-2.1 * lateral * lateral / (width * width));
-    float streak = smoothstep(0.46, 0.83, grain.w * 0.48 + grain.y * 0.37 + ripple * 0.15 + 0.06);
-    float facet = smoothstep(0.12, 0.78, 1.0 - abs(slope * 1.05 - lerp(0.12, 0.44, altitude)));
-    float distance = projectedSea ? smoothstep(0.0, 0.25, fromHorizon) *
-        (1.0 - smoothstep(0.72, 1.0, fromHorizon)) :
-        smoothstep(0.0, 7.0, depth) * (1.0 - smoothstep(67.0, 96.0, depth));
-    float strength = uMoonWater.w * (1.0 - 0.52 * storm) * (1.0 - 0.38 * rain);
-    float3 silver = lerp(float3(0.62, 0.79, 1.0), uMoonTint, 0.40);
-    float exposure = saturate(dot(uMoonTint, float3(0.25, 0.55, 0.20)) * 1.5);
-    float3 light = silver * (strength * exposure * path * distance * (0.046 + 0.52 * streak * facet));
+    // Mirror the lunar frame below the horizon and compress its apparent elevation into the sea plane.
+    float altitude = max(0.0, elevation);
+    float mirrorRange = altitude / (1.0 + altitude / (projectedSea ? 210.0 : 68.0));
+    float breakup = lerp(0.38, 1.0, perspective) * lerp(0.65, 1.55, roughness);
+    float lateral = across + (wave.x * 19.0 + (grain.x - 0.5) * 23.0) * breakup;
+    float warpedDistance = distance + wave.y * (3.0 + 11.0 * roughness) * breakup;
+    float path = exp2(-2.25 * lateral * lateral / (width * width));
+    float streak = smoothstep(0.43, 0.78, 0.48 * grain.w + 0.34 * grain.y + 0.18 * (0.5 + wave.x));
+    float facet = exp2(-3.3 * abs(wave.y - lerp(-0.14, 0.29, saturate(altitude / 320.0))));
+    float wash = exp2(-abs(distance - mirrorRange) / lerp(68.0, 106.0, roughness));
+    float distanceFade = smoothstep(0.0, projectedSea ? 19.0 : 7.0, distance) *
+        (1.0 - smoothstep(projectedSea ? 68.0 : 57.0, projectedSea ? 148.0 : 96.0, depth));
+    float brightness = max(uMoonColor.r, max(uMoonColor.g, uMoonColor.b));
+    float3 silver = lerp(float3(0.55, 0.75, 1.0), uMoonColor.rgb / max(0.12, brightness), 0.23);
+    float strength = uMoonWater.w * rise * distanceFade * lerp(0.53, 1.0, brightness) *
+        (1.0 - 0.44 * storm) * (1.0 - 0.26 * rain);
+    float3 light = silver * (strength * lerp(0.42, 1.0, uMoonColor.w) * path * wash *
+        (0.060 + 0.61 * streak * facet));
 
-    float discDepth = projectedSea ? -uSeaView.y * lerp(0.38, 0.76, altitude) : lerp(22.0, 57.0, altitude);
-    float discWidth = max(18.0, uMoonWater.z) * (0.86 + roughness * 0.21);
-    float discHeight = discWidth * (projectedSea ? 0.52 : 0.70);
-    float2 disc = float2(lateral / discWidth, -(depth - discDepth + ripple * (0.8 + roughness * 3.0)) / discHeight);
+    float discWidth = max(14.0, uMoonWater.z) * lerp(0.79, 1.08, roughness);
+    float discHeight = discWidth * lerp(0.36, 0.68, perspective);
+    float2 disc = float2(lateral / discWidth, (mirrorRange - warpedDistance) / discHeight);
     [branch]
-    if (dot(disc, disc) < 0.27)
+    if (uMoonColor.w > 0.001 && dot(disc, disc) < 0.46)
     {
         float2 atlas = float2(dot(disc, uMoonFrame.xy),
             dot(disc, float2(-uMoonFrame.y, uMoonFrame.x))) + 0.5;
-        float inside = step(0.0, min(atlas.x, atlas.y)) * step(max(atlas.x, atlas.y), 1.0);
-        float4 reflectedDisc = tex2Dlod(MoonDisc, float4(saturate(atlas.x), uMoonFrame.z + saturate(atlas.y) * uMoonFrame.w, 0.0, 0.0));
-        light += inside * reflectedDisc.rgb * uMoonTint *
-            (strength * (0.24 + 0.53 * streak) * (1.0 - 0.58 * roughness));
+        float inside = smoothstep(0.0, 0.045, min(atlas.x, atlas.y)) *
+            (1.0 - smoothstep(0.955, 1.0, max(atlas.x, atlas.y)));
+        float reflectedDisc = dot(tex2Dlod(MoonDisc, float4(saturate(atlas.x),
+            uMoonFrame.z + saturate(atlas.y) * uMoonFrame.w, 0.0, 0.0)).rgb, float3(0.25, 0.55, 0.20));
+        float discVisibility = uMoonColor.w * smoothstep(0.0, 0.4, brightness) * (1.0 - 0.63 * storm);
+        light += silver * (inside * reflectedDisc * strength * discVisibility *
+            lerp(0.72, 0.27, roughness) * (0.21 + 0.79 * streak) * (0.44 + 0.56 * facet));
     }
     return light;
 }
 
 float3 LanternOnWater(float worldX, float lift, float depth, float slope, float grain, float storm)
 {
-    float light = 0.0;
+    float3 light = 0.0;
     [unroll]
     for (int i = 0; i < 4; i++)
     {
         [branch]
-        if (i < uBoatLanternCount)
+        if (i < uSeaLampCount)
         {
-            float4 lamp = uBoatLanterns[i];
-            // Near and distant facets see slightly different points along the waterline.
-            float2 incident = float2(worldX + slope * (4.0 + abs(depth) * 0.10), -lift) - lamp.xy;
-            float distanceSquared = dot(incident, incident);
+            float4 lamp = uSeaLamps[i];
+            float2 incident = float2(worldX, -lift) - lamp.xy;
+            // Screen distance is compressed offshore. Include that depth before testing the lamp's reach.
+            float reach = min(lamp.w, 112.0);
+            float alongWater = depth * (depth < 0.0 ? 2.65 : 1.40);
+            float distanceSquared = dot(incident, incident) + alongWater * alongWater;
             [branch]
-            if (distanceSquared < lamp.w * lamp.w)
+            if (distanceSquared < reach * reach)
             {
-                float across = incident.x + slope * lerp(8.0, 22.0, storm);
-                float spread = 18.0 + abs(depth) * 0.37 + storm * 19.0;
+                float across = incident.x + slope * lerp(6.0, 15.0, storm);
+                float spread = 12.0 + max(depth, 0.0) * 0.30 + max(-depth, 0.0) * 0.10 + storm * 6.0;
                 float image = exp2(-1.9 * across * across / (spread * spread));
                 float viewSlope = across / max(12.0, abs(incident.y) + abs(depth) * 0.58);
                 float facet = exp2(-2.4 * abs(viewSlope - slope * 0.75));
-                float streak = smoothstep(0.38, 0.87, grain);
-                float attenuation = exp2(-abs(depth - 6.0) * lerp(0.017, 0.028, storm)) *
-                    (1.0 - smoothstep(60.0, 94.0, depth));
-                float penumbra = 3.0 + abs(depth) * 0.12;
-                float visibility = BoatLightVisibility(incident, lamp.w, i) * 0.4 +
-                    (BoatLightVisibility(incident + float2(penumbra, 0.0), lamp.w, i) +
-                    BoatLightVisibility(incident - float2(penumbra, 0.0), lamp.w, i)) * 0.3;
+                float streak = smoothstep(0.25, 0.86, grain);
+                float penumbra = 3.0 + abs(depth) * 0.09;
+                float visibility = SeaLightVisibility(incident, lamp.w, i) * 0.4 +
+                    (SeaLightVisibility(incident + float2(penumbra, 0.0), lamp.w, i) +
+                    SeaLightVisibility(incident - float2(penumbra, 0.0), lamp.w, i)) * 0.3;
                 float above = smoothstep(-5.0, 12.0, incident.y);
-                light += lamp.z * BoatLightFalloff(distanceSquared, lamp.w) * visibility * above *
-                    (0.064 + image * (0.19 + 0.75 * facet * streak)) * attenuation;
+                light += uSeaLampTints[i] * lamp.z * SeaLightFalloff(distanceSquared, reach) * visibility * above *
+                    (0.025 + image * (0.13 + 0.68 * facet * streak));
             }
         }
     }
@@ -435,7 +449,7 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
         profile = tex2D(SeaProfile, float2(sampleU, 0.5));
         slopeFromProfile = ddx(profile.r * maxLift) * uReflection.y;
     }
-    if (uSeaProfile.w > 0.0 && profile.b <= 0.0)
+    if (uSeaProfile.w > 0.0 && profile.b <= 0.0 && uSeaLampCount <= 0.0)
         return scene;
 
     float breakDistance = (worldX - uBoatWaveBreak.x) * uBoatWaveBreak.w / max(1.0, uBoatWaveBreak.y);
@@ -444,7 +458,14 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
     float lip = smoothstep(0.50, 1.04, breakDistance) * (1.0 - smoothstep(1.04, 1.60, breakDistance));
     float storm, swellSlope, lift, cut;
     // The captured crossing waterline samples the same CPU motion as the hull, rain and ruins.
-    if (sampledSurface)
+    if (uNativeLampWater > 0.0)
+    {
+        storm = 0.0;
+        swellSlope = 0.0;
+        lift = 0.0;
+        cut = 0.0;
+    }
+    else if (sampledSurface)
     {
         storm = profile.g;
         lift = profile.r * maxLift;
@@ -472,7 +493,7 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
 
     float liquid = tex2D(WaterMask, waterUV).a;
     // The visible liquid texture fades out near the flat tile waterline. Use the full water below it for coverage.
-    if (flatDepth < uLiquidFadeDepth && uSeaProfile.w == 0.0)
+    if (flatDepth < uLiquidFadeDepth && uSeaProfile.w == 0.0 && uNativeLampWater == 0.0)
     {
         float2 openWaterUV = waterUV;
         openWaterUV.y += (uLiquidFadeDepth + 4.0 - flatDepth) * uReflection.y * uWaterUV.y;
@@ -484,15 +505,25 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
     if (water <= 0.0)
         return scene;
 
+    if (uNativeLampWater > 0.0)
+    {
+        if (surfaceDepth >= 94.0) return scene;
+        float phase = worldX * 0.061 - surfaceDepth * 0.17 + uSurfaceFlow.w;
+        float slope = sin(phase) * 0.36;
+        float grain = tex2D(FlowNoise, float2(worldX, surfaceDepth) / float2(86.0, 66.0) + uSurfaceFlow.xy).a;
+        float3 lamp = LanternOnWater(worldX, 0.0, surfaceDepth, slope, grain, 0.0);
+        return float4(scene.rgb + (1.0 - scene.rgb) * saturate(lamp * water), scene.a);
+    }
+
     float3 sea = scene.rgb;
     if (surfaceDepth > 0.0 && flatDepth < uTransmissionReach && uSeaProfile.w == 0.0)
     {
         // Follow raised crests near the interface and merge into the flat water column below them.
         float lightDepth = flatDepth + lift * (1.0 - smoothstep(0.0, 146.0, flatDepth));
-        sea = TransmittedLight(sea, worldX, lightDepth, water, storm);
+        sea = lerp(sea, TransmittedLight(sea, worldX, lightDepth, water, storm), uDepthBlend);
     }
     if (uSeaProfile.w == 0.0)
-        sea = SubmergedVortex(sea, worldX, surfaceDepth, water);
+        sea = lerp(sea, SubmergedVortex(sea, worldX, surfaceDepth, water), uDepthBlend);
     float surfaceReach = uSeaProfile.z > 0.0 ? ProjectedSurfaceReach : 96.0;
     if (surfaceDepth >= surfaceReach)
         return float4(lerp(scene.rgb, sea, uConditions.z), scene.a);
@@ -547,7 +578,7 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
         float3 surface = ShadeSurface(sea, plane, surfaceDepth, storm, projected, textureGrain, transmission, sheen, grains);
         // The background already applied part of this affine lighting transform.
         // Solve for the remaining fraction instead of darkening the overlap twice.
-        float behind = BackCoverage(surfaceDepth) * profile.b * (1.0 - uSeaProfile.w);
+        float behind = BackCoverage(surfaceDepth) * profile.b;
         float3 remaining = (1.0 - behind) / lerp(1.0, transmission, behind);
         sea = lerp(sea, surface, material * remaining);
     }
@@ -569,14 +600,6 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
     float foamReach = exp2(-surfaceDepth * 0.105) * smoothstep(0.5, 2.8, surfaceDepth);
     sea += float3(0.70, 0.81, 0.82) * material *
         (profile.a * foamReach * projected.z * grains) * lerp(0.39, 0.20, night);
-    float lightSlope = lerp(fineRipple * 0.36 + stormSlope * storm * 0.67, projected.y, layered);
-    float3 moon = MoonOnWater(worldX, surfaceDepth, lightSlope, fineRipple, textureGrain,
-        storm, rain, uSeaProfile.z > 0.0 && uSeaProfile.w == 0.0);
-    float3 lantern = LanternOnWater(worldX, lift, surfaceDepth, lightSlope,
-        lerp(glint * 0.62 + grain * 0.38, grains, layered), storm);
-    float uncovered = 1.0 - BackCoverage(surfaceDepth) * profile.b * (1.0 - uSeaProfile.w);
-    sea += (1.0 - sea) * saturate((moon + lantern) * water * uncovered);
-
     if (rain > 0.01)
     {
         // Rain breaks the reflected light into short patches that compress at the far edge.
@@ -595,7 +618,21 @@ float4 ReflectSea(float2 uv : TEXCOORD0) : COLOR0
     float foamLight = 0.24 - night * 0.13 + uConditions.y * 0.08;
     sea += float3(0.72, 0.85, 0.88) * (foam * storm * water * foamLight);
     float coverage = uSeaProfile.w > 0.0 ? layered : uConditions.z;
-    return float4(lerp(scene.rgb, sea, coverage), scene.a);
+    sea = lerp(scene.rgb, sea, coverage);
+
+    bool projectedWater = uSeaProfile.z > 0.0;
+    float2 lightWave = layered > 0.0 ? projected.xy :
+        float2(fineRipple, fineRipple * 0.36 + stormSlope * storm * 0.67);
+    float moonCoverage = projectedWater ? profile.b : coverage;
+    float3 moon = MoonOnWater(worldX, surfaceDepth, lightWave, textureGrain, storm, rain, projectedWater);
+    float3 lantern = LanternOnWater(worldX, lift, surfaceDepth, lightWave.y,
+        layered > 0.0 ? grains : glint * 0.62 + grain * 0.38, storm);
+    float3 lights = saturate(moon * moonCoverage + lantern);
+    // The capture already contains the far pass's light in the waterline overlap.
+    float3 behindLight = saturate(moon + lantern) * (BackCoverage(surfaceDepth) * profile.b);
+    float3 remainingLight = max(0.0, lights - behindLight) / max(0.01, 1.0 - behindLight);
+    sea += (1.0 - sea) * remainingLight * water;
+    return float4(sea, scene.a);
 }
 
 technique OlympusSeaReflection
@@ -637,7 +674,7 @@ float4 FarSea(float2 uv : TEXCOORD0) : COLOR0
     air *= 0.79 + 0.21 * exp2(-range * 8.0) + streak * smoothstep(0.02, 0.37, range);
     water = lerp(water, air, haze);
     float rain = storm * lerp(0.56, 1.0, uRain.y);
-    float3 moon = MoonOnWater(p.x, depth, wave.y, wave.x, grain, storm, rain, true);
+    float3 moon = MoonOnWater(p.x, depth, wave.xy, grain, storm, rain, true);
     float3 lantern = LanternOnWater(p.x, lift, depth, wave.y, grains, storm);
     water += (1.0 - water) * saturate(moon + lantern);
     float edge = horizon + sin(p.x * 0.047 + uWavePhase.y) * (0.35 + storm * 0.55);

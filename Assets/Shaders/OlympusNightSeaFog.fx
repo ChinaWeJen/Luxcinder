@@ -1,5 +1,5 @@
 #include "WindowMist.fxh"
-#include "OlympusLanternLight.fxh"
+#include "OlympusSeaSurfaceLighting.fxh"
 
 float4 uFogArea;
 float4 uFogWorld;
@@ -54,8 +54,8 @@ float4 NightSeaFog(float x, float height, float time)
     float nearAlpha = nearBank * 0.55;
     float3 farTint = float3(0.24, 0.31, 0.45);
     float3 nearTint = lerp(float3(0.29, 0.31, 0.44), float3(0.51, 0.53, 0.67), fold);
-    farTint += (1.0 - farTint) * saturate(BoatLanternScatter(float2(x, -height), 86.0) * 0.77);
-    nearTint += (1.0 - nearTint) * saturate(BoatLanternScatter(float2(x, -height), 22.0) * (1.11 + 0.65 * fold));
+    farTint += (1.0 - farTint) * saturate(SeaLightScatter(float2(x, -height), 86.0) * 0.77);
+    nearTint += (1.0 - nearTint) * saturate(SeaLightScatter(float2(x, -height), 22.0) * (1.11 + 0.65 * fold));
     float3 fog = farTint * farAlpha * (1.0 - nearAlpha) + nearTint * nearAlpha;
     return float4(fog, farAlpha + nearAlpha - farAlpha * nearAlpha) * (edge * uFogFrame.y);
 }
@@ -86,7 +86,7 @@ float4 DistantBank(float x, float height, float storm)
     float alpha = (1.0 - exp2(-2.05 * mass * storm)) * uFogMotion.y;
     float3 tint = lerp(float3(0.37, 0.44, 0.49), float3(0.16, 0.23, 0.31), uFogFrame.z);
     tint *= 0.83 + 0.25 * eddies;
-    tint += (1.0 - tint) * saturate(BoatLanternScatter(float2(x, -height), 112.0) * 0.64);
+    tint += (1.0 - tint) * saturate(SeaLightScatter(float2(x, -height), 112.0) * 0.64);
     return float4(tint * alpha, alpha);
 }
 
@@ -101,7 +101,7 @@ float4 RollingBanks(float x, float height, float storm)
     float3 light = 0.0;
     float transmittance = 1.0;
     float2 flow = float2((x - uFogMotion.x * 0.86) * 0.0074, height * 0.0136);
-    float3 lamp = BoatLanternScatter(float2(x, -height), 32.0);
+    float3 lamp = SeaLightScatter(float2(x, -height), 32.0);
 
     // Two differently oriented noise planes form a 3D density field. Integrate
     // the foreground first so dense folds hide the banks behind them.
@@ -156,7 +156,7 @@ float4 WaveVeils(float x, float height, float waveTravel, float storm)
     tint = lerp(tint, float3(0.17, 0.31, 0.45), depth * 0.74);
     tint *= lerp(1.0, 0.54, uFogFrame.z);
     tint += float3(0.10, 0.15, 0.19) * (highlight * uStormLight.y * (1.0 - depth));
-    tint += (1.0 - tint) * saturate(BoatLanternScatter(float2(x, -height), 16.0) *
+    tint += (1.0 - tint) * saturate(SeaLightScatter(float2(x, -height), 16.0) *
         (0.66 + 0.91 * highlight) * exp2(min(0.0, height) * 0.046));
     return float4(tint * alpha, alpha);
 }

@@ -42,7 +42,7 @@
 
 ## 接入点与验收
 
-保留现有 [OlympusSummit 注册](../../../Content/Achievements/OlympusSummit.cs) 和 [ModAchievements 分页](../../../Tools/ModAchievements/README.md)。任务以 [RaniaMissions](../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaMissions.cs) 为判定来源，航行接成功靠岸，遗迹接 [岛屿探索存档](../../../Content/World/OlympusRange/OlympusIslandExplorationWorld.cs) 的站点记录。到访范围从同一份站点记录计算，联机由服务器上报已到访的区域。套装从 [主动冲锋](../../../Content/Players/ForgedSteelSetPlayer.cs) 的有效命中判定。Boss 胜利分别从 [血肉祭牙](../../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.cs) 和 [梦魇之核](../../../Content/NPCs/Bosses/NightmaresNucleus/NightmaresNucleus.Lifecycle.cs) 的正式死亡结算取得，同一场遭遇需要保留唤醒来源、受伤归属和在场状态。
+保留现有 [OlympusSummit 注册](../../../Content/Achievements/OlympusSummit.cs) 和 [ModAchievements 分页](../../../Tools/ModAchievements/README.md)。任务以 [RaniaMissions](../../../Content/NPCs/TownNPCs/Rania/Systems/RaniaMissions.cs) 为判定来源，航行接成功靠岸，遗迹接 [岛屿探索存档](../../../Content/World/OlympusRange/Island/OlympusIslandExplorationWorld.cs) 的站点记录。到访范围从同一份站点记录计算，联机由服务器上报已到访的区域。套装从 [主动冲锋](../../../Content/Players/ForgedSteelSetPlayer.cs) 的有效命中判定。Boss 胜利分别从 [血肉祭牙](../../../Content/NPCs/Bosses/FleshSacrificedFang/FleshSacrificedFang.cs) 和 [梦魇之核](../../../Content/NPCs/Bosses/NightmaresNucleus/NightmaresNucleus.Lifecycle.cs) 的正式死亡结算取得，同一场遭遇需要保留唤醒来源、受伤归属和在场状态。
 
 - 各跑一遍腐化与猩红世界的第一章，两种路线都能完成 6 个里程碑。用旧档核对补发，已有登顶徽章仍有效。
 - 多人分交三本书，分别试参与者、晚到的队友和传送离场的玩家。用不同角色在两个世界验证双 Boss 进度累计。

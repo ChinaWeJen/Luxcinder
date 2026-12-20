@@ -9,6 +9,11 @@ Buffs: {
 		Description: Sink 25% faster and use up air 35% faster
 	}
 
+	DarkSeaWaterPressure: {
+		DisplayName: Water Pressure
+		Description: Greater depths drain air faster and slow horizontal movement. Underwater breathing becomes limited, and breathing bonuses from gear and potions weaken with depth.
+	}
+
 	NemoPoint: {
 		DisplayName: Point Nemo
 		Description: Air runs out 60% faster. Drowning deals 250% damage. Wings and mounts are disabled. You keep your items and coins on death.

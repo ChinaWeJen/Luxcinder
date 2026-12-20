@@ -3,6 +3,8 @@
 	"Buffs.UnchartedDeepSea.Description": "翅膀與飛行坐騎的飛行高度和飛行時間降低 90%",
 	"Buffs.DeepSeaFear.DisplayName": "深海恐懼",
 	"Buffs.DeepSeaFear.Description": "下沉速度提高 25%，氧氣消耗速度提高 35%",
+	"Buffs.DarkSeaWaterPressure.DisplayName": "水壓",
+	"Buffs.DarkSeaWaterPressure.Description": "下潛越深，耗氧越快，橫向移動越慢。水下呼吸變為有限續航，潛水裝備和藥水的呼吸增益隨深度減弱。",
 	"Buffs.NemoPoint.DisplayName": "尼莫點",
 	"Buffs.NemoPoint.Description": "氧氣消耗速度提高 60%，缺氧傷害為原來的 250%。無法使用翅膀和坐騎。死亡時保留物品和錢幣。",
 	"Buffs.RottingFear.Current.Detonation": "目前：即將引爆",

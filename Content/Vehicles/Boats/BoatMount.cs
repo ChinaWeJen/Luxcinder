@@ -61,7 +61,7 @@ public sealed class BoatMount : ModMount
         spriteEffects = Facing(drawPlayer.direction);
         drawScale = 1.0f;
         glowTexture = _lanternGlow;
-        glowColor = LanternGlowColor(driver.LanternIntensity);
+        glowColor = OlympusSeaSurfaceLighting.GlowColor(driver.LanternIntensity);
         return true;
     }
 
@@ -80,7 +80,7 @@ public sealed class BoatMount : ModMount
     {
         if (intensity <= 0f) return;
 
-        batch.Draw(_lanternGlow, deck, _lanternGlow.Bounds, LanternGlowColor(intensity),
+        batch.Draw(_lanternGlow, deck, _lanternGlow.Bounds, OlympusSeaSurfaceLighting.GlowColor(intensity),
             roll, HullOrigin(_lanternGlow), scale, Facing(direction), 0f);
     }
 
@@ -92,7 +92,8 @@ public sealed class BoatMount : ModMount
         if (direction < 0)
             offset.X = -offset.X;
 
-        OlympusBoatLanterns.Add(deck + (offset * scale).RotatedBy(roll), intensity, scale);
+        OlympusSeaSurfaceLighting.Add(deck + (offset * scale).RotatedBy(roll), intensity,
+            OlympusSeaSurfaceLighting.DefaultRadius * scale);
     }
 
     internal bool HoveringHull(Vector2 deck, float roll)
@@ -102,22 +103,6 @@ public sealed class BoatMount : ModMount
         return spritePoint.X >= 0f && spritePoint.X < hull.Width &&
             spritePoint.Y >= 0f && spritePoint.Y < hull.Height;
     }
-
-    internal static float GetLanternIntensity(float night, float rain)
-    {
-        float stormLight = MathHelper.SmoothStep(0f, .86f, (rain - .34f) / .48f);
-        float lit = Math.Max(MathHelper.SmoothStep(0f, 1f, night), stormLight);
-        if (lit <= 0f) return 0f;
-
-        float time = Main.GlobalTimeWrappedHourly;
-        float storm = MathHelper.SmoothStep(0f, 1f, (rain - .35f) / .65f);
-        float flicker = .5f + .30f * MathF.Sin(time * 5.1f) + .20f * MathF.Sin(time * 8.3f + 1.4f);
-        return lit * (1f - storm * (.045f + .105f * flicker));
-    }
-
-    // The texture stores RGB light for the glass, nearby wood, and the air around the lamp.
-    // Zero tint alpha makes the pass additive.
-    private static Color LanternGlowColor(float intensity) => new Color(255, 255, 255, 0) * intensity;
 
     private static Vector2 HullOrigin(Texture2D texture) => new(texture.Width / 2f, DeckOriginY);
 

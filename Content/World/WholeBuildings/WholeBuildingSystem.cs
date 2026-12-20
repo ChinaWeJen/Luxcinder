@@ -22,7 +22,7 @@ internal sealed class WholeBuildingSystem : ModSystem
     private readonly Dictionary<string, WholeBuilding> _remoteFloatingRuins = new();
     private int _ticks;
 
-    private enum Action : byte { Activate, Carry, MoveAuthored, RuinShape, OpenRuinCrate, DebrisMotion }
+    private enum Action : byte { Activate, Carry, MoveAuthored, RuinShape, OpenRuinCrate, DebrisMotion, SeaContact }
 
     public override void OnWorldUnload()
     {
@@ -65,6 +65,10 @@ internal sealed class WholeBuildingSystem : ModSystem
     {
         if (Main.netMode != NetmodeID.MultiplayerClient && _buildings.Count > 0 && ++_ticks >= StepInterval)
             StepBuildings();
+
+        // 系泊漂浮物体由航路提供锚点，与漂浮建筑共用浮体运动。
+        if (!Main.dedServ)
+            ModContent.GetInstance<OlympusVoyage>().UpdatePassageBuoys();
 
         if (!OlympusDarkSea.Active)
             return;
@@ -112,15 +116,19 @@ internal sealed class WholeBuildingSystem : ModSystem
                 continue;
             }
 
+            bool floating = OlympusDarkSea.Active && OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key);
             int step = building.GetVerticalStep();
             _riders.Clear();
             BuildingPose? pose = OlympusDarkSeaRuinMotion.PoseOf(building);
             if (step == 0 || !building.TryMove(step, Main.maxPlayers, out Rectangle changed, _riders, out int chest, pose))
             {
+                if (floating) OlympusDarkSeaRuinMotion.Track(building).RecordVerticalStep(step, moved: false);
                 if (syncRuin && revision != building.ShapeRevision)
                     SendFloatingShape();
                 continue;
             }
+
+            if (floating) OlympusDarkSeaRuinMotion.Track(building).RecordVerticalStep(step, moved: true);
 
             if (Main.netMode == NetmodeID.Server)
             {
@@ -344,7 +352,25 @@ internal sealed class WholeBuildingSystem : ModSystem
             case Action.DebrisMotion when Main.netMode == NetmodeID.MultiplayerClient && length >= 2:
                 ReceiveDebrisMotion(reader);
                 break;
+            case Action.SeaContact when Main.netMode == NetmodeID.MultiplayerClient && length >= 7:
+            {
+                string key = reader.ReadString();
+                float speed = reader.ReadSingle();
+                bool falling = reader.ReadBoolean();
+                if (speed is > 0f and <= 17f && _remoteFloatingRuins.TryGetValue(key, out WholeBuilding body))
+                    OlympusDarkSeaRuinMotion.Track(body).EnterWater(speed, falling && !body.IsDebris);
+                break;
+            }
         }
+    }
+
+    internal void SendSeaContact(string key, float speed, bool falling)
+    {
+        ModPacket packet = Packet(Action.SeaContact);
+        packet.Write(key);
+        packet.Write(speed);
+        packet.Write(falling);
+        packet.Send();
     }
 
     private void SendDebrisMotion()

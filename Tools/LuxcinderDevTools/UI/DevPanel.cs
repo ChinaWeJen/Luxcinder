@@ -267,7 +267,8 @@ internal sealed class DevPanel : UIState
             Note($"当前水深 {depth.GetInt32()} 格");
         if (_darkSeaGroup == "山地天气" && _darkSea.TryGetProperty("blizzard", out var blizzard) && blizzard.ValueKind == JsonValueKind.Number)
             Note($"当前位置暴风雪强度 {blizzard.GetInt32()}%");
-        var visible = entries.Where(entry => Value(entry, "group") == _darkSeaGroup && Match(Value(entry, "name")));
+        var visible = entries.Where(entry => Value(entry, "group") == _darkSeaGroup &&
+            (Match(Value(entry, "name")) || Match(Value(entry, "category"))));
         DarkSeaEntries(visible.Where(entry => IsTrue(entry, "spout")), atSea);
         if (_darkSeaGroup == "天气" && _darkSea.TryGetProperty("spout", out var spout) && spout.ValueKind == JsonValueKind.Object)
         {
@@ -277,8 +278,15 @@ internal sealed class DevPanel : UIState
             Pair("靠近航线（−10%）", () => QueueDarkSeaAction("spout-depth-closer", keepOpen: true),
                 "远离航线（+10%）", () => QueueDarkSeaAction("spout-depth-farther", keepOpen: true));
         }
-        if (atSea && _darkSeaGroup == "建筑") Note("首次查看会生成并保存遗迹。");
-        DarkSeaEntries(visible.Where(entry => !IsTrue(entry, "spout")), atSea);
+        foreach (var category in visible.Where(entry => !IsTrue(entry, "spout")).GroupBy(entry => Value(entry, "category")))
+        {
+            if (category.Key.Length > 0) Note(category.Key);
+            if (atSea && (category.Key == "漂浮建筑" || _darkSeaGroup == "建筑"))
+                Note("首次查看会生成并保存建筑。");
+            if (atSea && _darkSeaGroup == "深海" && category.Any(entry => Value(entry, "id") == "sunken-ruin"))
+                Note("首次查看沉水遗迹会生成并保存遗迹。");
+            DarkSeaEntries(category, atSea);
+        }
     }
 
     private void DarkSeaEntries(IEnumerable<JsonElement> entries, bool atSea)
