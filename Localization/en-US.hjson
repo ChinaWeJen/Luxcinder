@@ -1,4 +1,4 @@
-Mods: {
+﻿Mods: {
 	Luxcinder: {
 		BossIntroductions.FrostBitingGiantWorm: Frost-Biting Giant Worm
 
@@ -563,6 +563,7 @@ Mods: {
 				'''
 			ChangeBackground: Change Background
 			ChangeMusic: Change Music
+			LuxSREnabled: LuxSR Enabled
 			UpdateLog.Button: Updates
 			QQGroup: QQ Group 646872537
 			QQGroupHint: Left-click to copy the group number

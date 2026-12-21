@@ -1,3 +1,4 @@
+using FractalNoiseEngine;
 using System;
 using System.IO;
 using Microsoft.Xna.Framework;
@@ -11,8 +12,8 @@ public partial class ProceduralNoises
 {
     public static void Main(string[] args)
     {
-        if (args.Length != 1)
-            throw new ArgumentException("Pass the output directory for the baked .rawimg textures.");
+        if (args.Length < 1 || args.Length > 2)
+            throw new ArgumentException("Pass the output directory for the baked .rawimg textures (optional second directory receives FractalNoiseAtlas.rawimg).");
 
         string output = args[0];
         Directory.CreateDirectory(output);
@@ -34,6 +35,12 @@ public partial class ProceduralNoises
         WriteTexture(output, "TooltipSparkle", 64, 64, CreateTooltipSparkle(64));
         WriteTexture(output, "CrtStaticNoise", 256, 256, CreateCrtStaticNoise(256, 77777));
         WriteTexture(output, "EldritchNoise", 512, 512, CreateEldritchNoise(512, 4242));
+        WriteTexture(output, "FractalNoise", 512, 512, CreateFractalNoise(512, 20261220));
+        if (args.Length == 2)
+        {
+            Directory.CreateDirectory(args[1]);
+            WriteTexture(args[1], "FractalNoiseAtlas", 512 * 8, 512, CreateFractalNoiseAtlas(512, 8, 20261220));
+        }
     }
 
     private static void WriteTexture(string directory, string name, int width, int height, Color[] pixels)
@@ -239,6 +246,121 @@ public partial class ProceduralNoises
         }
 
         return data;
+    }
+
+    /// <summary>
+    /// 通用无缝分形杂色（512×512，四方连续，RGB 灰度、A=255），改用 Downloads/fractal-noise.zip 的 FractalNoiseEngine
+    /// （AE 分形杂色同参数：3D Perlin + fBm + SampleTileable 无缝采样）：
+    ///   R = TurbulentSmooth fBm（Scale=128, Complexity=6, SubInfluence=0.5, Contrast=120），
+    ///   G = Ridged（(1-|n|)^2，山脊 / 裂纹），
+    ///   B = TurbulentSharp（|n| billow，烟云 / 火舌）。
+    /// 三个通道独立种子；Scale=128 整除 512 保证 SampleTileable 的整数周期与画面宽度对齐，无缝平铺。
+    /// </summary>
+    private static Color[] CreateFractalNoise(int size, int seed)
+    {
+        var fbmOpts = new FractalNoiseOptions
+        {
+            Seed = seed,
+            Scale = 128f,
+            Complexity = 6,
+            SubInfluence = 0.5f,
+            SubScaling = 0.5f,
+            Type = FractalType.TurbulentSmooth,
+            Contrast = 200f,
+            Brightness = 0f,
+        };
+        var ridgedOpts = new FractalNoiseOptions
+        {
+            Seed = seed + 101,
+            Scale = 128f,
+            Complexity = 6,
+            SubInfluence = 0.5f,
+            SubScaling = 0.5f,
+            Type = FractalType.Ridged,
+            Contrast = 130f,
+            Brightness = -18f,
+        };
+        var sharpOpts = new FractalNoiseOptions
+        {
+            Seed = seed + 203,
+            Scale = 128f,
+            Complexity = 6,
+            SubInfluence = 0.55f,
+            SubScaling = 0.5f,
+            Type = FractalType.TurbulentSharp,
+            Contrast = 180f,
+            Brightness = 48f,
+        };
+        var fbm = new FractalNoise(fbmOpts);
+        var ridged = new FractalNoise(ridgedOpts);
+        var sharp = new FractalNoise(sharpOpts);
+
+        Color[] data = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float fr = fbm.SampleTileable(x, y, size, size, fbmOpts.Evolution);
+                float gr = ridged.SampleTileable(x, y, size, size, ridgedOpts.Evolution);
+                float br = sharp.SampleTileable(x, y, size, size, sharpOpts.Evolution);
+                data[y * size + x] = new Color(
+                    (byte)(MathHelper.Clamp(fr, 0f, 1f) * 255f + 0.5f),
+                    (byte)(MathHelper.Clamp(gr, 0f, 1f) * 255f + 0.5f),
+                    (byte)(MathHelper.Clamp(br, 0f, 1f) * 255f + 0.5f),
+                    (byte)255);
+            }
+        }
+        return data;
+    }
+    /// <summary>
+    /// 演化版分形杂色图集：8 帧横向排列（4096×512，每帧 512²），每帧 RGB 语义同 FractalNoise；
+    /// 帧间 Evolution = 256 * f / frames，0→256 无缝循环（FractalNoiseEngine 的 z 轴周期）。
+    /// </summary>
+    private static Color[] CreateFractalNoiseAtlas(int size, int frames, int seed)
+    {
+        var fbm = new FractalNoise(new FractalNoiseOptions
+        {
+            Seed = seed, Scale = 128f, Complexity = 6, SubInfluence = 0.5f, SubScaling = 0.5f,
+            Type = FractalType.TurbulentSmooth, Contrast = 200f, Brightness = 0f,
+        });
+        var ridged = new FractalNoise(new FractalNoiseOptions
+        {
+            Seed = seed + 101, Scale = 128f, Complexity = 6, SubInfluence = 0.5f, SubScaling = 0.5f,
+            Type = FractalType.Ridged, Contrast = 130f, Brightness = -18f,
+        });
+        var sharp = new FractalNoise(new FractalNoiseOptions
+        {
+            Seed = seed + 203, Scale = 128f, Complexity = 6, SubInfluence = 0.55f, SubScaling = 0.5f,
+            Type = FractalType.TurbulentSharp, Contrast = 180f, Brightness = 48f,
+        });
+
+        int width = size * frames;
+        Color[] data = new Color[width * size];
+        for (int f = 0; f < frames; f++)
+        {
+            float evolution = 256f * f / frames;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float fr = fbm.SampleTileable(x, y, size, size, evolution);
+                    float gr = ridged.SampleTileable(x, y, size, size, evolution);
+                    float br = sharp.SampleTileable(x, y, size, size, evolution);
+                    data[y * width + f * size + x] = new Color(
+                        (byte)(MathHelper.Clamp(fr, 0f, 1f) * 255f + 0.5f),
+                        (byte)(MathHelper.Clamp(gr, 0f, 1f) * 255f + 0.5f),
+                        (byte)(MathHelper.Clamp(br, 0f, 1f) * 255f + 0.5f),
+                        (byte)255);
+                }
+            }
+        }
+        return data;
+    }
+
+    private static byte NormalizeToByte(float value, float min, float max)
+    {
+        float t = MathHelper.Clamp((value - min) / MathF.Max(max - min, 1e-5f), 0f, 1f);
+        return (byte)(t * 255f + 0.5f);
     }
 
     private static Color[] CreateTurbulentNoise(int size, int seed)

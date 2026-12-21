@@ -261,9 +261,9 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			if (_smoothPoints.Count <= 2)
 				return;
 
-			// 新 shader 读 SoftCloudNoise 的 alpha 做雾流/雷纹；回退旧 shader 仍给柔白噪
+			// 新 shader 读通用分形杂色（R=fBm 雾流 / G=ridged 雷纹 / B=turbulence 星屑）；回退旧 shader 仍给柔白噪
 			Texture2D noise = customShader
-				? ProceduralNoises.SoftCloudNoise
+				? ProceduralNoises.FractalNoise
 				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 			if (noise is null || noise.IsDisposed)
 				return;

@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Content.Players;
 using Luxcinder.Content.Projectiles.QuenchedSeries;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -82,8 +83,10 @@ namespace Luxcinder.Content.Items.QuenchedSeries
 			player.ChangeDir(direction > 0f ? 1 : -1);
 
 			int duration = Math.Max(1, player.itemAnimationMax);
+			// 三连击：第 3 下是原地跳回旋斩（伪 3D），由 AlloyRipperSwing 走专用动作
+			bool spinSwing = player.GetModPlayer<AlloyRipperPlayer>().RegisterSwing();
 			Projectile.NewProjectile(source, player.MountedCenter, Vector2.Zero, type, damage, knockback,
-				player.whoAmI, baseRotation, direction * duration);
+				player.whoAmI, baseRotation, direction * duration, spinSwing ? 1f : 0f);
 
 			return false;
 		}
