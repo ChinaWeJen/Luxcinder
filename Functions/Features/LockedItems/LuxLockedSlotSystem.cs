@@ -23,6 +23,8 @@ public sealed class LuxLockedSlotSystem : ModSystem
         On_ItemSlot.LeftClick_ItemArray_int_int += BlockInvalidLeftClick;
         On_ItemSlot.RightClick_ItemArray_int_int += BlockInvalidRightClick;
         On_ItemSlot.Draw_SpriteBatch_ItemArray_int_int_Vector2_Color += DrawLockedSlot;
+        On_Player.DropSelectedItem_int_refItem += BlockLockedDrop;
+        On_Player.dropItemCheck += RecoverLockedCursorBeforeDrop;
 
         if (!Main.dedServ)
             _lockTexture = ModContent.Request<Texture2D>(LockTexturePath);
@@ -33,6 +35,8 @@ public sealed class LuxLockedSlotSystem : ModSystem
         On_ItemSlot.LeftClick_ItemArray_int_int -= BlockInvalidLeftClick;
         On_ItemSlot.RightClick_ItemArray_int_int -= BlockInvalidRightClick;
         On_ItemSlot.Draw_SpriteBatch_ItemArray_int_int_Vector2_Color -= DrawLockedSlot;
+        On_Player.DropSelectedItem_int_refItem -= BlockLockedDrop;
+        On_Player.dropItemCheck -= RecoverLockedCursorBeforeDrop;
         _lockTexture = null;
     }
 
@@ -42,7 +46,7 @@ public sealed class LuxLockedSlotSystem : ModSystem
         int context,
         int slot)
     {
-        if (!MustBlockInteraction(inventory, slot))
+        if (!MustBlockInteraction(inventory, context, slot))
             orig(inventory, context, slot);
     }
 
@@ -52,13 +56,14 @@ public sealed class LuxLockedSlotSystem : ModSystem
         int context,
         int slot)
     {
-        if (!MustBlockInteraction(inventory, slot))
+        if (!MustBlockInteraction(inventory, context, slot))
             orig(inventory, context, slot);
     }
 
-    private static bool MustBlockInteraction(Item[] inventory, int slot)
+    private static bool MustBlockInteraction(Item[] inventory, int context, int slot)
     {
-        if (LuxLockedItem.HasDebugBypass(Main.LocalPlayer))
+        Player player = Main.LocalPlayer;
+        if (LuxLockedItem.HasDebugBypass(player))
             return false;
 
         if (IsMainInventorySlot(inventory, slot))
@@ -67,7 +72,33 @@ public sealed class LuxLockedSlotSystem : ModSystem
         Item slotItem = inventory != null && slot >= 0 && slot < inventory.Length
             ? inventory[slot]
             : null;
+        if (ReferenceEquals(inventory, player.miscEquips))
+            return IsInvalidEquipment(Main.mouseItem, slot) || IsInvalidEquipment(slotItem, slot);
+        if (context == ItemSlot.Context.ChestItem && Main.mouseItem.IsAir && LuxLockedItem.CanTakeFromWorldChest(slotItem))
+            return false;
         return LuxLockedItem.IsLocked(Main.mouseItem) || LuxLockedItem.IsLocked(slotItem);
+    }
+
+    private static bool IsInvalidEquipment(Item item, int slot) =>
+        LuxLockedItem.IsLocked(item) && !CanEquipInMiscSlot(item, slot);
+
+    private static bool CanEquipInMiscSlot(Item item, int slot) =>
+        item?.ModItem is ILuxLockedItem locked && locked.CanEquipInMiscSlot(slot);
+
+    private static void BlockLockedDrop(On_Player.orig_DropSelectedItem_int_refItem orig,
+        Player player, int slot, ref Item item)
+    {
+        if (LuxLockedItem.HasDebugBypass(player) ||
+            !LuxLockedItem.IsLocked(item) && !LuxLockedItem.IsLocked(Main.mouseItem))
+            orig(player, slot, ref item);
+    }
+
+    private static void RecoverLockedCursorBeforeDrop(On_Player.orig_dropItemCheck orig, Player player)
+    {
+        if (player.whoAmI == Main.myPlayer && !Main.playerInventory &&
+            LuxLockedItem.IsLocked(Main.mouseItem) && !LuxLockedItem.HasDebugBypass(player))
+            player.GetModPlayer<LuxLockedItemPlayer>().RecoverClosedInventoryCursor();
+        orig(player);
     }
 
     private static void DrawLockedSlot(
@@ -82,7 +113,9 @@ public sealed class LuxLockedSlotSystem : ModSystem
         Item item = inventory != null && slot >= 0 && slot < inventory.Length
             ? inventory[slot]
             : null;
-        if (!IsMainInventorySlot(inventory, slot) || !LuxLockedItem.IsLocked(item))
+        bool lockSlot = IsMainInventorySlot(inventory, slot) ||
+            ReferenceEquals(inventory, Main.LocalPlayer.miscEquips) && CanEquipInMiscSlot(item, slot);
+        if (!lockSlot || !LuxLockedItem.IsLocked(item))
         {
             orig(spriteBatch, inventory, context, slot, position, lightColor);
             return;

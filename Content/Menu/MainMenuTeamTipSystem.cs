@@ -69,7 +69,7 @@ public sealed class MainMenuTeamTipSystem : ModSystem
     [
         new("Sponsorship", "https://ifdian.net/item/13112c0889c111f1a8eb52540025c377",
             static () => Language.GetTextValue(SponsorshipLabelKey)),
-        new("Discord", "https://discord.gg/EZsa6jZB3", static () => "Luxcinder Discord"),
+        new("Discord", "https://discord.gg/3MSpQC4tyd", static () => "Luxcinder Discord"),
         new("Bilibili", "https://space.bilibili.com/1195508399", static () => "Bilibili"),
     ];
     private Rectangle _communityLinksBounds;

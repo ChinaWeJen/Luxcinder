@@ -14,11 +14,11 @@ internal sealed class FinalStructurePlacement
     private readonly bool[] anyTile = Enumerable.Repeat(true, TileLoader.TileCount).ToArray();
 
     internal FinalStructurePlacement(Rectangle bounds, Func<Point, Tile, bool> important = null,
-        IReadOnlySet<Chest> movableChests = null, bool allowVanillaMinorStructures = false)
+        IReadOnlySet<Chest> movableChests = null, bool allowVanillaMinorStructures = false, bool protectSpawn = true)
     {
         this.bounds = bounds;
         occupied = new int[bounds.Width + 1, bounds.Height + 1];
-        RegisterProtectedExtras(movableChests, allowVanillaMinorStructures);
+        RegisterProtectedExtras(movableChests, allowVanillaMinorStructures, protectSpawn);
 
         for (int x = 1; x <= bounds.Width; x++)
         {
@@ -67,11 +67,12 @@ internal sealed class FinalStructurePlacement
         }
     }
 
-    private void RegisterProtectedExtras(IReadOnlySet<Chest> movableChests, bool allowVanillaMinorStructures)
+    private void RegisterProtectedExtras(IReadOnlySet<Chest> movableChests, bool allowVanillaMinorStructures, bool protectSpawn = true)
     {
         foreach (Rectangle area in OlympusRangeWorldGen.GetWorldGenExclusions(bounds, allowVanillaMinorStructures)) Protect(area);
         Protect(GenVars.UndergroundDesertLocation);
-        Protect(new Rectangle(Main.spawnTileX - 65, 0, 131, Math.Max(0, Main.spawnTileY + 55)));
+        if (protectSpawn)
+            Protect(new Rectangle(Main.spawnTileX - 65, 0, 131, Math.Max(0, Main.spawnTileY + 55)));
         for (int i = 0; i < GenVars.numOasis; i++)
             Protect(new Rectangle(GenVars.oasisPosition[i].X - GenVars.oasisWidth[i] - 4,
                 GenVars.oasisPosition[i].Y - 12, GenVars.oasisWidth[i] * 2 + 9, 40));
@@ -91,7 +92,9 @@ internal sealed class FinalStructurePlacement
                 occupied[x - bounds.Left + 1, y - bounds.Top + 1] = 1;
     }
 
-    internal static bool IsImportant(Tile tile)
+    internal static bool IsImportant(Tile tile) => IsImportant(tile, allowBeachDecorations: false);
+
+    internal static bool IsImportant(Tile tile, bool allowBeachDecorations)
     {
         ushort wall = tile.WallType;
         if (wall >= WallID.Count || Main.wallDungeon[wall] || Main.wallHouse[wall] ||
@@ -100,6 +103,8 @@ internal sealed class FinalStructurePlacement
             tile.LiquidAmount > 0 && tile.LiquidType == LiquidID.Shimmer) return true;
         if (!tile.HasTile) return false;
         ushort type = tile.TileType;
+        if (allowBeachDecorations && type is TileID.PalmTree or TileID.BeachPiles or TileID.ShellPile or TileID.Sunflower)
+            return false;
         if (type >= TileID.Count || Main.tileDungeon[type] || TileID.Sets.BasicChest[type] ||
             type is TileID.LihzahrdBrick or TileID.Sunplate or TileID.Hive or TileID.LivingWood or
                 TileID.LivingMahogany or TileID.DemonAltar or TileID.ShadowOrbs)

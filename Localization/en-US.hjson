@@ -160,7 +160,13 @@
 			Failure: Connection failed. The shockwave will shatter the walls!
 		}
 
-		VanillaGuide.Chat.LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
+		VanillaGuide: {
+			Chat: {
+				LonelyCourage: You are brave, but you are lonely too. We may stand beside you, but in the end, you are the one who must face what lies ahead.
+				LegacyBoatDirections: Take a crossing boat to the eastern coast. Equip it in your mount slot and use Quick Mount by the water to board. Sail east past the sea boundary to find Olympus West Harbor beneath three peaks.
+				LegacyBoatInventoryFull: I have a crossing boat for you. Free up a slot in your inventory and come talk to me again.
+			}
+		}
 
 		Projectiles: {
 			AquariusLockRay.DisplayName: Laser Lock
@@ -528,6 +534,11 @@
 		}
 
 		UI: {
+			RelicBag: {
+				Title: Relic Bag
+				EmptySlot: Only Lux-locked items
+			}
+
 			LuxLockedSlot: Lux Locked Slot
 
 			ModManagement: {
@@ -536,7 +547,11 @@
 			}
 
 			CharacterCreation.NameAffectsStory: Your character name will affect the story. Please choose carefully.
-			WorldSelect.StoryInProgress: Story in Progress
+
+			WorldSelect: {
+				StoryInProgress: Story in Progress
+				EnterOlympus: Enter Mount Olympus
+			}
 		}
 
 		Menu: {
@@ -2101,8 +2116,27 @@
 				Tooltip: ""
 			}
 
+			OceanSurfaceMode: {
+				Classic2D: {
+					Label: 2D (Classic)
+					Tooltip: ""
+				}
+
+				Layered25D: {
+					Label: 2.5D (Layered)
+					Tooltip: ""
+				}
+
+				Tooltip: ""
+			}
+
 			LuxcinderClientConfig: {
 				DisplayName: Luxcinder Client Config
+
+				OceanSurface: {
+					Label: Crossing sea surface
+					Tooltip: Choose the classic 2D sea or 2.5D layered storm waves. Applies when saved.
+				}
 
 				BossIntroEnabled: {
 					Label: Boss name entrances
@@ -2110,6 +2144,7 @@
 				}
 
 				Headers: {
+					Ocean: Dark Sea
 					UIScale: UI Scale
 					Dialogue: Dialogue
 					GloomMessenger: Gloom Messenger

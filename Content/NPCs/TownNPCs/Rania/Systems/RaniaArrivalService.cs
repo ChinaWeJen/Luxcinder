@@ -6,6 +6,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 using Luxcinder.Content.Tiles.Building.AncientDeepLightPortal;
 using Luxcinder.Content.Projectiles.Mission;
+using Luxcinder.Content.Achievements;
 
 namespace Luxcinder.Content.NPCs.TownNPCs.Rania;
 
@@ -119,6 +120,7 @@ internal static class RaniaArrivalService
         RaniaPersistenceSystem.ExistsInWorld = true;
         RaniaPersistenceSystem.LastTileX = (int)(rania.Center.X / 16f);
         RaniaPersistenceSystem.LastTileY = (int)(rania.Center.Y / 16f);
+        LuxAchievementProgress.RaniaArrived(rania.Center);
     }
 
     private static void SyncWorld()

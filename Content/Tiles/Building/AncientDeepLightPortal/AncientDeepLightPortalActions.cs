@@ -1,4 +1,5 @@
 #nullable enable
+using Luxcinder.Functions.Features.LockedItems;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ID;
@@ -32,7 +33,7 @@ internal static class AncientDeepLightPortalActions
             return false;
 
         // 修复钥匙：必须持有 StrangeStone（不消耗）。
-        if (!player.HasItem(ModContent.ItemType<StrangeStone>()))
+        if (!LuxLockedItemPlayer.HasRelicOrInventoryItem(player, ModContent.ItemType<StrangeStone>()))
             return false;
 
         // Never clear a footprint unless every tile belongs to the same ruins object.

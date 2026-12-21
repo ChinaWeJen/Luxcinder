@@ -1,0 +1,56 @@
+Mods: {
+	Luxcinder: {
+		Achievements.OlympusSummit: {
+			FriendlyName: 高山之巔
+			Description: 登上奧林匹斯山的最高處
+		}
+		Achievements.DarkSeaDomain: {
+			FriendlyName: 暗色幽域
+			Description: 初抵暗色之海。酒色的浪托起銀鱗，也載走亡魂。
+		}
+		Achievements.OlympusLandfall: {
+			FriendlyName: "海的那一邊"
+			Description: "完成航行，在奧林匹斯港口靠岸。"
+		}
+		Achievements.DeepLightAwakens: {
+			FriendlyName: "門後有回音"
+			Description: "喚醒遠古深光傳送門，迎來冉妮婭。"
+		}
+		Achievements.ThreeBooksForRania: {
+			FriendlyName: "三本書，一盞燈"
+			Description: "把《倒寫的禱文》《無盡童話》和《擱淺日誌》交給冉妮婭。"
+		}
+		Achievements.GlimmerShelter: {
+			FriendlyName: "讓燈為她亮著"
+			Description: "建成幽光庇護所，再與冉妮婭交談。"
+		}
+		Achievements.EvilInvestigation: {
+			FriendlyName: "異兆有形"
+			Description: "調查腐化或猩紅之地，把失落古墜交給冉妮婭。"
+		}
+		Achievements.ShimmerPurification: {
+			FriendlyName: "微光照見歸途"
+			Description: "在微光中淨化失落古墜，然後交還冉妮婭。"
+		}
+		Achievements.FourCornersOfOlympus: {
+			FriendlyName: "風物拾遺"
+			Description: "踏訪奧林匹斯西岸、雪線、岩溶洞和東岸的遺跡。"
+		}
+		Achievements.ForgedSteelCharge: {
+			FriendlyName: "澤鐵開路"
+			Description: "用澤鐵套裝的主動衝鋒擊中一個敵人。"
+		}
+		Achievements.KnockOnSilk: {
+			FriendlyName: "敲門請用蛛絲"
+			Description: "扯動血織豎巢的繭結，喚醒並擊敗血肉祭牙。"
+		}
+		Achievements.LastNightmare: {
+			FriendlyName: "清醒至終"
+			Description: "從朽巢破開起留在戰場，無傷擊敗夢魘之核。"
+		}
+		Achievements.TwoSidesOfTheDark: {
+			FriendlyName: "兩面長夜"
+			Description: "親自參戰並擊敗夢魘之核與血肉祭牙。可跨世界完成。"
+		}
+	}
+}

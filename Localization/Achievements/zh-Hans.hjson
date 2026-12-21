@@ -1,0 +1,70 @@
+Mods: {
+	Luxcinder: {
+		Achievements: {
+			OlympusSummit: {
+				FriendlyName: 高山之巅
+				Description: 登上奥林匹斯山的最高处
+			}
+
+			DarkSeaDomain: {
+				FriendlyName: 暗色幽域
+				Description: 初抵暗色之海。酒色的浪托起银鳞，也载走亡魂。
+			}
+
+			OlympusLandfall: {
+				FriendlyName: 海的那一边
+				Description: 完成航行，在奥林匹斯港口靠岸。
+			}
+
+			DeepLightAwakens: {
+				FriendlyName: 门后有回音
+				Description: 唤醒远古深光传送门，迎来冉妮娅。
+			}
+
+			ThreeBooksForRania: {
+				FriendlyName: 三本书，一盏灯
+				Description: 把《倒写的祷文》《无尽童话》和《搁浅日志》交给冉妮娅。
+			}
+
+			GlimmerShelter: {
+				FriendlyName: 让灯为她亮着
+				Description: 建成幽光庇护所，再与冉妮娅交谈。
+			}
+
+			EvilInvestigation: {
+				FriendlyName: 异兆有形
+				Description: 调查腐化或猩红之地，把失落古坠交给冉妮娅。
+			}
+
+			ShimmerPurification: {
+				FriendlyName: 微光照见归途
+				Description: 在微光中净化失落古坠，然后交还冉妮娅。
+			}
+
+			FourCornersOfOlympus: {
+				FriendlyName: 风物拾遗
+				Description: 踏访奥林匹斯西岸、雪线、岩溶洞和东岸的遗迹。
+			}
+
+			ForgedSteelCharge: {
+				FriendlyName: 泽铁开路
+				Description: 用泽铁套装的主动冲锋击中一个敌人。
+			}
+
+			KnockOnSilk: {
+				FriendlyName: 敲门请用蛛丝
+				Description: 扯动血织竖巢的茧结，唤醒并击败血肉祭牙。
+			}
+
+			LastNightmare: {
+				FriendlyName: 清醒至终
+				Description: 从朽巢破开起留在战场，无伤击败梦魇之核。
+			}
+
+			TwoSidesOfTheDark: {
+				FriendlyName: 两面长夜
+				Description: 亲自参战并击败梦魇之核与血肉祭牙。可跨世界完成。
+			}
+		}
+	}
+}

@@ -7,6 +7,11 @@ Mods: {
 				DisplayName: 血织骨茧
 				Tooltip: 在血织竖巢外的猩红之地召唤血肉祭牙，可重复使用
 			}
+
+			OlympusBoatItem: {
+				DisplayName: 渡海船
+				Tooltip: 装备在坐骑栏，按快速坐骑键召船。入水后可驾驶，按住 Shift 加速。
+			}
 		}
 
 		FangArena: {

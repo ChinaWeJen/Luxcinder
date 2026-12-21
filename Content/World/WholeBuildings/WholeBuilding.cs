@@ -1,8 +1,10 @@
 using System.IO;
 using Luxcinder.Common.Systems;
+using Luxcinder.Content.World.OlympusRange;
 using Luxcinder.Core;
 using Terraria.DataStructures;
 using Terraria.Enums;
+using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
 namespace Luxcinder.Content.World.WholeBuildings;
@@ -17,10 +19,40 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
     private const int FloatOnWater = 48;
 
     private readonly Cell[] _cells = new Cell[bounds.Width * bounds.Height];
+    private readonly OlympusDarkSeaBuildings.Plan _seaPlan = OlympusDarkSeaBuildings.ByKey(key);
+    private int _massRevision = -1;
+    private float _seaMass;
     internal Rectangle Bounds { get; private set; } = bounds;
     internal string Key { get; } = key;
+    internal bool IsDebris { get; } = OlympusDarkSeaRuinDebris.IsKey(key);
+    internal bool IsHeavySeaBuilding => _seaPlan?.IsHeavy == true;
+    internal bool IsLighthouse { get; } = key == OlympusDarkSeaAncientRuins.BrokenCrownLighthouseKey;
     internal int ShapeRevision { get; private set; }
     internal Vector2 WavePivot => new((Bounds.Left + Bounds.Width * .5f) * TileSize, (Bounds.Top + (waterlineRow ?? Bounds.Height)) * TileSize);
+    internal bool IsDebrisCrate => IsDebris && Bounds.Width == 2 && Bounds.Height == 3;
+    internal Vector2 DebrisHalfSize => new(Bounds.Width * 8f, (waterlineRow ?? Bounds.Height) * 8f);
+    internal BlockType DebrisShape => Bounds.Width == 1 ? Main.tile[Bounds.Left, Bounds.Top].BlockType : BlockType.Solid;
+    internal Vector2 MotionPivot => IsDebris
+        ? WavePivot - new Vector2(0f, DebrisHalfSize.Y) + OlympusDebrisBuoyancy.MassOffset(IsDebrisCrate, DebrisShape)
+        : WavePivot;
+    internal float SeaMass
+    {
+        get
+        {
+            if (_massRevision == ShapeRevision) return _seaMass;
+
+            float mass = 0f;
+            foreach (Cell cell in _cells)
+            {
+                if (cell.Block is ushort type)
+                    mass += type == TileID.WoodBlock || type == TileID.RichMahogany ||
+                        type == ModContent.TileType<OlympusFloatingWoodenCrate>() ? .55f : 1.35f;
+                if (cell.Wall != 0) mass += .12f;
+            }
+            _massRevision = ShapeRevision;
+            return _seaMass = Math.Max(.4f, mass);
+        }
+    }
 
     private readonly record struct Cell(ushort? Block, ushort Wall)
     {
@@ -32,7 +64,13 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
         WorldGen.InWorld(area.Left, area.Top, WorldMargin) &&
         WorldGen.InWorld(area.Right - 1, area.Bottom - 1, WorldMargin);
 
-    internal static bool FitsSize(Rectangle area) => area.Width is > 0 and <= MaxSize && area.Height is > 0 and <= MaxSize;
+    internal static bool FitsSize(Rectangle area, string key = null)
+    {
+        var plan = OlympusDarkSeaBuildings.ByKey(key);
+        int widthLimit = Math.Max(MaxSize, plan?.Width ?? 0);
+        int heightLimit = Math.Max(MaxSize, plan?.Height ?? 0);
+        return area.Width > 0 && area.Width <= widthLimit && area.Height > 0 && area.Height <= heightLimit;
+    }
 
     internal bool TryCapture(out Point unsupported, Func<Point, ushort, bool> ownsBlock = null,
         Func<Point, ushort, bool> ownsWall = null)
@@ -46,7 +84,7 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
             Tile tile = Main.tile[p.X, p.Y];
             bool block = tile.HasTile && (ownsBlock?.Invoke(local, tile.TileType) ?? true);
             bool wall = tile.WallType != 0 && (ownsWall?.Invoke(local, tile.WallType) ?? true);
-            if ((Key == null && HasMechanism(tile)) || (block && (!CanMoveBlock(p, tile, Key != null) ||
+            if ((Key == null && HasMechanism(tile)) || (block && (!CanMoveBlock(p, tile, Key != null, IsDebris, IsLighthouse) ||
                 TileEntity.ByPosition.ContainsKey(new Point16(p.X, p.Y)))) ||
                 (wall && NightmarePlaceCorruptionGen.IsProtectedWall(p.X, p.Y)))
             {
@@ -60,9 +98,15 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
         return true;
     }
 
-    internal bool HasBlocks => Array.Exists(_cells, static cell => cell.IsSolid);
+    internal bool HasBlocks => IsDebris
+        ? Array.Exists(_cells, static cell => cell.Block.HasValue)
+        : Array.Exists(_cells, static cell => cell.IsSolid);
 
-    internal bool OwnsBlock(int x, int y, Tile tile) => tile.HasTile && AtWorld(x, y).Block == tile.TileType;
+    internal bool OwnsBlock(int x, int y, Tile tile) => MatchesBlock(AtWorld(x, y).Block, tile);
+
+    private bool MatchesBlock(ushort? material, Tile tile) => tile.HasTile &&
+        (material == tile.TileType || _seaPlan?.HasIslandFoundation == true && (material is TileID.Dirt or TileID.Grass) &&
+            (tile.TileType is TileID.Dirt or TileID.Grass));
 
     internal bool OwnsWall(int x, int y, Tile tile) => tile.WallType != WallID.None && AtWorld(x, y).Wall == tile.WallType;
 
@@ -73,27 +117,94 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
         writer.Write((byte)Bounds.Width);
         writer.Write((byte)Bounds.Height);
         writer.Write((byte)(waterlineRow ?? 0));
+        if (OlympusDarkSeaBuildings.IsKey(Key))
+        {
+            // Catalogue ruins share a small vanilla material palette. Pack both layers into one byte per cell.
+            ushort[] blocks = Palette(_cells.Select(BlockId));
+            ushort[] walls = Palette(_cells.Select(cell => cell.Wall));
+            bool wideBlocks = blocks.Length > 16;
+            int blockBits = wideBlocks ? 5 : 4;
+            if (blocks.Length > (1 << blockBits) || walls.Length > (1 << (8 - blockBits)))
+                throw new InvalidDataException("Too many floating structure materials.");
+
+            // The high bit flags a 5-bit block layer while retaining one byte per cell.
+            WritePalette(writer, blocks, wideBlocks);
+            WritePalette(writer, walls);
+            foreach (Cell cell in _cells)
+            {
+                int block = Array.IndexOf(blocks, BlockId(cell));
+                int wall = Array.IndexOf(walls, cell.Wall);
+                writer.Write((byte)(block | wall << blockBits));
+            }
+            return;
+        }
+
         foreach (Cell cell in _cells)
         {
-            writer.Write(cell.Block.HasValue ? (ushort)(cell.Block.Value + 1) : (ushort)0);
+            writer.Write(BlockId(cell));
             writer.Write(cell.Wall);
         }
+
+        static ushort BlockId(Cell cell) => cell.Block is ushort type ? (ushort)(type + 1) : (ushort)0;
     }
 
     internal static WholeBuilding ReadShape(string key, BinaryReader reader)
     {
         Rectangle area = new(reader.ReadInt16(), reader.ReadInt16(), reader.ReadByte(), reader.ReadByte());
         int row = reader.ReadByte();
-        if (!FitsSize(area) || row < 1 || row >= area.Height)
+        if (!FitsSize(area, key) || row < 1 || row >= area.Height)
             throw new InvalidDataException("Invalid floating structure bounds.");
 
         WholeBuilding body = new(area, key, row);
+        if (OlympusDarkSeaBuildings.IsKey(key))
+        {
+            int blockHeader = reader.ReadByte();
+            int blockBits = (blockHeader & 128) != 0 ? 5 : 4;
+            int blockMask = (1 << blockBits) - 1;
+            ushort[] blocks = ReadPalette(reader, blockHeader & 127, blockMask + 1);
+            ushort[] walls = ReadPalette(reader, reader.ReadByte(), 1 << (8 - blockBits));
+            for (int i = 0; i < body._cells.Length; i++)
+            {
+                int layers = reader.ReadByte();
+                int block = layers & blockMask;
+                int wall = layers >> blockBits;
+                if (block >= blocks.Length || wall >= walls.Length)
+                    throw new InvalidDataException("Invalid floating structure material index.");
+                body._cells[i] = new Cell(block == 0 ? null : (ushort)(blocks[block] - 1), walls[wall]);
+            }
+            return body;
+        }
+
         for (int i = 0; i < body._cells.Length; i++)
         {
             ushort block = reader.ReadUInt16();
             body._cells[i] = new Cell(block == 0 ? null : (ushort)(block - 1), reader.ReadUInt16());
         }
         return body;
+    }
+
+    private static ushort[] Palette(IEnumerable<ushort> materials) => materials.Prepend((ushort)0).Distinct().ToArray();
+
+    private static void WritePalette(BinaryWriter writer, ushort[] palette, bool wideBlocks = false)
+    {
+        writer.Write((byte)(palette.Length | (wideBlocks ? 128 : 0)));
+        foreach (ushort material in palette)
+            writer.Write(material);
+    }
+
+    private static ushort[] ReadPalette(BinaryReader reader, int count, int limit)
+    {
+        if (count < 1 || count > limit)
+            throw new InvalidDataException("Invalid floating structure material count.");
+        ushort[] palette = new ushort[count];
+        for (int i = 0; i < count; i++)
+        {
+            ushort material = reader.ReadUInt16();
+            if ((i == 0) != (material == 0))
+                throw new InvalidDataException("Invalid floating structure material.");
+            palette[i] = material;
+        }
+        return palette;
     }
 
     internal void SetRemoteOrigin(Point origin) => Bounds = new Rectangle(origin.X, origin.Y, Bounds.Width, Bounds.Height);
@@ -125,7 +236,7 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
                 continue;
 
             Tile tile = Main.tile[Bounds.X + x, Bounds.Y + y];
-            Cell remaining = new(tile.HasTile && cell.Block == tile.TileType ? cell.Block : null,
+            Cell remaining = new(MatchesBlock(cell.Block, tile) ? tile.TileType : null,
                 cell.Wall == tile.WallType ? cell.Wall : (ushort)0);
             if (remaining != cell)
             {
@@ -137,12 +248,16 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
 
     internal int GetVerticalStep()
     {
+        if (IsHeavySeaBuilding && WavePivot.Y >= OlympusDarkSeaWaterDepth.SurfaceWorldY - 18f)
+            return 0;
+
         if (waterlineRow is int row)
         {
             // Authored hulls can extend below their walkable deck as walls and rigging.
             int surface = Bounds.Y + row;
             bool onWater = false;
-            for (int x = Bounds.Left; x < Bounds.Right; x++)
+            int side = IsDebris ? 1 : 0;
+            for (int x = Bounds.Left - side; x < Bounds.Right + side; x++)
             {
                 if (WaterAt(x, surface - 1) >= FloatAboveWater)
                     return -1;
@@ -176,12 +291,25 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
     }
 
     internal bool TryMove(int step, int playerCount, out Rectangle changed, List<Player> riders, out int movedChest,
+        BuildingPose? wavePose = null) =>
+        TryMove(new Point(0, step), playerCount, out changed, riders, out movedChest, wavePose);
+
+    internal bool TryDrift(int direction, out Rectangle changed) =>
+        TryMove(new Point(direction, 0), 0, out changed, null, out _);
+
+    private bool TryMove(Point step, int playerCount, out Rectangle changed, List<Player> riders, out int movedChest,
         BuildingPose? wavePose = null)
     {
         changed = Bounds;
         movedChest = -1;
+        if (wavePose is BuildingPose start)
+        {
+            BuildingPose destinationPose = new(start.Pivot, start.Offset + step.ToVector2() * TileSize, start.Angle);
+            if (!OlympusDarkSeaRuinPlayerCollision.CanAdvance(this, start, destinationPose, playerCount))
+                return false;
+        }
         Rectangle destination = Bounds;
-        destination.Offset(0, step);
+        destination.Offset(step);
         if (!FitsWorld(destination))
             return false;
 
@@ -195,10 +323,11 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
                 continue;
 
             Tile source = Main.tile[x, y];
-            Tile target = Main.tile[x, y + step];
-            Cell overlap = AtWorld(x, y + step);
+            Point leading = new(x + step.X, y + step.Y);
+            Tile target = Main.tile[leading.X, leading.Y];
+            Cell overlap = AtWorld(leading.X, leading.Y);
             if (cell.Wall != 0 && ((target.WallType != 0 && overlap.Wall == 0) ||
-                NightmarePlaceCorruptionGen.IsProtectedWall(x, y) || NightmarePlaceCorruptionGen.IsProtectedWall(x, y + step)))
+                NightmarePlaceCorruptionGen.IsProtectedWall(x, y) || NightmarePlaceCorruptionGen.IsProtectedWall(leading.X, leading.Y)))
                 return false;
 
             if (!cell.Block.HasValue)
@@ -206,17 +335,17 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
 
             if (HasMechanism(source) || HasMechanism(target) ||
                 NightmarePlaceCorruptionGen.IsProtectedTile(x, y) ||
-                NightmarePlaceCorruptionGen.IsProtectedTile(x, y + step))
+                NightmarePlaceCorruptionGen.IsProtectedTile(leading.X, leading.Y))
                 return false;
 
-            if (!AtWorld(x, y - step).Block.HasValue &&
+            if (!AtWorld(x - step.X, y - step.Y).Block.HasValue &&
                 (IsAttachedObject(x - 1, y) || IsAttachedObject(x + 1, y) ||
                 IsAttachedObject(x, y - 1) || IsAttachedObject(x, y + 1)))
                 return false;
 
             if (target.HasTile && !overlap.Block.HasValue)
             {
-                if (step != 1 || cell.Block != TileID.Rope || IsOpenWaterCell(target))
+                if (step.Y != 1 || cell.Block != TileID.Rope || IsOpenWaterCell(target))
                     return false;
 
                 // Hanging rope gives way below the hull when it meets the seabed.
@@ -227,16 +356,16 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
                 continue;
 
             // Each run of solids advances into one new tile and frees one on the opposite end.
-            int trailingY = y;
-            while (AtWorld(x, trailingY - step).IsSolid)
-                trailingY -= step;
+            Point trailingPoint = new(x, y);
+            while (AtWorld(trailingPoint.X - step.X, trailingPoint.Y - step.Y).IsSolid)
+                trailingPoint -= step;
 
-            Tile trailing = Main.tile[x, trailingY];
+            Tile trailing = Main.tile[trailingPoint.X, trailingPoint.Y];
             int amount = target.LiquidAmount + trailing.LiquidAmount;
             if (amount > byte.MaxValue || (trailing.LiquidAmount > 0 && trailing.LiquidType != target.LiquidType))
                 return false;
 
-            liquids.Add(new(new Point(x, y + step), new Point(x, trailingY), (byte)amount, target.LiquidType));
+            liquids.Add(new(leading, trailingPoint, (byte)amount, target.LiquidType));
         }
 
         int chest = GetChestIndex();
@@ -247,14 +376,16 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
                 continue;
             if (chest >= 0 && player.chest == chest)
                 return false;
-            Vector2 feet = wavePose is BuildingPose pose ? pose.ToRest(player.Bottom) : player.Bottom;
+            if (wavePose.HasValue)
+                continue;
+            Vector2 feet = player.Bottom;
             if (!IsNear(player, feet))
                 continue;
 
             bool rides = (player.gravDir == 1f && player.velocity.Y >= 0f && TrySupport(feet, player.width, false, out _)) ||
                 IsOnOwnedRope(player);
-            float top = feet.Y - player.height + (rides ? step * TileSize : 0);
-            if (WouldCollide(feet.X - player.width * .5f, player.width, player.height, top, step, rides))
+            float top = feet.Y - player.height + (rides ? step.Y * TileSize : 0);
+            if (WouldCollide(feet.X - player.width * .5f, player.width, player.height, top, step.Y, rides))
                 return false;
 
             if (rides)
@@ -262,13 +393,14 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
         }
 
         // Walk in movement order after validating everything, so every overlapping destination is free first.
-        int end = step > 0 ? Bounds.Top - 1 : Bounds.Bottom;
-        for (int y = step > 0 ? Bounds.Bottom - 1 : Bounds.Top; y != end; y -= step)
-        for (int x = Bounds.Left; x < Bounds.Right; x++)
+        int startX = step.X > 0 ? Bounds.Right - 1 : Bounds.Left;
+        int startY = step.Y > 0 ? Bounds.Bottom - 1 : Bounds.Top;
+        for (int y = startY; y >= Bounds.Top && y < Bounds.Bottom; y += step.Y > 0 ? -1 : 1)
+        for (int x = startX; x >= Bounds.Left && x < Bounds.Right; x += step.X > 0 ? -1 : 1)
         {
             Cell cell = AtWorld(x, y);
             Tile source = Main.tile[x, y];
-            Tile target = Main.tile[x, y + step];
+            Tile target = Main.tile[x + step.X, y + step.Y];
             if (cutRopes?.Contains(new Point(x, y)) == true)
             {
                 source.Clear(BlockData);
@@ -294,7 +426,7 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
         Bounds = destination;
         if (chest >= 0)
         {
-            Main.chest[chest].y += step;
+            Main.chest[chest].y += step.Y;
             movedChest = chest;
         }
         Refresh(changed);
@@ -322,10 +454,9 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
     {
         Rectangle area = new(tag.GetInt("x"), tag.GetInt("y"), tag.GetInt("width"), tag.GetInt("height"));
         byte[] layers = tag.GetByteArray("layers");
-        if (!FitsSize(area) || !FitsWorld(area) || layers.Length != area.Width * area.Height)
-            return null;
-
         string key = tag.ContainsKey("key") ? tag.GetString("key") : null;
+        if (!FitsSize(area, key) || !FitsWorld(area) || layers.Length != area.Width * area.Height)
+            return null;
         int? row = tag.ContainsKey("waterlineRow") ? tag.GetInt("waterlineRow") : null;
         if (row is int indexRow && (indexRow < 1 || indexRow >= area.Height))
             return null;
@@ -337,20 +468,23 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
             Point p = area.Location + new Point(x, y);
             Tile tile = Main.tile[p.X, p.Y];
             int index = building.Index(x, y);
-            building._cells[index] = new Cell((layers[index] & 1) != 0 && tile.HasTile && CanMoveBlock(p, tile, key != null) ? tile.TileType : null,
+            building._cells[index] = new Cell((layers[index] & 1) != 0 && tile.HasTile &&
+                CanMoveBlock(p, tile, key != null, building.IsDebris, building.IsLighthouse) ? tile.TileType : null,
                 (layers[index] & 2) != 0 ? tile.WallType : (ushort)0);
         }
 
         return building.HasBlocks ? building : null;
     }
 
-    private static bool CanMoveBlock(Point p, Tile tile, bool authored)
+    private static bool CanMoveBlock(Point p, Tile tile, bool authored, bool debris, bool lighthouse)
     {
         ushort type = tile.TileType;
         return !LuxTileSets.UnbreakableBuilding[type] && !NightmarePlaceCorruptionGen.IsProtectedTile(p.X, p.Y) &&
             ((Main.tileSolid[type] && !Main.tileSolidTop[type] && !Main.tileFrameImportant[type] && !TileID.Sets.Falling[type]) ||
             (authored && type is TileID.Platforms or TileID.Rope or TileID.WoodenBeam or TileID.Chain or
-                TileID.Containers or TileID.Pots or TileID.HangingLanterns));
+                TileID.Containers or TileID.Pots or TileID.HangingLanterns or TileID.Plants or TileID.Plants2) ||
+            (lighthouse && OlympusDarkSeaAncientRuins.IsLighthouseVegetation(type)) ||
+            (debris && type == ModContent.TileType<OlympusFloatingWoodenCrate>()));
     }
 
     private static bool HasMechanism(Tile tile) =>
@@ -359,7 +493,8 @@ internal sealed class WholeBuilding(Rectangle bounds, string key = null, int? wa
     private bool IsAttachedObject(int x, int y)
     {
         Tile tile = Main.tile[x, y];
-        return tile.HasTile && Main.tileFrameImportant[tile.TileType] && !AtWorld(x, y).Block.HasValue;
+        return tile.HasTile && Main.tileFrameImportant[tile.TileType] && !AtWorld(x, y).Block.HasValue &&
+            tile.TileType != ModContent.TileType<OlympusFloatingWoodenCrate>();
     }
 
     private int GetChestIndex()

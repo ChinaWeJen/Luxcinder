@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Luxcinder.Content.Achievements;
 using Luxcinder.Core.Physics;
 using Microsoft.Xna.Framework;
 using Terraria;
@@ -17,6 +18,7 @@ public partial class FleshSacrificedFang : ModNPC
     private readonly FangGait gait = new();
     private readonly FangBodyArticulation articulation = new();
     private readonly FangEncounter encounter = new();
+    private Player _nestAwakener;
     private float angularVelocity;
     private Vector2 movementIntent;
     // Player hurt hooks run on that player's client; these receipts must survive NPC snapshots.
@@ -305,6 +307,15 @@ public partial class FleshSacrificedFang : ModNPC
     {
         ReleaseCapture();
         if (Main.netMode == NetmodeID.MultiplayerClient || Mode != FangMode.Fight) return;
+        foreach (Player player in Main.ActivePlayers)
+        {
+            if (!LuxAchievementProgress.InRange(player, NPC.Center, 1800f) ||
+                (!NPC.playerInteraction[player.whoAmI] && player != _nestAwakener))
+                continue;
+            LuxAchievementProgress.Grant(player, AchievementEvent.EvilBossVictory, 1);
+            if (_nestAwakener != null)
+                LuxAchievementProgress.Grant(player, AchievementEvent.NestVictory);
+        }
         LuxcinderWorld.downedFleshSacrificedFang = true;
         if (Main.netMode == NetmodeID.Server) NetMessage.SendData(MessageID.WorldData);
     }

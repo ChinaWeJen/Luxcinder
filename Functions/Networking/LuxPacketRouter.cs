@@ -9,6 +9,7 @@ using Luxcinder.Content.Tiles.Building.DimLightStoneTabletA;
 using Luxcinder.Content.World.SnowfieldRefuge;
 using Luxcinder.Functions.Features.Blueprints;
 using Luxcinder.Functions.Features.GloomMessenger.UI;
+using Luxcinder.Functions.Features.LockedItems;
 using Luxcinder.Content.MainDialogueSystem.Runtime;
 using Luxcinder.Functions.Features.Missions.Core;
 using Luxcinder.Functions.Features.Missions.Multiplayer;
@@ -50,11 +51,17 @@ public static class LuxPacketRouter
         LuxPacketId id = (LuxPacketId)reader.ReadByte();
         switch (id)
         {
+            case LuxPacketId.Achievement_Progress:
+                Content.Achievements.LuxAchievementProgress.Receive(reader);
+                return;
+            case LuxPacketId.RelicBag_Possession:
+                LuxLockedItemPlayer.ReceiveRelicTypes(reader, whoAmI);
+                return;
             case LuxPacketId.WholeBuilding:
                 ModContent.GetInstance<Content.World.WholeBuildings.WholeBuildingSystem>().Receive(reader, whoAmI);
                 return;
             case LuxPacketId.Olympus_CrossingIncident:
-                ModContent.GetInstance<Content.World.OlympusRange.OlympusCrossingIncidents>().Receive(reader, whoAmI);
+                ModContent.GetInstance<Content.World.OlympusRange.OlympusDarkSeaIncidents>().Receive(reader, whoAmI);
                 return;
             case LuxPacketId.Olympus_Voyage:
                 ModContent.GetInstance<Content.World.OlympusRange.OlympusVoyage>().ReceiveVoyage(reader, whoAmI);

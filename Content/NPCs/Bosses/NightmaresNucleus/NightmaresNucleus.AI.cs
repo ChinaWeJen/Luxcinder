@@ -40,6 +40,7 @@ public partial class NightmaresNucleus
 
         TrySpawnRottenLair();
         UpdateCombatDialogue();
+        AchievementEncounter?.Update();
         UpdateCombatPhase();
         UpdateDelayedDamage();
         UpdateFlowerVines();

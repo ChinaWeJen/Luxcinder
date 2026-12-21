@@ -1,0 +1,5 @@
+displayName = Mod Achievements
+author = Luxcinder Team
+version = 1.0
+side = Client
+buildIgnore = **/bin/**, **/obj/**, *.csproj, README.md

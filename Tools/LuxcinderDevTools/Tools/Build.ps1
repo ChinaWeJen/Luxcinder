@@ -39,7 +39,8 @@ $ModsPath = [IO.Path]::GetFullPath($ModsPath)
 $stage = if ($StagePath) { [IO.Path]::GetFullPath($StagePath) } else { Join-Path $gameRoot "bin/Packages/$Flavor" }
 
 # Always package into an isolated directory before replacing installed packages.
-$projects = if ($Flavor -eq 'Development') { @($toolRoot, $gameRoot) } else { @($gameRoot) }
+$achievementRoot = Join-Path $gameRoot 'Tools/ModAchievements'
+$projects = if ($Flavor -eq 'Development') { @($toolRoot, $achievementRoot, $gameRoot) } else { @($achievementRoot, $gameRoot) }
 foreach ($projectRoot in $projects) {
     $name = Split-Path $projectRoot -Leaf
     $project = Join-Path $projectRoot "$name.csproj"

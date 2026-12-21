@@ -1,4 +1,5 @@
 using Luxcinder.Content.Effects;
+using Luxcinder.Content.Achievements;
 using Luxcinder.Content.Items.ForgedSteelSeries.Armor;
 using Terraria;
 using Terraria.Audio;
@@ -227,8 +228,9 @@ public sealed class ForgedSteelSetPlayer : ModPlayer
 
             hitPoint = npc.Center;
 
-            if (Main.netMode != NetmodeID.MultiplayerClient)
-                npc.SimpleStrikeNPC(DashDamage, _dashDir, false, 4f, DamageClass.Melee);
+            if (Player.whoAmI == Main.myPlayer &&
+                npc.SimpleStrikeNPC(DashDamage, _dashDir, false, 4f, DamageClass.Melee) > 0)
+                LuxAchievementProgress.Grant(Player, AchievementEvent.SteelCharge);
 
             return true;
         }

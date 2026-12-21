@@ -1,4 +1,5 @@
 #nullable enable
+using Luxcinder.Content.World.OlympusRange;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -18,7 +19,8 @@ internal sealed class AncientDeepLightPortalSceneEffect : ModSceneEffect
         if (Main.dedServ || Main.gameMenu || player == null || !player.active || player.dead ||
             !AncientDeepLightPortalMusicSystem.IsPlaybackWindowActive ||
             !PortalCollapseSystem.HasPower ||
-            !LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int topLeftX, out int topLeftY))
+            !LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int topLeftX, out int topLeftY) ||
+            OlympusRangeMusicSystem.IsOutsideOlympusPortalValley(player, topLeftX + AncientDeepLightPortalShared.OriginX))
         {
             _playerWasInRange = false;
             return false;

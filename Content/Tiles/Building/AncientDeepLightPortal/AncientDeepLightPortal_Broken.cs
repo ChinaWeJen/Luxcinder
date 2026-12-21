@@ -1,3 +1,4 @@
+using Luxcinder.Functions.Features.LockedItems;
 using Microsoft.Xna.Framework;
 using Luxcinder.Common.Systems;
 using Terraria;
@@ -63,7 +64,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
                 WidthTiles = AncientDeepLightPortalShared.Width,
                 HeightTiles = AncientDeepLightPortalShared.Height,
                 InteractionRangePixels = AncientDeepLightPortalShared.InteractionRangePixels,
-                IsUnlocked = player => player.HasItem(keyItemType),
+                IsUnlocked = player => LuxLockedItemPlayer.HasRelicOrInventoryItem(player, keyItemType),
                 Requirements = new[]
                 {
                     new LuxBuildHintRequirement(ItemID.StoneBlock, AncientDeepLightPortalShared.RequiredStone),
@@ -92,7 +93,7 @@ namespace Luxcinder.Content.Tiles.Building.AncientDeepLightPortal
             // 交互顺序：
             // 1) 有 StrangeStone：走“修复”分支（材料不足时给提示）
             // 2) 没 StrangeStone：走“召唤小 Boss”分支（用于推进/调试）
-            bool hasKey = player.HasItem(ModContent.ItemType<StrangeStone>());
+            bool hasKey = LuxLockedItemPlayer.HasRelicOrInventoryItem(player, ModContent.ItemType<StrangeStone>());
             if (hasKey)
             {
 				if (!AncientDeepLightPortalActions.HasRepairMaterials(player, out int missingStone, out int missingWood))
