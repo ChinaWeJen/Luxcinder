@@ -55,4 +55,4 @@
 
 - 变量 octaves 的循环在 **ps_3_0** 下编译通过（已用 fxc 验证）；ps_2_0 指令数会爆（64 槽上限），用本库请把 pass 编译到 `ps_3_0`。
 - 本库是程序化坐标噪声，**不保证四方连续**；需要平铺请采样 `FractalNoise` 贴图。
-- 已接入：`AlloySlashTrail.fx`（合金撕裂者：R 熔流、G 合金冷纹/拉丝、B 火舌/火花）、`NightmareContractSlashTrail.fx`（噩梦契约 2026-12-20 外观重做：R 雾流/撕碎轮廓、G 双路雷纹裂隙、B 翻滚/星屑）、`BloodthirstySlashTrail.fx`（嗜血之刃 2026-12-20 外观重做：R 血流/撕碎轮廓、G 分叉血丝、B 血块/边缘溅射/血珠）。
+- 已接入：`AlloySlashTrail.fx`（合金撕裂者：R 熔流、G 合金冷纹/拉丝、B 火舌/火花）；`NightmareContractSlashTrail.fx` / `BloodthirstySlashTrail.fx` 自 2026-12-21 起改为 AE 分层烘焙动态 shader（`Assets/Textures/Trails/*.png`，脚本 `Tools/Art/GenerateSlashTrailBakedMaps.ps1`；数据只放 RGB、alpha 恒 255，贴图通道说明见 VFX_LIBRARY），`ProceduralNoises.FractalNoise` 只留作轻微脉动（读 R/G，不再承担主体形状）。

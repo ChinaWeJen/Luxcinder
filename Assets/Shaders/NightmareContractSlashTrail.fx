@@ -1,21 +1,74 @@
-// NightmareContractSlashTrail.fx — 噩梦契约挥舞拖尾（2026-12-20 外观重做：深渊裂隙 · 双弧梦魇）
-// 契约同 BloodSlashTrail.fx（LuxPrimitiveTrail 顶点带）：
-//   uNoise(s1) / uWorldViewProjection / uTime / Technique1
-//   TEXCOORD.x = 沿轨迹进度（0 尾旧 → 1 头新），TEXCOORD.y = 横截面 0~1，z = 半宽。
-// 横截面左右对称（二段上撩反向扫掠，内外侧不能写死）。
-//
-// 视觉设计（彻底换稿）：
-//   - 轮廓不再是平滑月牙：R(fBm) + B(turbulence) 把两侧边缘啃成云絮缺口；
-//   - 中央压出虚空暗腔，一根被噪声推挤的锯齿亮脊从黑里跳出来；
-//   - 两侧冷月光边被流动噪声切断成一段段冷焰（不再从头亮到尾）；
-//   - G(ridged fBm) 叠两路、被雾流推歪 → 分叉雷纹裂隙，替代原来的单路山脊；
-//   - 梦幻潮汐改成细亮环 + 回声环，星屑用 B 高阈值并偏到两侧。
-// 噪声 = ProceduralNoises.FractalNoise（RGB 灰度，A=255，无缝平铺）：
-//   R = fBm（雾流 / 云絮），G = ridged fBm（雷纹），B = turbulence（翻滚 / 星屑）。
+// NightmareContractSlashTrail.fx — 噩梦契约挥舞拖尾（2026-12-21 AE 分层烘焙动态着色器 v2：深渊裂隙 · 双弧梦魇）
+// 按 Documents/SHADER_CONVENTIONS.md 的 AE 烘焙做法：离线脚本 Tools/Art/GenerateSlashTrailBakedMaps.ps1
+// 生成 8 帧分层 art map（Atlas 4x2，256x128/格）。所有数据贴图只把数据放 RGB、alpha 恒为 255
+// （FNA/tML 载入 PNG 会做 alpha 预乘，若把遮罩放 alpha 会把 RGB 乘没）。
+//   契约：uNoise(s1，FractalNoise，仅轻微脉动) / uWorldViewProjection / uTime / Technique1
+//   顶点带：TEXCOORD.x = 沿轨迹进度（0 尾旧 → 1 头新），TEXCOORD.y = 横截面 0~1（VS 按半宽还原），z = 半宽。
+//   横截面左右对称（二段上撩反向扫掠，内外侧不能写死）。
+//   uBed(s2)     R=云絮明暗  G=中央虚空压暗  B=星云密度
+//   uStrokes(s3) R=冷月光边(分段)  G=锯齿亮脊  B=分叉雷纹裂隙
+//   uFlow(s4)    RG16=沿弧行程时间  B=分股相位（静态，不随帧）
+//   uGlow(s5)    R=近晕  G=远晕  B=亮芯泛光（离线预模糊，shader 不实时采样模糊）
+//   uMask(s6)    R=月牙覆盖  G=星屑  B=1
+//   uHaloPass    1 = 只输出外层柔光裙（宽拖尾叠加用）；0 = 主月牙
+// 输出预乘 alpha（AlphaBlend: One, InvSrcAlpha）：rgb = light * opacity，a = coverage * opacity，
+// 亮笔画不再被主体覆盖度二次压暗。
 sampler uNoise : register(s1);
+
+texture uBed;
+sampler Bed : register(s2) = sampler_state
+{
+    Texture = <uBed>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+texture uStrokes;
+sampler Strokes : register(s3) = sampler_state
+{
+    Texture = <uStrokes>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+texture uFlow;
+sampler Flow : register(s4) = sampler_state
+{
+    Texture = <uFlow>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+texture uGlow;
+sampler Glow : register(s5) = sampler_state
+{
+    Texture = <uGlow>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
+texture uMask;
+sampler Mask : register(s6) = sampler_state
+{
+    Texture = <uMask>;
+    MinFilter = Linear;
+    MagFilter = Linear;
+    MipFilter = None;
+    AddressU = Clamp;
+    AddressV = Clamp;
+};
 
 matrix uWorldViewProjection;
 float uTime;
+float uHaloPass;
 
 struct VertexShaderInput
 {
@@ -42,87 +95,110 @@ VertexShaderOutput VS_Main(in VertexShaderInput input)
     return output;
 }
 
+float3 ScreenAdd(float3 acc, float3 color, float amount)
+{
+    return acc + (1.0 - acc) * color * saturate(amount);
+}
+
+float4 SampleFrame(sampler map, float2 uv, float frame)
+{
+    float row = floor(frame / 4.0);
+    float col = frame - row * 4.0;
+    float2 local = clamp(uv, float2(0.5 / 256.0, 0.5 / 128.0), float2(1.0 - 0.5 / 256.0, 1.0 - 0.5 / 128.0));
+    float2 atlasUv = (float2(col, row) + local) / float2(4.0, 2.0);
+    return tex2Dlod(map, float4(atlasUv, 0.0, 0.0));
+}
+
 float4 PS_Main(VertexShaderOutput input) : COLOR0
 {
     float4 color = input.Color;
-    float2 uv = input.TextureCoordinates.xy;
-    float along = saturate(uv.x);       // 0 = 尾（旧），1 = 头（新）
-    float across = saturate(uv.y);      // 0/1 = 两侧边缘，0.5 = 月牙中心
+    float2 uv = saturate(input.TextureCoordinates.xy);
+    float along = uv.x;
+    float across = uv.y;
     float center = abs(across * 2.0 - 1.0); // 0 = 中心线，1 = 两侧边缘
 
-    // ---------------------------------------------------------------- 分形噪声场
-    float flowU = along * 1.35 - uTime * 0.42;
-    float flowV = across * 0.95 + 0.19;
-    float nA = tex2D(uNoise, float2(frac(flowU), frac(flowV))).r;
-    float nB = tex2D(uNoise, float2(frac(flowU * 2.10 + 0.31), frac(flowV * 1.75 + 0.47))).r;
-    float churn = tex2D(uNoise, float2(frac(along * 0.80 - uTime * 0.33 + 0.41), frac(across * 1.35 + 0.71))).b;
-    float flow = nA * 0.60 + nB * 0.28 + churn * 0.12;
-    float wisp = pow(saturate(flow * 1.40 - 0.17), 1.55);
+    // 8 帧循环（1 秒一轮，8fps），相邻帧线性混合让裂隙/星屑/云絮持续"手绘沸腾"。
+    float fpos = frac(uTime) * 8.0;
+    float f0 = floor(fpos);
+    float f1 = f0 >= 7.5 ? 0.0 : f0 + 1.0;
+    float mixF = fpos - f0;
 
-    // 两路雷纹裂隙：G 通道 ridged fBm 自带分叉山脊，用 flow 把坐标推歪随雾流扭动
-    float ridgeA = tex2D(uNoise, float2(frac(along * 1.55 - uTime * 0.88 + (nA - 0.5) * 0.20 + 0.07),
-                                          frac(across * 1.05 + (flow - 0.5) * 0.42 + 0.17))).g;
-    float ridgeB = tex2D(uNoise, float2(frac(along * 2.70 + uTime * 0.62 - (flow - 0.5) * 0.16 + 0.37),
-                                          frac(across * 1.75 - (churn - 0.5) * 0.30 + 0.61))).g;
-    float crackA = pow(saturate(ridgeA * 1.28 - 0.24), 4.4);
-    float crackB = pow(saturate(ridgeB * 1.30 - 0.34), 5.2);
-    float crack = saturate(crackA + crackB * 0.55);
+    float4 bed = lerp(SampleFrame(Bed, uv, f0), SampleFrame(Bed, uv, f1), mixF);
+    float4 stroke = lerp(SampleFrame(Strokes, uv, f0), SampleFrame(Strokes, uv, f1), mixF);
+    float4 mask = lerp(SampleFrame(Mask, uv, f0), SampleFrame(Mask, uv, f1), mixF);
+    float4 glow = lerp(SampleFrame(Glow, uv, f0), SampleFrame(Glow, uv, f1), mixF);
+    float4 flow = tex2Dlod(Flow, float4(uv, 0.0, 0.0));
 
-    // ---------------------------------------------------------------- 形状
-    // 被 fBm/turbulence 啃噬的月牙轮廓：中心厚实、两侧碎成缺口
-    float bodyRaw = saturate((1.0 - center) + (nA - 0.5) * 0.42 + (churn - 0.5) * 0.18);
-    float body = bodyRaw * bodyRaw * (3.0 - 2.0 * bodyRaw);
+    float n1 = tex2D(uNoise, float2(uv.x * 0.70 + uTime * 0.03, uv.y * 0.50 - uTime * 0.02)).r;
+    float n2 = tex2D(uNoise, float2(uv.x * 1.30 - uTime * 0.05 + 0.31, uv.y * 0.90 + uTime * 0.03)).g;
+    float shimmer = 0.85 + 0.15 * n1;
 
-    // 双弧冷月光边：被流动噪声切成一段段冷焰，不再是一条死亮线
-    float edgeD = (center - 0.80) / 0.085;
-    float rimBand = exp(-edgeD * edgeD);
-    float rimBreak = smoothstep(0.24, 0.68, nA * 0.62 + churn * 0.38);
-    float rim = rimBand * (0.30 + 0.70 * rimBreak);
+    // 沿烘焙 flow 的 RG16 行程时间发射两段能量脉冲（速度错开、覆盖遮罩取 mask.r）。
+    float pathTime = dot(flow.rg, float2(65280.0, 255.0)) / 65535.0;
+    float strand = flow.b;
+    float p1 = frac(pathTime * 1.35 - uTime * 0.60 + strand * 0.37 + (n1 - 0.5) * 0.05);
+    float p2 = frac(pathTime * 2.25 - uTime * 1.00 + strand * 0.71 + 0.5);
+    float packet1 = pow(saturate(sin(p1 * 3.14159265)), 8.0);
+    float packet2 = pow(saturate(sin(p2 * 3.14159265)), 13.0);
+    float packet = mask.r * (packet1 + 0.45 * packet2) * (0.78 + 0.22 * n2);
 
-    // 中央虚空暗腔 + 锯齿亮脊（亮脊宽度被噪声推挤）
-    float voidMask = pow(saturate(1.0 - center * 1.85), 2.1);
-    float spineCenter = center + (nB - 0.5) * 0.13;
-    float spine = pow(saturate(1.0 - spineCenter * 2.35), 7.0);
+    float haloAmount = saturate(glow.r * 0.60 + glow.g * 0.80);
 
-    // 梦境潮汐环：沿刀路扫过的细亮环 + 一道更细的回声环
-    float ringPhase = along * 9.0 - uTime * 3.6 + center * 2.8 + flow * 3.2;
-    float ring = pow(saturate(sin(ringPhase) * 0.5 + 0.5), 9.0);
-    ring += 0.35 * pow(saturate(sin(ringPhase * 2.0 + 1.2) * 0.5 + 0.5), 12.0);
+    float3 hot = color.rgb;                        // 顶点色：深靛 → 亮紫
+    float3 midnight = float3(0.10, 0.025, 0.28);   // 暗部虚空
+    float3 violet = float3(0.62, 0.24, 1.00);      // 亮紫裂隙
+    float3 moon = float3(0.72, 0.86, 1.00);        // 冷月光边
+    float3 coreCol = float3(0.98, 0.86, 1.00);     // 锯齿亮脊
+    float3 starCol = float3(0.97, 0.93, 1.00);     // 星屑
+    float3 magenta = float3(1.00, 0.30, 0.86);     // 潮汐环高光
 
-    // 星屑：B 高阈值取稀疏冷光点，避开中央暗腔
-    float seed = tex2D(uNoise, float2(frac(along * 11.0 + uTime * 1.30), frac(across * 4.1 + 0.57))).b;
-    float twinkle = 0.70 + 0.30 * sin(uTime * 6.5 + along * 37.0);
-    float stars = pow(saturate(seed * 1.95 - 1.12), 5.0) * twinkle * smoothstep(0.16, 0.62, center);
+    float tail = smoothstep(0.0, 0.16, along);
+    float head = 1.0 - smoothstep(0.96, 1.0, along);
+    float opacity = color.a * tail * head;
 
-    // ---------------------------------------------------------------- 配色
-    float3 hot = color.rgb;                           // 顶点色：深靛 → 亮紫
-    float3 midnight = float3(0.10, 0.025, 0.28);      // 暗部虚空
-    float3 violet = float3(0.62, 0.24, 1.00);         // 亮紫裂隙
-    float3 moon = float3(0.70, 0.84, 1.00);           // 冷月光边
-    float3 coreCol = float3(0.96, 0.80, 1.00);        // 锯齿亮脊
-    float3 magenta = float3(1.00, 0.30, 0.86);        // 潮汐环高光
+    float3 light = float3(0.0, 0.0, 0.0);
 
-    float3 rgb = hot * (0.54 + 0.64 * flow);
-    // 中央暗腔压成虚空靛蓝，让裂隙和亮脊从黑里跳出来
-    rgb = lerp(rgb, midnight + hot * 0.26, voidMask * 0.58);
-    // 冷月光碎边
-    rgb += moon * rim * (0.28 + 0.24 * crackA);
-    // 紫色分叉雷纹
-    rgb += violet * crack * (0.28 + 0.26 * wisp) * (0.35 + 0.65 * body);
-    // 锯齿亮脊（偏冷白紫）
-    rgb += coreCol * spine * (0.24 + 0.20 * flow);
-    // 梦幻潮汐
-    rgb += magenta * ring * body * 0.18;
-    // 星屑
-    rgb += float3(0.88, 0.80, 1.00) * stars * 0.76;
+    if (uHaloPass > 0.5)
+    {
+        light = ScreenAdd(light, lerp(midnight, violet, 0.55), haloAmount * 0.32 * shimmer);
+        light = ScreenAdd(light, violet, glow.r * 0.18);
+        float cover = saturate(haloAmount * 0.55 + glow.r * 0.25);
+        return float4(saturate(light) * opacity, cover * opacity);
+    }
 
-    // ---------------------------------------------------------------- 收口
-    float tail = smoothstep(0.0, 0.20, along);
-    float head = 1.0 - smoothstep(0.95, 1.0, along);
-    float alpha = color.a * body * tail * head
-        * (0.52 + 0.50 * flow) * (0.72 + 0.24 * rim + 0.14 * spine);
-    alpha *= 0.86 + 0.14 * smoothstep(0.35, 0.85, churn);
-    return float4(rgb, alpha);
+    // 外层泛光（预烘焙 glow）
+    light = ScreenAdd(light, lerp(midnight, violet, 0.50), haloAmount * 0.26 * shimmer);
+    light = ScreenAdd(light, violet, glow.r * 0.16);
+
+    // 月牙主体：中央虚空压暗成近黑，稀疏星云补丁提亮，明暗对比来自 Bed.R / Bed.B
+    float shade = smoothstep(0.15, 0.85, bed.r);
+    float bodyShade = 1.0 - bed.g * 0.95;
+    float3 bodyCol = lerp(midnight, hot, saturate(0.06 + 0.74 * shade));
+    bodyCol = lerp(bodyCol, lerp(violet, hot, 0.70), bed.b * 0.55 * (1.0 - bed.g * 0.60));
+    light = ScreenAdd(light, bodyCol, mask.r * bodyShade * (0.20 + 0.30 * shade + 0.12 * bed.b + 0.08 * n1));
+    light = ScreenAdd(light, violet, mask.r * bed.b * (1.0 - bed.g * 0.70) * 0.28);
+
+    // 冷月光碎边 / 分叉雷纹裂隙 / 锯齿亮脊（亮笔画拉满，不被主体覆盖度二次压暗）
+    light = ScreenAdd(light, moon, stroke.r * (0.72 + 0.20 * packet + 0.10 * haloAmount) * (0.82 + 0.18 * shimmer));
+    light = ScreenAdd(light, lerp(violet, magenta, 0.25), stroke.b * (0.78 + 0.30 * packet) * (0.55 + 0.45 * mask.r));
+    light = ScreenAdd(light, coreCol, stroke.g * (0.78 + 0.20 * packet + 0.10 * n2));
+
+    // flow 能量脉冲扫过月牙与裂隙
+    light = ScreenAdd(light, lerp(moon, magenta, 0.25), packet * (0.45 + 0.30 * stroke.b + 0.15 * mask.r));
+
+    // 星屑（闪烁由 n2 + along 驱动）
+    float twinkle = 0.65 + 0.35 * sin(uTime * 7.0 + n2 * 6.2831853 + along * 41.0 + strand * 5.0);
+    light = ScreenAdd(light, starCol, mask.g * twinkle * (1.55 + 0.35 * packet));
+
+    // 细亮潮汐环（沿刀路扫过的流动环）
+    float ringPhase = along * 9.0 - uTime * 3.6 + center * 3.0 + n1 * 3.2;
+    float ring = pow(saturate(sin(ringPhase) * 0.5 + 0.5), 12.0);
+    light = ScreenAdd(light, magenta, ring * mask.r * (0.16 + 0.10 * stroke.r));
+
+    // 预乘 alpha 输出：亮色图层只受顶点渐变透明度调制，覆盖度单独决定背景遮罩
+    float coverage = saturate(mask.r * 0.92 + stroke.r * 0.50 + stroke.b * 0.40 + stroke.g * 0.42 + mask.g * 0.30
+        + haloAmount * 0.28 + packet * 0.15);
+    return float4(saturate(light) * opacity, coverage * opacity);
 }
 
 technique Technique1
