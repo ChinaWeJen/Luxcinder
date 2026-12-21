@@ -1,0 +1,70 @@
+Mods: {
+	Luxcinder: {
+		Achievements: {
+			OlympusSummit: {
+				FriendlyName: The Summit
+				Description: Reach the highest point of Mount Olympus
+			}
+
+			DarkSeaDomain: {
+				FriendlyName: The Wine-Dark Deep
+				Description: Reach the Dark Sea. Its wine-dark waves lift silver scales and carry the souls of the dead.
+			}
+
+			OlympusLandfall: {
+				FriendlyName: Across the Sea
+				Description: Complete the voyage and dock at the Olympus harbor.
+			}
+
+			DeepLightAwakens: {
+				FriendlyName: An Echo Beyond the Gate
+				Description: Awaken the Ancient Deep Light Portal and welcome Rania.
+			}
+
+			ThreeBooksForRania: {
+				FriendlyName: Three Books, One Lantern
+				Description: Deliver Reversed Prayer, Endless Fairytale, and Stranded Logbook to Rania.
+			}
+
+			GlimmerShelter: {
+				FriendlyName: Leave a Light for Her
+				Description: Build the Glimmer Shelter and speak to Rania.
+			}
+
+			EvilInvestigation: {
+				FriendlyName: A Shape in the Dark
+				Description: Investigate the Corruption or Crimson and deliver the lost pendant to Rania.
+			}
+
+			ShimmerPurification: {
+				FriendlyName: Shimmer Lights the Way
+				Description: Purify the lost pendant in Shimmer and return it to Rania.
+			}
+
+			FourCornersOfOlympus: {
+				FriendlyName: Four Corners of Olympus
+				Description: Visit a ruin on the west coast, at the snowline, in the karst caves, and on the east coast.
+			}
+
+			ForgedSteelCharge: {
+				FriendlyName: Forged Steel Charge
+				Description: Hit an enemy with the Forged Steel armor set's charge.
+			}
+
+			KnockOnSilk: {
+				FriendlyName: Knock on Silk
+				Description: Pull the knot in the Bloodwoven Nest, then defeat Flesh Sacrificed Fang.
+			}
+
+			LastNightmare: {
+				FriendlyName: Wide Awake
+				Description: Stay in the arena after the Rotten Lair breaks and defeat the Nightmare Nucleus without taking damage from the encounter.
+			}
+
+			TwoSidesOfTheDark: {
+				FriendlyName: Two Sides of the Dark
+				Description: Fight in victories over both Nightmare Nucleus and Flesh Sacrificed Fang, across worlds if needed.
+			}
+		}
+	}
+}

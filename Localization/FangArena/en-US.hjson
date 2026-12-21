@@ -7,6 +7,11 @@ Mods: {
 				DisplayName: Bloodwoven Bone Cocoon
 				Tooltip: Reusable. Summons the Flesh Sacrificed Fang in the Crimson outside the bloodwoven nest
 			}
+
+			OlympusBoatItem: {
+				DisplayName: Sea Crossing Boat
+				Tooltip: Equip in the mount slot and use Quick Mount to summon the boat. Hold Shift to accelerate on water.
+			}
 		}
 
 		FangArena: {

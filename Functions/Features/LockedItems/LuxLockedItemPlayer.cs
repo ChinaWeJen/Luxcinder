@@ -1,23 +1,26 @@
 using System.Collections.Generic;
+using Luxcinder.Content.World.OlympusRange;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using Terraria.UI;
 
 namespace Luxcinder.Functions.Features.LockedItems;
 
 [LegacyName("bN")]
-public sealed class LuxLockedItemPlayer : ModPlayer
+public sealed partial class LuxLockedItemPlayer : ModPlayer
 {
     private const string DeathRestoreSaveKey = "LuxLockedItemsPendingDeathRestore";
+    private const int CursorInventorySlot = 58;
 
     private readonly List<Item> _pendingDeathRestore = [];
     private readonly HashSet<string> _seenInstanceIds = [];
-    private bool _mouseRecoveryPending;
 
     public override void SaveData(TagCompound tag)
     {
+        SaveRelicBag(tag);
         if (_pendingDeathRestore.Count == 0)
             return;
 
@@ -29,6 +32,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
 
     public override void LoadData(TagCompound tag)
     {
+        LoadRelicBag(tag);
         _pendingDeathRestore.Clear();
         foreach (TagCompound itemTag in tag.GetList<TagCompound>(DeathRestoreSaveKey))
             _pendingDeathRestore.Add(ItemIO.Load(itemTag));
@@ -36,8 +40,8 @@ public sealed class LuxLockedItemPlayer : ModPlayer
 
     public override void OnEnterWorld()
     {
-        _mouseRecoveryPending = LuxLockedItem.IsLocked(Main.mouseItem);
         RestorePendingDeathItems();
+        _relicTypesDirty = true;
     }
 
     public override void PostUpdate()
@@ -48,6 +52,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         if (LuxLockedItem.HasDebugBypass(Player))
         {
             DisableProtectionForDebugging();
+            SyncRelicTypes();
             return;
         }
 
@@ -60,11 +65,14 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         RecoverFromArray(Player.bank4.item, 0);
         RecoverFromOpenWorldChest();
         RecoverTrashItem();
-        RecoverMouseItemAfterInventoryCloses();
         RemoveDuplicateLockedInstances();
 
         if (!Player.dead)
+        {
             RestorePendingDeathItems();
+            StoreIncomingRelics();
+        }
+        SyncRelicTypes();
     }
 
     public override bool ShiftClickSlot(Item[] inventory, int context, int slot)
@@ -72,7 +80,21 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         Item item = inventory != null && slot >= 0 && slot < inventory.Length
             ? inventory[slot]
             : null;
-        return !LuxLockedItem.HasDebugBypass(Player) && LuxLockedItem.IsLocked(item);
+        if (LuxLockedItem.HasDebugBypass(Player) || !LuxLockedItem.IsLocked(item))
+            return false;
+
+        bool fromWorldChest = context == ItemSlot.Context.ChestItem && Player.chest >= 0 &&
+            LuxLockedItem.CanTakeFromWorldChest(item);
+        if (!LuxLockedSlotSystem.IsMainInventorySlot(inventory, slot) && !fromWorldChest)
+            return true;
+
+        TryStoreRelic(item);
+        inventory[slot] = new Item();
+        if (fromWorldChest && Main.netMode == NetmodeID.MultiplayerClient)
+            NetMessage.SendData(MessageID.SyncChestItem, number: Player.chest, number2: slot);
+        Recipe.FindRecipes();
+        Terraria.Audio.SoundEngine.PlaySound(SoundID.Grab);
+        return true;
     }
 
     public override bool CanSellItem(NPC vendor, Item[] shopInventory, Item item)
@@ -89,7 +111,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         if (Main.netMode == NetmodeID.MultiplayerClient && Player.whoAmI != Main.myPlayer)
             return true;
 
-        if (LuxLockedItem.HasDebugBypass(Player))
+        if (LuxLockedItem.HasDebugBypass(Player) || OlympusDarkSeaDeath.KeepsInventory(Player))
             return true;
 
         if (Player.difficulty != PlayerDifficultyID.MediumCore &&
@@ -99,6 +121,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         }
 
         MoveLockedItemsToDeathRestore(Player.inventory);
+        MoveLockedItemsToDeathRestore(Player.miscEquips);
         if (Player.whoAmI == Main.myPlayer && LuxLockedItem.IsLocked(Main.mouseItem))
         {
             _pendingDeathRestore.Add(Main.mouseItem);
@@ -123,8 +146,8 @@ public sealed class LuxLockedItemPlayer : ModPlayer
 
     private void DisableProtectionForDebugging()
     {
-        _mouseRecoveryPending = false;
         SetDebugBypassForArray(Player.inventory, enabled: true);
+        SetDebugBypassForArray(Player.miscEquips, enabled: true);
         SetDebugBypassForArray(Player.bank.item, enabled: true);
         SetDebugBypassForArray(Player.bank2.item, enabled: true);
         SetDebugBypassForArray(Player.bank3.item, enabled: true);
@@ -137,6 +160,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
     private void RestoreDebugBypassState()
     {
         SetDebugBypassForArray(Player.inventory, enabled: false);
+        SetDebugBypassForArray(Player.miscEquips, enabled: false);
         SetDebugBypassForArray(Player.bank.item, enabled: false);
         SetDebugBypassForArray(Player.bank2.item, enabled: false);
         SetDebugBypassForArray(Player.bank3.item, enabled: false);
@@ -188,7 +212,9 @@ public sealed class LuxLockedItemPlayer : ModPlayer
 
         for (int slot = 0; slot < chest.item.Length; slot++)
         {
-            if (!LuxLockedItem.IsLocked(chest.item[slot]) || !TryMoveFromArray(chest.item, slot))
+            Item item = chest.item[slot];
+            if (!LuxLockedItem.IsLocked(item) || LuxLockedItem.CanTakeFromWorldChest(item) ||
+                !TryMoveFromArray(chest.item, slot))
                 continue;
 
             if (Main.netMode == NetmodeID.MultiplayerClient)
@@ -199,51 +225,32 @@ public sealed class LuxLockedItemPlayer : ModPlayer
     private void RecoverTrashItem()
     {
         Item item = Player.trashItem;
-        if (!LuxLockedItem.IsLocked(item) || !TryFindEmptyMainInventorySlot(out int storedSlot))
+        if (!TryStoreRelic(item))
             return;
 
         Player.trashItem = new Item();
-        StoreExistingItem(item, storedSlot);
     }
 
-    private void RecoverMouseItemAfterInventoryCloses()
+    internal void RecoverClosedInventoryCursor()
     {
-        if (Main.playerInventory)
-        {
-            _mouseRecoveryPending = LuxLockedItem.IsLocked(Main.mouseItem);
-            return;
-        }
-
-        if (!_mouseRecoveryPending || !LuxLockedItem.IsLocked(Main.mouseItem) ||
-            !TryFindEmptyMainInventorySlot(out int storedSlot))
-        {
-            if (!LuxLockedItem.IsLocked(Main.mouseItem))
-                _mouseRecoveryPending = false;
-            return;
-        }
-
         Item item = Main.mouseItem;
         Main.mouseItem = new Item();
-        StoreExistingItem(item, storedSlot);
-        _mouseRecoveryPending = false;
+        if (!TryGiveToMainInventory(item) && !TryStoreRelic(item))
+            _pendingDeathRestore.Add(item);
     }
 
     private bool TryMoveFromArray(Item[] sourceItems, int sourceSlot)
     {
-        if (sourceItems == null || sourceSlot < 0 || sourceSlot >= sourceItems.Length ||
-            !LuxLockedItem.IsLocked(sourceItems[sourceSlot]) ||
-            !TryFindEmptyMainInventorySlot(out int storedSlot))
+        if (IsInventoryCursorMirror(sourceItems, sourceSlot) || !TryStoreRelic(sourceItems[sourceSlot]))
         {
             return false;
         }
 
-        Item item = sourceItems[sourceSlot];
         sourceItems[sourceSlot] = new Item();
-        StoreExistingItem(item, storedSlot);
         return true;
     }
 
-    internal bool TryGiveToMainInventory(Item item)
+    private bool TryGiveToMainInventory(Item item)
     {
         if (!LuxLockedItem.IsLocked(item) || !TryFindEmptyMainInventorySlot(out int storedSlot))
             return false;
@@ -251,6 +258,10 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         StoreExistingItem(item, storedSlot);
         return true;
     }
+
+    internal bool TryReceiveLockedItem(Item item)
+        => Player.whoAmI == Main.myPlayer && !LuxLockedItem.HasDebugBypass(Player) && TryStoreRelic(item) ||
+            TryGiveToMainInventory(item);
 
     private bool TryFindEmptyMainInventorySlot(out int storedSlot)
     {
@@ -286,7 +297,17 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         if (Main.playerInventory && LuxLockedItem.TryGetInstanceId(Main.mouseItem, out string mouseInstanceId))
             _seenInstanceIds.Add(mouseInstanceId);
 
-        changed |= RemoveDuplicatesFromArray(Player.inventory, _seenInstanceIds, syncInventory: true);
+        for (int slot = _relics.Count - 1; slot >= 0; slot--)
+        {
+            if (!LuxLockedItem.TryGetInstanceId(_relics[slot], out string instanceId) || _seenInstanceIds.Add(instanceId))
+                continue;
+
+            RemoveRelicAt(slot);
+            changed = true;
+        }
+
+        changed |= RemoveDuplicatesFromArray(Player.inventory, _seenInstanceIds, PlayerItemSlotID.Inventory0);
+        changed |= RemoveDuplicatesFromArray(Player.miscEquips, _seenInstanceIds, PlayerItemSlotID.Misc0);
         changed |= RemoveDuplicatesFromArray(Player.bank.item, _seenInstanceIds);
         changed |= RemoveDuplicatesFromArray(Player.bank2.item, _seenInstanceIds);
         changed |= RemoveDuplicatesFromArray(Player.bank3.item, _seenInstanceIds);
@@ -319,7 +340,7 @@ public sealed class LuxLockedItemPlayer : ModPlayer
             Recipe.FindRecipes();
     }
 
-    private bool RemoveDuplicatesFromArray(Item[] items, HashSet<string> seenInstanceIds, bool syncInventory = false)
+    private bool RemoveDuplicatesFromArray(Item[] items, HashSet<string> seenInstanceIds, int firstSyncSlot = -1)
     {
         if (items == null)
             return false;
@@ -327,17 +348,23 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         bool changed = false;
         for (int slot = 0; slot < items.Length; slot++)
         {
-            if (!LuxLockedItem.TryGetInstanceId(items[slot], out string instanceId) || seenInstanceIds.Add(instanceId))
+            if (IsInventoryCursorMirror(items, slot) ||
+                !LuxLockedItem.TryGetInstanceId(items[slot], out string instanceId) || seenInstanceIds.Add(instanceId))
                 continue;
 
             items[slot] = new Item();
             changed = true;
-            if (syncInventory && Main.netMode != NetmodeID.SinglePlayer)
-                NetMessage.SendData(MessageID.SyncEquipment, number: Player.whoAmI, number2: slot);
+            if (firstSyncSlot >= 0 && Main.netMode != NetmodeID.SinglePlayer)
+                NetMessage.SendData(MessageID.SyncEquipment, number: Player.whoAmI, number2: firstSyncSlot + slot);
         }
 
         return changed;
     }
+
+    private bool IsInventoryCursorMirror(Item[] items, int slot) =>
+        slot == CursorInventorySlot && ReferenceEquals(items, Player.inventory) && Main.playerInventory &&
+        LuxLockedItem.TryGetInstanceId(Main.mouseItem, out string cursorId) &&
+        LuxLockedItem.TryGetInstanceId(items[slot], out string slotId) && cursorId == slotId;
 
     private void MoveLockedItemsToDeathRestore(Item[] items)
     {
@@ -367,23 +394,9 @@ public sealed class LuxLockedItemPlayer : ModPlayer
         for (int index = _pendingDeathRestore.Count - 1; index >= 0; index--)
         {
             Item item = _pendingDeathRestore[index];
-            if (TryGiveToMainInventory(item))
+            if (TryReceiveLockedItem(item))
                 _pendingDeathRestore.RemoveAt(index);
         }
     }
 
-    internal static bool HasMainInventorySpace(Player player)
-    {
-        if (player?.inventory == null)
-            return false;
-
-        int count = System.Math.Min(LuxLockedSlotSystem.MainInventorySlotCount, player.inventory.Length);
-        for (int slot = 0; slot < count; slot++)
-        {
-            if (player.inventory[slot].IsAir)
-                return true;
-        }
-
-        return false;
-    }
 }

@@ -21,6 +21,9 @@ public sealed class LuxcinderWorldGenConfig : ModConfig
     public float OlympusRangeScale { get; set; } = 1f;
 
     [Header("CrossingEncounters")]
+    [DefaultValue(false)]
+    public bool UseConnectedOlympusWithLegacySaves { get; set; }
+
     [DefaultValue(35)]
     [Range(0, 100)]
     public int CrossingEncounterChance { get; set; } = 35;

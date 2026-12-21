@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using Microsoft.Xna.Framework.Audio;
 using NVorbis;
+using Terraria;
 using Terraria.Audio;
 
 namespace Luxcinder.Content.Menu;
@@ -22,11 +23,12 @@ internal sealed class MenuMusicTrack : ASoundEffectBasedAudioTrack, IAudioTrack
     public bool HasFinished => IsPlaying && _reachedEnd && _soundEffectInstance.PendingBufferCount == 0;
 
     // Keep the audio system from restarting the selected track or resuming it on focus gain.
-    bool IAudioTrack.IsPlaying => _menuPaused || IsPlaying;
+    private bool IsMenuPaused => Main.gameMenu && _menuPaused;
+    bool IAudioTrack.IsPlaying => IsMenuPaused || IsPlaying;
 
     void IAudioTrack.Resume()
     {
-        if (!_menuPaused)
+        if (!IsMenuPaused)
             Resume();
     }
 
@@ -52,11 +54,23 @@ internal sealed class MenuMusicTrack : ASoundEffectBasedAudioTrack, IAudioTrack
 
     protected override void ReadAheadPutAChunkIntoTheBuffer()
     {
+        bool loop = !Main.gameMenu;
         if (_reachedEnd)
-            return;
+        {
+            if (!loop)
+                return;
+
+            Reuse();
+        }
 
         int count = _reader.ReadSamples(_temporaryBuffer, 0, _temporaryBuffer.Length);
         _reachedEnd = count < _temporaryBuffer.Length;
+        if (_reachedEnd && loop)
+        {
+            Reuse();
+            count += _reader.ReadSamples(_temporaryBuffer, count, _temporaryBuffer.Length - count);
+        }
+
         if (count == 0)
             return;
 

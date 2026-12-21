@@ -603,6 +603,7 @@ public sealed class MissionWorldSystem : ModSystem
 
         if (Main.netMode == NetmodeID.Server)
             LuxNet.BroadcastMissionStatus(Mod, id, mission.Status, completedByWho: mission.LastCompletedByWhoAmI, completedByName: mission.LastCompletedByName, completedTick: mission.LastCompletedAtServerTick);
+        global::Luxcinder.Content.Achievements.LuxAchievementProgress.MissionCompleted(completingPlayer, id);
         MissionAnnouncementSystem.AnnounceCompleted(id);
         return MissionOperationResult.Success;
     }

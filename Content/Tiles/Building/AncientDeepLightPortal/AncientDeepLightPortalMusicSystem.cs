@@ -1,4 +1,5 @@
 #nullable enable
+using Luxcinder.Content.World.OlympusRange;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
@@ -38,6 +39,15 @@ internal sealed class AncientDeepLightPortalMusicSystem : ModSystem
 
         if (_musicSlot <= 0 || _musicSlot >= Main.musicFade.Length)
             return;
+
+        if (Main.LocalPlayer is { active: true } player &&
+            LuxcinderWorld.TryGetAncientDeepLightPortalTopLeft(out int portalX, out _) &&
+            OlympusRangeMusicSystem.IsOutsideOlympusPortalValley(player, portalX + AncientDeepLightPortalShared.OriginX))
+        {
+            _volumeEnvelope = 0f;
+            Main.musicFade[_musicSlot] = 0f;
+            return;
+        }
 
         bool selectedByMusicEngine = Main.newMusic == _musicSlot;
         float step = selectedByMusicEngine

@@ -70,6 +70,7 @@ namespace Luxcinder.Assets.Register
         public static Effect LaserScorch { get; private set; }
         /// <summary>Lux 主题首页左下角 “LuxSR已启用” 标识的高维体图标（AE 分层烘焙素材 + 动态着色器，MainMenuLuxSRHypercube.fx）。</summary>
         public static Effect MainMenuLuxSRHypercube { get; private set; }
+        internal static Effect OlympusFloatingBuildingMist { get; private set; }
 
         public static Effect FilthArrow {get; private set;}
 
@@ -92,6 +93,11 @@ namespace Luxcinder.Assets.Register
             catch (System.Exception ex)
             {
                 Mod.Logger.Warn($"[LuxShader] BoatWaterWake unavailable, boat surface effects disabled: {ex.Message}");
+            }
+            try { OlympusFloatingBuildingMist = LoadShader(nameof(OlympusFloatingBuildingMist)); }
+            catch (System.Exception ex)
+            {
+                Mod.Logger.Warn($"[LuxShader] OlympusFloatingBuildingMist unavailable: {ex.Message}");
             }
             try { BloodSlashTrail = LoadShader(nameof(BloodSlashTrail)); }
             catch (System.Exception slashEx)
@@ -327,6 +333,7 @@ namespace Luxcinder.Assets.Register
             NightmareVine = null;
             LaserScorch = null;
             MainMenuLuxSRHypercube = null;
+            OlympusFloatingBuildingMist = null;
             _pixelationAsset = null;
             _standardFlowShaderAsset = null;
             _uiFogPanelAsset = null;

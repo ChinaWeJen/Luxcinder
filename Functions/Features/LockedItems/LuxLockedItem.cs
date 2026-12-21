@@ -15,10 +15,21 @@ public sealed class LuxLockedGlobalItem : GlobalItem
     public override bool ConsumeItem(Item item, Player player)
         => !LuxLockedItem.IsLocked(item) || LuxLockedItem.HasDebugBypass(player);
 
-    public override bool CanPickup(Item item, Player player)
-        => !LuxLockedItem.IsLocked(item) ||
-            LuxLockedItem.HasDebugBypass(player) ||
-            LuxLockedItemPlayer.HasMainInventorySpace(player);
+    public override bool ItemSpace(Item item, Player player)
+        => player.whoAmI == Main.myPlayer && LuxLockedItem.IsLocked(item) && !LuxLockedItem.HasDebugBypass(player);
+
+    public override bool OnPickup(Item item, Player player)
+    {
+        if (!ItemSpace(item, player) || (item.uniqueStack && LuxLockedItemPlayer.HasRelicOrInventoryItem(player, item.type)))
+            return true;
+
+        if (!player.GetModPlayer<LuxLockedItemPlayer>().TryStoreRelic(item.Clone()))
+            return true;
+
+        PopupText.NewText(PopupTextContext.RegularItemPickup, item, item.stack);
+        Terraria.Audio.SoundEngine.PlaySound(Terraria.ID.SoundID.Grab);
+        return false;
+    }
 
     public override void Update(Item item, ref float gravity, ref float maxFallSpeed)
     {
@@ -49,6 +60,9 @@ public static class LuxLockedItem
 
     public static bool IsLocked(Item item)
         => IsLockable(item) && ((ILuxLockedItem)item.ModItem).IsLocked;
+
+    internal static bool CanTakeFromWorldChest(Item item)
+        => item?.ModItem is ILuxLockedItem { CanTakeFromWorldChest: true };
 
     public static bool TryGetInstanceId(Item item, out string instanceId)
     {

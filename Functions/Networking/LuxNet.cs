@@ -90,6 +90,8 @@ public enum LuxPacketId : byte
     Olympus_Voyage = 111,
     Olympus_CrossingIncident = 112,
     WholeBuilding = 113,
+    RelicBag_Possession = 114,
+    Achievement_Progress = 115,
 }
 
 public static class LuxNet

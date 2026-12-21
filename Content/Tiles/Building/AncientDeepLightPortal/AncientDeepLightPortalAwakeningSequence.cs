@@ -1,4 +1,5 @@
 #nullable enable
+using Luxcinder.Functions.Features.LockedItems;
 using Luxcinder.Content.NPCs.Bosses.GolemScorpion;
 using Luxcinder.Content.Items.Mission;
 using Luxcinder.Content.Projectiles.Mission;
@@ -35,7 +36,7 @@ internal static class AncientDeepLightPortalAwakeningSequence
 
         if (NPC.AnyNPCs(ModContent.NPCType<GolemScorpion>()) || IsActive || !CanSummonAt(topLeft) ||
             AncientDeepLightPortalShared.DistanceToBounds(topLeft, player.Center) > AncientDeepLightPortalShared.InteractionRangePixels ||
-            player.HasItem(ModContent.ItemType<StrangeStone>()))
+            LuxLockedItemPlayer.HasRelicOrInventoryItem(player, ModContent.ItemType<StrangeStone>()))
             return false;
 
         bool firstContact = !LuxcinderWorld.ancientDeepLightPortalFirstContactSeen;

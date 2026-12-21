@@ -1,4 +1,5 @@
 using System;
+using Luxcinder.Content.Achievements;
 using Luxcinder.Content.NPCs.TownNPCs.Rania;
 using Terraria;
 
@@ -20,6 +21,7 @@ public static class RaniaDialogueService
 
     internal static string PrepareDialogue(Player player)
     {
+        LuxAchievementProgress.OnRaniaDialogue(player);
         bool turnedInBooks = RaniaHelpBooksTurnIn.TryAutoTurnInAndMaybeComplete(player, out _);
         return RaniaDialogueSelector.GetDialogueScriptPath(player, turnedInBooks);
     }

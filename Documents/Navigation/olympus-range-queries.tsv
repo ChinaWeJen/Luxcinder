@@ -1,0 +1,31 @@
+Id	Question	ExpectedFile
+01	主世界在哪个钩子接管奥林匹斯建图 world generation	OlympusRangeWorldGen.Placement.cs
+02	两个峰的候选山址怎么排序	OlympusRangeWorldGen.SiteSelection.cs
+03	造山施工失败怎样回滚写过的地块	OlympusRangeWorldGen.SiteConstruction.cs
+04	根洞口和东西大厅怎样排地下回廊	OlympusRangeWorldGen.CaveLayout.cs
+05	圣谷里的暗光传送门是哪一步摆放的	OlympusRangeWorldGen.SacredValley.cs
+06	雪原刷怪池在哪里按地形替换	OlympusRangeSpawnGlobalNPC.cs
+07	山的高差怎样采样到云层纹理	OlympusMountainCloudSystem.TerrainProfile.cs
+08	读取旧档时哪里恢复双峰存档的边界数据	OlympusRangeWorldSystem.cs
+09	岛屿探索到访的遗迹坐标存在哪里	OlympusIslandExplorationWorld.cs
+10	过主世界边界时谁请求切图	OlympusVoyage.WorldTransfer.cs
+11	玩家在港口怎样登船进入船只状态	OlympusVoyagePlayer.Boarding.cs
+12	掌舵后每帧谁更新玩家速度	OlympusVoyagePlayer.Movement.cs
+13	收到航程包如何分发到跨区子消息	OlympusVoyage.Network.cs
+14	服务端在航道联机时怎样保持世界开启	OlympusVoyage.PassageNetwork.cs
+15	航行断线重连后服务器如何恢复旧航段	OlympusVoyage.PassageRecovery.cs
+16	角色存档中读取旧航道编号 PassageSave	OlympusVoyagePlayer.PassageSave.cs
+17	切换前怎样启动子地图预加载	OlympusPassagePreloader.cs
+18	等待状态的浮标灯色从哪传到海面	OlympusVoyage.PassageBuoys.cs
+19	漂浮遗迹放置时怎样找合适的锚点	OlympusDarkSeaRuinPlacement.cs
+20	漂浮建筑怎么跟着波浪推进姿态	OlympusDarkSeaRuinMotion.cs
+21	人物踩浮台时怎样跟随遗迹碰撞姿态	OlympusDarkSeaRuinPlayerCollision.cs
+22	航行中由谁随机触发海上事件	OlympusDarkSeaIncidents.cs
+23	水龙卷中心轴随时间怎么偏移位置	OlympusDarkSeaIncidents.Waterspouts.cs
+24	海上漂流树在哪更新它的漂移姿态	OlympusDarkSeaIncidents.Drift.cs
+25	玩家在深海需要扣水压相关效果在哪里计算	OlympusDarkSeaHazards.cs
+26	水下背景如何画海床的后景和渐变	OlympusDarkSeaWaterDepth.Background.cs
+27	暴雨在玩家周围怎么产生雨粒子	OlympusDarkSeaRain.Particles.cs
+28	海鱼根据水域深度在哪挑选和刷新	OlympusMarineWildlife.cs
+29	船灯位置怎样进入统一海面灯光缓冲	OlympusSeaSurfaceLighting.cs
+30	撞浪后溅沫粒子的发射入口	OlympusSeaImpactSystem.Particles.cs

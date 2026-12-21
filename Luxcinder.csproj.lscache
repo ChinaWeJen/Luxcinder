@@ -68,10 +68,11 @@ Common/
   CodeReloadProbe.cs
   CodeReloadRebuild.cs
   CodeReloadSystem.cs
-  CrossingWorkbench.cs
+  DarkSeaWorkbench.cs
   DevelopmentPreviewSystem.cs
   DevEndpoint.cs
   DevEntry.cs
+  MountainWorkbench.cs
   RitualAccess.cs
   ToolboxActions.cs
   Workbench.cs
@@ -177,6 +178,11 @@ Configs/
  LuxcinderVfxConfig.cs
  LuxcinderWorldGenConfig.cs
 Content/
+ Achievements/
+  LuxAchievement.cs
+  LuxAchievementProgress.cs
+  NightmareAchievementEncounter.cs
+  OlympusSummit.cs
  Buffs/
   RottingFear/
    RottingFearBuffDraw.cs
@@ -341,6 +347,7 @@ Content/
    Quenched.cs
    Quenchedalloypickaxe.cs
    QuenchedIngot.cs
+  Vehicles/OlympusBoatItem.cs
   Weapons/
    DeadStone.cs
    Malice.cs
@@ -460,6 +467,7 @@ Content/
   ModListIconGlowSystem.Title.cs
   ModListIconGlowSystem.UIInspection.cs
   NullSurfaceBackground.cs
+  OlympusWorldShortcutSystem.cs
   RuinsMenuTitle.cs
   SplitMainMenuSystem.cs
   TearTransition.cs
@@ -682,7 +690,10 @@ Content/
    Rania.Arrival.cs
    Rania.ArrivalDrawing.cs
    Rania.cs
-  Vanilla/GuideDialogueGlobalNPC.cs
+  Vanilla/
+   GuideBoatPlayer.cs
+   GuideBoatWorld.cs
+   GuideDialogueGlobalNPC.cs
  Players/
   AlloyRipperPlayer.cs
   ArsonistHandLayer.cs
@@ -943,78 +954,177 @@ Content/
    NightmareArenaPlacement.cs
    NightmareArenaWorldGen.cs
   OlympusRange/
-   AncientPassageInscription.cs
-   OlympusBoatAudio.cs
-   OlympusBoatWaveMotion.cs
-   OlympusCrossing.cs
-   OlympusCrossingAmbience.cs
-   OlympusCrossingEcology.cs
-   OlympusCrossingEncounters.cs
-   OlympusCrossingHazards.cs
-   OlympusCrossingIncidents.cs
-   OlympusCrossingIncidentScene.cs
-   OlympusCrossingLighting.cs
-   OlympusCrossingRain.cs
-   OlympusCrossingRainAudio.cs
-   OlympusCrossingRuinDrawing.cs
-   OlympusCrossingRuinInteraction.cs
-   OlympusCrossingRuinMotion.cs
-   OlympusCrossingRuinPlacement.cs
-   OlympusCrossingRuinPlans.cs
-   OlympusCrossingRuinPlayerCollision.cs
-   OlympusCrossingSeafloor.cs
-   OlympusCrossingShark.cs
-   OlympusCrossingStormSky.cs
-   OlympusCrossingWaterDepth.cs
-   OlympusCrossingWeather.cs
-   OlympusEncounterNPC.cs
-   OlympusEncounters.cs
-   OlympusFoothills.cs
-   OlympusHullBuoyancy.cs
-   OlympusIsland.cs
-   OlympusIsland.Karst.cs
-   OlympusIsland.Meadows.cs
-   OlympusIslandCapacity.cs
-   OlympusMainlandSea.cs
-   OlympusMountainCloudSystem.cs
-   OlympusNightSeaFog.cs
-   OlympusOceanBackground.cs
-   OlympusRainAtlas.cs
-   OlympusRangeCaveEcology.cs
-   OlympusRangeMusicSystem.cs
-   OlympusRangePlayer.cs
-   OlympusRangeSceneEffect.cs
-   OlympusRangeSky.cs
-   OlympusRangeSkySystem.cs
-   OlympusRangeSpawnGlobalNPC.cs
-   OlympusRangeTitleSystem.cs
-   OlympusRangeWorldGen.AncientPassage.cs
-   OlympusRangeWorldGen.Aositing.cs
-   OlympusRangeWorldGen.CaveLayout.cs
-   OlympusRangeWorldGen.Chests.cs
-   OlympusRangeWorldGen.cs
-   OlympusRangeWorldGen.Foothills.cs
-   OlympusRangeWorldGen.IslandRidges.cs
-   OlympusRangeWorldGen.IslandValley.cs
-   OlympusRangeWorldGen.JungleRange.cs
-   OlympusRangeWorldGen.Landforms.cs
-   OlympusRangeWorldGen.Placement.cs
-   OlympusRangeWorldGen.Remnants.cs
-   OlympusRangeWorldGen.SkyIslands.cs
-   OlympusRangeWorldGen.Survey.cs
-   OlympusRangeWorldGen.WetCaves.cs
-   OlympusRangeWorldSystem.cs
-   OlympusSeaReflectionSystem.cs
-   OlympusStormSea.cs
-   OlympusSurfaceFoam.cs
-   OlympusVoyage.cs
-   OlympusVoyageBoat.cs
-   OlympusVoyageMist.cs
-   OlympusVoyageScene.cs
-   OlympusWaterspoutAudio.cs
-   OlympusWaterspoutBoatMotion.cs
-   OlympusWaterspoutEjection.cs
-   OlympusWaterspoutFog.cs
+   DarkSea/
+    Ecology/
+     OlympusDarkSeaEcology.cs
+     OlympusDarkSeaEncounters.cs
+     OlympusDarkSeaShark.cs
+     OlympusMarineEcology.cs
+     OlympusMarineWildlife.cs
+    Events/
+     OlympusDarkSeaIncidents.cs
+     OlympusDarkSeaIncidents.Drift.cs
+     OlympusDarkSeaIncidents.Network.cs
+     OlympusDarkSeaIncidents.Waterspouts.cs
+     OlympusDarkSeaIncidents.Weather.cs
+     OlympusDarkSeaIncidentScene.cs
+     OlympusWaterspoutAudio.cs
+     OlympusWaterspoutBoatMotion.cs
+     OlympusWaterspoutEjection.cs
+     OlympusWaterspoutFog.cs
+    Ruins/
+     OlympusDarkSeaAncientRuins.cs
+     OlympusDarkSeaAncientRuins.Lighthouse.cs
+     OlympusDarkSeaBuildingEncounters.cs
+     OlympusDarkSeaBuildingFeatures.cs
+     OlympusDarkSeaBuildings.cs
+     OlympusDarkSeaRuinDebris.cs
+     OlympusDarkSeaRuinDrawing.cs
+     OlympusDarkSeaRuinInteraction.cs
+     OlympusDarkSeaRuinMotion.cs
+     OlympusDarkSeaRuinPlacement.cs
+     OlympusDarkSeaRuinPlans.cs
+     OlympusDarkSeaRuinPlayerCollision.cs
+     OlympusDarkSeaRuinView.cs
+     OlympusDebrisBuoyancy.cs
+    Underwater/
+     OlympusDarkSeaHazards.cs
+     OlympusDarkSeaSeafloor.cs
+     OlympusDarkSeaWaterDepth.Background.cs
+     OlympusDarkSeaWaterDepth.cs
+     OlympusDarkSeaWaterDepth.Pressure.cs
+     OlympusDarkSeaWaterDepth.UnderwaterEffects.cs
+     OlympusSoundingRig.cs
+    Weather/
+     OlympusDarkSeaAmbience.cs
+     OlympusDarkSeaLighting.cs
+     OlympusDarkSeaRain.cs
+     OlympusDarkSeaRain.Drawing.cs
+     OlympusDarkSeaRain.Particles.cs
+     OlympusDarkSeaRainAudio.cs
+     OlympusDarkSeaStormSky.cs
+     OlympusDarkSeaWeather.cs
+     OlympusNightSeaFog.cs
+     OlympusRainAtlas.cs
+    OlympusDarkSea.cs
+    OlympusDarkSea.Terrain.cs
+    OlympusDarkSea.Weather.cs
+    OlympusDarkSeaDeath.cs
+    OlympusNemoPoint.cs
+   Island/
+    OlympusConnectedIsland.cs
+    OlympusIsland.cs
+    OlympusIsland.Exploration.cs
+    OlympusIsland.Karst.cs
+    OlympusIsland.Meadows.cs
+    OlympusIsland.Spawns.cs
+    OlympusIslandCapacity.cs
+    OlympusIslandDeathDrops.cs
+    OlympusIslandExplorationWorld.cs
+    OlympusMainWorld.cs
+    OlympusMountainIsland.cs
+   Mountain/
+    OlympusBlizzardWeather.cs
+    OlympusEncounterNPC.cs
+    OlympusEncounters.cs
+    OlympusLightSnow.cs
+    OlympusMinorRuins.cs
+    OlympusMinorRuins.SnowArch.cs
+    OlympusMountainAudio.cs
+    OlympusMountainCloudSystem.cs
+    OlympusMountainCloudSystem.Drawing.cs
+    OlympusMountainCloudSystem.TerrainProfile.cs
+    OlympusRangeCaveEcology.cs
+    OlympusRangeMusicSystem.cs
+    OlympusRangePlayer.cs
+    OlympusRangeSceneEffect.cs
+    OlympusRangeSky.cs
+    OlympusRangeSkySystem.cs
+    OlympusRangeSpawnGlobalNPC.cs
+    OlympusRangeTitleSystem.cs
+    OlympusRangeWorldSystem.cs
+    OlympusScreenWind.cs
+    OlympusWindWeather.cs
+   SeaSurface/
+    OlympusLayeredSea.cs
+    OlympusMainlandSea.cs
+    OlympusOceanBackground.cs
+    OlympusSeaImpactSystem.cs
+    OlympusSeaImpactSystem.Drawing.cs
+    OlympusSeaImpactSystem.Particles.cs
+    OlympusSeaReflectionSystem.cs
+    OlympusSeaSurfaceLighting.cs
+    OlympusStormSea.cs
+    OlympusSurfaceFoam.cs
+    OlympusWaterMaterial.cs
+   Voyage/
+    Boat/
+     OlympusBoatAudio.cs
+     OlympusBoatMapLayer.cs
+     OlympusBoatWaterDrawing.cs
+     OlympusBoatWaveMotion.cs
+     OlympusHullBuoyancy.cs
+    OlympusPassagePreloader.cs
+    OlympusSeaVoyages.cs
+    OlympusVoyage.cs
+    OlympusVoyage.Drawing.cs
+    OlympusVoyage.Network.cs
+    OlympusVoyage.Passage.cs
+    OlympusVoyage.PassageBuoys.cs
+    OlympusVoyage.PassageEffects.cs
+    OlympusVoyage.PassageNetwork.cs
+    OlympusVoyage.PassageRecovery.cs
+    OlympusVoyage.TransferView.cs
+    OlympusVoyage.WorldTransfer.cs
+    OlympusVoyageBoat.cs
+    OlympusVoyageMist.cs
+    OlympusVoyagePlayer.Boarding.cs
+    OlympusVoyagePlayer.BoatRecovery.cs
+    OlympusVoyagePlayer.cs
+    OlympusVoyagePlayer.Movement.cs
+    OlympusVoyagePlayer.PassageSave.cs
+    OlympusVoyagePlayer.Waterspouts.cs
+    OlympusVoyageScene.cs
+    OlympusVoyageSea.cs
+   WorldGeneration/
+    Placement/
+     OlympusRangeWorldGen.Chests.cs
+     OlympusRangeWorldGen.Placement.cs
+     OlympusRangeWorldGen.Remnants.cs
+     OlympusRangeWorldGen.SiteConstruction.cs
+     OlympusRangeWorldGen.SiteLayout.cs
+     OlympusRangeWorldGen.SiteSelection.cs
+     OlympusRangeWorldGen.SiteValidation.cs
+     OlympusRangeWorldGen.SkyIslands.cs
+     OlympusRangeWorldGen.StructureReservations.cs
+     OlympusRangeWorldGen.Survey.cs
+    Structures/
+     AncientPassageInscription.cs
+     OlympusRangeWorldGen.AncientPassage.cs
+     OlympusRangeWorldGen.Aositing.cs
+     OlympusRangeWorldGen.CoastalStatue.cs
+     OlympusRangeWorldGen.PassageGates.cs
+     OlympusRangeWorldGen.SacredValley.cs
+     OlympusRangeWorldGen.TempleSanctuary.cs
+     OlympusShoreRuins.cs
+     OlympusShoreRuins.Masonry.cs
+    Terrain/
+     OlympusFoothills.cs
+     OlympusRangeWorldGen.CaveLayout.cs
+     OlympusRangeWorldGen.Foothills.cs
+     OlympusRangeWorldGen.GlacialRivers.cs
+     OlympusRangeWorldGen.IslandRidges.cs
+     OlympusRangeWorldGen.IslandValley.cs
+     OlympusRangeWorldGen.JungleRange.cs
+     OlympusRangeWorldGen.Landforms.cs
+     OlympusRangeWorldGen.MountainEcology.cs
+     OlympusRangeWorldGen.MountainMinerals.cs
+     OlympusRangeWorldGen.MountainTerrain.cs
+     OlympusRangeWorldGen.RootCave.cs
+     OlympusRangeWorldGen.Snowfields.cs
+     OlympusRangeWorldGen.TerrainTiles.cs
+     OlympusRangeWorldGen.WetCaves.cs
+    OlympusRangeWorldGen.cs
   ShimmerSluice/
    ShimmerSluiceChannel.cs
    ShimmerSluiceDressing.cs
@@ -1047,7 +1157,9 @@ Content/
    TroySubworld.cs
    TroySurfaceMaterials.cs
   WholeBuildings/
+   BuildingCollision.cs
    BuildingPose.cs
+   FloatingBodyWaveMotion.cs
    WholeBuilding.cs
    WholeBuildingRuler.cs
    WholeBuildingSystem.cs
@@ -1239,7 +1351,9 @@ Functions/
    LuxLockedItem.cs
    LuxLockedItemIdentityGlobalItem.cs
    LuxLockedItemPlayer.cs
+   LuxLockedItemPlayer.RelicBag.cs
    LuxLockedSlotSystem.cs
+   LuxRelicBagSystem.cs
   Missions/
    Announcements/MissionAnnouncementSystem.cs
    API/MissionAPI.cs
@@ -1396,17 +1510,15 @@ Shared/LuxScriptCore/
  LuxScriptParser.cs
  LuxScriptRichTextScanner.cs
  LuxScriptValidator.cs
-Systems/
- Audio/FnaAudioAssertGuard.cs
- Vowrose/
-  IVowroseBullseyeAnchor.cs
-  VowroseAudioTrack.cs
-  VowroseAuraRules.cs
-  VowroseAuraSystem.cs
-  VowroseAuraSystem.Rendering.cs
-  VowroseGNPC.cs
-  VowroseMusicPlayer.cs
-  VowrosePlayer.cs
+Systems/Vowrose/
+ IVowroseBullseyeAnchor.cs
+ VowroseAudioTrack.cs
+ VowroseAuraRules.cs
+ VowroseAuraSystem.cs
+ VowroseAuraSystem.Rendering.cs
+ VowroseGNPC.cs
+ VowroseMusicPlayer.cs
+ VowrosePlayer.cs
 Luxcinder.cs
 MathFix.cs
 Program.cs
@@ -1426,7 +1538,7 @@ Microsoft.NETCore.App.Ref/System.Text.Json.SourceGeneration.dll
 Microsoft.NETCore.App.Ref/System.Text.RegularExpressions.Generator.dll
 
 [metadataReferences]
-../../../../../../Desktop/Steam01/steamapps/common/tModLoader/
+../../../../../Desktop/Steam01/steamapps/common/tModLoader/
  Libraries/
   basic.reference.assemblies.net80/1.5.0/lib/netstandard2.0/Basic.Reference.Assemblies.Net80.dll
   CsvHelper/2.0.0.0/CsvHelper.dll
@@ -1507,7 +1619,7 @@ lib/
  SubworldLibrary.dll
 
 [analyzerReferences]
-../../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
+../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
  tModCodeAssist.CodeFixes.dll
  tModCodeAssist.dll
 <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/

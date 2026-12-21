@@ -13,6 +13,12 @@ public enum MainMenuFontSize
 	Large,
 }
 
+public enum OceanSurfaceMode
+{
+	Classic2D,
+	Layered25D,
+}
+
 public enum MissionPanelInitialHorizontalAnchor
 {
 	[Description("Left")]
@@ -50,6 +56,10 @@ public sealed class LuxcinderClientConfig : ModConfig
 	[Header("BossIntroductions")]
 	[DefaultValue(true)]
 	public bool BossIntroEnabled { get; set; } = true;
+
+	[Header("Ocean")]
+	[DefaultValue(OceanSurfaceMode.Layered25D)]
+	public OceanSurfaceMode OceanSurface { get; set; } = OceanSurfaceMode.Layered25D;
 
 	[Header("UIScale")]
 	[DefaultValue(1f)]

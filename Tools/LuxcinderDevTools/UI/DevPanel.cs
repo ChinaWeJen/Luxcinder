@@ -10,7 +10,7 @@ namespace LuxcinderDevTools.UI;
 
 internal sealed class DevPanel : UIState
 {
-    private const int CrossingTab = 4;
+    private const int DarkSeaTab = 4;
     private sealed class Layout
     {
         public float X { get; set; } = 80;
@@ -20,9 +20,9 @@ internal sealed class DevPanel : UIState
     }
     private Layout _layout = new();
     private JsonElement _catalog, _status, _paragraphs;
-    private JsonElement _crossing;
-    private (string Id, bool KeepOpen)? _crossingAction;
-    private string _crossingGroup = "天气";
+    private JsonElement _darkSea;
+    private (string Id, bool KeepOpen)? _darkSeaAction;
+    private string _darkSeaGroup = "天气";
     private JsonElement _tuning, _fields, _boss;
     private bool _showParameters, _showHistory;
     private bool _replayAfterCodeReload;
@@ -65,9 +65,9 @@ internal sealed class DevPanel : UIState
     private void Refresh()
     {
         if (!BridgeClient.Connected) BridgeClient.Connect();
-        if (_tab == CrossingTab)
+        if (_tab == DarkSeaTab)
         {
-            _crossing = BridgeClient.SupportsCrossing ? Request("crossing.catalog") : default;
+            _darkSea = BridgeClient.SupportsDarkSea ? Request("crossing.catalog") : default;
             return;
         }
         if (_catalog.ValueKind != JsonValueKind.Object) _catalog = Request("workbench.catalog");
@@ -82,14 +82,14 @@ internal sealed class DevPanel : UIState
     }
     public override void Update(GameTime time)
     {
-        if (_crossingAction is { } action)
+        if (_darkSeaAction is { } action)
         {
-            _crossingAction = null;
+            _darkSeaAction = null;
             var reply = BridgeClient.Send("crossing.run", action.Id);
             DevPanelSystem.Instance.Notify(reply.Message);
             if (reply.Ok && !action.KeepOpen)
             {
-                _crossing = default;
+                _darkSea = default;
                 _tick = 0;
                 DevPanelSystem.Instance.CloseForWorldView();
                 return;
@@ -147,7 +147,7 @@ internal sealed class DevPanel : UIState
         Button(new(rect.Right - 39, rect.Y + 7, 28, 28), "×", () => DevPanelSystem.Instance.Toggle());
 
         int navY = rect.Y + 49;
-        string[] tabs = { "建筑", "女主对话", "剧情任务", "实时调试", "渡海区" };
+        string[] tabs = { "建筑", "女主对话", "剧情任务", "实时调试", "暗海" };
         int navWidth = (rect.Width - 28) / tabs.Length;
         for (int i = 0; i < tabs.Length; i++)
         {
@@ -168,7 +168,7 @@ internal sealed class DevPanel : UIState
         Fill(_viewport, new Color(12, 18, 27, 245));
         Fill(new(_viewport.X, _viewport.Y, _viewport.Width, 1), new Color(37, 56, 69));
         _rowY = _viewport.Y + 7 - _scroll;
-        if (_tab == CrossingTab) Crossing();
+        if (_tab == DarkSeaTab) DarkSea();
         else if (_catalog.ValueKind != JsonValueKind.Object)
             Row("连接开发桥接", () => { _catalog = default; Refresh(); });
         else
@@ -206,37 +206,52 @@ internal sealed class DevPanel : UIState
     private JsonElement[] Entries(string name) => _catalog.TryGetProperty(name, out var array) ? array.EnumerateArray().ToArray() : Array.Empty<JsonElement>();
     private string Value(JsonElement element, string key) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var v) ? v.ToString() : "";
     private bool Match(string text) => string.IsNullOrWhiteSpace(_search) || text.Contains(_search, StringComparison.OrdinalIgnoreCase);
-    private void Crossing()
+    private void DarkSea()
     {
         if (!BridgeClient.Connected)
         {
             Row("连接开发桥接", Refresh);
             return;
         }
-        if (!BridgeClient.SupportsCrossing)
+        if (!BridgeClient.SupportsDarkSea)
         {
             Note("请更新并加载 Luxcinder 本体的开发版。");
             return;
         }
-        if (_crossing.ValueKind != JsonValueKind.Object)
+        if (_darkSea.ValueKind != JsonValueKind.Object)
         {
             Note("请在单人测试世界中使用，并确保角色存活。");
             return;
         }
 
-        bool atSea = IsTrue(_crossing, "active");
-        if (!atSea)
+        bool atSea = IsTrue(_darkSea, "active");
+        bool mountainGroup = _darkSeaGroup is "山地天气" or "山地地标";
+        if (IsTrue(_darkSea, "inNemo"))
         {
-            if (IsTrue(_crossing, "canEnter")) Row("进入渡海区", () => QueueCrossingAction("enter"));
-            else Note("请沿航线进入渡海区，或从主世界发起渡海。");
+            Row("离开尼莫点，返回主世界", () => QueueDarkSeaAction("exit-nemo"));
         }
-        else if (IsTrue(_crossing, "previewing"))
+        else if (IsTrue(_darkSea, "canEnter"))
         {
-            Pair("停止预览并恢复自然天气", () => QueueCrossingAction("stop"),
-                "回到海面（晴海）", () => QueueCrossingAction("clear"));
+            if (_darkSeaGroup == "深海" && IsTrue(_darkSea, "canEnterNemo"))
+                Pair("进入暗海", () => QueueDarkSeaAction("enter"), "潜入尼莫点", () => QueueDarkSeaAction("enter-nemo"));
+            else
+                Row("进入暗海", () => QueueDarkSeaAction("enter"));
+        }
+        else if (mountainGroup && IsTrue(_darkSea, "canSailToMountain"))
+        {
+            Row("前往奥林匹斯西港", () => QueueDarkSeaAction("enter-mountain"));
+        }
+        else if (!atSea && !IsTrue(_darkSea, "onMountain"))
+        {
+            Note("请沿航线进入暗海，或从主世界发起渡海。");
+        }
+        else if (IsTrue(_darkSea, "previewing"))
+        {
+            Pair("停止预览并恢复自然天气", () => QueueDarkSeaAction("stop"),
+                "回到海面（晴海）", () => QueueDarkSeaAction("clear"));
         }
 
-        var entries = _crossing.GetProperty("entries").EnumerateArray().ToArray();
+        var entries = _darkSea.GetProperty("entries").EnumerateArray().ToArray();
         string[] groups = entries.Select(entry => Value(entry, "group")).Distinct().ToArray();
         AtRow(r =>
         {
@@ -244,21 +259,39 @@ internal sealed class DevPanel : UIState
             for (int i = 0; i < groups.Length; i++)
             {
                 string group = groups[i];
-                NavButton(new(r.X + i * width, r.Y, width - 4, r.Height), group, group == _crossingGroup,
-                    () => { _crossingGroup = group; _scroll = 0; });
+                NavButton(new(r.X + i * width, r.Y, width - 4, r.Height), group, group == _darkSeaGroup,
+                    () => { _darkSeaGroup = group; _scroll = 0; });
             }
         });
-        if (_crossingGroup == "天气" && _crossing.TryGetProperty("spout", out var spout) && spout.ValueKind == JsonValueKind.Object)
+        if (_darkSeaGroup == "深海" && _darkSea.TryGetProperty("depth", out var depth) && depth.ValueKind == JsonValueKind.Number)
+            Note($"当前水深 {depth.GetInt32()} 格");
+        if (_darkSeaGroup == "山地天气" && _darkSea.TryGetProperty("blizzard", out var blizzard) && blizzard.ValueKind == JsonValueKind.Number)
+            Note($"当前位置暴风雪强度 {blizzard.GetInt32()}%");
+        var visible = entries.Where(entry => Value(entry, "group") == _darkSeaGroup &&
+            (Match(Value(entry, "name")) || Match(Value(entry, "category"))));
+        DarkSeaEntries(visible.Where(entry => IsTrue(entry, "spout")), atSea);
+        if (_darkSeaGroup == "天气" && _darkSea.TryGetProperty("spout", out var spout) && spout.ValueKind == JsonValueKind.Object)
         {
             Note($"水龙卷离船 {Value(spout, "distanceTiles")} 格 · 离航线 {Value(spout, "offshorePercent")} %");
-            Pair("靠近船（−4 格）", () => QueueCrossingAction("spout-x-closer", keepOpen: true),
-                "远离船（+4 格）", () => QueueCrossingAction("spout-x-farther", keepOpen: true));
-            Pair("靠近航线（−10%）", () => QueueCrossingAction("spout-depth-closer", keepOpen: true),
-                "远离航线（+10%）", () => QueueCrossingAction("spout-depth-farther", keepOpen: true));
+            Pair("靠近船（−4 格）", () => QueueDarkSeaAction("spout-x-closer", keepOpen: true),
+                "远离船（+4 格）", () => QueueDarkSeaAction("spout-x-farther", keepOpen: true));
+            Pair("靠近航线（−10%）", () => QueueDarkSeaAction("spout-depth-closer", keepOpen: true),
+                "远离航线（+10%）", () => QueueDarkSeaAction("spout-depth-farther", keepOpen: true));
         }
-        if (atSea && _crossingGroup == "建筑") Note("首次查看会生成并保存遗迹。");
-        var visible = entries.Where(entry => Value(entry, "group") == _crossingGroup && Match(Value(entry, "name")));
-        foreach (var pair in visible.Chunk(2))
+        foreach (var category in visible.Where(entry => !IsTrue(entry, "spout")).GroupBy(entry => Value(entry, "category")))
+        {
+            if (category.Key.Length > 0) Note(category.Key);
+            if (atSea && (category.Key == "漂浮建筑" || _darkSeaGroup == "建筑"))
+                Note("首次查看会生成并保存建筑。");
+            if (atSea && _darkSeaGroup == "深海" && category.Any(entry => Value(entry, "id") == "sunken-ruin"))
+                Note("首次查看沉水遗迹会生成并保存遗迹。");
+            DarkSeaEntries(category, atSea);
+        }
+    }
+
+    private void DarkSeaEntries(IEnumerable<JsonElement> entries, bool atSea)
+    {
+        foreach (var pair in entries.Chunk(2))
         {
             AtRow(r =>
             {
@@ -266,14 +299,17 @@ internal sealed class DevPanel : UIState
                 for (int i = 0; i < pair.Length; i++)
                 {
                     string id = Value(pair[i], "id");
-                    Button(new(r.X + i * (width + 6), r.Y, width, r.Height), Value(pair[i], "name"),
-                        () => QueueCrossingAction(id), atSea);
+                    string label = Value(pair[i], "name");
+                    string status = Value(pair[i], "status");
+                    if (!string.IsNullOrEmpty(status)) label += $" · {status}";
+                    bool enabled = pair[i].TryGetProperty("enabled", out _) ? IsTrue(pair[i], "enabled") : atSea;
+                    Button(new(r.X + i * (width + 6), r.Y, width, r.Height), label, () => QueueDarkSeaAction(id), enabled);
                 }
             });
         }
     }
 
-    private void QueueCrossingAction(string id, bool keepOpen = false) => _crossingAction = (id, keepOpen);
+    private void QueueDarkSeaAction(string id, bool keepOpen = false) => _darkSeaAction = (id, keepOpen);
 
     private void Buildings()
     {

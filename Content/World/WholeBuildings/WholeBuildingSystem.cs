@@ -19,17 +19,17 @@ internal sealed class WholeBuildingSystem : ModSystem
     private readonly List<WholeBuilding> _buildings = new();
     private readonly List<Player> _riders = new();
     private readonly Dictionary<string, Point> _remoteOrigins = new();
-    private WholeBuilding _remoteFloatingRuin;
+    private readonly Dictionary<string, WholeBuilding> _remoteFloatingRuins = new();
     private int _ticks;
 
-    private enum Action : byte { Activate, Carry, MoveAuthored, RuinShape }
+    private enum Action : byte { Activate, Carry, MoveAuthored, RuinShape, OpenRuinCrate, DebrisMotion, SeaContact }
 
     public override void OnWorldUnload()
     {
         _buildings.Clear();
         _riders.Clear();
         _remoteOrigins.Clear();
-        _remoteFloatingRuin = null;
+        _remoteFloatingRuins.Clear();
         _ticks = 0;
     }
 
@@ -55,7 +55,7 @@ internal sealed class WholeBuildingSystem : ModSystem
         foreach (TagCompound saved in tag.GetList<TagCompound>(SaveKey))
         {
             WholeBuilding building = WholeBuilding.Restore(saved);
-            if (building != null && (building.Key != null || _buildings.Count < MaxBuildings) &&
+            if (building != null && (building.Key != null || _buildings.Count(b => !b.IsDebris) < MaxBuildings) &&
                 !_buildings.Exists(other => (building.Key != null && other.Key == building.Key) || building.SharesMembers(other)))
                 _buildings.Add(building);
         }
@@ -66,10 +66,35 @@ internal sealed class WholeBuildingSystem : ModSystem
         if (Main.netMode != NetmodeID.MultiplayerClient && _buildings.Count > 0 && ++_ticks >= StepInterval)
             StepBuildings();
 
-        WholeBuilding ruin = OlympusCrossing.Active
-            ? (Main.netMode == NetmodeID.MultiplayerClient ? _remoteFloatingRuin : FindFloatingRuin())
-            : null;
-        OlympusCrossingRuinMotion.Advance(ruin);
+        // 系泊漂浮物体由航路提供锚点，与漂浮建筑共用浮体运动。
+        if (!Main.dedServ)
+            ModContent.GetInstance<OlympusVoyage>().UpdatePassageBuoys();
+
+        if (!OlympusDarkSea.Active)
+            return;
+
+        IEnumerable<WholeBuilding> buildings = Main.netMode == NetmodeID.MultiplayerClient
+            ? _remoteFloatingRuins.Values : _buildings;
+        foreach (WholeBuilding building in buildings)
+            if (OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key))
+                OlympusDarkSeaRuinMotion.Advance(building);
+
+        if (Main.netMode == NetmodeID.Server && Main.GameUpdateCount % 6 == 0)
+            SendDebrisMotion();
+    }
+
+    internal bool TryDrift(WholeBuilding body, int direction)
+    {
+        float leadingEdge = (direction > 0 ? body.Bounds.Right + 1 : body.Bounds.Left - 1) * 16f - (direction > 0 ? 1f : 0f);
+        if (!OlympusDarkSea.At(leadingEdge) || !body.TryDrift(direction, out Rectangle changed))
+            return false;
+
+        if (Main.netMode == NetmodeID.Server)
+        {
+            SendAuthoredMove(body, -1, 0);
+            OlympusDarkSeaRuinPlacement.Sync(changed);
+        }
+        return true;
     }
 
     private void StepBuildings()
@@ -78,32 +103,38 @@ internal sealed class WholeBuildingSystem : ModSystem
         for (int i = _buildings.Count - 1; i >= 0; i--)
         {
             WholeBuilding building = _buildings[i];
-            bool syncRuin = Main.netMode == NetmodeID.Server && building.Key == OlympusCrossingRuinPlacement.FloatingBuildingKey;
+            bool syncRuin = Main.netMode == NetmodeID.Server && OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key);
             int revision = building.ShapeRevision;
             building.PruneMinedLayers();
             if (!building.HasBlocks)
             {
                 _buildings.RemoveAt(i);
+                if (OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key))
+                    OlympusDarkSeaRuinMotion.Forget(building.Key);
                 if (syncRuin)
                     SendFloatingShape();
                 continue;
             }
 
+            bool floating = OlympusDarkSea.Active && OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key);
             int step = building.GetVerticalStep();
             _riders.Clear();
-            BuildingPose? pose = OlympusCrossingRuinMotion.PoseOf(building);
+            BuildingPose? pose = OlympusDarkSeaRuinMotion.PoseOf(building);
             if (step == 0 || !building.TryMove(step, Main.maxPlayers, out Rectangle changed, _riders, out int chest, pose))
             {
+                if (floating) OlympusDarkSeaRuinMotion.Track(building).RecordVerticalStep(step, moved: false);
                 if (syncRuin && revision != building.ShapeRevision)
                     SendFloatingShape();
                 continue;
             }
 
+            if (floating) OlympusDarkSeaRuinMotion.Track(building).RecordVerticalStep(step, moved: true);
+
             if (Main.netMode == NetmodeID.Server)
             {
                 if (building.Key != null)
                     SendAuthoredMove(building, chest, step);
-                NetMessage.SendTileSquare(-1, changed.X, changed.Y, changed.Width, changed.Height);
+                OlympusDarkSeaRuinPlacement.Sync(changed);
                 if (syncRuin && revision != building.ShapeRevision)
                     SendFloatingShape();
             }
@@ -122,26 +153,49 @@ internal sealed class WholeBuildingSystem : ModSystem
         _riders.Clear();
     }
 
-    private WholeBuilding FindFloatingRuin() => _buildings.Find(building => building.Key == OlympusCrossingRuinPlacement.FloatingBuildingKey);
-
-    internal void WriteFloatingRuin(BinaryWriter writer)
+    internal void WriteFloatingRuins(BinaryWriter writer)
     {
-        WholeBuilding ruin = FindFloatingRuin();
-        writer.Write(ruin != null);
-        ruin?.WriteShape(writer);
+        var ruins = _buildings.FindAll(building => OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key));
+        writer.Write((byte)ruins.Count);
+        foreach (WholeBuilding ruin in ruins)
+        {
+            writer.Write(ruin.Key);
+            ruin.WriteShape(writer);
+        }
     }
 
-    internal void ReadFloatingRuin(BinaryReader reader)
+    internal void ReadFloatingRuins(BinaryReader reader)
     {
-        string key = OlympusCrossingRuinPlacement.FloatingBuildingKey;
-        _remoteOrigins.Remove(key);
-        _remoteFloatingRuin = reader.ReadBoolean() ? WholeBuilding.ReadShape(key, reader) : null;
+        var ruins = new Dictionary<string, WholeBuilding>();
+        int count = reader.ReadByte();
+        if (count > OlympusDarkSeaBuildings.Plans.Count + 1 + OlympusDarkSeaRuinDebris.MaxBodies)
+            throw new InvalidDataException("Invalid floating structure count.");
+        for (int i = 0; i < count; i++)
+        {
+            string key = reader.ReadString();
+            if (!OlympusDarkSeaRuinPlacement.IsFloatingKey(key) || ruins.ContainsKey(key))
+                throw new InvalidDataException("Invalid floating structure key.");
+            ruins.Add(key, WholeBuilding.ReadShape(key, reader));
+        }
+
+        foreach (string key in _remoteFloatingRuins.Keys)
+            if (!ruins.ContainsKey(key))
+            {
+                _remoteOrigins.Remove(key);
+                OlympusDarkSeaRuinMotion.Forget(key);
+            }
+        _remoteFloatingRuins.Clear();
+        foreach (var (key, ruin) in ruins)
+        {
+            _remoteOrigins.Remove(key);
+            _remoteFloatingRuins.Add(key, ruin);
+        }
     }
 
     private void SendFloatingShape()
     {
         ModPacket packet = Packet(Action.RuinShape);
-        WriteFloatingRuin(packet);
+        WriteFloatingRuins(packet);
         packet.Send();
     }
 
@@ -149,18 +203,36 @@ internal sealed class WholeBuildingSystem : ModSystem
         Math.Min(first.X, second.X), Math.Min(first.Y, second.Y),
         Math.Abs(first.X - second.X) + 1, Math.Abs(first.Y - second.Y) + 1);
 
+    internal bool StraddlesSeaRegion(int left, int right) => _buildings.Exists(building =>
+        (building.Bounds.Left < left && building.Bounds.Right > left) ||
+        (building.Bounds.Left < right && building.Bounds.Right > right));
+
+    internal void RemoveArchivedSeaBuildings(int left, int right)
+    {
+        bool removed = false;
+        for (int i = _buildings.Count - 1; i >= 0; i--)
+        {
+            var building = _buildings[i];
+            if (building.Bounds.Left < left || building.Bounds.Right > right) continue;
+            if (OlympusDarkSeaRuinPlacement.IsFloatingKey(building.Key)) OlympusDarkSeaRuinMotion.Forget(building.Key);
+            _buildings.RemoveAt(i);
+            removed = true;
+        }
+        if (removed && Main.netMode == NetmodeID.Server) SendFloatingShape();
+    }
+
     internal static bool FitsSelection(Rectangle area) => WholeBuilding.FitsWorld(area) &&
         area.Width is > 0 and <= WholeBuilding.MaxSelectionSize && area.Height is > 0 and <= WholeBuilding.MaxSelectionSize;
 
     internal Point? FindOrigin(string key) => Main.netMode == NetmodeID.MultiplayerClient
-        ? (_remoteFloatingRuin is { } ruin && ruin.Key == key ? ruin.Bounds.Location :
+        ? (_remoteFloatingRuins.TryGetValue(key, out WholeBuilding ruin) ? ruin.Bounds.Location :
             _remoteOrigins.TryGetValue(key, out Point origin) ? origin : null)
         : _buildings.Find(building => building.Key == key)?.Bounds.Location;
 
-    internal bool RegisterAuthored(string key, Rectangle area, int waterlineRow, Point chestOffset,
+    internal bool RegisterAuthored(string key, Rectangle area, int waterlineRow, Point? chestOffset,
         Func<Point, ushort, bool> ownsBlock, Func<Point, ushort, bool> ownsWall)
     {
-        if (Main.netMode == NetmodeID.MultiplayerClient || !WholeBuilding.FitsSize(area) || !WholeBuilding.FitsWorld(area) ||
+        if (Main.netMode == NetmodeID.MultiplayerClient || !WholeBuilding.FitsSize(area, key) || !WholeBuilding.FitsWorld(area) ||
             waterlineRow < 1 || waterlineRow >= area.Height)
             return false;
 
@@ -215,7 +287,7 @@ internal sealed class WholeBuildingSystem : ModSystem
             Notify(player, "Empty");
         else if (_buildings.Exists(candidate.SharesMembers))
             Notify(player, "AlreadyActive");
-        else if (_buildings.Count >= MaxBuildings)
+        else if (_buildings.Count(building => !building.IsDebris) >= MaxBuildings)
             Notify(player, "Limit", MaxBuildings);
         else
         {
@@ -267,9 +339,102 @@ internal sealed class WholeBuildingSystem : ModSystem
                 ReceiveAuthoredMove(reader);
                 break;
             case Action.RuinShape when Main.netMode == NetmodeID.MultiplayerClient && length >= 2:
-                ReadFloatingRuin(reader);
+                ReadFloatingRuins(reader);
                 break;
+            case Action.OpenRuinCrate when Main.netMode == NetmodeID.Server && (uint)whoAmI < Main.maxPlayers && length >= 4:
+            {
+                string key = reader.ReadString();
+                Point local = new(reader.ReadByte(), reader.ReadByte());
+                if (OlympusDarkSeaRuinDebris.IsKey(key) && _buildings.Find(building => building.Key == key) is WholeBuilding body)
+                    OpenRuinCrate(Main.player[whoAmI], body, local);
+                break;
+            }
+            case Action.DebrisMotion when Main.netMode == NetmodeID.MultiplayerClient && length >= 2:
+                ReceiveDebrisMotion(reader);
+                break;
+            case Action.SeaContact when Main.netMode == NetmodeID.MultiplayerClient && length >= 7:
+            {
+                string key = reader.ReadString();
+                float speed = reader.ReadSingle();
+                bool falling = reader.ReadBoolean();
+                if (speed is > 0f and <= 17f && _remoteFloatingRuins.TryGetValue(key, out WholeBuilding body))
+                    OlympusDarkSeaRuinMotion.Track(body).EnterWater(speed, falling && !body.IsDebris);
+                break;
+            }
         }
+    }
+
+    internal void SendSeaContact(string key, float speed, bool falling)
+    {
+        ModPacket packet = Packet(Action.SeaContact);
+        packet.Write(key);
+        packet.Write(speed);
+        packet.Write(falling);
+        packet.Send();
+    }
+
+    private void SendDebrisMotion()
+    {
+        // Every client receives the same authoritative pose for floats in occupied sections.
+        var nearby = OlympusDarkSeaRuinMotion.Active.Where(motion => motion.Body.IsDebris &&
+            Array.Exists(Main.player, player => player.active && !player.dead &&
+                Math.Abs(player.Center.X - motion.Pose.Pivot.X) < 2560f &&
+                Math.Abs(player.Center.Y - motion.Pose.Pivot.Y) < 1440f)).ToArray();
+        if (nearby.Length == 0)
+            return;
+
+        ModPacket packet = Packet(Action.DebrisMotion);
+        packet.Write((byte)nearby.Length);
+        foreach (var motion in nearby)
+        {
+            Vector2 center = motion.Pose.Pivot + motion.Pose.Offset;
+            packet.Write(motion.Body.Key);
+            packet.Write(center.X);
+            packet.Write(center.Y);
+            packet.Write(motion.Pose.Angle);
+            packet.Write(motion.InWater);
+        }
+        packet.Send();
+    }
+
+    private void ReceiveDebrisMotion(BinaryReader reader)
+    {
+        int count = reader.ReadByte();
+        if (count > OlympusDarkSeaRuinDebris.MaxBodies)
+            throw new InvalidDataException("Invalid floating debris count.");
+        for (int i = 0; i < count; i++)
+        {
+            string key = reader.ReadString();
+            Vector3 pose = new(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+            bool wet = reader.ReadBoolean();
+            if (!_remoteFloatingRuins.TryGetValue(key, out WholeBuilding body) || !body.IsDebris)
+                continue;
+            if (!float.IsFinite(pose.X) || !float.IsFinite(pose.Y) || !float.IsFinite(pose.Z) ||
+                Math.Abs(pose.X - body.MotionPivot.X) > 24f || Math.Abs(pose.Y - body.MotionPivot.Y) > 96f)
+                continue;
+            OlympusDarkSeaRuinMotion.Track(body).ReceiveDebris(pose, wet);
+        }
+    }
+
+    internal void OpenRuinCrate(Player player, WholeBuilding body, Point local)
+    {
+        if (Main.netMode == NetmodeID.MultiplayerClient)
+        {
+            ModPacket packet = Packet(Action.OpenRuinCrate);
+            packet.Write(body.Key);
+            packet.Write((byte)local.X);
+            packet.Write((byte)local.Y);
+            packet.Send();
+            return;
+        }
+
+        if (!OlympusDarkSeaRuinDebris.TryOpen(player, body, local))
+            return;
+
+        _buildings.Remove(body);
+        OlympusDarkSeaRuinMotion.Forget(body.Key);
+        if (Main.netMode == NetmodeID.Server)
+            SendFloatingShape();
     }
 
     private void SendAuthoredMove(WholeBuilding building, int chest, int step)
@@ -303,8 +468,8 @@ internal sealed class WholeBuildingSystem : ModSystem
                 chest.y = newY;
         }
         _remoteOrigins[key] = origin;
-        if (_remoteFloatingRuin?.Key == key)
-            _remoteFloatingRuin.SetRemoteOrigin(origin);
+        if (_remoteFloatingRuins.TryGetValue(key, out WholeBuilding ruin))
+            ruin.SetRemoteOrigin(origin);
     }
 
     private void SendCarry(Player rider, Rectangle area, int step)

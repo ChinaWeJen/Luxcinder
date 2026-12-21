@@ -17,7 +17,8 @@ public sealed class LuxSRWeatherSuppression : ModSystem
 
         bool suppress = !Main.gameMenu
             && Main.LocalPlayer is { active: true }
-            && (OlympusCrossing.Active || NightmarePlaceCorruptionGen.IsPlayerInChamber(Main.LocalPlayer));
+            && (OlympusDarkSeaWeather.VanillaRainGain(Main.LocalPlayer.Center.X) <= .005f ||
+                NightmarePlaceCorruptionGen.IsPlayerInChamber(Main.LocalPlayer));
 
         SetRainSuppressed(suppress);
     }

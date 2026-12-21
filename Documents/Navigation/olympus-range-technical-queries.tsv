@@ -1,0 +1,13 @@
+Id	Question	ExpectedFile
+T01	PlanRootCave layout builder	OlympusRangeWorldGen.CaveLayout.cs
+T02	OlympusRangeWorldGen SelectAndBuild candidate ranking	OlympusRangeWorldGen.SiteSelection.cs
+T03	OlympusRangeWorldSystem NetReceive mountain region	OlympusRangeWorldSystem.cs
+T04	EditSpawnPool OlympusRangeSpawnGlobalNPC	OlympusRangeSpawnGlobalNPC.cs
+T05	TryBoardHarborBoat BoardingDirection	OlympusVoyagePlayer.Boarding.cs
+T06	OlympusVoyagePlayer PreUpdateMovement helm	OlympusVoyagePlayer.Movement.cs
+T07	OlympusVoyage ReceiveVoyage BinaryReader	OlympusVoyage.Network.cs
+T08	RecoverServerPassage id outbound	OlympusVoyage.PassageRecovery.cs
+T09	OlympusDarkSeaRuinPlayerCollision TryFollowPose	OlympusDarkSeaRuinPlayerCollision.cs
+T10	UpdateDriftMotion DriftPose	OlympusDarkSeaIncidents.Drift.cs
+T11	OlympusDarkSeaHazards TryGetWaterPressure	OlympusDarkSeaHazards.cs
+T12	OlympusSeaImpactSystem EmitSpray Bubble	OlympusSeaImpactSystem.Particles.cs

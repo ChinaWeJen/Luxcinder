@@ -1,5 +1,6 @@
 #nullable enable
 using System.Collections.Generic;
+using Luxcinder.Content.Achievements;
 using Luxcinder.Content.Items.Mission.One;
 using Luxcinder.Content.Tiles.Building.StoryRuins;
 using Luxcinder.Functions.Features.Missions.API;
@@ -65,6 +66,7 @@ internal static class RaniaHelpBooksTurnIn
 
         if (changed)
         {
+            player.GetModPlayer<LuxAchievementProgress>().DeliveredRaniaBook = true;
             if (Main.netMode == NetmodeID.Server)
             {
                 NetMessage.SendData(MessageID.WorldData);
