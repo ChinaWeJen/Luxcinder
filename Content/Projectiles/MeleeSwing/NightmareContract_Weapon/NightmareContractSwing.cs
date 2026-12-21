@@ -223,27 +223,22 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 				_trailCount++;
 		}
 
-		private const string AeMapPrefix = "NightmareContractTrail";
 		private static bool _loggedTrailFallback;
 
 		private void DrawTrail()
 		{
-			Effect customEffect = LuxShader.NightmareContractSlashTrail;
-			bool customShader = customEffect is { IsDisposed: false };
-			SlashTrailArtMaps aeMaps = null;
-			bool aeReady = customShader
-				&& SlashTrailArtMaps.TryLoad(AeMapPrefix, out aeMaps)
-				&& aeMaps != null
-				&& aeMaps.TryBind(customEffect);
-			Effect effect = aeReady ? customEffect : (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
+			bool customShader = LuxShader.NightmareContractSlashTrail is { IsDisposed: false };
+			Effect effect = customShader
+				? LuxShader.NightmareContractSlashTrail
+				: (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
 			if (effect is null || effect.IsDisposed)
 				return;
 
-			if (!aeReady && !_loggedTrailFallback)
+			if (!customShader && !_loggedTrailFallback)
 			{
 				_loggedTrailFallback = true;
 				ModLoader.GetMod("Luxcinder")?.Logger.Warn(
-					"[NightmareContractSwing] NightmareContractSlashTrail or AE baked maps missing; using BloodSlashTrail fallback.");
+					"[NightmareContractSwing] NightmareContractSlashTrail missing; using BloodSlashTrail fallback.");
 			}
 
 			float opacity = TrailOpacity(CurrentT());
@@ -266,8 +261,8 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			if (_smoothPoints.Count <= 2)
 				return;
 
-			// AE shader 用分形杂色做轻微脉动（R=fBm / G=ridged）；回退旧 shader 仍给柔白噪
-			Texture2D noise = aeReady
+			// 新 shader 读通用分形杂色（R=fBm 雾流 / G=ridged 雷纹 / B=turbulence 星屑）；回退旧 shader 仍给柔白噪
+			Texture2D noise = customShader
 				? ProceduralNoises.FractalNoise
 				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 			if (noise is null || noise.IsDisposed)
@@ -276,60 +271,52 @@ namespace Luxcinder.Content.Projectiles.MeleeSwing.NightmareContract_Weapon
 			float scaleFactor = 0.85f + 0.15f * Projectile.scale;
 			float time = (float)Main.GlobalTimeWrappedHourly + Projectile.whoAmI * 0.37f;
 
-			// 主月牙：暗靛 → 亮紫；主体/光边/裂隙/星屑由 AE 烘焙贴图给出
-			// XNA 的 MathHelper.SmoothStep(value1, value2, amount) 是「在两值间平滑插值」，
-			// 不是 GLSL 的 edge0/edge1；要收尖必须用 0→1 的 amount 调它。
-			static float HeadEase(float edge, float completion)
-				=> MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - edge) / (1f - edge), 0f, 1f));
+			// 主月牙：暗靛 → 亮紫，Shader 叠冷紫双亮边/虚空裂隙/星屑
+			var trail = new LuxPrimitiveTrail(
+				completion =>
+				{
+					float width = MathHelper.Lerp(6f, 27f, completion) * NightmareSlashMotion.BladeScale;
+					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
+					return width * headTaper * scaleFactor;
+				},
+				completion =>
+				{
+					Color color = Color.Lerp(new Color(34, 4, 78), new Color(168, 56, 242), completion);
+					float core = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - 0.82f) / 0.18f, 0f, 1f));
+					color = Color.Lerp(color, new Color(225, 160, 255), core * 0.30f);
 
-			float MainWidth(float completion)
+					float headFade = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.30f;
+					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.12f) * headFade);
+					return color;
+				},
+				effect, 56, false);
+
+			// 外层暗紫光晕：比主月牙宽一圈、低透明度，先把弧面垫出厚重度
+			LuxPrimitiveTrail? halo = null;
+			if (customShader)
 			{
-				float width = MathHelper.Lerp(6f, 27f, completion) * NightmareSlashMotion.BladeScale;
-				float headTaper = 1f - HeadEase(0.94f, completion) * 0.60f;
-				return width * headTaper * scaleFactor;
-			}
-
-			Color MainColor(float completion)
-			{
-				Color color = Color.Lerp(new Color(34, 4, 78), new Color(168, 56, 242), completion);
-				float core = HeadEase(0.82f, completion);
-				color = Color.Lerp(color, new Color(225, 160, 255), core * 0.30f);
-
-				float headFade = 1f - HeadEase(0.94f, completion) * 0.30f;
-				color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.12f) * headFade);
-				return color;
-			}
-
-			// 外层暗紫光晕：宽一圈、低透明度，只走 AE shader 的 uHaloPass 泛光输出
-			float HaloWidth(float completion)
-			{
-				float width = MathHelper.Lerp(10f, 43f, completion) * NightmareSlashMotion.BladeScale;
-				float headTaper = 1f - HeadEase(0.92f, completion) * 0.70f;
-				return width * headTaper * scaleFactor;
-			}
-
-			Color HaloColor(float completion)
-			{
-				Color color = Color.Lerp(new Color(28, 4, 66), new Color(96, 26, 168), completion);
-				float headFade = 1f - HeadEase(0.92f, completion) * 0.40f;
-				color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.40f * headFade);
-				return color;
+				halo = new LuxPrimitiveTrail(
+					completion =>
+					{
+						float width = MathHelper.Lerp(10f, 43f, completion) * NightmareSlashMotion.BladeScale;
+						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
+						return width * headTaper * scaleFactor;
+					},
+					completion =>
+					{
+						Color color = Color.Lerp(new Color(28, 4, 66), new Color(96, 26, 168), completion);
+						float headFade = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.40f;
+						color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.40f * headFade);
+						return color;
+					},
+					effect, 56, false);
 			}
 
 			SpriteBatch spriteBatch = Main.spriteBatch;
 			spriteBatch.End();
 
-			if (aeReady)
-			{
-				// AE 约定：AlphaBlend + 预乘 alpha（不走拖尾批次的 Additive）
-				AeSlashTrailRenderer.Draw(_smoothPoints, -Main.screenPosition, HaloWidth, HaloColor, effect, noise, time, 1f);
-				AeSlashTrailRenderer.Draw(_smoothPoints, -Main.screenPosition, MainWidth, MainColor, effect, noise, time, 0f);
-			}
-			else
-			{
-				var trail = new LuxPrimitiveTrail(MainWidth, MainColor, effect, 56, false);
-				trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
-			}
+			halo?.Draw(_smoothPoints, -Main.screenPosition, noise, time);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
 
 			// 手持弹幕在玩家绘制阶段被调用，必须用 Immediate 恢复设备状态（Blend/Sampler/Rasterizer），
 			// 否则后续 ArmOverItem 手部层会沿用旧批次状态。

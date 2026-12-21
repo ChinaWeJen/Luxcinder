@@ -29,8 +29,7 @@ internal static class Program
     private static void Run(string[] args, IntPtr window)
     {
         Directory.CreateDirectory(args[2]);
-        using var gd = new GraphicsDevice(GraphicsAdapter.DefaultAdapter,
-            args.Contains("--trails") ? GraphicsProfile.HiDef : GraphicsProfile.Reach,
+        using var gd = new GraphicsDevice(GraphicsAdapter.DefaultAdapter, GraphicsProfile.Reach,
             new PresentationParameters { DeviceWindowHandle = window, BackBufferWidth = Width, BackBufferHeight = Height,
                 DepthStencilFormat = DepthFormat.None, PresentationInterval = PresentInterval.Immediate });
         var services = new GameServiceContainer(); services.AddService(typeof(IGraphicsDeviceService), new DeviceService(gd));
@@ -40,11 +39,6 @@ internal static class Program
         Effect shader = content.Load<Effect>("LuxVfxProcedural");
         Effect beam = content.Load<Effect>("AquariusPrismBeam"), wave = content.Load<Effect>("AquariusAbyssShockwave");
         using var batch = new SpriteBatch(gd);
-        if (args.Contains("--trails"))
-        {
-            SlashTrailAeCheck.Run(gd, content, args[0], args[2]);
-            return;
-        }
         if (args.Contains("--laser"))
         {
             LaserCheck.Run(gd, content, original, args[2]);

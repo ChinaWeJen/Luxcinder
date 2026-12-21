@@ -65,7 +65,6 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		private int _trailHead = -1;
 		private int _trailCount;
 		private readonly List<Vector2> _smoothPoints = new();
-		private const string AeMapPrefix = "BloodthirstyTrail";
 
 		// ===== 一次性标志位（Projectile.localAI[1]）=====
 		private static bool _loggedShaderFallback;
@@ -431,22 +430,18 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 
 		private void DrawTrail(Color lightColor, Vector2 hand)
 		{
-			Effect customEffect = LuxShader.BloodthirstySlashTrail;
-			bool customShader = customEffect is { IsDisposed: false };
-			SlashTrailArtMaps aeMaps = null;
-			bool aeReady = customShader
-				&& SlashTrailArtMaps.TryLoad(AeMapPrefix, out aeMaps)
-				&& aeMaps != null
-				&& aeMaps.TryBind(customEffect);
-			Effect effect = aeReady ? customEffect : (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
+			bool customShader = LuxShader.BloodthirstySlashTrail is { IsDisposed: false };
+			Effect effect = customShader
+				? LuxShader.BloodthirstySlashTrail
+				: (LuxShader.BloodSlashTrail ?? LuxShader.RingTrail);
 			if (effect is null || effect.IsDisposed)
 				return;
 
-			if (!aeReady && !_loggedShaderFallback)
+			if (!customShader && !_loggedShaderFallback)
 			{
 				_loggedShaderFallback = true;
 				ModLoader.GetMod("Luxcinder")?.Logger.Warn(
-					"[BloodthirstySwing] BloodthirstySlashTrail or AE baked maps missing; using BloodSlashTrail fallback.");
+					"[BloodthirstySwing] BloodthirstySlashTrail missing; using BloodSlashTrail fallback.");
 			}
 
 			int duration = (int)MathF.Abs(Projectile.ai[1]);
@@ -480,8 +475,8 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				ModLoader.GetMod("Luxcinder")?.Logger.Info($"[BloodthirstySwing] trail active (manual buffer), points={_smoothPoints.Count}");
 			}
 
-			// AE shader 用分形杂色做轻微脉动（R=fBm / G=ridged）；回退旧 shader 仍给柔白噪
-			Texture2D noise = aeReady
+			// 新 shader 读通用分形杂色（R=fBm 血流 / G=ridged 血丝 / B=turbulence 血块与血珠）；回退旧 shader 仍给柔白噪
+			Texture2D noise = customShader
 				? ProceduralNoises.FractalNoise
 				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 			if (noise is null || noise.IsDisposed)
@@ -490,62 +485,54 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			float scaleFactor = 0.85f + 0.15f * Projectile.scale;
 			float time = (float)Main.GlobalTimeWrappedHourly + Projectile.whoAmI * 0.53f;
 
-			// XNA 的 MathHelper.SmoothStep(value1, value2, amount) 是「在两值间平滑插值」，
-			// 不是 GLSL 的 edge0/edge1；要收尖必须用 0→1 的 amount 调它。
-			static float HeadEase(float edge, float completion)
-				=> MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - edge) / (1f - edge), 0f, 1f));
+			// 主血月牙：暗红 → 亮红，Shader 叠双侧血边/灼热血芯/血丝/血珠
+			var trail = new LuxPrimitiveTrail(
+				completion =>
+				{
+					float width = MathHelper.Lerp(5f, 25f, completion) * BladeScale;
+					float headTaper = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.60f;
+					return width * headTaper * scaleFactor;
+				},
+				completion =>
+				{
+					// 主色血红，不要白：尾部暗红 → 头部亮红，只留一点点热粉
+					Color color = Color.Lerp(new Color(86, 2, 8), new Color(242, 36, 28), completion);
+					float core = MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp((completion - 0.82f) / 0.18f, 0f, 1f));
+					color = Color.Lerp(color, new Color(255, 120, 100), core * 0.30f);
 
-			// 主血月牙：暗红 → 亮红；主体/血边/血丝/血珠由 AE 烘焙贴图给出
-			float MainWidth(float completion)
+					// 尾端完全淡出；只在最后 6% 轻微柔化头部
+					float headFade = 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.30f;
+					color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.15f) * headFade);
+					return color;
+				},
+				effect, 56, false);
+
+			// 外层暗血光晕：更宽更低透明度，把弧面垫厚
+			LuxPrimitiveTrail? halo = null;
+			if (customShader)
 			{
-				float width = MathHelper.Lerp(5f, 25f, completion) * BladeScale;
-				float headTaper = 1f - HeadEase(0.94f, completion) * 0.60f;
-				return width * headTaper * scaleFactor;
-			}
-
-			Color MainColor(float completion)
-			{
-				// 主色血红，不要白：尾部暗红 → 头部亮红，只留一点点热粉
-				Color color = Color.Lerp(new Color(86, 2, 8), new Color(242, 36, 28), completion);
-				float core = HeadEase(0.82f, completion);
-				color = Color.Lerp(color, new Color(255, 120, 100), core * 0.30f);
-
-				// 尾端完全淡出；只在最后 6% 轻微柔化头部
-				float headFade = 1f - HeadEase(0.94f, completion) * 0.30f;
-				color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.15f) * headFade);
-				return color;
-			}
-
-			// 外层暗血光晕：更宽更低透明度，只走 AE shader 的 uHaloPass 泛光输出
-			float HaloWidth(float completion)
-			{
-				float width = MathHelper.Lerp(9f, 42f, completion) * BladeScale;
-				float headTaper = 1f - HeadEase(0.92f, completion) * 0.70f;
-				return width * headTaper * scaleFactor;
-			}
-
-			Color HaloColor(float completion)
-			{
-				Color color = Color.Lerp(new Color(60, 1, 6), new Color(130, 10, 12), completion);
-				float headFade = 1f - HeadEase(0.92f, completion) * 0.40f;
-				color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.38f * headFade);
-				return color;
+				halo = new LuxPrimitiveTrail(
+					completion =>
+					{
+						float width = MathHelper.Lerp(9f, 42f, completion) * BladeScale;
+						float headTaper = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.70f;
+						return width * headTaper * scaleFactor;
+					},
+					completion =>
+					{
+						Color color = Color.Lerp(new Color(60, 1, 6), new Color(130, 10, 12), completion);
+						float headFade = 1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.40f;
+						color.A = (byte)(255 * opacity * MathF.Pow(completion, 1.35f) * 0.38f * headFade);
+						return color;
+					},
+					effect, 56, false);
 			}
 
 			SpriteBatch spriteBatch = Main.spriteBatch;
 			spriteBatch.End();
 
-			if (aeReady)
-			{
-				// AE 约定：AlphaBlend + 预乘 alpha（不走拖尾批次的 Additive）
-				AeSlashTrailRenderer.Draw(_smoothPoints, -Main.screenPosition, HaloWidth, HaloColor, effect, noise, time, 1f);
-				AeSlashTrailRenderer.Draw(_smoothPoints, -Main.screenPosition, MainWidth, MainColor, effect, noise, time, 0f);
-			}
-			else
-			{
-				var trail = new LuxPrimitiveTrail(MainWidth, MainColor, effect, 56, false);
-				trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
-			}
+			halo?.Draw(_smoothPoints, -Main.screenPosition, noise, time);
+			trail.Draw(_smoothPoints, -Main.screenPosition, noise, time);
 
 			// 手持弹幕在玩家绘制阶段被调用，必须用 Immediate 恢复设备状态，避免后续手部层串状态。
 			spriteBatch.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, Main.DefaultSamplerState,
