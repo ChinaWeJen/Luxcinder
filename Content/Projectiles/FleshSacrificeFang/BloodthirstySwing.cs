@@ -475,9 +475,9 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				ModLoader.GetMod("Luxcinder")?.Logger.Info($"[BloodthirstySwing] trail active (manual buffer), points={_smoothPoints.Count}");
 			}
 
-			// 新 shader 读 SoftCloudNoise 的 alpha 做血纹/血块；回退旧 shader 仍给柔白噪
+			// 新 shader 读通用分形杂色（R=fBm 血流 / G=ridged 血丝 / B=turbulence 血块与血珠）；回退旧 shader 仍给柔白噪
 			Texture2D noise = customShader
-				? ProceduralNoises.SoftCloudNoise
+				? ProceduralNoises.FractalNoise
 				: TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 			if (noise is null || noise.IsDisposed)
 				return;

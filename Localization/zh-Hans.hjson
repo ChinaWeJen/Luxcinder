@@ -1,4 +1,4 @@
-Mods: {
+﻿Mods: {
 	Luxcinder: {
 		BossIntroductions.FrostBitingGiantWorm: 霜噬巨虫
 
@@ -563,6 +563,7 @@ Mods: {
 				'''
 			ChangeBackground: 更换背景
 			ChangeMusic: 更换音乐
+			LuxSREnabled: LuxSR已启用
 			UpdateLog.Button: 更新情况
 			QQGroup: QQ群646872537
 			QQGroupHint: 左键复制群号，在QQ中搜索加入

@@ -20,6 +20,7 @@
 参考实现：`Assets/Shaders/MenuWallpaperMotion.fx`（RiverCoordinates1-3 / RiverWeights /
 RiverStrokes / Fissure / Stars / CoralBed/CoralBranches/CoralMask / Ripple*）。
 `Assets/Register/ProceduralNoises.cs` 已改成读 `Textures/Procedural/Baked/`，不要又写回程序化生成。
+- 通用分形杂色：贴图 `ProceduralNoises.FractalNoise`（R=fBm / G=ridged / B=turbulence，无缝平铺）+ 函数库 `Assets/Shaders/LuxNoise.fxh`，说明见 [NoiseLibrary.md](NoiseLibrary.md)。
 
 ## 二、亮度：屏幕式合成，禁止裸 Additive 削顶
 
@@ -95,3 +96,4 @@ float2 uvElement = (artPixel - float2(285, 199)) / float2(180, 163);
 - `LuxSR/Documents/SHADER-STYLE.md`：逐条对照 + 落地优先级；
 - `Documents/known_issues.md` bug4：噩梦契约 / 嗜血之刃 伪 3D 刀柄盖手，修复方案第 1 条就是本篇的「分层 + 遮罩」；
 - `Assets/Shaders/BloodImpact.fx`：2026-12-13 按本篇写的第一个 shader（贴地椭圆、角度噪声断续）；同日二次改为「一个 effect 两个 pass」的起跳/落地方向性双生。注意它是**故意反例**：血泊要压暗地面，所以那一个效果走 `NonPremultiplied` + `float4(rgb, alpha)`，其余特效仍守预乘 alpha。
+- `Assets/Shaders/MainMenuLuxSRHypercube.fx` + `Content/Menu/LuxSRBadge/Hypercube*.png`：2026-12-20 主菜单“LuxSR已启用”标识图标。来源：无外部先例，沿本篇第一节 AE 分层烘焙做法，由 `Tools/Art/GenerateLuxSRBadgeBakedMaps.ps1` 离线烘焙 120 帧（20s 循环，12×10 格 64px）四张 768×640 atlas（Bed/Strokes/Flow/Glow）；改了什么：RG16 行程时间流光 + 屏幕式合成 + 主题色 `uAccent/uHighlight/uDeep` + 预乘 alpha，PS-only technique 由 SpriteBatch 自带 VS 负责定位；为什么：避免 CPU 逐边绘制、让图标有沿棱能量流动和呼吸感，缺失时回退旧 CPU 4D 线框。宿主 `Content/Menu/MainMenuLuxSRBadge.cs`，位置/可见性/配色仍跟随 Lux 主题。
