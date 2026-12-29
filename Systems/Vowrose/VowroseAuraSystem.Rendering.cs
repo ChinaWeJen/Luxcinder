@@ -336,7 +336,7 @@ namespace Luxcinder.Systems.Vowrose
 		/// </list>
 		/// </para>
 		/// <para>填充三角形走裸设备 BasicEffect + DrawUserIndexedPrimitives，前后成对 End/Begin 保持外层 SpriteBatch 可正常收尾。</para>
-		/// <para>不吃 vanity 隐藏：检视是玩家主动按 Y 的展示行为，藏了饰品也要能看。</para>
+		/// <para>饰品设为不可见（<see cref="VowrosePlayer.VanityHidden"/>）时可视化随光环一起隐藏；音乐播放不受影响。</para>
 		/// </summary>
 		private const int VisualizerBars = 96;
 		private const int CurveSamples = 288;
@@ -440,6 +440,8 @@ namespace Luxcinder.Systems.Vowrose
 					continue;
 
 				var vp = player.GetModPlayer<VowrosePlayer>();
+				if (vp.VanityHidden)
+					continue;   // 饰品设为不可见 → 可视化随光环一起隐藏；音乐继续播放
 				float fade = vp.InspectFade;                       // 检视淡入淡出
 				if (fade * level <= 0.01f)
 					continue;
