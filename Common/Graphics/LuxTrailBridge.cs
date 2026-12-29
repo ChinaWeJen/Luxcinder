@@ -80,7 +80,7 @@ namespace Luxcinder.Common.Graphics
             DrawFallback(points, offset,
                 t => MathHelper.Lerp(widthStart, widthEnd, t),
                 t => Color.Lerp(colorStart, colorEnd, t),
-                effect, noise, time, smootheningPointCount, useSmoothening, closed);
+                effect, noise, null, time, smootheningPointCount, useSmoothening, closed);
         }
 
         public static void Draw(IReadOnlyList<Vector2> points, Vector2 offset,
@@ -95,7 +95,17 @@ namespace Luxcinder.Common.Graphics
                 return;
             }
 
-            DrawFallback(points, offset, width, color, effect, noise, time,
+            DrawFallback(points, offset, width, color, effect, noise, null, time,
+                smootheningPointCount, useSmoothening, closed);
+        }
+
+        /// <summary>双纹理入口（noise→s1，extraNoise→s2）：走本地设备槽绑定，避免 LuxSR 批次丢第二层纹理。</summary>
+        public static void Draw(IReadOnlyList<Vector2> points, Vector2 offset,
+            WidthFunction width, ColorFunction color,
+            Effect effect, Texture2D noise, Texture2D extraNoise, float time,
+            int smootheningPointCount = 26, bool useSmoothening = true, bool closed = false)
+        {
+            DrawFallback(points, offset, width, color, effect, noise, extraNoise, time,
                 smootheningPointCount, useSmoothening, closed);
         }
 
@@ -154,7 +164,7 @@ namespace Luxcinder.Common.Graphics
 
         private static void DrawFallback(IReadOnlyList<Vector2> originalPositions, Vector2 generalOffset,
             WidthFunction widthFunction, ColorFunction colorFunction,
-            Effect effect, Texture2D noiseTexture, float time,
+            Effect effect, Texture2D noiseTexture, Texture2D extraTexture, float time,
             int smootheningPointCount, bool useSmoothening, bool closed)
         {
             if (Main.dedServ || originalPositions is null || originalPositions.Count <= 2 || effect.IsDisposed)
@@ -238,6 +248,8 @@ namespace Luxcinder.Common.Graphics
             DepthStencilState prevDepth = device.DepthStencilState;
             Texture prevTexture = device.Textures[1];
             SamplerState prevSampler = device.SamplerStates[1];
+            Texture prevExtraTexture = device.Textures[2];
+            SamplerState prevExtraSampler = device.SamplerStates[2];
 
             try
             {
@@ -248,6 +260,11 @@ namespace Luxcinder.Common.Graphics
                 {
                     device.Textures[1] = noiseTexture;
                     device.SamplerStates[1] = SamplerState.LinearWrap;
+                }
+                if (extraTexture is { IsDisposed: false })
+                {
+                    device.Textures[2] = extraTexture;
+                    device.SamplerStates[2] = SamplerState.LinearWrap;
                 }
 
                 wvp.SetValue(view * projection);
@@ -266,6 +283,8 @@ namespace Luxcinder.Common.Graphics
                 Main.pixelShader.CurrentTechnique.Passes[0].Apply();
                 device.Textures[1] = prevTexture;
                 device.SamplerStates[1] = prevSampler;
+                device.Textures[2] = prevExtraTexture;
+                device.SamplerStates[2] = prevExtraSampler;
                 device.RasterizerState = prevRaster;
                 device.BlendState = prevBlend;
                 device.DepthStencilState = prevDepth;

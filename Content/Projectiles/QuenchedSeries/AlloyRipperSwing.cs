@@ -29,7 +29,11 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 	public sealed class AlloyRipperSwing : ModProjectile
 	{
 		private const int DefaultDuration = 48;
-		private const int TrailSamples = 48;
+		private const int TrailSamples = 96;
+		// 回旋斩弧长均分前的密集参数采样数（避免 SmoothStep 端点减速把点堆成折痕）
+		private const int SpinDenseSamples = 384;
+		// 回旋斩拖尾最多保留接近一整圈（留 0.22rad ≈ 12.6° 缺口），避免第 3 段转满 360° 后头尾在终点重叠叠色
+		private const float SpinTrailMaxSpan = MathHelper.TwoPi - 0.22f;
 
 		// ===== 挥砍几何（平面 2D）=====
 		private const float Reach = 89.6f; // 握点(-1,77) 到剑尖(48,2) 约 89.59px
@@ -71,6 +75,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 		private static readonly float BladeTextureAngle = MathF.Atan2(TipY - HiltY, TipX - HiltX);
 
 		private readonly List<Vector2> _points = new();
+		private readonly List<Vector2> _spinDense = new();
 		private const int FlagSound = 1 << 0;
 		private static bool _loggedFallback;
 
@@ -286,9 +291,18 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 		private Vector2 ComputeSpinHand(Player player, float t, float sweepDir,
 			out float bladeRotation, out float depthScale, out float hop, out float yaw)
 		{
-			float angle = SpinAngleAt(t, Projectile.ai[0], sweepDir);
 			hop = SpinHopAt(t);
 			yaw = SpinYawAt(t, sweepDir);
+			return ComputeSpinHandAt(player, t, sweepDir, hop, yaw, out bladeRotation, out depthScale);
+		}
+
+		/// <summary>
+		/// 用指定的起跳高度与自转角投影某一时刻的刀身中点（拖尾采样用统一姿态，避免历史 hop/yaw 把中心线折成尖角）。
+		/// </summary>
+		private Vector2 ComputeSpinHandAt(Player player, float t, float sweepDir,
+			float hop, float yaw, out float bladeRotation, out float depthScale)
+		{
+			float angle = SpinAngleAt(t, Projectile.ai[0], sweepDir);
 
 			float sinA = MathF.Sin(angle);
 			float cosA = MathF.Cos(angle);
@@ -400,7 +414,25 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 		private float CurrentPhaseT()
 		{
 			int duration = Duration;
-			return Projectile.localAI[0] / MathF.Max(1f, duration - 1f);
+			// AI 开头做的是 float age = Projectile.localAI[0]++;，所以 AI 的 t = (localAI[0] - 1) / (duration - 1)。
+			// 之前 PreDraw 直接读 localAI[0] 会提前一帧：手位按下一帧算、Projectile.rotation 仍是当前帧，
+			// 回旋斩/普攻拖尾头与刀身错位，看起来刀身在晃。这里减 1 与 AI 当前帧对齐。
+			float age = MathF.Max(0f, Projectile.localAI[0] - 1f);
+			return age / MathF.Max(1f, duration - 1f);
+		}
+
+		/// <summary>
+		/// 普攻的稳定持刀枢轴（玩家局部锚点）：不再用 <see cref="Player.GetFrontHandPosition"/>
+		/// 那个随刀角绕身体转 ~10px 圆的手位，否则刀柄/拖尾整条每帧跟着晃。
+		/// 玩家移动只整体平移枢轴，拖尾几何不变。
+		/// </summary>
+		private Vector2 GetSwingPivot(Player player)
+		{
+			float dir = Projectile.spriteDirection >= 0 ? 1f : -1f;
+			Vector2 pivot = player.MountedCenter;
+			pivot.Y += player.gfxOffY;
+			pivot += new Vector2(-4f * dir, -2f);
+			return pivot;
 		}
 
 		private Vector2 GetHandPosition(Player player)
@@ -411,10 +443,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 				return ComputeSpinHand(player, CurrentPhaseT(), dirSign, out _, out _, out _, out _);
 			}
 
-			float armRotation = Projectile.rotation - MathHelper.PiOver2;
-			Vector2 hand = player.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, armRotation);
-			hand.Y += player.gfxOffY;
-			return hand;
+			return GetSwingPivot(player);
 		}
 
 		private void SpawnBladeSparks(Vector2 hand, Vector2 tip)
@@ -512,7 +541,7 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			if (noise is null || noise.IsDisposed)
 				return;
 
-			// 解析采样：从重劈起点到当前角度均匀取 48 个点，得到无折角的平滑月牙，
+			// 解析采样：从重劈起点到当前角度均匀取点，得到无折角的平滑月牙，
 			// 不再依赖逐帧存点（帧数低时会折成多边形）。
 			// 中心线取刀身中线（58% 挥砍半径），配 42% 半径的半宽 → 月牙从握把附近一直铺到刀尖。
 			float dirSign = Projectile.spriteDirection >= 0 ? 1f : -1f;
@@ -520,31 +549,70 @@ namespace Luxcinder.Content.Projectiles.QuenchedSeries
 			_points.Clear();
 			if (IsSpin)
 			{
-				// 回旋斩：中心线按真实手位 + 刀身方向逐样本采样，和实际刀路完全重合
+				// 回旋斩：中心线按真实手位 + 刀身方向逐样本采样，和实际刀路完全重合。
+				// 第 3 段是整圈 360° 回旋 + 收势再转 0.30rad；不裁剪的话拖尾头会扫回起点并与尾端重叠叠色，
+				// 所以当跨度超过 SpinTrailMaxSpan 时用二分把起点往头部滑，让拖尾像蛇一样沿圆环滑动并始终留出缺口。
+				float baseRot = Projectile.ai[0];
+				float endAngle = SpinAngleAt(endT, baseRot, dirSign);
+				float sampleStartT = startT;
+				if (MathF.Abs(SpinAngleAt(startT, baseRot, dirSign) - endAngle) > SpinTrailMaxSpan)
+				{
+					float lo = startT;
+					float hi = endT;
+					for (int k = 0; k < 16; k++)
+					{
+						float mid = (lo + hi) * 0.5f;
+						if (MathF.Abs(SpinAngleAt(mid, baseRot, dirSign) - endAngle) > SpinTrailMaxSpan)
+							lo = mid;
+						else
+							hi = mid;
+					}
+					sampleStartT = hi;
+				}
+
+				// 整条回旋拖尾统一用当前帧的起跳高度与自转角投影：
+				// 若逐样本取历史 hop/yaw，落地段的下沉会和扫掠末端的停顿反向叠加，把中心线折成尖角，
+				// 带宽 ~20px 的带子在尖角处翻折自交 → Additive 叠出亮斑（第 3 段"叠色"）。
+				// 统一姿态后中心线是干净的单调椭圆，头部仍与当前刀身中点完全重合。
 				Player player = Owner;
 				float spinMidReach = Reach * SpinTrailReach;
-				for (int i = 0; i <= TrailSamples; i++)
+				float trailHop = SpinHopAt(endT);
+				float trailYaw = SpinYawAt(endT, dirSign);
+				// 先密集参数采样得到真实椭圆弧，再按弧长均分：SmoothStep 起步/收尾导数为 0，
+				// 直接按参数均匀取 96 点会把大半采样点堆在停留段（头部相邻截面几乎重合但半宽仍在增大），
+				// 扇面内缘翻折自交 → Additive 叠出亮斑。弧长均分后 completion 线性对应长度、零自交。
+				_spinDense.Clear();
+				for (int i = 0; i <= SpinDenseSamples; i++)
 				{
-					float st = MathHelper.Lerp(startT, endT, i / (float)TrailSamples);
-					Vector2 sampleHand = ComputeSpinHand(player, st, dirSign,
-						out float sampleRot, out float sampleScale, out _, out _);
-					_points.Add(sampleHand + sampleRot.ToRotationVector2() * (spinMidReach * sampleScale));
+					float st = MathHelper.Lerp(sampleStartT, endT, i / (float)SpinDenseSamples);
+					Vector2 sampleHand = ComputeSpinHandAt(player, st, dirSign, trailHop, trailYaw,
+						out float sampleRot, out float sampleScale);
+					_spinDense.Add(sampleHand + sampleRot.ToRotationVector2() * (spinMidReach * sampleScale));
 				}
+
+				// leadLength = 2f 会自动补引导点（LuxTrailBatch 把最后一个顶点对放在倒数第二个点上）
+				TrailSmoothing.ResampleByArcLength(_spinDense, _points, TrailSamples, 2f);
 			}
 			else
 			{
+				// 普攻：固定枢轴 + 角度均匀采样（圆弧上角度均分 = 弧长均分）。
+				// ComputeTheta 用 SmoothStep，端点导数为 0，按参数均匀取点会在 SlashEnd/Follow 起点处
+				// 把一堆点堆在 92° 附近，半宽继续涨 → 面片内缘翻折叠色；按角度均分彻底避免。
+				// 枢轴是玩家局部锚点，玩家移动只整体平移，拖尾几何不变。
+				Vector2 pivot = GetSwingPivot(Owner);
+				float startAngle = Projectile.ai[0] + ComputeTheta(startT) * dirSign;
+				float endAngle = Projectile.ai[0] + ComputeTheta(endT) * dirSign;
 				for (int i = 0; i <= TrailSamples; i++)
 				{
-					float st = MathHelper.Lerp(startT, endT, i / (float)TrailSamples);
-					float rot = Projectile.ai[0] + ComputeTheta(st) * dirSign;
-					_points.Add(hand + rot.ToRotationVector2() * MidReach);
+					float angle = MathHelper.Lerp(startAngle, endAngle, i / (float)TrailSamples);
+					_points.Add(pivot + angle.ToRotationVector2() * MidReach);
 				}
-			}
 
-			// LuxTrailBridge/LuxTrailBatch 把最后一个顶点对放在倒数第二个点上：末尾补一个切线引导点
-			Vector2 lead = _points[^1] - _points[^2];
-			lead = lead.LengthSquared() > 0.0001f ? lead.SafeNormalize(Vector2.Zero) : Vector2.Zero;
-			_points.Add(_points[^1] + lead * 2f);
+				// LuxTrailBridge/LuxTrailBatch 把最后一个顶点对放在倒数第二个点上：末尾补一个切线引导点
+				Vector2 lead = _points[^1] - _points[^2];
+				lead = lead.LengthSquared() > 0.0001f ? lead.SafeNormalize(Vector2.Zero) : Vector2.Zero;
+				_points.Add(_points[^1] + lead * 2f);
+			}
 
 			float time = (float)Main.GlobalTimeWrappedHourly;
 

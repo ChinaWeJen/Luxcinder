@@ -155,7 +155,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 Projectile.localAI[2] = 0f;
                 Projectile.ai[1]--;
                 ReleaseSpiritArrow(aim, 0f, BurstSpeed);
-                Lighting.AddLight(Projectile.Center, new Color(255, 205, 110).ToVector3() * 0.35f);
+                Lighting.AddLight(Projectile.Center, SourceSpiritColors.Primary.ToVector3() * 0.35f);
                 return;
             }
 
@@ -177,7 +177,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                             DustID.GoldCoin,
                             dir * Main.rand.NextFloat(1.2f, 3.4f),
                             100,
-                            new Color(255, 235, 175),
+                            SourceSpiritColors.Soft,
                             Main.rand.NextFloat(0.8f, 1.3f));
                         burst.noGravity = true;
                     }
@@ -204,7 +204,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                                 DustID.GoldCoin,
                                 dir * Main.rand.NextFloat(1.2f, 2.6f),
                                 100,
-                                new Color(255, 220, 150),
+                                SourceSpiritColors.Soft,
                                 Main.rand.NextFloat(0.5f, 0.9f));
                             d.noGravity = true;
                         }
@@ -225,7 +225,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                     DustID.GoldCoin,
                     (Projectile.Center - spawn) * 0.09f,
                     100,
-                    new Color(255, 220, 150),
+                    SourceSpiritColors.Soft,
                     Main.rand.NextFloat(0.6f, 1.0f) * (0.5f + 0.5f * ChargeRatio));
                 d.noGravity = true;
                 d.fadeIn = 0.5f;
@@ -233,7 +233,7 @@ namespace Luxcinder.Content.Projectiles.Mission
 
             // 蓄力越足，光越亮
             Lighting.AddLight(Projectile.Center,
-                new Color(255, 205, 110).ToVector3() * (0.25f + 0.75f * ChargeRatio));
+                SourceSpiritColors.Primary.ToVector3() * (0.25f + 0.75f * ChargeRatio));
         }
         public override bool PreDraw(ref Color lightColor)
         {
@@ -267,13 +267,13 @@ namespace Luxcinder.Content.Projectiles.Mission
 
                     //  前向锥：拉长的柔光，给"朝哪打"的方向感
                     sb.Draw(tear, muzzle, null,
-                        new Color(255, 196, 105) * (0.55f * env),
+                        SourceSpiritColors.Primary * (0.55f * env),
                         ang, tear.Size() * 0.5f,
                         new Vector2(0.22f, 0.07f) * grow, SpriteEffects.None, 0f);
 
                     //  十字眩光：枪口爆闪主体（和蓄力光球完全不同的形状）
                     sb.Draw(cross, muzzle, null,
-                        new Color(255, 244, 220) * (0.85f * env),
+                        SourceSpiritColors.Core * (0.85f * env),
                         ang + flash * 0.5f, cross.Size() * 0.5f,
                         0.055f * grow, SpriteEffects.None, 0f);
 
@@ -294,12 +294,12 @@ namespace Luxcinder.Content.Projectiles.Mission
             // 外层金光球：0.10 → 0.35
             float scale = MathHelper.Lerp(0.10f, 0.35f, ratio) * pulse;
             sb.Draw(flare, center, null,
-                new Color(255, 205, 110) * (0.45f + 0.40f * ratio),
+                SourceSpiritColors.Primary * (0.45f + 0.40f * ratio),
                 0f, flare.Size() * 0.5f, scale, SpriteEffects.None, 0f);
 
             // 内层白芯
             sb.Draw(flare, center, null,
-                new Color(255, 245, 215) * (0.30f + 0.45f * ratio),
+                SourceSpiritColors.Core * (0.30f + 0.45f * ratio),
                 0f, flare.Size() * 0.5f, scale * 0.55f, SpriteEffects.None, 0f);
 
             // 环绕光点：半径随蓄力扩大
@@ -311,7 +311,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 Vector2 p = center + ang.ToRotationVector2() * radius;
                 float s = MathHelper.Lerp(0.16f, 0.34f, ratio) * (0.85f + 0.15f * MathF.Sin(time * 6f + i));
                 sb.Draw(orb, p, null,
-                    new Color(255, 225, 165) * (0.55f + 0.35f * ratio),
+                    SourceSpiritColors.Soft * (0.55f + 0.35f * ratio),
                     ang, orb.Size() * 0.5f, s, SpriteEffects.None, 0f);
             }
 

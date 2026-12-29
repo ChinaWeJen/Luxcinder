@@ -42,7 +42,12 @@ namespace Luxcinder.Systems.Vowrose
 		private readonly float[] _peaks = new float[BandCount];
 		private readonly float[] _latest = new float[BandCount];   // 本批新分析值（取 max）
 		private readonly float[] _target = new float[BandCount];   // 上次发布的稳定目标
+		private readonly float[] _prevTarget = new float[BandCount]; // 上一批目标（算谱通量）
 		private bool _hasLatest;
+		private float _flux;
+		private float _fluxAverage;
+		private float _beatPulse;
+		private int _beatCooldown;
 		private readonly float[] _mono = new float[FftSize];
 		private readonly float[] _re = new float[FftSize];
 		private readonly float[] _im = new float[FftSize];
@@ -58,6 +63,15 @@ namespace Luxcinder.Systems.Vowrose
 
 		/// <summary>各频段峰值保持（慢衰减，用于 VU 峰值帽）。</summary>
 		public float[] Peaks => _peaks;
+
+		/// <summary>当前谱通量（0~1，各频段正向增量归一化，用于真节拍检测）。</summary>
+		public float Flux => _flux;
+
+		/// <summary>节拍脉冲包络（0~1，检测到节拍时跳到 1 后指数衰减）。</summary>
+		public float BeatPulse => _beatPulse;
+
+		/// <summary>当前曲目播放进度 0~1（循环曲目在循环区间内回卷）；未知时返回 0。</summary>
+		public virtual float TrackProgress => 0f;
 
 		/// <summary>声道数（降混用）。</summary>
 		protected readonly int Channels;
@@ -98,20 +112,54 @@ namespace Luxcinder.Systems.Vowrose
 		/// <param name="deltaSeconds">本帧时长（通常 1/60）。</param>
 		public void PublishSpectrum(float deltaSeconds)
 		{
-			// 来新音频块时才刷新目标；没来就保持上一帧的目标，让 bar 稳住
+			// 帧率无关的指数平滑：起音快、回落慢（60 fps ≈ 起音 0.35 / 回落 0.11）
+			float dt = Math.Clamp(deltaSeconds, 1f / 240f, 1f / 20f);
+
+			// 来新音频块时才刷新目标；没来就保持上一帧的目标，让 bar/曲线稳住
 			if (_hasLatest)
 			{
+				float fluxSum = 0f;
 				for (int i = 0; i < BandCount; i++)
 				{
-					_target[i] = _latest[i];
+					float next = _latest[i];
+					_target[i] = next;
 					_latest[i] = 0f;
+
+					float rise = next - _prevTarget[i];
+					if (rise > 0f)
+						fluxSum += rise;
+					_prevTarget[i] = next;
 				}
 
 				_hasLatest = false;
+
+				// 谱通量：各频段正向增量均值（0~1）。鼓点/重拍会同时抬升多段 ⇒ 明显高于移动均值
+				float flux = MathHelper.Clamp(fluxSum / BandCount * 3.2f, 0f, 1f);
+				float fluxSmooth = 1f - MathF.Exp(-dt * 3f);
+				_fluxAverage += (flux - _fluxAverage) * fluxSmooth;
+
+				if (_beatCooldown > 0)
+					_beatCooldown--;
+
+				if (flux > _fluxAverage * 1.30f + 0.035f && _beatCooldown <= 0)
+				{
+					_beatPulse = 1f;
+					_beatCooldown = 8;
+				}
+
+				_flux = flux;
+			}
+			else
+			{
+				_flux *= MathF.Exp(-dt * 12f);
+				if (_beatCooldown > 0)
+					_beatCooldown--;
 			}
 
-			// 帧率无关的指数平滑：起音快、回落慢（60 fps ≈ 起音 0.35 / 回落 0.11）
-			float dt = Math.Clamp(deltaSeconds, 1f / 240f, 1f / 20f);
+			_beatPulse *= MathF.Exp(-dt * 6.5f);
+			if (_beatPulse < 0.001f)
+				_beatPulse = 0f;
+
 			float attack = 1f - MathF.Exp(-dt * 26f);
 			float release = 1f - MathF.Exp(-dt * 7f);
 			float peakDecay = MathF.Exp(-dt * 2.2f);
@@ -335,6 +383,28 @@ namespace Luxcinder.Systems.Vowrose
 			_loopEnd = probe.loopEnd;
 		}
 
+		public override float TrackProgress
+		{
+			get
+			{
+				try
+				{
+					long start = _loopStart;
+					long end = _loopEnd > _loopStart ? _loopEnd : _reader.TotalSamples;
+					long span = end - start;
+					if (span <= 0)
+						return 0f;
+
+					float p = (_reader.SamplePosition - start) / (float)span;
+					return MathHelper.Clamp(p - MathF.Floor(p), 0f, 1f);
+				}
+				catch
+				{
+					return 0f;
+				}
+			}
+		}
+
 		/// <summary>只开一次解码器：采样率 / 声道数 / 循环标签一起探，避免对同一流重复构造。</summary>
 		private static (VorbisReader, int, int, int, int) Open(Stream stream)
 		{
@@ -476,6 +546,26 @@ namespace Luxcinder.Systems.Vowrose
 			SubmitPcm16InPlace(read);
 		}
 
+		public override float TrackProgress
+		{
+			get
+			{
+				try
+				{
+					long total = _dataEnd - _dataStart;
+					if (total <= 0)
+						return 0f;
+
+					float p = (_stream.Position - _dataStart) / (float)total;
+					return MathHelper.Clamp(p - MathF.Floor(p), 0f, 1f);
+				}
+				catch
+				{
+					return 0f;
+				}
+			}
+		}
+
 		/// <summary>只读到 data 区块末尾，别把后面别的 chunk 当音频。</summary>
 		private int ReadClamped(int count)
 		{
@@ -508,6 +598,26 @@ namespace Luxcinder.Systems.Vowrose
 		private Mp3AnalyzedTrack((MP3Stream mp3, int rate) probe) : base(probe.rate, 2)
 		{
 			_mp3 = probe.mp3;
+		}
+
+		public override float TrackProgress
+		{
+			get
+			{
+				try
+				{
+					long total = _mp3.Length;
+					if (total <= 0)
+						return 0f;
+
+					float p = _mp3.Position / (float)total;
+					return MathHelper.Clamp(p - MathF.Floor(p), 0f, 1f);
+				}
+				catch
+				{
+					return 0f;
+				}
+			}
 		}
 
 		private static (MP3Stream, int) Open(Stream stream)

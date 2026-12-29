@@ -818,6 +818,7 @@ Content/
    RaniaPortalArrivalProjectile.cs
    SourceSpiritArrow.cs
    SourceSpiritCharge.cs
+   SourceSpiritColors.cs
    SourceSpiritInspectShot.cs
    SourceSpiritInspectVfx.cs
    SourceSpiritOrbitRing.cs
@@ -1510,15 +1511,18 @@ Shared/LuxScriptCore/
  LuxScriptParser.cs
  LuxScriptRichTextScanner.cs
  LuxScriptValidator.cs
-Systems/Vowrose/
- IVowroseBullseyeAnchor.cs
- VowroseAudioTrack.cs
- VowroseAuraRules.cs
- VowroseAuraSystem.cs
- VowroseAuraSystem.Rendering.cs
- VowroseGNPC.cs
- VowroseMusicPlayer.cs
- VowrosePlayer.cs
+Systems/
+ Audio/FnaAudioAssertGuard.cs
+ Vowrose/
+  IVowroseBullseyeAnchor.cs
+  VowroseAudioTrack.cs
+  VowroseAuraRules.cs
+  VowroseAuraSystem.cs
+  VowroseAuraSystem.Rendering.cs
+  VowroseGNPC.cs
+  VowroseMusicPlayer.cs
+  VowrosePlayer.cs
+  VowroseVisualizerConfig.cs
 Luxcinder.cs
 MathFix.cs
 Program.cs
@@ -1538,7 +1542,7 @@ Microsoft.NETCore.App.Ref/System.Text.Json.SourceGeneration.dll
 Microsoft.NETCore.App.Ref/System.Text.RegularExpressions.Generator.dll
 
 [metadataReferences]
-../../../../../Desktop/Steam01/steamapps/common/tModLoader/
+../../../../../../Desktop/Steam01/steamapps/common/tModLoader/
  Libraries/
   basic.reference.assemblies.net80/1.5.0/lib/netstandard2.0/Basic.Reference.Assemblies.Net80.dll
   CsvHelper/2.0.0.0/CsvHelper.dll
@@ -1619,7 +1623,7 @@ lib/
  SubworldLibrary.dll
 
 [analyzerReferences]
-../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
+../../../../../../Desktop/Steam01/steamapps/common/tModLoader/Libraries/tModCodeAssist/1.0.0/
  tModCodeAssist.CodeFixes.dll
  tModCodeAssist.dll
 <NETSDK>/Sdks/Microsoft.NET.Sdk/analyzers/

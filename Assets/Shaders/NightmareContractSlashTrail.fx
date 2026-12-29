@@ -1,21 +1,31 @@
-// NightmareContractSlashTrail.fx — 噩梦契约挥舞拖尾（2026-12-20 外观重做：深渊裂隙 · 双弧梦魇）
-// 契约同 BloodSlashTrail.fx（LuxPrimitiveTrail 顶点带）：
-//   uNoise(s1) / uWorldViewProjection / uTime / Technique1
+// NightmareContractSlashTrail.fx — 噩梦契约挥舞拖尾（2026-12-22 重新设计：蚀月刃 · 星渊墨痕）
+// 契约同 BloodSlashTrail.fx（LuxPrimitiveTrail 顶点带，Additive）：
+//   uNoise(s1) / uWorldViewProjection / uTime / uFlip / uScale / uNear / uHead / Technique1
 //   TEXCOORD.x = 沿轨迹进度（0 尾旧 → 1 头新），TEXCOORD.y = 横截面 0~1，z = 半宽。
-// 横截面左右对称（二段上撩反向扫掠，内外侧不能写死）。
 //
-// 视觉设计（彻底换稿）：
-//   - 轮廓不再是平滑月牙：R(fBm) + B(turbulence) 把两侧边缘啃成云絮缺口；
-//   - 中央压出虚空暗腔，一根被噪声推挤的锯齿亮脊从黑里跳出来；
-//   - 两侧冷月光边被流动噪声切断成一段段冷焰（不再从头亮到尾）；
-//   - G(ridged fBm) 叠两路、被雾流推歪 → 分叉雷纹裂隙，替代原来的单路山脊；
-//   - 梦幻潮汐改成细亮环 + 回声环，星屑用 B 高阈值并偏到两侧。
-// 噪声 = ProceduralNoises.FractalNoise（RGB 灰度，A=255，无缝平铺）：
-//   R = fBm（雾流 / 云絮），G = ridged fBm（雷纹），B = turbulence（翻滚 / 星屑）。
+// 设计参考（Infernum / Calamity 先例，非旧版对称月牙）：
+//   - ExobladeSlashShader.fx：非对称截面深浅分布 + 外沿白热切割刃 + 沿轨迹推移的亮带；
+//   - SideStreakTrail.fx / HeavenlyGaleTrailShader.fx：极窄锐利亮边 + 指数衰减辉光；
+//   - Shadowflame.fx / BloodGeyser.fx：把 fade map 旋转 90°（outer 作 U、along 作 V）滚动，得到横向流动的丝纹。
+// 整体：刀尖侧（outer=1）一条冷月白切割刃，向内渐暗成靛紫墨雾；内侧被墨丝撕开成飘散缺口；
+// 沿弧有流光扫过 + 少量星屑；不再使用对称双光边/中央亮脊。
+//
+// 贴图来源：VFExtra by Niels Dewitte（https://www.nielsdewitte.be/VFExtra/ ，CC BY 4.0）
+// 由 Tools/Art/GenerateVFExtraTrailPack.ps1 打包为 Assets/Textures/Trails/NightmareVF.png
+// （RGB 数据、A=255、1024x1024 无缝平铺；FNA/tML 按 alpha 预乘 RGB，所以数据只放 RGB）：
+//   R = SmearNoise/T_SmearNoise005（墨流/云絮）
+//   G = SmearNoise/T_SmearVoronoise010（盘旋丝脊 → 横向流动 fade map）
+//   B = DisplaceNoise/T_DisplacePatternBlur010（分叉裂纹 → 内侧撕裂墨丝）
+//   s2 额外层 = Noise/T_GradientNoise009（飘散雾丝/墨云）
 sampler uNoise : register(s1);
+sampler uNoise2 : register(s2);
 
 matrix uWorldViewProjection;
 float uTime;
+float uFlip;   // 0 = 顺时针扫弧（across=0 是外侧），1 = 逆时针扫弧（across=1 是外侧）
+float uScale;  // 伪 3D 刀身缩放（Projectile.scale，约 0.70~1.30）
+float uNear;   // 伪 3D 归一化深度（0=最远 1=最近，与 DrawBlade 的 depthLight 同源）
+float uHead;   // 头部收尖/淡出占 along 的比例（宿主按固定弧长换算，约 0.025~0.20）
 
 struct VertexShaderInput
 {
@@ -42,87 +52,130 @@ VertexShaderOutput VS_Main(in VertexShaderInput input)
     return output;
 }
 
+float3 ScreenAdd(float3 acc, float3 color, float amount)
+{
+    return acc + (1.0 - acc) * color * saturate(amount);
+}
+
+float Hash21(float2 p)
+{
+    p = frac(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return frac(p.x * p.y);
+}
+
 float4 PS_Main(VertexShaderOutput input) : COLOR0
 {
     float4 color = input.Color;
-    float2 uv = input.TextureCoordinates.xy;
-    float along = saturate(uv.x);       // 0 = 尾（旧），1 = 头（新）
-    float across = saturate(uv.y);      // 0/1 = 两侧边缘，0.5 = 月牙中心
-    float center = abs(across * 2.0 - 1.0); // 0 = 中心线，1 = 两侧边缘
+    float2 uv = saturate(input.TextureCoordinates.xy);
+    float along = uv.x;       // 0 = 尾（旧），1 = 头（新）
+    float across = uv.y;      // 0/1 = 几何两侧边缘
+    float t = uTime;
 
-    // ---------------------------------------------------------------- 分形噪声场
-    float flowU = along * 1.35 - uTime * 0.42;
-    float flowV = across * 0.95 + 0.19;
-    float nA = tex2D(uNoise, float2(frac(flowU), frac(flowV))).r;
-    float nB = tex2D(uNoise, float2(frac(flowU * 2.10 + 0.31), frac(flowV * 1.75 + 0.47))).r;
-    float churn = tex2D(uNoise, float2(frac(along * 0.80 - uTime * 0.33 + 0.41), frac(across * 1.35 + 0.71))).b;
-    float flow = nA * 0.60 + nB * 0.28 + churn * 0.12;
-    float wisp = pow(saturate(flow * 1.40 - 0.17), 1.55);
+    // 物理截面：outerGeo=0 内缘、1 外缘，0.5 = 几何中心线（宿主把拖尾点对齐到底晕刀尖，中心线就是刀尖路径）
+    float outerGeo = lerp(1.0 - across, across, saturate(uFlip));
+    // 设计截面 outer：把亮刃（设计 outer≈0.79）映射到物理中心线 0.5，让亮刃正好压在刀尖路径上；
+    // 外半侧只保留 0.21 宽的细边（原设计外沿占比），多余的外带宽淡出，避免拖尾半径被放大。
+    float outer = outerGeo <= 0.5 ? outerGeo * 1.58 : saturate(0.79 + (outerGeo - 0.5));
+    float outerTrim = 1.0 - smoothstep(0.71, 0.80, outerGeo);
 
-    // 两路雷纹裂隙：G 通道 ridged fBm 自带分叉山脊，用 flow 把坐标推歪随雾流扭动
-    float ridgeA = tex2D(uNoise, float2(frac(along * 1.55 - uTime * 0.88 + (nA - 0.5) * 0.20 + 0.07),
-                                          frac(across * 1.05 + (flow - 0.5) * 0.42 + 0.17))).g;
-    float ridgeB = tex2D(uNoise, float2(frac(along * 2.70 + uTime * 0.62 - (flow - 0.5) * 0.16 + 0.37),
-                                          frac(across * 1.75 - (churn - 0.5) * 0.30 + 0.61))).g;
-    float crackA = pow(saturate(ridgeA * 1.28 - 0.24), 4.4);
-    float crackB = pow(saturate(ridgeB * 1.30 - 0.34), 5.2);
-    float crack = saturate(crackA + crackB * 0.55);
+    // 伪 3D 同步：刀身近大远小，纹理特征大小/边缘宽度/整体亮度跟着 scale/depth 走
+    float near = saturate(uNear);
+    float scaleMix = saturate((uScale - 0.70) / 0.60);
+    float patternZoom = lerp(1.06, 0.94, scaleMix); // 近处纹样略放大，远处略缩小
+    float depthFade = lerp(0.70, 1.06, near);
+
+    // 几何边界软收口：以前直接让 across=0/1 落到非零轮廓上，会露出硬切直边
+    float edgeSoft = smoothstep(0.0, 0.14, across) * (1.0 - smoothstep(0.86, 1.0, across));
+    float tail = smoothstep(0.0, 0.22, along);
+    // 头部淡出与几何收尖共用同一个固定短弧长（uHead），不再按整条弧 12% 硬淡；
+    // 挥砍扫角很大时，按比例淡出同样会把拖尾拉成吸向刀尖的长针。
+    float headRange = clamp(uHead, 0.02, 0.35);
+    float head = 1.0 - smoothstep(1.0 - headRange, 1.0, along);
+
+    // ---------------------------------------------------------------- VFExtra 三通道场
+    // R 墨流：沿轨迹缓缓漂移，作为主体明暗与墨雾密度
+    float inkA = tex2D(uNoise, float2(frac(along * 0.85 * patternZoom - t * 0.25 + 0.11), frac(outer * 0.72 * patternZoom + 0.13))).r;
+    float inkB = tex2D(uNoise, float2(frac(along * 1.65 * patternZoom - t * 0.42 + 0.43), frac(outer * 1.28 * patternZoom + 0.57))).r;
+    // s2 额外层：独立墨云/雾丝，慢速漂移，补足墨体层次与飘散雾幕
+    float mistA = tex2D(uNoise2, float2(frac(along * 0.60 * patternZoom - t * 0.20 + 0.07), frac(outer * 0.50 * patternZoom + 0.27))).r;
+    float mistB = tex2D(uNoise2, float2(frac(along * 1.20 * patternZoom - t * 0.34 + 0.51), frac(outer * 0.98 * patternZoom + 0.73))).r;
+    float mist = mistA * 0.62 + mistB * 0.38;
+    float ink = inkA * 0.52 + inkB * 0.30 + mist * 0.18;
+
+    // G 丝脊：旋转 90° 当 fade map 滚动（outer→U，along→V），形成横向丝纹而不是顺弧平行线
+    float filA = tex2D(uNoise, float2(frac(outer * 0.90 * patternZoom + 0.16 + sin(t * 0.6) * 0.02), frac(along * 0.95 * patternZoom - t * 0.55))).g;
+    float filB = tex2D(uNoise, float2(frac(outer * 1.70 * patternZoom + 0.47), frac(along * 1.75 * patternZoom - t * 0.95))).g;
+    float fil = filA * 0.65 + filB * 0.35;
+
+    // B 分叉纹：只作为墨体内部的细裂纹理（受 fan 内缘收口约束，不再撕破内缘）
+    float tearA = tex2D(uNoise, float2(frac(outer * 1.15 * patternZoom + 0.23 + (inkA - 0.5) * 0.10), frac(along * 1.35 * patternZoom - t * 0.50))).b;
+
+    // ---------------------------------------------------------------- 轻量解析星屑
+    float2 starUv = float2(along * 14.0 * patternZoom + t * 0.45, outer * 5.5 * patternZoom);
+    float2 starCell = floor(starUv);
+    float2 starF = frac(starUv) - 0.5;
+    float sh = Hash21(starCell);
+    float2 starOff = float2(Hash21(starCell + 7.1), Hash21(starCell + 13.7)) - 0.5;
+    float starD = length(starF - starOff * 0.7);
+    float starSide = smoothstep(0.20, 0.48, outer) * (1.0 - smoothstep(0.72, 0.86, outer));
+    float star = smoothstep(0.14, 0.0, starD) * smoothstep(0.68, 0.80, sh)
+        * (0.55 + 0.45 * sin(t * 6.5 + sh * 40.0 + along * 9.0)) * starSide;
 
     // ---------------------------------------------------------------- 形状
-    // 被 fBm/turbulence 啃噬的月牙轮廓：中心厚实、两侧碎成缺口
-    float bodyRaw = saturate((1.0 - center) + (nA - 0.5) * 0.42 + (churn - 0.5) * 0.18);
-    float body = bodyRaw * bodyRaw * (3.0 - 2.0 * bodyRaw);
+    // 扇形墨刃：内缘改成干净平滑的收口（不再让墨流/分叉纹把内缘撕出锯齿缺口），外沿刃保持原样
+    float fan = smoothstep(0.10, 0.32, outer);
+    float mistVeil = smoothstep(0.32, 0.86, mist) * smoothstep(0.16, 0.55, outer) * fan;
 
-    // 双弧冷月光边：被流动噪声切成一段段冷焰，不再是一条死亮线
-    float edgeD = (center - 0.80) / 0.085;
-    float rimBand = exp(-edgeD * edgeD);
-    float rimBreak = smoothstep(0.24, 0.68, nA * 0.62 + churn * 0.38);
-    float rim = rimBand * (0.30 + 0.70 * rimBreak);
+    // 冷月白切割刃：贴着 outer≈0.79 走，轻微被墨流推弯；近处刃更宽更亮
+    float edgePos = 0.79 + (inkA - 0.5) * 0.05 + (fil - 0.5) * 0.035;
+    float cutWidth = 0.048 * lerp(0.90, 1.10, near);
+    float cutD = (outer - edgePos) / cutWidth;
+    float cutLine = exp(-cutD * cutD);
+    float cutCore = exp(-(cutD * 2.15) * (cutD * 2.15));
 
-    // 中央虚空暗腔 + 锯齿亮脊（亮脊宽度被噪声推挤）
-    float voidMask = pow(saturate(1.0 - center * 1.85), 2.1);
-    float spineCenter = center + (nB - 0.5) * 0.13;
-    float spine = pow(saturate(1.0 - spineCenter * 2.35), 7.0);
+    // 沿轨迹从头部向尾部推移的流光带（Exoblade/SideStreak 式扫光）
+    float sweepPos = frac(t * 0.72);
+    float sweepD = (along - sweepPos) / 0.15;
+    float sweep = exp(-sweepD * sweepD);
 
-    // 梦境潮汐环：沿刀路扫过的细亮环 + 一道更细的回声环
-    float ringPhase = along * 9.0 - uTime * 3.6 + center * 2.8 + flow * 3.2;
-    float ring = pow(saturate(sin(ringPhase) * 0.5 + 0.5), 9.0);
-    ring += 0.35 * pow(saturate(sin(ringPhase * 2.0 + 1.2) * 0.5 + 0.5), 12.0);
-
-    // 星屑：B 高阈值取稀疏冷光点，避开中央暗腔
-    float seed = tex2D(uNoise, float2(frac(along * 11.0 + uTime * 1.30), frac(across * 4.1 + 0.57))).b;
-    float twinkle = 0.70 + 0.30 * sin(uTime * 6.5 + along * 37.0);
-    float stars = pow(saturate(seed * 1.95 - 1.12), 5.0) * twinkle * smoothstep(0.16, 0.62, center);
-
-    // ---------------------------------------------------------------- 配色
+    // ---------------------------------------------------------------- 配色 / 屏幕式合成
     float3 hot = color.rgb;                           // 顶点色：深靛 → 亮紫
-    float3 midnight = float3(0.10, 0.025, 0.28);      // 暗部虚空
-    float3 violet = float3(0.62, 0.24, 1.00);         // 亮紫裂隙
-    float3 moon = float3(0.70, 0.84, 1.00);           // 冷月光边
-    float3 coreCol = float3(0.96, 0.80, 1.00);        // 锯齿亮脊
-    float3 magenta = float3(1.00, 0.30, 0.86);        // 潮汐环高光
+    float3 midnight = float3(0.06, 0.025, 0.20);      // 最暗墨底
+    float3 indigo = float3(0.28, 0.20, 0.78);         // 靛蓝墨体
+    float3 violet = float3(0.64, 0.38, 1.00);         // 亮紫丝纹
+    float3 moon = float3(0.72, 0.86, 1.00);           // 冷月光刃
+    float3 pale = float3(0.93, 0.88, 1.00);           // 刃芯/星屑
 
-    float3 rgb = hot * (0.54 + 0.64 * flow);
-    // 中央暗腔压成虚空靛蓝，让裂隙和亮脊从黑里跳出来
-    rgb = lerp(rgb, midnight + hot * 0.26, voidMask * 0.58);
-    // 冷月光碎边
-    rgb += moon * rim * (0.28 + 0.24 * crackA);
-    // 紫色分叉雷纹
-    rgb += violet * crack * (0.28 + 0.26 * wisp) * (0.35 + 0.65 * body);
-    // 锯齿亮脊（偏冷白紫）
-    rgb += coreCol * spine * (0.24 + 0.20 * flow);
-    // 梦幻潮汐
-    rgb += magenta * ring * body * 0.18;
+    float headBias = smoothstep(0.18, 0.92, along);
+    float depthMix = saturate(outer * 1.15);
+
+    float3 light = float3(0.0, 0.0, 0.0);
+    // 主体：内侧暗、外侧亮（Exoblade 式截面深浅）
+    float3 bodyCol = lerp(midnight, lerp(indigo, hot, saturate(0.30 + 0.70 * headBias)), depthMix);
+    bodyCol = lerp(bodyCol, violet, (fil * 0.30 + tearA * 0.10 + mist * 0.08) * depthMix);
+    float bodyAmt = fan * (0.42 + 0.50 * smoothstep(0.25, 0.78, ink) + 0.08 * mist) * (0.62 + 0.22 * headBias) * lerp(0.90, 1.08, near);
+    light = ScreenAdd(light, bodyCol, bodyAmt * 0.80);
+
+    // 细丝能量纹（只在外半侧，软过渡）
+    float vein = smoothstep(0.42, 0.92, fil) * smoothstep(0.24, 0.72, outer) * fan;
+    light = ScreenAdd(light, violet, vein * 0.40);
+    // 额外雾丝层：慢速飘散在墨体上的淡紫雾幕
+    light = ScreenAdd(light, lerp(indigo, violet, 0.50), mistVeil * 0.16);
+
+    // 冷月白切割刃 + 刃芯
+    float cutPower = cutLine * (0.55 + 0.35 * headBias + 0.30 * sweep);
+    light = ScreenAdd(light, moon, cutPower * 0.95);
+    light = ScreenAdd(light, pale, cutCore * (0.35 + 0.35 * headBias + 0.35 * sweep) * 0.85);
+
+    // 扫光掠过墨体
+    light = ScreenAdd(light, lerp(violet, moon, 0.40), sweep * fan * smoothstep(0.20, 0.75, outer) * 0.34);
+
     // 星屑
-    rgb += float3(0.88, 0.80, 1.00) * stars * 0.76;
+    light = ScreenAdd(light, pale, star * 0.95 * fan);
 
-    // ---------------------------------------------------------------- 收口
-    float tail = smoothstep(0.0, 0.20, along);
-    float head = 1.0 - smoothstep(0.95, 1.0, along);
-    float alpha = color.a * body * tail * head
-        * (0.52 + 0.50 * flow) * (0.72 + 0.24 * rim + 0.14 * spine);
-    alpha *= 0.86 + 0.14 * smoothstep(0.35, 0.85, churn);
-    return float4(rgb, alpha);
+    float opacity = saturate(color.a * edgeSoft * tail * head * depthFade * outerTrim);
+    return float4(light, opacity);
 }
 
 technique Technique1

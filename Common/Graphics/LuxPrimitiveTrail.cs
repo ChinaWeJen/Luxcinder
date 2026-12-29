@@ -64,6 +64,12 @@ namespace Luxcinder.Common.Graphics
 
         public void Draw(IEnumerable<Vector2> originalPositions, Vector2 generalOffset, Texture2D noiseTexture, float time, bool closed = false)
         {
+            Draw(originalPositions, generalOffset, noiseTexture, null, time, closed);
+        }
+
+        /// <summary>双纹理入口：noiseTexture 绑 s1，extraTexture 绑 s2（需要 shader 声明 register(s2)）。</summary>
+        public void Draw(IEnumerable<Vector2> originalPositions, Vector2 generalOffset, Texture2D noiseTexture, Texture2D extraTexture, float time, bool closed = false)
+        {
             if (Main.dedServ || originalPositions is null || noiseTexture?.IsDisposed != false || _effect.IsDisposed)
                 return;
 
@@ -79,8 +85,12 @@ namespace Luxcinder.Common.Graphics
                 points = _materialized;
             }
 
-            LuxTrailBridge.Draw(points, generalOffset, _widthAdapter, _colorAdapter, _effect, noiseTexture,
-                time, _smootheningPointCount, _useSmoothening, closed);
+            if (extraTexture is { IsDisposed: false })
+                LuxTrailBridge.Draw(points, generalOffset, _widthAdapter, _colorAdapter, _effect, noiseTexture, extraTexture,
+                    time, _smootheningPointCount, _useSmoothening, closed);
+            else
+                LuxTrailBridge.Draw(points, generalOffset, _widthAdapter, _colorAdapter, _effect, noiseTexture,
+                    time, _smootheningPointCount, _useSmoothening, closed);
         }
     }
 }

@@ -11,10 +11,18 @@ internal static class AncientDeepLightPortalSounds
 {
     private const string RepairSoundPath =
         "Luxcinder/Assets/Sounds/Building/AncientDeepLightPortal/PortalRepairSoundEffect";
+    private const string ActivationSoundPath =
+        "Luxcinder/Assets/Sounds/Building/AncientDeepLightPortal/PortalActivationSoundEffect";
+    private const string MaskStartSoundPath =
+        "Luxcinder/Assets/Sounds/Building/AncientDeepLightPortal/MaskStartSound";
     private const string AmbientSoundPath =
         "Luxcinder/Assets/Sounds/Building/AncientDeepLightPortal/PortalAmbient";
 
     private static readonly SoundStyle RepairSound = new(RepairSoundPath);
+    private static readonly SoundStyle ActivationSound = new(ActivationSoundPath);
+    private static readonly SoundStyle MaskStartSound = new(MaskStartSoundPath);
+    private static readonly System.Collections.Generic.Dictionary<Point, SlotId> MaskSlots = new();
+    private static readonly System.Collections.Generic.Dictionary<Point, SlotId> ActivationSlots = new();
     private static readonly System.Collections.Generic.Dictionary<Point, SlotId> RepairSlots = new();
     private static SlotId? _ambientSlot;
     internal static readonly SoundStyle AmbientSound = new(AmbientSoundPath)
@@ -35,8 +43,30 @@ internal static class AncientDeepLightPortalSounds
             RepairSlots[topLeft] = slot;
     }
 
+    public static void PlayActivation(Point topLeft)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        Vector2 soundPosition = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
+        SlotId slot = SoundEngine.PlaySound(ActivationSound, soundPosition);
+        if (slot != SlotId.Invalid)
+            ActivationSlots[topLeft] = slot;
+    }
+
+    public static void PlayMaskStart(Point topLeft)
+    {
+        if (Main.netMode == NetmodeID.Server)
+            return;
+        Vector2 soundPosition = AncientDeepLightPortalShared.GetApertureWorldCenter(topLeft);
+        SlotId slot = SoundEngine.PlaySound(MaskStartSound, soundPosition);
+        if (slot != SlotId.Invalid)
+            MaskSlots[topLeft] = slot;
+    }
+
     public static void UpdateMaskPause()
     {
+        UpdateSlots(MaskSlots);
+        UpdateSlots(ActivationSlots);
         UpdateSlots(RepairSlots);
         UpdateAmbientPause();
     }

@@ -1,6 +1,7 @@
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics;
 using Luxcinder.Common.Graphics.Particles;
+using Luxcinder.Common.Graphics.Vfx;
 using Terraria.ModLoader;
 
 namespace Luxcinder.Systems.Vowrose
@@ -12,7 +13,7 @@ namespace Luxcinder.Systems.Vowrose
 			if (Main.dedServ || Main.gameMenu)
 				return;
 
-			// 与 IceDaggerThrown.RenderPixelated 同配方：LuxPrimitiveTrail + RingTrail 闭合成环，零新贴图零粒子
+			// 与 IceDaggerThrown.RenderPixelated 同配方：LuxPrimitiveTrail + RingTrail 闭合成环，零粒子
 			Effect eff = LuxShader.RingTrail;
 			if (eff == null || eff.IsDisposed)
 				eff = LuxShader.MaliceTrail;
@@ -37,7 +38,7 @@ namespace Luxcinder.Systems.Vowrose
 				return;
 
 			// 注意：PostDrawTiles 进场时 vanilla 批为关闭状态（client.log 实证），直接 Begin，禁止 EnterShaderArea 的 End+Begin
-			// LinearWrap：trail 噪声照常 wrap，且 SoftBloomCircle 缩放后不走 point 采样（防颗粒）
+			// LinearWrap：trail 噪声照常 wrap
 			Main.spriteBatch.Begin(
 				SpriteSortMode.Immediate,
 				BlendState.Additive,
@@ -251,24 +252,12 @@ namespace Luxcinder.Systems.Vowrose
 			}
 		}
 
-		/// <summary>Phantom 系荧光配方：柔 bloom 光晕带（SoftBloomCircle 沿环铺点）托一条锐利同色芯线；
+		/// <summary>Phantom 系荧光配方：一条锐利同色芯线（3a 环缘柔晕已删）；
 		/// 双盘径向渐变底色由 PostDrawTiles 每佩戴者铺两层（外盘/内盘，本函数不再负责）。
 		/// 站着静止；大小只随 MoveFactor。</summary>
 		private static void DrawTrailRing(Vector2 center, float radiusPx, Color baseColor, Effect eff, Texture2D noise)
 		{
 			var worldPoints = BuildRingPoints(center, radiusPx);
-
-			Texture2D bloom = ProceduralNoises.SoftBloomCircle;
-			if (bloom != null && !bloom.IsDisposed)
-			{
-				Vector2 bloomOrigin = bloom.Size() * 0.5f;
-
-				// 环缘柔晕：64 颗沿环铺开，相邻重叠成连续辉光环（单颗低明度防过曝）
-				Color glowColor = TintForAdditive(baseColor, 0.14f);
-				for (int i = 0; i < 64; i++)
-					Main.spriteBatch.Draw(bloom, worldPoints[i] - Main.screenPosition, null, glowColor,
-						0f, bloomOrigin, 0.2f, SpriteEffects.None, 0);
-			}
 
 			// 锐利芯线：同色饱和，不掺白；横截面 band³ 让线自己羽化
 			var core = new LuxPrimitiveTrail(_ => 4.5f, _ => baseColor * 0.9f, eff, 26, false);
@@ -331,34 +320,105 @@ namespace Luxcinder.Systems.Vowrose
 		}
 
 		/// <summary>
-		/// 检视 · 内圈音乐可视化（2026-11-17，2026-11-21 接入用户音乐）：按 Y 检视时，小圈化作一圈
-		/// <b>均衡器 bar 条</b>——96 根径向短柱围着内圈，<b>柱高与亮度都直接乘"音乐音量"</b>：
-		/// 设置里把音乐调小 → 柱子变矮变暗；调到 0 → 整圈不画。外侧柱 + 内侧镜像短柱 + 峰值帽 + 底鼓扩散环。
-		/// 颜色吃当前职业的内圈庇护色，峰越高越白。
+		/// 检视 · 内圈音乐可视化（2026-12-28：96 根径向柱升级为<b>填充向量曲线</b> + LuxSR 客制化增强）。
+		/// 曲线底部严格贴在内圈线（<see cref="VowrosePlayer.InnerRadiusPx"/>）上、只向外填充，不填内圈内部；
+		/// 96 段真频谱/伪频谱经轻量圆周平滑 + 环形斜率限幅后用周期 Catmull-Rom 插值成 288 个采样点，外缘叠亮轮廓线。
+		/// 可选的真节拍 flux 脉冲、高频火花、分频染色、极坐标波形裙摆、曲目进度弧与
+		/// 外圈联动读取 LuxSR 客制化配置（<see cref="VowroseVisualizerConfig"/>），未装 LuxSR 时默认全开。
 		/// <para>
 		/// <b>音乐来源与频谱</b>：
 		/// <list type="bullet">
 		/// <item><b>玩家自己导入的曲子</b>（<c>U</c> 键播放，见 <see cref="VowroseMusicPlayer"/>）——解码时顺手做 FFT，
 		/// 这里直接读 <see cref="VowroseMusicPlayer.SpectrumBands"/> / <see cref="VowroseMusicPlayer.SpectrumPeaks"/>，
-		/// 是<b>真波谱</b>（鼓点、贝斯、人声、镲片各不相同）；</item>
+		/// 是<b>真波谱</b>（鼓点、贝斯、人声、镲片各不相同）；节拍用真谱通量包络 <see cref="VowroseMusicPlayer.BeatPulse"/>；</item>
 		/// <item><b>环境音乐</b>（<see cref="GetMusicAudible"/>）——FNA 流式播放不暴露 PCM，只能退回
-		/// 「曲目种子 + 三层整数波正弦 + 底鼓/镲片脉冲」的伪造频谱（<see cref="SpectrumSample"/>）。</item>
+		/// 「曲目种子 + 三层整数波正弦 + 底鼓/镲片脉冲」的伪造频谱（<see cref="SpectrumSample"/>），节拍也走时间伪节拍。</item>
 		/// </list>
 		/// </para>
-		/// <para>批次由 <see cref="PostDrawTiles"/> 统一开好（Additive + LinearWrap + GameViewMatrix），这里直接用世界坐标减屏偏。</para>
-		/// <para>不吃 vanity 隐藏：检视是玩家主动按 Y 的展示行为，藏了饰品也要能看。</para>
+		/// <para>填充三角形走裸设备 BasicEffect + DrawUserIndexedPrimitives，前后成对 End/Begin 保持外层 SpriteBatch 可正常收尾。</para>
+		/// <para>饰品设为不可见（<see cref="VowrosePlayer.VanityHidden"/>）时可视化随光环一起隐藏；音乐播放不受影响。</para>
 		/// </summary>
+		private const int VisualizerBars = 96;
+		private const int CurveSamples = 288;
+
+		private static readonly float[] _vizBandAmps = new float[VisualizerBars];
+		private static readonly float[] _vizBandPeaks = new float[VisualizerBars];
+		private static readonly float[] _vizCurveAmps = new float[VisualizerBars];
+		private static readonly float[] _vizCurveTemp = new float[VisualizerBars];
+		private static readonly float[] _curveOuterRadius = new float[CurveSamples];
+		private static readonly float[] _curveAmpAt = new float[CurveSamples];
+		private static readonly Color[] _curveColors = new Color[CurveSamples];
+		private static readonly VertexPositionColor[] _curveVertices = new VertexPositionColor[CurveSamples * 4];
+		private static readonly short[] _curveIndices = BuildCurveIndices();
+		private static BasicEffect _curveEffect;
+		private static GraphicsDevice _curveEffectDevice;
+
+		public override void Unload()
+		{
+			// mod 卸载/重载可能发生在 .NET 工作线程，直接 Dispose 图形资源会触发
+			// "most FNA3D audio/graphics functions must be called on the main thread"；
+			// 队列到主线程再释放（与 VowroseMusicPlayer.Unload 同惯例）。
+			BasicEffect effect = _curveEffect;
+			_curveEffect = null;
+			_curveEffectDevice = null;
+			if (effect is not null && !Main.dedServ)
+				Main.QueueMainThreadAction(effect.Dispose);
+		}
+
+		private static short[] BuildCurveIndices()
+		{
+			var indices = new short[CurveSamples * 12];
+			int k = 0;
+
+			for (int i = 0; i < CurveSamples; i++)
+			{
+				int j = (i + 1) % CurveSamples;
+				short inI = (short)(i * 2);
+				short outI = (short)(i * 2 + 1);
+				short inJ = (short)(j * 2);
+				short outJ = (short)(j * 2 + 1);
+				indices[k++] = inI;
+				indices[k++] = outI;
+				indices[k++] = outJ;
+				indices[k++] = inI;
+				indices[k++] = outJ;
+				indices[k++] = inJ;
+			}
+
+			int skirtBase = CurveSamples * 2;
+			for (int i = 0; i < CurveSamples; i++)
+			{
+				int j = (i + 1) % CurveSamples;
+				short inI = (short)(skirtBase + i * 2);
+				short outI = (short)(skirtBase + i * 2 + 1);
+				short inJ = (short)(skirtBase + j * 2);
+				short outJ = (short)(skirtBase + j * 2 + 1);
+				indices[k++] = inI;
+				indices[k++] = outI;
+				indices[k++] = outJ;
+				indices[k++] = inI;
+				indices[k++] = outJ;
+				indices[k++] = inJ;
+			}
+
+			return indices;
+		}
+
 		private static void DrawInspectEqualizer()
 		{
 			Texture2D mp = ProceduralNoises.PixelationNoise;
 			if (mp is null || mp.IsDisposed)
 				return;
 
+			Texture2D bloom = ProceduralNoises.SoftBloomCircle;
+			if (bloom is not null && bloom.IsDisposed)
+				bloom = null;
+
 			// 音乐来源：U 键播放的本地音乐优先，否则回到环境音乐
 			bool ownMusic = VowroseMusicPlayer.IsPlaying;
 			float level = ownMusic ? VowroseMusicPlayer.Level : GetMusicAudible();
 			if (level <= 0.01f)
-				return;   // 音乐关了 / 当前没有曲目 → 不显示 bar 条（DxP 2026-11-17 明确要求）
+				return;   // 音乐关了 / 当前没有曲目 → 不显示可视化
 
 			float time = Main.GlobalTimeWrappedHourly;
 			int track = ownMusic ? VowroseMusicPlayer.VisualizerSeed : Main.curMusic;
@@ -368,96 +428,442 @@ namespace Luxcinder.Systems.Vowrose
 			float[] realPeaks = ownMusic ? VowroseMusicPlayer.SpectrumPeaks : null;
 			bool hasRealSpectrum = realBands is { Length: > 0 };
 
+			PrepareVisualizerBands(realBands, realPeaks, hasRealSpectrum, time, track);
+
+			float beat = hasRealSpectrum ? VowroseMusicPlayer.BeatPulse : FakeBeatPulse(time, track);
+			float highEnergy = GetHighEnergy(hasRealSpectrum, realBands, time, track);
+			VowroseVisualizerOptions options = VowroseVisualizerConfig.Read();
+
 			foreach (Player player in Main.ActivePlayers)
 			{
 				if (player.dead || !VowroseAuraRules.IsWearing(player))
 					continue;
 
 				var vp = player.GetModPlayer<VowrosePlayer>();
+				if (vp.VanityHidden)
+					continue;   // 饰品设为不可见 → 可视化随光环一起隐藏；音乐继续播放
 				float fade = vp.InspectFade;                       // 检视淡入淡出
 				if (fade * level <= 0.01f)
 					continue;
 
 				Vector2 center = player.Center - Main.screenPosition;
 				float ringR = vp.InnerRadiusPx;
-				float cull = ringR * 1.7f + 140f;
+				float cull = ringR * 1.9f + 180f;
 				if (center.X < -cull || center.X > Main.screenWidth + cull ||
 					center.Y < -cull || center.Y > Main.screenHeight + cull)
 					continue;
 
-				VowroseAuraPalette.GetColors(VowroseAuraRules.GetClass(player), out _, out Color innerColor);
+				VowroseAuraPalette.GetColors(VowroseAuraRules.GetClass(player), out Color outerColor, out Color innerColor);
 
-				const int Bars = 96;
-				float barW = MathHelper.Clamp(ringR * 0.0085f, 2.2f, 6f);
 				float maxLen = MathHelper.Clamp(ringR * 0.30f, 26f, 150f);
 				float spin = time * 0.16f;   // 整圈极慢自转，避免"死图"
 
-				for (int i = 0; i < Bars; i++)
+				if (options.FilledCurve)
 				{
-					float freq = i / (float)Bars;                       // 0 = 低频（起点）→ 1 = 高频
-					float amp;
-					float peak;
+					BuildInspectCurve(center, ringR, maxLen, spin, fade, level,
+						options.BeatPulse ? beat : 0f, innerColor, outerColor, options.BandTint, options.WaveSkirt, time);
 
-					if (hasRealSpectrum && i < realBands.Length)
-					{
-						// 真波谱：bar 顺序 = 对数频段顺序（0 = 最低频）
-						amp = realBands[i];
-						peak = realPeaks is not null && i < realPeaks.Length ? realPeaks[i] : amp;
-					}
-					else
-					{
-						amp = SpectrumSample(freq, time, track);
-						peak = MathF.Max(amp, SpectrumSample(freq, time - 0.26f, track) * 1.04f);   // 峰值保持（延迟取样，免状态）
-					}
+					int vertexCount = options.WaveSkirt ? CurveSamples * 4 : CurveSamples * 2;
+					int triangleCount = options.WaveSkirt ? CurveSamples * 4 : CurveSamples * 2;
+					DrawFilledCurvePrimitive(vertexCount, triangleCount);
+					DrawCurveOutline(mp, center, spin, ringR, fade, level);
 
-					float ang = spin + MathHelper.TwoPi * i / Bars;
-					Vector2 dir = ang.ToRotationVector2();
-					Vector2 at = center + dir * (ringR - barW * 0.5f);
-
-					// 外侧主柱：柱高 + 亮度都随「音乐音量」变化（音量调小 → 柱子变矮变暗；关音乐整圈不画）
-					float outerLen = (6f + maxLen * amp) * level;
-					Color barColor = TintForAdditive(Color.Lerp(innerColor, Color.White, amp * amp * 0.8f),
-						(0.18f + 0.62f * amp) * fade * level);
-					Main.spriteBatch.Draw(mp, at, null, barColor, ang, Vector2.Zero,
-						new Vector2(outerLen, barW), SpriteEffects.None, 0f);
-
-					// 内侧镜像短柱：短而暗，"声波内外对称"的读感
-					float innerLen = (4f + maxLen * amp * 0.42f) * level;
-					Color echoColor = TintForAdditive(innerColor, (0.10f + 0.26f * amp) * fade * level);
-					Main.spriteBatch.Draw(mp, at, null, echoColor, ang + MathHelper.Pi, Vector2.Zero,
-						new Vector2(innerLen, barW * 0.9f), SpriteEffects.None, 0f);
-
-					// 峰值帽：卡在历史最高点的一颗亮块（经典 VU 峰值保持）
-					Vector2 capPos = center + dir * (ringR + (6f + maxLen * peak) * level);
-					float capSize = barW * 1.8f;
-					Color capColor = TintForAdditive(Color.Lerp(innerColor, Color.White, 0.72f),
-						(0.40f + 0.45f * peak) * fade * level);
-					Main.spriteBatch.Draw(mp, capPos, null, capColor, ang, new Vector2(0.5f),
-						new Vector2(capSize), SpriteEffects.None, 0f);
-				}
-
-				// 底鼓扩散环：用户音乐吃低频段能量（真鼓点会跟着跳）；环境音乐退回"每 ~0.53 秒一拍"
-				float kick;
-				if (hasRealSpectrum)
-				{
-					int lowBands = Math.Min(10, realBands.Length);
-					float sum = 0f;
-					for (int b = 0; b < lowBands; b++)
-						sum += realBands[b];
-
-					kick = lowBands > 0 ? MathHelper.Clamp(sum / lowBands * 1.8f, 0f, 1f) : 0f;
+					if (options.HighSparks)
+						DrawHighSparks(bloom, center, spin, maxLen, fade, level, highEnergy, time, track);
 				}
 				else
 				{
-					kick = 1f - (time * 1.9f) % 1f;
+					DrawClassicBars(mp, center, ringR, maxLen, spin, fade, level, innerColor, outerColor, options.BandTint);
 				}
 
-				if (kick > 0.04f)
+				if (options.BeatPulse)
+					DrawBeatRipple(mp, center, ringR, maxLen, fade, level, beat, innerColor);
+
+				if (options.TrackProgress && ownMusic)
+					DrawTrackProgressArc(mp, bloom, center, ringR, maxLen, fade, level, innerColor);
+			}
+		}
+
+		private static void PrepareVisualizerBands(float[] realBands, float[] realPeaks, bool hasRealSpectrum,
+			float time, int track)
+		{
+			for (int i = 0; i < VisualizerBars; i++)
+			{
+				float freq = i / (float)VisualizerBars;
+				float amp;
+				float peak;
+
+				if (hasRealSpectrum && i < realBands.Length)
 				{
-					DrawSegmentCircle(mp, center, ringR + (8f + kick * ringR * 0.16f) * level,
-						TintForAdditive(innerColor, 0.30f * kick * kick * fade * level), 72, 2f);
+					amp = realBands[i];
+					peak = realPeaks is not null && i < realPeaks.Length ? realPeaks[i] : amp;
+				}
+				else
+				{
+					amp = SpectrumSample(freq, time, track);
+					peak = MathF.Max(amp, SpectrumSample(freq, time - 0.26f, track) * 1.04f);
+				}
+
+				_vizBandAmps[i] = MathHelper.Clamp(amp, 0f, 1f);
+				_vizBandPeaks[i] = MathHelper.Clamp(peak, 0f, 1f);
+			}
+
+			SmoothCurveBands();
+		}
+
+		/// <summary>
+		/// 填充曲线专用频段整形（参照圆形音乐可视化通行做法：保留逐频段峰谷，只抑制单频段“垂直悬崖”）：
+		/// ① 一遍轻量圆周 3 点平滑 [1,2,1]/4，只削单频段毛刺；
+		/// ② 环形双向幅度斜率限幅：相邻频段差 ≤ <see cref="CurveBandMaxStep"/>（约 43px），
+		///    孤峰断崖被摊成约 1 个频段宽的陡坡，而多频段组成的峰群轮廓基本原样保留。
+		/// 经典柱状均衡器仍用原始 <see cref="_vizBandAmps"/>。
+		/// </summary>
+		private const float CurveBandMaxStep = 0.36f;
+
+		private static void SmoothCurveBands()
+		{
+			for (int i = 0; i < VisualizerBars; i++)
+			{
+				_vizCurveTemp[i] = _vizBandAmps[WrapBand(i - 1)] * 0.25f
+					+ _vizBandAmps[i] * 0.5f
+					+ _vizBandAmps[WrapBand(i + 1)] * 0.25f;
+			}
+
+			Array.Copy(_vizCurveTemp, _vizCurveAmps, VisualizerBars);
+
+			for (int i = 0; i < VisualizerBars; i++)
+			{
+				float prev = _vizCurveAmps[WrapBand(i - 1)];
+				_vizCurveAmps[i] = MathHelper.Clamp(_vizCurveAmps[i], prev - CurveBandMaxStep, prev + CurveBandMaxStep);
+			}
+
+			for (int i = VisualizerBars - 1; i >= 0; i--)
+			{
+				float next = _vizCurveAmps[WrapBand(i + 1)];
+				_vizCurveAmps[i] = MathHelper.Clamp(_vizCurveAmps[i], next - CurveBandMaxStep, next + CurveBandMaxStep);
+			}
+		}
+
+		private static float SampleBandCurve(int sampleIndex)
+		{
+			float ft = sampleIndex / (float)CurveSamples * VisualizerBars;
+			int b = (int)MathF.Floor(ft);
+			float t = ft - b;
+
+			float p0 = _vizCurveAmps[WrapBand(b - 1)];
+			float p1 = _vizCurveAmps[WrapBand(b)];
+			float p2 = _vizCurveAmps[WrapBand(b + 1)];
+			float p3 = _vizCurveAmps[WrapBand(b + 2)];
+
+			float t2 = t * t;
+			float t3 = t2 * t;
+			float value = 0.5f * ((2f * p1) + (-p0 + p2) * t
+				+ (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2
+				+ (-p0 + 3f * p1 - 3f * p2 + p3) * t3);
+			return MathHelper.Clamp(value, 0f, 1.05f);
+		}
+
+		private static int WrapBand(int index)
+		{
+			index %= VisualizerBars;
+			return index < 0 ? index + VisualizerBars : index;
+		}
+
+		private static void BuildInspectCurve(Vector2 center, float ringR, float maxLen, float spin,
+			float fade, float level, float beatBoost, Color innerColor, Color outerColor,
+			bool bandTint, bool waveSkirt, float time)
+		{
+			float beatScale = 1f + 0.14f * beatBoost;
+
+			// Catmull-Rom 插值（3 采样点/频段）直接决定外轮廓，保留频段锯齿起伏、不做半径二次抹平
+			for (int s = 0; s < CurveSamples; s++)
+			{
+				float amp = SampleBandCurve(s);
+				_curveAmpAt[s] = MathHelper.Clamp(amp, 0f, 1f);
+				_curveOuterRadius[s] = ringR + (5f + maxLen * amp) * level * beatScale;
+			}
+
+			int skirtBase = CurveSamples * 2;
+			for (int s = 0; s < CurveSamples; s++)
+			{
+				float amp01 = _curveAmpAt[s];
+				float freq = s / (float)CurveSamples;
+				Color bandColor = bandTint ? Color.Lerp(innerColor, outerColor, freq * 0.85f) : innerColor;
+
+				float ang = spin + MathHelper.TwoPi * s / CurveSamples;
+				Vector2 dir = ang.ToRotationVector2();
+				float outerR = _curveOuterRadius[s];
+
+				_curveColors[s] = bandColor;
+
+				float alphaInner = MathHelper.Clamp((0.05f + 0.14f * amp01) * fade * level, 0f, 1f);
+				float alphaOuter = MathHelper.Clamp((0.20f + 0.55f * amp01) * fade * level, 0f, 1f);
+				Color innerCol = new(bandColor.R, bandColor.G, bandColor.B, (byte)(alphaInner * 255f));
+				Color outerBase = Color.Lerp(bandColor, Color.White, 0.18f + 0.45f * amp01);
+				Color outerCol = new(outerBase.R, outerBase.G, outerBase.B, (byte)(alphaOuter * 255f));
+
+				_curveVertices[s * 2] = new VertexPositionColor(new Vector3(center + dir * ringR, 0f), innerCol);
+				_curveVertices[s * 2 + 1] = new VertexPositionColor(new Vector3(center + dir * outerR, 0f), outerCol);
+
+				if (waveSkirt)
+				{
+					// 5 瓣极坐标行波（整数波闭合无缝），外侧半透明裙摆拖尾
+					float wave = 0.5f + 0.5f * MathF.Sin(ang * 5f - time * 2.4f);
+					float skirtLen = (ringR * 0.065f + maxLen * (0.07f + 0.12f * amp01))
+						* level * (0.30f + 0.70f * wave);
+					float skirtOuterR = outerR + skirtLen;
+					float skirtAlpha = MathHelper.Clamp((0.035f + 0.075f * amp01) * fade * level, 0f, 1f);
+					Color skirtInner = new(bandColor.R, bandColor.G, bandColor.B, (byte)(skirtAlpha * 255f));
+					Color skirtOuter = new(bandColor.R, bandColor.G, bandColor.B, (byte)0);
+
+					_curveVertices[skirtBase + s * 2] =
+						new VertexPositionColor(new Vector3(center + dir * outerR, 0f), skirtInner);
+					_curveVertices[skirtBase + s * 2 + 1] =
+						new VertexPositionColor(new Vector3(center + dir * skirtOuterR, 0f), skirtOuter);
 				}
 			}
+		}
+
+		private static void DrawFilledCurvePrimitive(int vertexCount, int triangleCount)
+		{
+			if (vertexCount <= 0 || triangleCount <= 0)
+				return;
+
+			GraphicsDevice device = Main.instance.GraphicsDevice;
+			if (_curveEffect is null || _curveEffect.IsDisposed || !ReferenceEquals(_curveEffectDevice, device))
+			{
+				_curveEffect?.Dispose();
+				_curveEffect = new BasicEffect(device)
+				{
+					VertexColorEnabled = true,
+					TextureEnabled = false,
+					LightingEnabled = false
+				};
+				_curveEffectDevice = device;
+			}
+
+			SpriteBatch sb = Main.spriteBatch;
+			sb.End();
+			try
+			{
+				using var state = new VfxDeviceState(device, targets: false);
+				device.RasterizerState = RasterizerState.CullNone;
+				device.BlendState = BlendState.Additive;
+				device.DepthStencilState = DepthStencilState.None;
+
+				Matrix view = Main.GameViewMatrix.TransformationMatrix;
+				Matrix projection = Matrix.CreateOrthographicOffCenter(
+					0f, device.Viewport.Width, device.Viewport.Height, 0f, 0f, 1f);
+				_curveEffect.World = Matrix.Identity;
+				_curveEffect.View = view;
+				_curveEffect.Projection = projection;
+				_curveEffect.CurrentTechnique.Passes[0].Apply();
+
+				device.DrawUserIndexedPrimitives(PrimitiveType.TriangleList,
+					_curveVertices, 0, vertexCount, _curveIndices, 0, triangleCount);
+				Main.pixelShader.CurrentTechnique.Passes[0].Apply();
+			}
+			finally
+			{
+				sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearWrap,
+					DepthStencilState.None, RasterizerState.CullNone, null, Main.GameViewMatrix.TransformationMatrix);
+			}
+		}
+
+		private static void DrawCurveOutline(Texture2D mp, Vector2 center, float spin, float ringR,
+			float fade, float level)
+		{
+			float thickness = MathHelper.Clamp(ringR * 0.0075f, 1.8f, 3.4f);
+			for (int i = 0; i < CurveSamples; i++)
+			{
+				int j = (i + 1) % CurveSamples;
+				float a0 = spin + MathHelper.TwoPi * i / CurveSamples;
+				float a1 = spin + MathHelper.TwoPi * j / CurveSamples;
+				Vector2 p0 = center + a0.ToRotationVector2() * _curveOuterRadius[i];
+				Vector2 p1 = center + a1.ToRotationVector2() * _curveOuterRadius[j];
+				Vector2 diff = p1 - p0;
+				float len = diff.Length();
+				if (len <= 0.01f)
+					continue;
+
+				float amp = MathHelper.Clamp((_curveAmpAt[i] + _curveAmpAt[j]) * 0.5f, 0f, 1f);
+				Color band = _curveColors[i];
+				Color color = TintForAdditive(Color.Lerp(band, Color.White, 0.35f + 0.40f * amp),
+					MathHelper.Clamp((0.28f + 0.50f * amp) * fade * level, 0f, 1f));
+				Main.spriteBatch.Draw(mp, p0, null, color, diff.ToRotation(), Vector2.Zero,
+					new Vector2(len * 1.08f, thickness), SpriteEffects.None, 0f);
+			}
+		}
+
+		private static void DrawClassicBars(Texture2D mp, Vector2 center, float ringR, float maxLen,
+			float spin, float fade, float level, Color innerColor, Color outerColor, bool bandTint)
+		{
+			float barW = MathHelper.Clamp(ringR * 0.0085f, 2.2f, 6f);
+			for (int i = 0; i < VisualizerBars; i++)
+			{
+				float freq = i / (float)VisualizerBars;
+				float amp = _vizBandAmps[i];
+				float peak = _vizBandPeaks[i];
+				Color bandColor = bandTint ? Color.Lerp(innerColor, outerColor, freq * 0.85f) : innerColor;
+
+				float ang = spin + MathHelper.TwoPi * i / VisualizerBars;
+				Vector2 dir = ang.ToRotationVector2();
+				Vector2 at = center + dir * (ringR - barW * 0.5f);
+
+				// 外侧主柱：柱高 + 亮度都随「音乐音量」变化
+				float outerLen = (6f + maxLen * amp) * level;
+				Color barColor = TintForAdditive(Color.Lerp(bandColor, Color.White, amp * amp * 0.8f),
+					(0.18f + 0.62f * amp) * fade * level);
+				Main.spriteBatch.Draw(mp, at, null, barColor, ang, Vector2.Zero,
+					new Vector2(outerLen, barW), SpriteEffects.None, 0f);
+
+				// 内侧镜像短柱
+				float innerLen = (4f + maxLen * amp * 0.42f) * level;
+				Color echoColor = TintForAdditive(bandColor, (0.10f + 0.26f * amp) * fade * level);
+				Main.spriteBatch.Draw(mp, at, null, echoColor, ang + MathHelper.Pi, Vector2.Zero,
+					new Vector2(innerLen, barW * 0.9f), SpriteEffects.None, 0f);
+
+				// 峰值帽
+				Vector2 capPos = center + dir * (ringR + (6f + maxLen * peak) * level);
+				float capSize = barW * 1.8f;
+				Color capColor = TintForAdditive(Color.Lerp(bandColor, Color.White, 0.72f),
+					(0.40f + 0.45f * peak) * fade * level);
+				Main.spriteBatch.Draw(mp, capPos, null, capColor, ang, new Vector2(0.5f),
+					new Vector2(capSize), SpriteEffects.None, 0f);
+			}
+		}
+
+		private static void DrawHighSparks(Texture2D bloom, Vector2 center, float spin, float maxLen,
+			float fade, float level, float highEnergy, float time, int track)
+		{
+			if (bloom is null || highEnergy <= 0.08f)
+				return;
+
+			int count = 4 + (int)(highEnergy * 9f);
+			for (int s = 0; s < count; s++)
+			{
+				float life = (time * (0.85f + 0.11f * (s % 3)) + s * 0.6180339f + track * 0.137f) % 1f;
+				if (life < 0f)
+					life += 1f;
+
+				float ang = spin + s * 2.3999632f + MathF.Sin(time * 0.8f + s * 1.7f) * 0.22f;
+				float rel = (ang - spin) / MathHelper.TwoPi;
+				rel -= MathF.Floor(rel);
+				int idx = (int)(rel * CurveSamples) % CurveSamples;
+
+				float baseR = _curveOuterRadius[idx];
+				float drift = life * (8f + maxLen * 0.42f) * level;
+				Vector2 pos = center + ang.ToRotationVector2() * (baseR + drift);
+
+				float flicker = 0.55f + 0.45f * MathF.Sin(time * 12f + s * 2.1f);
+				float alpha = highEnergy * (1f - life) * flicker * fade * level * 0.9f;
+				if (alpha <= 0.02f)
+					continue;
+
+				float size = MathHelper.Lerp(8f, 2.5f, life) * (0.75f + 0.12f * (s % 4));
+				Color sparkColor = TintForAdditive(Color.Lerp(_curveColors[idx], Color.White, 0.62f), alpha);
+				Main.spriteBatch.Draw(bloom, pos, null, sparkColor, 0f, bloom.Size() * 0.5f,
+					size / bloom.Width, SpriteEffects.None, 0f);
+			}
+		}
+
+		private static void DrawBeatRipple(Texture2D mp, Vector2 center, float ringR, float maxLen,
+			float fade, float level, float beat, Color innerColor)
+		{
+			if (beat <= 0.03f)
+				return;
+
+			float radius = ringR + (maxLen * 0.86f + 12f) * level + (1f - beat) * ringR * 0.18f;
+			float alpha = MathHelper.Clamp(beat * beat * 0.38f * fade * level, 0f, 1f);
+			DrawSegmentCircle(mp, center, radius,
+				TintForAdditive(Color.Lerp(innerColor, Color.White, 0.28f), alpha), 96, 2.2f);
+
+			float radius2 = ringR + (maxLen * 0.62f + 8f) * level + (1f - beat) * ringR * 0.11f;
+			float alpha2 = MathHelper.Clamp(beat * 0.22f * fade * level, 0f, 1f);
+			DrawSegmentCircle(mp, center, radius2, TintForAdditive(innerColor, alpha2), 80, 1.6f);
+		}
+
+		private static void DrawTrackProgressArc(Texture2D mp, Texture2D bloom, Vector2 center,
+			float ringR, float maxLen, float fade, float level, Color innerColor)
+		{
+			float progress = MathHelper.Clamp(VowroseMusicPlayer.TrackProgress, 0f, 1f);
+			float radius = ringR + (maxLen * 0.94f + 14f) * level;
+			if (radius <= 1f)
+				return;
+
+			float thickness = MathHelper.Clamp(ringR * 0.007f, 1.8f, 3.2f);
+			const float Start = -MathHelper.PiOver2;
+
+			DrawArc(mp, center, radius, Start, MathHelper.TwoPi,
+				TintForAdditive(innerColor, 0.16f * fade * level), thickness * 0.85f, 96);
+
+			if (progress <= 0.001f)
+				return;
+
+			float sweep = MathHelper.TwoPi * progress;
+			Color progressColor = TintForAdditive(Color.Lerp(innerColor, Color.White, 0.55f),
+				MathHelper.Clamp(0.62f * fade * level, 0f, 1f));
+			DrawArc(mp, center, radius, Start, sweep, progressColor, thickness * 1.15f, 96);
+
+			if (bloom is not null)
+			{
+				Vector2 tip = center + (Start + sweep).ToRotationVector2() * radius;
+				float dotSize = thickness * 4.2f;
+				Main.spriteBatch.Draw(bloom, tip, null,
+					TintForAdditive(Color.Lerp(innerColor, Color.White, 0.75f),
+						MathHelper.Clamp(0.45f * fade * level, 0f, 1f)),
+					0f, bloom.Size() * 0.5f, dotSize / bloom.Width, SpriteEffects.None, 0f);
+			}
+		}
+
+		private static void DrawArc(Texture2D mp, Vector2 center, float radius, float startAngle,
+			float sweep, Color color, float thickness, int segments)
+		{
+			if (mp is null || sweep <= 0.0001f || radius <= 0.01f)
+				return;
+
+			int steps = Math.Max(2, (int)MathF.Ceiling(segments * MathF.Max(0.08f, MathF.Abs(sweep) / MathHelper.TwoPi)));
+			Vector2 prev = center + startAngle.ToRotationVector2() * radius;
+			for (int s = 1; s <= steps; s++)
+			{
+				float ang = startAngle + sweep * (s / (float)steps);
+				Vector2 point = center + ang.ToRotationVector2() * radius;
+				Vector2 diff = point - prev;
+				float len = diff.Length();
+				if (len > 0.01f)
+				{
+					Main.spriteBatch.Draw(mp, prev, null, color, diff.ToRotation(), Vector2.Zero,
+						new Vector2(len * 1.06f, thickness), SpriteEffects.None, 0f);
+				}
+				prev = point;
+			}
+		}
+
+		private static float GetHighEnergy(bool hasRealSpectrum, float[] realBands, float time, int track)
+		{
+			if (hasRealSpectrum && realBands is { Length: > 0 })
+			{
+				int n = Math.Min(18, realBands.Length);
+				int start = realBands.Length - n;
+				float sum = 0f;
+				for (int b = start; b < realBands.Length; b++)
+					sum += realBands[b];
+				return MathHelper.Clamp(sum / n * 2.1f, 0f, 1f);
+			}
+
+			float sumFake = 0f;
+			for (int i = 0; i < 6; i++)
+				sumFake += SpectrumSample(0.82f + 0.03f * i, time, track);
+			return MathHelper.Clamp(sumFake / 6f * 1.55f, 0f, 1f);
+		}
+
+		private static float FakeBeatPulse(float time, int track)
+		{
+			float phase = (time * 1.9f + track * 0.173f) % 1f;
+			if (phase < 0f)
+				phase += 1f;
+			float p = 1f - phase;
+			return p * p * p;
 		}
 
 		/// <summary>

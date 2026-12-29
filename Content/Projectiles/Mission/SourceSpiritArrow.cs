@@ -30,6 +30,12 @@ namespace Luxcinder.Content.Projectiles.Mission
 
         private bool IsFullCharge => ChargeRatio > 0.75f;
 
+        /// <summary>拖尾头部收尖长度（占全长的比例）：0 处宽度/亮度为 0，快速展开成椭圆拖尾。</summary>
+        private const float TrailHeadFraction = 0.05f;
+
+        private static float TrailHeadGrow(float completionRatio)
+            => MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(completionRatio / TrailHeadFraction, 0f, 1f));
+
         private static readonly SoundStyle BurstHitSound = new("Luxcinder/Assets/Sounds/Weapons/SourceSpiritHit")
         {
             Volume = 0.7f,
@@ -91,7 +97,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             float ratio = ChargeRatio;
             float lightStrength = 0.45f + 0.75f * ratio;
             Lighting.AddLight(Projectile.Center,
-                new Color(255, 205, 110).ToVector3() * lightStrength);
+                SourceSpiritColors.Primary.ToVector3() * lightStrength);
 
             //  满蓄附加：穿透 +1
             if (IsFullCharge)
@@ -106,7 +112,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                     DustID.GoldCoin,
                     back * Main.rand.NextFloat(0.4f, 1.4f),
                     100,
-                    new Color(255, 225, 160),
+                    SourceSpiritColors.Soft,
                     Main.rand.NextFloat(0.6f, 1.1f) * (0.6f + 0.4f * ratio));
                 d.noGravity = true;
             }
@@ -167,16 +173,20 @@ namespace Luxcinder.Content.Projectiles.Mission
             {
                 Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
+                // 头部从 0 宽/0 亮在极短比例内展开，避免 FilthArrow 在子弹中心留下平头切口
                 LuxPrimitiveTrail trail = new(
-                    completionRatio => MathHelper.SmoothStep(11f, 2f, completionRatio) * (0.25f + 0.75f * enter) * (0.8f + 0.5f * ratio),
-                    completionRatio => Color.Lerp(new Color(255, 205, 110), new Color(255, 248, 225), 1f - completionRatio)
-                        * ((1f - completionRatio * 0.85f) * enter),
-                    trailEffect);
+                    completionRatio => MathHelper.SmoothStep(11f, 2f, completionRatio) * TrailHeadGrow(completionRatio)
+                        * (0.25f + 0.75f * enter) * (0.8f + 0.5f * ratio),
+                    completionRatio => Color.Lerp(SourceSpiritColors.Primary, SourceSpiritColors.Core, 1f - completionRatio)
+                        * ((1f - completionRatio * 0.85f) * enter * TrailHeadGrow(completionRatio)),
+                    trailEffect,
+                    useSmoothening: false);
 
-                Vector2[] points = new Vector2[Projectile.oldPos.Length + 1];
+                // oldPos[0] 在 Update 末尾等于当前位置，和 points[0] 重合；从 oldPos[1] 开始取才是上一帧
+                Vector2[] points = new Vector2[Projectile.oldPos.Length];
                 points[0] = Projectile.position;
-                for (int i = 0; i < Projectile.oldPos.Length; i++)
-                    points[i + 1] = Projectile.oldPos[i];
+                for (int i = 1; i < points.Length; i++)
+                    points[i] = Projectile.oldPos[i];
 
                 trail.Draw(points, Projectile.Size * 0.5f - Main.screenPosition, noise,
                     (float)Main.time * 0.5f + Projectile.whoAmI * 0.37f);
@@ -188,13 +198,13 @@ namespace Luxcinder.Content.Projectiles.Mission
             //  外层光晕椭圆（纹理横轴天然朝右，直接对准飞行方向，不需要 +PiOver2）
             float grow = 0.85f + 0.35f * ratio;
             sb.Draw(flare, center, null,
-                new Color(255, 205, 110) * (0.55f + 0.35f * ratio) * enter,
+                SourceSpiritColors.Primary * (0.55f + 0.35f * ratio) * enter,
                 rot, flare.Size() * 0.5f,
                 new Vector2(0.35f, 0.09f) * grow, SpriteEffects.None, 0f);
 
             // 内层白芯
             sb.Draw(flare, center, null,
-                new Color(255, 245, 210) * (0.65f + 0.30f * ratio) * enter,
+                SourceSpiritColors.Core * (0.65f + 0.30f * ratio) * enter,
                 rot, flare.Size() * 0.5f,
                 new Vector2(0.24f, 0.045f) * grow, SpriteEffects.None, 0f);
 
@@ -204,7 +214,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 Vector2 tip = center + rot.ToRotationVector2() * 16f;
                 float tipScale = 0.10f + 0.10f * ratio;
                 sb.Draw(orb, tip, null,
-                    new Color(255, 248, 225) * (0.75f * enter),
+                    SourceSpiritColors.Core * (0.75f * enter),
                     0f, orb.Size() * 0.5f, tipScale, SpriteEffects.None, 0f);
             }
 
@@ -234,7 +244,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 new ShinyOrbParticle(
                     position,
                     direction.RotatedByRandom(1.2f) * Main.rand.NextFloat(1.2f, 3.6f),
-                    new Color(255, 230, 170),
+                    SourceSpiritColors.Soft,
                     Main.rand.Next(10, 16),
                     Main.rand.NextFloat(0.35f, 0.65f)).Spawn();
             }
@@ -247,12 +257,12 @@ namespace Luxcinder.Content.Projectiles.Mission
                     DustID.GoldCoin,
                     d * Main.rand.NextFloat(1.2f, 3f),
                     100,
-                    new Color(255, 225, 160),
+                    SourceSpiritColors.Soft,
                     Main.rand.NextFloat(0.6f, 1.1f));
                 dust.noGravity = true;
             }
 
-            Lighting.AddLight(position, new Color(255, 210, 120).ToVector3() * (0.6f + 0.4f * power));
+            Lighting.AddLight(position, SourceSpiritColors.Primary.ToVector3() * (0.6f + 0.4f * power));
         }
 
         public override void OnHitNPC(NPC target, NPC.HitInfo hit, int damageDone)
@@ -292,7 +302,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 new ShinyOrbParticle(
                     Projectile.Center,
                     dir.RotatedByRandom(1.4f) * Main.rand.NextFloat(1f, 3f),
-                    new Color(255, 228, 165),
+                    SourceSpiritColors.Soft,
                     Main.rand.Next(10, 15),
                     Main.rand.NextFloat(0.3f, 0.55f)).Spawn();
             }

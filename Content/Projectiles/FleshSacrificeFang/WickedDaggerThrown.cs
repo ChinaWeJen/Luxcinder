@@ -324,7 +324,7 @@ public sealed class WickedDaggerThrown : ModProjectile
         if (points.Count < 3)
             return true;
 
-        TrailSmoothing.Resample(points, _smoothPoints, 40, 2f);
+        TrailSmoothing.Resample(points, _smoothPoints, 64, 2f);
         if (_smoothPoints.Count <= 2)
             return true;
 
@@ -332,7 +332,7 @@ public sealed class WickedDaggerThrown : ModProjectile
             completion =>
             {
                 float width = MathHelper.Lerp(1.6f, 8.5f, completion);
-                return width * (1f - MathHelper.SmoothStep(0.92f, 1f, completion) * 0.45f);
+                return width * (1f - TrailSmoothing.HeadEase(0.92f, completion) * 0.45f);
             },
             completion =>
             {

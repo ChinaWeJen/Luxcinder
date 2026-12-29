@@ -1,5 +1,8 @@
+using System;
+using System.Reflection;
 using Luxcinder.Configs;
 using SubworldLibrary;
+using Terraria;
 using Terraria.GameContent.Generation;
 using Terraria.ModLoader;
 using Terraria.WorldBuilding;
@@ -12,10 +15,56 @@ internal sealed class OlympusMainWorld : ModSystem
 {
     private const int SeaY = OlympusIsland.CoastalSeaLevel;
     private static bool _generating;
+    private static bool _loggedLoadQuickWaterSkip;
     internal static bool HasDimensions => Main.maxTilesY == OlympusIsland.IslandHeight &&
         Main.maxTilesX - OlympusConnectedIsland.ExpandedWidth is 4200 or 6400 or 8400;
     internal static bool Active => HasDimensions && SubworldSystem.Current == null;
     internal static int SeaStart => Active ? Main.maxTilesX - OlympusConnectedIsland.ExpandedWidth : 0;
+
+    public override void Load()
+    {
+        MethodInfo? quickWater = typeof(Liquid).GetMethod("QuickWater",
+            BindingFlags.Static | BindingFlags.Public, null,
+            new[] { typeof(int), typeof(int), typeof(int) }, null);
+        if (quickWater is not null)
+            MonoModHooks.Add(quickWater, (Action<Action<int, int, int>, int, int, int>)HookQuickWater);
+    }
+
+    private static void HookQuickWater(Action<int, int, int> orig, int verbose, int minY, int maxY)
+    {
+        // WorldFile.LoadWorld calls QuickWater(2) once to normalize the whole map.
+        // On the connected Olympus coast (~3159 wide, up to ~1000 deep pre-filled sea)
+        // vanilla SettleWaterAt scans horizontally to the right shore for every full
+        // water tile, turning load-time "Settling liquids" into ~50s. Our generated coast
+        // is already settled, and the vanilla WaterCheck + UpdateLiquid loop that follows
+        // still settles any player-changed or unstable liquid. Only skip that one load call.
+        bool connectedCoast = OlympusMainWorld.Active || SubworldSystem.Current is OlympusIsland;
+        if (connectedCoast && verbose == 2 && WorldGen.gen && GenVars.waterLine == Main.maxTilesY)
+        {
+            // Keep QuickWater's non-loop side effects identical to vanilla.
+            if (WorldGen.gen)
+            {
+                WorldGen.ShimmerRemoveWater();
+                if (WorldGen.noTrapsWorldGen)
+                    Main.tileSolid[138] = false;
+            }
+            Main.tileSolid[379] = true;
+            if (WorldGen.gen)
+            {
+                WorldGen.ShimmerRemoveWater();
+                if (WorldGen.noTrapsWorldGen)
+                    Main.tileSolid[138] = true;
+            }
+            if (!_loggedLoadQuickWaterSkip)
+            {
+                _loggedLoadQuickWaterSkip = true;
+                GetInstance<OlympusMainWorld>().Mod.Logger.Info(
+                    $"[Olympus] load QuickWater fast-skip on pre-settled coast ({Main.maxTilesX}x{Main.maxTilesY}); vanilla WaterCheck + UpdateLiquid still run.");
+            }
+            return;
+        }
+        orig(verbose, minY, maxY);
+    }
 
     internal static bool BeginGeneration()
     {

@@ -10,6 +10,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ReLogic.Content;
 using Terraria;
+using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.ModLoader;
 
@@ -27,6 +28,9 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		private const int Life = 24;
 		private const float ArcRadius = 58f;
 		private readonly List<Vector2> _smoothPoints = new();
+		// 处决弧朝向在生成时锁定：之后玩家移动/被惯性推走不再改变月牙几何
+		private float _baseAngle;
+		private bool _baseAngleReady;
 
 		public override void SetDefaults()
 		{
@@ -43,6 +47,15 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			Projectile.localNPCHitCooldown = 9999;
 			Projectile.timeLeft = Life;
 			Projectile.CritChance = 100; // 必定暴击
+		}
+
+		public override void OnSpawn(IEntitySource source)
+		{
+			Player owner = Main.player[Projectile.owner];
+			_baseAngle = owner.active
+				? (Projectile.Center - owner.Center).SafeNormalize(Vector2.UnitX).ToRotation()
+				: -MathHelper.PiOver2;
+			_baseAngleReady = true;
 		}
 
 		public override void AI()
@@ -159,11 +172,15 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			float fade = MathHelper.Clamp(life * 1.6f, 0f, 1f);
 			float sweep = MathHelper.Lerp(0.45f, 1f, 1f - life);
 
-			Player owner = Main.player[Projectile.owner];
 			Vector2 center = Projectile.Center;
-			float baseAngle = owner.active
-				? (center - owner.Center).SafeNormalize(Vector2.UnitX).ToRotation()
-				: -MathHelper.PiOver2;
+			float baseAngle = _baseAngle;
+			if (!_baseAngleReady)
+			{
+				Player owner = Main.player[Projectile.owner];
+				baseAngle = owner.active
+					? (center - owner.Center).SafeNormalize(Vector2.UnitX).ToRotation()
+					: -MathHelper.PiOver2;
+			}
 
 			const int count = 15;
 			List<Vector2> points = new(count);
@@ -175,7 +192,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				points.Add(center + angle.ToRotationVector2() * radius);
 			}
 
-			TrailSmoothing.Resample(points, _smoothPoints, 40, 2f);
+			TrailSmoothing.Resample(points, _smoothPoints, 64, 2f);
 			if (_smoothPoints.Count <= 2)
 				return false;
 
@@ -185,7 +202,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				completion =>
 				{
 					float width = MathHelper.Lerp(2f, 16f, completion) * fade;
-					return width * (1f - MathHelper.SmoothStep(0.9f, 1f, completion) * 0.6f);
+					return width * (1f - TrailSmoothing.HeadEase(0.9f, completion) * 0.6f);
 				},
 				completion =>
 				{
