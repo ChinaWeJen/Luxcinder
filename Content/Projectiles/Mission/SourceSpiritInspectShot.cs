@@ -20,8 +20,11 @@ namespace Luxcinder.Content.Projectiles.Mission
         private const float TravelDistance = 160f; // 10 格
         private const int HoverFrames = 120;       // 2 秒
 
-        private static readonly Color GoldColor = new(255, 205, 110);
-        private static readonly Color GoldCore = new(255, 248, 225);
+        /// <summary>拖尾头部收尖长度（占全长的比例）：0 处宽度/亮度为 0，避免平头切口。</summary>
+        private const float TrailHeadFraction = 0.05f;
+
+        private static float TrailHeadGrow(float completionRatio)
+            => MathHelper.SmoothStep(0f, 1f, MathHelper.Clamp(completionRatio / TrailHeadFraction, 0f, 1f));
 
         public override string Texture => "Luxcinder/Common/Empty"; // 空贴图：本体完全由 PreDraw 程序绘制
 
@@ -73,7 +76,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 return;
             }
 
-            Lighting.AddLight(center, 0.55f, 0.42f, 0.18f);
+            Lighting.AddLight(center, SourceSpiritColors.Primary.ToVector3() * 0.55f);
 
             if (Hovering == 0f)
             {
@@ -111,7 +114,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 new ShinyOrbParticle(
                     Projectile.Center - Projectile.rotation.ToRotationVector2() * 6f,
                     Main.rand.NextVector2Circular(0.3f, 0.3f),
-                    GoldColor,
+                    SourceSpiritColors.Primary,
                     16,
                     0.18f).Spawn();
             }
@@ -138,16 +141,20 @@ namespace Luxcinder.Content.Projectiles.Mission
             {
                 Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
+                // 头部从 0 宽/0 亮在极短比例内展开，避免 FilthArrow 在子弹中心留下平头切口
                 LuxPrimitiveTrail trail = new(
-                    completionRatio => MathHelper.SmoothStep(10f, 2f, completionRatio) * (0.25f + 0.75f * enter) * alpha,
-                    completionRatio => Color.Lerp(GoldColor, GoldCore, 1f - completionRatio)
-                        * ((1f - completionRatio * 0.85f) * alpha),
-                    trailEffect);
+                    completionRatio => MathHelper.SmoothStep(10f, 2f, completionRatio) * TrailHeadGrow(completionRatio)
+                        * (0.25f + 0.75f * enter) * alpha,
+                    completionRatio => Color.Lerp(SourceSpiritColors.Primary, SourceSpiritColors.Core, 1f - completionRatio)
+                        * ((1f - completionRatio * 0.85f) * alpha * TrailHeadGrow(completionRatio)),
+                    trailEffect,
+                    useSmoothening: false);
 
-                Vector2[] points = new Vector2[Projectile.oldPos.Length + 1];
+                // oldPos[0] 在 Update 末尾等于当前位置，和 points[0] 重合；从 oldPos[1] 开始取才是上一帧
+                Vector2[] points = new Vector2[Projectile.oldPos.Length];
                 points[0] = Projectile.position;
-                for (int i = 0; i < Projectile.oldPos.Length; i++)
-                    points[i + 1] = Projectile.oldPos[i];
+                for (int i = 1; i < points.Length; i++)
+                    points[i] = Projectile.oldPos[i];
 
                 trail.Draw(points, Projectile.Size * 0.5f - Main.screenPosition, noise,
                     (float)Main.time * 0.5f + Projectile.whoAmI * 0.37f);
@@ -158,13 +165,13 @@ namespace Luxcinder.Content.Projectiles.Mission
 
             // 外层光晕椭圆（纹理横轴朝右，对准飞行方向）
             sb.Draw(flare, center, null,
-                GoldColor * (0.75f * alpha),
+                SourceSpiritColors.Primary * (0.75f * alpha),
                 rot, flare.Size() * 0.5f,
                 new Vector2(0.35f, 0.09f), SpriteEffects.None, 0f);
 
             // 内层白芯
             sb.Draw(flare, center, null,
-                GoldCore * (0.85f * alpha),
+                SourceSpiritColors.Core * (0.85f * alpha),
                 rot, flare.Size() * 0.5f,
                 new Vector2(0.24f, 0.045f), SpriteEffects.None, 0f);
 
@@ -173,7 +180,7 @@ namespace Luxcinder.Content.Projectiles.Mission
             {
                 Vector2 tip = center + rot.ToRotationVector2() * 16f;
                 sb.Draw(orb, tip, null,
-                    GoldCore * (0.75f * alpha),
+                    SourceSpiritColors.Core * (0.75f * alpha),
                     0f, orb.Size() * 0.5f, 0.10f, SpriteEffects.None, 0f);
             }
 

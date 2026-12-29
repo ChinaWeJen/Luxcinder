@@ -10,9 +10,6 @@ namespace Luxcinder.Content.Projectiles.Mission
     /// </summary>
     public static class SourceSpiritInspectVfx
     {
-        private static readonly Color GoldCore = new(255, 232, 180);
-        private static readonly Color GoldWarm = new(255, 205, 110);
-
         /// <summary>
         /// 在 <paramref name="center"/> 周围撒一圈光尘：初速随机散开 + 当前风向分量。
         /// 粒子走 Vowrose 光尘同款 <see cref="ShinyOrbParticle"/>（Additive + 白芯 + 大 scale，
@@ -30,7 +27,7 @@ namespace Luxcinder.Content.Projectiles.Mission
                 Vector2 vel = Main.rand.NextVector2Circular(1.7f, 1.7f);
                 vel.X += Main.WindForVisuals * 1.4f;
                 vel.Y -= Main.rand.NextFloat(0.1f, 0.6f);
-                Color color = Main.rand.NextBool(3) ? GoldCore : GoldWarm;
+                Color color = Main.rand.NextBool(3) ? SourceSpiritColors.Soft : SourceSpiritColors.Primary;
                 new ShinyOrbParticle(
                     center + offset,
                     vel,

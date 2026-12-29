@@ -37,11 +37,13 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 		private const float HiltX = 16f;
 		private const float HiltY = 47f;
 
+		// 相对玩家锚点的局部坐标：玩家移动只整体平移，不改变拖尾几何形状
 		private const int TrailPointCount = 10;
 		private readonly Vector2[] _trailPoints = new Vector2[TrailPointCount];
 		private int _trailHead = -1;
 		private int _trailCount;
 		private readonly List<Vector2> _smoothPoints = new();
+		private Vector2 _trailTipLocal;
 
 		private Player Owner => Main.player[Projectile.owner];
 
@@ -125,6 +127,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			hand.Y += player.gfxOffY;
 
 			Projectile.Center = hand + offset;
+			_trailTipLocal = Projectile.Center - GetTrailAnchor(player);
 			Projectile.velocity = Vector2.Zero;
 			Projectile.scale = 0.55f * depthScale;
 
@@ -136,7 +139,7 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 				SoundEngine.PlaySound(SoundID.Item1 with { Volume = 0.7f, Pitch = 0.05f }, player.Center);
 			}
 
-			PushTrailPoint(Projectile.Center);
+			PushTrailPoint(_trailTipLocal);
 
 			if (IsDamagePhase(t) && Main.rand.NextBool(4))
 				SpawnDust(hand, Projectile.Center);
@@ -173,6 +176,10 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			_trailHead = -1;
 			_trailCount = 0;
 		}
+
+		/// <summary>拖尾局部坐标系锚点：玩家脚底 + 绘制偏移；整条拖尾随玩家整体平移而不变形。</summary>
+		private static Vector2 GetTrailAnchor(Player player)
+			=> player.Bottom + new Vector2(0f, player.gfxOffY);
 
 		private void PushTrailPoint(Vector2 point)
 		{
@@ -276,21 +283,26 @@ namespace Luxcinder.Content.Projectiles.FleshSacrificeFang
 			int start = (_trailHead - (_trailCount - 1) + TrailPointCount * 2) % TrailPointCount;
 			for (int i = 0; i < _trailCount; i++)
 				points.Add(_trailPoints[(start + i) % TrailPointCount]);
-			points.Add(Projectile.Center);
+			points.Add(_trailTipLocal);
 			if (points.Count <= 2)
 				return;
 
 			Texture2D noise = TextureCache.Get("Luxcinder/Assets/Textures/SoftNoise");
 
-			TrailSmoothing.Resample(points, _smoothPoints, 48, 2f);
+			TrailSmoothing.Resample(points, _smoothPoints, 72, 2f);
 			if (_smoothPoints.Count <= 2)
 				return;
+
+			// 局部坐标 → 世界坐标：整条拖尾按当前玩家锚点整体平移，玩家移动不会拉扯/歪曲几何
+			Vector2 anchor = GetTrailAnchor(Owner);
+			for (int i = 0; i < _smoothPoints.Count; i++)
+				_smoothPoints[i] += anchor;
 
 			var trail = new LuxPrimitiveTrail(
 				completion =>
 				{
 					float width = MathHelper.Lerp(2f, 11f, completion);
-					width *= 1f - MathHelper.SmoothStep(0.94f, 1f, completion) * 0.5f;
+					width *= 1f - TrailSmoothing.HeadEase(0.94f, completion) * 0.5f;
 					return width;
 				},
 				completion =>

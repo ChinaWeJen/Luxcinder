@@ -77,6 +77,15 @@ namespace Luxcinder.Systems.Vowrose
 		/// <summary>真频谱各频段峰值保持（慢衰减）；没有曲目时返回空数组。</summary>
 		public static float[] SpectrumPeaks => _track is null ? Array.Empty<float>() : _track.Peaks;
 
+		/// <summary>当前用户曲目的谱通量（0~1）；没在放用户音乐时返回 0。</summary>
+		public static float SpectralFlux => _track is null ? 0f : _track.Flux;
+
+		/// <summary>当前用户曲目的节拍脉冲包络（0~1）；没在放用户音乐时返回 0。</summary>
+		public static float BeatPulse => _track is null ? 0f : _track.BeatPulse;
+
+		/// <summary>当前用户曲目的播放进度（0~1）；未知或没放时返回 0。</summary>
+		public static float TrackProgress => _track is null ? 0f : _track.TrackProgress;
+
 		/// <summary>
 		/// 可视化 bar 的"电平"（0~1）= 游戏音乐音量 × 起播/停止淡入淡出。
 		/// 玩家把设置里的音乐音量调小 → 柱子变矮；调到 0 → 返回 0（整圈不画）。
