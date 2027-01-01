@@ -15,6 +15,9 @@
   - LuxcinderWorld           ：WorldFlagCondition 用 nameof+GetField 查它的静态字段（编译期常量字符串，还会写进存档），
                                字段名必须保留。
   - Luxcinder.Luxcinder      ：Mod 主类，图省事保留。
+  - 同名带 skipProperties 的规则：System.Text.Json 按 CLR 属性名绑定内置 JSON；record struct 还要
+                               skipMethods 保住主构造器参数名。丢名字在生产版会静默读成默认值/校验失败。
+  - 枚举 skipFields           ：值写进存档键/本地化键或被 Enum.Parse 解析的枚举，成员名必须保留。
 -->
 <Obfuscator>
   <Var name="InPath" value="@INPATH@" />
@@ -41,6 +44,16 @@
     <SkipType name="Luxcinder.Content.*" />
     <!-- System.Text.Json binds the bundled dialogue font metadata by property name. -->
     <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.DialogueFontSystem/AtlasMetadata" skipProperties="true" />
+    <!-- System.Text.Json 按属性名/主构造器参数名绑定随包 JSON；
+         record struct 的 skipMethods 用来保住主构造器参数名（Obfuscar 默认会清空参数名）。 -->
+    <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.DialogueReferenceComposition" skipProperties="true" />
+    <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.DialogueCompositionRect" skipProperties="true" skipMethods="true" />
+    <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.Avatars.*" skipProperties="true" />
+    <SkipType name="Luxcinder.Content.MainDialogueSystem.UI.Avatars.FacialAvatarRect" skipProperties="true" skipMethods="true" />
+    <SkipType name="Luxcinder.Common.Graphics.NightmareNebula.NightmareBackdropDefinition" skipProperties="true" />
+    <SkipType name="Luxcinder.Common.Graphics.NightmareNebula.NightmareBackdropLayer" skipProperties="true" />
+    <!-- Live tuning 用 nameof+GetProperty 反射并反序列化 JSON；目前仅开发桥调用，保险起见也保留。 -->
+    <SkipType name="Luxcinder.Functions.AuthoritySkill.AquariusTuning" skipProperties="true" />
     <SkipType name="Luxcinder.Functions.Features.Missions.Core.*" />
     <!-- tModLoader uses registered type names for save records. Keep the whole
          lookup family stable so a regenerated name cannot occupy a legacy alias. -->
@@ -55,6 +68,19 @@
     <SkipType name="Luxcinder.Content.NPCs.TownNPCs.Rania.RaniaShimmerPurificationCondition" />
     <!-- WorldFlagCondition 反射查这些静态 bool 字段，字段名保留 -->
     <SkipType name="Luxcinder.LuxcinderWorld" skipFields="true" />
+    <!-- 枚举成员名被存档键/本地化键/Enum.Parse 使用的，保留成员名（类型名仍可混淆）。 -->
+    <SkipType name="Luxcinder.Content.Menu.MainMenuUpdateLogOverlay/UpdateSection" skipFields="true" />
+    <SkipType name="Luxcinder.Content.World.OlympusRange.OlympusMinorRuins/Kind" skipFields="true" />
+    <!-- Spine 资源 JSON/atlas 用 Enum.Parse 按原始名字解析这些枚举。 -->
+    <SkipType name="Spine.TransformMode" skipFields="true" />
+    <SkipType name="Spine.BlendMode" skipFields="true" />
+    <SkipType name="Spine.PositionMode" skipFields="true" />
+    <SkipType name="Spine.SpacingMode" skipFields="true" />
+    <SkipType name="Spine.RotateMode" skipFields="true" />
+    <SkipType name="Spine.AttachmentType" skipFields="true" />
+    <SkipType name="Spine.Format" skipFields="true" />
+    <SkipType name="Spine.TextureFilter" skipFields="true" />
+    <SkipType name="Spine.TextureWrap" skipFields="true" />
     <!-- IPixelatedRenderer.RenderPixelated 组是接口式分发（HJScarletRework.Core 内置源码 ↔ Content 实现），
          按名字整组跳过改名，保接口 vtable 稳妥（内容端成员改名后此条非必需，留作保险） -->
     <SkipMethod type="*" name="RenderPixelated" />

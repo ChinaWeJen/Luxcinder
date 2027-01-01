@@ -146,6 +146,24 @@ var cornerSite = new NightmareArenaPlacement(new Point(740, 173), false);
 GenVars.structures.Protected.Add(cornerSite.World(new Rectangle(190, 75, 12, 12)));
 var canPlace = typeof(NightmareArenaWorldGen).GetMethod("CanPlace", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
 Check((bool)canPlace.Invoke(null, new object[] { cornerLayout, cornerSite, Enumerable.Repeat(true, 1024).ToArray() }), "Untouched protected corner incorrectly blocks irregular excavation");
+// A single surviving part of a vanilla-rebuilt object on a Keep cell must not be allowed to
+// expand into reserved cells during Tile Cleanup (the altar fragment that broke snow biome sites).
+var fragmentLayout = new NightmareArenaLayout(1120041558);
+var fragmentSite = new NightmareArenaPlacement(new Point(800, 200), true);
+Check(fragmentLayout[91, 59] == NightmareArenaCell.Keep && fragmentLayout[91, 60] != NightmareArenaCell.Keep, "Cleanup fragment fixture coordinates changed");
+foreach (ushort fragmentType in new[] { TileID.DemonAltar, TileID.Pots, TileID.Heart, TileID.ManaCrystal, TileID.ShadowOrbs, TileID.Chest })
+{
+    Reset();
+    Point keepCell = fragmentSite.World(new Point(91, 59));
+    Tile keepTile = Main.tile[keepCell.X, keepCell.Y];
+    keepTile.HasTile = true; keepTile.TileType = fragmentType; keepTile.TileFrameX = 0; keepTile.TileFrameY = 0;
+    Check(!(bool)canPlace.Invoke(null, new object[] { fragmentLayout, fragmentSite, Enumerable.Repeat(true, 1024).ToArray() }), "Partial cleanup object fragment could expand into reserved cells: " + fragmentType);
+}
+Reset();
+Point insideKeep = fragmentSite.World(new Point(100, 30));
+Tile insideKeepTile = Main.tile[insideKeep.X, insideKeep.Y];
+insideKeepTile.HasTile = true; insideKeepTile.TileType = TileID.DemonAltar; insideKeepTile.TileFrameX = 0; insideKeepTile.TileFrameY = 0;
+Check((bool)canPlace.Invoke(null, new object[] { fragmentLayout, fragmentSite, Enumerable.Repeat(true, 1024).ToArray() }), "Complete object wholly inside Keep cells blocked excavation");
 Reset();
 WorldGen.crimson = true;
 Check(!NightmareArenaWorldGen.TryGenerate(out _, out _) && WorldGen.Frames == 0, "Crimson world carved");

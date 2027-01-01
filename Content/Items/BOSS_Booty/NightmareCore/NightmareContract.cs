@@ -257,6 +257,10 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
 
             if (!hasNightmareContract)
             {
+                // 狂暴中切换武器：立刻取消狂暴（与狂暴自然结束一致，清空侵蚀值）
+                if (IsRaging)
+                    EndRage();
+
                 // 未装备时缓慢降低侵蚀值
                 if (ErosionValue > 0)
                 {
@@ -271,12 +275,7 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                 // 狂暴时缓慢减少侵蚀值
                 ErosionValue -= 0.5f;
                 if (ErosionValue <= 0)
-                {
-                    ErosionValue = 0;
-                    IsRaging = false;
-                    SoundEngine.PlaySound(SoundID.Item4, Player.position);
-                    CombatText.NewText(Player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.NightmareContract.RageEnded"));
-                }
+                    EndRage();
 
                 // 狂暴时玩家周围散发向玩家聚拢的紫色腐化颗粒
                 if (Main.rand.NextBool(2))
@@ -609,6 +608,17 @@ namespace Luxcinder.Content.Items.BOSS_Booty.NightmareCore
                     2f
                 );
             }
+        }
+
+        /// <summary>
+        /// 结束狂暴：清空侵蚀值并播放收刀反馈（自然结束与切换武器取消共用）。
+        /// </summary>
+        private void EndRage()
+        {
+            ErosionValue = 0f;
+            IsRaging = false;
+            SoundEngine.PlaySound(SoundID.Item4, Player.position);
+            CombatText.NewText(Player.getRect(), Color.Gray, Language.GetTextValue("Mods.Luxcinder.Items.NightmareContract.RageEnded"));
         }
 
         /// <summary>

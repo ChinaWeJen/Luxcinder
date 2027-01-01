@@ -183,6 +183,71 @@ internal static class NightmareArenaWorldGen
                 if (!ObjectFits(Main.tile[p.X, p.Y], layout[x, y], false))
                     return false;
             }
+        if (HasCleanupOverlap(layout, site))
+            return Reject("partial cleanup object");
+        return true;
+    }
+
+    // Vanilla Tile Cleanup rebuilds multi-tile objects (altars, pots, orbs, crystals, chests)
+    // around any single surviving part. A fragment kept on a Keep cell can therefore expand
+    // into reserved mask cells later and make Finish reject the whole site.
+    private static bool HasCleanupOverlap(NightmareArenaLayout layout, NightmareArenaPlacement site)
+    {
+        Rectangle changed = layout.ChangedBounds;
+        int left = Math.Max(0, changed.Left - 2), right = Math.Min(NightmareArenaLayout.Width, changed.Right + 2);
+        int top = Math.Max(0, changed.Top - 2), bottom = Math.Min(NightmareArenaLayout.Height, changed.Bottom + 2);
+        for (int y = top; y < bottom; y++)
+            for (int x = left; x < right; x++)
+            {
+                if (layout[x, y] != NightmareArenaCell.Keep)
+                    continue;
+                Point p = site.World(new Point(x, y));
+                if (!WorldGen.InWorld(p.X, p.Y, 1) || !TryGetCleanupFootprint(Main.tile[p.X, p.Y], p, out Rectangle footprint))
+                    continue;
+                for (int fy = footprint.Top; fy < footprint.Bottom; fy++)
+                    for (int fx = footprint.Left; fx < footprint.Right; fx++)
+                    {
+                        Point local = site.Local(new Point(fx, fy));
+                        if (layout[local.X, local.Y] != NightmareArenaCell.Keep)
+                            return true;
+                    }
+            }
+        return false;
+    }
+
+    private static bool TryGetCleanupFootprint(Tile tile, Point p, out Rectangle footprint)
+    {
+        footprint = default;
+        if (!tile.HasTile)
+            return false;
+        int type = tile.TileType;
+        int col = tile.TileFrameX / 18;
+        int row = tile.TileFrameY / 18;
+        int width, height;
+        if (type == TileID.DemonAltar)
+        {
+            col %= 3;
+            width = 3;
+            height = 2;
+        }
+        else if (type == TileID.Pots || type == TileID.Heart || type == TileID.ManaCrystal || type == TileID.ShadowOrbs)
+        {
+            col %= 2;
+            row %= 2;
+            width = 2;
+            height = 2;
+        }
+        else if (type < TileID.Sets.BasicChest.Length && TileID.Sets.BasicChest[type])
+        {
+            col %= 2;
+            width = 2;
+            height = 2;
+        }
+        else
+        {
+            return false;
+        }
+        footprint = new Rectangle(p.X - col, p.Y - row, width, height);
         return true;
     }
 
