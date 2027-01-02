@@ -67,6 +67,19 @@ namespace Luxcinder.Content.World.OlympusRange
         internal float SnowTint => _snowTint * Blend;
         internal bool IsFadingOut => !_inView && Opacity > 0f;
 
+        internal static float MidnightDarkness
+        {
+            get
+            {
+                if (Main.dayTime)
+                    return 0f;
+
+                float nightT = MathHelper.Clamp((float)(Main.time / 32400.0), 0f, 1f);
+                float midnight = 1f - MathF.Abs(nightT - 0.5f) * 2f;
+                return SmoothStep01(midnight);
+            }
+        }
+
         internal void Reset()
         {
             _blendTicks = 0;

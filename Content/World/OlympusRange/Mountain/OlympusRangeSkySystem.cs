@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Terraria;
+using Terraria.GameContent;
 using Terraria.ModLoader;
 using System.Reflection;
 
@@ -133,6 +135,35 @@ namespace Luxcinder.Content.World.OlympusRange
             finally
             {
                 _drawingWorldBackground = false;
+            }
+
+            float midnightDarkness = OlympusRangeSky.MidnightDarkness;
+            if (midnightDarkness > 0.001f && _sky.Opacity > 0f &&
+                Main.LocalPlayer is { active: true } player &&
+                (player.ZoneSkyHeight || player.ZoneOverworldHeight))
+            {
+                DrawMidnightDarkness(midnightDarkness);
+            }
+        }
+
+        private static void DrawMidnightDarkness(float darkness)
+        {
+            SpriteBatch spriteBatch = Main.spriteBatch;
+            Viewport viewport = spriteBatch.GraphicsDevice.Viewport;
+            Matrix transform = Main.CurrentFrameFlags.Hacks.CurrentBackgroundMatrixForCreditsRoll;
+            spriteBatch.End();
+            try
+            {
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp,
+                    DepthStencilState.None, RasterizerState.CullNone, null, Matrix.Identity);
+                spriteBatch.Draw(TextureAssets.MagicPixel.Value, new Rectangle(0, 0, viewport.Width, viewport.Height),
+                    new Rectangle(0, 0, 1, 1), Color.Black * darkness);
+            }
+            finally
+            {
+                spriteBatch.End();
+                spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp,
+                    DepthStencilState.None, Main.Rasterizer, null, transform);
             }
         }
 
