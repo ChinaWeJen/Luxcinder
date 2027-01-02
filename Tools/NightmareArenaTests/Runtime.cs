@@ -79,8 +79,14 @@ namespace Terraria.ID
     {
         public const ushort Ebonstone = 25, CorruptGrass = 23, Ebonsand = 112, CorruptHardenedSand = 398, Stone = 1, Platforms = 19, Rope = 213,
             Torches = 4, LihzahrdBrick = 226, ShadowOrbs = 31, DemonAltar = 26, Pots = 28, Stalactite = 165, SmallPiles = 185, LargePiles = 186,
-            Granite = 368, SmallPiles1x1Echo = 650, Crystals = 129, WaterDrip = 373, LavaDrip = 374, HoneyDrip = 375, Traps = 137, PressurePlates = 135, Boulder = 138, Tombstones = 85, Count = 700;
-        public static class Sets { public static bool[] BreakableWhenPlacing = new bool[1024]; }
+            Granite = 368, SmallPiles1x1Echo = 650, Crystals = 129, WaterDrip = 373, LavaDrip = 374, HoneyDrip = 375, Traps = 137, PressurePlates = 135, Boulder = 138, Tombstones = 85,
+            Heart = 12, ManaCrystal = 639, Chest = 21, Containers2 = 467, Count = 700;
+        public static class Sets
+        {
+            public static bool[] BreakableWhenPlacing = new bool[1024];
+            public static bool[] BasicChest = new bool[1024];
+            static Sets() { BasicChest[21] = true; BasicChest[467] = true; }
+        }
     }
     public enum SlopeType : byte { Solid, SlopeDownRight, SlopeDownLeft }
     public static class WallID { public const ushort EbonstoneUnsafe = 3, Cave2Unsafe = 59, CorruptHardenedSand = 220; }

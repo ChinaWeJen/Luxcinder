@@ -156,6 +156,10 @@ namespace Luxcinder.Content.Players
 			if (Player.dead || !Player.active || _framesSinceHit >= NoHitZeroFrames)
 				Rage = 0f;
 
+			// 狂暴中切换武器：立刻取消狂暴（狂暴值清零，换回武器也不会重新狂暴）
+			if (Rage >= EnrageThreshold && !IsHoldingBlade && !Player.dead && Player.active)
+				Rage = 0f;
+
 			// 同目标衰减：太久没打同一目标 / 目标没了就重置
 			if (_lastTargetIndex >= 0
 				&& (_sameTargetNoHitFrames >= SameTargetResetFrames

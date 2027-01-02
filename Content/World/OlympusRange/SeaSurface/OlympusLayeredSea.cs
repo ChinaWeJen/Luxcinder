@@ -59,8 +59,9 @@ internal sealed class OlympusLayeredSea
         if (shore == Shore.LampWater) return 0f;
         if (OlympusMainWorld.Active)
         {
+            // The connected sea zone starts at SeaStart; keep the mainland ocean and east harbor vanilla.
             float tile = worldX / 16f;
-            float coast = OlympusDarkSeaIncidents.Fade(OlympusMainWorld.SeaStart - 280f, OlympusMainWorld.SeaStart - 183f, tile);
+            float coast = OlympusDarkSeaIncidents.Fade(OlympusMainWorld.SeaStart, OlympusMainWorld.SeaStart + 97f, tile);
             float harbor = OlympusDarkSeaIncidents.Fade(OlympusIsland.HarborApproachX, OlympusIsland.PierWestX, worldX);
             return coast * (1f - harbor);
         }

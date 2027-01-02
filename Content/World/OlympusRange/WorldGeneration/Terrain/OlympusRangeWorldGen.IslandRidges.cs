@@ -156,6 +156,6 @@ public static partial class OlympusRangeWorldGen
         if (depth == 0) return TileID.Stone;
         float bedding = y + .12f * x + 17f * MathF.Sin(x * .0045f) + 4f * MathF.Sin(x * .024f);
         float seams = MathF.Sin(bedding * .24f) + .37f * MathF.Sin(bedding * .12f + x * .019f);
-        return seams > 1.15f ? TileID.Granite : seams < -1.27f ? TileID.Marble : TileID.Stone;
+        return seams < -1.27f ? TileID.Marble : TileID.Stone;
     }
 }

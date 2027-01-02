@@ -33,9 +33,8 @@ namespace Luxcinder
             VowroseMusicKeybind = KeybindLoader.RegisterKeybind(this, "VowroseMusic", "U");
             ArmorSetBonusKeybind = KeybindLoader.RegisterKeybind(this, "ArmorSetBonus", "C");
 
-            // 反编译访客彩蛋：日志留一行（对玩家无害，对拆包者友好问候）
-            Common.Protection.DecompilerTaunts.GreetOnce();
-            Common.Protection.DecompilerTaunts.StampWatermark();
+            // 反编译访客彩蛋：整个进程只留一行警告（对玩家无害，对拆包者随口提醒）
+            Common.Protection.DecompilerTaunts.WarnOnce();
 
             if (!Main.dedServ)
             {

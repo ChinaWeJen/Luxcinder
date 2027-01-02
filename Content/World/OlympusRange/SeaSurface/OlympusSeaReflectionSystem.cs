@@ -1,11 +1,9 @@
 #nullable enable
 
-using System.Reflection;
 using Luxcinder.Assets.Register;
 using Luxcinder.Common.Graphics.Vfx;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using MonoMod.RuntimeDetour;
 using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
@@ -23,7 +21,6 @@ internal sealed class OlympusSeaReflectionSystem : ModSystem
     internal const float TransmissionReach = 672f;
     private const float MaxSubmergedVortexReach = 730f;
     private Filter? _filter;
-    private Hook? _sharedReflectionHook;
     private Asset<Effect>? _surfaceEffect;
     private readonly OlympusLayeredSea _layeredSea = new();
     private GraphicsDevice? _preparedDevice;
@@ -158,8 +155,6 @@ internal sealed class OlympusSeaReflectionSystem : ModSystem
         _layeredSea.DrawBehindHull(batch, effect, ProceduralNoises.WavyBlotchNoise, waterline, shore);
     }
 
-    public override void PostSetupContent() => HookSharedReflection();
-
     public override void PostUpdateEverything()
     {
         Shore shore = GetShore(out float waterline);
@@ -183,40 +178,6 @@ internal sealed class OlympusSeaReflectionSystem : ModSystem
         _layeredSea.Dispose();
         _filter = null;
         _surfaceEffect = null;
-        _sharedReflectionHook?.Dispose();
-        _sharedReflectionHook = null;
-    }
-
-    private void HookSharedReflection()
-    {
-        if (!ModLoader.TryGetMod("LuxSR", out Mod sr))
-            return;
-
-        // LuxSR's flat liquid mask cannot follow the crossing's raised surface.
-        MethodInfo? prepare = sr.Code.GetType("LuxSR.Common.Graphics.Post.LiquidReflectionEffect")?.GetMethod(
-            "Prepare", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
-            null, [typeof(GraphicsDevice)], null);
-        if (prepare?.ReturnType != typeof(bool))
-        {
-            Mod.Logger.Warn("Could not locate the LuxSR liquid reflection pass for the Dark Sea.");
-            return;
-        }
-
-        try
-        {
-            _sharedReflectionHook = new Hook(prepare, SkipSharedReflectionInCrossing);
-        }
-        catch (Exception error)
-        {
-            Mod.Logger.Warn("Could not hook the LuxSR liquid reflection pass for the Dark Sea.", error);
-        }
-    }
-
-    private static bool SkipSharedReflectionInCrossing(Func<GraphicsDevice, bool> orig, GraphicsDevice device)
-    {
-        Shore shore = GetShore(out float waterline);
-        return !(shore != Shore.LampWater && CanRenderSurface(Main.waterTarget, Main.instance?.tileTarget, shore) &&
-            SurfaceInRange(shore, waterline)) && orig(device);
     }
 
     private void Deactivate()
@@ -241,7 +202,7 @@ internal sealed class OlympusSeaReflectionSystem : ModSystem
             Matrix inverse = Matrix.Invert(Main.GameViewMatrix.ZoomMatrix);
             float left = Main.screenPosition.X + inverse.M41;
             if (left < OlympusIsland.PierWestX &&
-                left + Main.screenWidth * inverse.M11 > (OlympusMainWorld.SeaStart - 280f) * 16f)
+                left + Main.screenWidth * inverse.M11 > OlympusMainWorld.SeaStart * 16f)
                 return Shore.Mainland;
         }
 
