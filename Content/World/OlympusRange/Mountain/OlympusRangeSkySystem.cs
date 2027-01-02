@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
+using System.Reflection;
 
 namespace Luxcinder.Content.World.OlympusRange
 {
@@ -9,6 +10,12 @@ namespace Luxcinder.Content.World.OlympusRange
     {
         private readonly OlympusRangeSky _sky = new();
         private bool _drawingWorldBackground;
+        private static MethodInfo _atmosphereMethod;
+        private static bool _atmosphereHooked;
+
+        private delegate void orig_UpdateAtmosphereTransparencyToSkyColor();
+        private delegate void Hook_UpdateAtmosphereTransparencyToSkyColor(
+            orig_UpdateAtmosphereTransparencyToSkyColor orig);
 
         public override void Load()
         {
@@ -17,6 +24,26 @@ namespace Luxcinder.Content.World.OlympusRange
 
             On_Main.DrawBG += DrawWorldBackground;
             On_Main.DrawSurfaceBG += DrawSurfaceBackground;
+
+            // Vanilla fades the surface sky out near the top of the world, which leaves
+            // the space starfield visible. In the Olympus mountain range, keep the
+            // surface atmosphere so the normal background stays visible above the peaks.
+            if (!_atmosphereHooked)
+            {
+                _atmosphereMethod = typeof(Main).GetMethod(
+                    "UpdateAtmosphereTransparencyToSkyColor",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                if (_atmosphereMethod is null)
+                {
+                    Mod.Logger.Warn("[OlympusSky] Main.UpdateAtmosphereTransparencyToSkyColor not found.");
+                }
+                else
+                {
+                    MonoModHooks.Add(_atmosphereMethod,
+                        new Hook_UpdateAtmosphereTransparencyToSkyColor(UpdateAtmosphereTransparencyToSkyColor));
+                    _atmosphereHooked = true;
+                }
+            }
         }
 
         public override void Unload()
@@ -26,6 +53,32 @@ namespace Luxcinder.Content.World.OlympusRange
 
             On_Main.DrawSurfaceBG -= DrawSurfaceBackground;
             On_Main.DrawBG -= DrawWorldBackground;
+            _atmosphereHooked = false;
+            _atmosphereMethod = null;
+        }
+
+        private static void UpdateAtmosphereTransparencyToSkyColor(
+            orig_UpdateAtmosphereTransparencyToSkyColor orig)
+        {
+            Color surfaceSkyColor = Main.ColorOfTheSkies;
+            orig();
+
+            if (Main.dedServ || Main.gameMenu || Main.mapFullscreen)
+                return;
+
+            Player player = Main.LocalPlayer;
+            if (player is not { active: true } || !player.ZoneSkyHeight)
+                return;
+
+            if (!OlympusRangeWorldSystem.TryGetRegion(out int startX, out int endX))
+                return;
+
+            float playerX = player.Center.X / 16f;
+            if (playerX < startX || playerX > endX)
+                return;
+
+            Main.ColorOfTheSkies = surfaceSkyColor;
+            Main.atmo = 1f;
         }
 
         public override void PostUpdateEverything()
