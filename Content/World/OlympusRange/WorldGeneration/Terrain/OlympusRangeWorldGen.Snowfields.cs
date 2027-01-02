@@ -11,7 +11,7 @@ public static partial class OlympusRangeWorldGen
     {
         internal ushort? TileAt(int depth)
         {
-            if (depth < ExposedDepth) return TileID.Granite;
+            if (depth < ExposedDepth) return TileID.Stone;
             if (depth < SnowDepth) return TileID.SnowBlock;
             return depth < IceDepth ? TileID.IceBlock : null;
         }

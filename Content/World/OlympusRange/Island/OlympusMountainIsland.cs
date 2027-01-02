@@ -12,8 +12,8 @@ public sealed class OlympusMountainIsland : OlympusIsland
     {
         if (OlympusMainWorld.Active)
         {
-            float atSea = OlympusDarkSeaIncidents.Fade((OlympusMainWorld.SeaStart - 176f) * 16f,
-                (OlympusMainWorld.SeaStart - 62f) * 16f, worldX);
+            float atSea = OlympusDarkSeaIncidents.Fade(OlympusMainWorld.SeaStart * 16f,
+                (OlympusMainWorld.SeaStart + 114f) * 16f, worldX);
             return atSea * (1f - OlympusDarkSeaIncidents.Fade(OlympusIsland.HarborApproachX, PierWestX, worldX));
         }
         if (SubworldSystem.Current is not OlympusMountainIsland) return 0f;

@@ -137,15 +137,43 @@ public sealed partial class OlympusDarkSea : Subworld
 
 internal sealed class OlympusDarkSeaTerrainZones : ModSystem
 {
-    public override void Load() => On_Player.UpdateBiomes += UpdateBiomes;
+    public override void Load()
+    {
+        On_Player.UpdateBiomes += UpdateBiomes;
+        On_WorldGen.oceanDepths += OceanDepths;
+    }
 
-    public override void Unload() => On_Player.UpdateBiomes -= UpdateBiomes;
+    public override void Unload()
+    {
+        On_Player.UpdateBiomes -= UpdateBiomes;
+        On_WorldGen.oceanDepths -= OceanDepths;
+    }
+
+    private static bool OceanDepths(On_WorldGen.orig_oceanDepths orig, int x, int y)
+    {
+        if (orig(x, y)) return true;
+        if (WorldGen.gen || !OlympusMainWorld.Active || (double)y > WorldGen.oceanLevel) return false;
+        return IsExpandedOcean(x) || OlympusIsland.IsMarineCoast(x, out _);
+    }
+
+    private static bool IsExpandedOcean(int tileX) =>
+        tileX >= OlympusMainWorld.SeaStart - 320 && tileX < OlympusDarkSea.SeaEnd;
 
     private static void UpdateBiomes(On_Player.orig_UpdateBiomes orig, Player player)
     {
         orig(player);
-        if (OlympusMainWorld.Active && OlympusMainlandSea.IsNearEastOcean(player))
-            player.ZoneBeach = true;
+        if (!WorldGen.gen && OlympusMainWorld.Active)
+        {
+            int tileX = (int)(player.Center.X / 16f);
+            int tileY = (int)(player.Center.Y / 16f);
+            bool expandedCoast = (IsExpandedOcean(tileX) || OlympusIsland.IsMarineCoast(tileX, out _)) &&
+                (double)tileY <= WorldGen.oceanLevel;
+            if (OlympusMainlandSea.IsNearEastOcean(player) || expandedCoast)
+            {
+                player.ZoneBeach = true;
+                ClearDesertZones(player);
+            }
+        }
         if (!OlympusDarkSea.At(player.Center.X)) return;
 
         player.ZoneSkyHeight = false;
@@ -154,6 +182,14 @@ internal sealed class OlympusDarkSeaTerrainZones : ModSystem
         player.ZoneRockLayerHeight = false;
         player.ZoneUnderworldHeight = false;
         player.ZoneBeach = OlympusDarkSea.VoyageActive && OlympusDarkSea.WaterBlend(player.Center.X) < 1f;
+        ClearDesertZones(player);
+    }
+
+    private static void ClearDesertZones(Player player)
+    {
+        player.ZoneDesert = false;
+        player.ZoneUndergroundDesert = false;
+        player.ZoneSandstorm = false;
     }
 }
 
