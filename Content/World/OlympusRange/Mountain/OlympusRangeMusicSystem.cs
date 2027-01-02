@@ -13,7 +13,6 @@ namespace Luxcinder.Content.World.OlympusRange
         private const string CaveMusicPath = "Assets/Music/MainStory/DeepVault";
         private const string SnowfieldDayMusicPath = "Assets/Music/MountOlympus/PinesInFallingSnow";
         private const float SnowfieldTransitionTiles = 8f;
-        private const float SummitHeadroomTiles = 24f;
         private const float ValleyHeadroomTiles = 56f;
         private const float ValleyFloorToleranceTiles = 14f;
 
@@ -95,8 +94,9 @@ namespace Luxcinder.Content.World.OlympusRange
                 return;
 
             float snowlineY = rangeBaseY - (rangeBaseY - peakY) * OlympusRangeWorldGen.GetSnowlineAt(x);
-            float ceilingY = peakY - SummitHeadroomTiles + (wasInSnowfield ? 0f : SnowfieldTransitionTiles);
-            _inSnowfield = feetY >= ceilingY && feetY <= snowlineY + (wasInSnowfield ? SnowfieldTransitionTiles : 0f);
+            // Above the snowline the summit track covers the whole sky, including space,
+            // so crossing between the summit and space keeps the same music slot playing.
+            _inSnowfield = feetY <= snowlineY + (wasInSnowfield ? SnowfieldTransitionTiles : 0f);
         }
 
         internal static bool IsOutsideOlympusPortalValley(Player player, int portalCenterX)
